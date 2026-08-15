@@ -1,8 +1,8 @@
 'use client'
 
-import { type CSSProperties, useCallback, useMemo } from 'react'
+import { type CSSProperties, useMemo } from 'react'
 
-import { ImagePlus, X } from 'lucide-react'
+import { ImagePlus } from 'lucide-react'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 
@@ -15,11 +15,14 @@ import { assetCategoryIcon } from '#cms/assets/gallery/grid/asset-thumbnail-cell
 import { AssetGalleryAssetFragment } from '#cms/assets/gallery/operations.js'
 import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
 import { useFragment as readFragment } from '#gql/fragment-masking.js'
-import { IconButton } from '#ui/icon-button'
 
 import type { AssetFieldValue } from '../asset/types.js'
 
 import { assetMarker } from '../asset/helpers.js'
+import {
+  AssetChipActions,
+  type AssetChipActionsProps,
+} from './asset-chip-actions.js'
 import styles from './asset-picker.module.css'
 
 const THUMB_SIZE = 64
@@ -98,35 +101,11 @@ export function PickTileContent({ label }: { label: string }) {
   )
 }
 
-export function AssetChip({
-  marker,
-  removeLabel,
-  onRemove,
-  disabled,
-}: {
-  marker: AssetFieldValue
-  removeLabel: string
-  onRemove?: (assetId: string) => void
-  disabled?: boolean
-}) {
-  const handleRemove = useCallback(
-    () => onRemove?.(marker.id),
-    [onRemove, marker.id],
-  )
+export function AssetChip(props: AssetChipActionsProps) {
   return (
     <div className={styles['chip']}>
-      <AssetThumb marker={marker} />
-      {onRemove ? (
-        <IconButton
-          className={styles['chipRemove']}
-          variant="secondary"
-          aria-label={removeLabel}
-          onClick={handleRemove}
-          disabled={disabled}
-        >
-          <X />
-        </IconButton>
-      ) : null}
+      <AssetThumb marker={props.marker} />
+      <AssetChipActions {...props} />
     </div>
   )
 }

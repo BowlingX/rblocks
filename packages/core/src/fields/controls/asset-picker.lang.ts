@@ -5,4 +5,5 @@ export const messages = defineMessages({
   changeAsset: { defaultMessage: 'Change asset' },
   addMulti: { defaultMessage: 'Add assets' },
   removeItem: { defaultMessage: 'Remove asset' },
+  editImage: { defaultMessage: 'Edit image' },
 })

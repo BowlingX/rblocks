@@ -91,4 +91,33 @@ describe('asset proxy route', () => {
       (await proxyRequest(imageId, authHeaders, `/w:800/${smuggled}`)).status,
     ).toBe(400)
   })
+
+  test('streams a per-value edit chain', async () => {
+    const res = await proxyRequest(
+      imageId,
+      authHeaders,
+      '/c:0.5:0:fp:0.25:0.5/g:fp:0.5:0.5/rot:90/fl:1:0/w:200/f:webp',
+    )
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toMatch(/^image\//u)
+  })
+
+  // This route signs whatever a client sends, so the edit options need the
+  // same scrutiny as the rest of the allowlist.
+  test.each([
+    // Pro-only and pixel-offset gravities must stay out of reach.
+    '/g:obj:face',
+    '/g:ce:10:10',
+    '/g:no:10:20',
+    // An absolute-pixel crop, and the extent imgproxy reads as one pixel.
+    '/c:200:200:fp:0.5:0.5',
+    '/c:1:1:fp:0.5:0.5',
+    // A crop with no inline gravity would silently borrow the global one,
+    // which is in output space while the crop is in source space.
+    '/c:0.5:0.5',
+    '/rot:45',
+    '/fl:2:0',
+  ])('rejects %s with 400', async (options) => {
+    expect((await proxyRequest(imageId, authHeaders, options)).status).toBe(400)
+  })
 })

@@ -16,8 +16,11 @@ import {
 setup()
 
 const AssetDeliveryBatchQuery = graphql(`
-  query AssetDeliveryBatch($ids: [UUID!]!, $image: ImageDeliveryInput) {
-    assetDelivery(ids: $ids, image: $image) {
+  query AssetDeliveryBatch(
+    $requests: [AssetDeliveryRequest!]!
+    $image: ImageDeliveryInput
+  ) {
+    assetDelivery(requests: $requests, image: $image) {
       id
       kind
       mimeType
@@ -32,6 +35,7 @@ const AssetDeliveryBatchQuery = graphql(`
       downloadUrl
       altText
       customMetadata
+      transform
     }
   }
 `)
@@ -178,7 +182,7 @@ describe('asset delivery + previews batch queries', () => {
     const result = await runAuthenticatedGraphQLQuery(
       AssetDeliveryBatchQuery,
       authHeaders,
-      { ids: [imageId], image: { widths: [400, 800] } },
+      { requests: [{ id: imageId }], image: { widths: [400, 800] } },
     )
     expect(result.errors).toBeUndefined()
     const rows = result.data!.assetDelivery
@@ -203,7 +207,7 @@ describe('asset delivery + previews batch queries', () => {
       AssetDeliveryBatchQuery,
       authHeaders,
       {
-        ids: [imageId],
+        requests: [{ id: imageId }],
         image: { widths: [400], transform: 'rs:fill:0:300/q:70' },
       },
     )
@@ -219,7 +223,7 @@ describe('asset delivery + previews batch queries', () => {
       AssetDeliveryBatchQuery,
       authHeaders,
       {
-        ids: [imageId],
+        requests: [{ id: imageId }],
         image: { widths: [400], transform: 'w:200' },
       },
     )
@@ -232,7 +236,7 @@ describe('asset delivery + previews batch queries', () => {
     const result = await runAuthenticatedGraphQLQuery(
       AssetDeliveryBatchQuery,
       authHeaders,
-      { ids: [imageId], image: { transform: 'raw:1' } },
+      { requests: [{ id: imageId }], image: { transform: 'raw:1' } },
     )
     expect(result.errors).toBeDefined()
   })
@@ -241,7 +245,7 @@ describe('asset delivery + previews batch queries', () => {
     const result = await runAuthenticatedGraphQLQuery(
       AssetDeliveryBatchQuery,
       authHeaders,
-      { ids: [fileId, pendingId] },
+      { requests: [{ id: fileId }, { id: pendingId }] },
     )
     expect(result.errors).toBeUndefined()
     const byId = new Map(result.data!.assetDelivery.map((r) => [r!.id, r!]))
@@ -258,12 +262,103 @@ describe('asset delivery + previews batch queries', () => {
     expect(pending.downloadUrl).toBeNull()
   })
 
+  test('an unedited request produces the pre-change URL, byte for byte', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      { requests: [{ id: imageId }], image: { widths: [400] } },
+    )
+    expect(result.errors).toBeUndefined()
+    const row = result.data!.assetDelivery[0]!
+    expect(row.sources[0]!.url).toBe(signedDeliveryUrl(imageKey, 400))
+    expect(row.transform).toBeNull()
+  })
+
+  test('one asset with two edits yields two rows with distinct renditions', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      {
+        requests: [
+          { id: imageId, transform: 'c:0.5:0:fp:0.25:0.5' },
+          { id: imageId, transform: 'rot:90' },
+          { id: imageId },
+        ],
+        image: { widths: [400] },
+      },
+    )
+    expect(result.errors).toBeUndefined()
+    const rows = result.data!.assetDelivery
+    expect(rows).toHaveLength(3)
+    expect(rows.map((r) => r!.transform)).toEqual([
+      'c:0.5:0:fp:0.25:0.5',
+      'rot:90',
+      null,
+    ])
+    expect(rows[0]!.sources[0]!.url).toBe(
+      signedDeliveryUrl(imageKey, 400, 'c:0.5:0:fp:0.25:0.5'),
+    )
+    expect(rows[1]!.sources[0]!.url).toBe(
+      signedDeliveryUrl(imageKey, 400, 'rot:90'),
+    )
+    expect(new Set(rows.map((r) => r!.src)).size).toBe(3)
+  })
+
+  test('the per-value edit is applied after the shared transform', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      {
+        requests: [{ id: imageId, transform: 'rot:90' }],
+        image: { widths: [400], transform: 'q:70' },
+      },
+    )
+    expect(result.errors).toBeUndefined()
+    expect(result.data!.assetDelivery[0]!.sources[0]!.url).toBe(
+      signedDeliveryUrl(imageKey, 400, 'q:70/rot:90'),
+    )
+  })
+
+  test('a duplicate request is deduped into one row', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      {
+        requests: [
+          { id: imageId, transform: 'rot:90' },
+          { id: imageId, transform: 'rot:90' },
+        ],
+      },
+    )
+    expect(result.errors).toBeUndefined()
+    expect(result.data!.assetDelivery).toHaveLength(1)
+  })
+
+  // Stored content produces these, so one corrupt value must not blank every
+  // image on the page — unlike the shared transform, which is schema-level.
+  test('a request whose transform is outside the allowlist is skipped, not fatal', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      {
+        requests: [
+          { id: imageId, transform: 'raw:1' },
+          { id: imageId, transform: 'rot:90' },
+        ],
+      },
+    )
+    expect(result.errors).toBeUndefined()
+    expect(result.data!.assetDelivery.map((r) => r!.transform)).toEqual([
+      'rot:90',
+    ])
+  })
+
   test('deleted and unknown ids are skipped', async () => {
     const unknownId = randomUUID()
     const result = await runAuthenticatedGraphQLQuery(
       AssetDeliveryBatchQuery,
       authHeaders,
-      { ids: [imageId, deletedId, unknownId] },
+      { requests: [{ id: imageId }, { id: deletedId }, { id: unknownId }] },
     )
     expect(result.errors).toBeUndefined()
     expect(result.data!.assetDelivery.map((r) => r!.id)).toEqual([imageId])

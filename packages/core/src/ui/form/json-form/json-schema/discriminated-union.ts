@@ -10,7 +10,7 @@ export interface ZodDiscriminatedUnionLike {
 }
 
 type FieldWithValues = z.ZodType & {
-  _zod?: { def?: { values?: unknown[] } }
+  _zod?: { def?: { values?: unknown[]; entries?: Record<string, unknown> } }
 }
 
 export function discriminatorField(
@@ -20,9 +20,11 @@ export function discriminatorField(
   return (option.shape as Record<string, FieldWithValues>)[discriminatorKey]
 }
 
-export function discriminatorValue(
+/** Every value one branch matches: a literal carries `values`, an enum carries `entries`. */
+export function discriminatorValues(
   option: z.ZodObject<z.ZodRawShape>,
   discriminatorKey: string,
-) {
-  return discriminatorField(option, discriminatorKey)?._zod?.def?.values?.[0]
+): unknown[] {
+  const def = discriminatorField(option, discriminatorKey)?._zod?.def
+  return def?.values ?? Object.values(def?.entries ?? {})
 }

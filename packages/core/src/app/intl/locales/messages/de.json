@@ -29,6 +29,12 @@
       "value": " ausgewählt"
     }
   ],
+  "+JFCwp": [
+    {
+      "type": 0,
+      "value": "Bildtransformation"
+    }
+  ],
   "+OgHbq": [
     {
       "type": 0,
@@ -133,6 +139,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "/oY1m/": [
+    {
+      "type": 0,
+      "value": "Für ein Bild, das ohne Scrollen sichtbar ist. Wird sofort geladen statt erst beim Erscheinen."
     }
   ],
   "/seaK6": [
@@ -255,6 +267,12 @@
       "value": "Das Symbol konnte nicht umbenannt werden. Bitte versuche es erneut."
     }
   ],
+  "2cgMTs": [
+    {
+      "type": 0,
+      "value": "Automatischer Fokuspunkt"
+    }
+  ],
   "2en0jY": [
     {
       "type": 0,
@@ -367,6 +385,12 @@
     {
       "type": 0,
       "value": "Duplizieren"
+    }
+  ],
+  "4kN+pz": [
+    {
+      "type": 0,
+      "value": "Bilddetails"
     }
   ],
   "4l6vz1": [
@@ -537,6 +561,12 @@
       "value": "Offline"
     }
   ],
+  "7Zo+gf": [
+    {
+      "type": 0,
+      "value": "Ziehe den Marker, um festzulegen, was im Bild bleiben muss, wenn ein Layout weiter beschneidet. Einschalten, um die Auswahl der Auslieferung zu überlassen."
+    }
+  ],
   "7jDgLV": [
     {
       "type": 0,
@@ -571,6 +601,12 @@
     {
       "type": 0,
       "value": "Ordner"
+    }
+  ],
+  "8Mjdsb": [
+    {
+      "type": 0,
+      "value": "Bildeditor"
     }
   ],
   "8b7JuR": [
@@ -805,6 +841,12 @@
       "value": "Das Passwort konnte nicht geändert werden. Bitte versuche es erneut."
     }
   ],
+  "Bp65dS": [
+    {
+      "type": 0,
+      "value": "Sperrt den Zuschnitt auf dieses Verhältnis."
+    }
+  ],
   "BrD/YS": [
     {
       "type": 0,
@@ -941,6 +983,12 @@
       "value": "Ausstehende Vorgänge"
     }
   ],
+  "ENpn6O": [
+    {
+      "type": 0,
+      "value": "Fokuspunkt vertikal"
+    }
+  ],
   "EO2f2y": [
     {
       "type": 0,
@@ -951,6 +999,12 @@
     {
       "type": 0,
       "value": "Das Audit-Protokoll lesen"
+    }
+  ],
+  "EWw/tK": [
+    {
+      "type": 0,
+      "value": "Übernehmen"
     }
   ],
   "EYIw2M": [
@@ -1073,6 +1127,12 @@
     {
       "type": 0,
       "value": "Erstellen Sie ein neues Dokument oder wählen Sie eines auf der Registerkarte „Dokumente“ aus."
+    }
+  ],
+  "H84yg5": [
+    {
+      "type": 0,
+      "value": "Zuschnittbreite"
     }
   ],
   "HAlOn1": [
@@ -1241,6 +1301,12 @@
       "value": "Löschen"
     }
   ],
+  "KI+Ef4": [
+    {
+      "type": 0,
+      "value": "Mit hoher Priorität laden"
+    }
+  ],
   "KPMC7r": [
     {
       "type": 0,
@@ -1287,6 +1353,12 @@
     {
       "type": 0,
       "value": "Ihre Inhalte und deren Struktur lesen"
+    }
+  ],
+  "KtPAop": [
+    {
+      "type": 0,
+      "value": "Hochformat (9:16)"
     }
   ],
   "KwuGp1": [
@@ -1543,6 +1615,12 @@
       "value": "Es sind keine Dokumenttypen registriert."
     }
   ],
+  "Pc6WhT": [
+    {
+      "type": 0,
+      "value": "Drittelraster"
+    }
+  ],
   "PfxzLv": [
     {
       "type": 0,
@@ -1617,6 +1695,12 @@
     {
       "type": 0,
       "value": "Autorisieren"
+    }
+  ],
+  "Qy1KjP": [
+    {
+      "type": 0,
+      "value": "Obere Zuschnittkante"
     }
   ],
   "R3R1/S": [
@@ -1771,6 +1855,12 @@
       "value": "Wird geladen…"
     }
   ],
+  "TD9a2z": [
+    {
+      "type": 0,
+      "value": "Horizontal spiegeln"
+    }
+  ],
   "TDaF6J": [
     {
       "type": 0,
@@ -1805,6 +1895,12 @@
     {
       "type": 0,
       "value": "Versionsverlauf"
+    }
+  ],
+  "Tkui/t": [
+    {
+      "type": 0,
+      "value": "Breitbild (16:9)"
     }
   ],
   "Tn2+Pu": [
@@ -1941,6 +2037,12 @@
       "value": "Asset bearbeiten"
     }
   ],
+  "VwHYGO": [
+    {
+      "type": 0,
+      "value": "Nach rechts drehen"
+    }
+  ],
   "VzzYJk": [
     {
       "type": 0,
@@ -1959,10 +2061,22 @@
       "value": "Das Symbol konnte nicht erstellt werden. Bitte versuche es erneut."
     }
   ],
+  "WAkbIF": [
+    {
+      "type": 0,
+      "value": "Zuschnittbereich"
+    }
+  ],
   "WUV28A": [
     {
       "type": 0,
       "value": "Wird gespeichert…"
+    }
+  ],
+  "WV/R7K": [
+    {
+      "type": 0,
+      "value": "Beschreiben Sie das Bild"
     }
   ],
   "WV86p5": [
@@ -2017,6 +2131,12 @@
     {
       "type": 0,
       "value": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet. Bitte lade die Anwendung neu und melde dich erneut an."
+    }
+  ],
+  "Y9yfjW": [
+    {
+      "type": 0,
+      "value": "Ersetzt den Alternativtext des Assets nur an dieser Stelle."
     }
   ],
   "YD4qZU": [
@@ -2131,6 +2251,12 @@
       "value": "Fortfahren"
     }
   ],
+  "afe/NP": [
+    {
+      "type": 0,
+      "value": "Querformat (3:2)"
+    }
+  ],
   "agOXPD": [
     {
       "type": 0,
@@ -2149,10 +2275,28 @@
       "value": "Variante wählen"
     }
   ],
+  "b0W2NK": [
+    {
+      "type": 0,
+      "value": "Bild bearbeiten"
+    }
+  ],
   "bJEU5f": [
     {
       "type": 0,
       "value": "Aktuelles Passwort vergessen? Schick mir einen Link zum Zurücksetzen."
+    }
+  ],
+  "bNaRBv": [
+    {
+      "type": 0,
+      "value": "Die Auslieferung wählt den passenden Bildausschnitt. Ausschalten, um den Punkt selbst zu setzen."
+    }
+  ],
+  "bY1APp": [
+    {
+      "type": 0,
+      "value": "Fokuspunkt: manuell"
     }
   ],
   "baRFiF": [
@@ -2177,6 +2321,18 @@
     {
       "type": 0,
       "value": "Gib diesem Passkey einen Namen, damit du ihn später wiedererkennst. Dein Browser fordert dich anschließend auf, mit deinem Authenticator zu bestätigen."
+    }
+  ],
+  "c39xBf": [
+    {
+      "type": 0,
+      "value": "Querformat (4:3)"
+    }
+  ],
+  "cJfcft": [
+    {
+      "type": 0,
+      "value": "Hochformat (4:5)"
     }
   ],
   "cLjlrC": [
@@ -2335,6 +2491,12 @@
       "value": "E-Mail-Adresse"
     }
   ],
+  "eOL7ZU": [
+    {
+      "type": 0,
+      "value": "Linke Zuschnittkante"
+    }
+  ],
   "eWEURO": [
     {
       "type": 0,
@@ -2381,6 +2543,12 @@
     {
       "type": 0,
       "value": "Inline-Code"
+    }
+  ],
+  "fJ4Q/W": [
+    {
+      "type": 0,
+      "value": "Zuschnitthöhe"
     }
   ],
   "fTHhSB": [
@@ -2511,6 +2679,12 @@
     {
       "type": 0,
       "value": "Die Variante für diese Version wurde gelöscht – wähle eine Variante, in die der Inhalt wiederhergestellt werden soll."
+    }
+  ],
+  "he9IcT": [
+    {
+      "type": 0,
+      "value": "Original"
     }
   ],
   "hsYvDX": [
@@ -2877,6 +3051,12 @@
       "value": "Zeitzone aktualisiert"
     }
   ],
+  "oShn7Y": [
+    {
+      "type": 0,
+      "value": "Quadratisch (1:1)"
+    }
+  ],
   "oT3u80": [
     {
       "type": 0,
@@ -2925,6 +3105,12 @@
       "value": "Passwort zurücksetzen"
     }
   ],
+  "p1mpVF": [
+    {
+      "type": 0,
+      "value": "Seitenverhältnis"
+    }
+  ],
   "p4N05H": [
     {
       "type": 0,
@@ -2941,6 +3127,12 @@
     {
       "type": 0,
       "value": "Passkeys konnten nicht geladen werden. Bitte versuche es erneut."
+    }
+  ],
+  "pMBcP0": [
+    {
+      "type": 0,
+      "value": "Fokuspunkt: automatisch"
     }
   ],
   "pOSP8v": [
@@ -3001,6 +3193,12 @@
     {
       "type": 0,
       "value": "verschoben"
+    }
+  ],
+  "qyKNtc": [
+    {
+      "type": 0,
+      "value": "Vertikal spiegeln"
     }
   ],
   "r0FgVC": [
@@ -3155,6 +3353,36 @@
       "value": "Upload abbrechen"
     }
   ],
+  "tYTYvX": [
+    {
+      "type": 0,
+      "value": "Fokuspunkt horizontal"
+    }
+  ],
+  "tf1lIh": [
+    {
+      "type": 0,
+      "value": "Frei"
+    }
+  ],
+  "tokV53": [
+    {
+      "type": 1,
+      "value": "px"
+    },
+    {
+      "type": 0,
+      "value": " px ("
+    },
+    {
+      "type": 1,
+      "value": "percent"
+    },
+    {
+      "type": 0,
+      "value": " %)"
+    }
+  ],
   "tsx/60": [
     {
       "type": 0,
@@ -3165,6 +3393,12 @@
     {
       "type": 0,
       "value": "Status"
+    }
+  ],
+  "u+9P6V": [
+    {
+      "type": 0,
+      "value": "Fokuspunkt"
     }
   ],
   "u2dnDo": [
@@ -3429,6 +3663,12 @@
     {
       "type": 0,
       "value": "Sprache"
+    }
+  ],
+  "y3ckvk": [
+    {
+      "type": 0,
+      "value": "Nach links drehen"
     }
   ],
   "yKtHhI": [

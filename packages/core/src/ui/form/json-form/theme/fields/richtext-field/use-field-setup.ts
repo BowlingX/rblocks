@@ -16,13 +16,12 @@ import type {
 
 import { richtextMenuKeys } from '#tiptap/bubble-menu'
 import editorResetStyles from '#tiptap/editor-reset.module.css'
-import { useTiptapExtensions } from '#tiptap/extensions'
+import { syncCollaborationUndo, useTiptapExtensions } from '#tiptap/extensions'
 import { useSlashPlaceholder } from '#tiptap/slash'
-import { useFormPopupElement } from '#ui/popover'
-import { usePortalContainer } from '#ui/theme'
 import { isProseMirrorJson } from '#yjs'
 
 import styles from './richtext-field.module.css'
+import { useBubbleMenuAppendTo } from './use-bubble-menu-append-to.js'
 import { useMenuBlurHide } from './use-menu-blur-hide.js'
 import {
   type RichTextEditorMode,
@@ -104,23 +103,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
 
   const { singleBlock, featuresConfig, assets, placeholder } =
     fieldOptions(uiSchema)
-  const portalContainer = usePortalContainer()
-  // Bubble menu must render inside the form popup, else Base UI treats its
-  // clicks as outside-press dismissals. Resolved via a stable function since
-  // `immediatelyRender` mounts menus before the popup registers, and
-  // BubbleMenu swallows the first appendTo update after that.
-  const formPopupElement = useFormPopupElement()
-  const formPopupElementRef = useRef<HTMLElement | null>(null)
-  useEffect(() => {
-    formPopupElementRef.current = formPopupElement
-  }, [formPopupElement])
-  const bubbleMenuAppendTo = useMemo(
-    () =>
-      portalContainer
-        ? () => formPopupElementRef.current ?? portalContainer
-        : null,
-    [portalContainer],
-  )
+  const { bubbleMenuAppendTo, portalContainer } = useBubbleMenuAppendTo()
   const menuKeys = useMemo(() => richtextMenuKeys(id), [id])
 
   const editorRef = useRef<Editor | null>(null)
@@ -158,6 +141,10 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     }),
     [extensions, disabled, readonly, fragment, id],
   )
+
+  useEffect(() => {
+    if (editor) syncCollaborationUndo(editor)
+  }, [editor])
 
   const { bubbleMenuRef, slashMenuRef } = useMenuBlurHide(editor, menuKeys)
   useFocusRestore(editor, focusStateRef, editorRef)

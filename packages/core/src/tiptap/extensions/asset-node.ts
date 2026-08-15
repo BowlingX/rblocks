@@ -7,9 +7,18 @@ import {
 import type { AssetFieldValue } from '#fields/asset/types.js'
 import type { RichTextAssetsMeta } from '#schema'
 
-import { assetMarker } from '#fields/asset/helpers.js'
+import { assetMarker, markerVariantKey } from '#fields/asset/helpers.js'
 
-import { dataAttribute, toDimension, toKind } from './asset-attrs.js'
+import {
+  type AssetNodeAttrs,
+  dataAttribute,
+  jsonAttribute,
+  readAssetNodeAttrs,
+  toDimension,
+  toFlag,
+  toImageOptions,
+  toKind,
+} from './asset-attrs.js'
 import { ASSET_LINK_MARK_NAME } from './asset-link-mark.js'
 
 export const ASSET_NODE_NAME = 'asset'
@@ -48,6 +57,9 @@ export const AssetNode = TiptapNode.create<AssetNodeOptions>({
       width: dataAttribute('width', 'data-asset-width', toDimension),
       height: dataAttribute('height', 'data-asset-height', toDimension),
       thumbhash: dataAttribute('thumbhash', 'data-asset-thumbhash'),
+      alt: dataAttribute('alt', 'data-asset-alt'),
+      priority: dataAttribute('priority', 'data-asset-priority', toFlag),
+      image: jsonAttribute('image', 'data-asset-image', toImageOptions),
     }
   },
 
@@ -87,24 +99,31 @@ function markerFromLinkMark(mark: JSONMark): AssetFieldValue | null {
   return assetMarker(id, toKind(mark.attrs?.['kind']))
 }
 
-function markerFromAssetNode(node: JSONContent): AssetFieldValue | null {
-  const attrs = node.attrs ?? {}
-  const id = attrs['id']
-  if (typeof id !== 'string') return null
-  return assetMarker(id, toKind(attrs['kind']), {
-    width: toDimension(attrs['width']),
-    height: toDimension(attrs['height']),
-    thumbhash:
-      typeof attrs['thumbhash'] === 'string' ? attrs['thumbhash'] : null,
-  })
+/** Only `image` is carried: the renderer reads the rest off the node itself. */
+function markerFromAssetNodeAttrs(attrs: AssetNodeAttrs) {
+  if (!attrs.id) return null
+  const marker = assetMarker(attrs.id, attrs.kind, attrs)
+  if (attrs.image) marker.image = attrs.image
+  return marker
 }
 
-export function collectRichTextAssetMarkers(
-  json: JSONContent,
-): AssetFieldValue[] {
-  const byId = new Map<string, AssetFieldValue>()
+/** The delivery row key, built from the same marker the request was. */
+export function assetNodeVariantKey(attrs: AssetNodeAttrs) {
+  const marker = markerFromAssetNodeAttrs(attrs)
+  return marker ? markerVariantKey(marker) : ''
+}
+
+function markerFromAssetNode(node: JSONContent) {
+  return markerFromAssetNodeAttrs(readAssetNodeAttrs(node.attrs ?? {}))
+}
+
+export function collectRichTextAssetMarkers(json: JSONContent) {
+  // By variant, not id: one asset placed twice at different crops is two rows.
+  const byVariant = new Map<string, AssetFieldValue>()
   const add = (marker: AssetFieldValue | null) => {
-    if (marker && !byId.has(marker.id)) byId.set(marker.id, marker)
+    if (!marker) return
+    const key = markerVariantKey(marker)
+    if (!byVariant.has(key)) byVariant.set(key, marker)
   }
 
   const walk = (node: JSONContent) => {
@@ -117,5 +136,5 @@ export function collectRichTextAssetMarkers(
   }
 
   walk(json)
-  return [...byId.values()]
+  return [...byVariant.values()]
 }

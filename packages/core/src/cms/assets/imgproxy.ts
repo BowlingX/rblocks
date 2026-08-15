@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { FRACTION_PRECISION, roundFraction } from '#utils/fraction.js'
+
 const MAX_DIMENSION = 5000
 
 const RESIZE_TYPE = z.enum(['fit', 'fill', 'fill-down', 'force', 'auto'])
@@ -7,6 +9,15 @@ const RESIZE_TYPE = z.enum(['fit', 'fill', 'fill-down', 'force', 'auto'])
 const FORMAT = z.enum(['png', 'jpg', 'webp', 'avif', 'gif', 'svg'])
 
 const DIMENSION = z.coerce.number().int().min(0).max(MAX_DIMENSION)
+
+const FRACTION = z.coerce.number().min(0).max(1).transform(roundFraction)
+
+// imgproxy reads a crop extent of 1 as one pixel.
+const CROP_EXTENT = z.coerce
+  .number()
+  .min(0)
+  .max(1 - 1 / FRACTION_PRECISION)
+  .transform(roundFraction)
 
 // The keys double as the allowlist for client-supplied option strings, which
 // the backend signs — capability options (raw, watermark_url, …) must never pass.
@@ -16,6 +27,20 @@ const MODIFIERS = {
   q: z.tuple([z.coerce.number().int().min(1).max(100)]),
   f: z.tuple([FORMAT]),
   dpr: z.tuple([z.coerce.number().min(1).max(3)]),
+  // The crop option carries no x/y, so its position rides on this inline
+  // gravity; requiring it keeps the global one (output space) out of a
+  // source-space crop.
+  c: z.tuple([CROP_EXTENT, CROP_EXTENT, z.literal('fp'), FRACTION, FRACTION]),
+  // Fractions only: the static gravities take pixel offsets.
+  g: z.union([
+    z.tuple([z.literal('sm')]),
+    z.tuple([z.literal('fp'), FRACTION, FRACTION]),
+  ]),
+  rot: z.tuple([z.coerce.number().pipe(z.literal([90, 180, 270]))]),
+  fl: z.tuple([
+    z.coerce.number().int().min(0).max(1),
+    z.coerce.number().int().min(0).max(1),
+  ]),
 }
 
 type ImgproxyModifier = keyof typeof MODIFIERS
@@ -28,6 +53,16 @@ export interface ImgproxyResizeOptions {
   type: ImgproxyResizeType
   width?: number
   height?: number
+}
+
+interface NormPoint {
+  x: number
+  y: number
+}
+
+interface NormSize {
+  width: number
+  height: number
 }
 
 export type ImgproxyOptions = Map<string, string>
@@ -68,6 +103,34 @@ export function format(value: ImgproxyFormat) {
 
 export function dpr(value: number) {
   return segment('dpr', [value])
+}
+
+/** Crop rectangle in source fractions, positioned by its own centre. */
+export function crop(size: NormSize, center: NormPoint) {
+  return segment('c', [
+    size.width >= 1 ? 0 : size.width,
+    size.height >= 1 ? 0 : size.height,
+    'fp',
+    center.x,
+    center.y,
+  ])
+}
+
+/** Focus-point gravity, in fractions of the cropped and rotated output. */
+export function gravityFocus(point: NormPoint) {
+  return segment('g', ['fp', point.x, point.y])
+}
+
+export function gravitySmart() {
+  return segment('g', ['sm'])
+}
+
+export function rotate(degrees: 90 | 180 | 270) {
+  return segment('rot', [degrees])
+}
+
+export function flip(horizontal: boolean, vertical: boolean) {
+  return segment('fl', [horizontal ? 1 : 0, vertical ? 1 : 0])
 }
 
 /** Fluent imgproxy options builder; `build()` output is a valid {@link ImageTransformInput}. */

@@ -1,9 +1,9 @@
 import { Editor } from '@tiptap/core'
-import { Collaboration } from '@tiptap/extension-collaboration'
-import { yXmlFragmentToProsemirrorJSON } from '@tiptap/y-tiptap'
+import { yXmlFragmentToProseMirrorRootNode } from '@tiptap/y-tiptap'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
+import { CollaborationSync } from './collaboration-sync.js'
 import { buildExtensions } from './extensions.js'
 import {
   type FragmentMapping,
@@ -35,6 +35,10 @@ function createFragmentDoc(texts: string[]) {
   return { ydoc, fragment }
 }
 
+function fragmentJson(fragment: Y.XmlFragment, editor: Editor) {
+  return yXmlFragmentToProseMirrorRootNode(fragment, editor.schema).toJSON()
+}
+
 function paragraphJson(text: string) {
   return {
     type: 'paragraph',
@@ -50,7 +54,7 @@ function createCollaborativeEditor(fragment: Y.XmlFragment) {
     extensions: [
       ...buildExtensions(),
       PrebuiltFragmentDoc.configure({ fragment, mapping }),
-      Collaboration.configure({ fragment, ySyncOptions: { mapping } }),
+      CollaborationSync.configure({ fragment, ySyncOptions: { mapping } }),
     ],
     onTransaction: () => {
       transactions += 1
@@ -78,7 +82,10 @@ describe('PrebuiltFragmentDoc', () => {
     const { fragment } = createFragmentDoc(['first'])
     let transactions = 0
     const editor = new Editor({
-      extensions: [...buildExtensions(), Collaboration.configure({ fragment })],
+      extensions: [
+        ...buildExtensions(),
+        CollaborationSync.configure({ fragment }),
+      ],
       onTransaction: () => {
         transactions += 1
       },
@@ -119,11 +126,9 @@ describe('PrebuiltFragmentDoc', () => {
     expect(transactionCount()).toBe(0)
 
     editor.commands.insertContentAt(1, 'hello')
-    expect(yXmlFragmentToProsemirrorJSON(fragment)).toEqual({
+    expect(fragmentJson(fragment, editor)).toEqual({
       type: 'doc',
-      content: [
-        { type: 'paragraph', content: [{ type: 'text', text: 'hello' }] },
-      ],
+      content: [paragraphJson('hello')],
     })
   })
 
@@ -148,14 +153,9 @@ describe('PrebuiltFragmentDoc', () => {
 
     editor.commands.insertContentAt(6, ' edited')
 
-    expect(yXmlFragmentToProsemirrorJSON(fragment)).toEqual({
+    expect(fragmentJson(fragment, editor)).toEqual({
       type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'first edited' }],
-        },
-      ],
+      content: [paragraphJson('first edited')],
     })
   })
 })

@@ -1,6 +1,12 @@
 import type { OAuthTokenClient } from '#cms/publish'
-import type { AssetDeliveryRaw, FetchAssetDelivery } from '#fields'
+import type {
+  AssetDeliveryRaw,
+  AssetDeliveryRequest,
+  FetchAssetDelivery,
+} from '#fields'
 import type { AssetDeliveryQuery as AssetDeliveryData } from '#gql/graphql.js'
+
+import { assetVariantKey } from '#cms/assets'
 
 import {
   executeGraphQL,
@@ -21,22 +27,28 @@ export interface BuiltinResolversOptions {
 
 type DeliveryRow = AssetDeliveryData['assetDelivery'][number]
 
+// Codegen makes every nullable field optional; the raw row requires a null.
+function orNull<T>(value: T | null | undefined): T | null {
+  return value ?? null
+}
+
 function toDeliveryRaw(row: DeliveryRow): AssetDeliveryRaw {
   return {
     id: row.id,
     kind: row.kind,
-    mimeType: row.mimeType ?? null,
-    width: row.width ?? null,
-    height: row.height ?? null,
-    thumbhash: row.thumbhash ?? null,
-    src: row.src ?? null,
+    mimeType: orNull(row.mimeType),
+    width: orNull(row.width),
+    height: orNull(row.height),
+    thumbhash: orNull(row.thumbhash),
+    src: orNull(row.src),
     sources: row.sources.map((s) => ({ width: s.width, url: s.url })),
-    downloadUrl: row.downloadUrl ?? null,
-    altText: row.altText ?? null,
-    customMetadata: (row.customMetadata ?? null) as Record<
+    downloadUrl: orNull(row.downloadUrl),
+    altText: orNull(row.altText),
+    customMetadata: orNull(row.customMetadata) as Record<
       string,
       unknown
     > | null,
+    transform: orNull(row.transform),
   }
 }
 
@@ -44,7 +56,7 @@ export function createAssetDeliveryFetcher(
   options: BuiltinResolversOptions,
 ): FetchAssetDelivery {
   const fetchDelivery = (
-    ids: string[],
+    requests: AssetDeliveryRequest[],
     config: unknown,
     authToken: string,
     signal: AbortSignal | undefined,
@@ -52,7 +64,11 @@ export function createAssetDeliveryFetcher(
     executeGraphQL(
       AssetDeliveryQuery,
       {
-        ids,
+        // `null`, never `''`, so an unedited batch sends the variables it always did.
+        requests: requests.map(({ id, transform }) => ({
+          id,
+          transform: transform || null,
+        })),
         image: (config as { image?: unknown } | undefined)?.image ?? null,
       },
       {
@@ -63,8 +79,8 @@ export function createAssetDeliveryFetcher(
       },
     )
 
-  return async (ids, config, signal) => {
-    if (ids.length === 0) return new Map()
+  return async (requests, config, signal) => {
+    if (requests.length === 0) return new Map()
 
     // Acquiring a token is idempotent and cheap, so any acquisition failure
     // gets one repeat; the query itself is retried only below.
@@ -72,7 +88,7 @@ export function createAssetDeliveryFetcher(
       const token = await options.tokenClient
         .getAccessToken()
         .catch(() => options.tokenClient.getAccessToken())
-      return fetchDelivery(ids, config, token, signal)
+      return fetchDelivery(requests, config, token, signal)
     }
 
     const data = await attempt().catch((error: unknown) => {
@@ -88,7 +104,10 @@ export function createAssetDeliveryFetcher(
     })
 
     return new Map(
-      data.assetDelivery.map((row) => [row.id, toDeliveryRaw(row)]),
+      data.assetDelivery.map((row) => [
+        assetVariantKey(row.id, row.transform),
+        toDeliveryRaw(row),
+      ]),
     )
   }
 }

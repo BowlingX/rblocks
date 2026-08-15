@@ -1,5 +1,10 @@
 import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
-import { assetMarker, linkMarker } from '@rblocks/core/fields'
+import {
+  AUTHORED_ASSET_KEYS,
+  assetMarker,
+  linkMarker,
+  withAuthoredAssetKeys,
+} from '@rblocks/core/fields'
 import { set } from 'es-toolkit/compat'
 
 import type { ComponentDescriptor } from '../registry/project-schema.js'
@@ -27,7 +32,7 @@ export interface ReferenceIds {
 }
 
 const ACCEPTED_FORMS =
-  'a reference field takes an id: `"<id>"`, `{ "id": "<id>" }`, or null to clear it'
+  'a reference field takes an id: `"<id>"`, `{ "id": "<id>" }` (plus any per-placement keys describe_component lists), or null to clear it'
 
 function idOf(entry: unknown): string | null {
   if (typeof entry === 'string') return entry.trim() || null
@@ -148,6 +153,7 @@ export function referenceIdsOf(
 }
 
 function builtReference(
+  entry: unknown,
   id: string,
   constraint: ReferenceFieldConstraint,
   resolutions: ReferenceResolutions,
@@ -159,12 +165,17 @@ function builtReference(
         problem: `asset "${id}" is not in the library, or is not ready to be used yet — find_assets reports the state, and \`assetId\` is the id to write here`,
       }
     }
+    // Authored keys pass through unvalidated: the field schema parses the
+    // rewritten bag next and reports what is wrong with them.
     return {
-      value: assetMarker(id, asset.kind, {
-        width: asset.width,
-        height: asset.height,
-        thumbhash: asset.thumbhash,
-      }),
+      value: withAuthoredAssetKeys(
+        assetMarker(id, asset.kind, {
+          width: asset.width,
+          height: asset.height,
+          thumbhash: asset.thumbhash,
+        }),
+        entry,
+      ),
     }
   }
 
@@ -202,7 +213,7 @@ function buildEntries(
       problems.push(ACCEPTED_FORMS)
       continue
     }
-    const outcome = builtReference(id, constraint, resolutions)
+    const outcome = builtReference(entry, id, constraint, resolutions)
     if (outcome.problem) problems.push(outcome.problem)
     else built.push(outcome.value)
   }
@@ -246,7 +257,11 @@ function ambiguousMessage(group: ReferenceTarget[]): string {
 
 function insideMessage(write: ReferenceInsideWrite): string {
   const what = write.constraint.kind === 'asset' ? 'an asset' : 'a page link'
-  return `"${write.path}" addresses a field inside ${what} reference, which builds half of one. Write the whole prop instead: \`{"${write.referencePath}": "<id>"}\`.`
+  const authored =
+    write.constraint.kind === 'asset'
+      ? ` Only ${AUTHORED_ASSET_KEYS.map((key) => `\`${key}\``).join(', ')} may be set inside one; the rest come from the library row.`
+      : ''
+  return `"${write.path}" addresses a field inside ${what} reference, which builds half of one. Write the whole prop instead: \`{"${write.referencePath}": "<id>"}\`.${authored}`
 }
 
 export function referenceProblems(

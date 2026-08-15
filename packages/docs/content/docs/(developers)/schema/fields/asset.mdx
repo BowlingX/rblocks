@@ -27,7 +27,8 @@ browsing, search, and picking work; uploads are disabled.
 enforced both in the gallery and by validation. With `multiple`, the field
 holds an ordered list capped by `maxItems`.
 
-## Stored value
+<Accordions>
+  <Accordion title="Stored value">
 
 Each selected asset is stored as a marker object:
 
@@ -45,6 +46,33 @@ Each selected asset is stored as a marker object:
 `width`, `height`, and `thumbhash` are snapshots from selection time, so the
 value can render layout-stable, with a blurry placeholder, before any request
 resolves.
+
+An editor can also frame the asset for this one placement, which adds up to
+three more keys:
+
+```json
+{
+  "$asset": true,
+  "id": "<asset id>",
+  "kind": "image",
+  "width": 1600,
+  "height": 1200,
+  "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI",
+  "alt": "Sunrise over the harbour",
+  "priority": true,
+  "image": { "crop": { "x": 0, "y": 0.1, "width": 1, "height": 0.6 } }
+}
+```
+
+`alt` overrides the asset's own alt text here only. `priority` marks an
+above-the-fold image, so delivery loads it eagerly at high priority instead of
+lazily. `image` holds the crop, focal point and orientation set in the image
+editor, and applies to images only. All three are per placement: the same asset
+used twice can be framed differently at each, and neither the library record
+nor the other placement changes.
+
+  </Accordion>
+</Accordions>
 
 ## Resolved value
 
@@ -74,6 +102,14 @@ export const banner = asset({
   },
 })
 ```
+
+A placement's own edits are appended after this transform, so `image` here sets
+the delivery pipeline for every value of the field and the editor's crop frames
+one of them. Encode aspect presets as a crop rather than as `rs:fill:W:H`:
+appending a per-rendition width keeps the aspect constant across the srcset
+only while the transform pins no height.
+
+Self-hosting note: horizontal and vertical flips need imgproxy 3.31 or newer.
 
 ## Options
 

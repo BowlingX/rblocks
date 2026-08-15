@@ -1,5 +1,7 @@
 import { waitFor } from 'storybook/test'
 
+import { createPointerEvent } from '#ui/__fixtures__/pointer-events.js'
+
 export function waitForCanvasIframe(canvasElement: HTMLElement) {
   return waitFor(
     () => {
@@ -18,20 +20,6 @@ export function screenCenter(iframeEl: HTMLIFrameElement, editor: HTMLElement) {
     x: iframeRect.left + innerRect.left + innerRect.width / 2,
     y: iframeRect.top + innerRect.top + innerRect.height / 2,
   }
-}
-
-export function createPointerEvent(type: string, x: number, y: number) {
-  return new PointerEvent(type, {
-    bubbles: true,
-    cancelable: true,
-    view: window,
-    clientX: x,
-    clientY: y,
-    pointerId: 1,
-    pointerType: 'mouse',
-    button: 0,
-    isPrimary: true,
-  })
 }
 
 export function dispatchPointerMoveAt(

@@ -8,6 +8,9 @@
   "+D7NsB": {
     "defaultMessage": "{count} of {max} selected"
   },
+  "+JFCwp": {
+    "defaultMessage": "Image transform"
+  },
   "+OgHbq": {
     "defaultMessage": "Passkey removed"
   },
@@ -43,6 +46,9 @@
   },
   "/TJQCc": {
     "defaultMessage": "Add {count, plural, =0 {assets} one {# asset} other {# assets}}"
+  },
+  "/oY1m/": {
+    "defaultMessage": "For an image visible without scrolling. Loads it immediately instead of when it comes into view."
   },
   "/seaK6": {
     "defaultMessage": "Heading {level}"
@@ -97,6 +103,9 @@
   },
   "2XkSLC": {
     "defaultMessage": "Could not rename the symbol. Please try again."
+  },
+  "2cgMTs": {
+    "defaultMessage": "Automatic focus point"
   },
   "2en0jY": {
     "defaultMessage": "Color picker"
@@ -154,6 +163,9 @@
   },
   "4fHiNl": {
     "defaultMessage": "Duplicate"
+  },
+  "4kN+pz": {
+    "defaultMessage": "Image details"
   },
   "4l6vz1": {
     "defaultMessage": "Copy"
@@ -239,6 +251,9 @@
   "7UOvbT": {
     "defaultMessage": "Offline"
   },
+  "7Zo+gf": {
+    "defaultMessage": "Drag the marker to say what must stay in frame when a layout crops this image further. Switch on to let delivery choose instead."
+  },
   "7jDgLV": {
     "defaultMessage": "Copy codes"
   },
@@ -256,6 +271,9 @@
   },
   "8ILyTU": {
     "defaultMessage": "Folders"
+  },
+  "8Mjdsb": {
+    "defaultMessage": "Image editor"
   },
   "8b7JuR": {
     "defaultMessage": "Inspector"
@@ -356,6 +374,9 @@
   "BbZEgN": {
     "defaultMessage": "Could not change the password. Please try again."
   },
+  "Bp65dS": {
+    "defaultMessage": "Locks the crop box to these proportions."
+  },
   "BrD/YS": {
     "defaultMessage": "Loading document metadata"
   },
@@ -422,11 +443,17 @@
   "ECzNTO": {
     "defaultMessage": "Pending operations"
   },
+  "ENpn6O": {
+    "defaultMessage": "Focus point vertical"
+  },
   "EO2f2y": {
     "defaultMessage": "Could not reorder the template. Please try again."
   },
   "EWXlb+": {
     "defaultMessage": "Read the audit log"
+  },
+  "EWw/tK": {
+    "defaultMessage": "Apply"
   },
   "EYIw2M": {
     "defaultMessage": "Clear selection"
@@ -484,6 +511,9 @@
   },
   "H6FcyX": {
     "defaultMessage": "Create a new document or pick one from the Documents tab."
+  },
+  "H84yg5": {
+    "defaultMessage": "Crop width"
   },
   "HAlOn1": {
     "defaultMessage": "Name"
@@ -551,6 +581,9 @@
   "K3r6DQ": {
     "defaultMessage": "Delete"
   },
+  "KI+Ef4": {
+    "defaultMessage": "Load with high priority"
+  },
   "KPMC7r": {
     "defaultMessage": "Align center"
   },
@@ -574,6 +607,9 @@
   },
   "KsOQ4d": {
     "defaultMessage": "Read your content and its structure"
+  },
+  "KtPAop": {
+    "defaultMessage": "Vertical (9:16)"
   },
   "KwuGp1": {
     "defaultMessage": "Could not rename the document. Please try again."
@@ -698,6 +734,9 @@
   "PZjIi5": {
     "defaultMessage": "No document types are registered."
   },
+  "Pc6WhT": {
+    "defaultMessage": "Rule-of-thirds guides"
+  },
   "PfxzLv": {
     "defaultMessage": "Checking…"
   },
@@ -733,6 +772,9 @@
   },
   "QwnGVY": {
     "defaultMessage": "Authorize"
+  },
+  "Qy1KjP": {
+    "defaultMessage": "Crop top edge"
   },
   "R3R1/S": {
     "defaultMessage": "Christmas takeover"
@@ -806,6 +848,9 @@
   "T4VxQN": {
     "defaultMessage": "Loading…"
   },
+  "TD9a2z": {
+    "defaultMessage": "Flip horizontally"
+  },
   "TDaF6J": {
     "defaultMessage": "Dismiss"
   },
@@ -823,6 +868,9 @@
   },
   "TkEsoc": {
     "defaultMessage": "Version history"
+  },
+  "Tkui/t": {
+    "defaultMessage": "Widescreen (16:9)"
   },
   "Tn2+Pu": {
     "defaultMessage": "Read publishing status and history"
@@ -875,6 +923,9 @@
   "Vo93gC": {
     "defaultMessage": "Edit asset"
   },
+  "VwHYGO": {
+    "defaultMessage": "Rotate right"
+  },
   "VzzYJk": {
     "defaultMessage": "Create"
   },
@@ -884,8 +935,14 @@
   "W7J4Dh": {
     "defaultMessage": "Could not create the symbol. Please try again."
   },
+  "WAkbIF": {
+    "defaultMessage": "Crop region"
+  },
   "WUV28A": {
     "defaultMessage": "Saving…"
+  },
+  "WV/R7K": {
+    "defaultMessage": "Describe the image"
   },
   "WV86p5": {
     "defaultMessage": "Select a template…"
@@ -913,6 +970,9 @@
   },
   "Y09kHk": {
     "defaultMessage": "Your session has expired or was signed out on the server. Please reload the application and sign in again."
+  },
+  "Y9yfjW": {
+    "defaultMessage": "Replaces the alternative text of the asset in this place only."
   },
   "YD4qZU": {
     "defaultMessage": "The original location no longer exists — choose where to restore this item."
@@ -968,6 +1028,9 @@
   "acrOoz": {
     "defaultMessage": "Continue"
   },
+  "afe/NP": {
+    "defaultMessage": "Landscape (3:2)"
+  },
   "agOXPD": {
     "defaultMessage": "Size"
   },
@@ -977,8 +1040,17 @@
   "ax205x": {
     "defaultMessage": "Choose a variant"
   },
+  "b0W2NK": {
+    "defaultMessage": "Edit image"
+  },
   "bJEU5f": {
     "defaultMessage": "Forgot your current password? Email me a reset link."
+  },
+  "bNaRBv": {
+    "defaultMessage": "Delivery picks the region worth keeping. Switch off to place the point yourself."
+  },
+  "bY1APp": {
+    "defaultMessage": "Focus point: manual"
   },
   "baRFiF": {
     "defaultMessage": "Form"
@@ -991,6 +1063,12 @@
   },
   "buCyWO": {
     "defaultMessage": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
+  },
+  "c39xBf": {
+    "defaultMessage": "Landscape (4:3)"
+  },
+  "cJfcft": {
+    "defaultMessage": "Portrait (4:5)"
   },
   "cLjlrC": {
     "defaultMessage": "Add component"
@@ -1070,6 +1148,9 @@
   "eJfYup": {
     "defaultMessage": "E-Mail-Address"
   },
+  "eOL7ZU": {
+    "defaultMessage": "Crop left edge"
+  },
   "eWEURO": {
     "defaultMessage": "Select documents…"
   },
@@ -1093,6 +1174,9 @@
   },
   "fGrFXI": {
     "defaultMessage": "Inline code"
+  },
+  "fJ4Q/W": {
+    "defaultMessage": "Crop height"
   },
   "fTHhSB": {
     "defaultMessage": "New password"
@@ -1147,6 +1231,9 @@
   },
   "hWI142": {
     "defaultMessage": "The variant for this version was deleted — choose a variant to restore its content into."
+  },
+  "he9IcT": {
+    "defaultMessage": "Original"
   },
   "hsYvDX": {
     "defaultMessage": "Uploading"
@@ -1307,6 +1394,9 @@
   "oRhNds": {
     "defaultMessage": "Timezone updated"
   },
+  "oShn7Y": {
+    "defaultMessage": "Square (1:1)"
+  },
   "oT3u80": {
     "defaultMessage": "Publish changes"
   },
@@ -1331,6 +1421,9 @@
   "p+kmJg": {
     "defaultMessage": "Reset your password"
   },
+  "p1mpVF": {
+    "defaultMessage": "Aspect ratio"
+  },
   "p4N05H": {
     "defaultMessage": "Upload"
   },
@@ -1339,6 +1432,9 @@
   },
   "pKiROQ": {
     "defaultMessage": "Could not load passkeys. Please try again."
+  },
+  "pMBcP0": {
+    "defaultMessage": "Focus point: automatic"
   },
   "pOSP8v": {
     "defaultMessage": "That email address is invalid."
@@ -1369,6 +1465,9 @@
   },
   "qn+YpM": {
     "defaultMessage": "moved"
+  },
+  "qyKNtc": {
+    "defaultMessage": "Flip vertically"
   },
   "r0FgVC": {
     "defaultMessage": "Create document"
@@ -1433,11 +1532,23 @@
   "tOhfn5": {
     "defaultMessage": "Cancel upload"
   },
+  "tYTYvX": {
+    "defaultMessage": "Focus point horizontal"
+  },
+  "tf1lIh": {
+    "defaultMessage": "Free"
+  },
+  "tokV53": {
+    "defaultMessage": "{px} px ({percent}%)"
+  },
   "tsx/60": {
     "defaultMessage": "Could not delete the asset. Please try again."
   },
   "tzMNF3": {
     "defaultMessage": "Status"
+  },
+  "u+9P6V": {
+    "defaultMessage": "Focus point"
   },
   "u2dnDo": {
     "defaultMessage": "Slot: \"{name}\""
@@ -1558,6 +1669,9 @@
   },
   "y1Z3or": {
     "defaultMessage": "Language"
+  },
+  "y3ckvk": {
+    "defaultMessage": "Rotate left"
   },
   "yKtHhI": {
     "defaultMessage": "Your password has been changed and you’ve been signed out on all devices. Sign in with your new password."

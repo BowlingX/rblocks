@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import type { AssetDelivery, AssetDeliveryRaw } from './types.js'
+import type {
+  AssetDelivery,
+  AssetDeliveryRaw,
+  AssetFieldValue,
+} from './types.js'
 
 import { makeAssetSelect } from './select.js'
 
@@ -16,6 +20,7 @@ const raw: AssetDeliveryRaw = {
   downloadUrl: '/api/assets/a/download',
   altText: 'A cat',
   customMetadata: { copyright: '© me' },
+  transform: null,
 }
 
 describe('makeAssetSelect', () => {
@@ -53,5 +58,120 @@ describe('makeAssetSelect', () => {
 
   it('passes through null/undefined', () => {
     expect(makeAssetSelect()(null, null)).toBeNull()
+  })
+
+  it('strips the echoed transform, which is a pairing key, not delivery data', () => {
+    const out = makeAssetSelect()({ ...raw, transform: 'rot:90' }, null)
+    expect(out).not.toHaveProperty('transform')
+  })
+
+  describe('per-placement keys', () => {
+    const marker = (extra: Partial<AssetFieldValue> = {}): AssetFieldValue => ({
+      $asset: true,
+      id: 'a',
+      kind: 'image',
+      ...extra,
+    })
+
+    it('lets the value override the map, which overrides the asset alt text', () => {
+      const select = makeAssetSelect(() => ({ alt: 'from map' }))
+      expect((select(raw, marker()) as AssetDelivery).alt).toBe('from map')
+      expect(
+        (select(raw, marker({ alt: 'from value' })) as AssetDelivery).alt,
+      ).toBe('from value')
+    })
+
+    // Clearing an override has to hand the asset's own alt text back, whether
+    // the cleared value was stored as null or as a blank string.
+    it('falls back to the asset alt text once an override is cleared', () => {
+      for (const cleared of [null, '', '   ']) {
+        const out = makeAssetSelect()(
+          raw,
+          marker({ alt: cleared }),
+        ) as AssetDelivery
+        expect(out.alt).toBe('A cat')
+      }
+    })
+
+    it('still falls through to altText when the map returns null', () => {
+      const out = makeAssetSelect(() => ({ alt: null }))(
+        raw,
+        marker(),
+      ) as AssetDelivery
+      expect(out.alt).toBe('A cat')
+    })
+
+    it('always populates priority, so a renderer never tests for undefined', () => {
+      expect((makeAssetSelect()(raw, marker()) as AssetDelivery).priority).toBe(
+        false,
+      )
+      expect(
+        (makeAssetSelect()(raw, marker({ priority: true })) as AssetDelivery)
+          .priority,
+      ).toBe(true)
+      // The schema refuses it there, so this only fires on hand-built values.
+      expect(
+        (
+          makeAssetSelect()(
+            { ...raw, kind: 'video' },
+            marker({ kind: 'video', priority: true }),
+          ) as AssetDelivery
+        ).priority,
+      ).toBe(false)
+    })
+
+    // next/image reserves the box from these, so leaving them intrinsic
+    // letterboxes a cropped image and brings CLS back.
+    it('reports the cropped and rotated output size, not the intrinsic one', () => {
+      const cropped = makeAssetSelect()(
+        raw,
+        marker({ image: { crop: { x: 0, y: 0, width: 0.5, height: 1 } } }),
+      ) as AssetDelivery
+      expect([cropped.width, cropped.height]).toEqual([50, 50])
+
+      const turned = makeAssetSelect()(
+        raw,
+        marker({ image: { rotate: 90 } }),
+      ) as AssetDelivery
+      expect([turned.width, turned.height]).toEqual([50, 100])
+
+      const both = makeAssetSelect()(
+        raw,
+        marker({
+          image: { crop: { x: 0, y: 0, width: 0.5, height: 1 }, rotate: 90 },
+        }),
+      ) as AssetDelivery
+      expect([both.width, both.height]).toEqual([50, 50])
+    })
+
+    it('keeps the intrinsic size when nothing was edited', () => {
+      const out = makeAssetSelect()(raw, marker()) as AssetDelivery
+      expect([out.width, out.height]).toEqual([100, 50])
+      expect(out.thumbhash).toBe('h')
+    })
+
+    // The hash encodes the uncropped source, so an edited image blurs up from
+    // slightly the wrong framing, still a better first paint than none.
+    it('keeps the placeholder for an edited image', () => {
+      const out = makeAssetSelect()(
+        raw,
+        marker({ image: { rotate: 90 } }),
+      ) as AssetDelivery
+      expect(out.thumbhash).toBe('h')
+    })
+
+    it('pairs rows to values by index, holes and duplicates included', () => {
+      const out = makeAssetSelect()(
+        [raw, { ...raw, id: 'b' }, raw],
+        [
+          marker({ alt: 'first' }),
+          marker({ id: 'b' }),
+          marker({ alt: 'third', priority: true }),
+        ],
+      ) as AssetDelivery[]
+
+      expect(out.map((row) => row.alt)).toEqual(['first', 'A cat', 'third'])
+      expect(out.map((row) => row.priority)).toEqual([false, false, true])
+    })
   })
 })

@@ -5,15 +5,23 @@ import { assetDownloadUrl, imageProxySources } from '#cms/assets'
 
 import type { AssetDeliveryRaw, AssetFieldValue } from './types.js'
 
+import { markerEditChain, markerVariantKey, toAssetMarkers } from './helpers.js'
+
 // The shape the external engine hands the `blocks:asset` resolver.
 interface AssetResolverInput {
   value: AssetFieldValue | AssetFieldValue[] | null
   config?: AssetDeliveryConfig
 }
 
-/** Transport that turns a batch of asset ids + a delivery config into raw rows. */
+/** One asset to deliver, plus the per-value edit chain that makes it a distinct rendition. */
+export interface AssetDeliveryRequest {
+  id: string
+  transform?: string
+}
+
+/** Transport turning delivery requests into raw rows, keyed by {@link markerVariantKey}. */
 export type FetchAssetDelivery = (
-  ids: string[],
+  requests: AssetDeliveryRequest[],
   config?: AssetDeliveryConfig,
   signal?: AbortSignal,
 ) => Promise<Map<string, AssetDeliveryRaw>>
@@ -34,11 +42,6 @@ export type FetchAssetPreviews = (
   signal?: AbortSignal,
 ) => Promise<Map<string, AssetPreviewEnrichment>>
 
-function toMarkers(value: AssetResolverInput['value']): AssetFieldValue[] {
-  if (!value) return []
-  return Array.isArray(value) ? value : [value]
-}
-
 function missingRaw(marker: AssetFieldValue): AssetDeliveryRaw {
   return {
     id: marker.id,
@@ -52,7 +55,17 @@ function missingRaw(marker: AssetFieldValue): AssetDeliveryRaw {
     downloadUrl: null,
     altText: null,
     customMetadata: null,
+    transform: markerEditChain(marker) || null,
   }
+}
+
+/** The marker's delivery request beside the key its row comes back under. */
+function assetVariantOf(marker: AssetFieldValue) {
+  const request: AssetDeliveryRequest = {
+    id: marker.id,
+    transform: markerEditChain(marker) || undefined,
+  }
+  return { request, key: markerVariantKey(marker) }
 }
 
 function shapeLike(
@@ -71,7 +84,7 @@ function mapInputs(inputs: AssetResolverInput[], rowFor: RowFor) {
   return inputs.map((input) =>
     shapeLike(
       input.value,
-      toMarkers(input.value).map((marker) => rowFor(marker, input.config)),
+      toAssetMarkers(input.value).map((marker) => rowFor(marker, input.config)),
     ),
   )
 }
@@ -87,18 +100,25 @@ export function createAssetResolver(
   return async (inputs, context) => {
     const typed = inputs as AssetResolverInput[]
 
+    // Deduped by variant: one batch can hold the same asset with two edits.
     const groups = new Map<
       string,
-      { config: AssetDeliveryConfig | undefined; ids: Set<string> }
+      {
+        config: AssetDeliveryConfig | undefined
+        requests: Map<string, AssetDeliveryRequest>
+      }
     >()
     for (const input of typed) {
       const key = JSON.stringify(input.config ?? null)
       let group = groups.get(key)
       if (!group) {
-        group = { config: input.config, ids: new Set() }
+        group = { config: input.config, requests: new Map() }
         groups.set(key, group)
       }
-      for (const marker of toMarkers(input.value)) group.ids.add(marker.id)
+      for (const marker of toAssetMarkers(input.value)) {
+        const { request, key: variant } = assetVariantOf(marker)
+        group.requests.set(variant, request)
+      }
     }
 
     const byConfig = new Map<string, Map<string, AssetDeliveryRaw>>()
@@ -106,17 +126,22 @@ export function createAssetResolver(
       [...groups.entries()].map(async ([key, group]) => {
         byConfig.set(
           key,
-          await fetchDelivery([...group.ids], group.config, context.signal),
+          await fetchDelivery(
+            [...group.requests.values()],
+            group.config,
+            context.signal,
+          ),
         )
       }),
     )
 
-    return mapInputs(
-      typed,
-      (marker, config) =>
-        byConfig.get(JSON.stringify(config ?? null))?.get(marker.id) ??
-        missingRaw(marker),
-    )
+    return mapInputs(typed, (marker, config) => {
+      const { key } = assetVariantOf(marker)
+      return (
+        byConfig.get(JSON.stringify(config ?? null))?.get(key) ??
+        missingRaw(marker)
+      )
+    })
   }
 }
 
@@ -130,7 +155,11 @@ function editorRow(
     downloadUrl: assetDownloadUrl(marker.id, base),
   }
   if (marker.kind !== 'image') return row
-  const { src, sources } = imageProxySources(marker.id, config?.image, base)
+  const { src, sources } = imageProxySources(marker.id, {
+    image: config?.image,
+    edit: markerEditChain(marker),
+    basePath: base,
+  })
   return { ...row, src, sources }
 }
 
@@ -147,7 +176,7 @@ export function createEditorAssetPreview(options?: {
     const typed = value as AssetResolverInput['value']
     return shapeLike(
       typed,
-      toMarkers(typed).map((marker) =>
+      toAssetMarkers(typed).map((marker) =>
         editorRow(marker, config as AssetDeliveryConfig | undefined, base),
       ),
     )
@@ -169,9 +198,12 @@ export function createEditorAssetResolver(options?: {
   return async (inputs, context) => {
     const typed = inputs as AssetResolverInput[]
 
+    // Keyed by id: enrichment is per-asset, so variants share one row.
     let enrichment = new Map<string, AssetPreviewEnrichment>()
     const ids = [
-      ...new Set(typed.flatMap((i) => toMarkers(i.value)).map((m) => m.id)),
+      ...new Set(
+        typed.flatMap((i) => toAssetMarkers(i.value)).map((m) => m.id),
+      ),
     ]
     if (fetchPreviews && ids.length > 0) {
       try {

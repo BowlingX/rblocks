@@ -40,7 +40,8 @@ function mockFetch(thunks: Array<() => Response>) {
 
 const tokenClient = { getAccessToken: vi.fn(async () => 'service-token') }
 
-function row(id: string) {
+function row(id: string, transform: string | null = null) {
+  const suffix = transform ? `?t=${transform}` : ''
   return {
     id,
     kind: 'image',
@@ -48,11 +49,12 @@ function row(id: string) {
     width: 100,
     height: 50,
     thumbhash: 'h',
-    src: `signed/${id}`,
+    src: `signed/${id}${suffix}`,
     sources: [{ width: 800, url: `signed/${id}/800` }],
     downloadUrl: `dl/${id}`,
     altText: 'alt',
     customMetadata: { copyright: 'ACME' },
+    transform,
   }
 }
 
@@ -65,7 +67,7 @@ describe('createAssetDeliveryFetcher', () => {
       fetchFn,
     })
 
-    const rows = await fetchDelivery(['a', 'gone'], {
+    const rows = await fetchDelivery([{ id: 'a' }, { id: 'gone' }], {
       image: { widths: [400], transform: 'q:80' },
     })
 
@@ -73,13 +75,39 @@ describe('createAssetDeliveryFetcher', () => {
     expect(requests[0]!.authorization).toBe('Bearer service-token')
     expect(requests[0]!.body.query).toContain('query AssetDelivery')
     expect(requests[0]!.body.variables).toEqual({
-      ids: ['a', 'gone'],
+      requests: [
+        { id: 'a', transform: null },
+        { id: 'gone', transform: null },
+      ],
       image: { widths: [400], transform: 'q:80' },
     })
 
     expect(rows.get('a')?.src).toBe('signed/a')
     expect(rows.get('a')?.customMetadata).toEqual({ copyright: 'ACME' })
     expect(rows.has('gone')).toBe(false)
+  })
+
+  it('keys rows by variant, so one asset can carry two edits', async () => {
+    const { fetchFn, requests } = mockFetch([
+      () => graphqlOk([row('a', 'rot:90'), row('a', 'rot:180'), row('a')]),
+    ])
+    const fetchDelivery = createAssetDeliveryFetcher({ tokenClient, fetchFn })
+
+    const rows = await fetchDelivery([
+      { id: 'a', transform: 'rot:90' },
+      { id: 'a', transform: 'rot:180' },
+      { id: 'a' },
+    ])
+
+    expect(requests[0]!.body.variables['requests']).toEqual([
+      { id: 'a', transform: 'rot:90' },
+      { id: 'a', transform: 'rot:180' },
+      { id: 'a', transform: null },
+    ])
+    expect(rows.size).toBe(3)
+    expect(rows.get('a|rot:90')?.src).toBe('signed/a?t=rot:90')
+    expect(rows.get('a|rot:180')?.src).toBe('signed/a?t=rot:180')
+    expect(rows.get('a')?.src).toBe('signed/a')
   })
 
   it('short-circuits on empty ids without fetching', async () => {
@@ -98,7 +126,7 @@ describe('createAssetDeliveryFetcher', () => {
         }),
     ])
     await expect(
-      createAssetDeliveryFetcher({ tokenClient, fetchFn })(['a']),
+      createAssetDeliveryFetcher({ tokenClient, fetchFn })([{ id: 'a' }]),
     ).rejects.toThrow(/nope/u)
     expect(requests).toHaveLength(1)
   })
@@ -108,7 +136,7 @@ describe('createAssetDeliveryFetcher', () => {
       () => new Response(JSON.stringify({}), { status: 200 }),
     ])
     await expect(
-      createAssetDeliveryFetcher({ tokenClient, fetchFn })(['a']),
+      createAssetDeliveryFetcher({ tokenClient, fetchFn })([{ id: 'a' }]),
     ).rejects.toThrow(/missing data/u)
     expect(requests).toHaveLength(1)
   })
@@ -119,7 +147,7 @@ describe('createAssetDeliveryFetcher', () => {
       () => graphqlOk([], 500),
     ])
     await expect(
-      createAssetDeliveryFetcher({ tokenClient, fetchFn })(['a']),
+      createAssetDeliveryFetcher({ tokenClient, fetchFn })([{ id: 'a' }]),
     ).rejects.toThrow(/500/u)
     expect(requests).toHaveLength(2)
   })
@@ -140,7 +168,7 @@ describe('createAssetDeliveryFetcher', () => {
     const rows = await createAssetDeliveryFetcher({
       tokenClient: rotating,
       fetchFn,
-    })(['a'])
+    })([{ id: 'a' }])
 
     expect(requests.map((r) => r.authorization)).toEqual([
       'Bearer stale-token',
@@ -157,7 +185,7 @@ describe('createAssetDeliveryFetcher', () => {
     ])
 
     const rows = await createAssetDeliveryFetcher({ tokenClient, fetchFn })([
-      'a',
+      { id: 'a' },
     ])
 
     expect(requests).toHaveLength(2)
@@ -173,7 +201,7 @@ describe('createAssetDeliveryFetcher', () => {
     ])
 
     const rows = await createAssetDeliveryFetcher({ tokenClient, fetchFn })([
-      'a',
+      { id: 'a' },
     ])
 
     expect(rows.get('a')?.src).toBe('signed/a')
@@ -191,7 +219,7 @@ describe('createAssetDeliveryFetcher', () => {
     const rows = await createAssetDeliveryFetcher({
       tokenClient: flaky,
       fetchFn,
-    })(['a'])
+    })([{ id: 'a' }])
 
     expect(flaky.getAccessToken).toHaveBeenCalledTimes(2)
     expect(requests.map((r) => r.authorization)).toEqual([

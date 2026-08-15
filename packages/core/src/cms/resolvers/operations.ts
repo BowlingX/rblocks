@@ -1,8 +1,11 @@
 import { graphql } from '#gql'
 
 export const AssetDeliveryQuery = graphql(`
-  query AssetDelivery($ids: [UUID!]!, $image: ImageDeliveryInput) {
-    assetDelivery(ids: $ids, image: $image) {
+  query AssetDelivery(
+    $requests: [AssetDeliveryRequest!]!
+    $image: ImageDeliveryInput
+  ) {
+    assetDelivery(requests: $requests, image: $image) {
       id
       kind
       mimeType
@@ -17,6 +20,7 @@ export const AssetDeliveryQuery = graphql(`
       downloadUrl
       altText
       customMetadata
+      transform
     }
   }
 `)

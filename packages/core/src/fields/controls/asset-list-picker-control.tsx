@@ -1,31 +1,26 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import type { AssetKind } from '#cms/assets'
-import type { AssetGalleryPickerConfig } from '#cms/assets/gallery'
-import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import type { CustomControlProps } from '#ui/form/json-form'
 
 import { AssetGalleryDialog } from '#cms/assets/gallery'
+import { ImageEditDialog } from '#cms/assets/image-edit'
 import { Button } from '#ui/button'
 
 import type { AssetFieldValue } from '../asset/types.js'
+import type { AssetGalleryAppendOptions } from './use-asset-gallery-append.js'
 
-import {
-  AssetChip,
-  PickTileContent,
-  markerFromGalleryItem,
-} from './asset-picker-shared.js'
+import { AssetChip, PickTileContent } from './asset-picker-shared.js'
 import { messages } from './asset-picker.lang.js'
 import styles from './asset-picker.module.css'
+import { useAssetGalleryAppend } from './use-asset-gallery-append.js'
+import { useAssetImageEdit } from './use-asset-image-edit.js'
 
-interface AssetListPickerOptions extends Record<string, unknown> {
-  accept?: AssetKind[]
-  maxItems?: number
-}
+type AssetListPickerOptions = AssetGalleryAppendOptions &
+  Record<string, unknown>
 
 const EMPTY_MARKERS: AssetFieldValue[] = []
 
@@ -38,59 +33,32 @@ export function AssetListPickerControl({
   options,
 }: CustomControlProps<AssetFieldValue[], AssetListPickerOptions>) {
   const intl = useIntl()
-  const [open, setOpen] = useState(false)
   const markers = value ?? EMPTY_MARKERS
-  const accept = options?.accept
-  const maxItems = options?.maxItems
-
-  const handleConfirm = useCallback(
-    (items: AssetGalleryItemFragment[]) => {
-      const existing = new Set(markers.map((marker) => marker.id))
-      const merged = [...markers]
-      for (const item of items) {
-        const marker = markerFromGalleryItem(item)
-        if (!marker || existing.has(marker.id)) continue
-        merged.push(marker)
-        existing.add(marker.id)
-      }
-      onChange(maxItems == null ? merged : merged.slice(0, maxItems))
-    },
-    [markers, maxItems, onChange],
-  )
-
   const addRef = useRef<HTMLButtonElement>(null)
+  const gallery = useAssetGalleryAppend(markers, onChange, options)
+
   const removeMarker = useCallback(
-    (assetId: string) => {
-      onChange(markers.filter((marker) => marker.id !== assetId))
+    (index: number) => {
+      onChange(markers.toSpliced(index, 1))
       addRef.current?.focus()
     },
     [markers, onChange],
   )
-
-  const remaining =
-    maxItems == null ? undefined : Math.max(0, maxItems - markers.length)
-  const picker = useMemo<AssetGalleryPickerConfig>(
-    () => ({
-      mode: 'multi',
-      accept,
-      maxSelectable: remaining,
-      disabledAssetIds: markers.map((marker) => marker.id),
-      onConfirm: handleConfirm,
-    }),
-    [accept, remaining, markers, handleConfirm],
+  const handleEdited = useCallback(
+    (index: number, marker: AssetFieldValue) =>
+      onChange(markers.with(index, marker)),
+    [markers, onChange],
   )
-
-  const handleOpen = useCallback(() => setOpen(true), [])
-  const atCap = maxItems != null && markers.length >= maxItems
-  const removeLabel = intl.formatMessage(messages.removeItem)
+  const edit = useAssetImageEdit(markers, handleEdited)
 
   return (
     <div className={styles['chips']}>
-      {markers.map((marker) => (
+      {markers.map((marker, index) => (
         <AssetChip
           key={marker.id}
           marker={marker}
-          removeLabel={removeLabel}
+          index={index}
+          onEdit={readOnly ? undefined : edit.open}
           onRemove={readOnly ? undefined : removeMarker}
           disabled={disabled}
         />
@@ -100,18 +68,14 @@ export function AssetListPickerControl({
         ref={addRef}
         variant="secondary"
         className={styles['tile']}
-        onClick={handleOpen}
-        disabled={disabled || readOnly || atCap}
+        onClick={gallery.open}
+        disabled={disabled || readOnly || gallery.atCap}
         focusableWhenDisabled
       >
         <PickTileContent label={intl.formatMessage(messages.addMulti)} />
       </Button>
-      <AssetGalleryDialog
-        open={open}
-        onOpenChange={setOpen}
-        picker={picker}
-        finalFocus={addRef}
-      />
+      <AssetGalleryDialog {...gallery.dialogProps} finalFocus={addRef} />
+      <ImageEditDialog {...edit.dialogProps} />
     </div>
   )
 }

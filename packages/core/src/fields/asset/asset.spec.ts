@@ -67,6 +67,21 @@ describe('asset() field', () => {
     expect(options?.maxItems).toBe(5)
   })
 
+  it('refuses the same asset twice in a list (multi)', () => {
+    const schema = asset({ multiple: true })
+    const entry = (image?: { rotate: 90 }) => ({
+      $asset: true,
+      id: UUID,
+      kind: 'image',
+      ...(image ? { image } : {}),
+    })
+    expect(schema.safeParse([entry()]).success).toBe(true)
+    expect(schema.safeParse([entry(), entry()]).success).toBe(false)
+    expect(schema.safeParse([entry(), entry({ rotate: 90 })]).success).toBe(
+      false,
+    )
+  })
+
   it('collects an external descriptor with resolverConfig + select', () => {
     const component = defineComponent({
       type: 'hero',
@@ -127,7 +142,7 @@ describe('asset() field', () => {
   })
 
   it('shares one definition across asset fields, which accept never narrowed', () => {
-    // `accept` is a refinement, so no JSON Schema ever expressed it — one
+    // `accept` is a refinement, so no JSON Schema ever expressed it: one
     // shared `$defs` entry for every asset path loses nothing.
     const props = z.object({
       poster: asset({ accept: ['image'] }),
@@ -136,15 +151,83 @@ describe('asset() field', () => {
     const json = z.toJSONSchema(props, { io: 'input' })
     const defs = (json.$defs ?? {}) as unknown as Record<
       string,
-      { properties: { kind: { enum: string[] } } }
+      { properties: Record<string, { enum?: string[] }> }
     >
 
-    expect(Object.keys(defs)).toEqual(['AssetReference'])
-    expect(defs['AssetReference']?.properties.kind.enum).toEqual([
+    expect(Object.keys(defs).toSorted()).toEqual([
+      'AssetImageOptions',
+      'AssetReference',
+    ])
+    expect(defs['AssetReference']?.properties['kind']?.enum).toEqual([
       'image',
       'video',
       'other',
     ])
+  })
+
+  // A `oneOf` here would make RJSF render the value's interior as form fields,
+  // behind the custom control, so the value schema stays one flat object.
+  it('emits the reference as a plain object, never a union', () => {
+    const json = z.toJSONSchema(z.object({ poster: asset() }), { io: 'input' })
+    const defs = (json.$defs ?? {}) as unknown as Record<
+      string,
+      { properties?: Record<string, unknown>; oneOf?: unknown }
+    >
+    const reference = defs['AssetReference']
+
+    expect(reference).not.toHaveProperty('oneOf')
+    expect(reference?.properties).toHaveProperty('alt')
+    expect(reference?.properties).toHaveProperty('priority')
+    expect(reference?.properties?.['image']).toEqual({
+      anyOf: [{ $ref: '#/$defs/AssetImageOptions' }, { type: 'null' }],
+    })
+  })
+
+  it('parses a legacy marker and an edited image marker alike', () => {
+    const schema = asset()
+    const legacy = {
+      $asset: true,
+      id: '11111111-1111-4111-8111-111111111111',
+      kind: 'other',
+      width: 10,
+      height: 20,
+      thumbhash: 'abc',
+    }
+    expect(schema.safeParse(legacy).success).toBe(true)
+    expect(
+      schema.safeParse({
+        ...legacy,
+        kind: 'image',
+        alt: 'A hero',
+        priority: true,
+        image: { crop: { x: 0, y: 0, width: 0.5, height: 1 }, rotate: 90 },
+      }).success,
+    ).toBe(true)
+  })
+
+  it('refuses image-only keys on a non-image marker but keeps alt', () => {
+    const marker = {
+      $asset: true,
+      id: '11111111-1111-4111-8111-111111111111',
+      kind: 'video',
+      alt: 'A clip',
+    }
+    expect(asset().safeParse(marker).success).toBe(true)
+    expect(asset().safeParse({ ...marker, priority: true }).success).toBe(false)
+    expect(
+      asset().safeParse({ ...marker, image: { rotate: 90 } }).success,
+    ).toBe(false)
+  })
+
+  it('reports an unknown key inside image rather than dropping it', () => {
+    const parsed = asset().safeParse({
+      $asset: true,
+      id: '11111111-1111-4111-8111-111111111111',
+      kind: 'image',
+      image: { cropp: { x: 0, y: 0, width: 1, height: 1 } },
+    })
+    expect(parsed.success).toBe(false)
+    expect(z.prettifyError(parsed.error!)).toMatch(/unrecognized key/iu)
   })
 
   it('createAssetField types customMetadata from the metadata schema', () => {

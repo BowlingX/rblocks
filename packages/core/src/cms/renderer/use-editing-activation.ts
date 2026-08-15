@@ -4,25 +4,25 @@ import { useEffect, useRef } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
+import { syncCollaborationUndo } from '#tiptap/extensions'
+
 export function useEditingActivation(editor: Editor | null, isActive: boolean) {
   const prevRef = useRef<{ editor: Editor; isActive: boolean } | null>(null)
 
   useEffect(() => {
     if (!editor) return
     editor.setEditable(isActive)
+    syncCollaborationUndo(editor)
 
     const prev = prevRef.current
     prevRef.current = { editor, isActive }
-    // Skip on first mount / no-op re-renders: the blur + selection-clear
-    // below must only fire when the user *leaves* an active edit, or it
-    // steals focus from whatever's actually focused (e.g. a sibling
-    // popover input) when a render just happens to start with isActive===false.
+    // Only act on a real transition: a first render with isActive===false would
+    // blur whatever is actually focused (e.g. a sibling popover input).
     if (!prev) return
 
     const isNewEditor = prev.editor !== editor
 
-    // Deferred to a microtask: tiptap commands flushSync (e.g. asset node
-    // views), which React forbids while still flushing this effect.
+    // Microtask: tiptap commands flushSync, which React forbids inside an effect.
     if (isActive && (isNewEditor || !prev.isActive)) {
       queueMicrotask(() => {
         if (!editor.isDestroyed) editor.commands.focus('end')

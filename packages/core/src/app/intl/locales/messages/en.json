@@ -29,6 +29,12 @@
       "value": " selected"
     }
   ],
+  "+JFCwp": [
+    {
+      "type": 0,
+      "value": "Image transform"
+    }
+  ],
   "+OgHbq": [
     {
       "type": 0,
@@ -137,6 +143,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "/oY1m/": [
+    {
+      "type": 0,
+      "value": "For an image visible without scrolling. Loads it immediately instead of when it comes into view."
     }
   ],
   "/seaK6": [
@@ -259,6 +271,12 @@
       "value": "Could not rename the symbol. Please try again."
     }
   ],
+  "2cgMTs": [
+    {
+      "type": 0,
+      "value": "Automatic focus point"
+    }
+  ],
   "2en0jY": [
     {
       "type": 0,
@@ -371,6 +389,12 @@
     {
       "type": 0,
       "value": "Duplicate"
+    }
+  ],
+  "4kN+pz": [
+    {
+      "type": 0,
+      "value": "Image details"
     }
   ],
   "4l6vz1": [
@@ -541,6 +565,12 @@
       "value": "Offline"
     }
   ],
+  "7Zo+gf": [
+    {
+      "type": 0,
+      "value": "Drag the marker to say what must stay in frame when a layout crops this image further. Switch on to let delivery choose instead."
+    }
+  ],
   "7jDgLV": [
     {
       "type": 0,
@@ -575,6 +605,12 @@
     {
       "type": 0,
       "value": "Folders"
+    }
+  ],
+  "8Mjdsb": [
+    {
+      "type": 0,
+      "value": "Image editor"
     }
   ],
   "8b7JuR": [
@@ -809,6 +845,12 @@
       "value": "Could not change the password. Please try again."
     }
   ],
+  "Bp65dS": [
+    {
+      "type": 0,
+      "value": "Locks the crop box to these proportions."
+    }
+  ],
   "BrD/YS": [
     {
       "type": 0,
@@ -945,6 +987,12 @@
       "value": "Pending operations"
     }
   ],
+  "ENpn6O": [
+    {
+      "type": 0,
+      "value": "Focus point vertical"
+    }
+  ],
   "EO2f2y": [
     {
       "type": 0,
@@ -955,6 +1003,12 @@
     {
       "type": 0,
       "value": "Read the audit log"
+    }
+  ],
+  "EWw/tK": [
+    {
+      "type": 0,
+      "value": "Apply"
     }
   ],
   "EYIw2M": [
@@ -1073,6 +1127,12 @@
     {
       "type": 0,
       "value": "Create a new document or pick one from the Documents tab."
+    }
+  ],
+  "H84yg5": [
+    {
+      "type": 0,
+      "value": "Crop width"
     }
   ],
   "HAlOn1": [
@@ -1241,6 +1301,12 @@
       "value": "Delete"
     }
   ],
+  "KI+Ef4": [
+    {
+      "type": 0,
+      "value": "Load with high priority"
+    }
+  ],
   "KPMC7r": [
     {
       "type": 0,
@@ -1287,6 +1353,12 @@
     {
       "type": 0,
       "value": "Read your content and its structure"
+    }
+  ],
+  "KtPAop": [
+    {
+      "type": 0,
+      "value": "Vertical (9:16)"
     }
   ],
   "KwuGp1": [
@@ -1543,6 +1615,12 @@
       "value": "No document types are registered."
     }
   ],
+  "Pc6WhT": [
+    {
+      "type": 0,
+      "value": "Rule-of-thirds guides"
+    }
+  ],
   "PfxzLv": [
     {
       "type": 0,
@@ -1617,6 +1695,12 @@
     {
       "type": 0,
       "value": "Authorize"
+    }
+  ],
+  "Qy1KjP": [
+    {
+      "type": 0,
+      "value": "Crop top edge"
     }
   ],
   "R3R1/S": [
@@ -1771,6 +1855,12 @@
       "value": "Loading…"
     }
   ],
+  "TD9a2z": [
+    {
+      "type": 0,
+      "value": "Flip horizontally"
+    }
+  ],
   "TDaF6J": [
     {
       "type": 0,
@@ -1805,6 +1895,12 @@
     {
       "type": 0,
       "value": "Version history"
+    }
+  ],
+  "Tkui/t": [
+    {
+      "type": 0,
+      "value": "Widescreen (16:9)"
     }
   ],
   "Tn2+Pu": [
@@ -1941,6 +2037,12 @@
       "value": "Edit asset"
     }
   ],
+  "VwHYGO": [
+    {
+      "type": 0,
+      "value": "Rotate right"
+    }
+  ],
   "VzzYJk": [
     {
       "type": 0,
@@ -1959,10 +2061,22 @@
       "value": "Could not create the symbol. Please try again."
     }
   ],
+  "WAkbIF": [
+    {
+      "type": 0,
+      "value": "Crop region"
+    }
+  ],
   "WUV28A": [
     {
       "type": 0,
       "value": "Saving…"
+    }
+  ],
+  "WV/R7K": [
+    {
+      "type": 0,
+      "value": "Describe the image"
     }
   ],
   "WV86p5": [
@@ -2017,6 +2131,12 @@
     {
       "type": 0,
       "value": "Your session has expired or was signed out on the server. Please reload the application and sign in again."
+    }
+  ],
+  "Y9yfjW": [
+    {
+      "type": 0,
+      "value": "Replaces the alternative text of the asset in this place only."
     }
   ],
   "YD4qZU": [
@@ -2131,6 +2251,12 @@
       "value": "Continue"
     }
   ],
+  "afe/NP": [
+    {
+      "type": 0,
+      "value": "Landscape (3:2)"
+    }
+  ],
   "agOXPD": [
     {
       "type": 0,
@@ -2149,10 +2275,28 @@
       "value": "Choose a variant"
     }
   ],
+  "b0W2NK": [
+    {
+      "type": 0,
+      "value": "Edit image"
+    }
+  ],
   "bJEU5f": [
     {
       "type": 0,
       "value": "Forgot your current password? Email me a reset link."
+    }
+  ],
+  "bNaRBv": [
+    {
+      "type": 0,
+      "value": "Delivery picks the region worth keeping. Switch off to place the point yourself."
+    }
+  ],
+  "bY1APp": [
+    {
+      "type": 0,
+      "value": "Focus point: manual"
     }
   ],
   "baRFiF": [
@@ -2177,6 +2321,18 @@
     {
       "type": 0,
       "value": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
+    }
+  ],
+  "c39xBf": [
+    {
+      "type": 0,
+      "value": "Landscape (4:3)"
+    }
+  ],
+  "cJfcft": [
+    {
+      "type": 0,
+      "value": "Portrait (4:5)"
     }
   ],
   "cLjlrC": [
@@ -2335,6 +2491,12 @@
       "value": "E-Mail-Address"
     }
   ],
+  "eOL7ZU": [
+    {
+      "type": 0,
+      "value": "Crop left edge"
+    }
+  ],
   "eWEURO": [
     {
       "type": 0,
@@ -2381,6 +2543,12 @@
     {
       "type": 0,
       "value": "Inline code"
+    }
+  ],
+  "fJ4Q/W": [
+    {
+      "type": 0,
+      "value": "Crop height"
     }
   ],
   "fTHhSB": [
@@ -2511,6 +2679,12 @@
     {
       "type": 0,
       "value": "The variant for this version was deleted — choose a variant to restore its content into."
+    }
+  ],
+  "he9IcT": [
+    {
+      "type": 0,
+      "value": "Original"
     }
   ],
   "hsYvDX": [
@@ -2877,6 +3051,12 @@
       "value": "Timezone updated"
     }
   ],
+  "oShn7Y": [
+    {
+      "type": 0,
+      "value": "Square (1:1)"
+    }
+  ],
   "oT3u80": [
     {
       "type": 0,
@@ -2925,6 +3105,12 @@
       "value": "Reset your password"
     }
   ],
+  "p1mpVF": [
+    {
+      "type": 0,
+      "value": "Aspect ratio"
+    }
+  ],
   "p4N05H": [
     {
       "type": 0,
@@ -2941,6 +3127,12 @@
     {
       "type": 0,
       "value": "Could not load passkeys. Please try again."
+    }
+  ],
+  "pMBcP0": [
+    {
+      "type": 0,
+      "value": "Focus point: automatic"
     }
   ],
   "pOSP8v": [
@@ -3001,6 +3193,12 @@
     {
       "type": 0,
       "value": "moved"
+    }
+  ],
+  "qyKNtc": [
+    {
+      "type": 0,
+      "value": "Flip vertically"
     }
   ],
   "r0FgVC": [
@@ -3155,6 +3353,36 @@
       "value": "Cancel upload"
     }
   ],
+  "tYTYvX": [
+    {
+      "type": 0,
+      "value": "Focus point horizontal"
+    }
+  ],
+  "tf1lIh": [
+    {
+      "type": 0,
+      "value": "Free"
+    }
+  ],
+  "tokV53": [
+    {
+      "type": 1,
+      "value": "px"
+    },
+    {
+      "type": 0,
+      "value": " px ("
+    },
+    {
+      "type": 1,
+      "value": "percent"
+    },
+    {
+      "type": 0,
+      "value": "%)"
+    }
+  ],
   "tsx/60": [
     {
       "type": 0,
@@ -3165,6 +3393,12 @@
     {
       "type": 0,
       "value": "Status"
+    }
+  ],
+  "u+9P6V": [
+    {
+      "type": 0,
+      "value": "Focus point"
     }
   ],
   "u2dnDo": [
@@ -3425,6 +3659,12 @@
     {
       "type": 0,
       "value": "Language"
+    }
+  ],
+  "y3ckvk": [
+    {
+      "type": 0,
+      "value": "Rotate left"
     }
   ],
   "yKtHhI": [

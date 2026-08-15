@@ -6,6 +6,7 @@ import {
   createGenerator,
 } from 'fumadocs-typescript'
 import { AutoTypeTable } from 'fumadocs-typescript/ui'
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
 
@@ -19,6 +20,8 @@ const generator = createGenerator({
 export function getMDXComponents(components?: MDXComponents): MDXComponents {
   return {
     ...defaultMdxComponents,
+    Accordion,
+    Accordions,
     Mermaid,
     PreviewCard,
     Tab,

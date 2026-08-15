@@ -27,6 +27,7 @@ import {
   type KnobPlacement,
   type KnobSide,
 } from '#schema'
+import { createPointerEvent } from '#ui/__fixtures__/pointer-events.js'
 
 import type {
   NodeOverlayAction,
@@ -35,7 +36,6 @@ import type {
 import type { OverlayRect } from '../../store.js'
 
 import { getActiveEditorStore } from '../../editor-store-context.js'
-import { createPointerEvent } from '../../richtext/__fixtures__/canvas-play.js'
 import { awaitCanvasReady } from '../../stories/dnd-test-utils.js'
 import { getNodeScreenPosition } from '../../utils.js'
 import { OverlayStoryShell } from '../__fixtures__/overlay-story-shell.js'

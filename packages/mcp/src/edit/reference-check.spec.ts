@@ -150,6 +150,49 @@ describe('referenceProblems', () => {
     expect(bag['poster']).toMatchObject({ kind: 'image' })
     expect(props.shape.poster.safeParse(bag['poster']).success).toBe(false)
   })
+
+  // The rule the two tests either side of this one encode together: snapshot
+  // keys are replaced from the row, authored keys pass through, the rest go.
+  it('keeps the authored keys a caller wrote beside the id', () => {
+    const { bag, problems } = resolve({
+      image: {
+        id: IMAGE_ID,
+        alt: 'Sunrise over the bay',
+        priority: true,
+        image: { crop: { x: 0, y: 0, width: 0.5, height: 1 }, rotate: 90 },
+      },
+    })
+
+    expect(problems).toEqual([])
+    expect(bag['image']).toEqual({
+      ...image,
+      $asset: true,
+      alt: 'Sunrise over the bay',
+      priority: true,
+      image: { crop: { x: 0, y: 0, width: 0.5, height: 1 }, rotate: 90 },
+    })
+    expect(props.shape.image.safeParse(bag['image']).success).toBe(true)
+  })
+
+  it('drops everything that is neither the id nor an authored key', () => {
+    const { bag } = resolve({
+      image: { id: IMAGE_ID, width: 1, thumbhash: 'nope', bogus: 1 },
+    })
+
+    expect(bag['image']).toEqual({ ...image, $asset: true })
+  })
+
+  it('leaves an invalid authored value to the field schema', () => {
+    const { bag, problems } = resolve({
+      image: {
+        id: IMAGE_ID,
+        image: { crop: { x: 5, y: 0, width: 1, height: 1 } },
+      },
+    })
+
+    expect(problems).toEqual([])
+    expect(props.shape.image.safeParse(bag['image']).success).toBe(false)
+  })
 })
 
 describe('referenceIdsOf', () => {

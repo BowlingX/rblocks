@@ -1,0 +1,73 @@
+/**
+ * ImageEditDialog
+ * Hosts the ImageEditor beside the per-placement details.
+ */
+
+@layer blocks.modifiers {
+  .body {
+    /* The editor's viewport is a size container, so `100cqb` resolves only
+       once a definite block size reaches it from here. */
+    flex: 1;
+    min-block-size: 0;
+    display: grid;
+    /* A fixed sidebar track keeps its width when the dialog hits `max-width`,
+       pushing the panel past the popup's edge. Both columns must give way. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--blocks-spacing-lg);
+
+    /* The lazy fallback is the body's only child until the editor loads. */
+    & > *:only-child {
+      grid-area: 1 / 1 / -1 / -1;
+      place-self: center;
+    }
+  }
+
+  /* Deliberately not a scroll container: `overflow-y: auto` clips at the
+     padding box, cutting focus rings and the start of every label. */
+  .details {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-md);
+    border-inline-start: 1px solid var(--blocks-border);
+    padding-inline-start: var(--blocks-spacing-lg);
+    /* Grid children floor at min-content, so without this the form can end up
+       wider than its track and spill over the editor. */
+    min-inline-size: 0;
+    /* Labels here are phrases, not words: size their column to the longest
+       one rather than to a ratio. */
+    --blocks-field-column: minmax(0, auto) minmax(0, 1fr);
+  }
+
+  .footer {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--blocks-spacing-sm);
+    border-block-start: 1px solid var(--blocks-border);
+    padding-block-start: var(--blocks-spacing-md);
+  }
+
+  @media (width < 60rem) {
+    .body {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto auto;
+    }
+
+    .details {
+      grid-column: 1;
+      grid-row: 2;
+      border-inline-start: none;
+      padding-inline-start: 0;
+      border-block-start: 1px solid var(--blocks-border);
+      padding-block-start: var(--blocks-spacing-md);
+    }
+
+    .footer {
+      grid-row: 3;
+    }
+  }
+}

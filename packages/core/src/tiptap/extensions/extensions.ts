@@ -17,6 +17,7 @@ import type {
 
 import { AssetLinkMark } from './asset-link-mark.js'
 import { AssetNode } from './asset-node.js'
+import { EditableGatedLink } from './editable-gated-link.js'
 
 function createInlineSpanNode(className?: string) {
   return TiptapNode.create({
@@ -147,15 +148,11 @@ export interface BuildExtensionsOptions {
   /** Replacement asset-link mark, e.g. the client variant with editor affordance styling. */
   assetLinkMark?: AnyExtension
   /**
-   * Enable Tiptap's built-in undo/redo. Default: false.
-   *
-   * The Yjs `Collaboration` extension provides its own history and warns at
-   * runtime if Tiptap's undoRedo is also active; only enable this before the
-   * editor is bound to the global document.
+   * Enable Tiptap's built-in undo/redo. Default: false — `CollaborationSync`
+   * brings its own history and warns when both are active, so only enable this
+   * for editors not bound to the global document.
    */
   undoRedo?: false | Record<string, never>
-  /** `readonly` drops interaction-only plugins but keeps the schema identical to `editing`. Default: `editing`. */
-  interaction?: 'readonly' | 'editing'
   /** Drop-cursor class, injected by the editor client so schema-only consumers stay CSS-free. */
   dropCursorClass?: string
 }
@@ -169,10 +166,8 @@ function buildStarterKitOptions(
   nc: RichTextNodeClasses,
   singleBlock: SingleBlockConfig | null | undefined,
   undoRedo: false | Record<string, never>,
-  interaction: 'readonly' | 'editing',
   dropCursorClass: string | undefined,
 ) {
-  const readonly = interaction === 'readonly'
   const hasList = features.bulletList || features.orderedList
   return {
     undoRedo,
@@ -193,21 +188,13 @@ function buildStarterKitOptions(
       classOrEmpty(nc.orderedList),
     ),
     listItem: whenEnabled(hasList, classOrEmpty(nc.listItem)),
-    listKeymap: whenEnabled(hasList && !readonly, {}),
+    listKeymap: whenEnabled(hasList, {}),
     blockquote: whenEnabled(features.blockquote, classOrEmpty(nc.blockquote)),
     codeBlock: whenEnabled(features.codeBlock, classOrEmpty(nc.codeBlock)),
     hardBreak: classOrEmpty(nc.hardBreak),
-    dropcursor: whenEnabled(!readonly, {
-      color: false as const,
-      class: dropCursorClass,
-    }),
+    dropcursor: { color: false as const, class: dropCursorClass },
     trailingNode: false as const,
-    ...(readonly
-      ? {
-          gapcursor: false as const,
-          link: { openOnClick: false, autolink: false, linkOnPaste: false },
-        }
-      : {}),
+    link: false as const,
   }
 }
 
@@ -233,7 +220,6 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     assetNode,
     assetLinkMark,
     undoRedo = false,
-    interaction = 'editing',
     dropCursorClass,
   } = options
 
@@ -245,10 +231,10 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
         nc,
         singleBlock,
         undoRedo,
-        interaction,
         dropCursorClass,
       ),
     ),
+    EditableGatedLink,
   ]
   if (singleBlock) exts.push(createSingleBlockDocument(singleBlock))
   exts.push(createInlineSpanNode(nc.inlineSpan))

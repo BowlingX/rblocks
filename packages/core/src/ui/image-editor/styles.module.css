@@ -1,0 +1,285 @@
+/**
+ * ImageEditor
+ * Crop, rotate, flip and focal-point editing for a single image.
+ */
+
+@layer blocks.components {
+  .root {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--blocks-spacing-md);
+    min-block-size: 0;
+    --image-editor-duration: 220ms;
+    --image-editor-handle: 12px;
+  }
+
+  .toolbar {
+    justify-self: center;
+  }
+
+  .aspectSelect {
+    flex: 0 0 auto;
+    inline-size: 11rem;
+  }
+
+  /* A real box, not `display: contents` — the trigger must be hoverable. */
+  .tooltipWrapper {
+    display: inline-flex;
+  }
+
+  .tooltipHint {
+    display: block;
+    max-inline-size: 16rem;
+    margin-block-start: var(--blocks-spacing-xs);
+    color: var(--blocks-muted-foreground);
+    font-size: var(--blocks-font-size-xs);
+  }
+
+  .viewport {
+    position: relative;
+    container-type: size;
+    min-block-size: 0;
+    padding: var(--blocks-spacing-lg);
+    background-color: var(--blocks-muted);
+    border: 1px solid var(--blocks-border);
+    border-radius: var(--blocks-radius-md);
+    contain: layout paint;
+  }
+
+  /*
+   * Out of flow and centred on its own midpoint: when rotated a quarter turn
+   * the frame's layout box is taller than the viewport even though its painted
+   * footprint fits, so it must not size the viewport.
+   * `--aspect` is unitless to drive both aspect-ratio and the calc below.
+   */
+  .frame {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    translate: -50% -50%;
+    aspect-ratio: var(--aspect);
+    inline-size: min(100cqi, calc(100cqb * var(--aspect)));
+  }
+
+  .mirror,
+  .rotator {
+    position: absolute;
+    inset: 0;
+  }
+
+  .mirror {
+    scale: var(--mirror-x) var(--mirror-y);
+  }
+
+  .rotator {
+    rotate: calc(var(--turns) * 90deg);
+  }
+
+  .image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: fill;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .cropLayer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /* Physical offsets: image coordinates do not mirror under `direction: rtl`. */
+  .cropBox {
+    position: absolute;
+    left: calc(var(--crop-x) * 100%);
+    top: calc(var(--crop-y) * 100%);
+    width: calc(var(--crop-w) * 100%);
+    height: calc(var(--crop-h) * 100%);
+  }
+
+  .mask {
+    box-shadow: 0 0 0 100vmax
+      color-mix(in oklch, var(--blocks-background) 62%, transparent);
+    pointer-events: none;
+  }
+
+  .cropRect {
+    outline: 1px solid var(--blocks-primary-foreground);
+    cursor: move;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .thirds {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    --thirds-line: color-mix(
+      in oklch,
+      var(--blocks-primary-foreground) 55%,
+      transparent
+    );
+    --thirds-stops:
+      transparent calc(33.333% - 0.5px),
+      var(--thirds-line) calc(33.333% - 0.5px) calc(33.333% + 0.5px),
+      transparent calc(33.333% + 0.5px) calc(66.666% - 0.5px),
+      var(--thirds-line) calc(66.666% - 0.5px) calc(66.666% + 0.5px),
+      transparent calc(66.666% + 0.5px);
+    background-image:
+      linear-gradient(to right, var(--thirds-stops)),
+      linear-gradient(to bottom, var(--thirds-stops));
+  }
+
+  .guide {
+    position: absolute;
+    background-color: var(--blocks-primary);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .guideVertical {
+    inset-block: 0;
+    inset-inline-start: 50%;
+    inline-size: 1px;
+  }
+
+  .guideHorizontal {
+    inset-inline: 0;
+    inset-block-start: 50%;
+    block-size: 1px;
+  }
+
+  .handle {
+    position: absolute;
+    inline-size: var(--image-editor-handle);
+    block-size: var(--image-editor-handle);
+    margin: calc(var(--image-editor-handle) / -2) 0 0
+      calc(var(--image-editor-handle) / -2);
+    background-color: var(--blocks-primary-foreground);
+    border: 1px solid var(--blocks-primary);
+    border-radius: var(--blocks-radius-sm);
+    touch-action: none;
+  }
+
+  .focalMarker {
+    position: absolute;
+    inline-size: 20px;
+    block-size: 20px;
+    margin: -10px 0 0 -10px;
+    border: 2px solid var(--blocks-primary-foreground);
+    border-radius: var(--blocks-radius-full);
+    box-shadow: 0 0 0 1px var(--blocks-primary);
+    touch-action: none;
+    cursor: grab;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 7px;
+      background-color: var(--blocks-primary-foreground);
+      border-radius: var(--blocks-radius-full);
+    }
+  }
+
+  /* Keyboard-only controls: out of flow so they claim no row and no gap. */
+  .controls {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+  }
+
+  .range {
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .frame {
+      transition: inline-size var(--image-editor-duration) ease-out;
+    }
+
+    .mirror {
+      transition: scale var(--image-editor-duration) ease-out;
+    }
+
+    .rotator {
+      transition: rotate var(--image-editor-duration) ease-out;
+    }
+  }
+}
+
+@layer blocks.modifiers {
+  /* Rotated, the frame's own width spans the viewport's block axis. */
+  .frame[data-quarter-turn='true'] {
+    inline-size: min(100cqb, calc(100cqi * var(--aspect)));
+  }
+
+  .root[data-reduced-motion='true'] {
+    --image-editor-duration: 0s;
+  }
+
+  .cropRect[data-guides='true'] .thirds,
+  .cropRect[data-dragging='true'] .thirds {
+    opacity: 1;
+  }
+
+  .guide[data-visible='true'] {
+    opacity: 1;
+  }
+
+  /*
+   * The keyboard controls are visually hidden ranges rendered outside the
+   * image, so focus is mirrored onto the geometry they actually move.
+   */
+  .cropRect[data-focused='true'] {
+    outline: 2px solid var(--blocks-ring);
+    outline-offset: 1px;
+  }
+
+  .cropRect[data-focused='true'] .thirds {
+    opacity: 1;
+  }
+
+  .focalMarker[data-focused='true'] {
+    box-shadow:
+      0 0 0 1px var(--blocks-primary),
+      0 0 0 4px var(--blocks-ring);
+  }
+
+  .handle[data-focused='true'] {
+    background-color: var(--blocks-ring);
+    scale: 1.5;
+  }
+
+  .handle[data-display-anchor='nw'],
+  .handle[data-display-anchor='se'] {
+    cursor: nwse-resize;
+  }
+
+  .handle[data-display-anchor='ne'],
+  .handle[data-display-anchor='sw'] {
+    cursor: nesw-resize;
+  }
+
+  .handle[data-display-anchor='n'],
+  .handle[data-display-anchor='s'] {
+    cursor: ns-resize;
+  }
+
+  .handle[data-display-anchor='e'],
+  .handle[data-display-anchor='w'] {
+    cursor: ew-resize;
+  }
+
+  .root[data-disabled='true'] .rotator {
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .focalMarker[data-hidden='true'] {
+    display: none;
+  }
+}

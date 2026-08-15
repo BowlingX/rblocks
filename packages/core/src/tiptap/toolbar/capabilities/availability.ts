@@ -7,6 +7,8 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
+import { resolveBlockAssetAccept } from './block-assets.js'
+
 export interface CapabilitiesParams {
   singleBlock?: SingleBlockConfig | null
   features?: RichTextFieldMeta['features']
@@ -56,6 +58,9 @@ const ITEM_AVAILABILITY: Readonly<Record<RichTextToolbarItem, Availability>> = {
   alignRight: (p) => p.hasExtension('textAlign'),
   alignJustify: (p) => p.hasExtension('textAlign'),
   assetLink: (p, { assets }) => !!assets && p.hasMark('assetLink'),
+  // Not `hasNode('asset')`: the extension is pushed unconditionally.
+  editImage: (_p, { singleBlock, assets }) =>
+    !singleBlock && resolveBlockAssetAccept(assets).includes('image'),
   separator: () => true,
 }
 

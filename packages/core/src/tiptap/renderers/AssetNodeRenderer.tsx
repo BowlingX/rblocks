@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 
 import type { Node } from '@tiptap/pm/model'
 
@@ -7,13 +7,15 @@ import { cx } from 'cva'
 import type { AssetDeliveryRaw } from '#fields/asset/types.js'
 import type { AssetNodeAttrs } from '#tiptap/extensions/asset-attrs.js'
 
+import { outputSizeOf } from '#cms/assets/image-options.js'
 import { thumbhashToDataUrl } from '#cms/assets/thumbhash-placeholder.js'
+import {
+  imageLoadingProps,
+  readAssetNodeAttrs,
+} from '#tiptap/extensions/asset-attrs.js'
+import { assetNodeVariantKey } from '#tiptap/extensions/asset-node.js'
 
 import styles from '../extensions/asset-node.module.css'
-
-function attrsOf(node: Node): AssetNodeAttrs {
-  return node.attrs as AssetNodeAttrs
-}
 
 function placeholderStyle(
   thumbhash?: string | null,
@@ -27,10 +29,7 @@ function placeholderStyle(
  * payload, and a component element carries its props along — including the
  * ProseMirror `Node`, a class instance that cannot cross that boundary.
  */
-function placeholderElement(
-  attrs: AssetNodeAttrs,
-  className?: string,
-): ReactNode {
+function placeholderElement(attrs: AssetNodeAttrs, className?: string) {
   const placeholder =
     attrs.kind === 'image' ? thumbhashToDataUrl(attrs.thumbhash) : undefined
   if (!placeholder) return null
@@ -46,7 +45,12 @@ function placeholderElement(
   )
 }
 
-function imageElement(raw: AssetDeliveryRaw, className?: string): ReactNode {
+function imageElement(
+  raw: AssetDeliveryRaw,
+  attrs: AssetNodeAttrs,
+  className?: string,
+) {
+  const size = outputSizeOf(attrs.image, raw.width, raw.height)
   return (
     // oxlint-disable-next-line next/no-img-element
     <img
@@ -55,21 +59,25 @@ function imageElement(raw: AssetDeliveryRaw, className?: string): ReactNode {
       srcSet={raw.sources
         .map((source) => `${source.url} ${source.width}w`)
         .join(', ')}
-      width={raw.width ?? undefined}
-      height={raw.height ?? undefined}
-      alt={raw.altText ?? ''}
-      loading="lazy"
+      width={size.width ?? undefined}
+      height={size.height ?? undefined}
+      alt={attrs.alt ?? raw.altText ?? ''}
+      {...imageLoadingProps(attrs.priority)}
       style={placeholderStyle(raw.thumbhash)}
     />
   )
 }
 
-function videoElement(raw: AssetDeliveryRaw, className?: string): ReactNode {
+function videoElement(
+  raw: AssetDeliveryRaw,
+  attrs: AssetNodeAttrs,
+  className?: string,
+) {
   return (
     <video
       className={cx(styles['video'], className)}
       src={raw.downloadUrl ?? undefined}
-      aria-label={raw.altText ?? 'Video'}
+      aria-label={attrs.alt ?? raw.altText ?? 'Video'}
       controls
     >
       <track kind="captions" />
@@ -84,21 +92,23 @@ function videoElement(raw: AssetDeliveryRaw, className?: string): ReactNode {
  */
 export function createAssetPlaceholderRenderer(className?: string) {
   return function AssetPlaceholderRenderer({ node }: { node: Node }) {
-    return placeholderElement(attrsOf(node), className)
+    return placeholderElement(readAssetNodeAttrs(node.attrs), className)
   }
 }
 
 export function createAssetDeliveryRenderer(
-  byId: Map<string, AssetDeliveryRaw>,
+  byVariant: Map<string, AssetDeliveryRaw>,
   className?: string,
 ) {
   return function AssetDeliveryRenderer({ node }: { node: Node }) {
-    const attrs = attrsOf(node)
-    const raw = attrs.id ? byId.get(attrs.id) : undefined
+    const attrs = readAssetNodeAttrs(node.attrs)
+    const raw = attrs.id ? byVariant.get(assetNodeVariantKey(attrs)) : undefined
     if (!raw) return placeholderElement(attrs, className)
-    if (raw.kind === 'image' && raw.src) return imageElement(raw, className)
+    if (raw.kind === 'image' && raw.src) {
+      return imageElement(raw, attrs, className)
+    }
     if (raw.kind === 'video' && raw.downloadUrl) {
-      return videoElement(raw, className)
+      return videoElement(raw, attrs, className)
     }
     return placeholderElement(attrs, className)
   }

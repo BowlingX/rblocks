@@ -2,11 +2,13 @@ import type { RJSFSchema } from '@rjsf/utils'
 
 import { z } from 'zod'
 
-import { unwrapZodSchema } from '#schema/schema-utils.js'
+import type { CMSFieldMetaWithControl } from '#schema/types.js'
+
+import { getFieldMeta, unwrapZodSchema } from '#schema/schema-utils.js'
 
 import {
   discriminatorField,
-  discriminatorValue,
+  discriminatorValues,
   type ZodDiscriminatedUnionLike,
 } from './discriminated-union.js'
 
@@ -15,6 +17,11 @@ export function transformJsonSchema(
   jsonNode: RJSFSchema,
   defs: Record<string, RJSFSchema> | undefined,
 ) {
+  // A custom control owns its whole value. Returning before `getRefTarget`
+  // also keeps a shared `$defs` entry from being rewritten in place.
+  if ((getFieldMeta(zodSchema) as CMSFieldMetaWithControl | undefined)?.control)
+    return
+
   const unwrapped = unwrapZodSchema(zodSchema)
   const target = getRefTarget(jsonNode, defs)
 
@@ -72,12 +79,13 @@ function transformDiscriminatedUnionJsonSchema(
     firstDiscField instanceof z.ZodLiteral &&
     typeof firstDiscField._zod?.def?.values?.[0] === 'boolean'
 
-  const enumValues = options.map(
+  const enumValues = options.flatMap(
     (opt) =>
-      (discriminatorValue(opt, discriminatorKey) ?? '') as
+      discriminatorValues(opt, discriminatorKey) as (
         | string
         | number
-        | boolean,
+        | boolean
+      )[],
   )
 
   const branches = target.oneOf

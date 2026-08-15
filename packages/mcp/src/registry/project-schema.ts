@@ -30,7 +30,7 @@ export interface ComponentDescriptor {
   slots: SlotDescriptor[]
   externalFields: string[]
   richText: RichTextConstraint[]
-  /** Asset and link props, each written as an id rather than as the object `propsSchema` shows. */
+  /** Asset and link props, each written as an id rather than as the whole object `propsSchema` shows. */
   references: ReferenceFieldConstraint[]
   /**
    * Props applied when a create op omits them, doubling as a worked example

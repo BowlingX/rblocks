@@ -45,9 +45,11 @@ const wrapperStyleActive = {
   display: 'contents',
   pointerEvents: 'auto',
 } as const
-const editorAttributes = {
-  class: editorResetStyles['editor']!,
-  style: 'outline: none;',
+const editorProps = {
+  attributes: {
+    class: editorResetStyles['editor']!,
+    style: 'outline: none;',
+  },
 }
 
 export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
@@ -78,7 +80,6 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
     features,
     assets,
     slashHint,
-    interaction: isActive ? 'editing' : 'readonly',
   })
   const portalContainer = usePortalContainer()
 
@@ -88,9 +89,7 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
       editable: isActive,
       immediatelyRender: true,
       injectCSS: false,
-      enableInputRules: isActive,
-      enablePasteRules: isActive,
-      editorProps: { attributes: editorAttributes },
+      editorProps,
     },
     [extensions],
   )
