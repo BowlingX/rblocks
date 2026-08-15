@@ -4,6 +4,7 @@ export {
   AssetNode,
   collectRichTextAssetMarkers,
 } from './asset-node.js'
+export { syncCollaborationUndo } from './collaboration-sync.js'
 export {
   type BuildExtensionsOptions,
   buildExtensions,

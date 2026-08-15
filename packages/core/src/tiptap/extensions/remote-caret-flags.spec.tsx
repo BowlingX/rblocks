@@ -1,8 +1,3 @@
-import { createElement, type PropsWithChildren } from 'react'
-
-import type { HocuspocusProvider } from '@hocuspocus/provider'
-
-import { HocuspocusRoomContext } from '@hocuspocus/provider-react'
 import { act, render, screen } from '@testing-library/react'
 import { renderHook } from '@testing-library/react'
 import { Editor } from '@tiptap/core'
@@ -10,42 +5,25 @@ import { yCursorPluginKey } from '@tiptap/y-tiptap'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
+import {
+  createRichTextFragment,
+  fakeAwareness,
+  roomWrapper,
+} from '#tiptap/__fixtures__/collab-fragment.js'
+
 import { RemoteCaretFlags } from './remote-caret-flags.js'
 import { useTiptapExtensions } from './use-tiptap-extensions.js'
 
 type RemoteState = { user?: { name: string; color: string }; cursor?: unknown }
 
 function createHarness() {
-  const ydoc = new Y.Doc()
-  const fragment = ydoc.getXmlFragment('field')
-  const paragraph = new Y.XmlElement('paragraph')
-  const text = new Y.XmlText()
-  text.insert(0, 'Hello world')
-  paragraph.insert(0, [text])
-  fragment.push([paragraph])
-
+  const { ydoc, fragment, content: text } = createRichTextFragment()
   const states = new Map<number, RemoteState>()
-  const awareness = {
-    setLocalStateField: () => {},
-    getLocalState: () => null,
-    getStates: () => states,
-    on: () => {},
-    off: () => {},
-  }
-  const provider = { awareness } as unknown as HocuspocusProvider
-  const contextValue = { provider }
+  const wrapper = roomWrapper(fakeAwareness(states))
 
-  const wrapper = ({ children }: PropsWithChildren) =>
-    createElement(
-      HocuspocusRoomContext.Provider,
-      { value: contextValue },
-      children,
-    )
-
-  const { result } = renderHook(
-    () => useTiptapExtensions({ fragment, interaction: 'readonly' }),
-    { wrapper },
-  )
+  const { result } = renderHook(() => useTiptapExtensions({ fragment }), {
+    wrapper,
+  })
   const editor = new Editor({ extensions: result.current, editable: false })
 
   const setRemoteCursor = (clientId: number, state: RemoteState | null) => {

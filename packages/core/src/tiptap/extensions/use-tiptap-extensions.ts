@@ -4,7 +4,6 @@ import { useMemo } from 'react'
 
 import type * as Y from 'yjs'
 
-import { Collaboration } from '@tiptap/extension-collaboration'
 import { ReactNodeViewRenderer } from '@tiptap/react'
 import { cx } from 'cva'
 
@@ -20,13 +19,13 @@ import { useOptionalHocuspocusProvider } from '#sync'
 
 import { AssetLinkMark } from './asset-link-mark.js'
 import { AssetNodeView } from './asset-node-view.js'
-import { AssetNode } from './asset-node.js'
+import { ASSET_NODE_NAME, AssetNode } from './asset-node.js'
 import assetStyles from './asset-node.module.css'
 import {
   renderCollabCaret,
   renderCollabSelection,
 } from './collaboration-caret.js'
-import { CollaborationUndoCleanup } from './collaboration-undo-cleanup.js'
+import { CollaborationSync } from './collaboration-sync.js'
 import {
   type BuildExtensionsOptions,
   buildExtensions,
@@ -38,20 +37,39 @@ import {
   type FragmentMapping,
   PrebuiltFragmentDoc,
 } from './prebuilt-fragment-doc.js'
-import { ReadonlySync } from './readonly-sync.js'
 import { ScopedCollaborationCaret } from './scoped-collaboration-caret.js'
 
 const AssetNodeWithView = AssetNode.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(AssetNodeView)
+    // Without position tracking an edit above the node leaves `currentPos`
+    // stale, and Tiptap's deferred selection sync then clears the selection
+    // outline off the node the user just clicked.
+    return ReactNodeViewRenderer(AssetNodeView, {
+      trackNodeViewPosition: true,
+    })
   },
 })
 
+function hasAssetNode(fragment: Y.XmlFragment | null | undefined) {
+  if (!fragment) return false
+  const walker = fragment.createTreeWalker(
+    (node) => (node as Y.XmlElement).nodeName === ASSET_NODE_NAME,
+  )
+  return !walker.next().done
+}
+
+/**
+ * An editor with no node views skips the doc-view rebuild `EditorContent` does
+ * on mount, so only fields that can hold an asset get the React view. The
+ * fragment is scanned too, for content authored before `assets` was removed.
+ */
 function configureAssetNode(
   assets: RichTextAssetsMeta | null | undefined,
   nodeClasses: RichTextNodeClasses | null | undefined,
+  fragment: Y.XmlFragment | null | undefined,
 ) {
-  return AssetNodeWithView.configure({
+  const node = assets || hasAssetNode(fragment) ? AssetNodeWithView : AssetNode
+  return node.configure({
     assets: assets ?? null,
     ...(nodeClasses?.asset
       ? { HTMLAttributes: { class: nodeClasses.asset } }
@@ -80,7 +98,6 @@ interface UseTiptapExtensionsParams {
   undoRedo?: BuildExtensionsOptions['undoRedo']
   slashHint?: string | null
   placeholder?: string | null
-  interaction?: BuildExtensionsOptions['interaction']
 }
 
 export function useTiptapExtensions({
@@ -92,7 +109,6 @@ export function useTiptapExtensions({
   undoRedo,
   slashHint,
   placeholder,
-  interaction = 'editing',
 }: UseTiptapExtensionsParams) {
   const provider = useOptionalHocuspocusProvider()
   const proxyBase = useAssetProxyBase()
@@ -102,26 +118,20 @@ export function useTiptapExtensions({
       nodeClasses,
       singleBlock,
       features: resolveEnabledFeatures(features),
-      assetNode: configureAssetNode(assets, nodeClasses),
+      assetNode: configureAssetNode(assets, nodeClasses, fragment),
       assetLinkMark: configureAssetLinkMark(proxyBase, nodeClasses),
       undoRedo: undoRedo ?? (fragment ? false : {}),
-      interaction,
       dropCursorClass: extensionStyles['dropCursor'],
     })
-    if ((slashHint || placeholder) && interaction !== 'readonly') {
+    if (slashHint || placeholder) {
       exts.push(createPlaceholderExtension({ slashHint, placeholder }))
     }
     if (!fragment) return exts
     const mapping: FragmentMapping = new Map()
-    exts.push(PrebuiltFragmentDoc.configure({ fragment, mapping }))
-    if (interaction === 'readonly') {
-      exts.push(ReadonlySync.configure({ fragment, mapping }))
-    } else {
-      exts.push(
-        Collaboration.configure({ fragment, ySyncOptions: { mapping } }),
-        CollaborationUndoCleanup,
-      )
-    }
+    exts.push(
+      PrebuiltFragmentDoc.configure({ fragment, mapping }),
+      CollaborationSync.configure({ fragment, ySyncOptions: { mapping } }),
+    )
     if (provider) {
       exts.push(
         ScopedCollaborationCaret.configure({
@@ -141,7 +151,6 @@ export function useTiptapExtensions({
     undoRedo,
     slashHint,
     placeholder,
-    interaction,
     provider,
     proxyBase,
   ])
