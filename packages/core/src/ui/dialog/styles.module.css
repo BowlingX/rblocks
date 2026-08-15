@@ -103,11 +103,4 @@
       height: 100%;
     }
   }
-
-  .lazyFallback {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--blocks-spacing-lg);
-  }
 }

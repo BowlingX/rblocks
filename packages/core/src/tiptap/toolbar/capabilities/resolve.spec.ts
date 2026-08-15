@@ -24,6 +24,12 @@ describe('editImage availability', () => {
     )
   })
 
+  it('is withheld when the field turns image editing off', () => {
+    expect(autoItems({ assets: { imageEdit: false } })).not.toContain(
+      'editImage',
+    )
+  })
+
   it('is withheld in every single-block mode, which holds no asset node', () => {
     for (const tag of ['inline', 'paragraph', 'heading'] as const) {
       expect(autoItems({ assets: IMAGES, singleBlock: { tag } })).not.toContain(

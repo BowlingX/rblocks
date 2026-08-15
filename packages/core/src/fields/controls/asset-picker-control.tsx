@@ -21,6 +21,7 @@ import { useAssetImageEdit } from './use-asset-image-edit.js'
 
 interface AssetPickerOptions extends Record<string, unknown> {
   accept?: AssetKind[]
+  imageEdit?: boolean
 }
 
 export function AssetPickerControl({
@@ -60,7 +61,7 @@ export function AssetPickerControl({
     (_index: number, marker: AssetFieldValue) => onChange(marker),
     [onChange],
   )
-  const edit = useAssetImageEdit(markers, handleEdited)
+  const edit = useAssetImageEdit(markers, handleEdited, options?.imageEdit)
 
   const handleOpen = useCallback(() => setOpen(true), [])
   const handleClear = useCallback(() => {

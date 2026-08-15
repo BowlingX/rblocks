@@ -60,6 +60,8 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
   assetMetadataSchema?: WorkspaceConfigValue['assetMetadataSchema']
   /** Custom form controls referenced by component, document-meta, and asset-metadata schemas via `createCustomField`. */
   customControls?: CustomControls
+  /** Turns a document link into a URL, so the editor renders and follows the same address the app does. Defaults to `/<slugPath>`. */
+  resolveDocumentHref?: WorkspaceConfigValue['resolveDocumentHref']
   /** Loads consumer message catalogs for a locale, merged into the app messages. */
   loadMessages?: LoadMessages
   /**
@@ -76,6 +78,7 @@ type ShellProps = Pick<
   | 'resolve'
   | 'assetMetadataSchema'
   | 'customControls'
+  | 'resolveDocumentHref'
 > & { assetProxyBasePath: string }
 
 const Shell = ({
@@ -85,6 +88,7 @@ const Shell = ({
   assetProxyBasePath,
   assetMetadataSchema,
   customControls,
+  resolveDocumentHref,
 }: ShellProps) => {
   const intl = useIntl()
   const resolvedComponents = useMemo(
@@ -125,6 +129,7 @@ const Shell = ({
       previews,
       assetMetadataSchema,
       customControls,
+      resolveDocumentHref,
     }),
     [
       resolvedComponents,
@@ -133,6 +138,7 @@ const Shell = ({
       previews,
       assetMetadataSchema,
       customControls,
+      resolveDocumentHref,
     ],
   )
 
@@ -153,6 +159,7 @@ export const Main = ({
   assetProxyBasePath,
   assetMetadataSchema,
   customControls,
+  resolveDocumentHref,
   loadMessages,
   serviceWorker,
   ...authProps
@@ -180,6 +187,7 @@ export const Main = ({
                     assetProxyBasePath={backendUrls.assetProxyBase}
                     assetMetadataSchema={assetMetadataSchema}
                     customControls={customControls}
+                    resolveDocumentHref={resolveDocumentHref}
                   />
                   <Toaster />
                   {serviceWorker ? (

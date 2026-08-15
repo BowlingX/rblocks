@@ -299,3 +299,29 @@ export const IndicatorTest = meta.story({
     })
   },
 })
+
+/**
+ * A popup animating open is scaled, and `getBoundingClientRect` reports that
+ * scale — so the indicator must be placed from layout metrics instead.
+ */
+export const IndicatorInsideScaledAncestor = meta.story({
+  render: () => (
+    <div style={{ transform: 'scale(0.5)', transformOrigin: 'top left' }}>
+      <RadioSegmentButtons options={viewOptions} defaultValue="week" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const radiogroup = canvas.getByRole('radiogroup')
+    const indicator = () =>
+      radiogroup.querySelector<HTMLElement>(':scope > div[aria-hidden="true"]')
+
+    await waitFor(() => {
+      expect(indicator()).toBeTruthy()
+    })
+
+    const active = canvas.getByText('Week').closest('label') as HTMLElement
+    expect(indicator()?.style.left).toBe(`${active.offsetLeft}px`)
+    expect(indicator()?.style.width).toBe(`${active.offsetWidth}px`)
+  },
+})

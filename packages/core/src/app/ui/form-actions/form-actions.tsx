@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { FormattedMessage } from 'react-intl'
 
@@ -11,6 +11,8 @@ import styles from './styles.module.css'
 
 interface FormActionsProps {
   submitting?: boolean
+  /** Actions pinned to the opposite edge, e.g. destructive or secondary icons. */
+  leading?: ReactNode
   label: string
   submittingLabel?: string
   submitVariant?: ComponentProps<typeof Button>['variant']
@@ -21,6 +23,7 @@ interface FormActionsProps {
 
 export function FormActions({
   submitting = false,
+  leading,
   label,
   submittingLabel = label,
   submitVariant = 'primary',
@@ -29,6 +32,7 @@ export function FormActions({
 }: FormActionsProps) {
   const buttons = (
     <>
+      {leading ? <div className={styles['leading']}>{leading}</div> : null}
       {onCancel && (
         <Button
           type="button"

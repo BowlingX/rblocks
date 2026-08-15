@@ -57,10 +57,13 @@ const ITEM_AVAILABILITY: Readonly<Record<RichTextToolbarItem, Availability>> = {
   alignCenter: (p) => p.hasExtension('textAlign'),
   alignRight: (p) => p.hasExtension('textAlign'),
   alignJustify: (p) => p.hasExtension('textAlign'),
-  assetLink: (p, { assets }) => !!assets && p.hasMark('assetLink'),
+  // `assets` decides which options the picker offers, not whether it exists.
+  link: (p) => p.hasMark('link'),
   // Not `hasNode('asset')`: the extension is pushed unconditionally.
   editImage: (_p, { singleBlock, assets }) =>
-    !singleBlock && resolveBlockAssetAccept(assets).includes('image'),
+    !singleBlock &&
+    assets?.imageEdit !== false &&
+    resolveBlockAssetAccept(assets).includes('image'),
   separator: () => true,
 }
 

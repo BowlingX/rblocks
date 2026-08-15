@@ -1,5 +1,7 @@
 import type { ComponentSchemaInput, ExternalFieldDescriptor } from '#schema'
 
+import { allDocsOf } from '#cms/document/create-page-document.js'
+
 import {
   NODE_TYPE_SLOT,
   type PageDocument,
@@ -37,7 +39,7 @@ export function createNodeFieldIndex(doc: PageDocument<SchemaRegistry>) {
     if (cached && cached.getNodeType(nodeId)) return cached
 
     nodeDocCache.delete(nodeId)
-    for (const d of doc.allDocs()) {
+    for (const d of allDocsOf(doc)) {
       if (d.getNodeType(nodeId)) {
         nodeDocCache.set(nodeId, d)
         return d

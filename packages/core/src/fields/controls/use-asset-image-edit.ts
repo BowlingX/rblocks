@@ -18,6 +18,7 @@ import {
 export function useAssetImageEdit(
   markers: readonly AssetFieldValue[],
   onEdited: (index: number, marker: AssetFieldValue) => void,
+  imageEdit?: boolean,
 ) {
   const [index, setIndex] = useState<number | null>(null)
   const [open, setOpen] = useState(false)
@@ -50,6 +51,6 @@ export function useAssetImageEdit(
       onOpenChange: setOpen,
       session,
     },
-    open: openAt,
+    open: imageEdit === false ? undefined : openAt,
   }
 }

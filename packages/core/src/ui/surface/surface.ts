@@ -19,4 +19,7 @@ export const surfaceFooter = cva({ base: styles['footer'] })
 
 export const surfaceHeader = cva({ base: styles['header'] })
 
+/** Centres a spinner while a lazily loaded popup body resolves. */
+export const surfaceLazyFallback = cva({ base: styles['lazyFallback'] })
+
 export const surfaceTitle = cva({ base: styles['headerTitle'] })

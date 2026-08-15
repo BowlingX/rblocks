@@ -12,7 +12,7 @@
     max-width: 100%;
   }
 
-  .assetLink {
+  .link {
     color: var(--blocks-primary);
     text-decoration: underline dotted;
     text-underline-offset: 2px;

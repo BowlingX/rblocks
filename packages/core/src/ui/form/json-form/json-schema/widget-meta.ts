@@ -59,6 +59,12 @@ export function applyWidgetMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
     case 'radio':
       uiSchema['ui:widget'] = 'RadioWidget'
       return 'continue'
+    case 'collapsed':
+      uiSchema['ui:options'] = { ...uiSchema['ui:options'], collapsed: true }
+      return 'continue'
+    case 'plain':
+      uiSchema['ui:options'] = { ...uiSchema['ui:options'], plain: true }
+      return 'continue'
     case 'external':
       return 'external'
     case 'datetime':

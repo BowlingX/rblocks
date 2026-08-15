@@ -1,10 +1,10 @@
 import { assetImageOptionsSchema } from '@rblocks/core/cms/assets'
 import { ASSET_ALT_MAX_LENGTH } from '@rblocks/core/fields'
 import {
-  ASSET_LINK_MARK_NAME,
   ASSET_NODE_NAME,
   buildFieldPmSchema,
   HEADING_LEVELS,
+  LINK_MARK_NAME,
 } from '@rblocks/core/tiptap/schema'
 import { Node as PmNode, type Schema } from '@tiptap/pm/model'
 import { z } from 'zod'
@@ -126,7 +126,10 @@ export function richTextProblems(
 
   if (!constraint.assetKinds) {
     walkPmJson(json, (node) => {
-      if (node.type === ASSET_NODE_NAME || node.type === ASSET_LINK_MARK_NAME) {
+      const usesAsset =
+        node.type === ASSET_NODE_NAME ||
+        (node.type === LINK_MARK_NAME && node.attrs?.['kind'] === 'asset')
+      if (usesAsset) {
         problems.push(
           'this field does not enable assets, so it cannot hold asset nodes or asset links',
         )

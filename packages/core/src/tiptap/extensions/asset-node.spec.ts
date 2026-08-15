@@ -189,6 +189,11 @@ describe('per-placement attributes', () => {
   })
 })
 
+const assetLinkMark = (id: string, kind: string) => ({
+  type: 'link',
+  attrs: { kind: 'asset', asset: { $asset: true, id, kind } },
+})
+
 describe('collectRichTextAssetMarkers', () => {
   it('keeps two placements of one asset when their edits differ', () => {
     const markers = collectRichTextAssetMarkers(
@@ -253,7 +258,7 @@ describe('collectRichTextAssetMarkers', () => {
     ).toEqual([])
   })
 
-  it('collects assetLink marks as dimension-less markers', () => {
+  it('collects asset link marks as dimension-less markers', () => {
     const linkedId = 'd2b2c3d4-1234-4abc-8def-1234567890ab'
     const json = doc({
       type: 'paragraph',
@@ -261,9 +266,7 @@ describe('collectRichTextAssetMarkers', () => {
         {
           type: 'text',
           text: 'brochure',
-          marks: [
-            { type: 'assetLink', attrs: { id: linkedId, kind: 'other' } },
-          ],
+          marks: [assetLinkMark(linkedId, 'other')],
         },
         {
           type: 'text',
@@ -285,14 +288,14 @@ describe('collectRichTextAssetMarkers', () => {
     ])
   })
 
-  it('dedupes an assetLink mark against an equal-id block node', () => {
+  it('dedupes an asset link mark against an equal-id block node', () => {
     const json = doc(assetJson(UUID), {
       type: 'paragraph',
       content: [
         {
           type: 'text',
           text: 'same asset',
-          marks: [{ type: 'assetLink', attrs: { id: UUID, kind: 'image' } }],
+          marks: [assetLinkMark(UUID, 'image')],
         },
       ],
     })

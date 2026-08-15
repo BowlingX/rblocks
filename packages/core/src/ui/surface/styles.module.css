@@ -20,6 +20,13 @@
     gap: var(--blocks-spacing-lg);
   }
 
+  .lazyFallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--blocks-spacing-lg);
+  }
+
   .footer {
     display: flex;
     align-items: center;

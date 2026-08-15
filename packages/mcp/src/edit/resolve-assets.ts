@@ -1,9 +1,6 @@
 import type { AssetKind } from '@rblocks/core/cms/assets'
 
-import {
-  ASSET_LINK_MARK_NAME,
-  ASSET_NODE_NAME,
-} from '@rblocks/core/tiptap/schema'
+import { ASSET_NODE_NAME, LINK_MARK_NAME } from '@rblocks/core/tiptap/schema'
 
 import type { GraphQLClient } from '../graphql/client.js'
 import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
@@ -20,8 +17,16 @@ export interface ResolvedAsset {
   thumbhash: string | null
 }
 
-function isAssetBearing(node: JsonNode) {
-  return node.type === ASSET_NODE_NAME || node.type === ASSET_LINK_MARK_NAME
+/** An asset node's own attrs, or the `$asset` marker nested in a link mark. */
+function assetAttrsOf(node: JsonNode): Record<string, unknown> | null {
+  if (node.type === ASSET_NODE_NAME) return node.attrs ?? {}
+  if (node.type !== LINK_MARK_NAME || node.attrs?.['kind'] !== 'asset') {
+    return null
+  }
+  const marker = node.attrs['asset']
+  return typeof marker === 'object' && marker !== null
+    ? (marker as Record<string, unknown>)
+    : {}
 }
 
 /** Every asset id embedded in a richtext value, node or mark. */
@@ -29,8 +34,7 @@ export function embeddedAssetIds(value: unknown) {
   if (typeof value !== 'object' || value === null) return []
   const ids = new Set<string>()
   walkPmJson(value as JsonNode, (node) => {
-    if (!isAssetBearing(node)) return
-    const id = node.attrs?.['id']
+    const id = assetAttrsOf(node)?.['id']
     if (typeof id === 'string' && id) ids.add(id)
   })
   return [...ids]
@@ -62,12 +66,12 @@ function acceptsKind(constraint: RichTextSchemaConstraint, kind: string) {
 
 function applyAssetResolution(
   node: JsonNode,
+  attrs: Record<string, unknown>,
   constraint: RichTextSchemaConstraint,
   assets: Map<string, ResolvedAsset>,
 ) {
-  const attrs = node.attrs
-  const id = attrs?.['id']
-  if (!attrs || typeof id !== 'string' || !id) {
+  const id = attrs['id']
+  if (typeof id !== 'string' || !id) {
     return `an ${String(node.type)} carries no asset id`
   }
   const asset = assets.get(id)
@@ -104,8 +108,9 @@ export function applyAssetResolutions(
   const problems: string[] = []
 
   walkPmJson(value as JsonNode, (node) => {
-    if (!isAssetBearing(node)) return
-    const problem = applyAssetResolution(node, constraint, assets)
+    const attrs = assetAttrsOf(node)
+    if (!attrs) return
+    const problem = applyAssetResolution(node, attrs, constraint, assets)
     if (problem) problems.push(problem)
   })
 

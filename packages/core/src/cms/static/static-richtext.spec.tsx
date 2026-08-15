@@ -47,7 +47,15 @@ const richDoc = {
         {
           type: 'text',
           text: 'brochure',
-          marks: [{ type: 'assetLink', attrs: { id: FILE_ID, kind: 'other' } }],
+          marks: [
+            {
+              type: 'link',
+              attrs: {
+                kind: 'asset',
+                asset: { $asset: true, id: FILE_ID, kind: 'other' },
+              },
+            },
+          ],
         },
       ],
     },
@@ -146,9 +154,11 @@ describe('resolveRichTextAssets', () => {
     expect(container.querySelector('video')?.getAttribute('src')).toBe(
       `dl/${VID_ID}`,
     )
-    const link = container.querySelector('a[download]')
+    const link = container.querySelector('a')
     expect(link?.getAttribute('href')).toBe(`dl/${FILE_ID}`)
     expect(link?.textContent).toBe('brochure')
+    // `download` is opt-in now, so an asset link opens inline by default.
+    expect(link?.hasAttribute('download')).toBe(false)
     expect(container.textContent).not.toContain('Download')
     expect(container.textContent).toContain('Hello')
   })

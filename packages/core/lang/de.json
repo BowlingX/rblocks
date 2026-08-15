@@ -5,9 +5,6 @@
   "+1phjc": {
     "defaultMessage": "Feldpfad"
   },
-  "+JFCwp": {
-    "defaultMessage": "Bildtransformation"
-  },
   "+bGYBe": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung aktiviert"
   },
@@ -16,6 +13,9 @@
   },
   "+j5xqF": {
     "defaultMessage": "Gelöschte Einträge"
+  },
+  "+JFCwp": {
+    "defaultMessage": "Bildtransformation"
   },
   "+OgHbq": {
     "defaultMessage": "Passkey entfernt"
@@ -44,6 +44,9 @@
   "/Mzoqv": {
     "defaultMessage": "Suche läuft…"
   },
+  "/oY1m/": {
+    "defaultMessage": "Für ein Bild, das ohne Scrollen sichtbar ist. Wird sofort geladen statt erst beim Erscheinen."
+  },
   "/seaK6": {
     "defaultMessage": "Überschrift {level}"
   },
@@ -52,6 +55,12 @@
   },
   "0+dZ+x": {
     "defaultMessage": "Dieses Dokument wurde auf eine frühere Version zurückgesetzt."
+  },
+  "08d23j": {
+    "defaultMessage": "Textformatierung"
+  },
+  "09EQPL": {
+    "defaultMessage": "Das Dokument konnte nicht gelöscht werden. Bitte versuche es erneut."
   },
   "0BUTMv": {
     "defaultMessage": "Suchen…"
@@ -80,11 +89,11 @@
   "1WRNbs": {
     "defaultMessage": "Schreibe etwas, tippe '/' für Befehle…"
   },
-  "2E9pdT": {
-    "defaultMessage": "Wähle einen Speicherort."
-  },
   "2cgMTs": {
     "defaultMessage": "Automatischer Fokuspunkt"
+  },
+  "2E9pdT": {
+    "defaultMessage": "Wähle einen Speicherort."
   },
   "2en0jY": {
     "defaultMessage": "Farbwähler"
@@ -128,6 +137,18 @@
   "4/aFfy": {
     "defaultMessage": "Baum"
   },
+  "418agk": {
+    "defaultMessage": "Der Ordner konnte nicht gelöscht werden. Bitte versuche es erneut."
+  },
+  "42rMfw": {
+    "defaultMessage": "ISO"
+  },
+  "42vyuV": {
+    "defaultMessage": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordere einen neuen an."
+  },
+  "47FYwb": {
+    "defaultMessage": "Abbrechen"
+  },
   "4aal2m": {
     "defaultMessage": "Detail"
   },
@@ -139,6 +160,9 @@
   },
   "4fHiNl": {
     "defaultMessage": "Duplizieren"
+  },
+  "4kN+pz": {
+    "defaultMessage": "Bilddetails"
   },
   "4l6vz1": {
     "defaultMessage": "Kopieren"
@@ -161,6 +185,15 @@
   "4yEE8e": {
     "defaultMessage": "Die Vorlagen konnten nicht geladen werden."
   },
+  "51ufy+": {
+    "defaultMessage": "Aktiv bis"
+  },
+  "53Qtq9": {
+    "defaultMessage": "Dieser Backup-Code hat nicht funktioniert. Bitte versuche es erneut."
+  },
+  "577R2r": {
+    "defaultMessage": "Ungültiger Wert"
+  },
   "5AuMx2": {
     "defaultMessage": "Dokument auswählen…"
   },
@@ -172,6 +205,9 @@
   },
   "5j/gIz": {
     "defaultMessage": "Nummerierte Liste"
+  },
+  "5MbVYz": {
+    "defaultMessage": "utm_source=newsletter"
   },
   "5OxwFz": {
     "defaultMessage": "Das Symbol konnte nicht neu angeordnet werden. Bitte versuche es erneut."
@@ -191,6 +227,12 @@
   "5VICaF": {
     "defaultMessage": "Inhalt erneut veröffentlicht"
   },
+  "62nsdy": {
+    "defaultMessage": "Erneut versuchen"
+  },
+  "69NTbn": {
+    "defaultMessage": "Neuen Slug wählen"
+  },
   "6LGOui": {
     "defaultMessage": "Auf 100 % zoomen"
   },
@@ -203,11 +245,11 @@
   "7Hux3L": {
     "defaultMessage": "Keine Einträge zum Anzeigen"
   },
-  "7Zo+gf": {
-    "defaultMessage": "Ziehe den Marker, um festzulegen, was im Bild bleiben muss, wenn ein Layout weiter beschneidet. Einschalten, um die Auswahl der Auslieferung zu überlassen."
-  },
   "7jDgLV": {
     "defaultMessage": "Codes kopieren"
+  },
+  "7KfPV/": {
+    "defaultMessage": "Ohne „?“ und „#“."
   },
   "7M8VZy": {
     "defaultMessage": "Ansicht zurücksetzen"
@@ -224,17 +266,14 @@
   "7UOvbT": {
     "defaultMessage": "Offline"
   },
-  "8Mjdsb": {
-    "defaultMessage": "Bildeditor"
+  "7Zo+gf": {
+    "defaultMessage": "Ziehe den Marker, um festzulegen, was im Bild bleiben muss, wenn ein Layout weiter beschneidet. Einschalten, um die Auswahl der Auslieferung zu überlassen."
   },
   "8b7JuR": {
     "defaultMessage": "Inspektor"
   },
   "8BaLs0": {
     "defaultMessage": "Alle Zeilen auswählen"
-  },
-  "08d23j": {
-    "defaultMessage": "Textformatierung"
   },
   "8HYfsO": {
     "defaultMessage": "Unbenannter Passkey"
@@ -244,6 +283,9 @@
   },
   "8kRuVQ": {
     "defaultMessage": "Tags hinzufügen…"
+  },
+  "8Mjdsb": {
+    "defaultMessage": "Bildeditor"
   },
   "8typ4g": {
     "defaultMessage": "Codeblock"
@@ -260,11 +302,11 @@
   "9+Ddtu": {
     "defaultMessage": "Weiter"
   },
+  "9a2ShG": {
+    "defaultMessage": "Neuer Tab"
+  },
   "9B4ofi": {
     "defaultMessage": "Der Ordner konnte nicht erstellt werden. Bitte versuche es erneut."
-  },
-  "09EQPL": {
-    "defaultMessage": "Das Dokument konnte nicht gelöscht werden. Bitte versuche es erneut."
   },
   "9mePq4": {
     "defaultMessage": "Neues Dokument wird geladen…"
@@ -284,68 +326,11 @@
   "9zmFMv": {
     "defaultMessage": "Neues Dokument"
   },
-  "42rMfw": {
-    "defaultMessage": "ISO"
-  },
-  "42vyuV": {
-    "defaultMessage": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordere einen neuen an."
-  },
-  "47FYwb": {
-    "defaultMessage": "Abbrechen"
-  },
-  "51ufy+": {
-    "defaultMessage": "Aktiv bis"
-  },
-  "53Qtq9": {
-    "defaultMessage": "Dieser Backup-Code hat nicht funktioniert. Bitte versuche es erneut."
-  },
-  "62nsdy": {
-    "defaultMessage": "Erneut versuchen"
-  },
-  "69NTbn": {
-    "defaultMessage": "Neuen Slug wählen"
-  },
-  "418agk": {
-    "defaultMessage": "Der Ordner konnte nicht gelöscht werden. Bitte versuche es erneut."
-  },
-  "577R2r": {
-    "defaultMessage": "Ungültiger Wert"
-  },
   "A3b7dX": {
     "defaultMessage": "Ein Dokument mit dem Slug „{slug}“ existiert bereits auf dieser Ebene."
   },
   "A3ptul": {
     "defaultMessage": "Vorlagen"
-  },
-  "Bp65dS": {
-    "defaultMessage": "Sperrt den Zuschnitt auf dieses Verhältnis."
-  },
-  "ENpn6O": {
-    "defaultMessage": "Fokuspunkt vertikal"
-  },
-  "H84yg5": {
-    "defaultMessage": "Zuschnittbreite"
-  },
-  "KtPAop": {
-    "defaultMessage": "Hochformat (9:16)"
-  },
-  "Pc6WhT": {
-    "defaultMessage": "Drittelraster"
-  },
-  "Qy1KjP": {
-    "defaultMessage": "Obere Zuschnittkante"
-  },
-  "TD9a2z": {
-    "defaultMessage": "Horizontal spiegeln"
-  },
-  "Tkui/t": {
-    "defaultMessage": "Breitbild (16:9)"
-  },
-  "VwHYGO": {
-    "defaultMessage": "Nach rechts drehen"
-  },
-  "WAkbIF": {
-    "defaultMessage": "Zuschnittbereich"
   },
   "a5msuh": {
     "defaultMessage": "Ja"
@@ -389,6 +374,9 @@
   "aJ/bsX": {
     "defaultMessage": "Zum Sortieren ziehen"
   },
+  "AjgdE8": {
+    "defaultMessage": "Download erzwingen"
+  },
   "ap1iCP": {
     "defaultMessage": "Unbenannter Ordner"
   },
@@ -419,6 +407,9 @@
   "B0q94I": {
     "defaultMessage": "Hilfetext"
   },
+  "b0W2NK": {
+    "defaultMessage": "Bild bearbeiten"
+  },
   "B8MRsI": {
     "defaultMessage": "{count, plural, one {# Eintrag} other {# Einträge}}"
   },
@@ -427,12 +418,6 @@
   },
   "BakoFg": {
     "defaultMessage": "Auswahlwerkzeug"
-  },
-  "bNaRBv": {
-    "defaultMessage": "Die Auslieferung wählt den passenden Bildausschnitt. Ausschalten, um den Punkt selbst zu setzen."
-  },
-  "bY1APp": {
-    "defaultMessage": "Fokuspunkt: manuell"
   },
   "baRFiF": {
     "defaultMessage": "Formular"
@@ -446,8 +431,14 @@
   "bJEU5f": {
     "defaultMessage": "Aktuelles Passwort vergessen? Schick mir einen Link zum Zurücksetzen."
   },
+  "bNaRBv": {
+    "defaultMessage": "Die Auslieferung wählt den passenden Bildausschnitt. Ausschalten, um den Punkt selbst zu setzen."
+  },
   "BOTqvW": {
     "defaultMessage": "Erhöhe die Sicherheit, indem bei der Anmeldung mit Passwort zusätzlich ein Einmalcode aus einer Authenticator-App erforderlich ist."
+  },
+  "Bp65dS": {
+    "defaultMessage": "Sperrt den Zuschnitt auf dieses Verhältnis."
   },
   "branxe": {
     "defaultMessage": "Ihr Konto hat nicht die Berechtigung, dies zu gewähren."
@@ -461,17 +452,23 @@
   "Bw+8EW": {
     "defaultMessage": "Die Upload-Konfiguration konnte nicht geladen werden. Bitte versuche es erneut."
   },
+  "bWjdfa": {
+    "defaultMessage": "URL"
+  },
+  "bY1APp": {
+    "defaultMessage": "Fokuspunkt: manuell"
+  },
   "Bz/qc/": {
     "defaultMessage": "Rechtsbündig"
   },
-  "C81/uG": {
-    "defaultMessage": "Abmelden"
+  "BzQPM+": {
+    "defaultMessage": "Ziel"
   },
   "c39xBf": {
     "defaultMessage": "Querformat (4:3)"
   },
-  "cJfcft": {
-    "defaultMessage": "Hochformat (4:5)"
+  "C81/uG": {
+    "defaultMessage": "Abmelden"
   },
   "catxSO": {
     "defaultMessage": "Asset entfernen"
@@ -481,6 +478,9 @@
   },
   "ChATeO": {
     "defaultMessage": "E-Mail-Adresse ändern"
+  },
+  "cJfcft": {
+    "defaultMessage": "Hochformat (4:5)"
   },
   "CK0y5g": {
     "defaultMessage": "automatisch generiert"
@@ -496,6 +496,12 @@
   },
   "Cnm0QA": {
     "defaultMessage": "In Warteschlange"
+  },
+  "cNotgo": {
+    "defaultMessage": "Gib eine http(s)-Adresse, einen mailto:- oder tel:-Link oder einen Pfad an, der mit „/“ beginnt."
+  },
+  "cr1jN8": {
+    "defaultMessage": "Link entfernen"
   },
   "cSpGb7": {
     "defaultMessage": "An Inhalt anpassen"
@@ -529,9 +535,6 @@
   },
   "D3idYv": {
     "defaultMessage": "Einstellungen"
-  },
-  "d3ql3t": {
-    "defaultMessage": "Asset-Verknüpfung entfernen"
   },
   "d8X+n5": {
     "defaultMessage": "Asset ändern"
@@ -587,11 +590,11 @@
   "Dza45S": {
     "defaultMessage": "{fileName} wurde bereits hinzugefügt."
   },
-  "e9nmYn": {
-    "defaultMessage": "Auf diesem Gerät ist bereits ein Passkey für dieses Konto registriert."
-  },
   "E48Kyi": {
     "defaultMessage": "Keine passenden Komponenten"
+  },
+  "e9nmYn": {
+    "defaultMessage": "Auf diesem Gerät ist bereits ein Passkey für dieses Konto registriert."
   },
   "eAxQYT": {
     "defaultMessage": "Kein Dokument"
@@ -605,20 +608,26 @@
   "eJfYup": {
     "defaultMessage": "E-Mail-Adresse"
   },
-  "eOL7ZU": {
-    "defaultMessage": "Linke Zuschnittkante"
-  },
   "ejqA8E": {
     "defaultMessage": "Veröffentlichungsverlauf"
   },
+  "ENpn6O": {
+    "defaultMessage": "Fokuspunkt vertikal"
+  },
   "EO2f2y": {
     "defaultMessage": "Die Vorlage konnte nicht neu angeordnet werden. Bitte versuche es erneut."
+  },
+  "eOL7ZU": {
+    "defaultMessage": "Linke Zuschnittkante"
   },
   "EuKk9L": {
     "defaultMessage": "Dieses Dokument hat kein Metadaten-Schema."
   },
   "eWEURO": {
     "defaultMessage": "Dokumente auswählen…"
+  },
+  "EWw/tK": {
+    "defaultMessage": "Übernehmen"
   },
   "EWXlb+": {
     "defaultMessage": "Das Audit-Protokoll lesen"
@@ -635,20 +644,17 @@
   "F1xUPr": {
     "defaultMessage": "Passkey {name} entfernen"
   },
+  "F38z7A": {
+    "defaultMessage": "Das Asset konnte nicht verschoben werden. Bitte versuche es erneut."
+  },
   "f5IQQs": {
     "defaultMessage": "Asset auswählen"
   },
   "f8EiQ4": {
     "defaultMessage": "Hand-Werkzeug"
   },
-  "F38z7A": {
-    "defaultMessage": "Das Asset konnte nicht verschoben werden. Bitte versuche es erneut."
-  },
   "FazwRl": {
     "defaultMessage": "Erneut versuchen"
-  },
-  "fJ4Q/W": {
-    "defaultMessage": "Zuschnitthöhe"
   },
   "fdCS5/": {
     "defaultMessage": "Neu laden"
@@ -671,6 +677,9 @@
   "fgzywp": {
     "defaultMessage": "Verbunden bleiben, ohne erneute Anmeldung"
   },
+  "fJ4Q/W": {
+    "defaultMessage": "Zuschnitthöhe"
+  },
   "FPni1F": {
     "defaultMessage": "Vorlage erstellen"
   },
@@ -689,14 +698,17 @@
   "G/yZLu": {
     "defaultMessage": "Entfernen"
   },
+  "G18mTN": {
+    "defaultMessage": "Mit dieser E-Mail-Adresse existiert bereits ein Konto."
+  },
   "g2V+es": {
     "defaultMessage": "Kursiv"
   },
   "g5pX+a": {
     "defaultMessage": "Über"
   },
-  "G18mTN": {
-    "defaultMessage": "Mit dieser E-Mail-Adresse existiert bereits ein Konto."
+  "g99np2": {
+    "defaultMessage": "Ohne „#“ und Leerzeichen."
   },
   "Ga4MM0": {
     "defaultMessage": "Dieser Eintrag konnte nicht wiederhergestellt werden. Möglicherweise wird ein neuer Slug benötigt."
@@ -709,9 +721,6 @@
   },
   "GMu0Br": {
     "defaultMessage": "Symbol trennen"
-  },
-  "gmzkU9": {
-    "defaultMessage": "Asset verlinken"
   },
   "GNl2bl": {
     "defaultMessage": "Farbe entfernen"
@@ -740,6 +749,9 @@
   "H6FcyX": {
     "defaultMessage": "Erstellen Sie ein neues Dokument oder wählen Sie eines auf der Registerkarte „Dokumente“ aus."
   },
+  "H84yg5": {
+    "defaultMessage": "Zuschnittbreite"
+  },
   "h9aBq7": {
     "defaultMessage": "Passwort geändert"
   },
@@ -749,11 +761,11 @@
   "HaRPzJ": {
     "defaultMessage": "Desktop-Vorschau"
   },
-  "hGotRF": {
-    "defaultMessage": "{name} über {client}"
-  },
   "he9IcT": {
     "defaultMessage": "Original"
+  },
+  "hGotRF": {
+    "defaultMessage": "{name} über {client}"
   },
   "hsYvDX": {
     "defaultMessage": "Wird hochgeladen"
@@ -836,6 +848,9 @@
   "jAavL/": {
     "defaultMessage": "App öffnen"
   },
+  "JBWS0c": {
+    "defaultMessage": "Link"
+  },
   "jCeQCs": {
     "defaultMessage": "Wiederherstellung fehlgeschlagen"
   },
@@ -851,6 +866,9 @@
   "JkS37H": {
     "defaultMessage": "Rückgängig"
   },
+  "jlcfS6": {
+    "defaultMessage": "Bitte wähle ein Asset aus."
+  },
   "jm/spn": {
     "defaultMessage": "Zurücksetzen"
   },
@@ -859,6 +877,9 @@
   },
   "Jn8RtE": {
     "defaultMessage": "{count, plural, =0 {Keine Assets ausgewählt} one {# Asset ausgewählt} other {# Assets ausgewählt}}"
+  },
+  "JnxkKM": {
+    "defaultMessage": "Link hinzufügen"
   },
   "jPCOAf": {
     "defaultMessage": "Präferenzen konnten nicht gespeichert werden"
@@ -902,6 +923,9 @@
   "kfby99": {
     "defaultMessage": "Dieses Passwort ist zu lang."
   },
+  "KI+Ef4": {
+    "defaultMessage": "Mit hoher Priorität laden"
+  },
   "kNLPWW": {
     "defaultMessage": "Eintrag hinzufügen"
   },
@@ -929,6 +953,9 @@
   "KsOQ4d": {
     "defaultMessage": "Ihre Inhalte und deren Struktur lesen"
   },
+  "KtPAop": {
+    "defaultMessage": "Hochformat (9:16)"
+  },
   "KwuGp1": {
     "defaultMessage": "Das Dokument konnte nicht umbenannt werden. Bitte versuche es erneut."
   },
@@ -944,14 +971,17 @@
   "l5eE15": {
     "defaultMessage": "Dieses Symbol ist nicht mehr verfügbar – zurück zum Start."
   },
-  "l9nFah": {
-    "defaultMessage": "Diese Änderung steht im Konflikt mit einer anderen ausstehenden Veröffentlichung. Lade neu und versuche es erneut."
-  },
   "l63K3T": {
     "defaultMessage": "Symbol bearbeiten"
   },
+  "L81g14": {
+    "defaultMessage": "Gleicher Tab"
+  },
   "l95YvM": {
     "defaultMessage": "Keine Einträge"
+  },
+  "l9nFah": {
+    "defaultMessage": "Diese Änderung steht im Konflikt mit einer anderen ausstehenden Veröffentlichung. Lade neu und versuche es erneut."
   },
   "Lanilk": {
     "defaultMessage": "Eine Veröffentlichung konnte nicht angewendet werden und wurde nicht erneut versucht. Nimm eine Änderung vor, um einen neuen Entwurf zu beginnen."
@@ -992,11 +1022,11 @@
   "m3Lt/m": {
     "defaultMessage": "Die Ordner konnten nicht geladen werden."
   },
-  "m8yUrm": {
-    "defaultMessage": "Speicherort wählen"
-  },
   "M77Nuo": {
     "defaultMessage": "Ungültige Anmeldedaten"
+  },
+  "m8yUrm": {
+    "defaultMessage": "Speicherort wählen"
   },
   "McnLsx": {
     "defaultMessage": "Wann"
@@ -1076,9 +1106,6 @@
   "o1ZNnE": {
     "defaultMessage": "Der Ordner konnte nicht umsortiert werden. Bitte versuche es erneut."
   },
-  "oShn7Y": {
-    "defaultMessage": "Quadratisch (1:1)"
-  },
   "obFEg1": {
     "defaultMessage": "Blende"
   },
@@ -1112,6 +1139,9 @@
   "oryT0q": {
     "defaultMessage": "Dokumente veröffentlichen"
   },
+  "oShn7Y": {
+    "defaultMessage": "Quadratisch (1:1)"
+  },
   "oT3u80": {
     "defaultMessage": "Änderungen veröffentlichen"
   },
@@ -1142,6 +1172,9 @@
   "P8aU1j": {
     "defaultMessage": "Wird autorisiert…"
   },
+  "Pc6WhT": {
+    "defaultMessage": "Drittelraster"
+  },
   "PCSt5T": {
     "defaultMessage": "Präferenzen"
   },
@@ -1150,9 +1183,6 @@
   },
   "PfxzLv": {
     "defaultMessage": "Wird geprüft…"
-  },
-  "pMBcP0": {
-    "defaultMessage": "Fokuspunkt: automatisch"
   },
   "pgadYT": {
     "defaultMessage": "Die Veröffentlichung konnte nicht eingereiht werden. Bitte versuche es erneut."
@@ -1171,6 +1201,9 @@
   },
   "pKiROQ": {
     "defaultMessage": "Passkeys konnten nicht geladen werden. Bitte versuche es erneut."
+  },
+  "pMBcP0": {
+    "defaultMessage": "Fokuspunkt: automatisch"
   },
   "POJ46N": {
     "defaultMessage": "Wird wiederhergestellt…"
@@ -1202,8 +1235,14 @@
   "qENDOK": {
     "defaultMessage": "Ein Slug ist erforderlich."
   },
+  "QG6+rR": {
+    "defaultMessage": "Extern"
+  },
   "QgDZLG": {
     "defaultMessage": "Der Dokumentenbaum konnte nicht geladen werden."
+  },
+  "qj71j1": {
+    "defaultMessage": "Query"
   },
   "QJPa8m": {
     "defaultMessage": "Bewahre diese Backup-Codes an einem sicheren Ort auf. Jeder Code kann einmal zur Anmeldung verwendet werden, falls du den Zugriff auf deine Authenticator-App verlierst."
@@ -1232,11 +1271,14 @@
   "QwnGVY": {
     "defaultMessage": "Autorisieren"
   },
-  "QZRsyl": {
-    "defaultMessage": "Bitte gib einen Namen ein."
+  "Qy1KjP": {
+    "defaultMessage": "Obere Zuschnittkante"
   },
   "qyKNtc": {
     "defaultMessage": "Vertikal spiegeln"
+  },
+  "QZRsyl": {
+    "defaultMessage": "Bitte gib einen Namen ein."
   },
   "r0FgVC": {
     "defaultMessage": "Dokument erstellen"
@@ -1307,11 +1349,11 @@
   "S8/4ZI": {
     "defaultMessage": "Weitere Aktionen"
   },
-  "S8VmMn": {
-    "defaultMessage": "Symbol erstellen"
-  },
   "s88ium": {
     "defaultMessage": "{count, plural, one {# Ergebnis} other {# Ergebnisse}}"
+  },
+  "S8VmMn": {
+    "defaultMessage": "Symbol erstellen"
   },
   "ScwITu": {
     "defaultMessage": "Gelöschte Einträge wiederherstellen"
@@ -1330,6 +1372,12 @@
   },
   "SPEUj3": {
     "defaultMessage": "Ein Symbol mit dem Slug „{slug}“ existiert bereits auf dieser Ebene."
+  },
+  "Sprtdj": {
+    "defaultMessage": "Bitte wähle ein Dokument aus."
+  },
+  "sq+2Tt": {
+    "defaultMessage": "Link bearbeiten"
   },
   "SRR0mD": {
     "defaultMessage": "Anzeigename ist erforderlich."
@@ -1355,20 +1403,29 @@
   "T0bwmY": {
     "defaultMessage": "Backup-Code verwenden"
   },
-  "T4VxQN": {
-    "defaultMessage": "Wird geladen…"
-  },
   "t10blv": {
     "defaultMessage": "Die E-Mail-Änderung konnte nicht angefordert werden. Bitte versuche es erneut."
   },
+  "T4VxQN": {
+    "defaultMessage": "Wird geladen…"
+  },
   "tActYl": {
     "defaultMessage": "Die Varianten konnten nicht geladen werden. Bitte versuche es erneut."
+  },
+  "Talyd0": {
+    "defaultMessage": "Verlinken mit"
+  },
+  "TD9a2z": {
+    "defaultMessage": "Horizontal spiegeln"
   },
   "TDaF6J": {
     "defaultMessage": "Schließen"
   },
   "Tegb8d": {
     "defaultMessage": "Zum Editor"
+  },
+  "tf1lIh": {
+    "defaultMessage": "Frei"
   },
   "tFQdah": {
     "defaultMessage": "Der Dateispeicher ist auf diesem Server nicht konfiguriert."
@@ -1382,11 +1439,17 @@
   "TkEsoc": {
     "defaultMessage": "Versionsverlauf"
   },
+  "Tkui/t": {
+    "defaultMessage": "Breitbild (16:9)"
+  },
   "Tn2+Pu": {
     "defaultMessage": "Veröffentlichungsstatus und -verlauf lesen"
   },
   "tOhfn5": {
     "defaultMessage": "Upload abbrechen"
+  },
+  "tokV53": {
+    "defaultMessage": "{px} px ({percent} %)"
   },
   "TqSTI0": {
     "defaultMessage": "Aktivieren"
@@ -1394,20 +1457,14 @@
   "TREF5U": {
     "defaultMessage": "Kameradetails"
   },
-  "tYTYvX": {
-    "defaultMessage": "Fokuspunkt horizontal"
-  },
-  "tf1lIh": {
-    "defaultMessage": "Frei"
-  },
-  "tokV53": {
-    "defaultMessage": "{px} px ({percent} %)"
-  },
   "tsx/60": {
     "defaultMessage": "Das Asset konnte nicht gelöscht werden. Bitte versuche es erneut."
   },
   "TWZdCI": {
     "defaultMessage": "Variante bearbeiten"
+  },
+  "tYTYvX": {
+    "defaultMessage": "Fokuspunkt horizontal"
   },
   "tzMNF3": {
     "defaultMessage": "Status"
@@ -1496,6 +1553,9 @@
   "VS+3fh": {
     "defaultMessage": "Tablet-Vorschau"
   },
+  "VwHYGO": {
+    "defaultMessage": "Nach rechts drehen"
+  },
   "vXCeIi": {
     "defaultMessage": "Fehlgeschlagen"
   },
@@ -1523,6 +1583,9 @@
   "w7tf2z": {
     "defaultMessage": "Veröffentlicht"
   },
+  "WAkbIF": {
+    "defaultMessage": "Zuschnittbereich"
+  },
   "wbU4tD": {
     "defaultMessage": "Veröffentlichung aufgehoben"
   },
@@ -1541,6 +1604,9 @@
   "widiWd": {
     "defaultMessage": "Symbol konnte nicht erstellt werden."
   },
+  "WKCp0D": {
+    "defaultMessage": "Asset"
+  },
   "wL7VAE": {
     "defaultMessage": "Aktionen"
   },
@@ -1558,6 +1624,9 @@
   },
   "WUV28A": {
     "defaultMessage": "Wird gespeichert…"
+  },
+  "WV/R7K": {
+    "defaultMessage": "Beschreiben Sie das Bild"
   },
   "WV86p5": {
     "defaultMessage": "Vorlage auswählen…"
@@ -1598,6 +1667,9 @@
   "xo6xYn": {
     "defaultMessage": "Das Passwort konnte nicht zurückgesetzt werden. Bitte versuche es erneut."
   },
+  "XOFG0H": {
+    "defaultMessage": "Anker"
+  },
   "xpccQZ": {
     "defaultMessage": "Die Vorlage konnte nicht erstellt werden. Bitte versuche es erneut."
   },
@@ -1613,20 +1685,23 @@
   "xyu/IQ": {
     "defaultMessage": "Objektiv"
   },
+  "Y09kHk": {
+    "defaultMessage": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet. Bitte lade die Anwendung neu und melde dich erneut an."
+  },
   "y1Z3or": {
     "defaultMessage": "Sprache"
   },
-  "Y09kHk": {
-    "defaultMessage": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet. Bitte lade die Anwendung neu und melde dich erneut an."
+  "y3ckvk": {
+    "defaultMessage": "Nach links drehen"
+  },
+  "Y9yfjW": {
+    "defaultMessage": "Ersetzt den Alternativtext des Assets nur an dieser Stelle."
   },
   "YcZ6AO": {
     "defaultMessage": "Gelöscht von"
   },
   "YD4qZU": {
     "defaultMessage": "Der ursprüngliche Speicherort existiert nicht mehr – wähle aus, wohin dieses Element wiederhergestellt werden soll."
-  },
-  "y3ckvk": {
-    "defaultMessage": "Nach links drehen"
   },
   "yiM5Wr": {
     "defaultMessage": "Passkey hinzugefügt"
@@ -1646,6 +1721,9 @@
   "ysWe/x": {
     "defaultMessage": "Eine neue Version des Editors ist bereit."
   },
+  "YTk1gp": {
+    "defaultMessage": "abschnitt-2"
+  },
   "YTOYaZ": {
     "defaultMessage": "Ihr Konto verfügt nicht über die Berechtigungen, die diese Anwendung angefordert hat. Bitten Sie eine Administratorin oder einen Administrator um Zugriff und versuchen Sie es erneut."
   },
@@ -1661,11 +1739,14 @@
   "YZaTRP": {
     "defaultMessage": "Speicherort auswählen…"
   },
-  "Z8NQih": {
-    "defaultMessage": "Die Symbolbibliothek konnte nicht geladen werden."
+  "z4qMx5": {
+    "defaultMessage": "In neuem Tab öffnen"
   },
   "Z78Ois": {
     "defaultMessage": "Variante: {variant}"
+  },
+  "Z8NQih": {
+    "defaultMessage": "Die Symbolbibliothek konnte nicht geladen werden."
   },
   "Zmrie7": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung"
@@ -1687,26 +1768,5 @@
   },
   "zz6ObK": {
     "defaultMessage": "Wiederherstellen"
-  },
-  "/oY1m/": {
-    "defaultMessage": "Für ein Bild, das ohne Scrollen sichtbar ist. Wird sofort geladen statt erst beim Erscheinen."
-  },
-  "4kN+pz": {
-    "defaultMessage": "Bilddetails"
-  },
-  "EWw/tK": {
-    "defaultMessage": "Übernehmen"
-  },
-  "KI+Ef4": {
-    "defaultMessage": "Mit hoher Priorität laden"
-  },
-  "WV/R7K": {
-    "defaultMessage": "Beschreiben Sie das Bild"
-  },
-  "Y9yfjW": {
-    "defaultMessage": "Ersetzt den Alternativtext des Assets nur an dieser Stelle."
-  },
-  "b0W2NK": {
-    "defaultMessage": "Bild bearbeiten"
   }
 }

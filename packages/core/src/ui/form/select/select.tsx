@@ -63,6 +63,12 @@ interface Props<
   clearable?: boolean
   /** Callback when clear button is clicked */
   onClear?: () => void
+  /**
+   * Where the popup portals. Defaults to the theme's container; pass an
+   * enclosing surface (e.g. a floating toolbar) so the popup lives and dies
+   * with it instead of outliving it.
+   */
+  portalContainer?: ComponentProps<typeof BaseSelect.Portal>['container']
 }
 
 type OptionItemProps<Value> = ComponentProps<typeof BaseSelect.Item> & {
@@ -106,6 +112,7 @@ export function Select<
   value,
   defaultValue,
   triggerProps,
+  portalContainer: portalContainerOverride,
   triggerWrapperClassName,
   multiple,
   readOnly,
@@ -114,7 +121,8 @@ export function Select<
   ...rest
 }: Props<TOption, Multiple, Value>) {
   const intl = useIntl()
-  const portalContainer = usePortalContainer()
+  const themePortalContainer = usePortalContainer()
+  const portalContainer = portalContainerOverride ?? themePortalContainer
 
   const hasValue = multiple
     ? Array.isArray(value) && (value as Value[]).length > 0

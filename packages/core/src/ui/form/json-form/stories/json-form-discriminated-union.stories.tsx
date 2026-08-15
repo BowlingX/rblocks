@@ -18,39 +18,44 @@ const meta = preview.meta({
   },
 })
 
-const shapeUnionSchema = defineComponent({
-  type: 'test',
-  props: field.object({
-    shape: field.discriminatedUnion(
-      'kind',
-      [
-        field.object({
-          kind: z.literal('circle'),
-          size: field.string({ label: 'Diameter (px)' }),
-          filled: field.boolean({ label: 'Filled' }),
-        }),
-        field.object({
-          kind: z.literal('square'),
-          size: field.string({ label: 'Side (px)' }),
-          caption: field.string({ label: 'Caption' }),
-        }),
-      ],
-      {
-        label: 'Shape',
-        discriminatorLabel: 'Shape Kind',
-        optionLabels: { circle: 'Circle', square: 'Square' },
-      },
-    ),
-  }),
-})
-
-const shapeForm = componentSchemaToFormSchemaProps(shapeUnionSchema)
-const shapeArgs = {
-  schema: shapeForm.jsonSchema,
-  uiSchema: shapeForm.uiSchema,
-  validator: shapeForm.validator,
-  formData: {},
+function shapeStoryArgs(discriminatorWidget?: 'radio') {
+  const form = componentSchemaToFormSchemaProps(
+    defineComponent({
+      type: 'test',
+      props: field.object({
+        shape: field.discriminatedUnion(
+          'kind',
+          [
+            field.object({
+              kind: z.literal('circle'),
+              size: field.string({ label: 'Diameter (px)' }),
+              filled: field.boolean({ label: 'Filled' }),
+            }),
+            field.object({
+              kind: z.literal('square'),
+              size: field.string({ label: 'Side (px)' }),
+              caption: field.string({ label: 'Caption' }),
+            }),
+          ],
+          {
+            label: 'Shape',
+            discriminatorLabel: 'Shape Kind',
+            optionLabels: { circle: 'Circle', square: 'Square' },
+            discriminatorWidget,
+          },
+        ),
+      }),
+    }),
+  )
+  return {
+    schema: form.jsonSchema,
+    uiSchema: form.uiSchema,
+    validator: form.validator,
+    formData: {},
+  }
 }
+
+const shapeArgs = shapeStoryArgs()
 
 /**
  * When switching to a variant that has a boolean field, the boolean should be
@@ -188,5 +193,23 @@ export const SharedFieldNameLabelUpdate = meta.story({
 
     expect(canvas.queryByText('Diameter (px)')).not.toBeInTheDocument()
     expect(canvas.queryByText('Filled')).not.toBeInTheDocument()
+  },
+})
+
+/** `discriminatorWidget: 'radio'` swaps the branch selector from a select to segmented buttons. */
+export const RadioDiscriminator = meta.story({
+  args: shapeStoryArgs('radio'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await waitFor(() => {
+      expect(canvas.getByRole('radiogroup')).toBeInTheDocument()
+    })
+    expect(canvas.queryByRole('combobox')).not.toBeInTheDocument()
+
+    await userEvent.click(canvas.getByRole('radio', { name: 'Circle' }))
+    await waitFor(() => {
+      expect(canvas.getByText('Diameter (px)')).toBeInTheDocument()
+    })
   },
 })

@@ -203,6 +203,9 @@
   "5DhA7r": {
     "defaultMessage": "Read your media library"
   },
+  "5MbVYz": {
+    "defaultMessage": "utm_source=newsletter"
+  },
   "5OxwFz": {
     "defaultMessage": "Could not reorder the symbol. Please try again."
   },
@@ -241,6 +244,9 @@
   },
   "7Hux3L": {
     "defaultMessage": "No items to display"
+  },
+  "7KfPV/": {
+    "defaultMessage": "Leave out \"?\" and \"#\"."
   },
   "7M8VZy": {
     "defaultMessage": "Reset View"
@@ -308,6 +314,9 @@
   "9YBZ3J": {
     "defaultMessage": "This document is no longer available — returning to the start."
   },
+  "9a2ShG": {
+    "defaultMessage": "New tab"
+  },
   "9mePq4": {
     "defaultMessage": "Loading new document…"
   },
@@ -350,6 +359,9 @@
   "Af5zIY": {
     "defaultMessage": "Account settings"
   },
+  "AjgdE8": {
+    "defaultMessage": "Force download"
+  },
   "AyGauy": {
     "defaultMessage": "Login"
   },
@@ -385,6 +397,9 @@
   },
   "Bz/qc/": {
     "defaultMessage": "Align right"
+  },
+  "BzQPM+": {
+    "defaultMessage": "Destination"
   },
   "C81/uG": {
     "defaultMessage": "Logout"
@@ -557,6 +572,9 @@
   "J9E+D7": {
     "defaultMessage": "Node actions"
   },
+  "JBWS0c": {
+    "defaultMessage": "Link"
+  },
   "JKh7o+": {
     "defaultMessage": "A folder with this name already exists at this level."
   },
@@ -571,6 +589,9 @@
   },
   "Jn8RtE": {
     "defaultMessage": "{count, plural, =0 {No assets selected} one {# asset selected} other {# assets selected}}"
+  },
+  "JnxkKM": {
+    "defaultMessage": "Add link"
   },
   "Ju1qdH": {
     "defaultMessage": "Active collaborators"
@@ -619,6 +640,9 @@
   },
   "L4nXIc": {
     "defaultMessage": "Change password"
+  },
+  "L81g14": {
+    "defaultMessage": "Same tab"
   },
   "LCWnLX": {
     "defaultMessage": "Disable two-factor authentication"
@@ -749,6 +773,9 @@
   "PypmE/": {
     "defaultMessage": "This link is invalid or has expired."
   },
+  "QG6+rR": {
+    "defaultMessage": "External"
+  },
   "QJPa8m": {
     "defaultMessage": "Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app."
   },
@@ -839,6 +866,9 @@
   "Si6ru5": {
     "defaultMessage": "Hands access to an application running on your device. Continue only if you started this request yourself."
   },
+  "Sprtdj": {
+    "defaultMessage": "Please select a document."
+  },
   "Srz+uU": {
     "defaultMessage": "Editor toolbar"
   },
@@ -859,6 +889,9 @@
   },
   "TWZdCI": {
     "defaultMessage": "Edit variant"
+  },
+  "Talyd0": {
+    "defaultMessage": "Link to"
   },
   "Tegb8d": {
     "defaultMessage": "Go to the editor"
@@ -938,6 +971,9 @@
   "WAkbIF": {
     "defaultMessage": "Crop region"
   },
+  "WKCp0D": {
+    "defaultMessage": "Asset"
+  },
   "WUV28A": {
     "defaultMessage": "Saving…"
   },
@@ -962,6 +998,9 @@
   "XMUL1w": {
     "defaultMessage": "Object"
   },
+  "XOFG0H": {
+    "defaultMessage": "Anchor"
+  },
   "XmmG72": {
     "defaultMessage": "Could not load options"
   },
@@ -979,6 +1018,9 @@
   },
   "YTOYaZ": {
     "defaultMessage": "Your account does not have the permissions this application asked for. Ask an administrator for access, then try again."
+  },
+  "YTk1gp": {
+    "defaultMessage": "section-2"
   },
   "YZaTRP": {
     "defaultMessage": "Pick a location…"
@@ -1049,6 +1091,9 @@
   "bNaRBv": {
     "defaultMessage": "Delivery picks the region worth keeping. Switch off to place the point yourself."
   },
+  "bWjdfa": {
+    "defaultMessage": "URL"
+  },
   "bY1APp": {
     "defaultMessage": "Focus point: manual"
   },
@@ -1073,6 +1118,9 @@
   "cLjlrC": {
     "defaultMessage": "Add component"
   },
+  "cNotgo": {
+    "defaultMessage": "Enter an http(s) address, a mailto: or tel: link, or a path starting with \"/\"."
+  },
   "cSpGb7": {
     "defaultMessage": "Fit to Content"
   },
@@ -1085,6 +1133,9 @@
   "cl4pKG": {
     "defaultMessage": "Toggle popup"
   },
+  "cr1jN8": {
+    "defaultMessage": "Remove link"
+  },
   "cuGhlV": {
     "defaultMessage": "This template is no longer available — returning to the start."
   },
@@ -1096,9 +1147,6 @@
   },
   "d1uESJ": {
     "defaultMessage": "Assets"
-  },
-  "d3ql3t": {
-    "defaultMessage": "Remove asset link"
   },
   "d8X+n5": {
     "defaultMessage": "Change asset"
@@ -1202,14 +1250,14 @@
   "g5pX+a": {
     "defaultMessage": "About"
   },
+  "g99np2": {
+    "defaultMessage": "Leave out \"#\" and spaces."
+  },
   "gZbloJ": {
     "defaultMessage": "Your current password is incorrect."
   },
   "gjKB4B": {
     "defaultMessage": "We sent a verification link to <strong>{newEmail}</strong>. The change takes effect once you confirm it there."
-  },
-  "gmzkU9": {
-    "defaultMessage": "Link asset"
   },
   "gyrIEl": {
     "defaultMessage": "File"
@@ -1291,6 +1339,9 @@
   },
   "jWDuFc": {
     "defaultMessage": "Align left"
+  },
+  "jlcfS6": {
+    "defaultMessage": "Please select an asset."
   },
   "jm/spn": {
     "defaultMessage": "Reset"
@@ -1463,6 +1514,9 @@
   "qKqtMC": {
     "defaultMessage": "Paragraph"
   },
+  "qj71j1": {
+    "defaultMessage": "Query"
+  },
   "qn+YpM": {
     "defaultMessage": "moved"
   },
@@ -1510,6 +1564,9 @@
   },
   "sYryBa": {
     "defaultMessage": "Confirmation email sent"
+  },
+  "sq+2Tt": {
+    "defaultMessage": "Edit link"
   },
   "syEQFE": {
     "defaultMessage": "Publish"
@@ -1693,6 +1750,9 @@
   },
   "yuQ593": {
     "defaultMessage": "Account menu"
+  },
+  "z4qMx5": {
+    "defaultMessage": "Open in a new tab"
   },
   "zN6gSb": {
     "defaultMessage": "Header bar"

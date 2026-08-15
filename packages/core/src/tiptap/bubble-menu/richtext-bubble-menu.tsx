@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps, Ref } from 'react'
+import { type ComponentProps, type Ref, useMemo, useRef } from 'react'
 
 import type { Editor } from '@tiptap/core'
 
@@ -13,6 +13,9 @@ import type {
 } from '#schema'
 
 import { RichtextToolbar } from '#tiptap/toolbar'
+import { mergeRefs } from '#utils/merge-refs.js'
+
+import { BubbleMenuElementProvider } from './bubble-menu-element-context.js'
 
 type ReactBubbleMenuProps = ComponentProps<typeof BubbleMenu>
 
@@ -60,11 +63,16 @@ export function RichtextBubbleMenu({
   className,
   ref,
 }: RichtextBubbleMenuProps) {
+  const elementRef = useRef<HTMLDivElement | null>(null)
+  // Assignment only: `BubbleMenu` calls this from its render body, where a
+  // state update would be an error.
+  const setElement = useMemo(() => mergeRefs(elementRef, ref), [ref])
+
   if (!editor) return null
 
   return (
     <BubbleMenu
-      ref={ref}
+      ref={setElement}
       editor={editor}
       appendTo={appendTo ?? undefined}
       getReferencedVirtualElement={getReferencedVirtualElement}
@@ -73,12 +81,14 @@ export function RichtextBubbleMenu({
       options={options}
       className={className}
     >
-      <RichtextToolbar
-        editor={editor}
-        singleBlock={singleBlock}
-        features={features}
-        assets={assets}
-      />
+      <BubbleMenuElementProvider elementRef={elementRef}>
+        <RichtextToolbar
+          editor={editor}
+          singleBlock={singleBlock}
+          features={features}
+          assets={assets}
+        />
+      </BubbleMenuElementProvider>
     </BubbleMenu>
   )
 }

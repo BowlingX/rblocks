@@ -15,9 +15,8 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
-import { AssetLinkMark } from './asset-link-mark.js'
 import { AssetNode } from './asset-node.js'
-import { EditableGatedLink } from './editable-gated-link.js'
+import { LinkMark } from './link-mark.js'
 
 function createInlineSpanNode(className?: string) {
   return TiptapNode.create({
@@ -67,6 +66,7 @@ export interface EnabledFeatures {
   orderedList: boolean
   heading: boolean
   textAlign: boolean
+  link: boolean
 }
 
 const ALL_ENABLED: EnabledFeatures = {
@@ -81,6 +81,7 @@ const ALL_ENABLED: EnabledFeatures = {
   orderedList: true,
   heading: true,
   textAlign: true,
+  link: true,
 }
 
 const NONE_ENABLED: EnabledFeatures = {
@@ -95,6 +96,7 @@ const NONE_ENABLED: EnabledFeatures = {
   orderedList: false,
   heading: false,
   textAlign: false,
+  link: false,
 }
 
 const ALIGN_ITEMS = new Set<RichTextToolbarItem>([
@@ -145,8 +147,8 @@ export interface BuildExtensionsOptions {
   features?: EnabledFeatures
   /** Replacement asset-node extension, e.g. the client variant with a React node view. */
   assetNode?: AnyExtension
-  /** Replacement asset-link mark, e.g. the client variant with editor affordance styling. */
-  assetLinkMark?: AnyExtension
+  /** Replacement link mark, e.g. the client variant with the asset proxy base. */
+  linkMark?: AnyExtension
   /**
    * Enable Tiptap's built-in undo/redo. Default: false — `CollaborationSync`
    * brings its own history and warns when both are active, so only enable this
@@ -218,7 +220,7 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     singleBlock,
     features = ALL_ENABLED,
     assetNode,
-    assetLinkMark,
+    linkMark,
     undoRedo = false,
     dropCursorClass,
   } = options
@@ -234,7 +236,6 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
         dropCursorClass,
       ),
     ),
-    EditableGatedLink,
   ]
   if (singleBlock) exts.push(createSingleBlockDocument(singleBlock))
   exts.push(createInlineSpanNode(nc.inlineSpan))
@@ -244,9 +245,9 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     }),
   )
   exts.push(assetNode ?? AssetNode.configure(classOrEmpty(nc.asset)))
-  exts.push(
-    assetLinkMark ?? AssetLinkMark.configure(classOrEmpty(nc.assetLink)),
-  )
+  // Unconditional, like the asset node: y-tiptap answers a mark missing from
+  // the schema by deleting the item from the shared document.
+  exts.push(linkMark ?? LinkMark.configure(classOrEmpty(nc.link)))
   exts.push(...buildOptionalExtensions(features))
   return exts
 }

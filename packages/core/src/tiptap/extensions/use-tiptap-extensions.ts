@@ -14,10 +14,12 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
+import { useOptionalWorkspaceConfig } from '#app/workspace-config.jsx'
 import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
 import { useOptionalHocuspocusProvider } from '#sync'
 
-import { AssetLinkMark } from './asset-link-mark.js'
+import type { DocumentHrefResolver } from './link-mark-schema.js'
+
 import { AssetNodeView } from './asset-node-view.js'
 import { ASSET_NODE_NAME, AssetNode } from './asset-node.js'
 import assetStyles from './asset-node.module.css'
@@ -32,6 +34,7 @@ import {
   resolveEnabledFeatures,
 } from './extensions.js'
 import extensionStyles from './extensions.module.css'
+import { LinkMark } from './link-mark.js'
 import { createPlaceholderExtension } from './placeholder.js'
 import {
   type FragmentMapping,
@@ -77,14 +80,16 @@ function configureAssetNode(
   })
 }
 
-function configureAssetLinkMark(
+function configureLinkMark(
   proxyBase: string | undefined,
+  resolveDocumentHref: DocumentHrefResolver | undefined,
   nodeClasses: RichTextNodeClasses | null | undefined,
 ) {
-  return AssetLinkMark.configure({
+  return LinkMark.configure({
     proxyBase,
+    resolveDocumentHref,
     HTMLAttributes: {
-      class: cx(assetStyles['assetLink'], nodeClasses?.assetLink),
+      class: cx(assetStyles['link'], nodeClasses?.link),
     },
   })
 }
@@ -112,6 +117,7 @@ export function useTiptapExtensions({
 }: UseTiptapExtensionsParams) {
   const provider = useOptionalHocuspocusProvider()
   const proxyBase = useAssetProxyBase()
+  const resolveDocumentHref = useOptionalWorkspaceConfig()?.resolveDocumentHref
 
   return useMemo(() => {
     const exts = buildExtensions({
@@ -119,7 +125,7 @@ export function useTiptapExtensions({
       singleBlock,
       features: resolveEnabledFeatures(features),
       assetNode: configureAssetNode(assets, nodeClasses, fragment),
-      assetLinkMark: configureAssetLinkMark(proxyBase, nodeClasses),
+      linkMark: configureLinkMark(proxyBase, resolveDocumentHref, nodeClasses),
       undoRedo: undoRedo ?? (fragment ? false : {}),
       dropCursorClass: extensionStyles['dropCursor'],
     })
@@ -153,5 +159,6 @@ export function useTiptapExtensions({
     placeholder,
     provider,
     proxyBase,
+    resolveDocumentHref,
   ])
 }

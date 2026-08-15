@@ -660,8 +660,8 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       return symbolPageDocs
     },
 
-    allDocs() {
-      return [doc, ...symbolPageDocs.values()]
+    symbolDocs() {
+      return [...symbolPageDocs.values()]
     },
 
     findSymbolPageDoc(symbolId: string) {
@@ -703,6 +703,14 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
   symbolRuntime.attachRootDoc(doc)
 
   return doc
+}
+
+/**
+ * The document plus every symbol document under it. A free function because a
+ * member returning `[doc, …]` would make the literal's own type circular.
+ */
+export function allDocsOf(doc: PageDocument<SchemaRegistry>) {
+  return [doc, ...doc.symbolDocs()]
 }
 
 export type PageDocument<TRegistry extends SchemaRegistry> = ReturnType<

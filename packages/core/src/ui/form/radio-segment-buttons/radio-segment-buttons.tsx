@@ -53,7 +53,6 @@ function SegmentIndicator({
 }: SegmentIndicatorProps) {
   const [position, setPosition] = useState<IndicatorPosition | null>(null)
   const [isInitialRender, setIsInitialRender] = useState(true)
-  const indicatorRef = useRef<HTMLDivElement>(null)
 
   const calculatePosition = useCallback(() => {
     const container = containerRef.current
@@ -70,16 +69,13 @@ function SegmentIndicator({
     ) as HTMLElement | null
     if (!label) return null
 
-    const containerRect = container.getBoundingClientRect()
-    const labelRect = label.getBoundingClientRect()
+    // Layout metrics, not `getBoundingClientRect`: a popup animating open is
+    // scaled, and a transformed rect would place the indicator at the scaled
+    // offset, which paint then scales again. `offsetLeft` is measured from the
+    // same padding edge the indicator's `left` resolves against.
+    if (label.offsetWidth <= 0) return null
 
-    // Only return valid positions
-    if (labelRect.width <= 0) return null
-
-    return {
-      left: labelRect.left - containerRect.left,
-      width: labelRect.width,
-    }
+    return { left: label.offsetLeft, width: label.offsetWidth }
   }, [containerRef, activeSelector, labelClassName])
 
   // Calculate position synchronously on layout to prevent flash
@@ -136,7 +132,6 @@ function SegmentIndicator({
 
   return (
     <div
-      ref={indicatorRef}
       className={styles['indicator']}
       aria-hidden="true"
       style={indicatorStyle}

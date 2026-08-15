@@ -13,6 +13,8 @@ interface CollapsibleObjectProps {
   /** The field ID prefix for this collapsible's contents */
   fieldId: string
   uiTitle?: string
+  /** Starts closed when false, e.g. an object field declaring `widget: 'collapsed'`. */
+  defaultOpen?: boolean
   suffix?: ReactNode
   children: ReactNode
 }
@@ -26,11 +28,12 @@ function CollapsibleObjectComponent({
   propSchema,
   fieldId,
   uiTitle,
+  defaultOpen = true,
   suffix,
   children,
 }: CollapsibleObjectProps) {
   const navigation = useFormNavigationOptional()
-  const [isOpen, setIsOpen] = useState(true)
+  const [isOpen, setIsOpen] = useState(defaultOpen)
 
   const propTitle =
     uiTitle ??

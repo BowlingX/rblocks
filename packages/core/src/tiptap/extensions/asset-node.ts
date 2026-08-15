@@ -19,7 +19,7 @@ import {
   toImageOptions,
   toKind,
 } from './asset-attrs.js'
-import { ASSET_LINK_MARK_NAME } from './asset-link-mark.js'
+import { LINK_MARK_NAME, readLinkMarkAttrs } from './link-mark.js'
 
 export const ASSET_NODE_NAME = 'asset'
 
@@ -93,10 +93,10 @@ export const AssetNode = TiptapNode.create<AssetNodeOptions>({
 type JSONMark = NonNullable<JSONContent['marks']>[number]
 
 function markerFromLinkMark(mark: JSONMark): AssetFieldValue | null {
-  if (mark.type !== ASSET_LINK_MARK_NAME) return null
-  const id = mark.attrs?.['id']
-  if (typeof id !== 'string') return null
-  return assetMarker(id, toKind(mark.attrs?.['kind']))
+  if (mark.type !== LINK_MARK_NAME || mark.attrs?.['kind'] !== 'asset') {
+    return null
+  }
+  return readLinkMarkAttrs(mark.attrs).asset
 }
 
 /** Only `image` is carried: the renderer reads the rest off the node itself. */

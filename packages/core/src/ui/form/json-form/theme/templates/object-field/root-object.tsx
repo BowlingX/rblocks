@@ -27,6 +27,33 @@ import { CollapsibleObject } from './collapsible-object.js'
 import { PropertyFields } from './property-fields.js'
 import styles from './styles.module.css'
 
+type PropertyKind = 'external' | 'primitive' | 'collapsible' | 'array'
+
+function classifyProperty(propSchema: unknown, propUi: unknown): PropertyKind {
+  const ui =
+    propUi && typeof propUi === 'object'
+      ? (propUi as Record<string, unknown>)
+      : undefined
+  if (ui?.['ui:field'] === 'ExternalField') return 'external'
+  if (ui?.['ui:widget'] === 'CustomControlWidget' || (ui && 'ui:field' in ui)) {
+    return 'primitive'
+  }
+  if (!propSchema || typeof propSchema !== 'object') return 'primitive'
+
+  const schema = propSchema as RJSFSchema
+  if (schema.type === 'object') {
+    return uiOptionsOf(propUi)?.plain ? 'primitive' : 'collapsible'
+  }
+  return schema.type === 'array' && !schema.uniqueItems ? 'array' : 'primitive'
+}
+
+function uiOptionsOf(propUi: unknown) {
+  if (!propUi || typeof propUi !== 'object') return
+  return (
+    propUi as { 'ui:options'?: { collapsed?: boolean; plain?: boolean } }
+  )['ui:options']
+}
+
 interface RootObjectProps<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
@@ -85,41 +112,15 @@ function RootObjectComponent<
       const arrays: ObjectFieldTemplatePropertyType[] = []
 
       for (const prop of properties) {
-        const propSchema = schemaProperties[prop.name]
-        const propUiSchema = uiSchema?.[prop.name]
-
-        const isExternalField =
-          propUiSchema &&
-          typeof propUiSchema === 'object' &&
-          propUiSchema['ui:field'] === 'ExternalField'
-
-        const hasCustomWidget =
-          propUiSchema &&
-          typeof propUiSchema === 'object' &&
-          propUiSchema['ui:widget'] === 'CustomControlWidget'
-
-        const hasCustomField =
-          !isExternalField &&
-          propUiSchema &&
-          typeof propUiSchema === 'object' &&
-          'ui:field' in propUiSchema
-
-        if (isExternalField) {
-          collapsibles.push({ prop, external: true })
-        } else if (hasCustomField || hasCustomWidget) {
-          primitives.push(prop)
-        } else if (propSchema && typeof propSchema === 'object') {
-          const ps = propSchema as RJSFSchema
-          if (ps.type === 'object') {
-            collapsibles.push({ prop, external: false })
-          } else if (ps.type === 'array' && !ps.uniqueItems) {
-            arrays.push(prop)
-          } else {
-            primitives.push(prop)
-          }
-        } else {
-          primitives.push(prop)
-        }
+        const kind = classifyProperty(
+          schemaProperties[prop.name],
+          uiSchema?.[prop.name],
+        )
+        if (kind === 'external') collapsibles.push({ prop, external: true })
+        else if (kind === 'collapsible') {
+          collapsibles.push({ prop, external: false })
+        } else if (kind === 'array') arrays.push(prop)
+        else primitives.push(prop)
       }
 
       return {
@@ -187,6 +188,7 @@ function RootObjectComponent<
                   ? (propUi['ui:title'] as string)
                   : undefined
               }
+              defaultOpen={!uiOptionsOf(propUi)?.collapsed}
               suffix={
                 external ? (
                   <ExternalFieldSuffix fieldPath={prop.name} />

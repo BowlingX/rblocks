@@ -1,5 +1,7 @@
 import type { ExternalFieldDescriptor, ExternalRefetchMode } from '#schema'
 
+import { allDocsOf } from '#cms/document/create-page-document.js'
+
 import type { PageDocument, SchemaRegistry } from '../../document.js'
 
 import { expandWildcardPaths, pathKey } from '../../wildcard-paths.js'
@@ -184,7 +186,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         ids = nodeIds
       } else {
         const allIds: string[] = []
-        for (const d of doc.allDocs()) {
+        for (const d of allDocsOf(doc)) {
           for (const id of d.getAllNodeIds()) allIds.push(id)
         }
         ids = allIds
