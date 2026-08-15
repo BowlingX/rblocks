@@ -37,7 +37,6 @@ function optionsGroup(intl: IntlShape) {
         .string({
           label: intl.formatMessage(messages.queryLabel),
           placeholder: intl.formatMessage(messages.queryPlaceholder),
-          labelPosition: 'top',
         })
         .refine((value) => NO_QUERY_MARKERS.test(value), {
           error: intl.formatMessage(messages.queryInvalid),
@@ -47,7 +46,6 @@ function optionsGroup(intl: IntlShape) {
         .string({
           label: intl.formatMessage(messages.anchorLabel),
           placeholder: intl.formatMessage(messages.anchorPlaceholder),
-          labelPosition: 'top',
         })
         .refine((value) => NO_ANCHOR_MARKERS.test(value), {
           error: intl.formatMessage(messages.anchorInvalid),
@@ -77,7 +75,6 @@ function externalBranch(intl: IntlShape) {
       .string({
         label: intl.formatMessage(messages.urlLabel),
         placeholder: 'https://example.com',
-        labelPosition: 'top',
       })
       .refine(isAllowedHref, {
         error: intl.formatMessage(messages.urlInvalid),
@@ -90,6 +87,7 @@ function assetBranch(intl: IntlShape, assets: RichTextAssetsMeta) {
     kind: z.literal('asset'),
     assetRef: asset({
       label: intl.formatMessage(messages.assetLabel),
+      labelPosition: 'side',
       // Cropping a link target makes no sense, so the picker offers no edit.
       imageEdit: false,
       ...(assets.accept ? { accept: assets.accept } : {}),

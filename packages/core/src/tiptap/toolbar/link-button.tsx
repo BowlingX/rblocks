@@ -83,8 +83,8 @@ export const LinkButton = memo(function LinkButton({
     [editor, assets],
   )
 
-  // The mark selects the link and flags the transaction; opening the picker on
-  // it is this button's part, and only happens when the button exists.
+  // The mark flags the transaction; opening the picker on it is this button's
+  // part, so it only happens where the button exists.
   useEffect(() => {
     if (!editor) return
     const onTransaction = ({ transaction }: { transaction: Transaction }) => {

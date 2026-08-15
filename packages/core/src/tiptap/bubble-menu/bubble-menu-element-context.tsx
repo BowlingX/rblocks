@@ -5,18 +5,24 @@ import {
   type RefObject,
   createContext,
   useContext,
+  useMemo,
 } from 'react'
 
 const BubbleMenuElementContext =
   createContext<RefObject<HTMLElement | null> | null>(null)
 
-/**
- * The menu's own element, for portalling a popup into it. `hide()` removes
- * that element from the document, taking any anchor inside it with it, and
- * every guard that decides to hide asks whether focus is still within it.
- */
+/** The menu's own element, or null outside a bubble menu. */
 export function useBubbleMenuElementRef() {
   return useContext(BubbleMenuElementContext)
+}
+
+/**
+ * Portal props aiming a popup into the menu, so `hide()` — which detaches the
+ * menu element — takes the popup down with it instead of orphaning it.
+ */
+export function useBubbleMenuPortalProps() {
+  const container = useBubbleMenuElementRef()
+  return useMemo(() => (container ? { container } : undefined), [container])
 }
 
 export function BubbleMenuElementProvider({

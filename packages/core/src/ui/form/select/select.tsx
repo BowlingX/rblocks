@@ -63,12 +63,8 @@ interface Props<
   clearable?: boolean
   /** Callback when clear button is clicked */
   onClear?: () => void
-  /**
-   * Where the popup portals. Defaults to the theme's container; pass an
-   * enclosing surface (e.g. a floating toolbar) so the popup lives and dies
-   * with it instead of outliving it.
-   */
-  portalContainer?: ComponentProps<typeof BaseSelect.Portal>['container']
+  /** Overrides where the popup portals; defaults to the theme container. */
+  portalProps?: ComponentProps<typeof BaseSelect.Portal>
 }
 
 type OptionItemProps<Value> = ComponentProps<typeof BaseSelect.Item> & {
@@ -112,7 +108,7 @@ export function Select<
   value,
   defaultValue,
   triggerProps,
-  portalContainer: portalContainerOverride,
+  portalProps,
   triggerWrapperClassName,
   multiple,
   readOnly,
@@ -121,8 +117,7 @@ export function Select<
   ...rest
 }: Props<TOption, Multiple, Value>) {
   const intl = useIntl()
-  const themePortalContainer = usePortalContainer()
-  const portalContainer = portalContainerOverride ?? themePortalContainer
+  const portalContainer = usePortalContainer()
 
   const hasValue = multiple
     ? Array.isArray(value) && (value as Value[]).length > 0
@@ -207,7 +202,7 @@ export function Select<
           <ChevronDown className={fieldIcon()} />
         </BaseSelect.Icon>
       </div>
-      <BaseSelect.Portal container={portalContainer}>
+      <BaseSelect.Portal container={portalContainer} {...portalProps}>
         <BaseSelect.Positioner
           alignItemWithTrigger={false}
           className={styles['positioner']}

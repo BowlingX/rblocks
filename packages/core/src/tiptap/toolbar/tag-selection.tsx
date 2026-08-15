@@ -9,7 +9,7 @@ import { useIntl } from 'react-intl'
 
 import type { SingleBlockConfig } from '#schema'
 
-import { useBubbleMenuElementRef } from '#tiptap/bubble-menu/bubble-menu-element-context.jsx'
+import { useBubbleMenuPortalProps } from '#tiptap/bubble-menu/bubble-menu-element-context.jsx'
 import { HEADING_LEVELS } from '#tiptap/schema'
 import { Select, type SelectOption } from '#ui/form/select'
 import { Toolbar } from '#ui/toolbar'
@@ -27,8 +27,7 @@ interface TagSelectProps {
 
 export function TagSelection({ editor, singleBlock }: TagSelectProps) {
   const intl = useIntl()
-  // Into the menu, so the popup cannot outlive the toolbar that opened it.
-  const menuRef = useBubbleMenuElementRef()
+  const portalProps = useBubbleMenuPortalProps()
 
   const options = useMemo(() => {
     const all: readonly SelectOption<TagValue>[] = [
@@ -84,7 +83,7 @@ export function TagSelection({ editor, singleBlock }: TagSelectProps) {
           onValueChange={handleChange}
           triggerProps={triggerProps}
           triggerWrapperClassName={styles['headingSelectWrapper']}
-          portalContainer={menuRef}
+          portalProps={portalProps}
         />
       }
     />

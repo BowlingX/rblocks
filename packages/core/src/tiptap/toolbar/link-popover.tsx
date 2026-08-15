@@ -15,7 +15,10 @@ import { cx } from 'cva'
 
 import type { RichTextAssetsMeta } from '#schema'
 
-import { useBubbleMenuElementRef } from '#tiptap/bubble-menu/bubble-menu-element-context.jsx'
+import {
+  useBubbleMenuElementRef,
+  useBubbleMenuPortalProps,
+} from '#tiptap/bubble-menu/bubble-menu-element-context.jsx'
 import { framelessPanels } from '#ui/panel'
 import { Popover } from '#ui/popover'
 import { Spinner } from '#ui/spinner'
@@ -67,13 +70,7 @@ export function LinkPopover({
 }: LinkPopoverProps) {
   const menuRef = useBubbleMenuElementRef()
   const portalContainer = usePortalContainer()
-
-  // Into the menu itself: `hide()` detaches that element, and every guard that
-  // decides to hide asks whether focus is still inside it.
-  const portalProps = useMemo(
-    () => (menuRef ? { container: menuRef } : undefined),
-    [menuRef],
-  )
+  const portalProps = useBubbleMenuPortalProps()
 
   // In-canvas, Escape on `document` ends the whole editing session.
   const handleKeyDown = useCallback(
@@ -95,16 +92,14 @@ export function LinkPopover({
     [title, handleKeyDown, finalFocus],
   )
 
-  // `hide()` detaches the menu, which would leave the picker open but orphaned.
-  // Watches the portal container rather than the menu's parent, which is not
-  // set yet when a link click opens this before the menu has shown.
+  // Closes with the menu. Watches the portal container, not the menu's parent,
+  // which is unset when a link click opens this before the menu has shown.
   useEffect(() => {
     if (!open || !portalContainer) return
     const observer = new MutationObserver(() => {
       const element = menuRef?.current
       if (element && !element.isConnected) onOpenChange(false)
     })
-    // The menu is appended as a direct child, so no subtree scan is needed.
     observer.observe(portalContainer, { childList: true })
     return () => {
       observer.disconnect()

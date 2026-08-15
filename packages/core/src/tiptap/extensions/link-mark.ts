@@ -191,10 +191,8 @@ export const LinkMark = Link.extend<LinkMarkOptions>({
       new Plugin({
         props: {
           handleDOMEvents: {
-            // Owned by the mark, not the toolbar: the mark is in every field's
-            // schema, so a field that hides the link button must still stop a
-            // click navigating the editor away. `handleClick` never fires for
-            // a click landing on the anchor, hence the raw DOM hook.
+            // Owned by the mark: a field that hides the link button must still
+            // stop a click navigating away. `handleClick` never sees it.
             click(view, event) {
               if (!view.editable) return false
               const target = event.target as HTMLElement | null
