@@ -8,6 +8,7 @@ import type { TreeName, TreeRow } from './descriptors.js'
 import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '../../scopes.js'
 import { jsonResult } from '../result.js'
 import { SLUG_DESCRIPTION, SLUG_PATTERN } from '../slug.js'
+import { STAMP_NOTE } from '../stamps.js'
 import { ToolError } from '../tool-error.js'
 import { projectRows, TREE_KINDS, TREES, TreeRowSchema } from './descriptors.js'
 
@@ -27,6 +28,7 @@ const DESCRIPTION = [
   '`confirm`, it changes nothing and reports what would go; call it again with',
   '`"confirm": true` to carry it out.',
   'Structural changes queue a publish operation, exactly as the editor does.',
+  STAMP_NOTE,
 ].join(' ')
 
 const InputSchema = z.object({

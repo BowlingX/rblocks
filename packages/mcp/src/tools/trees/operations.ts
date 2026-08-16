@@ -12,6 +12,10 @@ export const DocumentSubtreeQuery = graphql(`
         slugPath
         parentId
         orderIndex
+        createdAt
+        updatedAt
+        createdBy
+        updatedBy
       }
     }
   }
@@ -28,6 +32,10 @@ export const SymbolSubtreeQuery = graphql(`
         slugPath
         parentId
         orderIndex
+        createdAt
+        updatedAt
+        createdBy
+        updatedBy
       }
     }
   }
@@ -44,6 +52,10 @@ export const TemplateSubtreeQuery = graphql(`
         slugPath
         parentId
         orderIndex
+        createdAt
+        updatedAt
+        createdBy
+        updatedBy
       }
     }
   }
@@ -60,6 +72,10 @@ export const AssetSubtreeQuery = graphql(`
         slugPath
         parentId
         orderIndex
+        createdAt
+        updatedAt
+        createdBy
+        updatedBy
       }
     }
   }

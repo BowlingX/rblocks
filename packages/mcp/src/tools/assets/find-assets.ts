@@ -10,6 +10,7 @@ import {
   SearchAssetsQuery,
 } from '../../graphql/operations.js'
 import { jsonResult } from '../result.js'
+import { STAMP_NOTE } from '../stamps.js'
 import { ToolError } from '../tool-error.js'
 import { assetResults, folderResults } from './asset-results.js'
 import {
@@ -38,6 +39,7 @@ const FIND_ASSETS_DESCRIPTION = [
   '`tags` and any `customMetadata` this project defines. Alt text belongs to',
   'the asset and applies everywhere; to word it differently in one place, set',
   '`alt` on that prop instead.',
+  STAMP_NOTE,
 ].join(' ')
 
 const CategorySchema = z

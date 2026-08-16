@@ -7,9 +7,8 @@ import type { ToolServer } from '../guard.js'
 import {
   CreateDocumentVariantMutation,
   HighestVariantOrderQuery,
-  ResolvePageQuery,
-  ResolveSymbolQuery,
 } from '../../graphql/operations.js'
+import { resolveTreeRow } from '../resolve-row.js'
 import { errorResult, jsonResult } from '../result.js'
 import { DOCUMENT_STATUSES, scheduleWindowRule } from './resolve.js'
 
@@ -70,12 +69,9 @@ async function resolveDocumentId(
   gql: GraphQLClient,
   input: CreateVariantInput,
 ) {
-  if (input.kind === 'symbol') {
-    const data = await gql(ResolveSymbolQuery, { rowId: input.rowId })
-    return documentIdOf(data.symbolTrees?.nodes?.[0])
-  }
-  const data = await gql(ResolvePageQuery, { rowId: input.rowId })
-  return documentIdOf(data.documentTrees?.nodes?.[0])
+  return documentIdOf(
+    await resolveTreeRow(gql, input.rowId, input.kind ?? 'page'),
+  )
 }
 
 /** Variants order by the same fractional keys as tree siblings, and collide the same way. */

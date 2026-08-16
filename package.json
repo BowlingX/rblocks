@@ -21,7 +21,7 @@
     "badge-maker": "^6.0.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "fallow": "^3.14.0",
+    "fallow": "^3.16.0",
     "oxfmt": "^0.51.0",
     "oxlint": "^1.66.0",
     "playwright": "^1.61.0",

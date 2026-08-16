@@ -8,7 +8,6 @@ import type { JsonNode } from './pm-json.js'
 
 import { AssetPreviewsQuery } from '../graphql/operations.js'
 import { walkRichText } from './pm-json.js'
-import { NO_ASSETS } from './richtext-check.js'
 
 export interface ResolvedAsset {
   id: string
@@ -70,8 +69,8 @@ function applyAssetResolution(
   constraint: RichTextSchemaConstraint,
   assets: Map<string, ResolvedAsset>,
 ) {
-  // Before the lookup, so a field with no assets says so, not "unknown id".
-  if (!constraint.assetKinds) return NO_ASSETS
+  // Nothing to resolve into a field that forbids assets; richTextProblems owns that refusal.
+  if (!constraint.assetKinds) return null
   const id = attrs['id']
   if (typeof id !== 'string' || !id) {
     return `a ${String(node.type)} carries no asset id`

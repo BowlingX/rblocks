@@ -50,7 +50,7 @@ const authoredAssetAttrs = z.object({
   image: assetImageOptionsSchema.nullish(),
 })
 
-export const NO_ASSETS =
+const NO_ASSETS =
   'this field does not enable assets, so it cannot hold asset nodes or asset links'
 
 /** The ProseMirror schema treats these as opaque, so nothing else checks them. */

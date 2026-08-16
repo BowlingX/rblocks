@@ -46,10 +46,7 @@ function problems(
   return messages.map((message) => ({ index, op, message }))
 }
 
-/**
- * Resolution runs first: the schema describes the resolved marker, so an
- * unresolved id would draw a second, misleading complaint.
- */
+/** Resolves before validating: the schema describes the resolved marker, not what a caller writes. */
 export function resolvedRichTextProblems(
   resolve: readonly unknown[],
   validate: unknown,

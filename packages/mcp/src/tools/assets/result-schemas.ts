@@ -5,6 +5,8 @@ import type {
   AssetState as AssetStateName,
 } from '../../gql/graphql.js'
 
+import { STAMP_SHAPE } from '../stamps.js'
+
 export const ASSET_CATEGORIES = [
   'image',
   'video',
@@ -29,6 +31,7 @@ export const TreeResultSchema = z.object({
   name: z.string(),
   slugPath: z.string(),
   parentId: z.string().optional(),
+  ...STAMP_SHAPE,
 })
 
 export type TreeResult = z.infer<typeof TreeResultSchema>

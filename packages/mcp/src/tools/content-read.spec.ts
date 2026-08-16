@@ -14,12 +14,15 @@ import type { FindDocumentsInput, GetDocumentInput } from './content-read.js'
 
 import {
   DraftDocumentQuery,
+  DraftSymbolQuery,
   FindDocumentsQuery,
   FindSymbolsQuery,
   ResolvePageQuery,
+  ResolveSymbolQuery,
 } from '../graphql/operations.js'
 import { createMcpRouteHandler } from '../handler.js'
 import { MCP_REQUIRED_SCOPES } from '../scopes.js'
+import { STAMPS } from './__fixtures__/stamps.js'
 import { answer, type QueuedAnswer } from './tool-harness.js'
 
 const RESOURCE = 'https://app.example.com/api/mcp'
@@ -138,7 +141,7 @@ describe('content read tools', () => {
     responses = [
       answer(FindDocumentsQuery, {
         findDocuments: {
-          nodes: [{ rowId: 'r1', name: 'About' }],
+          nodes: [{ rowId: 'r1', name: 'About', ...STAMPS }],
         },
       }),
     ]
@@ -150,7 +153,7 @@ describe('content read tools', () => {
     expect(recorded[0]!.url).toBe(GRAPHQL_ENDPOINT)
     expect(recorded[0]!.authorization).toBe(`Bearer ${TOKEN}`)
     expect(result.structuredContent).toEqual({
-      results: [{ rowId: 'r1', name: 'About' }],
+      results: [{ rowId: 'r1', name: 'About', ...STAMPS }],
     })
     await client.close()
   })
@@ -189,6 +192,94 @@ describe('content read tools', () => {
     await client.close()
   })
 
+  it('resolves a symbol row against the symbol tree, not the page tree', async () => {
+    // A symbol row is absent from documentTrees, so the page query found nothing.
+    responses = [
+      answer(ResolveSymbolQuery, {
+        symbolTrees: {
+          nodes: [
+            {
+              rowId: 'sym-row',
+              name: 'Site Header',
+              ...STAMPS,
+              slugPath: 'site-header',
+              documentId: 'sym-doc',
+            },
+          ],
+        },
+      }),
+    ]
+    const client = await connect()
+
+    const result = await getDocument(client, {
+      rowId: 'sym-row',
+      kind: 'symbol',
+    })
+
+    expect(result.structuredContent).toMatchObject({
+      rowId: 'sym-row',
+      name: 'Site Header',
+      slugPath: 'site-header',
+    })
+    await client.close()
+  })
+
+  it('assembles a symbol from the symbol tree, since it resolves its own refs', async () => {
+    responses = [
+      answer(ResolveSymbolQuery, {
+        symbolTrees: {
+          nodes: [
+            {
+              rowId: 'sym-row',
+              name: 'Site Header',
+              ...STAMPS,
+              slugPath: 'site-header',
+              documentId: 'sym-doc',
+              defaultVariant: { rowId: 'v1' },
+            },
+          ],
+        },
+      }),
+      answer(DraftSymbolQuery, {
+        symbolTrees: {
+          nodes: [
+            { resolvedDocument: { root: [] }, inlinedSymbolIds: ['nested'] },
+          ],
+        },
+      }),
+    ]
+    const client = await connect()
+
+    const result = await getDocument(client, {
+      rowId: 'sym-row',
+      kind: 'symbol',
+      assembled: true,
+    })
+
+    expect(recorded[1]!.query).toContain('McpDraftSymbol')
+    expect(result.structuredContent).toMatchObject({
+      content: { root: [] },
+      inlinedSymbolIds: ['nested'],
+    })
+    await client.close()
+  })
+
+  it('refuses assembled on a template, which carries no resolved content', async () => {
+    responses = []
+    const client = await connect()
+
+    const result = await getDocument(client, {
+      rowId: 'tpl-row',
+      kind: 'template',
+      assembled: true,
+    })
+
+    expect(JSON.stringify(result.content)).toContain(
+      'a template does not carry',
+    )
+    await client.close()
+  })
+
   it('reads the assembled copy from GraphQL when asked for it', async () => {
     // The default path reads the live room instead, which needs a running
     // collaboration server and is covered end to end rather than here.
@@ -199,6 +290,7 @@ describe('content read tools', () => {
             {
               rowId: 'r1',
               name: 'About',
+              ...STAMPS,
               slugPath: 'about',
               type: 'page',
               documentId: 'd1',

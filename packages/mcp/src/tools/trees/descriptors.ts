@@ -7,6 +7,7 @@ import {
   TemplateChildOrdersQuery,
   TreeChildOrdersQuery,
 } from '../../graphql/operations.js'
+import { STAMP_SHAPE, type Stamped, stampOf } from '../stamps.js'
 import {
   AddAssetFolderMutation,
   AddDocumentFolderMutation,
@@ -47,11 +48,12 @@ export const TreeRowSchema = z.object({
   parentId: z.string().nullable(),
   orderIndex: z.string(),
   isFolder: z.boolean(),
+  ...STAMP_SHAPE,
 })
 
 export type TreeRow = z.infer<typeof TreeRowSchema>
 
-interface RawRow {
+interface RawRow extends Stamped {
   __typename: string
   rowId: string
   name: string
@@ -195,6 +197,7 @@ export function projectRows(nodes: readonly (RawRow | null)[]) {
             parentId: node.parentId ?? null,
             orderIndex: node.orderIndex,
             isFolder: FOLDER_TYPENAMES.has(node.__typename),
+            ...stampOf(node),
           },
         ]
       : [],

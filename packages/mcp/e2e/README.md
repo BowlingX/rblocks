@@ -6,7 +6,7 @@ Code, ChatGPT, MCP Inspector). It builds a small hotel site and, in doing so,
 touches every tool the server exposes.
 
 It is a manual test, not an automated one: the value is in an agent driving the
-tools the way a real one would — discovering ids rather than being handed them,
+tools the way a real one would: discovering ids rather than being handed them,
 and reporting what it could not do.
 
 ## Running it
@@ -22,9 +22,9 @@ and reporting what it could not do.
 ## What it will leave behind
 
 Roughly ten documents, one symbol, one template, a handful of folders in both the
-page and asset trees, and about eight uploaded assets. Nothing is published — the
-tools cannot publish — so the live site is untouched, but the draft publish queue
-will hold the tree operations the run generated.
+page and asset trees, and about eight uploaded assets. Nothing is published,
+since the tools cannot publish, so the live site is untouched; the draft publish
+queue will hold the tree operations the run generated.
 
 Point it at a scratch instance. The last phase deletes what it made, but a run
 that fails midway will not get there.
@@ -35,7 +35,7 @@ The image URLs are Unsplash CDN links and the video comes from
 `test-videos.co.uk`; all were verified to return `200` on 2026-07-29. Unsplash
 hosts no video, which is why the one video comes from elsewhere. If a URL has
 since gone, the prompt tells the agent to report it rather than quietly
-substitute another — a dead fixture is a finding about the prompt, not about the
+substitute another: a dead fixture is a finding about the prompt, not about the
 server.
 
 ## What it is checking for

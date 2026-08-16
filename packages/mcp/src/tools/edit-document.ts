@@ -33,11 +33,7 @@ import {
 import { prepareRichTextEdits } from '../edit/richtext-edit.js'
 import { runtimeOpProblems } from '../edit/runtime-checks.js'
 import { staticOpProblems } from '../edit/static-checks.js'
-import {
-  ResolvePageQuery,
-  ResolveSymbolQuery,
-  ResolveTemplateQuery,
-} from '../graphql/operations.js'
+import { resolveTreeRow, type TreeKind, TreeKindSchema } from './resolve-row.js'
 import { errorResult, jsonResult } from './result.js'
 import { selectVariant, variantsOf } from './variants/resolve.js'
 
@@ -76,10 +72,7 @@ const DESCRIPTION = [
 
 const InputSchema = z.object({
   rowId: z.string().describe('Tree row id, as returned by find_documents.'),
-  kind: z
-    .enum(['page', 'symbol', 'template'])
-    .optional()
-    .describe('Which tree the row belongs to. Defaults to pages.'),
+  kind: TreeKindSchema.optional(),
   variant: z
     .string()
     .optional()
@@ -167,31 +160,13 @@ function targetOf(node: unknown): EditTarget | null {
   return variantId && documentId ? { variantId, documentId } : null
 }
 
-async function resolveNode(
-  deps: EditDocumentDeps,
-  rowId: string,
-  kind: 'page' | 'symbol' | 'template',
-) {
-  // A row id is only meaningful alongside the tree (kind) it came from.
-  if (kind === 'symbol') {
-    const data = await deps.gql(ResolveSymbolQuery, { rowId })
-    return data.symbolTrees?.nodes?.[0]
-  }
-  if (kind === 'template') {
-    const data = await deps.gql(ResolveTemplateQuery, { rowId })
-    return data.templateTrees?.nodes?.[0]
-  }
-  const data = await deps.gql(ResolvePageQuery, { rowId })
-  return data.documentTrees?.nodes?.[0]
-}
-
 async function resolveTarget(
   deps: EditDocumentDeps,
   rowId: string,
-  kind: 'page' | 'symbol' | 'template',
+  kind: TreeKind,
   variant: string | undefined,
 ) {
-  const node = await resolveNode(deps, rowId, kind)
+  const node = await resolveTreeRow(deps.gql, rowId, kind)
   const target = targetOf(node)
   if (!target || !variant) return target
   return {
