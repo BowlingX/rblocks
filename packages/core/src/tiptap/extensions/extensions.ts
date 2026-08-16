@@ -238,16 +238,16 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     ),
   ]
   if (singleBlock) exts.push(createSingleBlockDocument(singleBlock))
-  exts.push(createInlineSpanNode(nc.inlineSpan))
   exts.push(
+    createInlineSpanNode(nc.inlineSpan),
     Image.configure({
       HTMLAttributes: nc.image ? { class: nc.image } : {},
     }),
+    assetNode ?? AssetNode.configure(classOrEmpty(nc.asset)),
+    // Unconditional, like the asset node: y-tiptap answers a mark missing from
+    // the schema by deleting the item from the shared document.
+    linkMark ?? LinkMark.configure(classOrEmpty(nc.link)),
+    ...buildOptionalExtensions(features),
   )
-  exts.push(assetNode ?? AssetNode.configure(classOrEmpty(nc.asset)))
-  // Unconditional, like the asset node: y-tiptap answers a mark missing from
-  // the schema by deleting the item from the shared document.
-  exts.push(linkMark ?? LinkMark.configure(classOrEmpty(nc.link)))
-  exts.push(...buildOptionalExtensions(features))
   return exts
 }

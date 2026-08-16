@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { isIndexSegment } from '#utils/index-segment.js'
+
 import type { CMSFieldMeta } from './types.js'
 
 import { cms } from './registry.js'
@@ -106,8 +108,7 @@ export function getSchemaAtPath(schema: z.ZodType, path: string | string[]) {
       if (!found) return null
       current = found
     } else if ('element' in unwrapped && unwrapped.element) {
-      const index = Number.parseInt(part, 10)
-      if (Number.isNaN(index)) return null
+      if (!isIndexSegment(part)) return null
       current = unwrapped.element as z.ZodType
     } else {
       return null

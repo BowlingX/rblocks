@@ -19,6 +19,7 @@ import { useErrorsOptional } from '#ui/form/json-form/theme/errors-context.jsx'
 import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { Popover } from '#ui/popover'
+import { isIndexSegment } from '#utils/index-segment.js'
 
 import styles from './styles.module.css'
 
@@ -117,7 +118,7 @@ function descendSchema(
   const resolved = resolveRef(schema, defs)
   if (!resolved) return
 
-  if (/^\d+$/u.test(segment)) {
+  if (isIndexSegment(segment)) {
     return resolveRef(resolved.items as RJSFSchema | undefined, defs)
   }
 
@@ -206,10 +207,10 @@ export function buildBreadcrumbs(
     }
 
     const segment = segments[i]!
-    if (/^\d+$/u.test(segment)) {
+    if (isIndexSegment(segment)) {
       all.push({
         key: `${i}:${segment}`,
-        label: `#${Number.parseInt(segment, 10) + 1}`,
+        label: `#${Number(segment) + 1}`,
       })
     } else {
       const title = getTitleFromSchema(schema, segments, i, branch)

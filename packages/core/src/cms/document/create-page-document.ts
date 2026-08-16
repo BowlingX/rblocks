@@ -5,6 +5,7 @@ import * as Y from 'yjs'
 import type { DefaultSlotChild } from '#schema'
 
 import { type CMSFieldMeta, getFieldMetaAtPath } from '#schema/meta'
+import { parseIndexSegment } from '#utils/index-segment.js'
 import {
   type ProxyConfig,
   Ytree,
@@ -66,8 +67,8 @@ function resolveYjsFieldPath(root: PropsMap, fieldPath: string): unknown {
     } else if (current instanceof Y.Map) {
       current = current.get(part)
     } else if (current instanceof Y.Array) {
-      const index = Number.parseInt(part, 10)
-      if (Number.isNaN(index)) return null
+      const index = parseIndexSegment(part)
+      if (index === undefined) return null
       current = current.get(index)
     } else {
       return null

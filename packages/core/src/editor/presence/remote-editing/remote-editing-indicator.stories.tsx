@@ -90,8 +90,8 @@ export const Phases = meta.story({
       'remote-editing-indicator',
     )
     await waitFor(() => {
-      expect(Number.parseFloat(getComputedStyle(active!).opacity)).toBe(1)
-      expect(Number.parseFloat(getComputedStyle(exiting!).opacity)).toBe(0)
+      expect(Number(getComputedStyle(active!).opacity)).toBe(1)
+      expect(Number(getComputedStyle(exiting!).opacity)).toBe(0)
     })
   },
 })

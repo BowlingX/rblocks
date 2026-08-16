@@ -43,12 +43,10 @@ export const Default = meta.story({
 
 export const FailedResolveKeepsDialogOpen = meta.story({
   args: {
-    onResolve: fn(
-      async (): Promise<VariantRestoreResult> => ({
-        ok: false,
-        message: 'That variant could not be used.',
-      }),
-    ),
+    onResolve: fn(async (): Promise<VariantRestoreResult> => ({
+      ok: false,
+      message: 'That variant could not be used.',
+    })),
   },
   play: async ({ args }) => {
     await userEvent.click(

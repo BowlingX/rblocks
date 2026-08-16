@@ -72,7 +72,7 @@ export function TagSelection({ editor, singleBlock }: TagSelectProps) {
         editor.chain().focus().setParagraph().run()
         return
       }
-      const level = Number.parseInt(value.slice(1), 10) as 1 | 2 | 3 | 4 | 5 | 6
+      const level = Number(value.slice(1)) as 1 | 2 | 3 | 4 | 5 | 6
       editor.chain().focus().setHeading({ level }).run()
     },
     [editor],

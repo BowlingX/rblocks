@@ -1,5 +1,7 @@
 import * as Y from 'yjs'
 
+import { parseIndexSegment } from '#utils/index-segment.js'
+
 const LIST_MARKER = '$list'
 const ITEMS_KEY = 'items'
 const ORDER_KEY = 'order'
@@ -52,8 +54,8 @@ export function listItemAt(container: Y.Map<unknown>, index: number) {
 export function resolveListSegment(container: Y.Map<unknown>, segment: string) {
   const items = listItems(container)
   if (items.has(segment)) return items.get(segment)
-  const index = Number.parseInt(segment, 10)
-  return Number.isNaN(index) ? undefined : listItemAt(container, index)
+  const index = parseIndexSegment(segment)
+  return index === undefined ? undefined : listItemAt(container, index)
 }
 
 export function mintKey() {
