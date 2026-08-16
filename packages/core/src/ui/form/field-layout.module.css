@@ -1,0 +1,25 @@
+@layer blocks.components {
+  /** Label/control grid shared by `Field` and the JSON-form object preview. */
+  .grid {
+    display: grid;
+    width: 100%;
+    grid-template-columns: var(--blocks-field-column, minmax(100px, 0.8fr) 2fr);
+    gap: var(--blocks-spacing-lg);
+  }
+
+  /** Stacks the label above the control instead of beside it. */
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldGrid cva `labelPosition` variant */
+  .labelTop {
+    grid-template-columns: 1fr;
+    gap: var(--blocks-spacing-xs);
+  }
+
+  /** Control column. Consumers add their own child rules. */
+  .controlWrapper {
+    position: relative;
+    min-width: 0;
+    min-height: var(--blocks-control-height);
+    display: flex;
+    align-items: center;
+  }
+}
