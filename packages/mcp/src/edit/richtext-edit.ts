@@ -11,10 +11,10 @@ import type { OpProblem } from './static-checks.js'
 
 import { editContentBlocks } from './ops.js'
 import { walkPmJson } from './pm-json.js'
-import { applyAssetResolutions } from './resolve-assets.js'
-import { applyLinkResolutions } from './resolve-links.js'
-import { richTextProblems } from './richtext-check.js'
-import { resolvePropsTarget } from './runtime-checks.js'
+import {
+  resolvePropsTarget,
+  resolvedRichTextProblems,
+} from './runtime-checks.js'
 
 type EditRichTextOp = Extract<EditOp, { op: 'edit_richtext' }>
 
@@ -221,14 +221,12 @@ function prepareOne(
   if (!assembled.target) return assembled
 
   const { json, changed } = assembled.target
-  const links = changed.flatMap((index) =>
-    applyLinkResolutions(json.content[index], ctx.links),
+  const found = resolvedRichTextProblems(
+    changed.map((index) => json.content[index]),
+    json,
+    constraint,
+    ctx,
   )
-  if (links.length > 0) return { problems: links, target: null }
-  const assets = changed.flatMap((index) =>
-    applyAssetResolutions(json.content[index], constraint, ctx.assets),
-  )
-  const found = [...richTextProblems(json, constraint), ...assets]
   if (found.length > 0) return { problems: found, target: null }
   return assembled
 }

@@ -18,6 +18,7 @@ import type { RichTextAssetsMeta } from '#schema'
 import {
   useBubbleMenuElementRef,
   useBubbleMenuPortalProps,
+  useBubbleMenuPositionerProps,
 } from '#tiptap/bubble-menu/bubble-menu-element-context.jsx'
 import { framelessPanels } from '#ui/panel'
 import { Popover } from '#ui/popover'
@@ -68,6 +69,7 @@ export function LinkPopover({
   const menuRef = useBubbleMenuElementRef()
   const portalContainer = usePortalContainer()
   const portalProps = useBubbleMenuPortalProps()
+  const positionerProps = useBubbleMenuPositionerProps(POSITIONER_PROPS)
 
   // In-canvas, Escape on `document` ends the whole editing session.
   const handleKeyDown = useCallback(
@@ -107,11 +109,12 @@ export function LinkPopover({
 
   return (
     <Popover
+      modal
       open={open}
       onOpenChange={onOpenChange}
       renderTrigger={trigger}
       popupProps={popupProps}
-      positionerProps={POSITIONER_PROPS}
+      positionerProps={positionerProps}
       {...(portalProps ? { portalProps } : {})}
     >
       <Suspense fallback={<LazyFallback />}>

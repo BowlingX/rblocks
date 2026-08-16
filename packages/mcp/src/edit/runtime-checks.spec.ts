@@ -67,6 +67,7 @@ const components: ComponentDescriptor[] = [
       {
         path: 'items.*.body',
         features: 'auto',
+        assetKinds: 'any',
         headingLevels: [1, 2, 3, 4, 5, 6],
         example: {
           type: 'doc',
@@ -441,6 +442,50 @@ describe('runtimeOpProblems', () => {
         id: PAGE_TARGET.documentId,
         slugPath: PAGE_TARGET.slugPath,
       })
+    })
+
+    it('builds an asset link in richtext from a bare id', () => {
+      // Validating before resolving demanded a `$asset` callers must not write.
+      const doc = makeDoc()
+      const list = doc.addNode('root', 'list')
+      const attrs: Record<string, unknown> = {
+        kind: 'asset',
+        asset: { id: READY_IMAGE.id },
+      }
+
+      expect(
+        check(doc, {
+          op: 'set_props',
+          node: list,
+          patch: { items: [{ body: linkedDoc(attrs) }] },
+        }),
+      ).toEqual([])
+      expect(attrs['asset']).toEqual({
+        $asset: true,
+        id: READY_IMAGE.id,
+        kind: 'image',
+      })
+    })
+
+    it('says only that an asset link resolves to nothing', () => {
+      const doc = makeDoc()
+      const list = doc.addNode('root', 'list')
+      const problems = check(doc, {
+        op: 'set_props',
+        node: list,
+        patch: {
+          items: [
+            {
+              body: linkedDoc({
+                kind: 'asset',
+                asset: { id: '019f9fff-0000-7000-8000-000000000000' },
+              }),
+            },
+          ],
+        },
+      })
+      expect(problems).toHaveLength(1)
+      expect(problems[0]?.message).toContain('is not in the library')
     })
 
     it('refuses a document link naming a row that has no page', () => {

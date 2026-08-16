@@ -70,6 +70,8 @@ interface Props<
   onClear?: () => void
   /** Overrides where the popup portals; defaults to the theme container. */
   portalProps?: ComponentProps<typeof BaseSelect.Portal>
+  /** Pass-through props for the popup positioner (`positionMethod`, `side`, …). */
+  positionerProps?: ComponentProps<typeof BaseSelect.Positioner>
 }
 
 type OptionItemProps<Value> = ComponentProps<typeof BaseSelect.Item> & {
@@ -114,6 +116,7 @@ export function Select<
   defaultValue,
   triggerProps,
   portalProps,
+  positionerProps,
   triggerWrapperClassName,
   multiple,
   readOnly,
@@ -213,8 +216,9 @@ export function Select<
       <BaseSelect.Portal container={portalContainer} {...portalProps}>
         <BaseSelect.Positioner
           alignItemWithTrigger={false}
-          className={popupPositioner()}
           sideOffset={8}
+          {...positionerProps}
+          className={cx(popupPositioner(), positionerProps?.className)}
         >
           <BaseSelect.Popup
             className={popupSurface({ class: styles['popup'] })}

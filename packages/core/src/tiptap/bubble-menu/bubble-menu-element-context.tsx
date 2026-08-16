@@ -25,6 +25,16 @@ export function useBubbleMenuPortalProps() {
   return useMemo(() => (container ? { container } : undefined), [container])
 }
 
+const MENU_POSITIONER_PROPS = { positionMethod: 'fixed' } as const
+
+export function useBubbleMenuPositionerProps<T extends object>(base?: T) {
+  const inMenu = !!useBubbleMenuElementRef()
+  return useMemo(
+    () => (inMenu ? { ...base, ...MENU_POSITIONER_PROPS } : base),
+    [base, inMenu],
+  )
+}
+
 export function BubbleMenuElementProvider({
   elementRef,
   children,

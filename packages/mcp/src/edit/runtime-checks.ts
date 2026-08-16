@@ -9,6 +9,7 @@ import { getSchemaAtPath } from '@rblocks/core/schema/meta'
 import { z } from 'zod'
 
 import type { ComponentDescriptor } from '../registry/project-schema.js'
+import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
 import type { McpDocumentTypeRegistry } from '../registry/types.js'
 import type { EditOp } from './ops.js'
 import type { ResolvedAsset } from './resolve-assets.js'
@@ -45,6 +46,27 @@ function problems(
   return messages.map((message) => ({ index, op, message }))
 }
 
+/**
+ * Resolution runs first: the schema describes the resolved marker, so an
+ * unresolved id would draw a second, misleading complaint.
+ */
+export function resolvedRichTextProblems(
+  resolve: readonly unknown[],
+  validate: unknown,
+  constraint: RichTextSchemaConstraint,
+  ctx: RuntimeCheckContext,
+): string[] {
+  const links = resolve.flatMap((part) => applyLinkResolutions(part, ctx.links))
+  if (links.length > 0) return links
+
+  const assets = resolve.flatMap((part) =>
+    applyAssetResolutions(part, constraint, ctx.assets),
+  )
+  if (assets.length > 0) return assets
+
+  return richTextProblems(validate, constraint)
+}
+
 function richTextBagProblems(
   props: Record<string, unknown>,
   descriptor: ComponentDescriptor | undefined,
@@ -54,20 +76,12 @@ function richTextBagProblems(
 
   for (const [path, value] of Object.entries(props)) {
     for (const target of richTextTargets(descriptor, path, value)) {
-      // An unresolved link fails the schema check too, so its message would
-      // only be noise alongside this one.
-      const links = applyLinkResolutions(target.value, ctx.links)
-      const found =
-        links.length > 0
-          ? links
-          : [
-              ...richTextProblems(target.value, target.constraint),
-              ...applyAssetResolutions(
-                target.value,
-                target.constraint,
-                ctx.assets,
-              ),
-            ]
+      const found = resolvedRichTextProblems(
+        [target.value],
+        target.value,
+        target.constraint,
+        ctx,
+      )
       for (const message of found) {
         messages.push(`"${target.path}": ${message}`)
       }

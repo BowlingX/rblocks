@@ -9,21 +9,25 @@
   .body {
   }
 
-  /* fallow-ignore-next-line css-selector-complexity -- a nested panel only, never a popup portaled into the body */
-  .body:has(> .root) {
+  /*
+   * A popup portaled into a field is its own surface, not a section of this
+   * panel, so it must not restyle the body it happens to land in.
+   */
+  /* fallow-ignore-next-line css-selector-complexity -- excludes panels inside a portaled popup */
+  .body:has(.root:not(:where([role='dialog'] *))) {
     padding: 0;
   }
 
-  .body > .root {
+  .body .root {
     border-radius: 0;
     border-inline: none;
     border-top: none;
     overflow: clip;
   }
 
-  /* fallow-ignore-next-line css-selector-complexity -- a nested panel only, never a popup portaled into the body */
-  .body > .root > .headerWrapper,
-  .body > .root > .header {
+  /* fallow-ignore-next-line css-selector-complexity -- sticky section headers inside a nested panel */
+  .body .root > .headerWrapper,
+  .body .root > .header {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -37,7 +41,7 @@
     }
   }
 
-  .body > .root:last-child {
+  .body .root:last-child {
     margin-bottom: -1px;
   }
 
@@ -72,8 +76,8 @@
     padding-inline: var(--blocks-spacing-sm);
   }
 
-  /* fallow-ignore-next-line css-selector-complexity -- a nested panel only, never a popup portaled into the body */
-  .body > .root > .footer {
+  /* fallow-ignore-next-line css-selector-complexity -- excludes footers inside a portaled popup */
+  .body .footer:not(:where([role='dialog'] *)) {
     border-top: none;
     border-bottom: 1px solid var(--blocks-border);
   }

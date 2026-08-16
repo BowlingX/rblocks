@@ -31,8 +31,23 @@ that fails midway will not get there.
 
 ## Fixtures
 
-The image URLs are Unsplash CDN links and the video is Pexels; all were verified
-to return `200` on 2026-07-29. Unsplash hosts no video, which is why the one
-video comes from elsewhere. If a URL has since gone, the prompt tells the agent
-to report it rather than quietly substitute another — a dead fixture is a
-finding about the prompt, not about the server.
+The image URLs are Unsplash CDN links and the video comes from
+`test-videos.co.uk`; all were verified to return `200` on 2026-07-29. Unsplash
+hosts no video, which is why the one video comes from elsewhere. If a URL has
+since gone, the prompt tells the agent to report it rather than quietly
+substitute another — a dead fixture is a finding about the prompt, not about the
+server.
+
+## What it is checking for
+
+Beyond calling every tool, the run is built around a fixed list of assertions
+the report has to answer one by one. Most of them are about the seams: that a
+variant edit does not leak into the baseline, that a page-tree folder stays
+URL-transparent, that an unconfirmed delete deletes nothing, and that richtext
+reaching storage matches the field's own schema rather than the maximal one.
+
+Phase 5 is where the two link mechanisms are pulled apart: a link **prop**, which
+takes a page row id, and a link **mark** inside richtext, which takes a `kind`
+plus that kind's target. Both resolve server-side into stored markers, so the
+assertions there are all about what comes back out of `get_document` rather than
+what went in.
