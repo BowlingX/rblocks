@@ -9,19 +9,20 @@
   .body {
   }
 
-  .body:has(.root) {
+  /* Direct children only: a portaled popup nests panels inside a body too. */
+  .body:has(> .root) {
     padding: 0;
   }
 
-  .body .root {
+  .body > .root {
     border-radius: 0;
     border-inline: none;
     border-top: none;
     overflow: clip;
   }
 
-  .body .root > .headerWrapper,
-  .body .root > .header {
+  .body > .root > .headerWrapper,
+  .body > .root > .header {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -70,7 +71,7 @@
     padding-inline: var(--blocks-spacing-sm);
   }
 
-  .body .footer {
+  .body > .root > .footer {
     border-top: none;
     border-bottom: 1px solid var(--blocks-border);
   }

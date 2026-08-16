@@ -17,8 +17,7 @@ import { RichtextPlaceholderExample } from '@/components/examples/fields/richtex
 
 </Tabs>
 
-Our richtext field type is powered by [Tiptap](https://tiptap.dev/). The
-example above turns on links and assets; both are covered further down.
+Our richtext field type is powered by [Tiptap](https://tiptap.dev/). You can configure the editor's capabilities via the `features` prop.
 
 <Callout>
   The `features` prop is an allowlist that drives **both** the toolbar and the
@@ -73,13 +72,10 @@ one of three destinations:
 - **asset** - a library asset, offered only where the field also declares
   `assets`
 
-Every link takes a `target`, plus optional query parameters and an anchor;
-asset links can force a download. The first example on this page enables all
-three destinations.
+Further, links can have additional query parameters and an anchor.
 
 Document and asset links store the same references the
-[`link`](/schema/fields/link) and [`asset`](/schema/fields/asset) fields store,
-never a URL.
+[`link`](/schema/fields/link) and [`asset`](/schema/fields/asset) fields store.
 
 <Callout type="warn">
   An asset resolves by `id`, so moving it in the library is safe. A document's
@@ -87,13 +83,9 @@ never a URL.
   field: it is not rewritten when the target moves or is renamed.
 </Callout>
 
-Keeping references rather than URLs is also what a later usage overview — or
-redirects on rename — will scan for. That is not built yet.
+To control how a link is generated, use `resolveDocumentHref` (supported both on the canvas via `<Main />` and the static renderer).
 
-`resolveDocumentHref` turns a document reference into a URL. `<Main>` and the
-static renderer both accept it and the Next integration supplies one, so
-override it only where front-end routing does not mirror the document slugs —
-per market or tenant, say.
+`resolveDocumentHref` is used for other internal link resolution as well (e.g. generating previews etc.)
 
 ## Placeholder
 

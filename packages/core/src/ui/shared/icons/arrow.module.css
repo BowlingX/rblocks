@@ -1,6 +1,6 @@
 @layer blocks.components {
   .arrowFill {
-    fill: var(--blocks-popover);
+    fill: var(--arrow-fill, var(--blocks-popover));
   }
 
   .arrowOuterStroke {

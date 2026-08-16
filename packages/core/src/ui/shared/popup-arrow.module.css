@@ -3,25 +3,30 @@
 @layer blocks.components {
   .arrow {
     display: flex;
+    --arrow-fill: var(--blocks-popover);
 
     &[data-side='top'] {
       bottom: -8px;
       rotate: 180deg;
+      --arrow-fill: var(--blocks-arrow-fill-top, var(--blocks-popover));
     }
 
     &[data-side='bottom'] {
       top: -8px;
       rotate: 0deg;
+      --arrow-fill: var(--blocks-arrow-fill-bottom, var(--blocks-popover));
     }
 
     &[data-side='left'] {
       right: -13px;
       rotate: 90deg;
+      --arrow-fill: var(--blocks-arrow-fill-left, var(--blocks-popover));
     }
 
     &[data-side='right'] {
       left: -13px;
       rotate: -90deg;
+      --arrow-fill: var(--blocks-arrow-fill-right, var(--blocks-popover));
     }
   }
 }
