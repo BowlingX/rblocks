@@ -1,5 +1,4 @@
 import {
-  Editor,
   generateHTML,
   generateJSON,
   getSchema,
@@ -10,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { assetMarker } from '#fields/asset/helpers.js'
+import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 import { populateFragment } from '#yjs/proxy/conversion.js'
 import { getPmSchema } from '#yjs/proxy/pm-schema.js'
 
@@ -47,7 +47,7 @@ describe('AssetNode', () => {
   })
 
   it('insertAsset places the node after the selection and keeps the text', () => {
-    const editor = new Editor({
+    using editor = new DisposableEditor({
       extensions: buildExtensions(),
       content: '<p>Hello world</p>',
     })
@@ -62,7 +62,6 @@ describe('AssetNode', () => {
     expect(editor.getText()).toContain('world')
     const types = (editor.getJSON().content ?? []).map((n) => n.type)
     expect(types).toContain(ASSET_NODE_NAME)
-    editor.destroy()
   })
 
   it('round-trips attributes through HTML (clipboard contract)', () => {

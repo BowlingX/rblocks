@@ -1,7 +1,10 @@
-import { Editor } from '@tiptap/core'
+import type { Editor } from '@tiptap/core'
+
 import { yXmlFragmentToProseMirrorRootNode } from '@tiptap/y-tiptap'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
+
+import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 
 import { CollaborationSync } from './collaboration-sync.js'
 import { buildExtensions } from './extensions.js'
@@ -9,14 +12,6 @@ import {
   type FragmentMapping,
   PrebuiltFragmentDoc,
 } from './prebuilt-fragment-doc.js'
-
-const editors: Editor[] = []
-
-afterEach(() => {
-  for (const editor of editors.splice(0)) {
-    editor.destroy()
-  }
-})
 
 function appendParagraph(fragment: Y.XmlFragment, text: string) {
   const paragraph = new Y.XmlElement('paragraph')
@@ -50,7 +45,7 @@ function paragraphJson(text: string) {
 function createCollaborativeEditor(fragment: Y.XmlFragment) {
   const mapping: FragmentMapping = new Map()
   let transactions = 0
-  const editor = new Editor({
+  const editor = new DisposableEditor({
     extensions: [
       ...buildExtensions(),
       PrebuiltFragmentDoc.configure({ fragment, mapping }),
@@ -60,15 +55,19 @@ function createCollaborativeEditor(fragment: Y.XmlFragment) {
       transactions += 1
     },
   })
-  editors.push(editor)
-  return { editor, mapping, transactionCount: () => transactions }
+  return {
+    editor,
+    mapping,
+    transactionCount: () => transactions,
+    [Symbol.dispose]: () => editor[Symbol.dispose](),
+  }
 }
 
 describe('PrebuiltFragmentDoc', () => {
   it('renders the fragment content without a creation transaction', () => {
     const { fragment } = createFragmentDoc(['first', 'second'])
-    const { editor, mapping, transactionCount } =
-      createCollaborativeEditor(fragment)
+    using collab = createCollaborativeEditor(fragment)
+    const { editor, mapping, transactionCount } = collab
 
     expect(editor.getJSON()).toEqual({
       type: 'doc',
@@ -81,7 +80,7 @@ describe('PrebuiltFragmentDoc', () => {
   it('dispatches a full rerender transaction without a prebuilt mapping', () => {
     const { fragment } = createFragmentDoc(['first'])
     let transactions = 0
-    const editor = new Editor({
+    using editor = new DisposableEditor({
       extensions: [
         ...buildExtensions(),
         CollaborationSync.configure({ fragment }),
@@ -90,7 +89,6 @@ describe('PrebuiltFragmentDoc', () => {
         transactions += 1
       },
     })
-    editors.push(editor)
 
     expect(editor.getJSON()).toEqual({
       type: 'doc',
@@ -101,7 +99,8 @@ describe('PrebuiltFragmentDoc', () => {
 
   it('syncs later fragment edits into the editor', () => {
     const { ydoc, fragment } = createFragmentDoc(['first'])
-    const { editor } = createCollaborativeEditor(fragment)
+    using collab = createCollaborativeEditor(fragment)
+    const { editor } = collab
 
     ydoc.transact(() => {
       appendParagraph(fragment, 'from remote')
@@ -116,7 +115,8 @@ describe('PrebuiltFragmentDoc', () => {
   it('keeps the schema-filled empty paragraph for an empty fragment', () => {
     const ydoc = new Y.Doc()
     const fragment = ydoc.getXmlFragment('field')
-    const { editor, transactionCount } = createCollaborativeEditor(fragment)
+    using collab = createCollaborativeEditor(fragment)
+    const { editor, transactionCount } = collab
 
     expect(editor.getJSON()).toEqual({
       type: 'doc',
@@ -135,7 +135,8 @@ describe('PrebuiltFragmentDoc', () => {
   it('syncs remote edits into an editor created on an empty fragment', () => {
     const ydoc = new Y.Doc()
     const fragment = ydoc.getXmlFragment('field')
-    const { editor } = createCollaborativeEditor(fragment)
+    using collab = createCollaborativeEditor(fragment)
+    const { editor } = collab
 
     ydoc.transact(() => {
       appendParagraph(fragment, 'late arrival')
@@ -149,7 +150,8 @@ describe('PrebuiltFragmentDoc', () => {
 
   it('writes local editor edits back into the fragment', () => {
     const { fragment } = createFragmentDoc(['first'])
-    const { editor } = createCollaborativeEditor(fragment)
+    using collab = createCollaborativeEditor(fragment)
+    const { editor } = collab
 
     editor.commands.insertContentAt(6, ' edited')
 

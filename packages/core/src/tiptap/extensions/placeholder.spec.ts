@@ -1,5 +1,9 @@
-import { Editor, type JSONContent } from '@tiptap/core'
-import { afterEach, describe, expect, it } from 'vitest'
+import type { Editor } from '@tiptap/core'
+import type { JSONContent } from '@tiptap/core'
+
+import { describe, expect, it } from 'vitest'
+
+import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 
 import { ASSET_NODE_NAME } from './asset-node.js'
 import { buildExtensions } from './extensions.js'
@@ -43,23 +47,14 @@ const BOTH_TEXTS: PlaceholderTexts = {
   placeholder: PLACEHOLDER,
 }
 
-const editors: Editor[] = []
-
-afterEach(() => {
-  for (const editor of editors.splice(0)) {
-    editor.destroy()
-  }
-})
-
 function createEditor(
   content: JSONContent,
   texts: PlaceholderTexts = BOTH_TEXTS,
 ) {
-  const editor = new Editor({
+  const editor = new DisposableEditor({
     extensions: [...buildExtensions(), createPlaceholderExtension(texts)],
     content,
   })
-  editors.push(editor)
   return editor
 }
 
@@ -78,14 +73,14 @@ function visibleTexts(editor: Editor) {
 
 describe('createPlaceholderExtension', () => {
   it('shows the slash hint for a caret on an empty line while focused', () => {
-    const editor = createEditor(contentWithAsset)
+    using editor = createEditor(contentWithAsset)
     setFocused(editor, true)
     editor.commands.setTextSelection(1)
     expect(visibleTexts(editor)).toEqual([SLASH_HINT])
   })
 
   it('hides the slash hint when the editor loses focus', () => {
-    const editor = createEditor(contentWithAsset)
+    using editor = createEditor(contentWithAsset)
     setFocused(editor, true)
     editor.commands.setTextSelection(1)
     setFocused(editor, false)
@@ -93,38 +88,38 @@ describe('createPlaceholderExtension', () => {
   })
 
   it('shows the configured placeholder on an empty unfocused editor', () => {
-    const editor = createEditor(emptyContent)
+    using editor = createEditor(emptyContent)
     expect(visibleTexts(editor)).toEqual([PLACEHOLDER])
   })
 
   it('shows nothing on an empty unfocused editor without a configured placeholder', () => {
-    const editor = createEditor(emptyContent, { slashHint: SLASH_HINT })
+    using editor = createEditor(emptyContent, { slashHint: SLASH_HINT })
     expect(visibleTexts(editor)).toEqual([])
   })
 
   it('swaps the placeholder for the slash hint on focus', () => {
-    const editor = createEditor(emptyContent)
+    using editor = createEditor(emptyContent)
     setFocused(editor, true)
     editor.commands.setTextSelection(1)
     expect(visibleTexts(editor)).toEqual([SLASH_HINT])
   })
 
   it('falls back to the placeholder on a focused empty editor without slash commands', () => {
-    const editor = createEditor(emptyContent, { placeholder: PLACEHOLDER })
+    using editor = createEditor(emptyContent, { placeholder: PLACEHOLDER })
     setFocused(editor, true)
     editor.commands.setTextSelection(1)
     expect(visibleTexts(editor)).toEqual([PLACEHOLDER])
   })
 
   it('shows only the caret line hint when focused with several empty lines', () => {
-    const editor = createEditor(twoEmptyParagraphs)
+    using editor = createEditor(twoEmptyParagraphs)
     setFocused(editor, true)
     editor.commands.setTextSelection(3)
     expect(visibleTexts(editor)).toEqual([SLASH_HINT])
   })
 
   it('hides the slash hint while a block node is selected', () => {
-    const editor = createEditor(contentWithAsset)
+    using editor = createEditor(contentWithAsset)
     setFocused(editor, true)
     editor.commands.setNodeSelection(2)
     expect(visibleTexts(editor)).toEqual([])

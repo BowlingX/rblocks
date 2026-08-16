@@ -1,5 +1,6 @@
-import { Editor } from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
+
+import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 
 import { buildExtensions, resolveEnabledFeatures } from './extensions.js'
 
@@ -75,7 +76,7 @@ describe('resolveEnabledFeatures', () => {
 
 describe('buildExtensions', () => {
   it('does not append a trailing paragraph after a non-paragraph last node', () => {
-    const editor = new Editor({
+    using editor = new DisposableEditor({
       extensions: buildExtensions(),
       content: '<ul><li>one</li></ul>',
     })
@@ -83,11 +84,10 @@ describe('buildExtensions', () => {
     editor.commands.insertContent('two')
 
     expect(editor.getJSON().content?.at(-1)?.type).toBe('bulletList')
-    editor.destroy()
   })
 
   it('keeps a deleted trailing empty paragraph deleted', () => {
-    const editor = new Editor({
+    using editor = new DisposableEditor({
       extensions: buildExtensions(),
       content: '<ul><li>one</li></ul><p></p>',
     })
@@ -95,6 +95,5 @@ describe('buildExtensions', () => {
     editor.commands.deleteRange({ from: end - 2, to: end })
 
     expect(editor.getJSON().content?.at(-1)?.type).toBe('bulletList')
-    editor.destroy()
   })
 })

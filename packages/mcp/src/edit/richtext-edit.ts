@@ -98,7 +98,7 @@ function indexedEditProblem(
   if (index < blocks.length) return expectProblem(edit, blocks[index])
   if (blocks.length === 0)
     return 'the field is empty; only append can add to it'
-  return `index ${index} is out of range: the field holds ${blocks.length} block(s), valid indices 0–${blocks.length - 1}`
+  return `index ${index} is out of range: the field holds ${blocks.length} block(s), valid indices 0-${blocks.length - 1}`
 }
 
 function recordEdit(plan: EditPlan, edit: RichTextEditStep, index: number) {

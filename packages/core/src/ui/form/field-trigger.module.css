@@ -22,6 +22,7 @@
     width: 100%;
 
     @media (hover: hover) {
+      /* fallow-ignore-next-line css-selector-complexity -- hover skips a readonly trigger and one wrapping a disabled control */
       &:not(
           :is([data-readonly], :has([data-disabled], [data-readonly]))
         ):hover {

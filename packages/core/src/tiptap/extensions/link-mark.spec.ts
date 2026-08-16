@@ -1,5 +1,4 @@
 import {
-  Editor,
   generateHTML,
   generateJSON,
   getSchema,
@@ -9,6 +8,7 @@ import { yXmlFragmentToProseMirrorRootNode } from '@tiptap/y-tiptap'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
+import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 import { populateFragment } from '#yjs/proxy/conversion.js'
 import { getPmSchema } from '#yjs/proxy/pm-schema.js'
 
@@ -82,7 +82,7 @@ describe('LinkMark', () => {
   })
 
   it('applies a marker-carrying mark to the selection', () => {
-    const editor = new Editor({
+    using editor = new DisposableEditor({
       extensions: buildExtensions(),
       content: '<p>Hello world</p>',
     })
@@ -100,11 +100,10 @@ describe('LinkMark', () => {
       ],
     })
     expect(paragraph?.content?.[1]?.marks).toBeUndefined()
-    editor.destroy()
   })
 
   it('clears the attrs the previous kind owned when the kind changes', () => {
-    const editor = new Editor({
+    using editor = new DisposableEditor({
       extensions: buildExtensions(),
       content: '<p>Hello world</p>',
     })
@@ -122,7 +121,6 @@ describe('LinkMark', () => {
       asset: null,
       document: null,
     })
-    editor.destroy()
   })
 
   it('cannot apply inside code contexts', () => {
@@ -130,15 +128,17 @@ describe('LinkMark', () => {
       '<p><code>hello world</code></p>',
       '<pre><code>hello world</code></pre>',
     ]) {
-      const editor = new Editor({ extensions: buildExtensions(), content })
+      using editor = new DisposableEditor({
+        extensions: buildExtensions(),
+        content,
+      })
       editor.commands.setTextSelection({ from: 1, to: 6 })
       expect(editor.can().setMark(LINK_MARK_NAME)).toBe(false)
-      editor.destroy()
     }
   })
 
   it('unsetLink removes the whole mark from a caret inside it', () => {
-    const editor = new Editor({
+    using editor = new DisposableEditor({
       extensions: buildExtensions(),
       content: linkedDoc({ kind: 'external', href: 'https://example.com' }),
     })
@@ -147,7 +147,6 @@ describe('LinkMark', () => {
 
     const texts = editor.getJSON().content?.[0]?.content ?? []
     expect(texts.some((t) => t.marks?.length)).toBe(false)
-    editor.destroy()
   })
 
   it('round-trips every kind through HTML (clipboard contract)', () => {

@@ -98,6 +98,7 @@
   }
 
   /* When there's both a clear button and an end adornment, position clear button before it */
+  /* fallow-ignore-next-line css-selector-complexity -- extra room only when both the clear button and an adornment are present */
   .inputWrapper:has(.clearButton):has(.endAdornment) {
     .clearButton {
       inset-inline-end: 2rem;

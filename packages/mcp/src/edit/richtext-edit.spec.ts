@@ -316,7 +316,7 @@ describe('prepareRichTextEdits', () => {
       edit(id, [{ action: 'delete', index: 5 }]),
     )
     expect(message).toContain('holds 2 block(s)')
-    expect(message).toContain('0–1')
+    expect(message).toContain('0-1')
   })
 
   it('refuses an indexed edit on an empty field', () => {

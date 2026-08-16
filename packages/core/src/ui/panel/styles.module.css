@@ -9,7 +9,7 @@
   .body {
   }
 
-  /* Direct children only: a portaled popup nests panels inside a body too. */
+  /* fallow-ignore-next-line css-selector-complexity -- a nested panel only, never a popup portaled into the body */
   .body:has(> .root) {
     padding: 0;
   }
@@ -21,6 +21,7 @@
     overflow: clip;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- a nested panel only, never a popup portaled into the body */
   .body > .root > .headerWrapper,
   .body > .root > .header {
     position: sticky;
@@ -71,6 +72,7 @@
     padding-inline: var(--blocks-spacing-sm);
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- a nested panel only, never a popup portaled into the body */
   .body > .root > .footer {
     border-top: none;
     border-bottom: 1px solid var(--blocks-border);
@@ -87,12 +89,14 @@
   }
 
   @media (hover: hover) {
+    /* fallow-ignore-next-line css-selector-complexity -- hover state only on an interactive, enabled header */
     .headerWrapper:not(.headerStatic) .header:hover:not([data-disabled]) {
       cursor: pointer;
       background-color: var(--blocks-muted);
     }
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- press state only on an interactive, enabled header */
   .headerWrapper:not(.headerStatic) .header:active:not([data-disabled]) {
     background-color: color-mix(
       in oklch,

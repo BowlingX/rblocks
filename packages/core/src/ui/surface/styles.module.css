@@ -8,14 +8,17 @@
     flex-direction: column;
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the surfaceBody cva `gap` variant */
   .gapSm {
     gap: var(--blocks-spacing-sm);
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the surfaceBody cva `gap` variant */
   .gapMd {
     gap: var(--blocks-spacing-md);
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the surfaceBody cva `gap` variant */
   .gapLg {
     gap: var(--blocks-spacing-lg);
   }
@@ -58,6 +61,7 @@
     text-align: start;
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the surfaceTitle cva */
   .headerTitle {
     flex: 1;
     min-width: 0;

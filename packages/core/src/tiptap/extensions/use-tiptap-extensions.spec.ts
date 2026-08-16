@@ -1,7 +1,7 @@
+import type { Editor } from '@tiptap/core'
 import type { DecorationSet } from '@tiptap/pm/view'
 
 import { renderHook } from '@testing-library/react'
-import { Editor } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import {
   absolutePositionToRelativePosition,
@@ -9,7 +9,7 @@ import {
   ySyncPluginKey,
   yUndoPluginKey,
 } from '@tiptap/y-tiptap'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import type { RichTextAssetsMeta } from '#schema'
@@ -20,18 +20,11 @@ import {
   fakeAwareness,
   roomWrapper,
 } from '#tiptap/__fixtures__/collab-fragment.js'
+import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 
 import { ASSET_NODE_NAME } from './asset-node.js'
 import { syncCollaborationUndo } from './collaboration-sync.js'
 import { useTiptapExtensions } from './use-tiptap-extensions.js'
-
-const editors: Editor[] = []
-
-afterEach(() => {
-  for (const editor of editors.splice(0)) {
-    editor.destroy()
-  }
-})
 
 interface FieldEditorOptions {
   awareness?: ReturnType<typeof fakeAwareness>
@@ -52,8 +45,10 @@ function createFieldEditor(
       }),
     { wrapper },
   )
-  const editor = new Editor({ extensions: result.current, editable: false })
-  editors.push(editor)
+  const editor = new DisposableEditor({
+    extensions: result.current,
+    editable: false,
+  })
   return editor
 }
 
@@ -82,7 +77,7 @@ function stopCapturing(editor: Editor) {
 describe('field editor extensions', () => {
   it('keeps the same editor and dom node across an activation toggle', () => {
     const { fragment } = createRichTextFragment()
-    const editor = createFieldEditor(fragment)
+    using editor = createFieldEditor(fragment)
     const dom = editor.view.dom
 
     editor.setEditable(true)
@@ -111,7 +106,7 @@ describe('field editor extensions', () => {
   it('attaches the undo manager only while the field is active', () => {
     const { ydoc, fragment } = createRichTextFragment()
     const handlersBefore = afterTransactionHandlerCount(ydoc)
-    const editor = createFieldEditor(fragment)
+    using editor = createFieldEditor(fragment)
 
     expect(ySyncPluginKey.getState(editor.state)).toBeDefined()
     expect(yUndoPluginKey.getState(editor.state)).toBeUndefined()
@@ -136,7 +131,7 @@ describe('field editor extensions', () => {
   })
 
   it('reports no undo while the undo manager is detached', () => {
-    const editor = createFieldEditor(createRichTextFragment().fragment)
+    using editor = createFieldEditor(createRichTextFragment().fragment)
 
     expect(editor.commands.undo()).toBe(false)
     expect(editor.commands.redo()).toBe(false)
@@ -144,7 +139,7 @@ describe('field editor extensions', () => {
 
   it('survives a later plugin registration', () => {
     const { fragment } = createRichTextFragment()
-    const editor = createFieldEditor(fragment)
+    using editor = createFieldEditor(fragment)
     editor.setEditable(true)
     syncCollaborationUndo(editor)
 
@@ -159,7 +154,7 @@ describe('field editor extensions', () => {
 
   it('binds the undo shortcut to the collaborative undo manager', () => {
     const { fragment } = createRichTextFragment()
-    const editor = createFieldEditor(fragment)
+    using editor = createFieldEditor(fragment)
     editor.setEditable(true)
     syncCollaborationUndo(editor)
 
@@ -192,13 +187,13 @@ describe('field editor extensions', () => {
       return names
     }
 
-    const inactive = createFieldEditor(
+    using inactive = createFieldEditor(
       createRichTextFragment('start ').fragment,
     )
     inactive.commands.insertContentAt(7, 'https://example.com ')
     expect(linkMarksIn(inactive)).not.toContain('link')
 
-    const active = createFieldEditor(createRichTextFragment('start ').fragment)
+    using active = createFieldEditor(createRichTextFragment('start ').fragment)
     active.setEditable(true)
     active.commands.insertContentAt(7, 'https://example.com ')
     expect(linkMarksIn(active)).toContain('link')
@@ -206,7 +201,7 @@ describe('field editor extensions', () => {
 
   it('syncs remote fragment edits into an inactive editor', () => {
     const { ydoc, fragment } = createRichTextFragment()
-    const editor = createFieldEditor(fragment)
+    using editor = createFieldEditor(fragment)
 
     ydoc.transact(() => {
       const paragraph = new Y.XmlElement('paragraph')
@@ -222,7 +217,7 @@ describe('field editor extensions', () => {
   it('renders remote carets in an inactive editor', () => {
     const { ydoc, fragment } = createRichTextFragment()
     const states = new Map<number, Record<string, unknown>>()
-    const editor = createFieldEditor(fragment, {
+    using editor = createFieldEditor(fragment, {
       awareness: fakeAwareness(states),
     })
 

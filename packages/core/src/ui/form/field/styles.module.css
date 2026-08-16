@@ -19,6 +19,7 @@
   }
 
   .controlWrapper {
+    /* fallow-ignore-next-line css-selector-complexity -- every direct child except the error slot */
     & > *:not(.error) {
       flex: 1;
       min-width: 0;
@@ -43,6 +44,7 @@
     border-end-start-radius: 0;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- radio groups, switches and groups need the grouped layout */
   .controlWrapper:has([role='radiogroup'], [role='switch'], [role='group'])
     > .error {
     position: static;
@@ -52,6 +54,7 @@
     flex-shrink: 0;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- a grouped control lays out differently from the error slot */
   .controlWrapper > [role='group']:not(.error) {
     flex: initial;
   }

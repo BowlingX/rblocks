@@ -45,12 +45,14 @@
   }
 
   /* Separator above richtext fields, but not when it's the first field */
+  /* fallow-ignore-next-line css-selector-complexity -- a richtext field that follows another, so the first gets no separator */
   .field + .field [data-field-type='richtext'] {
     border-top: 1px solid var(--blocks-border);
     padding-top: var(--blocks-spacing-lg);
   }
 
   /* Separator above a non-richtext field that follows a richtext field */
+  /* fallow-ignore-next-line css-selector-complexity -- a non-richtext field directly after a richtext one */
   .field:has([data-field-type='richtext'])
     + .field:not(:has([data-field-type='richtext'])) {
     border-top: 1px solid var(--blocks-border);
