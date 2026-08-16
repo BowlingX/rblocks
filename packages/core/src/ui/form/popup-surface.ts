@@ -7,3 +7,9 @@ import styles from './popup-surface.module.css'
  * Compose per-popup sizing via the `class` arg: `popupSurface({ class: styles.popup })`.
  */
 export const popupSurface = cva({ base: styles['surface'] })
+
+/**
+ * Positioner wrapper for list-style popups. TreeSelect keeps its own — its
+ * popup holds a search input and a selectable tree, so it must stay selectable.
+ */
+export const popupPositioner = cva({ base: styles['positioner'] })

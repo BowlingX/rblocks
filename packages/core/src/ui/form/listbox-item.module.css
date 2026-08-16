@@ -16,6 +16,13 @@
     user-select: none;
   }
 
+  /* Sized to the item grid's first column. */
+  .icon {
+    display: block;
+    width: var(--blocks-font-size-sm);
+    height: var(--blocks-font-size-sm);
+  }
+
   .groupLabel {
     display: flex;
     height: 1.5rem;

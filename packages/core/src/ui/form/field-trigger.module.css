@@ -20,14 +20,11 @@
     align-items: center;
     column-gap: var(--blocks-spacing-xs);
     width: 100%;
-    border: 1px solid var(--blocks-input);
-    border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-input-bg);
 
     @media (hover: hover) {
-      &:not([data-readonly]):hover:not(:has([data-disabled])):not(
-          :has([data-readonly])
-        ) {
+      &:not(
+          :is([data-readonly], :has([data-disabled], [data-readonly]))
+        ):hover {
         background-color: var(--blocks-accent);
       }
     }
@@ -54,6 +51,7 @@
     }
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldChips cva in field-trigger.ts */
   .inputArea {
     grid-column: 1;
     grid-row: 1;
@@ -77,10 +75,6 @@
     outline: 0;
     border: none;
     background: transparent;
-    font-family: inherit;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-foreground);
 
     &::placeholder {
       color: var(--blocks-muted-foreground);
@@ -99,6 +93,7 @@
     }
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldInput cva `single` variant */
   .inputSingle {
     grid-column: 1;
     grid-row: 1;
@@ -121,9 +116,6 @@
     border: none;
     outline: 0;
     background: transparent;
-    font-family: inherit;
-    font-size: var(--blocks-font-size-sm);
-    color: var(--blocks-foreground);
     text-align: start;
     cursor: pointer;
 
@@ -133,6 +125,7 @@
   }
 
   /* Single-select: the button alone fills the field, so own its height + inset. */
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldValue cva `single` variant */
   .valueSingle {
     grid-column: 1;
     grid-row: 1;
@@ -140,6 +133,7 @@
     padding-inline-start: 0.625rem;
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- re-exported as fieldPlaceholderClass */
   .valuePlaceholder {
     color: var(--blocks-muted-foreground);
   }
@@ -147,6 +141,14 @@
   .clearButton {
     grid-column: 2;
     grid-row: 1;
+  }
+
+  /* Opt-in: shifts the clear button clear of the Field error icon. */
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldClear cva `errorOffset` variant */
+  .clearErrorOffset {
+    [data-invalid] & {
+      margin-inline-end: var(--blocks-spacing-md);
+    }
   }
 
   .triggerButton {

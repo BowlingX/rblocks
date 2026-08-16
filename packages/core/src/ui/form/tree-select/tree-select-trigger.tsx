@@ -3,7 +3,6 @@
 import { type Ref, useCallback } from 'react'
 
 import { Popover } from '@base-ui/react/popover'
-import { cx } from 'cva'
 import { ChevronDown, X } from 'lucide-react'
 
 import {
@@ -109,7 +108,8 @@ export function TreeSelectField({
       {showClear && (
         <IconButton
           className={fieldClear({
-            class: cx(styles['clear'], styles['trailing']),
+            errorOffset: true,
+            class: styles['trailing'],
           })}
           aria-label={clearLabel}
           onClick={onClear}

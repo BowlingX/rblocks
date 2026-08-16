@@ -4,7 +4,7 @@ import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
 import { cx } from 'cva'
 import { Check } from 'lucide-react'
 
-import { listboxItem } from '#ui/form/listbox-item.js'
+import { listboxIcon, listboxItem } from '#ui/form/listbox-item.js'
 import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 
 import type { ComboboxOption } from './combobox.js'
@@ -26,7 +26,7 @@ export function OptionItem<Value>({
 }: OptionItemProps<Value>) {
   const indicator = (
     <BaseCombobox.ItemIndicator className={styles['itemIndicator']}>
-      <Check className={styles['iconSmall']} />
+      <Check className={listboxIcon()} />
     </BaseCombobox.ItemIndicator>
   )
 

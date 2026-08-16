@@ -1,9 +1,3 @@
-@layer blocks.components {
-  [data-invalid] .clear {
-    margin-inline-end: var(--blocks-spacing-md);
-  }
-}
-
 @layer blocks.modifiers {
   .popup {
     display: flex;

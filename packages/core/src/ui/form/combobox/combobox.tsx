@@ -14,7 +14,11 @@ import { cx } from 'cva'
 import { Plus } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { listboxGroupLabel, listboxItem } from '#ui/form/listbox-item.js'
+import {
+  listboxGroupLabel,
+  listboxIcon,
+  listboxItem,
+} from '#ui/form/listbox-item.js'
 import {
   type ExtractOptionValue,
   type Option,
@@ -23,7 +27,7 @@ import {
   flattenOptions,
   isOptionGroup,
 } from '#ui/form/options.js'
-import { popupSurface } from '#ui/form/popup-surface.js'
+import { popupPositioner, popupSurface } from '#ui/form/popup-surface.js'
 import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 import { usePortalContainer } from '#ui/theme'
 
@@ -286,7 +290,7 @@ export function Combobox<
       </Field>
       <BaseCombobox.Portal container={portalContainer}>
         <BaseCombobox.Positioner
-          className={styles['positioner']}
+          className={popupPositioner()}
           sideOffset={8}
           align="start"
           anchor={chipsRef}
@@ -334,7 +338,7 @@ export function Combobox<
                         )}
                         value={item}
                       >
-                        <Plus className={styles['iconSmall']} />
+                        <Plus className={listboxIcon()} />
                         <span className={styles['itemText']}>
                           {intl.formatMessage(messages.createOption, {
                             value: item.label,

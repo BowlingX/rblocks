@@ -14,6 +14,7 @@ import { RadioGroup } from '@base-ui/react/radio-group'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
 
+import { fieldSurface } from '#ui/form/field-surface.js'
 import { VisuallyHidden } from '#ui/visually-hidden'
 
 import styles from './styles.module.css'
@@ -224,7 +225,7 @@ export function RadioSegmentButtons<
   return (
     <RadioGroup
       ref={containerRef}
-      className={cx(styles['root'], className)}
+      className={cx(fieldSurface({ tone: 'card' }), styles['root'], className)}
       value={
         isControlled
           ? controlledValue == null

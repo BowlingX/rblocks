@@ -37,10 +37,6 @@
     outline: 0;
     border: none;
     background: transparent;
-    font-family: inherit;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-foreground);
     user-select: none;
     cursor: pointer;
     text-align: start;
@@ -58,22 +54,6 @@
     pointer-events: none;
     margin-inline-end: var(--blocks-spacing-sm);
     color: var(--blocks-foreground);
-  }
-
-  [data-invalid] .clear {
-    margin-inline-end: var(--blocks-spacing-md);
-  }
-
-  .iconSmall {
-    display: block;
-    width: var(--blocks-font-size-sm);
-    height: var(--blocks-font-size-sm);
-  }
-
-  .positioner {
-    outline: none;
-    z-index: 1;
-    user-select: none;
   }
 
   .list {

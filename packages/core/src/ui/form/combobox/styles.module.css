@@ -20,19 +20,6 @@
  */
 
 @layer blocks.components {
-  .iconSmall {
-    display: block;
-    width: var(--blocks-font-size-sm);
-    height: var(--blocks-font-size-sm);
-  }
-
-  /* Positioner */
-  .positioner {
-    outline: none;
-    z-index: 1;
-    user-select: none;
-  }
-
   /* List */
   .list {
     position: relative;

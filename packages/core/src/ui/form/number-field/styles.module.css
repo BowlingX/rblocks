@@ -19,9 +19,6 @@
   .group {
     display: flex;
     width: 100%;
-    border: 1px solid var(--blocks-input);
-    border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-input-bg);
     overflow: hidden;
     height: var(--blocks-control-height);
 
@@ -49,10 +46,6 @@
     outline: 0;
     border: none;
     background-color: transparent;
-    font-family: inherit;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-foreground);
 
     &::placeholder {
       color: var(--blocks-muted-foreground);

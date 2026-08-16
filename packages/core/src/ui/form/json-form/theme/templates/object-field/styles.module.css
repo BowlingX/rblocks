@@ -68,19 +68,7 @@
   }
 
   /* Object Preview - mirrors Field component layout */
-  .previewRoot {
-    display: grid;
-    width: 100%;
-    grid-template-columns: var(--blocks-field-column, minmax(100px, 0.8fr) 2fr);
-    gap: var(--blocks-spacing-lg);
-  }
-
   .previewControlWrapper {
-    position: relative;
-    min-height: 2rem;
-    display: flex;
-    align-items: center;
-
     & > * {
       flex: 1;
       min-width: 0;

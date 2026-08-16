@@ -1,7 +1,8 @@
-import { cva } from 'cva'
+import { cva, cx } from 'cva'
 
 import { truncate } from '#ui/shared/truncate.js'
 
+import { fieldSurface, fieldText } from './field-surface.js'
 import styles from './field-trigger.module.css'
 
 /**
@@ -9,19 +10,25 @@ import styles from './field-trigger.module.css'
  * See `field-trigger.module.css`.
  */
 
-export const fieldRoot = cva({ base: styles['triggerWrapper'] })
+export const fieldRoot = cva({
+  base: cx(fieldSurface(), styles['triggerWrapper']),
+})
 export const fieldChips = cva({ base: styles['inputArea'] })
-export const fieldClear = cva({ base: styles['clearButton'] })
 export const fieldTrigger = cva({ base: styles['triggerButton'] })
 export const fieldIcon = cva({ base: styles['icon'] })
 
+export const fieldClear = cva({
+  base: styles['clearButton'],
+  variants: { errorOffset: { true: styles['clearErrorOffset'] } },
+})
+
 export const fieldInput = cva({
-  base: styles['input'],
+  base: cx(fieldText(), styles['input']),
   variants: { single: { true: styles['inputSingle'] } },
 })
 
 export const fieldValue = cva({
-  base: styles['value'],
+  base: cx(fieldText(), styles['value']),
   variants: { single: { true: styles['valueSingle'] } },
 })
 

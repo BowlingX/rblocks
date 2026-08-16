@@ -35,13 +35,6 @@
     );
     margin: 0;
     outline: 0;
-    border: 1px solid var(--blocks-input);
-    border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-input-bg);
-    font-family: inherit;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-foreground);
     user-select: none;
     cursor: pointer;
     width: 100%;
@@ -94,20 +87,8 @@
     color: var(--blocks-foreground);
   }
 
-  .icon {
-    display: block;
-    width: 1rem;
-    height: 1rem;
-  }
-
   .placeholder {
     color: var(--blocks-muted-foreground);
-  }
-
-  .positioner {
-    outline: none;
-    z-index: 1;
-    user-select: none;
   }
 
   .section {

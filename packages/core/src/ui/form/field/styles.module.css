@@ -11,18 +11,6 @@
  */
 
 @layer blocks.components {
-  .root {
-    display: grid;
-    width: 100%;
-    grid-template-columns: var(--blocks-field-column, minmax(100px, 0.8fr) 2fr);
-    gap: var(--blocks-spacing-lg);
-  }
-
-  .labelTop {
-    grid-template-columns: 1fr;
-    gap: var(--blocks-spacing-xs);
-  }
-
   .helperIcon {
     width: 1rem;
     height: 1rem;
@@ -31,12 +19,6 @@
   }
 
   .controlWrapper {
-    position: relative;
-    min-width: 0;
-    min-height: var(--blocks-control-height);
-    display: flex;
-    align-items: center;
-
     & > *:not(.error) {
       flex: 1;
       min-width: 0;

@@ -11,6 +11,7 @@ import { cx } from 'cva'
 import { Check, ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import { fieldText } from '#ui/form/field-surface.js'
 import {
   fieldClear,
   fieldIcon,
@@ -18,7 +19,11 @@ import {
   fieldRoot,
   fieldValueTextClass,
 } from '#ui/form/field-trigger.js'
-import { listboxGroupLabel, listboxItem } from '#ui/form/listbox-item.js'
+import {
+  listboxGroupLabel,
+  listboxIcon,
+  listboxItem,
+} from '#ui/form/listbox-item.js'
 import {
   type ExtractOptionValue,
   type Option,
@@ -27,7 +32,7 @@ import {
   findOptionByValue,
   findOptionsByValues,
 } from '#ui/form/options.js'
-import { popupSurface } from '#ui/form/popup-surface.js'
+import { popupPositioner, popupSurface } from '#ui/form/popup-surface.js'
 import { IconButton } from '#ui/icon-button'
 import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 import { usePortalContainer } from '#ui/theme'
@@ -84,7 +89,7 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
     {...rest}
   >
     <BaseSelect.ItemIndicator className={styles['itemIndicator']}>
-      <Check className={styles['iconSmall']} />
+      <Check className={listboxIcon()} />
     </BaseSelect.ItemIndicator>
     <BaseSelect.ItemText className={styles['itemText']}>
       {option.label}
@@ -180,14 +185,17 @@ export function Select<
           class: cx(triggerWrapperClassName, showClear && styles['hasClear']),
         })}
       >
-        <BaseSelect.Trigger className={styles['trigger']} {...triggerProps}>
+        <BaseSelect.Trigger
+          className={fieldText({ class: styles['trigger'] })}
+          {...triggerProps}
+        >
           <BaseSelect.Value className={fieldValueTextClass}>
             {valueRenderer}
           </BaseSelect.Value>
         </BaseSelect.Trigger>
         {showClear && (
           <IconButton
-            className={fieldClear({ class: styles['clear'] })}
+            className={fieldClear({ errorOffset: true })}
             aria-label={intl.formatMessage(messages.clear)}
             tabIndex={-1}
             variant="muted"
@@ -205,7 +213,7 @@ export function Select<
       <BaseSelect.Portal container={portalContainer} {...portalProps}>
         <BaseSelect.Positioner
           alignItemWithTrigger={false}
-          className={styles['positioner']}
+          className={popupPositioner()}
           sideOffset={8}
         >
           <BaseSelect.Popup
@@ -214,7 +222,7 @@ export function Select<
             <BaseSelect.ScrollUpArrow
               className={cx(styles['scrollArrow'], styles['scrollUpArrow'])}
             >
-              <ChevronUp className={styles['iconSmall']} />
+              <ChevronUp className={listboxIcon()} />
             </BaseSelect.ScrollUpArrow>
             <BaseSelect.List className={styles['list']}>
               {(options as readonly Options<Value>[]).map((option) => {
@@ -236,7 +244,7 @@ export function Select<
             <BaseSelect.ScrollDownArrow
               className={cx(styles['scrollArrow'], styles['scrollDownArrow'])}
             >
-              <ChevronDown className={styles['iconSmall']} />
+              <ChevronDown className={listboxIcon()} />
             </BaseSelect.ScrollDownArrow>
           </BaseSelect.Popup>
         </BaseSelect.Positioner>

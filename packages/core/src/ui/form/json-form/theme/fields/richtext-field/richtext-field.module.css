@@ -6,9 +6,6 @@
   }
 
   .container {
-    border: 1px solid var(--blocks-input);
-    border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-input-bg);
     max-height: 12rem;
     overflow-y: auto;
     transition: border-color var(--blocks-transition-fast);
