@@ -2,7 +2,21 @@
 
 import { memo, useCallback, useMemo } from 'react'
 
-import { Crosshair, Grid3x3, RotateCcwSquare, Sparkles } from 'lucide-react'
+import {
+  Camera,
+  Crop,
+  Crosshair,
+  Grid3x3,
+  ImageIcon,
+  type LucideIcon,
+  Monitor,
+  RectangleVertical,
+  RotateCcwSquare,
+  Smartphone,
+  Sparkles,
+  Square,
+  Tv,
+} from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { SelectOption } from '#ui/form/select'
@@ -28,6 +42,17 @@ const PRESET_LABELS: Record<AspectPresetId, keyof typeof messages> = {
   '16:9': 'aspectWide',
   '9:16': 'aspectTall',
   '4:5': 'aspectPortrait',
+}
+
+const PRESET_ICONS: Record<AspectPresetId, LucideIcon> = {
+  free: Crop,
+  original: ImageIcon,
+  '1:1': Square,
+  '4:3': Tv,
+  '3:2': Camera,
+  '16:9': Monitor,
+  '9:16': Smartphone,
+  '4:5': RectangleVertical,
 }
 
 interface ImageEditorToolbarProps {
@@ -62,10 +87,18 @@ export const ImageEditorToolbar = memo(function ImageEditorToolbar({
 
   const options = useMemo<SelectOption<AspectPresetId>[]>(
     () =>
-      presets.map((id) => ({
-        value: id,
-        label: intl.formatMessage(messages[PRESET_LABELS[id]]),
-      })),
+      presets.map((id) => {
+        const Icon = PRESET_ICONS[id]
+        return {
+          value: id,
+          label: (
+            <>
+              <Icon />
+              {intl.formatMessage(messages[PRESET_LABELS[id]])}
+            </>
+          ),
+        }
+      }),
     [intl, presets],
   )
 

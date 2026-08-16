@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { Monitor, Smartphone, Tablet } from 'lucide-react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -118,6 +119,47 @@ export const Multiple = meta.story({
     placeholder: 'Please choose...',
     options: defaultOptions,
     triggerProps: defaultTriggerProps,
+  },
+})
+
+const iconOptions: SelectOption<string>[] = [
+  {
+    value: 'desktop',
+    label: (
+      <>
+        <Monitor />
+        Desktop
+      </>
+    ),
+  },
+  {
+    value: 'tablet',
+    label: (
+      <>
+        <Tablet />
+        Tablet
+      </>
+    ),
+  },
+  {
+    value: 'phone',
+    label: (
+      <>
+        <Smartphone />
+        Phone
+      </>
+    ),
+  },
+]
+
+/**
+ * An option label may start with an icon, which takes the size and colour of the label text.
+ */
+export const WithIcons = meta.story({
+  args: {
+    defaultValue: 'desktop',
+    options: iconOptions,
+    triggerProps: { 'aria-label': 'Device' },
   },
 })
 

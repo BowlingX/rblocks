@@ -20,7 +20,7 @@
 
   .aspectSelect {
     flex: 0 0 auto;
-    inline-size: 11rem;
+    inline-size: 12rem;
   }
 
   /* A real box, not `display: contents` — the trigger must be hoverable. */
