@@ -36,7 +36,7 @@ const AddComponentOp = z.object({
     .record(z.string(), z.unknown())
     .optional()
     .describe(
-      'Prop names to whole values — not paths, so nest an object rather than writing `a.b`. Asset and link props take an id here too; describe_component lists them under `references`.',
+      'Prop names to whole values, not paths: nest an object rather than writing `a.b`. Asset and link props take an id here too; describe_component lists them under `references`.',
     ),
 })
 
@@ -46,14 +46,14 @@ const SetPropsOp = z.object({
   patch: z
     .record(z.string(), z.unknown())
     .describe(
-      'Dot-separated prop paths to values, each checked against the schema of the field it names AND against the value the patch would leave behind; array items take a concrete index, as in `items.0.title`. Richtext paths take ProseMirror JSON. An asset or link path takes the whole prop as an id — `"<id>"`, or null to clear it — and the reference is built server-side from the resolved row; a path INTO one, as in `image.id`, is refused.',
+      'Dot-separated prop paths to values, each checked against the schema of the field it names AND against the value the patch would leave behind; array items take a concrete index, as in `items.0.title`. Richtext paths take ProseMirror JSON. An asset or link path takes the whole prop as an id (`"<id>"`, or null to clear it) and the reference is built server-side from the resolved row; a path INTO one, as in `image.id`, is refused.',
     ),
 })
 
 const RichTextBlock = z
   .record(z.string(), z.unknown())
   .describe(
-    "One top-level block node (paragraph, heading, bulletList, asset, …) — never a `doc` wrapper and never bare text. Copy node shapes from the field's `example` in describe_component.",
+    "One top-level block node (paragraph, heading, bulletList, asset, …). Never a `doc` wrapper, never bare text. Copy node shapes from the field's `example` in describe_component.",
   )
 
 const RichTextEdit = z.object({
@@ -68,14 +68,14 @@ const RichTextEdit = z.object({
     .min(0)
     .optional()
     .describe(
-      'Top-level block position in the field, 0-based, exactly as get_document reported it. Required for every action except append. All indices in one op address the blocks as they are NOW — edits never shift each other.',
+      'Top-level block position in the field, 0-based, exactly as get_document reported it. Required for every action except append. All indices in one op address the blocks as they are NOW; edits never shift each other.',
     ),
   expect: z
     .string()
     .min(1)
     .optional()
     .describe(
-      'Guard: the current plain text of the block at `index`, or its leading part (whitespace-collapsed comparison). On mismatch the whole batch is refused and nothing changes — re-read the document and re-derive the edit. Strongly recommended for replace and delete.',
+      'Guard: the current plain text of the block at `index`, or its leading part (whitespace-collapsed comparison). On mismatch the whole batch is refused and nothing changes; re-read the document and re-derive the edit. Strongly recommended for replace and delete.',
     ),
   content: z
     .union([RichTextBlock, z.array(RichTextBlock).min(1)])
@@ -92,7 +92,7 @@ const EditRichTextOp = z.object({
     .string()
     .min(1)
     .describe(
-      'Dot-separated path of ONE richtext prop, as a set_props path would name it — concrete numeric array indices, as in `items.0.body`.',
+      'Dot-separated path of ONE richtext prop, as a set_props path would name it: concrete numeric array indices, as in `items.0.body`.',
     ),
   edits: z
     .array(RichTextEdit)
@@ -108,7 +108,7 @@ const SetNodeNameOp = z.object({
   name: z
     .string()
     .describe(
-      'Label for this node in the editor’s layers panel, replacing the component type shown by default. Editorial only — it never reaches the rendered page.',
+      'Label for this node in the editor’s layers panel, replacing the component type shown by default. Editorial only: it never reaches the rendered page.',
     ),
 })
 
@@ -140,7 +140,7 @@ const AddSymbolRefOp = z.object({
     .string()
     .min(1)
     .describe(
-      "Symbol tree row id, from find_documents with kind 'symbol'. The reference stores only this id — the symbol's content stays in its own document and is resolved on every read.",
+      "Symbol tree row id, from find_documents with kind 'symbol'. The reference stores only this id; the symbol's content stays in its own document and is resolved on every read.",
     ),
   name: z
     .string()

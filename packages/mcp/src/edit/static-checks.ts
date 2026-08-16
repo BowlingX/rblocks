@@ -23,7 +23,7 @@ function checkPlacement(parent: string, index: number, op: string) {
     {
       index,
       op,
-      message: `"${parent}" is neither \`root\` nor a slot id. Components hold children only in slots, so address one as \`${parent}:<slotName>\` — see describe_component for the slots a type exposes.`,
+      message: `"${parent}" is neither \`root\` nor a slot id. Components hold children only in slots, so address one as \`${parent}:<slotName>\`. describe_component lists the slots a type exposes.`,
     },
   ]
 }
@@ -77,7 +77,7 @@ function checkNotSlot(nodeId: string, index: number, op: string, verb: string) {
     {
       index,
       op,
-      message: `"${nodeId}" is a slot, and a slot cannot be ${verb} — it belongs to the component that declares it. Address the node inside it instead.`,
+      message: `"${nodeId}" is a slot, and a slot cannot be ${verb}: it belongs to the component that declares it. Address the node inside it instead.`,
     },
   ]
 }
@@ -121,11 +121,11 @@ function checkDelete(
 function editAddressProblem(edit: RichTextEditStep) {
   if (edit.action !== 'append') {
     return edit.index === undefined
-      ? `${edit.action} needs \`index\` — the 0-based top-level block position from get_document`
+      ? `${edit.action} needs \`index\`: the 0-based top-level block position from get_document`
       : null
   }
   if (edit.index !== undefined) {
-    return 'append adds at the end of the field and takes no `index` — use insert_after to place content mid-field'
+    return 'append adds at the end of the field and takes no `index`; use insert_after to place content mid-field'
   }
   if (edit.expect !== undefined) {
     return '`expect` guards the block at `index`, which append does not address'
@@ -137,18 +137,18 @@ function editContentProblem(edit: RichTextEditStep) {
   if (edit.action === 'delete') {
     return edit.content === undefined
       ? null
-      : 'delete removes the block at `index` and takes no content — use replace to swap it'
+      : 'delete removes the block at `index` and takes no content; use replace to swap it'
   }
   if (edit.content === undefined) {
-    return `${edit.action} needs \`content\` — one block node, or an array of them`
+    return `${edit.action} needs \`content\`: one block node, or an array of them`
   }
   for (const block of editContentBlocks(edit)) {
     const type = block['type']
     if (type === 'doc') {
-      return "content takes block nodes, not a whole `doc` — pass the doc's `content` array instead"
+      return "content takes block nodes, not a whole `doc`; pass the doc's `content` array instead"
     }
     if (type === 'text') {
-      return 'a bare `text` node cannot sit at the top level — wrap it in a block, e.g. `{"type":"paragraph","content":[…]}`'
+      return 'a bare `text` node cannot sit at the top level; wrap it in a block, e.g. `{"type":"paragraph","content":[…]}`'
     }
   }
   return null
@@ -183,7 +183,7 @@ function checkEditRichText(
         problems.push({
           index,
           op: op.op,
-          message: `edits[${position}]: index ${edit.index} already has a ${prior} in this op — a block can be replaced or deleted once; use insert_before/insert_after for additional content`,
+          message: `edits[${position}]: index ${edit.index} already has a ${prior} in this op. A block can be replaced or deleted once; use insert_before/insert_after for additional content`,
         })
       } else {
         occupied.set(edit.index, edit.action)
@@ -225,7 +225,7 @@ function crossFieldProblems(ops: EditOp[]) {
       problems.push({
         index,
         op: op.op,
-        message: `ops[${prior}] already edits "${op.path}" on this node — merge both into one op; its \`edits\` apply together`,
+        message: `ops[${prior}] already edits "${op.path}" on this node: merge both into one op; its \`edits\` apply together`,
       })
     }
     for (const patch of patches) {
@@ -235,7 +235,7 @@ function crossFieldProblems(ops: EditOp[]) {
       problems.push({
         index,
         op: op.op,
-        message: `ops[${patch.index}] (set_props) also writes "${patch.path}" on this node — a whole-value write and section edits cannot share a batch for the same field; use one or the other`,
+        message: `ops[${patch.index}] (set_props) also writes "${patch.path}" on this node: a whole-value write and section edits cannot share a batch; use one or the other`,
       })
     }
   })

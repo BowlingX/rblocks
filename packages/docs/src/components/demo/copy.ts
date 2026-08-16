@@ -1,6 +1,6 @@
 export const demoCopy = {
   hero: {
-    eyebrow: 'OPEN SOURCE · REACT · YJS',
+    eyebrow: 'FAIR SOURCE · REACT · YJS',
     title: 'This page is building itself.',
     subtitle:
       "rblocks is a schema-first block editor for React. You're looking at the real thing: an agent is composing this page right now, and every block on it is yours to edit.",

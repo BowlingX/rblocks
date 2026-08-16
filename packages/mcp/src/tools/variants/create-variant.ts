@@ -16,10 +16,10 @@ import { DOCUMENT_STATUSES, scheduleWindowRule } from './resolve.js'
 const DESCRIPTION = [
   'Add a scheduled variant to a page or symbol, seeded with a copy of the',
   "baseline's content, and return its id for get_document and edit_document.",
-  'The variant is a draft: it serves nobody until it is published. Its window —',
-  '`startAt`/`endAt`, deciding when the published variant serves — may be set',
-  'here at creation and adjusted with update_variant while it stays a draft;',
-  'published variants are rescheduled in the editor by someone who can publish.',
+  'The variant is a draft: it serves nobody until it is published. Its window',
+  '(`startAt`/`endAt`, when the published variant serves) can be set here and',
+  'adjusted with update_variant while it stays a draft; published variants are',
+  'rescheduled in the editor by someone who can publish.',
 ].join(' ')
 
 const InputSchema = scheduleWindowRule(

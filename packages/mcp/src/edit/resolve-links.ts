@@ -17,7 +17,7 @@ export interface ResolvedLink {
 }
 
 export function unknownPageRowMessage(id: string) {
-  return `no page for row "${id}". find_documents reports the \`rowId\` to write here — the \`id\` inside a stored $link is the document's own id, which is not a row id`
+  return `no page for row "${id}". Write the \`rowId\` find_documents reports. The \`id\` inside a stored $link is the document's own id, which is not a row id`
 }
 
 /** Null unless this is a document link still carrying an authored row id. */
@@ -56,7 +56,7 @@ export function applyLinkResolutions(
     const rowId = rowIdOf(attrs)
     if (!rowId) {
       problems.push(
-        'a document link carries no page row id — write the `rowId` find_documents reports',
+        'a document link carries no page row id: write the `rowId` find_documents reports',
       )
       return
     }

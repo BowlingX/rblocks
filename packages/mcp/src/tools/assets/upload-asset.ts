@@ -40,11 +40,11 @@ const DESCRIPTION = [
   'reports the asset once it is ready to reference.',
   'Give `contentType` and `sizeBytes` with no `sourceUrl` and it returns a',
   'presigned upload instead: PUT the bytes to `url` with exactly the `headers`',
-  'reported — they are signed — and then call finish_asset_upload. Use this when',
-  'you hold the file yourself, and for anything above 100 MB.',
-  'An asset can only be referenced once its state is `ready`; processing',
+  'reported (they are signed), then call finish_asset_upload. Use this when you',
+  'hold the file yourself, and for anything above 100 MB.',
+  'An asset can only be referenced once its state is `ready`. Processing',
   'extracts dimensions and a placeholder and may still be running when this',
-  'returns, in which case call finish_asset_upload again to wait further.',
+  'returns; call finish_asset_upload again to wait further.',
 ].join(' ')
 
 const InputSchema = z.object({

@@ -65,7 +65,7 @@ function expectProblem(edit: RichTextEditStep, block: unknown): string | null {
   if (wanted !== '' && (actual === wanted || actual.startsWith(wanted))) {
     return null
   }
-  return `expect does not match block ${edit.index} — its current text is "${truncate(actual)}". The field changed since it was read; re-read it with get_document and re-derive the edit`
+  return `expect does not match block ${edit.index}. Its text is now "${truncate(actual)}"; re-read the field with get_document and re-derive the edit`
 }
 
 function currentBlocks(
@@ -75,7 +75,7 @@ function currentBlocks(
   const value = doc.getNodeField(op.node, op.path)
   if (value === undefined || value === null) return []
   if (!isRichText(value)) {
-    return 'does not hold richtext right now — rewrite the field whole with set_props first'
+    return 'does not hold richtext; rewrite the field whole with set_props first'
   }
   const content = value.toJSONContent()['content']
   return Array.isArray(content) ? content : []
@@ -97,8 +97,8 @@ function indexedEditProblem(
 ): string | null {
   if (index < blocks.length) return expectProblem(edit, blocks[index])
   if (blocks.length === 0)
-    return 'the field is empty — only append can add to it'
-  return `index ${index} is out of range — the field holds ${blocks.length} block(s), valid indices are 0–${blocks.length - 1}`
+    return 'the field is empty; only append can add to it'
+  return `index ${index} is out of range: the field holds ${blocks.length} block(s), valid indices 0–${blocks.length - 1}`
 }
 
 function recordEdit(plan: EditPlan, edit: RichTextEditStep, index: number) {
@@ -177,7 +177,7 @@ function constraintFor(
   if (!constraint) {
     const known = constraints.map((entry) => entry.path).join(', ')
     return known
-      ? `not a richtext prop of "${type}". Richtext paths: ${known} — a \`*\` takes a concrete index.`
+      ? `not a richtext prop of "${type}". Richtext paths: ${known} (a \`*\` takes a concrete index).`
       : `not a richtext prop of "${type}", which declares none.`
   }
   return constraint
@@ -192,11 +192,11 @@ function singleBlockProblem(
   const singleBlock = constraint.singleBlock
   if (!singleBlock) return null
   if (blocks.length === 0) {
-    return `holds exactly one ${singleBlock.tag} block and is empty — fill it whole with set_props, copying the field's \`example\` from describe_component`
+    return `holds exactly one ${singleBlock.tag} block and is empty: fill it whole with set_props, using the field's \`example\` from describe_component`
   }
   const invalid = op.edits.find((step) => step.action !== 'replace')
   if (!invalid) return null
-  return `holds exactly one ${singleBlock.tag} block, so \`${invalid.action}\` does not apply — \`replace\` block 0, or rewrite the field whole with set_props`
+  return `holds exactly one ${singleBlock.tag} block, so \`${invalid.action}\` does not apply. Use \`replace\` at index 0, or rewrite the field whole with set_props`
 }
 
 function prepareOne(

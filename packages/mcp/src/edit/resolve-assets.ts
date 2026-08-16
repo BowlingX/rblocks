@@ -75,7 +75,7 @@ function applyAssetResolution(
   }
   const asset = assets.get(id)
   if (!asset) {
-    return `asset "${id}" is not in the library, or is not ready to be used yet — find_assets reports the state`
+    return `asset "${id}" is not in the library, or is not ready yet. find_assets reports the state`
   }
   if (!acceptsKind(constraint, asset.kind)) {
     const accepted = constraint.assetKinds

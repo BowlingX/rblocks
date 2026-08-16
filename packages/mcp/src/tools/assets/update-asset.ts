@@ -12,21 +12,21 @@ import { ToolError } from '../tool-error.js'
 import { RenameAssetNodeMutation } from '../trees/operations.js'
 
 const DESCRIPTION = [
-  'Update what an editor may write on an asset: its alt text, its tags and any',
-  'custom metadata fields this project defines.',
-  'Only the fields named are changed — the rest are read back and rewritten, so',
+  'Update what an editor may write on an asset: alt text, tags and any custom',
+  'metadata fields this project defines.',
+  'Only the fields named change; the rest are read back and rewritten, so',
   'setting alt text cannot drop existing tags. Pass `replaceTags` with the full',
   'list to overwrite them, or an empty list to clear them.',
   'Custom metadata is merged key by key; a key set to null is removed.',
   'The display name shown in the library belongs to the tree entry, not the',
-  'asset, so it is changed here through `name` and reported by find_assets as',
-  'the entry’s `name`.',
+  'asset: set it here through `name`, and find_assets reports it as the',
+  'entry’s `name`.',
 ].join(' ')
 
 const InputSchema = z.object({
   assetId: z
     .string()
-    .describe('Asset id, as `assetId` from find_assets — not `nodeRowId`.'),
+    .describe('Asset id, as `assetId` from find_assets, not `nodeRowId`.'),
   nodeRowId: z
     .string()
     .optional()

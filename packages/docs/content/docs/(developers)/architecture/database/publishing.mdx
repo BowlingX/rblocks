@@ -8,10 +8,10 @@ Four table groups make up the publish lifecycle: `publish` (the unit of intent),
 ```mermaid
 erDiagram
   publish ||--o{ publish_operation : "ops (cascade)"
-  publish |o..o| audit_publish_detail : "publish_id — no FK"
+  publish |o..o| audit_publish_detail : "publish_id, no FK"
   audit_log ||--o| audit_publish_detail : "detail (PK = FK)"
   audit_log ||--o| audit_template_detail : "detail (PK = FK)"
-  document_tree |o..o| published_tree : "same id — no FK"
+  document_tree |o..o| published_tree : "same id, no FK"
 ```
 
 ## `publish`

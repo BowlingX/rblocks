@@ -62,7 +62,7 @@ flowchart TB
   filter --> order["ORDER BY order_index DESC,<br/>start_at DESC NULLS LAST, id ASC<br/>LIMIT 1"]
   order --> hit{row?}
   hit -- yes --> serve[serve its published_data]
-  hit -- no --> none[null — nothing serves]
+  hit -- no --> none[null, nothing serves]
 ```
 
 The highest `order_index` among matching variants wins; `start_at DESC NULLS LAST` only breaks `order_index` ties, then `id`. A null `at` means `now()` (GraphQL clients pass `at: null` explicitly). On this path there is **no fallback**: when no variant matches, `resolvedDocument` is null and nothing serves.

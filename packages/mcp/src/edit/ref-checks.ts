@@ -61,7 +61,7 @@ function parentProblem(
     return `"${parent}" names no ref. Write \`@<ref>:<slotName>\`, where \`<ref>\` is the \`ref\` of an earlier add_component in this batch.`
   }
   if (!parsed.slot) {
-    return `"${parent}" names a ref but no slot. A component holds children only in slots — address one as \`${parent}:<slotName>\`.`
+    return `"${parent}" names a ref but no slot. A component holds children only in slots: address one as \`${parent}:<slotName>\`.`
   }
 
   const def = defs.get(parsed.ref)
@@ -75,7 +75,7 @@ function parentProblem(
     return `"${parent}" refers to the ref this very op defines. A ref addresses a node an EARLIER op creates.`
   }
   if (def.index > index) {
-    return `ref "${parsed.ref}" is defined by ops[${def.index}], which runs after this one. Ops apply in order — move the op that creates the parent ahead of this one.`
+    return `ref "${parsed.ref}" is defined by ops[${def.index}], which runs after this one. Ops apply in order: move the op that creates the parent first.`
   }
 
   return slotProblem(def, parsed.slot, childType)
@@ -89,7 +89,7 @@ function duplicateProblem(
   if (op.op !== 'add_component' || !op.ref) return null
   const def = defs.get(op.ref)
   if (!def || def.index === index) return null
-  return `ops[${def.index}] already defines ref "${op.ref}". Each ref names exactly one node — pick another alias.`
+  return `ops[${def.index}] already defines ref "${op.ref}". Each ref names exactly one node. Pick another alias.`
 }
 
 function nodeFields(op: EditOp) {

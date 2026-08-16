@@ -17,10 +17,9 @@ const DESCRIPTION = [
   'Complete an upload started by upload_asset in its presigned mode, once the',
   'bytes have been PUT, and wait for the asset to become referenceable.',
   'Also the way to keep waiting when upload_asset returned before processing',
-  'finished — calling it on an asset already uploaded simply reports the',
-  'current state.',
+  'finished; on an asset already uploaded it just reports the current state.',
   'Pass `cancel` instead to abandon an upload whose bytes were never sent,',
-  'which frees the pending-upload slot it holds.',
+  'freeing the pending-upload slot it holds.',
 ].join(' ')
 
 const InputSchema = z.object({

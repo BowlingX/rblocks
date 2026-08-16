@@ -24,7 +24,7 @@ export const TreeResultSchema = z.object({
   nodeRowId: z
     .string()
     .describe(
-      'Tree row of the library entry — addresses the entry, never a prop.',
+      'Tree row of the library entry. Addresses the entry, never a prop.',
     ),
   name: z.string(),
   slugPath: z.string(),

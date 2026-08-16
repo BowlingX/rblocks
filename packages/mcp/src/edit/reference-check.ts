@@ -163,7 +163,7 @@ function builtReference(
     const asset = resolutions.assets.get(id)
     if (!asset) {
       return {
-        problem: `asset "${id}" is not in the library, or is not ready to be used yet — find_assets reports the state, and \`assetId\` is the id to write here`,
+        problem: `asset "${id}" is not in the library, or is not ready yet. find_assets reports the state; write the \`assetId\` it reports`,
       }
     }
     // Authored keys pass through unvalidated: the field schema parses the
@@ -196,7 +196,7 @@ function shapeProblem(
   const kind = constraint.kind
   if (Array.isArray(value) === constraint.multiple) return null
   return constraint.multiple
-    ? `this field holds a list of ${kind} references — pass an array`
+    ? `this field holds a list of ${kind} references; pass an array`
     : `this field holds one ${kind} reference, not a list`
 }
 
