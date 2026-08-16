@@ -62,7 +62,7 @@
     align-items: center;
     gap: 0.25rem;
     min-width: 0;
-    min-height: 2rem;
+    min-height: var(--blocks-control-inner-height);
     padding: 0.25rem;
     padding-inline-start: 0.625rem;
     padding-inline-end: 0;
@@ -102,7 +102,7 @@
   .inputSingle {
     grid-column: 1;
     grid-row: 1;
-    height: 2rem;
+    height: var(--blocks-control-inner-height);
     padding-inline-start: 0.625rem;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -136,7 +136,7 @@
   .valueSingle {
     grid-column: 1;
     grid-row: 1;
-    height: 2rem;
+    height: var(--blocks-control-inner-height);
     padding-inline-start: 0.625rem;
   }
 
@@ -156,7 +156,7 @@
     align-items: center;
     justify-content: center;
     align-self: center;
-    min-height: 2rem;
+    min-height: var(--blocks-control-inner-height);
     margin-inline-end: var(--blocks-spacing-sm);
     padding: 0;
     border: none;

@@ -197,6 +197,7 @@ export const StructureTree = memo(function StructureTree({
           rect: info.rect,
           element: info.element,
           isSymbol: info.isSymbol,
+          source: 'node',
         })
       } else {
         setHovered(null)

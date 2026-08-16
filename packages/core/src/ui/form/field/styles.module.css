@@ -33,7 +33,7 @@
   .controlWrapper {
     position: relative;
     min-width: 0;
-    min-height: 2rem;
+    min-height: var(--blocks-control-height);
     display: flex;
     align-items: center;
 

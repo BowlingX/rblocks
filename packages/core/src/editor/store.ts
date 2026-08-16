@@ -46,10 +46,17 @@ export interface DropTarget {
   slotName?: string | null // Only present when position is 'inside' and element has data-slot
 }
 
+/**
+ * How the hover was resolved: `pointer` from a canvas hit-test, `node` from a
+ * node id (e.g. the structure tree). Overlay recalculation refreshes each kind
+ * the way it was produced.
+ */
+export type HoverSource = 'pointer' | 'node'
+
 export type HoveredElement = Pick<
   ElementAtPointResult,
   'iframeId' | 'nodeId' | 'rect' | 'element' | 'isSymbol'
->
+> & { source?: HoverSource }
 
 export interface SelectedElement
   extends
@@ -88,6 +95,7 @@ interface EditorState {
   hoveredRect: OverlayRect | null
   hoveredElement: Element | null
   hoveredIsSymbol: boolean
+  hoveredSource: HoverSource | null
 
   selectedNodeId: string | null
   selectedIframeId: string | null
@@ -155,6 +163,7 @@ type HoveredState = Pick<
   | 'hoveredRect'
   | 'hoveredElement'
   | 'hoveredIsSymbol'
+  | 'hoveredSource'
 >
 
 function toHoveredState(hovered: HoveredElement | null) {
@@ -165,6 +174,7 @@ function toHoveredState(hovered: HoveredElement | null) {
       hoveredRect: null,
       hoveredElement: null,
       hoveredIsSymbol: false,
+      hoveredSource: null,
     }
   }
   return {
@@ -173,6 +183,7 @@ function toHoveredState(hovered: HoveredElement | null) {
     hoveredRect: hovered.rect,
     hoveredElement: hovered.element,
     hoveredIsSymbol: hovered.isSymbol,
+    hoveredSource: hovered.source ?? 'pointer',
   }
 }
 
@@ -181,7 +192,8 @@ function sameHoveredNode(prev: HoveredState, next: HoveredState) {
     prev.hoveredNodeId === next.hoveredNodeId &&
     prev.hoveredIframeId === next.hoveredIframeId &&
     prev.hoveredElement === next.hoveredElement &&
-    prev.hoveredIsSymbol === next.hoveredIsSymbol
+    prev.hoveredIsSymbol === next.hoveredIsSymbol &&
+    prev.hoveredSource === next.hoveredSource
   )
 }
 
@@ -226,6 +238,7 @@ export function createEditorStore() {
     hoveredRect: null,
     hoveredElement: null,
     hoveredIsSymbol: false,
+    hoveredSource: null,
     selectedNodeId: null,
     selectedIframeId: null,
     selectedRect: null,

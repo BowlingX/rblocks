@@ -23,7 +23,7 @@
     border-radius: var(--blocks-radius-sm);
     background-color: var(--blocks-input-bg);
     overflow: hidden;
-    height: 2rem;
+    height: var(--blocks-control-height);
 
     &:focus-within {
       outline: 2px solid var(--blocks-ring);
@@ -44,9 +44,8 @@
   .input {
     flex: 1;
     width: 100%;
-    height: 2rem;
+    height: var(--blocks-control-inner-height);
     padding-inline: 0.625rem;
-    margin-top: -1px;
     outline: 0;
     border: none;
     background-color: transparent;

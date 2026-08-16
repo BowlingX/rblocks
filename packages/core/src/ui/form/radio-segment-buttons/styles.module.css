@@ -17,7 +17,7 @@
     display: inline-flex;
     align-items: stretch;
     gap: 0;
-    height: 2rem;
+    height: var(--blocks-control-height);
     padding: 2px;
     border-radius: var(--blocks-radius-sm);
     background-color: var(--blocks-card);

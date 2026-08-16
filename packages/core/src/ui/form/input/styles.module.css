@@ -15,7 +15,7 @@
 @layer blocks.components {
   .input {
     width: 100%;
-    height: 2rem;
+    height: var(--blocks-control-height);
     padding-inline: 0.625rem;
     margin: 0;
     outline: 0;

@@ -28,7 +28,7 @@
     align-items: center;
     gap: var(--blocks-spacing-sm);
     width: 100%;
-    height: 2rem;
+    height: var(--blocks-control-inner-height);
     padding-inline-start: 0.625rem;
     padding-inline-end: calc(
       1rem + var(--blocks-spacing-sm) + var(--blocks-spacing-sm)
