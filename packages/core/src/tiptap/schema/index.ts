@@ -23,6 +23,7 @@ export {
   type LinkTarget,
 } from '../extensions/link-mark-schema.js'
 export { ASSET_NODE_NAME } from '../extensions/asset-node.js'
+export { hasProseMirrorContent } from '../json.js'
 
 /**
  * The heading levels the richtext schema accepts. A level outside this range

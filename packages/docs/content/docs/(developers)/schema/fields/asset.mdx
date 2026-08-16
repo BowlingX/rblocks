@@ -69,7 +69,9 @@ above-the-fold image, so delivery loads it eagerly at high priority instead of
 lazily. `image` holds the crop, focal point and orientation set in the image
 editor, and applies to images only. All three are per placement: the same asset
 used twice can be framed differently at each, and neither the library record
-nor the other placement changes.
+nor the other placement changes. Set `imageEdit: false` to drop the crop
+affordance where framing makes no sense — an asset used purely as a link
+target, say.
 
   </Accordion>
 </Accordions>

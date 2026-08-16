@@ -15,6 +15,8 @@ import { makeYDoc } from '@rblocks/core/yjs'
 import { useTheme as useSiteTheme } from 'next-themes'
 import { useRouter } from 'next/navigation'
 
+import { MockCmsProvider } from '@/components/cms-mock/mock-cms-provider'
+
 import { useResolvedScheme } from '../use-resolved-scheme'
 import { demoParticipants, VISITOR_USER } from './participants'
 import { demoComponents, demoSchemas } from './registry'
@@ -55,18 +57,20 @@ export function EditorDemo() {
       className="[--blocks-editor-height:100dvh]"
     >
       <LanguageProviderBase fallback={<AppSkeleton />}>
-        <RoomVirtualizer
-          doc={doc}
-          participants={demoParticipants}
-          visitor={VISITOR_USER}
-          scenario={scenario}
-        >
-          <Topbar
-            menubar={<Menubar menus={menus} />}
-            trailing={<PresenceAvatars />}
-          />
-          <Editor registry={demoComponents} doc={doc} initialView="fit" />
-        </RoomVirtualizer>
+        <MockCmsProvider>
+          <RoomVirtualizer
+            doc={doc}
+            participants={demoParticipants}
+            visitor={VISITOR_USER}
+            scenario={scenario}
+          >
+            <Topbar
+              menubar={<Menubar menus={menus} />}
+              trailing={<PresenceAvatars />}
+            />
+            <Editor registry={demoComponents} doc={doc} initialView="fit" />
+          </RoomVirtualizer>
+        </MockCmsProvider>
       </LanguageProviderBase>
     </ThemeProvider>
   )

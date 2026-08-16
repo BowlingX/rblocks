@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import { field } from '@rblocks/core/schema'
 
+import { MockCmsProvider } from '@/components/cms-mock/mock-cms-provider'
 import { buildPreviewProps } from '@/components/examples/preview-helper'
 import { PreviewCard } from '@/components/mdx/preview-card'
 
@@ -14,5 +15,9 @@ export function RichtextBodyExample() {
     () => buildPreviewProps(field.object({ value: body })),
     [],
   )
-  return <PreviewCard {...form} />
+  return (
+    <MockCmsProvider>
+      <PreviewCard {...form} />
+    </MockCmsProvider>
+  )
 }

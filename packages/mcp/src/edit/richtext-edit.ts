@@ -162,14 +162,6 @@ function assemble(op: EditRichTextOp, blocks: unknown[]): PreparedOp {
   })
   for (const added of plan.appends) push(added)
 
-  if (out.length === 0) {
-    return {
-      problems: [
-        'these edits would leave the field empty — a richtext field holds at least one block, so replace the last block instead of deleting it',
-      ],
-      target: null,
-    }
-  }
   return {
     problems: [],
     target: { json: { type: 'doc', content: out }, changed },

@@ -96,3 +96,9 @@ export function Cta({ buttonLink, relatedPages = NO_PAGES }: CtaProps) {
 ```
 
 <AutoTypeTable path="./src/types/schema.ts" name="LinkFieldOptions" />
+
+<Callout>
+  Richtext carries links too. A [`richtext`](/schema/fields/richtext) field with
+  `link` in its `features` stores the same `{ $link: true, id, slugPath }`
+  marker on the text itself, so both surfaces resolve the same way.
+</Callout>

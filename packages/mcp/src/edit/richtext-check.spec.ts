@@ -21,6 +21,27 @@ describe('richTextProblems', () => {
     expect(richTextProblems(doc(paragraph('hello')), AUTO)).toEqual([])
   })
 
+  it('accepts a doc with no blocks as the empty field', () => {
+    // What `field.richtext()` defaults to, and what every other layer reads as
+    // empty; refusing it left an agent no way to clear a field.
+    for (const constraint of [
+      AUTO,
+      { path: 'body', features: 'auto', singleBlock: { tag: 'heading' } },
+      { path: 'body', features: 'auto', singleBlock: { tag: 'inline' } },
+    ] satisfies RichTextSchemaConstraint[]) {
+      expect(richTextProblems({ type: 'doc' }, constraint)).toEqual([])
+      expect(
+        richTextProblems({ type: 'doc', content: [] }, constraint),
+      ).toEqual([])
+    }
+  })
+
+  it('still rejects a doc whose blocks do not fit the field', () => {
+    expect(richTextProblems(doc({ type: 'nope' }), AUTO).join(' ')).toContain(
+      "does not fit this field's schema",
+    )
+  })
+
   it('rejects a value that is not ProseMirror JSON', () => {
     expect(richTextProblems('just a string', AUTO)).toHaveLength(1)
   })

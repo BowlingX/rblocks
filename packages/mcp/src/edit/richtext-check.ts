@@ -3,6 +3,7 @@ import { ASSET_ALT_MAX_LENGTH } from '@rblocks/core/fields'
 import {
   ASSET_NODE_NAME,
   buildFieldPmSchema,
+  hasProseMirrorContent,
   HEADING_LEVELS,
   LINK_MARK_NAME,
   linkMarkAttrsSchema,
@@ -159,7 +160,11 @@ export function richTextProblems(
   }
   const json = value as JsonNode
   const problems = nodeProblems(json, constraint)
-  const structural = structuralProblem(json, constraint)
-  if (structural) problems.push(structural)
+  // A doc with no blocks is the empty field — what the editor, the Yjs layer
+  // and this field's own default all mean by empty.
+  if (hasProseMirrorContent(json)) {
+    const structural = structuralProblem(json, constraint)
+    if (structural) problems.push(structural)
+  }
   return problems
 }

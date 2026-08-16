@@ -451,14 +451,12 @@ describe('prepareRichTextEdits', () => {
     expect(message).toContain("does not fit this field's schema")
   })
 
-  it('refuses edits that would empty the field', () => {
+  it('lets an edit delete the last block, leaving the field empty', () => {
     const doc = makeDoc()
     const id = doc.addNode('root', 'article', { body: paragraphs('Only') })
-    const [message] = problemsFor(
-      doc,
-      edit(id, [{ action: 'delete', index: 0 }]),
-    )
-    expect(message).toContain('leave the field empty')
+
+    prepareAndApply(doc, edit(id, [{ action: 'delete', index: 0 }]))
+    expect(blockTexts(doc, id)).toEqual([])
   })
 
   it('resolves the snapshot of an inserted asset block', () => {
