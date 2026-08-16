@@ -140,6 +140,29 @@ comment on function app_public.tree_children(uuid) is 'Returns the direct childr
 grant execute on function app_public.tree_children(uuid) to ":DB_ROLE_USER";
 
 
+create or replace function app_public.document_link_targets(
+  p_ids uuid[]
+) returns setof app_public.document_tree
+stable strict parallel safe rows 10
+language plpgsql as $$
+begin
+  if coalesce(array_length(p_ids, 1), 0) > 100 then
+    raise exception 'document_link_targets takes at most 100 ids, got %',
+      array_length(p_ids, 1)
+      using errcode = 'BL004';
+  end if;
+  return query
+    select dt.*
+    from app_public.document_tree dt
+    where dt.id = any(p_ids) and dt.node_type = 'document';
+end;
+$$;
+
+comment on function app_public.document_link_targets(uuid[]) is 'Resolves page row ids to the tree rows a stored link points at, in one round trip. Folder, unknown and unreadable rows are absent, so the result may be shorter than the input; map results back by `rowId`. Rejects more than 100 ids.';
+
+grant execute on function app_public.document_link_targets(uuid[]) to ":DB_ROLE_USER";
+
+
 create or replace function app_public.fetch_subtree(
   p_root_id uuid default null,
   p_max_depth int default null

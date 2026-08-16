@@ -12,6 +12,7 @@ import type { OpProblem } from './static-checks.js'
 import { editContentBlocks } from './ops.js'
 import { walkPmJson } from './pm-json.js'
 import { applyAssetResolutions } from './resolve-assets.js'
+import { applyLinkResolutions } from './resolve-links.js'
 import { richTextProblems } from './richtext-check.js'
 import { resolvePropsTarget } from './runtime-checks.js'
 
@@ -211,7 +212,7 @@ function prepareOne(
   op: EditRichTextOp,
   constraints: readonly RichTextConstraint[],
   type: string,
-  assets: RuntimeCheckContext['assets'],
+  ctx: RuntimeCheckContext,
 ): PreparedOp {
   const constraint = constraintFor(op, constraints, type)
   if (typeof constraint === 'string') {
@@ -228,12 +229,14 @@ function prepareOne(
   if (!assembled.target) return assembled
 
   const { json, changed } = assembled.target
-  const found = [
-    ...richTextProblems(json, constraint),
-    ...changed.flatMap((index) =>
-      applyAssetResolutions(json.content[index], constraint, assets),
-    ),
-  ]
+  const links = changed.flatMap((index) =>
+    applyLinkResolutions(json.content[index], ctx.links),
+  )
+  if (links.length > 0) return { problems: links, target: null }
+  const assets = changed.flatMap((index) =>
+    applyAssetResolutions(json.content[index], constraint, ctx.assets),
+  )
+  const found = [...richTextProblems(json, constraint), ...assets]
   if (found.length > 0) return { problems: found, target: null }
   return assembled
 }
@@ -266,7 +269,7 @@ export function prepareRichTextEdits(
       op,
       resolved.descriptor?.richText ?? [],
       resolved.type,
-      ctx.assets,
+      ctx,
     )
     for (const message of prepared.problems) {
       problems.push({ index, op: op.op, message: `"${op.path}": ${message}` })

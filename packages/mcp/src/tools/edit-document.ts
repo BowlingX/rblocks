@@ -21,7 +21,11 @@ import {
   fetchAssets,
   type ResolvedAsset,
 } from '../edit/resolve-assets.js'
-import { fetchLinkTargets, type LinkTarget } from '../edit/resolve-links.js'
+import {
+  embeddedLinkRowIds,
+  fetchLinkTargets,
+  type ResolvedLink,
+} from '../edit/resolve-links.js'
 import {
   resolveSymbolRefs,
   type SymbolResolutions,
@@ -199,7 +203,7 @@ async function resolveTarget(
 interface EditResolutions {
   symbols: SymbolResolutions
   assets: Map<string, ResolvedAsset>
-  links: Map<string, LinkTarget>
+  links: Map<string, ResolvedLink>
 }
 
 interface EditedRichText {
@@ -309,12 +313,15 @@ export async function editInRoom(
   )
 }
 
-function embeddedAssetIdsOf(ops: EditInput['ops']): string[] {
+function embeddedIdsOf(
+  ops: EditInput['ops'],
+  scan: (value: unknown) => string[],
+): string[] {
   return ops.flatMap((op) =>
     [
       ...Object.values(propBagOf(op) ?? {}),
       ...richTextEditContents(op),
-    ].flatMap((value) => embeddedAssetIds(value)),
+    ].flatMap((value) => scan(value)),
   )
 }
 
@@ -330,9 +337,17 @@ async function runEdit(deps: EditDocumentDeps, input: EditInput) {
   const [symbols, assets, links, target] = await Promise.all([
     resolveSymbolRefs(deps.gql, input.ops),
     fetchAssets(deps.gql, [
-      ...new Set([...embeddedAssetIdsOf(input.ops), ...referenced.assets]),
+      ...new Set([
+        ...embeddedIdsOf(input.ops, embeddedAssetIds),
+        ...referenced.assets,
+      ]),
     ]),
-    fetchLinkTargets(deps.gql, referenced.links),
+    fetchLinkTargets(deps.gql, [
+      ...new Set([
+        ...embeddedIdsOf(input.ops, embeddedLinkRowIds),
+        ...referenced.links,
+      ]),
+    ]),
     resolveTarget(deps, input.rowId, kind, input.variant),
   ])
   if (symbols.problems.length > 0) return problemReport(symbols.problems)

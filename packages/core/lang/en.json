@@ -1001,6 +1001,9 @@
   "XOFG0H": {
     "defaultMessage": "Anchor"
   },
+  "XiY0qr": {
+    "defaultMessage": "Too many ids for one lookup — request them in smaller batches."
+  },
   "XmmG72": {
     "defaultMessage": "Could not load options"
   },

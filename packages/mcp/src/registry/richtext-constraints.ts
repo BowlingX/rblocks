@@ -8,6 +8,9 @@ import { collectFieldPaths, getFieldMeta } from '@rblocks/core/schema/meta'
 import {
   ASSET_NODE_NAME,
   HEADING_LEVELS,
+  type LinkKind,
+  linkKindsFor as linkKindsForAssets,
+  LINK_MARK_NAME,
   resolveEnabledFeatures,
 } from '@rblocks/core/tiptap/schema'
 import { z } from 'zod'
@@ -22,11 +25,15 @@ export interface RichTextSchemaConstraint {
   singleBlock?: RichTextFieldMeta['singleBlock']
   /** Asset kinds insertable as block nodes; absent when assets are disabled. */
   assetKinds?: readonly string[] | 'any'
+  /** Only ever `false`: absent means per-placement image edits are allowed. */
+  imageEdit?: false
 }
 
 export interface RichTextConstraint extends RichTextSchemaConstraint {
   /** Levels a heading may use here; absent when this field cannot hold one. */
   headingLevels?: readonly number[]
+  /** Kinds the `link` mark may take here; absent when this field disables links. */
+  linkKinds?: readonly LinkKind[]
   /**
    * A minimal document this field accepts, the shape to copy: node names
    * aren't derivable from `singleBlock` (tag `inline` → node `inlineSpan`).
@@ -37,12 +44,28 @@ export interface RichTextConstraint extends RichTextSchemaConstraint {
 const EXAMPLE_TEXT = 'Example text'
 /** Not a uuid, so copying it verbatim fails by name instead of hitting a real asset. */
 const EXAMPLE_ASSET_ID = '<assetId from find_assets>'
+const EXAMPLE_LINK_HREF = 'https://example.com'
 
 function exampleDoc(
   singleBlock: RichTextFieldMeta['singleBlock'],
   acceptsAssets: boolean,
+  acceptsLinks: boolean,
 ): unknown {
-  const content = [{ type: 'text', text: EXAMPLE_TEXT }]
+  const text = {
+    type: 'text',
+    text: EXAMPLE_TEXT,
+    ...(acceptsLinks
+      ? {
+          marks: [
+            {
+              type: LINK_MARK_NAME,
+              attrs: { kind: 'external', href: EXAMPLE_LINK_HREF },
+            },
+          ],
+        }
+      : {}),
+  }
+  const content = [text]
   if (singleBlock?.tag === 'inline') {
     return { type: 'doc', content: [{ type: 'inlineSpan', content }] }
   }
@@ -79,6 +102,18 @@ function headingLevelsFor(
   return resolved.heading ? HEADING_LEVELS : undefined
 }
 
+export function linksEnabled(features: RichTextSchemaConstraint['features']) {
+  return resolveEnabledFeatures(features === 'auto' ? undefined : features).link
+}
+
+function linkKindsFor(
+  features: RichTextSchemaConstraint['features'],
+  kinds: RichTextSchemaConstraint['assetKinds'],
+): readonly LinkKind[] | undefined {
+  if (!linksEnabled(features)) return undefined
+  return linkKindsForAssets(Boolean(kinds))
+}
+
 function richTextMetaOf(schema: z.ZodType): RichTextFieldMeta | undefined {
   const meta: CMSFieldMeta | undefined = getFieldMeta(schema)
   return meta?.widget === 'richtext' ? meta : undefined
@@ -97,13 +132,16 @@ function constraintFor(visit: FieldPathVisit): RichTextConstraint | null {
   const kinds = assetKinds(meta)
   const features = meta.features ?? 'auto'
   const levels = headingLevelsFor(features, meta.singleBlock)
+  const links = linkKindsFor(features, kinds)
   return {
     path: visit.path.join('.'),
     features,
     ...(meta.singleBlock ? { singleBlock: meta.singleBlock } : {}),
     ...(kinds ? { assetKinds: kinds } : {}),
+    ...(meta.assets?.imageEdit === false ? { imageEdit: false } : {}),
     ...(levels ? { headingLevels: levels } : {}),
-    example: exampleDoc(meta.singleBlock, kinds !== undefined),
+    ...(links ? { linkKinds: links } : {}),
+    example: exampleDoc(meta.singleBlock, kinds !== undefined, Boolean(links)),
   }
 }
 

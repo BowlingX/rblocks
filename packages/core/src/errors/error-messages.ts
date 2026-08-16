@@ -4,6 +4,10 @@ import type { ErrorCode } from './codes.js'
 
 export const errorMessages: Record<ErrorCode | 'generic', MessageDescriptor> =
   defineMessages({
+    TOO_MANY_IDS: {
+      defaultMessage:
+        'Too many ids for one lookup — request them in smaller batches.',
+    },
     SLUG_CONFLICT: {
       defaultMessage: 'An item with this slug already exists at this level.',
     },

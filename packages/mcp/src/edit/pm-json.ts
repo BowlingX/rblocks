@@ -20,3 +20,9 @@ export function walkPmJson(node: JsonNode, visit: (node: JsonNode) => void) {
     for (const mark of node.marks) visit(mark as JsonNode)
   }
 }
+
+/** `walkPmJson` over an unknown value, which is how every stored richtext arrives. */
+export function walkRichText(value: unknown, visit: (node: JsonNode) => void) {
+  if (typeof value !== 'object' || value === null) return
+  walkPmJson(value as JsonNode, visit)
+}

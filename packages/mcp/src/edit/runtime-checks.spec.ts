@@ -7,9 +7,10 @@ import { z } from 'zod'
 import type { ComponentDescriptor } from '../registry/project-schema.js'
 import type { EditOp } from './ops.js'
 import type { ResolvedAsset } from './resolve-assets.js'
-import type { LinkTarget } from './resolve-links.js'
+import type { ResolvedLink } from './resolve-links.js'
 
 import { collectReferenceFields } from '../registry/reference-fields.js'
+import { linkedDoc } from './__fixtures__/pm.js'
 import { runtimeOpProblems } from './runtime-checks.js'
 
 const registry = {
@@ -87,7 +88,7 @@ const READY_IMAGE: ResolvedAsset = {
 }
 
 const PAGE_ROW = '019fa003-06b5-7f93-8feb-6538453c17f7'
-const PAGE_TARGET: LinkTarget = {
+const PAGE_TARGET: ResolvedLink = {
   documentId: '2d9985a9-00fb-4e66-8ee6-1dfdb9ec2247',
   slugPath: 'greek-getaway',
 }
@@ -418,6 +419,48 @@ describe('runtimeOpProblems', () => {
         },
       })
       expect(problems[0]?.message).toContain('"items.0.body"')
+    })
+
+    it('rewrites a document link in richtext to the stored marker', () => {
+      const doc = makeDoc()
+      const list = doc.addNode('root', 'list')
+      const attrs: Record<string, unknown> = {
+        kind: 'document',
+        document: PAGE_ROW,
+      }
+
+      expect(
+        check(doc, {
+          op: 'set_props',
+          node: list,
+          patch: { items: [{ body: linkedDoc(attrs) }] },
+        }),
+      ).toEqual([])
+      expect(attrs['document']).toEqual({
+        $link: true,
+        id: PAGE_TARGET.documentId,
+        slugPath: PAGE_TARGET.slugPath,
+      })
+    })
+
+    it('refuses a document link naming a row that has no page', () => {
+      const doc = makeDoc()
+      const list = doc.addNode('root', 'list')
+      const problems = check(doc, {
+        op: 'set_props',
+        node: list,
+        patch: {
+          items: [
+            {
+              body: linkedDoc({
+                kind: 'document',
+                document: crypto.randomUUID(),
+              }),
+            },
+          ],
+        },
+      })
+      expect(problems[0]?.message).toContain('no page for row')
     })
 
     it('reports what a dot path would leave the prop looking like', () => {

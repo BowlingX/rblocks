@@ -9,8 +9,10 @@ import type { RichTextConstraint } from '../registry/richtext-constraints.js'
 import type { EditOp } from './ops.js'
 import type { JsonNode } from './pm-json.js'
 import type { ResolvedAsset } from './resolve-assets.js'
+import type { ResolvedLink } from './resolve-links.js'
 import type { RuntimeCheckContext } from './runtime-checks.js'
 
+import { linkedParagraph } from './__fixtures__/pm.js'
 import { applyOp } from './apply.js'
 import { walkPmJson } from './pm-json.js'
 import { prepareRichTextEdits } from './richtext-edit.js'
@@ -95,6 +97,7 @@ function makeDoc() {
 
 function checkCtx(
   assets = new Map<string, ResolvedAsset>(),
+  links = new Map<string, ResolvedLink>(),
 ): RuntimeCheckContext {
   return {
     components,
@@ -102,7 +105,7 @@ function checkCtx(
     documentTypes: {},
     symbols: new Map(),
     assets,
-    links: new Map(),
+    links,
   }
 }
 
@@ -118,8 +121,9 @@ function prepareAndApply(
   doc: ReturnType<typeof makeDoc>,
   op: EditOp,
   assets?: Map<string, ResolvedAsset>,
+  links?: Map<string, ResolvedLink>,
 ) {
-  const prepared = prepareRichTextEdits(doc, [op], checkCtx(assets))
+  const prepared = prepareRichTextEdits(doc, [op], checkCtx(assets, links))
   expect(prepared.problems).toEqual([])
   applyOp(doc, op, 0, {
     symbols: new Map(),
@@ -151,8 +155,9 @@ function problemsFor(
   doc: ReturnType<typeof makeDoc>,
   op: EditOp,
   assets?: Map<string, ResolvedAsset>,
+  links?: Map<string, ResolvedLink>,
 ): string[] {
-  return prepareRichTextEdits(doc, [op], checkCtx(assets)).problems.map(
+  return prepareRichTextEdits(doc, [op], checkCtx(assets, links)).problems.map(
     (problem) => problem.message,
   )
 }
@@ -536,6 +541,73 @@ describe('prepareRichTextEdits', () => {
       ]),
     )
     expect(message).toContain('does not enable assets')
+  })
+
+  it('resolves a document link in an appended block', () => {
+    const rowId = crypto.randomUUID()
+    const target = { documentId: crypto.randomUUID(), slugPath: 'about' }
+    const doc = makeDoc()
+    const id = doc.addNode('root', 'article', { body: paragraphs('Text') })
+    const op = edit(id, [
+      {
+        action: 'append',
+        content: linkedParagraph({ kind: 'document', document: rowId }),
+      },
+    ])
+
+    const prepared = prepareAndApply(
+      doc,
+      op,
+      undefined,
+      new Map([[rowId, target]]),
+    )
+    expect(JSON.stringify(prepared)).toContain(
+      JSON.stringify({
+        $link: true,
+        id: target.documentId,
+        slugPath: target.slugPath,
+      }),
+    )
+  })
+
+  it('refuses a document link naming a row with no page', () => {
+    const doc = makeDoc()
+    const id = doc.addNode('root', 'article', { body: paragraphs('Text') })
+    const [message] = problemsFor(
+      doc,
+      edit(id, [
+        {
+          action: 'append',
+          content: linkedParagraph({
+            kind: 'document',
+            document: crypto.randomUUID(),
+          }),
+        },
+      ]),
+    )
+    expect(message).toContain('no page for row')
+  })
+
+  it('refuses a link mark in a field whose features exclude links', () => {
+    const doc = makeDoc()
+    const id = doc.addNode('root', 'article', { plain: paragraphs('Text') })
+    const [message] = problemsFor(
+      doc,
+      edit(
+        id,
+        [
+          {
+            action: 'append',
+            content: linkedParagraph({
+              kind: 'external',
+              href: 'https://example.dev',
+            }),
+          },
+        ],
+        'plain',
+      ),
+    )
+    expect(message).toContain('does not enable links')
   })
 
   it('reports unknown nodes through the shared guard', () => {

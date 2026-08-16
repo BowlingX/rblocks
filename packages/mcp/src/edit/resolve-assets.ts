@@ -7,7 +7,7 @@ import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.
 import type { JsonNode } from './pm-json.js'
 
 import { AssetPreviewsQuery } from '../graphql/operations.js'
-import { walkPmJson } from './pm-json.js'
+import { walkRichText } from './pm-json.js'
 
 export interface ResolvedAsset {
   id: string
@@ -31,9 +31,8 @@ function assetAttrsOf(node: JsonNode): Record<string, unknown> | null {
 
 /** Every asset id embedded in a richtext value, node or mark. */
 export function embeddedAssetIds(value: unknown) {
-  if (typeof value !== 'object' || value === null) return []
   const ids = new Set<string>()
-  walkPmJson(value as JsonNode, (node) => {
+  walkRichText(value, (node) => {
     const id = assetAttrsOf(node)?.['id']
     if (typeof id === 'string' && id) ids.add(id)
   })
@@ -72,7 +71,7 @@ function applyAssetResolution(
 ) {
   const id = attrs['id']
   if (typeof id !== 'string' || !id) {
-    return `an ${String(node.type)} carries no asset id`
+    return `a ${String(node.type)} carries no asset id`
   }
   const asset = assets.get(id)
   if (!asset) {
@@ -88,6 +87,9 @@ function applyAssetResolution(
     attrs['width'] = asset.width
     attrs['height'] = asset.height
     attrs['thumbhash'] = asset.thumbhash
+  } else {
+    // Without `$asset` the renderer reads the nested value as null and emits an empty href.
+    attrs['$asset'] = true
   }
   return null
 }
@@ -104,10 +106,9 @@ export function applyAssetResolutions(
   constraint: RichTextSchemaConstraint,
   assets: Map<string, ResolvedAsset>,
 ) {
-  if (typeof value !== 'object' || value === null) return []
   const problems: string[] = []
 
-  walkPmJson(value as JsonNode, (node) => {
+  walkRichText(value, (node) => {
     const attrs = assetAttrsOf(node)
     if (!attrs) return
     const problem = applyAssetResolution(node, attrs, constraint, assets)

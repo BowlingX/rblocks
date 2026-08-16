@@ -87,6 +87,21 @@ export const ResolvePageQuery = graphql(`
   }
 `)
 
+/** Only what a `$link` stores, for every row in one round trip. */
+export const ResolveLinkTargetsQuery = graphql(`
+  query McpResolveLinkTargets($ids: [UUID]!) {
+    documentLinkTargets(pIds: $ids, first: 100) {
+      nodes {
+        rowId
+        ... on PageNode {
+          documentId
+          slugPath
+        }
+      }
+    }
+  }
+`)
+
 /**
  * `resolvedDocument` serves the PUBLISHED mirror unless a variant is named —
  * omitting `variantId` selects the published copy, null until published.

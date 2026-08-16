@@ -31,6 +31,7 @@ export const ErrorCode = {
   AssetTooLarge: 'ASSET_TOO_LARGE',
   AssetMetadataTooLarge: 'ASSET_METADATA_TOO_LARGE',
   StorageNotConfigured: 'STORAGE_NOT_CONFIGURED',
+  TooManyIds: 'TOO_MANY_IDS',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
@@ -129,6 +130,11 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     sqlstate: 'BL003',
     code: ErrorCode.AssetPendingLimit,
     message: 'Too many uploads in progress — finish or cancel some first.',
+  },
+  {
+    sqlstate: 'BL004',
+    code: ErrorCode.TooManyIds,
+    message: 'Too many ids for one lookup — request them in smaller batches.',
   },
   {
     sqlstate: '23514',

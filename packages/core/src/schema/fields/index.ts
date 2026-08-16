@@ -95,6 +95,8 @@ export const field = {
       assets?: {
         accept?: AssetKind[]
         image?: ImageDeliveryConfigInput
+        /** Offer per-placement crop, focal point and orientation. Defaults to `true`. */
+        imageEdit?: boolean
       }
     },
     ..._guard: TF extends readonly unknown[]

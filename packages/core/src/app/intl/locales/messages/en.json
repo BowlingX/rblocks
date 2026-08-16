@@ -2193,6 +2193,12 @@
       "value": "Anchor"
     }
   ],
+  "XiY0qr": [
+    {
+      "type": 0,
+      "value": "Too many ids for one lookup — request them in smaller batches."
+    }
+  ],
   "XmmG72": [
     {
       "type": 0,

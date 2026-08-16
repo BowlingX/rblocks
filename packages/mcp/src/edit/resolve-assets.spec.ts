@@ -84,6 +84,17 @@ describe('applyAssetResolutions', () => {
     )
   })
 
+  it('stamps the $asset marker a link mark stores', () => {
+    const mark = { type: 'link', attrs: { kind: 'asset', asset: { id: 'a1' } } }
+    const value = doc({
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'x', marks: [mark] }],
+    })
+
+    expect(applyAssetResolutions(value, ANY, library(READY))).toEqual([])
+    expect(mark.attrs.asset).toEqual({ $asset: true, id: 'a1', kind: 'image' })
+  })
+
   it('overwrites a caller-supplied snapshot with the real one', () => {
     // The snapshot renders with no query, so a supplied value would be
     // authoritative and unverified.

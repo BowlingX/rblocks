@@ -2,7 +2,7 @@ export {
   surfaceBody,
   surfaceFooter,
   surfaceHeader,
-  surfaceLazyFallback,
   surfaceTitle,
   type SurfaceBodyProps,
 } from './surface.js'
+export { LazyFallback } from './lazy-fallback.js'

@@ -14,6 +14,8 @@ export type { LinkMarkAttrs } from '../extensions/link-mark.js'
 export {
   composeHref,
   isAllowedHref,
+  LINK_KINDS,
+  linkKindsFor,
   type LinkKind,
   type LinkMarkValue,
   linkMarkAttrsSchema,

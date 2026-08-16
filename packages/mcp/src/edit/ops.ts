@@ -183,7 +183,7 @@ export function editContentBlocks(edit: RichTextEditStep) {
   return Array.isArray(edit.content) ? edit.content : [edit.content]
 }
 
-/** The blocks an edit_richtext op inserts — what embedded-asset resolution must cover. */
+/** The blocks an edit_richtext op inserts — what embedded-reference resolution must cover. */
 export function richTextEditContents(op: EditOp) {
   if (op.op !== 'edit_richtext') return []
   return op.edits.flatMap(editContentBlocks)

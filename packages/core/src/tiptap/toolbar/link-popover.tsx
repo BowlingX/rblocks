@@ -21,14 +21,11 @@ import {
 } from '#tiptap/bubble-menu/bubble-menu-element-context.jsx'
 import { framelessPanels } from '#ui/panel'
 import { Popover } from '#ui/popover'
-import { Spinner } from '#ui/spinner'
-import { surfaceLazyFallback } from '#ui/surface'
+import { LazyFallback } from '#ui/surface'
 import { usePortalContainer } from '#ui/theme'
 
 import type { LinkFormValues } from './link-mark-values.js'
 
-// Lazy is load-bearing: a static import closes a runtime cycle through the
-// json-form barrel, leaving unrelated consumers with undefined bindings.
 const LinkPopoverForm = lazy(() =>
   import('#tiptap/toolbar/link-popover-form.jsx').then((module) => ({
     default: module.LinkPopoverForm,
@@ -117,13 +114,7 @@ export function LinkPopover({
       positionerProps={POSITIONER_PROPS}
       {...(portalProps ? { portalProps } : {})}
     >
-      <Suspense
-        fallback={
-          <div className={surfaceLazyFallback()}>
-            <Spinner />
-          </div>
-        }
-      >
+      <Suspense fallback={<LazyFallback />}>
         <LinkPopoverForm
           assets={assets}
           initialValues={initialValues}

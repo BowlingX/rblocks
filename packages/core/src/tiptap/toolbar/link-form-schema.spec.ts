@@ -4,6 +4,7 @@ import { createIntl } from 'react-intl'
 import { describe, expect, it } from 'vitest'
 
 import { ASSET_CONTROL_NAME, LINK_CONTROL_NAME } from '#fields'
+import { linkKindsFor } from '#tiptap/schema'
 
 import { buildLinkFormSchemaProps } from './link-form-schema.js'
 
@@ -70,15 +71,15 @@ describe('link form schema', () => {
     ).toBe(false)
   })
 
-  it('drops the asset destination when the field enables no assets', () => {
-    const { jsonSchema } = build()
-    expect(kindEnum(jsonSchema)).toEqual(['document', 'external'])
-    expect(branches(jsonSchema)).toHaveLength(2)
-  })
-
-  it('offers the asset destination when the field enables assets', () => {
-    const { jsonSchema } = build({ accept: ['image'] })
-    expect(kindEnum(jsonSchema)).toEqual(['document', 'external', 'asset'])
+  // The form builds branches from literal tuples while consumers read the kind
+  // list, so only this pins the two together.
+  it.each([
+    ['no assets', undefined, false],
+    ['assets', { accept: ['image' as const] }, true],
+  ])('offers exactly the kinds %s enables', (_label, assets, enabled) => {
+    const { jsonSchema } = build(assets)
+    expect(kindEnum(jsonSchema)).toEqual([...linkKindsFor(enabled)])
+    expect(branches(jsonSchema)).toHaveLength(linkKindsFor(enabled).length)
   })
 })
 

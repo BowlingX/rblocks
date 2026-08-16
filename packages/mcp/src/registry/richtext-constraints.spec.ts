@@ -55,6 +55,32 @@ describe('collectRichTextConstraints', () => {
     )
   })
 
+  it('offers the asset link kind only where the field enables assets', () => {
+    const withAssets = z.object({ body: richtext({ assets: {} }) })
+    const without = z.object({ body: richtext({}) })
+    expect(collectRichTextConstraints(withAssets)[0]?.linkKinds).toEqual([
+      'document',
+      'external',
+      'asset',
+    ])
+    expect(collectRichTextConstraints(without)[0]?.linkKinds).toEqual([
+      'document',
+      'external',
+    ])
+  })
+
+  it('omits linkKinds entirely when the field disables links', () => {
+    const props = z.object({ body: richtext({ features: ['bold'] }) })
+    expect(collectRichTextConstraints(props)[0]).not.toHaveProperty('linkKinds')
+  })
+
+  it('reports imageEdit only when the field turns it off', () => {
+    const off = z.object({ body: richtext({ assets: { imageEdit: false } }) })
+    const on = z.object({ body: richtext({ assets: {} }) })
+    expect(collectRichTextConstraints(off)[0]?.imageEdit).toBe(false)
+    expect(collectRichTextConstraints(on)[0]).not.toHaveProperty('imageEdit')
+  })
+
   it('walks into nested objects and reports dotted paths', () => {
     const props = z.object({
       hero: z.object({
@@ -222,6 +248,8 @@ describe('advertised examples', () => {
     ['heading', { singleBlock: { tag: 'heading' } }],
     ['unrestricted', {}],
     ['features disabled', { features: [] }],
+    ['links disabled', { features: ['bold'] }],
+    ['image edit disabled', { assets: { imageEdit: false } }],
     ['assets enabled', { assets: {} }],
     ['assets restricted to images', { assets: { accept: ['image'] } }],
     [

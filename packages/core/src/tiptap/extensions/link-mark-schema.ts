@@ -6,9 +6,14 @@ import type { LinkFieldValue } from '#fields/link/types.js'
 import { assetKindSchema } from '#fields/asset/asset.js'
 import { linkValueSchema } from '#fields/link/link.js'
 
-const LINK_KINDS = ['document', 'external', 'asset'] as const
+export const LINK_KINDS = ['document', 'external', 'asset'] as const
 
 export type LinkKind = (typeof LINK_KINDS)[number]
+
+/** The asset destination is offered only where the field enables assets. */
+export function linkKindsFor(assetsEnabled: boolean): readonly LinkKind[] {
+  return assetsEnabled ? LINK_KINDS : LINK_KINDS.filter((k) => k !== 'asset')
+}
 
 export const linkTargetSchema = z.enum(['_self', '_blank'])
 
