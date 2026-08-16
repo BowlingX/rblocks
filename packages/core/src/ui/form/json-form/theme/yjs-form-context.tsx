@@ -12,6 +12,8 @@ import {
   isRichText,
 } from '#yjs'
 
+import { OwnNodeContextBoundary } from './nested-form-marker.js'
+
 /**
  * Context value for providing Y.js access to form widgets.
  * This allows richtext widgets to access the Y.XmlFragment directly
@@ -36,7 +38,7 @@ export interface YjsFormContextValue {
   deferStructural: boolean
 }
 
-const YjsFormContext = createContext<YjsFormContextValue | null>(null)
+export const YjsFormContext = createContext<YjsFormContextValue | null>(null)
 
 export function useYjsFormContext() {
   return use(YjsFormContext)
@@ -92,5 +94,9 @@ export function YjsFormProvider<T extends Record<string, unknown>>({
     [proxy, deferStructural],
   )
 
-  return <YjsFormContext value={contextValue}>{children}</YjsFormContext>
+  return (
+    <YjsFormContext value={contextValue}>
+      <OwnNodeContextBoundary>{children}</OwnNodeContextBoundary>
+    </YjsFormContext>
+  )
 }

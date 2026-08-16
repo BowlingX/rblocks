@@ -4,6 +4,8 @@ import { type ReactNode, createContext, use, useMemo } from 'react'
 
 import type { ExternalFieldEntry, NodeExternalData } from '#cms'
 
+import { OwnNodeContextBoundary } from './nested-form-marker.js'
+
 export interface ExternalDataContextValue {
   getFieldEntry: (fieldPath: string) => ExternalFieldEntry | undefined
   refreshField: (fieldPath: string) => void
@@ -13,7 +15,8 @@ export interface ExternalDataContextValue {
   refreshNode: () => void
 }
 
-const ExternalDataContext = createContext<ExternalDataContextValue | null>(null)
+export const ExternalDataContext =
+  createContext<ExternalDataContextValue | null>(null)
 
 export function useExternalDataContext() {
   return use(ExternalDataContext)
@@ -61,6 +64,8 @@ export function ExternalDataProvider({
   )
 
   return (
-    <ExternalDataContext value={contextValue}>{children}</ExternalDataContext>
+    <ExternalDataContext value={contextValue}>
+      <OwnNodeContextBoundary>{children}</OwnNodeContextBoundary>
+    </ExternalDataContext>
   )
 }
