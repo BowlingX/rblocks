@@ -7,6 +7,8 @@
     "qa-root": "oxlint scripts && oxfmt --check scripts && tsc --noEmit",
     "fallow-audit": "fallow audit",
     "fallow:update-baselines": "fallow dead-code --save-baseline fallow-baselines/dead-code.json -q ; fallow dupes --save-baseline fallow-baselines/dupes.json -q ; fallow health --save-baseline fallow-baselines/health.json -q ; true",
+    "fallow:snapshot": "fallow health --save-snapshot --min-score 0 -q",
+    "fallow:trend": "fallow health --trend",
     "test": "turbo run test",
     "test-ci": "turbo run test-ci",
     "test-db": "turbo run test-db",

@@ -9,9 +9,7 @@
   },
   "unused_files": [
     "dev-import-loader.mjs",
-    "packages/backend/nft-prune.ts",
-    "packages/docs/src/types/schema.ts",
-    "packages/next-integration/src/app/(cms)/[[...catchAll]]/page.module.css"
+    "packages/docs/src/types/schema.ts"
   ],
   "unused_exports": [
     "packages/docs/src/app/llms.mdx/[[...slug]]/route.ts:generateStaticParams",

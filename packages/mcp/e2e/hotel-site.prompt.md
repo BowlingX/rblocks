@@ -1,6 +1,6 @@
 # Build the Adonis Hotels site: an MCP end-to-end exercise
 
-You are connected to a Blocks CMS over MCP. Build a small hotel website with it,
+You are connected to rblocks CMS over MCP. Build a small hotel website with it,
 following the phases below in order. The point is not the website; it is to
 exercise every tool the server exposes and report honestly on what worked.
 

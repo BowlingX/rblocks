@@ -12,6 +12,7 @@ import {
   type StrictRJSFSchema,
   buttonId,
   canExpand,
+  getUiOptions,
 } from '@rjsf/utils'
 
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
@@ -26,33 +27,7 @@ import type { ObjectFieldTemplate } from './object-field.js'
 import { CollapsibleObject } from './collapsible-object.js'
 import { PropertyFields } from './property-fields.js'
 import styles from './styles.module.css'
-
-type PropertyKind = 'external' | 'primitive' | 'collapsible' | 'array'
-
-function classifyProperty(propSchema: unknown, propUi: unknown): PropertyKind {
-  const ui =
-    propUi && typeof propUi === 'object'
-      ? (propUi as Record<string, unknown>)
-      : undefined
-  if (ui?.['ui:field'] === 'ExternalField') return 'external'
-  if (ui?.['ui:widget'] === 'CustomControlWidget' || (ui && 'ui:field' in ui)) {
-    return 'primitive'
-  }
-  if (!propSchema || typeof propSchema !== 'object') return 'primitive'
-
-  const schema = propSchema as RJSFSchema
-  if (schema.type === 'object') {
-    return uiOptionsOf(propUi)?.plain ? 'primitive' : 'collapsible'
-  }
-  return schema.type === 'array' && !schema.uniqueItems ? 'array' : 'primitive'
-}
-
-function uiOptionsOf(propUi: unknown) {
-  if (!propUi || typeof propUi !== 'object') return
-  return (
-    propUi as { 'ui:options'?: { collapsed?: boolean; plain?: boolean } }
-  )['ui:options']
-}
+import { classifyProperty } from './utils.js'
 
 interface RootObjectProps<
   T = unknown,
@@ -175,7 +150,9 @@ function RootObjectComponent<
 
         {collapsibleProperties.map(({ prop, external }) => {
           const propSchema = schemaProperties[prop.name] as RJSFSchema
-          const propUi = uiSchema?.[prop.name]
+          const { title: uiTitle, collapsed } = getUiOptions(
+            uiSchema?.[prop.name],
+          )
           const propFieldId = `${fieldPathId.$id}_${prop.name}`
           return (
             <CollapsibleObject
@@ -183,12 +160,8 @@ function RootObjectComponent<
               name={prop.name}
               propSchema={propSchema}
               fieldId={propFieldId}
-              uiTitle={
-                propUi && typeof propUi === 'object'
-                  ? (propUi['ui:title'] as string)
-                  : undefined
-              }
-              defaultOpen={!uiOptionsOf(propUi)?.collapsed}
+              uiTitle={uiTitle}
+              defaultOpen={!collapsed}
               suffix={
                 external ? (
                   <ExternalFieldSuffix fieldPath={prop.name} />
@@ -200,10 +173,9 @@ function RootObjectComponent<
           )
         })}
 
-        {arrayProperties.length > 0 &&
-          arrayProperties.map((prop) => (
-            <React.Fragment key={prop.name}>{prop.content}</React.Fragment>
-          ))}
+        {arrayProperties.map((prop) => (
+          <React.Fragment key={prop.name}>{prop.content}</React.Fragment>
+        ))}
 
         {showAddButton && (
           <div className={styles['addButtonWrapper']}>

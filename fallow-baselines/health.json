@@ -41,11 +41,6 @@
         "count": 1
       }
     },
-    "packages/core/src/app/apollo/apollo-client-provider.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/core/src/app/auth/auth-redirect-gate.tsx": {
       "crap_moderate": {
         "count": 2
@@ -117,11 +112,6 @@
     "packages/core/src/app/routes/editor/guards/use-document-content-restored-guard.ts": {
       "crap_moderate": {
         "count": 1
-      }
-    },
-    "packages/core/src/app/routes/editor/use-tree-node-meta.ts": {
-      "crap_critical": {
-        "count": 3
       }
     },
     "packages/core/src/app/settings/security/two-factor-wizard.tsx": {
@@ -212,7 +202,7 @@
       }
     },
     "packages/core/src/cms/symbol-tree/use-create-symbol.ts": {
-      "crap_critical": {
+      "crap_moderate": {
         "count": 1
       }
     },
@@ -224,14 +214,9 @@
         "count": 2
       }
     },
-    "packages/core/src/editor/canvas-controls/api-registry.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/core/src/editor/canvas-controls/use-node-overlay-controls.ts": {
       "crap_moderate": {
-        "count": 2
+        "count": 1
       }
     },
     "packages/core/src/editor/drag/editor-drag-wrapper.tsx": {
@@ -247,11 +232,6 @@
         "count": 2
       },
       "crap_high": {
-        "count": 1
-      }
-    },
-    "packages/core/src/editor/event-layer/use-overlay-recalculation.ts": {
-      "crap_moderate": {
         "count": 1
       }
     },
@@ -298,11 +278,6 @@
         "count": 1
       }
     },
-    "packages/core/src/editor/presence/remote-editing/measure-editing-targets.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/core/src/editor/presence/remote-editing/remote-editing-overlay.tsx": {
       "complexity_moderate": {
         "count": 1
@@ -314,14 +289,6 @@
     "packages/core/src/editor/publish/publish-form.tsx": {
       "crap_high": {
         "count": 1
-      }
-    },
-    "packages/core/src/editor/publish/publish-op-format.tsx": {
-      "crap_critical": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 2
       }
     },
     "packages/core/src/editor/publish/publish-ops-grid.tsx": {
@@ -341,9 +308,6 @@
     },
     "packages/core/src/editor/sidebar/structure-tree/structure-tree.tsx": {
       "complexity_moderate": {
-        "count": 1
-      },
-      "crap_critical": {
         "count": 1
       }
     },
@@ -405,7 +369,7 @@
       }
     },
     "packages/core/src/ui/component-list/component-list.tsx": {
-      "crap_high": {
+      "crap_moderate": {
         "count": 1
       }
     },
@@ -472,22 +436,6 @@
     "packages/core/src/ui/form/json-form/theme/templates/object-field/object-field.tsx": {
       "complexity_moderate": {
         "count": 1
-      }
-    },
-    "packages/core/src/ui/form/json-form/theme/templates/object-field/root-object.tsx": {
-      "complexity_high": {
-        "count": 1
-      },
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/form/json-form/theme/templates/object-field/utils.ts": {
-      "crap_moderate": {
-        "count": 2
       }
     },
     "packages/core/src/ui/form/json-form/theme/widgets/radio-widget.tsx": {
@@ -622,24 +570,22 @@
     "packages/core/src/ui/form/combobox/combobox.tsx:complexity",
     "packages/core/src/cms/tree-core/compute-drop-target.ts:high impact",
     "packages/core/src/ui/form/color-picker/color-picker.tsx:complexity",
+    "packages/mcp/src/edit/resolve-links.ts:high impact",
+    "packages/core/src/fields/controls/asset-edit-value.ts:high impact",
     "packages/core/src/cms/assets/gallery/asset-gallery-dialog-content.tsx:complexity",
-    "packages/core/src/ui/form/json-form/theme/templates/array-field/array-field-template.tsx:complexity",
     "packages/core/src/cms/assets/upload/upload-status.ts:high impact",
-    "packages/core/src/tiptap/extensions/asset-attrs.ts:high impact",
-    "packages/core/src/fields/asset/helpers.ts:high impact",
-    "packages/mcp/src/edit/resolve-assets.ts:high impact",
-    "packages/core/src/tiptap/json.ts:high impact",
+    "packages/core/src/ui/form/json-form/theme/templates/array-field/array-field-template.tsx:complexity",
+    "packages/core/src/tiptap/extensions/collaboration-sync.ts:high impact",
     "packages/core/src/tiptap/toolbar/live-editor.ts:high impact",
+    "packages/core/src/tiptap/json.ts:high impact",
+    "packages/core/src/cms/wildcard-paths.ts:high impact",
     "packages/next-integration/src/lib/cms/routing.ts:high impact",
     "packages/core/src/ui/tree/tree.tsx:complexity",
-    "packages/core/src/cms/wildcard-paths.ts:high impact",
-    "packages/core/src/editor/publish/publish-op-format.tsx:untested risk",
-    "packages/core/src/app/routes/editor/use-tree-node-meta.ts:untested risk",
-    "packages/core/src/ui/form/json-form/theme/templates/object-field/utils.ts:untested risk",
+    "packages/core/src/fields/asset/helpers.ts:high impact",
     "packages/core/src/sync/editing-awareness.ts:high impact",
     "packages/core/src/yjs/ytree.ts:complexity",
     "packages/core/src/ui/form/json-form/theme/templates/field-template.tsx:complexity",
-    "packages/core/src/ui/form/json-form/theme/templates/base-input-template.tsx:complexity",
-    "packages/core/src/ui/canvas/infinite-canvas.tsx:complexity"
+    "packages/core/src/ui/canvas/infinite-canvas.tsx:complexity",
+    "packages/core/src/ui/form/json-form/theme/templates/base-input-template.tsx:complexity"
   ]
 }
