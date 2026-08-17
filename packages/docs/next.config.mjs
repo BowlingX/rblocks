@@ -6,6 +6,10 @@ const withMDX = createMDX()
 
 /** @type {import('next').NextConfig} */
 const config = withBlocksCore({
+  output: 'export',
+  trailingSlash: true,
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
+  images: { unoptimized: true },
   reactStrictMode: true,
   serverExternalPackages: ['typescript', 'twoslash', '@takumi-rs'],
   typescript: {
@@ -13,33 +17,6 @@ const config = withBlocksCore({
   },
   experimental: {
     useTypeScriptCli: false,
-  },
-  redirects() {
-    return [
-      {
-        source: '/docs',
-        destination: '/',
-        permanent: true,
-      },
-      {
-        source: '/docs/:path+',
-        destination: '/:path+',
-        permanent: true,
-      },
-    ]
-  },
-  rewrites() {
-    return [
-      // Must precede the catch-all, which would match this too.
-      {
-        source: '/index.mdx',
-        destination: '/llms.mdx',
-      },
-      {
-        source: '/:path*.mdx',
-        destination: '/llms.mdx/:path*',
-      },
-    ]
   },
 })
 

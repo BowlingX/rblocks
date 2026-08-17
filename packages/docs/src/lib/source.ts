@@ -2,6 +2,8 @@ import { type InferPageType, loader } from 'fumadocs-core/source'
 import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons'
 import { docs } from 'fumadocs-mdx:collections/server'
 
+import { basePath } from './site'
+
 // See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader({
   baseUrl: '/',
@@ -9,8 +11,28 @@ export const source = loader({
   plugins: [lucideIconsPlugin()],
 })
 
+const MARKDOWN_EXT = '.md'
+const ROOT_MARKDOWN_SLUG = 'index'
+
+function replaceLast(slugs: string[], last: string) {
+  return [...slugs.slice(0, -1), last]
+}
+
+export function markdownSlugs(page: InferPageType<typeof source>) {
+  const slugs = page.slugs.length > 0 ? page.slugs : [ROOT_MARKDOWN_SLUG]
+  return replaceLast(slugs, `${slugs.at(-1)}${MARKDOWN_EXT}`)
+}
+
+export function pageSlugsFromMarkdown(slugs: string[]) {
+  const last = slugs.at(-1)
+  if (!last?.endsWith(MARKDOWN_EXT)) return null
+  const pageSlugs = replaceLast(slugs, last.slice(0, -MARKDOWN_EXT.length))
+  const isRoot = pageSlugs.length === 1 && pageSlugs[0] === ROOT_MARKDOWN_SLUG
+  return isRoot ? [] : pageSlugs
+}
+
 export function getMarkdownUrl(page: InferPageType<typeof source>) {
-  return page.url === '/' ? '/index.mdx' : `${page.url}.mdx`
+  return `${basePath}/llms.mdx/${markdownSlugs(page).join('/')}`
 }
 
 export function getPageImage(page: InferPageType<typeof source>) {

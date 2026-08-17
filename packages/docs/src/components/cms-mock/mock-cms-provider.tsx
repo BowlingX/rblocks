@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 
 import type { TypedDocumentNode } from '@apollo/client'
 import type { GraphQLCodegenDataMasking } from '@apollo/client/masking'
@@ -272,11 +272,36 @@ const mocks = [
   })),
 ]
 
-export function MockCmsProvider({ children }: { children: ReactNode }) {
+function useAssetWorker() {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    const markReady = () => {
+      if (!cancelled) setReady(true)
+    }
+    import('./asset-worker')
+      .then(({ startAssetWorker }) => startAssetWorker())
+      .then(markReady, markReady)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  return ready
+}
+
+export function MockCmsProvider({
+  children,
+  fallback = null,
+}: {
+  children: ReactNode
+  /** Rendered until the demo asset service worker intercepts image requests. */
+  fallback?: ReactNode
+}) {
   const [cache] = useState(createCmsCache)
+  const assetsReady = useAssetWorker()
   return (
     <MockedProvider mocks={mocks} cache={cache}>
-      {children}
+      {assetsReady ? children : fallback}
     </MockedProvider>
   )
 }

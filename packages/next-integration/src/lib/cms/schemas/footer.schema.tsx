@@ -106,6 +106,7 @@ export const footerSchema = defineComponent({
                 label: field.richtext({
                   label: 'Label',
                   singleBlock: { tag: 'inline' },
+                  features: [],
                 }),
                 link: link({ label: 'Page' }),
               }),
@@ -126,6 +127,7 @@ export const footerSchema = defineComponent({
           label: field.richtext({
             label: 'Label',
             singleBlock: { tag: 'inline' },
+            features: [],
           }),
           url: field.httpUrl({ label: 'URL' }),
         }),
