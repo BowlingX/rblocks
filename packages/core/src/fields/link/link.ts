@@ -16,7 +16,7 @@ export type LinkFieldOptions = Omit<BaseFieldMeta, 'yjs'>
 
 const linkCustomField = createCustomField<BuiltinControls>()
 
-const linkValueSchema = z
+export const linkValueSchema = z
   .object({
     $link: z.literal(true),
     id: z.uuid(),

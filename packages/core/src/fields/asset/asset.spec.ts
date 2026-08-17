@@ -107,6 +107,28 @@ describe('asset() field', () => {
     expect(schema.safeParse(null).success).toBe(true)
   })
 
+  it('rejects a stored image edit when imageEdit is false', () => {
+    const marker = { $asset: true, id: UUID, kind: 'image' }
+    const edited = { ...marker, image: { rotate: 90 } }
+
+    expect(asset({ imageEdit: false }).safeParse(marker).success).toBe(true)
+    expect(asset({ imageEdit: false }).safeParse(edited).success).toBe(false)
+    // The refinement must attach to a clone, never to the shared value schema.
+    expect(asset().safeParse(edited).success).toBe(true)
+  })
+
+  it('passes imageEdit to both picker controls', () => {
+    const controlOptions = (schema: z.ZodType) =>
+      (getFieldMeta(schema) as CMSFieldMetaWithControl).control?.options as
+        | { imageEdit?: boolean }
+        | undefined
+
+    expect(controlOptions(asset({ imageEdit: false }))?.imageEdit).toBe(false)
+    expect(
+      controlOptions(asset({ multiple: true, imageEdit: false }))?.imageEdit,
+    ).toBe(false)
+  })
+
   it('keeps accept lists independent across fields of one props schema', () => {
     // All asset fields share one value schema instance, so a per-field
     // `accept` must attach to a clone and never to the shared one.

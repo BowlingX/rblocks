@@ -16,6 +16,7 @@ import { richtextMenuKeys, RichtextBubbleMenu } from '#tiptap/bubble-menu'
 import { RemoteCaretFlags } from '#tiptap/extensions'
 import { RichtextSlashMenu } from '#tiptap/slash'
 import { FieldLabel } from '#ui/form/field'
+import { fieldSurface } from '#ui/form/field-surface.js'
 
 import styles from './richtext-field.module.css'
 import { useRichTextFieldSetup } from './use-field-setup.js'
@@ -100,7 +101,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
       />
       <div
         id={thisFieldTypeId}
-        className={styles['container']}
+        className={fieldSurface({ class: styles['container'] })}
         data-mode={mode}
       >
         <EditorContent editor={editor} />

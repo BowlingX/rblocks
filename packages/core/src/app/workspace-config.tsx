@@ -11,6 +11,7 @@ import type {
   SchemaRegistry,
 } from '#cms'
 import type { DocumentTypeRegistry } from '#schema'
+import type { DocumentHrefResolver } from '#tiptap/renderers'
 import type { CustomControls } from '#ui/form/json-form'
 
 export interface WorkspaceConfigValue {
@@ -27,6 +28,8 @@ export interface WorkspaceConfigValue {
   previews?: Record<string, ExternalPreview>
   /** Custom form controls available to component, document-meta, and asset-metadata schemas, merged with the built-in `blocks:*` controls. */
   customControls?: CustomControls
+  /** Turns a document link into a URL, for editor affordances that follow one. Defaults to `/<slugPath>`. */
+  resolveDocumentHref?: DocumentHrefResolver
 }
 
 const WorkspaceConfigContext = createContext<WorkspaceConfigValue | null>(null)

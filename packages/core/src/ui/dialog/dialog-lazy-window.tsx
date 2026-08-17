@@ -8,7 +8,7 @@ import { X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
-import { Spinner } from '#ui/spinner'
+import { LazyFallback } from '#ui/surface'
 
 import { Body } from './dialog-body.js'
 import { Header } from './dialog-header.js'
@@ -16,7 +16,6 @@ import { messages } from './dialog-lazy-window.lang.js'
 import { Root } from './dialog-root.js'
 import { Close } from './dialog-title.js'
 import { Window } from './dialog-window.js'
-import styles from './styles.module.css'
 
 export interface LazyWindowProps {
   open: boolean
@@ -72,13 +71,7 @@ export function LazyWindow({
           }
         />
         <Body className={bodyClassName}>
-          <Suspense
-            fallback={
-              <div className={styles['lazyFallback']}>
-                <Spinner />
-              </div>
-            }
-          >
+          <Suspense fallback={<LazyFallback />}>
             {hasOpened ? children : null}
           </Suspense>
         </Body>

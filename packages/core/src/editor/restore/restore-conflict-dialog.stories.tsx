@@ -132,13 +132,11 @@ export const SlugConflictRepeated = meta.story({
       kind: 'slug',
       message: 'The original slug is taken.',
     },
-    onResolve: fn(
-      async (): Promise<RestoreOutcome> => ({
-        status: 'conflict',
-        kind: 'slug',
-        message: 'That slug is also taken.',
-      }),
-    ),
+    onResolve: fn(async (): Promise<RestoreOutcome> => ({
+      status: 'conflict',
+      kind: 'slug',
+      message: 'That slug is also taken.',
+    })),
   },
   play: async ({ args }) => {
     await waitFor(() =>

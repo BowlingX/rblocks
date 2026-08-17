@@ -7,6 +7,7 @@ import {
   HighestVariantOrderQuery,
   ResolvePageQuery,
 } from '../../graphql/operations.js'
+import { STAMPS } from '../__fixtures__/stamps.js'
 import { answer, callTool, recordingClient } from '../tool-harness.js'
 import { registerCreateVariantTool } from './create-variant.js'
 
@@ -21,7 +22,7 @@ function createVariant(args: CreateVariantInput) {
 
 const PAGE = answer(ResolvePageQuery, {
   documentTrees: {
-    nodes: [{ rowId: 'r1', name: 'About', documentId: 'd1' }],
+    nodes: [{ rowId: 'r1', name: 'About', documentId: 'd1', ...STAMPS }],
   },
 })
 

@@ -21,7 +21,7 @@ interface StubDef {
 const STUBS: Record<string, StubDef> = {
   [PROSEMIRROR_NODE_SCHEMA_ID]: {
     description:
-      'A ProseMirror document. This field accepts a restricted subset of it — copy the `example` from the `richText` entry whose `path` names the prop being written, and respect its `singleBlock` and `headingLevels`.',
+      'A ProseMirror document. This field accepts a restricted subset: copy the `example` from the `richText` entry whose `path` names the prop being written, and respect its `singleBlock` and `headingLevels`.',
   },
   [ASSET_REFERENCE_SCHEMA_ID]: {
     description:

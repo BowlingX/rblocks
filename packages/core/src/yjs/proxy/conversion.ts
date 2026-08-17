@@ -4,7 +4,7 @@ import { Node as PmNode } from '@tiptap/pm/model'
 import { prosemirrorToYXmlFragment } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 
-import { isProseMirrorJson } from '#tiptap/json.js'
+import { hasProseMirrorContent, isProseMirrorJson } from '#tiptap/json.js'
 
 import { cloneFragmentIfAttached } from './clone.js'
 import { buildContainer, isListContainer, mintKey } from './list.js'
@@ -30,10 +30,6 @@ export function processPendingFragments(ctx: ConversionContext) {
     populateFragment(fragment, json)
   }
   ctx.pendingFragments.length = 0
-}
-
-function hasProseMirrorContent(value: JSONContent): boolean {
-  return Array.isArray(value.content) && value.content.length > 0
 }
 
 export function buildListContainer(

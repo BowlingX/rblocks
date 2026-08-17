@@ -9,10 +9,11 @@ import { getSchemaAtPath } from '@rblocks/core/schema/meta'
 import { z } from 'zod'
 
 import type { ComponentDescriptor } from '../registry/project-schema.js'
+import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
 import type { McpDocumentTypeRegistry } from '../registry/types.js'
 import type { EditOp } from './ops.js'
 import type { ResolvedAsset } from './resolve-assets.js'
-import type { LinkTarget } from './resolve-links.js'
+import type { ResolvedLink } from './resolve-links.js'
 import type { SymbolResolutions } from './resolve-symbols.js'
 import type { OpProblem } from './static-checks.js'
 
@@ -21,6 +22,7 @@ import { movePlacementProblem } from './move-placement.js'
 import { referenceProblems } from './reference-check.js'
 import { isRefAddress } from './refs.js'
 import { applyAssetResolutions } from './resolve-assets.js'
+import { applyLinkResolutions } from './resolve-links.js'
 import { richTextProblems } from './richtext-check.js'
 import { richTextTargets } from './richtext-targets.js'
 
@@ -33,7 +35,7 @@ export interface RuntimeCheckContext {
   documentTypes: McpDocumentTypeRegistry
   symbols: SymbolResolutions
   assets: Map<string, ResolvedAsset>
-  links: Map<string, LinkTarget>
+  links: Map<string, ResolvedLink>
 }
 
 function problems(
@@ -42,6 +44,24 @@ function problems(
   ...messages: string[]
 ): OpProblem[] {
   return messages.map((message) => ({ index, op, message }))
+}
+
+/** Resolves before validating: the schema describes the resolved marker, not what a caller writes. */
+export function resolvedRichTextProblems(
+  resolve: readonly unknown[],
+  validate: unknown,
+  constraint: RichTextSchemaConstraint,
+  ctx: RuntimeCheckContext,
+): string[] {
+  const links = resolve.flatMap((part) => applyLinkResolutions(part, ctx.links))
+  if (links.length > 0) return links
+
+  const assets = resolve.flatMap((part) =>
+    applyAssetResolutions(part, constraint, ctx.assets),
+  )
+  if (assets.length > 0) return assets
+
+  return richTextProblems(validate, constraint)
 }
 
 function richTextBagProblems(
@@ -53,11 +73,12 @@ function richTextBagProblems(
 
   for (const [path, value] of Object.entries(props)) {
     for (const target of richTextTargets(descriptor, path, value)) {
-      const found = [
-        ...richTextProblems(target.value, target.constraint),
-        // Rewrites each asset's snapshot from the resolved row — a caller-supplied width or thumbhash never survives.
-        ...applyAssetResolutions(target.value, target.constraint, ctx.assets),
-      ]
+      const found = resolvedRichTextProblems(
+        [target.value],
+        target.value,
+        target.constraint,
+        ctx,
+      )
       for (const message of found) {
         messages.push(`"${target.path}": ${message}`)
       }

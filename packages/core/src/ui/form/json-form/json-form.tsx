@@ -19,6 +19,7 @@ import { messages } from './json-form.lang.js'
 import { ErrorsProvider, useErrors } from './theme/errors-context.js'
 import { FormNavigationProvider } from './theme/form-navigation-context.js'
 import { Form, type FormInstance } from './theme/form.js'
+import { NestedFormBoundary } from './theme/nested-form-boundary.js'
 import { useExtraErrorsFocus } from './theme/use-extra-errors-focus.js'
 
 export {
@@ -81,11 +82,13 @@ const DEFAULT_FORM_STATE_BEHAVIOR = {
 
 export function JsonForm<T = unknown>(props: JsonFormProps<T>) {
   return (
-    <ErrorsProvider>
-      <FormNavigationProvider>
-        <JsonFormInner<T> {...props} />
-      </FormNavigationProvider>
-    </ErrorsProvider>
+    <NestedFormBoundary>
+      <ErrorsProvider>
+        <FormNavigationProvider>
+          <JsonFormInner<T> {...props} />
+        </FormNavigationProvider>
+      </ErrorsProvider>
+    </NestedFormBoundary>
   )
 }
 

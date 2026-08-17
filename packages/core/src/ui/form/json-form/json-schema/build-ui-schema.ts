@@ -12,6 +12,7 @@ import { getFieldMeta, unwrapZodSchema } from '#schema/schema-utils.js'
 
 import {
   discriminatorValues,
+  hasBooleanDiscriminator,
   type ZodDiscriminatedUnionLike,
 } from './discriminated-union.js'
 import { getEmptyValue } from './empty-value.js'
@@ -251,27 +252,35 @@ function applyDiscriminatorLabels(
   uiSchema: UiSchema,
 ) {
   const discriminatorKey = def.discriminator
-  const unionMeta = meta as DiscriminatedUnionFieldMeta | undefined
+  const { discriminatorLabel, discriminatorWidget, optionLabels } = (meta ??
+    {}) as DiscriminatedUnionFieldMeta
 
-  if (unionMeta?.discriminatorLabel || unionMeta?.optionLabels) {
-    const discUi: UiSchema = { ...uiSchema[discriminatorKey] }
+  const discUi: UiSchema = { ...uiSchema[discriminatorKey] }
 
-    if (unionMeta.discriminatorLabel) {
-      discUi['ui:title'] = unionMeta.discriminatorLabel
+  if (
+    discriminatorWidget &&
+    !hasBooleanDiscriminator(def.options, discriminatorKey)
+  ) {
+    applyWidgetMeta({ widget: discriminatorWidget }, discUi)
+  }
+
+  if (discriminatorLabel) {
+    discUi['ui:title'] = discriminatorLabel
+  }
+
+  if (optionLabels) {
+    // One label per emitted enum entry, to stay aligned with `ui:enumNames`.
+    const labels = def.options.flatMap((opt) =>
+      discriminatorValues(opt, discriminatorKey).map(
+        (value) => optionLabels[String(value)] ?? '',
+      ),
+    )
+    if (labels.some(Boolean)) {
+      discUi['ui:enumNames'] = labels
     }
+  }
 
-    if (unionMeta.optionLabels) {
-      // One label per emitted enum entry, to stay aligned with `ui:enumNames`.
-      const labels = def.options.flatMap((opt) =>
-        discriminatorValues(opt, discriminatorKey).map(
-          (value) => unionMeta.optionLabels?.[String(value)] ?? '',
-        ),
-      )
-      if (labels.some(Boolean)) {
-        discUi['ui:enumNames'] = labels
-      }
-    }
-
+  if (Object.keys(discUi).length > 0) {
     uiSchema[discriminatorKey] = discUi
   }
 }

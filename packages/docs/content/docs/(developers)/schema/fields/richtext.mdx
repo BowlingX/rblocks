@@ -5,6 +5,7 @@ description: Rich text editor field type
 
 import { RichtextBodyExample } from '@/components/examples/fields/richtext-body'
 import { RichtextSingleLineExample } from '@/components/examples/fields/richtext-headline'
+import { RichtextPlaceholderExample } from '@/components/examples/fields/richtext-placeholder'
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
@@ -16,7 +17,7 @@ import { RichtextSingleLineExample } from '@/components/examples/fields/richtext
 
 </Tabs>
 
-Our richtext field type is powered by [Tiptap](https://tiptap.dev/).
+Our richtext field type is powered by [Tiptap](https://tiptap.dev/). You can configure the editor's capabilities via the `features` prop.
 
 <Callout>
   The `features` prop is an allowlist that drives **both** the toolbar and the
@@ -56,6 +57,46 @@ Single block `headline` example:
     </Tab>
     <Tab value="Preview">
         <RichtextSingleLineExample />
+    </Tab>
+
+</Tabs>
+
+## Links
+
+Add `link` to `features` and the toolbar gains a link picker. A link points at
+one of three destinations:
+
+- **document** - another page, picked from the document tree
+- **external** - a free-text URL: `http(s)://`, `mailto:`, `tel:`, or a path
+  starting with `/` for routes the CMS does not own
+- **asset** - a library asset, offered only where the field also declares
+  `assets`
+
+Further, links can have additional query parameters and an anchor.
+
+Document and asset links store the same references the
+[`link`](/schema/fields/link) and [`asset`](/schema/fields/asset) fields store.
+
+<Callout type="warn">
+  An asset resolves by `id`, so moving it in the library is safe. A document's
+  `slugPath` is a snapshot and carries the same staleness caveat as the `link`
+  field: it is not rewritten when the target moves or is renamed.
+</Callout>
+
+To control how a link is generated, use `resolveDocumentHref` (supported both on the canvas via `<Main />` and the static renderer).
+
+`resolveDocumentHref` is used for other internal link resolution as well (e.g. generating previews etc.)
+
+## Placeholder
+
+`placeholder` shows while the field is empty:
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/richtext-placeholder-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <RichtextPlaceholderExample />
     </Tab>
 
 </Tabs>

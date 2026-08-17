@@ -1,8 +1,10 @@
-import { useCallback, useEffect } from 'react'
+import { type RefObject, useCallback, useEffect } from 'react'
 
 import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
+
+import type { RegisteredIframe } from '../store.js'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import * as iframeLayoutObserver from '../iframe-observer.js'
@@ -13,6 +15,18 @@ import {
 import { getSelectionInfo } from '../selection.js'
 import { getElementAtPoint, scheduleAfterDomUpdate } from '../utils.js'
 import { getRichTextAtPoint } from './richtext-detection.js'
+
+type TransformedElementRef = RefObject<HTMLElement | null>
+
+function resolveNodeInfo(
+  transformedElementRef: TransformedElementRef,
+  iframes: Map<string, RegisteredIframe>,
+  iframeId: string | null,
+  nodeId: string | null,
+) {
+  if (!iframeId || !nodeId) return null
+  return getSelectionInfo(transformedElementRef, iframes, iframeId, nodeId)
+}
 
 /**
  * Recalculates selection and hover overlay positions on canvas transform
@@ -86,27 +100,61 @@ export function useOverlayRecalculation(
   )
 
   /**
+   * Re-measures hover that was resolved from a node id rather than a pointer
+   * hit-test, so it survives canvas writes while the pointer sits outside the
+   * canvas (e.g. on a structure tree row).
+   */
+  const recalculateHoveredNode = useCallback(
+    (ref: TransformedElementRef, clearOnMiss?: boolean) => {
+      const { hoveredNodeId: nodeId, hoveredIframeId: iframeId } =
+        store.getState()
+      const info = resolveNodeInfo(ref, iframes, iframeId, nodeId)
+
+      if (info) {
+        setHovered({
+          iframeId: info.iframeId,
+          nodeId: info.nodeId,
+          rect: info.rect,
+          element: info.element,
+          isSymbol: info.isSymbol,
+          source: 'node',
+        })
+      } else if (clearOnMiss) {
+        setHovered(null)
+      }
+    },
+    [iframes, store, setHovered],
+  )
+
+  const recalculateHover = useCallback(
+    (ref: TransformedElementRef, clearOnMiss?: boolean) => {
+      const state = store.getState()
+      if (state.hoveredSource === 'node') {
+        recalculateHoveredNode(ref, clearOnMiss)
+        return
+      }
+
+      const position = state.getLastPointerPosition()
+      if (position && state.hoveredNodeId) {
+        recalculateHoverAtPoint(position.x, position.y)
+      }
+    },
+    [store, recalculateHoveredNode, recalculateHoverAtPoint],
+  )
+
+  /**
    * `clearOnMiss` clears the selection when the node can't be found —
    * used when the doc tree mutated and the node may have been deleted.
    */
   const recalculateSelection = useCallback(
-    ({ clearOnMiss }: { clearOnMiss?: boolean } = {}) => {
-      if (!transformedElementRef) return
-
+    (ref: TransformedElementRef, clearOnMiss?: boolean) => {
       const { selectedNodeId: nodeId, selectedIframeId: iframeId } =
         store.getState()
-
-      if (!nodeId || !iframeId) return
-      const selectionInfo = getSelectionInfo(
-        transformedElementRef,
-        iframes,
-        iframeId,
-        nodeId,
-      )
-      if (selectionInfo) setSelected(selectionInfo)
+      const info = resolveNodeInfo(ref, iframes, iframeId, nodeId)
+      if (info) setSelected(info)
       else if (clearOnMiss) setSelected(null)
     },
-    [transformedElementRef, iframes, store, setSelected],
+    [iframes, store, setSelected],
   )
 
   /**
@@ -116,20 +164,22 @@ export function useOverlayRecalculation(
    */
   const recalculateOverlays = useCallback(
     ({ clearOnMiss }: { clearOnMiss?: boolean } = {}) => {
-      recalculateSelection({ clearOnMiss })
+      if (!transformedElementRef) return
 
-      const state = store.getState()
-      const lastPointerPosition = state.getLastPointerPosition()
-      if (lastPointerPosition && state.hoveredNodeId) {
-        recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y)
-      }
+      recalculateSelection(transformedElementRef, clearOnMiss)
+      recalculateHover(transformedElementRef, clearOnMiss)
 
       const richtextIframeId = richTextStore.getState().iframeId
       if (richtextIframeId) {
         iframeLayoutObserver.notifySubscribers(richtextIframeId)
       }
     },
-    [store, richTextStore, recalculateSelection, recalculateHoverAtPoint],
+    [
+      transformedElementRef,
+      richTextStore,
+      recalculateSelection,
+      recalculateHover,
+    ],
   )
 
   useEffect(() => {

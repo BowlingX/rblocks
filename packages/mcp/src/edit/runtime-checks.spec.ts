@@ -7,9 +7,10 @@ import { z } from 'zod'
 import type { ComponentDescriptor } from '../registry/project-schema.js'
 import type { EditOp } from './ops.js'
 import type { ResolvedAsset } from './resolve-assets.js'
-import type { LinkTarget } from './resolve-links.js'
+import type { ResolvedLink } from './resolve-links.js'
 
 import { collectReferenceFields } from '../registry/reference-fields.js'
+import { linkedDoc } from './__fixtures__/pm.js'
 import { runtimeOpProblems } from './runtime-checks.js'
 
 const registry = {
@@ -66,6 +67,7 @@ const components: ComponentDescriptor[] = [
       {
         path: 'items.*.body',
         features: 'auto',
+        assetKinds: 'any',
         headingLevels: [1, 2, 3, 4, 5, 6],
         example: {
           type: 'doc',
@@ -87,7 +89,7 @@ const READY_IMAGE: ResolvedAsset = {
 }
 
 const PAGE_ROW = '019fa003-06b5-7f93-8feb-6538453c17f7'
-const PAGE_TARGET: LinkTarget = {
+const PAGE_TARGET: ResolvedLink = {
   documentId: '2d9985a9-00fb-4e66-8ee6-1dfdb9ec2247',
   slugPath: 'greek-getaway',
 }
@@ -418,6 +420,92 @@ describe('runtimeOpProblems', () => {
         },
       })
       expect(problems[0]?.message).toContain('"items.0.body"')
+    })
+
+    it('rewrites a document link in richtext to the stored marker', () => {
+      const doc = makeDoc()
+      const list = doc.addNode('root', 'list')
+      const attrs: Record<string, unknown> = {
+        kind: 'document',
+        document: PAGE_ROW,
+      }
+
+      expect(
+        check(doc, {
+          op: 'set_props',
+          node: list,
+          patch: { items: [{ body: linkedDoc(attrs) }] },
+        }),
+      ).toEqual([])
+      expect(attrs['document']).toEqual({
+        $link: true,
+        id: PAGE_TARGET.documentId,
+        slugPath: PAGE_TARGET.slugPath,
+      })
+    })
+
+    it('builds an asset link in richtext from a bare id', () => {
+      // Validating before resolving demanded a `$asset` callers must not write.
+      const doc = makeDoc()
+      const list = doc.addNode('root', 'list')
+      const attrs: Record<string, unknown> = {
+        kind: 'asset',
+        asset: { id: READY_IMAGE.id },
+      }
+
+      expect(
+        check(doc, {
+          op: 'set_props',
+          node: list,
+          patch: { items: [{ body: linkedDoc(attrs) }] },
+        }),
+      ).toEqual([])
+      expect(attrs['asset']).toEqual({
+        $asset: true,
+        id: READY_IMAGE.id,
+        kind: 'image',
+      })
+    })
+
+    it('says only that an asset link resolves to nothing', () => {
+      const doc = makeDoc()
+      const list = doc.addNode('root', 'list')
+      const problems = check(doc, {
+        op: 'set_props',
+        node: list,
+        patch: {
+          items: [
+            {
+              body: linkedDoc({
+                kind: 'asset',
+                asset: { id: '019f9fff-0000-7000-8000-000000000000' },
+              }),
+            },
+          ],
+        },
+      })
+      expect(problems).toHaveLength(1)
+      expect(problems[0]?.message).toContain('is not in the library')
+    })
+
+    it('refuses a document link naming a row that has no page', () => {
+      const doc = makeDoc()
+      const list = doc.addNode('root', 'list')
+      const problems = check(doc, {
+        op: 'set_props',
+        node: list,
+        patch: {
+          items: [
+            {
+              body: linkedDoc({
+                kind: 'document',
+                document: crypto.randomUUID(),
+              }),
+            },
+          ],
+        },
+      })
+      expect(problems[0]?.message).toContain('no page for row')
     })
 
     it('reports what a dot path would leave the prop looking like', () => {

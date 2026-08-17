@@ -7,19 +7,18 @@ import type { ToolServer } from '../guard.js'
 import {
   CreateDocumentVariantMutation,
   HighestVariantOrderQuery,
-  ResolvePageQuery,
-  ResolveSymbolQuery,
 } from '../../graphql/operations.js'
+import { resolveTreeRow } from '../resolve-row.js'
 import { errorResult, jsonResult } from '../result.js'
 import { DOCUMENT_STATUSES, scheduleWindowRule } from './resolve.js'
 
 const DESCRIPTION = [
   'Add a scheduled variant to a page or symbol, seeded with a copy of the',
   "baseline's content, and return its id for get_document and edit_document.",
-  'The variant is a draft: it serves nobody until it is published. Its window —',
-  '`startAt`/`endAt`, deciding when the published variant serves — may be set',
-  'here at creation and adjusted with update_variant while it stays a draft;',
-  'published variants are rescheduled in the editor by someone who can publish.',
+  'The variant is a draft: it serves nobody until it is published. Its window',
+  '(`startAt`/`endAt`, when the published variant serves) can be set here and',
+  'adjusted with update_variant while it stays a draft; published variants are',
+  'rescheduled in the editor by someone who can publish.',
 ].join(' ')
 
 const InputSchema = scheduleWindowRule(
@@ -70,12 +69,9 @@ async function resolveDocumentId(
   gql: GraphQLClient,
   input: CreateVariantInput,
 ) {
-  if (input.kind === 'symbol') {
-    const data = await gql(ResolveSymbolQuery, { rowId: input.rowId })
-    return documentIdOf(data.symbolTrees?.nodes?.[0])
-  }
-  const data = await gql(ResolvePageQuery, { rowId: input.rowId })
-  return documentIdOf(data.documentTrees?.nodes?.[0])
+  return documentIdOf(
+    await resolveTreeRow(gql, input.rowId, input.kind ?? 'page'),
+  )
 }
 
 /** Variants order by the same fractional keys as tree siblings, and collide the same way. */

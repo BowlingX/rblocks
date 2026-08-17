@@ -1,14 +1,16 @@
 import type { ResultOf } from '@graphql-typed-document-node/core'
 
-import type { McpBrowseAssetsQuery } from '../../gql/graphql.js'
-import type { AssetTreeRowFragment } from '../../graphql/operations.js'
+import type {
+  AssetTreeHeadFragment,
+  AssetTreeRowFragment,
+} from '../../graphql/operations.js'
 import type { AssetResult, TreeResult } from './result-schemas.js'
+
+import { stampOf } from '../stamps.js'
 
 type AssetTreeRow = ResultOf<typeof AssetTreeRowFragment>
 
-type FolderNode = NonNullable<
-  NonNullable<McpBrowseAssetsQuery['assetFolderSubtree']>['nodes'][number]
->
+type FolderNode = ResultOf<typeof AssetTreeHeadFragment>
 
 type AssetRow = NonNullable<
   Extract<AssetTreeRow, { __typename: 'AssetNode' }>['asset']
@@ -40,6 +42,7 @@ function treeResult(node: FolderNode): TreeResult {
     name: node.name,
     slugPath: node.slugPath,
     ...(node.parentId ? { parentId: node.parentId } : {}),
+    ...stampOf(node),
   }
 }
 

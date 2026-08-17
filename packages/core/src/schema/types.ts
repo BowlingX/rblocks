@@ -114,7 +114,7 @@ export interface RichTextNodeClasses {
   inlineSpan?: string
   image?: string
   asset?: string
-  assetLink?: string
+  link?: string
 }
 
 export type SingleBlockConfig =
@@ -128,7 +128,7 @@ export type RichTextMarkItem =
   | 'strike'
   | 'code'
   | 'highlight'
-  | 'assetLink'
+  | 'link'
 export type RichTextAlignItem =
   | 'alignLeft'
   | 'alignCenter'
@@ -219,6 +219,8 @@ export interface RichTextAssetsMeta {
   accept?: AssetKind[]
   /** Image delivery: responsive `widths` plus raw imgproxy `transform` options. */
   image?: ImageDeliveryConfig
+  /** Offer per-placement crop, focal point and orientation. Defaults to `true`. */
+  imageEdit?: boolean
 }
 
 export interface RichTextFieldMeta<
@@ -253,7 +255,8 @@ export interface ImageFieldMeta extends BaseFieldMeta {
 }
 
 export interface ObjectFieldMeta extends BaseFieldMeta {
-  widget?: 'object' | 'collapsed'
+  /** `collapsed` starts the group closed; `plain` drops the collapsible entirely. */
+  widget?: 'object' | 'collapsed' | 'plain'
 }
 
 export interface ArrayFieldMeta<
@@ -272,9 +275,16 @@ export interface ArrayFieldMeta<
 export interface DiscriminatedUnionFieldMeta<
   TOptionKey extends string = string,
 > extends BaseFieldMeta {
-  widget?: undefined
+  /**
+   * How the group renders once the union is transformed into an object.
+   * Omit for the default collapsible; `plain` drops it, `collapsed` starts
+   * closed. The discriminator's own control is `discriminatorWidget`.
+   */
+  widget?: Extract<ObjectFieldMeta['widget'], 'plain' | 'collapsed'>
   discriminatorKey: string
   discriminatorLabel?: string
+  /** Control for the discriminator. Defaults to a select; ignored for a boolean discriminator. */
+  discriminatorWidget?: EnumFieldMeta['widget']
   optionLabels?: Partial<Record<TOptionKey, string>>
 }
 

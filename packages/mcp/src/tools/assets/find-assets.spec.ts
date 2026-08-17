@@ -6,6 +6,7 @@ import {
   BrowseAssetsQuery,
   SearchAssetsQuery,
 } from '../../graphql/operations.js'
+import { STAMPS } from '../__fixtures__/stamps.js'
 import { answer, callTool, recordingClient } from '../tool-harness.js'
 import { registerAssetTools } from './find-assets.js'
 
@@ -21,6 +22,7 @@ function assetNode(rowId: string, slugPath: string, parentId?: string) {
     rowId,
     name: 'Hero shot',
     slugPath,
+    ...STAMPS,
     ...(parentId ? { parentId } : {}),
     asset: {
       __typename: 'ImageAsset' as const,
@@ -39,12 +41,19 @@ function assetNode(rowId: string, slugPath: string, parentId?: string) {
 }
 
 const FOLDERS = [
-  { rowId: 'f1', name: 'Marketing', slugPath: 'marketing', parentId: null },
+  {
+    rowId: 'f1',
+    name: 'Marketing',
+    slugPath: 'marketing',
+    parentId: null,
+    ...STAMPS,
+  },
   {
     rowId: 'f2',
     name: 'Crete',
     slugPath: 'marketing/crete',
     parentId: 'f1',
+    ...STAMPS,
   },
 ]
 
@@ -75,12 +84,18 @@ describe('find_assets', () => {
     // reported nothing at all for a library whose assets all live in folders.
     expect(result.structuredContent).toEqual({
       folders: [
-        { nodeRowId: 'f1', name: 'Marketing', slugPath: 'marketing' },
+        {
+          nodeRowId: 'f1',
+          name: 'Marketing',
+          slugPath: 'marketing',
+          ...STAMPS,
+        },
         {
           nodeRowId: 'f2',
           name: 'Crete',
           slugPath: 'marketing/crete',
           parentId: 'f1',
+          ...STAMPS,
         },
       ],
       results: [
@@ -99,6 +114,7 @@ describe('find_assets', () => {
           customMetadata: {},
           width: 1600,
           height: 900,
+          ...STAMPS,
           thumbhash: 'abc123',
         },
       ],

@@ -2,7 +2,6 @@ import { type ReactNode, useMemo, useState } from 'react'
 
 import { ApolloClient, HttpLink } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
-import { HttpResponse } from 'msw'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
@@ -10,9 +9,10 @@ import preview from '#.storybook/preview'
 import { createPageDocument, type ComponentRegistry } from '#cms'
 import { createCmsCache } from '#cms/apollo'
 import {
-  type FetchSubtreeQuery,
-  mockFetchSubtreeQueryBlocks,
-} from '#cms/static/__mocks__/msw.js'
+  MISSING_DOCUMENT_ID,
+  storyTreeHandlers,
+  WIDGETS_DOCUMENT_ID,
+} from '#cms/document-tree/__fixtures__/story-tree.js'
 import { ComponentPropsForm } from '#editor'
 import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
 import { link } from '#fields'
@@ -22,59 +22,6 @@ import type { LinkFieldValue } from '../link/types.js'
 
 import { LinkControl } from './link-control.js'
 import { LinkListControl } from './link-list-control.js'
-
-const HOME_DOCUMENT_ID = '11111111-1111-4111-8111-111111111111'
-const WIDGETS_DOCUMENT_ID = '22222222-2222-4222-8222-222222222222'
-const MISSING_DOCUMENT_ID = '33333333-3333-4333-8333-333333333333'
-
-type MockTreeRow = NonNullable<
-  NonNullable<FetchSubtreeQuery['fetchSubtree']>['nodes'][number]
->
-
-const treeRows: MockTreeRow[] = [
-  {
-    __typename: 'PageNode',
-    rowId: 'row-home',
-    parentId: null,
-    slug: 'home',
-    orderIndex: 'a0',
-    sortPath: 'a0',
-    name: 'Home',
-    nodeType: 'document',
-    slugPath: 'home',
-    type: null,
-    documentId: HOME_DOCUMENT_ID,
-  },
-  {
-    __typename: 'DocumentFolder',
-    rowId: 'row-products',
-    parentId: null,
-    slug: null,
-    orderIndex: 'a1',
-    sortPath: 'a1',
-    name: 'Products',
-    nodeType: 'folder',
-  },
-  {
-    __typename: 'PageNode',
-    rowId: 'row-widgets',
-    parentId: 'row-products',
-    slug: 'widgets',
-    orderIndex: 'a0',
-    sortPath: 'a1.a0',
-    name: 'Widgets',
-    nodeType: 'document',
-    slugPath: 'products/widgets',
-    type: null,
-    documentId: WIDGETS_DOCUMENT_ID,
-  },
-]
-
-const treeHandlers = [
-  mockFetchSubtreeQueryBlocks(() =>
-    HttpResponse.json({ data: { fetchSubtree: { nodes: treeRows } } }),
-  ),
-]
 
 function StoryApolloProvider({ children }: { children: ReactNode }) {
   const client = useMemo(
@@ -98,7 +45,7 @@ const meta = preview.meta({
     layout: 'padded',
   },
   beforeEach({ msw }) {
-    msw.use(...treeHandlers)
+    msw.use(...storyTreeHandlers)
   },
 })
 

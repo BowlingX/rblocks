@@ -26,6 +26,7 @@ import {
 } from '../graphql/operations.js'
 import { createMcpRouteHandler } from '../handler.js'
 import { CONTENT_WRITE_SCOPE, MCP_REQUIRED_SCOPES } from '../scopes.js'
+import { STAMPS } from './__fixtures__/stamps.js'
 import { answer, type QueuedAnswer } from './tool-harness.js'
 
 const RESOURCE = 'https://app.example.com/api/mcp'
@@ -285,7 +286,15 @@ describe('create_document', () => {
       pageOrders([]),
       answer(ResolveTemplateQuery, {
         templateTrees: {
-          nodes: [{ rowId: 'tpl-row', name: 'Tpl', documentId: 'tpl-doc' }],
+          nodes: [
+            {
+              rowId: 'tpl-row',
+              name: 'Tpl',
+              slugPath: 'tpl',
+              documentId: 'tpl-doc',
+              ...STAMPS,
+            },
+          ],
         },
       }),
       answer(CreateDocumentFromTemplateMutation, {

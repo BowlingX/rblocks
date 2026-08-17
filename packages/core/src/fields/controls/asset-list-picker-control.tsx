@@ -19,8 +19,10 @@ import styles from './asset-picker.module.css'
 import { useAssetGalleryAppend } from './use-asset-gallery-append.js'
 import { useAssetImageEdit } from './use-asset-image-edit.js'
 
-type AssetListPickerOptions = AssetGalleryAppendOptions &
-  Record<string, unknown>
+interface AssetListPickerOptions
+  extends AssetGalleryAppendOptions, Record<string, unknown> {
+  imageEdit?: boolean
+}
 
 const EMPTY_MARKERS: AssetFieldValue[] = []
 
@@ -49,7 +51,7 @@ export function AssetListPickerControl({
       onChange(markers.with(index, marker)),
     [markers, onChange],
   )
-  const edit = useAssetImageEdit(markers, handleEdited)
+  const edit = useAssetImageEdit(markers, handleEdited, options?.imageEdit)
 
   return (
     <div className={styles['chips']}>

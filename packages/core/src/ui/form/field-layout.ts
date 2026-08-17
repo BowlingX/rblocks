@@ -1,0 +1,14 @@
+import { cva } from 'cva'
+
+import styles from './field-layout.module.css'
+
+/**
+ * Shared label/control grid for field-shaped rows. See `field-layout.module.css`.
+ */
+
+export const fieldGrid = cva({
+  base: styles['grid'],
+  variants: { labelPosition: { side: '', top: styles['labelTop'] } },
+  defaultVariants: { labelPosition: 'side' },
+})
+export const fieldControlWrapper = cva({ base: styles['controlWrapper'] })

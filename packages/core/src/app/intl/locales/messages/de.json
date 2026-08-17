@@ -465,6 +465,12 @@
       "value": "Ihre Medienbibliothek lesen"
     }
   ],
+  "5MbVYz": [
+    {
+      "type": 0,
+      "value": "utm_source=newsletter"
+    }
+  ],
   "5OxwFz": [
     {
       "type": 0,
@@ -541,6 +547,12 @@
     {
       "type": 0,
       "value": "Keine Einträge zum Anzeigen"
+    }
+  ],
+  "7KfPV/": [
+    {
+      "type": 0,
+      "value": "Ohne „?“ und „#“."
     }
   ],
   "7M8VZy": [
@@ -675,6 +687,12 @@
       "value": "Dieses Dokument ist nicht mehr verfügbar – zurück zum Start."
     }
   ],
+  "9a2ShG": [
+    {
+      "type": 0,
+      "value": "Neuer Tab"
+    }
+  ],
   "9mePq4": [
     {
       "type": 0,
@@ -765,6 +783,12 @@
     {
       "type": 0,
       "value": "Kontoeinstellungen"
+    }
+  ],
+  "AjgdE8": [
+    {
+      "type": 0,
+      "value": "Download erzwingen"
     }
   ],
   "AyGauy": [
@@ -863,6 +887,12 @@
     {
       "type": 0,
       "value": "Rechtsbündig"
+    }
+  ],
+  "BzQPM+": [
+    {
+      "type": 0,
+      "value": "Ziel"
     }
   ],
   "C81/uG": [
@@ -1219,6 +1249,12 @@
       "value": "Knoten-Aktionen"
     }
   ],
+  "JBWS0c": [
+    {
+      "type": 0,
+      "value": "Link"
+    }
+  ],
   "JKh7o+": [
     {
       "type": 0,
@@ -1281,6 +1317,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "JnxkKM": [
+    {
+      "type": 0,
+      "value": "Link hinzufügen"
     }
   ],
   "Ju1qdH": [
@@ -1377,6 +1419,12 @@
     {
       "type": 0,
       "value": "Passwort ändern"
+    }
+  ],
+  "L81g14": [
+    {
+      "type": 0,
+      "value": "Gleicher Tab"
     }
   ],
   "LCWnLX": [
@@ -1645,6 +1693,12 @@
       "value": "Dieser Link ist ungültig oder abgelaufen."
     }
   ],
+  "QG6+rR": [
+    {
+      "type": 0,
+      "value": "Extern"
+    }
+  ],
   "QJPa8m": [
     {
       "type": 0,
@@ -1837,6 +1891,12 @@
       "value": "Übergibt den Zugriff an eine Anwendung auf Ihrem Gerät. Fahren Sie nur fort, wenn Sie diese Anfrage selbst gestartet haben."
     }
   ],
+  "Sprtdj": [
+    {
+      "type": 0,
+      "value": "Bitte wähle ein Dokument aus."
+    }
+  ],
   "Srz+uU": [
     {
       "type": 0,
@@ -1877,6 +1937,12 @@
     {
       "type": 0,
       "value": "Variante bearbeiten"
+    }
+  ],
+  "Talyd0": [
+    {
+      "type": 0,
+      "value": "Verlinken mit"
     }
   ],
   "Tegb8d": [
@@ -2067,6 +2133,12 @@
       "value": "Zuschnittbereich"
     }
   ],
+  "WKCp0D": [
+    {
+      "type": 0,
+      "value": "Asset"
+    }
+  ],
   "WUV28A": [
     {
       "type": 0,
@@ -2115,6 +2187,18 @@
       "value": "Objekt"
     }
   ],
+  "XOFG0H": [
+    {
+      "type": 0,
+      "value": "Anker"
+    }
+  ],
+  "XiY0qr": [
+    {
+      "type": 0,
+      "value": "Zu viele IDs für eine Abfrage — bitte in kleineren Gruppen anfragen."
+    }
+  ],
   "XmmG72": [
     {
       "type": 0,
@@ -2149,6 +2233,12 @@
     {
       "type": 0,
       "value": "Ihr Konto verfügt nicht über die Berechtigungen, die diese Anwendung angefordert hat. Bitten Sie eine Administratorin oder einen Administrator um Zugriff und versuchen Sie es erneut."
+    }
+  ],
+  "YTk1gp": [
+    {
+      "type": 0,
+      "value": "abschnitt-2"
     }
   ],
   "YZaTRP": [
@@ -2293,6 +2383,12 @@
       "value": "Die Auslieferung wählt den passenden Bildausschnitt. Ausschalten, um den Punkt selbst zu setzen."
     }
   ],
+  "bWjdfa": [
+    {
+      "type": 0,
+      "value": "URL"
+    }
+  ],
   "bY1APp": [
     {
       "type": 0,
@@ -2341,6 +2437,12 @@
       "value": "Komponente hinzufügen"
     }
   ],
+  "cNotgo": [
+    {
+      "type": 0,
+      "value": "Gib eine http(s)-Adresse, einen mailto:- oder tel:-Link oder einen Pfad an, der mit „/“ beginnt."
+    }
+  ],
   "cSpGb7": [
     {
       "type": 0,
@@ -2365,6 +2467,12 @@
       "value": "Popup umschalten"
     }
   ],
+  "cr1jN8": [
+    {
+      "type": 0,
+      "value": "Link entfernen"
+    }
+  ],
   "cuGhlV": [
     {
       "type": 0,
@@ -2387,12 +2495,6 @@
     {
       "type": 0,
       "value": "Assets"
-    }
-  ],
-  "d3ql3t": [
-    {
-      "type": 0,
-      "value": "Asset-Verknüpfung entfernen"
     }
   ],
   "d8X+n5": [
@@ -2599,6 +2701,12 @@
       "value": "Über"
     }
   ],
+  "g99np2": [
+    {
+      "type": 0,
+      "value": "Ohne „#“ und Leerzeichen."
+    }
+  ],
   "gZbloJ": [
     {
       "type": 0,
@@ -2623,12 +2731,6 @@
     {
       "type": 0,
       "value": " gesendet. Die Änderung wird wirksam, sobald du sie dort bestätigst."
-    }
-  ],
-  "gmzkU9": [
-    {
-      "type": 0,
-      "value": "Asset verlinken"
     }
   ],
   "gyrIEl": [
@@ -2815,6 +2917,12 @@
     {
       "type": 0,
       "value": "Linksbündig"
+    }
+  ],
+  "jlcfS6": [
+    {
+      "type": 0,
+      "value": "Bitte wähle ein Asset aus."
     }
   ],
   "jm/spn": [
@@ -3189,6 +3297,12 @@
       "value": "Absatz"
     }
   ],
+  "qj71j1": [
+    {
+      "type": 0,
+      "value": "Query"
+    }
+  ],
   "qn+YpM": [
     {
       "type": 0,
@@ -3309,6 +3423,12 @@
     {
       "type": 0,
       "value": "Bestätigungs-E-Mail gesendet"
+    }
+  ],
+  "sq+2Tt": [
+    {
+      "type": 0,
+      "value": "Link bearbeiten"
     }
   ],
   "syEQFE": [
@@ -3727,6 +3847,12 @@
     {
       "type": 0,
       "value": "Kontomenü"
+    }
+  ],
+  "z4qMx5": [
+    {
+      "type": 0,
+      "value": "In neuem Tab öffnen"
     }
   ],
   "zN6gSb": [

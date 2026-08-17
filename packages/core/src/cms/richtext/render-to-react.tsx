@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+import type { Schema } from '@tiptap/pm/model'
+
+import { Node as PMNode } from '@tiptap/pm/model'
 import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
 
 import type { RichTextNodeClasses, SingleBlockConfig } from '#schema'
@@ -11,6 +14,18 @@ import {
 } from './render-config.js'
 import styles from './render-to-react.module.css'
 
+/**
+ * Pre-resolving is what lets the renderer skip its own per-call schema rebuild.
+ * An unknown type throws here, so the raw JSON goes back for it to handle.
+ */
+function toRenderContent(json: Record<string, unknown>, schema: Schema) {
+  try {
+    return PMNode.fromJSON(schema, json)
+  } catch {
+    return json
+  }
+}
+
 export function renderRichTextJsonToReact(
   json: Record<string, unknown>,
   fieldPath?: string,
@@ -19,13 +34,13 @@ export function renderRichTextJsonToReact(
   nodeMappingOverrides?: RichTextNodeMapping,
   markMappingOverrides?: RichTextMarkMapping,
 ): ReactNode {
-  const { extensions, nodeMapping, markMapping } = getRenderConfig(
+  const { extensions, schema, nodeMapping, markMapping } = getRenderConfig(
     nodeClasses,
     singleBlock,
   )
 
   const content = renderToReactElement({
-    content: json,
+    content: toRenderContent(json, schema),
     extensions,
     options: {
       nodeMapping: nodeMappingOverrides

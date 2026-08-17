@@ -1,5 +1,6 @@
 import type * as Y from 'yjs'
 
+import { allDocsOf } from '#cms/document/create-page-document.js'
 import { eventBranchKeyIn } from '#yjs/event-branch-key.js'
 
 import type { PageDocument, SchemaRegistry } from '../../document.js'
@@ -55,7 +56,7 @@ export function createValuesObservation(deps: {
 
     function onSymbolReady(symbolId: string) {
       index.invalidateDocCache()
-      for (const d of rootDoc.allDocs()) {
+      for (const d of allDocsOf(rootDoc)) {
         const child = d.getSymbolPageDoc(symbolId)
         if (child) {
           observeAndWatch(child)
@@ -79,7 +80,7 @@ export function createValuesObservation(deps: {
       cleanups.push(() => d.offSymbolDocReady(onSymbolReady))
     }
 
-    for (const d of rootDoc.allDocs()) {
+    for (const d of allDocsOf(rootDoc)) {
       observeAndWatch(d)
     }
 

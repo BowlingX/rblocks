@@ -22,7 +22,7 @@ import { TREES } from './trees/descriptors.js'
 const DESCRIPTION = [
   'Create an empty page, symbol or template and place it in its tree.',
   'Returns the row id to pass to get_document and edit_document.',
-  'The document is created with no content — add components with edit_document.',
+  'It is created with no content; add components with edit_document.',
   'A page or template carries a `type` from list_document_types; a symbol has none.',
   'Pass `fromTemplate` a template row id to start the page as a copy of that',
   "template's content instead, inheriting its type.",

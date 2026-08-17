@@ -9,6 +9,10 @@ import { useIntl } from 'react-intl'
 
 import type { SingleBlockConfig } from '#schema'
 
+import {
+  useBubbleMenuPortalProps,
+  useBubbleMenuPositionerProps,
+} from '#tiptap/bubble-menu/bubble-menu-element-context.jsx'
 import { HEADING_LEVELS } from '#tiptap/schema'
 import { Select, type SelectOption } from '#ui/form/select'
 import { Toolbar } from '#ui/toolbar'
@@ -26,6 +30,8 @@ interface TagSelectProps {
 
 export function TagSelection({ editor, singleBlock }: TagSelectProps) {
   const intl = useIntl()
+  const portalProps = useBubbleMenuPortalProps()
+  const positionerProps = useBubbleMenuPositionerProps()
 
   const options = useMemo(() => {
     const all: readonly SelectOption<TagValue>[] = [
@@ -66,7 +72,7 @@ export function TagSelection({ editor, singleBlock }: TagSelectProps) {
         editor.chain().focus().setParagraph().run()
         return
       }
-      const level = Number.parseInt(value.slice(1), 10) as 1 | 2 | 3 | 4 | 5 | 6
+      const level = Number(value.slice(1)) as 1 | 2 | 3 | 4 | 5 | 6
       editor.chain().focus().setHeading({ level }).run()
     },
     [editor],
@@ -81,6 +87,8 @@ export function TagSelection({ editor, singleBlock }: TagSelectProps) {
           onValueChange={handleChange}
           triggerProps={triggerProps}
           triggerWrapperClassName={styles['headingSelectWrapper']}
+          portalProps={portalProps}
+          positionerProps={positionerProps}
         />
       }
     />

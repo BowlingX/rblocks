@@ -27,73 +27,66 @@ interface MetaResult {
   loading: boolean
 }
 
+interface MetaRow {
+  __typename?: string
+  documentId?: string | null
+}
+
+interface MetaNode {
+  defaultVariant?: { rowId: string } | null
+  [key: string]: unknown
+}
+
+export function nodeMeta(
+  row: MetaRow | null | undefined,
+  node: MetaNode | null | undefined,
+  typename: 'PageNode' | 'Symbol' | 'Template',
+): TreeNodeMeta | null {
+  if (!row || !node || row.__typename !== typename) return null
+  const documentId = row.documentId ?? null
+  // A template's content lives in its baseline variant, whose id equals the document id.
+  const defaultVariantIdFromDb =
+    typename === 'Template' ? documentId : (node.defaultVariant?.rowId ?? null)
+  return { documentId, defaultVariantIdFromDb }
+}
+
 function useDocumentNodeMeta(
   rowId: string | null,
   active: boolean,
 ): MetaResult {
+  const skip = !active || !rowId
   const { data, loading } = useQuery(FetchDocumentTreeNodeQuery, {
     variables: { rowId: rowId ?? '' },
-    skip: !active || !rowId,
+    skip,
   })
   const node = data?.documentTrees?.nodes?.[0]
   const row = useFragment(DocumentTreeRowFragment, node)
-  if (!active || !rowId || !row || !node || row.__typename !== 'PageNode') {
-    return { meta: null, loading }
-  }
-  return {
-    meta: {
-      documentId: row.documentId ?? null,
-      defaultVariantIdFromDb:
-        node.__typename === 'PageNode'
-          ? (node.defaultVariant?.rowId ?? null)
-          : null,
-    },
-    loading,
-  }
+  return { meta: skip ? null : nodeMeta(row, node, 'PageNode'), loading }
 }
 
 function useSymbolNodeMeta(rowId: string | null, active: boolean): MetaResult {
+  const skip = !active || !rowId
   const { data, loading } = useQuery(FetchSymbolTreeNodeQuery, {
     variables: { rowId: rowId ?? '' },
-    skip: !active || !rowId,
+    skip,
   })
   const node = data?.symbolTrees?.nodes?.[0]
   const row = useFragment(SymbolTreeRowFragment, node)
-  if (!active || !rowId || !row || !node || row.__typename !== 'Symbol') {
-    return { meta: null, loading }
-  }
-  return {
-    meta: {
-      documentId: row.documentId ?? null,
-      defaultVariantIdFromDb:
-        node.__typename === 'Symbol'
-          ? (node.defaultVariant?.rowId ?? null)
-          : null,
-    },
-    loading,
-  }
+  return { meta: skip ? null : nodeMeta(row, node, 'Symbol'), loading }
 }
 
 function useTemplateNodeMeta(
   rowId: string | null,
   active: boolean,
 ): MetaResult {
+  const skip = !active || !rowId
   const { data, loading } = useQuery(FetchTemplateTreeNodeQuery, {
     variables: { rowId: rowId ?? '' },
-    skip: !active || !rowId,
+    skip,
   })
   const node = data?.templateTrees?.nodes?.[0]
   const row = useFragment(TemplateTreeRowFragment, node)
-  if (!active || !rowId || !row || !node || row.__typename !== 'Template') {
-    return { meta: null, loading }
-  }
-  // A template's content lives in the baseline variant whose id equals its
-  // document id, so the room can be keyed by the document id directly.
-  const documentId = row.documentId ?? null
-  return {
-    meta: { documentId, defaultVariantIdFromDb: documentId },
-    loading,
-  }
+  return { meta: skip ? null : nodeMeta(row, node, 'Template'), loading }
 }
 
 export function useTreeNodeMeta(

@@ -11,11 +11,11 @@ import {
 import type { ComponentRenderFn, HTMLProps } from '@base-ui/react/use-render'
 
 import { Field as BaseField } from '@base-ui/react/field'
-import { cx } from 'cva'
 import { Info, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { fieldLabel } from '#ui/form/field-label.js'
+import { fieldControlWrapper, fieldGrid } from '#ui/form/field-layout.js'
 import { Input } from '#ui/form/input'
 import { truncate } from '#ui/shared/truncate.js'
 import { Tooltip } from '#ui/tooltip'
@@ -226,11 +226,7 @@ export function Field({
   return (
     <BaseField.Root
       render={rootRenderer}
-      className={cx(
-        className,
-        styles['root'],
-        labelPosition === 'top' && styles['labelTop'],
-      )}
+      className={fieldGrid({ labelPosition, class: className })}
       {...(hasControlledError ? { invalid: !!error } : {})}
       {...rest}
     >
@@ -240,7 +236,7 @@ export function Field({
       >
         {label}
       </BaseField.Label>
-      <div className={styles['controlWrapper']}>
+      <div className={fieldControlWrapper({ class: styles['controlWrapper'] })}>
         {children ? (
           children
         ) : (

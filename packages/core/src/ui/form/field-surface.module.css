@@ -1,0 +1,36 @@
+/**
+ * The bordered chrome every form control sits in, plus the control text style.
+ *
+ * Focus rings and the disabled/read-only muting stay with each component: they
+ * key off selectors that are not interchangeable (`:focus-visible` on an input,
+ * `:focus-within` on a group, `:has([data-popup-open])` on a trigger wrapper),
+ * and every one of them out-specifies the resting fill declared here.
+ *
+ * `tone: card` is for controls that hold their own inner surfaces, like the
+ * segmented control's sliding indicator.
+ */
+
+@layer blocks.components {
+  .surface {
+    border: 1px solid var(--blocks-input);
+    border-radius: var(--blocks-radius-sm);
+    background-color: var(--blocks-input-bg);
+  }
+
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldSurface cva `tone` variant */
+  .toneCard {
+    background-color: var(--blocks-card);
+  }
+
+  .text {
+    font-family: inherit;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    color: var(--blocks-foreground);
+  }
+
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldText cva `size` variant */
+  .textLg {
+    font-size: var(--blocks-font-size-lg);
+  }
+}

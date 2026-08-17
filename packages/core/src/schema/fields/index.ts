@@ -95,6 +95,8 @@ export const field = {
       assets?: {
         accept?: AssetKind[]
         image?: ImageDeliveryConfigInput
+        /** Offer per-placement crop, focal point and orientation. Defaults to `true`. */
+        imageEdit?: boolean
       }
     },
     ..._guard: TF extends readonly unknown[]
@@ -171,7 +173,7 @@ export const field = {
       DiscriminatedUnionFieldMeta<
         z.infer<T[number]>[K & keyof z.infer<T[number]>] & string
       >,
-      'discriminatorKey' | 'widget'
+      'discriminatorKey'
     >,
   ) => {
     const union = z.discriminatedUnion(key, options)

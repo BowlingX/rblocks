@@ -9,7 +9,8 @@ import { collectRichTextAssetMarkers } from '#tiptap/extensions'
 import { isProseMirrorJson } from '#tiptap/json.js'
 import {
   createAssetDeliveryRenderer,
-  createAssetLinkMarkRenderer,
+  createLinkMarkRenderer,
+  type DocumentHrefResolver,
 } from '#tiptap/renderers'
 
 import type { CachedResolve } from './resolve-external-fields.js'
@@ -19,10 +20,11 @@ import {
   getRichTextMetaFromSchema,
   processPropsForRender,
   renderRichTextJsonToReact,
-  renderStaticRichText,
 } from '../richtext.js'
 
 type DeliveryRows = Map<string, AssetDeliveryRaw>
+
+const NO_ROWS: DeliveryRows = new Map()
 
 // Keyed by the transform the row carries: the document is never re-walked.
 function toRows(resolved: unknown): DeliveryRows {
@@ -36,6 +38,7 @@ function renderWithRows(
   value: Record<string, unknown>,
   fieldSchema: z.ZodType | undefined,
   rows: DeliveryRows,
+  resolveDocumentHref: DocumentHrefResolver | undefined,
 ) {
   const meta = getRichTextMetaFromSchema(fieldSchema)
   return renderRichTextJsonToReact(
@@ -45,19 +48,23 @@ function renderWithRows(
     meta.singleBlock,
     { asset: createAssetDeliveryRenderer(rows, meta.nodeClasses?.asset) },
     {
-      assetLink: createAssetLinkMarkRenderer(rows, meta.nodeClasses?.assetLink),
+      link: createLinkMarkRenderer({
+        rows,
+        resolveDocumentHref,
+        className: meta.nodeClasses?.link,
+      }),
     },
   )
 }
 
 export function createStaticRichTextRender(
   rowsByField: Map<string, DeliveryRows>,
+  resolveDocumentHref?: DocumentHrefResolver,
 ): RichTextRenderFn {
   return (value, fieldPath, fieldSchema) => {
     if (!isProseMirrorJson(value)) return
-    const rows = rowsByField.get(fieldPath)
-    if (!rows) return renderStaticRichText(value, fieldPath, fieldSchema)
-    return renderWithRows(value, fieldSchema, rows)
+    const rows = rowsByField.get(fieldPath) ?? NO_ROWS
+    return renderWithRows(value, fieldSchema, rows, resolveDocumentHref)
   }
 }
 
@@ -101,9 +108,12 @@ export async function resolveRichTextAssets(
   props: Record<string, unknown>,
   propsSchema: z.ZodType | undefined,
   cachedResolve: CachedResolve | null,
+  resolveDocumentHref?: DocumentHrefResolver,
 ): Promise<RichTextRenderFn> {
   const rowsByField = new Map<string, DeliveryRows>()
-  if (!cachedResolve) return createStaticRichTextRender(rowsByField)
+  if (!cachedResolve) {
+    return createStaticRichTextRender(rowsByField, resolveDocumentHref)
+  }
 
   await Promise.all(
     richTextAssetRequests(props, propsSchema).map(({ fieldPath, input }) =>
@@ -113,5 +123,5 @@ export async function resolveRichTextAssets(
         .then((rows) => rowsByField.set(fieldPath, rows)),
     ),
   )
-  return createStaticRichTextRender(rowsByField)
+  return createStaticRichTextRender(rowsByField, resolveDocumentHref)
 }

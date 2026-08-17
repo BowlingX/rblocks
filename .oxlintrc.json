@@ -25,12 +25,37 @@
     "import/no-default-export": "error",
     "react-perf/jsx-no-jsx-as-prop": "off",
     "react/react-in-jsx-scope": "off",
+    "jsx-a11y/no-noninteractive-element-interactions": [
+      "error",
+      {
+        "handlers": [
+          "onClick",
+          "onMouseDown",
+          "onMouseUp",
+          "onKeyPress",
+          "onKeyDown",
+          "onKeyUp"
+        ]
+      }
+    ],
     "no-inline-comments": "off",
     "eslint-plugin-jsdoc/require-param": "off",
     "eslint-plugin-jsdoc/require-returns": "off",
     "eslint-plugin-jsdoc/require-returns-type": "off",
     "eslint-plugin-jsdoc/require-param-type": "off",
     "vitest/no-conditional-in-test": "off",
+    "vitest/expect-expect": [
+      "error",
+      {
+        "assertFunctionNames": [
+          "expect",
+          "expectTypeOf",
+          "assert",
+          "assertType",
+          "expect*"
+        ]
+      }
+    ],
     "vitest/require-mock-type-parameters": "off",
     "jest/no-conditional-in-test": "off",
     "no-warning-comments": "off",

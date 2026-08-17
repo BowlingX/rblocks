@@ -19,8 +19,8 @@ const DESCRIPTION = [
   'Rename or reschedule an unpublished draft variant, addressed by the',
   'variant id that create_variant or get_document returned. Omitted fields',
   'keep their value; pass null for `startAt` or `endAt` to clear that bound.',
-  'Published variants are rescheduled in the editor by someone who can',
-  'publish — this tool refuses them.',
+  'Published variants are refused here; they are rescheduled in the editor by',
+  'someone who can publish.',
 ].join(' ')
 
 const InputSchema = z.object({

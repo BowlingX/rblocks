@@ -20,7 +20,7 @@ const MARK_ITEMS: readonly RichTextToolbarItem[] = [
   'strike',
   'code',
   'highlight',
-  'assetLink',
+  'link',
 ]
 const ALIGN_ITEMS: readonly RichTextAlignItem[] = [
   'alignLeft',

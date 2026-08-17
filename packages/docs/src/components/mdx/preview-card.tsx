@@ -9,6 +9,7 @@ import type { IChangeEvent } from '@rjsf/core'
 import { localeLoaders } from '@rblocks/core/app/intl/locales'
 import { JsonForm } from '@rblocks/core/ui/form/json-form'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
+import { Toast, Toaster } from '@rblocks/core/ui/toast'
 import { IntlProvider } from 'react-intl'
 
 import { useResolvedScheme } from '../use-resolved-scheme'
@@ -57,7 +58,12 @@ export function PreviewTheme({ children }: { children: ReactNode }) {
 export function PreviewFrame({ children }: { children: ReactNode }) {
   return (
     <PreviewIntl>
-      <PreviewTheme>{children}</PreviewTheme>
+      <PreviewTheme>
+        <Toast.Provider>
+          {children}
+          <Toaster />
+        </Toast.Provider>
+      </PreviewTheme>
     </PreviewIntl>
   )
 }

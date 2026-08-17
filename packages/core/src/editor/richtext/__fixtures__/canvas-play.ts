@@ -99,3 +99,27 @@ export async function startInlineEditing(
     { timeout: 8000, interval: 250 },
   )
 }
+
+/** Clicks an element inside the canvas iframe, in its own realm. */
+export function clickInsideIframe(target: HTMLElement) {
+  const view = target.ownerDocument.defaultView!
+  target.dispatchEvent(
+    new view.MouseEvent('click', { bubbles: true, cancelable: true }),
+  )
+}
+
+/** Selects a range inside the iframe; `userEvent` cannot cross that boundary. */
+export function selectRangeInIframe(
+  textNode: ChildNode,
+  start: number,
+  end: number,
+) {
+  const ownerDocument = textNode.ownerDocument!
+  const range = ownerDocument.createRange()
+  range.setStart(textNode, start)
+  range.setEnd(textNode, end)
+  const selection = ownerDocument.getSelection()!
+  selection.removeAllRanges()
+  selection.addRange(range)
+  ownerDocument.dispatchEvent(new Event('selectionchange'))
+}

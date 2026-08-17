@@ -4,6 +4,8 @@ import { NumberField as BaseNumberField } from '@base-ui/react/number-field'
 import { cx } from 'cva'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 
+import { fieldSurface, fieldText } from '#ui/form/field-surface.js'
+
 import styles from './styles.module.css'
 
 export interface NumberFieldProps extends Omit<
@@ -31,10 +33,12 @@ function NumberField({
       className={cx(styles['root'], className)}
       {...rest}
     >
-      <BaseNumberField.Group className={styles['group']}>
+      <BaseNumberField.Group
+        className={fieldSurface({ class: styles['group'] })}
+      >
         <BaseNumberField.Input
           ref={ref}
-          className={styles['input']}
+          className={fieldText({ class: styles['input'] })}
           placeholder={placeholder}
         />
         {showButtons && (

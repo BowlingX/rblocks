@@ -1,5 +1,7 @@
 import { type ReactNode } from 'react'
 
+import type { DocumentHrefResolver } from '#tiptap/renderers'
+
 import {
   type ComponentRegistry,
   NODE_TYPE_SLOT,
@@ -33,6 +35,8 @@ interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   registry: ComponentRegistry<TRegistry>
   resolve?: ResolveAction
   external?: StaticExternalData
+  /** Turns a richtext document link into a URL. Defaults to `/<slugPath>`. */
+  resolveDocumentHref?: DocumentHrefResolver
 }
 
 export function StaticPageRenderer<TRegistry extends SchemaRegistry>({
@@ -40,6 +44,7 @@ export function StaticPageRenderer<TRegistry extends SchemaRegistry>({
   registry,
   resolve,
   external,
+  resolveDocumentHref,
 }: StaticRendererProps<TRegistry>) {
   const externalData =
     external ??
@@ -55,6 +60,7 @@ export function StaticPageRenderer<TRegistry extends SchemaRegistry>({
           registry={registry}
           cachedResolve={cachedResolve}
           resolve={resolve}
+          resolveDocumentHref={resolveDocumentHref}
         />
       ))}
     </>
@@ -66,6 +72,7 @@ interface NodeRendererProps<TRegistry extends SchemaRegistry> {
   registry: ComponentRegistry<TRegistry>
   cachedResolve: CachedResolve | null
   resolve?: ResolveAction
+  resolveDocumentHref?: DocumentHrefResolver
 }
 
 async function NodeRenderer<TRegistry extends SchemaRegistry>({
@@ -73,6 +80,7 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
   registry,
   cachedResolve,
   resolve,
+  resolveDocumentHref,
 }: NodeRendererProps<TRegistry>) {
   if (node.type === NODE_TYPE_SLOT) return null
 
@@ -88,6 +96,7 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
             registry={registry}
             cachedResolve={cachedResolve}
             resolve={resolve}
+            resolveDocumentHref={resolveDocumentHref}
           />
         ))}
       </>
@@ -103,7 +112,12 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
     node.props,
     schema.props,
     '',
-    await resolveRichTextAssets(node.props, schema.props, cachedResolve),
+    await resolveRichTextAssets(
+      node.props,
+      schema.props,
+      cachedResolve,
+      resolveDocumentHref,
+    ),
   )
 
   const externalFields = externalFieldsOf(schema)
@@ -178,6 +192,7 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
               registry={registry}
               cachedResolve={cachedResolve}
               resolve={resolve}
+              resolveDocumentHref={resolveDocumentHref}
             />
           ))}
         </div>

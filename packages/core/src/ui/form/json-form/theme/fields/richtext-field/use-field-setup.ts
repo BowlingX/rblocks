@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 
 import type { FieldProps, RJSFSchema } from '@rjsf/utils'
-import type { Extensions, JSONContent } from '@tiptap/core'
+import type { Extensions } from '@tiptap/core'
 
 import { useEditor, type Editor } from '@tiptap/react'
 import { cx } from 'cva'
@@ -17,8 +17,8 @@ import type {
 import { richtextMenuKeys } from '#tiptap/bubble-menu'
 import editorResetStyles from '#tiptap/editor-reset.module.css'
 import { syncCollaborationUndo, useTiptapExtensions } from '#tiptap/extensions'
+import { editorContentFrom } from '#tiptap/json.js'
 import { useSlashPlaceholder } from '#tiptap/slash'
-import { isProseMirrorJson } from '#yjs'
 
 import styles from './richtext-field.module.css'
 import { useBubbleMenuAppendTo } from './use-bubble-menu-append-to.js'
@@ -68,10 +68,7 @@ function editorConfigFor(params: {
     params
   return {
     extensions,
-    content:
-      mode === 'standalone' && isProseMirrorJson(formData)
-        ? (formData as JSONContent)
-        : undefined,
+    content: mode === 'standalone' ? editorContentFrom(formData) : undefined,
     immediatelyRender: true,
     injectCSS: false,
     editable: !disabled && !readonly,

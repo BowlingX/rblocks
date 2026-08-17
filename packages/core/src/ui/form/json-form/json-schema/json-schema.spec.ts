@@ -122,6 +122,57 @@ describe('componentSchemaToFormSchemaProps', () => {
       )
     })
 
+    it('maps discriminatorWidget to ui:widget on the discriminator field', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          item: field.discriminatedUnion(
+            'kind',
+            [
+              z.object({
+                kind: z.literal('a'),
+                value: field.string({ label: 'Value' }),
+              }),
+              z.object({
+                kind: z.literal('b'),
+                count: field.number({ label: 'Count' }),
+              }),
+            ],
+            { discriminatorWidget: 'radio' },
+          ),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['item']).toEqual(
+        expect.objectContaining({ kind: { 'ui:widget': 'RadioWidget' } }),
+      )
+    })
+
+    it('ignores discriminatorWidget for a boolean discriminator', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          item: field.discriminatedUnion(
+            'enabled',
+            [
+              z.object({
+                enabled: z.literal(true),
+                value: field.string({ label: 'Value' }),
+              }),
+              z.object({ enabled: z.literal(false) }),
+            ],
+            { discriminatorWidget: 'radio' },
+          ),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['item']?.['enabled']).toBeUndefined()
+    })
+
     it('propagates widget metadata from union variant fields into uiSchema', () => {
       const schema = defineComponent({
         type: 'test',

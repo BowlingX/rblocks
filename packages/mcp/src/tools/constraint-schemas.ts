@@ -1,3 +1,4 @@
+import { LINK_KINDS } from '@rblocks/core/tiptap/schema'
 import { z } from 'zod'
 
 import type { ReferenceFieldConstraint } from '../registry/reference-fields.js'
@@ -20,7 +21,9 @@ export const RichTextConstraintSchema = z.object({
   assetKinds: z
     .union([z.literal('any'), z.array(z.string()).readonly()])
     .optional(),
+  imageEdit: z.literal(false).optional(),
   headingLevels: z.array(z.number()).readonly().optional(),
+  linkKinds: z.array(z.enum(LINK_KINDS)).readonly().optional(),
   example: z.unknown(),
 })
 

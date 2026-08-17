@@ -1,5 +1,4 @@
 import {
-  Editor,
   generateHTML,
   generateJSON,
   getSchema,
@@ -10,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { assetMarker } from '#fields/asset/helpers.js'
+import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 import { populateFragment } from '#yjs/proxy/conversion.js'
 import { getPmSchema } from '#yjs/proxy/pm-schema.js'
 
@@ -47,7 +47,7 @@ describe('AssetNode', () => {
   })
 
   it('insertAsset places the node after the selection and keeps the text', () => {
-    const editor = new Editor({
+    using editor = new DisposableEditor({
       extensions: buildExtensions(),
       content: '<p>Hello world</p>',
     })
@@ -62,7 +62,6 @@ describe('AssetNode', () => {
     expect(editor.getText()).toContain('world')
     const types = (editor.getJSON().content ?? []).map((n) => n.type)
     expect(types).toContain(ASSET_NODE_NAME)
-    editor.destroy()
   })
 
   it('round-trips attributes through HTML (clipboard contract)', () => {
@@ -189,6 +188,11 @@ describe('per-placement attributes', () => {
   })
 })
 
+const assetLinkMark = (id: string, kind: string) => ({
+  type: 'link',
+  attrs: { kind: 'asset', asset: { $asset: true, id, kind } },
+})
+
 describe('collectRichTextAssetMarkers', () => {
   it('keeps two placements of one asset when their edits differ', () => {
     const markers = collectRichTextAssetMarkers(
@@ -253,7 +257,7 @@ describe('collectRichTextAssetMarkers', () => {
     ).toEqual([])
   })
 
-  it('collects assetLink marks as dimension-less markers', () => {
+  it('collects asset link marks as dimension-less markers', () => {
     const linkedId = 'd2b2c3d4-1234-4abc-8def-1234567890ab'
     const json = doc({
       type: 'paragraph',
@@ -261,9 +265,7 @@ describe('collectRichTextAssetMarkers', () => {
         {
           type: 'text',
           text: 'brochure',
-          marks: [
-            { type: 'assetLink', attrs: { id: linkedId, kind: 'other' } },
-          ],
+          marks: [assetLinkMark(linkedId, 'other')],
         },
         {
           type: 'text',
@@ -285,14 +287,14 @@ describe('collectRichTextAssetMarkers', () => {
     ])
   })
 
-  it('dedupes an assetLink mark against an equal-id block node', () => {
+  it('dedupes an asset link mark against an equal-id block node', () => {
     const json = doc(assetJson(UUID), {
       type: 'paragraph',
       content: [
         {
           type: 'text',
           text: 'same asset',
-          marks: [{ type: 'assetLink', attrs: { id: UUID, kind: 'image' } }],
+          marks: [assetLinkMark(UUID, 'image')],
         },
       ],
     })

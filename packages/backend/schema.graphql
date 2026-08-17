@@ -4288,6 +4288,25 @@ type Query implements Node {
   ): TemplateTreeConnection
 
   """
+  Resolves page row ids to the tree rows a stored link points at, in one round trip. Folder, unknown and unreadable rows are absent, so the result may be shorter than the input; map results back by `rowId`. Rejects more than 100 ids.
+  """
+  documentLinkTargets(
+    pIds: [UUID]!
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): DocumentTreeConnection
+
+  """
   Resolves a URL path (e.g. `/products/widgets`) to a page node. Leading and trailing slashes are stripped; the remainder matches `slugPath` verbatim (URL-form text).
   """
   resolveTreePath(pUrlPath: String!): DocumentTree

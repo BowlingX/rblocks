@@ -1,0 +1,16 @@
+@layer blocks.modifiers {
+  .popup {
+    /* Flipped above the trigger the arrow meets the footer, which paints
+       `--blocks-input-bg` over the popup; match that composite. */
+    --blocks-arrow-fill-top: color-mix(
+      in srgb,
+      var(--blocks-input) var(--blocks-input-mix),
+      var(--blocks-popover)
+    );
+
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+    width: 24rem;
+  }
+}

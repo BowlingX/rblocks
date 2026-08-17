@@ -18,4 +18,11 @@
       transform: scale(0.95);
     }
   }
+
+  /** Positioner wrapper for list-style popups. */
+  .positioner {
+    outline: none;
+    z-index: 1;
+    user-select: none;
+  }
 }

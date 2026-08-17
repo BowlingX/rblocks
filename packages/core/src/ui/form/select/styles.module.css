@@ -28,7 +28,7 @@
     align-items: center;
     gap: var(--blocks-spacing-sm);
     width: 100%;
-    height: 2rem;
+    height: var(--blocks-control-inner-height);
     padding-inline-start: 0.625rem;
     padding-inline-end: calc(
       1rem + var(--blocks-spacing-sm) + var(--blocks-spacing-sm)
@@ -37,10 +37,6 @@
     outline: 0;
     border: none;
     background: transparent;
-    font-family: inherit;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-foreground);
     user-select: none;
     cursor: pointer;
     text-align: start;
@@ -60,22 +56,6 @@
     color: var(--blocks-foreground);
   }
 
-  [data-invalid] .clear {
-    margin-inline-end: var(--blocks-spacing-md);
-  }
-
-  .iconSmall {
-    display: block;
-    width: var(--blocks-font-size-sm);
-    height: var(--blocks-font-size-sm);
-  }
-
-  .positioner {
-    outline: none;
-    z-index: 1;
-    user-select: none;
-  }
-
   .list {
     position: relative;
     padding-block: var(--blocks-spacing-xs);
@@ -90,6 +70,16 @@
 
   .itemText {
     grid-column-start: 2;
+  }
+
+  /* Prefix icons in an option label; inline so a long label still ellipsises. */
+  .trigger svg,
+  .itemText svg {
+    display: inline-block;
+    inline-size: 1em;
+    block-size: 1em;
+    vertical-align: -0.15em;
+    margin-inline-end: var(--blocks-spacing-xs);
   }
 
   .scrollArrow {

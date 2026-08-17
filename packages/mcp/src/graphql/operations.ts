@@ -6,6 +6,10 @@ export const FindDocumentsQuery = graphql(`
       nodes {
         rowId
         name
+        createdAt
+        updatedAt
+        createdBy
+        updatedBy
         ... on PageNode {
           slugPath
           type
@@ -22,6 +26,10 @@ export const FindSymbolsQuery = graphql(`
       nodes {
         rowId
         name
+        createdAt
+        updatedAt
+        createdBy
+        updatedBy
         slugPath
         ... on Symbol {
           documentId
@@ -37,6 +45,10 @@ export const FindTemplatesQuery = graphql(`
       nodes {
         rowId
         name
+        createdAt
+        updatedAt
+        createdBy
+        updatedBy
         slugPath
         ... on Template {
           documentId
@@ -64,6 +76,10 @@ export const ResolvePageQuery = graphql(`
       nodes {
         rowId
         name
+        createdAt
+        updatedAt
+        createdBy
+        updatedBy
         ... on PageNode {
           slugPath
           type
@@ -81,6 +97,21 @@ export const ResolvePageQuery = graphql(`
               }
             }
           }
+        }
+      }
+    }
+  }
+`)
+
+/** Only what a `$link` stores, for every row in one round trip. */
+export const ResolveLinkTargetsQuery = graphql(`
+  query McpResolveLinkTargets($ids: [UUID]!) {
+    documentLinkTargets(pIds: $ids, first: 100) {
+      nodes {
+        rowId
+        ... on PageNode {
+          documentId
+          slugPath
         }
       }
     }
@@ -105,16 +136,41 @@ export const DraftDocumentQuery = graphql(`
   }
 `)
 
+/** A symbol resolves its own nested references, so it assembles like a page. */
+export const DraftSymbolQuery = graphql(`
+  query McpDraftSymbol($rowId: UUID!, $variantId: UUID!) {
+    symbolTrees(condition: { rowId: $rowId }, first: 1) {
+      nodes {
+        ... on Symbol {
+          resolvedDocument(variantId: $variantId)
+          inlinedSymbolIds
+        }
+      }
+    }
+  }
+`)
+
 // Both asset queries project their rows through assetResults, so the selection
 // is shared: spelled out twice, a field added to one and not the other would
 // surface as a type error in the projection rather than in the query.
-export const AssetTreeRowFragment = graphql(`
-  fragment McpAssetTreeRow on AssetTree {
-    __typename
+/** The folder listing and the asset listing share this head and one projection. */
+export const AssetTreeHeadFragment = graphql(`
+  fragment McpAssetTreeHead on AssetTree {
     rowId
     name
     slugPath
     parentId
+    createdAt
+    updatedAt
+    createdBy
+    updatedBy
+  }
+`)
+
+export const AssetTreeRowFragment = graphql(`
+  fragment McpAssetTreeRow on AssetTree {
+    __typename
+    ...McpAssetTreeHead
     ... on AssetNode {
       asset {
         __typename
@@ -177,10 +233,7 @@ export const BrowseAssetsQuery = graphql(`
     assetFolderSubtree(pRootId: $folder, first: 200)
       @include(if: $withFolders) {
       nodes {
-        rowId
-        name
-        slugPath
-        parentId
+        ...McpAssetTreeHead
       }
       pageInfo {
         hasNextPage
@@ -338,7 +391,12 @@ export const ResolveSymbolQuery = graphql(`
       nodes {
         rowId
         name
+        createdAt
+        updatedAt
+        createdBy
+        updatedBy
         ... on Symbol {
+          slugPath
           documentId
           defaultVariant {
             rowId
@@ -365,7 +423,12 @@ export const ResolveTemplateQuery = graphql(`
       nodes {
         rowId
         name
+        createdAt
+        updatedAt
+        createdBy
+        updatedBy
         ... on Template {
+          slugPath
           documentId
           defaultVariant {
             rowId

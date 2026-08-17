@@ -8,6 +8,7 @@ import {
 } from '@rjsf/utils'
 
 import { fieldLabel } from '#ui/form/field-label.js'
+import { fieldControlWrapper, fieldGrid } from '#ui/form/field-layout.js'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { ConditionalFormPopover } from '#ui/popover'
 import { truncate } from '#ui/shared/truncate.js'
@@ -94,7 +95,7 @@ export function ObjectPreview({
   }, [formData, customPreview, schema])
 
   return (
-    <BaseField.Root className={styles['previewRoot']}>
+    <BaseField.Root className={fieldGrid()}>
       <BaseField.Label className={fieldLabel()}>
         <span
           className={truncate()}
@@ -104,7 +105,11 @@ export function ObjectPreview({
         </span>
         {suffix}
       </BaseField.Label>
-      <div className={styles['previewControlWrapper']}>
+      <div
+        className={fieldControlWrapper({
+          class: styles['previewControlWrapper'],
+        })}
+      >
         <ConditionalFormPopover
           fieldId={fieldId}
           title={title}

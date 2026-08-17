@@ -1,7 +1,4 @@
-import {
-  demoImageSvg,
-  findDemoImage,
-} from '@/components/examples/fields/cms-mock/demo-assets'
+import { demoImageSvg, findDemoImage } from '@/components/cms-mock/demo-assets'
 
 export async function GET(
   _request: Request,

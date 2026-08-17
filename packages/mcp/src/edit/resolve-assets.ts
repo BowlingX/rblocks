@@ -1,16 +1,13 @@
 import type { AssetKind } from '@rblocks/core/cms/assets'
 
-import {
-  ASSET_LINK_MARK_NAME,
-  ASSET_NODE_NAME,
-} from '@rblocks/core/tiptap/schema'
+import { ASSET_NODE_NAME, LINK_MARK_NAME } from '@rblocks/core/tiptap/schema'
 
 import type { GraphQLClient } from '../graphql/client.js'
 import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
 import type { JsonNode } from './pm-json.js'
 
 import { AssetPreviewsQuery } from '../graphql/operations.js'
-import { walkPmJson } from './pm-json.js'
+import { walkRichText } from './pm-json.js'
 
 export interface ResolvedAsset {
   id: string
@@ -20,17 +17,23 @@ export interface ResolvedAsset {
   thumbhash: string | null
 }
 
-function isAssetBearing(node: JsonNode) {
-  return node.type === ASSET_NODE_NAME || node.type === ASSET_LINK_MARK_NAME
+/** An asset node's own attrs, or the `$asset` marker nested in a link mark. */
+function assetAttrsOf(node: JsonNode): Record<string, unknown> | null {
+  if (node.type === ASSET_NODE_NAME) return node.attrs ?? {}
+  if (node.type !== LINK_MARK_NAME || node.attrs?.['kind'] !== 'asset') {
+    return null
+  }
+  const marker = node.attrs['asset']
+  return typeof marker === 'object' && marker !== null
+    ? (marker as Record<string, unknown>)
+    : {}
 }
 
 /** Every asset id embedded in a richtext value, node or mark. */
 export function embeddedAssetIds(value: unknown) {
-  if (typeof value !== 'object' || value === null) return []
   const ids = new Set<string>()
-  walkPmJson(value as JsonNode, (node) => {
-    if (!isAssetBearing(node)) return
-    const id = node.attrs?.['id']
+  walkRichText(value, (node) => {
+    const id = assetAttrsOf(node)?.['id']
     if (typeof id === 'string' && id) ids.add(id)
   })
   return [...ids]
@@ -62,17 +65,19 @@ function acceptsKind(constraint: RichTextSchemaConstraint, kind: string) {
 
 function applyAssetResolution(
   node: JsonNode,
+  attrs: Record<string, unknown>,
   constraint: RichTextSchemaConstraint,
   assets: Map<string, ResolvedAsset>,
 ) {
-  const attrs = node.attrs
-  const id = attrs?.['id']
-  if (!attrs || typeof id !== 'string' || !id) {
-    return `an ${String(node.type)} carries no asset id`
+  // Nothing to resolve into a field that forbids assets; richTextProblems owns that refusal.
+  if (!constraint.assetKinds) return null
+  const id = attrs['id']
+  if (typeof id !== 'string' || !id) {
+    return `a ${String(node.type)} carries no asset id`
   }
   const asset = assets.get(id)
   if (!asset) {
-    return `asset "${id}" is not in the library, or is not ready to be used yet — find_assets reports the state`
+    return `asset "${id}" is not in the library, or is not ready yet. find_assets reports the state`
   }
   if (!acceptsKind(constraint, asset.kind)) {
     const accepted = constraint.assetKinds
@@ -84,6 +89,9 @@ function applyAssetResolution(
     attrs['width'] = asset.width
     attrs['height'] = asset.height
     attrs['thumbhash'] = asset.thumbhash
+  } else {
+    // Without `$asset` the renderer reads the nested value as null and emits an empty href.
+    attrs['$asset'] = true
   }
   return null
 }
@@ -100,12 +108,12 @@ export function applyAssetResolutions(
   constraint: RichTextSchemaConstraint,
   assets: Map<string, ResolvedAsset>,
 ) {
-  if (typeof value !== 'object' || value === null) return []
   const problems: string[] = []
 
-  walkPmJson(value as JsonNode, (node) => {
-    if (!isAssetBearing(node)) return
-    const problem = applyAssetResolution(node, constraint, assets)
+  walkRichText(value, (node) => {
+    const attrs = assetAttrsOf(node)
+    if (!attrs) return
+    const problem = applyAssetResolution(node, attrs, constraint, assets)
     if (problem) problems.push(problem)
   })
 

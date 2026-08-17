@@ -14,10 +14,6 @@ import type {
 } from '#schema'
 
 import preview from '#.storybook/preview'
-import {
-  galleryStoryHandlers,
-  withGalleryProviders,
-} from '#tiptap/__fixtures__/asset-gallery-story-fixtures.jsx'
 import { selectEditorLine } from '#tiptap/__fixtures__/select-editor-line.js'
 import { useTestEditor } from '#tiptap/__fixtures__/use-test-editor.js'
 import { usePortalContainer } from '#ui/theme'
@@ -103,6 +99,11 @@ function expectNoMenuButton(name: RegExp) {
 
 function expectNoMenuCombobox(name: RegExp) {
   expect(inMenu().queryByRole('combobox', { name })).toBeNull()
+}
+
+/** The `BubbleMenu` element: the toolbar's parent, as the provider renders no DOM. */
+async function menuElement() {
+  return (await inMenu().findByRole('toolbar')).parentElement
 }
 
 /**
@@ -306,62 +307,128 @@ export const TogglesBulletList = meta.story({
 })
 
 /**
- * Shows the "Link asset" toolbar item when an `assets` config is set.
- * Picking an asset wraps the selection in an asset link mark; "Remove asset
- * link" strips it again.
+ * The block-type popup portals into the menu too, so opening it does not blur
+ * the toolbar into hiding and leave the list orphaned on screen.
  */
-export const LinkAssetFromGallery = meta.story({
-  parameters: { a11y: { test: 'todo' } },
-  args: {
-    assets: { accept: ['image'], image: { widths: [400, 800] } },
-  },
-  beforeEach({ msw }) {
-    msw.use(...galleryStoryHandlers)
-  },
-  decorators: [withGalleryProviders],
+export const BlockTypeSelectSurvivesOpening = meta.story({
+  args: {},
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
-    const ownerDoc = canvasElement.ownerDocument
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+
+    await user.click(
+      await inMenu().findByRole('combobox', { name: /block type/iu }),
+    )
+    const listbox = await inMenu().findByRole('listbox')
+
+    expect((await menuElement())?.contains(listbox)).toBe(true)
+    await expectMenuCombobox(/block type/iu)
+  },
+})
+
+/**
+ * The link button opens a popover rather than a modal. The popup portals into
+ * the menu element, so the menu stays connected while the form has focus —
+ * `hide()` detaches that element, which would strip the popup's anchor.
+ */
+export const LinkPopoverSurvivesFormFocus = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  args: {},
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup()
     const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
 
-    await clickMenuButtonUntil(user, /^link asset$/iu, () =>
-      Boolean(ownerDoc.querySelector('[role="dialog"]')),
+    await clickMenuButtonUntil(user, /^link$/iu, () =>
+      Boolean(inMenu().queryByRole('radiogroup')),
     )
 
-    const hasSunsetLink = () =>
-      Boolean(editor.querySelector('a[data-asset-link-id="asset-sunset"]'))
-    await waitFor(
-      async () => {
-        if (!hasSunsetLink()) {
-          const row = inMenu().queryByText('Sunset')
-          if (row) await user.click(row)
-        }
-        expect(hasSunsetLink()).toBe(true)
-      },
-      { timeout: 10_000 },
-    )
+    const menu = await menuElement()
+    const url = await inMenu().findByRole('textbox', { name: 'URL' })
+    await user.type(url, 'https://example.com')
+
+    const form = inMenu().getByRole('radiogroup')
+    expect(form).toBeVisible()
+    expect(menu?.isConnected).toBe(true)
+    expect(menu?.contains(form)).toBe(true)
+
+    await user.click(inMenu().getByRole('button', { name: 'Add link' }))
+    await waitFor(() => {
+      expect(editor.querySelector('a[data-link="external"]')).not.toBeNull()
+    })
     expect(editor.textContent).toContain('Lorem ipsum dolor sit amet')
+  },
+})
 
-    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+/** On a linked selection the button opens as "Edit link" and offers removal. */
+export const RemovesLinkFromPopover = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  args: {
+    initialHtml:
+      '<p><a data-link="external" href="https://example.com">Lorem ipsum dolor sit amet</a></p>',
+  },
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup()
+    const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    expect(editor.querySelector('a[data-link]')).not.toBeNull()
+
+    await clickMenuButtonUntil(user, /^edit link$/iu, () =>
+      Boolean(inMenu().queryByRole('button', { name: 'Remove link' })),
+    )
     await clickMenuButtonUntil(
       user,
-      /remove asset link/iu,
-      () => editor.querySelector('a[data-asset-link-id]') === null,
+      /^remove link$/iu,
+      () => editor.querySelector('a[data-link]') === null,
     )
     expect(editor.textContent).toContain('Lorem ipsum dolor sit amet')
   },
 })
 
-/**
- * Without an `assets` config the link item never renders, even in the
- * default auto toolbar.
- */
-export const AssetLinkHiddenWithoutConfig = meta.story({
+const LINKED_HTML =
+  '<p><a data-link="external" href="https://example.com">Lorem ipsum dolor sit amet</a></p>'
+
+/** Clicking the link selects it and opens the picker; returns the user session. */
+async function openPickerByClickingLink(canvasElement: HTMLElement) {
+  const user = userEvent.setup()
+  await user.click(await within(canvasElement).findByText(/lorem ipsum/iu))
+  await waitFor(() => {
+    expect(inMenu().queryByRole('radiogroup')).not.toBeNull()
+  })
+  return user
+}
+
+/** Clicking a link edits it; following the href belongs to the preview. */
+export const ClickingLinkOpensEditor = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  args: { initialHtml: LINKED_HTML },
+  play: async ({ canvasElement }) => {
+    await openPickerByClickingLink(canvasElement)
+    expect(
+      inMenu().getByRole('button', { name: 'Remove link' }),
+    ).toBeInTheDocument()
+  },
+})
+
+/** The picker follows the menu: when the toolbar hides, it closes with it. */
+export const LinkPopoverClosesWithMenu = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  args: { initialHtml: LINKED_HTML },
+  play: async ({ canvasElement }) => {
+    const user = await openPickerByClickingLink(canvasElement)
+
+    await user.click(canvasElement.ownerDocument.body)
+    await waitFor(() => {
+      expect(inMenu().queryByRole('radiogroup')).toBeNull()
+    })
+  },
+})
+
+/** The link item does not depend on an `assets` config: assets are one destination of three. */
+export const LinkWithoutAssetConfig = meta.story({
   args: {},
   play: async ({ canvasElement }) => {
     await selectEditorLine(canvasElement, /lorem ipsum/iu)
     await expectMenuButton(/^bold$/iu)
-    expectNoMenuButton(/link asset/iu)
+    await expectMenuButton(/^link$/iu)
   },
 })
 
@@ -377,7 +444,7 @@ export const DisablesActionsInCodeBlock = meta.story({
   play: async ({ canvasElement }) => {
     await selectEditorLine(canvasElement, /const value/iu)
     await expect(
-      await inMenu().findByRole('button', { name: /^link asset$/iu }),
+      await inMenu().findByRole('button', { name: /^link$/iu }),
     ).toBeDisabled()
     expect(
       inMenu().getByRole('button', { name: /align left/iu }),
@@ -409,7 +476,7 @@ export const DisablesActionsOnAssetNodeSelection = meta.story({
   },
   play: async ({ canvasElement }) => {
     await selectEditorLine(canvasElement, /lorem ipsum/iu)
-    await expectMenuButton(/^link asset$/iu)
+    await expectMenuButton(/^link$/iu)
 
     const editor = nodeSelectionEditor!
     let assetPos = -1
@@ -420,9 +487,7 @@ export const DisablesActionsOnAssetNodeSelection = meta.story({
     editor.commands.setNodeSelection(assetPos)
 
     await waitFor(() => {
-      expect(
-        inMenu().getByRole('button', { name: /^link asset$/iu }),
-      ).toBeDisabled()
+      expect(inMenu().getByRole('button', { name: /^link$/iu })).toBeDisabled()
     })
     expect(
       inMenu().getByRole('button', { name: /align left/iu }),
@@ -443,7 +508,7 @@ export const NoInsertAssetInBubbleMenu = meta.story({
   },
   play: async ({ canvasElement }) => {
     await selectEditorLine(canvasElement, /lorem ipsum/iu)
-    await expectMenuButton(/^link asset$/iu)
+    await expectMenuButton(/^link$/iu)
     expectNoMenuButton(/insert asset/iu)
   },
 })

@@ -7,8 +7,8 @@ import type { CMSFieldMetaWithControl } from '#schema/types.js'
 import { getFieldMeta, unwrapZodSchema } from '#schema/schema-utils.js'
 
 import {
-  discriminatorField,
   discriminatorValues,
+  hasBooleanDiscriminator,
   type ZodDiscriminatedUnionLike,
 } from './discriminated-union.js'
 
@@ -74,10 +74,10 @@ function transformDiscriminatedUnionJsonSchema(
 
   if (!target.oneOf || !Array.isArray(target.oneOf)) return
 
-  const firstDiscField = discriminatorField(options[0]!, discriminatorKey)
-  const isBooleanDiscriminator =
-    firstDiscField instanceof z.ZodLiteral &&
-    typeof firstDiscField._zod?.def?.values?.[0] === 'boolean'
+  const isBooleanDiscriminator = hasBooleanDiscriminator(
+    options,
+    discriminatorKey,
+  )
 
   const enumValues = options.flatMap(
     (opt) =>

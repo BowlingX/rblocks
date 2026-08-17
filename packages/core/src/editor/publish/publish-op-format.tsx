@@ -33,35 +33,29 @@ function formatScheduleHint(
   return `${formatDate(startAt)} – ${formatDate(endAt)}`
 }
 
+function nodeLabel(
+  node: { name: string; slug?: string | null },
+  intl: IntlShape,
+) {
+  return node.name.trim() || node.slug || intl.formatMessage(messages.untitled)
+}
+
+function sourceOf(op: PublishOp) {
+  if (op.__typename === 'PublishOperationDelete') return op.deletedNode
+  return 'documentSource' in op ? (op.documentSource ?? op.symbolSource) : null
+}
+
 export function sourceLabel(op: PublishOp, intl: IntlShape) {
-  if (op.__typename === 'PublishOperationDelete' && op.deletedNode) {
-    const node = op.deletedNode
-    return node.name || node.slug || intl.formatMessage(messages.untitled)
-  }
-  const doc = 'documentSource' in op ? op.documentSource : null
-  if (doc?.__typename === 'PageNode' || doc?.__typename === 'DocumentFolder') {
-    return doc.name ?? doc.slug ?? intl.formatMessage(messages.untitled)
-  }
-  const sym = 'symbolSource' in op ? op.symbolSource : null
-  if (sym) {
-    return sym.name && sym.name.length > 0 ? sym.name : sym.slug
-  }
-  return `${op.tree}: ${op.targetId.slice(0, 8)}…`
+  const source = sourceOf(op)
+  return source
+    ? nodeLabel(source, intl)
+    : `${op.tree}: ${op.targetId.slice(0, 8)}…`
 }
 
 export function variantSuffix(op: PublishOp) {
-  if (
-    op.__typename !== 'PublishOperationPublishContent' &&
-    op.__typename !== 'PublishOperationUnpublish'
-  )
-    return null
-  const variant = op.variant
+  const variant = 'variant' in op ? op.variant : null
   if (!variant) return null
-
-  const hasSchedule = Boolean(variant.startAt || variant.endAt)
-  const hint = hasSchedule
-    ? formatScheduleHint(variant.startAt, variant.endAt)
-    : null
+  const hint = formatScheduleHint(variant.startAt, variant.endAt)
   return hint
     ? `· ${variant.displayName} (${hint})`
     : `· ${variant.displayName}`

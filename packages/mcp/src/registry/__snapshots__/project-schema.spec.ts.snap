@@ -117,7 +117,7 @@ exports[`projectSchemaRegistry > projects differently-restricted reference field
       "type": "object",
     },
     "ProseMirrorNode": {
-      "description": "A ProseMirror document. This field accepts a restricted subset of it — copy the \`example\` from the \`richText\` entry whose \`path\` names the prop being written, and respect its \`singleBlock\` and \`headingLevels\`.",
+      "description": "A ProseMirror document. This field accepts a restricted subset: copy the \`example\` from the \`richText\` entry whose \`path\` names the prop being written, and respect its \`singleBlock\` and \`headingLevels\`.",
       "type": "object",
     },
   },

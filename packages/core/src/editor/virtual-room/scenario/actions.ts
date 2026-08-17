@@ -91,10 +91,9 @@ type RichTextPathOf<
 > =
   TType extends ComponentTypeOf<TRegistry>
     ? {
-        [K in keyof InputPropsForType<
-          TRegistry,
-          TType
-        >]-?: ProseMirrorJSON extends InputPropsForType<TRegistry, TType>[K]
+        [
+          K in keyof InputPropsForType<TRegistry, TType>
+        ]-?: ProseMirrorJSON extends InputPropsForType<TRegistry, TType>[K]
           ? K & string
           : never
       }[keyof InputPropsForType<TRegistry, TType>]

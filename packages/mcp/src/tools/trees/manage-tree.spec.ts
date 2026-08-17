@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { ManageTreeInput } from './manage-tree.js'
 
 import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '../../scopes.js'
+import { STAMPS } from '../__fixtures__/stamps.js'
 import { answer, callTool, recordingClient } from '../tool-harness.js'
 import { registerManageTreeTool } from './manage-tree.js'
 import {
@@ -43,6 +44,7 @@ function node(
     slugPath: overrides.slugPath === undefined ? rowId : overrides.slugPath,
     parentId: overrides.parentId ?? null,
     orderIndex: overrides.orderIndex ?? 'a0',
+    ...STAMPS,
   }
 }
 

@@ -46,6 +46,11 @@
     --blocks-spacing-md: 0.75rem;
     --blocks-spacing-lg: 1rem;
 
+    /* Form control sizing. `-inner` is for elements nested inside a bordered
+       wrapper, so wrapper + border still totals `--blocks-control-height`. */
+    --blocks-control-height: 2rem;
+    --blocks-control-inner-height: calc(var(--blocks-control-height) - 2px);
+
     /* Border radius — derived from a single base token */
     --blocks-radius: 0.5rem;
     --blocks-radius-xs: calc(var(--blocks-radius) * 0.25);

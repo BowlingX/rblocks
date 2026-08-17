@@ -1,4 +1,10 @@
 @layer blocks.components {
+  .leading {
+    display: flex;
+    gap: var(--blocks-spacing-xs);
+    margin-right: auto;
+  }
+
   .root {
     display: flex;
     justify-content: flex-end;

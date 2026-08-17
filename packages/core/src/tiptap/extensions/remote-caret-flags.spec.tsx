@@ -1,6 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
 import { renderHook } from '@testing-library/react'
-import { Editor } from '@tiptap/core'
 import { yCursorPluginKey } from '@tiptap/y-tiptap'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
@@ -10,6 +9,7 @@ import {
   fakeAwareness,
   roomWrapper,
 } from '#tiptap/__fixtures__/collab-fragment.js'
+import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 
 import { RemoteCaretFlags } from './remote-caret-flags.js'
 import { useTiptapExtensions } from './use-tiptap-extensions.js'
@@ -24,7 +24,10 @@ function createHarness() {
   const { result } = renderHook(() => useTiptapExtensions({ fragment }), {
     wrapper,
   })
-  const editor = new Editor({ extensions: result.current, editable: false })
+  const editor = new DisposableEditor({
+    extensions: result.current,
+    editable: false,
+  })
 
   const setRemoteCursor = (clientId: number, state: RemoteState | null) => {
     if (state) states.set(clientId, state)
@@ -48,7 +51,14 @@ function createHarness() {
     },
   })
 
-  return { ydoc, editor, wrapper, setRemoteCursor, remoteState }
+  return {
+    ydoc,
+    editor,
+    wrapper,
+    setRemoteCursor,
+    remoteState,
+    [Symbol.dispose]: () => editor[Symbol.dispose](),
+  }
 }
 
 afterEach(() => {
@@ -57,8 +67,8 @@ afterEach(() => {
 
 describe('RemoteCaretFlags', () => {
   it('portals a name flag into the document body for a remote caret', () => {
-    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } =
-      createHarness()
+    using harness = createHarness()
+    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } = harness
     render(<RemoteCaretFlags editor={editor} />, { wrapper })
 
     expect(screen.queryByText('Remote User')).toBeNull()
@@ -71,8 +81,8 @@ describe('RemoteCaretFlags', () => {
   })
 
   it('removes the flag when the remote caret disappears', () => {
-    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } =
-      createHarness()
+    using harness = createHarness()
+    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } = harness
     render(<RemoteCaretFlags editor={editor} />, { wrapper })
 
     setRemoteCursor(ydoc.clientID + 1, remoteState('Remote User', '#123456'))
@@ -83,8 +93,8 @@ describe('RemoteCaretFlags', () => {
   })
 
   it('prefers a same-document portal container over the body', () => {
-    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } =
-      createHarness()
+    using harness = createHarness()
+    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } = harness
     const portalContainer = document.createElement('div')
     document.body.append(portalContainer)
     render(
@@ -100,8 +110,8 @@ describe('RemoteCaretFlags', () => {
   })
 
   it('falls back to the editor document body for a foreign portal container', () => {
-    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } =
-      createHarness()
+    using harness = createHarness()
+    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } = harness
     const foreignContainer = document.implementation
       .createHTMLDocument()
       .createElement('div')
@@ -118,8 +128,8 @@ describe('RemoteCaretFlags', () => {
   })
 
   it('renders one flag per remote client', () => {
-    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } =
-      createHarness()
+    using harness = createHarness()
+    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } = harness
     render(<RemoteCaretFlags editor={editor} />, { wrapper })
 
     setRemoteCursor(ydoc.clientID + 1, remoteState('Ada', '#111111'))

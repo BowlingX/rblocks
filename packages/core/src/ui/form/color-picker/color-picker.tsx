@@ -15,8 +15,10 @@ import { parseColor } from 'react-aria-components/ColorPicker'
 import { useIntl } from 'react-intl'
 
 import { OptionItem } from '#ui/form/combobox'
+import { fieldSurface, fieldText } from '#ui/form/field-surface.js'
+import { fieldIcon } from '#ui/form/field-trigger.js'
 import { Input } from '#ui/form/input'
-import { popupSurface } from '#ui/form/popup-surface.js'
+import { popupPositioner, popupSurface } from '#ui/form/popup-surface.js'
 import { IconButton } from '#ui/icon-button'
 import { usePortalContainer } from '#ui/theme'
 
@@ -172,7 +174,12 @@ export function ColorPicker<
           <Combobox.Trigger
             ref={ref}
             id={id}
-            className={cx(styles['trigger'], className)}
+            className={cx(
+              fieldSurface(),
+              fieldText(),
+              styles['trigger'],
+              className,
+            )}
             onBlur={onBlur}
             onFocus={onFocus}
             aria-labelledby={ariaLabelledBy}
@@ -206,12 +213,12 @@ export function ColorPicker<
             </IconButton>
           )}
           <Combobox.Icon className={styles['triggerIcon']}>
-            <ChevronDown className={styles['icon']} />
+            <ChevronDown className={fieldIcon()} />
           </Combobox.Icon>
         </div>
         <Combobox.Portal container={portalContainer}>
           <Combobox.Positioner
-            className={styles['positioner']}
+            className={popupPositioner()}
             sideOffset={8}
             align="center"
           >

@@ -9,7 +9,12 @@
   .body {
   }
 
-  .body:has(.root) {
+  /*
+   * A popup portaled into a field is its own surface, not a section of this
+   * panel, so it must not restyle the body it happens to land in.
+   */
+  /* fallow-ignore-next-line css-selector-complexity -- excludes panels inside a portaled popup */
+  .body:has(.root:not(:where([role='dialog'] *))) {
     padding: 0;
   }
 
@@ -20,6 +25,7 @@
     overflow: clip;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- sticky section headers inside a nested panel */
   .body .root > .headerWrapper,
   .body .root > .header {
     position: sticky;
@@ -35,7 +41,7 @@
     }
   }
 
-  .body > .root:last-child {
+  .body .root:last-child {
     margin-bottom: -1px;
   }
 
@@ -70,7 +76,8 @@
     padding-inline: var(--blocks-spacing-sm);
   }
 
-  .body .footer {
+  /* fallow-ignore-next-line css-selector-complexity -- excludes footers inside a portaled popup */
+  .body .footer:not(:where([role='dialog'] *)) {
     border-top: none;
     border-bottom: 1px solid var(--blocks-border);
   }
@@ -86,12 +93,14 @@
   }
 
   @media (hover: hover) {
+    /* fallow-ignore-next-line css-selector-complexity -- hover state only on an interactive, enabled header */
     .headerWrapper:not(.headerStatic) .header:hover:not([data-disabled]) {
       cursor: pointer;
       background-color: var(--blocks-muted);
     }
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- press state only on an interactive, enabled header */
   .headerWrapper:not(.headerStatic) .header:active:not([data-disabled]) {
     background-color: color-mix(
       in oklch,

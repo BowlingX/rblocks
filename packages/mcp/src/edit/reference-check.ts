@@ -16,14 +16,15 @@ import type {
   ReferenceTarget,
 } from './reference-targets.js'
 import type { ResolvedAsset } from './resolve-assets.js'
-import type { LinkTarget } from './resolve-links.js'
+import type { ResolvedLink } from './resolve-links.js'
 
 import { propBagOf } from './ops.js'
 import { scanReferences } from './reference-targets.js'
+import { unknownPageRowMessage } from './resolve-links.js'
 
 export interface ReferenceResolutions {
   assets: Map<string, ResolvedAsset>
-  links: Map<string, LinkTarget>
+  links: Map<string, ResolvedLink>
 }
 
 export interface ReferenceIds {
@@ -162,7 +163,7 @@ function builtReference(
     const asset = resolutions.assets.get(id)
     if (!asset) {
       return {
-        problem: `asset "${id}" is not in the library, or is not ready to be used yet — find_assets reports the state, and \`assetId\` is the id to write here`,
+        problem: `asset "${id}" is not in the library, or is not ready yet. find_assets reports the state; write the \`assetId\` it reports`,
       }
     }
     // Authored keys pass through unvalidated: the field schema parses the
@@ -182,7 +183,7 @@ function builtReference(
   const link = resolutions.links.get(id)
   if (!link) {
     return {
-      problem: `no page for row "${id}". find_documents reports the \`rowId\` to write here — the \`id\` inside a stored $link is the document's own id, which is not a row id`,
+      problem: unknownPageRowMessage(id),
     }
   }
   return { value: linkMarker(link.documentId, link.slugPath) }
@@ -195,7 +196,7 @@ function shapeProblem(
   const kind = constraint.kind
   if (Array.isArray(value) === constraint.multiple) return null
   return constraint.multiple
-    ? `this field holds a list of ${kind} references — pass an array`
+    ? `this field holds a list of ${kind} references; pass an array`
     : `this field holds one ${kind} reference, not a list`
 }
 

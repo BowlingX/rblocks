@@ -8,19 +8,19 @@ import type { TreeName, TreeRow } from './descriptors.js'
 import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '../../scopes.js'
 import { jsonResult } from '../result.js'
 import { SLUG_DESCRIPTION, SLUG_PATTERN } from '../slug.js'
+import { STAMP_NOTE } from '../stamps.js'
 import { ToolError } from '../tool-error.js'
 import { projectRows, TREE_KINDS, TREES, TreeRowSchema } from './descriptors.js'
 
 const DESCRIPTION = [
   'Read and restructure the four content trees: pages, symbols, templates and',
-  'the asset library. `list` reports a tree so folder ids — which no search',
-  'returns — can be discovered; the rest move, rename, re-slug, delete and',
-  'create folders.',
+  'the asset library. `list` reports a tree and is the only way to discover',
+  'folder ids; the rest move, rename, re-slug, delete and create folders.',
   'Address a node by its row id or by its slug path. `move` takes a `parent`',
   '(omit to keep the current one, pass null for the root) and optionally',
   '`before` or `after` a sibling; omitting both appends.',
   'Renaming a slug changes the URL a page is published under, but only once',
-  'someone publishes — the live site keeps the old one until then.',
+  'someone publishes; the live site keeps the old one until then.',
   'Folders in the page tree are URL-transparent: they take a `name` but no',
   '`slug`, and a page inside one keeps its single-segment path. Folders in the',
   'symbol, template and asset trees do take a slug, and it is part of the path.',
@@ -28,6 +28,7 @@ const DESCRIPTION = [
   '`confirm`, it changes nothing and reports what would go; call it again with',
   '`"confirm": true` to carry it out.',
   'Structural changes queue a publish operation, exactly as the editor does.',
+  STAMP_NOTE,
 ].join(' ')
 
 const InputSchema = z.object({
@@ -256,7 +257,7 @@ function folderSlug(tree: TreeName, input: ManageTreeInput): string | null {
   if (TREES[tree].folderSlug === 'required') return requireField(input, 'slug')
   if (input.slug === undefined) return null
   throw new ToolError(
-    `Folders in the ${tree} tree carry no slug — they group nodes without appearing in the URL. Omit \`slug\` and give the folder a \`name\`.`,
+    `Folders in the ${tree} tree carry no slug and never appear in the URL. Omit \`slug\` and give the folder a \`name\`.`,
   )
 }
 

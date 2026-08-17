@@ -12,6 +12,7 @@ import {
   type StrictRJSFSchema,
   buttonId,
   canExpand,
+  getUiOptions,
 } from '@rjsf/utils'
 
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
@@ -26,6 +27,7 @@ import type { ObjectFieldTemplate } from './object-field.js'
 import { CollapsibleObject } from './collapsible-object.js'
 import { PropertyFields } from './property-fields.js'
 import styles from './styles.module.css'
+import { classifyProperty } from './utils.js'
 
 interface RootObjectProps<
   T = unknown,
@@ -85,41 +87,15 @@ function RootObjectComponent<
       const arrays: ObjectFieldTemplatePropertyType[] = []
 
       for (const prop of properties) {
-        const propSchema = schemaProperties[prop.name]
-        const propUiSchema = uiSchema?.[prop.name]
-
-        const isExternalField =
-          propUiSchema &&
-          typeof propUiSchema === 'object' &&
-          propUiSchema['ui:field'] === 'ExternalField'
-
-        const hasCustomWidget =
-          propUiSchema &&
-          typeof propUiSchema === 'object' &&
-          propUiSchema['ui:widget'] === 'CustomControlWidget'
-
-        const hasCustomField =
-          !isExternalField &&
-          propUiSchema &&
-          typeof propUiSchema === 'object' &&
-          'ui:field' in propUiSchema
-
-        if (isExternalField) {
-          collapsibles.push({ prop, external: true })
-        } else if (hasCustomField || hasCustomWidget) {
-          primitives.push(prop)
-        } else if (propSchema && typeof propSchema === 'object') {
-          const ps = propSchema as RJSFSchema
-          if (ps.type === 'object') {
-            collapsibles.push({ prop, external: false })
-          } else if (ps.type === 'array' && !ps.uniqueItems) {
-            arrays.push(prop)
-          } else {
-            primitives.push(prop)
-          }
-        } else {
-          primitives.push(prop)
-        }
+        const kind = classifyProperty(
+          schemaProperties[prop.name],
+          uiSchema?.[prop.name],
+        )
+        if (kind === 'external') collapsibles.push({ prop, external: true })
+        else if (kind === 'collapsible') {
+          collapsibles.push({ prop, external: false })
+        } else if (kind === 'array') arrays.push(prop)
+        else primitives.push(prop)
       }
 
       return {
@@ -174,7 +150,9 @@ function RootObjectComponent<
 
         {collapsibleProperties.map(({ prop, external }) => {
           const propSchema = schemaProperties[prop.name] as RJSFSchema
-          const propUi = uiSchema?.[prop.name]
+          const { title: uiTitle, collapsed } = getUiOptions(
+            uiSchema?.[prop.name],
+          )
           const propFieldId = `${fieldPathId.$id}_${prop.name}`
           return (
             <CollapsibleObject
@@ -182,11 +160,8 @@ function RootObjectComponent<
               name={prop.name}
               propSchema={propSchema}
               fieldId={propFieldId}
-              uiTitle={
-                propUi && typeof propUi === 'object'
-                  ? (propUi['ui:title'] as string)
-                  : undefined
-              }
+              uiTitle={uiTitle}
+              defaultOpen={!collapsed}
               suffix={
                 external ? (
                   <ExternalFieldSuffix fieldPath={prop.name} />
@@ -198,10 +173,9 @@ function RootObjectComponent<
           )
         })}
 
-        {arrayProperties.length > 0 &&
-          arrayProperties.map((prop) => (
-            <React.Fragment key={prop.name}>{prop.content}</React.Fragment>
-          ))}
+        {arrayProperties.map((prop) => (
+          <React.Fragment key={prop.name}>{prop.content}</React.Fragment>
+        ))}
 
         {showAddButton && (
           <div className={styles['addButtonWrapper']}>

@@ -8,6 +8,7 @@ import {
 } from '../../asset/control-names.js'
 import { AssetListPickerControl } from '../asset-list-picker-control.js'
 import { AssetPickerControl } from '../asset-picker-control.js'
+import { builtinControls } from '../index.js'
 
 /**
  * Asset picker controls, kept in a module separate from `builtinControls`
@@ -20,3 +21,9 @@ export const assetControls = defineCustomControls({
 })
 
 export type AssetControls = typeof assetControls
+
+/** Both built-in sets, for forms offering link and asset fields. */
+export const fieldControls = defineCustomControls({
+  ...builtinControls,
+  ...assetControls,
+})

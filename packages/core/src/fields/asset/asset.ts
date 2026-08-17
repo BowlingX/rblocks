@@ -38,6 +38,8 @@ export interface AssetFieldOptions<
   accept?: AssetKind[]
   /** Image delivery: responsive `widths` plus raw imgproxy `transform` options, e.g. built with `imgproxyTransform()`. */
   image?: ImageDeliveryConfigInput
+  /** Offer per-placement crop, focal point and orientation. Defaults to `true`; `false` also rejects a stored `image`. */
+  imageEdit?: boolean
   /**
    * When to re-resolve in the editor. Defaults to `'always'` so a newly picked
    * asset syncs automatically; pass `'initial'` for a manual-refresh indicator.
@@ -67,13 +69,15 @@ export type ZodSingleAssetField<TData> = z.ZodDefault<
 export type ZodMultiAssetField<TData> = z.ZodType<AssetFieldValue[]> &
   ZodExternalField<TData[]>
 
+export const assetKindSchema = z.enum(['image', 'video', 'other'])
+
 // Flat, not a discriminated union: RJSF renders the interior of a `oneOf` even
 // behind a custom control, putting a second field in every asset picker.
 const assetValueSchema = z
   .object({
     $asset: z.literal(true),
     id: z.uuid(),
-    kind: z.enum(['image', 'video', 'other']),
+    kind: assetKindSchema,
     width: z.number().nullish(),
     height: z.number().nullish(),
     thumbhash: z.string().nullish(),
@@ -100,6 +104,16 @@ function acceptRefine<T extends z.ZodType<AssetFieldValue>>(
   })
 }
 
+function imageEditRefine<T extends z.ZodType<AssetFieldValue>>(
+  schema: T,
+  imageEdit: boolean | undefined,
+): z.ZodType<AssetFieldValue> {
+  if (imageEdit !== false) return schema
+  return schema.refine((v) => v.image == null, {
+    error: 'This field does not allow per-placement image edits.',
+  })
+}
+
 /**
  * A reference to one or many assets from the gallery. Stores the `$asset` marker
  * (`{ $asset, id, kind, width, height, thumbhash }`) and resolves to secret-free
@@ -120,6 +134,7 @@ export function asset<TMeta = Record<string, never>>(
     maxItems,
     accept,
     image,
+    imageEdit,
     refetch,
     map,
     label,
@@ -128,7 +143,10 @@ export function asset<TMeta = Record<string, never>>(
     labelPosition,
   } = options
 
-  const value = acceptRefine(assetValueSchema, accept)
+  const value = imageEditRefine(
+    acceptRefine(assetValueSchema, accept),
+    imageEdit,
+  )
   const resolverConfig: AssetDeliveryConfig = {
     image: serializeImageDeliveryConfig(image),
   }
@@ -161,7 +179,7 @@ export function asset<TMeta = Record<string, never>>(
       ...commonMeta,
       control: {
         name: ASSET_LIST_CONTROL_NAME,
-        options: { accept, maxItems: cap },
+        options: { accept, maxItems: cap, imageEdit },
       },
     }) as unknown as z.ZodType
   }
@@ -169,7 +187,7 @@ export function asset<TMeta = Record<string, never>>(
   const schema = value.nullable().default(null)
   return registerCmsMeta(schema, {
     ...commonMeta,
-    control: { name: ASSET_CONTROL_NAME, options: { accept } },
+    control: { name: ASSET_CONTROL_NAME, options: { accept, imageEdit } },
   }) as unknown as z.ZodType
 }
 

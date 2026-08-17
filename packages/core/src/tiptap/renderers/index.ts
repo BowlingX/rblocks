@@ -1,11 +1,11 @@
 export {
-  createAssetLinkMarkRenderer,
-  createAssetLinkPlaceholderRenderer,
-} from './AssetLinkMarkRenderer.js'
-export {
   createAssetDeliveryRenderer,
   createAssetPlaceholderRenderer,
 } from './AssetNodeRenderer.js'
+export {
+  createLinkMarkRenderer,
+  type DocumentHrefResolver,
+} from './LinkMarkRenderer.js'
 export { createHeadingRenderer } from './HeadingRenderer.js'
 export { createInlineSpanRenderer } from './InlineSpanRenderer.js'
 export { createParagraphRenderer } from './ParagraphRenderer.js'

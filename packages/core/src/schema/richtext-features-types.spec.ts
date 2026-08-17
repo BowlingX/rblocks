@@ -69,15 +69,13 @@ describe('RichTextToolbarAtomFor', () => {
     >()
   })
 
-  it('allows assetLink in every mode', () => {
-    expectTypeOf<'assetLink'>().toExtend<RichTextToolbarAtomFor<undefined>>()
-    expectTypeOf<'assetLink'>().toExtend<
-      RichTextToolbarAtomFor<{ tag: 'inline' }>
-    >()
-    expectTypeOf<'assetLink'>().toExtend<
+  it('allows link in every mode', () => {
+    expectTypeOf<'link'>().toExtend<RichTextToolbarAtomFor<undefined>>()
+    expectTypeOf<'link'>().toExtend<RichTextToolbarAtomFor<{ tag: 'inline' }>>()
+    expectTypeOf<'link'>().toExtend<
       RichTextToolbarAtomFor<{ tag: 'paragraph' }>
     >()
-    expectTypeOf<'assetLink'>().toExtend<
+    expectTypeOf<'link'>().toExtend<
       RichTextToolbarAtomFor<{ tag: 'heading' }>
     >()
   })
@@ -249,9 +247,9 @@ describe('field.richtext features', () => {
     expect(schema).toBeDefined()
   })
 
-  it('accepts the assetLink item and config in any mode', () => {
+  it('accepts the link item and config in any mode', () => {
     const schema = field.richtext({
-      features: ['bold', 'assetLink'],
+      features: ['bold', 'link'],
       assets: {
         accept: ['image'],
         image: { widths: [640], transform: { build: () => 'q:80' } },
@@ -259,7 +257,7 @@ describe('field.richtext features', () => {
     })
     const inlineSchema = field.richtext({
       singleBlock: { tag: 'inline' },
-      features: ['bold', 'assetLink'],
+      features: ['bold', 'link'],
       assets: { accept: ['other'] },
     })
     expect(schema).toBeDefined()

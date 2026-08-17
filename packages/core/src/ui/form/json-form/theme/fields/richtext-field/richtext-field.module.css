@@ -6,9 +6,6 @@
   }
 
   .container {
-    border: 1px solid var(--blocks-input);
-    border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-input-bg);
     max-height: 12rem;
     overflow-y: auto;
     transition: border-color var(--blocks-transition-fast);
@@ -42,6 +39,7 @@
     margin: 0;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- spacing between consecutive paragraphs only */
   .editor p + p {
     margin-top: 0.5em;
   }
@@ -102,6 +100,7 @@
     border-radius: var(--blocks-radius-xs);
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- code inside a code block, not inline code */
   .editor pre code {
     background: none;
     padding: 0;

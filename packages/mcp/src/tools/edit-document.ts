@@ -21,7 +21,11 @@ import {
   fetchAssets,
   type ResolvedAsset,
 } from '../edit/resolve-assets.js'
-import { fetchLinkTargets, type LinkTarget } from '../edit/resolve-links.js'
+import {
+  embeddedLinkRowIds,
+  fetchLinkTargets,
+  type ResolvedLink,
+} from '../edit/resolve-links.js'
 import {
   resolveSymbolRefs,
   type SymbolResolutions,
@@ -29,53 +33,46 @@ import {
 import { prepareRichTextEdits } from '../edit/richtext-edit.js'
 import { runtimeOpProblems } from '../edit/runtime-checks.js'
 import { staticOpProblems } from '../edit/static-checks.js'
-import {
-  ResolvePageQuery,
-  ResolveSymbolQuery,
-  ResolveTemplateQuery,
-} from '../graphql/operations.js'
+import { resolveTreeRow, type TreeKind, TreeKindSchema } from './resolve-row.js'
 import { errorResult, jsonResult } from './result.js'
 import { selectVariant, variantsOf } from './variants/resolve.js'
 
 const DESCRIPTION = [
-  'Apply a batch of edits to one document, as one change that other editors in',
-  'the room see live. Every op is validated before any is applied — a document',
-  'is never left half-edited — so a rejected batch changes nothing. Richtext is',
-  "checked against the target field's own schema, and a violation is reported",
-  'rather than written.',
+  'Apply a batch of edits to one document, as one change other editors in the',
+  'room see live. Every op is validated before any is applied, so a rejected',
+  'batch changes nothing and a document is never left half-edited. Richtext is',
+  "checked against the target field's own schema; a violation is reported, not",
+  'written.',
   'Node ids and slot ids come from get_document; a slot is `${nodeId}:${slotName}`.',
-  'The result reports `created` — the id of every node an add_component or',
-  'add_symbol_ref op made, in op order, each carrying the `ref` it was given —',
+  'The result reports `created`: the id of every node an add_component or',
+  'add_symbol_ref op made, in op order, each carrying the `ref` it was given,',
   'so a follow-up batch can address them without re-reading the document.',
   'A node this batch creates is addressable within the same batch: put',
   '`"ref": "<alias>"` on the add_component that creates the parent and write a',
   "child's `parent` as `@<alias>:<slotName>`. The defining op must come first,",
-  'an alias is defined once, and `@` addresses only `parent` — `node` and',
+  'an alias is defined once, and `@` addresses only `parent`; `node` and',
   '`target` still take real ids.',
   'Creating a component also materialises its `defaultProps` and any',
   '`defaultSlots` children; describe_component reports both. Pass',
-  '`"seedDefaultSlots": false` to create every slot empty instead, or a list of',
-  'slot names to empty only those and leave the rest seeded — otherwise',
-  'children this batch adds land after the seeded example content.',
+  '`"seedDefaultSlots": false` to create every slot empty, or a list of slot',
+  'names to empty only those; otherwise children this batch adds land after the',
+  'seeded example content.',
   'A richtext field that already holds content is edited per block with the',
   '`edit_richtext` op: address top-level blocks by their 0-based index from',
-  'get_document, pass `expect` so a stale index refuses instead of overwriting,',
-  'and only the addressed blocks change — edits a human makes elsewhere in the',
-  'field at the same time survive. The result reports `richtext` per such op:',
-  'the resulting block count and the final indices written. A `singleBlock`',
-  'field is one block, edited with `replace` at index 0. Whole-field richtext',
-  'via set_props suits first fills and deliberate full rewrites.',
-  'The `set_node_name` op labels a node in the editor’s layers panel, which is',
-  'worth doing for the handful of nodes a human will look for; get_document',
-  'reports the ones that carry a name under `names`.',
+  'get_document, pass `expect` so a stale index refuses instead of overwriting.',
+  'Only the addressed blocks change, so a parallel human edit elsewhere in the',
+  'field survives. The result reports `richtext` per such op: the resulting',
+  'block count and the final indices written. A `singleBlock` field is one',
+  'block, edited with `replace` at index 0. Whole-field richtext via set_props',
+  'suits first fills and deliberate full rewrites.',
+  'The `set_node_name` op labels a node in the editor’s layers panel; worth',
+  'doing for the handful of nodes a human will look for. get_document reports',
+  'the ones that carry a name under `names`.',
 ].join(' ')
 
 const InputSchema = z.object({
   rowId: z.string().describe('Tree row id, as returned by find_documents.'),
-  kind: z
-    .enum(['page', 'symbol', 'template'])
-    .optional()
-    .describe('Which tree the row belongs to. Defaults to pages.'),
+  kind: TreeKindSchema.optional(),
   variant: z
     .string()
     .optional()
@@ -163,31 +160,13 @@ function targetOf(node: unknown): EditTarget | null {
   return variantId && documentId ? { variantId, documentId } : null
 }
 
-async function resolveNode(
-  deps: EditDocumentDeps,
-  rowId: string,
-  kind: 'page' | 'symbol' | 'template',
-) {
-  // A row id is only meaningful alongside the tree (kind) it came from.
-  if (kind === 'symbol') {
-    const data = await deps.gql(ResolveSymbolQuery, { rowId })
-    return data.symbolTrees?.nodes?.[0]
-  }
-  if (kind === 'template') {
-    const data = await deps.gql(ResolveTemplateQuery, { rowId })
-    return data.templateTrees?.nodes?.[0]
-  }
-  const data = await deps.gql(ResolvePageQuery, { rowId })
-  return data.documentTrees?.nodes?.[0]
-}
-
 async function resolveTarget(
   deps: EditDocumentDeps,
   rowId: string,
-  kind: 'page' | 'symbol' | 'template',
+  kind: TreeKind,
   variant: string | undefined,
 ) {
-  const node = await resolveNode(deps, rowId, kind)
+  const node = await resolveTreeRow(deps.gql, rowId, kind)
   const target = targetOf(node)
   if (!target || !variant) return target
   return {
@@ -199,7 +178,7 @@ async function resolveTarget(
 interface EditResolutions {
   symbols: SymbolResolutions
   assets: Map<string, ResolvedAsset>
-  links: Map<string, LinkTarget>
+  links: Map<string, ResolvedLink>
 }
 
 interface EditedRichText {
@@ -309,12 +288,15 @@ export async function editInRoom(
   )
 }
 
-function embeddedAssetIdsOf(ops: EditInput['ops']): string[] {
+function embeddedIdsOf(
+  ops: EditInput['ops'],
+  scan: (value: unknown) => string[],
+): string[] {
   return ops.flatMap((op) =>
     [
       ...Object.values(propBagOf(op) ?? {}),
       ...richTextEditContents(op),
-    ].flatMap((value) => embeddedAssetIds(value)),
+    ].flatMap((value) => scan(value)),
   )
 }
 
@@ -330,9 +312,17 @@ async function runEdit(deps: EditDocumentDeps, input: EditInput) {
   const [symbols, assets, links, target] = await Promise.all([
     resolveSymbolRefs(deps.gql, input.ops),
     fetchAssets(deps.gql, [
-      ...new Set([...embeddedAssetIdsOf(input.ops), ...referenced.assets]),
+      ...new Set([
+        ...embeddedIdsOf(input.ops, embeddedAssetIds),
+        ...referenced.assets,
+      ]),
     ]),
-    fetchLinkTargets(deps.gql, referenced.links),
+    fetchLinkTargets(deps.gql, [
+      ...new Set([
+        ...embeddedIdsOf(input.ops, embeddedLinkRowIds),
+        ...referenced.links,
+      ]),
+    ]),
     resolveTarget(deps, input.rowId, kind, input.variant),
   ])
   if (symbols.problems.length > 0) return problemReport(symbols.problems)

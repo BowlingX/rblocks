@@ -5,6 +5,7 @@ import * as Y from 'yjs'
 import type { DefaultSlotChild } from '#schema'
 
 import { type CMSFieldMeta, getFieldMetaAtPath } from '#schema/meta'
+import { parseIndexSegment } from '#utils/index-segment.js'
 import {
   type ProxyConfig,
   Ytree,
@@ -66,8 +67,8 @@ function resolveYjsFieldPath(root: PropsMap, fieldPath: string): unknown {
     } else if (current instanceof Y.Map) {
       current = current.get(part)
     } else if (current instanceof Y.Array) {
-      const index = Number.parseInt(part, 10)
-      if (Number.isNaN(index)) return null
+      const index = parseIndexSegment(part)
+      if (index === undefined) return null
       current = current.get(index)
     } else {
       return null
@@ -660,8 +661,8 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       return symbolPageDocs
     },
 
-    allDocs() {
-      return [doc, ...symbolPageDocs.values()]
+    symbolDocs() {
+      return [...symbolPageDocs.values()]
     },
 
     findSymbolPageDoc(symbolId: string) {
@@ -703,6 +704,14 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
   symbolRuntime.attachRootDoc(doc)
 
   return doc
+}
+
+/**
+ * The document plus every symbol document under it. A free function because a
+ * member returning `[doc, …]` would make the literal's own type circular.
+ */
+export function allDocsOf(doc: PageDocument<SchemaRegistry>) {
+  return [doc, ...doc.symbolDocs()]
 }
 
 export type PageDocument<TRegistry extends SchemaRegistry> = ReturnType<

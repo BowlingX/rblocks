@@ -18,6 +18,10 @@ export function toKind(value: unknown) {
   return value === 'image' || value === 'video' ? value : 'other'
 }
 
+export function toText(value: unknown) {
+  return typeof value === 'string' ? value : null
+}
+
 export function toDimension(value: unknown) {
   const parsed = typeof value === 'string' ? Number(value) : value
   return typeof parsed === 'number' && Number.isFinite(parsed) ? parsed : null
@@ -90,12 +94,12 @@ export function readAssetNodeAttrs(
   const kind = toKind(raw['kind'])
   const isImage = kind === 'image'
   return {
-    id: typeof raw['id'] === 'string' ? raw['id'] : null,
+    id: toText(raw['id']),
     kind,
     width: toDimension(raw['width']),
     height: toDimension(raw['height']),
-    thumbhash: typeof raw['thumbhash'] === 'string' ? raw['thumbhash'] : null,
-    alt: typeof raw['alt'] === 'string' ? raw['alt'] : null,
+    thumbhash: toText(raw['thumbhash']),
+    alt: toText(raw['alt']),
     priority: isImage ? toFlag(raw['priority']) : null,
     image: isImage ? toImageOptions(raw['image']) : null,
   }

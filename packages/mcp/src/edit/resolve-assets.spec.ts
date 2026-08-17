@@ -37,19 +37,38 @@ const READY: ResolvedAsset = {
   thumbhash: 'real-hash',
 }
 
+const assetLinkMark = (id: string, kind = 'other') => ({
+  type: 'link',
+  attrs: { kind: 'asset', asset: { $asset: true, id, kind } },
+})
+
 describe('embeddedAssetIds', () => {
-  it('finds ids on asset nodes and assetLink marks, deduped', () => {
+  it('finds ids on asset nodes and asset link marks, deduped', () => {
     const value = doc(assetNode('a1'), assetNode('a1'), {
       type: 'paragraph',
       content: [
         {
           type: 'text',
           text: 'x',
-          marks: [{ type: 'assetLink', attrs: { id: 'a2' } }],
+          marks: [assetLinkMark('a2')],
         },
       ],
     })
     expect(embeddedAssetIds(value).toSorted()).toEqual(['a1', 'a2'])
+  })
+
+  it('ignores a link mark that points at no asset', () => {
+    const value = doc({
+      type: 'paragraph',
+      content: [
+        {
+          type: 'text',
+          text: 'x',
+          marks: [{ type: 'link', attrs: { kind: 'external', href: '/x' } }],
+        },
+      ],
+    })
+    expect(embeddedAssetIds(value)).toEqual([])
   })
 
   it('finds nothing in richtext without assets', () => {
@@ -63,6 +82,17 @@ describe('applyAssetResolutions', () => {
     expect(applyAssetResolutions(value, ANY, library()).join(' ')).toContain(
       'not in the library',
     )
+  })
+
+  it('stamps the $asset marker a link mark stores', () => {
+    const mark = { type: 'link', attrs: { kind: 'asset', asset: { id: 'a1' } } }
+    const value = doc({
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'x', marks: [mark] }],
+    })
+
+    expect(applyAssetResolutions(value, ANY, library(READY))).toEqual([])
+    expect(mark.attrs.asset).toEqual({ $asset: true, id: 'a1', kind: 'image' })
   })
 
   it('overwrites a caller-supplied snapshot with the real one', () => {
@@ -98,21 +128,21 @@ describe('applyAssetResolutions', () => {
     )
   })
 
-  it('resolves an assetLink mark but leaves it no dimensions', () => {
+  it('resolves an asset link mark but leaves it no dimensions', () => {
     const value = doc({
       type: 'paragraph',
       content: [
         {
           type: 'text',
           text: 'x',
-          marks: [{ type: 'assetLink', attrs: { id: 'a1', kind: 'video' } }],
+          marks: [assetLinkMark('a1', 'video')],
         },
       ],
     })
     expect(applyAssetResolutions(value, ANY, library(READY))).toEqual([])
     const mark = (value.content[0] as { content: { marks: unknown[] }[] })
       .content[0]!.marks[0]
-    expect(mark).toMatchObject({ attrs: { kind: 'image' } })
-    expect(mark).not.toHaveProperty('attrs.width')
+    expect(mark).toMatchObject({ attrs: { asset: { kind: 'image' } } })
+    expect(mark).not.toHaveProperty('attrs.asset.width')
   })
 })

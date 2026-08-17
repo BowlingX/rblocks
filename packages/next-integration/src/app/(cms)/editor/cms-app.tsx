@@ -7,6 +7,7 @@ import { Main } from '@rblocks/core/app'
 import { assetMetadataSchema } from '@/lib/cms/asset-metadata'
 import { documentTypeRegistry } from '@/lib/cms/document-types'
 import { componentRegistry } from '@/lib/cms/registry'
+import { linkHref } from '@/lib/cms/routing'
 import { EDITOR_PATH, SW_URL } from '@/lib/pwa'
 
 interface Props {
@@ -30,6 +31,7 @@ export function CmsApp({ resolve, baseURL }: Props) {
       documentTypeRegistry={documentTypeRegistry}
       resolve={resolve}
       assetMetadataSchema={assetMetadataSchema}
+      resolveDocumentHref={linkHref}
       serviceWorker={serviceWorker}
     />
   )

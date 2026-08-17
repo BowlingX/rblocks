@@ -55,9 +55,11 @@ const meta = preview.meta({
 function SingleHarness({
   initial,
   readOnly,
+  imageEdit,
 }: {
   initial?: AssetFieldValue | null
   readOnly?: boolean
+  imageEdit?: boolean
 }) {
   const [value, setValue] = useState<AssetFieldValue | null>(initial ?? null)
   return (
@@ -69,6 +71,7 @@ function SingleHarness({
         onFocus={noop}
         onBlur={noop}
         readOnly={readOnly}
+        options={{ imageEdit }}
       />
       <p data-testid="value">{JSON.stringify(value)}</p>
     </div>
@@ -317,6 +320,22 @@ export const SingleReadOnlyNoEdit = meta.story({
     const canvas = within(canvasElement)
     expect(
       await canvas.findByRole('button', { name: /change asset/iu }),
+    ).toBeInTheDocument()
+    expect(
+      canvas.queryByRole('button', { name: /edit image/iu }),
+    ).not.toBeInTheDocument()
+  },
+})
+
+/** `imageEdit: false` drops the crop affordance but keeps picking and removal. */
+export const SingleWithoutImageEdit = meta.story({
+  render: () => (
+    <SingleHarness initial={imageMarker(ASSET_ID)} imageEdit={false} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    expect(
+      await canvas.findByRole('button', { name: /remove asset/iu }),
     ).toBeInTheDocument()
     expect(
       canvas.queryByRole('button', { name: /edit image/iu }),

@@ -3532,6 +3532,8 @@ export type Query = Node & {
   documentById?: Maybe<Document>;
   /** Reads a single `DocumentFolder` using its globally unique `ID`. */
   documentFolderById?: Maybe<DocumentFolder>;
+  /** Resolves page row ids to the tree rows a stored link points at, in one round trip. Folder, unknown and unreadable rows are absent, so the result may be shorter than the input; map results back by `rowId`. Rejects more than 100 ids. */
+  documentLinkTargets?: Maybe<DocumentTreeConnection>;
   /** Reads and enables pagination through a set of `DocumentPublishHistory`. */
   documentPublishHistories?: Maybe<DocumentPublishHistoryConnection>;
   /** Get a single `DocumentPublishHistory`. */
@@ -3868,6 +3870,15 @@ export type QueryDocumentByIdArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryDocumentFolderByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDocumentLinkTargetsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pIds: Array<InputMaybe<Scalars['UUID']['input']>>;
 };
 
 

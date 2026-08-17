@@ -6,7 +6,7 @@ Code, ChatGPT, MCP Inspector). It builds a small hotel site and, in doing so,
 touches every tool the server exposes.
 
 It is a manual test, not an automated one: the value is in an agent driving the
-tools the way a real one would — discovering ids rather than being handed them,
+tools the way a real one would: discovering ids rather than being handed them,
 and reporting what it could not do.
 
 ## Running it
@@ -22,17 +22,32 @@ and reporting what it could not do.
 ## What it will leave behind
 
 Roughly ten documents, one symbol, one template, a handful of folders in both the
-page and asset trees, and about eight uploaded assets. Nothing is published — the
-tools cannot publish — so the live site is untouched, but the draft publish queue
-will hold the tree operations the run generated.
+page and asset trees, and about eight uploaded assets. Nothing is published,
+since the tools cannot publish, so the live site is untouched; the draft publish
+queue will hold the tree operations the run generated.
 
 Point it at a scratch instance. The last phase deletes what it made, but a run
 that fails midway will not get there.
 
 ## Fixtures
 
-The image URLs are Unsplash CDN links and the video is Pexels; all were verified
-to return `200` on 2026-07-29. Unsplash hosts no video, which is why the one
-video comes from elsewhere. If a URL has since gone, the prompt tells the agent
-to report it rather than quietly substitute another — a dead fixture is a
-finding about the prompt, not about the server.
+The image URLs are Unsplash CDN links and the video comes from
+`test-videos.co.uk`; all were verified to return `200` on 2026-07-29. Unsplash
+hosts no video, which is why the one video comes from elsewhere. If a URL has
+since gone, the prompt tells the agent to report it rather than quietly
+substitute another: a dead fixture is a finding about the prompt, not about the
+server.
+
+## What it is checking for
+
+Beyond calling every tool, the run is built around a fixed list of assertions
+the report has to answer one by one. Most of them are about the seams: that a
+variant edit does not leak into the baseline, that a page-tree folder stays
+URL-transparent, that an unconfirmed delete deletes nothing, and that richtext
+reaching storage matches the field's own schema rather than the maximal one.
+
+Phase 5 is where the two link mechanisms are pulled apart: a link **prop**, which
+takes a page row id, and a link **mark** inside richtext, which takes a `kind`
+plus that kind's target. Both resolve server-side into stored markers, so the
+assertions there are all about what comes back out of `get_document` rather than
+what went in.

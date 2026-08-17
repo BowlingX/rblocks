@@ -247,17 +247,20 @@ function virtualRows(canvasElement: HTMLElement) {
   const rows = [
     ...canvasElement.querySelectorAll('[data-index]'),
   ] as HTMLElement[]
+  const container = rows[0]?.parentElement ?? null
+  const containerTop = container?.getBoundingClientRect().top ?? 0
   return {
-    container: rows[0]?.parentElement ?? null,
+    container,
     slots: rows
-      .map((row) => ({
-        row,
-        index: Number(row.dataset['index']),
-        start: Number.parseFloat(
-          getComputedStyle(row).getPropertyValue('--virtual-start'),
-        ),
-        height: row.getBoundingClientRect().height,
-      }))
+      .map((row) => {
+        const rect = row.getBoundingClientRect()
+        return {
+          row,
+          index: Number(row.dataset['index']),
+          start: rect.top - containerTop,
+          height: rect.height,
+        }
+      })
       .toSorted((a, b) => a.index - b.index),
   }
 }
@@ -323,7 +326,7 @@ function expectVirtualizedHeightInSync(
     expect(slots).toHaveLength(expectedRows)
     expectContiguous(slots)
     const last = slots.at(-1)!
-    const containerHeight = Number.parseFloat(container!.style.height)
+    const containerHeight = container!.getBoundingClientRect().height
     expect(
       Math.abs(containerHeight - (last.start + last.height)),
     ).toBeLessThanOrEqual(1)

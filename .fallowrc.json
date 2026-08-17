@@ -12,6 +12,7 @@
     "packages/docs/src/components/examples/**",
     "packages/backend/vitest.global-setup.ts",
     "packages/backend/vite-database-env.ts",
+    "packages/backend/nft-prune.ts",
     "packages/next-integration/src/sw.ts"
   ],
   "workspaces": {

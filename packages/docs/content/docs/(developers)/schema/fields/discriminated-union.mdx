@@ -3,7 +3,10 @@ title: discriminatedUnion
 description: A union type that switches between variants based on a discriminator field.
 ---
 
-import { MediaUnionExample } from '@/components/examples/fields/discriminated-union-examples'
+import {
+  MediaUnionExample,
+  RadioUnionExample,
+} from '@/components/examples/fields/discriminated-union-examples'
 import { PriceOverrideExample } from '@/components/examples/fields/union-price-override'
 
 The editor shows different fields depending on the selected variant:
@@ -20,13 +23,26 @@ The editor shows different fields depending on the selected variant:
 
 The first argument is the discriminator key. The editor renders a selector for the discriminator value and shows only the fields matching the active variant.
 
+## Radio selector
+
+`discriminatorWidget: 'radio'` renders the selector as segmented buttons instead
+of a select. Use it for a handful of options that should all stay visible.
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/discriminated-union-radio-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <RadioUnionExample />
+    </Tab>
+
+</Tabs>
+
 ## Branch on a boolean
 
-You can also use a boolean literal as the discriminator to gate a whole
-sub-form. The first branch keeps the field disabled, the second unlocks the
-override fields. The editor renders a toggle for the discriminator instead of a
-selector. This pattern is handy whenever editors should opt into extra
-configuration.
+A boolean literal as the discriminator gates a whole sub-form. The first branch
+keeps the field disabled, the second unlocks the override fields. The editor
+renders a toggle instead of a selector, and ignores `discriminatorWidget`.
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">

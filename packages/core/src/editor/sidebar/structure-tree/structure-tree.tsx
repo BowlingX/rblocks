@@ -17,7 +17,7 @@ import { useEditorCanvasStore } from '#editor/canvas'
 import { NodeActionsMenuItems } from '#editor/node-actions'
 import { IconButton } from '#ui/icon-button'
 import { Menu } from '#ui/menu'
-import { Tree, type TreeDropEvent } from '#ui/tree'
+import { type DropPosition, Tree, type TreeDropEvent } from '#ui/tree'
 import {
   type PageDocumentTreeNode,
   createPageDocumentDataSource,
@@ -29,6 +29,7 @@ import {
   useEditorStoreApi,
 } from '../../editor-store-context.js'
 import { getSelectionInfo } from '../../selection.js'
+import { canDropOnNode } from './can-drop.js'
 import { EmptyStructureDropZone } from './empty-structure-drop-zone.js'
 import { messages } from './structure-tree.lang.js'
 
@@ -197,6 +198,7 @@ export const StructureTree = memo(function StructureTree({
           rect: info.rect,
           element: info.element,
           isSymbol: info.isSymbol,
+          source: 'node',
         })
       } else {
         setHovered(null)
@@ -212,31 +214,18 @@ export const StructureTree = memo(function StructureTree({
   const canDrop = useCallback(
     (
       targetNode: PageDocumentTreeNode,
-      position: 'before' | 'after' | 'inside',
+      position: DropPosition,
       draggedId: string | null,
     ) => {
-      const { type } = targetNode.data
-
-      if (type === NODE_TYPE_SLOT && position !== 'inside') return false
-      if (
-        type !== NODE_TYPE_SLOT &&
-        position === 'inside' &&
-        !doc.registry[type]?.slots
-      ) {
-        return false
-      }
-
       const draggedType = draggedId
         ? doc.getNodeType(draggedId)
         : store.getState().draggedComponentType
-      if (
-        draggedType &&
-        !doc.canDropType(draggedType, targetNode.id, position)
-      ) {
-        return false
-      }
-
-      return true
+      return canDropOnNode(
+        doc,
+        { id: targetNode.id, type: targetNode.data.type },
+        position,
+        draggedType,
+      )
     },
     [doc, store],
   )

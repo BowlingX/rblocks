@@ -7,6 +7,7 @@ import { cx } from 'cva'
 import { X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import { fieldSurface, fieldText } from '#ui/form/field-surface.js'
 import { setNativeInputValue } from '#ui/form/set-native-input-value.js'
 import { IconButton } from '#ui/icon-button'
 
@@ -56,7 +57,7 @@ export function Input({
   if (!startAdornment && !endAdornment && !clearable) {
     return (
       <BaseInput
-        className={cx(styles['input'], className)}
+        className={cx(fieldSurface(), fieldText(), styles['input'], className)}
         value={value}
         defaultValue={defaultValue}
         {...rest}
@@ -76,6 +77,8 @@ export function Input({
       <BaseInput
         ref={inputRef}
         className={cx(
+          fieldSurface(),
+          fieldText(),
           styles['input'],
           startAdornment && styles['inputWithStartAdornment'],
           (endAdornment || showClear) && styles['inputWithEndAdornment'],

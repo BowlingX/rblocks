@@ -20,14 +20,12 @@
     align-items: center;
     column-gap: var(--blocks-spacing-xs);
     width: 100%;
-    border: 1px solid var(--blocks-input);
-    border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-input-bg);
 
     @media (hover: hover) {
-      &:not([data-readonly]):hover:not(:has([data-disabled])):not(
-          :has([data-readonly])
-        ) {
+      /* fallow-ignore-next-line css-selector-complexity -- hover skips a readonly trigger and one wrapping a disabled control */
+      &:not(
+          :is([data-readonly], :has([data-disabled], [data-readonly]))
+        ):hover {
         background-color: var(--blocks-accent);
       }
     }
@@ -54,6 +52,7 @@
     }
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldChips cva in field-trigger.ts */
   .inputArea {
     grid-column: 1;
     grid-row: 1;
@@ -62,7 +61,7 @@
     align-items: center;
     gap: 0.25rem;
     min-width: 0;
-    min-height: 2rem;
+    min-height: var(--blocks-control-inner-height);
     padding: 0.25rem;
     padding-inline-start: 0.625rem;
     padding-inline-end: 0;
@@ -77,10 +76,6 @@
     outline: 0;
     border: none;
     background: transparent;
-    font-family: inherit;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-foreground);
 
     &::placeholder {
       color: var(--blocks-muted-foreground);
@@ -99,10 +94,11 @@
     }
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldInput cva `single` variant */
   .inputSingle {
     grid-column: 1;
     grid-row: 1;
-    height: 2rem;
+    height: var(--blocks-control-inner-height);
     padding-inline-start: 0.625rem;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -121,9 +117,6 @@
     border: none;
     outline: 0;
     background: transparent;
-    font-family: inherit;
-    font-size: var(--blocks-font-size-sm);
-    color: var(--blocks-foreground);
     text-align: start;
     cursor: pointer;
 
@@ -133,13 +126,15 @@
   }
 
   /* Single-select: the button alone fills the field, so own its height + inset. */
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldValue cva `single` variant */
   .valueSingle {
     grid-column: 1;
     grid-row: 1;
-    height: 2rem;
+    height: var(--blocks-control-inner-height);
     padding-inline-start: 0.625rem;
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- re-exported as fieldPlaceholderClass */
   .valuePlaceholder {
     color: var(--blocks-muted-foreground);
   }
@@ -149,6 +144,14 @@
     grid-row: 1;
   }
 
+  /* Opt-in: shifts the clear button clear of the Field error icon. */
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldClear cva `errorOffset` variant */
+  .clearErrorOffset {
+    [data-invalid] & {
+      margin-inline-end: var(--blocks-spacing-md);
+    }
+  }
+
   .triggerButton {
     grid-column: 3;
     grid-row: 1;
@@ -156,7 +159,7 @@
     align-items: center;
     justify-content: center;
     align-self: center;
-    min-height: 2rem;
+    min-height: var(--blocks-control-inner-height);
     margin-inline-end: var(--blocks-spacing-sm);
     padding: 0;
     border: none;

@@ -1,10 +1,12 @@
 import { assetImageOptionsSchema } from '@rblocks/core/cms/assets'
 import { ASSET_ALT_MAX_LENGTH } from '@rblocks/core/fields'
 import {
-  ASSET_LINK_MARK_NAME,
   ASSET_NODE_NAME,
   buildFieldPmSchema,
+  hasProseMirrorContent,
   HEADING_LEVELS,
+  LINK_MARK_NAME,
+  linkMarkAttrsSchema,
 } from '@rblocks/core/tiptap/schema'
 import { Node as PmNode, type Schema } from '@tiptap/pm/model'
 import { z } from 'zod'
@@ -12,6 +14,7 @@ import { z } from 'zod'
 import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
 import type { JsonNode } from './pm-json.js'
 
+import { linksEnabled } from '../registry/richtext-constraints.js'
 import { walkPmJson } from './pm-json.js'
 
 const ALLOWED_HEADING_LEVELS = new Set<number>(HEADING_LEVELS)
@@ -47,32 +50,68 @@ const authoredAssetAttrs = z.object({
   image: assetImageOptionsSchema.nullish(),
 })
 
+const NO_ASSETS =
+  'this field does not enable assets, so it cannot hold asset nodes or asset links'
+
 /** The ProseMirror schema treats these as opaque, so nothing else checks them. */
-function assetProblem(attrs: Record<string, unknown>) {
+function assetProblem(
+  attrs: Record<string, unknown>,
+  constraint: RichTextSchemaConstraint,
+) {
+  if (!constraint.assetKinds) return NO_ASSETS
   const parsed = authoredAssetAttrs.safeParse(attrs)
-  if (parsed.success) return null
-  return `an asset node takes \`alt\` for this placement and, on an image, \`priority\` and \`image\`: ${z.prettifyError(parsed.error)}`
+  if (!parsed.success) {
+    return `an asset node takes \`alt\` for this placement and, on an image, \`priority\` and \`image\`: ${z.prettifyError(parsed.error)}`
+  }
+  if (constraint.imageEdit === false && attrs['image'] != null) {
+    return 'this field does not allow per-placement image edits, so an `asset` node cannot carry `image`'
+  }
+  return null
 }
 
-const ATTRIBUTE_CHECKS: Record<
+/** The mark is in every field's schema (y-tiptap drops items with unknown marks), so only this gates it. */
+function linkProblem(
+  attrs: Record<string, unknown>,
+  constraint: RichTextSchemaConstraint,
+) {
+  if (!linksEnabled(constraint.features)) {
+    return 'this field does not enable links, so it cannot hold link marks'
+  }
+  if (attrs['kind'] === 'asset' && !constraint.assetKinds) return NO_ASSETS
+  const parsed = linkMarkAttrsSchema.safeParse(attrs)
+  if (!parsed.success) {
+    return `a link mark takes \`kind\` plus that kind's target: ${z.prettifyError(parsed.error)}`
+  }
+  return null
+}
+
+const NODE_CHECKS: Record<
   string,
-  (attrs: Record<string, unknown>) => string | null
+  (
+    attrs: Record<string, unknown>,
+    constraint: RichTextSchemaConstraint,
+  ) => string | null
 > = {
   [ASSET_NODE_NAME]: assetProblem,
+  [LINK_MARK_NAME]: linkProblem,
   heading: headingProblem,
-  textAlign: alignProblem,
   image: () =>
     'plain `image` nodes bypass the asset library; insert an `asset` node referencing a library asset instead',
 }
 
-function attributeProblems(json: JsonNode) {
-  const problems: string[] = []
+/** `textAlign` is an attr any block may carry, so it has no node type to key on. */
+function nodeProblems(json: JsonNode, constraint: RichTextSchemaConstraint) {
+  const problems = new Set<string>()
   walkPmJson(json, (node) => {
-    const check = ATTRIBUTE_CHECKS[String(node.type)]
-    const problem = check?.(node.attrs ?? {})
-    if (problem) problems.push(problem)
+    const attrs = node.attrs ?? {}
+    for (const problem of [
+      NODE_CHECKS[String(node.type)]?.(attrs, constraint),
+      alignProblem(attrs),
+    ]) {
+      if (problem) problems.add(problem)
+    }
   })
-  return problems
+  return [...problems]
 }
 
 const schemaByConstraint = new WeakMap<RichTextSchemaConstraint, Schema>()
@@ -120,18 +159,12 @@ export function richTextProblems(
     return ['richtext expects a ProseMirror JSON document']
   }
   const json = value as JsonNode
-  const problems = attributeProblems(json)
-  const structural = structuralProblem(json, constraint)
-  if (structural) problems.push(structural)
-
-  if (!constraint.assetKinds) {
-    walkPmJson(json, (node) => {
-      if (node.type === ASSET_NODE_NAME || node.type === ASSET_LINK_MARK_NAME) {
-        problems.push(
-          'this field does not enable assets, so it cannot hold asset nodes or asset links',
-        )
-      }
-    })
+  const problems = nodeProblems(json, constraint)
+  // A doc with no blocks is the empty field — what the editor, the Yjs layer
+  // and this field's own default all mean by empty.
+  if (hasProseMirrorContent(json)) {
+    const structural = structuralProblem(json, constraint)
+    if (structural) problems.push(structural)
   }
   return problems
 }

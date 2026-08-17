@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react'
 
+import type { Schema } from '@tiptap/pm/model'
+
 import { getSchema, type Extensions } from '@tiptap/core'
 
 import type { RichTextNodeClasses, SingleBlockConfig } from '#schema'
 
 import { buildExtensions } from '#tiptap/extensions'
 import {
-  createAssetLinkPlaceholderRenderer,
   createAssetPlaceholderRenderer,
   createHeadingRenderer,
   createInlineSpanRenderer,
+  createLinkMarkRenderer,
   createParagraphRenderer,
 } from '#tiptap/renderers'
 
@@ -24,6 +26,8 @@ export type RichTextMarkMapping = Record<string, RichTextRenderer>
 
 interface RenderConfig {
   extensions: Extensions
+  /** `renderToReactElement` otherwise compiles a fresh one on every render. */
+  schema: Schema
   nodeMapping: RichTextNodeMapping
   markMapping: RichTextMarkMapping
 }
@@ -42,8 +46,10 @@ export function getRenderConfig(
     return config
   }
 
+  const extensions = buildExtensions({ nodeClasses, singleBlock })
   config = {
-    extensions: buildExtensions({ nodeClasses, singleBlock }),
+    extensions,
+    schema: getSchema(extensions),
     nodeMapping: {
       paragraph: createParagraphRenderer(nodeClasses?.paragraph),
       heading: createHeadingRenderer(nodeClasses?.heading),
@@ -51,7 +57,7 @@ export function getRenderConfig(
       asset: createAssetPlaceholderRenderer(nodeClasses?.asset),
     },
     markMapping: {
-      assetLink: createAssetLinkPlaceholderRenderer(nodeClasses?.assetLink),
+      link: createLinkMarkRenderer({ className: nodeClasses?.link }),
     },
   }
   renderConfigCache.set(key, config)

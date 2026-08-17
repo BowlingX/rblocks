@@ -28,3 +28,13 @@ export function discriminatorValues(
   const def = discriminatorField(option, discriminatorKey)?._zod?.def
   return def?.values ?? Object.values(def?.entries ?? {})
 }
+
+/** Emitted as `{ type: 'boolean' }`, so it takes a switch rather than an enum control. */
+export function hasBooleanDiscriminator(
+  options: z.ZodObject<z.ZodRawShape>[],
+  discriminatorKey: string,
+) {
+  const first = options[0]
+  if (!first) return false
+  return typeof discriminatorValues(first, discriminatorKey)[0] === 'boolean'
+}

@@ -9,8 +9,21 @@ import {
 
 export { buildExtensions, resolveEnabledFeatures }
 export type { BuildExtensionsOptions } from '../extensions/extensions.js'
-export { ASSET_LINK_MARK_NAME } from '../extensions/asset-link-mark.js'
+export { LINK_MARK_NAME, readLinkMarkAttrs } from '../extensions/link-mark.js'
+export type { LinkMarkAttrs } from '../extensions/link-mark.js'
+export {
+  composeHref,
+  isAllowedHref,
+  LINK_KINDS,
+  linkKindsFor,
+  type LinkKind,
+  type LinkMarkValue,
+  linkMarkAttrsSchema,
+  linkRel,
+  type LinkTarget,
+} from '../extensions/link-mark-schema.js'
 export { ASSET_NODE_NAME } from '../extensions/asset-node.js'
+export { hasProseMirrorContent } from '../json.js'
 
 /**
  * The heading levels the richtext schema accepts. A level outside this range

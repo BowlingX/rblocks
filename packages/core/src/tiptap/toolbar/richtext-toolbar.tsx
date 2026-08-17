@@ -24,13 +24,13 @@ import type {
 
 import { Toolbar } from '#ui/toolbar'
 
-import { AssetLinkButton } from './asset-link-button.js'
 import {
   type ResolvedEntry,
   type ResolvedGroup,
   getRichtextCapabilities,
 } from './capabilities.js'
 import { EditImageButton } from './edit-image-button.js'
+import { LinkButton } from './link-button.js'
 import { ListToggleGroup } from './list-toggle-group.js'
 import {
   BoldButton,
@@ -78,9 +78,7 @@ const ATOM_RENDERERS: Readonly<Record<AtomKey, AtomRenderer>> = {
   highlight: ({ editor }) => <HighlightButton editor={editor} />,
   blockquote: ({ editor }) => <BlockquoteButton editor={editor} />,
   codeBlock: ({ editor }) => <CodeBlockButton editor={editor} />,
-  assetLink: ({ editor, assets }) => (
-    <AssetLinkButton editor={editor} assets={assets} />
-  ),
+  link: ({ editor, assets }) => <LinkButton editor={editor} assets={assets} />,
   editImage: ({ editor }) => <EditImageButton editor={editor} />,
 }
 

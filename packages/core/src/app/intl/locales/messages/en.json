@@ -469,6 +469,12 @@
       "value": "Read your media library"
     }
   ],
+  "5MbVYz": [
+    {
+      "type": 0,
+      "value": "utm_source=newsletter"
+    }
+  ],
   "5OxwFz": [
     {
       "type": 0,
@@ -545,6 +551,12 @@
     {
       "type": 0,
       "value": "No items to display"
+    }
+  ],
+  "7KfPV/": [
+    {
+      "type": 0,
+      "value": "Leave out \"?\" and \"#\"."
     }
   ],
   "7M8VZy": [
@@ -679,6 +691,12 @@
       "value": "This document is no longer available — returning to the start."
     }
   ],
+  "9a2ShG": [
+    {
+      "type": 0,
+      "value": "New tab"
+    }
+  ],
   "9mePq4": [
     {
       "type": 0,
@@ -769,6 +787,12 @@
     {
       "type": 0,
       "value": "Account settings"
+    }
+  ],
+  "AjgdE8": [
+    {
+      "type": 0,
+      "value": "Force download"
     }
   ],
   "AyGauy": [
@@ -867,6 +891,12 @@
     {
       "type": 0,
       "value": "Align right"
+    }
+  ],
+  "BzQPM+": [
+    {
+      "type": 0,
+      "value": "Destination"
     }
   ],
   "C81/uG": [
@@ -1219,6 +1249,12 @@
       "value": "Node actions"
     }
   ],
+  "JBWS0c": [
+    {
+      "type": 0,
+      "value": "Link"
+    }
+  ],
   "JKh7o+": [
     {
       "type": 0,
@@ -1281,6 +1317,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "JnxkKM": [
+    {
+      "type": 0,
+      "value": "Add link"
     }
   ],
   "Ju1qdH": [
@@ -1377,6 +1419,12 @@
     {
       "type": 0,
       "value": "Change password"
+    }
+  ],
+  "L81g14": [
+    {
+      "type": 0,
+      "value": "Same tab"
     }
   ],
   "LCWnLX": [
@@ -1645,6 +1693,12 @@
       "value": "This link is invalid or has expired."
     }
   ],
+  "QG6+rR": [
+    {
+      "type": 0,
+      "value": "External"
+    }
+  ],
   "QJPa8m": [
     {
       "type": 0,
@@ -1837,6 +1891,12 @@
       "value": "Hands access to an application running on your device. Continue only if you started this request yourself."
     }
   ],
+  "Sprtdj": [
+    {
+      "type": 0,
+      "value": "Please select a document."
+    }
+  ],
   "Srz+uU": [
     {
       "type": 0,
@@ -1877,6 +1937,12 @@
     {
       "type": 0,
       "value": "Edit variant"
+    }
+  ],
+  "Talyd0": [
+    {
+      "type": 0,
+      "value": "Link to"
     }
   ],
   "Tegb8d": [
@@ -2067,6 +2133,12 @@
       "value": "Crop region"
     }
   ],
+  "WKCp0D": [
+    {
+      "type": 0,
+      "value": "Asset"
+    }
+  ],
   "WUV28A": [
     {
       "type": 0,
@@ -2115,6 +2187,18 @@
       "value": "Object"
     }
   ],
+  "XOFG0H": [
+    {
+      "type": 0,
+      "value": "Anchor"
+    }
+  ],
+  "XiY0qr": [
+    {
+      "type": 0,
+      "value": "Too many ids for one lookup — request them in smaller batches."
+    }
+  ],
   "XmmG72": [
     {
       "type": 0,
@@ -2149,6 +2233,12 @@
     {
       "type": 0,
       "value": "Your account does not have the permissions this application asked for. Ask an administrator for access, then try again."
+    }
+  ],
+  "YTk1gp": [
+    {
+      "type": 0,
+      "value": "section-2"
     }
   ],
   "YZaTRP": [
@@ -2293,6 +2383,12 @@
       "value": "Delivery picks the region worth keeping. Switch off to place the point yourself."
     }
   ],
+  "bWjdfa": [
+    {
+      "type": 0,
+      "value": "URL"
+    }
+  ],
   "bY1APp": [
     {
       "type": 0,
@@ -2341,6 +2437,12 @@
       "value": "Add component"
     }
   ],
+  "cNotgo": [
+    {
+      "type": 0,
+      "value": "Enter an http(s) address, a mailto: or tel: link, or a path starting with \"/\"."
+    }
+  ],
   "cSpGb7": [
     {
       "type": 0,
@@ -2365,6 +2467,12 @@
       "value": "Toggle popup"
     }
   ],
+  "cr1jN8": [
+    {
+      "type": 0,
+      "value": "Remove link"
+    }
+  ],
   "cuGhlV": [
     {
       "type": 0,
@@ -2387,12 +2495,6 @@
     {
       "type": 0,
       "value": "Assets"
-    }
-  ],
-  "d3ql3t": [
-    {
-      "type": 0,
-      "value": "Remove asset link"
     }
   ],
   "d8X+n5": [
@@ -2599,6 +2701,12 @@
       "value": "About"
     }
   ],
+  "g99np2": [
+    {
+      "type": 0,
+      "value": "Leave out \"#\" and spaces."
+    }
+  ],
   "gZbloJ": [
     {
       "type": 0,
@@ -2623,12 +2731,6 @@
     {
       "type": 0,
       "value": ". The change takes effect once you confirm it there."
-    }
-  ],
-  "gmzkU9": [
-    {
-      "type": 0,
-      "value": "Link asset"
     }
   ],
   "gyrIEl": [
@@ -2815,6 +2917,12 @@
     {
       "type": 0,
       "value": "Align left"
+    }
+  ],
+  "jlcfS6": [
+    {
+      "type": 0,
+      "value": "Please select an asset."
     }
   ],
   "jm/spn": [
@@ -3189,6 +3297,12 @@
       "value": "Paragraph"
     }
   ],
+  "qj71j1": [
+    {
+      "type": 0,
+      "value": "Query"
+    }
+  ],
   "qn+YpM": [
     {
       "type": 0,
@@ -3309,6 +3423,12 @@
     {
       "type": 0,
       "value": "Confirmation email sent"
+    }
+  ],
+  "sq+2Tt": [
+    {
+      "type": 0,
+      "value": "Edit link"
     }
   ],
   "syEQFE": [
@@ -3719,6 +3839,12 @@
     {
       "type": 0,
       "value": "Account menu"
+    }
+  ],
+  "z4qMx5": [
+    {
+      "type": 0,
+      "value": "Open in a new tab"
     }
   ],
   "zN6gSb": [
