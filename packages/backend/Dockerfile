@@ -24,7 +24,7 @@ RUN node packages/backend/nft-prune.ts /app /app/packages/backend /pruned
 
 FROM node:24-alpine AS runner
 RUN apk add --no-cache perl tini && \
-    addgroup -S backend && adduser -S backend -G backend
+    addgroup -S -g 10001 backend && adduser -S -u 10001 -G backend backend
 WORKDIR /app
 COPY --from=pruned-deps /pruned/node_modules ./node_modules
 COPY --from=pruned-deps /pruned/packages/backend/node_modules ./packages/backend/node_modules
@@ -43,7 +43,7 @@ RUN printf '#!/bin/sh\ncd /app/packages/backend || exit 1\nexec node dist/cli.js
     chmod 755 /usr/local/bin/rblocks
 
 WORKDIR /app/packages/backend
-USER backend
+USER 10001:10001
 ENV ENV=/app/packages/backend/container-profile.sh \
     RBLOCKS_CLI_NAME=rblocks \
     NODE_ENV=production
@@ -52,6 +52,6 @@ LABEL org.opencontainers.image.licenses=FSL-1.1-ALv2
 
 EXPOSE 9005
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD wget -qO /dev/null http://127.0.0.1:9005/healthz || exit 1
+  CMD ["wget", "-qO", "/dev/null", "http://127.0.0.1:9005/healthz"]
 ENTRYPOINT ["/sbin/tini", "--", "./docker-entrypoint.sh"]
 CMD ["server"]

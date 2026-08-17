@@ -3,7 +3,18 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "dependsOn": ["^build", "^build-lib"]
+      "dependsOn": ["^build", "^build-lib"],
+      "inputs": [
+        "src/**",
+        "content/**",
+        "public/**",
+        "source.config.ts",
+        "next.config.*",
+        "tsconfig.json",
+        "package.json"
+      ],
+      "outputs": [".next/**", "!.next/cache/**", "out/**"],
+      "env": ["NEXT_PUBLIC_BASE_PATH", "NEXT_PUBLIC_SITE_URL"]
     },
     "lint-ts": {
       "inputs": [

@@ -5,7 +5,8 @@
     "**/dist/**",
     "**/__mocks__/**",
     "**/schema.graphql",
-    "packages/core/public/**"
+    "packages/core/public/**",
+    "packages/docs/public/**"
   ],
   "dynamicallyLoaded": [
     "packages/docs/content/**/*.mdx",

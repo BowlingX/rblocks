@@ -57,7 +57,7 @@ export function EditorDemo() {
       className="[--blocks-editor-height:100dvh]"
     >
       <LanguageProviderBase fallback={<AppSkeleton />}>
-        <MockCmsProvider>
+        <MockCmsProvider fallback={<AppSkeleton />}>
           <RoomVirtualizer
             doc={doc}
             participants={demoParticipants}

@@ -20,7 +20,7 @@ export function Header({
   const ctaHref = linkHref(cta.link) ?? '#'
 
   return (
-    <header className="sticky top-0 z-50 border-b border-navy/15 bg-sand/90 backdrop-blur">
+    <div className="sticky top-0 z-50 border-b border-navy/15 bg-sand/90 backdrop-blur">
       {topBar.enabled ? <HeaderTopBar topBar={topBar} /> : null}
       <div className="mx-auto flex h-[78px] max-w-7xl items-center justify-between gap-6 px-6">
         <Link href={homeHref} className="flex flex-col gap-[3px]">
@@ -44,6 +44,6 @@ export function Header({
           email={topBar.email}
         />
       </div>
-    </header>
+    </div>
   )
 }

@@ -35,10 +35,10 @@ COPY LICENSE.md /app/LICENSE.md
 
 LABEL org.opencontainers.image.licenses=FSL-1.1-ALv2
 
-USER node
+USER 1000:1000
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD wget -qO /dev/null http://127.0.0.1:3000/healthz || exit 1
+  CMD ["wget", "-qO", "/dev/null", "http://127.0.0.1:3000/healthz"]
 
 ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["node", "/app/packages/next-integration/server.js"]

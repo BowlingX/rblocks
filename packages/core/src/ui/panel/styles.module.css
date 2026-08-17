@@ -34,14 +34,17 @@
     container-type: scroll-state;
     background-color: var(--blocks-card);
 
-    > .header {
+    > .header,
+    > .headerSuffix {
       @container scroll-state(stuck: top) {
         box-shadow: 0 1px 0 var(--blocks-border);
       }
     }
   }
 
-  .body .root:last-child {
+  /* fallow-ignore-next-line css-selector-complexity -- the last section of the body, also through the rjsf field wrapper every array section is the only child of */
+  .body > .root:last-child,
+  .body :last-child > .root:last-child {
     margin-bottom: -1px;
   }
 
@@ -73,6 +76,7 @@
   }
 
   .headerSuffix {
+    align-self: stretch;
     padding-inline: var(--blocks-spacing-sm);
   }
 
