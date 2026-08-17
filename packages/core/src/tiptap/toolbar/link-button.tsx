@@ -17,7 +17,7 @@ import {
   readLinkMarkAttrs,
   setLinkMark,
 } from '#tiptap/extensions'
-import { IconButton } from '#ui/icon-button'
+import { ToggleButton } from '#ui/toggle-button'
 import { Toolbar } from '#ui/toolbar'
 
 import type { LinkFormValues } from './link-mark-values.js'
@@ -126,13 +126,12 @@ export const LinkButton = memo(function LinkButton({
       trigger={
         <Toolbar.Button
           render={
-            <IconButton
-              variant="ghost"
+            <ToggleButton
+              icon={LINK_ICON}
               aria-label={title}
+              pressed={editing}
               disabled={!state?.canLink}
-            >
-              {LINK_ICON}
-            </IconButton>
+            />
           }
         />
       }

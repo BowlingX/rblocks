@@ -107,7 +107,7 @@ export const EditImageButton = memo(function EditImageButton({
         <Toolbar.Button
           render={
             <IconButton
-              variant="ghost"
+              size="md"
               aria-label={intl.formatMessage(messages.editImage)}
               onClick={openDialog}
             >

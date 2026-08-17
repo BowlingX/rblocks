@@ -110,7 +110,7 @@ function FloatingBottomBar({
         disabled={!canUndo}
         onClick={onUndo}
         render={
-          <IconButton aria-label={intl.formatMessage(messages.undo)}>
+          <IconButton size="md" aria-label={intl.formatMessage(messages.undo)}>
             <Undo2 />
           </IconButton>
         }
@@ -119,7 +119,7 @@ function FloatingBottomBar({
         disabled={!canRedo}
         onClick={onRedo}
         render={
-          <IconButton aria-label={intl.formatMessage(messages.redo)}>
+          <IconButton size="md" aria-label={intl.formatMessage(messages.redo)}>
             <Redo2 />
           </IconButton>
         }
