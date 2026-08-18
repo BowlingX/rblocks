@@ -16,6 +16,7 @@ import {
   PAGE_TARGET,
   READY_IMAGE,
   READY_IMAGE_MARKER,
+  UNKNOWN_ID,
 } from './__fixtures__/resolutions.js'
 import { runtimeOpProblems } from './runtime-checks.js'
 
@@ -314,7 +315,7 @@ describe('runtimeOpProblems', () => {
       const problems = check(doc, {
         op: 'set_props',
         node: hero,
-        patch: { image: '019f9fff-0000-7000-8000-000000000000' },
+        patch: { image: UNKNOWN_ID },
       })
       expect(problems).toHaveLength(1)
       expect(problems[0]?.message).toContain('is not in the library')
@@ -458,7 +459,7 @@ describe('runtimeOpProblems', () => {
             {
               body: linkedDoc({
                 kind: 'asset',
-                asset: { id: '019f9fff-0000-7000-8000-000000000000' },
+                asset: { id: UNKNOWN_ID },
               }),
             },
           ],
@@ -649,7 +650,7 @@ describe('runtimeOpProblems', () => {
 
     it('reports only that an id resolves to nothing', () => {
       const found = checkMeta({
-        ogImageUrl: '019f9fff-0000-7000-8000-000000000000',
+        ogImageUrl: UNKNOWN_ID,
       })
       expect(found).toHaveLength(1)
       expect(found[0]?.message).toContain('is not in the library')

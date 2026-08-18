@@ -13,6 +13,7 @@ import type { ResolvedAsset } from './resolve-assets.js'
 import type { ResolvedLink } from './resolve-links.js'
 
 import { linkedParagraph } from './__fixtures__/pm.js'
+import { READY_IMAGE } from './__fixtures__/resolutions.js'
 import { applyOp } from './apply.js'
 import { walkPmJson } from './pm-json.js'
 import { prepareRichTextEdits } from './richtext-edit.js'
@@ -74,14 +75,6 @@ const components: ComponentDescriptor[] = [
     richText: [richTextConstraint('items.*.body')],
   },
 ]
-
-const READY_IMAGE: ResolvedAsset = {
-  id: '019f9fff-3882-703d-9ffe-f91cf3decf2a',
-  kind: 'image',
-  width: 1920,
-  height: 1330,
-  thumbhash: 'abc',
-}
 
 function paragraph(text: string) {
   return { type: 'paragraph', content: [{ type: 'text', text }] }
