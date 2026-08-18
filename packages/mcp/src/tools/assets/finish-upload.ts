@@ -14,12 +14,10 @@ import {
 } from './upload-lifecycle.js'
 
 const DESCRIPTION = [
-  'Complete an upload started by upload_asset in its presigned mode, once the',
-  'bytes have been PUT, and wait for the asset to become referenceable.',
-  'Also the way to keep waiting when upload_asset returned before processing',
-  'finished; on an asset already uploaded it just reports the current state.',
-  'Pass `cancel` instead to abandon an upload whose bytes were never sent,',
-  'freeing the pending-upload slot it holds.',
+  'Complete a presigned upload once the bytes are PUT, and wait until the asset',
+  'is referenceable; also the way to keep waiting after upload_asset returned',
+  'before processing finished. Pass `cancel` to abandon an upload whose bytes',
+  'were never sent and free its slot.',
 ].join(' ')
 
 const InputSchema = z.object({
@@ -56,8 +54,7 @@ export function registerFinishUploadTool(
 
       const report = progressReporter(ctx)
 
-      // Finalizing is idempotent, but an asset already past `pending` must not
-      // be pushed through it again.
+      // Finalizing is idempotent, but an asset already past `pending` must not go through it again.
       const current = await readAssetState(gql, input.assetId)
       if (current.state === 'pending') await finalize(gql, input.assetId)
 

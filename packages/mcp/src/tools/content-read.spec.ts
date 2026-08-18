@@ -1,4 +1,5 @@
 import type { AuthInfo, OAuthTokenVerifier } from '@modelcontextprotocol/server'
+import type { SchemaRegistry } from '@rblocks/core/cms'
 
 import {
   Client,
@@ -9,7 +10,6 @@ import { ErrorCode } from '@rblocks/core/errors'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import type { McpSchemaRegistry } from '../registry/types.js'
 import type { FindDocumentsInput, GetDocumentInput } from './content-read.js'
 
 import {
@@ -30,7 +30,7 @@ const HOST = 'app.example.com'
 const GRAPHQL_ENDPOINT = 'https://api.example.com/api/graphql'
 const TOKEN = 'valid-token'
 
-const schemaRegistry: McpSchemaRegistry = {
+const schemaRegistry: SchemaRegistry = {
   hero: {
     type: 'hero',
     props: z.object({ title: z.string() }),
@@ -193,7 +193,6 @@ describe('content read tools', () => {
   })
 
   it('resolves a symbol row against the symbol tree, not the page tree', async () => {
-    // A symbol row is absent from documentTrees, so the page query found nothing.
     responses = [
       answer(ResolveSymbolQuery, {
         symbolTrees: {
@@ -281,8 +280,6 @@ describe('content read tools', () => {
   })
 
   it('reads the assembled copy from GraphQL when asked for it', async () => {
-    // The default path reads the live room instead, which needs a running
-    // collaboration server and is covered end to end rather than here.
     responses = [
       answer(ResolvePageQuery, {
         documentTrees: {

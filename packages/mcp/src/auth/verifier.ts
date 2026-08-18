@@ -8,7 +8,7 @@ export interface JwksVerifierOptions {
   jwksUrl: string
   /** Expected `iss` claim, e.g. `https://auth.example.com/api/auth`. */
   issuer: string
-  /** Expected `aud` claim — the canonical URL of this MCP endpoint (RFC 8707 `resource`). */
+  /** Expected `aud` claim: the canonical URL of this MCP endpoint (RFC 8707 `resource`). */
   audience: string
 }
 

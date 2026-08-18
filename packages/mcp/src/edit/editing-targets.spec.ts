@@ -50,8 +50,7 @@ describe('editingTargetsOf', () => {
   })
 
   it('yields nothing for root parents, ref parents and document metadata', () => {
-    // A ref names a node this batch has yet to create; the post-apply `extend`
-    // marks it, and publishing "@s" would be a node id nobody can resolve.
+    // Publishing "@s" would be a node id nobody can resolve; the post-apply `extend` covers it.
     const ops: EditOp[] = [
       { op: 'add_component', parent: 'root', type: 'card' },
       { op: 'add_component', parent: '@s:slides', type: 'card' },

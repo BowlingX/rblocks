@@ -1,8 +1,4 @@
-/**
- * The tool-result envelope. `content` carries the same value as
- * `structuredContent` because a client that does not read structured output
- * sees only the text block.
- */
+/** `content` mirrors `structuredContent` because a client without structured output sees only text. */
 export function jsonResult<Value>(value: Value) {
   return {
     content: [{ type: 'text' as const, text: JSON.stringify(value) }],

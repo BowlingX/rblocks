@@ -77,9 +77,6 @@ describe('createRoomPool', () => {
   })
 
   it('shares one join between callers that overlap it', async () => {
-    // The entry must be published before the join settles: otherwise two
-    // calls on the same document both open a socket, and the map keeps only
-    // the second — leaking the first with no lease to close it.
     const room = fakeRoom()
     const { pool, open } = poolOf(
       [],
@@ -105,8 +102,6 @@ describe('createRoomPool', () => {
   })
 
   it('replaces a pooled room whose socket dropped while it sat idle', async () => {
-    // Reusing it would serve whatever the document last received as if it were
-    // the room's live state, and write edits into a connection nobody reads.
     const stale = fakeRoom()
     const fresh = fakeRoom()
     const { pool, open } = poolOf([stale, fresh])
@@ -183,8 +178,6 @@ describe('createRoomPool', () => {
   })
 
   it('drops the least recently used idle room instead of growing without bound', async () => {
-    // An agent walking a tree would otherwise hold a synced document and an
-    // open socket per document it touched.
     const created: FakeRoom[] = []
     const { pool } = poolOf([], () => {
       const room = fakeRoom()

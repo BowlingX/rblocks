@@ -1,2 +1,2 @@
-/** An intentional, model-facing failure: its message is forwarded verbatim where other thrown errors are redacted. */
+/** A deliberate, model-facing failure: its message is forwarded verbatim; other thrown errors are redacted. */
 export class ToolError extends Error {}

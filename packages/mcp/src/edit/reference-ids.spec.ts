@@ -1,0 +1,84 @@
+import { asset, link } from '@rblocks/core/fields'
+import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+
+import type { ComponentDescriptor } from '../registry/project-schema.js'
+import type { EditOp } from './ops.js'
+
+import { collectReferenceFields } from '../registry/reference-fields.js'
+import {
+  PAGE_ROW,
+  READY_IMAGE,
+  READY_VIDEO,
+} from './__fixtures__/resolutions.js'
+import { referenceIdsOf } from './reference-ids.js'
+
+const IMAGE_ID = READY_IMAGE.id
+const VIDEO_ID = READY_VIDEO.id
+
+const hero: ComponentDescriptor = {
+  type: 'hero',
+  propsSchema: {},
+  slots: [],
+  externalFields: [],
+  richText: [],
+  references: collectReferenceFields(
+    z.object({
+      image: asset(),
+      gallery: asset({ multiple: true }),
+      cta: link(),
+    }),
+  ),
+}
+
+const page = {
+  references: collectReferenceFields(
+    z.object({ ogImageUrl: asset(), related: link() }),
+  ),
+}
+
+describe('referenceIdsOf', () => {
+  const ops: EditOp[] = [
+    {
+      op: 'add_component',
+      parent: 'root',
+      type: 'hero',
+      props: { image: IMAGE_ID, cta: PAGE_ROW },
+    },
+    {
+      op: 'set_props',
+      node: 'node-1',
+      patch: { gallery: [VIDEO_ID, { id: IMAGE_ID }] },
+    },
+    { op: 'delete', node: 'node-2' },
+  ]
+
+  it('collects the ids of both kinds across a batch', () => {
+    expect(referenceIdsOf(ops, [hero], [])).toEqual({
+      assets: [IMAGE_ID, VIDEO_ID],
+      links: [PAGE_ROW],
+    })
+  })
+
+  it('collects nothing for a component that declares no references', () => {
+    expect(referenceIdsOf(ops, [{ ...hero, references: [] }], [])).toEqual({
+      assets: [],
+      links: [],
+    })
+  })
+
+  it('collects the ids a set_document_meta patch names against every document type', () => {
+    expect(
+      referenceIdsOf(
+        [
+          {
+            op: 'set_document_meta',
+            patch: { ogImageUrl: IMAGE_ID, related: PAGE_ROW },
+          },
+        ],
+        [],
+        [page],
+      ),
+    ).toEqual({ assets: [IMAGE_ID], links: [PAGE_ROW] })
+  })
+})

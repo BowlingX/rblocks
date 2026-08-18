@@ -257,7 +257,7 @@ describe('manage_tree create_folder', () => {
 })
 
 describe('manage_tree rename', () => {
-  const uuid = '123e4567-e89b-12d3-a456-426614174000'
+  const uuid = crypto.randomUUID()
 
   it('renames a row id without reading the tree', async () => {
     client.queue(renamed)

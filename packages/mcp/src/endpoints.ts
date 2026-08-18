@@ -1,19 +1,20 @@
 import type { Implementation } from '@modelcontextprotocol/server'
+import type { SchemaRegistry } from '@rblocks/core/cms'
+import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
 import type { McpAssetMetadataSchema } from './registry/asset-metadata.js'
-import type {
-  McpDocumentTypeRegistry,
-  McpSchemaRegistry,
-} from './registry/types.js'
 
 import { createMcpRouteHandler } from './handler.js'
 import { createProtectedResourceMetadataHandler } from './protected-resource.js'
 import { MCP_REQUIRED_SCOPES, MCP_SUPPORTED_SCOPES } from './scopes.js'
 
-export interface McpEndpointsOptions {
-  schemaRegistry: McpSchemaRegistry
+export interface McpEndpointsOptions<
+  TRegistry extends SchemaRegistry = SchemaRegistry,
+  TDocumentTypes extends DocumentTypeRegistry = DocumentTypeRegistry,
+> {
+  schemaRegistry: TRegistry
   /** Document types a page or template may be created as. */
-  documentTypeRegistry?: McpDocumentTypeRegistry
+  documentTypeRegistry?: TDocumentTypes
   /** The workspace's `assetMetadataSchema`, describing an asset's custom fields. */
   assetMetadataSchema?: McpAssetMetadataSchema
   /** Hostnames `upload_asset` may fetch a `sourceUrl` from. Empty means any public host. */
@@ -43,7 +44,10 @@ export interface McpEndpoints {
 }
 
 /** Builds both surfaces from one config so their advertised scopes cannot drift. */
-export function createMcpEndpoints(options: McpEndpointsOptions) {
+export function createMcpEndpoints<
+  TRegistry extends SchemaRegistry,
+  TDocumentTypes extends DocumentTypeRegistry,
+>(options: McpEndpointsOptions<TRegistry, TDocumentTypes>) {
   return {
     mcp: createMcpRouteHandler({
       schemaRegistry: options.schemaRegistry,

@@ -119,9 +119,8 @@ export const ResolveLinkTargetsQuery = graphql(`
 `)
 
 /**
- * `resolvedDocument` serves the PUBLISHED mirror unless a variant is named —
- * omitting `variantId` selects the published copy, null until published.
- * Editing tools always want the draft.
+ * `resolvedDocument` serves the PUBLISHED mirror unless a variant is named,
+ * null until published; editing tools always want the draft.
  */
 export const DraftDocumentQuery = graphql(`
   query McpDraftDocument($rowId: UUID!, $variantId: UUID!) {
@@ -150,10 +149,8 @@ export const DraftSymbolQuery = graphql(`
   }
 `)
 
-// Both asset queries project their rows through assetResults, so the selection
-// is shared: spelled out twice, a field added to one and not the other would
-// surface as a type error in the projection rather than in the query.
-/** The folder listing and the asset listing share this head and one projection. */
+// Both asset queries project their rows through assetResults, so the selection is
+// shared: a field added to one and not the other would surface as a projection type error.
 export const AssetTreeHeadFragment = graphql(`
   fragment McpAssetTreeHead on AssetTree {
     rowId

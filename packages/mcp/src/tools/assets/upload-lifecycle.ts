@@ -17,10 +17,7 @@ const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9._~-]*[a-z0-9])?$/u
 
 export type ProgressReporter = (message: string) => void
 
-/**
- * The spec forbids progress a client did not ask for, and delivery is advisory
- * anyway — `json` response mode drops mid-call notifications.
- */
+/** The spec forbids unrequested progress; delivery is advisory (`json` mode drops mid-call notifications). */
 export function progressReporter(ctx: ServerContext): ProgressReporter {
   const progressToken = ctx.mcpReq._meta?.progressToken
   if (progressToken === undefined) return () => {}
@@ -104,10 +101,7 @@ export function signedHeaders(value: unknown): Record<string, string> {
   )
 }
 
-/**
- * `content-type` is signed, so the returned headers go back verbatim — SVG is
- * presigned as `application/octet-stream` while the row keeps `image/svg+xml`.
- */
+/** `content-type` is signed, so the headers go back verbatim (SVG is presigned as octet-stream). */
 export async function putBytes(
   target: { method: string; url: string; headers: Record<string, string> },
   bytes: Buffer,

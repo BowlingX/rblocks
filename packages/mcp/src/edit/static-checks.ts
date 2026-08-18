@@ -67,9 +67,8 @@ function checkAdd(
 }
 
 /**
- * A slot belongs to the component that declares it. Detaching one leaves the
- * component with nowhere to put children, and every renderer drops whatever
- * hangs below a slot parented to something that never declared it.
+ * A slot belongs to the component that declares it; every renderer drops whatever hangs below
+ * a slot parented to something that never declared it.
  */
 function checkNotSlot(nodeId: string, index: number, op: string, verb: string) {
   if (!isSlotId(nodeId)) return []
@@ -83,9 +82,8 @@ function checkNotSlot(nodeId: string, index: number, op: string, verb: string) {
 }
 
 function checkMove(op: Extract<EditOp, { op: 'move' }>, index: number) {
-  // `canDropType` answers `true` for before/after against a slot id — it
-  // resolves the parent to the slot's owner, laundering allowedTypes. This is
-  // the only gate for that case.
+  // `canDropType` answers `true` for before/after against a slot id (it resolves the parent to
+  // the slot's owner, laundering allowedTypes), so this is the only gate for that case.
   if (isSlotId(op.target) && op.position !== 'inside') {
     return [
       {
@@ -107,8 +105,8 @@ function checkDelete(
 ) {
   const verb = op.op === 'delete' ? 'deleted' : 'duplicated'
   if (op.node !== ROOT) return checkNotSlot(op.node, index, op.op, verb)
-  // deleteNode empties `values` before the tree layer throws, and Y.transact
-  // does not roll back — the wipe would commit and broadcast.
+  // deleteNode empties `values` before the tree layer throws, and Y.transact does not roll
+  // back, so the wipe would commit and broadcast.
   return [
     {
       index,
@@ -202,9 +200,8 @@ function overlapsField(patchPath: string, fieldPath: string) {
 }
 
 /**
- * Section edits are assembled from the field as it is when the batch starts,
- * so another write to the same field in the same batch would clobber them (or
- * be clobbered) wholesale — refused rather than ordered.
+ * Section edits are assembled from the field as it is when the batch starts, so another write
+ * to the same field in the same batch would clobber them (or be clobbered) wholesale.
  */
 function crossFieldProblems(ops: EditOp[]) {
   const problems: OpProblem[] = []
@@ -242,10 +239,7 @@ function crossFieldProblems(ops: EditOp[]) {
   return problems
 }
 
-/**
- * Checks that need only the op and the component registry, so they run before
- * any room is opened and before anything is mutated.
- */
+/** Needs only the ops and the component registry, so it runs before any room opens or anything mutates. */
 export function staticOpProblems(
   ops: EditOp[],
   components: ComponentDescriptor[],

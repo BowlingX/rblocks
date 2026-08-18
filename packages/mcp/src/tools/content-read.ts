@@ -13,7 +13,14 @@ import {
   FindSymbolsQuery,
   FindTemplatesQuery,
 } from '../graphql/operations.js'
-import { resolveTreeRow, type TreeKind, TreeKindSchema } from './resolve-row.js'
+import {
+  defaultVariantIdOf,
+  documentIdOf,
+  type ResolvedTreeRow,
+  resolveTreeRow,
+  type TreeKind,
+  TreeKindSchema,
+} from './resolve-row.js'
 import { errorResult, jsonResult } from './result.js'
 import { STAMP_NOTE, STAMP_SHAPE, stampOf } from './stamps.js'
 import {
@@ -27,38 +34,26 @@ const KindSchema = TreeKindSchema.describe(
 )
 
 const FIND_DESCRIPTION = [
-  'Find documents by name, slug path, metadata or draft content.',
-  'Every term must match and terms match by prefix, so "abo pri" finds',
-  '"About Pricing". Name and slug matches rank above content matches.',
-  'Searches draft content only (published content is not indexed) and lags a',
-  'document someone is editing right now by a few seconds. Content matches span',
-  'every variant of a document, which is returned once however many of its',
-  'variants matched, so a hit may be text only a non-default variant carries;',
-  "get_document's `variants` tells them apart.",
+  'Find documents by name, slug path, metadata or draft content. Every term',
+  'must match, by prefix ("abo pri" finds "About Pricing"); name and slug',
+  'matches rank first. Only drafts are indexed, a few seconds behind live',
+  'edits. Content matches span every variant, so a hit may be text only a',
+  "non-default variant carries; get_document's `variants` tells them apart.",
   STAMP_NOTE,
 ].join(' ')
 
 const GET_DESCRIPTION = [
-  "Read a document's current content as JSON, live from the editing session:",
-  'it reflects what a human editing right now has typed, and the node ids it',
-  'returns are the ones edit_document addresses. A slot is',
-  '`${nodeId}:${slotName}`.',
-  'A `$symbol-ref` node marks where a symbol is placed; its content lives in',
-  "that symbol's own document, so read it by passing that symbol's row id with",
-  '`kind: "symbol"`. A row id means nothing without the tree it came from, so',
-  'pass the same `kind` find_documents searched; pages are the default.',
-  'Also reports `metadata`, the stored document metadata, null until something',
-  'writes it (a document type carries its defaults without materialising them).',
-  'That is how a set_document_meta write is verified.',
-  'Pass `assembled: true` instead to get the page as a reader meets it, with',
-  'every symbol expanded in place. Better for reviewing headings and copy across',
-  'a whole page, but those ids cannot be edited here and it reports no metadata,',
-  'being served from the database rather than the live room. Not for templates.',
-  'Reports the `variantId` it read and whether that is the baseline. A document',
-  'holding more than one variant also reports `variants`; pass one of their ids',
-  'as `variant` to read that one instead. Omitting `variant` reads whatever the',
-  'editor opens: the variant published and in its window right now, else the',
-  'baseline, so on a scheduled page that is not necessarily the baseline.',
+  "Read a document's content live from the editing session, with the node ids",
+  'edit_document addresses; a slot is `${nodeId}:${slotName}`. Pass the same',
+  '`kind` find_documents searched (pages by default). A `$symbol-ref` node',
+  'places a symbol whose content lives in its own document: read it with',
+  '`kind: "symbol"`. `metadata` is null until something writes it.',
+  '`assembled: true` returns the page as a reader meets it, symbols expanded,',
+  'for review only: its ids cannot be edited, it carries no metadata, and',
+  'templates have no assembled form.',
+  'Reports the `variantId` read and whether it is the baseline, plus `variants`',
+  'when there are several; omitting `variant` reads the one the editor opens,',
+  'which on a scheduled page need not be the baseline.',
   STAMP_NOTE,
 ].join(' ')
 
@@ -157,7 +152,7 @@ const GetInputSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      'Expand symbols in place and read the saved copy instead of the live session. For review, not for editing.',
+      'Read the saved copy with symbols expanded; for review, not editing.',
     ),
   variant: z
     .string()
@@ -195,18 +190,6 @@ function registerFind(server: ToolServer, deps: ContentReadDeps) {
   )
 }
 
-function variantOf(node: unknown): string | undefined {
-  if (typeof node !== 'object' || node === null) return undefined
-  const record = node as { defaultVariant?: { rowId?: string } }
-  return record.defaultVariant?.rowId
-}
-
-function documentIdOf(node: unknown): string | undefined {
-  if (typeof node !== 'object' || node === null) return undefined
-  const record = node as { documentId?: string | null }
-  return record.documentId ?? undefined
-}
-
 /** The resolver answers `{ root }` or nothing; the JSON scalar types it as opaque. */
 function staticContentOf(value: unknown): StaticDocument | null {
   if (typeof value !== 'object' || value === null) return null
@@ -214,9 +197,7 @@ function staticContentOf(value: unknown): StaticDocument | null {
   return Array.isArray(document.root) ? document : null
 }
 
-type ResolvedRow = NonNullable<Awaited<ReturnType<typeof resolveTreeRow>>>
-
-function rowFields(node: ResolvedRow): z.infer<typeof DocumentRowSchema> {
+function rowFields(node: ResolvedTreeRow): z.infer<typeof DocumentRowSchema> {
   const stamps = stampOf(node)
   // A folder row carries none of the document fields, `type` only a page.
   if (!('slugPath' in node)) {
@@ -243,10 +224,7 @@ function liveFields(
   }
 }
 
-/**
- * Naming the variant selects the draft; omitting it serves the published
- * mirror, null until someone publishes.
- */
+/** Naming the variant selects the draft; omitting it serves the published mirror, null until publish. */
 async function draftNode(
   gql: GraphQLClient,
   args: GetDocumentInput,
@@ -284,7 +262,7 @@ function assembledProblem(tree: TreeKind, assembled: boolean | undefined) {
 async function variantFields(
   deps: ContentReadDeps,
   args: GetDocumentInput,
-  node: unknown,
+  node: ResolvedTreeRow,
   defaultVariantId: string,
 ) {
   const documentId = documentIdOf(node) ?? defaultVariantId
@@ -293,7 +271,6 @@ async function variantFields(
   return {
     variantId,
     isBaseline: variants[0]?.variantId === variantId,
-    // Only worth reporting where there is a choice to make.
     ...(variants.length > 1 ? { variants } : {}),
     ...(args.assembled
       ? await draftOf(deps.gql, args, variantId)
@@ -322,7 +299,7 @@ function registerGet(server: ToolServer, deps: ContentReadDeps) {
           `No ${tree} tree row "${args.rowId}". If this row came from a different tree, pass \`kind\`; find_documents reports which tree it searched.`,
         )
       }
-      const defaultVariantId = variantOf(node)
+      const defaultVariantId = defaultVariantIdOf(node)
       if (!defaultVariantId) return jsonResult(rowFields(node))
 
       return jsonResult({

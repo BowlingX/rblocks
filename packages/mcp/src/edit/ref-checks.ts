@@ -110,10 +110,7 @@ function nodeFields(op: EditOp) {
   }
 }
 
-/**
- * Refs resolve to ids only inside the transaction, so everything about them is
- * decided here — from the ops and the registry alone, before any room opens.
- */
+/** Refs resolve to ids only inside the transaction, so everything about them is decided here. */
 export function refProblems(ops: EditOp[], components: ComponentDescriptor[]) {
   const defs = definitions(ops, components)
   const problems: OpProblem[] = []

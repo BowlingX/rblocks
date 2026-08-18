@@ -2,19 +2,20 @@ import { LINK_KINDS } from '@rblocks/core/tiptap/schema'
 import { z } from 'zod'
 
 import type { ReferenceFieldConstraint } from '../registry/reference-fields.js'
+import type { RichTextConstraint } from '../registry/richtext-constraints.js'
 
 /**
- * Align- and list-items group as a nested array, which JSON Schema cannot
- * constrain further; the toolbar vocabulary itself exists in core as a type
- * only, so the entries stay strings rather than an enum.
+ * The toolbar vocabulary exists in core as a type only, so the wire carries strings; the type is
+ * asserted because these values are projected from core meta, never parsed from a caller.
  */
 const ToolbarEntrySchema = z.union([z.string(), z.array(z.string()).readonly()])
+const FeaturesSchema = z
+  .union([z.literal('auto'), z.array(ToolbarEntrySchema).readonly()])
+  .optional() as z.ZodType<RichTextConstraint['features']>
 
 export const RichTextConstraintSchema = z.object({
   path: z.string(),
-  features: z
-    .union([z.literal('auto'), z.array(ToolbarEntrySchema).readonly()])
-    .optional(),
+  features: FeaturesSchema,
   singleBlock: z
     .object({ tag: z.enum(['paragraph', 'heading', 'inline']) })
     .optional(),
@@ -25,7 +26,7 @@ export const RichTextConstraintSchema = z.object({
   headingLevels: z.array(z.number()).readonly().optional(),
   linkKinds: z.array(z.enum(LINK_KINDS)).readonly().optional(),
   example: z.unknown(),
-})
+}) satisfies z.ZodType<RichTextConstraint>
 
 export const ReferenceFieldSchema = z.object({
   path: z.string(),

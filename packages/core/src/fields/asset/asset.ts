@@ -12,6 +12,7 @@ import {
   serializeImageDeliveryConfig,
 } from '#cms/assets'
 import { registerCmsMeta } from '#schema'
+import { uuidSchema } from '#utils/uuid'
 
 import type { AssetDelivery, AssetFieldValue, AssetMap } from './types.js'
 
@@ -76,7 +77,7 @@ export const assetKindSchema = z.enum(['image', 'video', 'other'])
 const assetValueSchema = z
   .object({
     $asset: z.literal(true),
-    id: z.uuid(),
+    id: uuidSchema,
     kind: assetKindSchema,
     width: z.number().nullish(),
     height: z.number().nullish(),

@@ -20,25 +20,17 @@ import {
 } from './result-schemas.js'
 
 const FIND_ASSETS_DESCRIPTION = [
-  'Find assets in the media library. Omitting `query` lists every asset',
-  'whatever folder holds it, and names those folders under `folders`, so',
-  '`folder` can narrow a follow-up listing to one of them and everything nested',
-  'inside it. A `query` matches filename, alt text, tags and folder names, and',
-  'always spans the whole tree.',
-  'Asset props and richtext asset nodes reference an asset by id, never by URL',
-  'or path, so use this to obtain the id first: that id is `assetId`, not',
-  '`nodeRowId`, which addresses the library entry holding it. Only assets in',
-  'the `ready` state can be referenced; anything else is still being processed.',
-  'Images and videos also report intrinsic width and height, images a thumbhash',
-  'placeholder. edit_document stores them alongside the id, so there is no need',
-  'to pass them.',
-  'A reported `nextCursor` means more assets follow; pass it back to continue',
-  'where the listing stopped. `foldersTruncated` means the library holds more',
-  'folders than were listed.',
-  'Rows also carry the editable metadata update_asset patches: `altText`,',
-  '`tags` and any `customMetadata` this project defines. Alt text belongs to',
-  'the asset and applies everywhere; to word it differently in one place, set',
-  '`alt` on that prop instead.',
+  'Find assets in the media library. Without `query` it lists every asset and',
+  'names the folders under `folders`, so `folder` can narrow a follow-up to one',
+  'subtree; a `query` matches filename, alt text, tags and folder names across',
+  'the whole tree.',
+  'Reference an asset by its `assetId` (not `nodeRowId`, the library entry),',
+  'and only in state `ready`. Dimensions and thumbhash are reported but need',
+  'not be passed; edit_document stores them from the row.',
+  '`nextCursor` continues a listing; `foldersTruncated` means more folders',
+  'exist than were listed. Rows carry the metadata update_asset patches:',
+  '`altText`, `tags` and `customMetadata`. Alt text applies everywhere the',
+  'asset appears; set `alt` on a prop to word it differently in one place.',
   STAMP_NOTE,
 ].join(' ')
 
@@ -55,7 +47,7 @@ const InputSchema = z.object({
     .string()
     .optional()
     .describe(
-      'Folder tree row id, as returned in `folders`. Lists that folder and everything nested inside it. Ignored while searching, which spans the whole tree.',
+      'Folder row id from `folders`, listing it and everything nested inside; ignored while searching.',
     ),
   category: CategorySchema.optional(),
   limit: z.number().int().min(1).max(100).optional(),

@@ -26,9 +26,8 @@ export interface FieldTarget<TConstraint> {
 }
 
 /**
- * A declared field may sit below the written path — a whole `items` array
- * carries one per item — so writes are matched against each declared path
- * rather than looked up by exact path.
+ * A declared field may sit below the written path (a whole `items` array carries one per item),
+ * so writes are matched against each declared path rather than looked up by exact path.
  */
 export function fieldTargets<TConstraint extends { path: string }>(
   constraints: readonly TConstraint[],

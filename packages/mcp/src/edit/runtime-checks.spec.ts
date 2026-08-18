@@ -1,16 +1,23 @@
 import { createPageDocument, type SchemaRegistry } from '@rblocks/core/cms'
 import { asset, link } from '@rblocks/core/fields'
+import { type DocumentTypeRegistry, field } from '@rblocks/core/schema'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { z } from 'zod'
 
 import type { ComponentDescriptor } from '../registry/project-schema.js'
 import type { EditOp } from './ops.js'
-import type { ResolvedAsset } from './resolve-assets.js'
-import type { ResolvedLink } from './resolve-links.js'
 
+import { projectDocumentTypeRegistry } from '../registry/document-types.js'
 import { collectReferenceFields } from '../registry/reference-fields.js'
 import { linkedDoc } from './__fixtures__/pm.js'
+import {
+  PAGE_ROW,
+  PAGE_TARGET,
+  READY_IMAGE,
+  READY_IMAGE_MARKER,
+  UNKNOWN_ID,
+} from './__fixtures__/resolutions.js'
 import { runtimeOpProblems } from './runtime-checks.js'
 
 const registry = {
@@ -80,30 +87,29 @@ const components: ComponentDescriptor[] = [
   }),
 ]
 
-const READY_IMAGE: ResolvedAsset = {
-  id: '019f9fff-3882-703d-9ffe-f91cf3decf2a',
-  kind: 'image',
-  width: 1920,
-  height: 1330,
-  thumbhash: 'abc',
+const documentTypeRegistry: DocumentTypeRegistry = {
+  page: {
+    type: 'page',
+    meta: z.object({
+      ogImageUrl: asset(),
+      related: link(),
+      summary: field.richtext({ assets: {} }),
+    }),
+    externalFields: [],
+  },
 }
+const documentTypes = projectDocumentTypeRegistry(documentTypeRegistry)
 
-const PAGE_ROW = '019fa003-06b5-7f93-8feb-6538453c17f7'
-const PAGE_TARGET: ResolvedLink = {
-  documentId: '2d9985a9-00fb-4e66-8ee6-1dfdb9ec2247',
-  slugPath: 'greek-getaway',
-}
-
-function makeDoc() {
-  const ydoc = new Y.Doc()
-  return createPageDocument({ ydoc, registry })
+function makeDoc(type?: string) {
+  return createPageDocument({ ydoc: new Y.Doc(), registry, type })
 }
 
 function check(doc: ReturnType<typeof makeDoc>, ...ops: EditOp[]) {
   return runtimeOpProblems(doc, ops, {
     components,
     schemaRegistry: registry,
-    documentTypes: {},
+    documentTypes,
+    documentTypeRegistry,
     symbols: new Map(),
     assets: new Map([[READY_IMAGE.id, READY_IMAGE]]),
     links: new Map([[PAGE_ROW, PAGE_TARGET]]),
@@ -112,8 +118,6 @@ function check(doc: ReturnType<typeof makeDoc>, ...ops: EditOp[]) {
 
 describe('runtimeOpProblems', () => {
   it('allows adding at the document root', () => {
-    // `root` is not a node in `values`; asking canDropType about it throws
-    // internally, which read as a refusal until this was special-cased.
     const doc = makeDoc()
     expect(
       check(doc, { op: 'add_component', parent: 'root', type: 'hero' }),
@@ -155,8 +159,6 @@ describe('runtimeOpProblems', () => {
   })
 
   it('leaves a ref parent to the static checks', () => {
-    // The slot exists only once this batch creates its component, so the
-    // document cannot answer — refProblems already did, from the descriptors.
     const doc = makeDoc()
     expect(
       check(doc, { op: 'add_component', parent: '@s:slides', type: 'hero' }),
@@ -168,7 +170,8 @@ describe('runtimeOpProblems', () => {
         {
           components,
           schemaRegistry: registry,
-          documentTypes: {},
+          documentTypes,
+          documentTypeRegistry,
           symbols: new Map([[0, 'doc-1']]),
           assets: new Map(),
           links: new Map(),
@@ -185,8 +188,6 @@ describe('runtimeOpProblems', () => {
   })
 
   it('refuses invalid creation props before the transaction, not inside it', () => {
-    // addNode parses props too but THROWS inside ydoc.transact, which does
-    // not roll back — an invalid op mid-batch would still broadcast earlier ops.
     const doc = makeDoc()
     const problems = check(doc, {
       op: 'add_component',
@@ -210,8 +211,6 @@ describe('runtimeOpProblems', () => {
   })
 
   it('refuses a creation prop the component does not declare', () => {
-    // safeParse strips an undeclared key rather than refusing it, and
-    // populatePropsFromSchema then writes it into the node verbatim.
     const doc = makeDoc()
     const problems = check(doc, {
       op: 'add_component',
@@ -243,14 +242,7 @@ describe('runtimeOpProblems', () => {
         patch: { image: READY_IMAGE.id },
       }
       expect(check(doc, op)).toEqual([])
-      expect(op.patch['image']).toEqual({
-        $asset: true,
-        id: READY_IMAGE.id,
-        kind: 'image',
-        width: 1920,
-        height: 1330,
-        thumbhash: 'abc',
-      })
+      expect(op.patch['image']).toEqual(READY_IMAGE_MARKER)
     })
 
     it('rebuilds the snapshot a caller supplied rather than trusting it', () => {
@@ -318,14 +310,12 @@ describe('runtimeOpProblems', () => {
     })
 
     it('says only that an id resolves to nothing', () => {
-      // The raw id stays in place when nothing could be built from it, so a
-      // schema complaint about it would describe input, not storage.
       const doc = makeDoc()
       const hero = doc.addNode('root', 'hero')
       const problems = check(doc, {
         op: 'set_props',
         node: hero,
-        patch: { image: '019f9fff-0000-7000-8000-000000000000' },
+        patch: { image: UNKNOWN_ID },
       })
       expect(problems).toHaveLength(1)
       expect(problems[0]?.message).toContain('is not in the library')
@@ -343,8 +333,6 @@ describe('runtimeOpProblems', () => {
     })
 
     it('refuses a patch that addresses a field inside a reference', () => {
-      // The hole that produced stored values with an id and no kind: the leaf
-      // schema is a uuid, so nothing below this level can catch it.
       const doc = makeDoc()
       const hero = doc.addNode('root', 'hero')
       const problems = check(doc, {
@@ -356,8 +344,6 @@ describe('runtimeOpProblems', () => {
         'addresses a field inside an asset reference',
       )
       expect(problems[0]?.message).toContain('{"image": "<id>"}')
-      // The second message is what the Properties sidebar would say about the
-      // value this write leaves behind, in the same words.
       expect(problems[1]?.message).toContain('would not be valid')
       expect(problems[1]?.message).toContain('at kind')
     })
@@ -387,8 +373,6 @@ describe('runtimeOpProblems', () => {
     })
 
     it('refuses a patch against a slot', () => {
-      // A slot has no props schema, so nothing about the patch is checkable —
-      // setNodeField would write it into the slot's props map regardless.
       const doc = makeDoc()
       const slider = doc.addNode('root', 'slider')
       const problems = check(doc, {
@@ -408,8 +392,6 @@ describe('runtimeOpProblems', () => {
     })
 
     it('validates richtext nested in an array prop', () => {
-      // The constraint path is `items.*.body`, so an exact-path lookup finds
-      // nothing and the value would reach storage unchecked.
       const doc = makeDoc()
       const list = doc.addNode('root', 'list')
       const problems = check(doc, {
@@ -445,7 +427,6 @@ describe('runtimeOpProblems', () => {
     })
 
     it('builds an asset link in richtext from a bare id', () => {
-      // Validating before resolving demanded a `$asset` callers must not write.
       const doc = makeDoc()
       const list = doc.addNode('root', 'list')
       const attrs: Record<string, unknown> = {
@@ -478,7 +459,7 @@ describe('runtimeOpProblems', () => {
             {
               body: linkedDoc({
                 kind: 'asset',
-                asset: { id: '019f9fff-0000-7000-8000-000000000000' },
+                asset: { id: UNKNOWN_ID },
               }),
             },
           ],
@@ -559,8 +540,6 @@ describe('runtimeOpProblems', () => {
     })
 
     it('refuses a move into the node itself or its own subtree', () => {
-      // moveChildToParent throws on the cycle inside ydoc.transact, which
-      // does not roll back — every earlier op in the batch would still broadcast.
       const doc = makeDoc()
       const outer = doc.addNode('root', 'stack')
       const inner = doc.addNode(`${outer}:children`, 'stack')
@@ -645,6 +624,59 @@ describe('runtimeOpProblems', () => {
           slot: 'slides',
         })[0]?.message,
       ).toContain('not an allowed child')
+    })
+  })
+
+  describe('set_document_meta', () => {
+    function checkMeta(patch: Record<string, unknown>) {
+      return check(makeDoc('page'), { op: 'set_document_meta', patch })
+    }
+
+    it('builds an asset reference in metadata from a bare id', () => {
+      const patch = { ogImageUrl: READY_IMAGE.id }
+      expect(checkMeta(patch)).toEqual([])
+      expect(patch.ogImageUrl).toEqual(READY_IMAGE_MARKER)
+    })
+
+    it('builds a page link in metadata from a tree row id', () => {
+      const patch = { related: PAGE_ROW }
+      expect(checkMeta(patch)).toEqual([])
+      expect(patch.related).toEqual({
+        $link: true,
+        id: PAGE_TARGET.documentId,
+        slugPath: PAGE_TARGET.slugPath,
+      })
+    })
+
+    it('reports only that an id resolves to nothing', () => {
+      const found = checkMeta({
+        ogImageUrl: UNKNOWN_ID,
+      })
+      expect(found).toHaveLength(1)
+      expect(found[0]?.message).toContain('is not in the library')
+    })
+
+    it('resolves references inside metadata richtext', () => {
+      const attrs: Record<string, unknown> = {
+        kind: 'document',
+        document: PAGE_ROW,
+      }
+      expect(checkMeta({ summary: linkedDoc(attrs) })).toEqual([])
+      expect(attrs['document']).toEqual({
+        $link: true,
+        id: PAGE_TARGET.documentId,
+        slugPath: PAGE_TARGET.slugPath,
+      })
+    })
+
+    it('checks metadata richtext against the field schema', () => {
+      const summary = {
+        type: 'doc',
+        content: [{ type: 'image', attrs: { src: 'https://x/y.png' } }],
+      }
+      expect(checkMeta({ summary })[0]?.message).toContain(
+        'plain `image` nodes',
+      )
     })
   })
 })

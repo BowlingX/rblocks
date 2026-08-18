@@ -1,6 +1,7 @@
 import type { AssetKind } from '@rblocks/core/cms/assets'
 
 import { ASSET_NODE_NAME, LINK_MARK_NAME } from '@rblocks/core/tiptap/schema'
+import { isUuid } from '@rblocks/core/utils/uuid'
 
 import type { GraphQLClient } from '../graphql/client.js'
 import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
@@ -8,6 +9,7 @@ import type { JsonNode } from './pm-json.js'
 
 import { AssetPreviewsQuery } from '../graphql/operations.js'
 import { walkRichText } from './pm-json.js'
+import { idOf } from './reference-targets.js'
 
 export interface ResolvedAsset {
   id: string
@@ -17,19 +19,16 @@ export interface ResolvedAsset {
   thumbhash: string | null
 }
 
-/** An asset node's own attrs, or the `$asset` marker nested in a link mark. */
+/** An asset node's own attrs, or the id a link mark names in whichever form the caller wrote it. */
 function assetAttrsOf(node: JsonNode): Record<string, unknown> | null {
   if (node.type === ASSET_NODE_NAME) return node.attrs ?? {}
   if (node.type !== LINK_MARK_NAME || node.attrs?.['kind'] !== 'asset') {
     return null
   }
-  const marker = node.attrs['asset']
-  return typeof marker === 'object' && marker !== null
-    ? (marker as Record<string, unknown>)
-    : {}
+  const id = idOf(node.attrs['asset'])
+  return id ? { id } : {}
 }
 
-/** Every asset id embedded in a richtext value, node or mark. */
 export function embeddedAssetIds(value: unknown) {
   const ids = new Set<string>()
   walkRichText(value, (node) => {
@@ -40,11 +39,12 @@ export function embeddedAssetIds(value: unknown) {
 }
 
 export async function fetchAssets(gql: GraphQLClient, ids: string[]) {
-  if (ids.length === 0) return new Map()
-  const data = await gql(AssetPreviewsQuery, { ids })
+  const wanted = ids.filter((id) => isUuid(id))
+  if (wanted.length === 0) return new Map()
+  const data = await gql(AssetPreviewsQuery, { ids: wanted })
   const byId = new Map<string, ResolvedAsset>()
   for (const preview of data.assetPreviews) {
-    // Unknown and soft-deleted ids are simply absent from the result — a missing entry means "no such asset".
+    // Unknown and soft-deleted ids are absent from the result, so a missing entry means "no such asset".
     if (preview.state !== 'ready') continue
     byId.set(preview.id, {
       id: preview.id,
@@ -84,24 +84,20 @@ function applyAssetResolution(
     return `asset "${id}" is a ${asset.kind}, which this field does not accept (${Array.isArray(accepted) ? accepted.join(', ') : 'none'})`
   }
 
-  attrs['kind'] = asset.kind
   if (node.type === ASSET_NODE_NAME) {
+    attrs['kind'] = asset.kind
     attrs['width'] = asset.width
     attrs['height'] = asset.height
     attrs['thumbhash'] = asset.thumbhash
   } else {
-    // Without `$asset` the renderer reads the nested value as null and emits an empty href.
-    attrs['$asset'] = true
+    node.attrs!['asset'] = { $asset: true, id, kind: asset.kind }
   }
   return null
 }
 
 /**
- * Checks every embedded asset against the library and the field's own accept
- * list, and rewrites its snapshot attributes from the resolved row. The
- * snapshot lets a page reserve space before the image loads and nothing
- * downstream re-reads it, so a caller-supplied width or thumbhash would be
- * unverified and authoritative — replaced rather than validated.
+ * Snapshot attributes are rewritten from the resolved row, not validated: nothing downstream
+ * re-reads them, so a caller-supplied width or thumbhash would be unverified and authoritative.
  */
 export function applyAssetResolutions(
   value: unknown,

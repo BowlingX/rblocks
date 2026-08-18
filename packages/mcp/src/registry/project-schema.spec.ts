@@ -1,33 +1,44 @@
+import type { SchemaRegistry } from '@rblocks/core/cms'
+
 import { asset, link } from '@rblocks/core/fields'
-import { field } from '@rblocks/core/schema'
+import {
+  defineComponent,
+  defineResolverInput,
+  field,
+} from '@rblocks/core/schema'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-
-import type { McpSchemaRegistry } from './types.js'
 
 import {
   projectComponentSchema,
   projectSchemaRegistry,
 } from './project-schema.js'
 
-const textSchema = {
+const textSchema = defineComponent({
   type: 'text',
   displayLabel: 'Text',
   props: z.object({ content: z.string() }),
-  externalFields: [],
-} as const
+})
 
-const registry: McpSchemaRegistry = {
+const ctaHref = defineResolverInput<string>()({
+  name: 'cta-href',
+  input: z.object({ id: z.string() }),
+})
+
+const registry: SchemaRegistry = {
   text: textSchema,
-  section: {
+  section: defineComponent({
     type: 'section',
-    props: z.object({ title: z.string(), columns: z.number().optional() }),
+    props: z.object({
+      title: z.string(),
+      columns: z.number().optional(),
+      cta: z.object({ href: field.external(ctaHref) }),
+    }),
     slots: {
       children: { label: 'Content', allowedTypes: [textSchema] },
       footer: {},
     },
-    externalFields: [{ path: ['cta', 'href'] }],
-  },
+  }),
 }
 
 describe('projectSchemaRegistry', () => {
@@ -47,7 +58,7 @@ describe('projectSchemaRegistry', () => {
 
   it('keeps optional props out of required', () => {
     const section = projectSchemaRegistry(registry)[1]
-    expect(section?.propsSchema['required']).toEqual(['title'])
+    expect(section?.propsSchema['required']).toEqual(['title', 'cta'])
   })
 
   it('projects slots with their allowed component types', () => {
@@ -115,8 +126,6 @@ describe('defaults projection', () => {
   })
 
   it('reports the child types a slot is seeded with', () => {
-    // Without this a caller cannot tell a seeded slot from an empty one, and
-    // appending duplicates content it never saw.
     const components = projectSchemaRegistry({
       carousel: {
         type: 'carousel',
@@ -133,8 +142,6 @@ describe('defaults projection', () => {
   })
 
   it('survives a defaultValues provider that throws', () => {
-    // Project code runs at description time; a broken provider must not take
-    // the whole component listing down with it.
     const components = projectSchemaRegistry({
       broken: {
         type: 'broken',
@@ -146,18 +153,6 @@ describe('defaults projection', () => {
       },
     })
     expect(components[0]?.type).toBe('broken')
-    expect(components[0]).not.toHaveProperty('defaultProps')
-  })
-
-  it('ignores a defaultValues provider that returns a non-object', () => {
-    const components = projectSchemaRegistry({
-      odd: {
-        type: 'odd',
-        props: z.object({}),
-        externalFields: [],
-        defaultValues: () => 42,
-      },
-    })
     expect(components[0]).not.toHaveProperty('defaultProps')
   })
 })

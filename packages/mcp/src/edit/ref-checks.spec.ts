@@ -154,8 +154,6 @@ describe('refProblems', () => {
   })
 
   it('reports a child type the slot does not allow', () => {
-    // The slot does not exist yet, so canDropType cannot answer — this static
-    // check is the only thing between the batch and a throw inside the transact.
     const [problem] = check(slider, {
       op: 'add_component',
       parent: '@s:slides',

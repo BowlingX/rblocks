@@ -1,4 +1,5 @@
 import type { AuthInfo, OAuthTokenVerifier } from '@modelcontextprotocol/server'
+import type { SchemaRegistry } from '@rblocks/core/cms'
 
 import {
   Client,
@@ -14,7 +15,6 @@ import {
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import type { McpSchemaRegistry } from './registry/types.js'
 import type { DescribeComponentInput } from './tools/components.js'
 
 import { BLOCKS_MCP_ICONS } from './brand.js'
@@ -30,7 +30,7 @@ const RESOURCE = 'https://app.example.com/api/mcp'
 const GRAPHQL_ENDPOINT = 'https://api.example.com/api/graphql'
 const HOST = 'app.example.com'
 
-const schemaRegistry: McpSchemaRegistry = {
+const schemaRegistry: SchemaRegistry = {
   hero: {
     type: 'hero',
     displayLabel: 'Hero',
@@ -143,8 +143,6 @@ describe('createMcpRouteHandler authorization', () => {
   })
 
   it('advertises every requestable scope in the challenge', async () => {
-    // Clients request the challenge's `scope` verbatim; anything missing here
-    // is never asked for, never consented to, and never granted.
     const response = await post(createHandler())
     expect(response.headers.get('www-authenticate')).toContain(
       `scope="${MCP_SUPPORTED_SCOPES.join(' ')}"`,
@@ -333,6 +331,19 @@ describe('createMcpRouteHandler tools', () => {
     await client.close()
   })
 
+  it('keeps every description within what a client shows unabridged', async () => {
+    // Clients cut instructions and descriptions at about 2 000 characters; anything past that is never read.
+    const client = await connect(VALID)
+    const { tools } = await client.listTools()
+    expect(
+      tools
+        .filter((tool) => (tool.description?.length ?? 0) > 2000)
+        .map((tool) => tool.name),
+    ).toEqual([])
+    expect(client.getInstructions()?.length).toBeLessThanOrEqual(2000)
+    await client.close()
+  })
+
   it('returns summaries from list_components, without prop schemas', async () => {
     const client = await connect(VALID)
     const result = await client.callTool({ name: 'list_components' })
@@ -392,8 +403,6 @@ describe('createMcpRouteHandler tools', () => {
   })
 
   it('advertises server instructions on the handshake', async () => {
-    // A caller that never reads a tool description still receives these, so
-    // they are the only place cross-tool authoring rules reliably land.
     const client = await connect(VALID)
     expect(client.getInstructions()).toContain('describe_component')
     await client.close()

@@ -2,8 +2,20 @@ import { registerCmsMeta } from '@rblocks/core/schema/meta'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { richTextProblems } from '../edit/richtext-check.js'
-import { collectRichTextConstraints } from './richtext-constraints.js'
+import type { RichTextConstraint } from './richtext-constraints.js'
+
+import {
+  PAGE_ROW,
+  PAGE_TARGET,
+  READY_IMAGE,
+} from '../edit/__fixtures__/resolutions.js'
+import { resolvedRichTextProblems } from '../edit/bag-checks.js'
+import { walkRichText } from '../edit/pm-json.js'
+import {
+  collectRichTextConstraints,
+  EXAMPLE_ASSET_ID,
+  EXAMPLE_ROW_ID,
+} from './richtext-constraints.js'
 
 function richtext(meta: Record<string, unknown>) {
   return registerCmsMeta(z.object({}).loose(), {
@@ -101,8 +113,6 @@ describe('collectRichTextConstraints', () => {
   })
 
   it('walks into arrays and marks the index with a wildcard', () => {
-    // Without this, richtext inside a repeater collects no constraint and
-    // reaches storage with neither a schema check nor asset resolution.
     const props = z.object({
       items: z.array(z.object({ body: richtext({ features: ['bold'] }) })),
     })
@@ -117,8 +127,7 @@ describe('collectRichTextConstraints', () => {
   })
 
   it('walks into every option of a discriminated union', () => {
-    // Only one option applies to a stored value, but which one is unknown until
-    // the value exists — so each contributes a constraint at its own path.
+    // Which option applies is unknown until the value exists, so each contributes a constraint at its own path.
     const props = z.object({
       block: z.discriminatedUnion('kind', [
         z.object({
@@ -179,8 +188,6 @@ describe('collectRichTextConstraints', () => {
   })
 
   it('names inlineSpan in the example for an inline field', () => {
-    // The node name does not follow the tag name, and this example is the only
-    // place a caller learns that.
     const props = z.object({
       label: richtext({ singleBlock: { tag: 'inline' } }),
     })
@@ -239,9 +246,29 @@ describe('collectRichTextConstraints', () => {
   })
 })
 
+/** What a caller does with the example: swap the placeholders for real ids, then the write path resolves and validates. */
+function exampleProblems(constraint: RichTextConstraint) {
+  const example: unknown = JSON.parse(
+    JSON.stringify(constraint.example)
+      .replaceAll(EXAMPLE_ASSET_ID, READY_IMAGE.id)
+      .replaceAll(EXAMPLE_ROW_ID, PAGE_ROW),
+  )
+  return resolvedRichTextProblems([example], example, constraint, {
+    links: new Map([[PAGE_ROW, PAGE_TARGET]]),
+    assets: new Map([[READY_IMAGE.id, READY_IMAGE]]),
+  })
+}
+
+function linkKindsIn(example: unknown) {
+  const kinds: string[] = []
+  walkRichText(example, (node) => {
+    if (node.type === 'link') kinds.push(String(node.attrs?.['kind']))
+  })
+  return kinds
+}
+
 describe('advertised examples', () => {
-  // An example that the write check rejects is worse than none: it is the shape
-  // a caller is told to copy, so it would fail every batch built from it.
+  // The example is the shape a caller is told to copy, so one the write check rejects fails every batch.
   it.each([
     ['inline', { singleBlock: { tag: 'inline' } }],
     ['paragraph', { singleBlock: { tag: 'paragraph' } }],
@@ -263,6 +290,16 @@ describe('advertised examples', () => {
     const props = z.object({ body: richtext(meta) })
     const constraint = collectRichTextConstraints(props)[0]
     expect(constraint).toBeDefined()
-    expect(richTextProblems(constraint?.example, constraint!)).toEqual([])
+    expect(exampleProblems(constraint!)).toEqual([])
+  })
+
+  it.each([
+    ['with assets', { assets: {} }],
+    ['without assets', {}],
+  ])('shows one link of every kind the field accepts, %s', (_label, meta) => {
+    const constraint = collectRichTextConstraints(
+      z.object({ body: richtext(meta) }),
+    )[0]!
+    expect(linkKindsIn(constraint.example)).toEqual(constraint.linkKinds)
   })
 })

@@ -22,14 +22,8 @@ async function documentIdFor(gql: GraphQLClient, rowId: string) {
 }
 
 /**
- * `addSymbolRef` fabricates an empty subdoc for an id it does not know
- * (`create-page-document.ts:494`) — every editor then opens a provider for a
- * room the server refuses, an invisible empty hole with the bogus id
- * persisted into `current_symbol_refs` and frozen at publish.
- *
- * The probe targets the exact row that subdoc will read: a `document_variant`
- * keyed by the symbol's document id, under this user's own role. Resolving
- * the tree row only proves the tree row exists.
+ * `addSymbolRef` fabricates an empty subdoc for an id it does not know, persisting a bogus id
+ * that no editor can open, so the probe targets the exact `document_variant` the subdoc will read.
  */
 async function resolveOne(gql: GraphQLClient, index: number, rowId: string) {
   const documentId = await documentIdFor(gql, rowId)
@@ -53,10 +47,7 @@ async function resolveOne(gql: GraphQLClient, index: number, rowId: string) {
   return { documentId }
 }
 
-/**
- * Runs before the room opens, so a reference to a symbol that cannot be read is
- * refused without touching the document.
- */
+/** Runs before the room opens, so an unreadable symbol is refused without touching the document. */
 export async function resolveSymbolRefs(gql: GraphQLClient, ops: EditOp[]) {
   const resolutions: SymbolResolutions = new Map()
   const problems: OpProblem[] = []

@@ -22,15 +22,13 @@ export interface OpenRoom {
   close: () => void
 }
 
-/** One document's room, and the identity to enter it as. */
 export interface RoomTarget {
-  /** Websocket URL of the collaboration endpoint. */
   collabUrl: string
   /** Bearer forwarded on the upgrade request; the room authenticates as its user. */
   token: string
-  /** Room name — the document VARIANT id, which is the document id only for the baseline. */
+  /** Room name: the document VARIANT id, which is the document id only for the baseline. */
   variantId: string
-  /** Presence identity, resolved only when a room is really joined — a pooled call never pays for it. */
+  /** Presence identity, resolved only when a room is really joined; a pooled call never pays for it. */
   user: () => Promise<AgentAwarenessUser>
 }
 
@@ -66,9 +64,8 @@ function firstEvent(
 }
 
 /**
- * Waits for the first sync before returning, so the caller gets a document
- * that already holds the server's state, and publishes presence before that
- * too, so editors already in the room see who arrived.
+ * Waits for the first sync so the caller gets the server's state, and publishes
+ * presence before returning so editors already in the room see who arrived.
  */
 export async function openRoom(target: RoomTarget): Promise<OpenRoom> {
   const Ctor = bearerWebSocket(NodeWebSocket, target.token)

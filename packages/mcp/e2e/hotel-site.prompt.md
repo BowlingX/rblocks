@@ -186,11 +186,12 @@ For each page, then use `edit_document` to:
   asset prop as the **bare id**,
 - set page metadata with `set_document_meta` on **every** page, not just one.
   Use the field names `list_document_types` actually reports; the Open Graph
-  image field is not called `ogImage`. That field takes the **whole** asset
-  object, not a bare id; `find_assets` reports every value it needs. Then
-  `get_document` one page and confirm `metadata` came back holding what you
-  wrote; it reads `null` until something writes it, so an unset page and a
-  failed write look alike until you check.
+  image field is not called `ogImage`. That field takes the asset id like any
+  asset prop (optionally `{ "id": …, "alt": … }`); the server builds the stored
+  object from the library row. Then `get_document` one page and confirm
+  `metadata` came back holding what you wrote, the image as a resolved
+  `$asset` marker; it reads `null` until something writes it, so an unset page
+  and a failed write look alike until you check.
 
 Use `ref` aliases so a component and its slot children go in one batch where the
 tool allows it.
@@ -451,7 +452,7 @@ Which of `add_component`, `set_props`, `edit_richtext`, `set_node_name`, `move`,
 | 27  | A stale `expect` was refused and left the block as the earlier edit set it    |        |
 | 28  | `assembled: true` expanded the symbol inline; the plain read did not          |        |
 | 29  | `update_variant` renamed and rescheduled a draft, keeping omitted fields      |        |
-| 30  | `set_document_meta` wrote metadata that `get_document` then read back         |        |
+| 30  | `set_document_meta` wrote metadata that read back, its bare image id resolved |        |
 | 31  | A template created with a `type` passed that type to its page                 |        |
 | 32  | `get_document` read the symbol with `kind: "symbol"`, and refused it without  |        |
 | 33  | Every pre-existing row from Phase 0 survived the run unrenamed and undeleted  |        |

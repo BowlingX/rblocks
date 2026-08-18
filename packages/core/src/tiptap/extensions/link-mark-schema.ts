@@ -5,6 +5,7 @@ import type { LinkFieldValue } from '#fields/link/types.js'
 
 import { assetKindSchema } from '#fields/asset/asset.js'
 import { linkValueSchema } from '#fields/link/link.js'
+import { uuidSchema } from '#utils/uuid'
 
 export const LINK_KINDS = ['document', 'external', 'asset'] as const
 
@@ -40,7 +41,7 @@ export const externalHrefSchema = z
 /** Narrow by design: delivery snapshots belong to the asset node, not to a link. */
 const assetLinkRefSchema = z.object({
   $asset: z.literal(true),
-  id: z.uuid(),
+  id: uuidSchema,
   kind: assetKindSchema,
 })
 

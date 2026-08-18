@@ -1,25 +1,20 @@
-import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import {
   AUTHORED_ASSET_KEYS,
   assetMarker,
   linkMarker,
   withAuthoredAssetKeys,
 } from '@rblocks/core/fields'
-import { set } from 'es-toolkit/compat'
 
-import type { ComponentDescriptor } from '../registry/project-schema.js'
+import type { FieldConstraints } from '../registry/field-constraints.js'
 import type { ReferenceFieldConstraint } from '../registry/reference-fields.js'
-import type { EditOp } from './ops.js'
 import type {
   ReferenceInsideWrite,
-  ReferenceScan,
   ReferenceTarget,
 } from './reference-targets.js'
 import type { ResolvedAsset } from './resolve-assets.js'
 import type { ResolvedLink } from './resolve-links.js'
 
-import { propBagOf } from './ops.js'
-import { scanReferences } from './reference-targets.js'
+import { entriesOf, idOf, scanBag } from './reference-targets.js'
 import { unknownPageRowMessage } from './resolve-links.js'
 
 export interface ReferenceResolutions {
@@ -27,131 +22,8 @@ export interface ReferenceResolutions {
   links: Map<string, ResolvedLink>
 }
 
-export interface ReferenceIds {
-  assets: string[]
-  links: string[]
-}
-
 const ACCEPTED_FORMS =
-  'a reference field takes an id: `"<id>"`, `{ "id": "<id>" }` (plus any per-placement keys describe_component lists), or null to clear it'
-
-function idOf(entry: unknown): string | null {
-  if (typeof entry === 'string') return entry.trim() || null
-  if (typeof entry !== 'object' || entry === null) return null
-  const id = (entry as Record<string, unknown>)['id']
-  return typeof id === 'string' && id.trim() ? id.trim() : null
-}
-
-function entriesOf(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [value]
-}
-
-function idsIn(value: unknown): string[] {
-  if (value === null || value === undefined) return []
-  return entriesOf(value).flatMap((entry) => {
-    const id = idOf(entry)
-    return id ? [id] : []
-  })
-}
-
-/** The props the bag describes, so a union branch can be read the way core reads it. */
-function propsFrom(bag: Record<string, unknown>): Record<string, unknown> {
-  const props: Record<string, unknown> = {}
-  for (const [path, value] of Object.entries(bag)) {
-    set(props, path.split('.'), value)
-  }
-  return props
-}
-
-/**
- * Union options share the path they sit at, so one write can match two fields
- * of different kinds. Only the branch the value selects applies.
- */
-function narrowToBranch(
-  targets: ReferenceTarget[],
-  props: Record<string, unknown>,
-): { targets: ReferenceTarget[]; ambiguous: ReferenceTarget[][] } {
-  const byPath = new Map<string, ReferenceTarget[]>()
-  for (const target of targets) {
-    byPath.set(target.path, [...(byPath.get(target.path) ?? []), target])
-  }
-
-  const resolved: ReferenceTarget[] = []
-  const ambiguous: ReferenceTarget[][] = []
-
-  for (const group of byPath.values()) {
-    if (group.length === 1) {
-      resolved.push(group[0]!)
-      continue
-    }
-    const inScope = group.filter((target) =>
-      isDescriptorInScope(props, {
-        path: target.constraint.path.split('.'),
-        scope: target.constraint.scope,
-      }),
-    )
-    if (inScope.length === 1) resolved.push(inScope[0]!)
-    else ambiguous.push(group)
-  }
-  return { targets: resolved, ambiguous }
-}
-
-interface BagScan extends ReferenceScan {
-  ambiguous: ReferenceTarget[][]
-}
-
-function scanBag(
-  bag: Record<string, unknown>,
-  descriptor: ComponentDescriptor | undefined,
-): BagScan {
-  const scans = Object.keys(bag).map((path) =>
-    scanReferences(descriptor, path, bag[path], (next) => {
-      bag[path] = next
-    }),
-  )
-  const narrowed = narrowToBranch(
-    scans.flatMap((scan) => scan.targets),
-    propsFrom(bag),
-  )
-  return {
-    targets: narrowed.targets,
-    ambiguous: narrowed.ambiguous,
-    inside: scans.flatMap((scan) => scan.inside),
-  }
-}
-
-/**
- * A set_props op names a node, not a type, and the document is not open yet, so
- * every component declaring that path is a candidate. Over-fetching costs a
- * lookup; the room decides which fields really apply.
- */
-function opTargets(
-  op: EditOp,
-  components: ComponentDescriptor[],
-): ReferenceTarget[] {
-  const bag = propBagOf(op)
-  if (!bag) return []
-  const candidates =
-    op.op === 'add_component'
-      ? components.filter((component) => component.type === op.type)
-      : components
-  return candidates.flatMap((descriptor) => scanBag(bag, descriptor).targets)
-}
-
-/** The ids a batch names, so both lookups can run before the room opens. */
-export function referenceIdsOf(
-  ops: EditOp[],
-  components: ComponentDescriptor[],
-): ReferenceIds {
-  const assets = new Set<string>()
-  const links = new Set<string>()
-
-  for (const target of ops.flatMap((op) => opTargets(op, components))) {
-    const into = target.constraint.kind === 'asset' ? assets : links
-    for (const id of idsIn(target.value)) into.add(id)
-  }
-  return { assets: [...assets], links: [...links] }
-}
+  'a reference field takes an id: `"<id>"`, `{ "id": "<id>" }` (plus any per-placement keys the schema lists under `AssetReference`), or null to clear it'
 
 function builtReference(
   entry: unknown,
@@ -166,8 +38,7 @@ function builtReference(
         problem: `asset "${id}" is not in the library, or is not ready yet. find_assets reports the state; write the \`assetId\` it reports`,
       }
     }
-    // Authored keys pass through unvalidated: the field schema parses the
-    // rewritten bag next and reports what is wrong with them.
+    // Authored keys pass through unvalidated: the field schema parses the rewritten bag next.
     return {
       value: withAuthoredAssetKeys(
         assetMarker(id, asset.kind, {
@@ -221,10 +92,7 @@ function buildEntries(
   return { built, problems }
 }
 
-/**
- * Rewrites the prop from the resolved row: the snapshot it carries is what
- * renders, and nothing downstream re-reads the row it came from.
- */
+/** The snapshot the prop carries is what renders; nothing downstream re-reads the row it came from. */
 function applyReferenceResolution(
   target: ReferenceTarget,
   resolutions: ReferenceResolutions,
@@ -247,7 +115,7 @@ function applyReferenceResolution(
 
 export interface ReferenceOutcome {
   messages: string[]
-  /** An unresolved id leaves the raw input in place, so a schema check would describe what was never going to be stored. */
+  /** An unresolved id leaves the raw input in place, so a schema check would describe what is never stored. */
   unresolved: boolean
 }
 
@@ -267,7 +135,7 @@ function insideMessage(write: ReferenceInsideWrite): string {
 
 export function referenceProblems(
   bag: Record<string, unknown>,
-  descriptor: ComponentDescriptor | undefined,
+  descriptor: Pick<FieldConstraints, 'references'> | undefined,
   resolutions: ReferenceResolutions,
 ): ReferenceOutcome {
   const scan = scanBag(bag, descriptor)

@@ -6,13 +6,14 @@ import { z } from 'zod'
 
 import type { ComponentDescriptor } from '../registry/project-schema.js'
 import type { RichTextConstraint } from '../registry/richtext-constraints.js'
+import type { RuntimeCheckContext } from './check-context.js'
 import type { EditOp } from './ops.js'
 import type { JsonNode } from './pm-json.js'
 import type { ResolvedAsset } from './resolve-assets.js'
 import type { ResolvedLink } from './resolve-links.js'
-import type { RuntimeCheckContext } from './runtime-checks.js'
 
 import { linkedParagraph } from './__fixtures__/pm.js'
+import { READY_IMAGE } from './__fixtures__/resolutions.js'
 import { applyOp } from './apply.js'
 import { walkPmJson } from './pm-json.js'
 import { prepareRichTextEdits } from './richtext-edit.js'
@@ -75,14 +76,6 @@ const components: ComponentDescriptor[] = [
   },
 ]
 
-const READY_IMAGE: ResolvedAsset = {
-  id: '019f9fff-3882-703d-9ffe-f91cf3decf2a',
-  kind: 'image',
-  width: 1920,
-  height: 1330,
-  thumbhash: 'abc',
-}
-
 function paragraph(text: string) {
   return { type: 'paragraph', content: [{ type: 'text', text }] }
 }
@@ -102,7 +95,8 @@ function checkCtx(
   return {
     components,
     schemaRegistry: registry,
-    documentTypes: {},
+    documentTypes: [],
+    documentTypeRegistry: {},
     symbols: new Map(),
     assets,
     links,

@@ -1,7 +1,6 @@
 /**
- * The loose shape richtext is inspected with — storage stays permissive so a
- * schema can migrate without rewriting stored values, so nothing here assumes
- * the value already parses as a ProseMirror document.
+ * Storage stays permissive so a schema can migrate without rewriting stored values, so nothing
+ * here assumes the value already parses as a ProseMirror document.
  */
 export interface JsonNode {
   type?: unknown
@@ -10,7 +9,6 @@ export interface JsonNode {
   marks?: unknown
 }
 
-/** Visits a richtext value depth-first, marks included. */
 export function walkPmJson(node: JsonNode, visit: (node: JsonNode) => void) {
   visit(node)
   if (Array.isArray(node.content)) {
@@ -21,7 +19,6 @@ export function walkPmJson(node: JsonNode, visit: (node: JsonNode) => void) {
   }
 }
 
-/** `walkPmJson` over an unknown value, which is how every stored richtext arrives. */
 export function walkRichText(value: unknown, visit: (node: JsonNode) => void) {
   if (typeof value !== 'object' || value === null) return
   walkPmJson(value as JsonNode, visit)

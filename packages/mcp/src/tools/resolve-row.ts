@@ -31,3 +31,16 @@ export async function resolveTreeRow(
   const data = await gql(ResolvePageQuery, { rowId })
   return data.documentTrees?.nodes?.[0]
 }
+
+export type ResolvedTreeRow = NonNullable<
+  Awaited<ReturnType<typeof resolveTreeRow>>
+>
+
+/** Folder rows carry no document. */
+export function documentIdOf(row: ResolvedTreeRow | null | undefined) {
+  return row && 'documentId' in row ? (row.documentId ?? undefined) : undefined
+}
+
+export function defaultVariantIdOf(row: ResolvedTreeRow | null | undefined) {
+  return row && 'defaultVariant' in row ? row.defaultVariant?.rowId : undefined
+}

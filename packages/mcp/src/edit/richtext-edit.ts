@@ -4,17 +4,15 @@ import { matchesWildcardPath } from '@rblocks/core/cms'
 import { isRichText } from '@rblocks/core/yjs'
 
 import type { RichTextConstraint } from '../registry/richtext-constraints.js'
+import type { RuntimeCheckContext } from './check-context.js'
 import type { EditOp, RichTextEditStep } from './ops.js'
 import type { JsonNode } from './pm-json.js'
-import type { RuntimeCheckContext } from './runtime-checks.js'
 import type { OpProblem } from './static-checks.js'
 
+import { resolvedRichTextProblems } from './bag-checks.js'
 import { editContentBlocks } from './ops.js'
 import { walkPmJson } from './pm-json.js'
-import {
-  resolvePropsTarget,
-  resolvedRichTextProblems,
-} from './runtime-checks.js'
+import { resolvePropsTarget } from './props-checks.js'
 
 type EditRichTextOp = Extract<EditOp, { op: 'edit_richtext' }>
 
@@ -232,12 +230,8 @@ function prepareOne(
 }
 
 /**
- * Builds each edit_richtext op's whole-field target from the LIVE fragment, so
- * every block the op does not address round-trips byte-identical and the
- * diff-in-place write emits no Yjs ops for it — a human's parallel edit there
- * survives regardless of how stale the caller's last read was. Runs after the
- * room synced and before the transact; both are synchronous, so no remote
- * update can land in between.
+ * Builds targets from the LIVE fragment so unaddressed blocks round-trip byte-identical and emit
+ * no Yjs ops. Runs after sync and before the transact, both synchronous, so nothing lands between.
  */
 export function prepareRichTextEdits(
   doc: PageDocument<SchemaRegistry>,

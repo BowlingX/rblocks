@@ -12,15 +12,11 @@ import { ToolError } from '../tool-error.js'
 import { RenameAssetNodeMutation } from '../trees/operations.js'
 
 const DESCRIPTION = [
-  'Update what an editor may write on an asset: alt text, tags and any custom',
-  'metadata fields this project defines.',
-  'Only the fields named change; the rest are read back and rewritten, so',
-  'setting alt text cannot drop existing tags. Pass `replaceTags` with the full',
-  'list to overwrite them, or an empty list to clear them.',
-  'Custom metadata is merged key by key; a key set to null is removed.',
-  'The display name shown in the library belongs to the tree entry, not the',
-  'asset: set it here through `name`, and find_assets reports it as the',
-  'entry’s `name`.',
+  'Update alt text, tags and the custom metadata fields this project defines',
+  'on an asset. Only the fields named change. `replaceTags` overwrites the',
+  'whole list (empty clears it); custom metadata merges key by key and a null',
+  'removes a key. The library display name belongs to the tree entry: set it',
+  "through `name`, which find_assets reports as the entry's `name`.",
 ].join(' ')
 
 const InputSchema = z.object({
@@ -40,7 +36,7 @@ const InputSchema = z.object({
     .nullable()
     .optional()
     .describe(
-      'Alternative text for the asset, used everywhere it appears. Null clears it. To word it differently in one place, set `alt` on that prop.',
+      'Alt text used everywhere the asset appears; null clears it. Set `alt` on a prop to word one placement differently.',
     ),
   addTags: z
     .array(z.string())
@@ -60,7 +56,7 @@ const InputSchema = z.object({
     .record(z.string(), z.unknown())
     .optional()
     .describe(
-      'Custom fields to merge in; call describe_asset_metadata for the shape this project expects. A key set to null is removed.',
+      'Custom fields to merge in, per describe_asset_metadata; a null removes the key.',
     ),
 })
 

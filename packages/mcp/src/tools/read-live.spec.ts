@@ -23,8 +23,7 @@ describe('readMetadata', () => {
   })
 
   it('does not materialise the fields map just by reading', () => {
-    // Reading a document must not dirty the room it was read from — the write
-    // would sync to every other editor as a change nobody made.
+    // Reading must not dirty the room: the write would sync to every editor as a change nobody made.
     const doc = makeDoc()
     readMetadata(doc)
     expect(doc.getMetaFields()).toBeNull()

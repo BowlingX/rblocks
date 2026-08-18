@@ -5,10 +5,13 @@ import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { isIP } from 'node:net'
 
+import packageJson from '../../../package.json' with { type: 'json' }
 import { ToolError } from '../tool-error.js'
 
 const MAX_REDIRECTS = 3
 const REQUEST_TIMEOUT_MS = 30_000
+/** Hosts with a bot policy (Wikimedia, some CDNs) refuse a request that does not say who it is. */
+const USER_AGENT = `rblocks-mcp/${packageJson.version} (+https://github.com/bowlingx/rblocks)`
 
 export interface FetchedSource {
   bytes: Buffer
@@ -180,6 +183,12 @@ async function readBody(
   }
 }
 
+function refusalHint(status: number) {
+  return status === 401 || status === 403
+    ? ' The host refused this server; download the file yourself and upload it in presigned mode (contentType and sizeBytes, no sourceUrl).'
+    : ''
+}
+
 function requestOnce(url: URL, options: FetchSourceOptions) {
   return new Promise<Outcome>((resolve, reject) => {
     const send = url.protocol === 'https:' ? httpsRequest : httpRequest
@@ -190,7 +199,7 @@ function requestOnce(url: URL, options: FetchSourceOptions) {
         lookup: guardedLookup as never,
         timeout: REQUEST_TIMEOUT_MS,
         // The caller's token must never travel to a third-party host.
-        headers: { accept: '*/*' },
+        headers: { accept: '*/*', 'user-agent': USER_AGENT },
       },
       (response) => {
         const location = redirectTarget(response)
@@ -202,7 +211,11 @@ function requestOnce(url: URL, options: FetchSourceOptions) {
         const status = response.statusCode ?? 0
         if (status < 200 || status >= 300) {
           response.resume()
-          reject(new ToolError(`${url.href} answered with HTTP ${status}.`))
+          reject(
+            new ToolError(
+              `${url.href} answered with HTTP ${status}.${refusalHint(status)}`,
+            ),
+          )
           return
         }
         readBody(response, url, options).then(resolve, reject)

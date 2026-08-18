@@ -32,10 +32,7 @@ const BY_CONTROL: Record<
   [LINK_LIST_CONTROL_NAME]: { kind: 'link', multiple: true },
 }
 
-/**
- * Every asset and link field a component declares, recognised by the control
- * the project bound to it rather than by a value carrying a marker key.
- */
+/** Recognised by the control the project bound to the field, not by a value carrying a marker key. */
 export function collectReferenceFields(schema: z.ZodType) {
   return collectFieldPaths(schema, (visit) => {
     const meta = getFieldMeta(visit.schema) as

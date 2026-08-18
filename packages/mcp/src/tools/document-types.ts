@@ -3,27 +3,28 @@ import { z } from 'zod'
 import type { DocumentTypeDescriptor } from '../registry/document-types.js'
 import type { ToolServer } from './guard.js'
 
-import { RichTextConstraintSchema } from './constraint-schemas.js'
+import {
+  ReferenceFieldSchema,
+  RichTextConstraintSchema,
+} from './constraint-schemas.js'
 import { jsonResult } from './result.js'
 
-const OutputSchema = z.object({
-  documentTypes: z.array(
-    z.object({
-      type: z.string(),
-      displayLabel: z.string().optional(),
-      metaSchema: z.record(z.string(), z.unknown()),
-      externalFields: z.array(z.string()),
-      richText: z.array(RichTextConstraintSchema),
-    }),
-  ),
-})
+const DocumentTypeSchema = z.object({
+  type: z.string(),
+  displayLabel: z.string().optional(),
+  metaSchema: z.record(z.string(), z.unknown()),
+  externalFields: z.array(z.string()),
+  richText: z.array(RichTextConstraintSchema),
+  references: z.array(ReferenceFieldSchema),
+}) satisfies z.ZodType<DocumentTypeDescriptor>
+
+const OutputSchema = z.object({ documentTypes: z.array(DocumentTypeSchema) })
 
 const DESCRIPTION = [
   'List the document types a page or template may be created as, with their',
-  'document-level metadata fields as a JSON Schema. Pass one of these `type`',
-  'values to create_document; symbols have no type. The metadata schema carries',
-  'the defaults, which are not written to a document until something sets them,',
-  'so a freshly created document reports empty metadata.',
+  'metadata fields as a JSON Schema. Defaults are not written until something',
+  'sets them, so a fresh document reports empty metadata. `references` are the',
+  'asset and link fields, written as an id exactly like a component prop.',
 ].join(' ')
 
 export function registerDocumentTypesTool(

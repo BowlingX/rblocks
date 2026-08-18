@@ -1,4 +1,5 @@
 import type { SchemaRegistry } from '@rblocks/core/cms'
+import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 import type * as Y from 'yjs'
 
 import { createPageDocument, NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
@@ -6,16 +7,16 @@ import { z } from 'zod'
 
 import type { OpProblem } from '../edit/static-checks.js'
 import type { GraphQLClient } from '../graphql/client.js'
+import type { DocumentTypeDescriptor } from '../registry/document-types.js'
 import type { ComponentDescriptor } from '../registry/project-schema.js'
-import type { McpDocumentTypeRegistry } from '../registry/types.js'
 import type { ToolServer } from './guard.js'
 
 import { agentIdentity } from '../collab/identity.js'
 import { withDocumentRoom } from '../collab/pool.js'
 import { applyOp } from '../edit/apply.js'
 import { editingTargetsOf } from '../edit/editing-targets.js'
-import { EditOp, propBagOf, richTextEditContents } from '../edit/ops.js'
-import { referenceIdsOf } from '../edit/reference-check.js'
+import { EditOp, writtenValuesOf } from '../edit/ops.js'
+import { referenceIdsOf } from '../edit/reference-ids.js'
 import {
   embeddedAssetIds,
   fetchAssets,
@@ -33,41 +34,34 @@ import {
 import { prepareRichTextEdits } from '../edit/richtext-edit.js'
 import { runtimeOpProblems } from '../edit/runtime-checks.js'
 import { staticOpProblems } from '../edit/static-checks.js'
-import { resolveTreeRow, type TreeKind, TreeKindSchema } from './resolve-row.js'
+import {
+  defaultVariantIdOf,
+  documentIdOf,
+  type ResolvedTreeRow,
+  resolveTreeRow,
+  type TreeKind,
+  TreeKindSchema,
+} from './resolve-row.js'
 import { errorResult, jsonResult } from './result.js'
 import { selectVariant, variantsOf } from './variants/resolve.js'
 
 const DESCRIPTION = [
-  'Apply a batch of edits to one document, as one change other editors in the',
-  'room see live. Every op is validated before any is applied, so a rejected',
-  'batch changes nothing and a document is never left half-edited. Richtext is',
-  "checked against the target field's own schema; a violation is reported, not",
-  'written.',
-  'Node ids and slot ids come from get_document; a slot is `${nodeId}:${slotName}`.',
-  'The result reports `created`: the id of every node an add_component or',
-  'add_symbol_ref op made, in op order, each carrying the `ref` it was given,',
-  'so a follow-up batch can address them without re-reading the document.',
-  'A node this batch creates is addressable within the same batch: put',
-  '`"ref": "<alias>"` on the add_component that creates the parent and write a',
-  "child's `parent` as `@<alias>:<slotName>`. The defining op must come first,",
-  'an alias is defined once, and `@` addresses only `parent`; `node` and',
-  '`target` still take real ids.',
-  'Creating a component also materialises its `defaultProps` and any',
-  '`defaultSlots` children; describe_component reports both. Pass',
-  '`"seedDefaultSlots": false` to create every slot empty, or a list of slot',
-  'names to empty only those; otherwise children this batch adds land after the',
-  'seeded example content.',
-  'A richtext field that already holds content is edited per block with the',
-  '`edit_richtext` op: address top-level blocks by their 0-based index from',
-  'get_document, pass `expect` so a stale index refuses instead of overwriting.',
-  'Only the addressed blocks change, so a parallel human edit elsewhere in the',
-  'field survives. The result reports `richtext` per such op: the resulting',
-  'block count and the final indices written. A `singleBlock` field is one',
-  'block, edited with `replace` at index 0. Whole-field richtext via set_props',
-  'suits first fills and deliberate full rewrites.',
-  'The `set_node_name` op labels a node in the editor’s layers panel; worth',
-  'doing for the handful of nodes a human will look for. get_document reports',
-  'the ones that carry a name under `names`.',
+  'Apply a batch of edits to one document as one live change. Every op is',
+  'validated first, so a refused batch changes nothing; richtext is checked',
+  "against its field's schema.",
+  'Node and slot ids come from get_document; a slot is `${nodeId}:${slotName}`.',
+  'The result lists `created` node ids in op order with the `ref` each was',
+  'given. Within a batch, `"ref": "<alias>"` on the add_component that',
+  'creates a parent lets later ops write `parent: "@<alias>:<slotName>"`; the',
+  'defining op comes first and `@` addresses only `parent`.',
+  'add_component materialises `defaultProps` and `defaultSlots`; pass',
+  '`"seedDefaultSlots": false`, or a list of slot names, to create slots empty.',
+  '`edit_richtext` edits one field per block by 0-based index from',
+  'get_document; pass `expect` so a stale index refuses instead of overwriting',
+  'a parallel human edit. A `singleBlock` field is `replace` at index 0; a',
+  'whole-field set_props write suits first fills.',
+  '`set_node_name` labels a node in the layers panel; get_document reports',
+  'them under `names`.',
 ].join(' ')
 
 const InputSchema = z.object({
@@ -115,7 +109,8 @@ export interface EditDocumentDeps {
   gql: GraphQLClient
   components: ComponentDescriptor[]
   schemaRegistry: SchemaRegistry
-  documentTypeRegistry: McpDocumentTypeRegistry
+  documentTypes: DocumentTypeDescriptor[]
+  documentTypeRegistry: DocumentTypeRegistry
   collabUrl: string
   token: string
 }
@@ -130,7 +125,6 @@ function problemReport(problems: OpProblem[]) {
 }
 
 interface CreatedNode {
-  /** Index of the op that created it, into the `ops` array as submitted. */
   index: number
   id: string
   type: string
@@ -145,18 +139,13 @@ function createdTypeOf(op: EditInput['ops'][number]): string {
 interface EditTarget {
   /** Room name. The ACTIVE variant, which equals the document id only while a document has one variant. */
   variantId: string
-  /** The document's own id — what a symbol reference stores, and what the self-reference guard compares against. */
+  /** The document's own id: stored by symbol references, compared by the self-reference guard. */
   documentId: string
 }
 
-function targetOf(node: unknown): EditTarget | null {
-  if (typeof node !== 'object' || node === null) return null
-  const record = node as {
-    documentId?: string | null
-    defaultVariant?: { rowId?: string } | null
-  }
-  const variantId = record.defaultVariant?.rowId
-  const documentId = record.documentId
+function targetOf(node: ResolvedTreeRow | null | undefined): EditTarget | null {
+  const variantId = defaultVariantIdOf(node)
+  const documentId = documentIdOf(node)
   return variantId && documentId ? { variantId, documentId } : null
 }
 
@@ -182,20 +171,16 @@ interface EditResolutions {
 }
 
 interface EditedRichText {
-  /** Index of the op that wrote it, into the `ops` array as submitted. */
   index: number
   node: string
   path: string
-  /** Block count of the field after the edit. */
   blocks: number
-  /** Final indices of the blocks the op wrote. */
   changed: number[]
 }
 
 /**
- * Stays synchronous end to end: remote Yjs updates apply on the event loop,
- * so nothing can land between reading the live fragments for section edits
- * and the transact that writes them.
+ * Stays synchronous end to end: remote Yjs updates apply on the event loop, so nothing
+ * can land between reading the live fragments and the transact that writes them.
  */
 function applyBatch(
   ydoc: Y.Doc,
@@ -207,14 +192,14 @@ function applyBatch(
   const doc = createPageDocument({
     ydoc,
     registry: deps.schemaRegistry,
-    // The DOCUMENT id, not the room's variant id — they diverge once a
-    // document has more than one variant.
+    // The DOCUMENT id, not the room's variant id; they diverge once a document has several variants.
     documentId: target.documentId,
   })
   const checkCtx = {
     components: deps.components,
     schemaRegistry: deps.schemaRegistry,
-    documentTypes: deps.documentTypeRegistry,
+    documentTypes: deps.documentTypes,
+    documentTypeRegistry: deps.documentTypeRegistry,
     ...resolutions,
   }
   const prepared = prepareRichTextEdits(doc, ops, checkCtx)
@@ -293,10 +278,7 @@ function embeddedIdsOf(
   scan: (value: unknown) => string[],
 ): string[] {
   return ops.flatMap((op) =>
-    [
-      ...Object.values(propBagOf(op) ?? {}),
-      ...richTextEditContents(op),
-    ].flatMap((value) => scan(value)),
+    writtenValuesOf(op).flatMap((value) => scan(value)),
   )
 }
 
@@ -305,10 +287,13 @@ async function runEdit(deps: EditDocumentDeps, input: EditInput) {
   if (staticProblems.length > 0) return problemReport(staticProblems)
 
   const kind = input.kind ?? 'page'
-  const referenced = referenceIdsOf(input.ops, deps.components)
-  // All four must land before the room opens — an unreadable symbol
-  // reference would otherwise fabricate an empty subdoc — and none reads the
-  // others, so they go out together.
+  const referenced = referenceIdsOf(
+    input.ops,
+    deps.components,
+    deps.documentTypes,
+  )
+  // All four must land before the room opens (an unreadable symbol reference would
+  // otherwise fabricate an empty subdoc), and none reads the others, so they go out together.
   const [symbols, assets, links, target] = await Promise.all([
     resolveSymbolRefs(deps.gql, input.ops),
     fetchAssets(deps.gql, [

@@ -1,3 +1,5 @@
+import type { ResultOf, VariablesOf } from '@graphql-typed-document-node/core'
+
 import { z } from 'zod'
 
 import type { GraphQLClient } from '../../graphql/client.js'
@@ -7,7 +9,7 @@ import {
   TemplateChildOrdersQuery,
   TreeChildOrdersQuery,
 } from '../../graphql/operations.js'
-import { STAMP_SHAPE, type Stamped, stampOf } from '../stamps.js'
+import { STAMP_SHAPE, stampOf } from '../stamps.js'
 import {
   AddAssetFolderMutation,
   AddDocumentFolderMutation,
@@ -53,18 +55,27 @@ export const TreeRowSchema = z.object({
 
 export type TreeRow = z.infer<typeof TreeRowSchema>
 
-interface RawRow extends Stamped {
-  __typename: string
-  rowId: string
-  name: string
-  slug?: string | null
-  slugPath?: string | null
-  parentId?: string | null
-  orderIndex: string
-}
+type NodesOf<T> = T extends { nodes: readonly (infer N)[] }
+  ? NonNullable<N>
+  : never
 
+/** The four trees select the same columns under their own type names; one union covers them. */
+type RawRow =
+  | NodesOf<ResultOf<typeof DocumentSubtreeQuery>['fetchSubtree']>
+  | NodesOf<ResultOf<typeof SymbolSubtreeQuery>['fetchSymbolSubtree']>
+  | NodesOf<ResultOf<typeof TemplateSubtreeQuery>['fetchTemplateSubtree']>
+  | NodesOf<ResultOf<typeof AssetSubtreeQuery>['fetchAssetSubtree']>
+
+type FolderOf<T> = T extends { result?: infer R } ? NonNullable<R> : never
+
+type AddedFolder =
+  | FolderOf<ResultOf<typeof AddDocumentFolderMutation>['addTreeNode']>
+  | FolderOf<ResultOf<typeof AddSymbolFolderMutation>['addSymbolNode']>
+  | FolderOf<ResultOf<typeof AddTemplateFolderMutation>['addTemplateNode']>
+  | FolderOf<ResultOf<typeof AddAssetFolderMutation>['addAssetNode']>
+
+/** The page tree's mutations stand in for all four: each tree's document declares the same variables, and a drift fails to typecheck below. */
 interface TreeDescriptor {
-  /** Scope enforced by the backend for this tree's mutations. */
   scope: 'content' | 'asset'
   /** Page folders are URL-transparent and take none; the other trees require one. */
   folderSlug: 'required' | 'forbidden'
@@ -78,26 +89,24 @@ interface TreeDescriptor {
   ) => Promise<readonly string[]>
   move: (
     gql: GraphQLClient,
-    args: { nodeId: string; parentId: string | null; orderIndex: string },
+    args: VariablesOf<typeof MoveDocumentNodeMutation>,
   ) => Promise<unknown>
   rename: (
     gql: GraphQLClient,
-    args: { nodeId: string; name: string },
+    args: VariablesOf<typeof RenameDocumentNodeMutation>,
   ) => Promise<unknown>
   reslug: (
     gql: GraphQLClient,
-    args: { nodeId: string; slug: string },
+    args: VariablesOf<typeof ReslugDocumentNodeMutation>,
   ) => Promise<unknown>
-  remove: (gql: GraphQLClient, args: { nodeId: string }) => Promise<unknown>
+  remove: (
+    gql: GraphQLClient,
+    args: VariablesOf<typeof DeleteDocumentNodeMutation>,
+  ) => Promise<unknown>
   addFolder: (
     gql: GraphQLClient,
-    args: {
-      parentId: string | null
-      slug: string | null
-      name: string
-      orderIndex: string
-    },
-  ) => Promise<{ rowId: string; name: string; slug?: string | null } | null>
+    args: VariablesOf<typeof AddDocumentFolderMutation>,
+  ) => Promise<AddedFolder | null>
 }
 
 function orders(nodes: readonly ({ orderIndex: string } | null)[]) {

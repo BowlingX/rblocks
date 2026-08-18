@@ -8,17 +8,15 @@ import {
   CreateDocumentVariantMutation,
   HighestVariantOrderQuery,
 } from '../../graphql/operations.js'
-import { resolveTreeRow } from '../resolve-row.js'
+import { documentIdOf, resolveTreeRow } from '../resolve-row.js'
 import { errorResult, jsonResult } from '../result.js'
 import { DOCUMENT_STATUSES, scheduleWindowRule } from './resolve.js'
 
 const DESCRIPTION = [
-  'Add a scheduled variant to a page or symbol, seeded with a copy of the',
-  "baseline's content, and return its id for get_document and edit_document.",
-  'The variant is a draft: it serves nobody until it is published. Its window',
-  '(`startAt`/`endAt`, when the published variant serves) can be set here and',
-  'adjusted with update_variant while it stays a draft; published variants are',
-  'rescheduled in the editor by someone who can publish.',
+  'Add a scheduled variant to a page or symbol, seeded from the baseline, and',
+  'return its id for get_document and edit_document. It is a draft that serves',
+  'nobody until published; its `startAt`/`endAt` window can be set here and',
+  'changed with update_variant while it stays a draft.',
 ].join(' ')
 
 const InputSchema = scheduleWindowRule(
@@ -59,11 +57,6 @@ const OutputSchema = z.object({
   endAt: z.string().nullable(),
   status: z.enum(DOCUMENT_STATUSES),
 })
-
-function documentIdOf(node: unknown) {
-  if (typeof node !== 'object' || node === null) return
-  return (node as { documentId?: string | null }).documentId ?? undefined
-}
 
 async function resolveDocumentId(
   gql: GraphQLClient,

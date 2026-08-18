@@ -5,9 +5,9 @@ import type { ToolServer } from '../guard.js'
 import { jsonResult } from '../result.js'
 
 const DESCRIPTION = [
-  'Describe the custom metadata fields this project defines on an asset, as a',
-  'JSON Schema. These are the keys `update_asset` accepts under',
-  '`customMetadata`; alt text and tags are separate and always available.',
+  'Describe the custom asset metadata fields this project defines, as a JSON',
+  'Schema: the keys update_asset accepts under `customMetadata`. Alt text and',
+  'tags are separate and always available.',
 ].join(' ')
 
 const OutputSchema = z.object({

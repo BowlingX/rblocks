@@ -10,7 +10,6 @@ const IDLE_MS = 15_000
 const MAX_JOIN_ATTEMPTS = 2
 const MAX_ROOMS = 16
 
-/** A hold on a pooled room; disposing releases it, but the room stays open briefly after the last hold. */
 interface RoomLease extends Disposable {
   provider: HocuspocusProvider
   editing: EditingPresence
@@ -25,15 +24,17 @@ interface PooledRoom {
   idle: NodeJS.Timeout | null
 }
 
-/** Token is part of the key — pooling by URL+variant alone would let one caller's connection serve another identity. */
+/**
+ * Token is part of the key: pooling by URL+variant alone would let one
+ * caller's connection serve another identity.
+ */
 function poolKey(target: RoomTarget): string {
   return [target.collabUrl, target.token, target.variantId].join(' ')
 }
 
 /**
- * `synced` and `isAuthenticated` both clear when the socket closes and only
- * get set again by a fresh handshake, so together they mean the connection is
- * still serving the room — not merely still holding the last document it received.
+ * Both clear when the socket closes and only a fresh handshake sets them again,
+ * so together they mean the connection still serves the room, not just holds a stale doc.
  */
 function isLive(provider: HocuspocusProvider): boolean {
   return provider.synced && provider.isAuthenticated
@@ -50,10 +51,8 @@ function closeRoom(entry: PooledRoom) {
 }
 
 /**
- * Keeps a room open briefly after the last caller releases it, so a burst of
- * tool calls costs one join instead of flapping the agent's avatar in the
- * editor. Per-process cache only — safe across instances because Hocuspocus's
- * Redis extension shares rooms server-side regardless.
+ * Keeps a room open briefly after the last release, so a burst of tool calls costs one
+ * join instead of flapping the agent's avatar. Per-process only; Hocuspocus Redis shares rooms.
  */
 export function createRoomPool(open: RoomOpener) {
   const rooms = new Map<string, PooledRoom>()
@@ -95,8 +94,8 @@ export function createRoomPool(open: RoomOpener) {
     }
   }
 
-  // Re-inserting moves the entry to the end of Map iteration order — what
-  // makes the overflow scan below evict least-recently-used.
+  // Re-inserting moves the entry to the end of Map iteration order, which is
+  // what makes the overflow scan evict least-recently-used.
   function touch(key: string): PooledRoom | undefined {
     const entry = rooms.get(key)
     if (!entry) return undefined
@@ -141,7 +140,7 @@ export function createRoomPool(open: RoomOpener) {
 
       let room: OpenRoom
       try {
-        // Sequential by nature — each attempt waits for the previous one to die first.
+        // Sequential by nature: each attempt waits for the previous one to die first.
         // oxlint-disable-next-line no-await-in-loop
         room = await entry.open
       } catch (error) {
@@ -150,7 +149,7 @@ export function createRoomPool(open: RoomOpener) {
       }
       if (isLive(room.provider)) return leaseOf(entry, room)
 
-      // Socket dropped while idle — handing this provider back would serve
+      // Socket dropped while idle; handing this provider back would serve
       // stale state as live, and write edits into a connection nobody reads.
       retire(entry)
       release(entry)
@@ -171,9 +170,8 @@ export interface DocumentRoomOptions extends RoomTarget {
 }
 
 /**
- * Runs `fn` against a document's synced Y.Doc — the live state, not the
- * debounced copy the database holds. The room connection is pooled, see
- * `createRoomPool`.
+ * Runs `fn` against the document's synced Y.Doc: the live state, not the
+ * debounced copy the database holds.
  */
 export async function withDocumentRoom<T>(
   options: DocumentRoomOptions,

@@ -15,7 +15,7 @@ import {
 } from '@rblocks/core/tiptap/schema'
 import { z } from 'zod'
 
-/** What a field accepts, and nothing more — decoupled from fields that exist only to be advertised. */
+/** What a field accepts, and nothing more; decoupled from fields that exist only to be advertised. */
 export interface RichTextSchemaConstraint {
   /** Dot-separated path of the richtext field within the component's props; a `*` segment stands for any array index. */
   path: string
@@ -42,30 +42,28 @@ export interface RichTextConstraint extends RichTextSchemaConstraint {
 }
 
 const EXAMPLE_TEXT = 'Example text'
-/** Not a uuid, so copying it verbatim fails by name instead of hitting a real asset. */
-const EXAMPLE_ASSET_ID = '<assetId from find_assets>'
-const EXAMPLE_LINK_HREF = 'https://example.com'
+/** Not uuids, so copying them verbatim fails by name instead of hitting a real row. */
+export const EXAMPLE_ASSET_ID = '<assetId from find_assets>'
+export const EXAMPLE_ROW_ID = '<rowId from find_documents>'
+
+const EXAMPLE_LINKS: Record<LinkKind, Record<string, unknown>> = {
+  external: { kind: 'external', href: 'https://example.com' },
+  document: { kind: 'document', document: EXAMPLE_ROW_ID },
+  asset: { kind: 'asset', asset: EXAMPLE_ASSET_ID },
+}
 
 function exampleDoc(
   singleBlock: RichTextFieldMeta['singleBlock'],
   acceptsAssets: boolean,
-  acceptsLinks: boolean,
+  linkKinds: readonly LinkKind[] | undefined,
 ): unknown {
-  const text = {
-    type: 'text',
-    text: EXAMPLE_TEXT,
-    ...(acceptsLinks
-      ? {
-          marks: [
-            {
-              type: LINK_MARK_NAME,
-              attrs: { kind: 'external', href: EXAMPLE_LINK_HREF },
-            },
-          ],
-        }
-      : {}),
-  }
-  const content = [text]
+  const content = linkKinds
+    ? linkKinds.map((kind) => ({
+        type: 'text',
+        text: `${kind} link`,
+        marks: [{ type: LINK_MARK_NAME, attrs: EXAMPLE_LINKS[kind] }],
+      }))
+    : [{ type: 'text', text: EXAMPLE_TEXT }]
   if (singleBlock?.tag === 'inline') {
     return { type: 'doc', content: [{ type: 'inlineSpan', content }] }
   }
@@ -141,15 +139,13 @@ function constraintFor(visit: FieldPathVisit): RichTextConstraint | null {
     ...(meta.assets?.imageEdit === false ? { imageEdit: false } : {}),
     ...(levels ? { headingLevels: levels } : {}),
     ...(links ? { linkKinds: links } : {}),
-    example: exampleDoc(meta.singleBlock, kinds !== undefined, Boolean(links)),
+    example: exampleDoc(meta.singleBlock, kinds !== undefined, links),
   }
 }
 
 /**
- * Every richtext field a component or document type declares, with the
- * constraints an agent must respect when authoring ProseMirror JSON. Neither
- * `features` nor `singleBlock` is expressible in JSON Schema or enforced by
- * the storage layer, so without this an agent authors blind.
+ * Neither `features` nor `singleBlock` is expressible in JSON Schema or enforced
+ * by the storage layer, so without this an agent authors blind.
  */
 export function collectRichTextConstraints(
   schema: z.ZodType,

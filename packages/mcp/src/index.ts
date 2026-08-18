@@ -19,11 +19,6 @@ export {
   type ComponentDescriptor,
   type SlotDescriptor,
 } from './registry/project-schema.js'
-export type {
-  McpComponentSchema,
-  McpSchemaRegistry,
-  McpSlotDef,
-} from './registry/types.js'
 export {
   createJwksVerifier,
   type JwksVerifierOptions,

@@ -56,7 +56,6 @@ export const AssetResultSchema = TreeResultSchema.extend({
 
 export type AssetResult = z.infer<typeof AssetResultSchema>
 
-/** What the upload lifecycle reports once an asset row exists, however it was created. */
 export const AssetStateSchema = z.object({
   assetId: z.string(),
   state: z.enum(ASSET_STATES).describe('Only `ready` can be referenced.'),

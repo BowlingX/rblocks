@@ -1,4 +1,6 @@
 import type { AuthInfo, OAuthTokenVerifier } from '@modelcontextprotocol/server'
+import type { SchemaRegistry } from '@rblocks/core/cms'
+import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
 import {
   Client,
@@ -9,10 +11,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { z } from 'zod'
 
-import type {
-  McpDocumentTypeRegistry,
-  McpSchemaRegistry,
-} from '../registry/types.js'
 import type { CreateDocumentInput } from './create-document.js'
 
 import {
@@ -35,11 +33,11 @@ const GRAPHQL_ENDPOINT = 'https://api.example.com/api/graphql'
 const WRITER = 'writer-token'
 const READER = 'reader-token'
 
-const schemaRegistry: McpSchemaRegistry = {
+const schemaRegistry: SchemaRegistry = {
   hero: { type: 'hero', props: z.object({}), externalFields: [] },
 }
 
-const documentTypeRegistry: McpDocumentTypeRegistry = {
+const documentTypeRegistry: DocumentTypeRegistry = {
   page: { type: 'page', meta: z.object({}), externalFields: [] },
 }
 

@@ -80,8 +80,7 @@ describe('find_assets', () => {
     const result = await findAssets({})
 
     expect(client.sent[0]!.query).toContain('McpBrowseAssets')
-    // The bug this replaces: a root listing that stopped at the tree root
-    // reported nothing at all for a library whose assets all live in folders.
+    // Regression: a root listing that stopped at the tree root reported nothing for a folder-only library.
     expect(result.structuredContent).toEqual({
       folders: [
         {
@@ -214,10 +213,8 @@ describe('find_assets', () => {
       search: 'hero',
       cursor: 'c1',
     })
-    // width/height/thumbhash are what let a page reserve space before the
-    // image loads; they live on ImageAsset, not on the Asset interface.
-    // `assetId` is the asset's own row — `nodeRowId` addresses the library
-    // entry holding it, and writing that one into a prop resolves to nothing.
+    // width/height/thumbhash live on ImageAsset, not the Asset interface, and must reach the result.
+    // `assetId` is the asset's own row; a `nodeRowId` written into a prop resolves to nothing.
     expect(result.structuredContent).toMatchObject({
       results: [
         {

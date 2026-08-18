@@ -35,16 +35,13 @@ const MAX_PROXIED_BYTES = 100 * 1024 * 1024
 const SLUG_ATTEMPTS = 3
 
 const DESCRIPTION = [
-  'Add a file to the media library, either way round.',
-  'Give a `sourceUrl` and this server fetches the bytes and stores them, then',
-  'reports the asset once it is ready to reference.',
-  'Give `contentType` and `sizeBytes` with no `sourceUrl` and it returns a',
-  'presigned upload instead: PUT the bytes to `url` with exactly the `headers`',
-  'reported (they are signed), then call finish_asset_upload. Use this when you',
-  'hold the file yourself, and for anything above 100 MB.',
-  'An asset can only be referenced once its state is `ready`. Processing',
-  'extracts dimensions and a placeholder and may still be running when this',
-  'returns; call finish_asset_upload again to wait further.',
+  'Add a file to the media library. With `sourceUrl` this server fetches and',
+  'stores the bytes and reports the asset once it is ready. With `contentType`',
+  'and `sizeBytes` instead it returns a presigned upload: PUT the bytes to',
+  '`url` with exactly the signed `headers`, then call finish_asset_upload; use',
+  'this for files you hold yourself and for anything above 100 MB.',
+  'An asset is referenceable once its state is `ready`; if processing is still',
+  'running when this returns, finish_asset_upload waits for it.',
 ].join(' ')
 
 const InputSchema = z.object({
@@ -180,8 +177,7 @@ async function uploadFromSource(
   allowedHosts: readonly string[] | undefined,
 ) {
   const limits = await uploadLimits(gql)
-  // Bound the transfer by the workspace's own limit, so an oversized source is
-  // refused mid-stream rather than buffered whole and then rejected.
+  // Capped by the workspace limit so an oversized source is refused mid-stream, not buffered whole.
   const cap = Math.min(
     input.contentType
       ? limitForContentType(limits, input.contentType)
