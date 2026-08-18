@@ -1,3 +1,6 @@
+import type { SchemaRegistry } from '@rblocks/core/cms'
+import type { DocumentTypeRegistry } from '@rblocks/core/schema'
+
 import { hostHeaderValidation } from '@modelcontextprotocol/hono'
 import {
   bearerAuthChallengeResponse,
@@ -11,11 +14,6 @@ import {
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 
-import type {
-  McpDocumentTypeRegistry,
-  McpSchemaRegistry,
-} from './registry/types.js'
-
 import { createJwksVerifier } from './auth/verifier.js'
 import {
   type McpAssetMetadataSchema,
@@ -26,10 +24,13 @@ import { projectSchemaRegistry } from './registry/project-schema.js'
 import { MCP_SUPPORTED_SCOPES } from './scopes.js'
 import { buildMcpServerFactory } from './server.js'
 
-export interface McpRouteHandlerOptions {
-  schemaRegistry: McpSchemaRegistry
+export interface McpRouteHandlerOptions<
+  TRegistry extends SchemaRegistry = SchemaRegistry,
+  TDocumentTypes extends DocumentTypeRegistry = DocumentTypeRegistry,
+> {
+  schemaRegistry: TRegistry
   /** Document types a page or template may be created as. */
-  documentTypeRegistry?: McpDocumentTypeRegistry
+  documentTypeRegistry?: TDocumentTypes
   /** The workspace's `assetMetadataSchema`, describing an asset's custom fields. */
   assetMetadataSchema?: McpAssetMetadataSchema
   /** Hostnames `upload_asset` may fetch a `sourceUrl` from. Empty means any public host. */
@@ -52,8 +53,11 @@ export interface McpRouteHandlerOptions {
   fetchFn?: typeof fetch
 }
 
-export function createMcpRouteHandler(
-  options: McpRouteHandlerOptions,
+export function createMcpRouteHandler<
+  TRegistry extends SchemaRegistry,
+  TDocumentTypes extends DocumentTypeRegistry,
+>(
+  options: McpRouteHandlerOptions<TRegistry, TDocumentTypes>,
 ): (request: Request) => Promise<Response> {
   const resourceUrl = new URL(options.resource)
   const verifier =
@@ -65,9 +69,8 @@ export function createMcpRouteHandler(
     })
 
   const verifyOptions = { verifier, requiredScopes: options.requiredScopes }
-  // The challenge names every requestable scope, not just the enforced ones —
-  // clients request its `scope` verbatim, so anything missing here is never
-  // asked for, never consented to, and never granted.
+  // The challenge names every requestable scope, not just the enforced ones: clients
+  // request its `scope` verbatim, so anything missing here is never asked for or granted.
   const challenge = {
     requiredScopes: [...MCP_SUPPORTED_SCOPES],
     resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(resourceUrl),

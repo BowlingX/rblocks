@@ -21,11 +21,8 @@ const ALLOWED_HEADING_LEVELS = new Set<number>(HEADING_LEVELS)
 const ALIGNMENTS = new Set(['left', 'center', 'right', 'justify'])
 
 /**
- * Attribute-level rules the ProseMirror schema does not express: a heading
- * level outside 1–6 reaches the renderer as `h7`, and one containing a space
- * throws out of the static renderer, taking the published page with it. An
- * absent level is fine (schema defaults it to 1); an explicit `null` is not —
- * it survives as a level-less heading.
+ * Rules the ProseMirror schema does not express: a level outside 1 to 6 reaches the renderer
+ * as `h7`; an absent level defaults to 1 but an explicit `null` survives as a level-less heading.
  */
 function headingProblem(attrs: Record<string, unknown>) {
   const level = attrs['level']
@@ -40,10 +37,7 @@ function alignProblem(attrs: Record<string, unknown>) {
   return `unknown text alignment "${align}"`
 }
 
-/**
- * The same constraints the asset field declares. Nullish, not optional: a node
- * stores a cleared flag as `null` where the field value omits the key.
- */
+/** Nullish, not optional: a node stores a cleared flag as `null` where the field value omits the key. */
 const authoredAssetAttrs = z.object({
   alt: z.string().max(ASSET_ALT_MAX_LENGTH).nullish(),
   priority: z.boolean().nullish(),
@@ -117,9 +111,8 @@ function nodeProblems(json: JsonNode, constraint: RichTextSchemaConstraint) {
 const schemaByConstraint = new WeakMap<RichTextSchemaConstraint, Schema>()
 
 /**
- * Building a field schema instantiates StarterKit and compiles every content
- * expression. Cached by constraint (a process-lifetime singleton), so a patch
- * writing twenty array items reuses one schema.
+ * Building a field schema instantiates StarterKit and compiles every content expression, so it
+ * is cached per constraint (a process-lifetime singleton).
  */
 function fieldPmSchema(constraint: RichTextSchemaConstraint) {
   const cached = schemaByConstraint.get(constraint)
@@ -146,10 +139,8 @@ function structuralProblem(
 }
 
 /**
- * Validates richtext against the schema of the field it's written to, not the
- * maximal one the storage layer parses with. Content the field forbids is not
- * rejected on write — the editor silently deletes it on next load and publish
- * serialization drops it too, so this is the only place it can be caught.
+ * Validates against the field's own schema, not the maximal storage one: content the field
+ * forbids is silently deleted by the editor on next load, so this is the only place to catch it.
  */
 export function richTextProblems(
   value: unknown,
@@ -160,8 +151,7 @@ export function richTextProblems(
   }
   const json = value as JsonNode
   const problems = nodeProblems(json, constraint)
-  // A doc with no blocks is the empty field — what the editor, the Yjs layer
-  // and this field's own default all mean by empty.
+  // A doc with no blocks is the empty field: what the editor and the Yjs layer mean by empty.
   if (hasProseMirrorContent(json)) {
     const structural = structuralProblem(json, constraint)
     if (structural) problems.push(structural)

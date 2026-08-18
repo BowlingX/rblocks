@@ -31,8 +31,9 @@ refreshed connection survives up to 30 days of inactivity.
 ### Uploading
 
 `upload_asset` has two modes. With a `sourceUrl`, the server fetches the bytes itself (capped at
-100 MB, SSRF-guarded, narrowable via `uploadAllowedHosts` on `createMcpEndpoints`); this is the
-only mode that works from shell-less clients like claude.ai and ChatGPT.
+100 MB, SSRF-guarded, narrowable via `uploadAllowedHosts` on `createMcpEndpoints`, identifying
+itself as `rblocks-mcp/<version>` for hosts that allow-list user agents); this is the only mode
+that works from shell-less clients like claude.ai and ChatGPT.
 
 With `contentType` and `sizeBytes` instead, it returns a presigned PUT for the caller to upload
 directly and confirm with `finish_asset_upload`, which suits large files.

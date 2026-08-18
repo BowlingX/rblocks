@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
+import { STAMPS } from '../__fixtures__/stamps.js'
 import { ToolError } from '../tool-error.js'
-import { selectVariant, type VariantSummary, variantsOf } from './resolve.js'
+import {
+  selectVariant,
+  type VariantRow,
+  type VariantSummary,
+  variantsOf,
+} from './resolve.js'
 
-function row(rowId: string, displayName: string, orderIndex: string) {
+function row(
+  rowId: string,
+  displayName: string,
+  orderIndex: string,
+): VariantRow {
   return {
     rowId,
     displayName,
@@ -14,8 +24,10 @@ function row(rowId: string, displayName: string, orderIndex: string) {
   }
 }
 
-function node(nodes: unknown[]) {
-  return { document: { documentVariants: { nodes } } }
+const folder = { rowId: 'r1', name: 'Home', ...STAMPS }
+
+function node(nodes: (VariantRow | null)[]) {
+  return { ...folder, document: { documentVariants: { nodes } } }
 }
 
 function variant(overrides: Partial<VariantSummary>): VariantSummary {
@@ -31,7 +43,7 @@ function variant(overrides: Partial<VariantSummary>): VariantSummary {
 }
 
 describe('variantsOf', () => {
-  it('flags the first row — the lowest orderIndex — as the baseline', () => {
+  it('flags the first row (the lowest orderIndex) as the baseline', () => {
     const result = variantsOf(
       node([row('v1', 'Default', 'a0'), row('v2', 'Christmas', 'a1')]),
     )
@@ -46,8 +58,8 @@ describe('variantsOf', () => {
     expect(variantsOf(node([null]))).toEqual([])
   })
 
-  it('reports nothing for a node that carries no document', () => {
-    expect(variantsOf({})).toEqual([])
+  it('reports nothing for a folder row, which carries no document', () => {
+    expect(variantsOf(folder)).toEqual([])
     expect(variantsOf(null)).toEqual([])
   })
 })

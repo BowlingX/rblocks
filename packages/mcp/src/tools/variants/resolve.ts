@@ -3,6 +3,7 @@ import type { ResultOf } from '@graphql-typed-document-node/core'
 import { z } from 'zod'
 
 import type { DocumentStatus } from '../../gql/graphql.js'
+import type { ResolvedTreeRow } from '../resolve-row.js'
 
 import { VariantRowFragment } from '../../graphql/operations.js'
 import { ToolError } from '../tool-error.js'
@@ -48,17 +49,13 @@ export const VariantSummarySchema = z.object({
 
 export type VariantSummary = z.infer<typeof VariantSummarySchema>
 
-interface WithVariants {
-  document?: {
-    documentVariants?: { nodes: readonly (VariantRow | null)[] } | null
-  } | null
-}
-
 /** Ordered as `baseline_variant_id` picks, so row 0 is the baseline. */
-export function variantsOf(node: unknown) {
-  if (typeof node !== 'object' || node === null) return []
-  const nodes = (node as WithVariants).document?.documentVariants?.nodes ?? []
-  return nodes.flatMap((row, index) =>
+export function variantsOf(node: ResolvedTreeRow | null | undefined) {
+  const rows =
+    node && 'document' in node
+      ? (node.document?.documentVariants?.nodes ?? [])
+      : []
+  return rows.flatMap((row, index) =>
     row
       ? [
           {
@@ -74,10 +71,7 @@ export function variantsOf(node: unknown) {
   )
 }
 
-/**
- * Refuses a foreign variant rather than falling back the way
- * `resolveActiveOrDraftVariant` does — that would edit the wrong room.
- */
+/** Refuses a foreign variant rather than falling back: that would edit the wrong room. */
 export function selectVariant(
   variants: readonly VariantSummary[],
   requested: string | undefined,

@@ -10,7 +10,7 @@ const StampSchema = z.object({
 export const STAMP_SHAPE = StampSchema.shape
 
 export const STAMP_NOTE =
-  'Each row carries `createdAt`, `updatedAt` and the `createdBy`/`updatedBy` user ids, so content that was already here is distinguishable from content this session made.'
+  'Rows carry `createdAt`/`updatedAt` and the `createdBy`/`updatedBy` user ids, telling prior content from what this session made.'
 
 /** Extended by every row type that selects these, so an omitted selection fails to compile. */
 export type Stamped = z.infer<typeof StampSchema>

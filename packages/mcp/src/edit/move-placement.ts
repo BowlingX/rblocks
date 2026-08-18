@@ -23,10 +23,8 @@ function landingProblem(
 }
 
 /**
- * Mirrors `moveNodeRelativeTo`'s resolution without throwing. That function
- * throws for a missing slot, a component with no slots, or a node moved into
- * its own subtree — and it runs inside the batch transaction, which
- * `Y.transact` cannot roll back, so every op before the throw would commit.
+ * Mirrors `moveNodeRelativeTo`'s resolution without throwing: it throws inside the batch
+ * transaction, which `Y.transact` cannot roll back, so every op before the throw would commit.
  */
 export function movePlacementProblem(
   doc: PageDocument<SchemaRegistry>,

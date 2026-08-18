@@ -23,10 +23,7 @@ export interface QueuedAnswer<TData = unknown> {
   data: TData
 }
 
-/**
- * Pairs a fixture with the document it answers, so it is checked against that
- * operation's result type rather than passed as an opaque object.
- */
+/** Pairs a fixture with its document so it is checked against that operation's result type. */
 export function answer<TData, TVars>(
   _document: TypedDocumentNode<TData, TVars>,
   data: TData,
@@ -73,10 +70,7 @@ export function recordingClient(): RecordingClient {
   }
 }
 
-/**
- * Parses args with the schema the tool registered and checks the result against
- * its `outputSchema`, as the transport and the server would.
- */
+/** Parses args and checks the result against the tool's schemas, as the transport and server would. */
 export async function callTool<Args extends Record<string, unknown>>(
   register: (server: ToolServer) => void,
   args: Args,

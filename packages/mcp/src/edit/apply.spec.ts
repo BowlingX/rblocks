@@ -102,8 +102,6 @@ describe('applyOp', () => {
   })
 
   it('materialises defaultSlots children, which the caller did not ask for', () => {
-    // describe_component advertises this so a caller does not append to a slot
-    // that already holds content.
     const doc = makeDoc()
     const id = apply(doc, {
       op: 'add_component',
@@ -173,9 +171,6 @@ describe('applyOp', () => {
   })
 
   it('merges defaultValues only one level deep', () => {
-    // Documented contract: a partial nested object replaces the default
-    // wholesale, and the sibling falls back to its own prop-schema default
-    // rather than the seeded one.
     const doc = makeDoc()
     const id = apply(doc, {
       op: 'add_component',

@@ -16,11 +16,9 @@ import {
 } from './resolve.js'
 
 const DESCRIPTION = [
-  'Rename or reschedule an unpublished draft variant, addressed by the',
-  'variant id that create_variant or get_document returned. Omitted fields',
-  'keep their value; pass null for `startAt` or `endAt` to clear that bound.',
-  'Published variants are refused here; they are rescheduled in the editor by',
-  'someone who can publish.',
+  'Rename or reschedule a draft variant by the id create_variant or',
+  'get_document returned. Omitted fields keep their value; null clears',
+  '`startAt` or `endAt`. Published variants are refused here.',
 ].join(' ')
 
 const InputSchema = z.object({
@@ -44,7 +42,7 @@ const InputSchema = z.object({
     .nullable()
     .optional()
     .describe(
-      'ISO 8601 instant the variant stops serving (exclusive, must be after `startAt`). Omit to keep, null to clear.',
+      'ISO 8601 instant serving stops (exclusive, after `startAt`); omit to keep, null to clear.',
     ),
 })
 

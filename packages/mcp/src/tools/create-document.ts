@@ -12,20 +12,18 @@ import {
   CreateDocumentFromTemplateMutation,
   CreateDocumentMutation,
   CreateSymbolMutation,
-  ResolveTemplateQuery,
 } from '../graphql/operations.js'
+import { documentIdOf, resolveTreeRow } from './resolve-row.js'
 import { errorResult, jsonResult } from './result.js'
 import { SLUG_DESCRIPTION, SLUG_PATTERN } from './slug.js'
 import { ToolError } from './tool-error.js'
 import { TREES } from './trees/descriptors.js'
 
 const DESCRIPTION = [
-  'Create an empty page, symbol or template and place it in its tree.',
-  'Returns the row id to pass to get_document and edit_document.',
-  'It is created with no content; add components with edit_document.',
-  'A page or template carries a `type` from list_document_types; a symbol has none.',
-  'Pass `fromTemplate` a template row id to start the page as a copy of that',
-  "template's content instead, inheriting its type.",
+  'Create an empty page, symbol or template in its tree and return the row id',
+  'for get_document and edit_document. Pages and templates carry a `type` from',
+  'list_document_types; symbols have none. `fromTemplate` starts a page as a',
+  'copy of that template, inheriting its type.',
 ].join(' ')
 
 const InputSchema = z.object({
@@ -42,13 +40,13 @@ const InputSchema = z.object({
     .string()
     .optional()
     .describe(
-      'Document type from list_document_types. Pages and templates only, and optional when `fromTemplate` is given.',
+      'Document type from list_document_types; pages and templates only, optional with `fromTemplate`.',
     ),
   fromTemplate: z
     .string()
     .optional()
     .describe(
-      'Template tree row id, as find_documents with `kind: "template"` reports. Starts the page as a copy of that template instead of empty. Pages only.',
+      'Template row id (find_documents with `kind: "template"`); starts the page as a copy of it. Pages only.',
     ),
 })
 
@@ -71,10 +69,7 @@ function validateType(
 }
 
 async function templateDocumentId(gql: GraphQLClient, rowId: string) {
-  const data = await gql(ResolveTemplateQuery, { rowId })
-  const node = data.templateTrees?.nodes?.[0]
-  const documentId =
-    node && 'documentId' in node ? (node.documentId ?? null) : null
+  const documentId = documentIdOf(await resolveTreeRow(gql, rowId, 'template'))
   if (!documentId) {
     throw new ToolError(
       `No template for row "${rowId}". find_documents with \`kind: "template"\` reports the row ids of the templates this project defines.`,

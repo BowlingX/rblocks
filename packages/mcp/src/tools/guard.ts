@@ -15,19 +15,13 @@ import { errorResult } from './result.js'
 type Parsed<Schema extends StandardSchemaWithJSON> =
   StandardSchemaWithJSON.InferOutput<Schema>
 
-/**
- * Spelled out rather than `Omit<CallToolResult, …>`: that type carries an index
- * signature, so subtracting from it erases every member it should enforce.
- */
+/** Not `Omit<CallToolResult, …>`: that type's index signature would erase every member. */
 interface Envelope {
   content: CallToolResult['content']
   _meta?: CallToolResult['_meta']
 }
 
-/**
- * A tool answers with the payload its `outputSchema` describes, which the
- * server validates — except on `isError`, which is exempt and so carries none.
- */
+/** The server validates the payload against `outputSchema`; `isError` is exempt and so carries none. */
 type Returned<Output extends StandardSchemaWithJSON> =
   | (Envelope & { structuredContent: Parsed<Output>; isError?: false })
   | (Envelope & { isError: true })

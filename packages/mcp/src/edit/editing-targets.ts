@@ -12,7 +12,7 @@ function parentNodeOf(parent: string) {
   return nodeId && nodeId !== 'root' ? nodeId : null
 }
 
-/** Nodes created at root, under a ref parent, or by `duplicate` have no id yet; the post-apply `extend` covers the created ones. */
+/** Nodes created at root, under a ref, or by `duplicate` have no id yet; the post-apply `extend` covers them. */
 function targetOf(op: EditOp) {
   switch (op.op) {
     case 'set_props':

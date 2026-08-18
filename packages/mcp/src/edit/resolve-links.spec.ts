@@ -49,12 +49,6 @@ describe('embeddedLinkRowIds', () => {
       embeddedLinkRowIds(linked({ kind: 'document', document: storedMarker })),
     ).toEqual([])
   })
-
-  it('drops a non-uuid rather than sending it to a UUID! query', () => {
-    expect(
-      embeddedLinkRowIds(linked({ kind: 'document', document: '/about' })),
-    ).toEqual([])
-  })
 })
 
 describe('applyLinkResolutions', () => {
@@ -111,6 +105,17 @@ describe('fetchLinkTargets', () => {
     const byRowId = await fetchLinkTargets(client.gql, ids)
     expect(client.sent).toHaveLength(1)
     expect([...byRowId.keys()].toSorted()).toEqual(ids.toSorted())
+  })
+
+  it('leaves a malformed id out of the lookup', async () => {
+    const id = crypto.randomUUID()
+    const client = recordingClient()
+    client.queue(answer(ResolveLinkTargetsQuery, connection([id])))
+
+    await fetchLinkTargets(client.gql, ['nope', id])
+    expect(client.sent[0]?.variables).toEqual({ ids: [id] })
+    expect((await fetchLinkTargets(client.gql, ['nope'])).size).toBe(0)
+    expect(client.sent).toHaveLength(1)
   })
 
   it('splits past the batch field ceiling rather than being refused', async () => {

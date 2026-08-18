@@ -3,11 +3,7 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import { serializeWithFragments } from '@rblocks/core/yjs'
 import { set } from 'es-toolkit/compat'
 
-/**
- * The props a dot-path patch would produce. Uses the same `set` as
- * `setNodeField`, so what is checked is what would be stored — down to which
- * missing containers grow as arrays.
- */
+/** Uses the same `set` as `setNodeField`, so what is checked is exactly what would be stored. */
 export function mergedProps(
   doc: PageDocument<SchemaRegistry>,
   nodeId: string,
@@ -39,10 +35,7 @@ export function mergedProps(
   })
 }
 
-/**
- * Whether an issue sits on the branch the patch wrote. Anything else is
- * pre-existing damage, which must not block a write that does not touch it.
- */
+/** Pre-existing damage off the written branch must not block a write that does not touch it. */
 export function isTouchedIssue(
   touched: string[][],
   issuePath: readonly PropertyKey[],

@@ -1,14 +1,31 @@
 import { registerCmsMeta } from '@rblocks/core/schema/meta'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { z } from 'zod'
 
+import type { ReferenceFieldConstraint } from '../registry/reference-fields.js'
+import type { RichTextConstraint } from '../registry/richtext-constraints.js'
+
 import { collectRichTextConstraints } from '../registry/richtext-constraints.js'
-import { RichTextConstraintSchema } from './constraint-schemas.js'
+import {
+  ReferenceFieldSchema,
+  RichTextConstraintSchema,
+} from './constraint-schemas.js'
+
+describe('wire schemas', () => {
+  it('name every key of the constraint they carry', () => {
+    // `satisfies z.ZodType<T>` in the source misses an optional key the schema forgot; this does not.
+    expectTypeOf<
+      keyof z.output<typeof RichTextConstraintSchema>
+    >().toEqualTypeOf<keyof RichTextConstraint>()
+    expectTypeOf<keyof z.output<typeof ReferenceFieldSchema>>().toEqualTypeOf<
+      keyof ReferenceFieldConstraint
+    >()
+  })
+})
 
 describe('RichTextConstraintSchema', () => {
   it('carries linkKinds and imageEdit through structured output', () => {
-    // Undeclared keys are stripped, so a constraint the registry reports is
-    // silently lost unless the advertised schema names it.
+    // Undeclared keys are stripped, so a constraint the registry reports is lost unless the schema names it.
     const props = z.object({
       body: registerCmsMeta(z.object({}).loose(), {
         widget: 'richtext',

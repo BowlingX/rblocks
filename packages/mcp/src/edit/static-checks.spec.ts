@@ -31,8 +31,6 @@ describe('staticOpProblems', () => {
   })
 
   it('rejects a parent that is neither root nor a slot', () => {
-    // A subtree parked under a component is dropped by both renderers while
-    // still being emitted by the serializer, so it fails silently.
     const [problem] = check({
       op: 'add_component',
       parent: 'n1',
@@ -68,8 +66,6 @@ describe('staticOpProblems', () => {
   })
 
   it('rejects a seedDefaultSlots name the type does not declare', () => {
-    // Core seeds only declared slots, so a typo here would silently seed
-    // everything the caller thought it had suppressed.
     const [problem] = check({
       op: 'add_component',
       parent: 'root',
@@ -98,8 +94,6 @@ describe('staticOpProblems', () => {
   })
 
   it('rejects before/after against a slot target', () => {
-    // canDropType answers true here because it resolves the parent to the
-    // slot's owner, which also launders the slot's allowedTypes.
     const [problem] = check({
       op: 'move',
       node: 'n2',
@@ -121,8 +115,6 @@ describe('staticOpProblems', () => {
   })
 
   it('refuses to delete the root', () => {
-    // deleteNode empties `values` before the tree layer throws, and Y.transact
-    // does not roll back, so the wipe would commit and broadcast.
     expect(check({ op: 'delete', node: 'root' })[0]?.message).toContain(
       'cannot be deleted',
     )
@@ -136,9 +128,6 @@ describe('staticOpProblems', () => {
   })
 
   it('refuses to delete, duplicate or move a slot', () => {
-    // A slot is created with its component and addressed through it —
-    // detaching it leaves nowhere to put children, and every renderer drops
-    // what hangs below.
     expect(check({ op: 'delete', node: 'n1:actions' })[0]?.message).toContain(
       'cannot be deleted',
     )

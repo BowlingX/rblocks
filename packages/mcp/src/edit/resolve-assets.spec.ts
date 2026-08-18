@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
 import type { ResolvedAsset } from './resolve-assets.js'
 
+import { linkedParagraph } from './__fixtures__/pm.js'
 import { applyAssetResolutions, embeddedAssetIds } from './resolve-assets.js'
 
 const IMAGES: RichTextSchemaConstraint = {
@@ -84,20 +85,18 @@ describe('applyAssetResolutions', () => {
     )
   })
 
-  it('stamps the $asset marker a link mark stores', () => {
-    const mark = { type: 'link', attrs: { kind: 'asset', asset: { id: 'a1' } } }
-    const value = doc({
-      type: 'paragraph',
-      content: [{ type: 'text', text: 'x', marks: [mark] }],
-    })
+  it.each([
+    ['an object', { id: 'a1' }],
+    ['a bare id', 'a1'],
+  ])('builds the marker a link mark stores from %s', (_label, asset) => {
+    const attrs: Record<string, unknown> = { kind: 'asset', asset }
+    const value = doc(linkedParagraph(attrs))
 
     expect(applyAssetResolutions(value, ANY, library(READY))).toEqual([])
-    expect(mark.attrs.asset).toEqual({ $asset: true, id: 'a1', kind: 'image' })
+    expect(attrs['asset']).toEqual({ $asset: true, id: 'a1', kind: 'image' })
   })
 
   it('overwrites a caller-supplied snapshot with the real one', () => {
-    // The snapshot renders with no query, so a supplied value would be
-    // authoritative and unverified.
     const value = doc(
       assetNode('a1', { width: 99, height: 99, thumbhash: 'fake' }),
     )

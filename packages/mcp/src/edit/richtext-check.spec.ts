@@ -22,8 +22,7 @@ describe('richTextProblems', () => {
   })
 
   it('accepts a doc with no blocks as the empty field', () => {
-    // What `field.richtext()` defaults to, and what every other layer reads as
-    // empty; refusing it left an agent no way to clear a field.
+    // Refusing the empty doc left an agent no way to clear a field.
     for (const constraint of [
       AUTO,
       { path: 'body', features: 'auto', singleBlock: { tag: 'heading' } },
@@ -56,8 +55,6 @@ describe('richTextProblems', () => {
   })
 
   it('accepts a heading that omits the level, which the schema defaults to 1', () => {
-    // Rejecting an absent level would refuse a document the field's own schema
-    // accepts, and blame the caller for a level they never set.
     const value = doc({
       type: 'heading',
       content: [{ type: 'text', text: 'x' }],
@@ -118,13 +115,11 @@ describe('richTextProblems', () => {
     ).toContain('image')
     expect(withAttrs({ image: { nope: 1 } })).toContain('image')
 
-    // The same cap the asset field enforces; a node reaches no other schema.
     expect(withAttrs({ alt: 'x'.repeat(ASSET_ALT_MAX_LENGTH + 1) })).toContain(
       'alt',
     )
     expect(withAttrs({ alt: 'x'.repeat(ASSET_ALT_MAX_LENGTH) })).toBe('')
 
-    // A cleared flag is stored as null, which the editor itself writes.
     expect(withAttrs({ alt: null, priority: null, image: null })).toBe('')
     expect(
       withAttrs({ alt: 'A goat', priority: true, image: { rotate: 90 } }),
@@ -214,7 +209,6 @@ describe('richTextProblems', () => {
   })
 
   it('reports only the features gate for a schema-valid link the field disables', () => {
-    // One message, not two: the mark is in the schema, so only the gate rejects it.
     const constraint: RichTextSchemaConstraint = {
       path: 'body',
       features: ['bold'],

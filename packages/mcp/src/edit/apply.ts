@@ -15,8 +15,8 @@ export interface ApplyContext {
 }
 
 /**
- * Core resolves the override wholesale — naming any slot drops the schema's
- * seeding for all of them — so a per-slot opt-out has to hand it the full map.
+ * Core resolves the override wholesale (naming any slot drops the schema's seeding for
+ * all of them), so a per-slot opt-out has to hand it the full map.
  */
 function seedOverride(
   doc: PageDocument<SchemaRegistry>,
@@ -56,14 +56,8 @@ function addSymbolRef(
 }
 
 /**
- * Applies pre-validated ops, returning the id of any node the op created so a
- * caller can report it without a second read.
- *
- * `updateNode` is never used here: it writes raw JavaScript straight into the
- * props map, skipping the proxy's conversion. That turns a keyed list
- * container into a plain array — losing the item ids richtext field paths are
- * keyed by — and replaces a live Y.XmlFragment with a plain object, killing
- * inline editing of that field.
+ * Never uses `updateNode`: it writes raw JavaScript into the props map, turning a keyed list
+ * into a plain array (losing item ids) and a live Y.XmlFragment into a plain object.
  */
 export function applyOp(
   doc: PageDocument<SchemaRegistry>,
@@ -82,7 +76,7 @@ export function applyOp(
       return null
     }
     case 'edit_richtext': {
-      // Pre-assembled from the live fragment; the diff-in-place write leaves unaddressed blocks without a single Yjs op.
+      // Assembled from the live fragment, so the diff-in-place write emits no Yjs op for unaddressed blocks.
       const target = ctx.richtext.get(index)
       if (target) doc.setNodeField(op.node, op.path, target.json)
       return null

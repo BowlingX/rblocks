@@ -1,8 +1,7 @@
 import { z } from 'zod'
 
-import { STUBBABLE_SCHEMA_IDS, stubSchemaDefs } from './stub-defs.js'
+import { stubSchemaDefs } from './stub-defs.js'
 
-/** The app's `assetMetadataSchema`, the same object the editor's form is built from. */
 export type McpAssetMetadataSchema = z.ZodObject<z.ZodRawShape>
 
 /**
@@ -10,8 +9,5 @@ export type McpAssetMetadataSchema = z.ZodObject<z.ZodRawShape>
  * stub recursive `$defs`, which would inline them into every `tools/list`.
  */
 export function projectAssetMetadataSchema(schema: McpAssetMetadataSchema) {
-  return stubSchemaDefs(
-    z.toJSONSchema(schema, { io: 'input' }),
-    STUBBABLE_SCHEMA_IDS,
-  )
+  return stubSchemaDefs(z.toJSONSchema(schema, { io: 'input' }))
 }

@@ -6,11 +6,11 @@ import { z } from 'zod'
 
 import type { ComponentDescriptor } from '../registry/project-schema.js'
 import type { RichTextConstraint } from '../registry/richtext-constraints.js'
+import type { RuntimeCheckContext } from './check-context.js'
 import type { EditOp } from './ops.js'
 import type { JsonNode } from './pm-json.js'
 import type { ResolvedAsset } from './resolve-assets.js'
 import type { ResolvedLink } from './resolve-links.js'
-import type { RuntimeCheckContext } from './runtime-checks.js'
 
 import { linkedParagraph } from './__fixtures__/pm.js'
 import { applyOp } from './apply.js'
@@ -102,7 +102,8 @@ function checkCtx(
   return {
     components,
     schemaRegistry: registry,
-    documentTypes: {},
+    documentTypes: [],
+    documentTypeRegistry: {},
     symbols: new Map(),
     assets,
     links,

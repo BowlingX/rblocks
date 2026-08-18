@@ -1,38 +1,13 @@
-import { createServer, type Server } from 'node:http'
-import { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ToolError } from '../tool-error.js'
+import { localServer } from './__fixtures__/local-server.js'
 import { fetchSource } from './fetch-source.js'
 
-let server: Server | undefined
+// Loopback is a blocked range, so this server only serves the redirect and protocol cases.
+const local = localServer()
 
-function listen(
-  handler: (url: string) => {
-    status?: number
-    headers?: Record<string, string>
-    body?: Buffer | string
-  },
-) {
-  return new Promise<string>((resolve) => {
-    server = createServer((req, res) => {
-      const outcome = handler(req.url ?? '/')
-      res.writeHead(outcome.status ?? 200, outcome.headers ?? {})
-      res.end(outcome.body ?? '')
-    })
-    // Loopback is a blocked range, so these serve the redirect and protocol
-    // cases; the address checks are exercised directly below.
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server!.address() as AddressInfo
-      resolve(`http://127.0.0.1:${port}`)
-    })
-  })
-}
-
-afterEach(() => {
-  server?.close()
-  server = undefined
-})
+afterEach(() => local.close())
 
 describe('fetchSource address guard', () => {
   it('refuses a literal loopback address', async () => {
@@ -88,13 +63,12 @@ describe('fetchSource address guard', () => {
   })
 
   it('re-validates the target of a redirect', async () => {
-    const base = await listen(() => ({
+    const base = await local.listen(() => ({
       status: 302,
       headers: { location: 'http://169.254.169.254/latest/meta-data' },
     }))
 
-    // The first hop is refused for being loopback; the point is that a hop is
-    // checked at all rather than followed blindly.
+    // The first hop is already refused as loopback; the point is that a hop is checked at all.
     await expect(
       fetchSource(`${base}/start`, { maxBytes: 1000 }),
     ).rejects.toThrow(ToolError)

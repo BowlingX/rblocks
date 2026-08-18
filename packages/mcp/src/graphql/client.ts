@@ -9,10 +9,7 @@ export interface GraphQLClient {
   ): Promise<TData>
 }
 
-/**
- * Runs GraphQL as the user behind the MCP request, by forwarding their bearer
- * token verbatim.
- */
+/** Runs GraphQL as the user behind the MCP request by forwarding their bearer token verbatim. */
 export function createGraphQLClient(options: {
   endpoint: string
   token: string

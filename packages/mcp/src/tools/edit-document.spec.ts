@@ -1,15 +1,22 @@
+import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 import type { EditingPresence } from '@rblocks/core/sync/awareness'
 
 import { type SchemaRegistry, createPageDocument } from '@rblocks/core/cms'
+import { asset } from '@rblocks/core/fields'
 import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import { z } from 'zod'
 
 import type { ComponentDescriptor } from '../registry/project-schema.js'
-import type { McpDocumentTypeRegistry } from '../registry/types.js'
 import type { EditDocumentDeps } from './edit-document.js'
 
+import {
+  READY_IMAGE,
+  READY_IMAGE_MARKER,
+} from '../edit/__fixtures__/resolutions.js'
+import { projectDocumentTypeRegistry } from '../registry/document-types.js'
 import { editInRoom } from './edit-document.js'
+import { readMetadata } from './read-live.js'
 
 const roomFake = vi.hoisted(() => ({
   ydoc: null as unknown,
@@ -95,11 +102,20 @@ const components: ComponentDescriptor[] = [
   },
 ]
 
+const documentTypeRegistry: DocumentTypeRegistry = {
+  page: {
+    type: 'page',
+    meta: z.object({ ogImageUrl: asset() }),
+    externalFields: [],
+  },
+}
+
 const deps: EditDocumentDeps = {
   gql: (() => Promise.reject(new Error('no network'))) as never,
   components,
   schemaRegistry: registry,
-  documentTypeRegistry: {} as McpDocumentTypeRegistry,
+  documentTypes: projectDocumentTypeRegistry(documentTypeRegistry),
+  documentTypeRegistry,
   collabUrl: 'ws://collab',
   token: 'token',
 }
@@ -181,11 +197,28 @@ describe('editInRoom', () => {
       slides.map((id) => (doc.getNodeProps(id) as { title: string }).title),
     ).toEqual(['Written 1', 'Written 2'])
 
-    // "@s" is not a node id anyone can resolve — the extend claims the real ids.
+    // "@s" is not a node id anyone can resolve; the extend claims the real ids.
     expect(events[0]).toEqual({ type: 'hold', targets: [] })
     expect(events[1]!.targets).toEqual(
       outcome.created.map((node) => ({ node: node.id })),
     )
+  })
+
+  it('stores the built asset marker for a metadata reference', async () => {
+    const ydoc = new Y.Doc()
+    const doc = createPageDocument({ ydoc, registry, type: 'page' })
+    roomFake.ydoc = ydoc
+    roomFake.editing = fakeEditing().editing
+
+    const outcome = await editInRoom(
+      deps,
+      target,
+      [{ op: 'set_document_meta', patch: { ogImageUrl: READY_IMAGE.id } }],
+      { ...resolutions, assets: new Map([[READY_IMAGE.id, READY_IMAGE]]) },
+    )
+
+    expect(outcome.problems).toEqual([])
+    expect(readMetadata(doc)).toEqual({ ogImageUrl: READY_IMAGE_MARKER })
   })
 
   it('settles without applying when validation refuses the batch', async () => {

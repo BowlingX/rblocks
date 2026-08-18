@@ -1,11 +1,8 @@
-import {
-  ASSET_REFERENCE_SCHEMA_ID,
-  LINK_REFERENCE_SCHEMA_ID,
-} from '@rblocks/core/fields'
+import { ASSET_REFERENCE_SCHEMA_ID } from '@rblocks/core/fields'
 import { PROSEMIRROR_NODE_SCHEMA_ID } from '@rblocks/core/schema'
 import { describe, expect, it } from 'vitest'
 
-import { STUBBABLE_SCHEMA_IDS, stubSchemaDefs } from './stub-defs.js'
+import { stubSchemaDefs } from './stub-defs.js'
 
 interface JsonStub {
   type?: string
@@ -28,41 +25,20 @@ function defsOf(schema: Record<string, unknown>) {
 describe('stubSchemaDefs', () => {
   it('leaves a schema without $defs untouched', () => {
     const schema = { type: 'object', properties: { a: { type: 'string' } } }
-    expect(stubSchemaDefs(schema, STUBBABLE_SCHEMA_IDS)).toBe(schema)
+    expect(stubSchemaDefs(schema)).toBe(schema)
   })
 
   it('leaves definitions no id names untouched', () => {
     const schema = { type: 'object', $defs: { Other: assetBody } }
-    expect(stubSchemaDefs(schema, STUBBABLE_SCHEMA_IDS)).toBe(schema)
-  })
-
-  it('stubs only the ids it is given', () => {
-    const result = stubSchemaDefs(
-      {
-        type: 'object',
-        $defs: {
-          [ASSET_REFERENCE_SCHEMA_ID]: assetBody,
-          [LINK_REFERENCE_SCHEMA_ID]: assetBody,
-        },
-      },
-      [LINK_REFERENCE_SCHEMA_ID],
-    )
-
-    expect(defsOf(result)[ASSET_REFERENCE_SCHEMA_ID]).toEqual(assetBody)
-    expect(defsOf(result)[LINK_REFERENCE_SCHEMA_ID]).not.toHaveProperty(
-      'properties',
-    )
+    expect(stubSchemaDefs(schema)).toBe(schema)
   })
 
   it('replaces a named definition body with a description', () => {
-    const result = stubSchemaDefs(
-      {
-        type: 'object',
-        properties: { image: { $ref: '#/$defs/AssetReference' } },
-        $defs: { [ASSET_REFERENCE_SCHEMA_ID]: assetBody },
-      },
-      STUBBABLE_SCHEMA_IDS,
-    )
+    const result = stubSchemaDefs({
+      type: 'object',
+      properties: { image: { $ref: '#/$defs/AssetReference' } },
+      $defs: { [ASSET_REFERENCE_SCHEMA_ID]: assetBody },
+    })
     const stub = defsOf(result)[ASSET_REFERENCE_SCHEMA_ID]
 
     expect(stub?.type).toBe('object')
@@ -73,26 +49,23 @@ describe('stubSchemaDefs', () => {
   // The authored keys are the whole point of the stub staying partial: without
   // them `AssetImageOptions` would sit in `$defs` with nothing pointing at it.
   it('carries the authored keys over from the real body', () => {
-    const result = stubSchemaDefs(
-      {
-        type: 'object',
-        properties: { image: { $ref: '#/$defs/AssetReference' } },
-        $defs: {
-          [ASSET_REFERENCE_SCHEMA_ID]: {
-            type: 'object',
-            properties: {
-              $asset: { type: 'boolean', const: true },
-              kind: { enum: ['image', 'video', 'other'] },
-              alt: { type: 'string' },
-              priority: { type: 'boolean' },
-              image: { $ref: '#/$defs/AssetImageOptions' },
-            },
+    const result = stubSchemaDefs({
+      type: 'object',
+      properties: { image: { $ref: '#/$defs/AssetReference' } },
+      $defs: {
+        [ASSET_REFERENCE_SCHEMA_ID]: {
+          type: 'object',
+          properties: {
+            $asset: { type: 'boolean', const: true },
+            kind: { enum: ['image', 'video', 'other'] },
+            alt: { type: 'string' },
+            priority: { type: 'boolean' },
+            image: { $ref: '#/$defs/AssetImageOptions' },
           },
-          AssetImageOptions: { type: 'object' },
         },
+        AssetImageOptions: { type: 'object' },
       },
-      STUBBABLE_SCHEMA_IDS,
-    )
+    })
     const stub = defsOf(result)[ASSET_REFERENCE_SCHEMA_ID] as {
       properties?: Record<string, unknown>
     }
@@ -110,14 +83,11 @@ describe('stubSchemaDefs', () => {
   })
 
   it('keeps every $ref to a stubbed definition resolvable', () => {
-    const result = stubSchemaDefs(
-      {
-        type: 'object',
-        properties: { image: { $ref: '#/$defs/AssetReference' } },
-        $defs: { [ASSET_REFERENCE_SCHEMA_ID]: assetBody },
-      },
-      STUBBABLE_SCHEMA_IDS,
-    )
+    const result = stubSchemaDefs({
+      type: 'object',
+      properties: { image: { $ref: '#/$defs/AssetReference' } },
+      $defs: { [ASSET_REFERENCE_SCHEMA_ID]: assetBody },
+    })
 
     expect((result['properties'] as Record<string, unknown>)['image']).toEqual({
       $ref: '#/$defs/AssetReference',
@@ -126,20 +96,17 @@ describe('stubSchemaDefs', () => {
   })
 
   it('drops the recursive ProseMirror body and points at richText', () => {
-    const result = stubSchemaDefs(
-      {
-        type: 'object',
-        $defs: {
-          [PROSEMIRROR_NODE_SCHEMA_ID]: {
-            type: 'object',
-            properties: {
-              content: { items: { $ref: '#/$defs/ProseMirrorNode' } },
-            },
+    const result = stubSchemaDefs({
+      type: 'object',
+      $defs: {
+        [PROSEMIRROR_NODE_SCHEMA_ID]: {
+          type: 'object',
+          properties: {
+            content: { items: { $ref: '#/$defs/ProseMirrorNode' } },
           },
         },
       },
-      STUBBABLE_SCHEMA_IDS,
-    )
+    })
 
     expect(defsOf(result)[PROSEMIRROR_NODE_SCHEMA_ID]?.description).toContain(
       'example',
@@ -148,16 +115,13 @@ describe('stubSchemaDefs', () => {
   })
 
   it('preserves definitions the emitter generated alongside the stubbed ones', () => {
-    const result = stubSchemaDefs(
-      {
-        type: 'object',
-        $defs: {
-          [ASSET_REFERENCE_SCHEMA_ID]: assetBody,
-          __schema7: { type: 'string' },
-        },
+    const result = stubSchemaDefs({
+      type: 'object',
+      $defs: {
+        [ASSET_REFERENCE_SCHEMA_ID]: assetBody,
+        __schema7: { type: 'string' },
       },
-      STUBBABLE_SCHEMA_IDS,
-    )
+    })
 
     expect(defsOf(result)[ASSET_REFERENCE_SCHEMA_ID]?.description).toContain(
       'find_assets',

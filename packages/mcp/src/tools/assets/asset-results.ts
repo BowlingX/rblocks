@@ -52,10 +52,7 @@ export function folderResults(
   return nodes.flatMap((node) => (node ? [treeResult(node)] : []))
 }
 
-/**
- * The library entry and the asset it holds are separate rows; only one can be
- * written into a prop, so the result names that one `assetId`.
- */
+/** The library entry and its asset are separate rows; only the asset goes into a prop, hence `assetId`. */
 export function assetResults(
   nodes: readonly (AssetTreeRow | null)[],
 ): AssetResult[] {

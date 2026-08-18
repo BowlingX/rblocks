@@ -1,35 +1,28 @@
-import { PROSEMIRROR_NODE_SCHEMA_ID } from '@rblocks/core/schema'
-import { z } from 'zod'
+import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
-import type { McpDocumentSchema, McpDocumentTypeRegistry } from './types.js'
+import type { FieldConstraints } from './field-constraints.js'
 
-import {
-  collectRichTextConstraints,
-  type RichTextConstraint,
-} from './richtext-constraints.js'
-import { stubSchemaDefs } from './stub-defs.js'
+import { projectFieldSchema } from './field-constraints.js'
 
-export interface DocumentTypeDescriptor {
+export interface DocumentTypeDescriptor extends FieldConstraints {
   type: string
   displayLabel?: string
   metaSchema: Record<string, unknown>
   externalFields: string[]
-  richText: RichTextConstraint[]
 }
 
 function projectDocumentSchema(
   type: string,
-  schema: McpDocumentSchema,
+  schema: DocumentTypeRegistry[string],
 ): DocumentTypeDescriptor {
+  const { jsonSchema, ...fields } = projectFieldSchema(
+    schema.meta,
+    schema.externalFields,
+  )
   const descriptor: DocumentTypeDescriptor = {
     type,
-    // Only the richtext def: set_document_meta parses metadata literally, so an
-    // asset or link field here is transcribed whole rather than written as an id.
-    metaSchema: stubSchemaDefs(z.toJSONSchema(schema.meta, { io: 'input' }), [
-      PROSEMIRROR_NODE_SCHEMA_ID,
-    ]),
-    externalFields: schema.externalFields.map((field) => field.path.join('.')),
-    richText: collectRichTextConstraints(schema.meta),
+    metaSchema: jsonSchema,
+    ...fields,
   }
   if (schema.displayLabel !== undefined) {
     descriptor.displayLabel = schema.displayLabel
@@ -37,9 +30,9 @@ function projectDocumentSchema(
   return descriptor
 }
 
-export function projectDocumentTypeRegistry(
-  registry: McpDocumentTypeRegistry,
-): DocumentTypeDescriptor[] {
+export function projectDocumentTypeRegistry<
+  TRegistry extends DocumentTypeRegistry,
+>(registry: TRegistry): DocumentTypeDescriptor[] {
   return Object.entries(registry).map(([type, schema]) =>
     projectDocumentSchema(type, schema),
   )

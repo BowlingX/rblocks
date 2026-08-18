@@ -13,21 +13,17 @@ import { ToolError } from '../tool-error.js'
 import { projectRows, TREE_KINDS, TREES, TreeRowSchema } from './descriptors.js'
 
 const DESCRIPTION = [
-  'Read and restructure the four content trees: pages, symbols, templates and',
-  'the asset library. `list` reports a tree and is the only way to discover',
-  'folder ids; the rest move, rename, re-slug, delete and create folders.',
-  'Address a node by its row id or by its slug path. `move` takes a `parent`',
-  '(omit to keep the current one, pass null for the root) and optionally',
-  '`before` or `after` a sibling; omitting both appends.',
-  'Renaming a slug changes the URL a page is published under, but only once',
-  'someone publishes; the live site keeps the old one until then.',
-  'Folders in the page tree are URL-transparent: they take a `name` but no',
-  '`slug`, and a page inside one keeps its single-segment path. Folders in the',
-  'symbol, template and asset trees do take a slug, and it is part of the path.',
-  '`delete` removes the node and everything nested under it. Called without',
-  '`confirm`, it changes nothing and reports what would go; call it again with',
-  '`"confirm": true` to carry it out.',
-  'Structural changes queue a publish operation, exactly as the editor does.',
+  'Read and restructure the page, symbol, template and asset trees. `list`',
+  'reports a tree and is the only way to discover folder ids; the rest move,',
+  'rename, re-slug, delete and create folders, addressing a node by row id or',
+  'slug path. `move` takes a `parent` (omit to keep, null for the root) and',
+  'optionally `before` or `after` a sibling.',
+  'A new slug reaches the live URL only when someone publishes. Page-tree',
+  "folders take a `name` but no `slug` and leave a page's path single-segment;",
+  'folders in the other trees take a slug that is part of the path.',
+  '`delete` removes a node and everything under it; without `confirm` it only',
+  'reports what would go. Structural changes queue a publish operation, as the',
+  'editor does.',
   STAMP_NOTE,
 ].join(' ')
 
@@ -47,7 +43,7 @@ const InputSchema = z.object({
     .nullable()
     .optional()
     .describe(
-      'Destination folder for `move` and `create_folder`, and the subtree to report for `list`. Null means the tree root; omit on `move` to keep the current parent.',
+      'Folder for `move`, `create_folder` and `list`; null is the root, omitted on `move` keeps the current parent.',
     ),
   before: z
     .string()
