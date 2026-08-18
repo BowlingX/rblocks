@@ -1,7 +1,5 @@
 'use client'
 
-import { type CSSProperties, useMemo } from 'react'
-
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
@@ -9,7 +7,7 @@ import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 import { Button } from '#ui/button'
 import { Text } from '#ui/text'
 
-import { thumbhashToDataUrl } from '../../thumbhash-placeholder.js'
+import { thumbhashPlaceholderStyle } from '../../thumbhash-placeholder.js'
 import { messages } from './asset-edit-dialog.lang.js'
 import styles from './styles.module.css'
 
@@ -20,10 +18,7 @@ export interface AssetImagePanelProps {
 export function AssetImagePanel({ asset }: AssetImagePanelProps) {
   const intl = useIntl()
   const thumbhash = asset.__typename === 'ImageAsset' ? asset.thumbhash : null
-  const placeholderStyle = useMemo<CSSProperties | undefined>(() => {
-    const dataUrl = thumbhashToDataUrl(thumbhash)
-    return dataUrl ? { backgroundImage: `url(${dataUrl})` } : undefined
-  }, [thumbhash])
+  const placeholderStyle = thumbhashPlaceholderStyle(thumbhash)
 
   return (
     <div className={styles['tabPanel']}>

@@ -1,11 +1,11 @@
 import Link from 'next/link'
 
-import { linkHref } from '@/lib/cms/routing'
+import { hrefOf } from '@/lib/cms/routing'
 
 import type { HeaderProps } from '../../schemas/header.schema'
 
 export function HeaderTopBar({ topBar }: { topBar: HeaderProps['topBar'] }) {
-  const bookingHref = linkHref(topBar.bookingLink) ?? '#'
+  const bookingHref = hrefOf(topBar.bookingLink)
 
   return (
     <div className="hidden bg-navy-deep lg:block">

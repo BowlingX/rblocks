@@ -13,7 +13,9 @@ import type { AssetImageOptions } from './image-options.js'
 import {
   assetImageOptionsSchema,
   cropCenter,
+  focalPointOf,
   isCentered,
+  objectPositionOf,
   toEditorValue,
   toStoredOptions,
 } from './image-options.js'
@@ -109,6 +111,42 @@ describe('toEditorValue', () => {
     expect(
       toEditorValue({ crop: { x: 0.9, y: 0, width: 0.5, height: 1 } }).crop,
     ).toEqual({ x: 0.5, y: 0, width: 0.5, height: 1 })
+  })
+})
+
+describe('focalPointOf', () => {
+  it('is null when nothing places the point off the centre', () => {
+    expect(focalPointOf(null)).toBeNull()
+    expect(focalPointOf({})).toBeNull()
+    expect(
+      focalPointOf({ crop: { x: 0, y: 0, width: 0.5, height: 1 } }),
+    ).toBeNull()
+  })
+
+  it('is null when smart delivery owns the framing', () => {
+    expect(
+      focalPointOf({ focus: { x: 0.2, y: 0.7 }, smartFocus: true }),
+    ).toBeNull()
+  })
+
+  it('maps the point into the delivered image', () => {
+    expect(focalPointOf({ focus: { x: 0.2, y: 0.7 } })).toEqual({
+      x: 0.2,
+      y: 0.7,
+    })
+    expect(
+      focalPointOf({
+        crop: { x: 0.5, y: 0, width: 0.5, height: 1 },
+        focus: { x: 0.75, y: 0.7 },
+      }),
+    ).toEqual({ x: 0.5, y: 0.7 })
+  })
+})
+
+describe('objectPositionOf', () => {
+  it('formats a focal point as percentages and leaves the centre to the browser', () => {
+    expect(objectPositionOf({ x: 0.7, y: 0.35 })).toBe('70.00% 35.00%')
+    expect(objectPositionOf(null)).toBeUndefined()
   })
 })
 

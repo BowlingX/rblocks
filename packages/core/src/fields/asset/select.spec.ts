@@ -144,6 +144,21 @@ describe('makeAssetSelect', () => {
       expect([both.width, both.height]).toEqual([50, 50])
     })
 
+    it('always populates focus, null until a placement sets one', () => {
+      expect((makeAssetSelect()(raw, null) as AssetDelivery).focus).toBeNull()
+      expect(
+        (makeAssetSelect()(raw, marker()) as AssetDelivery).focus,
+      ).toBeNull()
+      expect(
+        (
+          makeAssetSelect()(
+            raw,
+            marker({ image: { focus: { x: 0.2, y: 0.7 } } }),
+          ) as AssetDelivery
+        ).focus,
+      ).toEqual({ x: 0.2, y: 0.7 })
+    })
+
     it('keeps the intrinsic size when nothing was edited', () => {
       const out = makeAssetSelect()(raw, marker()) as AssetDelivery
       expect([out.width, out.height]).toEqual([100, 50])

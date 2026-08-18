@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { linkHref } from '@/lib/cms/routing'
+import { hrefOf } from '@/lib/cms/routing'
 
 import type { FooterProps } from '../../schemas/footer.schema'
 
@@ -19,7 +19,7 @@ export function FooterLinkColumn({
         {links.map((item) => (
           <Link
             key={item.__id}
-            href={linkHref(item.link) ?? '#'}
+            href={hrefOf(item.link)}
             className="text-sm font-medium leading-[1.3] text-sand/80 hover:text-gold"
           >
             {item.label}

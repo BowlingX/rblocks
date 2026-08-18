@@ -1,12 +1,10 @@
 'use client'
 
-import { type CSSProperties, useMemo } from 'react'
-
 import { File, Film, Image } from 'lucide-react'
 
 import type { AssetGalleryAssetFragment as AssetGalleryAssetData } from '#gql/graphql.js'
 
-import { thumbhashToDataUrl } from '../../thumbhash-placeholder.js'
+import { thumbhashPlaceholderStyle } from '../../thumbhash-placeholder.js'
 import styles from './styles.module.css'
 
 export function assetCategoryIcon(
@@ -31,10 +29,7 @@ export function AssetThumbnailCell({ asset }: AssetThumbnailCellProps) {
   const thumbhash =
     asset?.__typename === 'ImageAsset' ? (asset.thumbhash ?? null) : null
 
-  const placeholderStyle = useMemo<CSSProperties | undefined>(() => {
-    const dataUrl = thumbhashToDataUrl(thumbhash)
-    return dataUrl ? { backgroundImage: `url(${dataUrl})` } : undefined
-  }, [thumbhash])
+  const placeholderStyle = thumbhashPlaceholderStyle(thumbhash)
 
   const Icon = assetCategoryIcon(asset?.category)
 

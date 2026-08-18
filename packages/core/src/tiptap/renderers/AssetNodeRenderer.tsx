@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react'
-
 import type { Node } from '@tiptap/pm/model'
 
 import { cx } from 'cva'
@@ -10,19 +8,13 @@ import type { AssetNodeAttrs } from '#tiptap/extensions/asset-attrs.js'
 import { outputSizeOf } from '#cms/assets/image-options.js'
 import { thumbhashToDataUrl } from '#cms/assets/thumbhash-placeholder.js'
 import {
+  assetImageStyle,
   imageLoadingProps,
   readAssetNodeAttrs,
 } from '#tiptap/extensions/asset-attrs.js'
 import { assetNodeVariantKey } from '#tiptap/extensions/asset-node.js'
 
 import styles from '../extensions/asset-node.module.css'
-
-function placeholderStyle(
-  thumbhash?: string | null,
-): CSSProperties | undefined {
-  const placeholder = thumbhashToDataUrl(thumbhash)
-  return placeholder ? { backgroundImage: `url(${placeholder})` } : undefined
-}
 
 /**
  * Host elements only: a node mapping's return value is serialised into the RSC
@@ -63,7 +55,7 @@ function imageElement(
       height={size.height ?? undefined}
       alt={attrs.alt ?? raw.altText ?? ''}
       {...imageLoadingProps(attrs.priority)}
-      style={placeholderStyle(raw.thumbhash)}
+      style={assetImageStyle(raw.thumbhash, attrs.image)}
     />
   )
 }

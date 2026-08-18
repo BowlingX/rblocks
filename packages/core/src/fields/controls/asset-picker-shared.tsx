@@ -1,7 +1,5 @@
 'use client'
 
-import { type CSSProperties, useMemo } from 'react'
-
 import { ImagePlus } from 'lucide-react'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
@@ -9,7 +7,7 @@ import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import {
   assetProxyUrl,
   assetThumbOptions,
-  thumbhashToDataUrl,
+  thumbhashPlaceholderStyle,
 } from '#cms/assets'
 import { assetCategoryIcon } from '#cms/assets/gallery/grid/asset-thumbnail-cell.jsx'
 import { AssetGalleryAssetFragment } from '#cms/assets/gallery/operations.js'
@@ -61,12 +59,7 @@ export function AssetThumb({
   size?: number
 }) {
   const base = useAssetProxyBase()
-  const placeholder = thumbhashToDataUrl(marker.thumbhash)
-  const style = useMemo<CSSProperties | undefined>(
-    () =>
-      placeholder ? { backgroundImage: `url(${placeholder})` } : undefined,
-    [placeholder],
-  )
+  const style = thumbhashPlaceholderStyle(marker.thumbhash)
 
   if (marker.kind === 'image') {
     const src = assetProxyUrl(marker.id, assetThumbOptions(size), base)

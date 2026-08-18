@@ -60,7 +60,9 @@ export {
   type AssetImageOptions,
   assetImageOptionsSchema,
   cropCenter,
+  focalPointOf,
   isCentered,
+  objectPositionOf,
   outputSizeOf,
   toEditorValue,
   toStoredOptions,
@@ -96,4 +98,7 @@ export {
   imageProxySources,
   resolveDeliveryWidths,
 } from './proxy-url.js'
-export { thumbhashToDataUrl } from './thumbhash-placeholder.js'
+export {
+  thumbhashPlaceholderStyle,
+  thumbhashToDataUrl,
+} from './thumbhash-placeholder.js'

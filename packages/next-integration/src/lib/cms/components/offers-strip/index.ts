@@ -1,0 +1,1 @@
+export { OffersStrip } from './OffersStrip'

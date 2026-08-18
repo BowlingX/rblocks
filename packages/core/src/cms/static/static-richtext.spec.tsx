@@ -179,7 +179,11 @@ describe('resolveRichTextAssets', () => {
       type: 'doc',
       content: [
         placement({}),
-        placement({ alt: 'Sideways', priority: true, image: { rotate: 90 } }),
+        placement({
+          alt: 'Sideways',
+          priority: true,
+          image: { rotate: 90, focus: { x: 0.2, y: 0.7 } },
+        }),
       ],
     }
 
@@ -201,7 +205,11 @@ describe('resolveRichTextAssets', () => {
 
     expect(images).toHaveLength(2)
     expect(images[0]?.getAttribute('src')).toBe(`signed/${IMG_ID}/base`)
-    expect(images[1]?.getAttribute('src')).toBe(`signed/${IMG_ID}/rot:90`)
+    expect(images[1]?.getAttribute('src')).toBe(
+      `signed/${IMG_ID}/g:fp:0.3:0.2/rot:90`,
+    )
+    expect(images[0]?.style.objectPosition).toBe('')
+    expect(images[1]?.style.objectPosition).toBe('30.00% 20.00%')
 
     expect(images[0]?.getAttribute('width')).toBe('800')
     expect(images[1]?.getAttribute('width')).toBe('500')

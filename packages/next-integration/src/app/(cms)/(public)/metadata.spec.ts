@@ -33,6 +33,7 @@ function ogImage(src: string): FieldsOf<'page'>['ogImageUrl'] {
       sources: [],
       downloadUrl: null,
       priority: false,
+      focus: null,
       meta: {},
     },
   }

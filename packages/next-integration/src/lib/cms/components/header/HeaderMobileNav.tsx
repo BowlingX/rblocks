@@ -6,7 +6,7 @@ import { Collapsible } from '@base-ui/react/collapsible'
 import { cx } from 'cva'
 import Link from 'next/link'
 
-import { linkHref } from '@/lib/cms/routing'
+import { hrefOf } from '@/lib/cms/routing'
 
 import type { HeaderProps } from '../../schemas/header.schema'
 
@@ -59,7 +59,7 @@ export function HeaderMobileNav({
           {navItems.map((item) => (
             <Link
               key={item.__id}
-              href={linkHref(item.link) ?? '#'}
+              href={hrefOf(item.link)}
               onClick={close}
               className="border-b border-navy/10 py-[17px] font-display text-[22px] leading-none text-navy"
             >

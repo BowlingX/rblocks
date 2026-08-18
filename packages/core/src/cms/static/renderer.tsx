@@ -203,10 +203,6 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
 
   const props = { ...processedProps, ...(slots && { slots }) }
 
-  return (
-    <div>
-      {/* @ts-expect-error -- registry types are validated at the call site */}
-      <Component {...props} />
-    </div>
-  )
+  // @ts-expect-error -- registry types are validated at the call site
+  return <Component {...props} />
 }

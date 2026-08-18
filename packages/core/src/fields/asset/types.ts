@@ -1,4 +1,5 @@
 import type { AssetImageOptions, AssetKind } from '#cms/assets'
+import type { NormPoint } from '#ui/image-editor/image-transform.js'
 
 /**
  * The stored asset reference. `$asset` marks it for schema-less detection
@@ -67,6 +68,8 @@ export interface AssetDelivery<TMeta = Record<string, never>> {
   downloadUrl: string | null
   /** Whether this placement asked to be loaded eagerly at high priority. */
   priority: boolean
+  /** Focal point as fractions of the delivered image, for `object-position`; null when none is set or smart delivery owns the framing. */
+  focus: NormPoint | null
   /** Extra fields derived by the field's `map` function. */
   meta: TMeta
 }
@@ -84,7 +87,7 @@ export type AssetMap<TMeta, TCustomMetadata = Record<string, unknown>> = (
  */
 export type AssetDeliveryRaw = Omit<
   AssetDelivery,
-  'alt' | 'meta' | 'priority'
+  'alt' | 'meta' | 'priority' | 'focus'
 > & {
   altText: string | null
   customMetadata: Record<string, unknown> | null

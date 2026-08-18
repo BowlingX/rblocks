@@ -1,6 +1,6 @@
 import type { ExternalFieldSelect } from '#schema'
 
-import { outputSizeOf } from '#cms/assets'
+import { focalPointOf, outputSizeOf } from '#cms/assets'
 
 import type {
   AssetDeliveryRaw,
@@ -44,9 +44,11 @@ function projectOne(
     transform: _transform,
     ...delivery
   } = raw
+  const options = imageOptionsOf(value)
   return {
     ...delivery,
-    ...outputSizeOf(imageOptionsOf(value), raw.width, raw.height),
+    ...outputSizeOf(options, raw.width, raw.height),
+    focus: focalPointOf(options),
     alt: resolveAlt(raw, value, mapped),
     priority: value?.kind === 'image' && value.priority === true,
     meta: mapped.meta ?? {},

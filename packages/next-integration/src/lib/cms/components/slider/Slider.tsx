@@ -47,7 +47,7 @@ export function Slider({
       )}
     >
       <div ref={emblaRef} className="h-full overflow-hidden">
-        <div className="flex h-full [&_[data-slot]>*]:contents [&_[data-hero-slide]]:min-w-0 [&_[data-hero-slide]]:shrink-0 [&_[data-hero-slide]]:grow-0 [&_[data-hero-slide]]:basis-full">
+        <div className="flex h-full [&_[data-hero-slide]]:min-w-0 [&_[data-hero-slide]]:shrink-0 [&_[data-hero-slide]]:grow-0 [&_[data-hero-slide]]:basis-full">
           {slots.slides}
         </div>
       </div>
