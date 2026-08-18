@@ -116,15 +116,21 @@ export const StructureTree = memo(function StructureTree({
 }: StructureTreeProps) {
   const intl = useIntl()
   const iframeId = useEditorFrames().primary
-  const { selectedNodeId, hoveredNodeId, transformedElementRef, iframes } =
-    useEditorStore(
-      useShallow((s) => ({
-        selectedNodeId: s.selectedNodeId,
-        hoveredNodeId: s.hoveredNodeId,
-        transformedElementRef: s.transformedElementRef,
-        iframes: s.iframes,
-      })),
-    )
+  const {
+    selectedNodeId,
+    hoveredNodeId,
+    draggedNodeId,
+    transformedElementRef,
+    iframes,
+  } = useEditorStore(
+    useShallow((s) => ({
+      selectedNodeId: s.selectedNodeId,
+      hoveredNodeId: s.hoveredNodeId,
+      draggedNodeId: s.draggedNodeId,
+      transformedElementRef: s.transformedElementRef,
+      iframes: s.iframes,
+    })),
+  )
   const store = useEditorStoreApi()
   const setSelected = useEditorStore((s) => s.setSelected)
   const setHovered = useEditorStore((s) => s.setHovered)
@@ -334,6 +340,7 @@ export const StructureTree = memo(function StructureTree({
       onDrop={handleDrop}
       onDragStartNode={handleDragStartNode}
       onDragEnd={handleDragEnd}
+      externalDraggedId={draggedNodeId}
       renderNodeActions={renderNodeActions}
       emptyState={<EmptyStructureDropZone doc={doc} />}
     />

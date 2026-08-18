@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState } from 'react'
 
 import { File, Folder } from 'lucide-react'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { PageDocumentTreeNode } from '#ui/tree/adapters'
 
 import preview from '#.storybook/preview'
+import { dispatchDragEvent } from '#ui/__fixtures__/drag-events.js'
 import { Button } from '#ui/button'
 import { Checkbox } from '#ui/form/checkbox'
 
@@ -18,6 +19,7 @@ import {
 } from './adapters/static-data-source.js'
 import { type NodePosition, Tree, type TreeProps } from './tree.js'
 import {
+  type FileTreeResult,
   createFileTree,
   createLargeTreeDoc,
   findHiddenNodeId,
@@ -46,23 +48,89 @@ function expectItemInViewport(tree: HTMLElement, item: HTMLElement) {
   return { treeRect, itemRect }
 }
 
-function FileTreeStoryFrame(overrides: FileTreeOverrides) {
-  const { dataSource } = useMemo(() => createFileTree(), [])
+interface FileTreeStoryFrameProps extends FileTreeOverrides {
+  createTree?: () => FileTreeResult
+  height?: number
+}
+
+function FileTreeStoryFrame({
+  createTree = createFileTree,
+  height = 400,
+  ...overrides
+}: FileTreeStoryFrameProps) {
+  const { doc, dataSource } = useMemo(() => createTree(), [createTree])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const handleDrop = useCallback(
+    (event: TreeDropEvent) => {
+      if (event.kind !== 'move') return
+      doc.moveNodeRelativeTo(event.draggedId, event.targetId, event.position)
+    },
+    [doc],
+  )
   return (
-    <div style={{ height: 400, width: 300 }}>
+    <div style={{ height, width: 300 }}>
       <Tree
         dataSource={dataSource}
         getNodeLabel={getNodeLabelFromTreeNode}
         getNodeIcon={getNodeIconFromTreeNode}
         selectedId={selectedId}
         onSelectChange={setSelectedId}
+        onDrop={handleDrop}
         defaultExpandedIds={[]}
         {...overrides}
       />
     </div>
   )
 }
+
+const staticNodeLabel = (node: StaticDataSourceNode) => node.label
+const staticNodeIcon = (node: StaticDataSourceNode) => node.icon
+
+const folderNode = (
+  id: string,
+  label: string,
+  children: StaticTreeNode[],
+): StaticTreeNode => ({ id, label, icon: <Folder />, children })
+const fileNode = (id: string, label: string): StaticTreeNode => ({
+  id,
+  label,
+  icon: <File />,
+})
+
+const controlledExpansionNodes: StaticTreeNode[] = [
+  folderNode('documents', 'Documents', [fileNode('report', 'Report.pdf')]),
+  folderNode('images', 'Images', [fileNode('photo', 'Photo.jpg')]),
+]
+
+const staticTreeNodes: StaticTreeNode[] = [
+  folderNode('docs', 'Documents', [
+    fileNode('report', 'Report.pdf'),
+    fileNode('notes', 'Notes.txt'),
+    fileNode('presentation', 'Slides.pptx'),
+  ]),
+  folderNode('images', 'Images', [
+    fileNode('photo1', 'Photo1.jpg'),
+    fileNode('photo2', 'Photo2.png'),
+    folderNode('screenshots', 'Screenshots', [
+      fileNode('screen1', 'Screen1.png'),
+      fileNode('screen2', 'Screen2.png'),
+    ]),
+  ]),
+  fileNode('readme', 'README.md'),
+  fileNode('license', 'LICENSE'),
+]
+
+const checkableNodes: StaticTreeNode[] = [
+  folderNode('docs', 'Documents', [
+    fileNode('report', 'Report.pdf'),
+    fileNode('notes', 'Notes.txt'),
+  ]),
+  folderNode('images', 'Images', [
+    fileNode('photo1', 'Photo1.jpg'),
+    fileNode('photo2', 'Photo2.png'),
+  ]),
+  fileNode('readme', 'README.md'),
+]
 
 /**
  * Virtualized tree component for displaying hierarchical data.
@@ -100,48 +168,120 @@ export const WithSelection = meta.story({
   render: () => <FileTreeStoryFrame />,
 })
 
+function canDropIntoFolders(
+  node: PageDocumentTreeNode,
+  position: NodePosition,
+) {
+  return position === 'inside' ? node.data.type === 'folder' : true
+}
+
 /**
  * Tree with drag and drop reordering enabled.
  * Drag nodes to reorder them within the tree structure.
  */
 export const DragAndDrop = meta.story({
-  render: function DragAndDropStory() {
-    const { doc, dataSource } = useMemo(() => createFileTree(), [])
-    const [selectedId, setSelectedId] = useState<string | null>(null)
+  render: () => (
+    <FileTreeStoryFrame enableDragDrop canDrop={canDropIntoFolders} />
+  ),
+})
 
-    const handleDrop = useCallback(
-      (event: TreeDropEvent) => {
-        if (event.kind !== 'move') return
-        doc.moveNodeRelativeTo(event.draggedId, event.targetId, event.position)
-      },
-      [doc],
+function centerOf(el: Element) {
+  const rect = el.getBoundingClientRect()
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+}
+
+function createLargeTree() {
+  return createLargeTreeDoc(1000)
+}
+
+const dragEndSpy = fn()
+
+/** The dragged row stays mounted while scrolled away; the drop alone ends the drag. */
+export const VirtualizedDragKeepsSourceMounted = meta.story({
+  render: () => (
+    <FileTreeStoryFrame
+      enableDragDrop
+      canDrop={canDropIntoFolders}
+      createTree={createLargeTree}
+      height={600}
+      onDragEnd={dragEndSpy}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    dragEndSpy.mockClear()
+    const canvas = within(canvasElement)
+    const tree = await canvas.findByRole('tree')
+    const rows = () => within(tree).getAllByRole('treeitem')
+
+    tree.scrollTop = tree.scrollHeight
+    await waitFor(() => {
+      const last = rows().at(-1)!
+      expect(last.getAttribute('aria-posinset')).toBe(
+        last.getAttribute('aria-setsize'),
+      )
+    })
+    const source = rows().at(-1)!
+
+    const dt = new DataTransfer()
+    await dispatchDragEvent(source, 'dragStart', dt, centerOf(source))
+    await waitFor(() => expect(source.dataset['dragging']).toBe('true'))
+
+    tree.scrollTop = 0
+    await waitFor(() => {
+      expect(tree.scrollTop).toBe(0)
+      expect(rows()[0]).toHaveTextContent('Top Folder 1')
+    })
+    expect(source.isConnected).toBe(true)
+
+    const targetIndex = 3
+    const target = rows()[targetIndex]!
+    const targetRect = target.getBoundingClientRect()
+    const point = { x: targetRect.left + 40, y: targetRect.top + 1 }
+    await dispatchDragEvent(target, 'dragEnter', dt, point)
+    await dispatchDragEvent(target, 'dragOver', dt, point)
+    await waitFor(() =>
+      expect(tree.querySelector('[data-position="before"]')).toBeTruthy(),
     )
 
-    const canDrop = useCallback(
-      (node: PageDocumentTreeNode, position: NodePosition) => {
-        if (position === 'inside') {
-          return node.data.type === 'folder'
-        }
-        return true
-      },
-      [],
-    )
+    await dispatchDragEvent(target, 'drop', dt, point)
 
-    return (
-      <div style={{ height: 400, width: 300 }}>
-        <Tree
-          dataSource={dataSource}
-          canDrop={canDrop}
-          getNodeLabel={getNodeLabelFromTreeNode}
-          getNodeIcon={getNodeIconFromTreeNode}
-          selectedId={selectedId}
-          onSelectChange={setSelectedId}
-          enableDragDrop
-          onDrop={handleDrop}
-          defaultExpandedIds={[]}
-        />
-      </div>
-    )
+    await waitFor(() => {
+      expect(dragEndSpy).toHaveBeenCalledTimes(1)
+      expect(tree.querySelector('[data-dragging]')).toBeNull()
+      expect(rows()[targetIndex]!.id).toBe(source.id)
+    })
+
+    await dispatchDragEvent(source, 'dragEnd', dt, point)
+    expect(dragEndSpy).toHaveBeenCalledTimes(1)
+  },
+})
+
+/** A drop anywhere outside the tree ends a tree-initiated drag. */
+export const DropOutsideTreeResetsDragState = meta.story({
+  render: () => (
+    <FileTreeStoryFrame
+      enableDragDrop
+      canDrop={canDropIntoFolders}
+      onDragEnd={dragEndSpy}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    dragEndSpy.mockClear()
+    const canvas = within(canvasElement)
+    const tree = await canvas.findByRole('tree')
+    const source = within(tree).getAllByRole('treeitem')[0]!
+
+    const dt = new DataTransfer()
+    await dispatchDragEvent(source, 'dragStart', dt, centerOf(source))
+    await waitFor(() => expect(source.dataset['dragging']).toBe('true'))
+
+    const outside = { x: 0, y: 0 }
+    await dispatchDragEvent(canvasElement, 'drop', dt, outside)
+
+    await waitFor(() => {
+      expect(dragEndSpy).toHaveBeenCalledTimes(1)
+      expect(tree.querySelector('[data-dragging]')).toBeNull()
+    })
   },
 })
 
@@ -409,37 +549,12 @@ export const AutoExpandOnSelection = meta.story({
  */
 export const ControlledExpansion = meta.story({
   render: function ControlledExpansionStory() {
-    const staticNodes = useMemo<StaticTreeNode[]>(
-      () => [
-        {
-          id: 'documents',
-          label: 'Documents',
-          icon: <Folder />,
-          children: [{ id: 'report', label: 'Report.pdf', icon: <File /> }],
-        },
-        {
-          id: 'images',
-          label: 'Images',
-          icon: <Folder />,
-          children: [{ id: 'photo', label: 'Photo.jpg', icon: <File /> }],
-        },
-      ],
-      [],
-    )
     const dataSource = useMemo(
-      () => createStaticDataSource(staticNodes),
-      [staticNodes],
+      () => createStaticDataSource(controlledExpansionNodes),
+      [],
     )
     const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set())
 
-    const getNodeLabel = useCallback(
-      (node: StaticDataSourceNode) => node.label,
-      [],
-    )
-    const getNodeIcon = useCallback(
-      (node: StaticDataSourceNode) => node.icon,
-      [],
-    )
     const handleExpandImages = useCallback(() => {
       setExpandedIds((prev) => new Set([...prev, 'images']))
     }, [])
@@ -464,8 +579,8 @@ export const ControlledExpansion = meta.story({
         <div style={{ flex: 1, minHeight: 0 }}>
           <Tree
             dataSource={dataSource}
-            getNodeLabel={getNodeLabel}
-            getNodeIcon={getNodeIcon}
+            getNodeLabel={staticNodeLabel}
+            getNodeIcon={staticNodeIcon}
             expandedIds={expandedIds}
             onExpandedChange={setExpandedIds}
           />
@@ -608,65 +723,18 @@ export const NodeDataReactivity = meta.story({
  */
 export const StaticTree = meta.story({
   render: function StaticTreeStory() {
-    const staticNodes: StaticTreeNode[] = useMemo(
-      () => [
-        {
-          id: 'docs',
-          label: 'Documents',
-          icon: <Folder />,
-          children: [
-            { id: 'report', label: 'Report.pdf', icon: <File /> },
-            { id: 'notes', label: 'Notes.txt', icon: <File /> },
-            { id: 'presentation', label: 'Slides.pptx', icon: <File /> },
-          ],
-        },
-        {
-          id: 'images',
-          label: 'Images',
-          icon: <Folder />,
-          children: [
-            { id: 'photo1', label: 'Photo1.jpg', icon: <File /> },
-            { id: 'photo2', label: 'Photo2.png', icon: <File /> },
-            {
-              id: 'screenshots',
-              label: 'Screenshots',
-              icon: <Folder />,
-              children: [
-                { id: 'screen1', label: 'Screen1.png', icon: <File /> },
-                { id: 'screen2', label: 'Screen2.png', icon: <File /> },
-              ],
-            },
-          ],
-        },
-        { id: 'readme', label: 'README.md', icon: <File /> },
-        { id: 'license', label: 'LICENSE', icon: <File /> },
-      ],
-      [],
-    )
-
     const dataSource = useMemo(
-      () => createStaticDataSource(staticNodes),
-      [staticNodes],
+      () => createStaticDataSource(staticTreeNodes),
+      [],
     )
-
     const [selectedId, setSelectedId] = useState<string | null>(null)
-
-    const getNodeLabel = useCallback(
-      (node: StaticDataSourceNode) => node.label,
-      [],
-    )
-
-    const getNodeIcon = useCallback(
-      (node: StaticDataSourceNode) => node.icon,
-      [],
-    )
 
     return (
       <div style={{ height: 400, width: 300 }}>
         <Tree
           dataSource={dataSource}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          getNodeLabel={staticNodeLabel}
+          getNodeIcon={staticNodeIcon}
           selectedId={selectedId}
           onSelectChange={setSelectedId}
           defaultExpandedIds={[]}
@@ -703,15 +771,6 @@ export const InlineRename = meta.story({
       [staticNodes],
     )
 
-    const getNodeLabel = useCallback(
-      (node: StaticDataSourceNode) => node.label,
-      [],
-    )
-    const getNodeIcon = useCallback(
-      (node: StaticDataSourceNode) => node.icon,
-      [],
-    )
-
     const handleRename = useCallback((nodeId: string, newLabel: string) => {
       setLabels((prev) => ({ ...prev, [nodeId]: newLabel }))
     }, [])
@@ -720,8 +779,8 @@ export const InlineRename = meta.story({
       <div style={{ height: 240, width: 300 }} data-testid="rename-tree">
         <Tree
           dataSource={dataSource}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          getNodeLabel={staticNodeLabel}
+          getNodeIcon={staticNodeIcon}
           onRename={handleRename}
         />
       </div>
@@ -789,44 +848,7 @@ export const Checkable = meta.story({
     a11y: { test: 'error' },
   },
   render: function CheckableStory() {
-    const staticNodes: StaticTreeNode[] = useMemo(
-      () => [
-        {
-          id: 'docs',
-          label: 'Documents',
-          icon: <Folder />,
-          children: [
-            { id: 'report', label: 'Report.pdf', icon: <File /> },
-            { id: 'notes', label: 'Notes.txt', icon: <File /> },
-          ],
-        },
-        {
-          id: 'images',
-          label: 'Images',
-          icon: <Folder />,
-          children: [
-            { id: 'photo1', label: 'Photo1.jpg', icon: <File /> },
-            { id: 'photo2', label: 'Photo2.png', icon: <File /> },
-          ],
-        },
-        { id: 'readme', label: 'README.md', icon: <File /> },
-      ],
-      [],
-    )
-
-    const dataSource = useMemo(
-      () => createStaticDataSource(staticNodes),
-      [staticNodes],
-    )
-
-    const getNodeLabel = useCallback(
-      (node: StaticDataSourceNode) => node.label,
-      [],
-    )
-    const getNodeIcon = useCallback(
-      (node: StaticDataSourceNode) => node.icon,
-      [],
-    )
+    const dataSource = useMemo(() => createStaticDataSource(checkableNodes), [])
     const resolveLabel = useCallback(
       (nodeId: string) => dataSource.getNode(nodeId)?.label ?? nodeId,
       [dataSource],
@@ -861,8 +883,8 @@ export const Checkable = meta.story({
       >
         <Tree
           dataSource={dataSource}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          getNodeLabel={staticNodeLabel}
+          getNodeIcon={staticNodeIcon}
           renderNodeLeading={renderNodeLeading}
           onNodeActivate={selection.toggle}
           showSearch

@@ -17,7 +17,7 @@ import { createDragPreview } from './create-drag-preview.js'
 import styles from './styles.module.css'
 import {
   type DropIndicatorState,
-  INDENT_PER_LEVEL,
+  locatePointer,
   resolveDropIndicator,
   wouldCreateCycle,
 } from './tree-dnd-geometry.js'
@@ -38,8 +38,8 @@ interface UseTreeDndOptions<TNode extends TreeNode = TreeNode> {
   getNodeById: (id: string) => FlatTreeNode | undefined
   /** Get node data by ID */
   getNodeData: (id: string) => TNode | null
-  /** Get node index */
-  getNodeIndex: (id: string) => number
+  /** Whether a tree-initiated drag is active (from the store) */
+  isDragging: boolean
   /** Set dragging state in store */
   setDragging: (isDragging: boolean, draggedId: string | null) => void
   /** Item height for position calculation */
@@ -70,9 +70,26 @@ interface UseTreeDndOptions<TNode extends TreeNode = TreeNode> {
   acceptDrag?: (types: readonly string[]) => boolean
   /** Extra `dataTransfer` entries to write on drag start, keyed by MIME type. */
   getNodeDragData?: (node: TNode) => Record<string, string>
+  /** Id of the node moved by a drag that started outside the tree, if known. */
+  externalDraggedId?: string | null
 }
 
 const AUTO_EXPAND_DELAY = 1500
+
+function writeDragData(
+  dataTransfer: DataTransfer,
+  nodeId: string,
+  moveType: string,
+  extra: Record<string, string>,
+) {
+  dataTransfer.setData('text/plain', nodeId)
+  dataTransfer.setData(moveType, nodeId)
+  const entries = Object.entries(extra)
+  dataTransfer.effectAllowed = entries.length > 0 ? 'copyMove' : 'move'
+  for (const [type, value] of entries) {
+    dataTransfer.setData(type, value)
+  }
+}
 
 /**
  * Hook for handling native HTML5 drag and drop in the tree.
@@ -88,6 +105,7 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
     onDragEnd,
     getNodeById,
     getNodeData,
+    isDragging,
     setDragging,
     itemHeight,
     treeRef,
@@ -98,6 +116,7 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
     dragMoveType = DRAG_TYPE_MOVE,
     acceptDrag = acceptNodeDrag,
     getNodeDragData,
+    externalDraggedId = null,
   } = options
 
   const [dropIndicator, setDropIndicator] = useState<DropIndicatorState | null>(
@@ -124,15 +143,25 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
     }
   }, [])
 
-  const resetDragState = useCallback(() => {
+  const finishDrag = useCallback(() => {
+    const wasTreeDrag = draggedIdRef.current !== null
     setDragging(false, null)
     setDropIndicator(null)
     draggedIdRef.current = null
     isExternalDragRef.current = false
     lastHoveredNodeRef.current = null
-  }, [setDragging])
+    clearAutoExpandTimer()
+    clearScrollAnimation()
+    if (wasTreeDrag) onDragEnd?.()
+  }, [setDragging, clearAutoExpandTimer, clearScrollAnimation, onDragEnd])
 
   useEffect(() => clearAutoExpandTimer, [clearAutoExpandTimer])
+
+  useEffect(() => {
+    if (!isDragging) return
+    window.addEventListener('drop', finishDrag)
+    return () => window.removeEventListener('drop', finishDrag)
+  }, [isDragging, finishDrag])
 
   const scheduleAutoExpand = useCallback(
     (targetNode: FlatTreeNode, draggedId: string | null) => {
@@ -159,32 +188,22 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
 
   const handleDragStart = useCallback(
     (event: React.DragEvent<HTMLDivElement>, nodeId: string) => {
-      if (canDrag) {
-        const node = getNodeData(nodeId)
-        if (!node || !canDrag(node)) {
-          event.preventDefault()
-          return
-        }
+      const node = getNodeData(nodeId)
+      if (canDrag && (!node || !canDrag(node))) {
+        event.preventDefault()
+        return
       }
 
       draggedIdRef.current = nodeId
       setDragging(true, nodeId)
       onDragStartNode?.(nodeId)
 
-      event.dataTransfer.setData('text/plain', nodeId)
-      event.dataTransfer.setData(dragMoveType, nodeId)
-      event.dataTransfer.effectAllowed = 'move'
-
-      if (getNodeDragData) {
-        const node = getNodeData(nodeId)
-        const entries = Object.entries(node ? getNodeDragData(node) : {})
-        if (entries.length > 0) {
-          event.dataTransfer.effectAllowed = 'copyMove'
-          for (const [type, value] of entries) {
-            event.dataTransfer.setData(type, value)
-          }
-        }
-      }
+      writeDragData(
+        event.dataTransfer,
+        nodeId,
+        dragMoveType,
+        node && getNodeDragData ? getNodeDragData(node) : {},
+      )
 
       const element = event.currentTarget
       if (element) {
@@ -213,6 +232,24 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
     lastHoveredNodeRef.current = null
   }, [clearAutoExpandTimer])
 
+  const readDragSource = useCallback(
+    (event: React.DragEvent<HTMLDivElement>) => {
+      const source = classifyDrag(
+        event.dataTransfer.types,
+        draggedIdRef.current !== null,
+        dragMoveType,
+      )
+      isExternalDragRef.current =
+        source === 'create' || source === 'externalMove'
+      event.dataTransfer.dropEffect = source === 'create' ? 'copy' : 'move'
+      const draggedId =
+        draggedIdRef.current ??
+        (source === 'externalMove' ? externalDraggedId : null)
+      return { source, draggedId }
+    },
+    [dragMoveType, externalDraggedId],
+  )
+
   const handleDragOver = useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
       if (!acceptDrag(event.dataTransfer.types)) {
@@ -221,45 +258,26 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
       }
 
       event.preventDefault()
-      event.dataTransfer.dropEffect = 'move'
-
-      const draggedId = draggedIdRef.current
-      const source = classifyDrag(
-        event.dataTransfer.types,
-        draggedId !== null,
-        dragMoveType,
-      )
-      isExternalDragRef.current =
-        source === 'create' || source === 'externalMove'
+      const { source, draggedId } = readDragSource(event)
 
       if (source === 'none' || !treeRef.current) {
         setDropIndicator(null)
         return
       }
 
-      if (source === 'create') {
-        event.dataTransfer.dropEffect = 'copy'
-      }
-
       handleAutoScroll(event.clientY)
 
-      const containerRect = treeRef.current.getBoundingClientRect()
-      const relativeY =
-        event.clientY - containerRect.top + treeRef.current.scrollTop
-      const targetIndex = Math.floor(relativeY / itemHeight)
-      const targetNode =
-        targetIndex >= 0 && targetIndex < flatNodes.length
-          ? flatNodes[targetIndex]
-          : undefined
-
-      if (!targetNode) {
-        clearHoverState()
-        return
-      }
+      const pointer = locatePointer(
+        treeRef.current,
+        event.clientX,
+        event.clientY,
+        itemHeight,
+      )
+      const targetNode = flatNodes[pointer.targetIndex]
 
       if (
-        draggedId &&
-        wouldCreateCycle(draggedId, targetNode.id, getNodeById)
+        !targetNode ||
+        (draggedId && wouldCreateCycle(draggedId, targetNode.id, getNodeById))
       ) {
         clearHoverState()
         return
@@ -267,19 +285,11 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
 
       scheduleAutoExpand(targetNode, draggedId)
 
-      const offsetY = relativeY - targetIndex * itemHeight
-      const cursorDepth = Math.max(
-        0,
-        Math.floor((event.clientX - containerRect.left) / INDENT_PER_LEVEL),
-      )
-
       setDropIndicator(
         resolveDropIndicator({
           flatNodes,
           targetNode,
-          targetIndex,
-          offsetY,
-          cursorDepth,
+          ...pointer,
           draggedId,
           itemHeight,
           getNodeById,
@@ -299,7 +309,7 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
       scheduleAutoExpand,
       canDrop,
       acceptDrag,
-      dragMoveType,
+      readDragSource,
     ],
   )
 
@@ -319,13 +329,11 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
   const handleDrop = useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
       if (!acceptDrag(event.dataTransfer.types)) {
-        resetDragState()
+        finishDrag()
         return
       }
 
       event.preventDefault()
-      clearAutoExpandTimer()
-      clearScrollAnimation()
 
       const draggedId = draggedIdRef.current
       const componentType = event.dataTransfer.getData(DRAG_TYPE_CREATE)
@@ -334,7 +342,7 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
         : readMoveSourceId(event.dataTransfer, draggedId, dragMoveType)
 
       if (!dropIndicator || (!effectiveDraggedId && !componentType)) {
-        resetDragState()
+        finishDrag()
         return
       }
 
@@ -346,7 +354,7 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
             getNodeById,
           )
         ) {
-          resetDragState()
+          finishDrag()
           return
         }
 
@@ -365,26 +373,10 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
         })
       }
 
-      resetDragState()
+      finishDrag()
     },
-    [
-      dropIndicator,
-      getNodeById,
-      onDrop,
-      resetDragState,
-      clearAutoExpandTimer,
-      clearScrollAnimation,
-      acceptDrag,
-      dragMoveType,
-    ],
+    [dropIndicator, getNodeById, onDrop, finishDrag, acceptDrag, dragMoveType],
   )
-
-  const handleDragEnd = useCallback(() => {
-    resetDragState()
-    clearAutoExpandTimer()
-    clearScrollAnimation()
-    onDragEnd?.()
-  }, [resetDragState, clearAutoExpandTimer, clearScrollAnimation, onDragEnd])
 
   return {
     dropIndicator,
@@ -392,8 +384,6 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
     handleDragOver,
     handleDragLeave,
     handleDrop,
-    handleDragEnd,
-    isDragging: draggedIdRef.current !== null,
-    draggedId: draggedIdRef.current,
+    handleDragEnd: finishDrag,
   }
 }

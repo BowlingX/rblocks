@@ -22,14 +22,12 @@ interface UseTreeItemHandlersOptions {
   node: FlatTreeNode
   isSelected: boolean
   isEditing: boolean
-  onDragEnd?: () => void
 }
 
 export function useTreeItemHandlers({
   node,
   isSelected,
   isEditing,
-  onDragEnd,
 }: UseTreeItemHandlersOptions) {
   const {
     enableDragDrop,
@@ -148,10 +146,6 @@ export function useTreeItemHandlers({
     [enableDragDrop, readOnly, handleDragStart, node.id],
   )
 
-  const onNativeDragEnd = useCallback(() => {
-    onDragEnd?.()
-  }, [onDragEnd])
-
   const handleMouseEnter = useCallback(() => {
     setHoveredId(node.id)
     onHoverChange?.(node.id)
@@ -203,7 +197,6 @@ export function useTreeItemHandlers({
     handleExpandClick,
     handleKeyDown,
     onNativeDragStart,
-    onNativeDragEnd,
     handleMouseEnter,
     handleMouseLeave,
     stopPropagation,
