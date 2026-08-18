@@ -46,7 +46,7 @@ describe('DegradedRenderReport', () => {
       '[blocks] static render for page "/pricing" degraded:',
       failures,
     )
-    expect(cacheLife).toHaveBeenCalledExactlyOnceWith({ revalidate: 30 })
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('cms-degraded')
   })
 
   it('does nothing when every resolver succeeded', async () => {

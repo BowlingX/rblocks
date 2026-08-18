@@ -27,9 +27,6 @@ class PublishedDocumentUnavailableError extends Error {
   }
 }
 
-const DEGRADED_BUILD_REVALIDATE_SECONDS = 5
-const ABSENT_REVALIDATE_SECONDS = 60
-
 const FAILED = Symbol('failed')
 
 function isProductionBuild() {
@@ -61,11 +58,11 @@ export async function resolvePublishedDocument(
 ): Promise<ResolvedDocument> {
   const fetched = await loadPublishedDocument(fetch)
   if (fetched === FAILED) {
-    cacheLife({ revalidate: DEGRADED_BUILD_REVALIDATE_SECONDS })
+    cacheLife('cms-unreachable')
     return { kind: 'notfound' }
   }
   if (!fetched) {
-    cacheLife({ revalidate: ABSENT_REVALIDATE_SECONDS })
+    cacheLife('cms-absent')
     return { kind: 'notfound' }
   }
 

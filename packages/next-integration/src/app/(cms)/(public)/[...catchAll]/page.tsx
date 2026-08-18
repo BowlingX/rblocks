@@ -4,6 +4,10 @@ import { slugPathFromSegments } from '@/lib/cms/routing'
 
 import { PublishedPageBody, publishedPageMetadata } from '../published-page'
 
+export function generateStaticParams() {
+  return [{ catchAll: ['__placeholder'] }]
+}
+
 export default function PublicPage({ params }: PageProps<'/[...catchAll]'>) {
   return (
     <Suspense fallback={null}>
