@@ -6,6 +6,7 @@ import * as Y from 'yjs'
 import preview from '#.storybook/preview'
 import { createPageDocument } from '#cms'
 import { Editor } from '#editor'
+import { dispatchDragEvent } from '#ui/__fixtures__/drag-events.js'
 import { DRAG_TYPE_CREATE } from '#ui/dnd-constants'
 
 import { getActiveEditorStore } from '../editor-store-context.js'
@@ -13,7 +14,6 @@ import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.
 import { getNodeScreenPosition } from '../utils.js'
 import {
   awaitCanvasReady,
-  dispatchDragEvent,
   getCanvasBackgroundPoint,
   getCanvasDropPoint,
   simulateDrag,
@@ -315,34 +315,42 @@ export const CreateIntoSectionSlot = meta.story({
  * to insert it after a different sibling. This is the "canvas → tree"
  * cross-source case from the bug report.
  */
+async function startCanvasToTreeDrag(
+  canvasElement: HTMLElement,
+  sourceId: string,
+  targetName: RegExp,
+) {
+  const { iframe, canvasContent } = await awaitCanvasReady(
+    canvasElement,
+    sourceId,
+  )
+  const targetItem = await within(canvasElement).findByRole('treeitem', {
+    name: targetName,
+  })
+  return {
+    iframe,
+    treeContainer: targetItem.closest<HTMLElement>('[role="tree"]')!,
+    targetRect: targetItem.getBoundingClientRect(),
+    startPoint: getNodeScreenPosition(canvasContent, iframe, sourceId)!,
+  }
+}
+
 export const CanvasToTreeReorder = meta.story({
   args: { doc: createFlatDoc() },
   play: async ({ canvasElement, args }) => {
     const { doc } = args
     const [bannerId, sectionAId, sectionBId] = doc.getChildren('root')
 
-    const { iframe, canvasContent } = await awaitCanvasReady(
-      canvasElement,
-      sectionAId!,
-    )
-
-    const sectionBTreeItem = await within(canvasElement).findByRole(
-      'treeitem',
-      { name: /^Section B/u },
-    )
-    const treeContainer =
-      sectionBTreeItem.closest<HTMLElement>('[role="tree"]')!
-    const rect = sectionBTreeItem.getBoundingClientRect()
-
-    const startPoint = getNodeScreenPosition(canvasContent, iframe, bannerId!)!
+    const { iframe, treeContainer, targetRect, startPoint } =
+      await startCanvasToTreeDrag(canvasElement, bannerId!, /^Section B/u)
 
     await simulateDrag({
       source: iframe,
       dropTarget: treeContainer,
       startPoint,
       dropPoint: {
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height * 0.85,
+        x: targetRect.left + targetRect.width / 2,
+        y: targetRect.top + targetRect.height * 0.85,
       },
     })
 
@@ -352,6 +360,48 @@ export const CanvasToTreeReorder = meta.story({
         sectionBId,
         bannerId,
       ])
+    })
+  },
+})
+
+/**
+ * A canvas-started move gets the tree's slot-type checks: a section cannot go
+ * inside another section, so the middle zone falls back to "after".
+ */
+export const CanvasToTreeRespectsSlotTypes = meta.story({
+  args: { doc: createFlatDoc() },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    const [bannerId, sectionAId, sectionBId] = doc.getChildren('root')
+
+    const { iframe, treeContainer, targetRect, startPoint } =
+      await startCanvasToTreeDrag(canvasElement, sectionAId!, /^Section B/u)
+
+    await simulateDrag({
+      source: iframe,
+      dropTarget: treeContainer,
+      startPoint,
+      dropPoint: {
+        x: targetRect.left + targetRect.width / 2,
+        y: targetRect.top + targetRect.height / 2,
+      },
+      afterDragOver: async () => {
+        await waitFor(() => {
+          expect(treeContainer.querySelector('[data-target]')).toHaveAttribute(
+            'data-position',
+            'after',
+          )
+        })
+      },
+    })
+
+    await waitFor(() => {
+      expect(doc.getChildren('root')).toEqual([
+        bannerId,
+        sectionBId,
+        sectionAId,
+      ])
+      expect(doc.getChildren(`${sectionBId}:content`)).toEqual([])
     })
   },
 })

@@ -9,7 +9,11 @@ import {
   useRef,
 } from 'react'
 
-import { useVirtualizer } from '@tanstack/react-virtual'
+import {
+  type Range,
+  defaultRangeExtractor,
+  useVirtualizer,
+} from '@tanstack/react-virtual'
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 import { useStore } from 'zustand'
@@ -104,6 +108,12 @@ export interface TreeProps<TNode extends TreeNode = TreeNode> {
   acceptDrag?: (types: readonly string[]) => boolean
   /** Extra `dataTransfer` entries to write on drag start, keyed by MIME type. */
   getNodeDragData?: (node: TNode) => Record<string, string>
+  /**
+   * Id of the node moved by a drag that started outside the tree (e.g. on a
+   * canvas), when the consumer knows it. Lets `canDrop` and the cycle guard
+   * treat the drag like an internal move; ignored for tree-initiated drags.
+   */
+  externalDraggedId?: string | null
   /** Read-only mode (no drag, no selection change) */
   readOnly?: boolean
   /** Render action buttons for a node (shown on hover/selection) */
@@ -149,6 +159,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
   dragMoveType,
   acceptDrag,
   getNodeDragData,
+  externalDraggedId,
   renderNodeActions,
   renderNodeLeading,
   readOnly = false,
@@ -171,17 +182,24 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
   }
   const store = storeRef.current
 
-  const { expandedIds, selectedId, focusedId, editingId, filterText } =
-    useStore(
-      store,
-      useShallow((s) => ({
-        expandedIds: s.expandedIds,
-        selectedId: s.selectedId,
-        focusedId: s.focusedId,
-        editingId: s.editingId,
-        filterText: s.filterText,
-      })),
-    )
+  const {
+    expandedIds,
+    selectedId,
+    focusedId,
+    editingId,
+    filterText,
+    draggedId,
+  } = useStore(
+    store,
+    useShallow((s) => ({
+      expandedIds: s.expandedIds,
+      selectedId: s.selectedId,
+      focusedId: s.focusedId,
+      editingId: s.editingId,
+      filterText: s.filterText,
+      draggedId: s.draggedId,
+    })),
+  )
 
   const {
     setExpanded,
@@ -268,11 +286,24 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
 
   useFilterAutoExpand({ filterExpandedIds, expandedIds, expandAncestors })
 
+  const draggedIndex = draggedId === null ? -1 : getNodeIndex(draggedId)
+  const rangeExtractor = useCallback(
+    (range: Range) => {
+      const indexes = defaultRangeExtractor(range)
+      if (draggedIndex < 0 || indexes.includes(draggedIndex)) return indexes
+      return draggedIndex < range.startIndex
+        ? [draggedIndex, ...indexes]
+        : [...indexes, draggedIndex]
+    },
+    [draggedIndex],
+  )
+
   const virtualizer = useVirtualizer({
     count: nodes.length,
     getScrollElement: () => treeRef.current,
     estimateSize: () => ITEM_HEIGHT,
     overscan: 10, // Increased to reduce issues with keyboard navigation to virtualized nodes
+    rangeExtractor,
   })
 
   const scrollToIndex = useCallback(
@@ -336,7 +367,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     onDragEnd,
     getNodeById,
     getNodeData: dataSource.getNode,
-    getNodeIndex,
+    isDragging: draggedId !== null,
     setDragging,
     itemHeight: ITEM_HEIGHT,
     treeRef,
@@ -347,6 +378,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     dragMoveType,
     acceptDrag,
     getNodeDragData,
+    externalDraggedId,
   })
 
   const virtualItems = virtualizer.getVirtualItems()
@@ -400,6 +432,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
             enableDragDrop && !readOnly ? handleDragLeave : undefined
           }
           onDrop={enableDragDrop && !readOnly ? handleDrop : undefined}
+          onDragEnd={enableDragDrop && !readOnly ? handleDragEnd : undefined}
         >
           <div className={styles['listContainer']} style={listContainerStyle}>
             {virtualItems.map((virtualItem) => {
@@ -410,7 +443,6 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
                   key={node.id}
                   node={node}
                   offsetY={virtualItem.start}
-                  onDragEnd={handleDragEnd}
                 />
               )
             })}

@@ -1,7 +1,8 @@
-import { createEvent, expect, fireEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { type Point, dispatchDragEvent } from '#ui/__fixtures__/drag-events.js'
 import { getRenderedScale } from '#ui/canvas'
 
 import { getActiveEditorStore } from '../editor-store-context.js'
@@ -72,37 +73,6 @@ export function getCanvasDropPoint(
 export function getCanvasBackgroundPoint(iframe: HTMLIFrameElement) {
   const rect = iframe.getBoundingClientRect()
   return { x: rect.left + rect.width / 2, y: rect.top - 40 }
-}
-
-interface Point {
-  x: number
-  y: number
-}
-
-type DragEventName = 'dragStart' | 'dragEnter' | 'dragOver' | 'drop' | 'dragEnd'
-
-// testing-library's createEvent copies only own properties onto a fresh
-// DataTransfer, dropping our set data (real methods live on the prototype).
-// Build the event without dataTransfer, then pin our shared instance via
-// defineProperty before dispatching.
-export function dispatchDragEvent(
-  el: Element,
-  name: DragEventName,
-  dataTransfer: DataTransfer,
-  point: Point,
-) {
-  const event = createEvent[name](el, {
-    bubbles: true,
-    cancelable: true,
-    composed: true,
-    clientX: point.x,
-    clientY: point.y,
-  })
-  Object.defineProperty(event, 'dataTransfer', {
-    value: dataTransfer,
-    configurable: true,
-  })
-  return fireEvent(el, event)
 }
 
 function makeDataTransfer(data: Record<string, string> = {}) {

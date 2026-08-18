@@ -16,6 +16,26 @@ export interface DropIndicatorState {
 const DROP_THRESHOLD = 0.25
 export const INDENT_PER_LEVEL = 16
 
+/** Map a pointer position to the hovered row index, its in-row offset and the indent depth. */
+export function locatePointer(
+  container: HTMLElement,
+  clientX: number,
+  clientY: number,
+  itemHeight: number,
+) {
+  const rect = container.getBoundingClientRect()
+  const relativeY = clientY - rect.top + container.scrollTop
+  const targetIndex = Math.floor(relativeY / itemHeight)
+  return {
+    targetIndex,
+    offsetY: relativeY - targetIndex * itemHeight,
+    cursorDepth: Math.max(
+      0,
+      Math.floor((clientX - rect.left) / INDENT_PER_LEVEL),
+    ),
+  }
+}
+
 /**
  * Calculate drop position based on cursor position within item bounds.
  * Top 25% = before, Bottom 25% = after, Middle 50% = inside (if allowed).

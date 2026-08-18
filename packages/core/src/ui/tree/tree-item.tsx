@@ -21,8 +21,6 @@ interface TreeItemProps {
   node: FlatTreeNode
   /** Vertical offset for virtualization (pixels) */
   offsetY: number
-  /** Callback when drag ends */
-  onDragEnd?: () => void
 }
 
 const INDENT_PER_LEVEL = 16
@@ -31,7 +29,6 @@ const ITEM_HEIGHT = 32
 export const TreeItem = memo(function TreeItem({
   node,
   offsetY,
-  onDragEnd,
 }: TreeItemProps) {
   const intl = useIntl()
   const {
@@ -63,7 +60,6 @@ export const TreeItem = memo(function TreeItem({
     handleExpandClick,
     handleKeyDown,
     onNativeDragStart,
-    onNativeDragEnd,
     handleMouseEnter,
     handleMouseLeave,
     stopPropagation,
@@ -71,7 +67,7 @@ export const TreeItem = memo(function TreeItem({
     handleLeadingClick,
     handleRenameCommit,
     handleRenameCancel,
-  } = useTreeItemHandlers({ node, isSelected, isEditing, onDragEnd })
+  } = useTreeItemHandlers({ node, isSelected, isEditing })
 
   const indentStyle = useMemo<CSSProperties>(
     () => ({ width: node.depth * INDENT_PER_LEVEL }),
@@ -116,7 +112,6 @@ export const TreeItem = memo(function TreeItem({
       tabIndex={-1}
       draggable={isDraggable}
       onDragStart={isDraggable ? onNativeDragStart : undefined}
-      onDragEnd={isDraggable ? onNativeDragEnd : undefined}
     >
       <div className={styles['indent']} style={indentStyle} />
 
