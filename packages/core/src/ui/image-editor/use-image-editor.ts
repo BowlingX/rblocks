@@ -19,7 +19,7 @@ export const DEFAULT_MIN_CROP_SIZE = 24
 export interface UseImageEditorArgs {
   intrinsicSize: PixelSize
   value: ImageTransform
-  onValueChange: (value: ImageTransform) => void
+  onValueChange?: (value: ImageTransform) => void
   onValueCommit?: (value: ImageTransform) => void
   presets: readonly AspectPresetId[]
   defaultPreset: AspectPresetId

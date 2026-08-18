@@ -209,11 +209,13 @@ const CONTROL_ANCHORS: Record<CropControl, Anchor[]> = {
   height: ['s'],
 }
 
+const NO_ANCHORS: Anchor[] = []
+
 /** The display-space handles a focused control moves, for the focus indicator. */
 export function anchorsForControl(control: string | null) {
   return control && control in CONTROL_ANCHORS
     ? CONTROL_ANCHORS[control as CropControl]
-    : []
+    : NO_ANCHORS
 }
 
 export function oppositeAnchor(anchor: Anchor) {
@@ -302,22 +304,23 @@ export function withDisplayCrop(
   }
 }
 
+/** Focal point as fractions of the crop; the centre for an empty crop. */
+export function focalPointInCrop(point: NormPoint, crop: NormRect) {
+  if (crop.width <= 0 || crop.height <= 0) return CENTER_POINT
+  const inside = clampPointToRect(point, crop)
+  return {
+    x: (inside.x - crop.x) / crop.width,
+    y: (inside.y - crop.y) / crop.height,
+  }
+}
+
 /**
  * Focal point as fractions of the cropped, rotated output. This is the quantity
  * an image proxy's focal-point gravity expects.
  */
 export function focalPointInOutput(value: ImageTransform) {
-  const { crop } = value
-  if (crop.width <= 0 || crop.height <= 0) return CENTER_POINT
-  const inside = clampPointToRect(value.focalPoint, crop)
   return normalizePoint(
-    pointSourceToDisplay(
-      {
-        x: (inside.x - crop.x) / crop.width,
-        y: (inside.y - crop.y) / crop.height,
-      },
-      value,
-    ),
+    pointSourceToDisplay(focalPointInCrop(value.focalPoint, value.crop), value),
   )
 }
 

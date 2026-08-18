@@ -7,6 +7,7 @@ import {
   DEFAULT_IMAGE_TRANSFORM,
   anchorDisplayToSource,
   anchorSourceToDisplay,
+  anchorsForControl,
   canonicalOrientation,
   clampPointToRect,
   displayOrientation,
@@ -203,6 +204,14 @@ describe('anchorSourceToDisplay', () => {
       expect(oppositeAnchor(from)).toBe(to)
       expect(oppositeAnchor(to)).toBe(from)
     }
+  })
+})
+
+describe('anchorsForControl', () => {
+  it('keeps a stable identity so the handles can memoize', () => {
+    expect(anchorsForControl(null)).toBe(anchorsForControl(null))
+    expect(anchorsForControl('width')).toBe(anchorsForControl('width'))
+    expect(anchorsForControl(null)).toEqual([])
   })
 })
 

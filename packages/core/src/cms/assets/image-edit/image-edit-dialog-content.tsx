@@ -45,7 +45,7 @@ export function ImageEditDialogContent({
         alt={draft.alt ?? undefined}
         intrinsicSize={intrinsicSize}
         value={draft.transform}
-        onValueChange={setTransform}
+        onValueCommit={setTransform}
         disabled={readOnly}
       />
       <ImageEditDetails

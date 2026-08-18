@@ -160,11 +160,63 @@ describe('resizeCropRect', () => {
     expect(resized.y + resized.height).toBeLessThanOrEqual(1 + 1e-9)
   })
 
-  it('enforces the minimum size instead of inverting', () => {
-    const resized = resize('se', { x: 0, y: 0 })
+  it('holds the minimum size at the pivot', () => {
+    const resized = resize('se', { x: 0.2, y: 0.2 })
+    expect(resized.x).toBeCloseTo(0.2, 10)
+    expect(resized.y).toBeCloseTo(0.2, 10)
     expect(resized.width).toBeCloseTo(MIN.x, 10)
     expect(resized.height).toBeCloseTo(MIN.y, 10)
-    expect(resized.x).toBeCloseTo(0.2, 10)
+  })
+
+  it('flips past the pinned corner on a free drag', () => {
+    const resized = resize('se', { x: 0, y: 0 })
+    expect(resized.x + resized.width).toBeCloseTo(0.2, 10)
+    expect(resized.y + resized.height).toBeCloseTo(0.2, 10)
+    expect(resized.width).toBeCloseTo(0.2, 10)
+    expect(resized.height).toBeCloseTo(0.2, 10)
+  })
+
+  it('flips one axis at a time', () => {
+    const resized = resize('se', { x: 0.1, y: 0.9 })
+    expect(resized.x).toBeCloseTo(0.1, 10)
+    expect(resized.x + resized.width).toBeCloseTo(0.2, 10)
+    expect(resized.y).toBeCloseTo(0.2, 10)
+    expect(resized.y + resized.height).toBeCloseTo(0.9, 10)
+  })
+
+  it('flips an edge across its own axis only', () => {
+    const resized = resize('n', { x: 0.9, y: 0.9 })
+    expect(resized.x).toBeCloseTo(START.x, 10)
+    expect(resized.width).toBeCloseTo(START.width, 10)
+    expect(resized.y).toBeCloseTo(0.6, 10)
+    expect(resized.y + resized.height).toBeCloseTo(0.9, 10)
+  })
+
+  it('flips a locked corner drag and keeps the ratio', () => {
+    const resized = resize('se', { x: 0, y: 0 }, 0.5)
+    expect(resized).toEqual({ x: 0.1, y: 0, width: 0.1, height: 0.2 })
+  })
+
+  it('mirrors the locked size across the pivot', () => {
+    const before = resize('se', { x: 0.21, y: 0.4 }, 1)
+    const after = resize('se', { x: 0.19, y: 0.4 }, 1)
+    expect(after.width).toBeCloseTo(before.width, 10)
+    expect(after.x + after.width).toBeCloseTo(0.2, 10)
+  })
+
+  it('holds the minimum on the original side when there is no room to flip', () => {
+    const resized = resizeCropRect({
+      start: { x: 0, y: 0, width: 1, height: 1 },
+      anchor: 'se',
+      pointer: { x: -0.1, y: -0.1 },
+      ratio: null,
+      min: MIN,
+      snap: null,
+    })
+    expect(resized.x).toBeCloseTo(0, 10)
+    expect(resized.y).toBeCloseTo(0, 10)
+    expect(resized.width).toBeCloseTo(MIN.x, 10)
+    expect(resized.height).toBeCloseTo(MIN.y, 10)
   })
 
   it('holds the minimum on a locked drag too', () => {

@@ -3,6 +3,15 @@ import { useState } from 'react'
 import { expect, fn, userEvent, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import {
+  createPointerEvent,
+  nextFrame,
+} from '#ui/__fixtures__/pointer-events.js'
+import {
+  cropPixels,
+  dragBy,
+  frameRect,
+} from '#ui/image-editor/image-editor.story-fixtures.jsx'
 
 import type { ImageEditDialogProps } from './image-edit-dialog.js'
 
@@ -94,6 +103,57 @@ export const ApplyCommits = meta.story({
         transform: expect.objectContaining({ rotate: 90 }),
       }),
     )
+  },
+})
+
+/** A crop drag lands in the draft on release. */
+export const DragAppliesOnRelease = meta.story({
+  async play({ args, canvasElement }) {
+    const body = await awaitImageEditDialog(canvasElement)
+    const root = canvasElement.ownerDocument.body
+    const rect = frameRect(root)
+    await dragBy(
+      root.querySelector('[data-display-anchor="se"]')!,
+      { x: rect.right, y: rect.bottom },
+      { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+    )
+    await userEvent.click(body.getByRole('button', { name: 'Apply' }))
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenCalledWith(
+        expect.objectContaining({
+          transform: expect.objectContaining({
+            crop: expect.objectContaining({ width: 0.5, height: 0.5 }),
+          }),
+        }),
+      ),
+    )
+  },
+})
+
+/** Escape mid-drag cancels the drag and leaves the dialog open. */
+export const EscapeCancelsDragOnly = meta.story({
+  async play({ canvasElement }) {
+    const body = await awaitImageEditDialog(canvasElement)
+    const root = canvasElement.ownerDocument.body
+    const rect = frameRect(root)
+    const handle = root.querySelector('[data-display-anchor="se"]')!
+    handle.dispatchEvent(
+      createPointerEvent('pointerdown', rect.right, rect.bottom),
+    )
+    await nextFrame()
+    handle.dispatchEvent(
+      createPointerEvent(
+        'pointermove',
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      ),
+    )
+    await nextFrame()
+    await nextFrame()
+    await waitFor(() => expect(cropPixels(root).width).toBe(2000))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(cropPixels(root).width).toBe(4000))
+    await expect(body.getByRole('button', { name: 'Apply' })).toBeVisible()
   },
 })
 

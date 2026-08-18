@@ -12,6 +12,9 @@
     min-block-size: 0;
     --image-editor-duration: 220ms;
     --image-editor-handle: 12px;
+    --image-editor-focal: 20px;
+    --image-editor-focal-min: 8px;
+    --image-editor-focal-fit: 40cqmin;
   }
 
   .toolbar {
@@ -107,6 +110,7 @@
   }
 
   .cropRect {
+    container-type: size;
     outline: 1px solid var(--blocks-primary-foreground);
     cursor: move;
     touch-action: none;
@@ -165,12 +169,18 @@
     touch-action: none;
   }
 
+  /* em off a container-unit font-size, so it shrinks with the crop. */
   .focalMarker {
     position: absolute;
-    inline-size: 20px;
-    block-size: 20px;
-    margin: -10px 0 0 -10px;
-    border: 2px solid var(--blocks-primary-foreground);
+    font-size: clamp(
+      var(--image-editor-focal-min),
+      var(--image-editor-focal-fit),
+      var(--image-editor-focal)
+    );
+    inline-size: 1em;
+    block-size: 1em;
+    margin: -0.5em 0 0 -0.5em;
+    border: 0.1em solid var(--blocks-primary-foreground);
     border-radius: var(--blocks-radius-full);
     box-shadow: 0 0 0 1px var(--blocks-primary);
     touch-action: none;
@@ -179,7 +189,7 @@
     &::after {
       content: '';
       position: absolute;
-      inset: 7px;
+      inset: calc(50% - 1px);
       background-color: var(--blocks-primary-foreground);
       border-radius: var(--blocks-radius-full);
     }

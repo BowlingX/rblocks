@@ -21,7 +21,7 @@ export interface UseTransformActionsArgs {
   /** Displayed image size, which a quarter turn has already swapped. */
   frame: PixelSize
   presets: readonly AspectPresetId[]
-  onValueChange: (value: ImageTransform) => void
+  onValueChange?: (value: ImageTransform) => void
   onValueCommit?: (value: ImageTransform) => void
   setPreset: Dispatch<SetStateAction<AspectPresetId>>
 }
@@ -48,7 +48,7 @@ export function useTransformActions({
   latest.current = { value, frame, presets, onValueChange, onValueCommit }
 
   const emit = useCallback((next: ImageTransform) => {
-    latest.current.onValueChange(next)
+    latest.current.onValueChange?.(next)
     latest.current.onValueCommit?.(next)
   }, [])
 

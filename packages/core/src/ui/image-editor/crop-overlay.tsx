@@ -13,6 +13,7 @@ import {
   anchorPoint,
   anchorSourceToDisplay,
   anchorsForControl,
+  focalPointInCrop,
 } from './image-transform.js'
 import styles from './styles.module.css'
 
@@ -62,13 +63,10 @@ export function CropOverlay({
     [crop.height, crop.width, crop.x, crop.y],
   )
 
-  const focalStyle = useMemo<CSSProperties>(
-    () => ({
-      left: `${focalPoint.x * 100}%`,
-      top: `${focalPoint.y * 100}%`,
-    }),
-    [focalPoint.x, focalPoint.y],
-  )
+  const focalStyle = useMemo<CSSProperties>(() => {
+    const inCrop = focalPointInCrop(focalPoint, crop)
+    return { left: `${inCrop.x * 100}%`, top: `${inCrop.y * 100}%` }
+  }, [crop, focalPoint])
 
   const moveHandlers = handlers('move')
   const focalHandlers = handlers('focal')
@@ -88,6 +86,15 @@ export function CropOverlay({
         {...moveHandlers}
       >
         <div className={styles['thirds']} aria-hidden />
+        <div
+          className={styles['focalMarker']}
+          aria-hidden
+          data-testid="image-editor-focal"
+          data-hidden={!showFocalPoint}
+          data-focused={focalFocused}
+          style={focalStyle}
+          {...focalHandlers}
+        />
         {ANCHORS.map((anchor) => (
           <CropHandle
             key={anchor}
@@ -100,14 +107,6 @@ export function CropOverlay({
           />
         ))}
       </div>
-      <div
-        className={styles['focalMarker']}
-        aria-hidden
-        data-hidden={!showFocalPoint}
-        data-focused={focalFocused}
-        style={focalStyle}
-        {...focalHandlers}
-      />
     </>
   )
 }

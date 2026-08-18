@@ -8,7 +8,7 @@ import { useRafValue } from './use-raf-value.js'
 
 export interface DragSessionArgs {
   value: ImageTransform
-  onValueChange: (value: ImageTransform) => void
+  onValueChange?: (value: ImageTransform) => void
   onValueCommit?: (value: ImageTransform) => void
 }
 
@@ -34,7 +34,7 @@ export function useDragSession<TState extends { startValue: ImageTransform }>({
   const cancel = useCallback(
     (state: TState) => {
       discard()
-      latest.current.onValueChange(state.startValue)
+      latest.current.onValueChange?.(state.startValue)
       setDrag(null)
     },
     [discard],
@@ -52,9 +52,11 @@ export function useDragSession<TState extends { startValue: ImageTransform }>({
     window.addEventListener(
       'keydown',
       (event: globalThis.KeyboardEvent) => {
-        if (event.key === 'Escape') cancel(drag)
+        if (event.key !== 'Escape') return
+        event.stopPropagation()
+        cancel(drag)
       },
-      { signal: controller.signal },
+      { capture: true, signal: controller.signal },
     )
     return () => controller.abort()
   }, [cancel, drag])

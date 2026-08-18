@@ -1,10 +1,20 @@
-import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import {
+  centerOf,
   createPointerEvent,
   nextFrame,
 } from '#ui/__fixtures__/pointer-events.js'
+
+import type { Anchor } from './image-transform.js'
 
 import { ImageEditor } from './image-editor.js'
 import {
@@ -25,6 +35,16 @@ const meta = preview.meta({
   component: ImageEditor,
   parameters: { layout: 'padded' },
 })
+
+const onValueCommit = fn()
+
+function expectHandleOnTop(canvasElement: HTMLElement, anchor: Anchor) {
+  const handle = canvasElement.querySelector(
+    `[data-display-anchor="${anchor}"]`,
+  )!
+  const { x, y } = centerOf(handle)
+  expect(document.elementFromPoint(x, y)).toBe(handle)
+}
 
 /** The untouched editor: a full-frame crop and a centred focal point. */
 export const Default = meta.story({
@@ -87,8 +107,9 @@ export const WithInitialCrop = meta.story({
 
 /** Dragging the south-east handle resizes the crop and pins the opposite corner. */
 export const CropResize = meta.story({
-  render: () => <ImageEditorHarness />,
+  render: () => <ImageEditorHarness onValueCommit={onValueCommit} />,
   play: async ({ canvasElement }) => {
+    onValueCommit.mockClear()
     const rect = frameRect(canvasElement)
     const handle = canvasElement.querySelector('[data-display-anchor="se"]')!
     await dragBy(
@@ -102,6 +123,33 @@ export const CropResize = meta.story({
         height: 1500,
       })
     })
+    expect(onValueCommit).toHaveBeenCalledTimes(1)
+    expectHandleOnTop(canvasElement, 'se')
+  },
+})
+
+/** A tiny crop shrinks the focal marker so the handles stay reachable. */
+export const SmallCropFocalPoint = meta.story({
+  render: () => (
+    <ImageEditorHarness
+      initial={{
+        crop: { x: 0.4, y: 0.4, width: 0.05, height: 0.08 },
+        focalPoint: { x: 0.425, y: 0.44 },
+        focalMode: 'manual',
+        rotate: 0,
+        flipH: false,
+        flipV: false,
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const marker = canvasElement.querySelector(
+      '[data-testid="image-editor-focal"]',
+    )!
+    await waitFor(() => {
+      expect(marker.getBoundingClientRect().width).toBeLessThan(20)
+    })
+    expectHandleOnTop(canvasElement, 'e')
   },
 })
 

@@ -53,7 +53,7 @@ interface DragState {
 
 export interface UseCropDragArgs {
   value: ImageTransform
-  onValueChange: (value: ImageTransform) => void
+  onValueChange?: (value: ImageTransform) => void
   onValueCommit?: (value: ImageTransform) => void
   /** Element whose box is the display-space frame; its rect is axis-aligned. */
   frameRef: RefObject<HTMLElement | null>
@@ -225,6 +225,7 @@ export function useCropDrag({
     (event: PointerEvent<HTMLElement>) => {
       const { drag: active, ratio: lockedRatio, min: minSize } = latest.current
       if (!active || event.pointerId !== active.pointerId) return
+      event.stopPropagation()
       const live = event.altKey ? { ...active, snap: null } : active
       schedule(
         nextValue(
@@ -242,6 +243,7 @@ export function useCropDrag({
     (event: PointerEvent<HTMLElement>) => {
       const { drag: active } = latest.current
       if (!active || event.pointerId !== active.pointerId) return
+      event.stopPropagation()
       commit()
     },
     [commit],

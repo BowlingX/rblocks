@@ -80,6 +80,45 @@ export function fitRectToRatio(rect: NormRect, ratio: number) {
   })
 }
 
+function axisAnchor(
+  start: number,
+  size: number,
+  sign: number,
+  pointer: number,
+  min: number,
+) {
+  if (sign === 0) {
+    const center = start + size / 2
+    return {
+      extent: 0,
+      max: 2 * Math.min(center, 1 - center),
+      place: (next: number) => center - next / 2,
+    }
+  }
+  const fixed = sign > 0 ? start : start + size
+  const room = (toward: number) => (toward > 0 ? 1 - fixed : fixed)
+  const crossed = Math.sign(pointer - fixed) || sign
+  const side = room(crossed) >= min ? crossed : sign
+  return {
+    extent: (pointer - fixed) * side,
+    max: room(side),
+    place: (next: number) => (side > 0 ? fixed : fixed - next),
+  }
+}
+
+function freeAxis(
+  start: number,
+  size: number,
+  sign: number,
+  pointer: number,
+  min: number,
+) {
+  if (sign === 0) return { start, size }
+  const axis = axisAnchor(start, size, sign, pointer, min)
+  const next = clamp(axis.extent, Math.min(min, axis.max), axis.max)
+  return { start: axis.place(next), size: next }
+}
+
 function freeResize(
   start: NormRect,
   signX: number,
@@ -87,15 +126,9 @@ function freeResize(
   pointer: NormPoint,
   min: NormPoint,
 ) {
-  let left = start.x
-  let right = start.x + start.width
-  let top = start.y
-  let bottom = start.y + start.height
-  if (signX > 0) right = clamp(pointer.x, left + min.x, 1)
-  if (signX < 0) left = clamp(pointer.x, 0, right - min.x)
-  if (signY > 0) bottom = clamp(pointer.y, top + min.y, 1)
-  if (signY < 0) top = clamp(pointer.y, 0, bottom - min.y)
-  return { x: left, y: top, width: right - left, height: bottom - top }
+  const x = freeAxis(start.x, start.width, signX, pointer.x, min.x)
+  const y = freeAxis(start.y, start.height, signY, pointer.y, min.y)
+  return { x: x.start, y: y.start, width: x.size, height: y.size }
 }
 
 function drivenWidth(
@@ -113,24 +146,6 @@ function drivenWidth(
   return Math.max(0, offset.x)
 }
 
-/** The edge (or centre) a locked drag pivots around, and how far it may grow. */
-function axisAnchor(start: number, size: number, sign: number) {
-  const center = start + size / 2
-  if (sign === 0) {
-    return {
-      fixed: center,
-      max: 2 * Math.min(center, 1 - center),
-      place: (next: number) => center - next / 2,
-    }
-  }
-  const fixed = sign > 0 ? start : start + size
-  return {
-    fixed,
-    max: sign > 0 ? 1 - fixed : fixed,
-    place: (next: number) => (sign > 0 ? fixed : fixed - next),
-  }
-}
-
 function ratioResize(
   start: NormRect,
   signX: number,
@@ -139,20 +154,18 @@ function ratioResize(
   ratio: number,
   min: NormPoint,
 ) {
-  const axisX = axisAnchor(start.x, start.width, signX)
-  const axisY = axisAnchor(start.y, start.height, signY)
-  const upper = Math.min(axisX.max, axisY.max * ratio)
   const lower = Math.max(min.x, min.y * ratio)
+  const axisX = axisAnchor(start.x, start.width, signX, pointer.x, lower)
+  const axisY = axisAnchor(
+    start.y,
+    start.height,
+    signY,
+    pointer.y,
+    lower / ratio,
+  )
+  const upper = Math.min(axisX.max, axisY.max * ratio)
   const width = clamp(
-    drivenWidth(
-      signX,
-      signY,
-      {
-        x: (pointer.x - axisX.fixed) * signX,
-        y: (pointer.y - axisY.fixed) * signY,
-      },
-      ratio,
-    ),
+    drivenWidth(signX, signY, { x: axisX.extent, y: axisY.extent }, ratio),
     Math.min(lower, upper),
     upper,
   )

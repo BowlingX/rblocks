@@ -7,6 +7,7 @@ import type { PageDocumentTreeNode } from '#ui/tree/adapters'
 
 import preview from '#.storybook/preview'
 import { dispatchDragEvent } from '#ui/__fixtures__/drag-events.js'
+import { centerOf } from '#ui/__fixtures__/pointer-events.js'
 import { Button } from '#ui/button'
 import { Checkbox } from '#ui/form/checkbox'
 
@@ -184,11 +185,6 @@ export const DragAndDrop = meta.story({
     <FileTreeStoryFrame enableDragDrop canDrop={canDropIntoFolders} />
   ),
 })
-
-function centerOf(el: Element) {
-  const rect = el.getBoundingClientRect()
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-}
 
 function createLargeTree() {
   return createLargeTreeDoc(1000)

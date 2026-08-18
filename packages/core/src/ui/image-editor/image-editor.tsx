@@ -24,7 +24,7 @@ export interface ImageEditorProps {
   /** Current transform; the component is fully controlled. */
   value: ImageTransform
   /** Fires on every change, at most once per animation frame while dragging. */
-  onValueChange: (value: ImageTransform) => void
+  onValueChange?: (value: ImageTransform) => void
   /** Fires once when an interaction settles; the undo or persist boundary. */
   onValueCommit?: (value: ImageTransform) => void
   /** Aspect presets offered in the toolbar. */
