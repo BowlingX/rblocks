@@ -1,11 +1,8 @@
-import {
-  displayOrientation,
-  focalPointInOutput,
-} from '#ui/image-editor/image-transform.js'
+import { displayOrientation } from '#ui/image-editor/image-transform.js'
 
 import type { AssetImageOptions } from './image-options.js'
 
-import { cropCenter, toEditorValue } from './image-options.js'
+import { cropCenter, focalPointOf, toEditorValue } from './image-options.js'
 import { crop, flip, gravityFocus, gravitySmart, rotate } from './imgproxy.js'
 
 /**
@@ -18,9 +15,10 @@ export function imageEditOptions(options?: AssetImageOptions | null) {
   const value = toEditorValue(options)
   const segments: string[] = []
 
+  const focus = focalPointOf(options)
   if (options.crop) segments.push(crop(value.crop, cropCenter(value.crop)))
   if (options.smartFocus) segments.push(gravitySmart())
-  else if (options.focus) segments.push(gravityFocus(focalPointInOutput(value)))
+  else if (focus) segments.push(gravityFocus(focus))
 
   const orientation = displayOrientation(value)
   if (orientation.rotate !== 0) segments.push(rotate(orientation.rotate))

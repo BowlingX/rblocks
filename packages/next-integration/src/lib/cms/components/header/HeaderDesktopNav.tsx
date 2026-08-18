@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import Link from 'next/link'
 
-import { linkHref } from '@/lib/cms/routing'
+import { hrefOf } from '@/lib/cms/routing'
 
 import type { HeaderProps } from '../../schemas/header.schema'
 
@@ -23,7 +23,7 @@ export function HeaderDesktopNav({
         {navItems.map((item) => (
           <Link
             key={item.__id}
-            href={linkHref(item.link) ?? '#'}
+            href={hrefOf(item.link)}
             className="text-xs font-semibold uppercase tracking-[0.16em] text-navy hover:text-gold"
           >
             {item.label}

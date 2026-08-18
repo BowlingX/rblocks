@@ -1003,6 +1003,8 @@ describe('StaticPageRenderer slot counts', () => {
     expect(slotElement).not.toBeNull()
     expect(slotElement).toHaveClass(styles['slot']!)
     expect(screen.getAllByTestId('text')).toHaveLength(3)
+    // No wrapper between slot and component, so a parent's grid or flex reaches it.
+    expect(slotElement!.lastElementChild).toHaveAttribute('data-testid', 'text')
 
     function CountProbe({
       slots,

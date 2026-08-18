@@ -79,3 +79,9 @@ export function thumbhashToDataUrl(hash?: string | null) {
   cache.set(hash, dataUrl)
   return dataUrl
 }
+
+/** Inline style that paints the blur-up placeholder behind an image while it loads. */
+export function thumbhashPlaceholderStyle(hash?: string | null) {
+  const dataUrl = thumbhashToDataUrl(hash)
+  return dataUrl ? { backgroundImage: `url(${dataUrl})` } : undefined
+}

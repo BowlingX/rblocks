@@ -1,7 +1,12 @@
 import type { AssetKind } from '#cms/assets/delivery-config.js'
 import type { AssetImageOptions } from '#cms/assets/image-options.js'
 
-import { assetImageOptionsSchema } from '#cms/assets/image-options.js'
+import {
+  assetImageOptionsSchema,
+  focalPointOf,
+  objectPositionOf,
+} from '#cms/assets/image-options.js'
+import { thumbhashPlaceholderStyle } from '#cms/assets/thumbhash-placeholder.js'
 
 export interface AssetNodeAttrs {
   id: string | null
@@ -76,6 +81,17 @@ export function jsonAttribute(
       const value = attributes[key]
       return value == null ? {} : { [htmlName]: JSON.stringify(value) }
     },
+  }
+}
+
+/** Blur-up placeholder behind the image, framed on the placement's focal point. */
+export function assetImageStyle(
+  thumbhash: string | null | undefined,
+  image: AssetImageOptions | null,
+) {
+  return {
+    ...thumbhashPlaceholderStyle(thumbhash),
+    objectPosition: objectPositionOf(focalPointOf(image)),
   }
 }
 

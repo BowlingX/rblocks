@@ -13,3 +13,7 @@ export function linkHref(value?: LinkFieldValue | null) {
   if (value.slugPath === HOME_SLUG) return '/'
   return `/${value.slugPath}`
 }
+
+export function hrefOf(value?: LinkFieldValue | null) {
+  return linkHref(value) ?? '#'
+}

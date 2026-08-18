@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 
 import type { AssetDelivery, AssetDeliverySource } from '@rblocks/core/fields'
 
-import { thumbhashToDataUrl } from '@rblocks/core/cms/assets'
+import { objectPositionOf, thumbhashToDataUrl } from '@rblocks/core/cms/assets'
 import Image, { type ImageLoader } from 'next/image'
 
 interface AssetImageProps {
@@ -41,6 +41,10 @@ function priorityProps(priority: boolean) {
   return priority ? { priority, fetchPriority: 'high' as const } : {}
 }
 
+function focusStyle(focus: AssetDelivery<unknown>['focus']) {
+  return { objectPosition: objectPositionOf(focus) }
+}
+
 export function AssetImage({
   delivery,
   sizes,
@@ -62,6 +66,7 @@ export function AssetImage({
       sizes={sizes}
       alt={delivery.alt ?? ''}
       className={className}
+      style={focusStyle(delivery.focus)}
     />
   )
 }

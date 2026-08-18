@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { linkHref } from '@/lib/cms/routing'
+import { hrefOf, linkHref } from '@/lib/cms/routing'
 
 import type { HeaderProps } from '../../schemas/header.schema'
 
@@ -17,7 +17,7 @@ export function Header({
   topBar,
 }: HeaderProps) {
   const homeHref = linkHref(brand.homeLink) ?? '/'
-  const ctaHref = linkHref(cta.link) ?? '#'
+  const ctaHref = hrefOf(cta.link)
 
   return (
     <div className="sticky top-0 z-50 border-b border-navy/15 bg-sand/90 backdrop-blur">

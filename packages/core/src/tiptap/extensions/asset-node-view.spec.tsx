@@ -61,3 +61,17 @@ describe('AssetNodeView selection', () => {
     expect(isOutlined()).toBe(true)
   })
 })
+
+describe('AssetNodeView image', () => {
+  it('positions the image on the focal point of the delivered frame', async () => {
+    const { fragment } = createRichTextFragment('before')
+    appendAssetNode(fragment, {
+      image: { focus: { x: 0.2, y: 0.7 }, rotate: 90 },
+    })
+    render(<Field fragment={fragment} />)
+    await settle()
+
+    const img = editor?.view.dom.querySelector('img')
+    expect(img?.style.objectPosition).toBe('30.00% 20.00%')
+  })
+})

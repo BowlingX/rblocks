@@ -1,7 +1,5 @@
 'use client'
 
-import { useMemo } from 'react'
-
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
@@ -13,12 +11,12 @@ import {
   imageEditOptions,
   imageProxySources,
   outputSizeOf,
-  thumbhashToDataUrl,
 } from '#cms/assets'
 import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
 
 import {
   type AssetNodeAttrs,
+  assetImageStyle,
   imageLoadingProps,
   readAssetNodeAttrs,
 } from './asset-attrs.js'
@@ -39,12 +37,6 @@ function AssetImageMedia({
   nodeClass,
 }: MediaProps & { assets: RichTextAssetsMeta | null }) {
   const base = useAssetProxyBase()
-  const placeholder = thumbhashToDataUrl(attrs.thumbhash)
-  const placeholderStyle = useMemo(
-    () =>
-      placeholder ? { backgroundImage: `url(${placeholder})` } : undefined,
-    [placeholder],
-  )
   const { src, sources } = imageProxySources(id, {
     image: assets?.image,
     edit: imageEditOptions(attrs.image),
@@ -62,7 +54,7 @@ function AssetImageMedia({
       height={size.height ?? undefined}
       alt={attrs.alt ?? ''}
       {...imageLoadingProps(attrs.priority)}
-      style={placeholderStyle}
+      style={assetImageStyle(attrs.thumbhash, attrs.image)}
     />
   )
 }

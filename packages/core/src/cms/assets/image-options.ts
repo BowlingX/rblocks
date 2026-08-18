@@ -9,6 +9,7 @@ import type {
 import {
   DEFAULT_IMAGE_TRANSFORM,
   FULL_RECT,
+  focalPointInOutput,
   normalizePoint,
   normalizeRect,
   normalizeTransform,
@@ -109,6 +110,21 @@ export function outputSizeOf(
 ) {
   if (!options || width == null || height == null) return { width, height }
   return outputSize(toEditorValue(options), { width, height })
+}
+
+/** Focal point as fractions of the delivered image; null when none is set or smart delivery owns the framing. */
+export function focalPointOf(options: AssetImageOptions | null | undefined) {
+  if (!options?.focus || options.smartFocus) return null
+  return focalPointInOutput(toEditorValue(options))
+}
+
+function percent(fraction: number) {
+  return `${(fraction * 100).toFixed(2)}%`
+}
+
+/** `object-position` for a delivered focal point; undefined leaves the browser's centre. */
+export function objectPositionOf(focus: NormPoint | null | undefined) {
+  return focus ? `${percent(focus.x)} ${percent(focus.y)}` : undefined
 }
 
 /** The stored shape back as the editor's total transform. */

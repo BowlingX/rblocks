@@ -16,8 +16,6 @@ export function slotFixture<K extends string>(
       'data-slot-count': count,
       style: slotContainerStyle,
     },
-    ...children.map((child, index) =>
-      createElement('div', { key: index }, child),
-    ),
+    ...children,
   ) as unknown as SlotContent<K>
 }

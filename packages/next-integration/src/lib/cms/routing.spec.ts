@@ -2,7 +2,7 @@ import type { LinkFieldValue } from '@rblocks/core/fields'
 
 import { describe, expect, it } from 'vitest'
 
-import { HOME_SLUG, linkHref, slugPathFromSegments } from './routing'
+import { HOME_SLUG, hrefOf, linkHref, slugPathFromSegments } from './routing'
 
 function linkTo(slugPath: string): LinkFieldValue {
   return {
@@ -24,6 +24,13 @@ describe('slugPathFromSegments', () => {
     expect(slugPathFromSegments(['products', 'widgets'])).toBe(
       '/products/widgets',
     )
+  })
+})
+
+describe('hrefOf', () => {
+  it('falls back to a hash for an unlinked CTA', () => {
+    expect(hrefOf(null)).toBe('#')
+    expect(hrefOf(linkTo('about'))).toBe('/about')
   })
 })
 

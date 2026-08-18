@@ -81,7 +81,10 @@ target.
 At render time the marker resolves to an `AssetDelivery` object: `src` plus
 `sources` (srcset entries for the configured widths), `alt`, `downloadUrl`, and
 a typed `meta` slot. In the editor these are auth-gated proxy URLs; static
-rendering produces signed imgproxy URLs.
+rendering produces signed imgproxy URLs. `width` and `height` are the delivered
+size after the placement's crop and rotation, and `focus` is its focal point as
+fractions of that delivered image (`null` when none is set or smart delivery
+owns the framing), ready for `object-position` on a cover-fit `<img>`.
 
 `alt` and `meta` are derived by the field's `map` function from the asset
 record, including any custom metadata your project defines; see

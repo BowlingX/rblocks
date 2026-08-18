@@ -39,9 +39,14 @@ export function roomWrapper(awareness: unknown) {
     )
 }
 
-export function appendAssetNode(fragment: Y.XmlFragment, id = 'asset-1') {
-  const asset = new Y.XmlElement(ASSET_NODE_NAME)
-  asset.setAttribute('id', id)
-  asset.setAttribute('kind', 'image')
-  fragment.push([asset])
+type AssetNodeAttrValues = Record<string, string | Record<string, unknown>>
+
+export function appendAssetNode(
+  fragment: Y.XmlFragment,
+  attrs: AssetNodeAttrValues = {},
+) {
+  const asset = new Y.XmlElement<AssetNodeAttrValues>(ASSET_NODE_NAME)
+  const entries = Object.entries({ id: 'asset-1', kind: 'image', ...attrs })
+  for (const [key, value] of entries) asset.setAttribute(key, value)
+  fragment.push([asset as Y.XmlElement])
 }
