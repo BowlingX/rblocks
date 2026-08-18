@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { BaseFieldMeta } from '#schema/types.js'
 
 import { createCustomField } from '#schema'
+import { uuidSchema } from '#utils/uuid'
 
 import type { BuiltinControls } from '../controls/index.js'
 
@@ -19,7 +20,7 @@ const linkCustomField = createCustomField<BuiltinControls>()
 export const linkValueSchema = z
   .object({
     $link: z.literal(true),
-    id: z.uuid(),
+    id: uuidSchema,
     slugPath: z.string(),
   })
   .meta({ id: LINK_REFERENCE_SCHEMA_ID })

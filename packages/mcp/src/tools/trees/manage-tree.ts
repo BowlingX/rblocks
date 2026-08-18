@@ -1,4 +1,5 @@
 import { nextOrderIndex, orderIndexBetween } from '@rblocks/core/cms/tree-order'
+import { isUuid } from '@rblocks/core/utils/uuid'
 import { z } from 'zod'
 
 import type { GraphQLClient } from '../../graphql/client.js'
@@ -297,15 +298,13 @@ function assertScope(deps: ManageTreeDeps, input: ManageTreeInput) {
   )
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
-
 /** A row id needs no lookup; renames would otherwise refetch the tree per node. */
 async function resolveNodeId(
   gql: GraphQLClient,
   tree: TreeName,
   reference: string,
 ) {
-  if (UUID.test(reference)) return reference
+  if (isUuid(reference)) return reference
   const rows = projectRows(await TREES[tree].subtree(gql, null))
   return findRow(rows, reference).nodeId
 }

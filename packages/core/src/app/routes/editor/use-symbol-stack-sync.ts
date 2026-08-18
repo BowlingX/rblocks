@@ -7,19 +7,17 @@ import { useNavigate, useParams } from 'react-router'
 
 import { useSymbolStackFallback } from '#cms/symbol-tree'
 import { useToast } from '#ui/toast'
+import { isUuid } from '#utils/uuid'
 
 import { messages } from './use-symbol-stack-sync.lang.js'
 import { type WorkspaceKind, workspaceBasePath } from './use-workspace-kind.js'
-
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
 
 function parseSymbolStack(splat: string | undefined) {
   if (!splat) return []
   return splat
     .split('/')
     .map((segment) => segment.trim())
-    .filter((segment) => UUID_RE.test(segment))
+    .filter((segment) => isUuid(segment))
 }
 
 /**

@@ -1,6 +1,7 @@
 import type { AssetKind } from '@rblocks/core/cms/assets'
 
 import { ASSET_NODE_NAME, LINK_MARK_NAME } from '@rblocks/core/tiptap/schema'
+import { isUuid } from '@rblocks/core/utils/uuid'
 
 import type { GraphQLClient } from '../graphql/client.js'
 import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
@@ -9,7 +10,6 @@ import type { JsonNode } from './pm-json.js'
 import { AssetPreviewsQuery } from '../graphql/operations.js'
 import { walkRichText } from './pm-json.js'
 import { idOf } from './reference-targets.js'
-import { uuidsOnly } from './uuids.js'
 
 export interface ResolvedAsset {
   id: string
@@ -39,7 +39,7 @@ export function embeddedAssetIds(value: unknown) {
 }
 
 export async function fetchAssets(gql: GraphQLClient, ids: string[]) {
-  const wanted = uuidsOnly(ids)
+  const wanted = ids.filter((id) => isUuid(id))
   if (wanted.length === 0) return new Map()
   const data = await gql(AssetPreviewsQuery, { ids: wanted })
   const byId = new Map<string, ResolvedAsset>()

@@ -1,5 +1,6 @@
 import { isLinkValue, linkMarker } from '@rblocks/core/fields'
 import { LINK_MARK_NAME } from '@rblocks/core/tiptap/schema'
+import { isUuid } from '@rblocks/core/utils/uuid'
 
 import type { GraphQLClient } from '../graphql/client.js'
 import type { JsonNode } from './pm-json.js'
@@ -7,7 +8,6 @@ import type { JsonNode } from './pm-json.js'
 import { ResolveLinkTargetsQuery } from '../graphql/operations.js'
 import { walkRichText } from './pm-json.js'
 import { idOf } from './reference-targets.js'
-import { uuidsOnly } from './uuids.js'
 
 /** What a `$link` stores: the document's own id, plus the slug snapshot URLs are built from. */
 export interface ResolvedLink {
@@ -71,7 +71,7 @@ const CHUNK = 100
 /** Runs before the room opens, so an unreadable page is refused without touching the document. */
 export async function fetchLinkTargets(gql: GraphQLClient, ids: string[]) {
   const byRowId = new Map<string, ResolvedLink>()
-  const rowIds = uuidsOnly(ids)
+  const rowIds = ids.filter((id) => isUuid(id))
   if (rowIds.length === 0) return byRowId
 
   const chunks: string[][] = []

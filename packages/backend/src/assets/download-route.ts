@@ -1,6 +1,6 @@
 import type { Hono } from 'hono'
 
-import { z } from 'zod'
+import { isUuid } from '@rblocks/core/utils/uuid'
 
 import { getStorage, isStorageConfigured } from '#lib/storage/index.js'
 import { servicePgSettings } from '#pg/pg-settings.js'
@@ -13,8 +13,6 @@ interface AssetDownloadInfo {
   size_bytes: string | null
   etag: string | null
 }
-
-const UUID_SCHEMA = z.uuid()
 
 const DOWNLOAD_CACHE_CONTROL = 'public, max-age=3600'
 
@@ -110,7 +108,7 @@ function streamResponse(
 export function registerAssetDownloadRoute(app: Hono) {
   app.get('/api/assets/:id/download', async (c) => {
     const id = c.req.param('id')
-    if (!UUID_SCHEMA.safeParse(id).success) return c.text('Bad Request', 400)
+    if (!isUuid(id)) return c.text('Bad Request', 400)
     if (!isStorageConfigured()) return c.text('Not Found', 404)
 
     const info = await fetchDownloadInfo(id)

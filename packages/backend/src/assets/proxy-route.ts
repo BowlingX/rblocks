@@ -2,7 +2,7 @@ import type { Context, Hono } from 'hono'
 
 import { parseImgproxyOptions } from '@rblocks/core/cms/assets'
 import { type AuthzErrorKind, classifyAuthzPgError } from '@rblocks/core/errors'
-import { z } from 'zod'
+import { isUuid } from '@rblocks/core/utils/uuid'
 
 import type { auth } from '#lib/auth.js'
 
@@ -23,8 +23,6 @@ interface RenderInfo {
 }
 
 type RenderLookup = RenderInfo | 'not_found' | AuthzErrorKind
-
-const UUID_SCHEMA = z.uuid()
 
 const PROXY_CACHE_CONTROL = 'private, max-age=3600'
 
@@ -88,7 +86,7 @@ async function relayImgproxy(
 export function registerAssetProxyRoute(app: Hono, proxyAuth: ProxyAuth) {
   const handleProxy = async (c: Context) => {
     const id = c.req.param('id') ?? ''
-    if (!UUID_SCHEMA.safeParse(id).success) return c.text('Bad Request', 400)
+    if (!isUuid(id)) return c.text('Bad Request', 400)
     const options = parseImgproxyOptions(c.req.param('options') ?? '')
     if (!options) return c.text('Bad Request', 400)
     if (!isStorageConfigured() || !isImgproxyConfigured()) {
