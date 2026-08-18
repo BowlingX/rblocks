@@ -12,6 +12,11 @@ const nextConfig: NextConfig = withBlocksCore({
     ]),
   transpilePackages: ['@rblocks/mcp'],
   cacheComponents: true,
+  cacheLife: {
+    'cms-unreachable': { revalidate: 5 },
+    'cms-absent': { revalidate: 60 },
+    'cms-degraded': { revalidate: 30 },
+  },
   partialPrefetching: true,
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../..'),
