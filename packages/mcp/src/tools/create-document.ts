@@ -159,8 +159,12 @@ const CREATE_BY_KIND = {
 
 const OutputSchema = z.object({
   kind: InputSchema.shape.kind,
-  documentId: z.string(),
-  rowId: z.string(),
+  documentId: z
+    .string()
+    .describe('What a stored `$link` carries; not an input to any tool.'),
+  rowId: z
+    .string()
+    .describe('The id every other tool takes for this document.'),
   slug: z.string(),
   slugPath: z.string(),
 })

@@ -81,7 +81,10 @@ function exampleDoc(
     type: 'doc',
     content: [
       paragraph,
-      { type: ASSET_NODE_NAME, attrs: { id: EXAMPLE_ASSET_ID } },
+      {
+        type: ASSET_NODE_NAME,
+        attrs: { id: EXAMPLE_ASSET_ID, alt: 'Alt text' },
+      },
     ],
   }
 }
