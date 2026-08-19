@@ -7,18 +7,20 @@ import {
 } from '#cms'
 import { type DragSource, isCreateSource } from '#ui/dnd-constants'
 
-import type { DropPosition, DropTarget, RegisteredIframe } from '../store.js'
+import type { DropTarget, RegisteredIframe } from '../store.js'
 
 import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.js'
+import { calculateElementRect } from '../selection.js'
 import {
   getDropInfo,
   getElementAtPoint,
   getIframeElementScreenRect,
   getNearestIframeEntry,
   getSiblingDirection,
+  iterateNodeElements,
 } from '../utils.js'
 
-type ElementHit = NonNullable<ReturnType<typeof getElementAtPoint>>
+type PointHit = NonNullable<ReturnType<typeof getElementAtPoint>>
 
 export interface DropResolutionContext {
   source: Exclude<DragSource, 'none'>
@@ -44,9 +46,8 @@ function isBlockedSource(ctx: DropResolutionContext) {
   return ctx.source === 'internal' && !ctx.draggedIframeId
 }
 
-function isBlockedTarget(ctx: DropResolutionContext, result: ElementHit) {
+function isBlockedTarget(ctx: DropResolutionContext, result: PointHit) {
   if (ctx.source !== 'internal') return false
-  if (result.nodeId === ctx.draggedNodeId) return true
   if (!ctx.draggedIframeId || !ctx.draggedNodeId) return false
 
   const draggedEl = ctx.getDraggedElement(
@@ -62,17 +63,23 @@ function resolveDraggedType(ctx: DropResolutionContext) {
   return ctx.draggedNodeId ? ctx.doc.getNodeType(ctx.draggedNodeId) : null
 }
 
-function resolveSlotOwner(result: ElementHit, position: DropPosition) {
-  if (position !== 'inside' || !result.slotElement || !result.slotOwnerNodeId) {
-    return {
-      targetNodeId: result.nodeId,
-      slotName: undefined as string | null | undefined,
-    }
-  }
-  return {
-    targetNodeId: result.slotOwnerNodeId,
-    slotName: result.slotElement.dataset['slot'] ?? null,
-  }
+function resolveEnteredSlotName(entry: Element, candidate: Element) {
+  const slotElement = entry.closest<HTMLElement>('[data-slot]')
+  if (slotElement?.closest('[data-node-id]') !== candidate) return
+  return slotElement.dataset['slot']
+}
+
+function acceptsInsideDrop(
+  ctx: DropResolutionContext,
+  candidate: HTMLElement,
+  nodeId: string,
+  draggedType: string | null,
+  slotName: string | undefined,
+) {
+  // FIXME: Replace with schema check
+  if (candidate.dataset['acceptsChildren'] !== 'true') return false
+  if (!draggedType) return true
+  return ctx.doc.canDropType(draggedType, nodeId, 'inside', slotName)
 }
 
 type NearestIframe = NonNullable<ReturnType<typeof getNearestIframeEntry>>
@@ -171,36 +178,80 @@ function resolveNodeDrop(
   )
   if (!result || isBlockedTarget(ctx, result)) return null
 
-  // FIXME: Replace with schema check
-  const acceptsChildren = result.element.dataset['acceptsChildren'] === 'true'
+  const draggedType = resolveDraggedType(ctx)
+  let entry: Element = result.hit.target
+
+  for (const { element, nodeId } of iterateNodeElements(
+    result.hit.target,
+    ctx.doc.ydoc.guid,
+  )) {
+    if (nodeId === ctx.draggedNodeId) return null
+
+    const target = resolveCandidateDrop(
+      ctx,
+      result,
+      element,
+      nodeId,
+      entry,
+      draggedType,
+    )
+    entry = element
+    if (target) return target
+  }
+
+  return null
+}
+
+function resolveCandidateDrop(
+  ctx: DropResolutionContext,
+  result: PointHit,
+  candidate: HTMLElement,
+  nodeId: string,
+  entry: Element,
+  draggedType: string | null,
+): DropTarget | null {
+  const slotName = resolveEnteredSlotName(entry, candidate)
+  const acceptsInside = acceptsInsideDrop(
+    ctx,
+    candidate,
+    nodeId,
+    draggedType,
+    slotName,
+  )
+  if (
+    draggedType &&
+    !acceptsInside &&
+    !ctx.doc.canDropType(draggedType, nodeId, 'before')
+  ) {
+    return null
+  }
+
+  const rect =
+    candidate === result.element
+      ? result.rect
+      : calculateElementRect(candidate, result.hit.iframe, result.hit.scale)
   const { position, direction } = getDropInfo(
     ctx.clientX,
     ctx.clientY,
-    result.element,
-    result.rect,
-    acceptsChildren,
+    candidate,
+    rect,
+    acceptsInside,
   )
-  const { targetNodeId, slotName } = resolveSlotOwner(result, position)
-  const draggedType = resolveDraggedType(ctx)
 
   if (
+    position !== 'inside' &&
     draggedType &&
-    !ctx.doc.canDropType(
-      draggedType,
-      targetNodeId,
-      position,
-      slotName ?? undefined,
-    )
+    !ctx.doc.canDropType(draggedType, nodeId, position)
   ) {
     return null
   }
 
   return {
     iframeId: result.iframeId,
-    nodeId: targetNodeId,
+    nodeId,
     position,
     direction,
-    rect: result.rect,
-    slotName,
+    rect,
+    slotName: position === 'inside' ? slotName : undefined,
   }
 }

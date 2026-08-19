@@ -205,6 +205,34 @@ export function getIframeElementScreenRect(
   }
 }
 
+function getSymbolSelector(currentDocId?: string) {
+  return currentDocId
+    ? `[data-symbol-ref][data-doc-id="${currentDocId}"]`
+    : '[data-symbol-ref]'
+}
+
+function resolveNodeElement(element: Element, symbolSelector: string) {
+  const nodeElement = element.closest<HTMLElement>('[data-node-id]')
+  if (!nodeElement) return null
+
+  const symbolBoundary = nodeElement.closest<HTMLElement>(symbolSelector)
+  return { nodeElement: symbolBoundary ?? nodeElement, symbolBoundary }
+}
+
+export function* iterateNodeElements(start: Element, currentDocId?: string) {
+  const symbolSelector = getSymbolSelector(currentDocId)
+  let current: Element | null = start
+
+  while (current) {
+    const resolved = resolveNodeElement(current, symbolSelector)
+    if (!resolved) return
+    const { nodeElement } = resolved
+    const nodeId = nodeElement.dataset['nodeId']
+    if (nodeId) yield { element: nodeElement, nodeId }
+    current = nodeElement.parentElement
+  }
+}
+
 export function getElementAtPoint(
   transformedElementRef: RefObject<HTMLElement | null>,
   iframes: IframeMap,
@@ -237,28 +265,15 @@ export function getElementAtPoint(
     )
     if (!element) continue
 
-    let nodeElement = element.closest<HTMLElement>('[data-node-id]')
-    if (!nodeElement) continue
+    const resolved = resolveNodeElement(
+      element,
+      getSymbolSelector(currentDocId),
+    )
+    if (!resolved) continue
 
-    const symbolSelector = currentDocId
-      ? `[data-symbol-ref][data-doc-id="${currentDocId}"]`
-      : '[data-symbol-ref]'
-    const symbolBoundary = nodeElement.closest<HTMLElement>(symbolSelector)
-    if (symbolBoundary) {
-      nodeElement = symbolBoundary
-    }
-
+    const { nodeElement, symbolBoundary } = resolved
     const nodeId = nodeElement.dataset['nodeId']
     if (!nodeId) continue
-
-    const slotElement = element.closest<HTMLElement>('[data-slot]')
-    let slotOwnerNodeId: string | null = null
-
-    if (slotElement) {
-      const slotOwnerElement =
-        slotElement.closest<HTMLElement>('[data-node-id]')
-      slotOwnerNodeId = slotOwnerElement?.dataset['nodeId'] ?? null
-    }
 
     const elementRectInIframe = getElementRect(nodeElement)
 
@@ -272,8 +287,6 @@ export function getElementAtPoint(
     return {
       iframeId,
       element: nodeElement,
-      slotElement: slotElement,
-      slotOwnerNodeId,
       nodeId,
       docId: nodeElement.dataset['docId'],
       symbolRefId: symbolBoundary?.dataset['symbolRef'] ?? null,
@@ -387,6 +400,8 @@ export function getSiblingDirection(element: Element): LayoutDirection {
   return getContainerFlowDirection(element) ?? 'vertical'
 }
 
+export const DROP_EDGE_RATIO = 0.3
+
 export function getDropInfo(
   clientX: number,
   clientY: number,
@@ -398,7 +413,7 @@ export function getDropInfo(
 
   if (direction === 'horizontal') {
     const relativeX = clientX - rect.left
-    const threshold = rect.width * 0.3
+    const threshold = rect.width * DROP_EDGE_RATIO
 
     if (acceptsChildren) {
       if (relativeX < threshold) return { position: 'before', direction }
@@ -414,7 +429,7 @@ export function getDropInfo(
   }
 
   const relativeY = clientY - rect.top
-  const threshold = rect.height * 0.3
+  const threshold = rect.height * DROP_EDGE_RATIO
 
   if (acceptsChildren) {
     if (relativeY < threshold) return { position: 'before', direction }

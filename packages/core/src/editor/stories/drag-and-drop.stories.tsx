@@ -14,6 +14,7 @@ import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.
 import { getNodeScreenPosition } from '../utils.js'
 import {
   awaitCanvasReady,
+  expectDropTarget,
   getCanvasBackgroundPoint,
   getCanvasDropPoint,
   simulateDrag,
@@ -407,15 +408,15 @@ export const CanvasToTreeRespectsSlotTypes = meta.story({
 })
 
 /**
- * A move that would violate a slot's `allowedTypes` is prevented during
- * drag-over, so the drop indicator is suppressed and the mutation never runs.
+ * A move that would violate a slot's `allowedTypes` escalates to the slot
+ * owner's siblings: the inside band collapses to before/after, so dropping a
+ * section over another section's middle moves it next to that section.
  */
-export const MovePreventedIntoDisallowedSlot = meta.story({
+export const MoveRejectedInSlotEscalatesToSibling = meta.story({
   args: { doc: createFlatDoc() },
   play: async ({ canvasElement, args }) => {
     const { doc } = args
-    const childrenBefore = doc.getChildren('root')
-    const [, sectionAId, sectionBId] = childrenBefore
+    const [bannerId, sectionAId, sectionBId] = doc.getChildren('root')
 
     const { iframe, canvasContent } = await awaitCanvasReady(
       canvasElement,
@@ -425,13 +426,13 @@ export const MovePreventedIntoDisallowedSlot = meta.story({
     const startPoint = getNodeScreenPosition(
       canvasContent,
       iframe,
-      sectionBId!,
+      sectionAId!,
     )!
     const dropPoint = getCanvasDropPoint(
       canvasContent,
       iframe,
-      sectionAId!,
-      'inside',
+      sectionBId!,
+      'inside-after',
     )!
 
     await simulateDrag({
@@ -439,24 +440,34 @@ export const MovePreventedIntoDisallowedSlot = meta.story({
       dropTarget: iframe,
       startPoint,
       dropPoint,
+      afterDragOver: expectDropTarget({
+        nodeId: sectionBId,
+        position: 'after',
+      }),
     })
 
     await waitFor(() => {
-      expect(doc.getChildren('root')).toEqual(childrenBefore)
+      expect(doc.getChildren('root')).toEqual([
+        bannerId,
+        sectionBId,
+        sectionAId,
+      ])
     })
-    expect(doc.getChildren(`${sectionAId}:content`)).toEqual([])
+    expect(doc.getChildren(`${sectionBId}:content`)).toEqual([])
   },
 })
 
 /**
- * A create that would violate a slot's `allowedTypes` is prevented during
- * drag-over once the palette's dragged type is tracked in the store.
+ * A create that would violate a slot's `allowedTypes` escalates the same way:
+ * the new node lands before the slot owner instead of inside it (or silently
+ * at the end of the document).
  */
-export const CreatePreventedIntoDisallowedSlot = meta.story({
+export const CreateRejectedInSlotEscalatesToSibling = meta.story({
   args: { doc: createFlatDoc() },
   play: async ({ canvasElement, args }) => {
     const { doc } = args
-    const [, sectionAId] = doc.getChildren('root')
+    const childrenBefore = doc.getChildren('root')
+    const [bannerId, sectionAId, sectionBId] = childrenBefore
     const slotId = `${sectionAId}:content`
 
     const { iframe, canvasContent } = await awaitCanvasReady(
@@ -468,20 +479,27 @@ export const CreatePreventedIntoDisallowedSlot = meta.story({
       canvasContent,
       iframe,
       sectionAId!,
-      'inside',
+      'inside-before',
     )!
 
-    getActiveEditorStore().getState().setDraggedComponentType('section')
-    try {
-      await simulateDrag({
-        dropTarget: iframe,
-        dropPoint,
-        data: { [DRAG_TYPE_CREATE]: 'section' },
-      })
-    } finally {
-      getActiveEditorStore().getState().setDraggedComponentType(null)
-    }
+    await simulateDrag({
+      dropTarget: iframe,
+      dropPoint,
+      data: { [DRAG_TYPE_CREATE]: 'section' },
+      draggedComponentType: 'section',
+      afterDragOver: expectDropTarget({
+        nodeId: sectionAId,
+        position: 'before',
+      }),
+    })
 
+    await waitFor(() => {
+      const children = doc.getChildren('root')
+      expect(children.length).toBe(childrenBefore.length + 1)
+      expect(children[0]).toBe(bannerId)
+      expect(doc.getNodeType(children[1]!)).toBe('section')
+      expect(children.slice(2)).toEqual([sectionAId, sectionBId])
+    })
     expect(doc.getChildren(slotId)).toEqual([])
   },
 })
@@ -509,6 +527,56 @@ export const SliderStackedSlidesGetHorizontalIndicator = meta.story({
   play: async ({ canvasElement, args }) => {
     const { doc } = args
     await expectHorizontalIndicatorOnActiveSlide(canvasElement, doc)
+  },
+})
+
+function createSliderWithTrailingBannerDoc() {
+  const doc = createSliderDoc([0, 100, 100])
+  const bannerId = doc.addNode('root', 'banner', { text: 'After slider' })
+  doc.setNodeName(bannerId, 'After slider')
+  return doc
+}
+
+/**
+ * The headline escalation case: slides fully tile the slider and its slot
+ * only allows slides, so a rejected create over a slide escalates to the
+ * slider itself instead of resolving nothing (or silently appending at the
+ * document end).
+ */
+export const CreateRejectedOverSlideEscalatesToSlider = meta.story({
+  args: { doc: createSliderWithTrailingBannerDoc() },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    const childrenBefore = doc.getChildren('root')
+    const [sliderId, trailingId] = childrenBefore
+    const [activeSlideId] = doc.getChildren(`${sliderId}:slides`)
+
+    const { iframe, canvasContent } = await awaitCanvasReady(
+      canvasElement,
+      activeSlideId!,
+    )
+
+    const dropPoint = getCanvasDropPoint(
+      canvasContent,
+      iframe,
+      activeSlideId!,
+      'inside-before',
+    )!
+
+    await simulateDrag({
+      dropTarget: iframe,
+      dropPoint,
+      data: { [DRAG_TYPE_CREATE]: 'banner' },
+      draggedComponentType: 'banner',
+      afterDragOver: expectDropTarget({ nodeId: sliderId, position: 'before' }),
+    })
+
+    await waitFor(() => {
+      const children = doc.getChildren('root')
+      expect(children.length).toBe(childrenBefore.length + 1)
+      expect(doc.getNodeType(children[0]!)).toBe('banner')
+      expect(children.slice(1)).toEqual([sliderId, trailingId])
+    })
   },
 })
 
@@ -568,13 +636,7 @@ export const CreateOnCanvasBackgroundAppendsAfterLastRoot = meta.story({
       dropPoint: getCanvasBackgroundPoint(iframe),
       data: { [DRAG_TYPE_CREATE]: 'banner' },
       draggedComponentType: 'banner',
-      afterDragOver: () =>
-        waitFor(() => {
-          expect(getActiveEditorStore().getState().dropTarget).toMatchObject({
-            nodeId: lastId,
-            position: 'after',
-          })
-        }),
+      afterDragOver: expectDropTarget({ nodeId: lastId, position: 'after' }),
     })
 
     const appendedId = await waitForAppendedChild(doc, childrenBefore)
@@ -604,13 +666,7 @@ export const CreateOnEmptyCanvasBackgroundAddsToRoot = meta.story({
       dropPoint: getCanvasBackgroundPoint(iframe),
       data: { [DRAG_TYPE_CREATE]: 'banner' },
       draggedComponentType: 'banner',
-      afterDragOver: () =>
-        waitFor(() => {
-          expect(getActiveEditorStore().getState().dropTarget).toMatchObject({
-            nodeId: 'root',
-            position: 'inside',
-          })
-        }),
+      afterDragOver: expectDropTarget({ nodeId: 'root', position: 'inside' }),
     })
 
     const appendedId = await waitForAppendedChild(doc, [])

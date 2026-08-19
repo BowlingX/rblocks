@@ -227,15 +227,18 @@ export const DropSymbolOntoCanvas = meta.story({
 })
 
 /**
- * A symbol dropped into a slot whose `allowedTypes` excludes `$symbol-ref` is
- * rejected during drag-over, so nothing is added.
+ * A symbol dropped into a slot whose `allowedTypes` excludes `$symbol-ref`
+ * escalates to the slot owner's siblings: the ref lands next to the section
+ * and the slot stays empty.
  */
-export const DropPreventedIntoDisallowedSlot = meta.story({
+export const DropRejectedInSlotEscalatesToSibling = meta.story({
   args: { doc: createDocWithSymbol() },
   play: async ({ canvasElement, args }) => {
     const { doc } = args
-    const sectionId = doc.getChildren('root')[1]!
+    const childrenBefore = doc.getChildren('root')
+    const sectionId = childrenBefore[1]!
     const slotId = `${sectionId}:content`
+    const symbolId = doc.getSymbolIds()[0]!
 
     const row = await within(canvasElement).findByRole('treeitem', {
       name: new RegExp(SYMBOL_NAME, 'u'),
@@ -250,7 +253,7 @@ export const DropPreventedIntoDisallowedSlot = meta.story({
       canvasContent,
       iframe,
       sectionId,
-      'inside',
+      'inside-after',
     )!
 
     try {
@@ -259,7 +262,15 @@ export const DropPreventedIntoDisallowedSlot = meta.story({
       getActiveEditorStore().getState().setDraggedSymbol(null)
     }
 
-    await expect(doc.getChildren(slotId)).toEqual([])
+    await waitFor(() => {
+      const children = doc.getChildren('root')
+      expect(children.length).toBe(childrenBefore.length + 1)
+      expect(children[1]).toBe(sectionId)
+      const newRef = children[2]!
+      expect(doc.isSymbolRef(newRef)).toBe(true)
+      expect(doc.getSymbolRefId(newRef)).toBe(symbolId)
+    })
+    expect(doc.getChildren(slotId)).toEqual([])
   },
 })
 

@@ -48,19 +48,52 @@ function makeDoc(stub: DocStub = {}) {
   } as unknown as PageDocument<SchemaRegistry>
 }
 
-function makeHit(overrides: Record<string, unknown> = {}) {
+function makeNodeElement(nodeId: string, acceptsChildren = false) {
+  const element = document.createElement('div')
+  element.dataset['nodeId'] = nodeId
+  if (acceptsChildren) element.dataset['acceptsChildren'] = 'true'
+  return element
+}
+
+const fakeIframe = {
+  getBoundingClientRect: () => ({ top: 0, left: 0, width: 0, height: 0 }),
+} as unknown as HTMLIFrameElement
+
+function makeHit(overrides: Record<string, unknown> = {}, rawTarget?: Element) {
+  const element =
+    (overrides['element'] as HTMLElement | undefined) ??
+    makeNodeElement('node-1')
   return {
     iframeId: 'if-1',
-    element: document.createElement('div'),
-    slotElement: null,
-    slotOwnerNodeId: null,
+    element,
     nodeId: 'node-1',
     docId: null,
     symbolRefId: null,
     rect,
     isSymbol: false,
+    hit: {
+      iframeId: 'if-1',
+      iframe: fakeIframe,
+      iframeRect: new DOMRect(),
+      iframeX: 0,
+      iframeY: 0,
+      scale: 1,
+      target: rawTarget ?? element,
+    },
     ...overrides,
   } as unknown as ReturnType<typeof getElementAtPoint>
+}
+
+function makeSlottedChain() {
+  const owner = makeNodeElement('owner-1', true)
+  const slot = document.createElement('div')
+  slot.dataset['slot'] = 'content'
+  const child = makeNodeElement('node-1')
+  const raw = document.createElement('span')
+  owner.append(slot)
+  slot.append(child)
+  child.append(raw)
+  return { owner, slot, child, raw }
 }
 
 function makeContext(
@@ -295,9 +328,7 @@ describe('target guards', () => {
   })
 
   it('allows an internal drag hovering an unrelated node', () => {
-    elementAtPoint.mockReturnValue(
-      makeHit({ element: document.createElement('div') }),
-    )
+    elementAtPoint.mockReturnValue(makeHit())
 
     const target = resolveDropTarget(
       makeContext({
@@ -321,32 +352,127 @@ describe('target guards', () => {
 })
 
 describe('slot resolution', () => {
-  it('remaps an inside drop to the slot owner', () => {
-    const slotElement = document.createElement('div')
-    slotElement.dataset['slot'] = 'content'
+  it('resolves an inside drop through the entered slot of the hovered node', () => {
+    const owner = makeNodeElement('owner-1', true)
+    const slot = document.createElement('div')
+    slot.dataset['slot'] = 'content'
+    const raw = document.createElement('span')
+    owner.append(slot)
+    slot.append(raw)
+
+    const canDropType = vi.fn(() => true)
     dropInfo.mockReturnValue({ position: 'inside', direction: 'vertical' })
     elementAtPoint.mockReturnValue(
-      makeHit({ slotElement, slotOwnerNodeId: 'owner-1' }),
+      makeHit({ element: owner, nodeId: 'owner-1' }, raw),
     )
 
-    expect(resolveDropTarget(makeContext())).toMatchObject({
+    expect(
+      resolveDropTarget(makeContext({ doc: makeDoc({ canDropType }) })),
+    ).toMatchObject({
       nodeId: 'owner-1',
+      position: 'inside',
       slotName: 'content',
+    })
+    expect(canDropType).toHaveBeenCalledWith(
+      'hero',
+      'owner-1',
+      'inside',
+      'content',
+    )
+  })
+
+  it('does not attribute an outer slot to an inside drop on the hovered node', () => {
+    const { child, raw } = makeSlottedChain()
+    child.dataset['acceptsChildren'] = 'true'
+    dropInfo.mockReturnValue({ position: 'inside', direction: 'vertical' })
+    elementAtPoint.mockReturnValue(makeHit({ element: child }, raw))
+
+    expect(resolveDropTarget(makeContext())).toMatchObject({
+      nodeId: 'node-1',
+      position: 'inside',
+      slotName: undefined,
     })
   })
 
   it('keeps the hovered node for before and after drops', () => {
-    const slotElement = document.createElement('div')
-    slotElement.dataset['slot'] = 'content'
+    const { child, raw } = makeSlottedChain()
     dropInfo.mockReturnValue({ position: 'after', direction: 'horizontal' })
-    elementAtPoint.mockReturnValue(
-      makeHit({ slotElement, slotOwnerNodeId: 'owner-1' }),
-    )
+    elementAtPoint.mockReturnValue(makeHit({ element: child }, raw))
 
     expect(resolveDropTarget(makeContext())).toMatchObject({
       nodeId: 'node-1',
       slotName: undefined,
     })
+  })
+})
+
+describe('ancestor escalation', () => {
+  it('escalates to the first ancestor that accepts the type', () => {
+    const { owner, child, raw } = makeSlottedChain()
+    const canDropType = vi.fn(
+      (...args: unknown[]) => args[1] === 'owner-1' && args[2] !== 'inside',
+    )
+    elementAtPoint.mockReturnValue(makeHit({ element: child }, raw))
+
+    expect(
+      resolveDropTarget(makeContext({ doc: makeDoc({ canDropType }) })),
+    ).toMatchObject({
+      nodeId: 'owner-1',
+      position: 'before',
+      slotName: undefined,
+    })
+    expect(canDropType).toHaveBeenCalledWith('hero', 'node-1', 'before')
+    expect(canDropType).toHaveBeenCalledWith(
+      'hero',
+      'owner-1',
+      'inside',
+      'content',
+    )
+    expect(dropInfo).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      owner,
+      expect.anything(),
+      false,
+    )
+  })
+
+  it('returns null when escalation reaches the dragged node', () => {
+    const { child, raw } = makeSlottedChain()
+    const canDropType = vi.fn(
+      (...args: unknown[]) => args[1] === 'owner-1' && args[2] !== 'inside',
+    )
+    elementAtPoint.mockReturnValue(makeHit({ element: child }, raw))
+
+    const target = resolveDropTarget(
+      makeContext({
+        source: 'internal',
+        draggedIframeId: 'if-1',
+        draggedNodeId: 'owner-1',
+        getDraggedElement: () => document.createElement('div'),
+        doc: makeDoc({ canDropType }),
+      }),
+    )
+
+    expect(target).toBeNull()
+  })
+
+  it('returns null for an internal drag when no ancestor accepts', () => {
+    const { child, raw } = makeSlottedChain()
+    elementAtPoint.mockReturnValue(makeHit({ element: child }, raw))
+
+    const target = resolveDropTarget(
+      makeContext({
+        source: 'internal',
+        draggedIframeId: 'if-1',
+        draggedNodeId: 'dragged',
+        getDraggedElement: () => document.createElement('div'),
+        doc: makeDoc({ canDropType: () => false }),
+      }),
+    )
+
+    expect(target).toBeNull()
+    expect(nearestIframe).not.toHaveBeenCalled()
   })
 })
 
@@ -360,12 +486,7 @@ describe('dragged type', () => {
       }),
     )
 
-    expect(canDropType).toHaveBeenCalledWith(
-      'hero',
-      'node-1',
-      'before',
-      undefined,
-    )
+    expect(canDropType).toHaveBeenCalledWith('hero', 'node-1', 'before')
   })
 
   it('uses the symbol ref type for symbol drags', () => {
@@ -382,7 +503,6 @@ describe('dragged type', () => {
       NODE_TYPE_SYMBOL_REF,
       'node-1',
       'before',
-      undefined,
     )
   })
 
@@ -397,12 +517,7 @@ describe('dragged type', () => {
       }),
     )
 
-    expect(canDropType).toHaveBeenCalledWith(
-      'section',
-      'node-1',
-      'before',
-      undefined,
-    )
+    expect(canDropType).toHaveBeenCalledWith('section', 'node-1', 'before')
   })
 
   it('skips the schema check when no type can be determined', () => {

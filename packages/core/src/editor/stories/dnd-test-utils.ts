@@ -5,8 +5,14 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 import { type Point, dispatchDragEvent } from '#ui/__fixtures__/drag-events.js'
 import { getRenderedScale } from '#ui/canvas'
 
+import type { DropTarget } from '../store.js'
+
 import { getActiveEditorStore } from '../editor-store-context.js'
-import { getElementRect, getNodeScreenPosition } from '../utils.js'
+import {
+  DROP_EDGE_RATIO,
+  getElementRect,
+  getNodeScreenPosition,
+} from '../utils.js'
 
 export async function awaitCanvasReady(
   canvasElement: HTMLElement,
@@ -42,12 +48,28 @@ export async function waitForAppendedChild(
   return appendedId
 }
 
-export type DropZone = 'before' | 'after' | 'inside'
+export type DropZone =
+  | 'before'
+  | 'after'
+  | 'inside'
+  | 'inside-before'
+  | 'inside-after'
+
+const INSIDE_ZONE_OFFSET = (0.5 - DROP_EDGE_RATIO) / 2
 
 const DROP_ZONE_OFFSETS: Record<DropZone, number> = {
   before: -0.4,
   after: 0.4,
   inside: 0,
+  'inside-before': -INSIDE_ZONE_OFFSET,
+  'inside-after': INSIDE_ZONE_OFFSET,
+}
+
+export function expectDropTarget(target: Partial<DropTarget>) {
+  return () =>
+    waitFor(() => {
+      expect(getActiveEditorStore().getState().dropTarget).toMatchObject(target)
+    })
 }
 
 export function getCanvasDropPoint(
