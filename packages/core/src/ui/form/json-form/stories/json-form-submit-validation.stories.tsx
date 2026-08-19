@@ -6,12 +6,9 @@ import { ErrorSchemaBuilder, type ErrorSchema } from '@rjsf/utils'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import {
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  field,
-} from '#schema'
+import { defineComponent, field } from '#schema'
 import { Button } from '#ui/button'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 import { Panel } from '#ui/panel'
 
 import { JsonForm } from '../json-form.js'

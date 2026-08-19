@@ -1,12 +1,13 @@
 import type { z } from 'zod'
 
-import {
-  type RichTextAssetsMeta,
-  type RichTextFieldMeta,
-  type RichTextNodeClasses,
-  type SingleBlockConfig,
-  getFieldMeta,
+import type {
+  RichTextAssetsMeta,
+  RichTextFieldMeta,
+  RichTextNodeClasses,
+  SingleBlockConfig,
 } from '#schema'
+
+import { getFieldMeta } from '#schema/schema-utils.js'
 import { isProseMirrorJson } from '#tiptap/json.js'
 
 import type { RichTextRenderFn } from './process-props.js'

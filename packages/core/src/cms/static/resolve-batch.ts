@@ -1,4 +1,7 @@
-import type { ResolveAction, ResolveResponse } from '#cms'
+import type {
+  ResolveAction,
+  ResolveResponse,
+} from '#cms/external-data/types.js'
 
 interface PendingCall {
   input: unknown

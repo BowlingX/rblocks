@@ -56,9 +56,7 @@ export {
 } from './delivery-config.js'
 export { assetVariantKey, imageEditOptions } from './image-edit.js'
 export {
-  ASSET_IMAGE_OPTIONS_SCHEMA_ID,
   type AssetImageOptions,
-  assetImageOptionsSchema,
   cropCenter,
   focalPointOf,
   isCentered,

@@ -46,6 +46,48 @@
       "rules": {
         "import/no-unassigned-import": "off"
       }
+    },
+    {
+      "files": ["src/cms/static/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "#cms",
+                "message": "The CMS barrel pulls the live PageRenderer and editor deps into the static graph; deep-import the module you need (e.g. #cms/document/types.js)."
+              },
+              {
+                "name": "#yjs",
+                "message": "The yjs barrel pulls proxy conversion and tiptap; use #yjs/proxy/json.js or another deep module."
+              },
+              {
+                "name": "#tiptap/extensions",
+                "message": "The extensions barrel pulls collaboration/sync; use #tiptap/schema or a deep extension module."
+              },
+              {
+                "name": "#sync",
+                "message": "Sync is editor-only; the static graph must not reach hocuspocus or auth."
+              },
+              {
+                "name": "#editor",
+                "message": "Editor code must not enter the static graph."
+              },
+              {
+                "name": "#app",
+                "message": "The app shell is editor-only; the static graph must not reach it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/cms/static/**/*.spec.ts", "src/cms/static/**/*.spec.tsx"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
     }
   ]
 }

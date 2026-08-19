@@ -5,11 +5,8 @@ import type { IChangeEvent } from '@rjsf/core'
 import { fn } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import {
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  field,
-} from '#schema'
+import { defineComponent, field } from '#schema'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import { JsonForm } from '../json-form.js'
 

@@ -19,7 +19,14 @@ COPY --from=pruner /app/out/full/ .
 COPY tsconfig.base.json ./tsconfig.base.json
 COPY next-config.blocks.mjs ./next-config.blocks.mjs
 
+ENV TURBOPACK_STATS=1
 RUN npx turbo@2.10.5 run build --filter=@rblocks/next-integration...
+
+FROM scratch AS stats
+COPY --from=builder /app/packages/next-integration/.next/diagnostics/ /.next/diagnostics/
+COPY --from=builder /app/packages/next-integration/.next/static/chunks/ /.next/static/chunks/
+COPY --from=builder /app/packages/next-integration/.next/app-path-routes-manifest.json /.next/app-path-routes-manifest.json
+COPY --from=builder /app/packages/next-integration/.next/server/app-paths-manifest.json /.next/server/app-paths-manifest.json
 
 FROM node:24-alpine AS runner
 ENV NODE_ENV=production

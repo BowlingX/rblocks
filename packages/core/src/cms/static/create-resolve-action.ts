@@ -1,4 +1,7 @@
-import type { ExternalResolverRegistry, ResolveAction } from '#cms'
+import type {
+  ExternalResolverRegistry,
+  ResolveAction,
+} from '#cms/external-data/types.js'
 import type { AdapterContext } from '#schema'
 
 export function createResolveAction(

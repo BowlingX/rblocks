@@ -17,6 +17,7 @@ Fallow audit is a real quality gate: refactor findings away instead of suppressi
 ## Comments Policy
 
 - **No section banner comments** — Do not add decorative dividers like `// ===...` or `// ---...`. The code structure should speak for itself.
+- **No mdashes** — Do not use mdashes (`—`) in comments or other places. Use regular dashes (`-` or `;`) instead.
 - **No descriptive comments** — Do not add comments that describe what code does. No inline explanations, no function-level summaries, no "this section handles X" comments.
 - **Only documentation comments** — Comments are allowed ONLY when they serve Storybook/documentation generation:
   - JSDoc on component props (`/** Description for Storybook controls */`)

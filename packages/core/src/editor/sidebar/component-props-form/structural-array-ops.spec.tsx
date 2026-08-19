@@ -7,13 +7,12 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import * as Y from 'yjs'
 
 import { getFormSnapshot } from '#cms'
+import { defineComponent, field } from '#schema'
+import { JsonForm, YjsFormProvider } from '#ui/form/json-form'
 import {
   type ConvertedSchema,
   componentSchemaToFormSchemaProps,
-  defineComponent,
-  field,
-} from '#schema'
-import { JsonForm, YjsFormProvider } from '#ui/form/json-form'
+} from '#ui/form/json-form/json-schema'
 import { ThemeProvider } from '#ui/theme'
 import {
   type RichText,

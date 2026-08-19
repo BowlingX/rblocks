@@ -9,12 +9,14 @@ export type { DocumentHrefResolver }
 
 import {
   composeHref,
-  documentHref,
-  type LinkMarkAttrs,
   linkRel,
-  readLinkMarkAttrs,
   resolveLinkHref,
-} from '#tiptap/extensions'
+} from '#tiptap/extensions/link-mark-schema.js'
+import {
+  type LinkMarkAttrs,
+  documentHref,
+  readLinkMarkAttrs,
+} from '#tiptap/extensions/link-mark.js'
 
 interface LinkMarkProps {
   mark: Mark

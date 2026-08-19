@@ -1,7 +1,7 @@
 import type { IChangeEvent } from '@rjsf/core'
 import type { ErrorSchema } from '@rjsf/utils'
 
-import type { ConvertedSchema } from '#schema'
+import type { ConvertedSchema } from '#ui/form/json-form/json-schema'
 
 import { JsonForm } from '#ui/form/json-form'
 

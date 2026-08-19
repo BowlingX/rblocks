@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 
 import { type IntlShape, useIntl } from 'react-intl'
 
-import { componentSchemaToFormSchemaProps } from '#schema'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 type SchemaFactory = (
   intl: IntlShape,

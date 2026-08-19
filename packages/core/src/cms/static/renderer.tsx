@@ -1,19 +1,17 @@
 import { type ReactNode } from 'react'
 
+import type { ResolveAction } from '#cms/external-data/types.js'
+import type { ComponentRegistry } from '#cms/renderer/types.js'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 
 import {
-  type ComponentRegistry,
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,
-} from '#cms'
-import {
-  type ResolveAction,
   type SchemaRegistry,
-  externalFieldsOf,
-  pathKey,
-  processPropsForRender,
-} from '#cms'
+} from '#cms/document/types.js'
+import { externalFieldsOf } from '#cms/external-data/scope.js'
+import { processPropsForRender } from '#cms/richtext/process-props.js'
+import { pathKey } from '#cms/wildcard-paths.js'
 
 import type { StaticDocument, StaticNode } from './types.js'
 

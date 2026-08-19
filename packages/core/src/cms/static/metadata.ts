@@ -1,7 +1,8 @@
 import { get } from 'es-toolkit/compat'
 import { z } from 'zod'
 
-import { type ResolveAction } from '#cms'
+import type { ResolveAction } from '#cms/external-data/types.js'
+
 import {
   type DocumentTypeRegistry,
   type ExternalField,

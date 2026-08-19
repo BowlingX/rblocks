@@ -2,12 +2,8 @@ import type { IntlShape } from 'react-intl'
 
 import { z } from 'zod'
 
-import {
-  type PropsOf,
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  field,
-} from '#schema'
+import { type PropsOf, defineComponent, field } from '#schema'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import {
   buildCreateDocumentDefinition,

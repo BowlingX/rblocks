@@ -2,11 +2,11 @@ import type { IntlShape } from 'react-intl'
 
 import {
   type PropsOf,
-  componentSchemaToFormSchemaProps,
   createCustomField,
   defineComponent,
   field,
 } from '#schema'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import { messages } from './restore-conflict-dialog.schema.lang.js'
 import { restoreControls } from './restore-location-control.js'

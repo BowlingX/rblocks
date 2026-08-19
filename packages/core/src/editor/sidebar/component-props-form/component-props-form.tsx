@@ -16,12 +16,15 @@ import {
   isDescriptorInScope,
   useNode,
 } from '#cms'
-import { type ConvertedSchema, componentSchemaToFormSchemaProps } from '#schema'
 import {
   ExternalDataProvider,
   JsonForm,
   YjsFormProvider,
 } from '#ui/form/json-form'
+import {
+  type ConvertedSchema,
+  componentSchemaToFormSchemaProps,
+} from '#ui/form/json-form/json-schema'
 
 import { useEditorStore } from '../../editor-store-context.js'
 import { FormCustomControls } from '../form-custom-controls.js'

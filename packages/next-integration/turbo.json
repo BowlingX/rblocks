@@ -3,27 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "dependsOn": ["^build", "build-lib"],
-      "inputs": [
-        "src/**",
-        "next.config.*",
-        "tsconfig.json",
-        "package.json",
-        "serwist.config.mts",
-        "public/**",
-        "!public/sw.js",
-        "!public/sw.js.map"
-      ],
-      "outputs": [
-        ".next/**",
-        "!.next/cache/**",
-        "public/sw.js",
-        "public/sw.js.map"
-      ]
-    },
-    "lint-ts": {
-      "inputs": ["src/**", "next.config.*", "tsconfig.json"],
-      "outputs": [".next/types/**"]
+      "env": ["TURBOPACK_STATS"]
     }
   }
 }

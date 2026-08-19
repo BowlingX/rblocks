@@ -1,11 +1,8 @@
 import type { AssetKind } from '#cms/assets/delivery-config.js'
 import type { AssetImageOptions } from '#cms/assets/image-options.js'
 
-import {
-  assetImageOptionsSchema,
-  focalPointOf,
-  objectPositionOf,
-} from '#cms/assets/image-options.js'
+import { assetImageOptionsSchema } from '#cms/assets/image-options-schema.js'
+import { focalPointOf, objectPositionOf } from '#cms/assets/image-options.js'
 import { thumbhashPlaceholderStyle } from '#cms/assets/thumbhash-placeholder.js'
 
 export interface AssetNodeAttrs {

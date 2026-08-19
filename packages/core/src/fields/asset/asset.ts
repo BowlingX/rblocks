@@ -7,10 +7,8 @@ import type {
 } from '#cms/assets'
 import type { ExternalRefetchMode, ZodExternalField } from '#schema'
 
-import {
-  assetImageOptionsSchema,
-  serializeImageDeliveryConfig,
-} from '#cms/assets'
+import { serializeImageDeliveryConfig } from '#cms/assets'
+import { assetImageOptionsSchema } from '#cms/assets/image-options-schema.js'
 import { registerCmsMeta } from '#schema'
 import { uuidSchema } from '#utils/uuid'
 

@@ -1,12 +1,8 @@
 import { useState } from 'react'
 
 import preview from '#.storybook/preview'
-import {
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  defineResolverInput,
-  field,
-} from '#schema'
+import { defineComponent, defineResolverInput, field } from '#schema'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import { JsonForm } from '../json-form.js'
 import { ExternalDataProvider } from '../theme/external-data-context.js'

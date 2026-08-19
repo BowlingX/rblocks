@@ -5,11 +5,8 @@
 
 import { useMemo } from 'react'
 
-import {
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  field,
-} from '@rblocks/core/schema'
+import { defineComponent, field } from '@rblocks/core/schema'
+import { componentSchemaToFormSchemaProps } from '@rblocks/core/ui/form/json-form/json-schema'
 
 import { PreviewCard } from '@/components/mdx/preview-card'
 

@@ -3,7 +3,7 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 
 import type { LocaleModule } from '@rblocks/core/app/intl/locales'
-import type { ConvertedSchema } from '@rblocks/core/schema'
+import type { ConvertedSchema } from '@rblocks/core/ui/form/json-form/json-schema'
 import type { IChangeEvent } from '@rjsf/core'
 
 import { localeLoaders } from '@rblocks/core/app/intl/locales'

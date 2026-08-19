@@ -1,4 +1,4 @@
-import { assetImageOptionsSchema } from '@rblocks/core/cms/assets'
+import { assetImageOptionsSchema } from '@rblocks/core/cms/assets/image-options-schema.js'
 import { ASSET_ALT_MAX_LENGTH } from '@rblocks/core/fields'
 import {
   ASSET_NODE_NAME,

@@ -1,12 +1,9 @@
 import { fn } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import {
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  field,
-} from '#schema'
+import { defineComponent, field } from '#schema'
 import { Button } from '#ui/button'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import { JsonForm } from '../json-form.js'
 
