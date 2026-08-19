@@ -24,6 +24,7 @@ RUN npx turbo@2.10.5 run build --filter=@rblocks/next-integration...
 FROM node:24-alpine AS runner
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV HOSTNAME=0.0.0.0
 
 RUN apk add --no-cache tini
 
