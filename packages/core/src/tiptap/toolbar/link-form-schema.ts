@@ -6,12 +6,9 @@ import type { RichTextAssetsMeta } from '#schema'
 
 import { asset } from '#fields/asset/asset.js'
 import { link } from '#fields/link/link.js'
-import {
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  field,
-} from '#schema'
+import { defineComponent, field } from '#schema'
 import { isAllowedHref } from '#tiptap/extensions'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import { messages } from './link-form-schema.lang.js'
 

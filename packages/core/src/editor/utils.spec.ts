@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { getNearestIframeEntry, getSiblingDirection } from './utils.js'
+import {
+  getNearestIframeEntry,
+  getSiblingDirection,
+  iterateNodeElements,
+} from './utils.js'
 
 function buildSlot(rects: DOMRect[], { rectOnWrapper = false } = {}) {
   const slot = document.createElement('div')
@@ -156,5 +160,59 @@ describe('getSiblingDirection', () => {
     track.append(slot)
 
     expect(getSiblingDirection(wrappers[0]!)).toBe('vertical')
+  })
+})
+
+describe('iterateNodeElements', () => {
+  function makeNode(nodeId: string) {
+    const element = document.createElement('div')
+    element.dataset['nodeId'] = nodeId
+    return element
+  }
+
+  it('yields node elements innermost-first', () => {
+    const outer = makeNode('outer')
+    const inner = makeNode('inner')
+    const raw = document.createElement('span')
+    outer.append(inner)
+    inner.append(raw)
+
+    expect([...iterateNodeElements(raw)]).toEqual([
+      { element: inner, nodeId: 'inner' },
+      { element: outer, nodeId: 'outer' },
+    ])
+  })
+
+  it('hoists nodes inside a symbol of the current document to the ref wrapper', () => {
+    const outer = makeNode('outer')
+    const ref = makeNode('ref')
+    ref.dataset['symbolRef'] = 'sym-1'
+    ref.dataset['docId'] = 'doc-1'
+    const inner = makeNode('inner')
+    outer.append(ref)
+    ref.append(inner)
+
+    expect([...iterateNodeElements(inner, 'doc-1')]).toEqual([
+      { element: ref, nodeId: 'ref' },
+      { element: outer, nodeId: 'outer' },
+    ])
+    expect([...iterateNodeElements(inner, 'other-doc')]).toEqual([
+      { element: inner, nodeId: 'inner' },
+      { element: ref, nodeId: 'ref' },
+      { element: outer, nodeId: 'outer' },
+    ])
+  })
+
+  it('skips elements with an empty node id', () => {
+    const outer = makeNode('outer')
+    const empty = document.createElement('div')
+    empty.dataset['nodeId'] = ''
+    const raw = document.createElement('span')
+    outer.append(empty)
+    empty.append(raw)
+
+    expect([...iterateNodeElements(raw)]).toEqual([
+      { element: outer, nodeId: 'outer' },
+    ])
   })
 })

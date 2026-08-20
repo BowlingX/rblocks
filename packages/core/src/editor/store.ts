@@ -73,9 +73,6 @@ export interface RegisteredIframe {
 export interface ElementAtPointResult {
   iframeId: string
   element: Element
-  slotElement: Element | null
-  /** The node that owns the slot (if slotElement is present) */
-  slotOwnerNodeId: string | null
   nodeId: string
   docId: string | null
   symbolRefId: string | null

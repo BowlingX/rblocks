@@ -8,7 +8,7 @@ import type { ErrorSchema } from '@rjsf/utils'
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
-import type { ConvertedSchema } from '#schema'
+import type { ConvertedSchema } from '#ui/form/json-form/json-schema'
 
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'

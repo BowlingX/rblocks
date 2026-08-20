@@ -2,13 +2,9 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
 
 import preview from '#.storybook/preview'
-import {
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  defineResolverInput,
-  field,
-} from '#schema'
+import { defineComponent, defineResolverInput, field } from '#schema'
 import { ExternalDataProvider } from '#ui/form/json-form'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import { JsonForm } from '../json-form.js'
 

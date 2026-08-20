@@ -5,7 +5,7 @@ import type { AssetDeliveryRaw } from '#fields/asset/types.js'
 
 import { assetVariantKey } from '#cms/assets'
 import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
-import { collectRichTextAssetMarkers } from '#tiptap/extensions'
+import { collectRichTextAssetMarkers } from '#tiptap/extensions/asset-node.js'
 import { isProseMirrorJson } from '#tiptap/json.js'
 import {
   createAssetDeliveryRenderer,

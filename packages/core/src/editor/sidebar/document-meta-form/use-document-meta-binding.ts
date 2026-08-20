@@ -2,15 +2,14 @@ import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
 
 import type * as Y from 'yjs'
 
+import type { DocumentSchema, DocumentTypeRegistry } from '#schema'
 import type { YMapProxy } from '#yjs'
 
 import { type PageDocument, type SchemaRegistry, getFormSnapshot } from '#cms'
 import {
   componentSchemaToFormSchemaProps,
-  type DocumentSchema,
-  type DocumentTypeRegistry,
   type ConvertedSchema,
-} from '#schema'
+} from '#ui/form/json-form/json-schema'
 
 function useYMapVersion(map: Y.Map<unknown> | null) {
   const versionRef = useRef(0)

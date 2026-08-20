@@ -1,10 +1,11 @@
+import type { PageDocument } from '#cms/document/create-page-document.js'
+
 import {
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,
-  type PageDocument,
   type SchemaRegistry,
-} from '#cms'
-import { serializeWithFragments } from '#yjs'
+} from '#cms/document/types.js'
+import { serializeWithFragments } from '#yjs/proxy/json.js'
 
 import type { StaticDocument, StaticNode } from './types.js'
 

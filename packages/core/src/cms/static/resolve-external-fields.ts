@@ -3,12 +3,13 @@ import { isValidElement } from 'react'
 import { cloneDeepWith } from 'es-toolkit'
 import { get, set } from 'es-toolkit/compat'
 
+import type { ResolveAction } from '#cms/external-data/types.js'
+
+import { wrapResolverInput } from '#cms/external-data/entry.js'
 import {
-  type ResolveAction,
   type ScopedFieldPath,
   scopedFieldPaths,
-  wrapResolverInput,
-} from '#cms'
+} from '#cms/external-data/scope.js'
 import { type ExternalField, type ExternalFieldDescriptor } from '#schema'
 
 import { createResolveBatcher } from './resolve-batch.js'

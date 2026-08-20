@@ -1,8 +1,3 @@
-export {
-  type ConvertedSchema,
-  componentSchemaToFormSchemaProps,
-  createFormSchemaProps,
-} from '#ui/form/json-form/json-schema'
 export type {
   ComponentSchemaInput,
   DefaultSlotChild,

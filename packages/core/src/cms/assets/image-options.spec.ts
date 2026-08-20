@@ -10,8 +10,8 @@ import {
 
 import type { AssetImageOptions } from './image-options.js'
 
+import { assetImageOptionsSchema } from './image-options-schema.js'
 import {
-  assetImageOptionsSchema,
   cropCenter,
   focalPointOf,
   isCentered,

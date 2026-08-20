@@ -34,6 +34,33 @@
       "rules": {
         "import/no-unassigned-import": "off"
       }
+    },
+    {
+      "files": ["src/lib/cms/components/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@rblocks/core/cms",
+                "message": "The full CMS barrel drags editor code into the public bundle; deep-import the module you need (e.g. @rblocks/core/cms/renderer/use-slot-child-count.js).",
+                "allowTypeImports": true
+              },
+              {
+                "name": "@rblocks/core/cms/assets",
+                "message": "The assets barrel reaches zod via imgproxy; deep-import the module you need (e.g. @rblocks/core/cms/assets/image-options.js).",
+                "allowTypeImports": true
+              },
+              {
+                "name": "@rblocks/core/schema",
+                "message": "Schema definitions are editor/server-side; components may only use `import type` from the local *.schema module.",
+                "allowTypeImports": true
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

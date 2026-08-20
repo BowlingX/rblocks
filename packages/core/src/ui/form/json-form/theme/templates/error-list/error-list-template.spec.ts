@@ -6,11 +6,8 @@ import type { RJSFValidationError } from '@rjsf/utils'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import {
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  field,
-} from '#schema'
+import { defineComponent, field } from '#schema'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import {
   type BreadcrumbLabels,

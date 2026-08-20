@@ -1,12 +1,9 @@
 import { fn } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import {
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  field,
-} from '#schema'
+import { defineComponent, field } from '#schema'
 import { JsonForm } from '#ui/form/json-form'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 const meta = preview.meta({
   title: 'I18n/RTL/Forms',

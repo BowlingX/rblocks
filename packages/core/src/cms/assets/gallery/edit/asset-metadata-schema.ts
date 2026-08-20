@@ -4,7 +4,11 @@ import { z } from 'zod'
 
 import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 
-import { type ConvertedSchema, createFormSchemaProps, field } from '#schema'
+import { field } from '#schema'
+import {
+  type ConvertedSchema,
+  createFormSchemaProps,
+} from '#ui/form/json-form/json-schema'
 
 import { messages } from './asset-edit-dialog.lang.js'
 import { assetTagsCustomField } from './asset-tags-control.js'

@@ -50,8 +50,10 @@ jobs:
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     permissions:
+      actions: read
       contents: read
       packages: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
 
@@ -103,6 +105,24 @@ jobs:
           sbom: true
           cache-from: type=gha,scope=frontend-${{ matrix.arch }}
           cache-to: type=gha,scope=frontend-${{ matrix.arch }}
+
+      - name: Extract bundle stats
+        if: matrix.arch == 'amd64'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: packages/next-integration/Dockerfile
+          target: stats
+          platforms: ${{ matrix.platform }}
+          outputs: type=local,dest=bundle-stats
+          cache-from: type=gha,scope=frontend-${{ matrix.arch }}
+
+      - name: Report bundle sizes
+        if: matrix.arch == 'amd64'
+        uses: michalsanger/nextjs-turbopack-bundle-size@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          stats-path: bundle-stats/.next/diagnostics/route-bundle-stats.json
 
       - name: Save digest
         if: github.event_name != 'pull_request'

@@ -6,12 +6,9 @@ import * as Y from 'yjs'
 import preview from '#.storybook/preview'
 import { createPageDocument, type ComponentRegistry } from '#cms'
 import { ComponentPropsForm } from '#editor'
-import {
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  field,
-} from '#schema'
+import { defineComponent, field } from '#schema'
 import { JsonForm, YjsFormProvider } from '#ui/form/json-form'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import { getActiveEditorStore } from '../../editor-store-context.js'
 

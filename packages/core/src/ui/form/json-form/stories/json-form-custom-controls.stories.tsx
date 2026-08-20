@@ -4,7 +4,6 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import {
-  componentSchemaToFormSchemaProps,
   createCustomField,
   defineComponent,
   defineResolverInput,
@@ -12,6 +11,7 @@ import {
 } from '#schema'
 import { Button } from '#ui/button'
 import { AsyncCombobox } from '#ui/form/combobox'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import type { CustomControlProps } from '../json-form.js'
 

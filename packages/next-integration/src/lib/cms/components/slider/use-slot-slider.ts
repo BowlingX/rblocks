@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { SlotsRecord } from '@rblocks/core/schema'
 import type { UseEmblaCarouselType } from 'embla-carousel-react'
 
-import { useSlotChildCount } from '@rblocks/core/cms'
+import { useSlotChildCount } from '@rblocks/core/cms/renderer/use-slot-child-count.js'
 
 import { useReinitOnSlideChange } from './use-reinit-on-slide-change'
 

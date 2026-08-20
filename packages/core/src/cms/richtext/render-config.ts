@@ -6,7 +6,6 @@ import { getSchema, type Extensions } from '@tiptap/core'
 
 import type { RichTextNodeClasses, SingleBlockConfig } from '#schema'
 
-import { buildExtensions } from '#tiptap/extensions'
 import {
   createAssetPlaceholderRenderer,
   createHeadingRenderer,
@@ -14,6 +13,7 @@ import {
   createLinkMarkRenderer,
   createParagraphRenderer,
 } from '#tiptap/renderers'
+import { buildExtensions } from '#tiptap/schema'
 
 const baseExtensions = buildExtensions()
 export const pmSchema = getSchema(baseExtensions)

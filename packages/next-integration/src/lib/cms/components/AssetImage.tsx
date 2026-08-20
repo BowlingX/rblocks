@@ -4,7 +4,8 @@ import { useCallback } from 'react'
 
 import type { AssetDelivery, AssetDeliverySource } from '@rblocks/core/fields'
 
-import { objectPositionOf, thumbhashToDataUrl } from '@rblocks/core/cms/assets'
+import { objectPositionOf } from '@rblocks/core/cms/assets/image-options.js'
+import { thumbhashToDataUrl } from '@rblocks/core/cms/assets/thumbhash-placeholder.js'
 import Image, { type ImageLoader } from 'next/image'
 
 interface AssetImageProps {

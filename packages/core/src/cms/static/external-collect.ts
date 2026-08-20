@@ -1,11 +1,12 @@
+import type { ResolveAction } from '#cms/external-data/types.js'
+import type { ComponentRegistry } from '#cms/renderer/types.js'
+
 import {
-  type ComponentRegistry,
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,
-  type ResolveAction,
   type SchemaRegistry,
-  externalFieldsOf,
-} from '#cms'
+} from '#cms/document/types.js'
+import { externalFieldsOf } from '#cms/external-data/scope.js'
 import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
 
 import type { StaticDocument, StaticNode } from './types.js'

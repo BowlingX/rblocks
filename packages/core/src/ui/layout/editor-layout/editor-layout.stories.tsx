@@ -16,14 +16,11 @@ import {
   type PageDocument,
   createPageDocument,
 } from '#cms'
-import {
-  componentSchemaToFormSchemaProps,
-  defineComponent,
-  field,
-} from '#schema'
+import { defineComponent, field } from '#schema'
 import { Avatar } from '#ui/avatar'
 import { Button } from '#ui/button'
 import { JsonForm } from '#ui/form/json-form'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 import { IconButton } from '#ui/icon-button'
 import { FloatingBottomBar } from '#ui/layout/floating-bottom-bar'
 import { Menubar } from '#ui/layout/menubar'
