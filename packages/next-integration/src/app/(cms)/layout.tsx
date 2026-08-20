@@ -23,6 +23,7 @@ export const metadata: Metadata = {
   title: 'Adonis Hotels · Greece',
   description:
     'Five family-owned houses across the Greek islands. The Aegean, without hurry.',
+  robots: { index: false, follow: false },
 }
 
 export default function CmsRootLayout({

@@ -46,7 +46,7 @@ export const textBlockSchema = defineComponent({
       // Typography comes from the `prose` wrapper; these it does not know.
       nodeClasses: {
         heading: 'font-display',
-        asset: 'my-8 overflow-hidden rounded',
+        asset: 'my-8 overflow-hidden rounded bg-cover bg-no-repeat',
       },
     }),
   }),

@@ -4,6 +4,7 @@
     {
       "files": [
         "src/app/**/{page,layout,template,not-found,error,global-error,loading,default}.tsx",
+        "src/app/robots.ts",
         "postcss.config.mjs",
         "next.config.ts",
         "serwist.config.mts"
