@@ -9,14 +9,14 @@ export default function PublicPageLayout({
   children: React.ReactNode
 }>) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <>
       <Suspense fallback={null}>
         <LayoutSymbol slug="/layout/header" as="header" />
       </Suspense>
-      <main className="flex-1">{children}</main>
+      <main className="min-h-svh">{children}</main>
       <Suspense fallback={null}>
         <LayoutSymbol slug="/layout/footer" as="footer" />
       </Suspense>
-    </div>
+    </>
   )
 }
