@@ -19,7 +19,7 @@ import { MockCmsProvider } from '@/components/cms-mock/mock-cms-provider'
 
 import { useResolvedScheme } from '../use-resolved-scheme'
 import { demoParticipants, VISITOR_USER } from './participants'
-import { demoComponents, demoSchemas } from './registry'
+import { demoComponents, demoDocumentTypes, demoSchemas } from './registry'
 import { buildExampleScenario } from './scenario'
 
 const scenario = buildExampleScenario()
@@ -44,6 +44,8 @@ export function EditorDemo() {
     const document = createPageDocument({
       ydoc: makeYDoc(),
       registry: demoSchemas,
+      type: 'page',
+      documentTypeRegistry: demoDocumentTypes,
     })
     document.setName('rblocks — demo')
     document.undoManager.clear()

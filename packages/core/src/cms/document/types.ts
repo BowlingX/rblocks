@@ -1,7 +1,12 @@
 import type { z } from 'zod'
 
-import type { ComponentSchemaInput, ExternalFieldDescriptor } from '#schema'
 import type { YMapProxy } from '#yjs'
+
+import {
+  type ComponentSchemaInput,
+  type ExternalFieldDescriptor,
+  SYMBOL_REF_TYPE,
+} from '#schema'
 
 /** A registry mapping component type names to their schemas */
 export type SchemaRegistry = Record<
@@ -70,7 +75,7 @@ export type NodeData<TType extends string = string> =
   | SymbolRefNodeData
 
 export const NODE_TYPE_SLOT = '$slot' as const
-export const NODE_TYPE_SYMBOL_REF = '$symbol-ref' as const
+export const NODE_TYPE_SYMBOL_REF = SYMBOL_REF_TYPE
 
 export type InternalNodeType =
   | typeof NODE_TYPE_SLOT

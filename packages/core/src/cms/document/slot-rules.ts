@@ -23,8 +23,30 @@ function effectiveSlotName(
   return slotName
 }
 
-export function createSlotRules(values: NodeValues, registry: SchemaRegistry) {
-  function resolveSlotConstraint(parentId: string) {
+export interface TypeConstraint {
+  allowed: string[]
+  where: string
+}
+
+export interface SlotRulesOptions {
+  rootId?: string
+  resolveRootConstraint?: () => TypeConstraint | null
+}
+
+export function createSlotRules(
+  values: NodeValues,
+  registry: SchemaRegistry,
+  options: SlotRulesOptions = {},
+) {
+  const rootId = options.rootId ?? 'root'
+
+  function resolveConstraint(parentId: string) {
+    return parentId === rootId
+      ? (options.resolveRootConstraint?.() ?? null)
+      : slotConstraint(parentId)
+  }
+
+  function slotConstraint(parentId: string): TypeConstraint | null {
     const parentNode = values.get(parentId)
     if (!parentNode) return null
     if (nodeMapType(parentNode) !== NODE_TYPE_SLOT) return null
@@ -41,27 +63,32 @@ export function createSlotRules(values: NodeValues, registry: SchemaRegistry) {
     if (!slotDef?.allowedTypes || slotDef.allowedTypes.length === 0) return null
 
     return {
-      ownerType,
-      slotName: parentSlotName,
       allowed: slotDef.allowedTypes.map((s) => s.type),
+      where: `in slot "${parentSlotName}" of "${ownerType}"`,
     }
   }
 
   function isChildTypeAllowed(parentId: string, childType: string) {
-    const constraint = resolveSlotConstraint(parentId)
+    const constraint = resolveConstraint(parentId)
     return !constraint || constraint.allowed.includes(childType)
   }
 
   function validateAllowedType(parentId: string, childType: string) {
-    const constraint = resolveSlotConstraint(parentId)
-    if (constraint && !constraint.allowed.includes(childType)) {
-      throw new Error(
-        `Type "${childType}" is not allowed in slot "${constraint.slotName}" of "${constraint.ownerType}". Allowed types: ${constraint.allowed.join(', ')}`,
-      )
-    }
+    const constraint = resolveConstraint(parentId)
+    if (!constraint || constraint.allowed.includes(childType)) return
+    throw new Error(
+      `Type "${childType}" is not allowed ${constraint.where}. Allowed types: ${constraint.allowed.join(', ')}`,
+    )
   }
 
   function resolveInsideMoveTarget(targetId: string, slotName?: string) {
+    if (targetId === rootId) {
+      if (slotName) {
+        throw new Error(`Cannot specify slotName when target is the root`)
+      }
+      return rootId
+    }
+
     const targetNode = values.get(targetId)
     if (!targetNode) throw new Error(`Target node "${targetId}" not found`)
 

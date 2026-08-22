@@ -19,6 +19,7 @@ import {
   type DropIndicatorState,
   locatePointer,
   resolveDropIndicator,
+  sameDropIndicator,
   wouldCreateCycle,
 } from './tree-dnd-geometry.js'
 import { useTreeAutoScroll } from './use-tree-auto-scroll.js'
@@ -285,18 +286,17 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
 
       scheduleAutoExpand(targetNode, draggedId)
 
-      setDropIndicator(
-        resolveDropIndicator({
-          flatNodes,
-          targetNode,
-          ...pointer,
-          draggedId,
-          itemHeight,
-          getNodeById,
-          getNodeData,
-          canDrop,
-        }),
-      )
+      const next = resolveDropIndicator({
+        flatNodes,
+        targetNode,
+        ...pointer,
+        draggedId,
+        itemHeight,
+        getNodeById,
+        getNodeData,
+        canDrop,
+      })
+      setDropIndicator((prev) => (sameDropIndicator(prev, next) ? prev : next))
     },
     [
       flatNodes,

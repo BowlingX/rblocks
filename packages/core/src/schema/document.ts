@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { z } from 'zod'
 
 import {
+  type AllowedChildType,
   type ExternalFieldDescriptor,
   collectExternalFields,
 } from './component.js'
@@ -21,6 +22,8 @@ export interface DocumentSchemaInput<
   displayLabel?: string
   /** Icon shown in the type picker and elsewhere. */
   treeIcon?: ReactNode
+  /** Component schemas (and optionally `symbolRef`) allowed as direct children of the document root. Absent or empty: unrestricted. */
+  allowedTypes?: AllowedChildType[]
 }
 
 export type DocumentSchema<

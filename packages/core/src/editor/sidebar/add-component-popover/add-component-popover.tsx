@@ -21,6 +21,7 @@ import { Popover } from '#ui/popover'
 import { useEditorStore } from '../../editor-store-context.js'
 import { messages } from './add-component-popover.lang.js'
 import styles from './add-component-popover.module.css'
+import { useReachableComponentTypes } from './use-reachable-component-types.js'
 
 const BASE_POSITIONER_PROPS = {
   side: 'right',
@@ -44,6 +45,16 @@ export const AddComponentPopover = memo(function AddComponentPopover<
   const setDraggedComponentType = useEditorStore(
     (s) => s.setDraggedComponentType,
   )
+  const visibleTypes = useReachableComponentTypes()
+  const visibleRegistry = useMemo(() => {
+    if (!visibleTypes) return registry
+    const entries = Object.entries(registry).filter(([type]) =>
+      visibleTypes.has(type),
+    )
+    return entries.length === Object.keys(registry).length
+      ? registry
+      : (Object.fromEntries(entries) as typeof registry)
+  }, [registry, visibleTypes])
 
   const popupProps = useMemo(
     () => ({
@@ -95,7 +106,7 @@ export const AddComponentPopover = memo(function AddComponentPopover<
       popupProps={popupProps}
     >
       <ComponentList
-        registry={registry}
+        registry={visibleRegistry}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         className={styles['list']}

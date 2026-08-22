@@ -194,6 +194,7 @@ function applyBatch(
     registry: deps.schemaRegistry,
     // The DOCUMENT id, not the room's variant id; they diverge once a document has several variants.
     documentId: target.documentId,
+    documentTypeRegistry: deps.documentTypeRegistry,
   })
   const checkCtx = {
     components: deps.components,

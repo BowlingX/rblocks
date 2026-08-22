@@ -1,4 +1,5 @@
 export type {
+  AllowedChildType,
   ComponentSchemaInput,
   DefaultSlotChild,
   ExternalFieldDescriptor,
@@ -9,6 +10,8 @@ export type {
   SlotsRecord,
 } from './component.js'
 export { collectExternalFields, defineComponent } from './component.js'
+export type { SymbolRefAllowed } from './symbol-ref.js'
+export { SYMBOL_REF_TYPE, symbolRef } from './symbol-ref.js'
 export type {
   ComponentEditorConfig,
   EditorAction,

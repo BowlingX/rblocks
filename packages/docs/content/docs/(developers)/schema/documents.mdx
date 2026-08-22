@@ -34,6 +34,40 @@ export const pageDocumentType = defineDocument({
 Pages and templates pick their type when they are created;
 [symbols](/concepts#documents-pages-symbols-and-templates) carry no document type.
 
+## Restricting root components
+
+`allowedTypes` limits which component types can be placed directly at the document root, the same
+way a slot's `allowedTypes` restricts its children. Components reachable through the slots of an
+allowed component stay usable there: a card type listed only in a strip's slot never appears at the
+root, but still does inside the strip.
+
+```ts twoslash title="page.document.ts"
+import {
+  defineComponent,
+  defineDocument,
+  field,
+  symbolRef,
+} from '@rblocks/core/schema'
+
+const heroSchema = defineComponent({
+  type: 'hero',
+  props: field.object({ title: field.string() }),
+})
+
+export const pageDocumentType = defineDocument({
+  type: 'page',
+  meta: field.object({ title: field.string() }),
+  allowedTypes: [heroSchema, symbolRef],
+})
+```
+
+An absent or empty list leaves the root unrestricted. A restricted root rejects
+[symbol](/concepts#documents-pages-symbols-and-templates) references unless `symbolRef` is listed,
+and converting a component into a symbol is blocked wherever the resulting reference would not be
+allowed. The editor's component palette only offers components reachable in the current document,
+and the MCP `list_document_types` tool reports each type's root `allowedTypes`. Symbol documents
+carry no document type and stay unrestricted.
+
 ## Registering document types
 
 Collect your document types in a registry and pass it to the admin app alongside the component

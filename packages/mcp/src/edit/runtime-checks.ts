@@ -9,7 +9,10 @@ import type { OpProblem } from './static-checks.js'
 
 import { problems } from './check-context.js'
 import { metaProblems } from './meta-checks.js'
-import { movePlacementProblem } from './move-placement.js'
+import {
+  disallowedChildMessage,
+  movePlacementProblem,
+} from './move-placement.js'
 import { createPropsProblems, propProblems } from './props-checks.js'
 import { isRefAddress } from './refs.js'
 
@@ -34,11 +37,10 @@ function dropProblems(
   op: Extract<EditOp, { op: 'add_component' | 'add_symbol_ref' }>,
   index: number,
 ): OpProblem[] {
-  // Root isn't a node in `values`, so canDropType throws if asked about it; a ref names a slot
-  // this batch has yet to create, and refProblems already proved it accepts this child.
-  if (op.parent === ROOT || isRefAddress(op.parent)) return []
+  // A ref names a slot this batch has yet to create, and refProblems already proved it accepts this child.
+  if (isRefAddress(op.parent)) return []
 
-  if (doc.getNodeType(op.parent) !== NODE_TYPE_SLOT) {
+  if (op.parent !== ROOT && doc.getNodeType(op.parent) !== NODE_TYPE_SLOT) {
     return problems(
       index,
       op.op,
@@ -46,16 +48,9 @@ function dropProblems(
     )
   }
 
-  const symbolRef = op.op === 'add_symbol_ref'
-  const childType = symbolRef ? NODE_TYPE_SYMBOL_REF : op.type
+  const childType = op.op === 'add_symbol_ref' ? NODE_TYPE_SYMBOL_REF : op.type
   if (doc.canDropType(childType, op.parent, 'inside')) return []
-  return problems(
-    index,
-    op.op,
-    symbolRef
-      ? `This slot does not accept symbol references. A slot that restricts its children must list "${NODE_TYPE_SYMBOL_REF}" in allowedTypes.`
-      : `"${childType}" is not an allowed child of "${op.parent}". Check the slot's allowedTypes with describe_component.`,
-  )
+  return problems(index, op.op, disallowedChildMessage(op.parent, childType))
 }
 
 function symbolRefProblems(
