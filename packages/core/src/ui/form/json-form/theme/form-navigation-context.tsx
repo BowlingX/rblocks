@@ -2,7 +2,7 @@ import {
   type ReactNode,
   createContext,
   useCallback,
-  useContext,
+  use,
   useMemo,
   useRef,
 } from 'react'
@@ -170,7 +170,7 @@ export function FormNavigationProvider({
 }
 
 export function useFormNavigation() {
-  const context = useContext(FormNavigationContext)
+  const context = use(FormNavigationContext)
   if (!context) {
     throw new Error(
       'useFormNavigation must be used within a FormNavigationProvider',
@@ -180,5 +180,5 @@ export function useFormNavigation() {
 }
 
 export function useFormNavigationOptional() {
-  return useContext(FormNavigationContext)
+  return use(FormNavigationContext)
 }

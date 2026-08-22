@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/shallow'
@@ -60,7 +60,9 @@ export function useTreeNavigation() {
   const { store, getNodeIndex, getAncestorIds, scrollToIndex, onSelectChange } =
     ctx
   const storeRef = useRef(store)
-  storeRef.current = store
+  useEffect(() => {
+    storeRef.current = store
+  }, [store])
 
   const selectNode = useCallback(
     (nodeId: string) => {

@@ -4,8 +4,8 @@ import type React from 'react'
 import {
   type Ref,
   createContext,
+  use,
   useCallback,
-  useContext,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -16,7 +16,11 @@ import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
 
 import { useCanvasAnimation } from './hooks/useCanvasAnimation.js'
-import { type Transform, useCanvasGestures } from './hooks/useCanvasGestures.js'
+import {
+  type AttachGestureListeners,
+  type Transform,
+  useCanvasGestures,
+} from './hooks/useCanvasGestures.js'
 import styles from './styles.module.css'
 
 export interface CanvasControls {
@@ -37,20 +41,7 @@ export interface CanvasControls {
   zoomTo: (scale: number, immediate?: boolean) => void
   zoomIn: () => void
   zoomOut: () => void
-  /**
-   * Attach the canvas's gesture-capture suite (wheel, Safari gesture events,
-   * touch pinch/pan) to a target, e.g. an iframe `contentDocument` so it
-   * receives gestures while interactive. `translateClient` maps the target's
-   * local viewport coordinates into the parent document's; defaults to
-   * identity. Returns a cleanup function.
-   */
-  attachGestureListeners: (
-    target: Document | HTMLElement,
-    translateClient?: (
-      clientX: number,
-      clientY: number,
-    ) => { x: number; y: number },
-  ) => () => void
+  attachGestureListeners: AttachGestureListeners
 }
 
 export interface InfiniteCanvasRef extends CanvasControls {
@@ -132,7 +123,7 @@ const SETTLE_DEBOUNCE_MS = 150
 const CanvasContext = createContext<CanvasControls | null>(null)
 
 export const useCanvasControls = () => {
-  const context = useContext(CanvasContext)
+  const context = use(CanvasContext)
   if (!context) {
     throw new Error('useCanvasControls must be used within an InfiniteCanvas')
   }
@@ -166,7 +157,9 @@ function InfiniteCanvas({
   const centerY = centerAxis === 'both' || centerAxis === 'vertical'
 
   const viewportPaddingRef = useRef(viewportPadding)
-  viewportPaddingRef.current = viewportPadding
+  useIsoLayoutEffect(() => {
+    viewportPaddingRef.current = viewportPadding
+  }, [viewportPadding])
 
   const canvasRef = useRef<HTMLDivElement>(null)
   const cameraRef = useRef<HTMLDivElement>(null)
@@ -224,7 +217,9 @@ function InfiniteCanvas({
   }, [onTransformEnd])
 
   const onScaleChangeRef = useRef(onScaleChange)
-  onScaleChangeRef.current = onScaleChange
+  useIsoLayoutEffect(() => {
+    onScaleChangeRef.current = onScaleChange
+  }, [onScaleChange])
 
   const scheduleFold = useCallback(() => {
     if (foldTimeoutRef.current) clearTimeout(foldTimeoutRef.current)
@@ -289,7 +284,9 @@ function InfiniteCanvas({
     maxZoom,
   })
 
-  dragModeEnabledRef.current = dragModeEnabled
+  useIsoLayoutEffect(() => {
+    dragModeEnabledRef.current = dragModeEnabled
+  }, [dragModeEnabled])
 
   const hasCenteredRef = useRef(false)
   useIsoLayoutEffect(() => {

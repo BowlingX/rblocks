@@ -1,6 +1,12 @@
 'use client'
 
-import { type Dispatch, type SetStateAction, useCallback, useRef } from 'react'
+import {
+  type Dispatch,
+  type SetStateAction,
+  useCallback,
+  useEffect,
+  useRef,
+} from 'react'
 
 import type { AspectPresetId } from './aspect-presets.js'
 import type { FocalMode, ImageTransform, PixelSize } from './image-transform.js'
@@ -45,7 +51,9 @@ export function useTransformActions({
     onValueChange,
     onValueCommit,
   })
-  latest.current = { value, frame, presets, onValueChange, onValueCommit }
+  useEffect(() => {
+    latest.current = { value, frame, presets, onValueChange, onValueCommit }
+  })
 
   const emit = useCallback((next: ImageTransform) => {
     latest.current.onValueChange?.(next)

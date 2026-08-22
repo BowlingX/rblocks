@@ -4,6 +4,7 @@ import {
   type PointerEvent,
   type RefObject,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
 } from 'react'
@@ -189,14 +190,16 @@ export function useCropDrag({
   // a dep array: the handlers land on ten overlay elements that would all
   // re-render, and the toolbar's memo would never hold.
   const latest = useRef({ value, ratio, min, snapPx, blocked: false, drag })
-  latest.current = {
-    value,
-    ratio,
-    min,
-    snapPx,
-    blocked: Boolean(disabled) || drag !== null,
-    drag,
-  }
+  useEffect(() => {
+    latest.current = {
+      value,
+      ratio,
+      min,
+      snapPx,
+      blocked: Boolean(disabled) || drag !== null,
+      drag,
+    }
+  })
 
   const start = useCallback(
     (kind: CropDragKind, anchor: Anchor | null) =>

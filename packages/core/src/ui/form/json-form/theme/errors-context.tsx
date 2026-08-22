@@ -2,7 +2,7 @@ import {
   type ReactNode,
   createContext,
   useCallback,
-  useContext,
+  use,
   useMemo,
   useState,
 } from 'react'
@@ -96,7 +96,7 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
 }
 
 export function useErrors() {
-  const context = useContext(ErrorsContext)
+  const context = use(ErrorsContext)
   if (!context) {
     throw new Error('useErrors must be used within an ErrorsProvider')
   }
@@ -104,5 +104,5 @@ export function useErrors() {
 }
 
 export function useErrorsOptional() {
-  return useContext(ErrorsContext)
+  return use(ErrorsContext)
 }

@@ -29,7 +29,9 @@ export function useDragSession<TState extends { startValue: ImageTransform }>({
   const { pending, schedule, flush, discard, clear } =
     useRafValue<ImageTransform>(onValueChange)
   const latest = useRef({ value, onValueChange, onValueCommit })
-  latest.current = { value, onValueChange, onValueCommit }
+  useEffect(() => {
+    latest.current = { value, onValueChange, onValueCommit }
+  })
 
   const cancel = useCallback(
     (state: TState) => {

@@ -1,6 +1,7 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { getCanvasParts, parseScale } from '#ui/__fixtures__/infinite-canvas.js'
 import { nextFrame } from '#ui/__fixtures__/pointer-events.js'
 import { Button } from '#ui/button'
 
@@ -37,19 +38,6 @@ function AnimateButton() {
 function ZoomInButton() {
   const controls = useCanvasControls()
   return <Button onClick={() => controls.zoomIn()}>Zoom in</Button>
-}
-
-function getCanvasParts(canvasElement: HTMLElement) {
-  const canvas = within(canvasElement)
-  return {
-    root: canvas.getByTestId<HTMLDivElement>('infinite-canvas-root'),
-    camera: canvas.getByTestId<HTMLDivElement>('infinite-canvas-camera'),
-    content: canvas.getByTestId<HTMLDivElement>('infinite-canvas-content'),
-  }
-}
-
-function parseScale(transform: string) {
-  return Number(/scale\(([^)]+)\)/u.exec(transform)?.[1])
 }
 
 function dispatchZoomWheel(root: HTMLElement, deltaY: number) {

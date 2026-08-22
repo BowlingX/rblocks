@@ -37,7 +37,6 @@ export function SyncedDocumentProviders({
   const currentRoomSynced = useCurrentRoomSynced(ydoc)
 
   const hasEverSyncedRef = useRef(false)
-  if (currentRoomSynced) hasEverSyncedRef.current = true
 
   const setActiveDocumentId = useDocumentSyncStore((s) => s.setActiveDocumentId)
   const setActiveVariantId = useDocumentSyncStore((s) => s.setActiveVariantId)
@@ -45,6 +44,7 @@ export function SyncedDocumentProviders({
 
   useEffect(() => {
     if (currentRoomSynced) {
+      hasEverSyncedRef.current = true
       setLifecycle('ready')
     } else {
       setLifecycle(hasEverSyncedRef.current ? 'switching' : 'loading')

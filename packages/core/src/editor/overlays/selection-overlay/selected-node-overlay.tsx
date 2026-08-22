@@ -16,6 +16,7 @@ export interface SelectedNodeOverlayProps {
   iframeId: string
   isSymbol: boolean
   isDragging: boolean
+  hidden?: boolean
   onSelectParent?: () => void
 }
 
@@ -26,6 +27,7 @@ export const SelectedNodeOverlay = memo(function SelectedNodeOverlay({
   iframeId,
   isSymbol,
   isDragging,
+  hidden,
   onSelectParent,
 }: SelectedNodeOverlayProps) {
   const controls = useNodeOverlayControls(doc, nodeId, iframeId)
@@ -35,6 +37,7 @@ export const SelectedNodeOverlay = memo(function SelectedNodeOverlay({
       iframeId={iframeId}
       isSymbol={isSymbol}
       isDragging={isDragging}
+      hidden={hidden}
       onSelectParent={onSelectParent}
       actions={controls.actions}
       knobs={controls.knobs}

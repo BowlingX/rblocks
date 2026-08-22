@@ -2,7 +2,7 @@ import {
   type ReactNode,
   type RefObject,
   createContext,
-  useContext,
+  use,
   useMemo,
 } from 'react'
 
@@ -15,12 +15,12 @@ const PopupElementContext = createContext<HTMLElement | null>(null)
  * popup so they don't count as outside-press for Base UI's dismiss logic.
  */
 export function useFormPopupElement() {
-  return useContext(PopupElementContext)
+  return use(PopupElementContext)
 }
 
 /** True when the caller is rendered inside any popover popup. */
 function useInsideFormPopover() {
-  return useContext(PopupElementContext) !== null
+  return use(PopupElementContext) !== null
 }
 
 interface PopupElementProviderProps {
@@ -52,7 +52,7 @@ const FormAnchorContext = createContext<FormAnchorContextValue | null>(null)
  * `useFormAnchorPositioner` hook below for the public API.
  */
 function useFormAnchor() {
-  return useContext(FormAnchorContext)
+  return use(FormAnchorContext)
 }
 
 interface FormAnchorProviderProps {

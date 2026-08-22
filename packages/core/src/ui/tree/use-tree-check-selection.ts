@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -45,16 +46,6 @@ export interface TreeCheckSelection {
   clear: () => void
 }
 
-interface DerivedCache {
-  source: readonly string[] | ReadonlySet<string>
-  dataSource: TreeDataSource
-  rootId: string
-  version: number
-  leafSet: Set<string>
-  stateMap: Map<string, CheckState>
-  compactValue: string[]
-}
-
 /**
  * Manages checkbox selection over a `TreeDataSource`: cascades checks to all
  * descendants, derives parent/indeterminate states, and exposes the selection
@@ -91,38 +82,25 @@ export function useTreeCheckSelection(
   )
 
   const source = isControlled ? value : uncontrolledLeaves
-  const cacheRef = useRef<DerivedCache | null>(null)
 
-  const cached = cacheRef.current
-  let entry: DerivedCache
-  if (
-    cached === null ||
-    cached.source !== source ||
-    cached.dataSource !== dataSource ||
-    cached.rootId !== rootId ||
-    cached.version !== structureVersion
-  ) {
-    const nextLeafSet = isControlled
-      ? deriveLeafSet(dataSource, value)
-      : uncontrolledLeaves
+  const { leafSet, stateMap, compactValue } = useMemo(() => {
+    // cache-bust when the mutable dataSource changes structure
+    void structureVersion
+    const nextLeafSet = Array.isArray(source)
+      ? deriveLeafSet(dataSource, source)
+      : source
     const nextStateMap = computeStateMap(dataSource, rootId, nextLeafSet)
-    entry = {
-      source,
-      dataSource,
-      rootId,
-      version: structureVersion,
+    return {
       leafSet: nextLeafSet,
       stateMap: nextStateMap,
       compactValue: toCompactValue(nextStateMap, dataSource, rootId),
     }
-    cacheRef.current = entry
-  } else {
-    entry = cached
-  }
-  const { leafSet, stateMap, compactValue } = entry
+  }, [source, dataSource, rootId, structureVersion])
 
   const leafSetRef = useRef(leafSet)
-  leafSetRef.current = leafSet
+  useEffect(() => {
+    leafSetRef.current = leafSet
+  }, [leafSet])
 
   const commit = useCallback(
     (nextLeaves: Set<string>) => {
