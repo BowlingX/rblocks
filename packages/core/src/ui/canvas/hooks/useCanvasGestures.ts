@@ -13,13 +13,6 @@ import {
 
 export type { Transform }
 
-/**
- * Attaches the canvas's gesture-capture suite (wheel, Safari gesture events,
- * touch pinch/pan) to a target, e.g. an iframe `contentDocument`.
- * `translateClient` maps the target's local viewport coordinates into the
- * parent document's; `singleTouchPan: false` skips single-finger panning.
- * Returns a cleanup function.
- */
 export type AttachGestureListeners = (
   target: Document | HTMLElement,
   translateClient?: (
