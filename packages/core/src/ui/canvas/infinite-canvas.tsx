@@ -16,7 +16,11 @@ import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
 
 import { useCanvasAnimation } from './hooks/useCanvasAnimation.js'
-import { type Transform, useCanvasGestures } from './hooks/useCanvasGestures.js'
+import {
+  type AttachGestureListeners,
+  type Transform,
+  useCanvasGestures,
+} from './hooks/useCanvasGestures.js'
 import styles from './styles.module.css'
 
 export interface CanvasControls {
@@ -37,20 +41,7 @@ export interface CanvasControls {
   zoomTo: (scale: number, immediate?: boolean) => void
   zoomIn: () => void
   zoomOut: () => void
-  /**
-   * Attach the canvas's gesture-capture suite (wheel, Safari gesture events,
-   * touch pinch/pan) to a target, e.g. an iframe `contentDocument` so it
-   * receives gestures while interactive. `translateClient` maps the target's
-   * local viewport coordinates into the parent document's; defaults to
-   * identity. Returns a cleanup function.
-   */
-  attachGestureListeners: (
-    target: Document | HTMLElement,
-    translateClient?: (
-      clientX: number,
-      clientY: number,
-    ) => { x: number; y: number },
-  ) => () => void
+  attachGestureListeners: AttachGestureListeners
 }
 
 export interface InfiniteCanvasRef extends CanvasControls {

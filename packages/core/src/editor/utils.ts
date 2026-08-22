@@ -38,6 +38,10 @@ export function getScale(transformedElementRef: RefObject<HTMLElement | null>) {
   return getRenderedScale(transformedElementRef.current)
 }
 
+export function isCanvasOverlayElement(element: Element) {
+  return element.closest('[data-canvas-overlay]') != null
+}
+
 /**
  * Convert an iframe-local rect to a screen rect, accounting for canvas scale
  */

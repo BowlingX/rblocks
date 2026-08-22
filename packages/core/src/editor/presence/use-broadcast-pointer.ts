@@ -6,7 +6,11 @@ import { throttle } from 'es-toolkit'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
-import { getCanvasPointTransform, getScale } from '../utils.js'
+import {
+  getCanvasPointTransform,
+  getScale,
+  isCanvasOverlayElement,
+} from '../utils.js'
 import {
   type PointerAwarenessState,
   type PresenceAwareness,
@@ -22,10 +26,7 @@ function isCanvasTarget(
 ) {
   if (!(target instanceof Node)) return false
   if (canvasElement.contains(target)) return true
-  return (
-    target instanceof Element &&
-    target.closest('[data-canvas-overlay]') !== null
-  )
+  return target instanceof Element && isCanvasOverlayElement(target)
 }
 
 export function useBroadcastPointer(

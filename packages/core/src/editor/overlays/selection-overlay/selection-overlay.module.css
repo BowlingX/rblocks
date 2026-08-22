@@ -13,6 +13,7 @@
     bottom: calc(100% + var(--blocks-spacing-xs) + 2px);
     right: var(--blocks-spacing-xs);
     pointer-events: auto;
+    touch-action: none;
   }
 
   .dragHandle {
@@ -152,10 +153,12 @@
     right: auto;
   }
 
-  /* Keep the drag source hit-testable: pointer-events none here aborts the
-     native drag session that starts from the drag handle. */
   .controlsHidden {
     opacity: 0;
+  }
+
+  .isHidden {
+    visibility: hidden;
   }
 
   .knobActive::after {

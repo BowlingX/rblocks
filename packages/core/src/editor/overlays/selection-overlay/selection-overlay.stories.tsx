@@ -27,7 +27,11 @@ import {
   type KnobPlacement,
   type KnobSide,
 } from '#schema'
-import { createPointerEvent } from '#ui/__fixtures__/pointer-events.js'
+import { getCanvasParts, parseScale } from '#ui/__fixtures__/infinite-canvas.js'
+import {
+  centerOf,
+  createPointerEvent,
+} from '#ui/__fixtures__/pointer-events.js'
 
 import type {
   NodeOverlayAction,
@@ -35,6 +39,10 @@ import type {
 } from '../../canvas-controls/types.js'
 import type { OverlayRect } from '../../store.js'
 
+import {
+  EditorCanvasProvider,
+  getActiveEditorCanvasStore,
+} from '../../canvas/editor-canvas-context.js'
 import { getActiveEditorStore } from '../../editor-store-context.js'
 import { awaitCanvasReady } from '../../stories/dnd-test-utils.js'
 import { getNodeScreenPosition } from '../../utils.js'
@@ -119,15 +127,17 @@ function StandaloneOverlay({
     [knobDefs, values],
   )
   return (
-    <SelectionOverlay
-      rect={rect}
-      iframeId="story-iframe"
-      isSymbol={isSymbol}
-      actions={actions}
-      knobs={knobs}
-      onSelectParent={onSelectParent}
-      nodeLabel={nodeLabel}
-    />
+    <EditorCanvasProvider>
+      <SelectionOverlay
+        rect={rect}
+        iframeId="story-iframe"
+        isSymbol={isSymbol}
+        actions={actions}
+        knobs={knobs}
+        onSelectParent={onSelectParent}
+        nodeLabel={nodeLabel}
+      />
+    </EditorCanvasProvider>
   )
 }
 
@@ -470,5 +480,126 @@ export const DynamicActionIcon = meta.story({
     await waitFor(() =>
       expect(within(toggle).getByTestId('icon-open')).toBeInTheDocument(),
     )
+  },
+})
+
+function getToolbarParts(canvasElement: HTMLElement) {
+  const handle = canvasElement.querySelector('[data-toolbar-drag-handle]')!
+  return {
+    handle,
+    overlayRoot: handle.closest<HTMLElement>('[data-canvas-overlay]')!,
+    ...getCanvasParts(canvasElement),
+  }
+}
+
+function awaitOverlayVisibility(
+  overlayRoot: HTMLElement,
+  visibility: 'hidden' | 'visible',
+) {
+  return waitFor(() =>
+    expect(getComputedStyle(overlayRoot).visibility).toBe(visibility),
+  )
+}
+
+/** Wheel gestures over the toolbar zoom and pan the canvas, hiding the controls while transforming. */
+export const WheelOverToolbar = meta.story({
+  render: overlayStoryRender(knobComponentRegistry, 'paddedBox'),
+  play: async ({ canvasElement, parameters }) => {
+    await setupSelectedNode(canvasElement, parameters)
+    const { handle, overlayRoot, camera } = getToolbarParts(canvasElement)
+    const { x, y } = centerOf(handle)
+
+    handle.dispatchEvent(
+      new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+        deltaY: -80,
+        clientX: x,
+        clientY: y,
+      }),
+    )
+    expect(parseScale(camera.style.transform)).toBeGreaterThan(1)
+    await awaitOverlayVisibility(overlayRoot, 'hidden')
+
+    const midTransform = camera.style.transform
+    handle.dispatchEvent(
+      new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        deltaX: -30,
+        deltaY: -20,
+        clientX: x,
+        clientY: y,
+      }),
+    )
+    expect(camera.style.transform).not.toBe(midTransform)
+
+    await awaitOverlayVisibility(overlayRoot, 'visible')
+  },
+})
+
+/** Hand tool makes the controls inert so drag-to-pan works over them. */
+export const HandToolPanOverToolbar = meta.story({
+  render: overlayStoryRender(knobComponentRegistry, 'paddedBox'),
+  play: async ({ canvasElement, parameters }) => {
+    await setupSelectedNode(canvasElement, parameters)
+    const { handle, overlayRoot, camera, root } = getToolbarParts(canvasElement)
+    const { store } = getActiveEditorCanvasStore()!
+    const { x, y } = centerOf(handle)
+
+    store.getState().setTool('hand')
+    await awaitOverlayVisibility(overlayRoot, 'hidden')
+    const hit = canvasElement.ownerDocument.elementFromPoint(x, y)
+    expect(hit && root.contains(hit)).toBe(true)
+
+    const before = camera.style.transform
+    await dispatchPointer(root, 'pointerdown', x, y)
+    await dispatchPointer(root, 'pointermove', x - 60, y - 40)
+    await waitFor(() => expect(camera.style.transform).not.toBe(before))
+    await dispatchPointer(root, 'pointerup', x - 60, y - 40)
+
+    store.getState().setTool('select')
+    await awaitOverlayVisibility(overlayRoot, 'visible')
+  },
+})
+
+/** Space-hold arms drag mode even while a toolbar button holds focus. */
+export const SpaceHoldWithFocusedToolbarButton = meta.story({
+  render: overlayStoryRender(toggleComponentRegistry, 'toggleBox'),
+  play: async ({ canvasElement, parameters }) => {
+    await setupSelectedNode(canvasElement, parameters)
+    const button = await waitFor(() =>
+      within(canvasElement).getByRole('button', { name: 'Static action' }),
+    )
+    button.focus()
+
+    const { store } = getActiveEditorCanvasStore()!
+    await fireEvent.keyDown(window, { code: 'Space', key: ' ' })
+    await waitFor(() => expect(store.getState().spaceDragActive).toBe(true))
+    expect(canvasElement.ownerDocument.activeElement).not.toBe(button)
+
+    await fireEvent.keyUp(window, { code: 'Space', key: ' ' })
+    await waitFor(() => expect(store.getState().spaceDragActive).toBe(false))
+  },
+})
+
+/** A knob drag in progress keeps writing while space-hold hides the overlay. */
+export const KnobDragSurvivesSpaceHold = meta.story({
+  render: overlayStoryRender(knobComponentRegistry, 'paddedBox'),
+  play: async ({ canvasElement, parameters }) => {
+    const { doc, nodeId } = await setupSelectedNode(canvasElement, parameters)
+    const knob = await waitFor(() => within(canvasElement).getByRole('slider'))
+    const { x, y } = centerOf(knob)
+
+    await dispatchPointer(knob, 'pointerdown', x, y)
+    await dispatchPointer(knob, 'pointermove', x, y - 20)
+    await waitFor(() => expect(doc.getNodeProps(nodeId)?.['padding']).toBe(44))
+
+    await fireEvent.keyDown(window, { code: 'Space', key: ' ' })
+    await dispatchPointer(knob, 'pointermove', x, y - 40)
+    await waitFor(() => expect(doc.getNodeProps(nodeId)?.['padding']).toBe(64))
+    await dispatchPointer(knob, 'pointerup', x, y - 40)
+    await fireEvent.keyUp(window, { code: 'Space', key: ' ' })
   },
 })

@@ -103,7 +103,7 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay({
         />
       )}
 
-      {showOverlays && selectedRect && selectedNodeId && selectedIframeId && (
+      {selectedRect && selectedNodeId && selectedIframeId && (
         <SelectedNodeOverlay
           doc={doc}
           rect={selectedRect}
@@ -111,6 +111,7 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay({
           iframeId={selectedIframeId}
           isSymbol={selectedIsSymbol}
           isDragging={isDragging}
+          hidden={!showOverlays}
           onSelectParent={selectedParentNodeId ? selectParent : undefined}
         />
       )}

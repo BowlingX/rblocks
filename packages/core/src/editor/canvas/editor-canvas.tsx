@@ -20,6 +20,7 @@ import {
 } from '../editor-instance-context.js'
 import { useEditorStore } from '../editor-store-context.js'
 import { useUndoManager } from '../undo-context.js'
+import { isCanvasOverlayElement } from '../utils.js'
 import { useEditorCanvasContext } from './editor-canvas-context.js'
 
 type EditorCanvasProps = Omit<
@@ -126,6 +127,7 @@ export const EditorCanvas = memo(function EditorCanvas({
     tool,
     canvasRef: canvasElementRef,
     isActive: isKeyBindingTarget,
+    isAuxiliaryCanvasElement: isCanvasOverlayElement,
     onSpaceHoldChange: setSpaceDragActive,
     onToolChange: setTool,
     onUndo: undo,

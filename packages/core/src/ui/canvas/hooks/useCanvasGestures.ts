@@ -13,6 +13,22 @@ import {
 
 export type { Transform }
 
+/**
+ * Attaches the canvas's gesture-capture suite (wheel, Safari gesture events,
+ * touch pinch/pan) to a target, e.g. an iframe `contentDocument`.
+ * `translateClient` maps the target's local viewport coordinates into the
+ * parent document's; `singleTouchPan: false` skips single-finger panning.
+ * Returns a cleanup function.
+ */
+export type AttachGestureListeners = (
+  target: Document | HTMLElement,
+  translateClient?: (
+    clientX: number,
+    clientY: number,
+  ) => { x: number; y: number },
+  options?: { singleTouchPan?: boolean },
+) => () => void
+
 interface UseCanvasGesturesOptions {
   canvasRef: React.RefObject<HTMLDivElement | null>
   cancelAnimationRef: React.RefObject<(() => void) | null>
@@ -136,21 +152,10 @@ export function useCanvasGestures({
     onChange(transformStateRef.current, false)
   }, [onChange])
 
-  /**
-   * Attaches the canvas's gesture-capture suite (wheel, Safari gesture
-   * events, touch pinch/pan) to a target. `translateClient` maps the
-   * target's local viewport coordinates into the parent document's — needed
-   * when target is an iframe `contentDocument`. Returns a cleanup function.
-   */
-  const attachGestureListeners = useCallback(
-    (
-      target: Document | HTMLElement,
-      translateClient?: (
-        clientX: number,
-        clientY: number,
-      ) => { x: number; y: number },
-    ) => {
+  const attachGestureListeners = useCallback<AttachGestureListeners>(
+    (target, translateClient, options) => {
       const t = translateClient ?? ((x, y) => ({ x, y }))
+      const singleTouchPan = options?.singleTouchPan ?? true
       const controller = new AbortController()
       const { signal } = controller
 
@@ -283,7 +288,7 @@ export function useCanvasGestures({
               lastDistance: distance,
               lastCenter: { x: centerX, y: centerY },
             }
-          } else if (te.touches.length === 1) {
+          } else if (singleTouchPan && te.touches.length === 1) {
             const tt = t(te.touches[0]!.clientX, te.touches[0]!.clientY)
             touchPanRef.current = { lastX: tt.x, lastY: tt.y }
           }
@@ -323,6 +328,7 @@ export function useCanvasGestures({
             pinchRef.current.lastDistance = distance
             pinchRef.current.lastCenter = { x: centerX, y: centerY }
           } else if (
+            singleTouchPan &&
             te.touches.length === 1 &&
             touchPanRef.current &&
             !pinchRef.current
@@ -353,8 +359,10 @@ export function useCanvasGestures({
             touchPanRef.current = null
           } else if (te.touches.length === 1 && !isInGesture) {
             pinchRef.current = null
-            const tt = t(te.touches[0]!.clientX, te.touches[0]!.clientY)
-            touchPanRef.current = { lastX: tt.x, lastY: tt.y }
+            if (singleTouchPan) {
+              const tt = t(te.touches[0]!.clientX, te.touches[0]!.clientY)
+              touchPanRef.current = { lastX: tt.x, lastY: tt.y }
+            }
           }
         },
         { signal },

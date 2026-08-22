@@ -26,6 +26,8 @@ interface UseCanvasKeyBindingsOptions {
    * another canvas on the page should receive them. Defaults to active.
    */
   isActive?: () => boolean
+  /** Extra elements treated as canvas focus targets for space-hold (e.g. overlay controls). */
+  isAuxiliaryCanvasElement?: (element: Element) => boolean
   /** Called when space-hold drag starts/stops (for visual feedback). */
   onSpaceHoldChange?: (active: boolean) => void
   /** Called when a tool keyboard shortcut is pressed (e.g. V, H). */
@@ -41,6 +43,7 @@ export function useCanvasKeyBindings({
   tool,
   canvasRef,
   isActive,
+  isAuxiliaryCanvasElement,
   onSpaceHoldChange,
   onToolChange,
   onUndo,
@@ -50,6 +53,8 @@ export function useCanvasKeyBindings({
   toolRef.current = tool
   const isActiveRef = useRef(isActive)
   isActiveRef.current = isActive
+  const isAuxiliaryCanvasElementRef = useRef(isAuxiliaryCanvasElement)
+  isAuxiliaryCanvasElementRef.current = isAuxiliaryCanvasElement
   const onSpaceHoldChangeRef = useRef(onSpaceHoldChange)
   onSpaceHoldChangeRef.current = onSpaceHoldChange
   const onToolChangeRef = useRef(onToolChange)
@@ -99,7 +104,8 @@ export function useCanvasKeyBindings({
           const focusInCanvas =
             !active ||
             active === document.body ||
-            canvasRef.current?.contains(active)
+            canvasRef.current?.contains(active) ||
+            isAuxiliaryCanvasElementRef.current?.(active)
 
           if (!pointerOverCanvas && !focusInCanvas) return
 

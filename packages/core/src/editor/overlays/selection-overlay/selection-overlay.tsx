@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useState } from 'react'
+import { memo, useRef, useState } from 'react'
 
 import { cva, cx } from 'cva'
 
@@ -11,6 +11,7 @@ import type {
 import type { OverlayRect } from '../../store.js'
 
 import { rectToStyle } from '../rect-style.js'
+import { useOverlayGesturePassthrough } from '../use-overlay-gesture-passthrough.js'
 import { shouldShowKnobs } from './knob-geometry.js'
 import styles from './selection-overlay.module.css'
 import { SelectionToolbar } from './selection-toolbar.js'
@@ -22,6 +23,7 @@ const selectionRoot = cva({
   variants: {
     isSymbol: { true: styles['isSymbol'], false: '' },
     isDragging: { true: styles['isDragging'], false: '' },
+    hidden: { true: styles['isHidden'], false: '' },
   },
 })
 
@@ -30,6 +32,7 @@ export interface SelectionOverlayProps {
   iframeId: string
   isSymbol?: boolean
   isDragging?: boolean
+  hidden?: boolean
   onSelectParent?: () => void
   actions: NodeOverlayAction[]
   knobs: SpacingKnobBinding[]
@@ -41,19 +44,24 @@ export const SelectionOverlay = memo(function SelectionOverlay({
   iframeId,
   isSymbol = false,
   isDragging = false,
+  hidden = false,
   onSelectParent,
   actions,
   knobs,
   nodeLabel,
 }: SelectionOverlayProps) {
+  const rootRef = useRef<HTMLDivElement>(null)
   const [activeKnob, setActiveKnob] = useState<string | null>(null)
   const placement = useToolbarPlacement(rect, actions, Boolean(onSelectParent))
   const showKnobs =
     (shouldShowKnobs(rect) || activeKnob !== null) && !isDragging
 
+  useOverlayGesturePassthrough(rootRef, activeKnob === null)
+
   return (
     <div
-      className={selectionRoot({ isSymbol, isDragging })}
+      ref={rootRef}
+      className={selectionRoot({ isSymbol, isDragging, hidden })}
       style={rectToStyle(rect)}
       data-canvas-overlay="true"
     >
