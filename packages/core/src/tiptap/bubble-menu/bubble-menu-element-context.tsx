@@ -4,7 +4,7 @@ import {
   type ReactNode,
   type RefObject,
   createContext,
-  useContext,
+  use,
   useMemo,
 } from 'react'
 
@@ -13,7 +13,7 @@ const BubbleMenuElementContext =
 
 /** The menu's own element, or null outside a bubble menu. */
 export function useBubbleMenuElementRef() {
-  return useContext(BubbleMenuElementContext)
+  return use(BubbleMenuElementContext)
 }
 
 /**

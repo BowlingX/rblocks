@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext } from 'react'
+import { createContext, use } from 'react'
 
 interface PanelContextValue {
   collapsible: boolean
@@ -13,5 +13,5 @@ export const PanelContext = createContext<PanelContextValue>({
 })
 
 export function usePanelContext() {
-  return useContext(PanelContext)
+  return use(PanelContext)
 }

@@ -1,12 +1,6 @@
 'use client'
 
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useMemo,
-} from 'react'
+import { createContext, type ReactNode, useCallback, use, useMemo } from 'react'
 
 import { useIntl } from 'react-intl'
 
@@ -90,7 +84,7 @@ function ActionCell({ row }: CellContext<HistoryGridRow, unknown>) {
 }
 
 function RestoreEntryAction({ entry }: { entry: HistoryEntryRow }) {
-  const ctx = useContext(HistoryRowContext)
+  const ctx = use(HistoryRowContext)
   const restorable = entry.action === 'publish'
   const handleClick = useCallback(() => {
     if (restorable) ctx?.onRestore(entry)

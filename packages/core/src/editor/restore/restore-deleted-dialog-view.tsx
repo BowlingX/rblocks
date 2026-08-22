@@ -1,12 +1,6 @@
 'use client'
 
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useMemo,
-} from 'react'
+import { createContext, type ReactNode, useCallback, use, useMemo } from 'react'
 
 import { useIntl } from 'react-intl'
 
@@ -97,7 +91,7 @@ function DeletedCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
 }
 
 function RestoreActionCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
-  const ctx = useContext(RestoreRowContext)
+  const ctx = use(RestoreRowContext)
   const node = row.original
   const busy = node.nodeId != null && ctx?.restoringId === node.nodeId
   const handleClick = useCallback(() => {

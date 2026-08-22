@@ -1,6 +1,12 @@
 'use client'
 
-import { type CSSProperties, type RefObject, useMemo, useRef } from 'react'
+import {
+  type CSSProperties,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react'
 
 import type { ImageTransform, PixelSize } from './image-transform.js'
 import type { useCropDrag } from './use-crop-drag.js'
@@ -38,7 +44,9 @@ export function ImageStage({
   // the short way round; re-rendering the same value resolves to the same count.
   const turnsRef = useRef(0)
   const visual = visualOrientation(value, turnsRef.current)
-  turnsRef.current = visual.turns
+  useEffect(() => {
+    turnsRef.current = visual.turns
+  }, [visual.turns])
 
   const frameStyle = useMemo(
     () =>

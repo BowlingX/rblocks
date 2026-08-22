@@ -1,4 +1,4 @@
-import { type ReactNode, createContext, useContext } from 'react'
+import { type ReactNode, createContext, use } from 'react'
 
 const EMPTY_ERRORS: string[] = []
 
@@ -19,5 +19,5 @@ export function FieldRawErrorsProvider({
 }
 
 export function useFieldRawErrors() {
-  return useContext(FieldRawErrorsContext)
+  return use(FieldRawErrorsContext)
 }

@@ -38,31 +38,13 @@ interface UseCanvasKeyBindingsOptions {
   onRedo?: () => void
 }
 
-export function useCanvasKeyBindings({
-  controlsRef,
-  tool,
-  canvasRef,
-  isActive,
-  isAuxiliaryCanvasElement,
-  onSpaceHoldChange,
-  onToolChange,
-  onUndo,
-  onRedo,
-}: UseCanvasKeyBindingsOptions) {
-  const toolRef = useRef(tool)
-  toolRef.current = tool
-  const isActiveRef = useRef(isActive)
-  isActiveRef.current = isActive
-  const isAuxiliaryCanvasElementRef = useRef(isAuxiliaryCanvasElement)
-  isAuxiliaryCanvasElementRef.current = isAuxiliaryCanvasElement
-  const onSpaceHoldChangeRef = useRef(onSpaceHoldChange)
-  onSpaceHoldChangeRef.current = onSpaceHoldChange
-  const onToolChangeRef = useRef(onToolChange)
-  onToolChangeRef.current = onToolChange
-  const onUndoRef = useRef(onUndo)
-  onUndoRef.current = onUndo
-  const onRedoRef = useRef(onRedo)
-  onRedoRef.current = onRedo
+export function useCanvasKeyBindings(options: UseCanvasKeyBindingsOptions) {
+  const { controlsRef, canvasRef } = options
+
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -70,7 +52,6 @@ export function useCanvasKeyBindings({
 
     const getControls = () => controlsRef.current
 
-    // Track whether the pointer is over the canvas
     let pointerOverCanvas = false
 
     canvasRef.current?.addEventListener(
@@ -88,24 +69,30 @@ export function useCanvasKeyBindings({
       { signal },
     )
 
-    // Space hold: enable drag mode temporarily (only when tool is 'select')
     window.addEventListener(
       'keydown',
       (e) => {
-        if (isActiveRef.current && !isActiveRef.current()) return
+        const {
+          tool,
+          isActive,
+          isAuxiliaryCanvasElement,
+          onSpaceHoldChange,
+          onToolChange,
+          onUndo,
+          onRedo,
+        } = optionsRef.current
+        if (isActive && !isActive()) return
 
         if (e.code === 'Space' && !e.repeat) {
-          // Only activate drag mode when using the select tool
-          if (toolRef.current !== 'select') return
+          if (tool !== 'select') return
           if (isEditingText()) return
 
-          // Allow if pointer is over the canvas OR focus is inside the canvas
           const active = document.activeElement
           const focusInCanvas =
             !active ||
             active === document.body ||
             canvasRef.current?.contains(active) ||
-            isAuxiliaryCanvasElementRef.current?.(active)
+            isAuxiliaryCanvasElement?.(active)
 
           if (!pointerOverCanvas && !focusInCanvas) return
 
@@ -115,34 +102,30 @@ export function useCanvasKeyBindings({
             active.blur()
           }
           getControls()?.setDragModeEnabled(true)
-          onSpaceHoldChangeRef.current?.(true)
+          onSpaceHoldChange?.(true)
         }
 
-        // Tool shortcuts (no modifier)
         if (!e.metaKey && !e.ctrlKey && !e.altKey && !isEditingText()) {
           switch (e.key) {
             case 'v':
-              onToolChangeRef.current?.('select')
+              onToolChange?.('select')
               break
             case 'h':
-              onToolChangeRef.current?.('hand')
+              onToolChange?.('hand')
               break
           }
         }
 
-        // Cmd/Ctrl shortcuts
         if (e.metaKey || e.ctrlKey) {
-          // Undo/Redo (skip when editing text — let contenteditable handle it)
           if (e.key === 'z' && !isEditingText()) {
             e.preventDefault()
             if (e.shiftKey) {
-              onRedoRef.current?.()
+              onRedo?.()
             } else {
-              onUndoRef.current?.()
+              onUndo?.()
             }
           }
 
-          // Zoom shortcuts
           const controls = getControls()
           switch (e.key) {
             case '=':
@@ -171,10 +154,10 @@ export function useCanvasKeyBindings({
     window.addEventListener(
       'keyup',
       (e) => {
-        // Only release if we're in select mode (space-hold drag)
-        if (e.code === 'Space' && toolRef.current === 'select') {
+        const { tool, onSpaceHoldChange } = optionsRef.current
+        if (e.code === 'Space' && tool === 'select') {
           getControls()?.setDragModeEnabled(false)
-          onSpaceHoldChangeRef.current?.(false)
+          onSpaceHoldChange?.(false)
         }
       },
       { signal },

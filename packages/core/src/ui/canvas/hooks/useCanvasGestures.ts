@@ -73,11 +73,11 @@ export function useCanvasGestures({
   const [isDragging, setIsDragging] = useState(false)
   const dragStartRef = useRef({ x: 0, y: 0, transformX: 0, transformY: 0 })
 
-  // Mirrored into a ref (not state) so `setTransform` stays referentially
-  // stable across drag transitions — otherwise every drag start/stop would
-  // tear down and reattach the canvas's 9 native gesture listeners.
+  // Ref, not a dep: keeps setTransform stable so the native gesture listeners survive drag transitions.
   const isDraggingRef = useRef(isDragging)
-  isDraggingRef.current = isDragging
+  useEffect(() => {
+    isDraggingRef.current = isDragging
+  }, [isDragging])
 
   const setTransform = useCallback(
     (newTransform: Transform | ((prev: Transform) => Transform)) => {

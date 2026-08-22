@@ -7,7 +7,6 @@ import {
   useCallback,
   useImperativeHandle,
   useMemo,
-  useRef,
 } from 'react'
 
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -50,11 +49,9 @@ export function VirtualizedSortableItems({
     [isUnion],
   )
 
-  const itemIdsRef = useRef(itemIds)
-  itemIdsRef.current = itemIds
   const getItemKey = useCallback(
-    (index: number) => itemIdsRef.current[index] ?? String(index),
-    [],
+    (index: number) => itemIds[index] ?? String(index),
+    [itemIds],
   )
 
   const virtualizer = useVirtualizer({

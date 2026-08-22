@@ -4,8 +4,8 @@ import type React from 'react'
 import {
   type Ref,
   createContext,
+  use,
   useCallback,
-  useContext,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -123,7 +123,7 @@ const SETTLE_DEBOUNCE_MS = 150
 const CanvasContext = createContext<CanvasControls | null>(null)
 
 export const useCanvasControls = () => {
-  const context = useContext(CanvasContext)
+  const context = use(CanvasContext)
   if (!context) {
     throw new Error('useCanvasControls must be used within an InfiniteCanvas')
   }
@@ -157,7 +157,9 @@ function InfiniteCanvas({
   const centerY = centerAxis === 'both' || centerAxis === 'vertical'
 
   const viewportPaddingRef = useRef(viewportPadding)
-  viewportPaddingRef.current = viewportPadding
+  useIsoLayoutEffect(() => {
+    viewportPaddingRef.current = viewportPadding
+  }, [viewportPadding])
 
   const canvasRef = useRef<HTMLDivElement>(null)
   const cameraRef = useRef<HTMLDivElement>(null)
@@ -215,7 +217,9 @@ function InfiniteCanvas({
   }, [onTransformEnd])
 
   const onScaleChangeRef = useRef(onScaleChange)
-  onScaleChangeRef.current = onScaleChange
+  useIsoLayoutEffect(() => {
+    onScaleChangeRef.current = onScaleChange
+  }, [onScaleChange])
 
   const scheduleFold = useCallback(() => {
     if (foldTimeoutRef.current) clearTimeout(foldTimeoutRef.current)
@@ -280,7 +284,9 @@ function InfiniteCanvas({
     maxZoom,
   })
 
-  dragModeEnabledRef.current = dragModeEnabled
+  useIsoLayoutEffect(() => {
+    dragModeEnabledRef.current = dragModeEnabled
+  }, [dragModeEnabled])
 
   const hasCenteredRef = useRef(false)
   useIsoLayoutEffect(() => {

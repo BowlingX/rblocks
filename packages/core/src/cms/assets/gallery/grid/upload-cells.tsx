@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useContext } from 'react'
+import { useCallback, use } from 'react'
 
 import { RefreshCw, X } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -130,7 +130,7 @@ export function StatusCell({ row }: UploadCellProps) {
 
 export function ActionsCell({ row }: UploadCellProps) {
   const intl = useIntl()
-  const { onCancelUpload, onRetryUpload } = useContext(AssetGridActionsContext)
+  const { onCancelUpload, onRetryUpload } = use(AssetGridActionsContext)
   const handleCancel = useCallback(
     () => onCancelUpload?.(row),
     [onCancelUpload, row],

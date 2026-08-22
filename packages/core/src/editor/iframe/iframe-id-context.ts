@@ -1,11 +1,11 @@
 'use client'
 
-import { createContext, useContext } from 'react'
+import { createContext, use } from 'react'
 
 const IframeIdContext = createContext<string | null>(null)
 
 export const IframeIdProvider = IframeIdContext.Provider
 
 export function useIframeId() {
-  return useContext(IframeIdContext)
+  return use(IframeIdContext)
 }

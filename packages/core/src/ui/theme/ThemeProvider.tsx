@@ -4,7 +4,7 @@ import type React from 'react'
 import {
   createContext,
   useCallback,
-  useContext,
+  use,
   useMemo,
   useRef,
   useState,
@@ -44,7 +44,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 export function useTheme() {
-  const context = useContext(ThemeContext)
+  const context = use(ThemeContext)
   if (!context) {
     throw new Error('useTheme must be used within a ThemeProvider')
   }
@@ -53,7 +53,7 @@ export function useTheme() {
 
 /** Like {@link useTheme}, but returns null outside a ThemeProvider. */
 export function useOptionalTheme() {
-  return useContext(ThemeContext)
+  return use(ThemeContext)
 }
 
 const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)'
@@ -89,7 +89,7 @@ export function useResolvedColorScheme() {
  * <Menu.Portal container={portalContainer}>...</Menu.Portal>
  */
 export function usePortalContainer() {
-  const context = useContext(ThemeContext)
+  const context = use(ThemeContext)
   if (!context) {
     throw new Error('usePortalContainer must be used within a ThemeProvider')
   }

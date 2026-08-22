@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useMemo } from 'react'
+import { createContext, useCallback, use, useMemo } from 'react'
 
 import { FileEdit } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -35,7 +35,7 @@ interface PublishOpActions {
 const PublishOpActionsContext = createContext<PublishOpActions | null>(null)
 
 function ActionsCell({ row }: CellContext<PublishOp, unknown>) {
-  const ctx = useContext(PublishOpActionsContext)
+  const ctx = use(PublishOpActionsContext)
   const op = row.original
   const onRestoreDelete = ctx?.onRestoreDelete
   const handleClick = useCallback(

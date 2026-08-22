@@ -1,6 +1,6 @@
 'use client'
 
-import { type MouseEvent, useCallback, useContext } from 'react'
+import { type MouseEvent, useCallback, use } from 'react'
 
 import { Pencil, Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -63,7 +63,7 @@ export function CreatedCell({ item }: AssetCellProps) {
 
 export function ActionsCell({ item }: AssetCellProps) {
   const intl = useIntl()
-  const { onEdit, onDelete } = useContext(AssetGridActionsContext)
+  const { onEdit, onDelete } = use(AssetGridActionsContext)
 
   const handleEdit = useCallback(
     (event: MouseEvent) => {
