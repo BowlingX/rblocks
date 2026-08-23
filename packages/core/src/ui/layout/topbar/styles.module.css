@@ -9,6 +9,7 @@
     top: 0;
     inset-inline: 0;
     z-index: var(--blocks-z-chrome);
+    container: blocks-topbar / inline-size;
     display: flex;
     align-items: center;
     justify-content: space-between;

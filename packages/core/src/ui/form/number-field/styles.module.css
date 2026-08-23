@@ -70,14 +70,27 @@
   .buttons {
     display: flex;
     flex-direction: column;
-    border-inline-start: 1px solid var(--blocks-input);
+    border-inline-end: 1px solid var(--blocks-input);
+  }
+
+  .unit {
+    align-self: center;
+    flex-shrink: 0;
+    max-inline-size: 4ch;
+    margin-inline-end: 0.625rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    font-size: var(--blocks-font-size-xs);
+    color: var(--blocks-muted-foreground);
   }
 
   .button {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
+    width: var(--blocks-number-field-button-width, 1.5rem);
     flex: 1;
     padding: 0;
     margin: 0;

@@ -3,19 +3,11 @@
 import type React from 'react'
 import { useEffect, useRef } from 'react'
 
+import { isEditingText } from '#utils/is-editing-text.js'
+
 import type { CanvasControls } from '../infinite-canvas.js'
 
 type Tool = 'select' | 'hand'
-
-function isEditingText() {
-  const el = document.activeElement
-  if (!el || !(el instanceof HTMLElement)) return false
-  return (
-    el instanceof HTMLInputElement ||
-    el instanceof HTMLTextAreaElement ||
-    el.closest('[contenteditable="true"]') != null
-  )
-}
 
 interface UseCanvasKeyBindingsOptions {
   controlsRef: React.RefObject<CanvasControls | null>

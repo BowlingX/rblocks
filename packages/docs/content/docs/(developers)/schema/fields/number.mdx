@@ -3,7 +3,10 @@ title: number
 description: A numeric input with optional range constraints.
 ---
 
-import { OpacityExample } from '@/components/examples/fields/number-examples'
+import {
+  OpacityExample,
+  WidthUnitExample,
+} from '@/components/examples/fields/number-examples'
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
@@ -11,6 +14,18 @@ import { OpacityExample } from '@/components/examples/fields/number-examples'
     </Tab>
     <Tab value="Preview">
         <OpacityExample />
+    </Tab>
+
+</Tabs>
+
+A `unit` suffix is rendered at the end of the field:
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/number-unit-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <WidthUnitExample />
     </Tab>
 
 </Tabs>

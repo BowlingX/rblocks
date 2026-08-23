@@ -44,9 +44,8 @@
     border-end-start-radius: 0;
   }
 
-  /* fallow-ignore-next-line css-selector-complexity -- radio groups, switches and groups need the grouped layout */
-  .controlWrapper:has([role='radiogroup'], [role='switch'], [role='group'])
-    > .error {
+  /* fallow-ignore-next-line css-selector-complexity -- radio groups and switches need the grouped layout */
+  .controlWrapper:has([role='radiogroup'], [role='switch']) > .error {
     position: static;
     background-color: transparent;
     border-inline-start: none;

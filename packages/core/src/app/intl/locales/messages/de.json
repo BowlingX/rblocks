@@ -141,6 +141,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "/bfzrI": [
+    {
+      "type": 0,
+      "value": "Tablet"
+    }
+  ],
   "/oY1m/": [
     {
       "type": 0,
@@ -301,6 +307,12 @@
     {
       "type": 0,
       "value": "Sitzung abgelaufen"
+    }
+  ],
+  "3OrdgP": [
+    {
+      "type": 0,
+      "value": "Vollbild beenden"
     }
   ],
   "3XyF4d": [
@@ -661,6 +673,12 @@
     {
       "type": 0,
       "value": "Weiter"
+    }
+  ],
+  "9+b1sa": [
+    {
+      "type": 0,
+      "value": "Viewport-Breite"
     }
   ],
   "9B4ofi": [
@@ -1123,6 +1141,12 @@
       "value": "Farbe entfernen"
     }
   ],
+  "GWtmtu": [
+    {
+      "type": 0,
+      "value": "Mobil"
+    }
+  ],
   "Ga4MM0": [
     {
       "type": 0,
@@ -1253,6 +1277,12 @@
     {
       "type": 0,
       "value": "Link"
+    }
+  ],
+  "JJNc3c": [
+    {
+      "type": 0,
+      "value": "Vorheriges"
     }
   ],
   "JKh7o+": [
@@ -1491,6 +1521,12 @@
     {
       "type": 0,
       "value": "z. B. MacBook Touch ID"
+    }
+  ],
+  "MqPUO/": [
+    {
+      "type": 0,
+      "value": "Viewport-Höhe"
     }
   ],
   "Mtkgev": [
@@ -1891,6 +1927,12 @@
       "value": "Übergibt den Zugriff an eine Anwendung auf Ihrem Gerät. Fahren Sie nur fort, wenn Sie diese Anfrage selbst gestartet haben."
     }
   ],
+  "Sjo1P4": [
+    {
+      "type": 0,
+      "value": "Benutzerdefiniert"
+    }
+  ],
   "Sprtdj": [
     {
       "type": 0,
@@ -1925,6 +1967,12 @@
     {
       "type": 0,
       "value": "Schließen"
+    }
+  ],
+  "TJo5E6": [
+    {
+      "type": 0,
+      "value": "Vorschau"
     }
   ],
   "TREF5U": [
@@ -2229,6 +2277,12 @@
       "value": "Der ursprüngliche Speicherort existiert nicht mehr – wähle aus, wohin dieses Element wiederhergestellt werden soll."
     }
   ],
+  "YQN3JK": [
+    {
+      "type": 0,
+      "value": "B"
+    }
+  ],
   "YTOYaZ": [
     {
       "type": 0,
@@ -2459,6 +2513,12 @@
     {
       "type": 0,
       "value": "Asset entfernen"
+    }
+  ],
+  "cbcf2z": [
+    {
+      "type": 0,
+      "value": "Viewport-Höhe anpassen"
     }
   ],
   "cl4pKG": [
@@ -2771,6 +2831,12 @@
       "value": "client"
     }
   ],
+  "hLAkBx": [
+    {
+      "type": 0,
+      "value": "Viewport-Breite anpassen"
+    }
+  ],
   "hVYDVU": [
     {
       "type": 0,
@@ -2953,6 +3019,12 @@
     {
       "type": 0,
       "value": "Video"
+    }
+  ],
+  "kDL7lA": [
+    {
+      "type": 0,
+      "value": "H"
     }
   ],
   "kNLPWW": [
@@ -3285,6 +3357,12 @@
       "value": "Ein Slug ist erforderlich."
     }
   ],
+  "qFhOiV": [
+    {
+      "type": 0,
+      "value": "Vollbild umschalten"
+    }
+  ],
   "qK912r": [
     {
       "type": 0,
@@ -3461,6 +3539,12 @@
       "value": "Der Dateispeicher ist auf diesem Server nicht konfiguriert."
     }
   ],
+  "tHSb8p": [
+    {
+      "type": 0,
+      "value": "Desktop"
+    }
+  ],
   "tJD2B0": [
     {
       "type": 0,
@@ -3563,6 +3647,12 @@
     {
       "type": 0,
       "value": "Verkleinern"
+    }
+  ],
+  "upZue/": [
+    {
+      "type": 0,
+      "value": "Vorschau neu laden"
     }
   ],
   "uvOOhc": [

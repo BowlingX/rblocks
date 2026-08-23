@@ -154,6 +154,15 @@ describe('JsonForm Widgets', () => {
       expect(buttons.length).toBeGreaterThanOrEqual(2)
     })
 
+    it('should render the unit from ui:options', () => {
+      renderJsonForm({
+        schema: numberSchema,
+        uiSchema: { age: { 'ui:options': { unit: 'kg' } } },
+      })
+
+      expect(screen.getByText('kg')).toBeInTheDocument()
+    })
+
     it('should enforce minimum value with decrement button', async () => {
       // NumberField enforces min/max constraints at the widget level
       const onChange = vi.fn()

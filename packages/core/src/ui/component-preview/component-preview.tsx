@@ -19,6 +19,7 @@ import {
   useSyncWindowHeadNodes,
   whenSrcdocCommitted,
 } from '#frame'
+import { type Size, useContainerSize } from '#ui/shared/use-container-size.js'
 import { withViewTransition } from '#utils/view-transition.js'
 
 import styles from './component-preview.module.css'
@@ -34,11 +35,6 @@ interface ComponentPreviewProps<TProps extends Record<string, unknown>> {
   viewportWidth?: number
   className?: string
   style?: CSSProperties
-}
-
-interface Size {
-  width: number
-  height: number
 }
 
 function usePreviewMountNode(
@@ -84,24 +80,6 @@ function usePreviewMountNode(
   }, [iframeRef, colorScheme])
 
   return stylesReady ? mountNode : null
-}
-
-function useContainerSize(containerRef: RefObject<HTMLDivElement | null>) {
-  const [size, setSize] = useState<Size | null>(null)
-
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry!.contentRect
-      setSize({ width, height })
-    })
-    observer.observe(container)
-    return () => observer.disconnect()
-  }, [containerRef])
-
-  return size
 }
 
 function useContentHeight() {

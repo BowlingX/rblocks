@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { expect } from 'storybook/test'
+
 import preview from '#.storybook/preview'
 
 import { NumberField } from './number-field.js'
@@ -65,6 +67,21 @@ export const DecimalStep = meta.story({
     step: 0.1,
     min: 0,
     max: 1,
+  },
+})
+
+/**
+ * With a unit suffix rendered at the end of the field
+ */
+export const WithUnit = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  args: {
+    defaultValue: 1024,
+    min: 0,
+    unit: 'px',
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.textContent).toContain('px')
   },
 })
 

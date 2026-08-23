@@ -21,6 +21,19 @@ const RUBBER_BAND_COEFFICIENT = 0.75
 /** Reference distance for normalizing the rubber band curve */
 const RUBBER_BAND_SCALE = 65
 
+/** Width change per arrow key press (in pixels) */
+const KEYBOARD_STEP = 10
+
+const ARROW_DIRECTIONS: Record<string, 1 | -1> = {
+  ArrowRight: 1,
+  ArrowLeft: -1,
+}
+
+function keyboardResizeDirection(key: string, position: 'left' | 'right') {
+  const toward = ARROW_DIRECTIONS[key] ?? 0
+  return position === 'left' ? toward : -toward
+}
+
 /**
  * Apply rubber band resistance with progressive diminishing returns.
  * Uses formula: x / (1 + kx) which never fully stops but gets progressively harder.
@@ -291,6 +304,24 @@ export function useResize({
     }
   }, [width, maxWidth, defaultWidth, setWidth, isCollapsed, setCollapsed])
 
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      const direction = keyboardResizeDirection(e.key, position)
+      if (direction === 0) return
+      e.preventDefault()
+      if (isCollapsed) {
+        if (direction > 0) {
+          setCollapsed(false)
+          setWidth(minWidth)
+        }
+        return
+      }
+      const next = width + direction * KEYBOARD_STEP
+      setWidth(Math.min(maxWidth, Math.max(minWidth, next)))
+    },
+    [width, minWidth, maxWidth, position, isCollapsed, setWidth, setCollapsed],
+  )
+
   const displayWidth = isCollapsed ? COLLAPSED_WIDTH : width
 
   return {
@@ -300,6 +331,7 @@ export function useResize({
     handleProps: {
       onPointerDown: handlePointerDown,
       onDoubleClick: handleDoubleClick,
+      onKeyDown: handleKeyDown,
       style: {
         cursor: 'col-resize',
         touchAction: 'none',

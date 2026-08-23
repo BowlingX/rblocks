@@ -103,6 +103,7 @@ export function BaseInputTemplate<
           step={
             typeof inputProps.step === 'number' ? inputProps.step : undefined
           }
+          unit={options['unit'] as string | undefined}
         />
         {children}
       </>

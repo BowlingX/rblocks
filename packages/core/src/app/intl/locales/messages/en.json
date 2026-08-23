@@ -145,6 +145,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "/bfzrI": [
+    {
+      "type": 0,
+      "value": "Tablet"
+    }
+  ],
   "/oY1m/": [
     {
       "type": 0,
@@ -305,6 +311,12 @@
     {
       "type": 0,
       "value": "Session expired"
+    }
+  ],
+  "3OrdgP": [
+    {
+      "type": 0,
+      "value": "Exit fullscreen"
     }
   ],
   "3XyF4d": [
@@ -665,6 +677,12 @@
     {
       "type": 0,
       "value": "Next"
+    }
+  ],
+  "9+b1sa": [
+    {
+      "type": 0,
+      "value": "Viewport width"
     }
   ],
   "9B4ofi": [
@@ -1123,6 +1141,12 @@
       "value": "Clear color"
     }
   ],
+  "GWtmtu": [
+    {
+      "type": 0,
+      "value": "Mobile"
+    }
+  ],
   "Ga4MM0": [
     {
       "type": 0,
@@ -1253,6 +1277,12 @@
     {
       "type": 0,
       "value": "Link"
+    }
+  ],
+  "JJNc3c": [
+    {
+      "type": 0,
+      "value": "Previous"
     }
   ],
   "JKh7o+": [
@@ -1491,6 +1521,12 @@
     {
       "type": 0,
       "value": "e.g. MacBook Touch ID"
+    }
+  ],
+  "MqPUO/": [
+    {
+      "type": 0,
+      "value": "Viewport height"
     }
   ],
   "Mtkgev": [
@@ -1891,6 +1927,12 @@
       "value": "Hands access to an application running on your device. Continue only if you started this request yourself."
     }
   ],
+  "Sjo1P4": [
+    {
+      "type": 0,
+      "value": "Custom"
+    }
+  ],
   "Sprtdj": [
     {
       "type": 0,
@@ -1925,6 +1967,12 @@
     {
       "type": 0,
       "value": "Dismiss"
+    }
+  ],
+  "TJo5E6": [
+    {
+      "type": 0,
+      "value": "Preview"
     }
   ],
   "TREF5U": [
@@ -2229,6 +2277,12 @@
       "value": "The original location no longer exists — choose where to restore this item."
     }
   ],
+  "YQN3JK": [
+    {
+      "type": 0,
+      "value": "W"
+    }
+  ],
   "YTOYaZ": [
     {
       "type": 0,
@@ -2459,6 +2513,12 @@
     {
       "type": 0,
       "value": "Remove asset"
+    }
+  ],
+  "cbcf2z": [
+    {
+      "type": 0,
+      "value": "Resize viewport height"
     }
   ],
   "cl4pKG": [
@@ -2771,6 +2831,12 @@
       "value": "client"
     }
   ],
+  "hLAkBx": [
+    {
+      "type": 0,
+      "value": "Resize viewport width"
+    }
+  ],
   "hVYDVU": [
     {
       "type": 0,
@@ -2953,6 +3019,12 @@
     {
       "type": 0,
       "value": "Video"
+    }
+  ],
+  "kDL7lA": [
+    {
+      "type": 0,
+      "value": "H"
     }
   ],
   "kNLPWW": [
@@ -3285,6 +3357,12 @@
       "value": "A slug is required."
     }
   ],
+  "qFhOiV": [
+    {
+      "type": 0,
+      "value": "Toggle fullscreen"
+    }
+  ],
   "qK912r": [
     {
       "type": 0,
@@ -3461,6 +3539,12 @@
       "value": "File storage is not configured on this server."
     }
   ],
+  "tHSb8p": [
+    {
+      "type": 0,
+      "value": "Desktop"
+    }
+  ],
   "tJD2B0": [
     {
       "type": 0,
@@ -3563,6 +3647,12 @@
     {
       "type": 0,
       "value": "Zoom Out"
+    }
+  ],
+  "upZue/": [
+    {
+      "type": 0,
+      "value": "Reload preview"
     }
   ],
   "uvOOhc": [

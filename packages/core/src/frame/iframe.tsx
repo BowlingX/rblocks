@@ -26,6 +26,10 @@ interface IFrameProps extends React.PropsWithChildren<
    * through to the parent canvas via the event blocker overlay.
    */
   interactive?: boolean
+  /** Allows native scrolling inside the iframe (canvas frames hide scrollbars). */
+  scrollable?: boolean
+  /** Additional class for the wrapper element around the iframe. */
+  rootClassName?: string
 }
 
 function inheritParentLang(target: Document) {
@@ -105,7 +109,9 @@ export function IFrame({
   onLoad,
   ref,
   interactive = false,
+  scrollable = false,
   className,
+  rootClassName,
   ...props
 }: IFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -118,7 +124,7 @@ export function IFrame({
   const contentWindow = frameRef.current?.contentWindow
 
   return (
-    <div className={styles['root']}>
+    <div className={cx(styles['root'], rootClassName)}>
       {/* oxlint-disable-next-line react/iframe-missing-sandbox */}
       <iframe
         inert={!interactive}
@@ -131,8 +137,8 @@ export function IFrame({
           className,
         )}
         // Deprecated, but still the only reliable way to hide scrollbars
-        // here — scrollbar-width: none has no effect.
-        scrolling="no"
+        // here; scrollbar-width: none has no effect.
+        scrolling={scrollable ? undefined : 'no'}
         // TODO: Consider enabling `sandbox`
         ref={mergeRefs(frameRef, ref)}
       >

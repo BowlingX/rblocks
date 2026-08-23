@@ -21,6 +21,7 @@ import { Panel } from '#ui/panel'
 import { useResolvedColorScheme } from '#ui/theme'
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
+import { VIEWPORT_WIDTHS, type ViewportPresetId } from '#ui/viewport-presets'
 
 import { messages } from './component-list.lang.js'
 import {
@@ -29,14 +30,6 @@ import {
 } from './preview-props.js'
 import styles from './styles.module.css'
 import { VirtualizedItems, type Virtualizer } from './virtualized-items.js'
-
-const VIEWPORT_WIDTHS = {
-  mobile: 375,
-  tablet: 768,
-  desktop: 1024,
-} as const
-
-type ViewportPreset = keyof typeof VIEWPORT_WIDTHS
 
 function getEntryLabel(entry: ComponentListEntry | null) {
   if (!entry) return ''
@@ -123,7 +116,7 @@ export const ComponentList = memo(function ComponentList({
   const entries = useMemo(() => buildComponentListEntries(registry), [registry])
   const virtualizerRef = useRef<Virtualizer | null>(null)
   const [filterText, setFilterText] = useState('')
-  const [viewport, setViewport] = useState<ViewportPreset>('desktop')
+  const [viewport, setViewport] = useState<ViewportPresetId>('desktop')
   const ambientScheme = useResolvedColorScheme()
   const [schemeOverride, setSchemeOverride] = useState<'light' | 'dark' | null>(
     null,
@@ -136,7 +129,7 @@ export const ComponentList = memo(function ComponentList({
 
   const handleViewportChange = useCallback((value: string[]) => {
     if (value.length > 0) {
-      setViewport(value[0] as ViewportPreset)
+      setViewport(value[0] as ViewportPresetId)
     }
   }, [])
 

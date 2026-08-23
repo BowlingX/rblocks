@@ -47,6 +47,9 @@
   "/TJQCc": {
     "defaultMessage": "{count, plural, =0 {Assets hinzufügen} one {# Asset hinzufügen} other {# Assets hinzufügen}}"
   },
+  "/bfzrI": {
+    "defaultMessage": "Tablet"
+  },
   "/oY1m/": {
     "defaultMessage": "Für ein Bild, das ohne Scrollen sichtbar ist. Wird sofort geladen statt erst beim Erscheinen."
   },
@@ -121,6 +124,9 @@
   },
   "3OGyhq": {
     "defaultMessage": "Sitzung abgelaufen"
+  },
+  "3OrdgP": {
+    "defaultMessage": "Vollbild beenden"
   },
   "3XyF4d": {
     "defaultMessage": "Wiederholen"
@@ -301,6 +307,9 @@
   },
   "9+Ddtu": {
     "defaultMessage": "Weiter"
+  },
+  "9+b1sa": {
+    "defaultMessage": "Viewport-Breite"
   },
   "9B4ofi": {
     "defaultMessage": "Der Ordner konnte nicht erstellt werden. Bitte versuche es erneut."
@@ -509,6 +518,9 @@
   "GNl2bl": {
     "defaultMessage": "Farbe entfernen"
   },
+  "GWtmtu": {
+    "defaultMessage": "Mobil"
+  },
   "Ga4MM0": {
     "defaultMessage": "Dieser Eintrag konnte nicht wiederhergestellt werden. Möglicherweise wird ein neuer Slug benötigt."
   },
@@ -574,6 +586,9 @@
   },
   "JBWS0c": {
     "defaultMessage": "Link"
+  },
+  "JJNc3c": {
+    "defaultMessage": "Vorheriges"
   },
   "JKh7o+": {
     "defaultMessage": "Ein Ordner mit diesem Namen existiert bereits auf dieser Ebene."
@@ -676,6 +691,9 @@
   },
   "Mgc+TB": {
     "defaultMessage": "z. B. MacBook Touch ID"
+  },
+  "MqPUO/": {
+    "defaultMessage": "Viewport-Höhe"
   },
   "Mtkgev": {
     "defaultMessage": "Eingabe leeren"
@@ -866,6 +884,9 @@
   "Si6ru5": {
     "defaultMessage": "Übergibt den Zugriff an eine Anwendung auf Ihrem Gerät. Fahren Sie nur fort, wenn Sie diese Anfrage selbst gestartet haben."
   },
+  "Sjo1P4": {
+    "defaultMessage": "Benutzerdefiniert"
+  },
   "Sprtdj": {
     "defaultMessage": "Bitte wähle ein Dokument aus."
   },
@@ -883,6 +904,9 @@
   },
   "TDaF6J": {
     "defaultMessage": "Schließen"
+  },
+  "TJo5E6": {
+    "defaultMessage": "Vorschau"
   },
   "TREF5U": {
     "defaultMessage": "Kameradetails"
@@ -1019,6 +1043,9 @@
   "YD4qZU": {
     "defaultMessage": "Der ursprüngliche Speicherort existiert nicht mehr – wähle aus, wohin dieses Element wiederhergestellt werden soll."
   },
+  "YQN3JK": {
+    "defaultMessage": "B"
+  },
   "YTOYaZ": {
     "defaultMessage": "Ihr Konto verfügt nicht über die Berechtigungen, die diese Anwendung angefordert hat. Bitten Sie eine Administratorin oder einen Administrator um Zugriff und versuchen Sie es erneut."
   },
@@ -1132,6 +1159,9 @@
   },
   "catxSO": {
     "defaultMessage": "Asset entfernen"
+  },
+  "cbcf2z": {
+    "defaultMessage": "Viewport-Höhe anpassen"
   },
   "cl4pKG": {
     "defaultMessage": "Popup umschalten"
@@ -1277,6 +1307,9 @@
   "hGotRF": {
     "defaultMessage": "{name} über {client}"
   },
+  "hLAkBx": {
+    "defaultMessage": "Viewport-Breite anpassen"
+  },
   "hVYDVU": {
     "defaultMessage": "Gelöschte Variante"
   },
@@ -1360,6 +1393,9 @@
   },
   "kBJUtE": {
     "defaultMessage": "Video"
+  },
+  "kDL7lA": {
+    "defaultMessage": "H"
   },
   "kNLPWW": {
     "defaultMessage": "Eintrag hinzufügen"
@@ -1511,6 +1547,9 @@
   "qENDOK": {
     "defaultMessage": "Ein Slug ist erforderlich."
   },
+  "qFhOiV": {
+    "defaultMessage": "Vollbild umschalten"
+  },
   "qK912r": {
     "defaultMessage": "Ordner erstellen"
   },
@@ -1586,6 +1625,9 @@
   "tFQdah": {
     "defaultMessage": "Der Dateispeicher ist auf diesem Server nicht konfiguriert."
   },
+  "tHSb8p": {
+    "defaultMessage": "Desktop"
+  },
   "tJD2B0": {
     "defaultMessage": "Verschoben"
   },
@@ -1627,6 +1669,9 @@
   },
   "uln7eT": {
     "defaultMessage": "Verkleinern"
+  },
+  "upZue/": {
+    "defaultMessage": "Vorschau neu laden"
   },
   "uvOOhc": {
     "defaultMessage": "Kein Dokument geöffnet."

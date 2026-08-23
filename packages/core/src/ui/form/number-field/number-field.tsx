@@ -1,4 +1,4 @@
-import type { ComponentProps, Ref } from 'react'
+import type { ComponentProps, ReactNode, Ref } from 'react'
 
 import { NumberField as BaseNumberField } from '@base-ui/react/number-field'
 import { cx } from 'cva'
@@ -16,6 +16,10 @@ export interface NumberFieldProps extends Omit<
   placeholder?: string
   /** Whether to show increment/decrement buttons */
   showButtons?: boolean
+  /** Short unit suffix rendered at the end of the field (e.g. "W", "px") */
+  unit?: ReactNode
+  /** Pass-through props for the inner input element */
+  inputProps?: Omit<ComponentProps<typeof BaseNumberField.Input>, 'ref'>
   ref?: Ref<HTMLInputElement>
 }
 
@@ -23,6 +27,8 @@ function NumberField({
   placeholder,
   showButtons = true,
   allowWheelScrub = true,
+  unit,
+  inputProps,
   className,
   ref,
   ...rest
@@ -36,11 +42,6 @@ function NumberField({
       <BaseNumberField.Group
         className={fieldSurface({ class: styles['group'] })}
       >
-        <BaseNumberField.Input
-          ref={ref}
-          className={fieldText({ class: styles['input'] })}
-          placeholder={placeholder}
-        />
         {showButtons && (
           <div className={styles['buttons']}>
             <BaseNumberField.Increment className={styles['button']}>
@@ -50,6 +51,17 @@ function NumberField({
               <ChevronDown className={styles['icon']} />
             </BaseNumberField.Decrement>
           </div>
+        )}
+        <BaseNumberField.Input
+          ref={ref}
+          className={fieldText({ class: styles['input'] })}
+          placeholder={placeholder}
+          {...inputProps}
+        />
+        {unit != null && (
+          <span aria-hidden="true" className={styles['unit']}>
+            {unit}
+          </span>
         )}
       </BaseNumberField.Group>
     </BaseNumberField.Root>
