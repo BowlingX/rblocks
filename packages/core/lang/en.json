@@ -74,6 +74,9 @@
   "0Sa7vU": {
     "defaultMessage": "Drag {name}"
   },
+  "0oes+1": {
+    "defaultMessage": "The document could not be loaded."
+  },
   "0t8z1W": {
     "defaultMessage": "Add assets"
   },
@@ -130,6 +133,9 @@
   },
   "3XyF4d": {
     "defaultMessage": "Redo"
+  },
+  "3a5wL8": {
+    "defaultMessage": "Active"
   },
   "3kbIhS": {
     "defaultMessage": "Untitled"
@@ -371,6 +377,9 @@
   "AjgdE8": {
     "defaultMessage": "Force download"
   },
+  "AnykoJ": {
+    "defaultMessage": "Until {date}"
+  },
   "AyGauy": {
     "defaultMessage": "Login"
   },
@@ -587,6 +596,9 @@
   "JBWS0c": {
     "defaultMessage": "Link"
   },
+  "JEOqTx": {
+    "defaultMessage": "Clear simulated date"
+  },
   "JJNc3c": {
     "defaultMessage": "Previous"
   },
@@ -739,6 +751,9 @@
   },
   "OFTpvs": {
     "defaultMessage": "Collapse row"
+  },
+  "OK5+Fh": {
+    "defaultMessage": "Variant"
   },
   "ORGv1Q": {
     "defaultMessage": "Created"
@@ -1079,6 +1094,9 @@
   "a5msuh": {
     "defaultMessage": "Yes"
   },
+  "aCP8AA": {
+    "defaultMessage": "Simulated date"
+  },
   "aEhjYg": {
     "defaultMessage": "Outline"
   },
@@ -1115,6 +1133,9 @@
   "b0W2NK": {
     "defaultMessage": "Edit image"
   },
+  "bIPJB0": {
+    "defaultMessage": "Preview {name} viewport"
+  },
   "bJEU5f": {
     "defaultMessage": "Forgot your current password? Email me a reset link."
   },
@@ -1138,6 +1159,9 @@
   },
   "buCyWO": {
     "defaultMessage": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
+  },
+  "byP6IC": {
+    "defaultMessage": "Selected"
   },
   "c39xBf": {
     "defaultMessage": "Landscape (4:3)"
@@ -1258,6 +1282,9 @@
   },
   "fJ4Q/W": {
     "defaultMessage": "Crop height"
+  },
+  "fKxlgD": {
+    "defaultMessage": "Always active"
   },
   "fTHhSB": {
     "defaultMessage": "New password"
@@ -1460,6 +1487,9 @@
   "mIlwdk": {
     "defaultMessage": "Changes saved locally"
   },
+  "mLvo/E": {
+    "defaultMessage": "This document has no content yet."
+  },
   "nAC6CH": {
     "defaultMessage": "{path} (missing)"
   },
@@ -1471,6 +1501,12 @@
   },
   "o1ZNnE": {
     "defaultMessage": "Could not reorder the folder. Please try again."
+  },
+  "o4liFE": {
+    "defaultMessage": "The preview failed to load"
+  },
+  "oDoI6l": {
+    "defaultMessage": "Nothing to preview"
   },
   "oJm2bE": {
     "defaultMessage": "Nothing pending. Edits you make will appear here."
@@ -1495,6 +1531,9 @@
   },
   "obFEg1": {
     "defaultMessage": "Aperture"
+  },
+  "ofVh9i": {
+    "defaultMessage": "Exit preview"
   },
   "ogRMFK": {
     "defaultMessage": "No document open"
@@ -1715,6 +1754,9 @@
   "wL7VAE": {
     "defaultMessage": "Actions"
   },
+  "wNxjEk": {
+    "defaultMessage": "Loading preview"
+  },
   "wS3NwB": {
     "defaultMessage": "Two-factor authentication disabled"
   },
@@ -1756,6 +1798,9 @@
   },
   "xLigG0": {
     "defaultMessage": "Selection"
+  },
+  "xZV/vP": {
+    "defaultMessage": "From {date}"
   },
   "xo6xYn": {
     "defaultMessage": "Could not reset the password. Please try again."

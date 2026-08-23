@@ -9,9 +9,6 @@ import {
   NODE_TYPE_SYMBOL_REF,
   type SchemaRegistry,
 } from '#cms/document/types.js'
-import { externalFieldsOf } from '#cms/external-data/scope.js'
-import { processPropsForRender } from '#cms/richtext/process-props.js'
-import { pathKey } from '#cms/wildcard-paths.js'
 
 import type { StaticDocument, StaticNode } from './types.js'
 
@@ -20,13 +17,15 @@ import {
   type StaticExternalData,
   collectStaticExternalData,
 } from './external-collect.js'
-import styles from './renderer.module.css'
 import {
-  type CachedResolve,
-  externalFieldRequests,
-  resolveExternalFields,
-} from './resolve-external-fields.js'
-import { resolveRichTextAssets } from './static-richtext.js'
+  buildRefetchMaps,
+  hasExternalFields,
+  groupChildrenBySlot,
+  prepareNodeProps,
+  runRefetch,
+  slotElement,
+} from './render-shared.js'
+import { type CachedResolve } from './resolve-external-fields.js'
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   document: StaticDocument
@@ -106,41 +105,13 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
 
   const { component: Component, schema } = entry
 
-  let processedProps = processPropsForRender(
-    node.props,
-    schema.props,
-    '',
-    await resolveRichTextAssets(
-      node.props,
-      schema.props,
-      cachedResolve,
-      resolveDocumentHref,
-    ),
-  )
+  let processedProps = await prepareNodeProps(node, schema, {
+    cachedResolve,
+    resolveDocumentHref,
+  })
 
-  const externalFields = externalFieldsOf(schema)
-  if (externalFields.length > 0 && cachedResolve) {
-    processedProps = await resolveExternalFields(
-      processedProps,
-      externalFieldRequests(
-        node.props as Record<string, unknown>,
-        externalFields,
-      ),
-      cachedResolve,
-      { clone: false },
-    )
-  }
-
-  if (externalFields.length > 0 && resolve) {
-    const fieldResolverMap: Record<string, string> = {}
-    const fieldConfigMap: Record<string, unknown> = {}
-    for (const descriptor of externalFields) {
-      const key = pathKey(descriptor.path)
-      fieldResolverMap[key] = descriptor.resolver
-      if (descriptor.resolverConfig != null) {
-        fieldConfigMap[key] = descriptor.resolverConfig
-      }
-    }
+  if (hasExternalFields(schema) && resolve) {
+    const maps = buildRefetchMaps(schema)
     const boundResolve = resolve
 
     const refetch = async (
@@ -148,52 +119,32 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
       input: Record<string, unknown>,
     ) => {
       'use server'
-      const resolverName = fieldResolverMap[fieldPath]
-      if (!resolverName) throw new Error(`No resolver for field "${fieldPath}"`)
-      const config = fieldConfigMap[fieldPath]
-      const responses = await boundResolve([
-        {
-          resolver: resolverName,
-          inputs: [config == null ? input : { value: input, config }],
-        },
-      ])
-      const response = responses[0]
-      if (response?.error !== undefined) throw new Error(response.error)
-      return response?.data?.[0]
+      return await runRefetch(maps, boundResolve, fieldPath, input)
     }
     processedProps = { ...processedProps, refetch }
   }
 
   let slots: Record<string, ReactNode> | undefined
   if (schema.slots) {
-    const childrenBySlot: Record<string, StaticNode[]> = {}
-    for (const slotNode of node.children) {
-      if (slotNode.type === NODE_TYPE_SLOT && slotNode.slotName) {
-        childrenBySlot[slotNode.slotName] = slotNode.children
-      }
-    }
+    const childrenBySlot = groupChildrenBySlot(node)
     slots = {}
     const counts: Record<string, number> = {}
     for (const slotName of Object.keys(schema.slots)) {
       const slotChildren = childrenBySlot[slotName] ?? []
       counts[slotName] = slotChildren.length
-      slots[slotName] = (
-        <div
-          data-slot={slotName}
-          data-slot-count={slotChildren.length}
-          className={styles['slot']}
-        >
-          {slotChildren.map((child) => (
-            <NodeRenderer
-              key={child.id}
-              node={child}
-              registry={registry}
-              cachedResolve={cachedResolve}
-              resolve={resolve}
-              resolveDocumentHref={resolveDocumentHref}
-            />
-          ))}
-        </div>
+      slots[slotName] = slotElement(
+        slotName,
+        slotChildren.length,
+        slotChildren.map((child) => (
+          <NodeRenderer
+            key={child.id}
+            node={child}
+            registry={registry}
+            cachedResolve={cachedResolve}
+            resolve={resolve}
+            resolveDocumentHref={resolveDocumentHref}
+          />
+        )),
       )
     }
     writeSlotCounts(slots, counts)

@@ -2,7 +2,7 @@
 
 import { type RefObject, useEffect, useState } from 'react'
 
-import { whenSrcdocCommitted } from '#frame'
+import { whenSrcdocCommitted } from './srcdoc.js'
 
 const LAYOUT_SETTLE_FRAMES = 2
 const LAYOUT_SETTLE_MAX_FRAMES = 60

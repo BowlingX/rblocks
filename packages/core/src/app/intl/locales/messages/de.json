@@ -207,6 +207,12 @@
       "value": " ziehen"
     }
   ],
+  "0oes+1": [
+    {
+      "type": 0,
+      "value": "Das Dokument konnte nicht geladen werden."
+    }
+  ],
   "0t8z1W": [
     {
       "type": 0,
@@ -319,6 +325,12 @@
     {
       "type": 0,
       "value": "Wiederholen"
+    }
+  ],
+  "3a5wL8": [
+    {
+      "type": 0,
+      "value": "Aktiv"
     }
   ],
   "3kbIhS": [
@@ -809,6 +821,16 @@
       "value": "Download erzwingen"
     }
   ],
+  "AnykoJ": [
+    {
+      "type": 0,
+      "value": "Bis "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    }
+  ],
   "AyGauy": [
     {
       "type": 0,
@@ -1279,6 +1301,12 @@
       "value": "Link"
     }
   ],
+  "JEOqTx": [
+    {
+      "type": 0,
+      "value": "Simuliertes Datum zurücksetzen"
+    }
+  ],
   "JJNc3c": [
     {
       "type": 0,
@@ -1617,6 +1645,12 @@
     {
       "type": 0,
       "value": "Zeile einklappen"
+    }
+  ],
+  "OK5+Fh": [
+    {
+      "type": 0,
+      "value": "Variante"
     }
   ],
   "ORGv1Q": [
@@ -2353,6 +2387,12 @@
       "value": "Ja"
     }
   ],
+  "aCP8AA": [
+    {
+      "type": 0,
+      "value": "Simuliertes Datum"
+    }
+  ],
   "aEhjYg": [
     {
       "type": 0,
@@ -2425,6 +2465,16 @@
       "value": "Bild bearbeiten"
     }
   ],
+  "bIPJB0": [
+    {
+      "type": 0,
+      "value": "Vorschau für den Viewport "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
   "bJEU5f": [
     {
       "type": 0,
@@ -2471,6 +2521,12 @@
     {
       "type": 0,
       "value": "Gib diesem Passkey einen Namen, damit du ihn später wiedererkennst. Dein Browser fordert dich anschließend auf, mit deinem Authenticator zu bestätigen."
+    }
+  ],
+  "byP6IC": [
+    {
+      "type": 0,
+      "value": "Ausgewählt"
     }
   ],
   "c39xBf": [
@@ -2711,6 +2767,12 @@
     {
       "type": 0,
       "value": "Zuschnitthöhe"
+    }
+  ],
+  "fKxlgD": [
+    {
+      "type": 0,
+      "value": "Immer aktiv"
     }
   ],
   "fTHhSB": [
@@ -3179,6 +3241,12 @@
       "value": "Änderungen lokal gespeichert"
     }
   ],
+  "mLvo/E": [
+    {
+      "type": 0,
+      "value": "Dieses Dokument hat noch keinen Inhalt."
+    }
+  ],
   "nAC6CH": [
     {
       "type": 1,
@@ -3205,6 +3273,18 @@
     {
       "type": 0,
       "value": "Der Ordner konnte nicht umsortiert werden. Bitte versuche es erneut."
+    }
+  ],
+  "o4liFE": [
+    {
+      "type": 0,
+      "value": "Die Vorschau konnte nicht geladen werden"
+    }
+  ],
+  "oDoI6l": [
+    {
+      "type": 0,
+      "value": "Keine Vorschau verfügbar"
     }
   ],
   "oJm2bE": [
@@ -3253,6 +3333,12 @@
     {
       "type": 0,
       "value": "Blende"
+    }
+  ],
+  "ofVh9i": [
+    {
+      "type": 0,
+      "value": "Vorschau beenden"
     }
   ],
   "ogRMFK": [
@@ -3739,6 +3825,12 @@
       "value": "Aktionen"
     }
   ],
+  "wNxjEk": [
+    {
+      "type": 0,
+      "value": "Vorschau wird geladen"
+    }
+  ],
   "wS3NwB": [
     {
       "type": 0,
@@ -3837,6 +3929,16 @@
     {
       "type": 0,
       "value": "Auswahl"
+    }
+  ],
+  "xZV/vP": [
+    {
+      "type": 0,
+      "value": "Ab "
+    },
+    {
+      "type": 1,
+      "value": "date"
     }
   ],
   "xo6xYn": [

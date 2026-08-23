@@ -27,6 +27,16 @@
     flex-shrink: 0;
     margin: auto;
     background-color: var(--blocks-background);
+    opacity: 0;
+  }
+
+  .frameWrapper[data-ready] {
+    opacity: 1;
+    transition: opacity 200ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 
   .area[data-fullscreen] .frameWrapper {
@@ -144,14 +154,62 @@
     flex-shrink: 0;
   }
 
-  .deviceItem {
+  .checkableItem {
     display: inline-flex;
     align-items: center;
     gap: var(--blocks-spacing-sm);
   }
 
-  .deviceCheckHidden {
+  .checkIcon {
+    inline-size: 1rem;
+    block-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  .checkHidden {
     visibility: hidden;
+  }
+
+  .variantText {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    text-align: start;
+  }
+
+  .variantLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+  }
+
+  .variantSchedule {
+    font-size: var(--blocks-font-size-xs);
+    color: var(--blocks-muted-foreground);
+  }
+
+  :where([data-highlighted]) .variantSchedule {
+    color: inherit;
+    opacity: 0.8;
+  }
+
+  .viewportInfo {
+    container: blocks-viewport-info / inline-size;
+    inline-size: 100%;
+    display: flex;
+    pointer-events: none;
+  }
+
+  .viewportInfoContent {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    max-inline-size: 100%;
+    pointer-events: auto;
+    touch-action: none;
+    color: var(--blocks-muted-foreground);
+    font-size: var(--blocks-font-size-sm);
+    white-space: nowrap;
   }
 }
 
@@ -167,6 +225,22 @@
 
   @container blocks-topbar (inline-size < 40rem) {
     .dimensionField {
+      display: none;
+    }
+  }
+
+  .dateSimulationInput {
+    inline-size: 12rem;
+  }
+
+  @container blocks-viewport-info (inline-size < 10rem) {
+    .viewportInfoWidth {
+      display: none;
+    }
+  }
+
+  @container blocks-viewport-info (inline-size < 6rem) {
+    .viewportInfoPlay {
       display: none;
     }
   }

@@ -147,6 +147,37 @@ function titleOf(node: { resolvedDocument?: unknown } | null | undefined) {
   return resolved?.root?.[0]?.props?.title
 }
 
+function symbolTitleOf(
+  node: { resolvedDocument?: unknown } | null | undefined,
+) {
+  const resolved = node?.resolvedDocument as
+    | {
+        root: Array<{
+          props: { title?: string }
+          children: Array<{ props: { title: string } }>
+        }>
+      }
+    | null
+    | undefined
+  return resolved?.root?.[1]?.children?.[0]?.props?.title
+}
+
+function heroDoc(title: string, symbolId?: string) {
+  const root: unknown[] = [
+    { id: 'h', type: 'Hero', props: { title }, children: [] },
+  ]
+  if (symbolId) {
+    root.push({
+      id: 'sr',
+      type: '$symbol-ref',
+      props: {},
+      symbolId,
+      children: [],
+    })
+  }
+  return JSON.stringify({ root })
+}
+
 const ResolvePageQuery = graphql(`
   query ResolvePage($slugPath: String!) {
     resolvePage(slugPath: $slugPath) {
@@ -695,6 +726,168 @@ describe('resolve document e2e', () => {
       expect(node?.activeVariant?.rowId).not.toBe(draftVariantId)
       expect(node?.activeVariant).toBeNull()
       expect(node?.resolvedDocument).toBeNull()
+    })
+  })
+
+  describe('draft resolution with simulated date (preview)', () => {
+    const PreviewResolveDocumentQuery = graphql(`
+      query PreviewResolveDocument(
+        $documentId: UUID!
+        $variantId: UUID
+        $at: Datetime
+      ) {
+        document(rowId: $documentId) {
+          rowId
+          resolvedDocument(variantId: $variantId, at: $at)
+          inlinedSymbolIds(variantId: $variantId, at: $at)
+        }
+      }
+    `)
+
+    // Derived from now() so the 'without at' test can never drift into the
+    // window as wall-clock time advances.
+    const YEAR_MS = 365 * 24 * 3600 * 1000
+    const WINDOW_START = new Date(Date.now() + YEAR_MS).toISOString()
+    const WINDOW_END = new Date(Date.now() + 2 * YEAR_MS).toISOString()
+    const INSIDE_WINDOW = new Date(Date.now() + 1.5 * YEAR_MS).toISOString()
+    const BEFORE_WINDOW = new Date(Date.now() + 0.5 * YEAR_MS).toISOString()
+
+    let previewPageDocId: string
+    let symbolDocId: string
+    let pageVariantId: string
+    let scheduledSymbolVariantId: string
+
+    beforeAll(async () => {
+      const binary = createTestDocument()
+      const pool = getDbPool()
+
+      previewPageDocId = crypto.randomUUID()
+      symbolDocId = crypto.randomUUID()
+      for (const rowId of [previewPageDocId, symbolDocId]) {
+        // oxlint-disable-next-line no-await-in-loop
+        await runAuthenticatedGraphQLQuery(
+          graphql(`
+            mutation PreviewCreateDoc(
+              $rowId: UUID!
+              $data: Base64EncodedBinary!
+            ) {
+              createDocumentWithContent(
+                input: { pRowId: $rowId, pData: $data }
+              ) {
+                result {
+                  documentId
+                }
+              }
+            }
+          `),
+          publisherHeaders,
+          { rowId, data: Buffer.from(binary).toString('base64') },
+        )
+      }
+
+      await pool.query(
+        `update app_public.document_variant
+         set current_content = $1::jsonb
+         where id = app_private.baseline_variant_id($2)`,
+        [heroDoc('SYMBOL-BASELINE'), symbolDocId],
+      )
+
+      const scheduled = await pool.query<{ id: string }>(
+        `insert into app_public.document_variant
+           (document_id, display_name, start_at, end_at, order_index,
+            data, current_content, published_data, published_at, status)
+         values ($1, 'Symbol takeover', $2, $3, 'm0',
+                 '\\x'::bytea, $4::jsonb, $5::jsonb, now(), 'published')
+         returning id`,
+        [
+          symbolDocId,
+          WINDOW_START,
+          WINDOW_END,
+          heroDoc('SYMBOL-SCHEDULED-DRAFT'),
+          heroDoc('SYMBOL-SCHEDULED-PUB'),
+        ],
+      )
+      scheduledSymbolVariantId = scheduled.rows[0]!.id
+
+      const pageVariant = await pool.query<{ id: string }>(
+        `insert into app_public.document_variant
+           (document_id, display_name, order_index, data,
+            current_content, current_symbol_refs, status)
+         values ($1, 'Preview variant', 'b0', '\\x'::bytea,
+                 $2::jsonb, $3::uuid[], 'draft')
+         returning id`,
+        [previewPageDocId, heroDoc('PAGE-VARIANT', symbolDocId), [symbolDocId]],
+      )
+      pageVariantId = pageVariant.rows[0]!.id
+    })
+
+    afterAll(async () => {
+      const pool = getDbPool()
+      await pool.query(
+        `delete from app_public.document where id = any($1::uuid[])`,
+        [[previewPageDocId, symbolDocId]],
+      )
+    })
+
+    async function resolvePreview(at: string | null) {
+      const result = await runAuthenticatedGraphQLQuery(
+        PreviewResolveDocumentQuery,
+        userHeaders,
+        { documentId: previewPageDocId, variantId: pageVariantId, at },
+      )
+      expect(result.errors).toBeUndefined()
+      return result.data?.document
+    }
+
+    test('inside the window the scheduled symbol variant resolves with its draft content', async () => {
+      const node = await resolvePreview(INSIDE_WINDOW)
+      expect(titleOf(node)).toBe('PAGE-VARIANT')
+      expect(symbolTitleOf(node ?? null)).toBe('SYMBOL-SCHEDULED-DRAFT')
+      expect(node?.inlinedSymbolIds).toContain(symbolDocId)
+    })
+
+    test('outside the window the symbol baseline resolves', async () => {
+      const node = await resolvePreview(BEFORE_WINDOW)
+      expect(titleOf(node)).toBe('PAGE-VARIANT')
+      expect(symbolTitleOf(node ?? null)).toBe('SYMBOL-BASELINE')
+    })
+
+    test('without at the current time applies', async () => {
+      const node = await resolvePreview(null)
+      expect(titleOf(node)).toBe('PAGE-VARIANT')
+      expect(symbolTitleOf(node ?? null)).toBe('SYMBOL-BASELINE')
+    })
+
+    test('Document.resolvedDocument resolves a symbol document standalone', async () => {
+      const result = await runAuthenticatedGraphQLQuery(
+        PreviewResolveDocumentQuery,
+        userHeaders,
+        { documentId: symbolDocId, variantId: symbolDocId, at: null },
+      )
+      expect(result.errors).toBeUndefined()
+      expect(titleOf(result.data?.document)).toBe('SYMBOL-BASELINE')
+    })
+
+    test('the scheduled variant itself resolves standalone via its variantId', async () => {
+      const result = await runAuthenticatedGraphQLQuery(
+        PreviewResolveDocumentQuery,
+        userHeaders,
+        {
+          documentId: symbolDocId,
+          variantId: scheduledSymbolVariantId,
+          at: null,
+        },
+      )
+      expect(result.errors).toBeUndefined()
+      expect(titleOf(result.data?.document)).toBe('SYMBOL-SCHEDULED-DRAFT')
+    })
+
+    test('anonymous users cannot resolve draft content', async () => {
+      const result = await runAnonymousGraphQLQuery(
+        PreviewResolveDocumentQuery,
+        { documentId: previewPageDocId, variantId: pageVariantId, at: null },
+      )
+      expect(result.data?.document?.resolvedDocument ?? null).toBeNull()
     })
   })
 })

@@ -268,6 +268,12 @@ export const ResizeHandles = meta.story({
     await waitFor(() => {
       expect(Number(heightInput.value)).toBe(autoHeight)
     })
+
+    await userEvent.keyboard('{ArrowUp}')
+    await userEvent.dblClick(bottomHandle)
+    await waitFor(() => {
+      expect(Number(heightInput.value)).toBe(autoHeight)
+    })
   },
 })
 

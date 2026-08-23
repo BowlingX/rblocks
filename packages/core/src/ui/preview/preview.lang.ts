@@ -15,4 +15,10 @@ export const messages = defineMessages({
   fullscreen: { defaultMessage: 'Toggle fullscreen' },
   exitFullscreen: { defaultMessage: 'Exit fullscreen' },
   play: { defaultMessage: 'Preview' },
+  playViewport: { defaultMessage: 'Preview {name} viewport' },
+  variantMenu: { defaultMessage: 'Variant' },
+  variantActive: { defaultMessage: 'Active' },
+  selected: { defaultMessage: 'Selected' },
+  simulatedDate: { defaultMessage: 'Simulated date' },
+  clearSimulatedDate: { defaultMessage: 'Clear simulated date' },
 })

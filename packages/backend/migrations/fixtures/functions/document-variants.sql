@@ -191,6 +191,22 @@ comment on function app_public.resolve_default_variant(uuid, timestamptz) is 'Re
 grant execute on function app_public.resolve_default_variant(uuid, timestamptz) to ":DB_ROLE_USER";
 
 
+create or replace function app_private.resolve_default_variant_id(
+  p_document_id uuid,
+  p_at          timestamptz default now()
+) returns uuid
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce(
+    (select id from app_public.resolve_active_variant(p_document_id, p_at)),
+    app_private.baseline_variant_id(p_document_id)
+  );
+$$;
+
+comment on function app_private.resolve_default_variant_id(uuid, timestamptz) is 'Id-only variant of resolve_default_variant: lets bulk resolvers pick variant ids without materializing the wide variant row (data/current_content/published_data).';
+
+grant execute on function app_private.resolve_default_variant_id(uuid, timestamptz) to ":DB_ROLE_USER";
+
+
 create or replace function app_public.resolve_active_or_draft_variant(
   p_document_id uuid,
   p_at          timestamptz default now(),

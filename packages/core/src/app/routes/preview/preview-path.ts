@@ -1,0 +1,65 @@
+import { PREVIEW_SEGMENT } from '#app/routes/editor/workspace-splat.js'
+import { VIEWPORT_WIDTHS, type ViewportPresetId } from '#ui/viewport-presets'
+import { safeParseISO } from '#utils/format-datetime.js'
+
+const PREVIEW_ONLY_PARAMS = ['sv', 'at', 'viewport']
+
+export interface PreviewLocation {
+  pathname: string
+  search: string
+}
+
+function trimTrailingSlash(pathname: string) {
+  return pathname.length > 1 && pathname.endsWith('/')
+    ? pathname.slice(0, -1)
+    : pathname
+}
+
+function toLocation(
+  pathname: string,
+  params: URLSearchParams,
+): PreviewLocation {
+  const query = params.toString()
+  return { pathname, search: query ? `?${query}` : '' }
+}
+
+export function isPreviewPath(pathname: string) {
+  return trimTrailingSlash(pathname).endsWith(`/${PREVIEW_SEGMENT}`)
+}
+
+export function buildPreviewPath(
+  pathname: string,
+  search: string,
+  viewport?: ViewportPresetId,
+): PreviewLocation {
+  const base = trimTrailingSlash(pathname)
+  const path = isPreviewPath(base) ? base : `${base}/${PREVIEW_SEGMENT}`
+  const params = new URLSearchParams(search)
+  if (viewport) params.set('viewport', viewport)
+  return toLocation(path, params)
+}
+
+export function buildExitPath(
+  pathname: string,
+  search: string,
+): PreviewLocation {
+  const base = trimTrailingSlash(pathname)
+  const path = isPreviewPath(base)
+    ? base.slice(0, -(PREVIEW_SEGMENT.length + 1))
+    : base
+  const params = new URLSearchParams(search)
+  for (const key of PREVIEW_ONLY_PARAMS) params.delete(key)
+  return toLocation(path || '/', params)
+}
+
+export function parseViewportParam(
+  raw: string | null,
+): ViewportPresetId | null {
+  return raw != null && Object.hasOwn(VIEWPORT_WIDTHS, raw)
+    ? (raw as ViewportPresetId)
+    : null
+}
+
+export function parseAtParam(raw: string | null): string | null {
+  return safeParseISO(raw)?.toISOString() ?? null
+}

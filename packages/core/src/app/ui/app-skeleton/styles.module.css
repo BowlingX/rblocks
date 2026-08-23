@@ -3,7 +3,7 @@
     position: fixed;
     top: 0;
     inset-inline: 0;
-    height: 3rem;
+    height: var(--blocks-topbar-height);
     z-index: var(--blocks-z-chrome);
     background-color: var(--blocks-background);
     border-bottom: 1px solid var(--blocks-border);
@@ -11,8 +11,8 @@
 
   .sidebar {
     position: fixed;
-    top: calc(3rem + var(--blocks-spacing-md));
-    bottom: calc(var(--blocks-spacing-md) + 3rem);
+    top: calc(var(--blocks-topbar-height) + var(--blocks-spacing-md));
+    bottom: calc(var(--blocks-spacing-md) + var(--blocks-topbar-height));
     width: 280px;
     z-index: var(--blocks-z-overlay);
     background-color: var(--blocks-card);

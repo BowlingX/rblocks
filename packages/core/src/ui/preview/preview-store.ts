@@ -4,6 +4,7 @@ import {
   VIEWPORT_PRESETS,
   VIEWPORT_WIDTHS,
   type ViewportPresetId,
+  presetForWidth,
 } from '#ui/viewport-presets'
 
 export const MIN_FRAME_SIZE = 240
@@ -40,6 +41,10 @@ interface PreviewActions {
   setFullscreen: (fullscreen: boolean) => void
   reload: () => void
   setAvailableSize: (size: PreviewSize) => void
+  /** Back to auto height, tracking the available area. */
+  resetHeight: () => void
+  /** Fresh session baseline: preset width, auto height, no fullscreen. */
+  resetViewport: (id: ViewportPresetId) => void
 }
 
 export type PreviewStore = PreviewState & PreviewActions
@@ -72,7 +77,7 @@ function adjacentPresetId(width: number, step: 1 | -1): ViewportPresetId {
 }
 
 export function selectActivePreset(state: PreviewStore) {
-  return VIEWPORT_PRESETS.find((preset) => preset.width === state.width)
+  return presetForWidth(state.width)
 }
 
 export function selectFrameGeometry(state: PreviewStore): FrameGeometry {
@@ -146,6 +151,18 @@ export function createPreviewStore({
 
     setAvailableSize: (size) => {
       set({ availableSize: size })
+    },
+
+    resetHeight: () => {
+      set({ heightOverride: null })
+    },
+
+    resetViewport: (id) => {
+      set({
+        width: VIEWPORT_WIDTHS[id],
+        heightOverride: null,
+        fullscreen: false,
+      })
     },
   }))
 }

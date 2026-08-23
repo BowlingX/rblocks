@@ -1,0 +1,160 @@
+'use client'
+
+import {
+  type CSSProperties,
+  memo,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+
+import { cx } from 'cva'
+import { useShallow } from 'zustand/react/shallow'
+
+import type { ViewportPresetId } from '#ui/viewport-presets'
+
+import { Preview } from '#ui/preview'
+
+import type { OverlayRect, RegisteredIframe } from '../store.js'
+
+import {
+  type EditorFrame,
+  useEditorFrameList,
+} from '../editor-frames-context.js'
+import { useEditorStore } from '../editor-store-context.js'
+import { rectsEqual } from '../store.js'
+import { useIframeLayoutMeasure } from '../use-iframe-layout-measure.js'
+import { useOverlayGesturePassthrough } from './use-overlay-gesture-passthrough.js'
+import styles from './viewport-info-overlay.module.css'
+
+type FrameRects = Record<string, OverlayRect | null>
+
+function measureFrameRect(
+  iframes: Map<string, RegisteredIframe>,
+  id: string,
+): OverlayRect | null {
+  const container = iframes
+    .get(id)
+    ?.iframeRef.current?.closest<HTMLElement>('[data-ready]')
+  if (!container) return null
+  const rect = container.getBoundingClientRect()
+  return {
+    top: rect.top,
+    left: rect.left,
+    width: rect.width,
+    height: rect.height,
+  }
+}
+
+function sameRects(frames: EditorFrame[], a: FrameRects, b: FrameRects) {
+  return frames.every((frame) =>
+    rectsEqual(a[frame.id] ?? null, b[frame.id] ?? null),
+  )
+}
+
+interface ViewportInfoBarProps {
+  viewport: ViewportPresetId
+  rect: OverlayRect
+  hidden: boolean
+  onPlay?: (presetId: ViewportPresetId) => void
+}
+
+function ViewportInfoBar({
+  viewport,
+  rect,
+  hidden,
+  onPlay,
+}: ViewportInfoBarProps) {
+  const barRef = useRef<HTMLDivElement>(null)
+  useOverlayGesturePassthrough(barRef)
+
+  const handlePlay = useCallback(() => {
+    onPlay?.(viewport)
+  }, [onPlay, viewport])
+
+  const style = useMemo<CSSProperties>(
+    () => ({ top: rect.top, left: rect.left, width: rect.width }),
+    [rect],
+  )
+
+  return (
+    <div
+      ref={barRef}
+      data-canvas-overlay="true"
+      className={cx(styles['bar'], hidden && styles['isHidden'])}
+      style={style}
+    >
+      <Preview.ViewportInfo
+        presetId={viewport}
+        onPlay={onPlay ? handlePlay : undefined}
+      />
+    </div>
+  )
+}
+
+export interface ViewportInfoOverlayProps {
+  onPlay?: (presetId: ViewportPresetId) => void
+}
+
+/**
+ * Screen-space bars above each canvas frame showing the frame's viewport;
+ * hidden while the canvas transforms, like the other editor overlays.
+ */
+export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
+  onPlay,
+}: ViewportInfoOverlayProps) {
+  const frameList = useEditorFrameList()
+  const { iframes, isCanvasTransforming } = useEditorStore(
+    useShallow((s) => ({
+      iframes: s.iframes,
+      isCanvasTransforming: s.isCanvasTransforming,
+    })),
+  )
+
+  const [rects, setRects] = useState<FrameRects>({})
+
+  const measure = useCallback(() => {
+    setRects((previous) => {
+      const next: FrameRects = Object.fromEntries(
+        frameList.map((frame) => [
+          frame.id,
+          measureFrameRect(iframes, frame.id),
+        ]),
+      )
+      return sameRects(frameList, previous, next) ? previous : next
+    })
+  }, [iframes, frameList])
+
+  // Layout effect: the bars un-hide in the same commit that ends a
+  // transform, so they must be re-measured before that frame paints.
+  useLayoutEffect(() => {
+    if (isCanvasTransforming) return
+    measure()
+  }, [isCanvasTransforming, measure])
+
+  const frameIds = useMemo(
+    () => frameList.map((frame) => frame.id),
+    [frameList],
+  )
+  useIframeLayoutMeasure(frameIds, measure)
+
+  return (
+    <>
+      {frameList.map((frame) => {
+        const rect = rects[frame.id]
+        if (!rect) return null
+        return (
+          <ViewportInfoBar
+            key={frame.id}
+            viewport={frame.viewport}
+            rect={rect}
+            hidden={isCanvasTransforming}
+            onPlay={onPlay}
+          />
+        )
+      })}
+    </>
+  )
+})

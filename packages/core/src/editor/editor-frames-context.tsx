@@ -2,12 +2,37 @@
 
 import { type ReactNode, createContext, use, useId, useMemo } from 'react'
 
+import { VIEWPORT_WIDTHS, type ViewportPresetId } from '#ui/viewport-presets'
+
 interface EditorFrames {
   primary: string
   secondary: string
 }
 
+export type FrameRole = keyof EditorFrames
+
+const FRAME_VIEWPORTS: Record<FrameRole, ViewportPresetId> = {
+  primary: 'desktop',
+  secondary: 'mobile',
+}
+
+export interface EditorFrame {
+  role: FrameRole
+  id: string
+  viewport: ViewportPresetId
+  width: number
+}
+
 const DEFAULT_FRAMES: EditorFrames = { primary: 'page-1', secondary: 'page-2' }
+
+function toFrameList(frames: EditorFrames): EditorFrame[] {
+  return (['primary', 'secondary'] as const).map((role) => ({
+    role,
+    id: frames[role],
+    viewport: FRAME_VIEWPORTS[role],
+    width: VIEWPORT_WIDTHS[FRAME_VIEWPORTS[role]],
+  }))
+}
 
 const EditorFramesContext = createContext<EditorFrames | null>(null)
 
@@ -26,4 +51,10 @@ export function EditorFramesProvider({ children }: { children: ReactNode }) {
 
 export function useEditorFrames() {
   return use(EditorFramesContext) ?? DEFAULT_FRAMES
+}
+
+/** The canvas frames with their viewport preset and width, in render order. */
+export function useEditorFrameList(): EditorFrame[] {
+  const frames = useEditorFrames()
+  return useMemo(() => toFrameList(frames), [frames])
 }

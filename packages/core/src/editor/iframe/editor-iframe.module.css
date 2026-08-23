@@ -1,5 +1,7 @@
 @layer blocks.components {
   .container {
+    /* content-box: the border must not eat into a preset viewport width. */
+    box-sizing: content-box;
     border: 1px solid var(--blocks-border);
     border-radius: var(--blocks-radius-md);
     min-height: 24rem;
@@ -9,7 +11,7 @@
     opacity: 0;
   }
 
-  .container[data-ready='true'] {
+  .container[data-ready] {
     opacity: 1;
     transition: opacity 200ms ease-out;
 

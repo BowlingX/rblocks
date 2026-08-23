@@ -211,6 +211,12 @@
       "value": "name"
     }
   ],
+  "0oes+1": [
+    {
+      "type": 0,
+      "value": "The document could not be loaded."
+    }
+  ],
   "0t8z1W": [
     {
       "type": 0,
@@ -323,6 +329,12 @@
     {
       "type": 0,
       "value": "Redo"
+    }
+  ],
+  "3a5wL8": [
+    {
+      "type": 0,
+      "value": "Active"
     }
   ],
   "3kbIhS": [
@@ -813,6 +825,16 @@
       "value": "Force download"
     }
   ],
+  "AnykoJ": [
+    {
+      "type": 0,
+      "value": "Until "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    }
+  ],
   "AyGauy": [
     {
       "type": 0,
@@ -1279,6 +1301,12 @@
       "value": "Link"
     }
   ],
+  "JEOqTx": [
+    {
+      "type": 0,
+      "value": "Clear simulated date"
+    }
+  ],
   "JJNc3c": [
     {
       "type": 0,
@@ -1617,6 +1645,12 @@
     {
       "type": 0,
       "value": "Collapse row"
+    }
+  ],
+  "OK5+Fh": [
+    {
+      "type": 0,
+      "value": "Variant"
     }
   ],
   "ORGv1Q": [
@@ -2353,6 +2387,12 @@
       "value": "Yes"
     }
   ],
+  "aCP8AA": [
+    {
+      "type": 0,
+      "value": "Simulated date"
+    }
+  ],
   "aEhjYg": [
     {
       "type": 0,
@@ -2425,6 +2465,20 @@
       "value": "Edit image"
     }
   ],
+  "bIPJB0": [
+    {
+      "type": 0,
+      "value": "Preview "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " viewport"
+    }
+  ],
   "bJEU5f": [
     {
       "type": 0,
@@ -2471,6 +2525,12 @@
     {
       "type": 0,
       "value": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
+    }
+  ],
+  "byP6IC": [
+    {
+      "type": 0,
+      "value": "Selected"
     }
   ],
   "c39xBf": [
@@ -2711,6 +2771,12 @@
     {
       "type": 0,
       "value": "Crop height"
+    }
+  ],
+  "fKxlgD": [
+    {
+      "type": 0,
+      "value": "Always active"
     }
   ],
   "fTHhSB": [
@@ -3179,6 +3245,12 @@
       "value": "Changes saved locally"
     }
   ],
+  "mLvo/E": [
+    {
+      "type": 0,
+      "value": "This document has no content yet."
+    }
+  ],
   "nAC6CH": [
     {
       "type": 1,
@@ -3205,6 +3277,18 @@
     {
       "type": 0,
       "value": "Could not reorder the folder. Please try again."
+    }
+  ],
+  "o4liFE": [
+    {
+      "type": 0,
+      "value": "The preview failed to load"
+    }
+  ],
+  "oDoI6l": [
+    {
+      "type": 0,
+      "value": "Nothing to preview"
     }
   ],
   "oJm2bE": [
@@ -3253,6 +3337,12 @@
     {
       "type": 0,
       "value": "Aperture"
+    }
+  ],
+  "ofVh9i": [
+    {
+      "type": 0,
+      "value": "Exit preview"
     }
   ],
   "ogRMFK": [
@@ -3739,6 +3829,12 @@
       "value": "Actions"
     }
   ],
+  "wNxjEk": [
+    {
+      "type": 0,
+      "value": "Loading preview"
+    }
+  ],
   "wS3NwB": [
     {
       "type": 0,
@@ -3833,6 +3929,16 @@
     {
       "type": 0,
       "value": "Selection"
+    }
+  ],
+  "xZV/vP": [
+    {
+      "type": 0,
+      "value": "From "
+    },
+    {
+      "type": 1,
+      "value": "date"
     }
   ],
   "xo6xYn": [

@@ -30,7 +30,7 @@
   }
 
   .positioner {
-    z-index: 1;
+    z-index: var(--blocks-z-popup);
   }
 }
 

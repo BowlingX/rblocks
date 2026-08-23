@@ -73,14 +73,19 @@
     --blocks-active-color-mix: calc(var(--blocks-hover-color-mix) * 2);
 
     /* Stacking layers (layout-level z-index). Portaled surfaces (dialogs,
-       menus, toolbars) deliberately carry no z-index: Base UI stacks them
-       and its internal backdrops by portal DOM order. */
+       menus, popovers, tooltips) all share --blocks-z-popup so chrome-level
+       overlays slot beneath them; equal z-index keeps their relative order
+       (and Base UI's internal backdrops) governed by portal DOM order. */
     --blocks-z-canvas: 10;
     --blocks-z-sidebar: 50;
+    --blocks-z-overlay-ambient: 90;
     --blocks-z-overlay: 100;
     --blocks-z-sticky: 200;
     --blocks-z-chrome: 300;
     --blocks-z-popup: 400;
+    --blocks-z-toast: 500;
+
+    --blocks-topbar-height: 3rem;
 
     /* Brand ramps — raw palette. Prefer the semantic tokens below. Lime's base
        is 400, cobalt's is 500; higher number, darker step. */

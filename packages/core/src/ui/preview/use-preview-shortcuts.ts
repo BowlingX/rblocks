@@ -12,6 +12,8 @@ interface UsePreviewShortcutsOptions {
   onNextDevice: () => void
   onPreviousDevice: () => void
   onExitFullscreen: () => void
+  /** Escape outside fullscreen (fullscreen exits first). */
+  onEscape?: () => void
 }
 
 function hasCycleModifiers(e: KeyboardEvent) {
@@ -34,9 +36,13 @@ export function usePreviewShortcuts(options: UsePreviewShortcutsOptions) {
     const controller = new AbortController()
     const { signal } = controller
 
-    const handleEscape = () => {
-      const { fullscreen, onExitFullscreen } = optionsRef.current
-      if (fullscreen) onExitFullscreen()
+    const handleEscape = (win: Window) => {
+      const { fullscreen, onExitFullscreen, onEscape } = optionsRef.current
+      if (fullscreen) {
+        onExitFullscreen()
+        return
+      }
+      if (!isEditingText(win.document)) onEscape?.()
     }
 
     const cycleDevice = (e: KeyboardEvent) => {
@@ -54,7 +60,7 @@ export function usePreviewShortcuts(options: UsePreviewShortcutsOptions) {
         'keydown',
         (e) => {
           if (e.key === 'Escape') {
-            handleEscape()
+            handleEscape(win)
           } else if (isCycleShortcut(e) && !isEditingText(win.document)) {
             cycleDevice(e)
           }

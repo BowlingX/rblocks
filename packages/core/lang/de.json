@@ -74,6 +74,9 @@
   "0Sa7vU": {
     "defaultMessage": "{name} ziehen"
   },
+  "0oes+1": {
+    "defaultMessage": "Das Dokument konnte nicht geladen werden."
+  },
   "0t8z1W": {
     "defaultMessage": "Assets hinzufügen"
   },
@@ -130,6 +133,9 @@
   },
   "3XyF4d": {
     "defaultMessage": "Wiederholen"
+  },
+  "3a5wL8": {
+    "defaultMessage": "Aktiv"
   },
   "3kbIhS": {
     "defaultMessage": "Ohne Titel"
@@ -371,6 +377,9 @@
   "AjgdE8": {
     "defaultMessage": "Download erzwingen"
   },
+  "AnykoJ": {
+    "defaultMessage": "Bis {date}"
+  },
   "AyGauy": {
     "defaultMessage": "Anmelden"
   },
@@ -587,6 +596,9 @@
   "JBWS0c": {
     "defaultMessage": "Link"
   },
+  "JEOqTx": {
+    "defaultMessage": "Simuliertes Datum zurücksetzen"
+  },
   "JJNc3c": {
     "defaultMessage": "Vorheriges"
   },
@@ -739,6 +751,9 @@
   },
   "OFTpvs": {
     "defaultMessage": "Zeile einklappen"
+  },
+  "OK5+Fh": {
+    "defaultMessage": "Variante"
   },
   "ORGv1Q": {
     "defaultMessage": "Erstellt"
@@ -1079,6 +1094,9 @@
   "a5msuh": {
     "defaultMessage": "Ja"
   },
+  "aCP8AA": {
+    "defaultMessage": "Simuliertes Datum"
+  },
   "aEhjYg": {
     "defaultMessage": "Gliederung"
   },
@@ -1115,6 +1133,9 @@
   "b0W2NK": {
     "defaultMessage": "Bild bearbeiten"
   },
+  "bIPJB0": {
+    "defaultMessage": "Vorschau für den Viewport {name}"
+  },
   "bJEU5f": {
     "defaultMessage": "Aktuelles Passwort vergessen? Schick mir einen Link zum Zurücksetzen."
   },
@@ -1138,6 +1159,9 @@
   },
   "buCyWO": {
     "defaultMessage": "Gib diesem Passkey einen Namen, damit du ihn später wiedererkennst. Dein Browser fordert dich anschließend auf, mit deinem Authenticator zu bestätigen."
+  },
+  "byP6IC": {
+    "defaultMessage": "Ausgewählt"
   },
   "c39xBf": {
     "defaultMessage": "Querformat (4:3)"
@@ -1258,6 +1282,9 @@
   },
   "fJ4Q/W": {
     "defaultMessage": "Zuschnitthöhe"
+  },
+  "fKxlgD": {
+    "defaultMessage": "Immer aktiv"
   },
   "fTHhSB": {
     "defaultMessage": "Neues Passwort"
@@ -1460,6 +1487,9 @@
   "mIlwdk": {
     "defaultMessage": "Änderungen lokal gespeichert"
   },
+  "mLvo/E": {
+    "defaultMessage": "Dieses Dokument hat noch keinen Inhalt."
+  },
   "nAC6CH": {
     "defaultMessage": "{path} (fehlt)"
   },
@@ -1471,6 +1501,12 @@
   },
   "o1ZNnE": {
     "defaultMessage": "Der Ordner konnte nicht umsortiert werden. Bitte versuche es erneut."
+  },
+  "o4liFE": {
+    "defaultMessage": "Die Vorschau konnte nicht geladen werden"
+  },
+  "oDoI6l": {
+    "defaultMessage": "Keine Vorschau verfügbar"
   },
   "oJm2bE": {
     "defaultMessage": "Nichts ausstehend. Deine Änderungen erscheinen hier."
@@ -1495,6 +1531,9 @@
   },
   "obFEg1": {
     "defaultMessage": "Blende"
+  },
+  "ofVh9i": {
+    "defaultMessage": "Vorschau beenden"
   },
   "ogRMFK": {
     "defaultMessage": "Kein Dokument geöffnet"
@@ -1715,6 +1754,9 @@
   "wL7VAE": {
     "defaultMessage": "Aktionen"
   },
+  "wNxjEk": {
+    "defaultMessage": "Vorschau wird geladen"
+  },
   "wS3NwB": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung deaktiviert"
   },
@@ -1756,6 +1798,9 @@
   },
   "xLigG0": {
     "defaultMessage": "Auswahl"
+  },
+  "xZV/vP": {
+    "defaultMessage": "Ab {date}"
   },
   "xo6xYn": {
     "defaultMessage": "Das Passwort konnte nicht zurückgesetzt werden. Bitte versuche es erneut."

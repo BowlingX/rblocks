@@ -8,7 +8,7 @@ import { Button } from '#ui/button'
 import { IconButton } from '#ui/icon-button'
 import { ToggleButton } from '#ui/toggle-button'
 
-import { usePreviewStore } from './preview-context.jsx'
+import { usePreviewStore } from './preview-context.js'
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
 

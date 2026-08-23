@@ -19,6 +19,10 @@ export interface ViewportPreset {
   label: MessageDescriptor
 }
 
+export function presetForWidth(width: number): ViewportPreset | undefined {
+  return VIEWPORT_PRESETS.find((preset) => preset.width === width)
+}
+
 export const VIEWPORT_PRESETS: readonly ViewportPreset[] = [
   {
     id: 'desktop',
@@ -39,3 +43,7 @@ export const VIEWPORT_PRESETS: readonly ViewportPreset[] = [
     label: messages.mobile,
   },
 ]
+
+export const VIEWPORT_PRESET_BY_ID = Object.fromEntries(
+  VIEWPORT_PRESETS.map((preset) => [preset.id, preset]),
+) as Record<ViewportPresetId, ViewportPreset>

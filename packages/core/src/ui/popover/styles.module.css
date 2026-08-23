@@ -17,6 +17,7 @@
 
   .positioner {
     outline: none;
+    z-index: var(--blocks-z-popup);
   }
 
   .title {

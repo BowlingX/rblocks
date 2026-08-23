@@ -1380,8 +1380,20 @@ export type Document = Node & {
   documentVariants: DocumentVariantConnection;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
+  /**
+   * Document IDs of every symbol embedded transitively in this document's
+   * resolved content.
+   */
+  inlinedSymbolIds: Array<Scalars['UUID']['output']>;
   /** Reads and enables pagination through a set of `PublishedTree`. */
   publishedTrees: PublishedTreeConnection;
+  /**
+   * The fully resolved content of this document as JSON, with all `$symbol-ref`
+   * nodes replaced inline recursively. With `variantId`, returns that draft
+   * variant; nested symbols resolve to their variant active at `at` (else their
+   * baseline). Null when unreadable or empty. Only computed when requested.
+   */
+  resolvedDocument?: Maybe<Scalars['JSON']['output']>;
   rowId: Scalars['UUID']['output'];
   /** Reads and enables pagination through a set of `SymbolTree`. */
   symbolTrees: SymbolTreeConnection;
@@ -1428,6 +1440,13 @@ export type DocumentDocumentVariantsArgs = {
 
 
 /** A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes. */
+export type DocumentInlinedSymbolIdsArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes. */
 export type DocumentPublishedTreesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -1436,6 +1455,13 @@ export type DocumentPublishedTreesArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<PublishedTreeOrderBy>>;
+};
+
+
+/** A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes. */
+export type DocumentResolvedDocumentArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 
@@ -2743,9 +2769,10 @@ export type PageNode = DocumentTree & Node & {
   path: Scalars['LTree']['output'];
   /**
    * The fully resolved document content as JSON. All `$symbol-ref` nodes are
-   * replaced inline with the referenced symbol's content, recursively. The same
-   * variant-selection `at` (or `variantId` for draft) is propagated into
-   * nested symbols. Only computed when requested.
+   * replaced inline with the referenced symbol's content, recursively. `at`
+   * selects the variant window: in published mode for the page and all nested
+   * symbols, in draft mode (`variantId` given) for nested symbols only.
+   * Only computed when requested.
    */
   resolvedDocument?: Maybe<Scalars['JSON']['output']>;
   /** Unique identifier for the tree node. */
@@ -3533,6 +3560,8 @@ export type Query = Node & {
   documentById?: Maybe<Document>;
   /** Reads a single `DocumentFolder` using its globally unique `ID`. */
   documentFolderById?: Maybe<DocumentFolder>;
+  /** Resolves page row ids to the tree rows a stored link points at, in one round trip. Folder, unknown and unreadable rows are absent, so the result may be shorter than the input; map results back by `rowId`. Rejects more than 100 ids. */
+  documentLinkTargets?: Maybe<DocumentTreeConnection>;
   /** Reads and enables pagination through a set of `DocumentPublishHistory`. */
   documentPublishHistories?: Maybe<DocumentPublishHistoryConnection>;
   /** Get a single `DocumentPublishHistory`. */
@@ -3869,6 +3898,15 @@ export type QueryDocumentByIdArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryDocumentFolderByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDocumentLinkTargetsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pIds: Array<InputMaybe<Scalars['UUID']['input']>>;
 };
 
 
@@ -6295,6 +6333,23 @@ export type DocumentVariantChangedForDocumentSubscriptionVariables = Exact<{
 
 export type DocumentVariantChangedForDocumentSubscription = { __typename?: 'Subscription', documentVariantChangedForDocument?: { __typename?: 'DocumentVariantChangedPayload', event: string, id?: string | null, variant?: { __typename?: 'DocumentVariant', rowId: string, documentId: string, displayName: string, startAt?: string | null, endAt?: string | null, orderIndex: string, status: DocumentStatus } | null } | null };
 
+export type FetchPreviewSnapshotQueryVariables = Exact<{
+  documentId: Scalars['UUID']['input'];
+  variantId: Scalars['UUID']['input'];
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+}>;
+
+
+export type FetchPreviewSnapshotQuery = { __typename?: 'Query', document?: { __typename?: 'Document', rowId: string, resolvedDocument?: unknown | null } | null };
+
+export type FetchActiveVariantAtQueryVariables = Exact<{
+  documentId: Scalars['UUID']['input'];
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+}>;
+
+
+export type FetchActiveVariantAtQuery = { __typename?: 'Query', resolveActiveVariant?: { __typename?: 'DocumentVariant', rowId: string } | null };
+
 type PublishOp_PublishOperationAdd_Fragment = { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
     | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
     | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
@@ -8091,6 +8146,50 @@ export const mockQueueVariantPublishContentMutationBlocks = (resolver: GraphQLRe
   )
 
 
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockFetchPreviewSnapshotQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { documentId, variantId, at } = variables;
+ *     return HttpResponse.json({
+ *       data: { document }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockFetchPreviewSnapshotQueryBlocks = (resolver: GraphQLResponseResolver<FetchPreviewSnapshotQuery, FetchPreviewSnapshotQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<FetchPreviewSnapshotQuery, FetchPreviewSnapshotQueryVariables>(
+    'FetchPreviewSnapshot',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockFetchActiveVariantAtQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { documentId, at } = variables;
+ *     return HttpResponse.json({
+ *       data: { resolveActiveVariant }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockFetchActiveVariantAtQueryBlocks = (resolver: GraphQLResponseResolver<FetchActiveVariantAtQuery, FetchActiveVariantAtQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<FetchActiveVariantAtQuery, FetchActiveVariantAtQueryVariables>(
+    'FetchActiveVariantAt',
+    resolver,
+    options
+  )
 
 /**
  * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))

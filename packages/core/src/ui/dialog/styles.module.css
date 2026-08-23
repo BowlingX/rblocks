@@ -2,6 +2,7 @@
   .backdrop {
     position: fixed;
     inset: 0;
+    z-index: var(--blocks-z-popup);
     background-color: color-mix(in oklch, black 50%, transparent);
     transition: opacity var(--blocks-transition-fast);
 
@@ -13,6 +14,7 @@
 
   .popup {
     position: fixed;
+    z-index: var(--blocks-z-popup);
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);

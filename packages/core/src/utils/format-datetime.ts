@@ -24,11 +24,17 @@ export function formatScheduledAt(iso: string | null | undefined) {
   return format(parseISO(iso), 'PPpp')
 }
 
-function safeParseISO(iso: string | null | undefined) {
+export function safeParseISO(iso: string | null | undefined) {
   if (!iso) return null
   const d = parseISO(iso)
   return Number.isNaN(d.getTime()) ? null : d
 }
+
+/** Shared datetime display options for `intl.formatDate`/`formatDateTimeRange`. */
+export const DATETIME_DISPLAY_FORMAT = {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+} as const
 
 /** ISO 8601 → `<input type="datetime-local">` value (local time). */
 export function isoToDateTimeLocalInput(iso: string | null | undefined) {

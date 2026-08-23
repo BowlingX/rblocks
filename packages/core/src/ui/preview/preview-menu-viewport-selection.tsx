@@ -3,19 +3,18 @@
 import { useCallback, useMemo } from 'react'
 
 import { cx } from 'cva'
-import { Check, ChevronDown, Monitor } from 'lucide-react'
+import { ChevronDown, Monitor } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { fieldSurface, fieldText } from '#ui/form/field-surface.js'
 import { NumberField } from '#ui/form/number-field'
 import { Menu } from '#ui/menu'
-import {
-  VIEWPORT_PRESETS,
-  type ViewportPreset,
-  type ViewportPresetId,
-} from '#ui/viewport-presets'
+import { VIEWPORT_PRESETS, type ViewportPresetId } from '#ui/viewport-presets'
 
-import { useFrameGeometry, usePreviewStore } from './preview-context.jsx'
+import {
+  CheckableMenuItem,
+  menuTriggerClassName,
+} from './preview-checkable-menu-item.js'
+import { useFrameGeometry, usePreviewStore } from './preview-context.js'
 import {
   MAX_FRAME_WIDTH,
   MIN_FRAME_SIZE,
@@ -26,35 +25,6 @@ import styles from './styles.module.css'
 
 const numberFormat: Intl.NumberFormatOptions = { useGrouping: false }
 
-interface DevicePresetItemProps {
-  preset: ViewportPreset
-  active: boolean
-  onSelect: (id: ViewportPresetId) => void
-}
-
-function DevicePresetItem({ preset, active, onSelect }: DevicePresetItemProps) {
-  const intl = useIntl()
-  const PresetIcon = preset.icon
-  const handleClick = useCallback(() => {
-    onSelect(preset.id)
-  }, [onSelect, preset.id])
-
-  return (
-    <Menu.Item onClick={handleClick}>
-      <span className={styles['deviceItem']}>
-        <Check
-          className={cx(
-            styles['deviceIcon'],
-            !active && styles['deviceCheckHidden'],
-          )}
-        />
-        <PresetIcon className={styles['deviceIcon']} />
-        {intl.formatMessage(preset.label)}
-      </span>
-    </Menu.Item>
-  )
-}
-
 function DeviceMenu() {
   const intl = useIntl()
   const selectDevice = usePreviewStore((state) => state.selectDevice)
@@ -62,13 +32,18 @@ function DeviceMenu() {
   const previousDevice = usePreviewStore((state) => state.previousDevice)
   const activePreset = usePreviewStore(selectActivePreset)
 
+  const handleSelect = useCallback(
+    (id: string) => {
+      selectDevice(id as ViewportPresetId)
+    },
+    [selectDevice],
+  )
+
   const TriggerIcon = activePreset?.icon ?? Monitor
 
   return (
     <Menu.Root>
-      <Menu.Trigger
-        className={cx(fieldSurface(), fieldText(), styles['deviceTrigger'])}
-      >
+      <Menu.Trigger className={menuTriggerClassName()}>
         <TriggerIcon className={styles['deviceIcon']} />
         {activePreset
           ? intl.formatMessage(activePreset.label)
@@ -78,14 +53,20 @@ function DeviceMenu() {
       <Menu.Portal>
         <Menu.Positioner>
           <Menu.Popup>
-            {VIEWPORT_PRESETS.map((preset) => (
-              <DevicePresetItem
-                key={preset.id}
-                preset={preset}
-                active={preset.id === activePreset?.id}
-                onSelect={selectDevice}
-              />
-            ))}
+            {VIEWPORT_PRESETS.map((preset) => {
+              const PresetIcon = preset.icon
+              return (
+                <CheckableMenuItem
+                  key={preset.id}
+                  value={preset.id}
+                  active={preset.id === activePreset?.id}
+                  onSelect={handleSelect}
+                >
+                  <PresetIcon className={styles['deviceIcon']} />
+                  {intl.formatMessage(preset.label)}
+                </CheckableMenuItem>
+              )
+            })}
             <Menu.Separator />
             <Menu.Item onClick={nextDevice} shortcut="⌘.">
               {intl.formatMessage(messages.nextDevice)}

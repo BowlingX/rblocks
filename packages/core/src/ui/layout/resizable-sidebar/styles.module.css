@@ -79,8 +79,8 @@
   /* Wrapper - positioned container for sidebar and handle */
   .wrapper {
     position: fixed;
-    top: calc(3rem + var(--blocks-spacing-md));
-    bottom: calc(var(--blocks-spacing-md) + 3rem);
+    top: calc(var(--blocks-topbar-height) + var(--blocks-spacing-md));
+    bottom: calc(var(--blocks-spacing-md) + var(--blocks-topbar-height));
     z-index: var(--blocks-z-overlay);
     width: var(--sidebar-width, 280px);
     transition:

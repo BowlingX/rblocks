@@ -1,7 +1,7 @@
 @layer blocks.components {
   .viewport {
     position: fixed;
-    z-index: var(--blocks-z-popup);
+    z-index: var(--blocks-z-toast);
     inset-block-start: auto;
     inset-block-end: 1rem;
     inset-inline-start: auto;

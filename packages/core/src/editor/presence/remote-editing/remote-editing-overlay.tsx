@@ -14,7 +14,7 @@ import type { PresenceAwareness } from '../pointer-presence.js'
 import type { MeasuredEditingTarget } from './measure-editing-targets.js'
 
 import { useEditorStore } from '../../editor-store-context.js'
-import * as iframeLayoutObserver from '../../iframe-observer.js'
+import { useIframeLayoutMeasure } from '../../use-iframe-layout-measure.js'
 import { scheduleAfterDomUpdate } from '../../utils.js'
 import { messages as avatarMessages } from '../presence-avatars.lang.js'
 import { usePresenceDocKey } from '../use-presence-doc-key.js'
@@ -101,30 +101,8 @@ function DocScopedOverlay({ doc, docKey }: DocScopedOverlayProps) {
     }
   }, [held, doc, isCanvasTransforming, measure])
 
-  const pendingMeasureRef = useRef<number | null>(null)
-  const scheduleMeasure = useCallback(() => {
-    if (pendingMeasureRef.current !== null) return
-    pendingMeasureRef.current = requestAnimationFrame(() => {
-      pendingMeasureRef.current = null
-      measure()
-    })
-  }, [measure])
-
   const hasHeld = held.length > 0
-  useEffect(() => {
-    if (!hasHeld) return
-    const ids = [...iframes.keys()]
-    for (const id of ids) iframeLayoutObserver.subscribe(id, scheduleMeasure)
-    return () => {
-      for (const id of ids) {
-        iframeLayoutObserver.unsubscribe(id, scheduleMeasure)
-      }
-      if (pendingMeasureRef.current !== null) {
-        cancelAnimationFrame(pendingMeasureRef.current)
-        pendingMeasureRef.current = null
-      }
-    }
-  }, [hasHeld, iframes, scheduleMeasure])
+  useIframeLayoutMeasure([...iframes.keys()], measure, hasHeld)
 
   useEffect(() => {
     if (!doc) return
