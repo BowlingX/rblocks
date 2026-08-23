@@ -12,9 +12,13 @@ export type PreviewSnapshotState =
   | {
       status: 'loading' | 'not-found' | 'error'
       document: null
-      refetch: () => void
+      refetch: () => Promise<void>
     }
-  | { status: 'ready'; document: StaticDocument; refetch: () => void }
+  | {
+      status: 'ready'
+      document: StaticDocument
+      refetch: () => Promise<void>
+    }
 
 function snapshotVariables(
   documentId: string | null,
@@ -47,8 +51,8 @@ export function usePreviewSnapshot(
     [data],
   )
 
-  const doRefetch = useCallback(() => {
-    void refetch()
+  const doRefetch = useCallback(async () => {
+    await refetch().catch(() => null)
   }, [refetch])
 
   const pending = skip || loading

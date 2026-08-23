@@ -44,14 +44,22 @@ function useEscapeWhile(enabled: boolean, onEscape: () => void) {
   }, [enabled])
 }
 
-function useReloadRefetch(refetch: () => void) {
+function useReload(refetch: () => Promise<void>) {
   const frameKey = usePreviewStore((state) => state.frameKey)
-  const lastFrameKey = useRef(frameKey)
+  const [settledFrameKey, setSettledFrameKey] = useState(frameKey)
+  const reloading = frameKey !== settledFrameKey
   useEffect(() => {
-    if (frameKey === lastFrameKey.current) return
-    lastFrameKey.current = frameKey
-    refetch()
-  }, [frameKey, refetch])
+    if (!reloading) return
+    let cancelled = false
+    const settle = () => {
+      if (!cancelled) setSettledFrameKey(frameKey)
+    }
+    void refetch().finally(settle)
+    return () => {
+      cancelled = true
+    }
+  }, [reloading, frameKey, refetch])
+  return reloading
 }
 
 function PreviewStateView({
@@ -133,20 +141,21 @@ function DocumentFrame({
   )
 }
 
-function revealKeyOf(
-  documentId: string | null,
-  variantId: string | null,
-  at: string | null,
-) {
-  return `${documentId}:${variantId}:${at ?? ''}`
-}
-
-function PreviewFrameContent() {
+function usePreviewFrame() {
   const { documentId, variantId, loading: targetLoading } = usePreviewTarget()
   const { value: at } = useSimulatedDate()
   const snapshot = usePreviewSnapshot(documentId, variantId, at)
+  const reloading = useReload(snapshot.refetch)
+  return {
+    snapshot,
+    loading: targetLoading || reloading || snapshot.status === 'loading',
+    revealKey: `${documentId}:${variantId}:${at ?? ''}`,
+  }
+}
+
+function PreviewFrameContent() {
+  const { snapshot, loading, revealKey } = usePreviewFrame()
   const exit = usePreviewExit()
-  useReloadRefetch(snapshot.refetch)
 
   if (snapshot.status === 'error' || snapshot.status === 'not-found') {
     return (
@@ -159,9 +168,9 @@ function PreviewFrameContent() {
   }
   return (
     <DocumentFrame
-      loading={targetLoading || snapshot.status === 'loading'}
+      loading={loading}
       document={snapshot.document}
-      revealKey={revealKeyOf(documentId, variantId, at)}
+      revealKey={revealKey}
       onRetry={snapshot.refetch}
       onClose={exit}
     />

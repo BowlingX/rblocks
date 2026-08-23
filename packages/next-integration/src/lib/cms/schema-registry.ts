@@ -6,6 +6,7 @@ import { heroSchema } from './schemas/hero.schema'
 import { offerCardSchema } from './schemas/offer-card.schema'
 import { offersStripSchema } from './schemas/offers-strip.schema'
 import { sliderSchema } from './schemas/slider.schema'
+import { testimonialsSchema } from './schemas/testimonials.schema'
 import { textBlockSchema } from './schemas/text-block.schema'
 import { trustBadgesSchema } from './schemas/trust-badges.schema'
 
@@ -16,6 +17,7 @@ export const schemaRegistry = {
   offerCard: offerCardSchema,
   offersStrip: offersStripSchema,
   slider: sliderSchema,
+  testimonials: testimonialsSchema,
   textBlock: textBlockSchema,
   trustBadges: trustBadgesSchema,
 } satisfies SchemaRegistry

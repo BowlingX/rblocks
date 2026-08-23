@@ -7,6 +7,7 @@ import { headerSchema } from '../schemas/header.schema'
 import { heroSchema } from '../schemas/hero.schema'
 import { offersStripSchema } from '../schemas/offers-strip.schema'
 import { sliderSchema } from '../schemas/slider.schema'
+import { testimonialsSchema } from '../schemas/testimonials.schema'
 import { textBlockSchema } from '../schemas/text-block.schema'
 import { trustBadgesSchema } from '../schemas/trust-badges.schema'
 
@@ -21,6 +22,7 @@ export const pageDocumentType = defineDocument({
     offersStripSchema,
     textBlockSchema,
     trustBadgesSchema,
+    testimonialsSchema,
     footerSchema,
     symbolRef,
   ],
