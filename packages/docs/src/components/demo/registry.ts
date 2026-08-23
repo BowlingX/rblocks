@@ -1,5 +1,12 @@
 import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
 
+import {
+  type DocumentTypeRegistry,
+  defineDocument,
+  field,
+  symbolRef,
+} from '@rblocks/core/schema'
+
 import { Cta } from './blocks/cta'
 import { FeatureCard } from './blocks/feature-card'
 import { Features } from './blocks/features'
@@ -28,3 +35,18 @@ export const demoComponents: ComponentRegistry<typeof demoSchemas> = {
   quote: { schema: quoteSchema, component: QuoteBlock },
   cta: { schema: ctaSchema, component: Cta },
 }
+
+export const demoDocumentTypes = {
+  page: defineDocument({
+    type: 'page',
+    displayLabel: 'Page',
+    meta: field.object({}),
+    allowedTypes: [
+      heroSchema,
+      featuresSchema,
+      quoteSchema,
+      ctaSchema,
+      symbolRef,
+    ],
+  }),
+} satisfies DocumentTypeRegistry

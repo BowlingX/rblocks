@@ -138,6 +138,10 @@ export const layoutSchema = defineComponent({
   the wrapper does not interfere with the layout.
 </Callout>
 
+A slot with `allowedTypes` also rejects [symbol](/concepts#documents-pages-symbols-and-templates)
+references; list `symbolRef` (from `@rblocks/core/schema`) to accept them. The same list shape
+restricts a document root via [`defineDocument`](/schema/documents#restricting-root-components).
+
 <AutoTypeTable path="./src/types/schema.ts" name="SlotDef" />
 
 #### Slot child count

@@ -2,7 +2,7 @@ import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import { get, set } from 'es-toolkit/compat'
 import * as Y from 'yjs'
 
-import type { DefaultSlotChild } from '#schema'
+import type { DefaultSlotChild, DocumentTypeRegistry } from '#schema'
 
 import { type CMSFieldMeta, getFieldMetaAtPath } from '#schema/meta'
 import { parseIndexSegment } from '#utils/index-segment.js'
@@ -27,8 +27,9 @@ import {
   symbolRefId,
 } from './node-map.js'
 import { createNodePlacement } from './node-placement.js'
+import { resolveRootAllowedTypes } from './reachable-types.js'
 import { remapSubtreeIds } from './remap-subtree.js'
-import { createSlotRules } from './slot-rules.js'
+import { type TypeConstraint, createSlotRules } from './slot-rules.js'
 import {
   type PreparedSymbol,
   createSymbolFromNodeOps,
@@ -53,6 +54,8 @@ export interface PageDocumentConfig<TRegistry extends SchemaRegistry> {
   type?: string
   /** This document's own id. The room Y.Doc has a random guid, so self-reference checks need the real id. */
   documentId?: string
+  /** Enables root `allowedTypes` enforcement for the document's type. Resolved lazily per check, as `meta.type` syncs in asynchronously. */
+  documentTypeRegistry?: DocumentTypeRegistry
   symbolStore?: SymbolStore
 }
 
@@ -98,7 +101,32 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
   const proxyConfig: ProxyConfig = { doc: ydoc }
 
-  const slotRules = createSlotRules(values, registry)
+  function currentDocType() {
+    const value = meta.get('type')
+    return typeof value === 'string' ? value : null
+  }
+
+  let rootConstraintDocType: string | null = null
+  let rootConstraint: TypeConstraint | null = null
+  function resolveRootConstraint() {
+    const docType = currentDocType()
+    if (docType !== rootConstraintDocType) {
+      rootConstraintDocType = docType
+      const allowed = resolveRootAllowedTypes(
+        config.documentTypeRegistry,
+        docType,
+      )
+      rootConstraint = allowed
+        ? { allowed, where: `at the root of a "${docType}" document` }
+        : null
+    }
+    return rootConstraint
+  }
+
+  const slotRules = createSlotRules(values, registry, {
+    rootId: tree.getRootId(),
+    resolveRootConstraint,
+  })
   const placement = createNodePlacement(ydoc, tree)
   const { addNodeInternal } = createNodeFactory({
     tree,
@@ -158,6 +186,17 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     }
   }
 
+  function requireSymbolRefId(refNodeId: string) {
+    const refNodeMap = values.get(refNodeId)
+    if (!refNodeMap) throw new Error(`Node "${refNodeId}" not found`)
+    if (nodeMapType(refNodeMap) !== NODE_TYPE_SYMBOL_REF) {
+      throw new Error(`Node "${refNodeId}" is not a symbol reference`)
+    }
+    const symId = symbolRefId(refNodeMap)
+    if (!symId) throw new Error(`Node "${refNodeId}" has no symbolId`)
+    return symId
+  }
+
   const undoManager = new Y.UndoManager([structure, values, meta], {
     captureTimeout: 500,
     trackedOrigins: new Set([null, ySyncPluginKey]),
@@ -191,6 +230,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     symbols,
     placement,
     deleteNode: (nodeId) => doc.deleteNode(nodeId),
+    validateAllowedType: slotRules.validateAllowedType,
   })
 
   const doc = {
@@ -210,8 +250,12 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     },
 
     getDocType() {
-      const value = meta.get('type')
-      return typeof value === 'string' ? value : null
+      return currentDocType()
+    },
+
+    /** Root `allowedTypes` of this document's type as type strings, or null when unrestricted. */
+    getRootAllowedTypes() {
+      return resolveRootConstraint()?.allowed ?? null
     },
 
     getMeta() {
@@ -254,8 +298,8 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
      * {@link moveNodeRelativeTo} / {@link addNodeRelativeTo} — a `true` result
      * guarantees the corresponding move/add will not throw on type
      * validation. `targetId` may be a node id or a slot id
-     * (`${nodeId}:${slotName}`). `inside` drops on the root are always
-     * allowed.
+     * (`${nodeId}:${slotName}`). `inside` drops on the root are checked
+     * against the document type's `allowedTypes`.
      */
     canDropType(
       childType: string,
@@ -263,9 +307,6 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       position: 'before' | 'after' | 'inside',
       slotName?: string,
     ) {
-      if (position === 'inside' && targetId === tree.getRootId() && !slotName) {
-        return true
-      }
       try {
         const parentId =
           position === 'inside'
@@ -548,15 +589,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
     unlinkSymbol(refNodeId: string) {
       return ydoc.transact(() => {
-        const refNodeMap = values.get(refNodeId)
-        if (!refNodeMap) throw new Error(`Node "${refNodeId}" not found`)
-
-        if (nodeMapType(refNodeMap) !== NODE_TYPE_SYMBOL_REF) {
-          throw new Error(`Node "${refNodeId}" is not a symbol reference`)
-        }
-
-        const symId = symbolRefId(refNodeMap)
-        if (!symId) throw new Error(`Node "${refNodeId}" has no symbolId`)
+        const symId = requireSymbolRefId(refNodeId)
         const symbolYdoc = symbols.get(symId)
         if (!symbolYdoc) throw new Error(`Symbol "${symId}" not found`)
 
@@ -570,6 +603,15 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         const symbolRootChildren = symbolTree.getNodeChildrenFromKey('root')
         if (symbolRootChildren.length === 0)
           throw new Error(`Symbol "${symId}" has no content`)
+
+        for (const childId of symbolRootChildren) {
+          const childMap = symbolValues.get(childId)
+          if (!childMap) continue
+          slotRules.validateAllowedType(
+            position.parentId,
+            nodeMapType(childMap),
+          )
+        }
 
         this.deleteNode(refNodeId)
 
@@ -600,6 +642,40 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         registerReferencedSymbols(this)
 
         return newNodeIds
+      })
+    },
+
+    canCreateSymbolFromNode(nodeId: string) {
+      const nodeType = this.getNodeType(nodeId)
+      if (
+        !nodeType ||
+        nodeType === NODE_TYPE_SLOT ||
+        nodeType === NODE_TYPE_SYMBOL_REF
+      ) {
+        return false
+      }
+      return this.canDropType(NODE_TYPE_SYMBOL_REF, nodeId, 'before')
+    },
+
+    /**
+     * Whether `unlinkSymbol` would succeed: the referenced symbol is loaded,
+     * has content, and every root child type is allowed at the ref's parent.
+     */
+    canUnlinkSymbol(refNodeId: string) {
+      const symId = this.getSymbolRefId(refNodeId)
+      if (!symId) return false
+      const parentId = tree.getNodeParentFromKey(refNodeId)
+      if (!parentId) return false
+      const symbolPageDoc = this.getSymbolPageDoc(symId)
+      if (!symbolPageDoc) return false
+      const childIds = symbolPageDoc.getChildren('root')
+      if (childIds.length === 0) return false
+      return childIds.every((childId) => {
+        const childType = symbolPageDoc.getNodeType(childId)
+        return (
+          childType !== null &&
+          slotRules.isChildTypeAllowed(parentId, childType)
+        )
       })
     },
 

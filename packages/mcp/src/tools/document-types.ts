@@ -14,6 +14,7 @@ const DocumentTypeSchema = z.object({
   displayLabel: z.string().optional(),
   metaSchema: z.record(z.string(), z.unknown()),
   externalFields: z.array(z.string()),
+  allowedTypes: z.array(z.string()),
   richText: z.array(RichTextConstraintSchema),
   references: z.array(ReferenceFieldSchema),
 }) satisfies z.ZodType<DocumentTypeDescriptor>
@@ -25,6 +26,9 @@ const DESCRIPTION = [
   'metadata fields as a JSON Schema. Defaults are not written until something',
   'sets them, so a fresh document reports empty metadata. `references` are the',
   'asset and link fields, written as an id exactly like a component prop.',
+  '`allowedTypes` lists the component types placeable as direct children of',
+  'the document root; empty means unrestricted, and "$symbol-ref" means the',
+  'root accepts symbol references.',
 ].join(' ')
 
 export function registerDocumentTypesTool(

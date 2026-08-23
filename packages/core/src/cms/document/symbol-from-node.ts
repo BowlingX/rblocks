@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import { Ytree } from '#yjs'
 
 import type { NodePlacement } from './node-placement.js'
+import type { SlotRules } from './slot-rules.js'
 
 import {
   type NodeMap,
@@ -27,6 +28,7 @@ interface SymbolFromNodeDeps {
   symbols: Y.Map<Y.Doc>
   placement: NodePlacement
   deleteNode: (nodeId: string) => void
+  validateAllowedType: SlotRules['validateAllowedType']
 }
 
 export function createSymbolFromNodeOps({
@@ -36,6 +38,7 @@ export function createSymbolFromNodeOps({
   symbols,
   placement,
   deleteNode,
+  validateAllowedType,
 }: SymbolFromNodeDeps) {
   function prepare(nodeId: string) {
     const nodeMap = values.get(nodeId)
@@ -44,6 +47,9 @@ export function createSymbolFromNodeOps({
     if (type === NODE_TYPE_SLOT || type === NODE_TYPE_SYMBOL_REF) {
       throw new Error(`Cannot create symbol from "${type}" node`)
     }
+
+    const parentId = tree.getNodeParentFromKey(nodeId)
+    if (parentId) validateAllowedType(parentId, NODE_TYPE_SYMBOL_REF)
 
     const symbolDoc = new Y.Doc({ guid: crypto.randomUUID() })
     const symbolStructure = symbolDoc.getMap<Y.Map<string>>('structure')
@@ -71,6 +77,8 @@ export function createSymbolFromNodeOps({
       if (!values.has(nodeId)) return null
       const position = placement.captureNodePosition(nodeId)
       if (!position) return null
+
+      validateAllowedType(position.parentId, NODE_TYPE_SYMBOL_REF)
 
       symbols.set(prepared.symbolId, prepared.symbolDoc)
       deleteNode(nodeId)

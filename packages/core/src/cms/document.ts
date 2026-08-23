@@ -11,6 +11,7 @@ export {
   type ValidateNodePropsResult,
   validateNodeProps,
 } from './document/node-factory.js'
+export { reachableComponentTypes } from './document/reachable-types.js'
 export type { PreparedSymbol } from './document/symbol-from-node.js'
 export type { SymbolStore } from './document/symbol-runtime.js'
 export {

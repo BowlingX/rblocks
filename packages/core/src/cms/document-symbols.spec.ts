@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
-import { testRegistry } from './__tests__/fixtures.js'
+import { testDocumentTypes, testRegistry } from './__tests__/fixtures.js'
 import { createPageDocument } from './document.js'
 
 function getSymbolPageDocument(
@@ -423,19 +423,19 @@ describe('PageDocument Symbols', () => {
     })
 
     it('should migrate nested symbol subdocs when unlinking', () => {
-      // Create: root -> container -> text
-      // Then: make container a symbol
+      // Create: root -> stack -> text
+      // Then: make stack a symbol
       // Then: inside the symbol, make text a nested symbol
       // Then: unlink the outer symbol
       // Result: the nested symbol ref should still work
 
-      const containerId = doc.addNode('root', 'container', { padding: 10 })
-      doc.addNode(`${containerId}:content`, 'text', {
+      const stackId = doc.addNode('root', 'stack', { gap: 10 })
+      doc.addNode(`${stackId}:children`, 'text', {
         content: 'Nested',
       })
 
       const { symbolId: outerSymbolId, refNodeId: outerRef } =
-        doc.createSymbolFromNode(containerId)
+        doc.createSymbolFromNode(stackId)
 
       // Now edit the outer symbol and make the text a nested symbol
       const outerSymbolYdoc = doc.getSymbolDoc(outerSymbolId)!
@@ -445,7 +445,7 @@ describe('PageDocument Symbols', () => {
       })
       const outerContentId = outerSymbolDoc.getChildren('root')[0]!
       const innerTextIds = outerSymbolDoc.getChildren(
-        `${outerContentId}:content`,
+        `${outerContentId}:children`,
       )
       const innerTextId = innerTextIds[0]!
 
@@ -454,15 +454,15 @@ describe('PageDocument Symbols', () => {
 
       // Verify: the outer symbol now has a nested symbol ref
       const slotChildren = outerSymbolDoc.getChildren(
-        `${outerContentId}:content`,
+        `${outerContentId}:children`,
       )
       expect(outerSymbolDoc.isSymbolRef(slotChildren[0]!)).toBe(true)
 
       // Unlink the outer symbol
-      const newContainerId = doc.unlinkSymbol(outerRef)[0]!
+      const newStackId = doc.unlinkSymbol(outerRef)[0]!
 
       // The inner symbol ref should still be valid
-      const newSlotChildren = doc.getChildren(`${newContainerId}:content`)
+      const newSlotChildren = doc.getChildren(`${newStackId}:children`)
       expect(newSlotChildren).toHaveLength(1)
       expect(doc.isSymbolRef(newSlotChildren[0]!)).toBe(true)
 
@@ -648,6 +648,60 @@ describe('PageDocument Symbols', () => {
       expect(refNodeId).toBeNull()
       expect(doc.getSymbolIds()).toHaveLength(0)
       expect(doc.getChildren('root')).toEqual([])
+    })
+  })
+
+  describe('allowedTypes enforcement', () => {
+    it('rejects converting a node whose parent slot does not accept symbol refs', () => {
+      const containerId = doc.addNode('root', 'container', { padding: 0 })
+      const textId = doc.addNode(`${containerId}:content`, 'text', {
+        content: 'Hi',
+      })
+
+      expect(() => doc.createSymbolFromNode(textId)).toThrow(
+        'Type "$symbol-ref" is not allowed in slot "content" of "container"',
+      )
+      expect(doc.getNode(textId)).not.toBeNull()
+      expect(doc.getSymbolIds()).toHaveLength(0)
+    })
+
+    it('rejects converting a top-level node when the root does not accept symbol refs', () => {
+      const restricted = createPageDocument({
+        ydoc: new Y.Doc(),
+        registry: testRegistry,
+        type: 'restrictedPage',
+        documentTypeRegistry: testDocumentTypes,
+      })
+      const stackId = restricted.addNode('root', 'stack', { gap: 0 })
+
+      expect(() => restricted.createSymbolFromNode(stackId)).toThrow(
+        'not allowed at the root of a "restrictedPage" document',
+      )
+      expect(restricted.getNode(stackId)).not.toBeNull()
+    })
+
+    it('rejects unlinkSymbol when a symbol root child is not allowed at the parent', () => {
+      const stackId = doc.addNode('root', 'stack', { gap: 0 })
+      const { refNodeId } = doc.createSymbolFromNode(stackId)
+      const hostId = doc.addNode('root', 'symbolSlot', {})
+      doc.moveNodeRelativeTo(refNodeId, hostId, 'inside', 'content')
+
+      expect(() => doc.unlinkSymbol(refNodeId)).toThrow(
+        'Type "stack" is not allowed in slot "content" of "symbolSlot"',
+      )
+      expect(doc.getNode(refNodeId)).not.toBeNull()
+    })
+
+    it('canUnlinkSymbol reflects whether unlinking would violate allowedTypes', () => {
+      const stackId = doc.addNode('root', 'stack', { gap: 0 })
+      const { refNodeId } = doc.createSymbolFromNode(stackId)
+
+      expect(doc.canUnlinkSymbol(refNodeId)).toBe(true)
+
+      const hostId = doc.addNode('root', 'symbolSlot', {})
+      doc.moveNodeRelativeTo(refNodeId, hostId, 'inside', 'content')
+
+      expect(doc.canUnlinkSymbol(refNodeId)).toBe(false)
     })
   })
 })

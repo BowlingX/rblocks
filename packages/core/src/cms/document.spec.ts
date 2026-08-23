@@ -6,7 +6,12 @@ import * as Y from 'yjs'
 
 import { defineComponent, field } from '#schema'
 
-import { stackSchema, testRegistry, textSchema } from './__tests__/fixtures.js'
+import {
+  stackSchema,
+  testDocumentTypes,
+  testRegistry,
+  textSchema,
+} from './__tests__/fixtures.js'
 import {
   NODE_TYPE_SLOT,
   type SchemaRegistry,
@@ -575,6 +580,89 @@ describe('PageDocument', () => {
 
       expect(doc.canDropType('text', 'nonexistent-id', 'inside')).toBe(false)
       expect(doc.canDropType('text', containerId, 'inside', 'nope')).toBe(false)
+    })
+  })
+
+  describe('root allowedTypes', () => {
+    function createRestrictedDoc(type: string) {
+      return createPageDocument({
+        ydoc,
+        registry: testRegistry,
+        type,
+        documentTypeRegistry: testDocumentTypes,
+      })
+    }
+
+    it('canDropType consults the document type at the root', () => {
+      const doc = createRestrictedDoc('restrictedPage')
+
+      expect(doc.canDropType('stack', 'root', 'inside')).toBe(true)
+      expect(doc.canDropType('text', 'root', 'inside')).toBe(false)
+    })
+
+    it('checks the root constraint for before/after against top-level nodes', () => {
+      const doc = createRestrictedDoc('restrictedPage')
+      const stackId = doc.addNode('root', 'stack', { gap: 0 })
+
+      expect(doc.canDropType('container', stackId, 'before')).toBe(true)
+      expect(doc.canDropType('text', stackId, 'after')).toBe(false)
+    })
+
+    it('addNode throws for a type not allowed at the root', () => {
+      const doc = createRestrictedDoc('restrictedPage')
+
+      expect(() => doc.addNode('root', 'text', { content: 'Hi' })).toThrow(
+        'Type "text" is not allowed at the root of a "restrictedPage" document',
+      )
+    })
+
+    it('rejects moving a disallowed type next to a top-level node', () => {
+      const doc = createRestrictedDoc('restrictedPage')
+      const containerId = doc.addNode('root', 'container', { padding: 0 })
+      const textId = doc.addNode(`${containerId}:content`, 'text', {
+        content: 'Hi',
+      })
+
+      expect(() =>
+        doc.moveNodeRelativeTo(textId, containerId, 'after'),
+      ).toThrow('not allowed at the root')
+    })
+
+    it('rejects symbol refs at the root unless symbolRef is listed', () => {
+      const doc = createRestrictedDoc('restrictedPage')
+
+      expect(() => doc.addSymbolRef('root', 'sym-1')).toThrow(
+        'not allowed at the root',
+      )
+    })
+
+    it('allows symbol refs at the root when symbolRef is listed', () => {
+      const doc = createRestrictedDoc('symbolFriendlyPage')
+
+      expect(() => doc.addSymbolRef('root', 'sym-1')).not.toThrow()
+    })
+
+    it('admits symbol refs into a slot listing symbolRef', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const hostId = doc.addNode('root', 'symbolSlot', {})
+      const containerId = doc.addNode('root', 'container', { padding: 0 })
+
+      expect(() => doc.addSymbolRef(`${hostId}:content`, 'sym-1')).not.toThrow()
+      expect(() => doc.addSymbolRef(`${containerId}:content`, 'sym-2')).toThrow(
+        'not allowed in slot "content" of "container"',
+      )
+    })
+
+    it('applies the constraint once meta.type syncs in', () => {
+      const doc = createPageDocument({
+        ydoc,
+        registry: testRegistry,
+        documentTypeRegistry: testDocumentTypes,
+      })
+
+      expect(doc.canDropType('text', 'root', 'inside')).toBe(true)
+      ydoc.getMap('meta').set('type', 'restrictedPage')
+      expect(doc.canDropType('text', 'root', 'inside')).toBe(false)
     })
   })
 

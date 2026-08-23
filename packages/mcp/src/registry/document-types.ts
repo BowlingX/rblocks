@@ -9,6 +9,7 @@ export interface DocumentTypeDescriptor extends FieldConstraints {
   displayLabel?: string
   metaSchema: Record<string, unknown>
   externalFields: string[]
+  allowedTypes: string[]
 }
 
 function projectDocumentSchema(
@@ -22,6 +23,7 @@ function projectDocumentSchema(
   const descriptor: DocumentTypeDescriptor = {
     type,
     metaSchema: jsonSchema,
+    allowedTypes: (schema.allowedTypes ?? []).map((t) => t.type),
     ...fields,
   }
   if (schema.displayLabel !== undefined) {

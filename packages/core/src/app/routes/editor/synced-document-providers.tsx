@@ -71,8 +71,13 @@ export function SyncedDocumentProviders({
 
   const doc = useMemo(
     () =>
-      createPageDocument({ ydoc, registry: config.schemaRegistry, documentId }),
-    [ydoc, config.schemaRegistry, documentId],
+      createPageDocument({
+        ydoc,
+        registry: config.schemaRegistry,
+        documentId,
+        documentTypeRegistry: config.documentTypeRegistry,
+      }),
+    [ydoc, config.schemaRegistry, documentId, config.documentTypeRegistry],
   )
 
   const externalDataStore = useMemo(() => {

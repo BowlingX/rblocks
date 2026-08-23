@@ -6,6 +6,18 @@ import type { EditOp } from './ops.js'
 
 type MoveOp = Extract<EditOp, { op: 'move' }>
 
+export function disallowedChildMessage(parentId: string, childType: string) {
+  const symbolRef = childType === NODE_TYPE_SYMBOL_REF
+  if (parentId === 'root') {
+    return symbolRef
+      ? `This document type does not accept symbol references at its root. A root that restricts its children must list "${NODE_TYPE_SYMBOL_REF}" in the document type's allowedTypes.`
+      : `"${childType}" is not an allowed root child of this document type. list_document_types shows each type's root allowedTypes.`
+  }
+  return symbolRef
+    ? `This slot does not accept symbol references. A slot that restricts its children must list "${NODE_TYPE_SYMBOL_REF}" in allowedTypes.`
+    : `"${childType}" is not an allowed child of "${parentId}". Check the slot's allowedTypes with describe_component.`
+}
+
 function landingProblem(
   doc: PageDocument<SchemaRegistry>,
   op: MoveOp,
@@ -19,7 +31,7 @@ function landingProblem(
     return `"${op.node}" cannot be moved into itself or into its own subtree.`
   }
   if (doc.canDropType(nodeType, op.target, op.position, op.slot)) return null
-  return `"${nodeType}" is not an allowed child of "${parentId}". Check the slot's allowedTypes with describe_component.`
+  return disallowedChildMessage(parentId, nodeType)
 }
 
 /**

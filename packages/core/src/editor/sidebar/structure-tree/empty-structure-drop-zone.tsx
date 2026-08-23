@@ -1,6 +1,6 @@
 'use client'
 
-import { type DragEvent, useCallback, useState } from 'react'
+import { type DragEvent, useCallback, useMemo, useState } from 'react'
 
 import { cx } from 'cva'
 import { FormattedMessage, useIntl } from 'react-intl'
@@ -9,6 +9,7 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 
 import { DRAG_TYPE_CREATE } from '#ui/dnd-constants'
 
+import { useEditorStore } from '../../editor-store-context.js'
 import { messages } from './empty-structure-drop-zone.lang.js'
 import styles from './empty-structure-drop-zone.module.css'
 
@@ -24,20 +25,40 @@ interface Props {
 export function EmptyStructureDropZone({ doc }: Props) {
   const intl = useIntl()
   const [over, setOver] = useState(false)
+  const draggedComponentType = useEditorStore((s) => s.draggedComponentType)
 
-  const handleDragEnter = useCallback((event: DragEvent<HTMLDivElement>) => {
-    if (event.dataTransfer.types.includes(DRAG_TYPE_CREATE)) {
-      event.preventDefault()
-      setOver(true)
-    }
-  }, [])
+  const acceptsDraggedType = useMemo(
+    () =>
+      draggedComponentType === null ||
+      doc.canDropType(draggedComponentType, 'root', 'inside'),
+    [doc, draggedComponentType],
+  )
 
-  const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
-    if (event.dataTransfer.types.includes(DRAG_TYPE_CREATE)) {
-      event.preventDefault()
-      event.dataTransfer.dropEffect = 'copy'
-    }
-  }, [])
+  const handleDragEnter = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      if (
+        acceptsDraggedType &&
+        event.dataTransfer.types.includes(DRAG_TYPE_CREATE)
+      ) {
+        event.preventDefault()
+        setOver(true)
+      }
+    },
+    [acceptsDraggedType],
+  )
+
+  const handleDragOver = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      if (
+        acceptsDraggedType &&
+        event.dataTransfer.types.includes(DRAG_TYPE_CREATE)
+      ) {
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'copy'
+      }
+    },
+    [acceptsDraggedType],
+  )
 
   const handleDragLeave = useCallback(() => {
     setOver(false)
@@ -50,6 +71,7 @@ export function EmptyStructureDropZone({ doc }: Props) {
       event.preventDefault()
       event.stopPropagation()
       setOver(false)
+      if (!doc.canDropType(componentType, 'root', 'inside')) return
       doc.addNode('root', componentType)
     },
     [doc],

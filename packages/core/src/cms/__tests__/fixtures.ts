@@ -1,4 +1,10 @@
-import { defineComponent, field } from '#schema'
+import {
+  type DocumentTypeRegistry,
+  defineComponent,
+  defineDocument,
+  field,
+  symbolRef,
+} from '#schema'
 
 import type { SchemaRegistry } from '../document.js'
 
@@ -107,6 +113,14 @@ export const coloredSchema = defineComponent({
   defaultValues: () => ({ label: '' }),
 })
 
+export const symbolSlotSchema = defineComponent({
+  type: 'symbolSlot',
+  props: field.object({}),
+  slots: {
+    content: { label: 'Content', allowedTypes: [textSchema, symbolRef] },
+  },
+})
+
 export const testRegistry = {
   text: textSchema,
   stack: stackSchema,
@@ -116,4 +130,18 @@ export const testRegistry = {
   nestedDefaults: nestedDefaultsSchema,
   overrideDefaults: overrideDefaultsSchema,
   colored: coloredSchema,
+  symbolSlot: symbolSlotSchema,
 } satisfies SchemaRegistry
+
+export const testDocumentTypes = {
+  restrictedPage: defineDocument({
+    type: 'restrictedPage',
+    meta: field.object({}),
+    allowedTypes: [stackSchema, containerSchema],
+  }),
+  symbolFriendlyPage: defineDocument({
+    type: 'symbolFriendlyPage',
+    meta: field.object({}),
+    allowedTypes: [stackSchema, symbolRef],
+  }),
+} satisfies DocumentTypeRegistry

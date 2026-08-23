@@ -1,8 +1,11 @@
 import { asset, link } from '@rblocks/core/fields'
+import { symbolRef } from '@rblocks/core/schema'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { projectDocumentTypeRegistry } from './document-types.js'
+
+const heroSchema = { type: 'hero', props: z.object({}) }
 
 const registry = {
   page: {
@@ -14,6 +17,12 @@ const registry = {
     }),
     externalFields: [],
   },
+  landing: {
+    type: 'landing',
+    meta: z.object({}),
+    allowedTypes: [heroSchema, symbolRef],
+    externalFields: [],
+  },
 }
 
 describe('projectDocumentTypeRegistry', () => {
@@ -22,6 +31,12 @@ describe('projectDocumentTypeRegistry', () => {
       { path: 'ogImageUrl', kind: 'asset', multiple: false },
       { path: 'related', kind: 'link', multiple: false },
     ])
+  })
+
+  it('projects root allowedTypes to type strings, empty when absent', () => {
+    const [page, landing] = projectDocumentTypeRegistry(registry)
+    expect(page?.allowedTypes).toEqual([])
+    expect(landing?.allowedTypes).toEqual(['hero', '$symbol-ref'])
   })
 
   it('stubs the reference definitions in metaSchema like a component does', () => {

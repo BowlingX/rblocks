@@ -97,11 +97,22 @@ const documentTypeRegistry: DocumentTypeRegistry = {
     }),
     externalFields: [],
   },
+  restrictedPage: {
+    type: 'restrictedPage',
+    meta: z.object({}),
+    allowedTypes: [registry['slider']!, registry['stack']!],
+    externalFields: [],
+  },
 }
 const documentTypes = projectDocumentTypeRegistry(documentTypeRegistry)
 
 function makeDoc(type?: string) {
-  return createPageDocument({ ydoc: new Y.Doc(), registry, type })
+  return createPageDocument({
+    ydoc: new Y.Doc(),
+    registry,
+    type,
+    documentTypeRegistry,
+  })
 }
 
 function check(doc: ReturnType<typeof makeDoc>, ...ops: EditOp[]) {
@@ -122,6 +133,56 @@ describe('runtimeOpProblems', () => {
     expect(
       check(doc, { op: 'add_component', parent: 'root', type: 'hero' }),
     ).toEqual([])
+  })
+
+  it('allows an accepted type at a restricted root', () => {
+    const doc = makeDoc('restrictedPage')
+    expect(
+      check(doc, { op: 'add_component', parent: 'root', type: 'slider' }),
+    ).toEqual([])
+  })
+
+  it('rejects a type the document root does not accept', () => {
+    const doc = makeDoc('restrictedPage')
+    const problems = check(doc, {
+      op: 'add_component',
+      parent: 'root',
+      type: 'hero',
+    })
+    expect(problems[0]?.message).toContain('not an allowed root child')
+  })
+
+  it('rejects a symbol ref at a root that does not list $symbol-ref', () => {
+    const doc = makeDoc('restrictedPage')
+    const problems = runtimeOpProblems(
+      doc,
+      [{ op: 'add_symbol_ref', parent: 'root', symbol: 'row-1' }],
+      {
+        components,
+        schemaRegistry: registry,
+        documentTypes,
+        documentTypeRegistry,
+        symbols: new Map([[0, 'doc-1']]),
+        assets: new Map(),
+        links: new Map(),
+      },
+    )
+    expect(problems[0]?.message).toContain(
+      'does not accept symbol references at its root',
+    )
+  })
+
+  it('rejects moving a disallowed type next to a top-level node', () => {
+    const doc = makeDoc('restrictedPage')
+    const slider = doc.addNode('root', 'slider')
+    const hero = doc.addNode(`${slider}:slides`, 'hero')
+    const problems = check(doc, {
+      op: 'move',
+      node: hero,
+      target: slider,
+      position: 'after',
+    })
+    expect(problems[0]?.message).toContain('not an allowed root child')
   })
 
   it('allows an accepted type into a real slot', () => {

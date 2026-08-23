@@ -3,7 +3,9 @@ import { assertType, describe, it } from 'vitest'
 import type { DefaultSlotChild } from './component.js'
 
 import { defineComponent } from './component.js'
+import { defineDocument } from './document.js'
 import { field } from './fields/index.js'
+import { symbolRef } from './symbol-ref.js'
 
 const textSchema = defineComponent({
   type: 'text',
@@ -128,6 +130,33 @@ describe('defineComponent allowedTypes', () => {
       },
     })
     assertType<{ type: 'restricted' }>(result)
+  })
+
+  it('keeps defaultSlots constrained when allowedTypes includes symbolRef', () => {
+    const result = defineComponent({
+      type: 'withSymbols',
+      props: field.object({}),
+      slots: {
+        content: { label: 'Content', allowedTypes: [textSchema, symbolRef] },
+      },
+      defaultSlots: {
+        content: [
+          { type: 'text', props: { content: 'hello' } },
+          // @ts-expect-error - image is not in allowedTypes
+          { type: 'image', props: { src: '/a.png', alt: 'A' } },
+        ],
+      },
+    })
+    assertType<{ type: 'withSymbols' }>(result)
+  })
+
+  it('accepts allowedTypes with symbolRef on a document schema', () => {
+    const result = defineDocument({
+      type: 'page',
+      meta: field.object({}),
+      allowedTypes: [textSchema, symbolRef],
+    })
+    assertType<{ type: 'page' }>(result)
   })
 
   it('rejects wrong props for allowed type in defaultSlots', () => {

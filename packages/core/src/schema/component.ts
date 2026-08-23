@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import type { ComponentEditorConfig, EditorApiMethods } from './editor/index.js'
 import type { FieldPathScope } from './field-paths.js'
+import type { SymbolRefAllowed } from './symbol-ref.js'
 import type {
   ExternalFieldMeta,
   ExternalFieldSelect,
@@ -30,14 +31,17 @@ export type DefaultSlotChild<
     : never
 
 type SlotAllowedChildren<TSlot extends SlotDef> =
-  TSlot['allowedTypes'] extends readonly (infer TAllowed extends
-    ComponentSchemaInput)[]
-    ? DefaultSlotChild<TAllowed>
+  TSlot['allowedTypes'] extends readonly (infer TAllowed)[]
+    ? TAllowed extends ComponentSchemaInput
+      ? DefaultSlotChild<TAllowed>
+      : never
     : DefaultSlotChild
+
+export type AllowedChildType = ComponentSchemaInput | SymbolRefAllowed
 
 export interface SlotDef {
   label?: string
-  allowedTypes?: ComponentSchemaInput[]
+  allowedTypes?: AllowedChildType[]
 }
 
 export interface ComponentSchemaInput<

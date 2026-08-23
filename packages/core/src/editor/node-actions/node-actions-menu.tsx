@@ -80,12 +80,18 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
               <FormattedMessage defaultMessage="Edit Symbol" />
             </Menu.Item>
           )}
-          <Menu.Item onClick={handleUnlinkSymbol}>
+          <Menu.Item
+            onClick={handleUnlinkSymbol}
+            disabled={!doc.canUnlinkSymbol(nodeId)}
+          >
             <FormattedMessage defaultMessage="Unlink Symbol" />
           </Menu.Item>
         </>
       ) : (
-        <Menu.Item onClick={handleCreateSymbol}>
+        <Menu.Item
+          onClick={handleCreateSymbol}
+          disabled={!doc.canCreateSymbolFromNode(nodeId)}
+        >
           <FormattedMessage defaultMessage="Create Symbol" />
         </Menu.Item>
       )}
