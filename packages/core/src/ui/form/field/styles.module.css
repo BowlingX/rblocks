@@ -1,14 +1,4 @@
-/**
- * Base UI Field - CSS Variables Reference
- *
- * Data attributes for state (on root and label):
- *   [data-dirty]          Present when the field value has been modified
- *   [data-touched]        Present when the field has been focused and blurred
- *   [data-valid]          Present when the field passes validation
- *   [data-invalid]        Present when the field fails validation
- *   [data-focused]        Present when the field control is focused
- *   [data-disabled]       Present when the field is disabled
- */
+/* See https://base-ui.com/react/components/field#api-reference */
 
 @layer blocks.components {
   .helperIcon {
@@ -44,9 +34,8 @@
     border-end-start-radius: 0;
   }
 
-  /* fallow-ignore-next-line css-selector-complexity -- radio groups, switches and groups need the grouped layout */
-  .controlWrapper:has([role='radiogroup'], [role='switch'], [role='group'])
-    > .error {
+  /* fallow-ignore-next-line css-selector-complexity -- radio groups and switches need the grouped layout */
+  .controlWrapper:has([role='radiogroup'], [role='switch']) > .error {
     position: static;
     background-color: transparent;
     border-inline-start: none;

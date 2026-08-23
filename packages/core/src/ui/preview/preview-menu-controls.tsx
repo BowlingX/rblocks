@@ -1,0 +1,55 @@
+'use client'
+
+import { cx } from 'cva'
+import { ChevronLeft, Maximize, Minimize, RotateCw } from 'lucide-react'
+import { useIntl } from 'react-intl'
+
+import { Button } from '#ui/button'
+import { IconButton } from '#ui/icon-button'
+import { ToggleButton } from '#ui/toggle-button'
+
+import { usePreviewStore } from './preview-context.js'
+import { messages } from './preview.lang.js'
+import styles from './styles.module.css'
+
+export interface PreviewMenuControlsProps {
+  /** Shows a back button when provided */
+  onBack?: () => void
+  className?: string
+}
+
+/** Back, reload and fullscreen controls for the preview topbar. */
+export function MenuControls({ onBack, className }: PreviewMenuControlsProps) {
+  const intl = useIntl()
+  const reload = usePreviewStore((state) => state.reload)
+  const fullscreen = usePreviewStore((state) => state.fullscreen)
+  const setFullscreen = usePreviewStore((state) => state.setFullscreen)
+
+  return (
+    <div className={cx(styles['menuControls'], className)}>
+      {onBack && (
+        <Button
+          variant="ghost"
+          size="sm"
+          startIcon={<ChevronLeft />}
+          onClick={onBack}
+        >
+          {intl.formatMessage(messages.back)}
+        </Button>
+      )}
+      <IconButton
+        aria-label={intl.formatMessage(messages.reload)}
+        onClick={reload}
+      >
+        <RotateCw />
+      </IconButton>
+      <ToggleButton
+        icon={<Maximize />}
+        activeIcon={<Minimize />}
+        pressed={fullscreen}
+        onPressedChange={setFullscreen}
+        aria-label={intl.formatMessage(messages.fullscreen)}
+      />
+    </div>
+  )
+}

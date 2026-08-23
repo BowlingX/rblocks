@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+
 import preview from '#.storybook/preview'
 import { Button } from '#ui/button'
 import { Collapsible } from '#ui/collapsible'
@@ -42,6 +44,45 @@ export const Left = meta.story({
       </div>
     ),
   ],
+})
+
+/**
+ * Arrow keys resize the sidebar via the focused handle.
+ */
+export const KeyboardResize = meta.story({
+  args: {
+    position: 'left',
+    title: 'Layers',
+    header: 'Layers',
+    children: (
+      <Collapsible title="Layer 1" defaultOpen>
+        <Switch label="Visible" defaultChecked />
+      </Collapsible>
+    ),
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ height: '100vh', paddingTop: '3rem' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const handle = canvas.getByRole('slider', { name: 'Resize left sidebar' })
+    expect(handle).toHaveAttribute('aria-valuenow', '280')
+
+    handle.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => {
+      expect(handle).toHaveAttribute('aria-valuenow', '290')
+    })
+
+    await userEvent.keyboard('{ArrowLeft}')
+    await waitFor(() => {
+      expect(handle).toHaveAttribute('aria-valuenow', '280')
+    })
+  },
 })
 
 /**

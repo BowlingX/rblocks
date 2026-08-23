@@ -145,6 +145,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "/bfzrI": [
+    {
+      "type": 0,
+      "value": "Tablet"
+    }
+  ],
   "/oY1m/": [
     {
       "type": 0,
@@ -203,6 +209,12 @@
     {
       "type": 1,
       "value": "name"
+    }
+  ],
+  "0oes+1": [
+    {
+      "type": 0,
+      "value": "The document could not be loaded."
     }
   ],
   "0t8z1W": [
@@ -307,10 +319,22 @@
       "value": "Session expired"
     }
   ],
+  "3OrdgP": [
+    {
+      "type": 0,
+      "value": "Exit fullscreen"
+    }
+  ],
   "3XyF4d": [
     {
       "type": 0,
       "value": "Redo"
+    }
+  ],
+  "3a5wL8": [
+    {
+      "type": 0,
+      "value": "Active"
     }
   ],
   "3kbIhS": [
@@ -667,6 +691,12 @@
       "value": "Next"
     }
   ],
+  "9+b1sa": [
+    {
+      "type": 0,
+      "value": "Viewport width"
+    }
+  ],
   "9B4ofi": [
     {
       "type": 0,
@@ -793,6 +823,16 @@
     {
       "type": 0,
       "value": "Force download"
+    }
+  ],
+  "AnykoJ": [
+    {
+      "type": 0,
+      "value": "Until "
+    },
+    {
+      "type": 1,
+      "value": "date"
     }
   ],
   "AyGauy": [
@@ -1123,6 +1163,12 @@
       "value": "Clear color"
     }
   ],
+  "GWtmtu": [
+    {
+      "type": 0,
+      "value": "Mobile"
+    }
+  ],
   "Ga4MM0": [
     {
       "type": 0,
@@ -1253,6 +1299,18 @@
     {
       "type": 0,
       "value": "Link"
+    }
+  ],
+  "JEOqTx": [
+    {
+      "type": 0,
+      "value": "Clear simulated date"
+    }
+  ],
+  "JJNc3c": [
+    {
+      "type": 0,
+      "value": "Previous"
     }
   ],
   "JKh7o+": [
@@ -1493,6 +1551,12 @@
       "value": "e.g. MacBook Touch ID"
     }
   ],
+  "MqPUO/": [
+    {
+      "type": 0,
+      "value": "Viewport height"
+    }
+  ],
   "Mtkgev": [
     {
       "type": 0,
@@ -1581,6 +1645,12 @@
     {
       "type": 0,
       "value": "Collapse row"
+    }
+  ],
+  "OK5+Fh": [
+    {
+      "type": 0,
+      "value": "Variant"
     }
   ],
   "ORGv1Q": [
@@ -1891,6 +1961,12 @@
       "value": "Hands access to an application running on your device. Continue only if you started this request yourself."
     }
   ],
+  "Sjo1P4": [
+    {
+      "type": 0,
+      "value": "Custom"
+    }
+  ],
   "Sprtdj": [
     {
       "type": 0,
@@ -1925,6 +2001,12 @@
     {
       "type": 0,
       "value": "Dismiss"
+    }
+  ],
+  "TJo5E6": [
+    {
+      "type": 0,
+      "value": "Preview"
     }
   ],
   "TREF5U": [
@@ -2229,6 +2311,12 @@
       "value": "The original location no longer exists — choose where to restore this item."
     }
   ],
+  "YQN3JK": [
+    {
+      "type": 0,
+      "value": "W"
+    }
+  ],
   "YTOYaZ": [
     {
       "type": 0,
@@ -2297,6 +2385,12 @@
     {
       "type": 0,
       "value": "Yes"
+    }
+  ],
+  "aCP8AA": [
+    {
+      "type": 0,
+      "value": "Simulated date"
     }
   ],
   "aEhjYg": [
@@ -2371,6 +2465,20 @@
       "value": "Edit image"
     }
   ],
+  "bIPJB0": [
+    {
+      "type": 0,
+      "value": "Preview "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " viewport"
+    }
+  ],
   "bJEU5f": [
     {
       "type": 0,
@@ -2419,6 +2527,12 @@
       "value": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
     }
   ],
+  "byP6IC": [
+    {
+      "type": 0,
+      "value": "Selected"
+    }
+  ],
   "c39xBf": [
     {
       "type": 0,
@@ -2459,6 +2573,12 @@
     {
       "type": 0,
       "value": "Remove asset"
+    }
+  ],
+  "cbcf2z": [
+    {
+      "type": 0,
+      "value": "Resize viewport height"
     }
   ],
   "cl4pKG": [
@@ -2653,6 +2773,12 @@
       "value": "Crop height"
     }
   ],
+  "fKxlgD": [
+    {
+      "type": 0,
+      "value": "Always active"
+    }
+  ],
   "fTHhSB": [
     {
       "type": 0,
@@ -2769,6 +2895,12 @@
     {
       "type": 1,
       "value": "client"
+    }
+  ],
+  "hLAkBx": [
+    {
+      "type": 0,
+      "value": "Resize viewport width"
     }
   ],
   "hVYDVU": [
@@ -2955,6 +3087,12 @@
       "value": "Video"
     }
   ],
+  "kDL7lA": [
+    {
+      "type": 0,
+      "value": "H"
+    }
+  ],
   "kNLPWW": [
     {
       "type": 0,
@@ -3107,6 +3245,12 @@
       "value": "Changes saved locally"
     }
   ],
+  "mLvo/E": [
+    {
+      "type": 0,
+      "value": "This document has no content yet."
+    }
+  ],
   "nAC6CH": [
     {
       "type": 1,
@@ -3133,6 +3277,18 @@
     {
       "type": 0,
       "value": "Could not reorder the folder. Please try again."
+    }
+  ],
+  "o4liFE": [
+    {
+      "type": 0,
+      "value": "The preview failed to load"
+    }
+  ],
+  "oDoI6l": [
+    {
+      "type": 0,
+      "value": "Nothing to preview"
     }
   ],
   "oJm2bE": [
@@ -3181,6 +3337,12 @@
     {
       "type": 0,
       "value": "Aperture"
+    }
+  ],
+  "ofVh9i": [
+    {
+      "type": 0,
+      "value": "Exit preview"
     }
   ],
   "ogRMFK": [
@@ -3283,6 +3445,12 @@
     {
       "type": 0,
       "value": "A slug is required."
+    }
+  ],
+  "qFhOiV": [
+    {
+      "type": 0,
+      "value": "Toggle fullscreen"
     }
   ],
   "qK912r": [
@@ -3461,6 +3629,12 @@
       "value": "File storage is not configured on this server."
     }
   ],
+  "tHSb8p": [
+    {
+      "type": 0,
+      "value": "Desktop"
+    }
+  ],
   "tJD2B0": [
     {
       "type": 0,
@@ -3565,6 +3739,12 @@
       "value": "Zoom Out"
     }
   ],
+  "upZue/": [
+    {
+      "type": 0,
+      "value": "Reload preview"
+    }
+  ],
   "uvOOhc": [
     {
       "type": 0,
@@ -3647,6 +3827,12 @@
     {
       "type": 0,
       "value": "Actions"
+    }
+  ],
+  "wNxjEk": [
+    {
+      "type": 0,
+      "value": "Loading preview"
     }
   ],
   "wS3NwB": [
@@ -3743,6 +3929,16 @@
     {
       "type": 0,
       "value": "Selection"
+    }
+  ],
+  "xZV/vP": [
+    {
+      "type": 0,
+      "value": "From "
+    },
+    {
+      "type": 1,
+      "value": "date"
     }
   ],
   "xo6xYn": [

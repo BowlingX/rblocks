@@ -34,8 +34,9 @@ const numberForm = componentSchemaToFormSchemaProps(
         .min(0),
       discount: field
         .number({
-          label: 'Discount (%)',
+          label: 'Discount',
           description: 'Discount percentage',
+          unit: '%',
         })
         .max(100),
       rating: field

@@ -22,84 +22,22 @@ import type { StaticDocument } from './types.js'
 
 import { renderAsync } from '../__tests__/render-helpers.js'
 import { resolveActionFrom } from '../__tests__/resolver-helpers.js'
+import {
+  ContainerComponent,
+  ProductComponent,
+  RichBlockComponent,
+  TextComponent,
+  containerSchema,
+  productSchema,
+  productsInput,
+  richTextSchema,
+  textSchema,
+  type ProductData,
+} from '../__tests__/static-render-fixtures.js'
 import { collectStaticExternalData } from './external-collect.js'
 import { StaticPageRenderer } from './renderer.js'
 import styles from './renderer.module.css'
 import { serializeDocument } from './serialize.js'
-
-const textSchema = defineComponent({
-  type: 'text',
-  props: field.object({
-    content: field.string(),
-  }),
-})
-
-function TextComponent({ content }: PropsOf<typeof textSchema>) {
-  return <p data-testid="text">{content}</p>
-}
-
-const richTextSchema = defineComponent({
-  type: 'richblock',
-  props: field.object({
-    body: field.richtext(),
-  }),
-})
-
-function RichBlockComponent({ body }: PropsOf<typeof richTextSchema>) {
-  return <div data-testid="richblock">{body}</div>
-}
-
-interface ProductData {
-  price: number
-  currency: string
-}
-
-const productsInput = defineResolverInput<ProductData>()({
-  name: 'products',
-  input: field.object({ sku: field.string({ label: 'SKU' }) }),
-})
-
-const productSchema = defineComponent({
-  type: 'product',
-  props: field.object({
-    name: field.string(),
-    details: field.external(productsInput),
-  }),
-})
-
-function ProductComponent({ name, details }: PropsOf<typeof productSchema>) {
-  if (details.status === 'error') {
-    return <div data-testid="product-error">Error loading {name}</div>
-  }
-  return (
-    <div data-testid="product">
-      <span data-testid="product-name">{name}</span>
-      <span data-testid="product-sku">{details.input.sku}</span>
-      <span data-testid="product-price">
-        {details.data?.price} {details.data?.currency}
-      </span>
-    </div>
-  )
-}
-
-const containerSchema = defineComponent({
-  type: 'container',
-  props: field.object({
-    title: field.string(),
-  }),
-  slots: {
-    children: { label: 'Content' },
-  },
-})
-
-function ContainerComponent({ title, slots }: PropsOf<typeof containerSchema>) {
-  return (
-    <section data-testid="container">
-      <div data-testid="container-title">{title}</div>
-      <div data-testid="container-children">{slots.children}</div>
-    </section>
-  )
-}
 
 const nestedRichTextSchema = defineComponent({
   type: 'nestedrich',

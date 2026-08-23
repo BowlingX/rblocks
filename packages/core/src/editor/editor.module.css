@@ -4,13 +4,3 @@
     gap: 32px;
   }
 }
-
-@layer blocks.modifiers {
-  .page1 {
-    width: 1115px;
-  }
-
-  .page2 {
-    width: 480px;
-  }
-}

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { expect } from 'storybook/test'
+
 import preview from '#.storybook/preview'
 
 import { NumberField } from './number-field.js'
@@ -69,6 +71,21 @@ export const DecimalStep = meta.story({
 })
 
 /**
+ * With a unit suffix rendered at the end of the field
+ */
+export const WithUnit = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  args: {
+    defaultValue: 1024,
+    min: 0,
+    unit: 'px',
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.textContent).toContain('px')
+  },
+})
+
+/**
  * Without increment/decrement buttons
  */
 export const WithoutButtons = meta.story({
@@ -91,7 +108,7 @@ export const Disabled = meta.story({
 })
 
 /**
- * Readonly state — shows value but prevents editing
+ * Readonly state
  */
 export const Readonly = meta.story({
   parameters: { a11y: { test: 'todo' } },

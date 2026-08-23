@@ -1,0 +1,36 @@
+@layer blocks.components {
+  .overlay {
+    position: fixed;
+    inset-block-start: var(--blocks-topbar-height);
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--blocks-z-chrome);
+    background-color: var(--blocks-muted);
+    outline: none;
+  }
+
+  .state {
+    block-size: 100%;
+    display: grid;
+    place-items: center;
+  }
+
+  .stateContent {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--blocks-spacing-md);
+    text-align: center;
+  }
+
+  .stateActions {
+    display: flex;
+    gap: var(--blocks-spacing-sm);
+  }
+
+  .topbarControls {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+  }
+}

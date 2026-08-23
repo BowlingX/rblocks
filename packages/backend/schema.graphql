@@ -198,6 +198,20 @@ type Document implements Node {
     """The method to use when ordering `PublishedTree`."""
     orderBy: [PublishedTreeOrderBy!] = [PRIMARY_KEY_ASC]
   ): PublishedTreeConnection!
+
+  """
+  The fully resolved content of this document as JSON, with all `$symbol-ref`
+  nodes replaced inline recursively. With `variantId`, returns that draft
+  variant; nested symbols resolve to their variant active at `at` (else their
+  baseline). Null when unreadable or empty. Only computed when requested.
+  """
+  resolvedDocument(at: Datetime, variantId: UUID): JSON
+
+  """
+  Document IDs of every symbol embedded transitively in this document's
+  resolved content.
+  """
+  inlinedSymbolIds(at: Datetime, variantId: UUID): [UUID!]!
 }
 
 """
@@ -5852,9 +5866,10 @@ type PageNode implements DocumentTree & Node {
 
   """
   The fully resolved document content as JSON. All `$symbol-ref` nodes are
-  replaced inline with the referenced symbol's content, recursively. The same
-  variant-selection `at` (or `variantId` for draft) is propagated into
-  nested symbols. Only computed when requested.
+  replaced inline with the referenced symbol's content, recursively. `at`
+  selects the variant window: in published mode for the page and all nested
+  symbols, in draft mode (`variantId` given) for nested symbols only.
+  Only computed when requested.
   """
   resolvedDocument(at: Datetime, variantId: UUID): JSON
 

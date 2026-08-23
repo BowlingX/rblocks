@@ -1,7 +1,4 @@
-/**
- * Popover
- * See https://base-ui.com/react/components/popover#api-reference
- */
+/* See https://base-ui.com/react/components/popover#api-reference */
 
 @layer blocks.components {
   .trigger {
@@ -17,6 +14,7 @@
 
   .positioner {
     outline: none;
+    z-index: var(--blocks-z-popup);
   }
 
   .title {

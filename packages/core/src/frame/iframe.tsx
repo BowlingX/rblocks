@@ -26,6 +26,10 @@ interface IFrameProps extends React.PropsWithChildren<
    * through to the parent canvas via the event blocker overlay.
    */
   interactive?: boolean
+  /** Allows native scrolling inside the iframe (canvas frames hide scrollbars). */
+  scrollable?: boolean
+  /** Additional class for the wrapper element around the iframe. */
+  rootClassName?: string
 }
 
 function inheritParentLang(target: Document) {
@@ -100,12 +104,31 @@ function EventBlocker({ visible }: { visible: boolean }) {
   return <div className={styles['eventBlocker']} aria-hidden="true" />
 }
 
+function framePresentation(
+  interactive: boolean,
+  scrollable: boolean,
+  className: string | undefined,
+) {
+  return {
+    className: cx(
+      styles['frame'],
+      interactive && styles['interactive'],
+      className,
+    ),
+    // Deprecated, but still the only reliable way to hide scrollbars
+    // here; scrollbar-width: none has no effect.
+    scrolling: scrollable ? undefined : 'no',
+  }
+}
+
 export function IFrame({
   children,
   onLoad,
   ref,
   interactive = false,
+  scrollable = false,
   className,
+  rootClassName,
   ...props
 }: IFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -118,21 +141,14 @@ export function IFrame({
   const contentWindow = frameRef.current?.contentWindow
 
   return (
-    <div className={styles['root']}>
+    <div className={cx(styles['root'], rootClassName)}>
       {/* oxlint-disable-next-line react/iframe-missing-sandbox */}
       <iframe
         inert={!interactive}
         title="document preview"
         srcDoc="<!DOCTYPE html>"
         {...props}
-        className={cx(
-          styles['frame'],
-          interactive && styles['interactive'],
-          className,
-        )}
-        // Deprecated, but still the only reliable way to hide scrollbars
-        // here — scrollbar-width: none has no effect.
-        scrolling="no"
+        {...framePresentation(interactive, scrollable, className)}
         // TODO: Consider enabling `sandbox`
         ref={mergeRefs(frameRef, ref)}
       >

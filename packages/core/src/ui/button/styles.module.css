@@ -1,7 +1,4 @@
-/**
- * Button
- * See https://base-ui.com/react/components/button#api-reference
- */
+/* See https://base-ui.com/react/components/button#api-reference */
 
 @layer blocks.components {
   .root {
@@ -33,7 +30,6 @@
     }
   }
 
-  /* Size variants */
   .sm {
     height: 1.5rem;
     padding-inline: var(--blocks-spacing-sm);
@@ -48,7 +44,6 @@
     line-height: var(--blocks-line-height-tight);
   }
 
-  /* Primary variant */
   .primary {
     background-color: var(--blocks-primary);
     color: var(--blocks-primary-foreground);
@@ -72,7 +67,6 @@
     }
   }
 
-  /* Secondary variant */
   .secondary {
     background-color: var(--blocks-secondary);
     color: var(--blocks-foreground);
@@ -97,7 +91,6 @@
     }
   }
 
-  /* Ghost variant */
   .ghost {
     background-color: transparent;
     color: var(--blocks-secondary-foreground);
@@ -115,7 +108,6 @@
     }
   }
 
-  /* Danger variant */
   .danger {
     background-color: var(--blocks-destructive);
     color: var(--blocks-destructive-foreground);
@@ -139,7 +131,6 @@
     }
   }
 
-  /* Muted variant */
   .muted {
     background-color: transparent;
     color: var(--blocks-muted-foreground);
@@ -157,21 +148,19 @@
     }
   }
 
-  /* Icon container - centers and sizes the icon */
+  /* fallow-ignore-next-line css-duplicate-block -- icon-centering flex box matches the tabs icon by coincidence; the svg sizes differ and coupling the components isn't worth four declarations */
   .icon {
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 
-    /* Size the SVG icon */
     & > svg {
       width: 1rem;
       height: 1rem;
     }
   }
 
-  /* Smaller icons for sm size */
   .sm .icon > svg {
     width: 0.875rem;
     height: 0.875rem;

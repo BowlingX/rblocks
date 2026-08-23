@@ -82,9 +82,7 @@ describe('JsonForm Widgets', () => {
     })
 
     it('should validate required field', async () => {
-      // Test validation through onChange callback's errors array
-      // Note: The error popover UI is rendered via ErrorsPopoverTrigger in Panel,
-      // which is not part of this unit test. Here we verify the form detects errors.
+      // The error popover UI lives in Panel and is out of scope here.
       const onChange = vi.fn()
       const requiredSchema: RJSFSchema = {
         type: 'object',
@@ -100,11 +98,9 @@ describe('JsonForm Widgets', () => {
       await userEvent.type(input, 'a')
       await userEvent.clear(input)
 
-      // Wait for onChange to be called with errors
       await waitFor(() => {
         expect(onChange).toHaveBeenCalled()
         const lastCall = onChange.mock.lastCall?.[0]
-        // Form should have errors for the required field
         expect(lastCall.errors.length).toBeGreaterThan(0)
       })
     })
@@ -121,7 +117,7 @@ describe('JsonForm Widgets', () => {
     it('should render number input', () => {
       renderJsonForm({ schema: numberSchema })
 
-      // Base UI NumberField renders as textbox with scrubbing functionality
+      // Base UI NumberField renders as textbox
       expect(screen.getByRole('textbox')).toBeInTheDocument()
       expect(screen.getByText('Age')).toBeInTheDocument()
     })
@@ -129,7 +125,6 @@ describe('JsonForm Widgets', () => {
     it('should display initial value', () => {
       renderJsonForm({ schema: numberSchema, formData: { age: 25 } })
 
-      // Base UI NumberField displays the value as text
       expect(screen.getByRole('textbox')).toHaveValue('25')
     })
 
@@ -149,13 +144,20 @@ describe('JsonForm Widgets', () => {
     it('should render increment/decrement buttons', () => {
       renderJsonForm({ schema: numberSchema })
 
-      // Should have increment and decrement buttons
       const buttons = screen.getAllByRole('button')
       expect(buttons.length).toBeGreaterThanOrEqual(2)
     })
 
+    it('should render the unit from ui:options', () => {
+      renderJsonForm({
+        schema: numberSchema,
+        uiSchema: { age: { 'ui:options': { unit: 'kg' } } },
+      })
+
+      expect(screen.getByText('kg')).toBeInTheDocument()
+    })
+
     it('should enforce minimum value with decrement button', async () => {
-      // NumberField enforces min/max constraints at the widget level
       const onChange = vi.fn()
       const minSchema: RJSFSchema = {
         type: 'object',
@@ -166,23 +168,19 @@ describe('JsonForm Widgets', () => {
 
       renderJsonForm({ schema: minSchema, formData: { age: 1 }, onChange })
 
-      // Find decrement button and click it twice (to try going below 0)
       const buttons = screen.getAllByRole('button')
-      const decrementButton = buttons[1]! // Second button is decrement
+      const decrementButton = buttons[1]!
       await userEvent.click(decrementButton)
       await userEvent.click(decrementButton)
 
-      // Wait for onChange to be called - value should stop at minimum (0)
       await waitFor(() => {
         expect(onChange).toHaveBeenCalled()
         const lastCall = onChange.mock.lastCall?.[0]
-        // Value should be at minimum, not negative
         expect(lastCall.formData.age).toBe(0)
       })
     })
 
     it('should clamp value to maximum', async () => {
-      // NumberField clamps values to min/max constraints at the widget level
       const onChange = vi.fn()
       const maxSchema: RJSFSchema = {
         type: 'object',
@@ -197,11 +195,9 @@ describe('JsonForm Widgets', () => {
       await userEvent.clear(input)
       await userEvent.type(input, '150')
 
-      // Wait for onChange to be called - value should be clamped to maximum (120)
       await waitFor(() => {
         expect(onChange).toHaveBeenCalled()
         const lastCall = onChange.mock.lastCall?.[0]
-        // Value should be clamped to maximum
         expect(lastCall.formData.age).toBe(120)
       })
     })
@@ -367,7 +363,6 @@ describe('JsonForm Widgets', () => {
     it('should render radio segment buttons when ui:widget is radio', () => {
       renderJsonForm({ schema: radioSchema, uiSchema: uiSchemaWithRadio })
 
-      // Radio widget renders as radiogroup
       expect(screen.getByRole('radiogroup')).toBeInTheDocument()
     })
 
@@ -387,13 +382,11 @@ describe('JsonForm Widgets', () => {
         onChange,
       })
 
-      // Verify the correct radio is checked on initial render
       const radios = screen.getAllByRole('radio')
       expect(radios[1]).toHaveAttribute('data-checked')
       expect(radios[1]).toHaveAttribute('aria-checked', 'true')
 
-      // Click a different option and verify onChange receives correct data
-      await userEvent.click(radios[2]!) // Click "large"
+      await userEvent.click(radios[2]!)
 
       await waitFor(() => {
         expect(onChange).toHaveBeenCalled()
@@ -412,7 +405,7 @@ describe('JsonForm Widgets', () => {
       })
 
       const radios = screen.getAllByRole('radio')
-      await userEvent.click(radios[2]!) // Click "large"
+      await userEvent.click(radios[2]!)
 
       await waitFor(() => {
         expect(onChange).toHaveBeenCalled()
@@ -468,9 +461,8 @@ describe('JsonForm Widgets', () => {
         },
       })
 
-      // Check that values are present in the form
       const textInputs = screen.getAllByRole('textbox')
-      // There are 3 textboxes: firstName, lastName, and age (Base UI NumberField renders as textbox)
+      // 3 textboxes: the number field also renders as a textbox
       expect(textInputs).toHaveLength(3)
       expect(textInputs[0]).toHaveValue('John')
       expect(textInputs[1]).toHaveValue('Doe')
@@ -498,14 +490,11 @@ describe('JsonForm Widgets', () => {
     it('should render collapsible for nested objects at root level', async () => {
       renderJsonForm({ schema: objectSchema })
 
-      // Should have a collapsible trigger for the Person object
       const trigger = screen.getByRole('button', { name: /person/iu })
       expect(trigger).toBeInTheDocument()
 
-      // Click to collapse
       await userEvent.click(trigger)
 
-      // Fields should be hidden
       await waitFor(() => {
         expect(screen.queryByText('First Name')).not.toBeInTheDocument()
       })
@@ -544,7 +533,6 @@ describe('JsonForm Widgets', () => {
         formData: { outer: { inner: { deep: { value: 'test' } } } },
       })
 
-      // Deep nested objects should render as popovers with preview
       expect(screen.getByText('Outer')).toBeInTheDocument()
     })
   })

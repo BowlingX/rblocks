@@ -1,21 +1,3 @@
-/**
- * Tree Component Styles
- *
- * Design System Tokens:
- * - Uses --blocks-* CSS custom properties
- * - 32px item height for consistency
- * - 2px focus outline
- *
- * Data attributes for state:
- *   [data-selected]      - Currently selected item
- *   [data-focused]       - Keyboard focus indicator
- *   [data-dragging]      - Item being dragged
- *   [data-drop-target]   - Valid drop target during drag
- *   [data-expanded]      - Expanded parent node
- *   [data-has-children]  - Node has child nodes
- *   [data-match]         - Matches current filter
- */
-
 @layer blocks.components {
   /* Outer flex column: search stays pinned, tree fills remaining height */
   .container {
@@ -26,7 +8,6 @@
     min-height: 0;
   }
 
-  /* Tree Container */
   .tree {
     position: relative;
     flex: 1;
@@ -34,20 +15,18 @@
     min-height: 0;
     overflow: auto;
     outline: none;
-    overscroll-behavior: contain; /* Prevent scroll chaining to parent */
+    overscroll-behavior: contain;
     /* No focus outline on tree container - focus is indicated via data-focused on items */
     padding: var(
       --blocks-spacing-xs
     ); /* Padding for drop indicator visibility */
   }
 
-  /* Virtualized list container */
   .listContainer {
     position: relative;
     width: 100%;
   }
 
-  /* Tree Item */
   .item {
     display: flex;
     align-items: center;
@@ -92,7 +71,6 @@
     }
   }
 
-  /* Indentation spacer */
   .indent {
     flex-shrink: 0;
   }
@@ -103,12 +81,10 @@
     transition: transform var(--blocks-transition-fast);
   }
 
-  /* Rotate icon when parent button has data-expanded */
   .expandButton[data-expanded] .expandIcon {
     transform: rotate(90deg);
   }
 
-  /* Placeholder for items without children */
   .expandPlaceholder {
     width: 1.5rem;
     margin-inline-end: var(--blocks-spacing-xs);
@@ -123,7 +99,6 @@
     flex-shrink: 0;
   }
 
-  /* Node icon */
   .nodeIcon {
     display: flex;
     align-items: center;
@@ -140,16 +115,10 @@
     }
   }
 
-  /* Node label */
   .label {
     flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
-  /* Inline-rename input */
   .renameInput {
     margin: 0;
     padding: 2px 4px;
@@ -167,7 +136,6 @@
     }
   }
 
-  /* Highlighted text in search results */
   .highlight {
     background-color: var(--blocks-primary);
     color: var(--blocks-primary-foreground);
@@ -175,7 +143,6 @@
     padding: 0 0.125rem;
   }
 
-  /* Action buttons area */
   .actions {
     display: flex;
     align-items: center;
@@ -192,47 +159,6 @@
     }
   }
 
-  /* Action button style */
-  .actionButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    padding: 0;
-    background: transparent;
-    border: none;
-    border-radius: var(--blocks-radius-xs);
-    color: var(--blocks-muted-foreground);
-    cursor: pointer;
-
-    @media (hover: hover) {
-      &:hover {
-        background-color: var(--blocks-border);
-        color: var(--blocks-secondary-foreground);
-      }
-    }
-
-    &:active {
-      background-color: color-mix(
-        in oklch,
-        var(--blocks-border),
-        black var(--blocks-hover-mix)
-      );
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--blocks-ring);
-      outline-offset: -1px;
-    }
-
-    & > svg {
-      width: var(--blocks-font-size-sm);
-      height: var(--blocks-font-size-sm);
-    }
-  }
-
-  /* Draggable item styling */
   .item[draggable='true'] {
     cursor: grab;
 
@@ -242,6 +168,7 @@
   }
 
   /* Drag preview clone (appended to portal container) */
+  /* fallow-ignore-next-line css-dead-surface -- assigned imperatively to the cloned drag ghost in use-tree-dnd.ts */
   .dragPreview {
     position: absolute;
     top: -9999px;
@@ -252,7 +179,6 @@
     opacity: 0.95;
   }
 
-  /* Drop indicator line */
   .dropIndicator {
     position: absolute;
     inset-inline: 0;
@@ -282,13 +208,11 @@
     z-index: 1;
   }
 
-  /* Search input container */
   .searchContainer {
     padding: var(--blocks-spacing-sm);
     border-bottom: 1px solid var(--blocks-border);
   }
 
-  /* Empty state */
   .emptyState {
     display: flex;
     align-items: center;

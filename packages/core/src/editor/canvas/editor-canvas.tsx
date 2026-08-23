@@ -26,16 +26,18 @@ import { useEditorCanvasContext } from './editor-canvas-context.js'
 type EditorCanvasProps = Omit<
   ComponentProps<typeof InfiniteCanvas>,
   'onTransformStart' | 'onTransformEnd' | 'onScaleChange' | 'ref'
->
+> & {
+  /** Ignores canvas keyboard shortcuts, e.g. while a preview overlay covers the canvas. */
+  suspendKeyBindings?: boolean
+}
 
 /**
- * Wraps InfiniteCanvas, wiring it to the editor store for transform state,
- * ref tracking, and canvas controls.
- *
- * Must be rendered inside an `<EditorCanvasProvider>`.
+ * Wires InfiniteCanvas to the editor store for transform state, ref tracking
+ * and canvas controls. Must render inside an `<EditorCanvasProvider>`.
  */
 export const EditorCanvas = memo(function EditorCanvas({
   children,
+  suspendKeyBindings = false,
   ...canvasProps
 }: EditorCanvasProps) {
   const { store, canvasRef } = useEditorCanvasContext()
@@ -67,8 +69,8 @@ export const EditorCanvas = memo(function EditorCanvas({
   }, [setTransformedElementRef, setCanvasElement, canvasRef])
 
   const isKeyBindingTarget = useCallback(
-    () => isEditorInstanceActive(instanceId),
-    [instanceId],
+    () => !suspendKeyBindings && isEditorInstanceActive(instanceId),
+    [suspendKeyBindings, instanceId],
   )
 
   const handleScaleChange = useCallback(
@@ -92,7 +94,6 @@ export const EditorCanvas = memo(function EditorCanvas({
     setIsCanvasTransforming(false)
   }, [setIsCanvasTransforming])
 
-  // Key bindings — derive refs that read from canvasRef at event time
   const canvasElementRef = useMemo(
     () => ({
       get current() {

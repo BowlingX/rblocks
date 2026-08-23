@@ -13,9 +13,9 @@ import { ComponentPropsForm } from '#editor/sidebar/component-props-form'
 import { DocumentMetaForm } from '#editor/sidebar/document-meta-form'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { Tabs } from '#ui/layout/tabs'
+import { emptyState } from '#ui/shared/empty-state.js'
 
 import { messages } from './app-shell-right-panel.lang.js'
-import styles from './styles.module.css'
 
 type InspectorTab = 'selection' | 'document' | 'settings'
 
@@ -70,7 +70,7 @@ export const AppShellRightPanel = () => {
               externalDataStore={navigation.externalDataStore}
             />
           ) : (
-            <div className={styles['emptyTab']}>
+            <div className={emptyState()}>
               <FormattedMessage defaultMessage="Nothing selected." />
             </div>
           )}
@@ -91,7 +91,7 @@ export const AppShellRightPanel = () => {
             {documentId ? (
               <VariantsSettingsSection documentId={documentId} />
             ) : (
-              <div className={styles['emptyTab']}>
+              <div className={emptyState()}>
                 <FormattedMessage defaultMessage="No document open." />
               </div>
             )}

@@ -378,6 +378,23 @@ describe('componentSchemaToFormSchemaProps', () => {
       )
     })
 
+    it('emits unit into ui:options for number fields', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          width: field.number({ label: 'Width', unit: 'px' }),
+          plain: field.number({ label: 'Plain' }),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['width']?.['ui:options']).toEqual(
+        expect.objectContaining({ unit: 'px' }),
+      )
+      expect(uiSchema['plain']?.['ui:options']?.['unit']).toBeUndefined()
+    })
+
     it('respects copyable:false on ArrayFieldMeta', () => {
       const schema = defineComponent({
         type: 'test',

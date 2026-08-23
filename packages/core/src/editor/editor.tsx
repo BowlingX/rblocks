@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 
 import { useIntl } from 'react-intl'
 
+import type { ViewportPresetId } from '#ui/viewport-presets'
+
 import {
   type ComponentRegistry,
   type ExternalDataStore,
@@ -39,6 +41,10 @@ export interface EditorProps {
   viewportPadding?: Insets | (() => Insets)
   /** `'fit'` zooms the initial view so all canvas pages are visible. */
   initialView?: 'fit'
+  /** Opens the preview for the given canvas frame viewport. */
+  onPlay?: (presetId: ViewportPresetId) => void
+  /** Ignores canvas keyboard shortcuts, e.g. while an overlay covers the canvas. */
+  suspendKeyBindings?: boolean
 }
 
 export function Editor({
@@ -48,6 +54,8 @@ export function Editor({
   layerActions,
   viewportPadding,
   initialView,
+  onPlay,
+  suspendKeyBindings,
 }: EditorProps) {
   return (
     <DocumentNavigation
@@ -60,6 +68,8 @@ export function Editor({
           layerActions={layerActions}
           viewportPadding={viewportPadding}
           initialView={initialView}
+          onPlay={onPlay}
+          suspendKeyBindings={suspendKeyBindings}
         />
       </EditorCanvasProvider>
     </DocumentNavigation>
@@ -70,7 +80,16 @@ function EditorInner({
   layerActions,
   viewportPadding,
   initialView,
-}: Pick<EditorProps, 'layerActions' | 'viewportPadding' | 'initialView'>) {
+  onPlay,
+  suspendKeyBindings,
+}: Pick<
+  EditorProps,
+  | 'layerActions'
+  | 'viewportPadding'
+  | 'initialView'
+  | 'onPlay'
+  | 'suspendKeyBindings'
+>) {
   const intl = useIntl()
   const { currentDoc, registry, externalDataStore } = useDocumentNavigation()!
   const instanceId = useEditorInstanceId()
@@ -91,6 +110,8 @@ function EditorInner({
         <EditorCanvasArea
           viewportPadding={viewportPadding}
           initialView={initialView}
+          onPlay={onPlay}
+          suspendKeyBindings={suspendKeyBindings}
         />
         <CanvasFloatingBar />
       </EditorLayout.Main>

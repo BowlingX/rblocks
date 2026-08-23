@@ -11,16 +11,16 @@ import {
 
 import { cx } from 'cva'
 
-import { IFrame } from '#frame'
+import { IFrame, useIframeReveal } from '#frame'
 
 import { useEditorStore } from '../editor-store-context.js'
+import * as iframeLayoutObserver from '../iframe-observer.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { useActiveDocument } from '../use-active-document.js'
 import cssStyles from './editor-iframe.module.css'
 import { IframeIdProvider } from './iframe-id-context.js'
 import { useAutoResize } from './use-auto-resize.js'
 import { useGestureForwarding } from './use-gesture-forwarding.js'
-import { useIframeReveal } from './use-iframe-reveal.js'
 
 interface EditorIframeProps extends Omit<
   HTMLAttributes<HTMLIFrameElement>,
@@ -35,6 +35,24 @@ interface EditorIframeProps extends Omit<
    * moment `data-ready` flips true.
    */
   onRevealed?: () => void
+}
+
+function useRevealEffects(
+  id: string,
+  revealed: boolean,
+  onRevealed: (() => void) | undefined,
+) {
+  const onRevealedRef = useRef(onRevealed)
+  useEffect(() => {
+    onRevealedRef.current = onRevealed
+  })
+
+  useEffect(() => {
+    if (!revealed) return
+    // Reveal is a layout event for overlays measuring the container.
+    iframeLayoutObserver.notifySubscribers(id)
+    onRevealedRef.current?.()
+  }, [revealed, id])
 }
 
 export const EditorIframe = memo(function EditorIframe({
@@ -56,15 +74,7 @@ export const EditorIframe = memo(function EditorIframe({
   const containerRef = useRef<HTMLDivElement>(null)
 
   const revealed = useIframeReveal(iframeRef, doc?.ydoc.guid ?? null, loading)
-
-  const onRevealedRef = useRef(onRevealed)
-  useEffect(() => {
-    onRevealedRef.current = onRevealed
-  })
-
-  useEffect(() => {
-    if (revealed) onRevealedRef.current?.()
-  }, [revealed])
+  useRevealEffects(id, revealed, onRevealed)
 
   useEffect(() => {
     registerIframe({ id, iframeRef })
@@ -79,7 +89,7 @@ export const EditorIframe = memo(function EditorIframe({
       ref={containerRef}
       className={cx(cssStyles['container'], className)}
       style={style}
-      data-ready={revealed}
+      data-ready={revealed || undefined}
     >
       <IFrame
         ref={iframeRef}

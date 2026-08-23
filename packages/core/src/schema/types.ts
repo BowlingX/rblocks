@@ -65,6 +65,8 @@ export interface TextFieldMeta extends BaseFieldMeta {
 
 export interface NumberFieldMeta extends BaseFieldMeta {
   widget?: 'number'
+  /** Short unit suffix rendered at the end of the field (e.g. `px`) */
+  unit?: string
 }
 
 export interface BooleanFieldMeta extends BaseFieldMeta {

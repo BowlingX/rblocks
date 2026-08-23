@@ -4,12 +4,25 @@ type LayoutChangeCallback = () => void
 type LayoutPhase = 'size' | 'measure'
 
 interface IframeObserverEntry {
-  resizeObserver: ResizeObserver
-  mutationObserver: MutationObserver
+  // Null while the entry only holds pending subscribers, before the frame's
+  // document exists and `startObserving` attaches the observers.
+  resizeObserver: ResizeObserver | null
+  mutationObserver: MutationObserver | null
   sizeSubscribers: Set<LayoutChangeCallback>
   measureSubscribers: Set<LayoutChangeCallback>
   rafId: number | null
   syncFlushTime: CSSNumberish | null
+}
+
+function createEntry(): IframeObserverEntry {
+  return {
+    resizeObserver: null,
+    mutationObserver: null,
+    sizeSubscribers: new Set(),
+    measureSubscribers: new Set(),
+    rafId: null,
+    syncFlushTime: null,
+  }
 }
 
 const observers = new Map<string, IframeObserverEntry>()
@@ -45,17 +58,13 @@ export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   const iframeDoc = iframeEl.contentWindow?.document
   if (!iframeDoc?.body) return
 
-  // Preserve subscribers across a restart (e.g. iframe reload)
-  const existing = observers.get(iframeId)
+  // Subscribers survive restarts (iframe reload) and may predate the
+  // document entirely; only the observers are re-attached here.
   stopObservingInternal(iframeId)
 
-  const entry: IframeObserverEntry = {
-    resizeObserver: null as unknown as ResizeObserver,
-    mutationObserver: null as unknown as MutationObserver,
-    sizeSubscribers: existing?.sizeSubscribers ?? new Set(),
-    measureSubscribers: existing?.measureSubscribers ?? new Set(),
-    rafId: null,
-    syncFlushTime: null,
+  let entry = observers.get(iframeId)
+  if (!entry) {
+    entry = createEntry()
   }
 
   const resizeObserver = new ResizeObserver(() => {
@@ -64,9 +73,8 @@ export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   resizeObserver.observe(iframeDoc.body)
   entry.resizeObserver = resizeObserver
 
-  // Content edits can reflow the document without resizing the body (e.g.
-  // text wrapping inside a fixed-height section), so overlays also need to
-  // re-measure on DOM mutations.
+  // Content edits can reflow the document without resizing the body, so
+  // overlays also re-measure on DOM mutations.
   const mutationObserver = new MutationObserver(() => {
     notify(entry)
   })
@@ -80,16 +88,29 @@ export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   observers.set(iframeId, entry)
 }
 
+function pruneEntry(iframeId: string, entry: IframeObserverEntry) {
+  if (
+    entry.resizeObserver === null &&
+    entry.sizeSubscribers.size === 0 &&
+    entry.measureSubscribers.size === 0
+  ) {
+    observers.delete(iframeId)
+  }
+}
+
 function stopObservingInternal(iframeId: string) {
   const entry = observers.get(iframeId)
   if (!entry) return
 
-  entry.resizeObserver.disconnect()
-  entry.mutationObserver.disconnect()
+  entry.resizeObserver?.disconnect()
+  entry.mutationObserver?.disconnect()
+  entry.resizeObserver = null
+  entry.mutationObserver = null
   if (entry.rafId !== null) {
     cancelAnimationFrame(entry.rafId)
+    entry.rafId = null
   }
-  observers.delete(iframeId)
+  pruneEntry(iframeId, entry)
 }
 
 export function stopObserving(iframeId: string) {
@@ -105,12 +126,14 @@ export function subscribe(
   callback: LayoutChangeCallback,
   phase: LayoutPhase = 'measure',
 ) {
-  const entry = observers.get(iframeId)
-  if (entry) {
-    const subscribers =
-      phase === 'size' ? entry.sizeSubscribers : entry.measureSubscribers
-    subscribers.add(callback)
+  let entry = observers.get(iframeId)
+  if (!entry) {
+    entry = createEntry()
+    observers.set(iframeId, entry)
   }
+  const subscribers =
+    phase === 'size' ? entry.sizeSubscribers : entry.measureSubscribers
+  subscribers.add(callback)
 }
 
 export function unsubscribe(iframeId: string, callback: LayoutChangeCallback) {
@@ -118,6 +141,7 @@ export function unsubscribe(iframeId: string, callback: LayoutChangeCallback) {
   if (entry) {
     entry.sizeSubscribers.delete(callback)
     entry.measureSubscribers.delete(callback)
+    pruneEntry(iframeId, entry)
   }
 }
 
@@ -127,7 +151,7 @@ export function notifySubscribers(iframeId: string) {
 }
 
 /**
- * Notify layout subscribers after the next React commit — for code that just
+ * Notify layout subscribers after the next React commit, for code that just
  * wrote to the document and needs overlays to re-measure the resulting DOM.
  */
 export function nudgeLayout(iframeId: string) {
@@ -135,11 +159,9 @@ export function nudgeLayout(iframeId: string) {
 }
 
 /**
- * Run layout subscribers immediately, cancelling any pending rAF-debounced
- * notification and suppressing redundant re-notification for the same frame
- * (e.g. the ResizeObserver echo of the write just measured). Callers that
- * need the resulting overlay state committed before paint wrap this in
- * flushSync — see commitCanvasWrite.
+ * Run layout subscribers immediately, cancelling the pending rAF notification
+ * and suppressing the ResizeObserver echo of the write just measured. Callers
+ * needing the overlay state before paint wrap this in flushSync (commitCanvasWrite).
  */
 export function flushLayoutSync(iframeId: string) {
   const entry = observers.get(iframeId)

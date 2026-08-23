@@ -4,6 +4,7 @@ import { type ReactNode } from 'react'
 
 import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
+import { emptyState } from '#ui/shared/empty-state.js'
 import { Tree } from '#ui/tree'
 
 import styles from './styles.module.css'
@@ -42,7 +43,7 @@ export function TreeBrowserPanel<TNode extends TreeNode>({
     return view.tree.loading ? (
       <TreeBrowserSkeleton />
     ) : (
-      <div className={styles['empty']}>{emptyMessage}</div>
+      <div className={emptyState()}>{emptyMessage}</div>
     )
   }
 

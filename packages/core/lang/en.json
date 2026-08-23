@@ -47,6 +47,9 @@
   "/TJQCc": {
     "defaultMessage": "Add {count, plural, =0 {assets} one {# asset} other {# assets}}"
   },
+  "/bfzrI": {
+    "defaultMessage": "Tablet"
+  },
   "/oY1m/": {
     "defaultMessage": "For an image visible without scrolling. Loads it immediately instead of when it comes into view."
   },
@@ -70,6 +73,9 @@
   },
   "0Sa7vU": {
     "defaultMessage": "Drag {name}"
+  },
+  "0oes+1": {
+    "defaultMessage": "The document could not be loaded."
   },
   "0t8z1W": {
     "defaultMessage": "Add assets"
@@ -122,8 +128,14 @@
   "3OGyhq": {
     "defaultMessage": "Session expired"
   },
+  "3OrdgP": {
+    "defaultMessage": "Exit fullscreen"
+  },
   "3XyF4d": {
     "defaultMessage": "Redo"
+  },
+  "3a5wL8": {
+    "defaultMessage": "Active"
   },
   "3kbIhS": {
     "defaultMessage": "Untitled"
@@ -302,6 +314,9 @@
   "9+Ddtu": {
     "defaultMessage": "Next"
   },
+  "9+b1sa": {
+    "defaultMessage": "Viewport width"
+  },
   "9B4ofi": {
     "defaultMessage": "Could not create the folder. Please try again."
   },
@@ -361,6 +376,9 @@
   },
   "AjgdE8": {
     "defaultMessage": "Force download"
+  },
+  "AnykoJ": {
+    "defaultMessage": "Until {date}"
   },
   "AyGauy": {
     "defaultMessage": "Login"
@@ -509,6 +527,9 @@
   "GNl2bl": {
     "defaultMessage": "Clear color"
   },
+  "GWtmtu": {
+    "defaultMessage": "Mobile"
+  },
   "Ga4MM0": {
     "defaultMessage": "Could not restore this item. It may need a new slug."
   },
@@ -574,6 +595,12 @@
   },
   "JBWS0c": {
     "defaultMessage": "Link"
+  },
+  "JEOqTx": {
+    "defaultMessage": "Clear simulated date"
+  },
+  "JJNc3c": {
+    "defaultMessage": "Previous"
   },
   "JKh7o+": {
     "defaultMessage": "A folder with this name already exists at this level."
@@ -677,6 +704,9 @@
   "Mgc+TB": {
     "defaultMessage": "e.g. MacBook Touch ID"
   },
+  "MqPUO/": {
+    "defaultMessage": "Viewport height"
+  },
   "Mtkgev": {
     "defaultMessage": "clear input"
   },
@@ -721,6 +751,9 @@
   },
   "OFTpvs": {
     "defaultMessage": "Collapse row"
+  },
+  "OK5+Fh": {
+    "defaultMessage": "Variant"
   },
   "ORGv1Q": {
     "defaultMessage": "Created"
@@ -866,6 +899,9 @@
   "Si6ru5": {
     "defaultMessage": "Hands access to an application running on your device. Continue only if you started this request yourself."
   },
+  "Sjo1P4": {
+    "defaultMessage": "Custom"
+  },
   "Sprtdj": {
     "defaultMessage": "Please select a document."
   },
@@ -883,6 +919,9 @@
   },
   "TDaF6J": {
     "defaultMessage": "Dismiss"
+  },
+  "TJo5E6": {
+    "defaultMessage": "Preview"
   },
   "TREF5U": {
     "defaultMessage": "Camera details"
@@ -1019,6 +1058,9 @@
   "YD4qZU": {
     "defaultMessage": "The original location no longer exists — choose where to restore this item."
   },
+  "YQN3JK": {
+    "defaultMessage": "W"
+  },
   "YTOYaZ": {
     "defaultMessage": "Your account does not have the permissions this application asked for. Ask an administrator for access, then try again."
   },
@@ -1051,6 +1093,9 @@
   },
   "a5msuh": {
     "defaultMessage": "Yes"
+  },
+  "aCP8AA": {
+    "defaultMessage": "Simulated date"
   },
   "aEhjYg": {
     "defaultMessage": "Outline"
@@ -1088,6 +1133,9 @@
   "b0W2NK": {
     "defaultMessage": "Edit image"
   },
+  "bIPJB0": {
+    "defaultMessage": "Preview {name} viewport"
+  },
   "bJEU5f": {
     "defaultMessage": "Forgot your current password? Email me a reset link."
   },
@@ -1112,6 +1160,9 @@
   "buCyWO": {
     "defaultMessage": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
   },
+  "byP6IC": {
+    "defaultMessage": "Selected"
+  },
   "c39xBf": {
     "defaultMessage": "Landscape (4:3)"
   },
@@ -1132,6 +1183,9 @@
   },
   "catxSO": {
     "defaultMessage": "Remove asset"
+  },
+  "cbcf2z": {
+    "defaultMessage": "Resize viewport height"
   },
   "cl4pKG": {
     "defaultMessage": "Toggle popup"
@@ -1229,6 +1283,9 @@
   "fJ4Q/W": {
     "defaultMessage": "Crop height"
   },
+  "fKxlgD": {
+    "defaultMessage": "Always active"
+  },
   "fTHhSB": {
     "defaultMessage": "New password"
   },
@@ -1276,6 +1333,9 @@
   },
   "hGotRF": {
     "defaultMessage": "{name} via {client}"
+  },
+  "hLAkBx": {
+    "defaultMessage": "Resize viewport width"
   },
   "hVYDVU": {
     "defaultMessage": "Deleted variant"
@@ -1361,6 +1421,9 @@
   "kBJUtE": {
     "defaultMessage": "Video"
   },
+  "kDL7lA": {
+    "defaultMessage": "H"
+  },
   "kNLPWW": {
     "defaultMessage": "Add Item"
   },
@@ -1424,6 +1487,9 @@
   "mIlwdk": {
     "defaultMessage": "Changes saved locally"
   },
+  "mLvo/E": {
+    "defaultMessage": "This document has no content yet."
+  },
   "nAC6CH": {
     "defaultMessage": "{path} (missing)"
   },
@@ -1435,6 +1501,12 @@
   },
   "o1ZNnE": {
     "defaultMessage": "Could not reorder the folder. Please try again."
+  },
+  "o4liFE": {
+    "defaultMessage": "The preview failed to load"
+  },
+  "oDoI6l": {
+    "defaultMessage": "Nothing to preview"
   },
   "oJm2bE": {
     "defaultMessage": "Nothing pending. Edits you make will appear here."
@@ -1459,6 +1531,9 @@
   },
   "obFEg1": {
     "defaultMessage": "Aperture"
+  },
+  "ofVh9i": {
+    "defaultMessage": "Exit preview"
   },
   "ogRMFK": {
     "defaultMessage": "No document open"
@@ -1510,6 +1585,9 @@
   },
   "qENDOK": {
     "defaultMessage": "A slug is required."
+  },
+  "qFhOiV": {
+    "defaultMessage": "Toggle fullscreen"
   },
   "qK912r": {
     "defaultMessage": "Create folder"
@@ -1586,6 +1664,9 @@
   "tFQdah": {
     "defaultMessage": "File storage is not configured on this server."
   },
+  "tHSb8p": {
+    "defaultMessage": "Desktop"
+  },
   "tJD2B0": {
     "defaultMessage": "Moved"
   },
@@ -1627,6 +1708,9 @@
   },
   "uln7eT": {
     "defaultMessage": "Zoom Out"
+  },
+  "upZue/": {
+    "defaultMessage": "Reload preview"
   },
   "uvOOhc": {
     "defaultMessage": "No document open."
@@ -1670,6 +1754,9 @@
   "wL7VAE": {
     "defaultMessage": "Actions"
   },
+  "wNxjEk": {
+    "defaultMessage": "Loading preview"
+  },
   "wS3NwB": {
     "defaultMessage": "Two-factor authentication disabled"
   },
@@ -1711,6 +1798,9 @@
   },
   "xLigG0": {
     "defaultMessage": "Selection"
+  },
+  "xZV/vP": {
+    "defaultMessage": "From {date}"
   },
   "xo6xYn": {
     "defaultMessage": "Could not reset the password. Please try again."

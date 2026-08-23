@@ -7,18 +7,10 @@ import { useNavigate, useParams } from 'react-router'
 
 import { useSymbolStackFallback } from '#cms/symbol-tree'
 import { useToast } from '#ui/toast'
-import { isUuid } from '#utils/uuid'
 
 import { messages } from './use-symbol-stack-sync.lang.js'
 import { type WorkspaceKind, workspaceBasePath } from './use-workspace-kind.js'
-
-function parseSymbolStack(splat: string | undefined) {
-  if (!splat) return []
-  return splat
-    .split('/')
-    .map((segment) => segment.trim())
-    .filter((segment) => isUuid(segment))
-}
+import { parseWorkspaceSplat } from './workspace-splat.js'
 
 /**
  * Reads the symbol stack from the URL splat (`/<kind>/:treeRowId/*`) and
@@ -31,7 +23,7 @@ export function useSymbolStackSync(treeRowId: string, kind: WorkspaceKind) {
   const toast = useToast()
   const splat = params['*']
 
-  const symbolStack = useMemo(() => parseSymbolStack(splat), [splat])
+  const symbolStack = useMemo(() => parseWorkspaceSplat(splat).stack, [splat])
 
   const setSymbolStack = useCallback(
     (next: string[]) => {

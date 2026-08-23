@@ -142,12 +142,8 @@ comment on function app_public.delete_document_variant(uuid) is 'Deletes a varia
 grant execute on function app_public.delete_document_variant(uuid) to ":DB_ROLE_USER";
 
 
--- Render-time resolver. Tie-break order: order_index desc → start_at desc
--- nulls last → id. Runs as SECURITY DEFINER because the function bypasses
--- column-level grants to read every column of its return row; anon
--- callers still hit the column-grant fence when they read fields off the
--- returned record.
---
+-- SECURITY DEFINER: reads every column of its return row past the column-level
+-- grants; anon callers still hit the column fence when reading fields off the record.
 -- A null p_at means now(): GraphQL clients pass `at: null` explicitly, which
 -- bypasses the SQL default and would otherwise exclude every scheduled variant.
 create or replace function app_public.resolve_active_variant(
@@ -189,6 +185,22 @@ $$;
 comment on function app_public.resolve_default_variant(uuid, timestamptz) is 'Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants.';
 
 grant execute on function app_public.resolve_default_variant(uuid, timestamptz) to ":DB_ROLE_USER";
+
+
+create or replace function app_private.resolve_default_variant_id(
+  p_document_id uuid,
+  p_at          timestamptz default now()
+) returns uuid
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce(
+    (select id from app_public.resolve_active_variant(p_document_id, p_at)),
+    app_private.baseline_variant_id(p_document_id)
+  );
+$$;
+
+comment on function app_private.resolve_default_variant_id(uuid, timestamptz) is 'Id-only variant of resolve_default_variant: lets bulk resolvers pick variant ids without materializing the wide variant row (data/current_content/published_data).';
+
+grant execute on function app_private.resolve_default_variant_id(uuid, timestamptz) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.resolve_active_or_draft_variant(

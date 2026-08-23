@@ -152,6 +152,7 @@
     overflow: hidden;
   }
 
+  /* fallow-ignore-next-line css-duplicate-block -- repeats the shared truncate block; consumer-rendered cell spans are only reachable via a descendant selector, which composition cannot express */
   .cell > span {
     min-width: 0;
     overflow: hidden;

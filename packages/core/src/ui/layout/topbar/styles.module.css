@@ -1,18 +1,14 @@
-/**
- * Topbar
- * Fixed header for the CMS editor
- */
-
 @layer blocks.components {
   .root {
     position: fixed;
     top: 0;
     inset-inline: 0;
     z-index: var(--blocks-z-chrome);
+    container: blocks-topbar / inline-size;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 3rem;
+    height: var(--blocks-topbar-height);
     /* Matches the sidebars' inline inset. */
     padding-inline: var(--blocks-spacing-md);
     background-color: var(--blocks-background);

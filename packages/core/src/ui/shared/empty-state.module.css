@@ -1,0 +1,11 @@
+@layer blocks.components {
+  .emptyState {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--blocks-spacing-md);
+    color: var(--blocks-muted-foreground);
+    font-size: var(--blocks-font-size-sm);
+    text-align: center;
+  }
+}

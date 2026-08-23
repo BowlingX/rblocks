@@ -1,6 +1,5 @@
 @layer blocks.tokens {
   :root {
-    /* Font families */
     --blocks-font-sans:
       'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
       'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif,
@@ -10,7 +9,6 @@
       ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
       'Courier New', monospace;
 
-    /* Inter font feature settings - enables ligatures and contextual alternates */
     --blocks-font-sans-feature-settings: 'liga' 1, 'calt' 1;
     --blocks-font-sans-variation-settings: normal;
     --blocks-font-mono-feature-settings: normal;
@@ -19,13 +17,11 @@
     /* Base font size - scale this to proportionally adjust all typography */
     --blocks-font-size-base: 16px;
 
-    /* Typography scale — UI controls */
     --blocks-font-size-xs: 0.625rem;
     --blocks-font-size-sm: 0.75rem;
     --blocks-font-size-md: 0.8125rem;
     --blocks-font-size-lg: 0.875rem;
 
-    /* Typography scale — content */
     --blocks-font-size-body-sm: var(--blocks-font-size-sm);
     --blocks-font-size-body: var(--blocks-font-size-md);
     --blocks-font-size-body-lg: var(--blocks-font-size-lg);
@@ -33,14 +29,12 @@
     --blocks-font-size-heading: 1.125rem;
     --blocks-font-size-heading-lg: 1.375rem;
 
-    /* Line heights */
     --blocks-line-height-tight: 1rem;
     --blocks-line-height-normal: 1.25rem;
     --blocks-line-height-body: 1.25rem;
     --blocks-line-height-heading: 1.5rem;
     --blocks-line-height-heading-lg: 1.75rem;
 
-    /* Spacing scale */
     --blocks-spacing-xs: 0.25rem;
     --blocks-spacing-sm: 0.5rem;
     --blocks-spacing-md: 0.75rem;
@@ -51,7 +45,6 @@
     --blocks-control-height: 2rem;
     --blocks-control-inner-height: calc(var(--blocks-control-height) - 2px);
 
-    /* Border radius — derived from a single base token */
     --blocks-radius: 0.5rem;
     --blocks-radius-xs: calc(var(--blocks-radius) * 0.25);
     --blocks-radius-sm: calc(var(--blocks-radius) * 0.6);
@@ -60,29 +53,31 @@
     --blocks-radius-xl: calc(var(--blocks-radius) * 1.4);
     --blocks-radius-full: 9999px;
 
-    /* Transitions */
     --blocks-transition-fast: 150ms ease-out;
 
-    /* Form input background */
     --blocks-input-mix: 30%;
 
-    /* Interactive state modifiers */
     --blocks-hover-mix: 10%;
     --blocks-active-mix: calc(var(--blocks-hover-mix) * 2);
     --blocks-hover-color-mix: 18%;
     --blocks-active-color-mix: calc(var(--blocks-hover-color-mix) * 2);
 
     /* Stacking layers (layout-level z-index). Portaled surfaces (dialogs,
-       menus, toolbars) deliberately carry no z-index: Base UI stacks them
-       and its internal backdrops by portal DOM order. */
+       menus, popovers, tooltips) all share --blocks-z-popup so chrome-level
+       overlays slot beneath them; equal z-index keeps their relative order
+       (and Base UI's internal backdrops) governed by portal DOM order. */
     --blocks-z-canvas: 10;
     --blocks-z-sidebar: 50;
+    --blocks-z-overlay-ambient: 90;
     --blocks-z-overlay: 100;
     --blocks-z-sticky: 200;
     --blocks-z-chrome: 300;
     --blocks-z-popup: 400;
+    --blocks-z-toast: 500;
 
-    /* Brand ramps — raw palette. Prefer the semantic tokens below. Lime's base
+    --blocks-topbar-height: 3rem;
+
+    /* Brand ramps, raw palette; prefer the semantic tokens below. Lime's base
        is 400, cobalt's is 500; higher number, darker step. */
     --blocks-brand-lime-50: oklch(98.36% 0.0538 116.37);
     --blocks-brand-lime-100: oklch(96.86% 0.1053 117.94);
@@ -190,7 +185,6 @@
       0 4px 6px -2px light-dark(rgb(0 0 0 / 0.08), transparent),
       0 2px 4px -2px light-dark(rgb(0 0 0 / 0.05), transparent);
 
-    /* Use variable font when supported */
     @supports (font-variation-settings: normal) {
       --blocks-font-sans:
         'InterVariable', ui-sans-serif, system-ui, -apple-system,

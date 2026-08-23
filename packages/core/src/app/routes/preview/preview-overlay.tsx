@@ -1,0 +1,189 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+
+import { createPortal } from 'react-dom'
+import { FormattedMessage } from 'react-intl'
+
+import type { StaticDocument } from '#cms/static/types.js'
+
+import { useWorkspaceConfig } from '#app/workspace-config.jsx'
+import { usePreviewSnapshot } from '#cms/preview'
+import { ClientStaticRenderer } from '#cms/static/client-renderer.jsx'
+import { Preview, usePreviewStore } from '#ui/preview'
+import { Text } from '#ui/text'
+import { usePortalContainer } from '#ui/theme'
+import { isEditingText } from '#utils/is-editing-text.js'
+
+import { PreviewErrorState, PreviewNotFoundState } from './preview-states.js'
+import { messages } from './preview.lang.js'
+import styles from './styles.module.css'
+import { usePreviewExit, useSimulatedDate } from './use-preview-mode.js'
+import { usePreviewTarget } from './use-preview-target.js'
+
+// The frame binds Escape itself (incl. inside its iframe); this covers the
+// frame-less states so Escape always leaves the preview.
+function useEscapeWhile(enabled: boolean, onEscape: () => void) {
+  const onEscapeRef = useRef(onEscape)
+  useEffect(() => {
+    onEscapeRef.current = onEscape
+  })
+
+  useEffect(() => {
+    if (!enabled) return
+    const controller = new AbortController()
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape' || isEditingText()) return
+        onEscapeRef.current()
+      },
+      { signal: controller.signal },
+    )
+    return () => controller.abort()
+  }, [enabled])
+}
+
+function useReloadRefetch(refetch: () => void) {
+  const frameKey = usePreviewStore((state) => state.frameKey)
+  const lastFrameKey = useRef(frameKey)
+  useEffect(() => {
+    if (frameKey === lastFrameKey.current) return
+    lastFrameKey.current = frameKey
+    refetch()
+  }, [frameKey, refetch])
+}
+
+function PreviewStateView({
+  state,
+  onRetry,
+  onExit,
+}: {
+  state: 'error' | 'not-found'
+  onRetry: () => void
+  onExit: () => void
+}) {
+  useEscapeWhile(true, onExit)
+  if (state === 'error') return <PreviewErrorState onRetry={onRetry} />
+  return <PreviewNotFoundState />
+}
+
+function renderDocument(
+  document: StaticDocument | null,
+  config: ReturnType<typeof useWorkspaceConfig>,
+  onReadyChange: (ready: boolean) => void,
+  onErrorChange: (failed: boolean) => void,
+) {
+  if (!document) return null
+  if (document.root.length === 0) {
+    return (
+      <Text variant="secondary">
+        <FormattedMessage {...messages.emptyPreview} />
+      </Text>
+    )
+  }
+  return (
+    <ClientStaticRenderer
+      document={document}
+      registry={config.componentRegistry}
+      resolve={config.resolve}
+      resolveDocumentHref={config.resolveDocumentHref}
+      onReadyChange={onReadyChange}
+      onErrorChange={onErrorChange}
+    />
+  )
+}
+
+interface DocumentFrameProps {
+  loading: boolean
+  document: StaticDocument | null
+  revealKey: string
+  onRetry: () => void
+  onClose: () => void
+}
+
+function DocumentFrame({
+  loading,
+  document,
+  revealKey,
+  onRetry,
+  onClose,
+}: DocumentFrameProps) {
+  const config = useWorkspaceConfig()
+  const [rendererReady, setRendererReady] = useState(false)
+  const [renderFailed, setRenderFailed] = useState(false)
+  const empty = document != null && document.root.length === 0
+
+  useEffect(() => {
+    setRenderFailed(false)
+  }, [document])
+  useEscapeWhile(renderFailed, onClose)
+
+  if (renderFailed) return <PreviewErrorState onRetry={onRetry} />
+
+  return (
+    <Preview.Frame
+      loading={loading}
+      contentReady={empty || rendererReady}
+      revealKey={revealKey}
+      onClose={onClose}
+    >
+      {renderDocument(document, config, setRendererReady, setRenderFailed)}
+    </Preview.Frame>
+  )
+}
+
+function revealKeyOf(
+  documentId: string | null,
+  variantId: string | null,
+  at: string | null,
+) {
+  return `${documentId}:${variantId}:${at ?? ''}`
+}
+
+function PreviewFrameContent() {
+  const { documentId, variantId, loading: targetLoading } = usePreviewTarget()
+  const { value: at } = useSimulatedDate()
+  const snapshot = usePreviewSnapshot(documentId, variantId, at)
+  const exit = usePreviewExit()
+  useReloadRefetch(snapshot.refetch)
+
+  if (snapshot.status === 'error' || snapshot.status === 'not-found') {
+    return (
+      <PreviewStateView
+        state={snapshot.status}
+        onRetry={snapshot.refetch}
+        onExit={exit}
+      />
+    )
+  }
+  return (
+    <DocumentFrame
+      loading={targetLoading || snapshot.status === 'loading'}
+      document={snapshot.document}
+      revealKey={revealKeyOf(documentId, variantId, at)}
+      onRetry={snapshot.refetch}
+      onClose={exit}
+    />
+  )
+}
+
+/**
+ * Portaled above the app shell: `EditorLayout.Main` is its own stacking
+ * context, so the overlay must escape it to cover the panels and the
+ * floating bottom bar.
+ */
+export function PreviewOverlay() {
+  const container = usePortalContainer()
+  const overlayRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    overlayRef.current?.focus()
+  }, [])
+  if (!container) return null
+  return createPortal(
+    <div ref={overlayRef} tabIndex={-1} className={styles['overlay']}>
+      <PreviewFrameContent />
+    </div>,
+    container,
+  )
+}

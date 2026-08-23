@@ -141,6 +141,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "/bfzrI": [
+    {
+      "type": 0,
+      "value": "Tablet"
+    }
+  ],
   "/oY1m/": [
     {
       "type": 0,
@@ -199,6 +205,12 @@
     {
       "type": 0,
       "value": " ziehen"
+    }
+  ],
+  "0oes+1": [
+    {
+      "type": 0,
+      "value": "Das Dokument konnte nicht geladen werden."
     }
   ],
   "0t8z1W": [
@@ -303,10 +315,22 @@
       "value": "Sitzung abgelaufen"
     }
   ],
+  "3OrdgP": [
+    {
+      "type": 0,
+      "value": "Vollbild beenden"
+    }
+  ],
   "3XyF4d": [
     {
       "type": 0,
       "value": "Wiederholen"
+    }
+  ],
+  "3a5wL8": [
+    {
+      "type": 0,
+      "value": "Aktiv"
     }
   ],
   "3kbIhS": [
@@ -663,6 +687,12 @@
       "value": "Weiter"
     }
   ],
+  "9+b1sa": [
+    {
+      "type": 0,
+      "value": "Viewport-Breite"
+    }
+  ],
   "9B4ofi": [
     {
       "type": 0,
@@ -789,6 +819,16 @@
     {
       "type": 0,
       "value": "Download erzwingen"
+    }
+  ],
+  "AnykoJ": [
+    {
+      "type": 0,
+      "value": "Bis "
+    },
+    {
+      "type": 1,
+      "value": "date"
     }
   ],
   "AyGauy": [
@@ -1123,6 +1163,12 @@
       "value": "Farbe entfernen"
     }
   ],
+  "GWtmtu": [
+    {
+      "type": 0,
+      "value": "Mobil"
+    }
+  ],
   "Ga4MM0": [
     {
       "type": 0,
@@ -1253,6 +1299,18 @@
     {
       "type": 0,
       "value": "Link"
+    }
+  ],
+  "JEOqTx": [
+    {
+      "type": 0,
+      "value": "Simuliertes Datum zurücksetzen"
+    }
+  ],
+  "JJNc3c": [
+    {
+      "type": 0,
+      "value": "Vorheriges"
     }
   ],
   "JKh7o+": [
@@ -1493,6 +1551,12 @@
       "value": "z. B. MacBook Touch ID"
     }
   ],
+  "MqPUO/": [
+    {
+      "type": 0,
+      "value": "Viewport-Höhe"
+    }
+  ],
   "Mtkgev": [
     {
       "type": 0,
@@ -1581,6 +1645,12 @@
     {
       "type": 0,
       "value": "Zeile einklappen"
+    }
+  ],
+  "OK5+Fh": [
+    {
+      "type": 0,
+      "value": "Variante"
     }
   ],
   "ORGv1Q": [
@@ -1891,6 +1961,12 @@
       "value": "Übergibt den Zugriff an eine Anwendung auf Ihrem Gerät. Fahren Sie nur fort, wenn Sie diese Anfrage selbst gestartet haben."
     }
   ],
+  "Sjo1P4": [
+    {
+      "type": 0,
+      "value": "Benutzerdefiniert"
+    }
+  ],
   "Sprtdj": [
     {
       "type": 0,
@@ -1925,6 +2001,12 @@
     {
       "type": 0,
       "value": "Schließen"
+    }
+  ],
+  "TJo5E6": [
+    {
+      "type": 0,
+      "value": "Vorschau"
     }
   ],
   "TREF5U": [
@@ -2229,6 +2311,12 @@
       "value": "Der ursprüngliche Speicherort existiert nicht mehr – wähle aus, wohin dieses Element wiederhergestellt werden soll."
     }
   ],
+  "YQN3JK": [
+    {
+      "type": 0,
+      "value": "B"
+    }
+  ],
   "YTOYaZ": [
     {
       "type": 0,
@@ -2297,6 +2385,12 @@
     {
       "type": 0,
       "value": "Ja"
+    }
+  ],
+  "aCP8AA": [
+    {
+      "type": 0,
+      "value": "Simuliertes Datum"
     }
   ],
   "aEhjYg": [
@@ -2371,6 +2465,16 @@
       "value": "Bild bearbeiten"
     }
   ],
+  "bIPJB0": [
+    {
+      "type": 0,
+      "value": "Vorschau für den Viewport "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
   "bJEU5f": [
     {
       "type": 0,
@@ -2419,6 +2523,12 @@
       "value": "Gib diesem Passkey einen Namen, damit du ihn später wiedererkennst. Dein Browser fordert dich anschließend auf, mit deinem Authenticator zu bestätigen."
     }
   ],
+  "byP6IC": [
+    {
+      "type": 0,
+      "value": "Ausgewählt"
+    }
+  ],
   "c39xBf": [
     {
       "type": 0,
@@ -2459,6 +2569,12 @@
     {
       "type": 0,
       "value": "Asset entfernen"
+    }
+  ],
+  "cbcf2z": [
+    {
+      "type": 0,
+      "value": "Viewport-Höhe anpassen"
     }
   ],
   "cl4pKG": [
@@ -2653,6 +2769,12 @@
       "value": "Zuschnitthöhe"
     }
   ],
+  "fKxlgD": [
+    {
+      "type": 0,
+      "value": "Immer aktiv"
+    }
+  ],
   "fTHhSB": [
     {
       "type": 0,
@@ -2769,6 +2891,12 @@
     {
       "type": 1,
       "value": "client"
+    }
+  ],
+  "hLAkBx": [
+    {
+      "type": 0,
+      "value": "Viewport-Breite anpassen"
     }
   ],
   "hVYDVU": [
@@ -2955,6 +3083,12 @@
       "value": "Video"
     }
   ],
+  "kDL7lA": [
+    {
+      "type": 0,
+      "value": "H"
+    }
+  ],
   "kNLPWW": [
     {
       "type": 0,
@@ -3107,6 +3241,12 @@
       "value": "Änderungen lokal gespeichert"
     }
   ],
+  "mLvo/E": [
+    {
+      "type": 0,
+      "value": "Dieses Dokument hat noch keinen Inhalt."
+    }
+  ],
   "nAC6CH": [
     {
       "type": 1,
@@ -3133,6 +3273,18 @@
     {
       "type": 0,
       "value": "Der Ordner konnte nicht umsortiert werden. Bitte versuche es erneut."
+    }
+  ],
+  "o4liFE": [
+    {
+      "type": 0,
+      "value": "Die Vorschau konnte nicht geladen werden"
+    }
+  ],
+  "oDoI6l": [
+    {
+      "type": 0,
+      "value": "Keine Vorschau verfügbar"
     }
   ],
   "oJm2bE": [
@@ -3181,6 +3333,12 @@
     {
       "type": 0,
       "value": "Blende"
+    }
+  ],
+  "ofVh9i": [
+    {
+      "type": 0,
+      "value": "Vorschau beenden"
     }
   ],
   "ogRMFK": [
@@ -3283,6 +3441,12 @@
     {
       "type": 0,
       "value": "Ein Slug ist erforderlich."
+    }
+  ],
+  "qFhOiV": [
+    {
+      "type": 0,
+      "value": "Vollbild umschalten"
     }
   ],
   "qK912r": [
@@ -3461,6 +3625,12 @@
       "value": "Der Dateispeicher ist auf diesem Server nicht konfiguriert."
     }
   ],
+  "tHSb8p": [
+    {
+      "type": 0,
+      "value": "Desktop"
+    }
+  ],
   "tJD2B0": [
     {
       "type": 0,
@@ -3565,6 +3735,12 @@
       "value": "Verkleinern"
     }
   ],
+  "upZue/": [
+    {
+      "type": 0,
+      "value": "Vorschau neu laden"
+    }
+  ],
   "uvOOhc": [
     {
       "type": 0,
@@ -3647,6 +3823,12 @@
     {
       "type": 0,
       "value": "Aktionen"
+    }
+  ],
+  "wNxjEk": [
+    {
+      "type": 0,
+      "value": "Vorschau wird geladen"
     }
   ],
   "wS3NwB": [
@@ -3747,6 +3929,16 @@
     {
       "type": 0,
       "value": "Auswahl"
+    }
+  ],
+  "xZV/vP": [
+    {
+      "type": 0,
+      "value": "Ab "
+    },
+    {
+      "type": 1,
+      "value": "date"
     }
   ],
   "xo6xYn": [

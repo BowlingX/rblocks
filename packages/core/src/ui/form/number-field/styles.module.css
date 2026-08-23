@@ -1,14 +1,4 @@
-/**
- * Base UI NumberField - CSS Variables Reference
- *
- * Data attributes for state:
- *   [data-disabled]      Present when the number field is disabled
- *   [data-readonly]      Present when the number field is readonly
- *   [data-required]      Present when the number field is required
- *   [data-valid]         Present when valid (in Field.Root)
- *   [data-invalid]       Present when invalid (in Field.Root)
- *   [data-scrubbing]     Present while scrubbing
- */
+/* See https://base-ui.com/react/components/number-field#api-reference */
 
 @layer blocks.components {
   .root {
@@ -55,7 +45,6 @@
       cursor: not-allowed;
     }
 
-    /* Hide native spinner buttons */
     &::-webkit-outer-spin-button,
     &::-webkit-inner-spin-button {
       appearance: none;
@@ -70,14 +59,27 @@
   .buttons {
     display: flex;
     flex-direction: column;
-    border-inline-start: 1px solid var(--blocks-input);
+    border-inline-end: 1px solid var(--blocks-input);
+  }
+
+  .unit {
+    align-self: center;
+    flex-shrink: 0;
+    max-inline-size: 4ch;
+    margin-inline-end: 0.625rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    font-size: var(--blocks-font-size-xs);
+    color: var(--blocks-muted-foreground);
   }
 
   .button {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
+    width: var(--blocks-number-field-button-width, 1.5rem);
     flex: 1;
     padding: 0;
     margin: 0;

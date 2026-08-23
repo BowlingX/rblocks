@@ -23,9 +23,15 @@ import { serializeFromBinary } from '#lib/serialize.js'
 
 import type { AppPgSettings, TypedFieldArgs } from '../types.js'
 
-type VariantStrategy =
-  | { kind: 'published'; at: Date }
-  | { kind: 'draft'; variantId: string | null }
+interface VariantStrategy {
+  at: Date
+  /** Present in draft mode; null previews the date-resolved default draft. */
+  draftVariantId?: string | null
+}
+
+function isDraft(strategy: VariantStrategy) {
+  return strategy.draftVariantId !== undefined
+}
 
 interface ResolvedVariantRow {
   document_id: string
@@ -57,7 +63,7 @@ async function loadVariantsForDocs(
   strategy: VariantStrategy,
 ): Promise<readonly ResolvedVariantRow[]> {
   if (docIds.length === 0) return []
-  if (strategy.kind === 'published') {
+  if (!isDraft(strategy)) {
     const { rows } = await client.query<ResolvedVariantRow>({
       text: `select v.document_id, v.published_data
              from unnest($1::uuid[]) as doc_id,
@@ -67,23 +73,22 @@ async function loadVariantsForDocs(
     })
     return rows
   }
-  // Falling back to the baseline lets symbol children of a page resolve to
-  // *their own* baseline even when the page is previewed with a non-baseline
-  // variantId.
+  // The requested variantId only matches its own document; symbol children
+  // fall through to the variant active at `at` to simulate scheduled takeovers.
   const { rows } = await client.query<ResolvedVariantRow>({
     text: `with requested as (
              select doc_id,
                coalesce(
                  (select id from app_public.document_variant
                   where id = $2 and document_id = doc_id),
-                 app_private.baseline_variant_id(doc_id)
+                 app_private.resolve_default_variant_id(doc_id, $3)
                ) as variant_id
              from unnest($1::uuid[]) as doc_id
            )
            select v.document_id, v.data, v.current_content, v.published_data
            from requested r
            join app_public.document_variant v on v.id = r.variant_id`,
-    values: [docIds, strategy.variantId],
+    values: [docIds, strategy.draftVariantId, strategy.at],
   })
   return rows
 }
@@ -92,7 +97,7 @@ function rowToStaticDoc(
   row: ResolvedVariantRow,
   strategy: VariantStrategy,
 ): StaticDocument | null {
-  if (strategy.kind === 'published') {
+  if (!isDraft(strategy)) {
     return (row.published_data as StaticDocument | null) ?? null
   }
   if (row.current_content) return row.current_content as StaticDocument
@@ -135,8 +140,9 @@ function permissionsAllow(
   permissionClaim: string,
   strategy: VariantStrategy,
 ): boolean {
-  const required: Permission =
-    strategy.kind === 'published' ? 'content_read_published' : 'content_read'
+  const required: Permission = isDraft(strategy)
+    ? 'content_read'
+    : 'content_read_published'
   return claimHasPermission(permissionClaim, required)
 }
 
@@ -182,11 +188,11 @@ function strategyFromArgs(
 ): VariantStrategy {
   if (variantId != null) {
     return {
-      kind: 'draft',
-      variantId: variantId.length > 0 ? variantId : null,
+      at: parseAt(at),
+      draftVariantId: variantId.length > 0 ? variantId : null,
     }
   }
-  return { kind: 'published', at: parseAt(at) }
+  return { at: parseAt(at) }
 }
 
 export const ResolveDocumentPlugin = extendSchema((build) => {
@@ -200,15 +206,16 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
   function makeFieldPlan<T>(
     empty: T,
     project: (resolved: ResolvedDocumentJson) => T,
+    attr: 'document_id' | 'id' = 'document_id',
   ) {
     return (
-      $record: { get(key: 'document_id'): Step<string | null> },
+      $record: { get(key: 'document_id' | 'id'): Step<string | null> },
       fieldArgs: TypedFieldArgs<PageNodeResolvedDocumentArgs>,
     ) => {
       return loadOneWithPgClient(
         executor,
         [
-          $record.get('document_id'),
+          $record.get(attr),
           fieldArgs.getRaw('at'),
           fieldArgs.getRaw('variantId'),
           permissionClaimStep(),
@@ -231,14 +238,19 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
     }
   }
 
-  const resolvedDocumentPlan = makeFieldPlan<{
-    root: ResolvedDocumentJson['root']
-  } | null>(null, (resolved) => ({ root: resolved.root }))
+  const plansFor = (attr: 'document_id' | 'id') => ({
+    resolvedDocument: makeFieldPlan<{
+      root: ResolvedDocumentJson['root']
+    } | null>(null, (resolved) => ({ root: resolved.root }), attr),
+    inlinedSymbolIds: makeFieldPlan<string[]>(
+      [],
+      (resolved) => resolved.inlinedSymbolIds,
+      attr,
+    ),
+  })
 
-  const inlinedSymbolIdsPlan = makeFieldPlan<string[]>(
-    [],
-    (resolved) => resolved.inlinedSymbolIds,
-  )
+  const treePlans = plansFor('document_id')
+  const documentPlans = plansFor('id')
 
   function resolveBySlugPath<
     R extends PgResource<string, PgCodecWithAttributes>,
@@ -294,12 +306,29 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
         resolveSymbol(slugPath: String!, variantId: UUID): SymbolTree
       }
 
+      extend type Document {
+        """
+        The fully resolved content of this document as JSON, with all \`$symbol-ref\`
+        nodes replaced inline recursively. With \`variantId\`, returns that draft
+        variant; nested symbols resolve to their variant active at \`at\` (else their
+        baseline). Null when unreadable or empty. Only computed when requested.
+        """
+        resolvedDocument(at: Datetime, variantId: UUID): JSON
+
+        """
+        Document IDs of every symbol embedded transitively in this document's
+        resolved content.
+        """
+        inlinedSymbolIds(at: Datetime, variantId: UUID): [UUID!]!
+      }
+
       extend type PageNode {
         """
         The fully resolved document content as JSON. All \`$symbol-ref\` nodes are
-        replaced inline with the referenced symbol's content, recursively. The same
-        variant-selection \`at\` (or \`variantId\` for draft) is propagated into
-        nested symbols. Only computed when requested.
+        replaced inline with the referenced symbol's content, recursively. \`at\`
+        selects the variant window: in published mode for the page and all nested
+        symbols, in draft mode (\`variantId\` given) for nested symbols only.
+        Only computed when requested.
         """
         resolvedDocument(at: Datetime, variantId: UUID): JSON
 
@@ -364,24 +393,10 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
           ),
         },
       },
-      PageNode: {
-        plans: {
-          resolvedDocument: resolvedDocumentPlan,
-          inlinedSymbolIds: inlinedSymbolIdsPlan,
-        },
-      },
-      Symbol: {
-        plans: {
-          resolvedDocument: resolvedDocumentPlan,
-          inlinedSymbolIds: inlinedSymbolIdsPlan,
-        },
-      },
-      PublishedTree: {
-        plans: {
-          resolvedDocument: resolvedDocumentPlan,
-          inlinedSymbolIds: inlinedSymbolIdsPlan,
-        },
-      },
+      Document: { plans: documentPlans },
+      PageNode: { plans: treePlans },
+      Symbol: { plans: treePlans },
+      PublishedTree: { plans: treePlans },
     },
   }
 }, 'ResolveDocumentPlugin')

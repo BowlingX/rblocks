@@ -27,6 +27,13 @@ export function applyBaseMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
       labelPosition: meta.labelPosition,
     }
   }
+
+  if ('unit' in meta && meta.unit) {
+    uiSchema['ui:options'] = {
+      ...uiSchema['ui:options'],
+      unit: meta.unit,
+    }
+  }
 }
 
 export function applyControlMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
