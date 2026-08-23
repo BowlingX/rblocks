@@ -55,10 +55,6 @@
 
   .itemLabel {
     flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .itemMeta {
@@ -116,6 +112,7 @@
 }
 
 @layer blocks.modifiers {
+  /* fallow-ignore-next-line css-dead-surface -- applied via the Dialog bodyClassName prop in settings-dialog.tsx */
   .dialogBody {
     max-height: min(70vh, 40rem);
     overflow-y: auto;

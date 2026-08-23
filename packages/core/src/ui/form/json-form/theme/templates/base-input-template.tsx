@@ -14,11 +14,9 @@ import { Input } from '#ui/form/input'
 import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
 import { NumberField } from '#ui/form/number-field'
 
-/** The `BaseInputTemplate` is the template to use to render the basic `<input>` component for the `core` theme.
- * It is used as the template for rendering many of the <input> based widgets that differ by `type` and callbacks only.
- * It can be customized/overridden for other themes or individual implementations as needed.
- *
- * @param props - The `WidgetProps` for this template
+/**
+ * Template behind the `<input>`-based widgets of the core theme, which differ
+ * by `type` and callbacks only.
  */
 export function BaseInputTemplate<
   T,

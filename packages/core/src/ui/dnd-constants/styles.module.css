@@ -11,7 +11,7 @@
     border: 1px solid var(--blocks-border);
     border-radius: 6px;
     font-family: var(--blocks-font-sans, ui-sans-serif, system-ui, sans-serif);
-    font-size: 13px;
+    font-size: var(--blocks-font-size-md);
     font-weight: 500;
     box-shadow: var(--blocks-shadow-popup);
     white-space: nowrap;

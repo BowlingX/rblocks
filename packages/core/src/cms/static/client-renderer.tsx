@@ -63,7 +63,7 @@ function useStaticRenderResult<TRegistry extends SchemaRegistry>({
 /**
  * Renders a static document snapshot in the browser without tiptap or Yjs.
  * All external data is preloaded before the tree mounts; until then (and on
- * a thrown prepare) nothing renders — hosts react via the callbacks.
+ * a thrown prepare) nothing renders; hosts react via the callbacks.
  */
 export function ClientStaticRenderer<TRegistry extends SchemaRegistry>({
   onReadyChange,

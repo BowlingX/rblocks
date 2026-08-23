@@ -11,10 +11,12 @@
   "dynamicallyLoaded": [
     "packages/docs/content/**/*.mdx",
     "packages/docs/src/components/examples/**",
+    "packages/docs/src/types/schema.ts",
     "packages/backend/vitest.global-setup.ts",
     "packages/backend/vite-database-env.ts",
     "packages/backend/nft-prune.ts",
-    "packages/next-integration/src/sw.ts"
+    "packages/next-integration/src/sw.ts",
+    "dev-import-loader.mjs"
   ],
   "workspaces": {
     "packages": ["packages/*"]

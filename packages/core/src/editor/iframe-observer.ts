@@ -73,9 +73,8 @@ export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   resizeObserver.observe(iframeDoc.body)
   entry.resizeObserver = resizeObserver
 
-  // Content edits can reflow the document without resizing the body (e.g.
-  // text wrapping inside a fixed-height section), so overlays also need to
-  // re-measure on DOM mutations.
+  // Content edits can reflow the document without resizing the body, so
+  // overlays also re-measure on DOM mutations.
   const mutationObserver = new MutationObserver(() => {
     notify(entry)
   })
@@ -152,7 +151,7 @@ export function notifySubscribers(iframeId: string) {
 }
 
 /**
- * Notify layout subscribers after the next React commit — for code that just
+ * Notify layout subscribers after the next React commit, for code that just
  * wrote to the document and needs overlays to re-measure the resulting DOM.
  */
 export function nudgeLayout(iframeId: string) {
@@ -160,11 +159,9 @@ export function nudgeLayout(iframeId: string) {
 }
 
 /**
- * Run layout subscribers immediately, cancelling any pending rAF-debounced
- * notification and suppressing redundant re-notification for the same frame
- * (e.g. the ResizeObserver echo of the write just measured). Callers that
- * need the resulting overlay state committed before paint wrap this in
- * flushSync — see commitCanvasWrite.
+ * Run layout subscribers immediately, cancelling the pending rAF notification
+ * and suppressing the ResizeObserver echo of the write just measured. Callers
+ * needing the overlay state before paint wrap this in flushSync (commitCanvasWrite).
  */
 export function flushLayoutSync(iframeId: string) {
   const entry = observers.get(iframeId)

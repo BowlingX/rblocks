@@ -1,8 +1,3 @@
-/**
- * Topbar
- * Fixed header for the CMS editor
- */
-
 @layer blocks.components {
   .root {
     position: fixed;

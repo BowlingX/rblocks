@@ -7,9 +7,8 @@ import * as Preview from './namespace.js'
 const playSpy = fn()
 
 /**
- * Viewport label rendered above a canvas frame. As the available inline size
- * shrinks (e.g. when the canvas is zoomed out), the width is dropped first,
- * then the play button; the name always stays and truncates with an ellipsis.
+ * Viewport label above a canvas frame; as space shrinks the width drops first,
+ * then the play button, while the name always stays and truncates.
  */
 const meta = preview.meta({
   title: 'UI/Preview/ViewportInfo',

@@ -297,7 +297,7 @@ function previewMocks(doc: PageDocument<SchemaRegistry>) {
             slugPath: 'demo',
             orderIndex: 'a0',
             sortPath: 'a0',
-            name: 'rblocks — demo',
+            name: 'rblocks demo',
             nodeType: 'document' as const,
             type: null,
             documentId: DEMO_DOCUMENT_ID,

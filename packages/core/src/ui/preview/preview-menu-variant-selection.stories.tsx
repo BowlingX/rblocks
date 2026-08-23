@@ -17,9 +17,8 @@ const items = [
 ]
 
 /**
- * Variant menu for preview mode: each entry shows its schedule window and an
- * Active badge marks the variant that serves at the simulated date. Hidden
- * while the document has only one variant.
+ * Variant menu for preview mode: schedule windows per entry, an Active badge
+ * on the serving variant, hidden while only one variant exists.
  */
 const meta = preview.meta({
   title: 'UI/Preview/VariantSelection',

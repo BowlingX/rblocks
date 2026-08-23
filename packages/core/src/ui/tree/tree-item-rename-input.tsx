@@ -10,6 +10,8 @@ import {
 
 import { cx } from 'cva'
 
+import { truncate } from '#ui/shared/truncate.js'
+
 import styles from './styles.module.css'
 
 interface TreeItemRenameInputProps {
@@ -24,9 +26,8 @@ interface TreeItemRenameInputProps {
 }
 
 /**
- * Inline-rename input rendered in place of the tree-item label. Commits on
- * Enter or blur, cancels on Escape; key events do not propagate to the tree
- * container so navigation handlers do not fire while editing.
+ * Inline-rename input in place of the tree-item label; commits on Enter or
+ * blur, cancels on Escape, and keeps key events from the tree's navigation.
  */
 export function TreeItemRenameInput({
   initialLabel,
@@ -98,7 +99,7 @@ export function TreeItemRenameInput({
     <input
       ref={inputRef}
       type="text"
-      className={cx(styles['label'], styles['renameInput'])}
+      className={cx(styles['label'], truncate(), styles['renameInput'])}
       defaultValue={initialLabel}
       aria-label={ariaLabel}
       spellCheck={false}

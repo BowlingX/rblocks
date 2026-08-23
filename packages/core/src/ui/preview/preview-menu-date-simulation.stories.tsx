@@ -8,8 +8,8 @@ import * as Preview from './namespace.js'
 const changeSpy = fn()
 
 /**
- * Pins the preview to a simulated moment so scheduled variants of embedded
- * symbols can be inspected; clearing returns to the real time.
+ * Pins the preview to a simulated moment so scheduled variants can be
+ * inspected; clearing returns to the real time.
  */
 const meta = preview.meta({
   title: 'UI/Preview/DateSimulation',

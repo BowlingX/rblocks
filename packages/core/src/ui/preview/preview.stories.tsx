@@ -289,11 +289,7 @@ export const ResizeHandles = meta.story({
   },
 })
 
-/**
- * While the preview content is still being fetched, the frame renders its
- * full chrome as the skeleton: the wrapper at the selected viewport size
- * with the resize handles visible but disabled.
- */
+/** While content loads, the frame chrome doubles as the skeleton with disabled handles. */
 export const Loading = meta.story({
   render: () => <PreviewShell loading />,
   play: async ({ canvasElement }) => {
@@ -305,7 +301,7 @@ export const Loading = meta.story({
     expect(Object.hasOwn(wrapper.dataset, 'ready')).toBe(false)
     const iframe = canvasElement.querySelector('iframe')!
     expect(iframe).not.toBeNull()
-    expect(iframe.contentDocument?.body.textContent).not.toContain(
+    expect(iframe.contentDocument?.body?.textContent ?? '').not.toContain(
       'Landing Page.',
     )
     await waitFor(() => {

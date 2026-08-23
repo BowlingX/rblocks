@@ -1,8 +1,4 @@
-/**
- * ResizableSidebar
- * Floating sidebar panel with resize handle
- * Uses Panel with render={<aside />} for semantic markup
- */
+/* Panel with render={<aside />} for semantic markup */
 
 @layer blocks.components {
   .handle {
@@ -16,7 +12,6 @@
       right 200ms ease-out,
       width 200ms ease-out;
 
-    /* Grab handle indicator - 4px wide */
     &::after {
       content: '';
       position: absolute;
@@ -71,12 +66,8 @@
   }
 }
 
-/**
- * Modifier classes - override Panel component styles when used within ResizableSidebar
- * These are in the blocks.modifiers layer to ensure they take precedence regardless of load order
- */
+/* blocks.modifiers so these Panel overrides win regardless of load order */
 @layer blocks.modifiers {
-  /* Wrapper - positioned container for sidebar and handle */
   .wrapper {
     position: fixed;
     top: calc(var(--blocks-topbar-height) + var(--blocks-spacing-md));
@@ -115,7 +106,6 @@
     transition: none;
   }
 
-  /* Panel inside wrapper - fills the wrapper */
   /* Opacity fades based on width: 0 at 12px (collapsed), 1 at 100px+ */
   .panel {
     width: 100%;
@@ -132,17 +122,14 @@
     transition: none;
   }
 
-  /* Collapsed state */
   .collapsed .panel {
     overflow: hidden;
   }
 
-  /* When collapsed, handle takes full width of the sidebar */
   .collapsed.left .handle {
     right: 0;
     width: 100%;
 
-    /* Center the grab indicator and show with neutral color */
     &::after {
       right: 50%;
       transform: translate(50%, -50%);
@@ -160,7 +147,6 @@
     left: 0;
     width: 100%;
 
-    /* Center the grab indicator and show with neutral color */
     &::after {
       left: 50%;
       transform: translate(-50%, -50%);
@@ -174,7 +160,7 @@
     }
   }
 
-  /* Panel.Body modifier - scrollable content area, no padding (content manages its own) */
+  /* No padding; the content manages its own */
   .content {
     flex: 1;
     overflow-y: auto;

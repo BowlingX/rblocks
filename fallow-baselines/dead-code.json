@@ -7,10 +7,7 @@
     "backend_family": "",
     "completeness": "complete"
   },
-  "unused_files": [
-    "dev-import-loader.mjs",
-    "packages/docs/src/types/schema.ts"
-  ],
+  "unused_files": [],
   "unused_exports": [
     "packages/docs/src/app/llms.mdx/[[...slug]]/route.ts:generateStaticParams",
     "packages/docs/src/app/og/docs/[...slug]/route.tsx:generateStaticParams"

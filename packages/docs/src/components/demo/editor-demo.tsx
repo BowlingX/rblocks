@@ -60,7 +60,7 @@ export function EditorDemo() {
       documentId: DEMO_DOCUMENT_ID,
       documentTypeRegistry: demoDocumentTypes,
     })
-    document.setName('rblocks — demo')
+    document.setName('rblocks demo')
     document.undoManager.clear()
     return document
   }, [])

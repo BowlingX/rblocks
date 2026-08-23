@@ -305,10 +305,7 @@ export interface PreviewFrameProps extends PropsWithChildren {
   revealKey?: string
   /** Called on Escape outside fullscreen (fullscreen exits first). */
   onClose?: () => void
-  /**
-   * Renders the frame chrome (sized wrapper, disabled resize handles)
-   * as a skeleton while the content is still being fetched.
-   */
+  /** Renders the sized chrome with disabled handles as a skeleton while content loads. */
   loading?: boolean
 }
 

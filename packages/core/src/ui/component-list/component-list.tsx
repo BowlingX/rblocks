@@ -61,9 +61,8 @@ function isRevealHighlight(
 }
 
 /**
- * Alignment to reveal a newly highlighted item with, or `null` when the item
- * needs no scrolling. Scrolling an already-visible item is not just redundant:
- * it starts the virtualizer's multi-second scroll reconcile loop.
+ * Alignment to reveal a newly highlighted item with, or `null` when visible:
+ * scrolling a visible item starts the virtualizer's multi-second reconcile loop.
  */
 function resolveRevealAlign(
   virtualizer: Virtualizer,

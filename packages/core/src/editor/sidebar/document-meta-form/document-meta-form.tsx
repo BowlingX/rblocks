@@ -13,6 +13,7 @@ import {
   useDocumentSyncStore,
 } from '#editor/document-sync-store.js'
 import { JsonForm, YjsFormProvider } from '#ui/form/json-form'
+import { emptyState } from '#ui/shared/empty-state.js'
 
 import { FormCustomControls } from '../form-custom-controls.js'
 import { useYjsFormBinding } from '../yjs-form-binding.js'
@@ -37,7 +38,7 @@ function Skeleton() {
 }
 
 function EmptyState({ children }: { children: ReactNode }) {
-  return <div className={styles['emptyState']}>{children}</div>
+  return <div className={emptyState()}>{children}</div>
 }
 
 function hasRegistryEntries(registry: DocumentTypeRegistry | undefined) {

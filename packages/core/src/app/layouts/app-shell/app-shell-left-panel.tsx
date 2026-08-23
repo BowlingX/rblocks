@@ -13,6 +13,7 @@ import { SymbolTree } from '#editor/sidebar/symbol-tree'
 import { TemplateTree } from '#editor/sidebar/template-tree'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { Tabs } from '#ui/layout/tabs'
+import { emptyState } from '#ui/shared/empty-state.js'
 
 import { AppShellLeftPanelHeaderSuffix } from './app-shell-left-panel-header-suffix.js'
 import { messages } from './app-shell-left-panel.lang.js'
@@ -21,10 +22,9 @@ import {
   LeftPanelProvider,
   useLeftPanelTabStore,
 } from './left-panel-context.js'
-import styles from './styles.module.css'
 
 const EmptyTabBody = ({ message }: { message: string }) => (
-  <div className={styles['emptyTab']}>{message}</div>
+  <div className={emptyState()}>{message}</div>
 )
 
 const TAB_HEADERS: Record<LeftPanelTab, MessageDescriptor> = {
@@ -49,9 +49,8 @@ export const AppShellLeftPanel = () => {
   const activeTab = useLeftPanelTabStore((s) => s.activeTab)
   const setActiveTab = useLeftPanelTabStore((s) => s.setActiveTab)
 
-  // Match the active tab to the route's workspace kind. Keyed on the kind (not
-  // the row id) so it follows deep-links and cross-kind navigation, but never
-  // yanks the user off Outline when switching between two same-kind nodes.
+  // Keyed on the workspace kind (not the row id): follows cross-kind navigation
+  // without yanking the user off Outline between two same-kind nodes.
   const routeTab: LeftPanelTab | null = activeSymbolTreeId
     ? 'symbols'
     : activeTemplateTreeId

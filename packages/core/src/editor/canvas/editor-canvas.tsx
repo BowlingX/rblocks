@@ -32,10 +32,8 @@ type EditorCanvasProps = Omit<
 }
 
 /**
- * Wraps InfiniteCanvas, wiring it to the editor store for transform state,
- * ref tracking, and canvas controls.
- *
- * Must be rendered inside an `<EditorCanvasProvider>`.
+ * Wires InfiniteCanvas to the editor store for transform state, ref tracking
+ * and canvas controls. Must render inside an `<EditorCanvasProvider>`.
  */
 export const EditorCanvas = memo(function EditorCanvas({
   children,
@@ -96,7 +94,6 @@ export const EditorCanvas = memo(function EditorCanvas({
     setIsCanvasTransforming(false)
   }, [setIsCanvasTransforming])
 
-  // Key bindings — derive refs that read from canvasRef at event time
   const canvasElementRef = useMemo(
     () => ({
       get current() {

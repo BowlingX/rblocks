@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react'
 
+import { cx } from 'cva'
 import { Trash2 } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
@@ -9,6 +10,7 @@ import { useAuthClient } from '#app/auth/client.jsx'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { IconButton } from '#ui/icon-button'
+import { truncate } from '#ui/shared/truncate.js'
 import { useToast } from '#ui/toast'
 
 import styles from '../styles.module.css'
@@ -27,7 +29,7 @@ function PasskeyItem({ id, name, createdAt, onDelete }: PasskeyItemProps) {
   const handleDelete = useCallback(() => onDelete(id), [id, onDelete])
   return (
     <li className={styles['item']}>
-      <span className={styles['itemLabel']}>
+      <span className={cx(styles['itemLabel'], truncate())}>
         {name || intl.formatMessage(messages.unnamedPasskey)}
       </span>
       <span className={styles['itemMeta']}>

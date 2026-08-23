@@ -73,9 +73,8 @@ async function loadVariantsForDocs(
     })
     return rows
   }
-  // The requested variantId only matches the document it belongs to; symbol
-  // children of a page fall through to their variant active at `at` (else
-  // their baseline), so draft previews can simulate scheduled takeovers.
+  // The requested variantId only matches its own document; symbol children
+  // fall through to the variant active at `at` to simulate scheduled takeovers.
   const { rows } = await client.query<ResolvedVariantRow>({
     text: `with requested as (
              select doc_id,

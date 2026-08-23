@@ -35,10 +35,8 @@ export function usePreviewSnapshot(
     {
       variables: snapshotVariables(documentId, variantId, at),
       skip,
-      // Cached snapshot paints immediately while a network refresh guards
-      // against stale drafts; the renderer keeps the previous tree while a
-      // refreshed snapshot prepares. After that first fetch the session
-      // serves from cache, so variant/date switches stay instant.
+      // Paint the cached snapshot, refresh once per open against stale drafts;
+      // after that first fetch the session serves variant/date switches from cache.
       fetchPolicy: 'cache-and-network',
       nextFetchPolicy: () => 'cache-first',
     },

@@ -26,8 +26,7 @@
     position: relative;
     flex-shrink: 0;
     margin: auto;
-    /* Placeholder until the store publishes the measured area height;
-       an explicit height always arrives as an inline style and wins. */
+    /* Pre-measure fallback; an explicit height arrives as an inline style and wins. */
     block-size: 100%;
     background-color: var(--blocks-background);
   }

@@ -30,6 +30,112 @@ interface UseCanvasKeyBindingsOptions {
   onRedo?: () => void
 }
 
+interface KeyBindingContext {
+  optionsRef: React.RefObject<UseCanvasKeyBindingsOptions>
+  canvasRef: React.RefObject<HTMLElement | null>
+  getControls: () => CanvasControls | null
+  isPointerOverCanvas: () => boolean
+}
+
+const TOOL_KEYS: Record<string, Tool | undefined> = {
+  v: 'select',
+  h: 'hand',
+}
+
+const ZOOM_ACTIONS: Record<
+  string,
+  ((controls: CanvasControls) => void) | undefined
+> = {
+  '=': (controls) => controls.zoomIn(),
+  '+': (controls) => controls.zoomIn(),
+  '-': (controls) => controls.zoomOut(),
+  '0': (controls) => controls.zoomTo(1),
+  '1': (controls) => controls.fitToContent(),
+}
+
+function isCanvasFocus(ctx: KeyBindingContext, active: Element | null) {
+  const { isAuxiliaryCanvasElement } = ctx.optionsRef.current
+  return (
+    !active ||
+    active === document.body ||
+    ctx.canvasRef.current?.contains(active) ||
+    isAuxiliaryCanvasElement?.(active)
+  )
+}
+
+function shouldBeginSpaceHold(ctx: KeyBindingContext, active: Element | null) {
+  const { tool } = ctx.optionsRef.current
+  if (tool !== 'select' || isEditingText()) return false
+  return Boolean(ctx.isPointerOverCanvas() || isCanvasFocus(ctx, active))
+}
+
+function activateSpaceHold(ctx: KeyBindingContext, active: Element | null) {
+  if (active instanceof HTMLElement) active.blur()
+  ctx.getControls()?.setDragModeEnabled(true)
+  ctx.optionsRef.current.onSpaceHoldChange?.(true)
+}
+
+function beginSpaceHold(ctx: KeyBindingContext, e: KeyboardEvent) {
+  const active = document.activeElement
+  if (!shouldBeginSpaceHold(ctx, active)) return
+  e.preventDefault()
+  activateSpaceHold(ctx, active)
+}
+
+function isPlainKeystroke(e: KeyboardEvent) {
+  return !e.metaKey && !e.ctrlKey && !e.altKey && !isEditingText()
+}
+
+function handleToolShortcut(ctx: KeyBindingContext, e: KeyboardEvent) {
+  if (!isPlainKeystroke(e)) return
+  const nextTool = TOOL_KEYS[e.key]
+  if (nextTool) ctx.optionsRef.current.onToolChange?.(nextTool)
+}
+
+function handleUndoRedo(ctx: KeyBindingContext, e: KeyboardEvent) {
+  const { onUndo, onRedo } = ctx.optionsRef.current
+  if (e.key !== 'z' || isEditingText()) return
+  e.preventDefault()
+  if (e.shiftKey) {
+    onRedo?.()
+  } else {
+    onUndo?.()
+  }
+}
+
+function handleZoomShortcut(ctx: KeyBindingContext, e: KeyboardEvent) {
+  const action = ZOOM_ACTIONS[e.key]
+  if (!action) return
+  e.preventDefault()
+  const controls = ctx.getControls()
+  if (controls) action(controls)
+}
+
+function isBindingActive(ctx: KeyBindingContext) {
+  const { isActive } = ctx.optionsRef.current
+  return !isActive || isActive()
+}
+
+function handleCommandShortcuts(ctx: KeyBindingContext, e: KeyboardEvent) {
+  if (!e.metaKey && !e.ctrlKey) return
+  handleUndoRedo(ctx, e)
+  handleZoomShortcut(ctx, e)
+}
+
+function handleKeydown(ctx: KeyBindingContext, e: KeyboardEvent) {
+  if (!isBindingActive(ctx)) return
+  if (e.code === 'Space' && !e.repeat) beginSpaceHold(ctx, e)
+  handleToolShortcut(ctx, e)
+  handleCommandShortcuts(ctx, e)
+}
+
+function handleKeyup(ctx: KeyBindingContext, e: KeyboardEvent) {
+  const { tool, onSpaceHoldChange } = ctx.optionsRef.current
+  if (e.code !== 'Space' || tool !== 'select') return
+  ctx.getControls()?.setDragModeEnabled(false)
+  onSpaceHoldChange?.(false)
+}
+
 export function useCanvasKeyBindings(options: UseCanvasKeyBindingsOptions) {
   const { controlsRef, canvasRef } = options
 
@@ -42,9 +148,13 @@ export function useCanvasKeyBindings(options: UseCanvasKeyBindingsOptions) {
     const controller = new AbortController()
     const { signal } = controller
 
-    const getControls = () => controlsRef.current
-
     let pointerOverCanvas = false
+    const ctx: KeyBindingContext = {
+      optionsRef,
+      canvasRef,
+      getControls: () => controlsRef.current,
+      isPointerOverCanvas: () => pointerOverCanvas,
+    }
 
     canvasRef.current?.addEventListener(
       'pointerenter',
@@ -61,99 +171,10 @@ export function useCanvasKeyBindings(options: UseCanvasKeyBindingsOptions) {
       { signal },
     )
 
-    window.addEventListener(
-      'keydown',
-      (e) => {
-        const {
-          tool,
-          isActive,
-          isAuxiliaryCanvasElement,
-          onSpaceHoldChange,
-          onToolChange,
-          onUndo,
-          onRedo,
-        } = optionsRef.current
-        if (isActive && !isActive()) return
-
-        if (e.code === 'Space' && !e.repeat) {
-          if (tool !== 'select') return
-          if (isEditingText()) return
-
-          const active = document.activeElement
-          const focusInCanvas =
-            !active ||
-            active === document.body ||
-            canvasRef.current?.contains(active) ||
-            isAuxiliaryCanvasElement?.(active)
-
-          if (!pointerOverCanvas && !focusInCanvas) return
-
-          e.preventDefault()
-
-          if (active instanceof HTMLElement) {
-            active.blur()
-          }
-          getControls()?.setDragModeEnabled(true)
-          onSpaceHoldChange?.(true)
-        }
-
-        if (!e.metaKey && !e.ctrlKey && !e.altKey && !isEditingText()) {
-          switch (e.key) {
-            case 'v':
-              onToolChange?.('select')
-              break
-            case 'h':
-              onToolChange?.('hand')
-              break
-          }
-        }
-
-        if (e.metaKey || e.ctrlKey) {
-          if (e.key === 'z' && !isEditingText()) {
-            e.preventDefault()
-            if (e.shiftKey) {
-              onRedo?.()
-            } else {
-              onUndo?.()
-            }
-          }
-
-          const controls = getControls()
-          switch (e.key) {
-            case '=':
-            case '+':
-              e.preventDefault()
-              controls?.zoomIn()
-              break
-            case '-':
-              e.preventDefault()
-              controls?.zoomOut()
-              break
-            case '0':
-              e.preventDefault()
-              controls?.zoomTo(1)
-              break
-            case '1':
-              e.preventDefault()
-              controls?.fitToContent()
-              break
-          }
-        }
-      },
-      { signal },
-    )
-
-    window.addEventListener(
-      'keyup',
-      (e) => {
-        const { tool, onSpaceHoldChange } = optionsRef.current
-        if (e.code === 'Space' && tool === 'select') {
-          getControls()?.setDragModeEnabled(false)
-          onSpaceHoldChange?.(false)
-        }
-      },
-      { signal },
-    )
+    window.addEventListener('keydown', (e) => handleKeydown(ctx, e), {
+      signal,
+    })
+    window.addEventListener('keyup', (e) => handleKeyup(ctx, e), { signal })
 
     return () => controller.abort()
   }, [canvasRef, controlsRef])

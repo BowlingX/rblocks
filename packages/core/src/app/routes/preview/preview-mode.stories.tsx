@@ -197,9 +197,8 @@ function StoryHarness({
 }
 
 /**
- * Preview mode inside the app shell: the topbar controls cluster and the
- * overlay that renders a static snapshot of the document at the selected
- * viewport, driven by the `/preview` URL and its search params.
+ * Preview mode inside the app shell: topbar controls and the static snapshot
+ * overlay, driven by the `/preview` URL and its search params.
  */
 const meta = preview.meta({
   title: 'App/Preview',

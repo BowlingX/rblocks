@@ -2,10 +2,12 @@
 
 import { type CSSProperties, memo, useMemo } from 'react'
 
+import { cx } from 'cva'
 import { ChevronRight } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
+import { truncate } from '#ui/shared/truncate.js'
 
 import type { FlatTreeNode } from './use-flat-tree.js'
 
@@ -153,7 +155,7 @@ export const TreeItem = memo(function TreeItem({
           ariaLabel={`Rename ${label}`}
         />
       ) : (
-        <span className={styles['label']}>
+        <span className={cx(styles['label'], truncate())}>
           <HighlightedText text={label} highlight={filterText} />
         </span>
       )}

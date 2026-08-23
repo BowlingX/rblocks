@@ -34,19 +34,14 @@ function keyboardResizeDirection(key: string, position: 'left' | 'right') {
   return position === 'left' ? toward : -toward
 }
 
-/**
- * Apply rubber band resistance with progressive diminishing returns.
- * Uses formula: x / (1 + kx) which never fully stops but gets progressively harder.
- */
+/** Progressive resistance via x / (1 + kx): never fully stops, gets harder. */
 function rubberBand(overdrag: number, scale: number, coefficient: number) {
   const normalized = overdrag / scale
   const damped = normalized / (1 + normalized * coefficient)
   return damped * scale
 }
 
-/**
- * Apply rubber band resistance when dragging below minWidth (closing).
- */
+/** Rubber band resistance when dragging below minWidth (closing). */
 function applyCloseResistance(
   rawWidth: number,
   minWidth: number,
@@ -67,9 +62,7 @@ function applyCloseResistance(
   return Math.max(collapsedWidth, resistedWidth)
 }
 
-/**
- * Apply rubber band resistance when dragging above maxWidth.
- */
+/** Rubber band resistance when dragging above maxWidth. */
 function applyExpandResistance(rawWidth: number, maxWidth: number) {
   if (rawWidth <= maxWidth) {
     return rawWidth
@@ -174,9 +167,7 @@ export function useResize({
       startWidthRef.current = isCollapsed ? COLLAPSED_WIDTH : width
       rawWidthRef.current = startWidthRef.current
 
-      // Track if this is a click (minimal movement) vs drag
       let hasDragged = false
-      // Track if we started from collapsed state
       const startedCollapsed = isCollapsed
 
       const controller = new AbortController()
@@ -189,7 +180,6 @@ export function useResize({
           hasDragged = true
           setIsResizing(true)
 
-          // If starting from collapsed, clear collapsed state so content can show
           if (startedCollapsed) {
             setCollapsed(false)
           }
@@ -197,8 +187,6 @@ export function useResize({
 
         if (!hasDragged) return
 
-        // For left sidebar, moving handle right increases width
-        // For right sidebar, moving handle left increases width
         const rawWidth =
           position === 'left'
             ? startWidthRef.current + delta
@@ -208,9 +196,6 @@ export function useResize({
 
         let displayWidth: number
         if (startedCollapsed) {
-          // When dragging from collapsed:
-          // - Below maxWidth: direct movement (clamped to COLLAPSED_WIDTH)
-          // - Above maxWidth: rubber band resistance
           if (rawWidth <= maxWidth) {
             displayWidth = Math.max(
               COLLAPSED_WIDTH,
@@ -226,10 +211,8 @@ export function useResize({
             COLLAPSED_WIDTH,
           )
         } else if (rawWidth > maxWidth) {
-          // Above maxWidth: rubber band resistance (expanding)
           displayWidth = applyExpandResistance(rawWidth, maxWidth)
         } else {
-          // Between minWidth and maxWidth: direct movement
           displayWidth = rawWidth
         }
         setWidth(displayWidth)
@@ -241,8 +224,8 @@ export function useResize({
 
         const currentRawWidth = rawWidthRef.current
 
+        // A click (no drag) on the collapsed sidebar expands it
         if (startedCollapsed && !hasDragged) {
-          // Click on collapsed sidebar - expand with animation
           setCollapsed(false)
           setWidth(minWidth)
           return
@@ -259,8 +242,8 @@ export function useResize({
           return
         }
 
+        // Past minWidth: collapse beyond the threshold, else spring back
         if (currentRawWidth < minWidth) {
-          // Drag past minWidth: collapse if past threshold, else spring back
           if (minWidth - currentRawWidth >= SNAP_THRESHOLD) {
             setCollapsed(true)
           }
@@ -285,20 +268,18 @@ export function useResize({
 
   const handleDoubleClick = useCallback(() => {
     if (isCollapsed) {
-      // If collapsed, expand to previous width
       setCollapsed(false)
       return
     }
 
+    // Toggle between max and the remembered width
     if (width === maxWidth) {
-      // If at max, restore to previous width or default
       setWidth(
         previousWidthRef.current === maxWidth
           ? defaultWidth
           : previousWidthRef.current,
       )
     } else {
-      // Store current width and expand to max
       previousWidthRef.current = width
       setWidth(maxWidth)
     }

@@ -11,8 +11,8 @@ import { storyComponentRegistry } from './dnd.story-fixtures.js'
 const playSpy = fn()
 
 /**
- * Screen-space viewport bars above each canvas frame: play button, preset
- * name and width, sized to the frame and hidden while the canvas transforms.
+ * Screen-space viewport bars above each canvas frame, sized to the frame and
+ * hidden while the canvas transforms.
  */
 const meta = preview.meta({
   title: 'Editor/ViewportInfo',

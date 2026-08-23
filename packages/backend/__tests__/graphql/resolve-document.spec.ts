@@ -255,8 +255,7 @@ describe('resolve document e2e', () => {
       }
     ).addTreeNode.result.rowId
 
-    // Prime the cache columns (Hocuspocus would normally do this on sync)
-    // then publish synchronously.
+    // Prime the cache columns (normally done by Hocuspocus on sync) before publishing.
     const { staticDoc, symbolRefs, metadata } = serializeFromBinary(
       Buffer.from(binary),
     )
@@ -347,11 +346,8 @@ describe('resolve document e2e', () => {
   })
 
   test('resolvePublishedPage serves from the published mirror, not the draft', async () => {
-    // Simulate "draft was renamed but not republished": flip the draft
-    // document_tree.slug. published_tree still has slug='e2e-resolve', so
-    // anonymous resolution of that URL must keep working (and must NOT pick
-    // up the new draft slug). Restore the original at the end so the
-    // shared fixture survives for the next tests in this suite.
+    // "Renamed but not republished": the published slug must keep resolving and
+    // never pick up the draft slug; restored at the end for the shared fixture.
     await using owner = await openOwnerClient()
     await owner.client.query(
       `update app_public.document_tree set slug = 'renamed-in-draft'
@@ -429,10 +425,8 @@ describe('resolve document e2e', () => {
 
     beforeAll(async () => {
       const pool = getDbPool()
-      // Insert christmas variant directly (test is running as schema owner;
-      // create_document_variant goes through the authenticated path which the
-      // raw pool can't satisfy). Published copy differs from its draft content
-      // so the variantId path proves current_content wins.
+      // Raw insert; create_document_variant needs the authenticated path. The
+      // published copy differs from the draft so current_content provably wins.
       const { rows } = await pool.query<{ id: string }>(
         `insert into app_public.document_variant
            (document_id, display_name, start_at, end_at,
@@ -638,7 +632,7 @@ describe('resolve document e2e', () => {
       scheduledVariantId = scheduled.rows[0]!.id
 
       // Unpublished variant with the highest order_index and an open-ended
-      // window — must never win resolution.
+      // window; must never win resolution.
       const draft = await pool.query<{ id: string }>(
         `insert into app_public.document_variant
            (document_id, display_name, start_at, order_index, data, status)
@@ -676,9 +670,8 @@ describe('resolve document e2e', () => {
     })
 
     test('an explicit null at resolves at the current time instead of excluding scheduled variants', async () => {
-      // fetchDocumentBySlug always sends `at: null`; PostGraphile forwards it
-      // as SQL NULL, which must behave like now() (the windows here lie in
-      // 2030, so "now" resolves the baseline despite its end date).
+      // fetchDocumentBySlug always sends `at: null`, which reaches SQL as NULL
+      // and must behave like now() (the windows lie in the future).
       const result = await runAuthenticatedGraphQLQuery(
         ResolveScheduledPageAtQuery,
         serviceHeaders,
@@ -720,7 +713,7 @@ describe('resolve document e2e', () => {
       expect(titleOf(node)).toBe('SCHEDULED')
     })
 
-    test('an unpublished variant cannot take over — the page stops resolving once every published window lapsed', async () => {
+    test('an unpublished variant cannot take over; the page stops resolving once every published window lapsed', async () => {
       const node = await resolveAt(AFTER_ALL_WINDOWS)
       expect(node?.__typename).toBe('PublishedTree')
       expect(node?.activeVariant?.rowId).not.toBe(draftVariantId)

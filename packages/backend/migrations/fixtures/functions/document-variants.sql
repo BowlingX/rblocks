@@ -142,12 +142,8 @@ comment on function app_public.delete_document_variant(uuid) is 'Deletes a varia
 grant execute on function app_public.delete_document_variant(uuid) to ":DB_ROLE_USER";
 
 
--- Render-time resolver. Tie-break order: order_index desc → start_at desc
--- nulls last → id. Runs as SECURITY DEFINER because the function bypasses
--- column-level grants to read every column of its return row; anon
--- callers still hit the column-grant fence when they read fields off the
--- returned record.
---
+-- SECURITY DEFINER: reads every column of its return row past the column-level
+-- grants; anon callers still hit the column fence when reading fields off the record.
 -- A null p_at means now(): GraphQL clients pass `at: null` explicitly, which
 -- bypasses the SQL default and would otherwise exclude every scheduled variant.
 create or replace function app_public.resolve_active_variant(

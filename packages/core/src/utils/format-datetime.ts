@@ -4,10 +4,9 @@ const DATETIME_LOCAL_FORMAT = "yyyy-MM-dd'T'HH:mm"
 const DATE_INPUT_FORMAT = 'yyyy-MM-dd'
 
 /**
- * Parse a `<input type="datetime-local">` value as the user's *local* time.
- * Returns null when the input is empty or unparseable. date-fns's `parse`
- * is unambiguous about timezone (always local) — unlike `new Date(str)`,
- * which has varied across runtimes.
+ * Parse a `<input type="datetime-local">` value as the user's *local* time,
+ * null when empty or unparseable. date-fns's `parse` is always local, unlike
+ * `new Date(str)`, which has varied across runtimes.
  */
 export function parseDateTimeLocal(raw: string) {
   if (!raw) return null
