@@ -33,7 +33,11 @@ import {
 } from './preview-store.js'
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
-import { type FrameResizeEdge, useFrameResize } from './use-frame-resize.js'
+import {
+  type FrameHandleInteraction,
+  type FrameResizeEdge,
+  useFrameResize,
+} from './use-frame-resize.js'
 import { usePreviewShortcuts } from './use-preview-shortcuts.js'
 
 const handleClasses: Record<FrameResizeEdge, string | undefined> = {
@@ -42,16 +46,24 @@ const handleClasses: Record<FrameResizeEdge, string | undefined> = {
   bottom: styles['handleBottom'],
 }
 
+function handleInteraction(
+  disabled: boolean,
+  handleProps: FrameHandleInteraction,
+  onDoubleClick?: () => void,
+) {
+  if (disabled) return { tabIndex: -1, 'aria-disabled': true as const }
+  return { tabIndex: 0, ...handleProps, onDoubleClick }
+}
+
 interface FrameResizeHandleProps {
   edge: FrameResizeEdge
   value: number
   min: number
   max: number
   label: string
-  onPointerDown: (e: React.PointerEvent) => void
-  onKeyDown: (e: React.KeyboardEvent) => void
+  disabled: boolean
+  handleProps: FrameHandleInteraction
   onDoubleClick?: () => void
-  style: CSSProperties
 }
 
 function FrameResizeHandle({
@@ -60,11 +72,12 @@ function FrameResizeHandle({
   min,
   max,
   label,
-  ...handleProps
+  disabled,
+  handleProps,
+  onDoubleClick,
 }: FrameResizeHandleProps) {
   return (
     <div
-      tabIndex={0}
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- custom pointer-driven resize handle; an <input type="range"> would not work here
       role="slider"
       aria-orientation={edge === 'bottom' ? 'vertical' : 'horizontal'}
@@ -73,7 +86,7 @@ function FrameResizeHandle({
       aria-valuemax={Math.round(max)}
       aria-valuenow={Math.round(value)}
       className={cx(styles['handle'], handleClasses[edge])}
-      {...handleProps}
+      {...handleInteraction(disabled, handleProps, onDoubleClick)}
     />
   )
 }
@@ -81,9 +94,14 @@ function FrameResizeHandle({
 interface FrameHandlesProps {
   geometry: FrameGeometry
   getHandleProps: ReturnType<typeof useFrameResize>['getHandleProps']
+  disabled: boolean
 }
 
-function FrameHandles({ geometry, getHandleProps }: FrameHandlesProps) {
+function FrameHandles({
+  geometry,
+  getHandleProps,
+  disabled,
+}: FrameHandlesProps) {
   const intl = useIntl()
   const resetHeight = usePreviewStore((state) => state.resetHeight)
   const resizeWidth = intl.formatMessage(messages.resizeWidth)
@@ -96,7 +114,8 @@ function FrameHandles({ geometry, getHandleProps }: FrameHandlesProps) {
         min={MIN_FRAME_SIZE}
         max={maxWidth}
         label={resizeWidth}
-        {...getHandleProps('left')}
+        disabled={disabled}
+        handleProps={getHandleProps('left')}
       />
       <FrameResizeHandle
         edge="right"
@@ -104,7 +123,8 @@ function FrameHandles({ geometry, getHandleProps }: FrameHandlesProps) {
         min={MIN_FRAME_SIZE}
         max={maxWidth}
         label={resizeWidth}
-        {...getHandleProps('right')}
+        disabled={disabled}
+        handleProps={getHandleProps('right')}
       />
       <FrameResizeHandle
         edge="bottom"
@@ -112,8 +132,9 @@ function FrameHandles({ geometry, getHandleProps }: FrameHandlesProps) {
         min={MIN_FRAME_SIZE}
         max={geometry.maxHeight ?? MAX_FRAME_WIDTH}
         label={intl.formatMessage(messages.resizeHeight)}
+        disabled={disabled}
+        handleProps={getHandleProps('bottom')}
         onDoubleClick={resetHeight}
-        {...getHandleProps('bottom')}
       />
     </>
   )
@@ -144,11 +165,52 @@ function wrapperStyle(geometry: FrameGeometry): CSSProperties {
   }
 }
 
-function areaState(fullscreen: boolean, isResizing: boolean) {
+function areaState(fullscreen: boolean, isResizing: boolean, loading: boolean) {
   return {
     'data-fullscreen': fullscreen || undefined,
     'data-resizing': isResizing || undefined,
+    'aria-busy': loading || undefined,
   }
+}
+
+function wrapperState(loading: boolean, revealedAttr: true | undefined) {
+  return {
+    'data-loading': loading || undefined,
+    'data-ready': revealedAttr,
+  }
+}
+
+interface FrameContentProps extends PropsWithChildren {
+  loading: boolean
+  revealed: boolean
+  frameKey: number
+  frameRef: React.RefObject<HTMLIFrameElement | null>
+  onLoad: () => void
+}
+
+function FrameContent({
+  loading,
+  revealed,
+  frameKey,
+  frameRef,
+  onLoad,
+  children,
+}: FrameContentProps) {
+  return (
+    <IFrame
+      key={frameKey}
+      ref={frameRef}
+      interactive
+      scrollable
+      rootClassName={cx(
+        styles['frameRoot'],
+        revealed && styles['frameRootReady'],
+      )}
+      onLoad={onLoad}
+    >
+      {loading ? null : children}
+    </IFrame>
+  )
 }
 
 function useAvailableSizeSync(areaRef: React.RefObject<HTMLDivElement | null>) {
@@ -198,14 +260,15 @@ function useFrameRevealState(
   frameRef: React.RefObject<HTMLIFrameElement | null>,
   revealKey: string | undefined,
   contentReady: boolean,
+  loading: boolean,
 ) {
   const frameKey = usePreviewStore((state) => state.frameKey)
   const revealed = useIframeReveal(
     frameRef,
     `${revealKey ?? ''}:${frameKey}`,
-    !contentReady,
+    !contentReady || loading,
   )
-  return { frameKey, revealedAttr: revealed || undefined }
+  return { frameKey, revealed, revealedAttr: revealed || undefined }
 }
 
 function useFrameResizing(geometry: FrameGeometry) {
@@ -242,6 +305,11 @@ export interface PreviewFrameProps extends PropsWithChildren {
   revealKey?: string
   /** Called on Escape outside fullscreen (fullscreen exits first). */
   onClose?: () => void
+  /**
+   * Renders the frame chrome (sized wrapper, disabled resize handles)
+   * as a skeleton while the content is still being fetched.
+   */
+  loading?: boolean
 }
 
 /**
@@ -256,6 +324,7 @@ export function Frame({
   contentReady = true,
   revealKey,
   onClose,
+  loading = false,
 }: PreviewFrameProps) {
   const fullscreen = usePreviewStore((state) => state.fullscreen)
   const geometry = useFrameGeometry()
@@ -265,10 +334,11 @@ export function Frame({
   useAvailableSizeSync(areaRef)
   const handleFrameLoad = useFrameShortcuts(frameRef, onClose)
   const { isResizing, getHandleProps } = useFrameResizing(geometry)
-  const { frameKey, revealedAttr } = useFrameRevealState(
+  const { frameKey, revealed, revealedAttr } = useFrameRevealState(
     frameRef,
     revealKey,
     contentReady,
+    loading,
   )
 
   const frameStyle = useMemo(() => wrapperStyle(geometry), [geometry])
@@ -278,25 +348,28 @@ export function Frame({
       ref={areaRef}
       data-blocks-preview-frame
       className={cx(styles['area'], className)}
-      {...areaState(fullscreen, isResizing)}
+      {...areaState(fullscreen, isResizing, loading)}
     >
       <div
         className={styles['frameWrapper']}
         style={frameStyle}
-        data-ready={revealedAttr}
+        {...wrapperState(loading, revealedAttr)}
       >
-        <IFrame
-          key={frameKey}
-          ref={frameRef}
-          interactive
-          scrollable
-          rootClassName={styles['frameRoot']}
+        <FrameContent
+          loading={loading}
+          revealed={revealed}
+          frameKey={frameKey}
+          frameRef={frameRef}
           onLoad={handleFrameLoad}
         >
           {children}
-        </IFrame>
+        </FrameContent>
         {!fullscreen && (
-          <FrameHandles geometry={geometry} getHandleProps={getHandleProps} />
+          <FrameHandles
+            geometry={geometry}
+            getHandleProps={getHandleProps}
+            disabled={loading}
+          />
         )}
         {isResizing && <div className={styles['shield']} />}
       </div>

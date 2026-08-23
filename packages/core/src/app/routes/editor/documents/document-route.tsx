@@ -1,18 +1,13 @@
 'use client'
 
-import { Suspense, lazy, useCallback } from 'react'
+import { Suspense, useCallback } from 'react'
 
 import type { ViewportPresetId } from '#ui/viewport-presets'
 
+import { LazyPreviewOverlay } from '#app/routes/preview/lazy.js'
 import { useOpenPreview } from '#app/routes/preview/use-open-preview.js'
 import { useIsPreviewRoute } from '#app/routes/preview/use-preview-mode.js'
 import { EditorCanvasArea } from '#editor/editor-canvas-area.jsx'
-
-const PreviewOverlay = lazy(() =>
-  import('#app/routes/preview/preview-overlay.jsx').then((module) => ({
-    default: module.PreviewOverlay,
-  })),
-)
 
 /**
  * Editor route content for `/documents/:documentTreeId/*`. A trailing
@@ -37,7 +32,7 @@ export function DocumentRoute() {
       />
       {isPreview && (
         <Suspense fallback={null}>
-          <PreviewOverlay />
+          <LazyPreviewOverlay />
         </Suspense>
       )}
     </>

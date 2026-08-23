@@ -10,6 +10,7 @@ export const messages = defineMessages({
   heightUnit: { defaultMessage: 'H' },
   resizeWidth: { defaultMessage: 'Resize viewport width' },
   resizeHeight: { defaultMessage: 'Resize viewport height' },
+  loading: { defaultMessage: 'Loading preview' },
   back: { defaultMessage: 'Back' },
   reload: { defaultMessage: 'Reload preview' },
   fullscreen: { defaultMessage: 'Toggle fullscreen' },

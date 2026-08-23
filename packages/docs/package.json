@@ -42,6 +42,7 @@
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-intl": "^10.1.14",
+    "react-router": "^8.3.0",
     "tailwind-merge": "^3.5.0",
     "twoslash": "^0.3.9"
   },

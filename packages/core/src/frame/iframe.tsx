@@ -104,6 +104,23 @@ function EventBlocker({ visible }: { visible: boolean }) {
   return <div className={styles['eventBlocker']} aria-hidden="true" />
 }
 
+function framePresentation(
+  interactive: boolean,
+  scrollable: boolean,
+  className: string | undefined,
+) {
+  return {
+    className: cx(
+      styles['frame'],
+      interactive && styles['interactive'],
+      className,
+    ),
+    // Deprecated, but still the only reliable way to hide scrollbars
+    // here; scrollbar-width: none has no effect.
+    scrolling: scrollable ? undefined : 'no',
+  }
+}
+
 export function IFrame({
   children,
   onLoad,
@@ -131,14 +148,7 @@ export function IFrame({
         title="document preview"
         srcDoc="<!DOCTYPE html>"
         {...props}
-        className={cx(
-          styles['frame'],
-          interactive && styles['interactive'],
-          className,
-        )}
-        // Deprecated, but still the only reliable way to hide scrollbars
-        // here; scrollbar-width: none has no effect.
-        scrolling={scrollable ? undefined : 'no'}
+        {...framePresentation(interactive, scrollable, className)}
         // TODO: Consider enabling `sandbox`
         ref={mergeRefs(frameRef, ref)}
       >

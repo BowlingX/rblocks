@@ -28,21 +28,6 @@
     gap: var(--blocks-spacing-sm);
   }
 
-  .skeleton {
-    block-size: 100%;
-    display: grid;
-    place-items: center;
-    padding: var(--blocks-spacing-lg);
-  }
-
-  .skeletonFrame {
-    inline-size: min(64rem, 100%);
-    block-size: 100%;
-    border-radius: var(--blocks-radius-md);
-    background-color: var(--blocks-background);
-    opacity: 0.6;
-  }
-
   .topbarControls {
     display: flex;
     align-items: center;

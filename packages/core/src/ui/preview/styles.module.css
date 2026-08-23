@@ -26,16 +26,27 @@
     position: relative;
     flex-shrink: 0;
     margin: auto;
+    /* Placeholder until the store publishes the measured area height;
+       an explicit height always arrives as an inline style and wins. */
+    block-size: 100%;
     background-color: var(--blocks-background);
-    opacity: 0;
   }
 
-  .frameWrapper[data-ready] {
-    opacity: 1;
-    transition: opacity 200ms ease-out;
+  .frameWrapper[data-loading] {
+    opacity: 0.6;
+    --blocks-skeleton-pulse-peak: 0.35;
+  }
 
-    @starting-style {
-      opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    .frameWrapper[data-loading],
+    .menuSkeletonControl {
+      animation: blocks-skeleton-pulse 1.4s ease-in-out infinite;
+    }
+  }
+
+  @keyframes blocks-skeleton-pulse {
+    50% {
+      opacity: var(--blocks-skeleton-pulse-peak);
     }
   }
 
@@ -52,6 +63,10 @@
   .handle {
     position: absolute;
     z-index: 1;
+
+    &[aria-disabled] {
+      pointer-events: none;
+    }
 
     &::after {
       content: '';
@@ -128,10 +143,20 @@
   }
 
   .menuControls,
-  .viewportSelection {
+  .viewportSelection,
+  .menuSkeleton {
     display: flex;
     align-items: center;
     gap: var(--blocks-spacing-sm);
+  }
+
+  .menuSkeletonControl {
+    inline-size: 4rem;
+    block-size: var(--blocks-control-height);
+    border-radius: var(--blocks-radius-sm);
+    background: var(--blocks-accent);
+    opacity: 0.6;
+    --blocks-skeleton-pulse-peak: 0.9;
   }
 
   .deviceTrigger {
@@ -216,6 +241,16 @@
 @layer blocks.modifiers {
   .frameRoot {
     block-size: 100%;
+    opacity: 0;
+  }
+
+  .frameRootReady {
+    opacity: 1;
+    transition: opacity 200ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 
   .dimensionField {

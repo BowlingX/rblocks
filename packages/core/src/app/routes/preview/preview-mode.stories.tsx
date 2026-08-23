@@ -248,7 +248,9 @@ export const Menubar = meta.story({
 
     await userEvent.click(variantTrigger)
     const christmas = await body.findByRole('menuitem', { name: /Christmas/u })
-    expect(christmas).toHaveTextContent('Active')
+    await waitFor(() => {
+      expect(christmas).toHaveTextContent('Active')
+    })
     await userEvent.click(christmas)
 
     await waitFor(() => {

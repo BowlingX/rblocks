@@ -15,7 +15,6 @@ import { Text } from '#ui/text'
 import { usePortalContainer } from '#ui/theme'
 import { isEditingText } from '#utils/is-editing-text.js'
 
-import { PreviewSkeleton } from './preview-skeleton.js'
 import { PreviewErrorState, PreviewNotFoundState } from './preview-states.js'
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
@@ -60,33 +59,60 @@ function PreviewStateView({
   onRetry,
   onExit,
 }: {
-  state: 'error' | 'not-found' | 'loading'
+  state: 'error' | 'not-found'
   onRetry: () => void
   onExit: () => void
 }) {
   useEscapeWhile(true, onExit)
   if (state === 'error') return <PreviewErrorState onRetry={onRetry} />
-  if (state === 'not-found') return <PreviewNotFoundState />
-  return <PreviewSkeleton />
+  return <PreviewNotFoundState />
 }
 
-interface ReadyFrameProps {
-  document: StaticDocument
+function renderDocument(
+  document: StaticDocument | null,
+  config: ReturnType<typeof useWorkspaceConfig>,
+  onReadyChange: (ready: boolean) => void,
+  onErrorChange: (failed: boolean) => void,
+) {
+  if (!document) return null
+  if (document.root.length === 0) {
+    return (
+      <Text variant="secondary">
+        <FormattedMessage {...messages.emptyPreview} />
+      </Text>
+    )
+  }
+  return (
+    <ClientStaticRenderer
+      document={document}
+      registry={config.componentRegistry}
+      resolve={config.resolve}
+      resolveDocumentHref={config.resolveDocumentHref}
+      onReadyChange={onReadyChange}
+      onErrorChange={onErrorChange}
+    />
+  )
+}
+
+interface DocumentFrameProps {
+  loading: boolean
+  document: StaticDocument | null
   revealKey: string
   onRetry: () => void
   onClose: () => void
 }
 
-function ReadyFrame({
+function DocumentFrame({
+  loading,
   document,
   revealKey,
   onRetry,
   onClose,
-}: ReadyFrameProps) {
+}: DocumentFrameProps) {
   const config = useWorkspaceConfig()
   const [rendererReady, setRendererReady] = useState(false)
   const [renderFailed, setRenderFailed] = useState(false)
-  const empty = document.root.length === 0
+  const empty = document != null && document.root.length === 0
 
   useEffect(() => {
     setRenderFailed(false)
@@ -97,26 +123,22 @@ function ReadyFrame({
 
   return (
     <Preview.Frame
+      loading={loading}
       contentReady={empty || rendererReady}
       revealKey={revealKey}
       onClose={onClose}
     >
-      {empty ? (
-        <Text variant="secondary">
-          <FormattedMessage {...messages.emptyPreview} />
-        </Text>
-      ) : (
-        <ClientStaticRenderer
-          document={document}
-          registry={config.componentRegistry}
-          resolve={config.resolve}
-          resolveDocumentHref={config.resolveDocumentHref}
-          onReadyChange={setRendererReady}
-          onErrorChange={setRenderFailed}
-        />
-      )}
+      {renderDocument(document, config, setRendererReady, setRenderFailed)}
     </Preview.Frame>
   )
+}
+
+function revealKeyOf(
+  documentId: string | null,
+  variantId: string | null,
+  at: string | null,
+) {
+  return `${documentId}:${variantId}:${at ?? ''}`
 }
 
 function PreviewFrameContent() {
@@ -126,16 +148,7 @@ function PreviewFrameContent() {
   const exit = usePreviewExit()
   useReloadRefetch(snapshot.refetch)
 
-  if (targetLoading) {
-    return (
-      <PreviewStateView
-        state="loading"
-        onRetry={snapshot.refetch}
-        onExit={exit}
-      />
-    )
-  }
-  if (snapshot.status !== 'ready') {
+  if (snapshot.status === 'error' || snapshot.status === 'not-found') {
     return (
       <PreviewStateView
         state={snapshot.status}
@@ -145,9 +158,10 @@ function PreviewFrameContent() {
     )
   }
   return (
-    <ReadyFrame
+    <DocumentFrame
+      loading={targetLoading || snapshot.status === 'loading'}
       document={snapshot.document}
-      revealKey={`${documentId}:${variantId}:${at ?? ''}`}
+      revealKey={revealKeyOf(documentId, variantId, at)}
       onRetry={snapshot.refetch}
       onClose={exit}
     />

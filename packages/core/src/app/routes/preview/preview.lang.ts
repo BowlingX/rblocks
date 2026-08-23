@@ -1,7 +1,6 @@
 import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
-  loading: { defaultMessage: 'Loading preview' },
   notFoundTitle: { defaultMessage: 'Nothing to preview' },
   notFoundDescription: {
     defaultMessage: 'The document could not be loaded.',

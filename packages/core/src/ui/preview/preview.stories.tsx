@@ -33,12 +33,24 @@ function DemoPage() {
   )
 }
 
-function PreviewShell() {
+function PreviewShell({ loading = false }: { loading?: boolean }) {
   return (
     <Preview.Root>
       <Topbar
-        menubar={<Preview.MenuControls onBack={handleBack} />}
-        actions={<Preview.MenuViewportSelection />}
+        menubar={
+          loading ? (
+            <Preview.MenuSkeleton />
+          ) : (
+            <Preview.MenuControls onBack={handleBack} />
+          )
+        }
+        actions={
+          loading ? (
+            <Preview.MenuSkeleton controls={4} />
+          ) : (
+            <Preview.MenuViewportSelection />
+          )
+        }
         trailing={<Preview.PlayButton onClick={handlePlay} />}
       />
       <div
@@ -50,7 +62,7 @@ function PreviewShell() {
           zIndex: 'var(--blocks-z-chrome)',
         }}
       >
-        <Preview.Frame>
+        <Preview.Frame loading={loading}>
           <DemoPage />
         </Preview.Frame>
       </div>
@@ -274,6 +286,48 @@ export const ResizeHandles = meta.story({
     await waitFor(() => {
       expect(Number(heightInput.value)).toBe(autoHeight)
     })
+  },
+})
+
+/**
+ * While the preview content is still being fetched, the frame renders its
+ * full chrome as the skeleton: the wrapper at the selected viewport size
+ * with the resize handles visible but disabled.
+ */
+export const Loading = meta.story({
+  render: () => <PreviewShell loading />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    const wrapper =
+      frameArea(canvasElement).querySelector<HTMLElement>('[data-loading]')!
+    expect(wrapper).not.toBeNull()
+    expect(Object.hasOwn(wrapper.dataset, 'ready')).toBe(false)
+    const iframe = canvasElement.querySelector('iframe')!
+    expect(iframe).not.toBeNull()
+    expect(iframe.contentDocument?.body.textContent).not.toContain(
+      'Landing Page.',
+    )
+    await waitFor(() => {
+      expectNear(
+        wrapper.getBoundingClientRect().width,
+        Math.min(1024, availableWidth(canvasElement)),
+      )
+    })
+
+    expect(canvas.getAllByRole('status')).toHaveLength(2)
+
+    const handles = canvas.getAllByRole('slider')
+    expect(handles).toHaveLength(3)
+    for (const handle of handles) {
+      expect(handle).toHaveAttribute('aria-disabled', 'true')
+      expect(handle).toHaveAttribute('tabindex', '-1')
+    }
+
+    const widthBefore = wrapper.getBoundingClientRect().width
+    dragPointer(handles[1]!, 50, 0)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expectNear(wrapper.getBoundingClientRect().width, widthBefore)
   },
 })
 

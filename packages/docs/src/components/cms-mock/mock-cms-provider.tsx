@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import type { TypedDocumentNode } from '@apollo/client'
 import type { GraphQLCodegenDataMasking } from '@apollo/client/masking'
 import type { MockLink } from '@apollo/client/testing'
+import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { ResultOf, VariablesOf } from '@rblocks/core/cms/tree-core'
 
 import { MockedProvider } from '@apollo/client/testing/react'
@@ -22,8 +23,17 @@ import {
   AssetUploadConfigQuery,
   assetUploadConfigFixture,
 } from '@rblocks/core/cms/assets/upload'
-import { FetchSubtreeQuery } from '@rblocks/core/cms/document-tree'
+import {
+  FetchDocumentTreeNodeQuery,
+  FetchSubtreeQuery,
+} from '@rblocks/core/cms/document-tree'
+import { FetchDocumentVariantsQuery } from '@rblocks/core/cms/document-variants'
+import {
+  FetchActiveVariantAtQuery,
+  FetchPreviewSnapshotQuery,
+} from '@rblocks/core/cms/preview/operations.js'
 
+import { DEMO_DOCUMENT_ID, DEMO_TREE_ID } from '../demo/demo-ids'
 import {
   DEMO_IMAGES,
   DEMO_THUMBHASH,
@@ -32,6 +42,7 @@ import {
   MARKETING_FOLDER_ID,
   demoImageDataUrl,
 } from './demo-assets'
+import { snapshotFromDoc } from './preview-snapshot'
 
 type DataOf<T> = GraphQLCodegenDataMasking.Unmasked<ResultOf<T>>
 
@@ -272,6 +283,62 @@ const mocks = [
   })),
 ]
 
+function previewMocks(doc: PageDocument<SchemaRegistry>) {
+  return [
+    mockOperation(FetchDocumentTreeNodeQuery, () => ({
+      documentTrees: {
+        __typename: 'DocumentTreeConnection' as const,
+        nodes: [
+          {
+            __typename: 'PageNode' as const,
+            rowId: DEMO_TREE_ID,
+            parentId: null,
+            slug: 'demo',
+            slugPath: 'demo',
+            orderIndex: 'a0',
+            sortPath: 'a0',
+            name: 'rblocks — demo',
+            nodeType: 'document' as const,
+            type: null,
+            documentId: DEMO_DOCUMENT_ID,
+            defaultVariant: {
+              __typename: 'DocumentVariant' as const,
+              rowId: DEMO_DOCUMENT_ID,
+            },
+          },
+        ],
+      },
+    })),
+    mockOperation(FetchDocumentVariantsQuery, () => ({
+      documentVariants: {
+        __typename: 'DocumentVariantConnection' as const,
+        nodes: [
+          {
+            __typename: 'DocumentVariant' as const,
+            rowId: DEMO_DOCUMENT_ID,
+            documentId: DEMO_DOCUMENT_ID,
+            displayName: 'Default',
+            startAt: null,
+            endAt: null,
+            orderIndex: 'a0',
+            status: 'draft' as const,
+          },
+        ],
+      },
+    })),
+    mockOperation(FetchActiveVariantAtQuery, () => ({
+      resolveActiveVariant: null,
+    })),
+    mockOperation(FetchPreviewSnapshotQuery, () => ({
+      document: {
+        __typename: 'Document' as const,
+        rowId: DEMO_DOCUMENT_ID,
+        resolvedDocument: snapshotFromDoc(doc),
+      },
+    })),
+  ]
+}
+
 function useAssetWorker() {
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -290,17 +357,23 @@ function useAssetWorker() {
 }
 
 export function MockCmsProvider({
+  doc,
   children,
   fallback = null,
 }: {
+  /** The live demo document; enables preview snapshots serialized on request. */
+  doc?: PageDocument<SchemaRegistry>
   children: ReactNode
   /** Rendered until the demo asset service worker intercepts image requests. */
   fallback?: ReactNode
 }) {
   const [cache] = useState(createCmsCache)
+  const [allMocks] = useState(() =>
+    doc ? [...mocks, ...previewMocks(doc)] : mocks,
+  )
   const assetsReady = useAssetWorker()
   return (
-    <MockedProvider mocks={mocks} cache={cache}>
+    <MockedProvider mocks={allMocks} cache={cache}>
       {assetsReady ? children : fallback}
     </MockedProvider>
   )

@@ -7,6 +7,12 @@ import type { PreviewSize } from './preview-store.js'
 
 export type FrameResizeEdge = 'left' | 'right' | 'bottom'
 
+export interface FrameHandleInteraction {
+  onPointerDown: (e: React.PointerEvent) => void
+  onKeyDown: (e: React.KeyboardEvent) => void
+  style: React.CSSProperties
+}
+
 const KEYBOARD_STEP = 10
 
 const EDGE_KEY_DIRECTIONS: Record<FrameResizeEdge, Record<string, 1 | -1>> = {
@@ -97,13 +103,13 @@ export function useFrameResize(options: UseFrameResizeOptions) {
   )
 
   const getHandleProps = useCallback(
-    (edge: FrameResizeEdge) => ({
+    (edge: FrameResizeEdge): FrameHandleInteraction => ({
       onPointerDown: (e: React.PointerEvent) => startResize(edge, e),
       onKeyDown: (e: React.KeyboardEvent) => resizeByKey(edge, e),
       style: {
         cursor: edge === 'bottom' ? 'row-resize' : 'col-resize',
         touchAction: 'none',
-      } as const,
+      },
     }),
     [startResize, resizeByKey],
   )
