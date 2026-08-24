@@ -22,7 +22,8 @@
   /** Positioner wrapper for list-style popups. */
   .positioner {
     outline: none;
-    z-index: 1;
+    /* Use the same as popups, so dom order wins at last resort */
+    z-index: var(--blocks-z-popup);
     user-select: none;
   }
 }
