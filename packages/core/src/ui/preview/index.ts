@@ -4,7 +4,7 @@ export { usePreviewStore, type PreviewRootProps } from './preview-context.js'
 export {
   type PreviewSource,
   type PreviewVariantItem,
-} from './preview-menu-simulation.js'
+} from './preview-simulation-shared.js'
 export {
   MAX_FRAME_WIDTH,
   MIN_FRAME_SIZE,

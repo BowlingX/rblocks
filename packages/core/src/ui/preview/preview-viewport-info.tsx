@@ -12,8 +12,8 @@ import {
 } from '#ui/viewport-presets'
 
 import { PlayButton } from './preview-play-button.js'
+import styles from './preview-viewport-info.module.css'
 import { messages } from './preview.lang.js'
-import styles from './styles.module.css'
 
 // Space activates the play button rather than bubbling to hosts that bind
 // it globally (the canvas space-pan claims it for other overlay controls).
