@@ -6,10 +6,27 @@ import { ApolloProvider } from '@apollo/client/react'
 import { HttpResponse } from 'msw'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { useLocation } from 'react-router'
-import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from 'storybook/test'
+
+import type { ComponentRegistry } from '#cms'
 
 import preview from '#.storybook/preview'
-import { WorkspaceConfigProvider } from '#app/workspace-config.jsx'
+import {
+  WorkspaceConfigProvider,
+  type WorkspaceConfigValue,
+} from '#app/workspace-config.jsx'
+import { resolveActionFrom } from '#cms/__tests__/resolver-helpers.js'
+import {
+  ProductComponent,
+  productSchema,
+} from '#cms/__tests__/static-render-fixtures.jsx'
 import { createStoryApolloClient } from '#cms/apollo/apollo.story-fixtures.js'
 import {
   mockFetchActiveVariantAtQueryBlocks,
@@ -172,8 +189,9 @@ function LocationProbe() {
 
 function StoryHarness({
   entry,
+  config = workspaceConfig,
   children,
-}: PropsWithChildren<{ entry: string }>) {
+}: PropsWithChildren<{ entry: string; config?: WorkspaceConfigValue }>) {
   const [client] = useState(createStoryApolloClient)
   const [router] = useState(() =>
     createMemoryRouter(
@@ -189,7 +207,7 @@ function StoryHarness({
 
   return (
     <ApolloProvider client={client}>
-      <WorkspaceConfigProvider value={workspaceConfig}>
+      <WorkspaceConfigProvider value={config}>
         <RouterProvider router={router} />
       </WorkspaceConfigProvider>
     </ApolloProvider>
@@ -260,6 +278,18 @@ export const Menubar = meta.story({
   },
 })
 
+function waitForFrameText(...texts: string[]) {
+  return waitFor(
+    () => {
+      const iframe = document.querySelector('iframe')
+      const content = iframe?.contentDocument?.body.textContent ?? ''
+      for (const text of texts) expect(content).toContain(text)
+      return iframe!
+    },
+    { timeout: 10_000 },
+  )
+}
+
 export const Overlay = meta.story({
   render: () => (
     <StoryHarness
@@ -270,25 +300,7 @@ export const Overlay = meta.story({
     </StoryHarness>
   ),
   play: async () => {
-    const iframe = await waitFor(
-      () => {
-        const element = document.querySelector('iframe')
-        expect(element).not.toBeNull()
-        return element!
-      },
-      { timeout: 10_000 },
-    )
-    await waitFor(
-      () => {
-        expect(iframe.contentDocument?.body.textContent).toContain(
-          'Preview banner',
-        )
-        expect(iframe.contentDocument?.body.textContent).toContain(
-          'Preview card',
-        )
-      },
-      { timeout: 10_000 },
-    )
+    const iframe = await waitForFrameText('Preview banner', 'Preview card')
 
     expect(iframe.contentDocument?.querySelector('.tiptap')).toBeNull()
     expect(Math.round(iframe.getBoundingClientRect().width)).toBe(375)
@@ -328,5 +340,83 @@ export const NotFound = meta.story({
     const body = within(document.body)
     await body.findByText('Nothing to preview')
     expect(body.getByRole('button', { name: 'Exit preview' })).toBeVisible()
+  },
+})
+
+const resolveSpy = fn(
+  resolveActionFrom({
+    products: async (inputs) =>
+      inputs.map(() => ({ price: 7, currency: 'EUR' })),
+  }),
+)
+
+const reloadRegistry = { ...storyRegistry, product: productSchema }
+const reloadComponentRegistry: ComponentRegistry<typeof reloadRegistry> = {
+  ...storyComponentRegistry,
+  product: { schema: productSchema, component: ProductComponent },
+}
+const reloadWorkspaceConfig: WorkspaceConfigValue = {
+  schemaRegistry: reloadRegistry,
+  componentRegistry: reloadComponentRegistry,
+  resolve: resolveSpy,
+}
+
+let reloadSnapshotRequests = 0
+const reloadSnapshotHandler = mockFetchPreviewSnapshotQueryBlocks(
+  ({ variables }) => {
+    reloadSnapshotRequests += 1
+    return HttpResponse.json({
+      data: {
+        document: {
+          __typename: 'Document' as const,
+          rowId: String(variables.documentId),
+          resolvedDocument: {
+            root: [
+              {
+                id: 'n1',
+                type: 'banner',
+                props: { text: `Preview banner #${reloadSnapshotRequests}` },
+                children: [],
+              },
+              {
+                id: 'n4',
+                type: 'product',
+                props: { name: 'Lamp', details: { sku: 'SKU-1' } },
+                children: [],
+              },
+            ],
+          },
+        },
+      },
+    })
+  },
+)
+
+/** Reload refetches the snapshot and resolves external data exactly once more. */
+export const Reload = meta.story({
+  beforeEach({ msw }) {
+    reloadSnapshotRequests = 0
+    resolveSpy.mockClear()
+    msw.use(reloadSnapshotHandler)
+  },
+  render: () => (
+    <StoryHarness
+      entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}`}
+      config={reloadWorkspaceConfig}
+    >
+      <Topbar menubar={<PreviewTopbarNav />} />
+      <PreviewOverlay />
+    </StoryHarness>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitForFrameText('Preview banner #1', '7 EUR')
+    expect(resolveSpy).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Reload preview' }),
+    )
+    await waitForFrameText('Preview banner #2', '7 EUR')
+    expect(resolveSpy).toHaveBeenCalledTimes(2)
   },
 })

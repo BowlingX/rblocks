@@ -1,3 +1,5 @@
+import { StrictMode } from 'react'
+
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -282,5 +284,48 @@ describe('ClientStaticRenderer', () => {
     expect(screen.queryByTestId('text')).toBeNull()
     expect(consoleError).toHaveBeenCalled()
     consoleError.mockRestore()
+  })
+
+  it('resolves once under StrictMode and again only for a new document', async () => {
+    const resolver: ExternalResolver = async (inputs) =>
+      inputs.map(() => ({ price: 7, currency: 'EUR' }))
+    const resolve = vi.fn(resolveActionFrom({ products: resolver }))
+    const productDoc = (sku: string) =>
+      doc([
+        {
+          id: 'n1',
+          type: 'product',
+          props: { name: 'A', details: { sku } },
+          children: [],
+        },
+      ])
+
+    const view = render(
+      <StrictMode>
+        <ClientStaticRenderer
+          document={productDoc('SKU-A')}
+          registry={specRegistry}
+          resolve={resolve}
+        />
+      </StrictMode>,
+    )
+    await waitFor(() => {
+      expect(screen.getByTestId('product-sku')).toHaveTextContent('SKU-A')
+    })
+    expect(resolve).toHaveBeenCalledTimes(1)
+
+    view.rerender(
+      <StrictMode>
+        <ClientStaticRenderer
+          document={productDoc('SKU-B')}
+          registry={specRegistry}
+          resolve={resolve}
+        />
+      </StrictMode>,
+    )
+    await waitFor(() => {
+      expect(screen.getByTestId('product-sku')).toHaveTextContent('SKU-B')
+    })
+    expect(resolve).toHaveBeenCalledTimes(2)
   })
 })

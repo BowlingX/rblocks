@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { SchemaRegistry } from '#cms/document/types.js'
 
@@ -23,6 +23,18 @@ type RenderState =
   | { status: 'ready'; node: ReactNode }
   | { status: 'error' }
 
+function prepare<TRegistry extends SchemaRegistry>(
+  options: PrepareStaticRenderOptions<TRegistry>,
+): Promise<RenderState> {
+  return prepareStaticRender(options).then(
+    ({ node }): RenderState => ({ status: 'ready', node }),
+    (error: unknown): RenderState => {
+      console.error('[blocks] static preview render failed:', error)
+      return { status: 'error' }
+    },
+  )
+}
+
 function useStaticRenderResult<TRegistry extends SchemaRegistry>({
   document,
   registry,
@@ -30,6 +42,14 @@ function useStaticRenderResult<TRegistry extends SchemaRegistry>({
   resolveDocumentHref,
 }: PrepareStaticRenderOptions<TRegistry>): RenderState {
   const [state, setState] = useState<RenderState>({ status: 'loading' })
+  const options = useMemo(
+    () => ({ document, registry, resolve, resolveDocumentHref }),
+    [document, registry, resolve, resolveDocumentHref],
+  )
+  const taskRef = useRef<{
+    options: typeof options
+    result: Promise<RenderState>
+  }>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -37,34 +57,24 @@ function useStaticRenderResult<TRegistry extends SchemaRegistry>({
     setState((previous) =>
       previous.status === 'ready' ? previous : { status: 'loading' },
     )
+    const task =
+      taskRef.current?.options === options
+        ? taskRef.current
+        : { options, result: prepare(options) }
+    taskRef.current = task
     const run = async () => {
-      try {
-        const { node } = await prepareStaticRender({
-          document,
-          registry,
-          resolve,
-          resolveDocumentHref,
-        })
-        if (!cancelled) setState({ status: 'ready', node })
-      } catch (error) {
-        console.error('[blocks] static preview render failed:', error)
-        if (!cancelled) setState({ status: 'error' })
-      }
+      const resolved = await task.result
+      if (!cancelled) setState(resolved)
     }
     void run()
     return () => {
       cancelled = true
     }
-  }, [document, registry, resolve, resolveDocumentHref])
+  }, [options])
 
   return state
 }
 
-/**
- * Renders a static document snapshot in the browser without tiptap or Yjs.
- * All external data is preloaded before the tree mounts; until then (and on
- * a thrown prepare) nothing renders; hosts react via the callbacks.
- */
 export function ClientStaticRenderer<TRegistry extends SchemaRegistry>({
   onReadyChange,
   onErrorChange,

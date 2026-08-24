@@ -6,6 +6,7 @@ import { Hero } from './components/hero'
 import { OfferCard } from './components/offer-card'
 import { OffersStrip } from './components/offers-strip'
 import { Slider } from './components/slider'
+import { Testimonials } from './components/testimonials'
 import { TextBlock } from './components/text-block'
 import { TrustBadges } from './components/trust-badges'
 import { schemaRegistry } from './schema-registry'
@@ -15,6 +16,7 @@ import { heroSchema } from './schemas/hero.schema'
 import { offerCardSchema } from './schemas/offer-card.schema'
 import { offersStripSchema } from './schemas/offers-strip.schema'
 import { sliderSchema } from './schemas/slider.schema'
+import { testimonialsSchema } from './schemas/testimonials.schema'
 import { textBlockSchema } from './schemas/text-block.schema'
 import { trustBadgesSchema } from './schemas/trust-badges.schema'
 
@@ -25,6 +27,7 @@ export const componentRegistry: ComponentRegistry<typeof schemaRegistry> = {
   offerCard: { schema: offerCardSchema, component: OfferCard },
   offersStrip: { schema: offersStripSchema, component: OffersStrip },
   slider: { schema: sliderSchema, component: Slider },
+  testimonials: { schema: testimonialsSchema, component: Testimonials },
   textBlock: { schema: textBlockSchema, component: TextBlock },
   trustBadges: { schema: trustBadgesSchema, component: TrustBadges },
 }
