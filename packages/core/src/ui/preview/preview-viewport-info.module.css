@@ -17,10 +17,6 @@
     font-size: var(--blocks-font-size-sm);
     white-space: nowrap;
   }
-
-  .viewportInfoWidth {
-    opacity: 0.7;
-  }
 }
 
 @layer blocks.modifiers {
