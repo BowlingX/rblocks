@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react'
 
+import { Field as BaseUiField } from '@base-ui/react/field'
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
@@ -156,6 +157,11 @@ interface Props<
 
 // oxlint-disable-next-line jsx_a11y/label-has-associated-control
 const DEFAULT_LABEL_ELEMENT = <label />
+
+// Per-option labels inside a `Field`; otherwise every radio inherits the field label's name.
+export const FIELD_ITEM_LABEL_ELEMENT = (
+  <BaseUiField.Item render={<BaseUiField.Label htmlFor={undefined} />} />
+)
 
 export function RadioSegmentButtons<
   TOption extends Option<string | number>,

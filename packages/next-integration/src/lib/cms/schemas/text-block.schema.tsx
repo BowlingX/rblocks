@@ -25,12 +25,12 @@ export const textBlockSchema = defineComponent({
   }),
   props: field.object({
     paddingTop: field
-      .number({ label: 'Padding top' })
+      .number({ label: 'Padding top', unit: 'px' })
       .min(0)
       .max(240)
       .multipleOf(4),
     paddingBottom: field
-      .number({ label: 'Padding bottom' })
+      .number({ label: 'Padding bottom', unit: 'px' })
       .min(0)
       .max(240)
       .multipleOf(4),

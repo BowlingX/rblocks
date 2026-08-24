@@ -11,6 +11,7 @@ import { ToggleButton } from '#ui/toggle-button'
 import { usePreviewStore } from './preview-context.js'
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
+import { useAnimatedPreviewActions } from './use-animated-preview-actions.js'
 
 export interface PreviewMenuControlsProps {
   /** Shows a back button when provided */
@@ -23,7 +24,7 @@ export function MenuControls({ onBack, className }: PreviewMenuControlsProps) {
   const intl = useIntl()
   const reload = usePreviewStore((state) => state.reload)
   const fullscreen = usePreviewStore((state) => state.fullscreen)
-  const setFullscreen = usePreviewStore((state) => state.setFullscreen)
+  const { setFullscreen } = useAnimatedPreviewActions()
 
   return (
     <div className={cx(styles['menuControls'], className)}>

@@ -8,20 +8,15 @@ import {
   useState,
 } from 'react'
 
-import { cx } from 'cva'
-import { X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { Input } from '#ui/form/input'
-import { IconButton } from '#ui/icon-button'
-import { inlineRow } from '#ui/shared/inline-row.js'
 import {
   dateTimeLocalInputToIso,
   isoToDateTimeLocalInput,
 } from '#utils/format-datetime.js'
 
 import { messages } from './preview.lang.js'
-import styles from './styles.module.css'
 
 export interface PreviewMenuDateSimulationProps {
   /** Simulated date as an ISO string; `null` previews at the real time. */
@@ -30,10 +25,7 @@ export interface PreviewMenuDateSimulationProps {
   className?: string
 }
 
-/**
- * Datetime field that pins the preview to a simulated moment. Edits are
- * committed on blur or Enter, so partial segment edits don't fire.
- */
+/** Datetime field pinning the preview to a simulated moment; commits on blur or Enter. */
 export function MenuDateSimulation({
   value,
   onChange,
@@ -68,24 +60,16 @@ export function MenuDateSimulation({
   }, [onChange])
 
   return (
-    <div className={cx(inlineRow(), className)}>
-      <Input
-        type="datetime-local"
-        className={styles['dateSimulationInput']}
-        aria-label={intl.formatMessage(messages.simulatedDate)}
-        value={draft}
-        onChange={handleChange}
-        onBlur={commit}
-        onKeyDown={handleKeyDown}
-      />
-      {value != null && (
-        <IconButton
-          aria-label={intl.formatMessage(messages.clearSimulatedDate)}
-          onClick={handleClear}
-        >
-          <X />
-        </IconButton>
-      )}
-    </div>
+    <Input
+      type="datetime-local"
+      wrapperClassName={className}
+      aria-label={intl.formatMessage(messages.simulatedDate)}
+      value={draft}
+      onChange={handleChange}
+      onBlur={commit}
+      onKeyDown={handleKeyDown}
+      clearable
+      onClear={handleClear}
+    />
   )
 }

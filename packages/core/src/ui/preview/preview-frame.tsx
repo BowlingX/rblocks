@@ -33,6 +33,7 @@ import {
 } from './preview-store.js'
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
+import { useAnimatedPreviewActions } from './use-animated-preview-actions.js'
 import {
   type FrameHandleInteraction,
   type FrameResizeEdge,
@@ -103,9 +104,11 @@ function FrameHandles({
   disabled,
 }: FrameHandlesProps) {
   const intl = useIntl()
+  const fullscreen = usePreviewStore((state) => state.fullscreen)
   const resetHeight = usePreviewStore((state) => state.resetHeight)
   const resizeWidth = intl.formatMessage(messages.resizeWidth)
   const maxWidth = geometry.maxWidth ?? MAX_FRAME_WIDTH
+  if (fullscreen) return null
   return (
     <>
       <FrameResizeHandle
@@ -142,7 +145,7 @@ function FrameHandles({
 
 function ExitFullscreenButton() {
   const intl = useIntl()
-  const setFullscreen = usePreviewStore((state) => state.setFullscreen)
+  const { setFullscreen } = useAnimatedPreviewActions()
   const handleClick = useCallback(() => {
     setFullscreen(false)
   }, [setFullscreen])
@@ -186,6 +189,8 @@ interface FrameContentProps extends PropsWithChildren {
   frameKey: number
   frameRef: React.RefObject<HTMLIFrameElement | null>
   onLoad: () => void
+  onBlockedNavigation?: () => void
+  onInteraction?: () => void
 }
 
 function FrameContent({
@@ -194,6 +199,8 @@ function FrameContent({
   frameKey,
   frameRef,
   onLoad,
+  onBlockedNavigation,
+  onInteraction,
   children,
 }: FrameContentProps) {
   return (
@@ -207,6 +214,8 @@ function FrameContent({
         revealed && styles['frameRootReady'],
       )}
       onLoad={onLoad}
+      onBlockedNavigation={onBlockedNavigation}
+      onInteraction={onInteraction}
     >
       {loading ? null : children}
     </IFrame>
@@ -231,9 +240,8 @@ function useFrameShortcuts(
   onClose: (() => void) | undefined,
 ) {
   const fullscreen = usePreviewStore((state) => state.fullscreen)
-  const setFullscreen = usePreviewStore((state) => state.setFullscreen)
-  const nextDevice = usePreviewStore((state) => state.nextDevice)
-  const previousDevice = usePreviewStore((state) => state.previousDevice)
+  const { setFullscreen, nextDevice, previousDevice } =
+    useAnimatedPreviewActions()
 
   const [frameEpoch, setFrameEpoch] = useState(0)
   const handleFrameLoad = useCallback(() => {
@@ -307,6 +315,10 @@ export interface PreviewFrameProps extends PropsWithChildren {
   onClose?: () => void
   /** Renders the sized chrome with disabled handles as a skeleton while content loads. */
   loading?: boolean
+  /** Called for each navigation of the frame document that was cancelled. */
+  onBlockedNavigation?: () => void
+  /** Called on pointer, keyboard and click interactions inside the frame document. */
+  onInteraction?: () => void
 }
 
 /**
@@ -314,6 +326,8 @@ export interface PreviewFrameProps extends PropsWithChildren {
  * resize handles, clamped to the available area. In fullscreen the iframe
  * simply fills the window; fullscreen uses `position: fixed`, so avoid
  * transformed ancestors and lower stacking contexts around the host.
+ * Preset and fullscreen changes morph via a view transition named
+ * `blocks-preview-frame`, so mount a single frame per document.
  */
 export function Frame({
   children,
@@ -322,6 +336,8 @@ export function Frame({
   revealKey,
   onClose,
   loading = false,
+  onBlockedNavigation,
+  onInteraction,
 }: PreviewFrameProps) {
   const fullscreen = usePreviewStore((state) => state.fullscreen)
   const geometry = useFrameGeometry()
@@ -338,7 +354,10 @@ export function Frame({
     loading,
   )
 
-  const frameStyle = useMemo(() => wrapperStyle(geometry), [geometry])
+  const frameStyle = useMemo(
+    () => (fullscreen ? undefined : wrapperStyle(geometry)),
+    [fullscreen, geometry],
+  )
 
   return (
     <div
@@ -358,16 +377,16 @@ export function Frame({
           frameKey={frameKey}
           frameRef={frameRef}
           onLoad={handleFrameLoad}
+          onBlockedNavigation={onBlockedNavigation}
+          onInteraction={onInteraction}
         >
           {children}
         </FrameContent>
-        {!fullscreen && (
-          <FrameHandles
-            geometry={geometry}
-            getHandleProps={getHandleProps}
-            disabled={loading}
-          />
-        )}
+        <FrameHandles
+          geometry={geometry}
+          getHandleProps={getHandleProps}
+          disabled={loading}
+        />
         {isResizing && <div className={styles['shield']} />}
       </div>
       {fullscreen && <ExitFullscreenButton />}

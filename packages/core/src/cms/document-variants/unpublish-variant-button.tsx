@@ -7,6 +7,7 @@ import { FormattedMessage, useIntl } from 'react-intl'
 
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
 
+import { useHasPendingVariantOp } from '#cms/publish/use-pending-variant-op.js'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 
@@ -24,6 +25,7 @@ export function UnpublishVariantButton({
   const [queueUnpublish, { loading }] = useMutation(
     QueueVariantUnpublishMutation,
   )
+  const queued = useHasPendingVariantOp(variant.rowId, 'unpublish')
   const [error, setError] = useState<string | null>(null)
 
   const handleClick = useCallback(async () => {
@@ -45,10 +47,12 @@ export function UnpublishVariantButton({
         variant="danger"
         size="sm"
         onClick={handleClick}
-        disabled={loading}
+        disabled={loading || queued}
       >
         {loading ? (
           <FormattedMessage defaultMessage="Queuing…" />
+        ) : queued ? (
+          <FormattedMessage defaultMessage="Unpublish queued" />
         ) : (
           <FormattedMessage defaultMessage="Unpublish variant" />
         )}

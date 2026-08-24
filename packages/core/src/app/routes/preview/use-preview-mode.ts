@@ -5,13 +5,18 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
-import { type PreviewStoreApi, createPreviewStore } from '#ui/preview'
+import {
+  type PreviewSource,
+  type PreviewStoreApi,
+  createPreviewStore,
+} from '#ui/preview'
 import { presetForWidth } from '#ui/viewport-presets'
 
 import {
   buildExitPath,
   isPreviewPath,
   parseAtParam,
+  parseSourceParam,
   parseViewportParam,
 } from './preview-path.js'
 
@@ -105,6 +110,18 @@ export function useSimulatedDate() {
 
 export function useSymbolVariantParam() {
   return useSearchParamValue('sv')
+}
+
+export function usePreviewSource() {
+  const { value, setValue } = useSearchParamValue('source', parseSourceParam)
+  const source: PreviewSource = value === 'live' ? 'live' : 'draft'
+  const setSource = useCallback(
+    (next: PreviewSource) => {
+      setValue(next === 'live' ? 'live' : null)
+    },
+    [setValue],
+  )
+  return { source, setSource }
 }
 
 export function usePreviewExit() {

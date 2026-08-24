@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 export type Option<Value, Label = ReactNode> = {
   readonly value: Value
   readonly label: Label
+  /** Secondary line rendered under the label in list popups, never in the trigger. */
+  readonly description?: ReactNode
   readonly disabled?: boolean
 }
 

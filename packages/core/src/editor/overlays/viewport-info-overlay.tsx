@@ -19,6 +19,7 @@ import { Preview } from '#ui/preview'
 
 import type { OverlayRect, RegisteredIframe } from '../store.js'
 
+import { useDocumentSyncStore } from '../document-sync-store.js'
 import {
   type EditorFrame,
   useEditorFrameList,
@@ -112,6 +113,10 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
       isCanvasTransforming: s.isCanvasTransforming,
     })),
   )
+  const documentLoading = useDocumentSyncStore(
+    (s) => s.lifecycle === 'loading' || s.lifecycle === 'switching',
+  )
+  const hidden = isCanvasTransforming || documentLoading
 
   const [rects, setRects] = useState<FrameRects>({})
 
@@ -128,11 +133,12 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
   }, [iframes, frameList])
 
   // Layout effect: the bars un-hide in the same commit that ends a
-  // transform, so they must be re-measured before that frame paints.
+  // transform or document load, so they must be re-measured before that
+  // frame paints.
   useLayoutEffect(() => {
-    if (isCanvasTransforming) return
+    if (hidden) return
     measure()
-  }, [isCanvasTransforming, measure])
+  }, [hidden, measure])
 
   const frameIds = useMemo(
     () => frameList.map((frame) => frame.id),
@@ -150,7 +156,7 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
             key={frame.id}
             viewport={frame.viewport}
             rect={rect}
-            hidden={isCanvasTransforming}
+            hidden={hidden}
             onPlay={onPlay}
           />
         )

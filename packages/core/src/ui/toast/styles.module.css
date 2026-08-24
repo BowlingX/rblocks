@@ -119,6 +119,26 @@
     }
   }
 
+  .pulseEven {
+    animation: pulse-even 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .pulseOdd {
+    animation: pulse-odd 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes pulse-even {
+    50% {
+      scale: 1.04;
+    }
+  }
+
+  @keyframes pulse-odd {
+    50% {
+      scale: 1.04;
+    }
+  }
+
   .content {
     box-sizing: border-box;
     display: flex;

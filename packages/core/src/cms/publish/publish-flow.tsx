@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import { useQuery, useSubscription } from '@apollo/client/react'
 
@@ -10,6 +10,7 @@ import {
   PublishChangedSubscription,
   PublishOperationChangedSubscription,
 } from './operations.js'
+import { operationChangeAction } from './publish-operation-events.js'
 
 export function PublishFlow({
   children,
@@ -30,28 +31,26 @@ export function PublishFlow({
   useSubscription(PublishOperationChangedSubscription, {
     skip: !enabled,
     onData({ data }) {
-      const change = data.data?.publishOperationChanged
-      const op = change?.operation
-      if (!op) return
-      if (
-        change.event === 'update' &&
-        op.__typename === 'PublishOperationPublishContent'
-      ) {
-        return
-      }
-      if (op.publish?.status === 'draft') {
-        updateDraft(() => ({ draftPublish: op.publish ?? null }))
-      } else {
+      const action = operationChangeAction(data.data?.publishOperationChanged)
+      if (action.kind === 'write') {
+        updateDraft(() => ({ draftPublish: action.publish }))
+      } else if (action.kind === 'refetch') {
         void refetchDraft()
       }
     },
   })
 
+  const refetchedPendingRef = useRef<string | null>(null)
   useSubscription(PublishChangedSubscription, {
     skip: !enabled,
     onData({ data }) {
       const p = data.data?.publishChanged?.publish
       if (!p?.submittedAt) return
+      // A full submit flips the draft to pending without op events; refetch once per publish.
+      if (p.status === 'pending' && refetchedPendingRef.current !== p.rowId) {
+        refetchedPendingRef.current = p.rowId
+        void refetchDraft()
+      }
       const { rowId, status, errorReason, submittedAt } = p
       updateLatest((prev) => {
         const cur = prev?.latestSubmittedPublish

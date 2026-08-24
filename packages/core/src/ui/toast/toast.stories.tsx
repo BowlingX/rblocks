@@ -1,3 +1,5 @@
+import { expect, userEvent, within } from 'storybook/test'
+
 import preview from '#.storybook/preview'
 import { Button } from '#ui/button'
 
@@ -109,5 +111,40 @@ export const Stacking = meta.story({
         Show three toasts
       </Button>
     )
+  },
+})
+
+/**
+ * Adding a toast with an existing `id` updates it in place; the mounted toast
+ * pulses on every update instead of stacking a duplicate.
+ */
+export const Deduplicated = meta.story({
+  render: function DeduplicatedStory() {
+    const toast = useToast()
+    return (
+      <Button
+        onClick={() =>
+          toast.add({
+            id: 'deduplicated',
+            title: 'Navigation blocked',
+            description: 'Links do not navigate inside the preview.',
+            type: 'info',
+          })
+        }
+      >
+        Show once more
+      </Button>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const button = within(canvasElement).getByRole('button')
+    await userEvent.click(button)
+    await userEvent.click(button)
+
+    const roots = await within(document.body).findAllByRole('dialog', {
+      name: 'Navigation blocked',
+    })
+    expect(roots).toHaveLength(1)
+    expect(roots[0]!.className).toMatch(/pulse/u)
   },
 })

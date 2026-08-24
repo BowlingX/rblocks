@@ -1,0 +1,34 @@
+@layer blocks.components {
+  .viewportInfo {
+    container: blocks-viewport-info / inline-size;
+    inline-size: 100%;
+    display: flex;
+    pointer-events: none;
+  }
+
+  .viewportInfoContent {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    max-inline-size: 100%;
+    pointer-events: auto;
+    touch-action: none;
+    color: var(--blocks-muted-foreground);
+    font-size: var(--blocks-font-size-sm);
+    white-space: nowrap;
+  }
+}
+
+@layer blocks.modifiers {
+  @container blocks-viewport-info (inline-size < 10rem) {
+    .viewportInfoWidth {
+      display: none;
+    }
+  }
+
+  @container blocks-viewport-info (inline-size < 6rem) {
+    .viewportInfoPlay {
+      display: none;
+    }
+  }
+}

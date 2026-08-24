@@ -5,9 +5,11 @@ import { useCallback, useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import { useSearchParams } from 'react-router'
 
+import { Badge } from '#ui/badge'
 import { Field } from '#ui/form/field'
 import { Select, type SelectOption } from '#ui/form/select'
 
+import { resolveActiveVariantAt } from './resolve-active-variant.js'
 import { useDocumentVariants } from './use-document-variants.js'
 import { byOrderIndexAsc } from './variant-order.js'
 import { messages } from './variant-switcher-select.lang.js'
@@ -24,13 +26,19 @@ export function VariantSwitcherSelect({
   const activeId = params.get('v')
   const { variants, activeVariant } = useDocumentVariants(documentId, activeId)
 
-  const options = useMemo<SelectOption<string>[]>(
-    () =>
-      [...variants]
-        .toSorted(byOrderIndexAsc)
-        .map((v) => ({ value: v.rowId, label: v.displayName })),
-    [variants],
-  )
+  const options = useMemo<SelectOption<string>[]>(() => {
+    const activeNowId = resolveActiveVariantAt(variants)?.rowId ?? null
+    return [...variants].toSorted(byOrderIndexAsc).map((v) => ({
+      value: v.rowId,
+      label: v.displayName,
+      description:
+        v.rowId === activeNowId ? (
+          <Badge variant="success">
+            {intl.formatMessage(messages.activeBadge)}
+          </Badge>
+        ) : undefined,
+    }))
+  }, [variants, intl])
 
   const handleChange = useCallback(
     (rowId: string | null) => {
@@ -46,8 +54,8 @@ export function VariantSwitcherSelect({
 
   return (
     <Field
-      name="activeVariant"
-      label={intl.formatMessage(messages.activeVariantLabel)}
+      name="editingVariant"
+      label={intl.formatMessage(messages.editingVariantLabel)}
     >
       <Select<SelectOption<string>>
         options={options}

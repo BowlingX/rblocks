@@ -319,6 +319,7 @@ export const PublishOperationChangedSubscription = graphql(`
       operation {
         __typename
         rowId
+        status
         publish {
           status
           ...PublishWithOps

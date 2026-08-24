@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -7,6 +9,7 @@ import * as Preview from './namespace.js'
 
 const handleBack = fn()
 const handlePlay = fn()
+const handleBlockedNavigation = fn()
 
 function DemoPage() {
   return (
@@ -33,7 +36,13 @@ function DemoPage() {
   )
 }
 
-function PreviewShell({ loading = false }: { loading?: boolean }) {
+function PreviewShell({
+  loading = false,
+  children,
+}: {
+  loading?: boolean
+  children?: ReactNode
+}) {
   return (
     <Preview.Root>
       <Topbar
@@ -62,8 +71,11 @@ function PreviewShell({ loading = false }: { loading?: boolean }) {
           zIndex: 'var(--blocks-z-chrome)',
         }}
       >
-        <Preview.Frame loading={loading}>
-          <DemoPage />
+        <Preview.Frame
+          loading={loading}
+          onBlockedNavigation={handleBlockedNavigation}
+        >
+          {children ?? <DemoPage />}
         </Preview.Frame>
       </div>
     </Preview.Root>
@@ -153,6 +165,29 @@ export const Default = meta.story({
         Number(heightInput.value),
         Math.round(iframe!.getBoundingClientRect().height),
       )
+    })
+  },
+})
+
+/** Cancelled frame navigations reach the `onBlockedNavigation` callback. */
+export const LinksStayInFrame = meta.story({
+  beforeEach: () => {
+    handleBlockedNavigation.mockClear()
+  },
+  render: () => (
+    <PreviewShell>
+      <a href="https://example.com/somewhere-else">Page link</a>
+    </PreviewShell>
+  ),
+  play: async ({ canvasElement }) => {
+    const iframe = canvasElement.querySelector('iframe')!
+    await waitFor(() => {
+      expect(iframe.contentDocument?.querySelector('a')).not.toBeNull()
+    })
+
+    await userEvent.click(iframe.contentDocument!.querySelector('a')!)
+    await waitFor(() => {
+      expect(handleBlockedNavigation).toHaveBeenCalledTimes(1)
     })
   },
 })
@@ -338,6 +373,14 @@ export const Fullscreen = meta.story({
     await waitFor(() => {
       expect(canvasElement.querySelector('[data-fullscreen]')).not.toBeNull()
     })
+    await waitFor(() => {
+      const pseudos = document
+        .getAnimations()
+        .map((a) =>
+          a.effect instanceof KeyframeEffect ? a.effect.pseudoElement : null,
+        )
+      expect(pseudos).toContain('::view-transition-group(blocks-preview-frame)')
+    })
 
     const area = frameArea(canvasElement)
     const rect = area.getBoundingClientRect()
@@ -353,7 +396,9 @@ export const Fullscreen = meta.story({
     expect(
       canvas.getByRole('button', { name: 'Exit fullscreen' }),
     ).toBeVisible()
-    expect(area.contains(document.elementFromPoint(20, 20))).toBe(true)
+    await waitFor(() => {
+      expect(area.contains(document.elementFromPoint(20, 20))).toBe(true)
+    })
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => {

@@ -77,7 +77,7 @@ function ActiveVariantPanel({
   const intl = useIntl()
   return (
     <Panel.Root>
-      <Panel.Header title={intl.formatMessage(messages.activeVariantTitle)} />
+      <Panel.Header title={intl.formatMessage(messages.variantsTitle)} />
       <Panel.Body gap="lg">
         <VariantSwitcherSelect documentId={documentId} />
         {activeVariant?.status === 'draft' ? (

@@ -1391,7 +1391,9 @@ export type Document = Node & {
    * The fully resolved content of this document as JSON, with all `$symbol-ref`
    * nodes replaced inline recursively. With `variantId`, returns that draft
    * variant; nested symbols resolve to their variant active at `at` (else their
-   * baseline). Null when unreadable or empty. Only computed when requested.
+   * baseline). With `publishedSymbols` (draft mode only) nested symbols inline
+   * their published content instead, for documents that never publish themselves
+   * (templates). Null when unreadable or empty. Only computed when requested.
    */
   resolvedDocument?: Maybe<Scalars['JSON']['output']>;
   rowId: Scalars['UUID']['output'];
@@ -1442,6 +1444,7 @@ export type DocumentDocumentVariantsArgs = {
 /** A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes. */
 export type DocumentInlinedSymbolIdsArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -1461,6 +1464,7 @@ export type DocumentPublishedTreesArgs = {
 /** A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes. */
 export type DocumentResolvedDocumentArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -2772,7 +2776,8 @@ export type PageNode = DocumentTree & Node & {
    * replaced inline with the referenced symbol's content, recursively. `at`
    * selects the variant window: in published mode for the page and all nested
    * symbols, in draft mode (`variantId` given) for nested symbols only.
-   * Only computed when requested.
+   * `publishedSymbols` applies in draft mode only and inlines published
+   * symbol content instead. Only computed when requested.
    */
   resolvedDocument?: Maybe<Scalars['JSON']['output']>;
   /** Unique identifier for the tree node. */
@@ -2815,6 +2820,7 @@ export type PageNodeChildDocumentTreesArgs = {
 /** A hierarchical page tree for organizing the site structure. */
 export type PageNodeInlinedSymbolIdsArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -2822,6 +2828,7 @@ export type PageNodeInlinedSymbolIdsArgs = {
 /** A hierarchical page tree for organizing the site structure. */
 export type PageNodeResolvedDocumentArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -3373,7 +3380,8 @@ export type PublishedTree = Node & {
   publishedByUser?: Maybe<UserProfile>;
   /**
    * Resolved document content for the published row. Returns null for
-   * folder rows (no document_id).
+   * folder rows (no document_id). `publishedSymbols` applies in draft mode
+   * only (`variantId` given) and inlines published symbol content instead.
    */
   resolvedDocument?: Maybe<Scalars['JSON']['output']>;
   /** Matches the `rowId` of the corresponding `DocumentTree` node (1:1). */
@@ -3417,6 +3425,7 @@ export type PublishedTreeChildPublishedTreesArgs = {
 /** The live (published) tree structure. URL resolution reads from here. */
 export type PublishedTreeInlinedSymbolIdsArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -3424,6 +3433,7 @@ export type PublishedTreeInlinedSymbolIdsArgs = {
 /** The live (published) tree structure. URL resolution reads from here. */
 export type PublishedTreeResolvedDocumentArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -5165,7 +5175,8 @@ export type Symbol = Node & SymbolTree & {
   path: Scalars['LTree']['output'];
   /**
    * The fully resolved symbol content as JSON. Nested symbol references are
-   * inlined recursively. Only computed when requested.
+   * inlined recursively. `publishedSymbols` applies in draft mode only and
+   * inlines published symbol content instead. Only computed when requested.
    */
   resolvedDocument?: Maybe<Scalars['JSON']['output']>;
   /** Unique identifier for the symbol tree node. */
@@ -5206,6 +5217,7 @@ export type SymbolChildSymbolTreesArgs = {
 /** A hierarchical tree for organizing reusable symbols. */
 export type SymbolInlinedSymbolIdsArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -5213,6 +5225,7 @@ export type SymbolInlinedSymbolIdsArgs = {
 /** A hierarchical tree for organizing reusable symbols. */
 export type SymbolResolvedDocumentArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -6335,20 +6348,13 @@ export type DocumentVariantChangedForDocumentSubscription = { __typename?: 'Subs
 
 export type FetchPreviewSnapshotQueryVariables = Exact<{
   documentId: Scalars['UUID']['input'];
-  variantId: Scalars['UUID']['input'];
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
 }>;
 
 
 export type FetchPreviewSnapshotQuery = { __typename?: 'Query', document?: { __typename?: 'Document', rowId: string, resolvedDocument?: unknown | null } | null };
-
-export type FetchActiveVariantAtQueryVariables = Exact<{
-  documentId: Scalars['UUID']['input'];
-  at?: InputMaybe<Scalars['Datetime']['input']>;
-}>;
-
-
-export type FetchActiveVariantAtQuery = { __typename?: 'Query', resolveActiveVariant?: { __typename?: 'DocumentVariant', rowId: string } | null };
 
 type PublishOp_PublishOperationAdd_Fragment = { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
     | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
@@ -6623,7 +6629,7 @@ export type PublishOperationChangedSubscriptionVariables = Exact<{ [key: string]
 
 
 export type PublishOperationChangedSubscription = { __typename?: 'Subscription', publishOperationChanged?: { __typename?: 'PublishOperationChangedPayload', event: string, operation?:
-      | { __typename: 'PublishOperationAdd', rowId: string, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+      | { __typename: 'PublishOperationAdd', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
               | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
                   | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
                   | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
@@ -6668,7 +6674,7 @@ export type PublishOperationChangedSubscription = { __typename?: 'Subscription',
                   | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
                  | null }
              | null> } } | null }
-      | { __typename: 'PublishOperationDelete', rowId: string, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+      | { __typename: 'PublishOperationDelete', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
               | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
                   | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
                   | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
@@ -6713,7 +6719,7 @@ export type PublishOperationChangedSubscription = { __typename?: 'Subscription',
                   | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
                  | null }
              | null> } } | null }
-      | { __typename: 'PublishOperationMove', rowId: string, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+      | { __typename: 'PublishOperationMove', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
               | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
                   | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
                   | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
@@ -6758,7 +6764,7 @@ export type PublishOperationChangedSubscription = { __typename?: 'Subscription',
                   | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
                  | null }
              | null> } } | null }
-      | { __typename: 'PublishOperationPublishContent', rowId: string, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+      | { __typename: 'PublishOperationPublishContent', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
               | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
                   | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
                   | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
@@ -6803,7 +6809,7 @@ export type PublishOperationChangedSubscription = { __typename?: 'Subscription',
                   | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
                  | null }
              | null> } } | null }
-      | { __typename: 'PublishOperationRenameSlug', rowId: string, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+      | { __typename: 'PublishOperationRenameSlug', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
               | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
                   | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
                   | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
@@ -6848,7 +6854,7 @@ export type PublishOperationChangedSubscription = { __typename?: 'Subscription',
                   | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
                  | null }
              | null> } } | null }
-      | { __typename: 'PublishOperationUnpublish', rowId: string, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+      | { __typename: 'PublishOperationUnpublish', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
               | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
                   | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
                   | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
@@ -6893,7 +6899,7 @@ export type PublishOperationChangedSubscription = { __typename?: 'Subscription',
                   | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
                  | null }
              | null> } } | null }
-      | { __typename: 'PublishOperationUpdateMetadata', rowId: string, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+      | { __typename: 'PublishOperationUpdateMetadata', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
               | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
                   | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
                   | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
@@ -8154,7 +8160,7 @@ export const mockQueueVariantPublishContentMutationBlocks = (resolver: GraphQLRe
  * @example
  * mockFetchPreviewSnapshotQueryBlocks(
  *   ({ query, variables }) => {
- *     const { documentId, variantId, at } = variables;
+ *     const { documentId, variantId, at, publishedSymbols } = variables;
  *     return HttpResponse.json({
  *       data: { document }
  *     })
@@ -8165,28 +8171,6 @@ export const mockQueueVariantPublishContentMutationBlocks = (resolver: GraphQLRe
 export const mockFetchPreviewSnapshotQueryBlocks = (resolver: GraphQLResponseResolver<FetchPreviewSnapshotQuery, FetchPreviewSnapshotQueryVariables>, options?: RequestHandlerOptions) =>
   blocks.query<FetchPreviewSnapshotQuery, FetchPreviewSnapshotQueryVariables>(
     'FetchPreviewSnapshot',
-    resolver,
-    options
-  )
-
-/**
- * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
- * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
- * @see https://mswjs.io/docs/basics/response-resolver
- * @example
- * mockFetchActiveVariantAtQueryBlocks(
- *   ({ query, variables }) => {
- *     const { documentId, at } = variables;
- *     return HttpResponse.json({
- *       data: { resolveActiveVariant }
- *     })
- *   },
- *   requestOptions
- * )
- */
-export const mockFetchActiveVariantAtQueryBlocks = (resolver: GraphQLResponseResolver<FetchActiveVariantAtQuery, FetchActiveVariantAtQueryVariables>, options?: RequestHandlerOptions) =>
-  blocks.query<FetchActiveVariantAtQuery, FetchActiveVariantAtQueryVariables>(
-    'FetchActiveVariantAt',
     resolver,
     options
   )

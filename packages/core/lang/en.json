@@ -5,6 +5,9 @@
   "+1phjc": {
     "defaultMessage": "Field path"
   },
+  "+2H/H5": {
+    "defaultMessage": "The live version determines the rendered variant"
+  },
   "+D7NsB": {
     "defaultMessage": "{count} of {max} selected"
   },
@@ -269,8 +272,14 @@
   "7UOvbT": {
     "defaultMessage": "Offline"
   },
+  "7V+05m": {
+    "defaultMessage": "Preview settings"
+  },
   "7Zo+gf": {
     "defaultMessage": "Drag the marker to say what must stay in frame when a layout crops this image further. Switch on to let delivery choose instead."
+  },
+  "7iEpz9": {
+    "defaultMessage": "Unpublish queued"
   },
   "7jDgLV": {
     "defaultMessage": "Copy codes"
@@ -283,6 +292,9 @@
   },
   "8BaLs0": {
     "defaultMessage": "Select all rows"
+  },
+  "8ECQFc": {
+    "defaultMessage": "Editing variant"
   },
   "8HYfsO": {
     "defaultMessage": "Unnamed passkey"
@@ -452,6 +464,9 @@
   "D3idYv": {
     "defaultMessage": "Settings"
   },
+  "DHWZ0+": {
+    "defaultMessage": "Live currently serves {variant}"
+  },
   "DLEiSJ": {
     "defaultMessage": "Publish now"
   },
@@ -466,6 +481,9 @@
   },
   "Dkkmwm": {
     "defaultMessage": "Bold"
+  },
+  "Dn82AL": {
+    "defaultMessage": "Live"
   },
   "Dza45S": {
     "defaultMessage": "{fileName} was already added."
@@ -502,6 +520,9 @@
   },
   "FDHrXx": {
     "defaultMessage": "Start from a blank document type, or create from an existing template."
+  },
+  "FPi1nM": {
+    "defaultMessage": "Date simulation active"
   },
   "FPni1F": {
     "defaultMessage": "Create template"
@@ -560,6 +581,9 @@
   "HaRPzJ": {
     "defaultMessage": "Desktop preview"
   },
+  "HjVq6B": {
+    "defaultMessage": "Publish queued"
+  },
   "HuEUEK": {
     "defaultMessage": "Search assets by name, alt text or tags"
   },
@@ -596,9 +620,6 @@
   "JBWS0c": {
     "defaultMessage": "Link"
   },
-  "JEOqTx": {
-    "defaultMessage": "Clear simulated date"
-  },
   "JJNc3c": {
     "defaultMessage": "Previous"
   },
@@ -628,6 +649,9 @@
   },
   "K3r6DQ": {
     "defaultMessage": "Delete"
+  },
+  "K6dTuO": {
+    "defaultMessage": "Publish this document to preview the live version."
   },
   "KI+Ef4": {
     "defaultMessage": "Load with high priority"
@@ -736,6 +760,9 @@
   },
   "NNgJWB": {
     "defaultMessage": "Settings…"
+  },
+  "NsHBLS": {
+    "defaultMessage": "Navigation blocked"
   },
   "O/7OKm": {
     "defaultMessage": "Could not queue the unpublish. Please try again."
@@ -1004,6 +1031,9 @@
   "W/5hwr": {
     "defaultMessage": "Something went wrong. Please try again."
   },
+  "W6nwjo": {
+    "defaultMessage": "Draft"
+  },
   "W7J4Dh": {
     "defaultMessage": "Could not create the symbol. Please try again."
   },
@@ -1058,6 +1088,9 @@
   "YD4qZU": {
     "defaultMessage": "The original location no longer exists — choose where to restore this item."
   },
+  "YKsO5C": {
+    "defaultMessage": "The live version determines the rendered variant: {variant}"
+  },
   "YQN3JK": {
     "defaultMessage": "W"
   },
@@ -1087,6 +1120,9 @@
   },
   "ZQJoRa": {
     "defaultMessage": "Two-factor authentication is enabled. Signing in with your password requires a code from your authenticator app."
+  },
+  "ZWE86l": {
+    "defaultMessage": "The simulated date determines the rendered variant: {variant}"
   },
   "Zmrie7": {
     "defaultMessage": "Two-factor authentication"
@@ -1222,9 +1258,6 @@
   },
   "dQvZ+J": {
     "defaultMessage": "Use template"
-  },
-  "dVGBSo": {
-    "defaultMessage": "Active variant"
   },
   "dcgyVs": {
     "defaultMessage": "Verification email sent"
@@ -1409,6 +1442,9 @@
   "jm/spn": {
     "defaultMessage": "Reset"
   },
+  "jox5Gg": {
+    "defaultMessage": "Links and forms do not navigate inside the preview."
+  },
   "jvo0vs": {
     "defaultMessage": "Save"
   },
@@ -1423,6 +1459,9 @@
   },
   "kDL7lA": {
     "defaultMessage": "H"
+  },
+  "kFYOQj": {
+    "defaultMessage": "Renders the preview as if it were this moment: the variant is picked by its schedule and order, and symbols inside the page resolve to the variant active at that time."
   },
   "kNLPWW": {
     "defaultMessage": "Add Item"
@@ -1544,6 +1583,9 @@
   "oryT0q": {
     "defaultMessage": "Publish documents"
   },
+  "ouxv2S": {
+    "defaultMessage": "Nothing is published yet"
+  },
   "owsFpi": {
     "defaultMessage": "The file content does not match its file type."
   },
@@ -1594,6 +1636,9 @@
   },
   "qKqtMC": {
     "defaultMessage": "Paragraph"
+  },
+  "qSdVCW": {
+    "defaultMessage": "The simulated date determines the rendered variant"
   },
   "qj71j1": {
     "defaultMessage": "Query"

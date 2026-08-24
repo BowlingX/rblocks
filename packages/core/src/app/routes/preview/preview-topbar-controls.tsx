@@ -2,13 +2,11 @@
 
 import { useMemo } from 'react'
 
-import { useQuery } from '@apollo/client/react'
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
 
 import { byOrderIndexAsc, useDocumentVariants } from '#cms/document-variants'
-import { FetchActiveVariantAtQuery } from '#cms/preview/operations.js'
 import { Preview, type PreviewVariantItem } from '#ui/preview'
 import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
 
@@ -16,10 +14,12 @@ import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
 import {
   usePreviewExit,
+  usePreviewSource,
   useSearchParamValue,
   useSimulatedDate,
   useSymbolVariantParam,
 } from './use-preview-mode.js'
+import { usePreviewResolution } from './use-preview-resolution.js'
 import { usePreviewTarget } from './use-preview-target.js'
 
 function formatOpenEnded(
@@ -73,46 +73,47 @@ function buildVariantItems(
   }))
 }
 
-function useActiveVariantAt(documentId: string | null, at: string | null) {
-  const { data } = useQuery(FetchActiveVariantAtQuery, {
-    variables: { documentId: documentId ?? '', at },
-    skip: !documentId,
-  })
-  return data?.resolveActiveVariant?.rowId ?? null
-}
-
 /** Back, reload and fullscreen; hosted in the topbar's menubar slot. */
 export function PreviewTopbarNav() {
   const exit = usePreviewExit()
   return <Preview.MenuControls onBack={exit} />
 }
 
-/** Viewport, variant and date-simulation controls for the actions slot. */
+/** Viewport and simulation controls for the actions slot. */
 export function PreviewTopbarSelection() {
   const intl = useIntl()
-  const { documentId, variantId, isNested } = usePreviewTarget()
-  const { value: at, setValue: setAt } = useSimulatedDate()
+  const { documentId, isNested } = usePreviewTarget()
+  const resolution = usePreviewResolution()
+  const { setValue: setAt } = useSimulatedDate()
+  const { setSource } = usePreviewSource()
   const { setValue: setSymbolVariant } = useSymbolVariantParam()
   const { setValue: setRootVariant } = useSearchParamValue('v')
-  const { variants } = useDocumentVariants(documentId, variantId)
-  const activeAtDateId = useActiveVariantAt(documentId, at)
+  const { variants } = useDocumentVariants(
+    documentId,
+    resolution.selectedVariantId,
+  )
 
   const handleSelectVariant = isNested ? setSymbolVariant : setRootVariant
 
   const items = useMemo(
-    () => buildVariantItems(intl, variants, activeAtDateId),
-    [intl, variants, activeAtDateId],
+    () => buildVariantItems(intl, variants, resolution.activeAtDateId),
+    [intl, variants, resolution.activeAtDateId],
   )
 
   return (
     <div className={styles['topbarControls']}>
       <Preview.MenuViewportSelection />
-      <Preview.MenuVariantSelection
+      <Preview.MenuSimulation
+        source={resolution.source}
+        onSourceChange={setSource}
         items={items}
-        value={variantId}
-        onSelect={handleSelectVariant}
+        variantId={resolution.selectedVariantId}
+        resolvedVariantId={resolution.resolvedVariantId}
+        servingVariantId={resolution.activeAtDateId}
+        onSelectVariant={handleSelectVariant}
+        date={resolution.at}
+        onDateChange={setAt}
       />
-      <Preview.MenuDateSimulation value={at} onChange={setAt} />
     </div>
   )
 }

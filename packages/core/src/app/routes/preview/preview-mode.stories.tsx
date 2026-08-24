@@ -29,7 +29,6 @@ import {
 } from '#cms/__tests__/static-render-fixtures.jsx'
 import { createStoryApolloClient } from '#cms/apollo/apollo.story-fixtures.js'
 import {
-  mockFetchActiveVariantAtQueryBlocks,
   mockFetchDocumentTreeNodeQueryBlocks,
   mockFetchDocumentVariantsQueryBlocks,
   mockFetchPreviewSnapshotQueryBlocks,
@@ -39,6 +38,7 @@ import {
   storyRegistry,
 } from '#editor/stories/dnd.story-fixtures.jsx'
 import { Topbar } from '#ui/layout/topbar'
+import { Toast, Toaster } from '#ui/toast'
 
 import { PreviewOverlay } from './preview-overlay.js'
 import { PreviewShellProvider } from './preview-shell-provider.js'
@@ -160,23 +160,6 @@ const notFoundSnapshotHandler = mockFetchPreviewSnapshotQueryBlocks(() =>
   HttpResponse.json({ data: { document: null } }),
 )
 
-const activeVariantHandler = mockFetchActiveVariantAtQueryBlocks(
-  ({ variables }) => {
-    const at = variables.at ? new Date(String(variables.at)) : new Date()
-    const inWindow =
-      at >= new Date('2031-12-01T00:00:00Z') &&
-      at < new Date('2032-01-06T00:00:00Z')
-    return HttpResponse.json({
-      data: {
-        resolveActiveVariant: {
-          __typename: 'DocumentVariant' as const,
-          rowId: inWindow ? CHRISTMAS_ID : DOC_ID,
-        },
-      },
-    })
-  },
-)
-
 const workspaceConfig = {
   schemaRegistry: storyRegistry,
   componentRegistry: storyComponentRegistry,
@@ -208,7 +191,10 @@ function StoryHarness({
   return (
     <ApolloProvider client={client}>
       <WorkspaceConfigProvider value={config}>
-        <RouterProvider router={router} />
+        <Toast.Provider>
+          <RouterProvider router={router} />
+          <Toaster />
+        </Toast.Provider>
       </WorkspaceConfigProvider>
     </ApolloProvider>
   )
@@ -222,12 +208,7 @@ const meta = preview.meta({
   title: 'App/Preview',
   parameters: { layout: 'fullscreen' },
   beforeEach({ msw }) {
-    msw.use(
-      treeNodeHandler,
-      variantsHandler,
-      snapshotHandler,
-      activeVariantHandler,
-    )
+    msw.use(treeNodeHandler, variantsHandler, snapshotHandler)
   },
 })
 
@@ -250,29 +231,47 @@ export const Menubar = meta.story({
       canvas.getByRole('button', { name: 'Toggle fullscreen' }),
     ).toBeVisible()
 
-    const variantTrigger = await canvas.findByRole('button', {
-      name: /Variant:/u,
+    const trigger = await canvas.findByRole('button', {
+      name: /Preview settings/u,
     })
     await waitFor(() => {
-      expect(variantTrigger).toHaveTextContent('Baseline')
+      expect(trigger).toHaveTextContent('Baseline')
     })
+    expect(trigger).toHaveTextContent('Draft')
 
-    const dateInput = canvas.getByLabelText('Simulated date')
+    await userEvent.click(trigger)
+    const dateInput = await body.findByLabelText('Simulated date')
     await fireEvent.change(dateInput, {
       target: { value: '2031-12-15T12:00' },
     })
     await fireEvent.focusOut(dateInput)
 
-    await userEvent.click(variantTrigger)
-    const christmas = await body.findByRole('menuitem', { name: /Christmas/u })
+    const variantSelect = await body.findByRole('combobox')
     await waitFor(() => {
-      expect(christmas).toHaveTextContent('Active')
+      expect(variantSelect).toHaveAttribute('data-disabled')
+      expect(variantSelect).toHaveTextContent('Christmas')
     })
-    await userEvent.click(christmas)
+    expect(
+      body.getByText(
+        'The simulated date determines the rendered variant: Christmas',
+      ),
+    ).toBeVisible()
 
+    await userEvent.click(body.getByRole('button', { name: 'Clear' }))
+    await waitFor(() => {
+      expect(variantSelect).not.toHaveAttribute('data-disabled')
+    })
+
+    await userEvent.click(variantSelect)
+    const christmas = await body.findByRole('option', { name: /Christmas/u })
+    expect(christmas).toHaveTextContent('Dec 1, 2031')
+    expect(body.getByRole('option', { name: /Baseline/u })).toHaveTextContent(
+      'Active',
+    )
+    await userEvent.click(christmas)
     await waitFor(() => {
       expect(
-        canvas.getByRole('button', { name: /Variant:/u }),
+        canvas.getByRole('button', { name: /Preview settings/u }),
       ).toHaveTextContent('Christmas')
     })
   },
@@ -322,14 +321,38 @@ export const Overlay = meta.story({
   },
 })
 
+/**
+ * Router pushes and hash changes that follow a user interaction inside the
+ * preview target the host window; they are cancelled and reported, while
+ * navigations without such an interaction pass.
+ */
+export const BlocksHostNavigation = meta.story({
+  render: () => (
+    <StoryHarness entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}`}>
+      <PreviewOverlay />
+    </StoryHarness>
+  ),
+  play: async () => {
+    const iframe = await waitForFrameText('Preview banner')
+    const href = window.location.href
+
+    window.history.pushState(null, '', '#background')
+    expect(window.location.hash).toBe('#background')
+    window.history.replaceState(null, '', href)
+
+    await userEvent.click(
+      within(iframe.contentDocument!.body).getByText('Preview banner'),
+    )
+    window.history.pushState(null, '', '#section')
+
+    expect(window.location.href).toBe(href)
+    await within(document.body).findByText('Navigation blocked')
+  },
+})
+
 export const NotFound = meta.story({
   beforeEach({ msw }) {
-    msw.use(
-      treeNodeHandler,
-      variantsHandler,
-      notFoundSnapshotHandler,
-      activeVariantHandler,
-    )
+    msw.use(treeNodeHandler, variantsHandler, notFoundSnapshotHandler)
   },
   render: () => (
     <StoryHarness entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}`}>
@@ -339,6 +362,84 @@ export const NotFound = meta.story({
   play: async () => {
     const body = within(document.body)
     await body.findByText('Nothing to preview')
+    expect(body.getByRole('button', { name: 'Exit preview' })).toBeVisible()
+  },
+})
+
+const liveSnapshotHandler = mockFetchPreviewSnapshotQueryBlocks(
+  ({ variables }) =>
+    HttpResponse.json({
+      data: {
+        document: {
+          __typename: 'Document' as const,
+          rowId: String(variables.documentId),
+          resolvedDocument:
+            variables.variantId == null
+              ? {
+                  root: [
+                    {
+                      id: 'n1',
+                      type: 'banner',
+                      props: { text: 'Live banner' },
+                      children: [],
+                    },
+                  ],
+                }
+              : SNAPSHOT,
+        },
+      },
+    }),
+)
+
+/** The live source omits the variant and renders the published snapshot. */
+export const Live = meta.story({
+  beforeEach({ msw }) {
+    msw.use(liveSnapshotHandler)
+  },
+  render: () => (
+    <StoryHarness
+      entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}&source=live`}
+    >
+      <Topbar actions={<PreviewTopbarSelection />} />
+      <PreviewOverlay />
+    </StoryHarness>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitForFrameText('Live banner')
+    const trigger = within(canvasElement).getByRole('button', {
+      name: /Preview settings/u,
+    })
+    expect(trigger).toHaveTextContent('Live')
+  },
+})
+
+const noLiveSnapshotHandler = mockFetchPreviewSnapshotQueryBlocks(
+  ({ variables }) =>
+    HttpResponse.json({
+      data: {
+        document: {
+          __typename: 'Document' as const,
+          rowId: String(variables.documentId),
+          resolvedDocument: null,
+        },
+      },
+    }),
+)
+
+export const LiveNotPublished = meta.story({
+  beforeEach({ msw }) {
+    msw.use(noLiveSnapshotHandler)
+  },
+  render: () => (
+    <StoryHarness
+      entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}&source=live`}
+    >
+      <PreviewOverlay />
+    </StoryHarness>
+  ),
+  play: async () => {
+    const body = within(document.body)
+    await body.findByText('Nothing is published yet')
     expect(body.getByRole('button', { name: 'Exit preview' })).toBeVisible()
   },
 })

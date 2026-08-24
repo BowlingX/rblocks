@@ -27,6 +27,8 @@ interface VariantStrategy {
   at: Date
   /** Present in draft mode; null previews the date-resolved default draft. */
   draftVariantId?: string | null
+  /** Draft mode only: inline published symbol content instead of drafts. */
+  publishedSymbols?: boolean
 }
 
 function isDraft(strategy: VariantStrategy) {
@@ -169,7 +171,14 @@ async function resolveDocumentJson(
     return { root: pageDoc.root, inlinedSymbolIds: [] }
   }
 
-  const symbolMap = await fetchSymbolsRecursive(client, directRefs, strategy)
+  const symbolStrategy: VariantStrategy = strategy.publishedSymbols
+    ? { at: strategy.at }
+    : strategy
+  const symbolMap = await fetchSymbolsRecursive(
+    client,
+    directRefs,
+    symbolStrategy,
+  )
   return {
     root: inlineSymbols(pageDoc.root, symbolMap),
     inlinedSymbolIds: [...symbolMap.keys()],
@@ -185,11 +194,13 @@ function parseAt(raw: string | null | undefined): Date {
 function strategyFromArgs(
   at: string | null | undefined,
   variantId: string | null | undefined,
+  publishedSymbols: boolean | null | undefined,
 ): VariantStrategy {
   if (variantId != null) {
     return {
       at: parseAt(at),
       draftVariantId: variantId.length > 0 ? variantId : null,
+      publishedSymbols: publishedSymbols === true,
     }
   }
   return { at: parseAt(at) }
@@ -218,21 +229,34 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
           $record.get(attr),
           fieldArgs.getRaw('at'),
           fieldArgs.getRaw('variantId'),
+          fieldArgs.getRaw('publishedSymbols'),
           permissionClaimStep(),
         ],
         (client, batch) =>
           Promise.all(
-            batch.map(async ([documentId, at, variantId, permissions]) => {
-              if (!documentId) return empty
-              const strategy = strategyFromArgs(at, variantId)
-              if (!permissionsAllow(permissions, strategy)) return empty
-              const resolved = await resolveDocumentJson(
-                client,
+            batch.map(
+              async ([
                 documentId,
-                strategy,
-              )
-              return resolved ? project(resolved) : empty
-            }),
+                at,
+                variantId,
+                publishedSymbols,
+                permissions,
+              ]) => {
+                if (!documentId) return empty
+                const strategy = strategyFromArgs(
+                  at,
+                  variantId,
+                  publishedSymbols,
+                )
+                if (!permissionsAllow(permissions, strategy)) return empty
+                const resolved = await resolveDocumentJson(
+                  client,
+                  documentId,
+                  strategy,
+                )
+                return resolved ? project(resolved) : empty
+              },
+            ),
           ),
       )
     }
@@ -311,15 +335,25 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
         The fully resolved content of this document as JSON, with all \`$symbol-ref\`
         nodes replaced inline recursively. With \`variantId\`, returns that draft
         variant; nested symbols resolve to their variant active at \`at\` (else their
-        baseline). Null when unreadable or empty. Only computed when requested.
+        baseline). With \`publishedSymbols\` (draft mode only) nested symbols inline
+        their published content instead, for documents that never publish themselves
+        (templates). Null when unreadable or empty. Only computed when requested.
         """
-        resolvedDocument(at: Datetime, variantId: UUID): JSON
+        resolvedDocument(
+          at: Datetime
+          variantId: UUID
+          publishedSymbols: Boolean
+        ): JSON
 
         """
         Document IDs of every symbol embedded transitively in this document's
         resolved content.
         """
-        inlinedSymbolIds(at: Datetime, variantId: UUID): [UUID!]!
+        inlinedSymbolIds(
+          at: Datetime
+          variantId: UUID
+          publishedSymbols: Boolean
+        ): [UUID!]!
       }
 
       extend type PageNode {
@@ -328,44 +362,71 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
         replaced inline with the referenced symbol's content, recursively. \`at\`
         selects the variant window: in published mode for the page and all nested
         symbols, in draft mode (\`variantId\` given) for nested symbols only.
-        Only computed when requested.
+        \`publishedSymbols\` applies in draft mode only and inlines published
+        symbol content instead. Only computed when requested.
         """
-        resolvedDocument(at: Datetime, variantId: UUID): JSON
+        resolvedDocument(
+          at: Datetime
+          variantId: UUID
+          publishedSymbols: Boolean
+        ): JSON
 
         """
         Document IDs of every symbol embedded in this page's resolved
         document, transitively. Use as Next.js cache tags so symbol
         republishes invalidate embedding pages automatically.
         """
-        inlinedSymbolIds(at: Datetime, variantId: UUID): [UUID!]!
+        inlinedSymbolIds(
+          at: Datetime
+          variantId: UUID
+          publishedSymbols: Boolean
+        ): [UUID!]!
       }
 
       extend type Symbol {
         """
         The fully resolved symbol content as JSON. Nested symbol references are
-        inlined recursively. Only computed when requested.
+        inlined recursively. \`publishedSymbols\` applies in draft mode only and
+        inlines published symbol content instead. Only computed when requested.
         """
-        resolvedDocument(at: Datetime, variantId: UUID): JSON
+        resolvedDocument(
+          at: Datetime
+          variantId: UUID
+          publishedSymbols: Boolean
+        ): JSON
 
         """
         Document IDs of every symbol embedded transitively in this symbol's
         resolved content. Tag-equivalent of PageNode.inlinedSymbolIds.
         """
-        inlinedSymbolIds(at: Datetime, variantId: UUID): [UUID!]!
+        inlinedSymbolIds(
+          at: Datetime
+          variantId: UUID
+          publishedSymbols: Boolean
+        ): [UUID!]!
       }
 
       extend type PublishedTree {
         """
         Resolved document content for the published row. Returns null for
-        folder rows (no document_id).
+        folder rows (no document_id). \`publishedSymbols\` applies in draft mode
+        only (\`variantId\` given) and inlines published symbol content instead.
         """
-        resolvedDocument(at: Datetime, variantId: UUID): JSON
+        resolvedDocument(
+          at: Datetime
+          variantId: UUID
+          publishedSymbols: Boolean
+        ): JSON
 
         """
         Document IDs of every symbol embedded transitively in this row's
         resolved content. Empty for folder rows.
         """
-        inlinedSymbolIds(at: Datetime, variantId: UUID): [UUID!]!
+        inlinedSymbolIds(
+          at: Datetime
+          variantId: UUID
+          publishedSymbols: Boolean
+        ): [UUID!]!
       }
     `,
     objects: {

@@ -5,6 +5,9 @@
   "+1phjc": {
     "defaultMessage": "Feldpfad"
   },
+  "+2H/H5": {
+    "defaultMessage": "Die Live-Version bestimmt die gerenderte Variante"
+  },
   "+D7NsB": {
     "defaultMessage": "{count} von {max} ausgewählt"
   },
@@ -269,8 +272,14 @@
   "7UOvbT": {
     "defaultMessage": "Offline"
   },
+  "7V+05m": {
+    "defaultMessage": "Vorschau-Einstellungen"
+  },
   "7Zo+gf": {
     "defaultMessage": "Ziehe den Marker, um festzulegen, was im Bild bleiben muss, wenn ein Layout weiter beschneidet. Einschalten, um die Auswahl der Auslieferung zu überlassen."
+  },
+  "7iEpz9": {
+    "defaultMessage": "Aufhebung eingereiht"
   },
   "7jDgLV": {
     "defaultMessage": "Codes kopieren"
@@ -283,6 +292,9 @@
   },
   "8BaLs0": {
     "defaultMessage": "Alle Zeilen auswählen"
+  },
+  "8ECQFc": {
+    "defaultMessage": "Bearbeitete Variante"
   },
   "8HYfsO": {
     "defaultMessage": "Unbenannter Passkey"
@@ -452,6 +464,9 @@
   "D3idYv": {
     "defaultMessage": "Einstellungen"
   },
+  "DHWZ0+": {
+    "defaultMessage": "Live liefert aktuell {variant}"
+  },
   "DLEiSJ": {
     "defaultMessage": "Jetzt veröffentlichen"
   },
@@ -466,6 +481,9 @@
   },
   "Dkkmwm": {
     "defaultMessage": "Fett"
+  },
+  "Dn82AL": {
+    "defaultMessage": "Live"
   },
   "Dza45S": {
     "defaultMessage": "{fileName} wurde bereits hinzugefügt."
@@ -502,6 +520,9 @@
   },
   "FDHrXx": {
     "defaultMessage": "Beginne mit einem leeren Dokumenttyp oder erstelle aus einer bestehenden Vorlage."
+  },
+  "FPi1nM": {
+    "defaultMessage": "Datumssimulation aktiv"
   },
   "FPni1F": {
     "defaultMessage": "Vorlage erstellen"
@@ -560,6 +581,9 @@
   "HaRPzJ": {
     "defaultMessage": "Desktop-Vorschau"
   },
+  "HjVq6B": {
+    "defaultMessage": "Veröffentlichung eingereiht"
+  },
   "HuEUEK": {
     "defaultMessage": "Assets nach Name, Alternativtext oder Tags durchsuchen"
   },
@@ -596,9 +620,6 @@
   "JBWS0c": {
     "defaultMessage": "Link"
   },
-  "JEOqTx": {
-    "defaultMessage": "Simuliertes Datum zurücksetzen"
-  },
   "JJNc3c": {
     "defaultMessage": "Vorheriges"
   },
@@ -628,6 +649,9 @@
   },
   "K3r6DQ": {
     "defaultMessage": "Löschen"
+  },
+  "K6dTuO": {
+    "defaultMessage": "Veröffentliche dieses Dokument, um die Live-Version anzusehen."
   },
   "KI+Ef4": {
     "defaultMessage": "Mit hoher Priorität laden"
@@ -736,6 +760,9 @@
   },
   "NNgJWB": {
     "defaultMessage": "Einstellungen…"
+  },
+  "NsHBLS": {
+    "defaultMessage": "Navigation blockiert"
   },
   "O/7OKm": {
     "defaultMessage": "Das Aufheben der Veröffentlichung konnte nicht eingereiht werden. Bitte versuche es erneut."
@@ -1004,6 +1031,9 @@
   "W/5hwr": {
     "defaultMessage": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
   },
+  "W6nwjo": {
+    "defaultMessage": "Entwurf"
+  },
   "W7J4Dh": {
     "defaultMessage": "Das Symbol konnte nicht erstellt werden. Bitte versuche es erneut."
   },
@@ -1058,6 +1088,9 @@
   "YD4qZU": {
     "defaultMessage": "Der ursprüngliche Speicherort existiert nicht mehr – wähle aus, wohin dieses Element wiederhergestellt werden soll."
   },
+  "YKsO5C": {
+    "defaultMessage": "Die Live-Version bestimmt die gerenderte Variante: {variant}"
+  },
   "YQN3JK": {
     "defaultMessage": "B"
   },
@@ -1087,6 +1120,9 @@
   },
   "ZQJoRa": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung ist aktiviert. Für die Anmeldung mit Passwort ist ein Code aus deiner Authenticator-App erforderlich."
+  },
+  "ZWE86l": {
+    "defaultMessage": "Das simulierte Datum bestimmt die gerenderte Variante: {variant}"
   },
   "Zmrie7": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung"
@@ -1222,9 +1258,6 @@
   },
   "dQvZ+J": {
     "defaultMessage": "Vorlage verwenden"
-  },
-  "dVGBSo": {
-    "defaultMessage": "Aktive Variante"
   },
   "dcgyVs": {
     "defaultMessage": "Verifizierungs-E-Mail gesendet"
@@ -1409,6 +1442,9 @@
   "jm/spn": {
     "defaultMessage": "Zurücksetzen"
   },
+  "jox5Gg": {
+    "defaultMessage": "Links und Formulare navigieren in der Vorschau nicht."
+  },
   "jvo0vs": {
     "defaultMessage": "Speichern"
   },
@@ -1423,6 +1459,9 @@
   },
   "kDL7lA": {
     "defaultMessage": "H"
+  },
+  "kFYOQj": {
+    "defaultMessage": "Rendert die Vorschau, als wäre es dieser Moment: Die Variante wird nach Zeitplan und Reihenfolge gewählt, und Symbole innerhalb der Seite werden mit der zu diesem Zeitpunkt aktiven Variante aufgelöst."
   },
   "kNLPWW": {
     "defaultMessage": "Eintrag hinzufügen"
@@ -1544,6 +1583,9 @@
   "oryT0q": {
     "defaultMessage": "Dokumente veröffentlichen"
   },
+  "ouxv2S": {
+    "defaultMessage": "Noch nichts veröffentlicht"
+  },
   "owsFpi": {
     "defaultMessage": "Der Dateiinhalt stimmt nicht mit dem Dateityp überein."
   },
@@ -1594,6 +1636,9 @@
   },
   "qKqtMC": {
     "defaultMessage": "Absatz"
+  },
+  "qSdVCW": {
+    "defaultMessage": "Das simulierte Datum bestimmt die gerenderte Variante"
   },
   "qj71j1": {
     "defaultMessage": "Query"

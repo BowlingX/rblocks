@@ -11,6 +11,12 @@
       "value": "Feldpfad"
     }
   ],
+  "+2H/H5": [
+    {
+      "type": 0,
+      "value": "Die Live-Version bestimmt die gerenderte Variante"
+    }
+  ],
   "+D7NsB": [
     {
       "type": 1,
@@ -597,10 +603,22 @@
       "value": "Offline"
     }
   ],
+  "7V+05m": [
+    {
+      "type": 0,
+      "value": "Vorschau-Einstellungen"
+    }
+  ],
   "7Zo+gf": [
     {
       "type": 0,
       "value": "Ziehe den Marker, um festzulegen, was im Bild bleiben muss, wenn ein Layout weiter beschneidet. Einschalten, um die Auswahl der Auslieferung zu überlassen."
+    }
+  ],
+  "7iEpz9": [
+    {
+      "type": 0,
+      "value": "Aufhebung eingereiht"
     }
   ],
   "7jDgLV": [
@@ -625,6 +643,12 @@
     {
       "type": 0,
       "value": "Alle Zeilen auswählen"
+    }
+  ],
+  "8ECQFc": [
+    {
+      "type": 0,
+      "value": "Bearbeitete Variante"
     }
   ],
   "8HYfsO": [
@@ -1001,6 +1025,16 @@
       "value": "Einstellungen"
     }
   ],
+  "DHWZ0+": [
+    {
+      "type": 0,
+      "value": "Live liefert aktuell "
+    },
+    {
+      "type": 1,
+      "value": "variant"
+    }
+  ],
   "DLEiSJ": [
     {
       "type": 0,
@@ -1029,6 +1063,12 @@
     {
       "type": 0,
       "value": "Fett"
+    }
+  ],
+  "Dn82AL": [
+    {
+      "type": 0,
+      "value": "Live"
     }
   ],
   "Dza45S": [
@@ -1113,6 +1153,12 @@
     {
       "type": 0,
       "value": "Beginne mit einem leeren Dokumenttyp oder erstelle aus einer bestehenden Vorlage."
+    }
+  ],
+  "FPi1nM": [
+    {
+      "type": 0,
+      "value": "Datumssimulation aktiv"
     }
   ],
   "FPni1F": [
@@ -1229,6 +1275,12 @@
       "value": "Desktop-Vorschau"
     }
   ],
+  "HjVq6B": [
+    {
+      "type": 0,
+      "value": "Veröffentlichung eingereiht"
+    }
+  ],
   "HuEUEK": [
     {
       "type": 0,
@@ -1299,12 +1351,6 @@
     {
       "type": 0,
       "value": "Link"
-    }
-  ],
-  "JEOqTx": [
-    {
-      "type": 0,
-      "value": "Simuliertes Datum zurücksetzen"
     }
   ],
   "JJNc3c": [
@@ -1399,6 +1445,12 @@
     {
       "type": 0,
       "value": "Löschen"
+    }
+  ],
+  "K6dTuO": [
+    {
+      "type": 0,
+      "value": "Veröffentliche dieses Dokument, um die Live-Version anzusehen."
     }
   ],
   "KI+Ef4": [
@@ -1615,6 +1667,12 @@
     {
       "type": 0,
       "value": "Einstellungen…"
+    }
+  ],
+  "NsHBLS": [
+    {
+      "type": 0,
+      "value": "Navigation blockiert"
     }
   ],
   "O/7OKm": [
@@ -2203,6 +2261,12 @@
       "value": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
     }
   ],
+  "W6nwjo": [
+    {
+      "type": 0,
+      "value": "Entwurf"
+    }
+  ],
   "W7J4Dh": [
     {
       "type": 0,
@@ -2311,6 +2375,16 @@
       "value": "Der ursprüngliche Speicherort existiert nicht mehr – wähle aus, wohin dieses Element wiederhergestellt werden soll."
     }
   ],
+  "YKsO5C": [
+    {
+      "type": 0,
+      "value": "Die Live-Version bestimmt die gerenderte Variante: "
+    },
+    {
+      "type": 1,
+      "value": "variant"
+    }
+  ],
   "YQN3JK": [
     {
       "type": 0,
@@ -2373,6 +2447,16 @@
     {
       "type": 0,
       "value": "Zwei-Faktor-Authentifizierung ist aktiviert. Für die Anmeldung mit Passwort ist ein Code aus deiner Authenticator-App erforderlich."
+    }
+  ],
+  "ZWE86l": [
+    {
+      "type": 0,
+      "value": "Das simulierte Datum bestimmt die gerenderte Variante: "
+    },
+    {
+      "type": 1,
+      "value": "variant"
     }
   ],
   "Zmrie7": [
@@ -2647,12 +2731,6 @@
     {
       "type": 0,
       "value": "Vorlage verwenden"
-    }
-  ],
-  "dVGBSo": [
-    {
-      "type": 0,
-      "value": "Aktive Variante"
     }
   ],
   "dcgyVs": [
@@ -3059,6 +3137,12 @@
       "value": "Zurücksetzen"
     }
   ],
+  "jox5Gg": [
+    {
+      "type": 0,
+      "value": "Links und Formulare navigieren in der Vorschau nicht."
+    }
+  ],
   "jvo0vs": [
     {
       "type": 0,
@@ -3087,6 +3171,12 @@
     {
       "type": 0,
       "value": "H"
+    }
+  ],
+  "kFYOQj": [
+    {
+      "type": 0,
+      "value": "Rendert die Vorschau, als wäre es dieser Moment: Die Variante wird nach Zeitplan und Reihenfolge gewählt, und Symbole innerhalb der Seite werden mit der zu diesem Zeitpunkt aktiven Variante aufgelöst."
     }
   ],
   "kNLPWW": [
@@ -3359,6 +3449,12 @@
       "value": "Dokumente veröffentlichen"
     }
   ],
+  "ouxv2S": [
+    {
+      "type": 0,
+      "value": "Noch nichts veröffentlicht"
+    }
+  ],
   "owsFpi": [
     {
       "type": 0,
@@ -3459,6 +3555,12 @@
     {
       "type": 0,
       "value": "Absatz"
+    }
+  ],
+  "qSdVCW": [
+    {
+      "type": 0,
+      "value": "Das simulierte Datum bestimmt die gerenderte Variante"
     }
   ],
   "qj71j1": [

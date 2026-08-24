@@ -49,6 +49,7 @@ export const Default = meta.story({
     })
 
     expect(iframe!.contentDocument!.URL).toBe('about:srcdoc')
+    expect(iframe!.sandbox.value).toBe('allow-same-origin allow-forms')
   },
 })
 
