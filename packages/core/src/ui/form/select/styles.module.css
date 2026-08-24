@@ -72,6 +72,20 @@
     grid-column-start: 2;
   }
 
+  .itemDescription {
+    grid-column-start: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+    font-size: var(--blocks-font-size-xs);
+    color: var(--blocks-muted-foreground);
+  }
+
+  :where([data-highlighted]) .itemDescription {
+    color: inherit;
+    opacity: 0.8;
+  }
+
   /* Prefix icons in an option label; inline so a long label still ellipsises. */
   .trigger svg,
   .itemText svg {

@@ -28,10 +28,7 @@ import {
   FetchSubtreeQuery,
 } from '@rblocks/core/cms/document-tree'
 import { FetchDocumentVariantsQuery } from '@rblocks/core/cms/document-variants'
-import {
-  FetchActiveVariantAtQuery,
-  FetchPreviewSnapshotQuery,
-} from '@rblocks/core/cms/preview/operations.js'
+import { FetchPreviewSnapshotQuery } from '@rblocks/core/cms/preview/operations.js'
 
 import { DEMO_DOCUMENT_ID, DEMO_TREE_ID } from '../demo/demo-ids'
 import {
@@ -325,9 +322,6 @@ function previewMocks(doc: PageDocument<SchemaRegistry>) {
           },
         ],
       },
-    })),
-    mockOperation(FetchActiveVariantAtQuery, () => ({
-      resolveActiveVariant: null,
     })),
     mockOperation(FetchPreviewSnapshotQuery, () => ({
       document: {

@@ -728,11 +728,20 @@ describe('resolve document e2e', () => {
         $documentId: UUID!
         $variantId: UUID
         $at: Datetime
+        $publishedSymbols: Boolean
       ) {
         document(rowId: $documentId) {
           rowId
-          resolvedDocument(variantId: $variantId, at: $at)
-          inlinedSymbolIds(variantId: $variantId, at: $at)
+          resolvedDocument(
+            variantId: $variantId
+            at: $at
+            publishedSymbols: $publishedSymbols
+          )
+          inlinedSymbolIds(
+            variantId: $variantId
+            at: $at
+            publishedSymbols: $publishedSymbols
+          )
         }
       }
     `)
@@ -822,11 +831,19 @@ describe('resolve document e2e', () => {
       )
     })
 
-    async function resolvePreview(at: string | null) {
+    async function resolvePreview(
+      at: string | null,
+      publishedSymbols?: boolean,
+    ) {
       const result = await runAuthenticatedGraphQLQuery(
         PreviewResolveDocumentQuery,
         userHeaders,
-        { documentId: previewPageDocId, variantId: pageVariantId, at },
+        {
+          documentId: previewPageDocId,
+          variantId: pageVariantId,
+          at,
+          publishedSymbols: publishedSymbols ?? null,
+        },
       )
       expect(result.errors).toBeUndefined()
       return result.data?.document
@@ -849,6 +866,20 @@ describe('resolve document e2e', () => {
       const node = await resolvePreview(null)
       expect(titleOf(node)).toBe('PAGE-VARIANT')
       expect(symbolTitleOf(node ?? null)).toBe('SYMBOL-BASELINE')
+    })
+
+    test('publishedSymbols inlines the published symbol content under a draft root', async () => {
+      const node = await resolvePreview(INSIDE_WINDOW, true)
+      expect(titleOf(node)).toBe('PAGE-VARIANT')
+      expect(symbolTitleOf(node ?? null)).toBe('SYMBOL-SCHEDULED-PUB')
+      expect(node?.inlinedSymbolIds).toContain(symbolDocId)
+    })
+
+    test('publishedSymbols drops symbols with nothing published at the moment', async () => {
+      const node = await resolvePreview(BEFORE_WINDOW, true)
+      expect(titleOf(node)).toBe('PAGE-VARIANT')
+      expect(symbolTitleOf(node ?? null)).toBeUndefined()
+      expect(node?.inlinedSymbolIds).toEqual([])
     })
 
     test('Document.resolvedDocument resolves a symbol document standalone', async () => {

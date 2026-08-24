@@ -194,27 +194,19 @@
     visibility: hidden;
   }
 
-  .variantText {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-    text-align: start;
-  }
-
-  .variantLabel {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--blocks-spacing-sm);
-  }
-
-  .variantSchedule {
-    font-size: var(--blocks-font-size-xs);
+  .triggerVariant {
     color: var(--blocks-muted-foreground);
+
+    &::before {
+      content: '·' / '';
+      margin-inline-end: var(--blocks-spacing-sm);
+    }
   }
 
-  :where([data-highlighted]) .variantSchedule {
-    color: inherit;
-    opacity: 0.8;
+  .triggerDateIcon {
+    color: var(--blocks-muted-foreground);
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
   }
 
   .viewportInfo {
@@ -238,6 +230,12 @@
 }
 
 @layer blocks.modifiers {
+  .simulationPopup {
+    padding: 0;
+    min-width: 22rem;
+    max-width: none;
+  }
+
   .frameRoot {
     block-size: 100%;
     opacity: 0;
@@ -261,10 +259,6 @@
     .dimensionField {
       display: none;
     }
-  }
-
-  .dateSimulationInput {
-    inline-size: 12rem;
   }
 
   @container blocks-viewport-info (inline-size < 10rem) {

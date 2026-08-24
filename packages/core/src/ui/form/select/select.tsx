@@ -96,6 +96,9 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
     <BaseSelect.ItemText className={styles['itemText']}>
       {option.label}
     </BaseSelect.ItemText>
+    {option.description != null && (
+      <span className={styles['itemDescription']}>{option.description}</span>
+    )}
   </BaseSelect.Item>
 )
 

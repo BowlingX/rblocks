@@ -5,6 +5,7 @@ import {
   buildPreviewPath,
   isPreviewPath,
   parseAtParam,
+  parseSourceParam,
   parseViewportParam,
 } from './preview-path.js'
 
@@ -47,7 +48,10 @@ describe('buildPreviewPath', () => {
 describe('buildExitPath', () => {
   it('strips the segment and preview-only params, keeping v', () => {
     expect(
-      buildExitPath(`${BASE}/preview`, '?v=abc&viewport=mobile&at=x&sv=y'),
+      buildExitPath(
+        `${BASE}/preview`,
+        '?v=abc&viewport=mobile&at=x&sv=y&source=live',
+      ),
     ).toEqual({ pathname: BASE, search: '?v=abc' })
   })
 
@@ -80,5 +84,11 @@ describe('param parsing', () => {
     )
     expect(parseAtParam('not-a-date')).toBeNull()
     expect(parseAtParam(null)).toBeNull()
+  })
+
+  it('accepts only the live source value', () => {
+    expect(parseSourceParam('live')).toBe('live')
+    expect(parseSourceParam('draft')).toBeNull()
+    expect(parseSourceParam(null)).toBeNull()
   })
 })

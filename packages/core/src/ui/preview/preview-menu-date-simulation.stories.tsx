@@ -27,9 +27,7 @@ export const Empty = meta.story({
     const canvas = within(canvasElement)
     const input = canvas.getByLabelText('Simulated date')
 
-    expect(
-      canvas.queryByRole('button', { name: 'Clear simulated date' }),
-    ).toBeNull()
+    expect(canvas.queryByRole('button', { name: 'Clear' })).toBeNull()
 
     await fireEvent.change(input, { target: { value: '2031-01-15T12:00' } })
     expect(changeSpy).not.toHaveBeenCalled()
@@ -50,9 +48,7 @@ export const Active = meta.story({
     changeSpy.mockClear()
     const canvas = within(canvasElement)
 
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Clear simulated date' }),
-    )
+    await userEvent.click(canvas.getByRole('button', { name: 'Clear' }))
     expect(changeSpy).toHaveBeenCalledWith(null)
   },
 })

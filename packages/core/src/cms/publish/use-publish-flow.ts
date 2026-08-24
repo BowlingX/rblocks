@@ -10,15 +10,11 @@ import type {
   PublishWithOpsFragment as PublishRow,
 } from '#gql/graphql.js'
 
-import { useFragment } from '#gql/fragment-masking.js'
-
 import {
-  DraftPublishQuery,
   LatestSubmittedPublishQuery,
-  PublishFragment,
-  PublishOpFragment,
   SubmitPublishMutation,
 } from './operations.js'
+import { useDraftPublishOps } from './use-draft-publish-ops.js'
 import { messages } from './use-publish-flow.lang.js'
 
 export type {
@@ -71,22 +67,10 @@ export function usePublishFlow(): UsePublishFlow {
     fetchPolicy: 'no-cache',
   })
 
-  const { data, loading } = useQuery(DraftPublishQuery, {
-    fetchPolicy: 'cache-first',
-  })
+  const { publish, ops, loading } = useDraftPublishOps()
   const { data: latestData } = useQuery(LatestSubmittedPublishQuery, {
     fetchPolicy: 'cache-first',
   })
-
-  const publish = useFragment(PublishFragment, data?.draftPublish)
-  const opRefs = useMemo(
-    () =>
-      (publish?.publishOperations.nodes ?? []).filter(
-        (node): node is NonNullable<typeof node> => node !== null,
-      ),
-    [publish],
-  )
-  const ops = useFragment(PublishOpFragment, opRefs)
 
   const draft: PublishSummary | null = useMemo(() => {
     if (!publish) return null

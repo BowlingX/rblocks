@@ -1,5 +1,6 @@
 import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
-  activeVariantLabel: { defaultMessage: 'Active variant' },
+  editingVariantLabel: { defaultMessage: 'Editing variant' },
+  activeBadge: { defaultMessage: 'Active' },
 })

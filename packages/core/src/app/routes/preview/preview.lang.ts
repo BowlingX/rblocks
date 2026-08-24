@@ -5,6 +5,10 @@ export const messages = defineMessages({
   notFoundDescription: {
     defaultMessage: 'The document could not be loaded.',
   },
+  noLiveTitle: { defaultMessage: 'Nothing is published yet' },
+  noLiveDescription: {
+    defaultMessage: 'Publish this document to preview the live version.',
+  },
   errorTitle: { defaultMessage: 'The preview failed to load' },
   retry: { defaultMessage: 'Retry' },
   exitPreview: { defaultMessage: 'Exit preview' },

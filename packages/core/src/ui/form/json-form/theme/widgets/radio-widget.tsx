@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react'
 
-import { Field as BaseUidField } from '@base-ui/react/field'
 import {
   FormContextType,
   RJSFSchema,
@@ -11,7 +10,10 @@ import {
 import { Field } from '#ui/form/field'
 import { useWidgetFocusHandlers } from '#ui/form/json-form/theme/widget-hooks.js'
 import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
-import { RadioSegmentButtons } from '#ui/form/radio-segment-buttons'
+import {
+  FIELD_ITEM_LABEL_ELEMENT,
+  RadioSegmentButtons,
+} from '#ui/form/radio-segment-buttons'
 
 /**
  * RadioWidget using RadioSegmentButtons for a segmented control appearance.
@@ -92,11 +94,7 @@ export function RadioWidget<
       name={name}
     >
       <RadioSegmentButtons
-        renderLabelElement={
-          <BaseUidField.Item
-            render={<BaseUidField.Label htmlFor={undefined} />}
-          />
-        }
+        renderLabelElement={FIELD_ITEM_LABEL_ELEMENT}
         options={items}
         value={currentValue}
         onValueChange={handleChange}

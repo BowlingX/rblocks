@@ -2,7 +2,7 @@ import { PREVIEW_SEGMENT } from '#app/routes/editor/workspace-splat.js'
 import { VIEWPORT_WIDTHS, type ViewportPresetId } from '#ui/viewport-presets'
 import { safeParseISO } from '#utils/format-datetime.js'
 
-const PREVIEW_ONLY_PARAMS = ['sv', 'at', 'viewport']
+const PREVIEW_ONLY_PARAMS = ['sv', 'at', 'viewport', 'source']
 
 export interface PreviewLocation {
   pathname: string
@@ -62,4 +62,8 @@ export function parseViewportParam(
 
 export function parseAtParam(raw: string | null): string | null {
   return safeParseISO(raw)?.toISOString() ?? null
+}
+
+export function parseSourceParam(raw: string | null) {
+  return raw === 'live' ? raw : null
 }

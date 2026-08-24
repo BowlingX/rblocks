@@ -203,15 +203,17 @@ type Document implements Node {
   The fully resolved content of this document as JSON, with all `$symbol-ref`
   nodes replaced inline recursively. With `variantId`, returns that draft
   variant; nested symbols resolve to their variant active at `at` (else their
-  baseline). Null when unreadable or empty. Only computed when requested.
+  baseline). With `publishedSymbols` (draft mode only) nested symbols inline
+  their published content instead, for documents that never publish themselves
+  (templates). Null when unreadable or empty. Only computed when requested.
   """
-  resolvedDocument(at: Datetime, variantId: UUID): JSON
+  resolvedDocument(at: Datetime, variantId: UUID, publishedSymbols: Boolean): JSON
 
   """
   Document IDs of every symbol embedded transitively in this document's
   resolved content.
   """
-  inlinedSymbolIds(at: Datetime, variantId: UUID): [UUID!]!
+  inlinedSymbolIds(at: Datetime, variantId: UUID, publishedSymbols: Boolean): [UUID!]!
 }
 
 """
@@ -1051,15 +1053,16 @@ type PublishedTree implements Node {
 
   """
   Resolved document content for the published row. Returns null for
-  folder rows (no document_id).
+  folder rows (no document_id). `publishedSymbols` applies in draft mode
+  only (`variantId` given) and inlines published symbol content instead.
   """
-  resolvedDocument(at: Datetime, variantId: UUID): JSON
+  resolvedDocument(at: Datetime, variantId: UUID, publishedSymbols: Boolean): JSON
 
   """
   Document IDs of every symbol embedded transitively in this row's
   resolved content. Empty for folder rows.
   """
-  inlinedSymbolIds(at: Datetime, variantId: UUID): [UUID!]!
+  inlinedSymbolIds(at: Datetime, variantId: UUID, publishedSymbols: Boolean): [UUID!]!
 }
 
 """
@@ -5869,16 +5872,17 @@ type PageNode implements DocumentTree & Node {
   replaced inline with the referenced symbol's content, recursively. `at`
   selects the variant window: in published mode for the page and all nested
   symbols, in draft mode (`variantId` given) for nested symbols only.
-  Only computed when requested.
+  `publishedSymbols` applies in draft mode only and inlines published
+  symbol content instead. Only computed when requested.
   """
-  resolvedDocument(at: Datetime, variantId: UUID): JSON
+  resolvedDocument(at: Datetime, variantId: UUID, publishedSymbols: Boolean): JSON
 
   """
   Document IDs of every symbol embedded in this page's resolved
   document, transitively. Use as Next.js cache tags so symbol
   republishes invalidate embedding pages automatically.
   """
-  inlinedSymbolIds(at: Datetime, variantId: UUID): [UUID!]!
+  inlinedSymbolIds(at: Datetime, variantId: UUID, publishedSymbols: Boolean): [UUID!]!
 }
 
 """A hierarchical tree for organizing reusable symbols."""
@@ -6084,15 +6088,16 @@ type Symbol implements SymbolTree & Node {
 
   """
   The fully resolved symbol content as JSON. Nested symbol references are
-  inlined recursively. Only computed when requested.
+  inlined recursively. `publishedSymbols` applies in draft mode only and
+  inlines published symbol content instead. Only computed when requested.
   """
-  resolvedDocument(at: Datetime, variantId: UUID): JSON
+  resolvedDocument(at: Datetime, variantId: UUID, publishedSymbols: Boolean): JSON
 
   """
   Document IDs of every symbol embedded transitively in this symbol's
   resolved content. Tag-equivalent of PageNode.inlinedSymbolIds.
   """
-  inlinedSymbolIds(at: Datetime, variantId: UUID): [UUID!]!
+  inlinedSymbolIds(at: Datetime, variantId: UUID, publishedSymbols: Boolean): [UUID!]!
 }
 
 """A hierarchical tree for organizing page templates."""

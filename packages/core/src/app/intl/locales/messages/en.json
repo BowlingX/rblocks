@@ -11,6 +11,12 @@
       "value": "Field path"
     }
   ],
+  "+2H/H5": [
+    {
+      "type": 0,
+      "value": "The live version determines the rendered variant"
+    }
+  ],
   "+D7NsB": [
     {
       "type": 1,
@@ -601,10 +607,22 @@
       "value": "Offline"
     }
   ],
+  "7V+05m": [
+    {
+      "type": 0,
+      "value": "Preview settings"
+    }
+  ],
   "7Zo+gf": [
     {
       "type": 0,
       "value": "Drag the marker to say what must stay in frame when a layout crops this image further. Switch on to let delivery choose instead."
+    }
+  ],
+  "7iEpz9": [
+    {
+      "type": 0,
+      "value": "Unpublish queued"
     }
   ],
   "7jDgLV": [
@@ -629,6 +647,12 @@
     {
       "type": 0,
       "value": "Select all rows"
+    }
+  ],
+  "8ECQFc": [
+    {
+      "type": 0,
+      "value": "Editing variant"
     }
   ],
   "8HYfsO": [
@@ -1005,6 +1029,16 @@
       "value": "Settings"
     }
   ],
+  "DHWZ0+": [
+    {
+      "type": 0,
+      "value": "Live currently serves "
+    },
+    {
+      "type": 1,
+      "value": "variant"
+    }
+  ],
   "DLEiSJ": [
     {
       "type": 0,
@@ -1033,6 +1067,12 @@
     {
       "type": 0,
       "value": "Bold"
+    }
+  ],
+  "Dn82AL": [
+    {
+      "type": 0,
+      "value": "Live"
     }
   ],
   "Dza45S": [
@@ -1113,6 +1153,12 @@
     {
       "type": 0,
       "value": "Start from a blank document type, or create from an existing template."
+    }
+  ],
+  "FPi1nM": [
+    {
+      "type": 0,
+      "value": "Date simulation active"
     }
   ],
   "FPni1F": [
@@ -1229,6 +1275,12 @@
       "value": "Desktop preview"
     }
   ],
+  "HjVq6B": [
+    {
+      "type": 0,
+      "value": "Publish queued"
+    }
+  ],
   "HuEUEK": [
     {
       "type": 0,
@@ -1299,12 +1351,6 @@
     {
       "type": 0,
       "value": "Link"
-    }
-  ],
-  "JEOqTx": [
-    {
-      "type": 0,
-      "value": "Clear simulated date"
     }
   ],
   "JJNc3c": [
@@ -1399,6 +1445,12 @@
     {
       "type": 0,
       "value": "Delete"
+    }
+  ],
+  "K6dTuO": [
+    {
+      "type": 0,
+      "value": "Publish this document to preview the live version."
     }
   ],
   "KI+Ef4": [
@@ -2203,6 +2255,12 @@
       "value": "Something went wrong. Please try again."
     }
   ],
+  "W6nwjo": [
+    {
+      "type": 0,
+      "value": "Draft"
+    }
+  ],
   "W7J4Dh": [
     {
       "type": 0,
@@ -2311,6 +2369,16 @@
       "value": "The original location no longer exists — choose where to restore this item."
     }
   ],
+  "YKsO5C": [
+    {
+      "type": 0,
+      "value": "The live version determines the rendered variant: "
+    },
+    {
+      "type": 1,
+      "value": "variant"
+    }
+  ],
   "YQN3JK": [
     {
       "type": 0,
@@ -2373,6 +2441,16 @@
     {
       "type": 0,
       "value": "Two-factor authentication is enabled. Signing in with your password requires a code from your authenticator app."
+    }
+  ],
+  "ZWE86l": [
+    {
+      "type": 0,
+      "value": "The simulated date determines the rendered variant: "
+    },
+    {
+      "type": 1,
+      "value": "variant"
     }
   ],
   "Zmrie7": [
@@ -2651,12 +2729,6 @@
     {
       "type": 0,
       "value": "Use template"
-    }
-  ],
-  "dVGBSo": [
-    {
-      "type": 0,
-      "value": "Active variant"
     }
   ],
   "dcgyVs": [
@@ -3093,6 +3165,12 @@
       "value": "H"
     }
   ],
+  "kFYOQj": [
+    {
+      "type": 0,
+      "value": "Renders the preview as if it were this moment: the variant is picked by its schedule and order, and symbols inside the page resolve to the variant active at that time."
+    }
+  ],
   "kNLPWW": [
     {
       "type": 0,
@@ -3363,6 +3441,12 @@
       "value": "Publish documents"
     }
   ],
+  "ouxv2S": [
+    {
+      "type": 0,
+      "value": "Nothing is published yet"
+    }
+  ],
   "owsFpi": [
     {
       "type": 0,
@@ -3463,6 +3547,12 @@
     {
       "type": 0,
       "value": "Paragraph"
+    }
+  ],
+  "qSdVCW": [
+    {
+      "type": 0,
+      "value": "The simulated date determines the rendered variant"
     }
   ],
   "qj71j1": [

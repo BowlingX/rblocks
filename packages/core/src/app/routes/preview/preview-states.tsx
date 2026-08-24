@@ -45,6 +45,15 @@ export function PreviewNotFoundState() {
   )
 }
 
+export function PreviewNoLiveState() {
+  return (
+    <StateMessage
+      title={<FormattedMessage {...messages.noLiveTitle} />}
+      description={<FormattedMessage {...messages.noLiveDescription} />}
+    />
+  )
+}
+
 export function PreviewErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <StateMessage title={<FormattedMessage {...messages.errorTitle} />}>

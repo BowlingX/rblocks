@@ -16,6 +16,7 @@ export interface PreviewTargetState {
   documentId: string | null
   variantId: string | null
   isNested: boolean
+  isTemplate: boolean
   loading: boolean
 }
 
@@ -29,6 +30,7 @@ function nestedTarget(
     documentId,
     variantId: search.get('sv') ?? documentId,
     isNested: true,
+    isTemplate: false,
     loading: false,
   }
 }
@@ -37,11 +39,13 @@ function rootTarget(
   meta: TreeNodeMeta | null,
   loading: boolean,
   search: URLSearchParams,
+  isTemplate: boolean,
 ): PreviewTargetState {
   return {
     documentId: meta?.documentId ?? null,
     variantId: search.get('v'),
     isNested: false,
+    isTemplate,
     loading,
   }
 }
@@ -67,18 +71,21 @@ export function useComputedPreviewTarget(): PreviewTargetState {
   const { meta, loading } = useRootMeta(target)
 
   const resolved =
-    nestedTarget(stack, search) ?? rootTarget(meta, loading, search)
+    nestedTarget(stack, search) ??
+    rootTarget(meta, loading, search, target?.kind === 'template')
   return useMemo<PreviewTargetState>(
     () => ({
       documentId: resolved.documentId,
       variantId: resolved.variantId,
       isNested: resolved.isNested,
+      isTemplate: resolved.isTemplate,
       loading: resolved.loading,
     }),
     [
       resolved.documentId,
       resolved.variantId,
       resolved.isNested,
+      resolved.isTemplate,
       resolved.loading,
     ],
   )

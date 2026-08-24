@@ -15,10 +15,15 @@ import { Text } from '#ui/text'
 import { usePortalContainer } from '#ui/theme'
 import { isEditingText } from '#utils/is-editing-text.js'
 
-import { PreviewErrorState, PreviewNotFoundState } from './preview-states.js'
+import {
+  PreviewErrorState,
+  PreviewNoLiveState,
+  PreviewNotFoundState,
+} from './preview-states.js'
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
-import { usePreviewExit, useSimulatedDate } from './use-preview-mode.js'
+import { usePreviewExit } from './use-preview-mode.js'
+import { usePreviewResolution } from './use-preview-resolution.js'
 import { usePreviewTarget } from './use-preview-target.js'
 
 // The frame binds Escape itself (incl. inside its iframe); this covers the
@@ -67,12 +72,13 @@ function PreviewStateView({
   onRetry,
   onExit,
 }: {
-  state: 'error' | 'not-found'
+  state: 'error' | 'not-found' | 'no-live'
   onRetry: () => void
   onExit: () => void
 }) {
   useEscapeWhile(true, onExit)
   if (state === 'error') return <PreviewErrorState onRetry={onRetry} />
+  if (state === 'no-live') return <PreviewNoLiveState />
   return <PreviewNotFoundState />
 }
 
@@ -141,26 +147,54 @@ function DocumentFrame({
   )
 }
 
+function snapshotRevealKey(
+  documentId: string | null,
+  source: string,
+  renderVariantId: string | null,
+  at: string | null,
+) {
+  return `${documentId}:${source}:${renderVariantId ?? 'live'}:${at ?? ''}`
+}
+
+function frameStateFor(status: 'error' | 'not-found', publishedRoot: boolean) {
+  return status === 'not-found' && publishedRoot ? 'no-live' : status
+}
+
 function usePreviewFrame() {
-  const { documentId, variantId, loading: targetLoading } = usePreviewTarget()
-  const { value: at } = useSimulatedDate()
-  const snapshot = usePreviewSnapshot(documentId, variantId, at)
+  const { documentId, loading: targetLoading } = usePreviewTarget()
+  const {
+    source,
+    at,
+    renderVariantId,
+    publishedRoot,
+    publishedSymbols,
+    resolving,
+  } = usePreviewResolution()
+  const snapshot = usePreviewSnapshot(
+    documentId,
+    renderVariantId,
+    at,
+    publishedRoot,
+    publishedSymbols,
+  )
   const reloading = useReload(snapshot.refetch)
   return {
+    publishedRoot,
     snapshot,
-    loading: targetLoading || reloading || snapshot.status === 'loading',
-    revealKey: `${documentId}:${variantId}:${at ?? ''}`,
+    loading:
+      targetLoading || resolving || reloading || snapshot.status === 'loading',
+    revealKey: snapshotRevealKey(documentId, source, renderVariantId, at),
   }
 }
 
 function PreviewFrameContent() {
-  const { snapshot, loading, revealKey } = usePreviewFrame()
+  const { publishedRoot, snapshot, loading, revealKey } = usePreviewFrame()
   const exit = usePreviewExit()
 
   if (snapshot.status === 'error' || snapshot.status === 'not-found') {
     return (
       <PreviewStateView
-        state={snapshot.status}
+        state={frameStateFor(snapshot.status, publishedRoot)}
         onRetry={snapshot.refetch}
         onExit={exit}
       />
