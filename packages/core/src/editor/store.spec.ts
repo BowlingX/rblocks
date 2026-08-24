@@ -167,3 +167,15 @@ describe('setDragState', () => {
     expect(store.getState().draggedElement).toBe(null)
   })
 })
+
+describe('editor api handles', () => {
+  it('bumps editorApiVersion when a handle registers and unregisters', () => {
+    const before = store.getState().editorApiVersion
+    const unregister = store
+      .getState()
+      .registerEditorApiHandle('node-1', { ping: () => {} })
+    expect(store.getState().editorApiVersion).toBe(before + 1)
+    unregister()
+    expect(store.getState().editorApiVersion).toBe(before + 2)
+  })
+})

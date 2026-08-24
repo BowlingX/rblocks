@@ -1,6 +1,6 @@
 declare const API_BRAND: unique symbol
 
-export type EditorApiMethods = Record<string, (...args: never[]) => void>
+export type EditorApiMethods = Record<string, (...args: never[]) => unknown>
 
 /**
  * Phantom-typed declaration of the imperative API a component exposes to
@@ -13,12 +13,10 @@ export interface EditorApiDecl<
 }
 
 /**
- * Declares the editor API contract of a component schema. The component
- * implements it with `useImperativeHandle(editorApiRef, ...)`; actions call it
- * through `context.api`. Declare methods inline or via a type alias (not an
- * interface) so the contract satisfies `EditorApiMethods`.
+ * Declares the editor API a component exposes via `editorApiRef`; actions,
+ * `icon` and `disabled` receive it as `api`. Use a type alias, not an interface.
  *
- *     editor: { api: editorApi<{ nextSlide(): void }>() }
+ *     editor: { api: editorApi<{ nextSlide(): void; slideIndex(): number }>() }
  */
 export function editorApi<
   TApi extends EditorApiMethods,

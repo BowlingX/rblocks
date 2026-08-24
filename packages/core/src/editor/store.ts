@@ -109,6 +109,7 @@ interface EditorState {
   draggedSymbol: { symbolId: string; name: string } | null
 
   dropTarget: DropTarget | null
+  editorApiVersion: number
 }
 
 interface EditorActions {
@@ -224,6 +225,10 @@ function sameSelectedNode(prev: SelectedState, next: SelectedState) {
   )
 }
 
+function bumpEditorApiVersion(state: EditorState) {
+  return { editorApiVersion: state.editorApiVersion + 1 }
+}
+
 export function createEditorStore() {
   const initialState: EditorState = {
     isCanvasTransforming: false,
@@ -249,6 +254,7 @@ export function createEditorStore() {
     draggedComponentType: null,
     draggedSymbol: null,
     dropTarget: null,
+    editorApiVersion: 0,
   }
 
   let lastPointerPosition: PointerPosition | null = null
@@ -371,8 +377,14 @@ export function createEditorStore() {
 
     getLastPointerPosition: () => lastPointerPosition,
 
-    registerEditorApiHandle: (nodeId, handle) =>
-      registerApiHandle(editorApiHandles, nodeId, handle),
+    registerEditorApiHandle: (nodeId, handle) => {
+      const unregister = registerApiHandle(editorApiHandles, nodeId, handle)
+      set(bumpEditorApiVersion)
+      return () => {
+        unregister()
+        set(bumpEditorApiVersion)
+      }
+    },
 
     getEditorApiFanout: (nodeId) => createApiFanout(editorApiHandles, nodeId),
 
@@ -385,6 +397,7 @@ export function createEditorStore() {
           canvasElement: state.canvasElement,
           transformedElementRef: state.transformedElementRef,
           isCanvasTransforming: state.isCanvasTransforming,
+          editorApiVersion: state.editorApiVersion,
         }
       }),
 

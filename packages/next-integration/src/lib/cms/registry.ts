@@ -3,6 +3,7 @@ import type { ComponentRegistry } from '@rblocks/core/cms'
 import { Footer } from './components/footer'
 import { Header } from './components/header'
 import { Hero } from './components/hero'
+import { Newsletter } from './components/newsletter'
 import { OfferCard } from './components/offer-card'
 import { OffersStrip } from './components/offers-strip'
 import { Slider } from './components/slider'
@@ -13,6 +14,7 @@ import { schemaRegistry } from './schema-registry'
 import { footerSchema } from './schemas/footer.schema'
 import { headerSchema } from './schemas/header.schema'
 import { heroSchema } from './schemas/hero.schema'
+import { newsletterSchema } from './schemas/newsletter.schema'
 import { offerCardSchema } from './schemas/offer-card.schema'
 import { offersStripSchema } from './schemas/offers-strip.schema'
 import { sliderSchema } from './schemas/slider.schema'
@@ -24,6 +26,7 @@ export const componentRegistry: ComponentRegistry<typeof schemaRegistry> = {
   footer: { schema: footerSchema, component: Footer },
   header: { schema: headerSchema, component: Header },
   hero: { schema: heroSchema, component: Hero },
+  newsletter: { schema: newsletterSchema, component: Newsletter },
   offerCard: { schema: offerCardSchema, component: OfferCard },
   offersStrip: { schema: offersStripSchema, component: OffersStrip },
   slider: { schema: sliderSchema, component: Slider },

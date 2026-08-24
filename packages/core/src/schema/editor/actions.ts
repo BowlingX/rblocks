@@ -13,13 +13,13 @@ export interface EditorActionContext<
   props: P
   /**
    * The component's declared editor API (see `editorApi`); fans out to every
-   * mounted canvas instance of the node and is never persisted.
+   * mounted canvas instance and is never persisted.
    */
   api: TApi
 }
 
-type EditorActionIcon<P> = {
-  resolve(props: Readonly<P>): ReactNode
+type EditorActionIcon<P, TApi extends EditorApiMethods> = {
+  resolve(props: Readonly<P>, api: TApi): ReactNode
 }['resolve']
 
 export interface EditorAction<
@@ -30,10 +30,10 @@ export interface EditorAction<
   id: string
   /** Button label and tooltip; plain string like `displayLabel`. */
   label: string
-  /** Icon rendered in the overlay toolbar. Pass a pure function to derive it from current prop values. */
-  icon?: ReactNode | EditorActionIcon<P>
+  /** Toolbar icon; a function derives it from the current props and editor api. */
+  icon?: ReactNode | EditorActionIcon<P, TApi>
   /** Runs on click inside a single Yjs transaction (one undo step). */
   run(context: EditorActionContext<P, TApi>): void
-  /** Re-evaluated against current prop values whenever they change. */
-  disabled?(props: Readonly<P>): boolean
+  /** Re-evaluated whenever props or the editor api change. */
+  disabled?(props: Readonly<P>, api: TApi): boolean
 }

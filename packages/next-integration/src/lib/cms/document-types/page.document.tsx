@@ -5,6 +5,7 @@ import { asset } from '../asset-metadata'
 import { footerSchema } from '../schemas/footer.schema'
 import { headerSchema } from '../schemas/header.schema'
 import { heroSchema } from '../schemas/hero.schema'
+import { newsletterSchema } from '../schemas/newsletter.schema'
 import { offersStripSchema } from '../schemas/offers-strip.schema'
 import { sliderSchema } from '../schemas/slider.schema'
 import { testimonialsSchema } from '../schemas/testimonials.schema'
@@ -23,6 +24,7 @@ export const pageDocumentType = defineDocument({
     textBlockSchema,
     trustBadgesSchema,
     testimonialsSchema,
+    newsletterSchema,
     footerSchema,
     symbolRef,
   ],
