@@ -1,6 +1,12 @@
 import { prefersReducedMotion } from './reduced-motion.js'
 
-export function withViewTransition(doc: Document, mutate: () => void) {
+const ignoreSkipped = () => {}
+
+export function withViewTransition(
+  doc: Document,
+  mutate: () => void,
+  types?: string[],
+) {
   if (
     typeof doc.startViewTransition !== 'function' ||
     prefersReducedMotion(doc.defaultView)
@@ -8,5 +14,8 @@ export function withViewTransition(doc: Document, mutate: () => void) {
     mutate()
     return
   }
-  doc.startViewTransition(mutate)
+  const transition = doc.startViewTransition(
+    types ? { update: mutate, types } : mutate,
+  )
+  transition.ready.catch(ignoreSkipped)
 }

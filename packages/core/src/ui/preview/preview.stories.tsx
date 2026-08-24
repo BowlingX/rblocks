@@ -373,6 +373,14 @@ export const Fullscreen = meta.story({
     await waitFor(() => {
       expect(canvasElement.querySelector('[data-fullscreen]')).not.toBeNull()
     })
+    await waitFor(() => {
+      const pseudos = document
+        .getAnimations()
+        .map((a) =>
+          a.effect instanceof KeyframeEffect ? a.effect.pseudoElement : null,
+        )
+      expect(pseudos).toContain('::view-transition-group(blocks-preview-frame)')
+    })
 
     const area = frameArea(canvasElement)
     const rect = area.getBoundingClientRect()
@@ -388,7 +396,9 @@ export const Fullscreen = meta.story({
     expect(
       canvas.getByRole('button', { name: 'Exit fullscreen' }),
     ).toBeVisible()
-    expect(area.contains(document.elementFromPoint(20, 20))).toBe(true)
+    await waitFor(() => {
+      expect(area.contains(document.elementFromPoint(20, 20))).toBe(true)
+    })
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => {

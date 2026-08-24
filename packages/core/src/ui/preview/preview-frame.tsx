@@ -33,6 +33,7 @@ import {
 } from './preview-store.js'
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
+import { useAnimatedPreviewActions } from './use-animated-preview-actions.js'
 import {
   type FrameHandleInteraction,
   type FrameResizeEdge,
@@ -144,7 +145,7 @@ function FrameHandles({
 
 function ExitFullscreenButton() {
   const intl = useIntl()
-  const setFullscreen = usePreviewStore((state) => state.setFullscreen)
+  const { setFullscreen } = useAnimatedPreviewActions()
   const handleClick = useCallback(() => {
     setFullscreen(false)
   }, [setFullscreen])
@@ -239,9 +240,8 @@ function useFrameShortcuts(
   onClose: (() => void) | undefined,
 ) {
   const fullscreen = usePreviewStore((state) => state.fullscreen)
-  const setFullscreen = usePreviewStore((state) => state.setFullscreen)
-  const nextDevice = usePreviewStore((state) => state.nextDevice)
-  const previousDevice = usePreviewStore((state) => state.previousDevice)
+  const { setFullscreen, nextDevice, previousDevice } =
+    useAnimatedPreviewActions()
 
   const [frameEpoch, setFrameEpoch] = useState(0)
   const handleFrameLoad = useCallback(() => {
@@ -326,6 +326,8 @@ export interface PreviewFrameProps extends PropsWithChildren {
  * resize handles, clamped to the available area. In fullscreen the iframe
  * simply fills the window; fullscreen uses `position: fixed`, so avoid
  * transformed ancestors and lower stacking contexts around the host.
+ * Preset and fullscreen changes morph via a view transition named
+ * `blocks-preview-frame`, so mount a single frame per document.
  */
 export function Frame({
   children,
@@ -352,7 +354,10 @@ export function Frame({
     loading,
   )
 
-  const frameStyle = useMemo(() => wrapperStyle(geometry), [geometry])
+  const frameStyle = useMemo(
+    () => (fullscreen ? undefined : wrapperStyle(geometry)),
+    [fullscreen, geometry],
+  )
 
   return (
     <div

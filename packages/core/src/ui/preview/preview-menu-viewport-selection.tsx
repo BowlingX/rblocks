@@ -22,14 +22,14 @@ import {
 } from './preview-store.js'
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
+import { useAnimatedPreviewActions } from './use-animated-preview-actions.js'
 
 const numberFormat: Intl.NumberFormatOptions = { useGrouping: false }
 
 function DeviceMenu() {
   const intl = useIntl()
-  const selectDevice = usePreviewStore((state) => state.selectDevice)
-  const nextDevice = usePreviewStore((state) => state.nextDevice)
-  const previousDevice = usePreviewStore((state) => state.previousDevice)
+  const { selectDevice, nextDevice, previousDevice } =
+    useAnimatedPreviewActions()
   const activePreset = usePreviewStore(selectActivePreset)
 
   const handleSelect = useCallback(

@@ -28,7 +28,10 @@
     margin: auto;
     /* Pre-measure fallback; an explicit height arrives as an inline style and wins. */
     block-size: 100%;
+    max-inline-size: 100%;
+    max-block-size: 100%;
     background-color: var(--blocks-background);
+    view-transition-name: blocks-preview-frame;
   }
 
   .frameWrapper[data-loading] {
@@ -51,6 +54,32 @@
 
   .area[data-fullscreen] .frameWrapper {
     margin: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  ::view-transition-image-pair(blocks-preview-frame) {
+    overflow: clip;
+  }
+
+  ::view-transition-old(blocks-preview-frame),
+  ::view-transition-new(blocks-preview-frame) {
+    block-size: 100%;
+    object-fit: none;
+    object-position: top center;
+  }
+
+  :root:active-view-transition-type(blocks-preview-frame) {
+    &::view-transition-group(*) {
+      animation-duration: 200ms;
+      animation-timing-function: ease-out;
+    }
+
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
   }
 
   .shield {
@@ -106,6 +135,7 @@
 
   .handleLeft {
     inset-inline-start: -16px;
+    view-transition-name: blocks-preview-handle-left;
 
     &::after {
       inset-inline-start: 6px;
@@ -114,6 +144,7 @@
 
   .handleRight {
     inset-inline-end: -16px;
+    view-transition-name: blocks-preview-handle-right;
 
     &::after {
       inset-inline-end: 6px;
@@ -124,6 +155,7 @@
     inset-inline: 0;
     inset-block-end: -16px;
     block-size: 16px;
+    view-transition-name: blocks-preview-handle-bottom;
 
     &::after {
       inset-inline-start: 50%;
@@ -139,6 +171,7 @@
     inset-block-start: var(--blocks-spacing-md);
     inset-inline-start: var(--blocks-spacing-md);
     z-index: 3;
+    view-transition-name: blocks-preview-exit-fullscreen;
   }
 
   .menuControls,
