@@ -84,14 +84,27 @@ function PreviewStateView({
   return <PreviewNotFoundState />
 }
 
-function renderDocument(
-  document: StaticDocument | null,
-  config: ReturnType<typeof useWorkspaceConfig>,
-  onReadyChange: (ready: boolean) => void,
-  onErrorChange: (failed: boolean) => void,
-) {
+function isEmptyDocument(document: StaticDocument | null) {
+  return document != null && document.root.length === 0
+}
+
+interface DocumentContentProps {
+  document: StaticDocument | null
+  revealKey: string
+  onReadyChange: (ready: boolean) => void
+  onErrorChange: (failed: boolean) => void
+}
+
+// Keyed by identity so a source/variant/date switch never shows the previous tree.
+function DocumentContent({
+  document,
+  revealKey,
+  onReadyChange,
+  onErrorChange,
+}: DocumentContentProps) {
+  const config = useWorkspaceConfig()
   if (!document) return null
-  if (document.root.length === 0) {
+  if (isEmptyDocument(document)) {
     return (
       <Text variant="secondary">
         <FormattedMessage {...messages.emptyPreview} />
@@ -100,6 +113,7 @@ function renderDocument(
   }
   return (
     <ClientStaticRenderer
+      key={revealKey}
       document={document}
       registry={config.componentRegistry}
       resolve={config.resolve}
@@ -138,12 +152,10 @@ function DocumentFrame({
   onRetry,
   onClose,
 }: DocumentFrameProps) {
-  const config = useWorkspaceConfig()
   const notifyBlockedNavigation = useBlockedNavigationToast()
   const markInteraction = useHostNavigationLock(notifyBlockedNavigation)
   const [rendererReady, setRendererReady] = useState(false)
   const [renderFailed, setRenderFailed] = useState(false)
-  const empty = document != null && document.root.length === 0
 
   useEffect(() => {
     setRenderFailed(false)
@@ -155,13 +167,18 @@ function DocumentFrame({
   return (
     <Preview.Frame
       loading={loading}
-      contentReady={empty || rendererReady}
+      contentReady={rendererReady || isEmptyDocument(document)}
       revealKey={revealKey}
       onClose={onClose}
       onBlockedNavigation={notifyBlockedNavigation}
       onInteraction={markInteraction}
     >
-      {renderDocument(document, config, setRendererReady, setRenderFailed)}
+      <DocumentContent
+        document={document}
+        revealKey={revealKey}
+        onReadyChange={setRendererReady}
+        onErrorChange={setRenderFailed}
+      />
     </Preview.Frame>
   )
 }

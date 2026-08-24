@@ -110,6 +110,14 @@ function availableWidth(canvasElement: HTMLElement) {
   )
 }
 
+function waitForFrameReady(canvasElement: HTMLElement) {
+  return waitFor(() => {
+    expect(
+      frameArea(canvasElement).querySelector('[data-ready]'),
+    ).not.toBeNull()
+  })
+}
+
 function expectNear(actual: number, expected: number) {
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1)
 }
@@ -262,6 +270,7 @@ export const ResizeHandles = meta.story({
     await waitFor(() => {
       expect(Number(heightInput.value)).toBeGreaterThan(0)
     })
+    await waitForFrameReady(canvasElement)
 
     const [, rightHandle] = canvas.getAllByRole('slider', {
       name: 'Resize viewport width',
