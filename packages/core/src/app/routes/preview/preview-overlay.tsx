@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { createPortal } from 'react-dom'
-import { FormattedMessage } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 
 import type { StaticDocument } from '#cms/static/types.js'
 
@@ -13,6 +13,7 @@ import { ClientStaticRenderer } from '#cms/static/client-renderer.jsx'
 import { Preview, usePreviewStore } from '#ui/preview'
 import { Text } from '#ui/text'
 import { usePortalContainer } from '#ui/theme'
+import { useToast } from '#ui/toast'
 import { isEditingText } from '#utils/is-editing-text.js'
 
 import {
@@ -22,6 +23,7 @@ import {
 } from './preview-states.js'
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
+import { useHostNavigationLock } from './use-host-navigation-lock.js'
 import { usePreviewExit } from './use-preview-mode.js'
 import { usePreviewResolution } from './use-preview-resolution.js'
 import { usePreviewTarget } from './use-preview-target.js'
@@ -108,6 +110,19 @@ function renderDocument(
   )
 }
 
+function useBlockedNavigationToast() {
+  const intl = useIntl()
+  const toast = useToast()
+
+  return () =>
+    toast.add({
+      id: 'preview-navigation-blocked',
+      title: intl.formatMessage(messages.navigationBlocked),
+      description: intl.formatMessage(messages.navigationBlockedDescription),
+      type: 'info',
+    })
+}
+
 interface DocumentFrameProps {
   loading: boolean
   document: StaticDocument | null
@@ -124,6 +139,8 @@ function DocumentFrame({
   onClose,
 }: DocumentFrameProps) {
   const config = useWorkspaceConfig()
+  const notifyBlockedNavigation = useBlockedNavigationToast()
+  const markInteraction = useHostNavigationLock(notifyBlockedNavigation)
   const [rendererReady, setRendererReady] = useState(false)
   const [renderFailed, setRenderFailed] = useState(false)
   const empty = document != null && document.root.length === 0
@@ -141,6 +158,8 @@ function DocumentFrame({
       contentReady={empty || rendererReady}
       revealKey={revealKey}
       onClose={onClose}
+      onBlockedNavigation={notifyBlockedNavigation}
+      onInteraction={markInteraction}
     >
       {renderDocument(document, config, setRendererReady, setRenderFailed)}
     </Preview.Frame>

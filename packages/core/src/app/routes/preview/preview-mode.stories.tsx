@@ -38,6 +38,7 @@ import {
   storyRegistry,
 } from '#editor/stories/dnd.story-fixtures.jsx'
 import { Topbar } from '#ui/layout/topbar'
+import { Toast, Toaster } from '#ui/toast'
 
 import { PreviewOverlay } from './preview-overlay.js'
 import { PreviewShellProvider } from './preview-shell-provider.js'
@@ -190,7 +191,10 @@ function StoryHarness({
   return (
     <ApolloProvider client={client}>
       <WorkspaceConfigProvider value={config}>
-        <RouterProvider router={router} />
+        <Toast.Provider>
+          <RouterProvider router={router} />
+          <Toaster />
+        </Toast.Provider>
       </WorkspaceConfigProvider>
     </ApolloProvider>
   )
@@ -314,6 +318,35 @@ export const Overlay = meta.story({
       const probe = within(document.body).getByTestId('location')
       expect(probe).not.toHaveTextContent('/preview')
     })
+  },
+})
+
+/**
+ * Router pushes and hash changes that follow a user interaction inside the
+ * preview target the host window; they are cancelled and reported, while
+ * navigations without such an interaction pass.
+ */
+export const BlocksHostNavigation = meta.story({
+  render: () => (
+    <StoryHarness entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}`}>
+      <PreviewOverlay />
+    </StoryHarness>
+  ),
+  play: async () => {
+    const iframe = await waitForFrameText('Preview banner')
+    const href = window.location.href
+
+    window.history.pushState(null, '', '#background')
+    expect(window.location.hash).toBe('#background')
+    window.history.replaceState(null, '', href)
+
+    await userEvent.click(
+      within(iframe.contentDocument!.body).getByText('Preview banner'),
+    )
+    window.history.pushState(null, '', '#section')
+
+    expect(window.location.href).toBe(href)
+    await within(document.body).findByText('Navigation blocked')
   },
 })
 

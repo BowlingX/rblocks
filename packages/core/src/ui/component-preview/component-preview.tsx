@@ -16,6 +16,7 @@ import { createPortal } from 'react-dom'
 
 import {
   applyColorScheme,
+  FRAME_SANDBOX,
   useSyncWindowHeadNodes,
   whenSrcdocCommitted,
 } from '#frame'
@@ -175,13 +176,13 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
       className={cx(styles['root'], className)}
       style={rootStyle}
     >
-      {/* oxlint-disable-next-line react/iframe-missing-sandbox */}
       <iframe
         inert
         ref={iframeRef}
         title="component preview"
         className={styles['frame']}
         srcDoc="<!DOCTYPE html>"
+        sandbox={FRAME_SANDBOX}
         scrolling="no"
         style={frameStyle}
       />

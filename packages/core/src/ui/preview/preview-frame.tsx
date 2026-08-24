@@ -103,9 +103,11 @@ function FrameHandles({
   disabled,
 }: FrameHandlesProps) {
   const intl = useIntl()
+  const fullscreen = usePreviewStore((state) => state.fullscreen)
   const resetHeight = usePreviewStore((state) => state.resetHeight)
   const resizeWidth = intl.formatMessage(messages.resizeWidth)
   const maxWidth = geometry.maxWidth ?? MAX_FRAME_WIDTH
+  if (fullscreen) return null
   return (
     <>
       <FrameResizeHandle
@@ -186,6 +188,8 @@ interface FrameContentProps extends PropsWithChildren {
   frameKey: number
   frameRef: React.RefObject<HTMLIFrameElement | null>
   onLoad: () => void
+  onBlockedNavigation?: () => void
+  onInteraction?: () => void
 }
 
 function FrameContent({
@@ -194,6 +198,8 @@ function FrameContent({
   frameKey,
   frameRef,
   onLoad,
+  onBlockedNavigation,
+  onInteraction,
   children,
 }: FrameContentProps) {
   return (
@@ -207,6 +213,8 @@ function FrameContent({
         revealed && styles['frameRootReady'],
       )}
       onLoad={onLoad}
+      onBlockedNavigation={onBlockedNavigation}
+      onInteraction={onInteraction}
     >
       {loading ? null : children}
     </IFrame>
@@ -307,6 +315,10 @@ export interface PreviewFrameProps extends PropsWithChildren {
   onClose?: () => void
   /** Renders the sized chrome with disabled handles as a skeleton while content loads. */
   loading?: boolean
+  /** Called for each navigation of the frame document that was cancelled. */
+  onBlockedNavigation?: () => void
+  /** Called on pointer, keyboard and click interactions inside the frame document. */
+  onInteraction?: () => void
 }
 
 /**
@@ -322,6 +334,8 @@ export function Frame({
   revealKey,
   onClose,
   loading = false,
+  onBlockedNavigation,
+  onInteraction,
 }: PreviewFrameProps) {
   const fullscreen = usePreviewStore((state) => state.fullscreen)
   const geometry = useFrameGeometry()
@@ -358,16 +372,16 @@ export function Frame({
           frameKey={frameKey}
           frameRef={frameRef}
           onLoad={handleFrameLoad}
+          onBlockedNavigation={onBlockedNavigation}
+          onInteraction={onInteraction}
         >
           {children}
         </FrameContent>
-        {!fullscreen && (
-          <FrameHandles
-            geometry={geometry}
-            getHandleProps={getHandleProps}
-            disabled={loading}
-          />
-        )}
+        <FrameHandles
+          geometry={geometry}
+          getHandleProps={getHandleProps}
+          disabled={loading}
+        />
         {isResizing && <div className={styles['shield']} />}
       </div>
       {fullscreen && <ExitFullscreenButton />}

@@ -1669,6 +1669,12 @@
       "value": "Settings…"
     }
   ],
+  "NsHBLS": [
+    {
+      "type": 0,
+      "value": "Navigation blocked"
+    }
+  ],
   "O/7OKm": [
     {
       "type": 0,
@@ -3133,6 +3139,12 @@
     {
       "type": 0,
       "value": "Reset"
+    }
+  ],
+  "jox5Gg": [
+    {
+      "type": 0,
+      "value": "Links and forms do not navigate inside the preview."
     }
   ],
   "jvo0vs": [

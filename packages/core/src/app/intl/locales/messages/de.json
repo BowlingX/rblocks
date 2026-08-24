@@ -1669,6 +1669,12 @@
       "value": "Einstellungen…"
     }
   ],
+  "NsHBLS": [
+    {
+      "type": 0,
+      "value": "Navigation blockiert"
+    }
+  ],
   "O/7OKm": [
     {
       "type": 0,
@@ -3129,6 +3135,12 @@
     {
       "type": 0,
       "value": "Zurücksetzen"
+    }
+  ],
+  "jox5Gg": [
+    {
+      "type": 0,
+      "value": "Links und Formulare navigieren in der Vorschau nicht."
     }
   ],
   "jvo0vs": [
