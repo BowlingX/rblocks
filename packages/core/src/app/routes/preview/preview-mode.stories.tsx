@@ -321,35 +321,6 @@ export const Overlay = meta.story({
   },
 })
 
-/**
- * Router pushes and hash changes that follow a user interaction inside the
- * preview target the host window; they are cancelled and reported, while
- * navigations without such an interaction pass.
- */
-export const BlocksHostNavigation = meta.story({
-  render: () => (
-    <StoryHarness entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}`}>
-      <PreviewOverlay />
-    </StoryHarness>
-  ),
-  play: async () => {
-    const iframe = await waitForFrameText('Preview banner')
-    const href = window.location.href
-
-    window.history.pushState(null, '', '#background')
-    expect(window.location.hash).toBe('#background')
-    window.history.replaceState(null, '', href)
-
-    await userEvent.click(
-      within(iframe.contentDocument!.body).getByText('Preview banner'),
-    )
-    window.history.pushState(null, '', '#section')
-
-    expect(window.location.href).toBe(href)
-    await within(document.body).findByText('Navigation blocked')
-  },
-})
-
 export const NotFound = meta.story({
   beforeEach({ msw }) {
     msw.use(treeNodeHandler, variantsHandler, notFoundSnapshotHandler)
@@ -451,15 +422,21 @@ const resolveSpy = fn(
   }),
 )
 
-const reloadRegistry = { ...storyRegistry, product: productSchema }
-const reloadComponentRegistry: ComponentRegistry<typeof reloadRegistry> = {
+const productRegistry = { ...storyRegistry, product: productSchema }
+const productComponentRegistry: ComponentRegistry<typeof productRegistry> = {
   ...storyComponentRegistry,
   product: { schema: productSchema, component: ProductComponent },
 }
 const reloadWorkspaceConfig: WorkspaceConfigValue = {
-  schemaRegistry: reloadRegistry,
-  componentRegistry: reloadComponentRegistry,
+  schemaRegistry: productRegistry,
+  componentRegistry: productComponentRegistry,
   resolve: resolveSpy,
+}
+const PRODUCT_NODE = {
+  id: 'n4',
+  type: 'product',
+  props: { name: 'Lamp', details: { sku: 'SKU-1' } },
+  children: [],
 }
 
 let reloadSnapshotRequests = 0
@@ -479,12 +456,7 @@ const reloadSnapshotHandler = mockFetchPreviewSnapshotQueryBlocks(
                 props: { text: `Preview banner #${reloadSnapshotRequests}` },
                 children: [],
               },
-              {
-                id: 'n4',
-                type: 'product',
-                props: { name: 'Lamp', details: { sku: 'SKU-1' } },
-                children: [],
-              },
+              PRODUCT_NODE,
             ],
           },
         },
@@ -519,5 +491,126 @@ export const Reload = meta.story({
     )
     await waitForFrameText('Preview banner #2', '7 EUR')
     expect(resolveSpy).toHaveBeenCalledTimes(2)
+  },
+})
+
+const slowWorkspaceConfig: WorkspaceConfigValue = {
+  schemaRegistry: productRegistry,
+  componentRegistry: productComponentRegistry,
+  resolve: resolveActionFrom({
+    products: async (inputs) => {
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      return inputs.map(() => ({ price: 7, currency: 'EUR' }))
+    },
+  }),
+}
+
+const sourceSnapshotHandler = mockFetchPreviewSnapshotQueryBlocks(
+  ({ variables }) =>
+    HttpResponse.json({
+      data: {
+        document: {
+          __typename: 'Document' as const,
+          rowId: String(variables.documentId),
+          resolvedDocument: {
+            root: [
+              {
+                id: 'n1',
+                type: 'banner',
+                props: {
+                  text: `${variables.variantId == null ? 'Live' : 'Draft'} banner`,
+                },
+                children: [],
+              },
+              PRODUCT_NODE,
+            ],
+          },
+        },
+      },
+    }),
+)
+
+function frameState() {
+  const area = document.querySelector('[data-blocks-preview-frame]')
+  return {
+    ready: area?.querySelector('[data-ready]') != null,
+    loading: area?.querySelector('[data-loading]') != null,
+    text: document.querySelector('iframe')?.contentDocument?.body.textContent,
+  }
+}
+
+type FrameState = ReturnType<typeof frameState>
+
+function arrivedAt(state: FrameState, text: string) {
+  return state.ready && Boolean(state.text?.includes(text))
+}
+
+function violationsOf(state: FrameState) {
+  const violations: string[] = []
+  if (state.ready) violations.push('revealed stale content')
+  if (!state.loading) violations.push('skeleton missing')
+  return violations
+}
+
+function watchSwitchUntil(text: string) {
+  const violations = new Set<string>()
+  let switching = false
+  return waitFor(
+    () => {
+      const state = frameState()
+      switching ||= !state.ready
+      expect(switching).toBe(true)
+      if (!arrivedAt(state, text)) {
+        for (const violation of violationsOf(state)) violations.add(violation)
+        throw new Error(`Waiting for "${text}"`)
+      }
+      return [...violations]
+    },
+    { timeout: 10_000 },
+  )
+}
+
+async function switchSource(
+  canvasElement: HTMLElement,
+  name: 'Draft' | 'Live',
+  text: string,
+) {
+  const body = within(document.body)
+  if (!body.queryByRole('radiogroup')) {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: /Preview settings/u }),
+    )
+  }
+  const sources = await body.findByRole('radiogroup')
+  const option = within(sources).getByText(name)
+  await waitFor(() => {
+    expect(getComputedStyle(option).pointerEvents).not.toBe('none')
+  })
+  const settled = watchSwitchUntil(text)
+  await userEvent.click(option)
+  expect(await settled).toEqual([])
+}
+
+/**
+ * Switching the source keeps the skeleton until the other snapshot has
+ * resolved its external data; the previous content is never re-revealed.
+ */
+export const SourceSwitch = meta.story({
+  beforeEach({ msw }) {
+    msw.use(sourceSnapshotHandler)
+  },
+  render: () => (
+    <StoryHarness
+      entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}`}
+      config={slowWorkspaceConfig}
+    >
+      <Topbar actions={<PreviewTopbarSelection />} />
+      <PreviewOverlay />
+    </StoryHarness>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitForFrameText('Draft banner', '7 EUR')
+    await switchSource(canvasElement, 'Live', 'Live banner')
+    await switchSource(canvasElement, 'Draft', 'Draft banner')
   },
 })

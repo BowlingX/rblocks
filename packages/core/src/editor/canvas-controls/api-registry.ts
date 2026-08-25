@@ -34,9 +34,7 @@ export function createApiFanout(handles: EditorApiHandles, nodeId: string) {
           )
           return
         }
-        for (const handle of entry) {
-          handle[method]?.(...args)
-        }
+        return Array.from(entry, (handle) => handle[method]?.(...args))[0]
       }
     },
   })

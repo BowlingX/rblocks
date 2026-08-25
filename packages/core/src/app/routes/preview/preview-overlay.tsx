@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { createPortal } from 'react-dom'
-import { FormattedMessage, useIntl } from 'react-intl'
+import { FormattedMessage } from 'react-intl'
 
 import type { StaticDocument } from '#cms/static/types.js'
 
@@ -13,7 +13,6 @@ import { ClientStaticRenderer } from '#cms/static/client-renderer.jsx'
 import { Preview, usePreviewStore } from '#ui/preview'
 import { Text } from '#ui/text'
 import { usePortalContainer } from '#ui/theme'
-import { useToast } from '#ui/toast'
 import { isEditingText } from '#utils/is-editing-text.js'
 
 import {
@@ -23,7 +22,6 @@ import {
 } from './preview-states.js'
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
-import { useHostNavigationLock } from './use-host-navigation-lock.js'
 import { usePreviewExit } from './use-preview-mode.js'
 import { usePreviewResolution } from './use-preview-resolution.js'
 import { usePreviewTarget } from './use-preview-target.js'
@@ -84,14 +82,27 @@ function PreviewStateView({
   return <PreviewNotFoundState />
 }
 
-function renderDocument(
-  document: StaticDocument | null,
-  config: ReturnType<typeof useWorkspaceConfig>,
-  onReadyChange: (ready: boolean) => void,
-  onErrorChange: (failed: boolean) => void,
-) {
+function isEmptyDocument(document: StaticDocument | null) {
+  return document != null && document.root.length === 0
+}
+
+interface DocumentContentProps {
+  document: StaticDocument | null
+  revealKey: string
+  onReadyChange: (ready: boolean) => void
+  onErrorChange: (failed: boolean) => void
+}
+
+// Keyed by identity so a source/variant/date switch never shows the previous tree.
+function DocumentContent({
+  document,
+  revealKey,
+  onReadyChange,
+  onErrorChange,
+}: DocumentContentProps) {
+  const config = useWorkspaceConfig()
   if (!document) return null
-  if (document.root.length === 0) {
+  if (isEmptyDocument(document)) {
     return (
       <Text variant="secondary">
         <FormattedMessage {...messages.emptyPreview} />
@@ -100,6 +111,7 @@ function renderDocument(
   }
   return (
     <ClientStaticRenderer
+      key={revealKey}
       document={document}
       registry={config.componentRegistry}
       resolve={config.resolve}
@@ -108,19 +120,6 @@ function renderDocument(
       onErrorChange={onErrorChange}
     />
   )
-}
-
-function useBlockedNavigationToast() {
-  const intl = useIntl()
-  const toast = useToast()
-
-  return () =>
-    toast.add({
-      id: 'preview-navigation-blocked',
-      title: intl.formatMessage(messages.navigationBlocked),
-      description: intl.formatMessage(messages.navigationBlockedDescription),
-      type: 'info',
-    })
 }
 
 interface DocumentFrameProps {
@@ -138,12 +137,8 @@ function DocumentFrame({
   onRetry,
   onClose,
 }: DocumentFrameProps) {
-  const config = useWorkspaceConfig()
-  const notifyBlockedNavigation = useBlockedNavigationToast()
-  const markInteraction = useHostNavigationLock(notifyBlockedNavigation)
   const [rendererReady, setRendererReady] = useState(false)
   const [renderFailed, setRenderFailed] = useState(false)
-  const empty = document != null && document.root.length === 0
 
   useEffect(() => {
     setRenderFailed(false)
@@ -155,13 +150,16 @@ function DocumentFrame({
   return (
     <Preview.Frame
       loading={loading}
-      contentReady={empty || rendererReady}
+      contentReady={rendererReady || isEmptyDocument(document)}
       revealKey={revealKey}
       onClose={onClose}
-      onBlockedNavigation={notifyBlockedNavigation}
-      onInteraction={markInteraction}
     >
-      {renderDocument(document, config, setRendererReady, setRenderFailed)}
+      <DocumentContent
+        document={document}
+        revealKey={revealKey}
+        onReadyChange={setRendererReady}
+        onErrorChange={setRenderFailed}
+      />
     </Preview.Frame>
   )
 }

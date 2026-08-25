@@ -761,9 +761,6 @@
   "NNgJWB": {
     "defaultMessage": "Settings…"
   },
-  "NsHBLS": {
-    "defaultMessage": "Navigation blocked"
-  },
   "O/7OKm": {
     "defaultMessage": "Could not queue the unpublish. Please try again."
   },
@@ -1441,9 +1438,6 @@
   },
   "jm/spn": {
     "defaultMessage": "Reset"
-  },
-  "jox5Gg": {
-    "defaultMessage": "Links and forms do not navigate inside the preview."
   },
   "jvo0vs": {
     "defaultMessage": "Save"

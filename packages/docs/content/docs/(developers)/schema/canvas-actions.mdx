@@ -24,9 +24,8 @@ The previews on this page are the real editor canvas. Click a module to select i
 Actions render as buttons in the toolbar above a selected module. `run` receives `{ props, api }`,
 where `props` is a live writable draft of the node's stored values: assignments persist and sync
 to collaborators. The first two actions render inline, further actions collapse into an overflow
-menu, and `disabled` is re-evaluated whenever prop values change. An `icon` is either a static
-element or a function of the current props: the panel below swaps its chevron as it opens and
-closes.
+menu. `disabled` and a function `icon` receive the current props and the editor API and re-run
+whenever either changes: the panel below swaps its chevron as it opens and closes.
 
 <Tabs items={['Preview', 'Typescript']}>
   <Tab value="Preview">
@@ -46,10 +45,12 @@ closes.
 ## Editor API
 
 Actions that drive the running component instance instead of its stored props declare a contract
-with `editorApi<T>()`. The declaration is type-level only: use a type alias (not an interface) and
-return `void` from every method. The component receives an `editorApiRef` prop and implements the
-contract with `useImperativeHandle`. Calls fan out to every mounted canvas instance and are never
-persisted.
+with `editorApi<T>()`. The declaration is type-level only: use a type alias (not an interface). The
+component receives an `editorApiRef` prop and implements the contract with `useImperativeHandle`.
+Calls fan out to every mounted canvas instance and are never persisted. A method may return a
+value, which lets `icon` and `disabled` read instance state; the answer comes from one mounted
+instance, so instances are expected to agree. List every value a query returns in the
+`useImperativeHandle` dependencies: re-registering the handle is what refreshes the toolbar.
 
 <Tabs items={['Preview', 'Typescript']}>
   <Tab value="Preview">

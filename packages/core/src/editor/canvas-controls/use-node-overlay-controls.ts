@@ -23,7 +23,7 @@ import type {
   SpacingKnobBinding,
 } from './types.js'
 
-import { useEditorStoreApi } from '../editor-store-context.js'
+import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import { nudgeLayout } from '../iframe-observer.js'
 import { createKnobBinding } from './knob-binding.js'
 
@@ -46,9 +46,10 @@ function resolveSchema(
 function disabledSignatureFor(
   actions: readonly ErasedAction[],
   props: Record<string, unknown> | null | undefined,
+  api: EditorApiMethods,
 ) {
   return actions
-    .map((action) => (props && action.disabled?.(props) ? '1' : '0'))
+    .map((action) => (props && action.disabled?.(props, api) ? '1' : '0'))
     .join('')
 }
 
@@ -74,13 +75,14 @@ function withDynamicIcons(
   base: NodeOverlayAction[],
   sources: readonly ErasedAction[],
   node: NodeData,
+  api: EditorApiMethods,
 ): NodeOverlayAction[] {
   const props = node.props
   if (!props) return base
   return base.map((action, index) => {
     const icon = sources[index]?.icon
     return typeof icon === 'function'
-      ? { ...action, icon: icon(props) }
+      ? { ...action, icon: icon(props, api) }
       : action
   })
 }
@@ -101,6 +103,19 @@ function buildKnobBindings(
 }
 
 const NO_ACTIONS: readonly ErasedAction[] = []
+const NO_API: EditorApiMethods = {}
+
+function useEditorApi(nodeId: string | null) {
+  const store = useEditorStoreApi()
+  const version = useEditorStore((state) => state.editorApiVersion)
+  return useMemo(
+    () => ({
+      api: nodeId ? store.getState().getEditorApiFanout(nodeId) : NO_API,
+      version,
+    }),
+    [store, nodeId, version],
+  )
+}
 
 function useRunAction(
   doc: PageDocument<SchemaRegistry> | null | undefined,
@@ -135,8 +150,13 @@ export function useNodeOverlayControls(
   const node = useNode(doc, nodeId)
   const schema = resolveSchema(doc, node)
   const editorActions = schema?.editor?.actions ?? NO_ACTIONS
+  const editorApi = useEditorApi(nodeId)
   const runAction = useRunAction(doc, nodeId, iframeId)
-  const disabledSignature = disabledSignatureFor(editorActions, node?.props)
+  const disabledSignature = disabledSignatureFor(
+    editorActions,
+    node?.props,
+    editorApi.api,
+  )
 
   const staticActions = useMemo<NodeOverlayAction[]>(
     () => buildActions(editorActions, disabledSignature, runAction),
@@ -146,9 +166,9 @@ export function useNodeOverlayControls(
   const actions = useMemo<NodeOverlayAction[]>(
     () =>
       node && hasDynamicIcons(editorActions)
-        ? withDynamicIcons(staticActions, editorActions, node)
+        ? withDynamicIcons(staticActions, editorActions, node, editorApi.api)
         : staticActions,
-    [node, editorActions, staticActions],
+    [node, editorActions, staticActions, editorApi],
   )
 
   const knobs = useMemo<SpacingKnobBinding[]>(

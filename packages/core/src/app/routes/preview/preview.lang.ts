@@ -16,8 +16,4 @@ export const messages = defineMessages({
   alwaysActive: { defaultMessage: 'Always active' },
   activeFrom: { defaultMessage: 'From {date}' },
   activeUntil: { defaultMessage: 'Until {date}' },
-  navigationBlocked: { defaultMessage: 'Navigation blocked' },
-  navigationBlockedDescription: {
-    defaultMessage: 'Links and forms do not navigate inside the preview.',
-  },
 })

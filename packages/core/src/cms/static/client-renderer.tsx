@@ -12,7 +12,7 @@ import {
 export interface ClientStaticRendererProps<
   TRegistry extends SchemaRegistry = SchemaRegistry,
 > extends PrepareStaticRenderOptions<TRegistry> {
-  /** Reports readiness so hosts can gate reveal animations. */
+  /** Reports readiness so hosts can gate reveal animations; reports false on unmount. */
   onReadyChange?: (ready: boolean) => void
   /** Reports a thrown prepare, so hosts can swap in their own error state. */
   onErrorChange?: (failed: boolean) => void
@@ -84,6 +84,7 @@ export function ClientStaticRenderer<TRegistry extends SchemaRegistry>({
 
   useEffect(() => {
     onReadyChange?.(state.status === 'ready')
+    return () => onReadyChange?.(false)
   }, [onReadyChange, state.status])
 
   useEffect(() => {

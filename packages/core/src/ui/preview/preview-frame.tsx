@@ -168,18 +168,18 @@ function wrapperStyle(geometry: FrameGeometry): CSSProperties {
   }
 }
 
-function areaState(fullscreen: boolean, isResizing: boolean, loading: boolean) {
+function areaState(fullscreen: boolean, isResizing: boolean, busy: boolean) {
   return {
     'data-fullscreen': fullscreen || undefined,
     'data-resizing': isResizing || undefined,
-    'aria-busy': loading || undefined,
+    'aria-busy': busy || undefined,
   }
 }
 
-function wrapperState(loading: boolean, revealedAttr: true | undefined) {
+function wrapperState(revealed: boolean) {
   return {
-    'data-loading': loading || undefined,
-    'data-ready': revealedAttr,
+    'data-loading': !revealed || undefined,
+    'data-ready': revealed || undefined,
   }
 }
 
@@ -189,8 +189,6 @@ interface FrameContentProps extends PropsWithChildren {
   frameKey: number
   frameRef: React.RefObject<HTMLIFrameElement | null>
   onLoad: () => void
-  onBlockedNavigation?: () => void
-  onInteraction?: () => void
 }
 
 function FrameContent({
@@ -199,8 +197,6 @@ function FrameContent({
   frameKey,
   frameRef,
   onLoad,
-  onBlockedNavigation,
-  onInteraction,
   children,
 }: FrameContentProps) {
   return (
@@ -214,8 +210,6 @@ function FrameContent({
         revealed && styles['frameRootReady'],
       )}
       onLoad={onLoad}
-      onBlockedNavigation={onBlockedNavigation}
-      onInteraction={onInteraction}
     >
       {loading ? null : children}
     </IFrame>
@@ -276,7 +270,7 @@ function useFrameRevealState(
     `${revealKey ?? ''}:${frameKey}`,
     !contentReady || loading,
   )
-  return { frameKey, revealed, revealedAttr: revealed || undefined }
+  return { frameKey, revealed }
 }
 
 function useFrameResizing(geometry: FrameGeometry) {
@@ -307,7 +301,7 @@ function useFrameResizing(geometry: FrameGeometry) {
 
 export interface PreviewFrameProps extends PropsWithChildren {
   className?: string
-  /** Gates the reveal animation until the content has fully loaded. */
+  /** Keeps the skeleton until the content has fully loaded, then plays the reveal. */
   contentReady?: boolean
   /** Identity of the shown content; changing it replays the reveal. */
   revealKey?: string
@@ -315,10 +309,6 @@ export interface PreviewFrameProps extends PropsWithChildren {
   onClose?: () => void
   /** Renders the sized chrome with disabled handles as a skeleton while content loads. */
   loading?: boolean
-  /** Called for each navigation of the frame document that was cancelled. */
-  onBlockedNavigation?: () => void
-  /** Called on pointer, keyboard and click interactions inside the frame document. */
-  onInteraction?: () => void
 }
 
 /**
@@ -336,8 +326,6 @@ export function Frame({
   revealKey,
   onClose,
   loading = false,
-  onBlockedNavigation,
-  onInteraction,
 }: PreviewFrameProps) {
   const fullscreen = usePreviewStore((state) => state.fullscreen)
   const geometry = useFrameGeometry()
@@ -347,7 +335,7 @@ export function Frame({
   useAvailableSizeSync(areaRef)
   const handleFrameLoad = useFrameShortcuts(frameRef, onClose)
   const { isResizing, getHandleProps } = useFrameResizing(geometry)
-  const { frameKey, revealed, revealedAttr } = useFrameRevealState(
+  const { frameKey, revealed } = useFrameRevealState(
     frameRef,
     revealKey,
     contentReady,
@@ -364,12 +352,12 @@ export function Frame({
       ref={areaRef}
       data-blocks-preview-frame
       className={cx(styles['area'], className)}
-      {...areaState(fullscreen, isResizing, loading)}
+      {...areaState(fullscreen, isResizing, !revealed)}
     >
       <div
         className={styles['frameWrapper']}
         style={frameStyle}
-        {...wrapperState(loading, revealedAttr)}
+        {...wrapperState(revealed)}
       >
         <FrameContent
           loading={loading}
@@ -377,15 +365,13 @@ export function Frame({
           frameKey={frameKey}
           frameRef={frameRef}
           onLoad={handleFrameLoad}
-          onBlockedNavigation={onBlockedNavigation}
-          onInteraction={onInteraction}
         >
           {children}
         </FrameContent>
         <FrameHandles
           geometry={geometry}
           getHandleProps={getHandleProps}
-          disabled={loading}
+          disabled={!revealed}
         />
         {isResizing && <div className={styles['shield']} />}
       </div>
