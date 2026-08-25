@@ -13,10 +13,8 @@ import { mergeRefs } from '#utils/merge-refs.js'
 import styles from './iframe.module.css'
 import { whenSrcdocCommitted } from './srcdoc.js'
 import { useSyncWindowHeadNodes } from './sync.js'
-import { useInteractionSignal } from './use-interaction-signal.js'
-import { useNavigationLock } from './use-navigation-lock.js'
 
-// No allow-scripts: children are portaled in from the parent realm.
+// TODO: Check if we need to allow scripts here; Right now we portal all children down the frame.
 export const FRAME_SANDBOX = 'allow-same-origin allow-forms'
 
 interface IFrameProps extends React.PropsWithChildren<
@@ -35,10 +33,6 @@ interface IFrameProps extends React.PropsWithChildren<
   scrollable?: boolean
   /** Additional class for the wrapper element around the iframe. */
   rootClassName?: string
-  /** Called for each navigation of the frame document that was cancelled. */
-  onBlockedNavigation?: () => void
-  /** Called on pointer, keyboard and click interactions inside the frame document. */
-  onInteraction?: () => void
 }
 
 function inheritParentLang(target: Document) {
@@ -138,8 +132,6 @@ export function IFrame({
   scrollable = false,
   className,
   rootClassName,
-  onBlockedNavigation,
-  onInteraction,
   ...props
 }: IFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -149,8 +141,6 @@ export function IFrame({
   )
   const mountNode = useIframeMountNode(frameRef, onLoad)
   useMirrorColorScheme(mountNode)
-  useNavigationLock(mountNode, onBlockedNavigation)
-  useInteractionSignal(mountNode, onInteraction)
   const contentWindow = frameRef.current?.contentWindow
 
   return (

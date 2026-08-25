@@ -321,35 +321,6 @@ export const Overlay = meta.story({
   },
 })
 
-/**
- * Router pushes and hash changes that follow a user interaction inside the
- * preview target the host window; they are cancelled and reported, while
- * navigations without such an interaction pass.
- */
-export const BlocksHostNavigation = meta.story({
-  render: () => (
-    <StoryHarness entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}`}>
-      <PreviewOverlay />
-    </StoryHarness>
-  ),
-  play: async () => {
-    const iframe = await waitForFrameText('Preview banner')
-    const href = window.location.href
-
-    window.history.pushState(null, '', '#background')
-    expect(window.location.hash).toBe('#background')
-    window.history.replaceState(null, '', href)
-
-    await userEvent.click(
-      within(iframe.contentDocument!.body).getByText('Preview banner'),
-    )
-    window.history.pushState(null, '', '#section')
-
-    expect(window.location.href).toBe(href)
-    await within(document.body).findByText('Navigation blocked')
-  },
-})
-
 export const NotFound = meta.story({
   beforeEach({ msw }) {
     msw.use(treeNodeHandler, variantsHandler, notFoundSnapshotHandler)

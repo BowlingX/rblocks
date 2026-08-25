@@ -9,7 +9,6 @@ import * as Preview from './namespace.js'
 
 const handleBack = fn()
 const handlePlay = fn()
-const handleBlockedNavigation = fn()
 
 function DemoPage() {
   return (
@@ -71,10 +70,7 @@ function PreviewShell({
           zIndex: 'var(--blocks-z-chrome)',
         }}
       >
-        <Preview.Frame
-          loading={loading}
-          onBlockedNavigation={handleBlockedNavigation}
-        >
+        <Preview.Frame loading={loading}>
           {children ?? <DemoPage />}
         </Preview.Frame>
       </div>
@@ -173,29 +169,6 @@ export const Default = meta.story({
         Number(heightInput.value),
         Math.round(iframe!.getBoundingClientRect().height),
       )
-    })
-  },
-})
-
-/** Cancelled frame navigations reach the `onBlockedNavigation` callback. */
-export const LinksStayInFrame = meta.story({
-  beforeEach: () => {
-    handleBlockedNavigation.mockClear()
-  },
-  render: () => (
-    <PreviewShell>
-      <a href="https://example.com/somewhere-else">Page link</a>
-    </PreviewShell>
-  ),
-  play: async ({ canvasElement }) => {
-    const iframe = canvasElement.querySelector('iframe')!
-    await waitFor(() => {
-      expect(iframe.contentDocument?.querySelector('a')).not.toBeNull()
-    })
-
-    await userEvent.click(iframe.contentDocument!.querySelector('a')!)
-    await waitFor(() => {
-      expect(handleBlockedNavigation).toHaveBeenCalledTimes(1)
     })
   },
 })
