@@ -14,9 +14,6 @@ import styles from './iframe.module.css'
 import { whenSrcdocCommitted } from './srcdoc.js'
 import { useSyncWindowHeadNodes } from './sync.js'
 
-// TODO: Check if we need to allow scripts here; Right now we portal all children down the frame.
-export const FRAME_SANDBOX = 'allow-same-origin allow-forms'
-
 interface IFrameProps extends React.PropsWithChildren<
   React.HTMLAttributes<HTMLIFrameElement>
 > {
@@ -145,11 +142,11 @@ export function IFrame({
 
   return (
     <div className={cx(styles['root'], rootClassName)}>
+      {/* oxlint-disable-next-line react/iframe-missing-sandbox -- srcdoc frame that only hosts content portaled from this realm; a sandbox without allow-scripts keeps canvases from painting */}
       <iframe
         inert={!interactive}
         title="document preview"
         srcDoc="<!DOCTYPE html>"
-        sandbox={FRAME_SANDBOX}
         {...props}
         {...framePresentation(interactive, scrollable, className)}
         ref={mergeRefs(frameRef, ref)}

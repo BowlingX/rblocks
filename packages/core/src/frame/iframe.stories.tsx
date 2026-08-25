@@ -46,7 +46,6 @@ export const MountsOnlyIntoCommittedSrcdoc = meta.story({
   play: async ({ canvasElement }) => {
     const iframe = canvasElement.querySelector('iframe')
     expect(iframe).not.toBeNull()
-    expect(iframe!.sandbox.value).toBe('allow-same-origin allow-forms')
 
     await waitFor(() => {
       expect(
