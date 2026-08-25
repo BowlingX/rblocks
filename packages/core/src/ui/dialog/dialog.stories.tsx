@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { X } from 'lucide-react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { Button } from '#ui/button'
@@ -88,11 +89,15 @@ export const WithCloseInHeader = meta.story({
   ),
 })
 
+/**
+ * The nested dialog renders its own backdrop above the parent: the parent
+ * recedes behind it and a click outside the nested popup closes only that one.
+ */
 export const Nested = meta.story({
   render: () => (
     <Dialog.Root>
       <Dialog.Trigger render={<Button>Open parent</Button>} />
-      <Dialog.Window>
+      <Dialog.Window size="lg">
         <Dialog.Header title="Parent dialog" />
         <Dialog.Body>
           <Dialog.Root>
@@ -103,8 +108,7 @@ export const Nested = meta.story({
               <Dialog.Header title="Nested dialog" />
               <Dialog.Body>
                 <Text>
-                  Base UI suppresses the child backdrop so the parent stays
-                  visible behind this one.
+                  The parent stays visible behind the backdrop of this dialog.
                 </Text>
               </Dialog.Body>
               <Dialog.Footer>
@@ -123,6 +127,35 @@ export const Nested = meta.story({
       </Dialog.Window>
     </Dialog.Root>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Open parent' }))
+    await userEvent.click(
+      await body.findByRole('button', { name: 'Open nested' }),
+    )
+    await body.findByRole('dialog', { name: 'Nested dialog' })
+
+    const parent = body.getByRole('dialog', {
+      name: 'Parent dialog',
+      hidden: true,
+    })
+    const rect = parent.getBoundingClientRect()
+    const outside = canvasElement.ownerDocument.elementFromPoint(
+      rect.left + 8,
+      rect.top + rect.height / 2,
+    )
+    await expect(parent.contains(outside)).toBe(false)
+
+    await userEvent.click(outside!)
+    await waitFor(() =>
+      expect(
+        body.queryByRole('dialog', { name: 'Nested dialog' }),
+      ).not.toBeInTheDocument(),
+    )
+    await expect(parent).toBeInTheDocument()
+  },
 })
 
 export const Granular = meta.story({

@@ -2,8 +2,7 @@ import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
   title: { defaultMessage: 'Edit asset' },
-  tabImage: { defaultMessage: 'Image' },
-  tabInfo: { defaultMessage: 'Info' },
+  tabAsset: { defaultMessage: 'Asset' },
   tabSettings: { defaultMessage: 'Settings' },
   nameLabel: { defaultMessage: 'Name' },
   namePlaceholder: { defaultMessage: 'Asset name' },

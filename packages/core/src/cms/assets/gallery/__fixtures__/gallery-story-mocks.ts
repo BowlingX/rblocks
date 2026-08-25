@@ -21,6 +21,8 @@ type GalleryNodes = NonNullable<
  * Story-fixture Apollo client wired against the msw-mocked `/api/graphql`
  * endpoint with the asset gallery's possible types and key fields.
  */
+export const SAMPLE_THUMBHASH = '1QcSHQRnh493V4dIh4eXh1h4kJUI'
+
 export function createGalleryStoryClient() {
   return new ApolloClient({
     link: new HttpLink({ uri: '/api/graphql' }),

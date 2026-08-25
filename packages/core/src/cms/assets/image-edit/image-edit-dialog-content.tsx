@@ -1,5 +1,7 @@
 'use client'
 
+import { useMemo } from 'react'
+
 import { useIntl } from 'react-intl'
 
 import type { PixelSize } from '#ui/image-editor'
@@ -11,6 +13,7 @@ import type { ImageEditValue } from './image-edit-value.js'
 
 import { useAssetProxyBase } from '../proxy-context.js'
 import { ASSET_EDITOR_PREVIEW_OPTIONS, assetProxyUrl } from '../proxy-url.js'
+import { thumbhashToDataUrl } from '../thumbhash-placeholder.js'
 import { ImageEditDetails } from './image-edit-details.js'
 import { messages } from './image-edit-dialog.lang.js'
 import styles from './styles.module.css'
@@ -19,6 +22,7 @@ import { useImageEditDraft } from './use-image-edit-draft.js'
 export interface ImageEditDialogContentProps {
   assetId: string
   intrinsicSize: PixelSize
+  thumbhash?: string | null
   value: ImageEditValue
   onApply: (value: ImageEditValue) => void
   onOpenChange: (open: boolean) => void
@@ -28,6 +32,7 @@ export interface ImageEditDialogContentProps {
 export function ImageEditDialogContent({
   assetId,
   intrinsicSize,
+  thumbhash,
   value,
   onApply,
   onOpenChange,
@@ -37,12 +42,17 @@ export function ImageEditDialogContent({
   const base = useAssetProxyBase()
   const { draft, setAlt, setTransform, setPriority, cancel, apply } =
     useImageEditDraft(value, onApply, onOpenChange)
+  const placeholderSrc = useMemo(
+    () => thumbhashToDataUrl(thumbhash),
+    [thumbhash],
+  )
 
   return (
     <>
       <ImageEditor
         src={assetProxyUrl(assetId, ASSET_EDITOR_PREVIEW_OPTIONS, base)}
         alt={draft.alt ?? undefined}
+        placeholderSrc={placeholderSrc}
         intrinsicSize={intrinsicSize}
         value={draft.transform}
         onValueCommit={setTransform}

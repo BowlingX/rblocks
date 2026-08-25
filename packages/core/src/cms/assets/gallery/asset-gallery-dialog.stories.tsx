@@ -25,6 +25,7 @@ import {
   baseGalleryStoryHandlers,
   createGalleryStoryClient,
   galleryNodeHandlers,
+  SAMPLE_THUMBHASH,
 } from './__fixtures__/gallery-story-mocks.js'
 import { AssetGalleryDialog } from './asset-gallery-dialog.js'
 
@@ -56,7 +57,7 @@ function imageAsset(rowId: string, filename: string) {
     downloadUrl: `/downloads/${filename}`,
     width: 1600,
     height: 1200,
-    thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI',
+    thumbhash: SAMPLE_THUMBHASH,
   }
 }
 

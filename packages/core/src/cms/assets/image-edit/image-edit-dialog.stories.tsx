@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { expect, fn, userEvent, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { SAMPLE_THUMBHASH } from '#cms/assets/gallery/__fixtures__/gallery-story-mocks.js'
 import {
   createPointerEvent,
   nextFrame,
@@ -43,6 +44,7 @@ const meta = preview.meta({
   args: {
     assetId: ASSET_ID,
     intrinsicSize: INTRINSIC,
+    thumbhash: SAMPLE_THUMBHASH,
     value: EMPTY_IMAGE_EDIT,
     onApply: fn(),
     open: true,

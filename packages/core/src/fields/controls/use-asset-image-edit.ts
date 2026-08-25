@@ -45,6 +45,7 @@ export function useAssetImageEdit(
     dialogProps: {
       assetId: target?.id ?? null,
       intrinsicSize: target ? intrinsicSizeOf(target) : null,
+      thumbhash: target?.thumbhash,
       value: target ? toImageEditValue(target) : EMPTY_IMAGE_EDIT,
       onApply: apply,
       open,

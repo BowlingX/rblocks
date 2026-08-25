@@ -19,6 +19,8 @@ export interface ImageEditorProps {
   src: string
   /** Alternative text for the edited image. */
   alt?: string
+  /** Low-resolution data URL painted behind the image while it loads. */
+  placeholderSrc?: string
   /** Intrinsic pixel size of the full-resolution source. */
   intrinsicSize: PixelSize
   /** Current transform; the component is fully controlled. */
@@ -48,6 +50,7 @@ export interface ImageEditorProps {
 export function ImageEditor({
   src,
   alt,
+  placeholderSrc,
   intrinsicSize,
   value,
   onValueChange,
@@ -98,6 +101,7 @@ export function ImageEditor({
       <ImageStage
         src={src}
         alt={alt}
+        placeholderSrc={placeholderSrc}
         intrinsicSize={intrinsicSize}
         value={editor.live}
         rotatorRef={editor.rotatorRef}

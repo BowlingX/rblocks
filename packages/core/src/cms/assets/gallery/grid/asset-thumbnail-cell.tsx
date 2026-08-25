@@ -5,6 +5,7 @@ import { File, Film, Image } from 'lucide-react'
 import type { AssetGalleryAssetFragment as AssetGalleryAssetData } from '#gql/graphql.js'
 
 import { thumbhashPlaceholderStyle } from '../../thumbhash-placeholder.js'
+import { assetThumbhash } from '../asset-media.js'
 import styles from './styles.module.css'
 
 export function assetCategoryIcon(
@@ -26,10 +27,9 @@ export interface AssetThumbnailCellProps {
  */
 export function AssetThumbnailCell({ asset }: AssetThumbnailCellProps) {
   const thumbnailUrl = asset?.thumbnailUrl ?? null
-  const thumbhash =
-    asset?.__typename === 'ImageAsset' ? (asset.thumbhash ?? null) : null
-
-  const placeholderStyle = thumbhashPlaceholderStyle(thumbhash)
+  const placeholderStyle = thumbhashPlaceholderStyle(
+    asset ? assetThumbhash(asset) : null,
+  )
 
   const Icon = assetCategoryIcon(asset?.category)
 

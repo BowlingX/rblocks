@@ -22,8 +22,13 @@
   }
 
   .preview {
-    width: 100%;
-    max-height: 30rem;
+    --preview-max-height: 22rem;
+    width: min(
+      100%,
+      calc(var(--preview-max-height) * var(--preview-ratio, 1.5))
+    );
+    max-height: var(--preview-max-height);
+    aspect-ratio: var(--preview-ratio, auto);
     object-fit: contain;
     border-radius: var(--blocks-radius-sm);
     background-size: cover;

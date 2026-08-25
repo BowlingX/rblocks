@@ -1,6 +1,6 @@
 'use client'
 
-import { Image, Info, Settings2 } from 'lucide-react'
+import { Settings2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
@@ -8,10 +8,10 @@ import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import { useFragment } from '#gql/fragment-masking.js'
 import { Tabs } from '#ui/layout/tabs'
 
+import { assetCategoryIcon } from '../grid/asset-thumbnail-cell.js'
 import { AssetGalleryAssetFragment } from '../operations.js'
 import { messages } from './asset-edit-dialog.lang.js'
-import { AssetImagePanel } from './asset-image-panel.js'
-import { AssetInfoPanel } from './asset-info-panel.js'
+import { AssetPanel } from './asset-panel.js'
 import { AssetSettingsPanel } from './asset-settings-panel.js'
 
 export interface AssetEditDialogContentProps {
@@ -27,21 +27,16 @@ export function AssetEditDialogContent({
   const asset = useFragment(AssetGalleryAssetFragment, item.asset)
   if (!asset) return null
 
+  const AssetIcon = assetCategoryIcon(asset.category)
+
   return (
-    <Tabs.Root orientation="vertical" defaultValue="image">
+    <Tabs.Root orientation="vertical" defaultValue="asset">
       <Tabs.Item
-        value="image"
-        label={intl.formatMessage(messages.tabImage)}
-        icon={<Image />}
+        value="asset"
+        label={intl.formatMessage(messages.tabAsset)}
+        icon={<AssetIcon />}
       >
-        <AssetImagePanel asset={asset} />
-      </Tabs.Item>
-      <Tabs.Item
-        value="info"
-        label={intl.formatMessage(messages.tabInfo)}
-        icon={<Info />}
-      >
-        <AssetInfoPanel asset={asset} />
+        <AssetPanel asset={asset} />
       </Tabs.Item>
       <Tabs.Item
         value="settings"

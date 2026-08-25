@@ -20,11 +20,10 @@ import { makeFragmentData } from '#gql'
 import type { AssetGallerySortState } from '../gallery-state.js'
 import type { GalleryUploadRow } from '../gallery-upload-row.js'
 
+import { SAMPLE_THUMBHASH } from '../__fixtures__/gallery-story-mocks.js'
 import { DEFAULT_GALLERY_SORT } from '../gallery-state.js'
 import { AssetGalleryAssetFragment } from '../operations.js'
 import { AssetGrid } from './asset-grid.js'
-
-const THUMBHASH = '1QcSHQRnh493V4dIh4eXh1h4kJUI'
 
 const TINY_IMAGE =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
@@ -75,7 +74,7 @@ function makeImageItem(n: number, name: string): AssetGalleryItemData {
     previewUrl: TINY_IMAGE,
     width: 1600,
     height: 1200,
-    thumbhash: THUMBHASH,
+    thumbhash: SAMPLE_THUMBHASH,
   })
 }
 
