@@ -33,6 +33,7 @@ interface EditTarget {
   pos: number
   id: string
   intrinsicSize: PixelSize | null
+  thumbhash: string | null
   value: ImageEditValue
 }
 
@@ -48,6 +49,7 @@ function editTarget(editor: Editor | null): EditTarget | null {
     pos: selection.from,
     id: attrs.id,
     intrinsicSize: intrinsicSizeOf(attrs),
+    thumbhash: attrs.thumbhash,
     value: toImageEditValue(attrs),
   }
 }
@@ -119,6 +121,7 @@ export const EditImageButton = memo(function EditImageButton({
       <ImageEditDialog
         assetId={target?.id ?? null}
         intrinsicSize={target?.intrinsicSize ?? null}
+        thumbhash={target?.thumbhash}
         value={target?.value ?? EMPTY_IMAGE_EDIT}
         onApply={handleApply}
         open={open}

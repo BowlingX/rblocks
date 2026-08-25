@@ -7,6 +7,7 @@ import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 import { formatBytes } from '#ui/format-bytes'
 import { Text } from '#ui/text'
 
+import { assetSize } from '../asset-media.js'
 import { messages } from './asset-edit-dialog.lang.js'
 import styles from './styles.module.css'
 
@@ -37,33 +38,21 @@ function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
-function assetDimensions(asset: AssetGalleryAssetFragment) {
-  if (asset.__typename !== 'ImageAsset' && asset.__typename !== 'VideoAsset') {
-    return null
-  }
-  if (asset.width == null || asset.height == null) return null
-  return `${asset.width} × ${asset.height}`
-}
-
-export interface AssetInfoPanelProps {
-  asset: AssetGalleryAssetFragment
-}
-
-export function AssetInfoPanel({ asset }: AssetInfoPanelProps) {
+export function AssetFacts({ asset }: { asset: AssetGalleryAssetFragment }) {
   const intl = useIntl()
   const exif = asset.exif
-  const dimensions = assetDimensions(asset)
+  const size = assetSize(asset)
 
   return (
-    <div className={styles['tabPanel']}>
+    <>
       <Text size="sm" bold truncate>
         {asset.originalFilename}
       </Text>
       <dl className={styles['facts']}>
-        {dimensions && (
+        {size && (
           <Fact
             label={intl.formatMessage(messages.dimensions)}
-            value={dimensions}
+            value={`${size.width} × ${size.height}`}
           />
         )}
         {asset.sizeBytes != null && (
@@ -110,6 +99,6 @@ export function AssetInfoPanel({ asset }: AssetInfoPanelProps) {
           </dl>
         </>
       )}
-    </div>
+    </>
   )
 }

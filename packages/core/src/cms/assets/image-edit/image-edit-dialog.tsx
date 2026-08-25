@@ -24,6 +24,8 @@ export interface ImageEditDialogProps {
   assetId: string | null
   /** Intrinsic source size from the caller's snapshot; `null` keeps it closed. */
   intrinsicSize: PixelSize | null
+  /** ThumbHash from the caller's snapshot, shown while the preview loads. */
+  thumbhash?: string | null
   value: ImageEditValue
   /** Fires once, on Apply, and only when something actually changed. */
   onApply: (value: ImageEditValue) => void
@@ -42,6 +44,7 @@ export interface ImageEditDialogProps {
 export function ImageEditDialog({
   assetId,
   intrinsicSize,
+  thumbhash,
   value,
   onApply,
   open,
@@ -64,6 +67,7 @@ export function ImageEditDialog({
           key={`${assetId}:${session ?? ''}`}
           assetId={assetId}
           intrinsicSize={intrinsicSize}
+          thumbhash={thumbhash}
           value={value}
           onApply={onApply}
           onOpenChange={onOpenChange}

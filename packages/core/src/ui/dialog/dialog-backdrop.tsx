@@ -13,6 +13,7 @@ export function Backdrop({
 }: ComponentProps<typeof BaseDialog.Backdrop>) {
   return (
     <BaseDialog.Backdrop
+      forceRender
       className={cx(styles['backdrop'], className)}
       {...rest}
     />

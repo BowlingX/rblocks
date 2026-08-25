@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { ApolloClient, HttpLink } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
-import { graphql, HttpResponse } from 'msw'
+import { delay, graphql, http, HttpResponse } from 'msw'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
 
@@ -25,8 +25,11 @@ import {
 import { Toast, Toaster } from '#ui/toast'
 
 import { mockUpdateAssetMetadataMutationBlocks } from '../../../static/__mocks__/msw.js'
+import { SAMPLE_THUMBHASH } from '../__fixtures__/gallery-story-mocks.js'
 import { AssetGalleryAssetFragment } from '../operations.js'
 import { AssetEditDialog } from './asset-edit-dialog.js'
+
+const PREVIEW_URL = '/previews/sunset.jpg'
 
 const baseAsset = {
   __typename: 'ImageAsset' as const,
@@ -52,11 +55,11 @@ const baseAsset = {
   createdAt: '2026-06-01T10:00:00Z',
   updatedAt: '2026-06-02T10:00:00Z',
   thumbnailUrl: null,
-  previewUrl: null,
+  previewUrl: PREVIEW_URL,
   downloadUrl: '/downloads/sunset.jpg',
   width: 1600,
   height: 900,
-  thumbhash: null,
+  thumbhash: SAMPLE_THUMBHASH,
 }
 
 const item: AssetGalleryItemFragment = {
@@ -101,6 +104,7 @@ const renameHandler = graphql
   })
 
 const handlers = [
+  http.get(PREVIEW_URL, () => delay('infinite')),
   mockUpdateAssetMetadataMutationBlocks(({ variables }) => {
     updateSpy(variables)
     const tags = Array.isArray(variables.tags)
@@ -151,8 +155,9 @@ function DialogHost({ readOnly }: { readOnly?: boolean }) {
 
 /**
  * Tabbed editing for a single asset against a mocked `updateAssetMetadata`
- * resolver: image, info (facts + exif) and settings (name + metadata form,
- * built-in alt text/tags plus workspace-provided custom schema fields).
+ * resolver: the asset tab (preview over its thumbhash, facts + exif) and the
+ * settings tab (name + metadata form, built-in alt text/tags plus
+ * workspace-provided custom schema fields).
  */
 const meta = preview.meta({
   title: 'CMS/Assets/AssetEditDialog',
@@ -207,19 +212,29 @@ async function awaitForm(canvasElement: HTMLElement) {
 }
 
 /**
- * Switches across the Image, Info and Settings tabs: the download button on
- * the image, facts and exif on info, and the seeded metadata form on settings.
+ * The asset tab shows the preview sized from the asset dimensions over its
+ * thumbhash while the image is still pending, the download button, facts and
+ * exif; the settings tab holds the seeded metadata form.
  */
 export const Default = meta.story({
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
     const body = await awaitDialog(canvasElement)
 
+    const previewImage = canvasElement.ownerDocument.querySelector<HTMLElement>(
+      `img[src="${PREVIEW_URL}"]`,
+    )
+    await expect(previewImage?.style.getPropertyValue('--preview-ratio')).toBe(
+      String(1600 / 900),
+    )
+    await expect(previewImage?.style.backgroundImage).toContain(
+      'data:image/png',
+    )
+
     await expect(
       body.getByRole('button', { name: 'Download original' }),
     ).toHaveAttribute('href', '/downloads/sunset.jpg')
 
-    await openTab(body, 'Info')
     await expect(body.getByText('sunset.jpg')).toBeInTheDocument()
     await expect(body.getByText('1600 × 900')).toBeInTheDocument()
     await expect(body.getByText('image/jpeg')).toBeInTheDocument()

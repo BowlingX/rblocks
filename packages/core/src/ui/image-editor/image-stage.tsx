@@ -20,6 +20,7 @@ type Drag = ReturnType<typeof useCropDrag>
 interface ImageStageProps {
   src: string
   alt?: string
+  placeholderSrc?: string
   intrinsicSize: PixelSize
   value: ImageTransform
   rotatorRef: RefObject<HTMLDivElement | null>
@@ -32,6 +33,7 @@ interface ImageStageProps {
 export function ImageStage({
   src,
   alt,
+  placeholderSrc,
   intrinsicSize,
   value,
   rotatorRef,
@@ -70,6 +72,14 @@ export function ImageStage({
     [visual.turns],
   )
 
+  const imageStyle = useMemo(
+    () =>
+      placeholderSrc
+        ? { backgroundImage: `url(${placeholderSrc})` }
+        : undefined,
+    [placeholderSrc],
+  )
+
   return (
     <div className={styles['viewport']}>
       <div
@@ -91,6 +101,7 @@ export function ImageStage({
               alt={alt ?? ''}
               draggable={false}
               decoding="async"
+              style={imageStyle}
             />
             <CropOverlay
               value={value}

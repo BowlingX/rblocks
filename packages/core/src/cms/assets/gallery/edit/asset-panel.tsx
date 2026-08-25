@@ -1,5 +1,7 @@
 'use client'
 
+import type { CSSProperties } from 'react'
+
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
@@ -8,17 +10,21 @@ import { Button } from '#ui/button'
 import { Text } from '#ui/text'
 
 import { thumbhashPlaceholderStyle } from '../../thumbhash-placeholder.js'
+import { assetSize, assetThumbhash } from '../asset-media.js'
 import { messages } from './asset-edit-dialog.lang.js'
+import { AssetFacts } from './asset-facts.js'
 import styles from './styles.module.css'
 
-export interface AssetImagePanelProps {
-  asset: AssetGalleryAssetFragment
+function previewStyle(asset: AssetGalleryAssetFragment) {
+  const size = assetSize(asset)
+  return {
+    ...thumbhashPlaceholderStyle(assetThumbhash(asset)),
+    '--preview-ratio': size ? size.width / size.height : undefined,
+  } as CSSProperties
 }
 
-export function AssetImagePanel({ asset }: AssetImagePanelProps) {
+export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
   const intl = useIntl()
-  const thumbhash = asset.__typename === 'ImageAsset' ? asset.thumbhash : null
-  const placeholderStyle = thumbhashPlaceholderStyle(thumbhash)
 
   return (
     <div className={styles['tabPanel']}>
@@ -31,7 +37,7 @@ export function AssetImagePanel({ asset }: AssetImagePanelProps) {
             alt={asset.altText ?? ''}
             loading="lazy"
             decoding="async"
-            style={placeholderStyle}
+            style={previewStyle(asset)}
           />
         ) : (
           <div className={styles['previewFallback']}>
@@ -61,6 +67,7 @@ export function AssetImagePanel({ asset }: AssetImagePanelProps) {
           </div>
         )}
       </div>
+      <AssetFacts asset={asset} />
     </div>
   )
 }
