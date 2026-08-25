@@ -249,8 +249,8 @@ describe('ClientStaticRenderer', () => {
     expect(onReadyChange).toHaveBeenLastCalledWith(false)
     await waitFor(() => {
       expect(screen.getByTestId('product-price')).toHaveTextContent('7 EUR')
+      expect(onReadyChange).toHaveBeenLastCalledWith(true)
     })
-    expect(onReadyChange).toHaveBeenLastCalledWith(true)
   })
 
   it('reports a thrown prepare and renders nothing', async () => {
