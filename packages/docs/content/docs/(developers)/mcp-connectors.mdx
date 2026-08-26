@@ -38,6 +38,35 @@ that works from shell-less clients like claude.ai and ChatGPT.
 With `contentType` and `sizeBytes` instead, it returns a presigned PUT for the caller to upload
 directly and confirm with `finish_asset_upload`, which suits large files.
 
+## In the browser (WebMCP)
+
+Agent browsers that implement [WebMCP](https://developer.chrome.com/docs/ai/webmcp) let a page
+register tools directly with the tab through `document.modelContext`. The editor can expose its
+live context this way, which the remote server cannot see: mount `WebMcpServer` from
+`@rblocks/mcp/web` as a child of `Main`.
+
+```tsx
+import { Main } from '@rblocks/core/app'
+import { WebMcpServer } from '@rblocks/mcp/web'
+
+;<Main {...props}>
+  <WebMcpServer />
+</Main>
+```
+
+| Tool                                    | Reports                                                                                                                                      |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_editor_context`                    | The route (`kind` and `rowId` as the server tools take them), the open document and its sync state, drilled-into symbols, the selected node. |
+| `get_open_document`                     | The shown document live from the editing session, in the shape `get_document` returns; registered only while a document is open.             |
+| `list_components`, `describe_component` | The component catalogue, exactly as the server tools describe it.                                                                            |
+| `edit_open_document`                    | The same ops as `edit_document`, applied to the shown document as one undo step; registered only for users holding `content:write`.          |
+
+The tools run as the signed-in user. While `edit_open_document` writes, the touched nodes carry
+an editing marker labelled "via WebMCP" for everyone in the room, the editing user included. Nothing registers where the browser has no `modelContext`. In Chrome, enable
+`chrome://flags/#enable-webmcp-testing`; elsewhere, install `initializeWebMCPPolyfill()` from
+`@mcp-b/webmcp-polyfill` before the editor mounts (development only) and inspect the tools with
+`await document.modelContext.getTools()` in DevTools.
+
 ## Deployment wiring
 
 The flow spans two origins: the Next.js app (MCP resource) and the backend (authorization

@@ -7,11 +7,9 @@ import { GraphQLRequestError } from '@rblocks/core/cms'
 import { ErrorCode } from '@rblocks/core/errors'
 import { describe, expect, it } from 'vitest'
 
-import { CollabSessionError } from '../collab/open-room.js'
-import {
-  toolFailureText,
-  UNAUTHENTICATED_TOOL_MESSAGE,
-} from './failure-text.js'
+import { CollabSessionError } from '#collab/open-room.js'
+
+import { toolFailureText } from './failure-text.js'
 import { ToolError } from './tool-error.js'
 
 const SCHEMA_LEAK =
@@ -61,8 +59,8 @@ describe('toolFailureText', () => {
         { message: 'jwt expired', code: UNAUTHENTICATED_CODE },
       ]),
     ]) {
-      expect(toolFailureText('find_documents', error)).toBe(
-        UNAUTHENTICATED_TOOL_MESSAGE,
+      expect(toolFailureText('find_documents', error)).toMatch(
+        /re-authenticate/iu,
       )
     }
   })

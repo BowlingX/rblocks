@@ -2,9 +2,8 @@ import { encodeBlankDocBase64 } from '@rblocks/core/cms'
 import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
 import { z } from 'zod'
 
-import type { GraphQLClient } from '../graphql/client.js'
-import type { DocumentTypeDescriptor } from '../registry/document-types.js'
-import type { ToolServer } from './guard.js'
+import type { GraphQLClient } from '#graphql/client.js'
+import type { DocumentTypeDescriptor } from '#registry/document-types.js'
 
 import {
   AddTemplateNodeMutation,
@@ -12,7 +11,10 @@ import {
   CreateDocumentFromTemplateMutation,
   CreateDocumentMutation,
   CreateSymbolMutation,
-} from '../graphql/operations.js'
+} from '#graphql/operations.js'
+
+import type { ToolServer } from './guard.js'
+
 import { documentIdOf, resolveTreeRow } from './resolve-row.js'
 import { errorResult, jsonResult } from './result.js'
 import { SLUG_DESCRIPTION, SLUG_PATTERN } from './slug.js'

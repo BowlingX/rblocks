@@ -3,7 +3,8 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import { matchesWildcardPath } from '@rblocks/core/cms'
 import { isRichText } from '@rblocks/core/yjs'
 
-import type { RichTextConstraint } from '../registry/richtext-constraints.js'
+import type { RichTextConstraint } from '#registry/richtext-constraints.js'
+
 import type { RuntimeCheckContext } from './check-context.js'
 import type { EditOp, RichTextEditStep } from './ops.js'
 import type { JsonNode } from './pm-json.js'

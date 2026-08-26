@@ -11,10 +11,12 @@ import {
 import { Node as PmNode, type Schema } from '@tiptap/pm/model'
 import { z } from 'zod'
 
-import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
+import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js'
+
+import { linksEnabled } from '#registry/richtext-constraints.js'
+
 import type { JsonNode } from './pm-json.js'
 
-import { linksEnabled } from '../registry/richtext-constraints.js'
 import { walkPmJson } from './pm-json.js'
 
 const ALLOWED_HEADING_LEVELS = new Set<number>(HEADING_LEVELS)

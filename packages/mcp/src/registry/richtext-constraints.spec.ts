@@ -2,20 +2,17 @@ import { registerCmsMeta } from '@rblocks/core/schema/meta'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import type { RichTextConstraint } from './richtext-constraints.js'
-
 import {
   PAGE_ROW,
   PAGE_TARGET,
   READY_IMAGE,
-} from '../edit/__fixtures__/resolutions.js'
-import { resolvedRichTextProblems } from '../edit/bag-checks.js'
-import { walkRichText } from '../edit/pm-json.js'
-import {
-  collectRichTextConstraints,
-  EXAMPLE_ASSET_ID,
-  EXAMPLE_ROW_ID,
-} from './richtext-constraints.js'
+} from '#edit/__fixtures__/resolutions.js'
+import { resolvedRichTextProblems } from '#edit/bag-checks.js'
+import { walkRichText } from '#edit/pm-json.js'
+
+import type { RichTextConstraint } from './richtext-constraints.js'
+
+import { collectRichTextConstraints } from './richtext-constraints.js'
 
 function richtext(meta: Record<string, unknown>) {
   return registerCmsMeta(z.object({}).loose(), {
@@ -250,8 +247,8 @@ describe('collectRichTextConstraints', () => {
 function exampleProblems(constraint: RichTextConstraint) {
   const example: unknown = JSON.parse(
     JSON.stringify(constraint.example)
-      .replaceAll(EXAMPLE_ASSET_ID, READY_IMAGE.id)
-      .replaceAll(EXAMPLE_ROW_ID, PAGE_ROW),
+      .replaceAll(/<assetId[^>]*>/gu, READY_IMAGE.id)
+      .replaceAll(/<rowId[^>]*>/gu, PAGE_ROW),
   )
   return resolvedRichTextProblems([example], example, constraint, {
     links: new Map([[PAGE_ROW, PAGE_TARGET]]),

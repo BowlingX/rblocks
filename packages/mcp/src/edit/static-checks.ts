@@ -1,4 +1,5 @@
-import type { ComponentDescriptor } from '../registry/project-schema.js'
+import type { ComponentDescriptor } from '#registry/project-schema.js'
+
 import type { EditOp, RichTextEditStep } from './ops.js'
 
 import { editContentBlocks } from './ops.js'

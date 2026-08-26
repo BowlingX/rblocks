@@ -8,7 +8,7 @@ import { ErrorCode } from '@rblocks/core/errors'
 
 import { ToolError } from './tool-error.js'
 
-export const UNAUTHENTICATED_TOOL_MESSAGE =
+const UNAUTHENTICATED_TOOL_MESSAGE =
   'The request was not authenticated; the access token may have expired. Re-authenticate and try again.'
 
 const FORWARDABLE_CODES = new Set<string>(Object.values(ErrorCode))

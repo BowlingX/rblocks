@@ -1,5 +1,6 @@
-import type { FieldConstraints } from '../registry/field-constraints.js'
-import type { ComponentDescriptor } from '../registry/project-schema.js'
+import type { FieldConstraints } from '#registry/field-constraints.js'
+import type { ComponentDescriptor } from '#registry/project-schema.js'
+
 import type { EditOp } from './ops.js'
 
 import { fieldBagOf } from './ops.js'

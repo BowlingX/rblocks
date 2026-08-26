@@ -1,15 +1,16 @@
 import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
 import { z } from 'zod'
 
-import type { GraphQLClient } from '../../graphql/client.js'
-import type { ToolServer } from '../guard.js'
+import type { GraphQLClient } from '#graphql/client.js'
+import type { ToolServer } from '#tools/guard.js'
 
 import {
   CreateDocumentVariantMutation,
   HighestVariantOrderQuery,
-} from '../../graphql/operations.js'
-import { documentIdOf, resolveTreeRow } from '../resolve-row.js'
-import { errorResult, jsonResult } from '../result.js'
+} from '#graphql/operations.js'
+import { documentIdOf, resolveTreeRow } from '#tools/resolve-row.js'
+import { errorResult, jsonResult } from '#tools/result.js'
+
 import { DOCUMENT_STATUSES, scheduleWindowRule } from './resolve.js'
 
 const DESCRIPTION = [

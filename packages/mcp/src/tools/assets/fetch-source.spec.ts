@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { ToolError } from '../tool-error.js'
+import { ToolError } from '#tools/tool-error.js'
+
 import { localServer } from './__fixtures__/local-server.js'
 import { fetchSource } from './fetch-source.js'
 

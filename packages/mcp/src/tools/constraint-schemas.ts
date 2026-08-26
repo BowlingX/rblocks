@@ -1,8 +1,8 @@
 import { LINK_KINDS } from '@rblocks/core/tiptap/schema'
 import { z } from 'zod'
 
-import type { ReferenceFieldConstraint } from '../registry/reference-fields.js'
-import type { RichTextConstraint } from '../registry/richtext-constraints.js'
+import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
+import type { RichTextConstraint } from '#registry/richtext-constraints.js'
 
 /**
  * The toolbar vocabulary exists in core as a type only, so the wire carries strings; the type is

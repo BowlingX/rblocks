@@ -621,6 +621,9 @@ importers:
       '@hocuspocus/provider':
         specifier: ^4.4.0
         version: 4.4.0(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32)
+      '@mcp-b/react-webmcp':
+        specifier: ^5.0.1
+        version: 5.0.1(react@19.2.7)
       '@modelcontextprotocol/hono':
         specifier: ^2.0.0
         version: 2.0.0(@modelcontextprotocol/server@2.0.0)(hono@4.12.30)
@@ -655,6 +658,9 @@ importers:
         specifier: ^4.4.3
         version: 4.4.3
     devDependencies:
+      '@apollo/client':
+        specifier: ^4.2.8
+        version: 4.2.8(graphql-ws@6.0.8(graphql@16.14.2)(ws@8.21.0))(graphql@16.14.2)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rxjs@7.8.2)
       '@graphql-codegen/cli':
         specifier: ^6.2.1
         version: 6.2.1(@parcel/watcher@2.5.6)(@types/node@25.6.0)(@typescript/typescript6@6.0.2)(graphql@16.14.2)(supports-color@10.2.2)
@@ -664,12 +670,18 @@ importers:
       '@modelcontextprotocol/client':
         specifier: ^2.0.0
         version: 2.0.0
+      '@types/react':
+        specifier: ^19.2.17
+        version: 19.2.17
       '@types/ws':
         specifier: ^8.18.1
         version: 8.18.1
       '@vitest/coverage-v8':
         specifier: ^4.1.4
         version: 4.1.10(@vitest/browser@4.1.10)(vitest@4.1.10)
+      react:
+        specifier: 19.2.7
+        version: 19.2.7
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -691,6 +703,9 @@ importers:
       '@henriquecarv/znv':
         specifier: ^0.6.4
         version: 0.6.4(zod@4.4.3)
+      '@mcp-b/webmcp-polyfill':
+        specifier: ^5.0.1
+        version: 5.0.1
       '@rblocks/core':
         specifier: workspace:*
         version: link:../core
@@ -3006,6 +3021,24 @@ packages:
     resolution: {integrity: sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg==}
     engines: {node: '>=18'}
     hasBin: true
+
+  '@mcp-b/react-webmcp@5.0.1':
+    resolution: {integrity: sha512-VSqLAeVC4xDeOfdYO+qihzdjdgYKRzkge0/R3muld3Pu20UA4bWUVH0g0vLzcXNzFrBAG5/nW1EpdBV7Mh83Pw==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: 19.2.7
+
+  '@mcp-b/webmcp-polyfill@5.0.1':
+    resolution: {integrity: sha512-xw/7f0bu4dsqWaGCE4RbB5/nkkbczeIP6NNeatE61Yxfpfp3r2E7pdgHmtYKb3oZ2BxROiM/yWkgiM3Ol0nkjA==}
+    engines: {node: '>=20'}
+
+  '@mcp-b/webmcp-ts-sdk@5.0.1':
+    resolution: {integrity: sha512-0o/mtUCjJSLw6l/81Yexnd6pXTYw1tZN2a7/e5zaMM5UWp/97vXhh5ktwfbodwu//L8/Rag7n69++rnhhE8zxw==}
+    engines: {node: '>=20'}
+
+  '@mcp-b/webmcp-types@5.0.1':
+    resolution: {integrity: sha512-UN7GsTrudXoMWxTL6n6451C19r5nsBzU4WLovRC6YVFnOJk3N5qYwmQySAISEi/0fcWkRDcT3OqAee7/jrl1iA==}
+    engines: {node: '>=20'}
 
   '@mdx-js/mdx@3.1.1':
     resolution: {integrity: sha512-f6ZO2ifpwAQIpzGWaBQT2TXxPv6z3RBzQKpVftEWN78Vl/YweF1uwussDx8ECAXVtr3Rs89fKyG9YlzUs9DyGQ==}
@@ -10330,6 +10363,12 @@ packages:
     peerDependencies:
       react: 19.2.7
 
+  usewebmcp@5.0.1:
+    resolution: {integrity: sha512-MVxCozpctsGtdNiWqE2kPDunVfvWLCNYR3Orjm6Zqpflf/IYZIRCaJ2SBbSp6aIWBjlL5huLqU0xlvPoTHSg4Q==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: 19.2.7
+
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
 
@@ -12841,6 +12880,30 @@ snapshots:
     transitivePeerDependencies:
       - encoding
       - supports-color
+
+  '@mcp-b/react-webmcp@5.0.1(react@19.2.7)':
+    dependencies:
+      '@mcp-b/webmcp-polyfill': 5.0.1
+      '@mcp-b/webmcp-ts-sdk': 5.0.1
+      '@mcp-b/webmcp-types': 5.0.1
+      '@modelcontextprotocol/client': 2.0.0
+      react: 19.2.7
+      usewebmcp: 5.0.1(react@19.2.7)
+
+  '@mcp-b/webmcp-polyfill@5.0.1':
+    dependencies:
+      '@mcp-b/webmcp-types': 5.0.1
+      '@standard-schema/spec': 1.1.0
+
+  '@mcp-b/webmcp-ts-sdk@5.0.1':
+    dependencies:
+      '@mcp-b/webmcp-polyfill': 5.0.1
+      '@mcp-b/webmcp-types': 5.0.1
+      '@modelcontextprotocol/server': 2.0.0
+
+  '@mcp-b/webmcp-types@5.0.1':
+    dependencies:
+      '@modelcontextprotocol/server': 2.0.0
 
   '@mdx-js/mdx@3.1.1(supports-color@10.2.2)':
     dependencies:
@@ -20669,6 +20732,12 @@ snapshots:
 
   use-sync-external-store@1.6.0(react@19.2.7):
     dependencies:
+      react: 19.2.7
+
+  usewebmcp@5.0.1(react@19.2.7):
+    dependencies:
+      '@mcp-b/webmcp-polyfill': 5.0.1
+      '@mcp-b/webmcp-types': 5.0.1
       react: 19.2.7
 
   util-deprecate@1.0.2: {}

@@ -4,11 +4,33 @@
   "private": true,
   "license": "FSL-1.1-ALv2",
   "type": "module",
+  "imports": {
+    "#*": {
+      "development": "./src/*/index.ts",
+      "types": "./dist/*/index.d.ts",
+      "import": "./dist/*/index.js"
+    },
+    "#*.js": {
+      "development": "./src/*.ts",
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    },
+    "#*.jsx": {
+      "development": "./src/*.tsx",
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
   "exports": {
     ".": {
       "development": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./web": {
+      "development": "./src/web/index.ts",
+      "types": "./dist/web/index.d.ts",
+      "import": "./dist/web/index.js"
     }
   },
   "scripts": {
@@ -23,6 +45,7 @@
   "dependencies": {
     "@graphql-typed-document-node/core": "^3.2.0",
     "@hocuspocus/provider": "^4.4.0",
+    "@mcp-b/react-webmcp": "^5.0.1",
     "@modelcontextprotocol/hono": "^2.0.0",
     "@modelcontextprotocol/server": "^2.0.0",
     "@rblocks/core": "workspace:*",
@@ -36,15 +59,22 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@apollo/client": "^4.2.8",
     "@graphql-codegen/cli": "^6.2.1",
     "@graphql-codegen/client-preset": "^5.2.4",
     "@modelcontextprotocol/client": "^2.0.0",
+    "@types/react": "^19.2.17",
     "@types/ws": "^8.18.1",
     "@vitest/coverage-v8": "^4.1.4",
+    "react": "^19.2.7",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-7": "npm:typescript@^7.0.2",
     "vite": "^8.1.5",
     "vitest": "^4.1.10"
+  },
+  "peerDependencies": {
+    "@apollo/client": "^4",
+    "react": "^19"
   },
   "engines": {
     "node": ">=22"

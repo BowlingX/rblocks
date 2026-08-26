@@ -2,14 +2,15 @@ import type { ResultOf, VariablesOf } from '@graphql-typed-document-node/core'
 
 import { z } from 'zod'
 
-import type { GraphQLClient } from '../../graphql/client.js'
+import type { GraphQLClient } from '#graphql/client.js'
 
 import {
   SymbolChildOrdersQuery,
   TemplateChildOrdersQuery,
   TreeChildOrdersQuery,
-} from '../../graphql/operations.js'
-import { STAMP_SHAPE, stampOf } from '../stamps.js'
+} from '#graphql/operations.js'
+import { STAMP_SHAPE, stampOf } from '#tools/stamps.js'
+
 import {
   AddAssetFolderMutation,
   AddDocumentFolderMutation,

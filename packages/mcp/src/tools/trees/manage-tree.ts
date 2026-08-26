@@ -2,15 +2,17 @@ import { nextOrderIndex, orderIndexBetween } from '@rblocks/core/cms/tree-order'
 import { isUuid } from '@rblocks/core/utils/uuid'
 import { z } from 'zod'
 
-import type { GraphQLClient } from '../../graphql/client.js'
-import type { ToolServer } from '../guard.js'
+import type { GraphQLClient } from '#graphql/client.js'
+import type { ToolServer } from '#tools/guard.js'
+
+import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '#scopes.js'
+import { jsonResult } from '#tools/result.js'
+import { SLUG_DESCRIPTION, SLUG_PATTERN } from '#tools/slug.js'
+import { STAMP_NOTE } from '#tools/stamps.js'
+import { ToolError } from '#tools/tool-error.js'
+
 import type { TreeName, TreeRow } from './descriptors.js'
 
-import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '../../scopes.js'
-import { jsonResult } from '../result.js'
-import { SLUG_DESCRIPTION, SLUG_PATTERN } from '../slug.js'
-import { STAMP_NOTE } from '../stamps.js'
-import { ToolError } from '../tool-error.js'
 import { projectRows, TREE_KINDS, TREES, TreeRowSchema } from './descriptors.js'
 
 const DESCRIPTION = [

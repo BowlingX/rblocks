@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '#scopes.js'
+import { STAMPS } from '#tools/__fixtures__/stamps.js'
+import {
+  answer,
+  callTool,
+  recordingClient,
+} from '#tools/__fixtures__/tool-harness.js'
+
 import type { ManageTreeInput } from './manage-tree.js'
 
-import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '../../scopes.js'
-import { STAMPS } from '../__fixtures__/stamps.js'
-import { answer, callTool, recordingClient } from '../tool-harness.js'
 import { registerManageTreeTool } from './manage-tree.js'
 import {
   AddDocumentFolderMutation,

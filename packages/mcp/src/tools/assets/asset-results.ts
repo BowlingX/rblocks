@@ -3,10 +3,11 @@ import type { ResultOf } from '@graphql-typed-document-node/core'
 import type {
   AssetTreeHeadFragment,
   AssetTreeRowFragment,
-} from '../../graphql/operations.js'
-import type { AssetResult, TreeResult } from './result-schemas.js'
+} from '#graphql/operations.js'
 
-import { stampOf } from '../stamps.js'
+import { stampOf } from '#tools/stamps.js'
+
+import type { AssetResult, TreeResult } from './result-schemas.js'
 
 type AssetTreeRow = ResultOf<typeof AssetTreeRowFragment>
 

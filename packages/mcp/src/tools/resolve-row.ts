@@ -1,18 +1,12 @@
-import { z } from 'zod'
-
-import type { GraphQLClient } from '../graphql/client.js'
+import type { GraphQLClient } from '#graphql/client.js'
 
 import {
   ResolvePageQuery,
   ResolveSymbolQuery,
   ResolveTemplateQuery,
-} from '../graphql/operations.js'
+} from '#graphql/operations.js'
 
-export const TreeKindSchema = z
-  .enum(['page', 'symbol', 'template'])
-  .describe('Which tree the row belongs to. Defaults to pages.')
-
-export type TreeKind = z.infer<typeof TreeKindSchema>
+import type { TreeKind } from './tree-kind.js'
 
 /** A row id is only meaningful alongside the tree it came from; each has its own root field. */
 export async function resolveTreeRow(

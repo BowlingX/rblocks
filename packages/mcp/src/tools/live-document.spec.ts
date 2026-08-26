@@ -1,31 +1,24 @@
 import { createPageDocument } from '@rblocks/core/cms'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { z } from 'zod'
 
-import { readMetadata } from './read-live.js'
+import { heroRegistry } from '#edit/__fixtures__/registry.js'
 
-const registry = {
-  hero: {
-    type: 'hero' as const,
-    props: z.object({ title: z.string().default('') }),
-    externalFields: [],
-  },
-}
+import { readLiveFields } from './live-document.js'
 
 function makeDoc() {
-  return createPageDocument({ ydoc: new Y.Doc(), registry })
+  return createPageDocument({ ydoc: new Y.Doc(), registry: heroRegistry })
 }
 
-describe('readMetadata', () => {
+describe('readLiveFields', () => {
   it('reports null before anything writes metadata', () => {
-    expect(readMetadata(makeDoc())).toBeNull()
+    expect(readLiveFields(makeDoc()).metadata).toBeNull()
   })
 
   it('does not materialise the fields map just by reading', () => {
     // Reading must not dirty the room: the write would sync to every editor as a change nobody made.
     const doc = makeDoc()
-    readMetadata(doc)
+    readLiveFields(doc)
     expect(doc.getMetaFields()).toBeNull()
   })
 
@@ -34,7 +27,7 @@ describe('readMetadata', () => {
     const fields = doc.getMetaFieldsProxy() as Record<string, unknown>
     fields['title'] = 'Discover Greece'
     fields['noIndex'] = false
-    expect(readMetadata(doc)).toEqual({
+    expect(readLiveFields(doc).metadata).toEqual({
       title: 'Discover Greece',
       noIndex: false,
     })

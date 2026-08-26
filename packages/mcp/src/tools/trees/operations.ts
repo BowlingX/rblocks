@@ -1,4 +1,4 @@
-import { graphql } from '../../gql/gql.js'
+import { graphql } from '#gql/gql.js'
 
 /** Same columns under four type names, spelled out per tree, projected as one shape. */
 export const DocumentSubtreeQuery = graphql(`

@@ -50,6 +50,28 @@ describe('computeRemoteEditingTargets', () => {
     ])
   })
 
+  it("shows the own client's claims an agent holds on its behalf", () => {
+    const awareness = awarenessOf({
+      1: {
+        user: USER,
+        editing: {
+          doc: 'root',
+          targets: [{ node: 'a' }, { node: 'b', via: 'WebMCP' }],
+        },
+      },
+    })
+    expect(computeRemoteEditingTargets(awareness, 'root')).toEqual([
+      {
+        name: 'Agent',
+        color: '#123456',
+        kind: 'agent',
+        via: 'WebMCP',
+        node: 'b',
+        parallel: false,
+      },
+    ])
+  })
+
   it('skips the own client', () => {
     const awareness = awarenessOf({
       1: {

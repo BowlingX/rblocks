@@ -5,11 +5,13 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { z } from 'zod'
 
-import type { ComponentDescriptor } from '../registry/project-schema.js'
+import type { ComponentDescriptor } from '#registry/project-schema.js'
+
+import { projectDocumentTypeRegistry } from '#registry/document-types.js'
+import { collectReferenceFields } from '#registry/reference-fields.js'
+
 import type { EditOp } from './ops.js'
 
-import { projectDocumentTypeRegistry } from '../registry/document-types.js'
-import { collectReferenceFields } from '../registry/reference-fields.js'
 import { linkedDoc } from './__fixtures__/pm.js'
 import {
   PAGE_ROW,

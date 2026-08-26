@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import type { UpdateAssetInput } from './update-asset.js'
-
 import {
   AssetMetadataQuery,
   UpdateAssetMetadataMutation,
-} from '../../graphql/operations.js'
-import { answer, callTool, recordingClient } from '../tool-harness.js'
-import { RenameAssetNodeMutation } from '../trees/operations.js'
+} from '#graphql/operations.js'
+import {
+  answer,
+  callTool,
+  recordingClient,
+} from '#tools/__fixtures__/tool-harness.js'
+import { RenameAssetNodeMutation } from '#tools/trees/operations.js'
+
+import type { UpdateAssetInput } from './update-asset.js'
+
 import { registerUpdateAssetTool } from './update-asset.js'
 
 let client = recordingClient()

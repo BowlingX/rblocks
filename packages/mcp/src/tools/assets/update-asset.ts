@@ -1,15 +1,15 @@
 import { z } from 'zod'
 
-import type { GraphQLClient } from '../../graphql/client.js'
-import type { ToolServer } from '../guard.js'
+import type { GraphQLClient } from '#graphql/client.js'
+import type { ToolServer } from '#tools/guard.js'
 
 import {
   AssetMetadataQuery,
   UpdateAssetMetadataMutation,
-} from '../../graphql/operations.js'
-import { jsonResult } from '../result.js'
-import { ToolError } from '../tool-error.js'
-import { RenameAssetNodeMutation } from '../trees/operations.js'
+} from '#graphql/operations.js'
+import { jsonResult } from '#tools/result.js'
+import { ToolError } from '#tools/tool-error.js'
+import { RenameAssetNodeMutation } from '#tools/trees/operations.js'
 
 const DESCRIPTION = [
   'Update alt text, tags and the custom metadata fields this project defines',

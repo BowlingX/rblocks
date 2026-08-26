@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { BrowseAssetsQuery, SearchAssetsQuery } from '#graphql/operations.js'
+import { STAMPS } from '#tools/__fixtures__/stamps.js'
+import {
+  answer,
+  callTool,
+  recordingClient,
+} from '#tools/__fixtures__/tool-harness.js'
+
 import type { FindAssetsInput } from './find-assets.js'
 
-import {
-  BrowseAssetsQuery,
-  SearchAssetsQuery,
-} from '../../graphql/operations.js'
-import { STAMPS } from '../__fixtures__/stamps.js'
-import { answer, callTool, recordingClient } from '../tool-harness.js'
 import { registerAssetTools } from './find-assets.js'
 
 let client = recordingClient()

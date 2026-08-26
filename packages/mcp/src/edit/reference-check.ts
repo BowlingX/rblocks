@@ -5,8 +5,9 @@ import {
   withAuthoredAssetKeys,
 } from '@rblocks/core/fields'
 
-import type { FieldConstraints } from '../registry/field-constraints.js'
-import type { ReferenceFieldConstraint } from '../registry/reference-fields.js'
+import type { FieldConstraints } from '#registry/field-constraints.js'
+import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
+
 import type {
   ReferenceInsideWrite,
   ReferenceTarget,

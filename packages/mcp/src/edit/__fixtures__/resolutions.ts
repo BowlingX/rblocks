@@ -1,5 +1,5 @@
-import type { ResolvedAsset } from '../resolve-assets.js'
-import type { ResolvedLink } from '../resolve-links.js'
+import type { ResolvedAsset } from '#edit/resolve-assets.js'
+import type { ResolvedLink } from '#edit/resolve-links.js'
 
 export const READY_IMAGE: ResolvedAsset = {
   id: crypto.randomUUID(),

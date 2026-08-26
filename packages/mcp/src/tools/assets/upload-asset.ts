@@ -3,31 +3,29 @@ import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
 import { ErrorCode } from '@rblocks/core/errors'
 import { z } from 'zod'
 
-import type { GraphQLClient } from '../../graphql/client.js'
-import type { ToolServer } from '../guard.js'
+import type { GraphQLClient } from '#graphql/client.js'
+import type { ToolServer } from '#tools/guard.js'
+
+import { jsonResult } from '#tools/result.js'
+import { ToolError } from '#tools/tool-error.js'
+import { TREES } from '#tools/trees/descriptors.js'
+
 import type { ProgressReporter } from './upload-lifecycle.js'
 
-import { jsonResult } from '../result.js'
-import { ToolError } from '../tool-error.js'
-import { TREES } from '../trees/descriptors.js'
 import { fetchSource } from './fetch-source.js'
-import {
-  AbortAssetUploadMutation,
-  CreateAssetUploadMutation,
-} from './operations.js'
+import { CreateAssetUploadMutation } from './operations.js'
 import { AssetStateResultSchema } from './result-schemas.js'
 import {
   assertAcceptedMime,
-  finalize,
   limitForContentType,
   progressReporter,
-  putBytes,
   signedHeaders,
   slugFromFilename,
   uploadLimits,
   waitForReady,
   widestLimit,
   withSlugSuffix,
+  storeUpload,
 } from './upload-lifecycle.js'
 
 /** What this process will buffer; the presign mode has no such ceiling. */
@@ -207,18 +205,7 @@ async function uploadFromSource(
     sizeBytes: fetched.bytes.length,
   })
 
-  try {
-    report('uploading to storage')
-    await putBytes(created, fetched.bytes)
-    report('finalizing')
-    await finalize(gql, created.assetId)
-  } catch (error) {
-    // A pending upload holds one of the caller's slots until it is reaped.
-    await gql(AbortAssetUploadMutation, { assetId: created.assetId }).catch(
-      () => {},
-    )
-    throw error
-  }
+  await storeUpload(gql, created, fetched.bytes, report)
 
   const state = await waitForReady(gql, created.assetId, report)
   return jsonResult({

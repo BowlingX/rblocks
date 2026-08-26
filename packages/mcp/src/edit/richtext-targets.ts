@@ -1,4 +1,4 @@
-import type { FieldConstraints } from '../registry/field-constraints.js'
+import type { FieldConstraints } from '#registry/field-constraints.js'
 
 import { fieldTargets } from './value-paths.js'
 

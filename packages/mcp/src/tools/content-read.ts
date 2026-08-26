@@ -1,10 +1,8 @@
-import type { StaticDocument, StaticNode } from '@rblocks/core/cms/static'
+import type { StaticDocument } from '@rblocks/core/cms/static'
 
 import { z } from 'zod'
 
-import type { GraphQLClient } from '../graphql/client.js'
-import type { ToolServer } from './guard.js'
-import type { LiveReadResult } from './read-live.js'
+import type { GraphQLClient } from '#graphql/client.js'
 
 import {
   DraftDocumentQuery,
@@ -12,17 +10,26 @@ import {
   FindDocumentsQuery,
   FindSymbolsQuery,
   FindTemplatesQuery,
-} from '../graphql/operations.js'
+} from '#graphql/operations.js'
+
+import type { ToolServer } from './guard.js'
+
+import {
+  LIVE_CONTENT_NOTE,
+  LiveFieldsSchema,
+  type LiveReadResult,
+  liveFieldsOf,
+  METADATA_NOTE,
+} from './live-document.js'
 import {
   defaultVariantIdOf,
   documentIdOf,
   type ResolvedTreeRow,
   resolveTreeRow,
-  type TreeKind,
-  TreeKindSchema,
 } from './resolve-row.js'
 import { errorResult, jsonResult } from './result.js'
 import { STAMP_NOTE, STAMP_SHAPE, stampOf } from './stamps.js'
+import { type TreeKind, TreeKindSchema } from './tree-kind.js'
 import {
   selectVariant,
   VariantSummarySchema,
@@ -43,12 +50,13 @@ const FIND_DESCRIPTION = [
 ].join(' ')
 
 const GET_DESCRIPTION = [
-  "Read a document's content live from the editing session, with the node ids",
-  'edit_document addresses; a slot is `${nodeId}:${slotName}`. Pass the same',
-  '`kind` find_documents searched (pages by default). A `$symbol-ref` node',
-  'places a symbol whose content lives in its own document: read it with',
-  '`kind: "symbol"`. `metadata` is null until something writes it. A stored',
-  "`$link` carries the document's own id, not the row id writes take.",
+  "Read a document's content live from the editing session,",
+  LIVE_CONTENT_NOTE,
+  'Pass the same `kind` find_documents searched (pages by default). A',
+  '`$symbol-ref` node places a symbol whose content lives in its own document:',
+  'read it with `kind: "symbol"`.',
+  METADATA_NOTE,
+  "A stored `$link` carries the document's own id, not the row id writes take.",
   '`assembled: true` returns the page as a reader meets it, symbols expanded,',
   'for review only: its ids cannot be edited, it carries no metadata, and',
   'templates have no assembled form.',
@@ -112,19 +120,6 @@ const FindOutputSchema = z.object({
   results: z.array(DocumentRowSchema),
 })
 
-const StaticNodeSchema: z.ZodType<StaticNode, StaticNode> = z.lazy(() =>
-  z.object({
-    id: z
-      .string()
-      .describe('The id edit_document addresses; a slot is `id:slotName`.'),
-    type: z.string(),
-    props: z.record(z.string(), z.unknown()),
-    slotName: z.string().optional(),
-    symbolId: z.string().optional(),
-    children: z.array(StaticNodeSchema),
-  }),
-)
-
 const GetOutputSchema = DocumentRowSchema.extend({
   variantId: z.string().optional(),
   isBaseline: z.boolean().optional(),
@@ -132,15 +127,7 @@ const GetOutputSchema = DocumentRowSchema.extend({
     .array(VariantSummarySchema)
     .optional()
     .describe('Only when the document holds more than one variant.'),
-  content: z.object({ root: z.array(StaticNodeSchema) }).nullish(),
-  metadata: z
-    .record(z.string(), z.unknown())
-    .nullish()
-    .describe('Null until something writes it. Absent when `assembled`.'),
-  names: z
-    .record(z.string(), z.string())
-    .optional()
-    .describe('Editor-facing node names, by node id.'),
+  ...LiveFieldsSchema.shape,
   inlinedSymbolIds: z.array(z.string()).optional(),
 })
 
@@ -214,17 +201,6 @@ function rowFields(node: ResolvedTreeRow): z.infer<typeof DocumentRowSchema> {
   }
 }
 
-function liveFields(
-  live: LiveReadResult,
-): Pick<GetOutput, 'content' | 'metadata' | 'names' | 'inlinedSymbolIds'> {
-  return {
-    content: live.content,
-    metadata: live.metadata,
-    ...(Object.keys(live.names).length > 0 ? { names: live.names } : {}),
-    inlinedSymbolIds: [],
-  }
-}
-
 /** Naming the variant selects the draft; omitting it serves the published mirror, null until publish. */
 async function draftNode(
   gql: GraphQLClient,
@@ -275,7 +251,10 @@ async function variantFields(
     ...(variants.length > 1 ? { variants } : {}),
     ...(args.assembled
       ? await draftOf(deps.gql, args, variantId)
-      : liveFields(await deps.readLive({ variantId, documentId }))),
+      : {
+          ...liveFieldsOf(await deps.readLive({ variantId, documentId })),
+          inlinedSymbolIds: [],
+        }),
   }
 }
 

@@ -1,9 +1,10 @@
 import { z } from 'zod'
 
-import type { GraphQLClient } from '../../graphql/client.js'
-import type { ToolServer } from '../guard.js'
+import type { GraphQLClient } from '#graphql/client.js'
+import type { ToolServer } from '#tools/guard.js'
 
-import { jsonResult } from '../result.js'
+import { jsonResult } from '#tools/result.js'
+
 import { AbortAssetUploadMutation } from './operations.js'
 import { AssetStateResultSchema } from './result-schemas.js'
 import {

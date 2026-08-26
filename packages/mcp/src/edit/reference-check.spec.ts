@@ -2,10 +2,12 @@ import { asset, link } from '@rblocks/core/fields'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import type { ComponentDescriptor } from '../registry/project-schema.js'
+import type { ComponentDescriptor } from '#registry/project-schema.js'
+
+import { collectReferenceFields } from '#registry/reference-fields.js'
+
 import type { ReferenceResolutions } from './reference-check.js'
 
-import { collectReferenceFields } from '../registry/reference-fields.js'
 import {
   PAGE_ROW,
   PAGE_TARGET,

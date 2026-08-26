@@ -4,9 +4,9 @@ import type { ZodType } from 'zod'
 
 import { print } from 'graphql'
 
-import type { GraphQLClient } from '../graphql/client.js'
+import type { GraphQLClient } from '#graphql/client.js'
 
-import { ToolServer } from './guard.js'
+import { ToolServer } from '#tools/guard.js'
 
 export interface ToolResult {
   isError?: boolean

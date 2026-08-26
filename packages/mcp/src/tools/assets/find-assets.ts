@@ -1,17 +1,16 @@
 import { z } from 'zod'
 
-import type { McpBrowseAssetsQuery } from '../../gql/graphql.js'
-import type { GraphQLClient } from '../../graphql/client.js'
-import type { ToolServer } from '../guard.js'
+import type { McpBrowseAssetsQuery } from '#gql/graphql.js'
+import type { GraphQLClient } from '#graphql/client.js'
+import type { ToolServer } from '#tools/guard.js'
+
+import { BrowseAssetsQuery, SearchAssetsQuery } from '#graphql/operations.js'
+import { jsonResult } from '#tools/result.js'
+import { STAMP_NOTE } from '#tools/stamps.js'
+import { ToolError } from '#tools/tool-error.js'
+
 import type { TreeResult } from './result-schemas.js'
 
-import {
-  BrowseAssetsQuery,
-  SearchAssetsQuery,
-} from '../../graphql/operations.js'
-import { jsonResult } from '../result.js'
-import { STAMP_NOTE } from '../stamps.js'
-import { ToolError } from '../tool-error.js'
 import { assetResults, folderResults } from './asset-results.js'
 import {
   ASSET_CATEGORIES,

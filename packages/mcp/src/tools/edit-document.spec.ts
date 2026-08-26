@@ -7,23 +7,25 @@ import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import { z } from 'zod'
 
-import type { ComponentDescriptor } from '../registry/project-schema.js'
-import type { EditDocumentDeps } from './edit-document.js'
+import type { ComponentDescriptor } from '#registry/project-schema.js'
 
 import {
   READY_IMAGE,
   READY_IMAGE_MARKER,
-} from '../edit/__fixtures__/resolutions.js'
-import { projectDocumentTypeRegistry } from '../registry/document-types.js'
+} from '#edit/__fixtures__/resolutions.js'
+import { projectDocumentTypeRegistry } from '#registry/document-types.js'
+
+import type { EditDocumentDeps } from './edit-document.js'
+
 import { editInRoom } from './edit-document.js'
-import { readMetadata } from './read-live.js'
+import { readLiveFields } from './live-document.js'
 
 const roomFake = vi.hoisted(() => ({
   ydoc: null as unknown,
   editing: null as unknown,
 }))
 
-vi.mock('../collab/pool.js', () => ({
+vi.mock('#collab/pool.js', () => ({
   withDocumentRoom: (
     _options: unknown,
     fn: (doc: unknown, editing: unknown) => unknown,
@@ -218,7 +220,9 @@ describe('editInRoom', () => {
     )
 
     expect(outcome.problems).toEqual([])
-    expect(readMetadata(doc)).toEqual({ ogImageUrl: READY_IMAGE_MARKER })
+    expect(readLiveFields(doc).metadata).toEqual({
+      ogImageUrl: READY_IMAGE_MARKER,
+    })
   })
 
   it('settles without applying when validation refuses the batch', async () => {

@@ -10,8 +10,6 @@ import { ErrorCode } from '@rblocks/core/errors'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import type { FindDocumentsInput, GetDocumentInput } from './content-read.js'
-
 import {
   DraftDocumentQuery,
   DraftSymbolQuery,
@@ -19,11 +17,14 @@ import {
   FindSymbolsQuery,
   ResolvePageQuery,
   ResolveSymbolQuery,
-} from '../graphql/operations.js'
-import { createMcpRouteHandler } from '../handler.js'
-import { MCP_REQUIRED_SCOPES } from '../scopes.js'
+} from '#graphql/operations.js'
+import { createMcpRouteHandler } from '#handler.js'
+import { MCP_REQUIRED_SCOPES } from '#scopes.js'
+
+import type { FindDocumentsInput, GetDocumentInput } from './content-read.js'
+
 import { STAMPS } from './__fixtures__/stamps.js'
-import { answer, type QueuedAnswer } from './tool-harness.js'
+import { answer, type QueuedAnswer } from './__fixtures__/tool-harness.js'
 
 const RESOURCE = 'https://app.example.com/api/mcp'
 const HOST = 'app.example.com'
