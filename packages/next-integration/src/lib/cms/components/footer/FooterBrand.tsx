@@ -26,11 +26,11 @@ export function FooterBrand({ brand, contact }: FooterBrandProps) {
         </a>
         <a
           href={`mailto:${contact.email}`}
-          className="text-[13px] font-medium leading-none text-sand/60 hover:text-gold"
+          className="text-[13px] leading-none font-medium text-sand/60 hover:text-gold"
         >
           {contact.email}
         </a>
-        <span className="text-[13px] font-medium leading-relaxed text-sand/60">
+        <span className="text-[13px] leading-relaxed font-medium text-sand/60">
           {contact.address}
         </span>
       </div>

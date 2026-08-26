@@ -24,7 +24,7 @@ export function HeaderDesktopNav({
           <Link
             key={item.__id}
             href={hrefOf(item.link)}
-            className="text-xs font-semibold uppercase tracking-[0.16em] text-navy hover:text-gold"
+            className="text-xs font-semibold tracking-[0.16em] text-navy uppercase hover:text-gold"
           >
             {item.label}
           </Link>
@@ -32,7 +32,7 @@ export function HeaderDesktopNav({
       </nav>
       <Link
         href={ctaHref}
-        className="bg-navy px-6 py-4 text-xs font-bold uppercase tracking-[0.14em] text-sand transition-colors hover:bg-gold"
+        className="bg-navy px-6 py-4 text-xs font-bold tracking-[0.14em] text-sand uppercase transition-colors hover:bg-gold"
       >
         {ctaLabel}
       </Link>

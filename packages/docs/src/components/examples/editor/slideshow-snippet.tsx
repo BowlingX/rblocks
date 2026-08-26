@@ -84,7 +84,7 @@ export function Slideshow({
         {SLIDES.map((slide, i) => (
           <div
             key={slide.title}
-            className={`absolute inset-0 flex items-center justify-center bg-gradient-to-br ${slide.gradient} transition-opacity duration-500 ${
+            className={`absolute inset-0 flex items-center justify-center bg-linear-to-br ${slide.gradient} transition-opacity duration-500 ${
               i === index ? 'opacity-100' : 'opacity-0'
             }`}
           >
@@ -100,7 +100,7 @@ export function Slideshow({
           {SLIDES.map((slide, i) => (
             <span
               key={slide.title}
-              className={`h-1.5 w-1.5 rounded-full ${
+              className={`size-1.5 rounded-full ${
                 i === index ? 'bg-white' : 'bg-white/40'
               }`}
             />

@@ -26,7 +26,7 @@ const ICONS: Record<string, LucideIcon> = {
 export function BadgeIcon({ name }: { name: string }) {
   const Icon = ICONS[name] ?? Check
   return (
-    <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gold text-navy">
+    <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full border border-gold text-navy">
       <Icon size={18} strokeWidth={1.5} />
     </span>
   )

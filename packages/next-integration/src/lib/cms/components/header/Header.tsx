@@ -27,7 +27,7 @@ export function Header({
           <span className="font-display text-[26px] leading-none tracking-[0.24em] text-navy">
             {brand.name}
           </span>
-          <span className="text-[8px] font-bold uppercase tracking-[0.4em] text-gold">
+          <span className="text-[8px] font-bold tracking-[0.4em] text-gold uppercase">
             {brand.eyebrow}
           </span>
         </Link>

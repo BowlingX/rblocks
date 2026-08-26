@@ -33,12 +33,15 @@ importers:
       oxlint:
         specifier: ^1.78.0
         version: 1.78.0
+      oxlint-tailwindcss:
+        specifier: ^1.10.0
+        version: 1.10.0
       playwright:
         specifier: ^1.61.0
         version: 1.61.0
       super-release:
-        specifier: ^1.13.1
-        version: 1.13.1
+        specifier: ^1.13.2
+        version: 1.13.2
       turbo:
         specifier: ^2.10.5
         version: 2.10.5
@@ -609,46 +612,6 @@ importers:
       zod:
         specifier: ^4.4.3
         version: 4.4.3
-
-  packages/example:
-    dependencies:
-      '@rblocks/core':
-        specifier: workspace:*
-        version: link:../core
-      '@tailwindcss/postcss':
-        specifier: ^4.3.1
-        version: 4.3.1
-      next:
-        specifier: ^16.3.3
-        version: 16.3.3(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(sass@1.97.3)
-      postcss:
-        specifier: ^8.5.23
-        version: 8.5.23
-      react:
-        specifier: 19.2.7
-        version: 19.2.7
-      react-dom:
-        specifier: 19.2.7
-        version: 19.2.7(react@19.2.7)
-      tailwindcss:
-        specifier: ^4.3.0
-        version: 4.3.1
-      yjs:
-        specifier: ^13.6.32
-        version: 13.6.32
-    devDependencies:
-      '@swc/plugin-formatjs':
-        specifier: 9.14.1
-        version: 9.14.1
-      '@types/react':
-        specifier: ^19.2.17
-        version: 19.2.17
-      '@types/react-dom':
-        specifier: ^19.2.3
-        version: 19.2.3(@types/react@19.2.17)
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
 
   packages/mcp:
     dependencies:
@@ -4876,6 +4839,9 @@ packages:
   '@tailwindcss/node@4.3.1':
     resolution: {integrity: sha512-6NDaqRoAMSXD1mr/RXu0HBvNE9a2n5tHPsxu9XHLws8o4Twes5rBM2205SUUiJ9goAtadrN6xTGX0UDEwp/N4A==}
 
+  '@tailwindcss/node@4.3.3':
+    resolution: {integrity: sha512-/T8IKEsf9VTU6tLjgC7+sv2mOPtQxzE2jMw7u4Tt40Tx+QSZxpzh95/H6cMKoja9XuW7iMdLJYBB0o9G1CaAgg==}
+
   '@tailwindcss/oxide-android-arm64@4.3.1':
     resolution: {integrity: sha512-SVlyf61g374l5cHyg8x9kf5xmLcOaxvOTsbsqDnSsDJaKOEFZ7GCvi84VAVGpxojYOs1+3K6M0UjXfqPU8vmOQ==}
     engines: {node: '>= 20'}
@@ -6994,6 +6960,10 @@ packages:
     resolution: {integrity: sha512-aNnGCvbJ/RIyWo1IuhNdVjnNF+EjH9wpzpNHt+ci/m9He9LJvUN8wrCcXjp9cWsGNAuvSpVFTx/vraAFQ8qGjQ==}
     engines: {node: '>=10.13.0'}
 
+  enhanced-resolve@5.24.5:
+    resolution: {integrity: sha512-L1l8TNvomm6UVW5B253AGxQagSQr+vGwhMlrrfRS2qmhx46AMpMVJKQYLvWYbysTMY8VoicOvzHzoHMbyzB+4A==}
+    engines: {node: '>=10.13.0'}
+
   entities@4.5.0:
     resolution: {integrity: sha512-V0hjH4dGPh9Ao5p0MoRY6BVqtwCjhz6vI5LT8AJ55H+4g9/4vbHx1I54fS0XuclLhDHArPQCiMjDxjaL8fPxhw==}
     engines: {node: '>=0.12'}
@@ -8886,6 +8856,10 @@ packages:
       vite-plus:
         optional: true
 
+  oxlint-tailwindcss@1.10.0:
+    resolution: {integrity: sha512-6N1wI7zk1d978xhg+YS6Difg2eOKdK5QRYORLq3q3U8CLUoiZ75FyyVN1eAb2RWHIeKXjRCFkGVegsQmV6HXTg==}
+    engines: {node: '>=20'}
+
   oxlint@1.78.0:
     resolution: {integrity: sha512-QgQePuxIqKOzo1KSjG2EnITEeWvWnKAm77eq8nrMtf6AGoA+zyGc4PFYtDNJSD25g/ibOwfQ851hZ4/SPkMVoA==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -9974,38 +9948,38 @@ packages:
     resolution: {integrity: sha512-WHkws2ZflZe41zj6AolvvmaTrWds/VuyeYr9iPVv/oQeaIoVxMKaushfFWpOGDT+GuBrM/sVqF8KUCYQlSSTdQ==}
     engines: {node: '>=18'}
 
-  super-release-darwin-arm64@1.11.1:
-    resolution: {integrity: sha512-i9tVSwqnWo7E/Dvu6vsZWuJThwELAPDJQPMP+g1b8AyMUmUk+U1u2+efRDQqt23MyKzCfTWn0/ibAnEZuNlXCQ==}
+  super-release-darwin-arm64@1.11.2:
+    resolution: {integrity: sha512-dk8sBPcIaoSBN/UBoXJtNPL4WUeJ7Yq/UZljnRMNK6IppabCX+71OTYXjREiPmHyT0mlzPML0yYyqCexGq648A==}
     cpu: [arm64]
     os: [darwin]
     hasBin: true
 
-  super-release-darwin-x64@1.11.1:
-    resolution: {integrity: sha512-9ZAR3TPaVk5Lb9h5vqyRdRgPSOH0YgXv5otZK67lMqtMCZ1jiyFSFV5KlLZ50qRSvm0Rha8P0fLkUlnP4pVajA==}
+  super-release-darwin-x64@1.11.2:
+    resolution: {integrity: sha512-D97iZ1QfLDjo1RNwk7763SVjKQTfuoCTVKEhB4GDDSzyFUa0KoSEmUHPepmb2Ux99+TcO/qp33dkk4/FIgRAHQ==}
     cpu: [x64]
     os: [darwin]
     hasBin: true
 
-  super-release-linux-arm64@1.11.1:
-    resolution: {integrity: sha512-3t983RthLpss0Dlg+HyFJ3IGkZ4ETnTnllz2dRr9blw66tiF5OeH6hOlw6C3i6CN54/8uREMa4KH48oMDmtrNA==}
+  super-release-linux-arm64@1.11.2:
+    resolution: {integrity: sha512-SMyBrD3h1hADxaFoeCFS/4V7qiYEprJcC1Q0DFkCGUSpWAZ9jCdzEs8TCZAhXSh4zNIC+1Iyplf6lGyfUV9Z1g==}
     cpu: [arm64]
     os: [linux]
     hasBin: true
 
-  super-release-linux-x64@1.11.1:
-    resolution: {integrity: sha512-Ajv/Y7iskxjtxunMnCvnUmtyXIpKp2wGXdqpqNsjd9sELTNqvo/5Brk1Un5l+lmMCXi9pJP1lUQbKz4Ymjo+mA==}
+  super-release-linux-x64@1.11.2:
+    resolution: {integrity: sha512-n+848VSqul+ID7LljutHV7j4ko9n49kAUuVlMoogxT9HDJJp8FTJd/BCs5AMgQaQHEReaxZcux6cLs7VnX2kAg==}
     cpu: [x64]
     os: [linux]
     hasBin: true
 
-  super-release-windows-x64@1.11.1:
-    resolution: {integrity: sha512-5Q2YRLGSFZ/v73tZjueSt7kKxluwndaTCLfYlRtuGis24bE5ENYZv5U+sFXQeP3wyRtL9jjDs4FzxrM1GacA7g==}
+  super-release-windows-x64@1.11.2:
+    resolution: {integrity: sha512-ECeL3sSyHrKfi7gr1P7KCF8+lJbTLHKaY10Sg7vuAvb+glrXv/KdJy+9R079zm7DJNoepHE7XpSSOkZ2WcYpKw==}
     cpu: [x64]
     os: [win32]
     hasBin: true
 
-  super-release@1.13.1:
-    resolution: {integrity: sha512-E8G4ofhZJ4IknBc6XF7hBgI1NZq8h1NzjsI1U05ALum/QKImMZ/FiJ+0bLLKvSh2Q8Kk1PIyhljW+3E+uIVawg==}
+  super-release@1.13.2:
+    resolution: {integrity: sha512-UAx2QjZ+7aTIQGk0cRMlH+6YeW+F1NQXVqvHf1DrJVFnWEpd+JPq8pJdMJ1TQjUA28V1A8G3IJqhl7b9LAq51g==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -10048,6 +10022,9 @@ packages:
 
   tailwindcss@4.3.1:
     resolution: {integrity: sha512-hk+TB1m+K8CYNrP6rjQaq/Y+4Zylwpa87mLYBKCunwnnQ9p+fHb7kmSfGqyEJoxF/O6CDyABWVFEafNSYKll+Q==}
+
+  tailwindcss@4.3.3:
+    resolution: {integrity: sha512-gOhV3P7ufE62QDGg1zVaTgCR+EtPv92k2nIhVcVKcLmxT1sUBsQGhnZj175j+MqRt4zLF7ic+sCYjfhxMxj7YQ==}
 
   takumi-js@2.5.7:
     resolution: {integrity: sha512-8fjdCaEuRH7Lw4M2bZ94KsURZuM6nuux0IziNBFMdWgc5NxGvPuM59l6lkqKsFz/EmcVixaXkd81itjh/CQC9Q==}
@@ -14415,6 +14392,16 @@ snapshots:
       source-map-js: 1.2.1
       tailwindcss: 4.3.1
 
+  '@tailwindcss/node@4.3.3':
+    dependencies:
+      '@jridgewell/remapping': 2.3.5
+      enhanced-resolve: 5.24.5
+      jiti: 2.7.0
+      lightningcss: 1.32.0
+      magic-string: 0.30.21
+      source-map-js: 1.2.1
+      tailwindcss: 4.3.3
+
   '@tailwindcss/oxide-android-arm64@4.3.1':
     optional: true
 
@@ -16531,6 +16518,11 @@ snapshots:
       - utf-8-validate
 
   enhanced-resolve@5.21.6:
+    dependencies:
+      graceful-fs: 4.2.11
+      tapable: 2.3.3
+
+  enhanced-resolve@5.24.5:
     dependencies:
       graceful-fs: 4.2.11
       tapable: 2.3.3
@@ -18914,6 +18906,11 @@ snapshots:
       '@oxfmt/binding-win32-ia32-msvc': 0.63.0
       '@oxfmt/binding-win32-x64-msvc': 0.63.0
 
+  oxlint-tailwindcss@1.10.0:
+    dependencies:
+      '@tailwindcss/node': 4.3.3
+      tailwindcss: 4.3.3
+
   oxlint@1.78.0:
     optionalDependencies:
       '@oxlint/binding-android-arm-eabi': 1.78.0
@@ -20264,28 +20261,28 @@ snapshots:
       make-asynchronous: 1.1.0
       time-span: 5.1.0
 
-  super-release-darwin-arm64@1.11.1:
+  super-release-darwin-arm64@1.11.2:
     optional: true
 
-  super-release-darwin-x64@1.11.1:
+  super-release-darwin-x64@1.11.2:
     optional: true
 
-  super-release-linux-arm64@1.11.1:
+  super-release-linux-arm64@1.11.2:
     optional: true
 
-  super-release-linux-x64@1.11.1:
+  super-release-linux-x64@1.11.2:
     optional: true
 
-  super-release-windows-x64@1.11.1:
+  super-release-windows-x64@1.11.2:
     optional: true
 
-  super-release@1.13.1:
+  super-release@1.13.2:
     optionalDependencies:
-      super-release-darwin-arm64: 1.11.1
-      super-release-darwin-x64: 1.11.1
-      super-release-linux-arm64: 1.11.1
-      super-release-linux-x64: 1.11.1
-      super-release-windows-x64: 1.11.1
+      super-release-darwin-arm64: 1.11.2
+      super-release-darwin-x64: 1.11.2
+      super-release-linux-arm64: 1.11.2
+      super-release-linux-x64: 1.11.2
+      super-release-windows-x64: 1.11.2
 
   supports-color@10.2.2: {}
 
@@ -20318,6 +20315,8 @@ snapshots:
       tailwindcss: 4.3.1
 
   tailwindcss@4.3.1: {}
+
+  tailwindcss@4.3.3: {}
 
   takumi-js@2.5.7(csstype@3.2.3)(preact@10.29.4)(react@19.2.7):
     dependencies:

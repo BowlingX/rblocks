@@ -20,7 +20,6 @@
 | [`packages/mcp`](packages/mcp)                           | MCP server exposing documents, assets, and schemas to AI agents            | ![Health](.github/badges/health-mcp.svg)                | ![Coverage](.github/badges/coverage-mcp.svg)              |
 | [`packages/next-integration`](packages/next-integration) | Reference DEMO Next.js host app (editor + public rendering)                | ![Health](.github/badges/health-next-integration.svg)   | ![Coverage](.github/badges/coverage-next-integration.svg) |
 | [`packages/docs`](packages/docs)                         | Documentation site                                                         | —                                                       | —                                                         |
-| [`packages/example`](packages/example)                   | Minimal `@rblocks/core` consumer                                           | —                                                       | —                                                         |
 
 ## Development
 

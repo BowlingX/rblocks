@@ -18,7 +18,7 @@ export function SliderNav({ selected, count, onPrev, onNext }: SliderNavProps) {
         type="button"
         onClick={onPrev}
         aria-label="Previous slide"
-        className="flex h-12 w-12 items-center justify-center rounded-full border border-sand/40 text-sand transition-colors hover:border-gold"
+        className="flex size-12 items-center justify-center rounded-full border border-sand/40 text-sand transition-colors hover:border-gold"
       >
         <ChevronLeft size={16} />
       </button>
@@ -26,7 +26,7 @@ export function SliderNav({ selected, count, onPrev, onNext }: SliderNavProps) {
         type="button"
         onClick={onNext}
         aria-label="Next slide"
-        className="flex h-12 w-12 items-center justify-center rounded-full border border-sand/40 text-sand transition-colors hover:border-gold"
+        className="flex size-12 items-center justify-center rounded-full border border-sand/40 text-sand transition-colors hover:border-gold"
       >
         <ChevronRight size={16} />
       </button>

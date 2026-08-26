@@ -14,8 +14,8 @@ export function FooterBottomBar({
   paymentMethods,
 }: FooterBottomBarProps) {
   return (
-    <div className="mt-14 flex flex-wrap items-center justify-between gap-x-7 gap-y-3.5 border-t border-sand/15 pb-[34px] pt-[26px]">
-      <span className="text-[12.5px] font-medium leading-normal text-sand/50">
+    <div className="mt-14 flex flex-wrap items-center justify-between gap-x-7 gap-y-3.5 border-t border-sand/15 pt-[26px] pb-[34px]">
+      <span className="text-[12.5px] leading-normal font-medium text-sand/50">
         {copyright}
       </span>
       <div className="flex gap-6">
@@ -25,13 +25,13 @@ export function FooterBottomBar({
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs font-semibold leading-none tracking-[0.12em] text-sand/60 hover:text-gold"
+            className="text-xs leading-none font-semibold tracking-[0.12em] text-sand/60 hover:text-gold"
           >
             {item.label}
           </a>
         ))}
       </div>
-      <span className="text-[12.5px] font-medium leading-normal text-sand/50">
+      <span className="text-[12.5px] leading-normal font-medium text-sand/50">
         {paymentMethods}
       </span>
     </div>

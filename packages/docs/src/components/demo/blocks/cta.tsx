@@ -14,7 +14,7 @@ export function Cta({ headline, command, buttonLabel }: CtaProps) {
         </code>
         <span className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">
           {buttonLabel}
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="size-4" />
         </span>
       </div>
     </section>

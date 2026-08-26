@@ -69,7 +69,7 @@ export function Testimonials({
                 <div className="text-[13px] font-bold tracking-[0.14em] text-gold uppercase">
                   {t.who}
                 </div>
-                <div className="mt-[7px] text-[12.5px] font-medium leading-normal text-sand/60">
+                <div className="mt-[7px] text-[12.5px] leading-normal font-medium text-sand/60">
                   {t.stay}
                 </div>
               </figcaption>
