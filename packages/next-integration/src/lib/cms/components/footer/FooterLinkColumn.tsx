@@ -12,7 +12,7 @@ export function FooterLinkColumn({
 }: FooterProps['columns'][number]) {
   return (
     <div className="flex-[1_1_150px]">
-      <div className="mb-5 text-[11px] font-bold leading-none tracking-[0.24em] text-gold">
+      <div className="mb-5 text-[11px] leading-none font-bold tracking-[0.24em] text-gold">
         {title}
       </div>
       <div className="flex flex-col gap-[13px]">
@@ -20,7 +20,7 @@ export function FooterLinkColumn({
           <Link
             key={item.__id}
             href={hrefOf(item.link)}
-            className="text-sm font-medium leading-[1.3] text-sand/80 hover:text-gold"
+            className="text-sm leading-[1.3] font-medium text-sand/80 hover:text-gold"
           >
             {item.label}
           </Link>

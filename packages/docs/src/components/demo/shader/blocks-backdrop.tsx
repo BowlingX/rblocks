@@ -74,7 +74,7 @@ export function BlocksBackdrop({
     <canvas
       ref={canvasRef}
       aria-hidden
-      className="pointer-events-none absolute inset-0 h-full w-full"
+      className="pointer-events-none absolute inset-0 size-full"
     />
   )
 }

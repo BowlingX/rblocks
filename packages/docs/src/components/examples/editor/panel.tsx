@@ -19,7 +19,7 @@ export function Panel({ title, body, open, highlighted }: PanelProps) {
             {title}
           </h3>
           <ChevronDown
-            className={`h-4 w-4 text-zinc-500 transition-transform duration-200 ${
+            className={`size-4 text-zinc-500 transition-transform duration-200 ${
               open ? 'rotate-180' : ''
             }`}
           />

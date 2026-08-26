@@ -32,7 +32,7 @@ export function HeaderMobileNav({
     <Collapsible.Root open={open} onOpenChange={setOpen} className="lg:hidden">
       <Collapsible.Trigger
         aria-label="Menu"
-        className="flex h-[46px] w-[46px] flex-col items-center justify-center gap-[5px] border border-navy/20"
+        className="flex size-[46px] flex-col items-center justify-center gap-[5px] border border-navy/20"
       >
         <span
           className={cx(
@@ -49,13 +49,13 @@ export function HeaderMobileNav({
         <span
           className={cx(
             'h-0.5 w-5 bg-navy transition-transform duration-200',
-            open && '-translate-y-[7px] -rotate-45',
+            open && 'translate-y-[-7px] -rotate-45',
           )}
         />
       </Collapsible.Trigger>
 
-      <Collapsible.Panel className="absolute inset-x-0 top-full h-[var(--collapsible-panel-height)] overflow-hidden border-t border-navy/10 bg-sand transition-[height] duration-300 ease-out data-[ending-style]:h-0 data-[starting-style]:h-0">
-        <nav className="flex flex-col px-6 pb-8 pt-2">
+      <Collapsible.Panel className="absolute inset-x-0 top-full h-(--collapsible-panel-height) overflow-hidden border-t border-navy/10 bg-sand transition-[height] duration-300 ease-out data-[ending-style]:h-0 data-[starting-style]:h-0">
+        <nav className="flex flex-col px-6 pt-2 pb-8">
           {navItems.map((item) => (
             <Link
               key={item.__id}
@@ -69,7 +69,7 @@ export function HeaderMobileNav({
           <Link
             href={ctaHref}
             onClick={close}
-            className="mt-[22px] bg-navy py-[17px] text-center text-[13px] font-bold uppercase tracking-[0.14em] text-sand transition-colors hover:bg-gold"
+            className="mt-[22px] bg-navy py-[17px] text-center text-[13px] font-bold tracking-[0.14em] text-sand uppercase transition-colors hover:bg-gold"
           >
             {ctaLabel}
           </Link>

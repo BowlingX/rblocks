@@ -26,10 +26,10 @@ export function TrustBadges({
           <div key={b.__id} className="flex items-center gap-3.5">
             <BadgeIcon name={b.icon} />
             <div>
-              <div className="text-[13px] font-bold leading-[1.3] tracking-[0.04em] text-navy">
+              <div className="text-[13px] leading-[1.3] font-bold tracking-[0.04em] text-navy">
                 {b.title}
               </div>
-              <div className="mt-0.5 text-[12.5px] font-medium leading-[1.4] text-slate-muted">
+              <div className="mt-0.5 text-[12.5px] leading-[1.4] font-medium text-slate-muted">
                 {b.subtitle}
               </div>
             </div>

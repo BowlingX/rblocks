@@ -31,7 +31,7 @@ export function Newsletter({
         <div className="mt-4">{title}</div>
         <div className="mt-3 mb-[34px]">{description}</div>
         <NewsletterForm {...form} />
-        <div className="mt-[22px] text-xs font-medium leading-[1.6] text-slate-muted/75">
+        <div className="mt-[22px] text-xs leading-[1.6] font-medium text-slate-muted/75">
           {footnote}
         </div>
       </div>

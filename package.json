@@ -20,14 +20,15 @@
   },
   "devDependencies": {
     "@types/node": "^25.6.0",
-    "badge-maker": "^6.0.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
+    "badge-maker": "^6.0.0",
     "fallow": "^3.17.0",
     "oxfmt": "^0.63.0",
     "oxlint": "^1.78.0",
+    "oxlint-tailwindcss": "^1.10.0",
     "playwright": "^1.61.0",
-    "super-release": "^1.13.1",
+    "super-release": "^1.13.2",
     "turbo": "^2.10.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-7": "npm:typescript@^7.0.2"

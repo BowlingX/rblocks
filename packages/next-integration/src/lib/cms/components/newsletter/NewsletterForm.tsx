@@ -63,11 +63,11 @@ export function NewsletterForm({
 
   if (status === 'success') {
     return (
-      <div className="motion-preset-slide-down motion-duration-[400ms]">
+      <div className="motion-preset-slide-down motion-duration-400">
         <div className="font-display text-2xl leading-[1.3] text-navy">
           {success.title}
         </div>
-        <div className="mt-2.5 text-sm font-medium leading-[1.6] text-slate-muted">
+        <div className="mt-2.5 text-sm leading-[1.6] font-medium text-slate-muted">
           {success.text}
         </div>
       </div>

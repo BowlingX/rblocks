@@ -11,7 +11,7 @@ export function OfferCardMedia({ image, badge }: OfferCardMediaProps) {
   const delivery = image?.data
 
   return (
-    <div className="relative h-[230px] overflow-hidden bg-linear-160 from-[#123b5c] to-navy-deep">
+    <div className="relative h-[230px] overflow-hidden bg-linear-160 from-navy-light to-navy-deep">
       {delivery ? (
         <AssetImage
           fill

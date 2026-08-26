@@ -13,7 +13,7 @@ export function TextBlock({ body, paddingTop, paddingBottom }: TextBlockProps) {
   return (
     <section className="bg-sand">
       <div
-        className="prose prose-lg mx-auto px-8 prose-headings:text-navy prose-a:text-navy prose-a:decoration-gold marker:text-gold"
+        className="mx-auto prose prose-lg px-8 marker:text-gold prose-headings:text-navy prose-a:text-navy prose-a:decoration-gold"
         style={paddingStyle}
       >
         {body}

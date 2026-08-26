@@ -1,5 +1,10 @@
 {
-  "extends": ["../../.oxlintrc.json"],
+  "extends": ["../../.oxlintrc.json", "../../.oxlintrc.tailwind.json"],
+  "settings": {
+    "tailwindcss": {
+      "entryPoint": "./src/globals.css"
+    }
+  },
   "overrides": [
     {
       "files": [
