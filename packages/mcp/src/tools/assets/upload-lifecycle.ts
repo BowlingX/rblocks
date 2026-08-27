@@ -3,10 +3,12 @@ import type { ServerContext } from '@modelcontextprotocol/server'
 import { assetCategoryForMime } from '@rblocks/core/cms/assets'
 import { z } from 'zod'
 
-import type { GraphQLClient } from '../../graphql/client.js'
+import type { GraphQLClient } from '#graphql/client.js'
 
-import { ToolError } from '../tool-error.js'
+import { ToolError } from '#tools/tool-error.js'
+
 import {
+  AbortAssetUploadMutation,
   AssetStateQuery,
   AssetUploadConfigQuery,
   FinalizeAssetUploadMutation,
@@ -102,7 +104,7 @@ export function signedHeaders(value: unknown): Record<string, string> {
 }
 
 /** `content-type` is signed, so the headers go back verbatim (SVG is presigned as octet-stream). */
-export async function putBytes(
+async function putBytes(
   target: { method: string; url: string; headers: Record<string, string> },
   bytes: Buffer,
 ) {
@@ -160,4 +162,29 @@ export async function waitForReady(
 
 export async function finalize(gql: GraphQLClient, assetId: string) {
   await gql(FinalizeAssetUploadMutation, { assetId })
+}
+
+export async function storeUpload(
+  gql: GraphQLClient,
+  created: {
+    assetId: string
+    method: string
+    url: string
+    headers: Record<string, string>
+  },
+  bytes: Buffer,
+  report: ProgressReporter,
+) {
+  try {
+    report('uploading to storage')
+    await putBytes(created, bytes)
+    report('finalizing')
+    await finalize(gql, created.assetId)
+  } catch (error) {
+    // A pending upload holds one of the caller's slots until it is reaped.
+    await gql(AbortAssetUploadMutation, { assetId: created.assetId }).catch(
+      () => {},
+    )
+    throw error
+  }
 }

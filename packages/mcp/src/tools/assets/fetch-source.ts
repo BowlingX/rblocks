@@ -5,8 +5,9 @@ import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { isIP } from 'node:net'
 
+import { ToolError } from '#tools/tool-error.js'
+
 import packageJson from '../../../package.json' with { type: 'json' }
-import { ToolError } from '../tool-error.js'
 
 const MAX_REDIRECTS = 3
 const REQUEST_TIMEOUT_MS = 30_000

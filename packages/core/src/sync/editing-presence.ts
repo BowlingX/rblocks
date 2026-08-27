@@ -28,6 +28,7 @@ interface EditingAwarenessLike {
  */
 export function createEditingPresence(
   awareness: EditingAwarenessLike | null | undefined,
+  doc: string = EDITING_ROOT_DOC,
 ): EditingPresence {
   const claims = new Map<EditingHold, EditingTarget[]>()
   const timers = new Set<ReturnType<typeof setTimeout>>()
@@ -40,9 +41,7 @@ export function createEditingPresence(
     const normalized = normalizeEditingTargets(union)
     awareness.setLocalStateField(
       EDITING_FIELD,
-      normalized.length > 0
-        ? { doc: EDITING_ROOT_DOC, targets: normalized }
-        : null,
+      normalized.length > 0 ? { doc, targets: normalized } : null,
     )
   }
 

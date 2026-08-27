@@ -3,8 +3,8 @@ import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import { AUTHORED_ASSET_KEYS } from '@rblocks/core/fields'
 import { set } from 'es-toolkit/compat'
 
-import type { FieldConstraints } from '../registry/field-constraints.js'
-import type { ReferenceFieldConstraint } from '../registry/reference-fields.js'
+import type { FieldConstraints } from '#registry/field-constraints.js'
+import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
 
 import { fieldTargets, replacerAt } from './value-paths.js'
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { STAMPS } from '../__fixtures__/stamps.js'
-import { ToolError } from '../tool-error.js'
+import { STAMPS } from '#tools/__fixtures__/stamps.js'
+import { ToolError } from '#tools/tool-error.js'
+
 import {
   selectVariant,
   type VariantRow,

@@ -1,7 +1,9 @@
-import type { GraphQLClient } from '../graphql/client.js'
+import type { GraphQLClient } from '#graphql/client.js'
+
+import { AgentIdentityQuery } from '#graphql/operations.js'
+
 import type { AgentAwarenessUser } from './awareness.js'
 
-import { AgentIdentityQuery } from '../graphql/operations.js'
 import { agentAwarenessUser } from './awareness.js'
 
 /** `name` stays the user's own so the room shows who the agent acts for; `via` is the OAuth client. */

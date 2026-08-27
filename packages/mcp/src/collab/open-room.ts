@@ -7,9 +7,10 @@ import {
 import { createEditingPresence } from '@rblocks/core/sync/awareness'
 import { WebSocket as NodeWebSocket } from 'ws'
 
+import { ToolError } from '#tools/tool-error.js'
+
 import type { AgentAwarenessUser } from './awareness.js'
 
-import { ToolError } from '../tools/tool-error.js'
 import { bearerWebSocket } from './bearer-websocket.js'
 
 const SYNC_TIMEOUT_MS = 15_000

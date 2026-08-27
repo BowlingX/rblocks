@@ -3,6 +3,7 @@
 import type { ResolveAction } from '@rblocks/core/cms'
 
 import { Main } from '@rblocks/core/app'
+import { WebMcpServer } from '@rblocks/mcp/web'
 
 import { assetMetadataSchema } from '@/lib/cms/asset-metadata'
 import { documentTypeRegistry } from '@/lib/cms/document-types'
@@ -33,6 +34,8 @@ export function CmsApp({ resolve, baseURL }: Props) {
       assetMetadataSchema={assetMetadataSchema}
       resolveDocumentHref={linkHref}
       serviceWorker={serviceWorker}
-    />
+    >
+      <WebMcpServer />
+    </Main>
   )
 }

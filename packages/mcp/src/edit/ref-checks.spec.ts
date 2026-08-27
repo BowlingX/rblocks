@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ComponentDescriptor } from '../registry/project-schema.js'
+import type { ComponentDescriptor } from '#registry/project-schema.js'
+
 import type { EditOp } from './ops.js'
 
 import { refProblems } from './ref-checks.js'

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import type { DocumentTypeDescriptor } from '../registry/document-types.js'
+import type { DocumentTypeDescriptor } from '#registry/document-types.js'
+
 import type { ToolServer } from './guard.js'
 
 import {

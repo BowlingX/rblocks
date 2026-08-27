@@ -3,10 +3,12 @@ import { z } from 'zod'
 import type {
   ComponentDescriptor,
   SlotDescriptor,
-} from '../registry/project-schema.js'
+} from '#registry/project-schema.js'
+
+import { summarizeComponent } from '#registry/project-schema.js'
+
 import type { ToolServer } from './guard.js'
 
-import { summarizeComponent } from '../registry/project-schema.js'
 import {
   ReferenceFieldSchema,
   RichTextConstraintSchema,
@@ -43,7 +45,7 @@ const DescribeOutputSchema = z.object({
   components: z.array(DescriptorSchema),
 })
 
-const DescribeInputSchema = z.object({
+export const DescribeInputSchema = z.object({
   types: z
     .array(z.string())
     .min(1)
@@ -54,12 +56,12 @@ const DescribeInputSchema = z.object({
 
 export type DescribeComponentInput = z.infer<typeof DescribeInputSchema>
 
-const LIST_DESCRIPTION = [
+export const LIST_DESCRIPTION = [
   'List the component types this project defines: type name, label and slot',
   'names. Call describe_component for the schemas, every needed type at once.',
 ].join(' ')
 
-const DESCRIBE_DESCRIPTION = [
+export const DESCRIBE_DESCRIPTION = [
   'Describe component types: props as JSON Schema, slots and the child types',
   'they accept, the defaults applied on creation, and the constraints on',
   'richtext and reference props. Pass every type the page needs in one call.',
@@ -77,6 +79,35 @@ const DESCRIBE_DESCRIPTION = [
   'any array index.',
 ].join(' ')
 
+export function listComponents(components: ComponentDescriptor[]) {
+  return jsonResult({
+    components: components.map((component) => summarizeComponent(component)),
+  })
+}
+
+export function describeComponents(
+  components: ComponentDescriptor[],
+  { types }: DescribeComponentInput,
+) {
+  const byType = new Map(
+    components.map((component) => [component.type, component]),
+  )
+  const found: ComponentDescriptor[] = []
+  const unknown: string[] = []
+  for (const type of new Set(types)) {
+    const descriptor = byType.get(type)
+    if (descriptor) found.push(descriptor)
+    else unknown.push(`"${type}"`)
+  }
+  if (unknown.length > 0) {
+    const known = components.map((component) => component.type).join(', ')
+    return errorResult(
+      `Unknown component ${unknown.length > 1 ? 'types' : 'type'} ${unknown.join(', ')}. Known types: ${known}`,
+    )
+  }
+  return jsonResult({ components: found })
+}
+
 export function registerComponentTools(
   server: ToolServer,
   components: ComponentDescriptor[],
@@ -89,12 +120,7 @@ export function registerComponentTools(
       outputSchema: ListOutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    () =>
-      jsonResult({
-        components: components.map((component) =>
-          summarizeComponent(component),
-        ),
-      }),
+    () => listComponents(components),
   )
 
   server.registerTool(
@@ -106,24 +132,6 @@ export function registerComponentTools(
       outputSchema: DescribeOutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ types }) => {
-      const byType = new Map(
-        components.map((component) => [component.type, component]),
-      )
-      const found: ComponentDescriptor[] = []
-      const unknown: string[] = []
-      for (const type of new Set(types)) {
-        const descriptor = byType.get(type)
-        if (descriptor) found.push(descriptor)
-        else unknown.push(`"${type}"`)
-      }
-      if (unknown.length > 0) {
-        const known = components.map((component) => component.type).join(', ')
-        return errorResult(
-          `Unknown component ${unknown.length > 1 ? 'types' : 'type'} ${unknown.join(', ')}. Known types: ${known}`,
-        )
-      }
-      return jsonResult({ components: found })
-    },
+    (input) => describeComponents(components, input),
   )
 }

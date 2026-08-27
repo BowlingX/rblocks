@@ -11,8 +11,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { z } from 'zod'
 
-import type { CreateDocumentInput } from './create-document.js'
-
 import {
   AddTreeNodeMutation,
   CreateDocumentFromTemplateMutation,
@@ -21,11 +19,14 @@ import {
   ResolveTemplateQuery,
   SymbolChildOrdersQuery,
   TreeChildOrdersQuery,
-} from '../graphql/operations.js'
-import { createMcpRouteHandler } from '../handler.js'
-import { CONTENT_WRITE_SCOPE, MCP_REQUIRED_SCOPES } from '../scopes.js'
+} from '#graphql/operations.js'
+import { createMcpRouteHandler } from '#handler.js'
+import { CONTENT_WRITE_SCOPE, MCP_REQUIRED_SCOPES } from '#scopes.js'
+
+import type { CreateDocumentInput } from './create-document.js'
+
 import { STAMPS } from './__fixtures__/stamps.js'
-import { answer, type QueuedAnswer } from './tool-harness.js'
+import { answer, type QueuedAnswer } from './__fixtures__/tool-harness.js'
 
 const RESOURCE = 'https://app.example.com/api/mcp'
 const HOST = 'app.example.com'

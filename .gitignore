@@ -50,3 +50,4 @@ packages/backend/schema.graphql
 # serwist (generated service worker)
 packages/next-integration/public/sw.js
 packages/next-integration/public/sw.js.map
+.swc/

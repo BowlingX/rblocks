@@ -2,10 +2,12 @@ import { isLinkValue, linkMarker } from '@rblocks/core/fields'
 import { LINK_MARK_NAME } from '@rblocks/core/tiptap/schema'
 import { isUuid } from '@rblocks/core/utils/uuid'
 
-import type { GraphQLClient } from '../graphql/client.js'
+import type { GraphQLClient } from '#graphql/client.js'
+
+import { ResolveLinkTargetsQuery } from '#graphql/operations.js'
+
 import type { JsonNode } from './pm-json.js'
 
-import { ResolveLinkTargetsQuery } from '../graphql/operations.js'
 import { walkRichText } from './pm-json.js'
 import { idOf } from './reference-targets.js'
 

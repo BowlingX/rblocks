@@ -1,14 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import type { CreateVariantInput } from './create-variant.js'
-
 import {
   CreateDocumentVariantMutation,
   HighestVariantOrderQuery,
   ResolvePageQuery,
-} from '../../graphql/operations.js'
-import { STAMPS } from '../__fixtures__/stamps.js'
-import { answer, callTool, recordingClient } from '../tool-harness.js'
+} from '#graphql/operations.js'
+import { STAMPS } from '#tools/__fixtures__/stamps.js'
+import {
+  answer,
+  callTool,
+  recordingClient,
+} from '#tools/__fixtures__/tool-harness.js'
+
+import type { CreateVariantInput } from './create-variant.js'
+
 import { registerCreateVariantTool } from './create-variant.js'
 
 let client = recordingClient()

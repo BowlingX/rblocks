@@ -4,6 +4,7 @@ import { Outlet } from 'react-router'
 
 import { useSession } from '#app/auth/client.jsx'
 import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
+import { EditorExtensions } from '#app/editor-extensions.jsx'
 import { AppShell } from '#app/layouts/app-shell'
 import { EditorWorkspaceGate } from '#app/routes/editor/editor-workspace-gate.jsx'
 import { PublishFlow } from '#cms/publish'
@@ -26,6 +27,7 @@ export const AppLayout = () => {
         <AppShell>
           <Outlet />
         </AppShell>
+        <EditorExtensions />
       </EditorWorkspaceGate>
     </PublishFlow>
   )

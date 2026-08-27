@@ -9,6 +9,8 @@ export interface EditingTarget {
   node: string
   /** Richtext field path within the node; absent claims the whole node. */
   path?: string
+  /** Agent client holding this claim for the user; absent for the person's own edits. */
+  via?: string
 }
 
 export interface EditingAwarenessState {
@@ -45,7 +47,10 @@ function isEditingTarget(value: unknown): value is EditingTarget {
   if (typeof target['node'] !== 'string' || target['node'].length === 0) {
     return false
   }
-  return target['path'] === undefined || typeof target['path'] === 'string'
+  if (target['path'] !== undefined && typeof target['path'] !== 'string') {
+    return false
+  }
+  return target['via'] === undefined || typeof target['via'] === 'string'
 }
 
 export function isEditingAwarenessState(

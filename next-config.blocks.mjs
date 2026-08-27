@@ -29,6 +29,10 @@ export function withBlocksCore(config = {}) {
         ...config.turbopack?.rules,
       },
     },
-    transpilePackages: ['@rblocks/core', ...(config.transpilePackages ?? [])],
+    transpilePackages: [
+      '@rblocks/core',
+      '@rblocks/mcp',
+      ...(config.transpilePackages ?? []),
+    ],
   }
 }

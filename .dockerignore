@@ -8,6 +8,7 @@
 !tsconfig.base.json
 !.npmrc
 !next-config.blocks.mjs
+!vite-config.blocks.ts
 !dev-import-loader.mjs
 
 !packages

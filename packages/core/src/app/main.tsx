@@ -1,6 +1,6 @@
 'use client'
 
-import { ComponentProps, lazy, useMemo } from 'react'
+import { ComponentProps, type ReactNode, lazy, useMemo } from 'react'
 
 import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
@@ -15,6 +15,7 @@ import { ApolloClientProvider } from '#app/apollo'
 import { AuthClientProvider } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth'
 import { resolveBackendUrls } from '#app/backend-urls.js'
+import { EditorExtensionsProvider } from '#app/editor-extensions.jsx'
 import { LanguageProvider, type LoadMessages } from '#app/intl'
 import { ServiceWorkerManager, type ServiceWorkerOptions } from '#app/pwa'
 import {
@@ -69,6 +70,8 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
    * worker script URL and optionally scope; omit to disable registration.
    */
   serviceWorker?: ServiceWorkerOptions
+  /** Non-visual extensions mounted inside the editor workspace, e.g. in-browser agent tools. */
+  children?: ReactNode
 }
 
 type ShellProps = Pick<
@@ -162,6 +165,7 @@ export const Main = ({
   resolveDocumentHref,
   loadMessages,
   serviceWorker,
+  children,
   ...authProps
 }: Props) => {
   const backendUrls = resolveBackendUrls({
@@ -180,15 +184,17 @@ export const Main = ({
                   loadMessages={loadMessages}
                   fallback={<AppSkeleton />}
                 >
-                  <Shell
-                    componentRegistry={componentRegistry}
-                    documentTypeRegistry={documentTypeRegistry}
-                    resolve={resolve}
-                    assetProxyBasePath={backendUrls.assetProxyBase}
-                    assetMetadataSchema={assetMetadataSchema}
-                    customControls={customControls}
-                    resolveDocumentHref={resolveDocumentHref}
-                  />
+                  <EditorExtensionsProvider extensions={children}>
+                    <Shell
+                      componentRegistry={componentRegistry}
+                      documentTypeRegistry={documentTypeRegistry}
+                      resolve={resolve}
+                      assetProxyBasePath={backendUrls.assetProxyBase}
+                      assetMetadataSchema={assetMetadataSchema}
+                      customControls={customControls}
+                      resolveDocumentHref={resolveDocumentHref}
+                    />
+                  </EditorExtensionsProvider>
                   <Toaster />
                   {serviceWorker ? (
                     <ServiceWorkerManager {...serviceWorker} />

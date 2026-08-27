@@ -1,7 +1,7 @@
 import { ASSET_ALT_MAX_LENGTH } from '@rblocks/core/fields'
 import { describe, expect, it } from 'vitest'
 
-import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
+import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js'
 
 import { linkedDoc as linked } from './__fixtures__/pm.js'
 import { richTextProblems } from './richtext-check.js'

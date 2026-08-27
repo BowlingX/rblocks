@@ -50,6 +50,7 @@
     "@graphql-typed-document-node/core",
     "super-release",
     "@swc/plugin-formatjs",
+    "@swc-contrib/plugin-graphql-codegen-client-preset",
     "hono",
     "@serwist/cli",
     "badge-maker"

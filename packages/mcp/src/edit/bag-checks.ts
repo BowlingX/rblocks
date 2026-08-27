@@ -1,5 +1,6 @@
-import type { FieldConstraints } from '../registry/field-constraints.js'
-import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
+import type { FieldConstraints } from '#registry/field-constraints.js'
+import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js'
+
 import type { RuntimeCheckContext } from './check-context.js'
 
 import { referenceProblems } from './reference-check.js'

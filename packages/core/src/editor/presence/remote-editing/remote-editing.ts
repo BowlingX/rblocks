@@ -1,5 +1,6 @@
 import type { AwarenessUser } from '#sync/awareness-user.js'
 
+import { MAX_VIA_LENGTH } from '#sync/awareness-user.js'
 import {
   editingTargetKey,
   type EditingTarget,
@@ -27,6 +28,11 @@ interface GroupedTarget {
   target: RemoteEditingTarget
 }
 
+function agentFieldsOf(user: AwarenessUser, target: EditingTarget) {
+  if (!target.via) return readAgentFields(user)
+  return { kind: 'agent', via: target.via.slice(0, MAX_VIA_LENGTH) }
+}
+
 function targetOf(
   user: AwarenessUser,
   target: EditingTarget,
@@ -35,7 +41,7 @@ function targetOf(
   return {
     name: user.name,
     color: user.color,
-    ...readAgentFields(user),
+    ...agentFieldsOf(user, target),
     node: target.node,
     ...(target.path === undefined ? {} : { path: target.path }),
     parallel,
@@ -67,13 +73,14 @@ export function computeRemoteEditingTargets(
 ) {
   const grouped = new Map<string, GroupedTarget>()
   for (const [clientId, state] of awareness.getStates()) {
-    if (clientId === awareness.clientID) continue
+    const own = clientId === awareness.clientID
     const { user, editing } = state
     if (!isAwarenessUser(user)) continue
     if (!isEditingAwarenessState(editing)) continue
     if (editing.doc !== docKey) continue
 
     for (const target of normalizeEditingTargets(editing.targets)) {
+      if (own && !target.via) continue
       mergeClientTarget(grouped, clientId, user, target)
     }
   }

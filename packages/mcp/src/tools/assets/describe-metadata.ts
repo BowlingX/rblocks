@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
-import type { ToolServer } from '../guard.js'
+import type { ToolServer } from '#tools/guard.js'
 
-import { jsonResult } from '../result.js'
+import { jsonResult } from '#tools/result.js'
 
 const DESCRIPTION = [
   'Describe the custom asset metadata fields this project defines, as a JSON',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
+import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js'
+
 import type { ResolvedAsset } from './resolve-assets.js'
 
 import { linkedParagraph } from './__fixtures__/pm.js'

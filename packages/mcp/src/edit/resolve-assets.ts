@@ -3,11 +3,13 @@ import type { AssetKind } from '@rblocks/core/cms/assets'
 import { ASSET_NODE_NAME, LINK_MARK_NAME } from '@rblocks/core/tiptap/schema'
 import { isUuid } from '@rblocks/core/utils/uuid'
 
-import type { GraphQLClient } from '../graphql/client.js'
-import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
+import type { GraphQLClient } from '#graphql/client.js'
+import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js'
+
+import { AssetPreviewsQuery } from '#graphql/operations.js'
+
 import type { JsonNode } from './pm-json.js'
 
-import { AssetPreviewsQuery } from '../graphql/operations.js'
 import { walkRichText } from './pm-json.js'
 import { idOf } from './reference-targets.js'
 

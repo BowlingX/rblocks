@@ -1,4 +1,4 @@
-import { graphql } from '../gql/gql.js'
+import { graphql } from '#gql/gql.js'
 
 export const FindDocumentsQuery = graphql(`
   query McpFindDocuments($query: String!, $type: [String], $limit: Int) {

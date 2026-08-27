@@ -43,8 +43,8 @@ export interface RichTextConstraint extends RichTextSchemaConstraint {
 
 const EXAMPLE_TEXT = 'Example text'
 /** Not uuids, so copying them verbatim fails by name instead of hitting a real row. */
-export const EXAMPLE_ASSET_ID = '<assetId from find_assets>'
-export const EXAMPLE_ROW_ID = '<rowId from find_documents>'
+const EXAMPLE_ASSET_ID = '<assetId from find_assets>'
+const EXAMPLE_ROW_ID = '<rowId from find_documents>'
 
 const EXAMPLE_LINKS: Record<LinkKind, Record<string, unknown>> = {
   external: { kind: 'external', href: 'https://example.com' },

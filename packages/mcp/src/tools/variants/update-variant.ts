@@ -1,13 +1,14 @@
 import { z } from 'zod'
 
-import type { GraphQLClient } from '../../graphql/client.js'
-import type { ToolServer } from '../guard.js'
+import type { GraphQLClient } from '#graphql/client.js'
+import type { ToolServer } from '#tools/guard.js'
 
 import {
   UpdateDocumentVariantSettingsMutation,
   VariantSettingsQuery,
-} from '../../graphql/operations.js'
-import { errorResult, jsonResult } from '../result.js'
+} from '#graphql/operations.js'
+import { errorResult, jsonResult } from '#tools/result.js'
+
 import {
   type VariantRow,
   VariantSummarySchema,

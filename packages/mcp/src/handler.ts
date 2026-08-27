@@ -3,17 +3,15 @@ import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
 import { hostHeaderValidation } from '@modelcontextprotocol/hono'
 import {
-  bearerAuthChallengeResponse,
   createMcpHandler,
   getOAuthProtectedResourceMetadataUrl,
-  verifyBearerToken,
-  type AuthInfo,
   type Implementation,
   type OAuthTokenVerifier,
 } from '@modelcontextprotocol/server'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 
+import { bearerAuth, type BearerAuthEnv } from './auth/bearer-auth.js'
 import { createJwksVerifier } from './auth/verifier.js'
 import {
   type McpAssetMetadataSchema,
@@ -53,6 +51,46 @@ export interface McpRouteHandlerOptions<
   fetchFn?: typeof fetch
 }
 
+function serverFactoryOptions(options: McpRouteHandlerOptions) {
+  return {
+    components: projectSchemaRegistry(options.schemaRegistry),
+    documentTypes: projectDocumentTypeRegistry(
+      options.documentTypeRegistry ?? {},
+    ),
+    graphqlEndpoint: options.graphqlEndpoint,
+    collabUrl: options.collabUrl,
+    schemaRegistry: options.schemaRegistry,
+    documentTypeRegistry: options.documentTypeRegistry ?? {},
+    ...(options.assetMetadataSchema
+      ? {
+          assetMetadataSchema: projectAssetMetadataSchema(
+            options.assetMetadataSchema,
+          ),
+        }
+      : {}),
+    ...(options.uploadAllowedHosts
+      ? { uploadAllowedHosts: options.uploadAllowedHosts }
+      : {}),
+    ...(options.serverInfo ? { serverInfo: options.serverInfo } : {}),
+    ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
+  }
+}
+
+// Wildcard and non-credentialed: auth is bearer-only, so the Origin carries
+// no authority and restricting it would only lock out browser-based clients.
+const corsPolicy = cors({
+  origin: '*',
+  allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+  allowHeaders: [
+    'authorization',
+    'content-type',
+    'mcp-protocol-version',
+    'mcp-session-id',
+    'last-event-id',
+  ],
+  exposeHeaders: ['mcp-session-id'],
+})
+
 export function createMcpRouteHandler<
   TRegistry extends SchemaRegistry,
   TDocumentTypes extends DocumentTypeRegistry,
@@ -67,77 +105,27 @@ export function createMcpRouteHandler<
       issuer: options.issuer,
       audience: options.resource,
     })
-
-  const verifyOptions = { verifier, requiredScopes: options.requiredScopes }
   // The challenge names every requestable scope, not just the enforced ones: clients
   // request its `scope` verbatim, so anything missing here is never asked for or granted.
-  const challenge = {
-    requiredScopes: [...MCP_SUPPORTED_SCOPES],
-    resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(resourceUrl),
-  }
-
+  const gate = bearerAuth(
+    { verifier, requiredScopes: options.requiredScopes },
+    {
+      requiredScopes: [...MCP_SUPPORTED_SCOPES],
+      resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(resourceUrl),
+    },
+  )
   const mcp = createMcpHandler(
-    buildMcpServerFactory({
-      components: projectSchemaRegistry(options.schemaRegistry),
-      documentTypes: projectDocumentTypeRegistry(
-        options.documentTypeRegistry ?? {},
-      ),
-      graphqlEndpoint: options.graphqlEndpoint,
-      collabUrl: options.collabUrl,
-      schemaRegistry: options.schemaRegistry as never,
-      documentTypeRegistry: options.documentTypeRegistry ?? {},
-      ...(options.assetMetadataSchema
-        ? {
-            assetMetadataSchema: projectAssetMetadataSchema(
-              options.assetMetadataSchema,
-            ),
-          }
-        : {}),
-      ...(options.uploadAllowedHosts
-        ? { uploadAllowedHosts: options.uploadAllowedHosts }
-        : {}),
-      ...(options.serverInfo ? { serverInfo: options.serverInfo } : {}),
-      ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
-    }),
+    buildMcpServerFactory(serverFactoryOptions(options)),
   )
 
-  const app = new Hono()
-
-  // Wildcard and non-credentialed: auth is bearer-only, so the Origin carries
-  // no authority and restricting it would only lock out browser-based clients.
-  app.use(
-    '*',
-    cors({
-      origin: '*',
-      allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-      allowHeaders: [
-        'authorization',
-        'content-type',
-        'mcp-protocol-version',
-        'mcp-session-id',
-        'last-event-id',
-      ],
-      exposeHeaders: ['mcp-session-id'],
-    }),
-  )
-
+  const app = new Hono<BearerAuthEnv>()
+  app.use('*', corsPolicy)
   app.use(
     '*',
     hostHeaderValidation(options.allowedHosts ?? [resourceUrl.hostname]),
   )
-
-  app.all('*', async (c) => {
-    let auth: AuthInfo
-    try {
-      auth = await verifyBearerToken(
-        c.req.header('authorization'),
-        verifyOptions,
-      )
-    } catch (error) {
-      return bearerAuthChallengeResponse(error, challenge)
-    }
-    return mcp.fetch(c.req.raw, { authInfo: auth })
-  })
+  app.use('*', gate)
+  app.all('*', (c) => mcp.fetch(c.req.raw, { authInfo: c.get('authInfo') }))
 
   return (request) => Promise.resolve(app.fetch(request))
 }

@@ -2,13 +2,14 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "module": "NodeNext",
-    "outDir": "dist",
     "rootDir": "src",
     "moduleResolution": "nodenext",
     "customConditions": [],
     "declaration": true,
-    "noEmit": false
+    "noEmit": false,
+    "declarationDir": "dist",
+    "emitDeclarationOnly": true
   },
   "include": ["src"],
-  "exclude": ["**/*.spec.*", "**/__tests__/**"]
+  "exclude": ["**/*.spec.*", "**/__tests__/**", "**/__fixtures__/**"]
 }

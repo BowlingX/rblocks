@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import type { UpdateVariantInput } from './update-variant.js'
-
 import {
   UpdateDocumentVariantSettingsMutation,
   VariantSettingsQuery,
-} from '../../graphql/operations.js'
-import { answer, callTool, recordingClient } from '../tool-harness.js'
+} from '#graphql/operations.js'
+import {
+  answer,
+  callTool,
+  recordingClient,
+} from '#tools/__fixtures__/tool-harness.js'
+
+import type { UpdateVariantInput } from './update-variant.js'
+
 import { registerUpdateVariantTool } from './update-variant.js'
 
 let client = recordingClient()

@@ -14,6 +14,7 @@ RUN --mount=type=cache,id=pnpm-store-backend,target=/root/.local/share/pnpm/stor
     pnpm install --frozen-lockfile
 COPY --from=pruner /app/out/full/ .
 COPY tsconfig.base.json ./tsconfig.base.json
+COPY vite-config.blocks.ts ./vite-config.blocks.ts
 RUN npx turbo@2.10.5 run build --filter=@rblocks/backend...
 
 

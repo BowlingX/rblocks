@@ -29,6 +29,11 @@ import {
 } from '@rblocks/core/cms/document-tree'
 import { FetchDocumentVariantsQuery } from '@rblocks/core/cms/document-variants'
 import { FetchPreviewSnapshotQuery } from '@rblocks/core/cms/preview/operations.js'
+import {
+  AssetPreviewsQuery,
+  ResolveLinkTargetsQuery,
+  SymbolDocumentQuery,
+} from '@rblocks/mcp/web'
 
 import { DEMO_DOCUMENT_ID, DEMO_TREE_ID } from '../demo/demo-ids'
 import {
@@ -246,7 +251,41 @@ function mockOperation<
   }
 }
 
+function idsOf(ids: unknown) {
+  return (Array.isArray(ids) ? ids : [ids]).filter(
+    (id): id is string => typeof id === 'string',
+  )
+}
+
 const mocks = [
+  mockOperation(AssetPreviewsQuery, ({ ids }) => ({
+    assetPreviews: allNodes
+      .flatMap((node) => (node.asset ? [node.asset] : []))
+      .filter((asset) => idsOf(ids).includes(asset.rowId))
+      .map((asset) => ({
+        id: asset.rowId,
+        kind: asset.category,
+        state: asset.state,
+        width: 'width' in asset ? asset.width : null,
+        height: 'height' in asset ? asset.height : null,
+        thumbhash: 'thumbhash' in asset ? asset.thumbhash : null,
+      })),
+  })),
+  mockOperation(ResolveLinkTargetsQuery, ({ ids }) => ({
+    documentLinkTargets: {
+      nodes: idsOf(ids).includes(DEMO_TREE_ID)
+        ? [
+            {
+              __typename: 'PageNode' as const,
+              rowId: DEMO_TREE_ID,
+              documentId: DEMO_DOCUMENT_ID,
+              slugPath: 'demo',
+            },
+          ]
+        : [],
+    },
+  })),
+  mockOperation(SymbolDocumentQuery, () => ({ symbolTrees: { nodes: [] } })),
   mockOperation(FetchSubtreeQuery, () => ({
     fetchSubtree: {
       __typename: 'DocumentTreeConnection' as const,

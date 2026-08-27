@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import { ResolveLinkTargetsQuery } from '#graphql/operations.js'
+import { answer, recordingClient } from '#tools/__fixtures__/tool-harness.js'
+
 import type { ResolvedLink } from './resolve-links.js'
 
-import { ResolveLinkTargetsQuery } from '../graphql/operations.js'
-import { answer, recordingClient } from '../tools/tool-harness.js'
 import { linkedDoc as linked } from './__fixtures__/pm.js'
 import {
   applyLinkResolutions,

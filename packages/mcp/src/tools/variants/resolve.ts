@@ -2,11 +2,11 @@ import type { ResultOf } from '@graphql-typed-document-node/core'
 
 import { z } from 'zod'
 
-import type { DocumentStatus } from '../../gql/graphql.js'
-import type { ResolvedTreeRow } from '../resolve-row.js'
+import type { DocumentStatus } from '#gql/graphql.js'
+import type { ResolvedTreeRow } from '#tools/resolve-row.js'
 
-import { VariantRowFragment } from '../../graphql/operations.js'
-import { ToolError } from '../tool-error.js'
+import { VariantRowFragment } from '#graphql/operations.js'
+import { ToolError } from '#tools/tool-error.js'
 
 export type VariantRow = ResultOf<typeof VariantRowFragment>
 

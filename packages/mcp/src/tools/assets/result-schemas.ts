@@ -3,9 +3,9 @@ import { z } from 'zod'
 import type {
   AssetCategory,
   AssetState as AssetStateName,
-} from '../../gql/graphql.js'
+} from '#gql/graphql.js'
 
-import { STAMP_SHAPE } from '../stamps.js'
+import { STAMP_SHAPE } from '#tools/stamps.js'
 
 export const ASSET_CATEGORIES = [
   'image',

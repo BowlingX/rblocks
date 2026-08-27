@@ -10,7 +10,6 @@ const nextConfig: NextConfig = withBlocksCore({
     Promise.resolve([
       { source: `/${HOME_SLUG}`, destination: '/', permanent: true },
     ]),
-  transpilePackages: ['@rblocks/mcp'],
   cacheComponents: true,
   cacheLife: {
     'cms-unreachable': { revalidate: 5 },
