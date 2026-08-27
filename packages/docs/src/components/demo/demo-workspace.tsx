@@ -17,6 +17,7 @@ import { Editor, PresenceAvatars } from '@rblocks/core/editor'
 import { Menubar, type MenubarMenu } from '@rblocks/core/ui/layout/menubar'
 import { Topbar } from '@rblocks/core/ui/layout/topbar'
 import { Preview } from '@rblocks/core/ui/preview'
+import { WebMcpServer } from '@rblocks/mcp/web'
 
 import { demoComponents } from './registry'
 
@@ -97,7 +98,9 @@ export function DemoWorkspace({
           initialView="fit"
           onPlay={handlePlay}
           suspendKeyBindings={isPreview}
-        />
+        >
+          <WebMcpServer canEdit />
+        </Editor>
       </div>
       {isPreview && (
         <Suspense fallback={null}>

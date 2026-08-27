@@ -6,6 +6,8 @@ import type { HocuspocusProvider } from '@hocuspocus/provider'
 
 import { HocuspocusRoomContext } from '@hocuspocus/provider-react'
 
+import { useDocumentSyncStore } from '#editor/document-sync-store.js'
+
 import type { ScenarioDefinition } from './scenario/actions.js'
 import type { VirtualRoomConfig } from './virtual-room.js'
 
@@ -39,6 +41,18 @@ export function RoomVirtualizer({
   useEffect(() => {
     if (scenario) room.play(scenario)
   }, [room, scenario])
+
+  const documentId = config.doc.documentId
+  useEffect(() => {
+    useDocumentSyncStore.setState({
+      activeDocumentId: documentId,
+      activeVariantId: documentId,
+      lifecycle: 'ready',
+      connectionStatus: 'connected',
+      syncStatus: 'synced',
+    })
+    return () => useDocumentSyncStore.getState().reset()
+  }, [documentId])
 
   const context = useMemo(
     () => ({

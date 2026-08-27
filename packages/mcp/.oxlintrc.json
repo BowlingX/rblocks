@@ -3,7 +3,7 @@
   "ignorePatterns": ["dist", "src/gql/**"],
   "overrides": [
     {
-      "files": ["vitest.config.ts", "codegen.ts"],
+      "files": ["vitest.config.ts", "vite.config.ts", "codegen.ts"],
       "rules": {
         "import/no-default-export": "off"
       }

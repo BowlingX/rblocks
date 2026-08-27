@@ -19,7 +19,7 @@ import {
 } from '#tools/edit-core.js'
 import { errorResult, jsonResult } from '#tools/result.js'
 
-import { invalidArguments } from './arguments.js'
+import { invalidArguments } from './tool-call.js'
 
 const AGENT_VIA = 'WebMCP'
 
@@ -42,7 +42,6 @@ const viaAgent = (target: EditingTarget): EditingTarget => ({
   via: AGENT_VIA,
 })
 
-/** One undo step, apart from the user's own typing. */
 function asOneUndoStep<T>(doc: PageDocument<SchemaRegistry>, apply: () => T) {
   doc.undoManager.stopCapturing()
   try {

@@ -2,7 +2,6 @@
 
 import type { ResolveAction } from '@rblocks/core/cms'
 
-import { initializeWebMCPPolyfill } from '@mcp-b/webmcp-polyfill'
 import { Main } from '@rblocks/core/app'
 import { WebMcpServer } from '@rblocks/mcp/web'
 
@@ -15,10 +14,6 @@ import { EDITOR_PATH, SW_URL } from '@/lib/pwa'
 interface Props {
   resolve: ResolveAction
   baseURL: string
-}
-
-if (process.env.NODE_ENV !== 'production' && typeof document !== 'undefined') {
-  initializeWebMCPPolyfill()
 }
 
 const serviceWorker = {

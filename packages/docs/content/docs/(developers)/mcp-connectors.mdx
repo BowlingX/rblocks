@@ -62,10 +62,11 @@ import { WebMcpServer } from '@rblocks/mcp/web'
 | `edit_open_document`                    | The same ops as `edit_document`, applied to the shown document as one undo step; registered only for users holding `content:write`.          |
 
 The tools run as the signed-in user. While `edit_open_document` writes, the touched nodes carry
-an editing marker labelled "via WebMCP" for everyone in the room, the editing user included. Nothing registers where the browser has no `modelContext`. In Chrome, enable
-`chrome://flags/#enable-webmcp-testing`; elsewhere, install `initializeWebMCPPolyfill()` from
-`@mcp-b/webmcp-polyfill` before the editor mounts (development only) and inspect the tools with
-`await document.modelContext.getTools()` in DevTools.
+an editing marker labelled "via WebMCP" for everyone in the room, the editing user included. Only browsers with a native `modelContext` register anything (Chrome: enable
+`chrome://flags/#enable-webmcp-testing`); there is no polyfill. Inspect the registration with
+`await document.modelContext.getTools()` in DevTools. The [demo](/demo) registers the same tools
+against its in-memory document; hosts without an auth client pass `canEdit` to
+`WebMcpServer` instead of relying on the session.
 
 ## Deployment wiring
 

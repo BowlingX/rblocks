@@ -16,7 +16,6 @@ function parentClaim(parent: string) {
   return node ? { node } : null
 }
 
-/** What each op claims for the editing marker; a new op kind must declare itself here. */
 const CLAIM = {
   set_props: 'node',
   set_node_name: 'node',

@@ -1381,8 +1381,22 @@ export type Document = Node & {
   documentVariants: DocumentVariantConnection;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
+  /**
+   * Document IDs of every symbol embedded transitively in this document's
+   * resolved content.
+   */
+  inlinedSymbolIds: Array<Scalars['UUID']['output']>;
   /** Reads and enables pagination through a set of `PublishedTree`. */
   publishedTrees: PublishedTreeConnection;
+  /**
+   * The fully resolved content of this document as JSON, with all `$symbol-ref`
+   * nodes replaced inline recursively. With `variantId`, returns that draft
+   * variant; nested symbols resolve to their variant active at `at` (else their
+   * baseline). With `publishedSymbols` (draft mode only) nested symbols inline
+   * their published content instead, for documents that never publish themselves
+   * (templates). Null when unreadable or empty. Only computed when requested.
+   */
+  resolvedDocument?: Maybe<Scalars['JSON']['output']>;
   rowId: Scalars['UUID']['output'];
   /** Reads and enables pagination through a set of `SymbolTree`. */
   symbolTrees: SymbolTreeConnection;
@@ -1429,6 +1443,14 @@ export type DocumentDocumentVariantsArgs = {
 
 
 /** A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes. */
+export type DocumentInlinedSymbolIdsArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes. */
 export type DocumentPublishedTreesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -1437,6 +1459,14 @@ export type DocumentPublishedTreesArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<PublishedTreeOrderBy>>;
+};
+
+
+/** A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes. */
+export type DocumentResolvedDocumentArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 
@@ -2744,9 +2774,11 @@ export type PageNode = DocumentTree & Node & {
   path: Scalars['LTree']['output'];
   /**
    * The fully resolved document content as JSON. All `$symbol-ref` nodes are
-   * replaced inline with the referenced symbol's content, recursively. The same
-   * variant-selection `at` (or `variantId` for draft) is propagated into
-   * nested symbols. Only computed when requested.
+   * replaced inline with the referenced symbol's content, recursively. `at`
+   * selects the variant window: in published mode for the page and all nested
+   * symbols, in draft mode (`variantId` given) for nested symbols only.
+   * `publishedSymbols` applies in draft mode only and inlines published
+   * symbol content instead. Only computed when requested.
    */
   resolvedDocument?: Maybe<Scalars['JSON']['output']>;
   /** Unique identifier for the tree node. */
@@ -2789,6 +2821,7 @@ export type PageNodeChildDocumentTreesArgs = {
 /** A hierarchical page tree for organizing the site structure. */
 export type PageNodeInlinedSymbolIdsArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -2796,6 +2829,7 @@ export type PageNodeInlinedSymbolIdsArgs = {
 /** A hierarchical page tree for organizing the site structure. */
 export type PageNodeResolvedDocumentArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -3347,7 +3381,8 @@ export type PublishedTree = Node & {
   publishedByUser?: Maybe<UserProfile>;
   /**
    * Resolved document content for the published row. Returns null for
-   * folder rows (no document_id).
+   * folder rows (no document_id). `publishedSymbols` applies in draft mode
+   * only (`variantId` given) and inlines published symbol content instead.
    */
   resolvedDocument?: Maybe<Scalars['JSON']['output']>;
   /** Matches the `rowId` of the corresponding `DocumentTree` node (1:1). */
@@ -3391,6 +3426,7 @@ export type PublishedTreeChildPublishedTreesArgs = {
 /** The live (published) tree structure. URL resolution reads from here. */
 export type PublishedTreeInlinedSymbolIdsArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -3398,6 +3434,7 @@ export type PublishedTreeInlinedSymbolIdsArgs = {
 /** The live (published) tree structure. URL resolution reads from here. */
 export type PublishedTreeResolvedDocumentArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -5139,7 +5176,8 @@ export type Symbol = Node & SymbolTree & {
   path: Scalars['LTree']['output'];
   /**
    * The fully resolved symbol content as JSON. Nested symbol references are
-   * inlined recursively. Only computed when requested.
+   * inlined recursively. `publishedSymbols` applies in draft mode only and
+   * inlines published symbol content instead. Only computed when requested.
    */
   resolvedDocument?: Maybe<Scalars['JSON']['output']>;
   /** Unique identifier for the symbol tree node. */
@@ -5180,6 +5218,7 @@ export type SymbolChildSymbolTreesArgs = {
 /** A hierarchical tree for organizing reusable symbols. */
 export type SymbolInlinedSymbolIdsArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -5187,6 +5226,7 @@ export type SymbolInlinedSymbolIdsArgs = {
 /** A hierarchical tree for organizing reusable symbols. */
 export type SymbolResolvedDocumentArgs = {
   at?: InputMaybe<Scalars['Datetime']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 

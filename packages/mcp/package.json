@@ -4,6 +4,7 @@
   "private": true,
   "license": "FSL-1.1-ALv2",
   "type": "module",
+  "sideEffects": false,
   "imports": {
     "#*": {
       "development": "./src/*/index.ts",
@@ -34,7 +35,7 @@
     }
   },
   "scripts": {
-    "build-lib": "tsc -p tsconfig.build.json",
+    "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\"",
     "lint-ts": "tsc --noEmit",
     "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm lint-ts",
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix",
@@ -66,6 +67,7 @@
     "@types/react": "^19.2.17",
     "@types/ws": "^8.18.1",
     "@vitest/coverage-v8": "^4.1.4",
+    "concurrently": "^10.0.4",
     "react": "^19.2.7",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-7": "npm:typescript@^7.0.2",

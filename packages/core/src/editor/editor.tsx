@@ -45,6 +45,8 @@ export interface EditorProps {
   onPlay?: (presetId: ViewportPresetId) => void
   /** Ignores canvas keyboard shortcuts, e.g. while an overlay covers the canvas. */
   suspendKeyBindings?: boolean
+  /** Non-visual extensions mounted inside the editor's contexts, e.g. in-browser agent tools. */
+  children?: ReactNode
 }
 
 export function Editor({
@@ -56,6 +58,7 @@ export function Editor({
   initialView,
   onPlay,
   suspendKeyBindings,
+  children,
 }: EditorProps) {
   return (
     <DocumentNavigation
@@ -71,6 +74,7 @@ export function Editor({
           onPlay={onPlay}
           suspendKeyBindings={suspendKeyBindings}
         />
+        {children}
       </EditorCanvasProvider>
     </DocumentNavigation>
   )
