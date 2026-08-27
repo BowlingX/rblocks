@@ -9,7 +9,7 @@ import { useSymbolStackFallback } from '#cms/symbol-tree'
 import { useToast } from '#ui/toast'
 
 import { messages } from './use-symbol-stack-sync.lang.js'
-import { type WorkspaceKind, workspaceBasePath } from './use-workspace-kind.js'
+import { type WorkspaceKind, workspaceBasePath } from './workspace-path.js'
 import { parseWorkspaceSplat } from './workspace-splat.js'
 
 /**

@@ -28,4 +28,7 @@ export const SERVER_INSTRUCTIONS = [
   'passed; searches match every variant.',
   '',
   'Edits land on the live draft beside human editors. Nothing here publishes.',
+  '',
+  'render_document and preview_component show a rendered preview where the',
+  'client supports MCP Apps; elsewhere they answer with an editor preview link.',
 ].join('\n')

@@ -6,12 +6,12 @@ import { useFragment } from '@apollo/client/react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { type NavigateFunction, useNavigate } from 'react-router'
 
+import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
 import {
   type WorkspaceKind,
   type WorkspaceTarget,
-  useWorkspaceTarget,
   workspaceBasePath,
-} from '#app/routes/editor/use-workspace-kind.js'
+} from '#app/routes/editor/workspace-path.js'
 import { WorkspaceBreadcrumbDocumentFragment } from '#cms/document-tree'
 import { useDocumentVariants } from '#cms/document-variants'
 import { SymbolTreeRowFragment, useSymbolNameMap } from '#cms/symbol-tree'

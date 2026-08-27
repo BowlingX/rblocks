@@ -24,4 +24,5 @@ export {
   type JwksVerifierOptions,
 } from './auth/verifier.js'
 export { DEFAULT_SERVER_INFO } from './server.js'
+export type { McpAppOptions } from './tools/render/app-options.js'
 export { BLOCKS_MCP_ICONS } from './brand.js'

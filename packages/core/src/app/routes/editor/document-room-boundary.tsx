@@ -14,7 +14,7 @@ import { DocumentRoom } from '#sync/document-room.jsx'
 
 import { SyncedDocumentProviders } from './synced-document-providers.js'
 import { useVariantYdoc } from './use-variant-ydoc.js'
-import { type WorkspaceKind } from './use-workspace-kind.js'
+import { type WorkspaceKind } from './workspace-path.js'
 
 interface Props {
   variantId: string

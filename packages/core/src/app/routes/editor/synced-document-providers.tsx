@@ -13,7 +13,7 @@ import { CreateSymbolDialog } from '#editor/node-actions'
 import { useCurrentRoomSynced } from '#sync/use-current-room-synced.js'
 
 import { useSymbolStackSync } from './use-symbol-stack-sync.js'
-import { type WorkspaceKind } from './use-workspace-kind.js'
+import { type WorkspaceKind } from './workspace-path.js'
 
 interface Props {
   ydoc: Y.Doc

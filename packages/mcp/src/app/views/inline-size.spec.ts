@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  INITIAL_VISIBLE_FRACTION,
+  MAX_INLINE_HEIGHT,
+  TOOLBAR_HEIGHT,
+  inlineHeight,
+  inlinePlacement,
+  sameReport,
+  sizeReport,
+} from './inline-size.js'
+
+const frame = { toolbarHeight: TOOLBAR_HEIGHT }
+
+describe('inlineHeight', () => {
+  it('scales the content height to the container width', () => {
+    expect(inlineHeight(512, 800, frame)).toBe(400 + TOOLBAR_HEIGHT)
+  })
+
+  it('never upscales', () => {
+    expect(inlineHeight(2048, 300, frame)).toBe(300 + TOOLBAR_HEIGHT)
+  })
+
+  it('caps long pages, the host cap winning when tighter', () => {
+    expect(inlineHeight(1024, 5000, frame)).toBe(MAX_INLINE_HEIGHT)
+    expect(inlineHeight(1024, 5000, { ...frame, maxHeight: 400 })).toBe(400)
+    expect(inlineHeight(1024, 10, frame)).toBe(160)
+  })
+})
+
+describe('inlinePlacement', () => {
+  it('fits the page to the width when the height allows', () => {
+    expect(
+      inlinePlacement({ width: 512, height: 1000 }, 800, TOOLBAR_HEIGHT),
+    ).toEqual({ x: 0, y: TOOLBAR_HEIGHT, scale: 0.5 })
+  })
+
+  it('fits a long page into the available height and centres it', () => {
+    const placement = inlinePlacement(
+      { width: 1024, height: TOOLBAR_HEIGHT + 400 },
+      4000,
+      TOOLBAR_HEIGHT,
+    )
+    expect(placement.scale).toBe(0.1)
+    expect(placement.x).toBe((1024 - 102.4) / 2)
+  })
+
+  it('keeps a third of a long page visible for the initial view', () => {
+    const size = { width: 1024, height: TOOLBAR_HEIGHT + 400 }
+    expect(
+      inlinePlacement(size, 4000, TOOLBAR_HEIGHT, INITIAL_VISIBLE_FRACTION)
+        .scale,
+    ).toBeCloseTo(0.3)
+    expect(
+      inlinePlacement(size, 600, TOOLBAR_HEIGHT, INITIAL_VISIBLE_FRACTION)
+        .scale,
+    ).toBe(1)
+  })
+
+  it('centres a page narrower than the container at full scale', () => {
+    expect(
+      inlinePlacement({ width: 1224, height: 2000 }, 100, TOOLBAR_HEIGHT),
+    ).toEqual({ x: 100, y: TOOLBAR_HEIGHT, scale: 1 })
+  })
+})
+
+describe('sizeReport', () => {
+  it('waits for a measured, ready page', () => {
+    expect(sizeReport(700, null, true, frame)).toBeNull()
+    expect(sizeReport(700, 400, false, frame)).toBeNull()
+    expect(sizeReport(0, 400, true, frame)).toBeNull()
+  })
+
+  it('treats a scrollbar-sized width change as the same report', () => {
+    const before = sizeReport(700, 400, true, frame)!
+    const after = sizeReport(688, 400, true, frame)!
+    expect(sameReport(before, after)).toBe(true)
+    expect(sameReport(null, after)).toBe(false)
+    expect(sameReport(before, sizeReport(500, 400, true, frame)!)).toBe(false)
+  })
+})

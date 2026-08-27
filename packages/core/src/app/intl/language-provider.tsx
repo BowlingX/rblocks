@@ -164,6 +164,8 @@ const LocaleContent = ({
 
 type BaseProps = PropsWithChildren<{
   loadMessages?: LoadMessages
+  /** Follows an external choice without persisting it, e.g. the locale an MCP host reports. */
+  locale?: AppLocale | null
   userLocale?: string | null
   userTimezone?: string | null
   /** Renders synchronously with the given locale module — used by stories and tests. */
@@ -175,6 +177,7 @@ type BaseProps = PropsWithChildren<{
 export const LanguageProviderBase = ({
   children,
   loadMessages,
+  locale,
   userLocale,
   userTimezone,
   staticModule,
@@ -191,6 +194,10 @@ export const LanguageProviderBase = ({
     persistLocale(userLocale)
     startTransition(() => setRequested(userLocale))
   }, [userLocale])
+
+  useEffect(() => {
+    if (locale) startTransition(() => setRequested(locale))
+  }, [locale])
 
   const setLocale = useCallback((next: AppLocale) => {
     persistLocale(next)

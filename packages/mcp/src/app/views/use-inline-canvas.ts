@@ -1,0 +1,155 @@
+'use client'
+
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
+
+import type { InfiniteCanvasRef } from '@rblocks/core/ui/canvas'
+
+import {
+  type Size,
+  useContainerSize,
+} from '@rblocks/core/ui/shared/use-container-size.js'
+import { useContentHeight } from '@rblocks/core/ui/shared/use-content-height.js'
+
+import type { HostContext } from '../bridge/host-types.js'
+
+import { useHost } from '../bridge/host-provider.js'
+import {
+  INITIAL_VISIBLE_FRACTION,
+  type InlineFrame,
+  MIN_HEIGHT,
+  type SizeReport,
+  TOOLBAR_HEIGHT,
+  inlinePlacement,
+  sameReport,
+  sizeReport,
+} from './inline-size.js'
+
+function placeInline(
+  canvas: InfiniteCanvasRef | null,
+  size: Size,
+  contentHeight: number,
+  toolbarHeight: number,
+  visibleFraction: number,
+  immediate = false,
+) {
+  const { x, y, scale } = inlinePlacement(
+    size,
+    contentHeight,
+    toolbarHeight,
+    visibleFraction,
+  )
+  canvas?.animateTo(x, y, scale, immediate)
+}
+
+/** A host that fixes the height wins over one that only caps it. */
+function hostMaxHeight(dimensions: HostContext['containerDimensions']) {
+  return dimensions && 'height' in dimensions
+    ? dimensions.height
+    : dimensions?.maxHeight
+}
+
+function useReportInlineSize(
+  width: number,
+  contentHeight: number | null,
+  ready: boolean,
+  toolbarHeight: number,
+) {
+  const { bridge, hostContext } = useHost()
+  const maxHeight = hostMaxHeight(hostContext.containerDimensions)
+  const lastRef = useRef<SizeReport>(null)
+  useEffect(() => {
+    if (!bridge) return
+    const frame: InlineFrame = { toolbarHeight, maxHeight }
+    const next = sizeReport(width, contentHeight, ready, frame)
+    if (!next || sameReport(lastRef.current, next)) return
+    lastRef.current = next
+    bridge.reportSize({ width, height: next.height })
+  }, [bridge, width, contentHeight, ready, toolbarHeight, maxHeight])
+}
+
+/** Non-canvas states are short; the host still needs a size to show them at all. */
+export function useReportStateSize() {
+  const { bridge, hostContext } = useHost()
+  const fullscreen = hostContext.displayMode === 'fullscreen'
+  useEffect(() => {
+    if (!bridge || fullscreen) return
+    bridge.reportSize({ width: window.innerWidth, height: MIN_HEIGHT })
+  }, [bridge, fullscreen])
+}
+
+interface Layout {
+  size: Size | null
+  contentHeight: number | null
+  toolbarHeight: number
+}
+
+/** Places the camera from the latest layout without re-creating the callbacks that use it. */
+function usePlacement(
+  canvasRef: RefObject<InfiniteCanvasRef | null>,
+  layout: Layout,
+) {
+  const layoutRef = useRef(layout)
+  useEffect(() => {
+    layoutRef.current = layout
+  })
+  return useCallback(
+    (fraction: number, immediate = false) => {
+      const { size, contentHeight, toolbarHeight } = layoutRef.current
+      if (!size || contentHeight === null) return
+      placeInline(
+        canvasRef.current,
+        size,
+        contentHeight,
+        toolbarHeight,
+        fraction,
+        immediate,
+      )
+    },
+    [canvasRef],
+  )
+}
+
+/** The frame, the topbar and the page as measured. */
+function useInlineLayout() {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const topbarRef = useRef<HTMLElement>(null)
+  const size = useContainerSize(rootRef)
+  const toolbarHeight = useContainerSize(topbarRef)?.height ?? TOOLBAR_HEIGHT
+  const [contentRef, contentHeight] = useContentHeight()
+  return { rootRef, topbarRef, contentRef, size, toolbarHeight, contentHeight }
+}
+
+/** Drag pans, the camera starts zoomed in, and Reset/Fit re-place it. */
+function useInlineCamera(
+  canvasRef: RefObject<InfiniteCanvasRef | null>,
+  layout: Layout,
+  ready: boolean,
+) {
+  const place = usePlacement(canvasRef, layout)
+  const { size, contentHeight, toolbarHeight } = layout
+  useEffect(() => {
+    canvasRef.current?.setDragModeEnabled(true)
+  }, [canvasRef])
+  useEffect(() => {
+    if (ready) place(INITIAL_VISIBLE_FRACTION, true)
+  }, [ready, size, contentHeight, toolbarHeight, place])
+  const reset = useCallback(() => place(INITIAL_VISIBLE_FRACTION), [place])
+  const fit = useCallback(() => place(1), [place])
+  return { reset, fit }
+}
+
+/** Measures the frame, reports the fitted size to the host and keeps the camera placed. */
+export function useInlineCanvas(
+  canvasRef: RefObject<InfiniteCanvasRef | null>,
+) {
+  const layout = useInlineLayout()
+  const [ready, setReady] = useState(false)
+  useReportInlineSize(
+    layout.size?.width ?? 0,
+    layout.contentHeight,
+    ready,
+    layout.toolbarHeight,
+  )
+  const camera = useInlineCamera(canvasRef, layout, ready)
+  return { ...layout, ...camera, setReady }
+}

@@ -80,7 +80,12 @@ const verifier: OAuthTokenVerifier = {
   },
 }
 
-function createHandler() {
+const APP = {
+  url: 'https://app.example.com/mcp-app',
+  editorUrl: 'https://app.example.com/editor',
+}
+
+function createHandler(options: { app?: typeof APP } = {}) {
   return createMcpRouteHandler({
     schemaRegistry,
     assetMetadataSchema: z.object({ credit: z.string().optional() }),
@@ -91,6 +96,7 @@ function createHandler() {
     graphqlEndpoint: GRAPHQL_ENDPOINT,
     collabUrl: 'ws://collab.test/api/collaboration',
     verifier,
+    ...options,
   })
 }
 
@@ -109,8 +115,8 @@ function post(handler: ReturnType<typeof createHandler>, token?: string) {
   )
 }
 
-async function connect(token: string) {
-  const handler = createHandler()
+async function connect(token: string, options: { app?: typeof APP } = {}) {
+  const handler = createHandler(options)
   const client = new Client({ name: 'spec', version: '0.0.0' })
   const transport = new StreamableHTTPClientTransport(new URL(RESOURCE), {
     authProvider: { token: () => Promise.resolve(token) },
@@ -422,5 +428,54 @@ describe('createMcpRouteHandler tools', () => {
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result.content)).toContain('nope')
     await client.close()
+  })
+})
+
+describe('createMcpRouteHandler MCP Apps', () => {
+  it('hides the preview surface until an app is mounted', async () => {
+    const client = await connect(VALID)
+    const { tools } = await client.listTools()
+    expect(tools.map((tool) => tool.name)).not.toContain('render_document')
+    expect(client.getServerCapabilities()?.resources).toBeUndefined()
+    await client.close()
+  })
+
+  it('binds the render tools to the preview resource', async () => {
+    const client = await connect(VALID, { app: APP })
+    const { tools } = await client.listTools()
+    const byName = new Map(tools.map((tool) => [tool.name, tool]))
+    expect(byName.get('render_document')?._meta).toEqual({
+      ui: { resourceUri: 'ui://rblocks/preview', visibility: ['model', 'app'] },
+    })
+    expect(byName.get('preview_component')?._meta).toMatchObject({
+      ui: { resourceUri: 'ui://rblocks/preview' },
+    })
+    expect(byName.get('read_render_snapshot')?._meta).toMatchObject({
+      ui: { visibility: ['app'] },
+    })
+    await client.close()
+  })
+
+  it('serves the preview shell as an MCP Apps resource framing the app', async () => {
+    const client = await connect(VALID, { app: APP })
+    const { resources } = await client.listResources()
+    expect(resources.map((resource) => resource.uri)).toEqual([
+      'ui://rblocks/preview',
+    ])
+    const { contents } = await client.readResource({
+      uri: 'ui://rblocks/preview',
+    })
+    expect(contents[0]).toMatchObject({
+      mimeType: 'text/html;profile=mcp-app',
+      _meta: { ui: { csp: { frameDomains: ['https://app.example.com'] } } },
+    })
+    expect(contents[0]).toHaveProperty('text', expect.stringContaining(APP.url))
+    await client.close()
+  })
+
+  it('refuses an app URL that is not http(s)', () => {
+    expect(() =>
+      createHandler({ app: { ...APP, url: 'javascript:alert(1)' } }),
+    ).toThrow('must be http(s)')
   })
 })

@@ -4,11 +4,15 @@ import path from 'node:path'
 import preserveDirectives from 'rollup-preserve-directives'
 import type { Plugin, UserConfig } from 'vite'
 
+import { createFormatjsSwcPlugin } from './formatjs-plugin.js'
+
 type SwcPlugin = [string, Record<string, unknown>]
 
 interface LibConfigOptions {
   /** Package directory holding `src/`. */
   dir: string
+  /** Vite mode; the lib build strips formatjs default messages. */
+  mode?: string
   swcPlugins?: SwcPlugin[]
   plugins?: Plugin[]
 }
@@ -34,9 +38,10 @@ function libEntries(dir: string) {
   )
 }
 
-/** Shared lib build: one ES module per source file, deps and `#` imports external, codegen documents tree-shakeable. */
+/** Shared lib build: one ES module per source file, deps and `#` imports external, formatjs ids injected, codegen documents tree-shakeable. */
 export function defineLibConfig({
   dir,
+  mode,
   swcPlugins = [],
   plugins = [],
 }: LibConfigOptions): UserConfig {
@@ -44,6 +49,7 @@ export function defineLibConfig({
     plugins: [
       react({
         plugins: [
+          createFormatjsSwcPlugin({ removeDefaultMessage: mode === 'lib' }),
           ...swcPlugins,
           [
             '@swc-contrib/plugin-graphql-codegen-client-preset',

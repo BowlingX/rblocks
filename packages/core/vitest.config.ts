@@ -7,7 +7,7 @@ import { playwright } from '@vitest/browser-playwright'
 import path from 'node:path'
 import { defineConfig } from 'vitest/config'
 
-import { formatjsSwcPlugin } from './formatjs-plugin.js'
+import { formatjsSwcPlugin } from '../../formatjs-plugin.js'
 
 export default defineConfig({
   plugins: [react({ plugins: [formatjsSwcPlugin] })],

@@ -20,17 +20,18 @@ const Ref = z
     'Alias for the node this op creates; later ops in the batch address its slots as `@<ref>:<slotName>`. Echoed back under `created`.',
   )
 
+export const SeedDefaultSlotsSchema = z
+  .union([z.boolean(), z.array(z.string()).min(1)])
+  .describe(
+    'False creates every slot empty instead of seeded from `defaultSlots`; a list of slot names empties only those. Defaults to true, so children this batch adds land after the seeded content.',
+  )
+
 const AddComponentOp = z.object({
   op: z.literal('add_component'),
   parent: ParentId,
   type: z.string().min(1).describe('Component type from list_components.'),
   ref: Ref.optional(),
-  seedDefaultSlots: z
-    .union([z.boolean(), z.array(z.string()).min(1)])
-    .optional()
-    .describe(
-      'False creates every slot empty instead of seeded from `defaultSlots`; a list of slot names empties only those. Defaults to true, so children this batch adds land after the seeded content.',
-    ),
+  seedDefaultSlots: SeedDefaultSlotsSchema.optional(),
   props: z
     .record(z.string(), z.unknown())
     .optional()

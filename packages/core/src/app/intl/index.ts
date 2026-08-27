@@ -6,6 +6,7 @@ export {
 } from './language-provider.js'
 export {
   type AppLocale,
+  appLocaleOf,
   DEFAULT_LOCALE,
   isAppLocale,
   type LocaleModule,

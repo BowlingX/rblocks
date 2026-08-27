@@ -3,7 +3,6 @@ import path from 'node:path'
 import { type Plugin, defineConfig } from 'vite'
 
 import { defineLibConfig } from '../../vite-config.blocks.js'
-import { createFormatjsSwcPlugin } from './formatjs-plugin.js'
 
 const preamble = readFileSync(
   path.resolve(import.meta.dirname, 'src/preamble.css'),
@@ -85,9 +84,7 @@ function injectImportedCss(): Plugin {
 export default defineConfig(({ mode }) =>
   defineLibConfig({
     dir: import.meta.dirname,
-    swcPlugins: [
-      createFormatjsSwcPlugin({ removeDefaultMessage: mode === 'lib' }),
-    ],
+    mode,
     plugins: [emitCssPreamble(), injectImportedCss()],
   }),
 )

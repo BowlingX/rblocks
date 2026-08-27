@@ -21,6 +21,8 @@ export const serverConfig = parseEnv(process.env, {
   BLOCKS_MCP_RESOURCE: z.url().default('http://localhost:3000/api/mcp'),
   /** Self URL, used for cache invalidation routes. */
   BLOCKS_SELF_URL: z.url().default('http://localhost:3000'),
+  /** Public URL of the MCP Apps preview page; defaults to `BLOCKS_SELF_URL` + `/mcp-app`. */
+  BLOCKS_MCP_APP_URL: z.url().optional(),
   /**
    * Shared secret guarding the internal `/api/revalidate` route — must match
    * the value the instrumentation sends as `Authorization: Bearer …`.

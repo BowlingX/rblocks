@@ -30,6 +30,10 @@ export type ResolvedTreeRow = NonNullable<
   Awaited<ReturnType<typeof resolveTreeRow>>
 >
 
+export function unknownRowText(tree: TreeKind, rowId: string) {
+  return `No ${tree} tree row "${rowId}". If this row came from a different tree, pass \`kind\`; find_documents reports which tree it searched.`
+}
+
 /** Folder rows carry no document. */
 export function documentIdOf(row: ResolvedTreeRow | null | undefined) {
   return row && 'documentId' in row ? (row.documentId ?? undefined) : undefined
@@ -37,4 +41,20 @@ export function documentIdOf(row: ResolvedTreeRow | null | undefined) {
 
 export function defaultVariantIdOf(row: ResolvedTreeRow | null | undefined) {
   return row && 'defaultVariant' in row ? row.defaultVariant?.rowId : undefined
+}
+
+export interface RowTarget {
+  /** Room name. The ACTIVE variant, which equals the document id only while a document has one variant. */
+  variantId: string
+  /** The document's own id: stored by symbol references, compared by the self-reference guard. */
+  documentId: string
+}
+
+/** Null for folder rows, which carry no document. */
+export function targetOf(
+  row: ResolvedTreeRow | null | undefined,
+): RowTarget | null {
+  const variantId = defaultVariantIdOf(row)
+  const documentId = documentIdOf(row)
+  return variantId && documentId ? { variantId, documentId } : null
 }

@@ -6,7 +6,7 @@ import { connection } from 'next/server'
 
 import { serverConfig } from '@/config'
 import { resolve } from '@/lib/cms/resolve'
-import { EDITOR_PATH } from '@/lib/pwa'
+import { EDITOR_PATH } from '@/lib/paths'
 
 import { CmsApp } from './cms-app'
 

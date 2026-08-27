@@ -86,6 +86,7 @@ export async function callTool<Args extends Record<string, unknown>>(
       config = registered
       callback = cb as (args: unknown) => Promise<ToolResult>
     },
+    registerResource: () => {},
   } as unknown as McpServer)
   register(server)
 

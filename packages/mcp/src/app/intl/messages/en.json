@@ -1,0 +1,92 @@
+{
+  "3OrdgP": [
+    {
+      "type": 0,
+      "value": "Exit fullscreen"
+    }
+  ],
+  "62nsdy": [
+    {
+      "type": 0,
+      "value": "Retry"
+    }
+  ],
+  "94eb26": [
+    {
+      "type": 0,
+      "value": "Reset view"
+    }
+  ],
+  "9YZmzs": [
+    {
+      "type": 0,
+      "value": "Loading preview."
+    }
+  ],
+  "9pR5uQ": [
+    {
+      "type": 0,
+      "value": "Nothing to render yet."
+    }
+  ],
+  "KpVgCa": [
+    {
+      "type": 0,
+      "value": "The preview answered with unexpected data."
+    }
+  ],
+  "LA7y3U": [
+    {
+      "type": 0,
+      "value": "The MCP host did not answer."
+    }
+  ],
+  "RsEtG2": [
+    {
+      "type": 0,
+      "value": "Fit to view"
+    }
+  ],
+  "aeQpbR": [
+    {
+      "type": 0,
+      "value": "This page renders previews for MCP clients. Open the editor to preview documents directly."
+    }
+  ],
+  "fx7e0i": [
+    {
+      "type": 0,
+      "value": "Waiting for something to preview."
+    }
+  ],
+  "gWTvDb": [
+    {
+      "type": 0,
+      "value": "The preview failed to render."
+    }
+  ],
+  "iEGVli": [
+    {
+      "type": 0,
+      "value": "Open in editor"
+    }
+  ],
+  "t/sh5v": [
+    {
+      "type": 0,
+      "value": "The preview could not be read."
+    }
+  ],
+  "umWDeO": [
+    {
+      "type": 0,
+      "value": "Open the editor"
+    }
+  ],
+  "zvKOAu": [
+    {
+      "type": 0,
+      "value": "Fullscreen"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { serverConfig } from '@/config'
-import { mcpHandler, protectedResourceHandler } from '@/lib/mcp'
+import { mcpAppOptions, mcpHandler, protectedResourceHandler } from '@/lib/mcp'
 
 const resource = serverConfig.BLOCKS_MCP_RESOURCE
 const resourceUrl = new URL(resource)
@@ -75,5 +75,25 @@ describe('MCP resource advertisement', () => {
   it('describes the configured resource', async () => {
     const metadata = (await metadataRequest().json()) as { resource: string }
     expect(metadata.resource).toBe(resource)
+  })
+})
+
+describe('mcpAppOptions', () => {
+  it('derives the preview and editor URLs from the self URL', () => {
+    expect(
+      mcpAppOptions({ BLOCKS_SELF_URL: 'https://app.example.com' }),
+    ).toEqual({
+      url: 'https://app.example.com/mcp-app',
+      editorUrl: 'https://app.example.com/editor',
+    })
+  })
+
+  it('lets a public preview URL override the derived one', () => {
+    expect(
+      mcpAppOptions({
+        BLOCKS_SELF_URL: 'http://localhost:3000',
+        BLOCKS_MCP_APP_URL: 'https://preview.example.com/mcp-app',
+      }).url,
+    ).toBe('https://preview.example.com/mcp-app')
   })
 })

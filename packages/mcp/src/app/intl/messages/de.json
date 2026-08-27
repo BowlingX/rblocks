@@ -1,0 +1,92 @@
+{
+  "3OrdgP": [
+    {
+      "type": 0,
+      "value": "Vollbild beenden"
+    }
+  ],
+  "62nsdy": [
+    {
+      "type": 0,
+      "value": "Erneut versuchen"
+    }
+  ],
+  "94eb26": [
+    {
+      "type": 0,
+      "value": "Ansicht zurücksetzen"
+    }
+  ],
+  "9YZmzs": [
+    {
+      "type": 0,
+      "value": "Vorschau wird geladen."
+    }
+  ],
+  "9pR5uQ": [
+    {
+      "type": 0,
+      "value": "Noch nichts zu rendern."
+    }
+  ],
+  "KpVgCa": [
+    {
+      "type": 0,
+      "value": "Die Vorschau hat unerwartete Daten geliefert."
+    }
+  ],
+  "LA7y3U": [
+    {
+      "type": 0,
+      "value": "Der MCP-Host hat nicht geantwortet."
+    }
+  ],
+  "RsEtG2": [
+    {
+      "type": 0,
+      "value": "Einpassen"
+    }
+  ],
+  "aeQpbR": [
+    {
+      "type": 0,
+      "value": "Diese Seite rendert Vorschauen für MCP-Clients. Öffne den Editor, um Dokumente direkt anzusehen."
+    }
+  ],
+  "fx7e0i": [
+    {
+      "type": 0,
+      "value": "Warte auf eine Vorschau."
+    }
+  ],
+  "gWTvDb": [
+    {
+      "type": 0,
+      "value": "Die Vorschau konnte nicht gerendert werden."
+    }
+  ],
+  "iEGVli": [
+    {
+      "type": 0,
+      "value": "Im Editor öffnen"
+    }
+  ],
+  "t/sh5v": [
+    {
+      "type": 0,
+      "value": "Die Vorschau konnte nicht gelesen werden."
+    }
+  ],
+  "umWDeO": [
+    {
+      "type": 0,
+      "value": "Editor öffnen"
+    }
+  ],
+  "zvKOAu": [
+    {
+      "type": 0,
+      "value": "Vollbild"
+    }
+  ]
+}

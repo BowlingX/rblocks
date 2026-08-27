@@ -19,12 +19,7 @@ import {
   problemReport,
   resolveEditInputs,
 } from './edit-core.js'
-import {
-  defaultVariantIdOf,
-  documentIdOf,
-  type ResolvedTreeRow,
-  resolveTreeRow,
-} from './resolve-row.js'
+import { type RowTarget, resolveTreeRow, targetOf } from './resolve-row.js'
 import { errorResult, jsonResult } from './result.js'
 import { type TreeKind, TreeKindSchema } from './tree-kind.js'
 import { selectVariant, variantsOf } from './variants/resolve.js'
@@ -56,19 +51,6 @@ export interface EditDocumentDeps extends EditContext {
   token: string
 }
 
-interface EditTarget {
-  /** Room name. The ACTIVE variant, which equals the document id only while a document has one variant. */
-  variantId: string
-  /** The document's own id: stored by symbol references, compared by the self-reference guard. */
-  documentId: string
-}
-
-function targetOf(node: ResolvedTreeRow | null | undefined): EditTarget | null {
-  const variantId = defaultVariantIdOf(node)
-  const documentId = documentIdOf(node)
-  return variantId && documentId ? { variantId, documentId } : null
-}
-
 async function resolveTarget(
   deps: EditDocumentDeps,
   rowId: string,
@@ -86,7 +68,7 @@ async function resolveTarget(
 
 export async function editInRoom(
   deps: EditDocumentDeps,
-  target: EditTarget,
+  target: RowTarget,
   ops: EditInput['ops'],
   resolutions: EditResolutions,
 ) {

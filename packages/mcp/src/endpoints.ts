@@ -3,6 +3,7 @@ import type { SchemaRegistry } from '@rblocks/core/cms'
 import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
 import type { McpAssetMetadataSchema } from './registry/asset-metadata.js'
+import type { McpAppOptions } from './tools/render/app-options.js'
 
 import { createMcpRouteHandler } from './handler.js'
 import { createProtectedResourceMetadataHandler } from './protected-resource.js'
@@ -19,6 +20,8 @@ export interface McpEndpointsOptions<
   assetMetadataSchema?: McpAssetMetadataSchema
   /** Hostnames `upload_asset` may fetch a `sourceUrl` from. Empty means any public host. */
   uploadAllowedHosts?: readonly string[]
+  /** Mount of `@rblocks/mcp/app`; enables the MCP Apps preview tools. */
+  app?: McpAppOptions
   /** GraphQL endpoint the content tools query as the requesting user. */
   graphqlEndpoint: string
   /** Websocket URL of the collaboration endpoint. */
@@ -60,6 +63,7 @@ export function createMcpEndpoints<
       ...(options.uploadAllowedHosts
         ? { uploadAllowedHosts: options.uploadAllowedHosts }
         : {}),
+      ...(options.app ? { app: options.app } : {}),
       graphqlEndpoint: options.graphqlEndpoint,
       collabUrl: options.collabUrl,
       resource: options.resource,

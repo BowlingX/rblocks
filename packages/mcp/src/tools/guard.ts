@@ -1,7 +1,9 @@
 import type {
   CallToolResult,
   McpServer,
+  ReadResourceCallback,
   RegisteredTool,
+  ResourceMetadata,
   ServerContext,
   StandardSchemaWithJSON,
   ToolAnnotations,
@@ -31,6 +33,7 @@ interface ToolConfig<Output extends StandardSchemaWithJSON> {
   description: string
   outputSchema?: Output
   annotations?: ToolAnnotations
+  _meta?: Record<string, unknown>
 }
 
 /** Mirrors how the server invokes a tool: parsed arguments then context, or context alone. */
@@ -83,4 +86,11 @@ export class ToolServer {
       config,
       guardToolCallback(name, cb),
     )
+
+  readonly registerResource = (
+    name: string,
+    uri: string,
+    config: ResourceMetadata,
+    read: ReadResourceCallback,
+  ) => this.server.registerResource(name, uri, config, read)
 }

@@ -28,6 +28,10 @@ export {
 } from './metadata.js'
 export { StaticPageRenderer } from './renderer.js'
 export {
+  ClientStaticRenderer,
+  type ClientStaticRendererProps,
+} from './client-renderer.js'
+export {
   collectSymbolRefs,
   inlineSymbols,
   serializeDocument,
