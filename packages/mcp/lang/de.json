@@ -20,6 +20,9 @@
   "LA7y3U": {
     "defaultMessage": "Der MCP-Host hat nicht geantwortet."
   },
+  "RfVnh+": {
+    "defaultMessage": "Diese Vorschau funktioniert nur in einem MCP-Client, der mit dieser Website verbunden ist."
+  },
   "RsEtG2": {
     "defaultMessage": "Einpassen"
   },

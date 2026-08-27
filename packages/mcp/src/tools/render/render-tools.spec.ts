@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { RenderSnapshotQuery, ResolvePageQuery } from '#graphql/operations.js'
 import { editContext } from '#tools/__fixtures__/edit-context.js'
+import { aboutPageRow, noPageRow } from '#tools/__fixtures__/rows.js'
 import { STAMPS } from '#tools/__fixtures__/stamps.js'
 import {
   answer,
@@ -15,6 +16,11 @@ import { registerRenderDocumentTool } from './render-document.js'
 
 const editorUrl = 'https://app.example.com/editor'
 
+function snapshotDeps() {
+  const { ctx, client } = editContext()
+  return { client, deps: { ...ctx, snapshotScope: 'spec' } }
+}
+
 function renderDocument(
   client: ReturnType<typeof recordingClient>,
   args: Record<string, unknown>,
@@ -26,26 +32,10 @@ function renderDocument(
   )
 }
 
-const pageRow = answer(ResolvePageQuery, {
-  documentTrees: {
-    nodes: [
-      {
-        rowId: 'r1',
-        name: 'About',
-        ...STAMPS,
-        slugPath: 'about',
-        type: 'page',
-        documentId: 'd1',
-        defaultVariant: { rowId: 'v1' },
-      },
-    ],
-  },
-})
-
 describe('render_document', () => {
   it('answers a target for the draft and points at the editor preview', async () => {
     const client = recordingClient()
-    client.respondWith(pageRow)
+    client.respondWith(aboutPageRow())
     const result = await renderDocument(client, { rowId: 'r1' })
     expect(result.structuredContent).toEqual({
       kind: 'document',
@@ -57,6 +47,7 @@ describe('render_document', () => {
         documentId: 'd1',
         variantId: 'v1',
         at: null,
+        publishedSymbols: false,
       },
     })
     expect(result.content[0]?.text).toContain('Preview of "About" (draft)')
@@ -64,7 +55,7 @@ describe('render_document', () => {
 
   it('narrows to a node and reads the published mirror at a date', async () => {
     const client = recordingClient()
-    client.respondWith(pageRow)
+    client.respondWith(aboutPageRow())
     const result = await renderDocument(client, {
       rowId: 'r1',
       source: 'published',
@@ -104,9 +95,7 @@ describe('render_document', () => {
 
   it('explains an unknown row', async () => {
     const client = recordingClient()
-    client.respondWith(
-      answer(ResolvePageQuery, { documentTrees: { nodes: [] } }),
-    )
+    client.respondWith(noPageRow())
     const result = await renderDocument(client, { rowId: 'nope' })
     expect(result.isError).toBe(true)
     expect(result.content[0]?.text).toContain('No page tree row "nope"')
@@ -115,9 +104,9 @@ describe('render_document', () => {
 
 describe('preview_component', () => {
   it('answers a component target named by its label', async () => {
-    const { ctx } = editContext()
+    const { deps } = snapshotDeps()
     const result = await callTool(
-      (server) => registerPreviewComponentTool(server, ctx),
+      (server) => registerPreviewComponentTool(server, deps),
       { type: 'hero', props: { title: 'Hi' } },
     )
     expect(result.structuredContent).toEqual({
@@ -128,9 +117,9 @@ describe('preview_component', () => {
   })
 
   it('refuses an unknown type before the app asks for it', async () => {
-    const { ctx } = editContext()
+    const { deps } = snapshotDeps()
     const result = await callTool(
-      (server) => registerPreviewComponentTool(server, ctx),
+      (server) => registerPreviewComponentTool(server, deps),
       { type: 'missing' },
     )
     expect(result.isError).toBe(true)
@@ -140,7 +129,7 @@ describe('preview_component', () => {
 
 describe('read_render_snapshot', () => {
   it('reads a document snapshot and keeps the text short', async () => {
-    const { ctx, client } = editContext()
+    const { deps, client } = snapshotDeps()
     const root = [{ id: 'n1', type: 'hero', props: {}, children: [] }]
     client.respondWith(
       answer(RenderSnapshotQuery, {
@@ -148,7 +137,7 @@ describe('read_render_snapshot', () => {
       }),
     )
     const result = await callTool(
-      (server) => registerReadSnapshotTool(server, ctx),
+      (server) => registerReadSnapshotTool(server, deps),
       {
         target: {
           kind: 'document',
@@ -163,9 +152,9 @@ describe('read_render_snapshot', () => {
   })
 
   it('builds a component snapshot', async () => {
-    const { ctx } = editContext()
+    const { deps } = snapshotDeps()
     const result = await callTool(
-      (server) => registerReadSnapshotTool(server, ctx),
+      (server) => registerReadSnapshotTool(server, deps),
       { target: { kind: 'component', type: 'hero', props: {} } },
     )
     expect(result.structuredContent).toMatchObject({

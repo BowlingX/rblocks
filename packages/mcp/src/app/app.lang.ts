@@ -19,6 +19,10 @@ export const messages = defineMessages({
     defaultMessage: 'The preview answered with unexpected data.',
   },
   hostUnavailable: { defaultMessage: 'The MCP host did not answer.' },
+  hostUnverified: {
+    defaultMessage:
+      'This preview only works inside an MCP client connected to this site.',
+  },
   resetView: { defaultMessage: 'Reset view' },
   fitToView: { defaultMessage: 'Fit to view' },
 })

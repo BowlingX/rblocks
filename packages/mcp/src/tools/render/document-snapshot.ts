@@ -1,5 +1,7 @@
 import type { StaticDocument } from '@rblocks/core/cms/static'
 
+import { resolvePreview } from '@rblocks/core/app/routes/preview/preview-resolution.js'
+
 import type { GraphQLClient } from '#graphql/client.js'
 import type { TreeKind } from '#tools/tree-kind.js'
 
@@ -21,27 +23,27 @@ export interface DocumentRenderTarget {
   nodeId?: string
 }
 
-/** Templates never publish themselves, so their live form is the draft with published symbols. */
+/** The same resolution the editor's preview uses, with the model's `published` spelled `live`. */
 export function documentSnapshotArgs(
   target: DocumentRenderTarget,
 ): DocumentSnapshotArgs {
-  const base = {
-    kind: 'document' as const,
+  const { renderVariantId, publishedSymbols } = resolvePreview({
+    source: target.source === 'published' ? 'live' : 'draft',
+    at: target.at,
+    template: target.tree === 'template',
+    selectedVariantId: target.variantId,
+    defaultVariantId: target.variantId,
+    activeAtDateId: null,
+    defaultVariantLoading: false,
+  })
+  return {
+    kind: 'document',
     documentId: target.documentId,
+    variantId: renderVariantId,
+    at: target.at,
+    publishedSymbols,
     nodeId: target.nodeId,
   }
-  if (target.source === 'draft') {
-    return { ...base, variantId: target.variantId, at: null }
-  }
-  if (target.tree === 'template') {
-    return {
-      ...base,
-      variantId: target.variantId,
-      at: null,
-      publishedSymbols: true,
-    }
-  }
-  return { ...base, variantId: null, at: target.at }
 }
 
 function snapshotVariables(args: DocumentSnapshotArgs) {

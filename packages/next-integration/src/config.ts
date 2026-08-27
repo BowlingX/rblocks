@@ -23,6 +23,11 @@ export const serverConfig = parseEnv(process.env, {
   BLOCKS_SELF_URL: z.url().default('http://localhost:3000'),
   /** Public URL of the MCP Apps preview page; defaults to `BLOCKS_SELF_URL` + `/mcp-app`. */
   BLOCKS_MCP_APP_URL: z.url().optional(),
+  /** Signs the nonces the preview page verifies; keep it private and at least 16 characters. */
+  BLOCKS_MCP_APP_SECRET: z
+    .string()
+    .min(16)
+    .default('thisisnotsuchagoodsecretreplaceme'),
   /**
    * Shared secret guarding the internal `/api/revalidate` route — must match
    * the value the instrumentation sends as `Authorization: Bearer …`.

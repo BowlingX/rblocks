@@ -13,14 +13,14 @@ import {
 import type { ToolResultParams } from './bridge/host-types.js'
 
 import { messages } from './app.lang.js'
-import { useHost } from './bridge/host-provider.js'
+import { useHostLink, useHostSignals } from './bridge/host-provider.js'
 import {
   routeForTarget,
   targetOfToolResult,
   textOfToolResult,
 } from './bridge/tool-result-target.js'
 import { useAppConfig } from './config-context.js'
-import { Failed, Standalone, Waiting } from './views/states.js'
+import { Failed, Standalone, Waiting, hostFailure } from './views/states.js'
 import { TargetRoute } from './views/target-route.js'
 
 function routeOf(result: ToolResultParams) {
@@ -34,7 +34,7 @@ function routeOf(result: ToolResultParams) {
 
 /** Every tool result the host delivers becomes the current route. */
 function TargetNavigator() {
-  const { toolResult } = useHost()
+  const { toolResult } = useHostSignals()
   const navigate = useNavigate()
   const navigatedRef = useRef<typeof toolResult>(null)
   useEffect(() => {
@@ -47,20 +47,23 @@ function TargetNavigator() {
 }
 
 function Root() {
+  const { status } = useHostLink()
   return (
     <>
       <TargetNavigator />
-      <Outlet />
+      {hostFailure(status) ?? <Outlet />}
     </>
   )
 }
 
 function IdleRoute() {
-  const { status } = useHost()
+  const { status } = useHostLink()
   const { editorUrl } = useAppConfig()
-  if (status === 'standalone') return <Standalone editorUrl={editorUrl} />
-  if (status === 'failed') return <Failed message={messages.hostUnavailable} />
-  return <Waiting />
+  return status === 'standalone' ? (
+    <Standalone editorUrl={editorUrl} />
+  ) : (
+    <Waiting />
+  )
 }
 
 function FailedRoute() {

@@ -31,10 +31,11 @@ import { registerEditDocumentTool } from './tools/edit-document.js'
 import { ToolServer } from './tools/guard.js'
 import { readLiveDocument } from './tools/read-live.js'
 import {
-  type PreviewShell,
-  preparePreviewShell,
+  type PreviewApp,
+  preparePreviewApp,
   registerRenderTools,
 } from './tools/render/register.js'
+import { snapshotScopeOf } from './tools/render/snapshot-memo.js'
 import { registerManageTreeTool } from './tools/trees/manage-tree.js'
 import { registerCreateVariantTool } from './tools/variants/create-variant.js'
 import { registerUpdateVariantTool } from './tools/variants/update-variant.js'
@@ -81,7 +82,7 @@ function registerReadTools(
   options: McpServerFactoryOptions,
   gql: GraphQLClient,
   token: string,
-  preview: PreviewShell | null,
+  preview: PreviewApp | null,
 ) {
   registerContentReadTools(tools, {
     gql,
@@ -100,7 +101,11 @@ function registerReadTools(
     registerAssetMetadataTool(tools, options.assetMetadataSchema)
   }
   if (preview) {
-    registerRenderTools(tools, { ...editContextOf(options, gql), preview })
+    registerRenderTools(tools, {
+      ...editContextOf(options, gql),
+      preview,
+      snapshotScope: snapshotScopeOf(token),
+    })
   }
 }
 
@@ -148,7 +153,7 @@ export function buildMcpServerFactory(
   options: McpServerFactoryOptions,
 ): McpServerFactory {
   const serverInfo = options.serverInfo ?? DEFAULT_SERVER_INFO
-  const preview = options.app ? preparePreviewShell(options.app) : null
+  const preview = options.app ? preparePreviewApp(options.app) : null
   return (ctx) => {
     const server = new McpServer(serverInfo, {
       instructions: SERVER_INSTRUCTIONS,

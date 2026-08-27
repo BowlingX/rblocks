@@ -1,7 +1,13 @@
+import { MCP_APP_VERIFY_PATH } from '@rblocks/mcp'
 import { describe, expect, it } from 'vitest'
 
 import { serverConfig } from '@/config'
-import { mcpAppOptions, mcpHandler, protectedResourceHandler } from '@/lib/mcp'
+import {
+  appVerifyHandler,
+  mcpAppOptions,
+  mcpHandler,
+  protectedResourceHandler,
+} from '@/lib/mcp'
 
 const resource = serverConfig.BLOCKS_MCP_RESOURCE
 const resourceUrl = new URL(resource)
@@ -81,11 +87,22 @@ describe('MCP resource advertisement', () => {
 describe('mcpAppOptions', () => {
   it('derives the preview and editor URLs from the self URL', () => {
     expect(
-      mcpAppOptions({ BLOCKS_SELF_URL: 'https://app.example.com' }),
+      mcpAppOptions({
+        BLOCKS_SELF_URL: 'https://app.example.com',
+        BLOCKS_MCP_APP_SECRET: 'spec-secret-long-enough',
+      }),
     ).toEqual({
       url: 'https://app.example.com/mcp-app',
       editorUrl: 'https://app.example.com/editor',
+      secret: 'spec-secret-long-enough',
     })
+  })
+
+  it('refuses forged preview nonces on the verify route', () => {
+    const response = appVerifyHandler(
+      new Request(`${resourceUrl.origin}${MCP_APP_VERIFY_PATH}?n=forged`),
+    )
+    expect(response.status).toBe(403)
   })
 
   it('lets a public preview URL override the derived one', () => {
@@ -93,6 +110,7 @@ describe('mcpAppOptions', () => {
       mcpAppOptions({
         BLOCKS_SELF_URL: 'http://localhost:3000',
         BLOCKS_MCP_APP_URL: 'https://preview.example.com/mcp-app',
+        BLOCKS_MCP_APP_SECRET: 'spec-secret-long-enough',
       }).url,
     ).toBe('https://preview.example.com/mcp-app')
   })

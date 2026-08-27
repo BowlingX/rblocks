@@ -41,6 +41,12 @@
       "value": "Der MCP-Host hat nicht geantwortet."
     }
   ],
+  "RfVnh+": [
+    {
+      "type": 0,
+      "value": "Diese Vorschau funktioniert nur in einem MCP-Client, der mit dieser Website verbunden ist."
+    }
+  ],
   "RsEtG2": [
     {
       "type": 0,

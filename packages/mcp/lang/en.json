@@ -20,6 +20,9 @@
   "LA7y3U": {
     "defaultMessage": "The MCP host did not answer."
   },
+  "RfVnh+": {
+    "defaultMessage": "This preview only works inside an MCP client connected to this site."
+  },
   "RsEtG2": {
     "defaultMessage": "Fit to view"
   },

@@ -1,8 +1,14 @@
 'use client'
 
-import { type ReactNode, memo, useMemo } from 'react'
+import {
+  type ReactElement,
+  type ReactNode,
+  memo,
+  useCallback,
+  useMemo,
+} from 'react'
 
-import { IconButton } from '#ui/icon-button'
+import { TooltipIconButton } from '#ui/icon-button'
 import { ToggleButton } from '#ui/toggle-button'
 import { Toolbar } from '#ui/toolbar'
 import { Tooltip } from '#ui/tooltip'
@@ -34,21 +40,22 @@ export const ToolbarAction = memo(function ToolbarAction({
   onClick,
   disabled,
 }: ToolbarActionProps) {
-  const triggerProps = useMemo(
-    () => ({
-      render: (
-        <Toolbar.Button
-          disabled={disabled}
-          render={<IconButton size="md" aria-label={label} onClick={onClick} />}
-        />
-      ),
-    }),
-    [disabled, label, onClick],
+  const wrapTrigger = useCallback(
+    (button: ReactElement) => (
+      <Toolbar.Button disabled={disabled} render={button} />
+    ),
+    [disabled],
   )
   return (
-    <Tooltip trigger={icon} triggerProps={triggerProps}>
-      <TooltipBody title={label} hint={hint} />
-    </Tooltip>
+    <TooltipIconButton
+      label={label}
+      icon={icon}
+      size="md"
+      disabled={disabled}
+      onClick={onClick}
+      wrapTrigger={wrapTrigger}
+      tooltip={<TooltipBody title={label} hint={hint} />}
+    />
   )
 })
 

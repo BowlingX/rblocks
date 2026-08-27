@@ -12,7 +12,7 @@ import { useContentHeight } from '@rblocks/core/ui/shared/use-content-height.js'
 
 import type { HostContext } from '../bridge/host-types.js'
 
-import { useHost } from '../bridge/host-provider.js'
+import { useHostLink, useHostSignals } from '../bridge/host-provider.js'
 import {
   INITIAL_VISIBLE_FRACTION,
   type InlineFrame,
@@ -54,7 +54,8 @@ function useReportInlineSize(
   ready: boolean,
   toolbarHeight: number,
 ) {
-  const { bridge, hostContext } = useHost()
+  const { bridge } = useHostLink()
+  const { hostContext } = useHostSignals()
   const maxHeight = hostMaxHeight(hostContext.containerDimensions)
   const lastRef = useRef<SizeReport>(null)
   useEffect(() => {
@@ -69,7 +70,8 @@ function useReportInlineSize(
 
 /** Non-canvas states are short; the host still needs a size to show them at all. */
 export function useReportStateSize() {
-  const { bridge, hostContext } = useHost()
+  const { bridge } = useHostLink()
+  const { hostContext } = useHostSignals()
   const fullscreen = hostContext.displayMode === 'fullscreen'
   useEffect(() => {
     if (!bridge || fullscreen) return

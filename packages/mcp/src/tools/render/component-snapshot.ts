@@ -18,6 +18,8 @@ import { ToolError } from '#tools/tool-error.js'
 
 import type { ComponentSnapshotArgs } from './target.js'
 
+import { memoizedSnapshot } from './snapshot-memo.js'
+
 function addComponentOp(args: ComponentSnapshotArgs): EditOp {
   return {
     op: 'add_component',
@@ -50,4 +52,18 @@ export async function buildComponentSnapshot(
   })
   assertNoProblems(applyBatch(doc, ctx, ops, inputs.resolutions).problems)
   return serializeDocument(doc)
+}
+
+export interface SnapshotDeps extends EditContext {
+  /** Token-derived key for the component snapshot memo. */
+  snapshotScope: string
+}
+
+export function componentSnapshot(
+  deps: SnapshotDeps,
+  args: ComponentSnapshotArgs,
+) {
+  return memoizedSnapshot(deps.snapshotScope, args, () =>
+    buildComponentSnapshot(deps, args),
+  )
 }

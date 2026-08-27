@@ -6,6 +6,8 @@ import { Button } from '@rblocks/core/ui/button'
 import { Text } from '@rblocks/core/ui/text'
 import { FormattedMessage, type MessageDescriptor, useIntl } from 'react-intl'
 
+import type { HostStatus } from '../bridge/host-provider.js'
+
 import { messages } from '../app.lang.js'
 import { useReportStateSize } from './use-inline-canvas.js'
 import styles from './views.module.css'
@@ -57,6 +59,17 @@ export function Loading() {
 
 export function Empty() {
   return <Note message={messages.empty} />
+}
+
+const HOST_FAILURES: Partial<Record<HostStatus, MessageDescriptor>> = {
+  failed: messages.hostUnavailable,
+  unverified: messages.hostUnverified,
+}
+
+/** The state to show instead of any route while the host link is broken. */
+export function hostFailure(status: HostStatus) {
+  const message = HOST_FAILURES[status]
+  return message ? <Failed message={message} /> : null
 }
 
 export function Failed({

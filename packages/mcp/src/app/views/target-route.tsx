@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { Suspense, use, useCallback, useMemo, useState } from 'react'
 
 import type { StaticDocument } from '@rblocks/core/cms/static'
 
@@ -8,10 +8,12 @@ import { Navigate, useLocation } from 'react-router'
 
 import type { RenderTarget } from '#tools/render/target.js'
 
+import type { SnapshotState } from '../snapshot/snapshot-state.js'
+
 import { messages } from '../app.lang.js'
-import { useHost } from '../bridge/host-provider.js'
+import { useHostLink, useHostSignals } from '../bridge/host-provider.js'
 import { renderTargetOf } from '../bridge/tool-result-target.js'
-import { useSnapshot } from '../snapshot/use-snapshot.js'
+import { snapshotPromise } from '../snapshot/snapshot-cache.js'
 import { FullscreenView } from './fullscreen-view.js'
 import { InlineCanvasView } from './inline-canvas-view.js'
 import { Empty, Failed, Loading } from './states.js'
@@ -28,7 +30,8 @@ function RenderedTarget({
   target: RenderTarget
   document: StaticDocument
 }) {
-  const { hostContext, requestDisplayMode } = useHost()
+  const { hostContext } = useHostSignals()
+  const { requestDisplayMode } = useHostLink()
   const [failed, setFailed] = useState(false)
   const exitFullscreen = useCallback(
     () => void requestDisplayMode('inline'),
@@ -58,24 +61,36 @@ function RenderedTarget({
 function SnapshotView({
   target,
   snapshot,
+  onRetry,
 }: {
   target: RenderTarget
-  snapshot: ReturnType<typeof useSnapshot>
+  snapshot: Promise<SnapshotState>
+  onRetry: () => void
 }) {
-  if (snapshot.status === 'loading') return <Loading />
-  if (snapshot.status === 'error') {
-    return <Failed message={snapshot.message} onRetry={snapshot.retry} />
+  const state = use(snapshot)
+  if (state.status === 'error') {
+    return <Failed message={state.message} onRetry={onRetry} />
   }
-  return <RenderedTarget target={target} document={snapshot.document} />
+  return <RenderedTarget target={target} document={state.document} />
+}
+
+function LoadedTarget({ target }: { target: RenderTarget }) {
+  const { bridge } = useHostLink()
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => setAttempt((count) => count + 1), [])
+  if (!bridge) return <Loading />
+  return (
+    <Suspense fallback={<Loading />}>
+      <SnapshotView
+        target={target}
+        snapshot={snapshotPromise(bridge, target, attempt)}
+        onRetry={retry}
+      />
+    </Suspense>
+  )
 }
 
 export function TargetRoute() {
   const target = useRouteTarget()
-  const { bridge } = useHost()
-  const snapshot = useSnapshot(bridge, target)
-  return target ? (
-    <SnapshotView target={target} snapshot={snapshot} />
-  ) : (
-    <Navigate to="/" replace />
-  )
+  return target ? <LoadedTarget target={target} /> : <Navigate to="/" replace />
 }

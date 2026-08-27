@@ -5,6 +5,7 @@ import {
   HighestVariantOrderQuery,
   ResolvePageQuery,
 } from '#graphql/operations.js'
+import { noPageRow } from '#tools/__fixtures__/rows.js'
 import { STAMPS } from '#tools/__fixtures__/stamps.js'
 import {
   answer,
@@ -159,7 +160,7 @@ describe('create_variant', () => {
   })
 
   it('refuses a row that carries no document', async () => {
-    client.queue(answer(ResolvePageQuery, { documentTrees: { nodes: [] } }))
+    client.queue(noPageRow())
 
     const result = await createVariant({ rowId: 'nope', displayName: 'X' })
 

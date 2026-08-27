@@ -6,7 +6,7 @@ import type { ToolServer } from '#tools/guard.js'
 import { SeedDefaultSlotsSchema } from '#edit/ops.js'
 import { jsonResult } from '#tools/result.js'
 
-import { buildComponentSnapshot } from './component-snapshot.js'
+import { type SnapshotDeps, componentSnapshot } from './component-snapshot.js'
 import {
   type ComponentSnapshotArgs,
   type RenderTarget,
@@ -45,10 +45,13 @@ function labelOf(ctx: EditContext, type: string) {
   return ctx.components.find((c) => c.type === type)?.displayLabel ?? type
 }
 
-/** Builds the snapshot once here so invalid input fails for the model, not silently in the app. */
-async function previewComponent(ctx: EditContext, args: PreviewComponentInput) {
+/** Builds the snapshot here so invalid input fails for the model, not silently in the app. */
+async function previewComponent(
+  ctx: SnapshotDeps,
+  args: PreviewComponentInput,
+) {
   const snapshot = snapshotOf(args)
-  await buildComponentSnapshot(ctx, snapshot)
+  await componentSnapshot(ctx, snapshot)
   const target: RenderTarget = {
     kind: 'component',
     name: labelOf(ctx, args.type),
@@ -62,7 +65,7 @@ async function previewComponent(ctx: EditContext, args: PreviewComponentInput) {
 
 export function registerPreviewComponentTool(
   server: ToolServer,
-  ctx: EditContext,
+  ctx: SnapshotDeps,
 ) {
   server.registerTool(
     'preview_component',

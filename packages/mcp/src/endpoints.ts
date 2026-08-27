@@ -5,6 +5,7 @@ import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 import type { McpAssetMetadataSchema } from './registry/asset-metadata.js'
 import type { McpAppOptions } from './tools/render/app-options.js'
 
+import { createMcpAppVerifyHandler } from './app-verify.js'
 import { createMcpRouteHandler } from './handler.js'
 import { createProtectedResourceMetadataHandler } from './protected-resource.js'
 import { MCP_REQUIRED_SCOPES, MCP_SUPPORTED_SCOPES } from './scopes.js'
@@ -44,13 +45,17 @@ export interface McpEndpoints {
   mcp: (request: Request) => Promise<Response>
   /** Mount at `/.well-known/oauth-protected-resource/**`. */
   protectedResource: (request: Request) => Response
+  /** Mount at `MCP_APP_VERIFY_PATH` on the app origin; answers 404 until `app` is configured. */
+  appVerify: (request: Request) => Response
 }
+
+const notFound = () => new Response(null, { status: 404 })
 
 /** Builds both surfaces from one config so their advertised scopes cannot drift. */
 export function createMcpEndpoints<
   TRegistry extends SchemaRegistry,
   TDocumentTypes extends DocumentTypeRegistry,
->(options: McpEndpointsOptions<TRegistry, TDocumentTypes>) {
+>(options: McpEndpointsOptions<TRegistry, TDocumentTypes>): McpEndpoints {
   return {
     mcp: createMcpRouteHandler({
       schemaRegistry: options.schemaRegistry,
@@ -79,5 +84,8 @@ export function createMcpEndpoints<
       scopesSupported: [...MCP_SUPPORTED_SCOPES],
       ...(options.resourceName ? { resourceName: options.resourceName } : {}),
     }),
+    appVerify: options.app
+      ? createMcpAppVerifyHandler(options.app.secret)
+      : notFound,
   }
 }

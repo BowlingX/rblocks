@@ -1,15 +1,14 @@
 import { z } from 'zod'
 
-import type { EditContext } from '#tools/edit-core.js'
 import type { ToolServer } from '#tools/guard.js'
 
 import { jsonResult } from '#tools/result.js'
 import { StaticNodeSchema } from '#tools/static-content.js'
 
-import { buildComponentSnapshot } from './component-snapshot.js'
+import { type SnapshotDeps, componentSnapshot } from './component-snapshot.js'
 import { readDocumentSnapshot } from './document-snapshot.js'
 import { type SnapshotArgs, SnapshotArgsSchema } from './target.js'
-import { uiToolMeta } from './ui-meta.js'
+import { registerAppOnlyTool } from './ui-meta.js'
 
 const InputSchema = z.object({ target: SnapshotArgsSchema })
 
@@ -17,15 +16,19 @@ const OutputSchema = z.object({
   document: z.object({ root: z.array(StaticNodeSchema) }),
 })
 
-function readSnapshot(ctx: EditContext, target: SnapshotArgs) {
+function readSnapshot(ctx: SnapshotDeps, target: SnapshotArgs) {
   return target.kind === 'component'
-    ? buildComponentSnapshot(ctx, target)
+    ? componentSnapshot(ctx, target)
     : readDocumentSnapshot(ctx.gql, target)
 }
 
-/** App-only: the preview app fetches the document JSON this way, so the model never carries it. */
-export function registerReadSnapshotTool(server: ToolServer, ctx: EditContext) {
-  server.registerTool(
+/** The preview app fetches the document JSON this way, so the model never carries it. */
+export function registerReadSnapshotTool(
+  server: ToolServer,
+  ctx: SnapshotDeps,
+) {
+  registerAppOnlyTool(
+    server,
     'read_render_snapshot',
     {
       title: 'Read render snapshot',
@@ -34,7 +37,6 @@ export function registerReadSnapshotTool(server: ToolServer, ctx: EditContext) {
       inputSchema: InputSchema,
       outputSchema: OutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
-      _meta: uiToolMeta(['app']),
     },
     async (args) =>
       jsonResult(

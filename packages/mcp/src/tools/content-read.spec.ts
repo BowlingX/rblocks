@@ -15,7 +15,6 @@ import {
   DraftSymbolQuery,
   FindDocumentsQuery,
   FindSymbolsQuery,
-  ResolvePageQuery,
   ResolveSymbolQuery,
 } from '#graphql/operations.js'
 import { createMcpRouteHandler } from '#handler.js'
@@ -23,6 +22,7 @@ import { MCP_REQUIRED_SCOPES } from '#scopes.js'
 
 import type { FindDocumentsInput, GetDocumentInput } from './content-read.js'
 
+import { aboutPageRow, noPageRow } from './__fixtures__/rows.js'
 import { STAMPS } from './__fixtures__/stamps.js'
 import { answer, type QueuedAnswer } from './__fixtures__/tool-harness.js'
 
@@ -183,7 +183,7 @@ describe('content read tools', () => {
   })
 
   it('reports a missing document rather than returning an empty result', async () => {
-    responses = [answer(ResolvePageQuery, { documentTrees: { nodes: [] } })]
+    responses = [noPageRow()]
     const client = await connect()
 
     const result = await getDocument(client, { rowId: 'missing' })
@@ -282,21 +282,7 @@ describe('content read tools', () => {
 
   it('reads the assembled copy from GraphQL when asked for it', async () => {
     responses = [
-      answer(ResolvePageQuery, {
-        documentTrees: {
-          nodes: [
-            {
-              rowId: 'r1',
-              name: 'About',
-              ...STAMPS,
-              slugPath: 'about',
-              type: 'page',
-              documentId: 'd1',
-              defaultVariant: { rowId: 'v1' },
-            },
-          ],
-        },
-      }),
+      aboutPageRow(),
       answer(DraftDocumentQuery, {
         documentTrees: {
           nodes: [

@@ -1,5 +1,6 @@
-import { timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
+
+import { constantTimeEqual } from './constant-time-equal.js'
 
 const RequestSchema = z.object({
   // Prevent too large revalidations, rethink this possibly in the future;
@@ -18,7 +19,7 @@ export function createRevalidateRouteHandler(
 ): (request: Request) => Promise<Response> {
   return async (request) => {
     const provided = request.headers.get('authorization')
-    if (!constantTimeBearerEqual(provided, options.secret)) {
+    if (!constantTimeEqual(provided ?? '', `Bearer ${options.secret}`)) {
       return new Response('unauthorized', { status: 401 })
     }
 
@@ -42,16 +43,4 @@ export function createRevalidateRouteHandler(
       },
     )
   }
-}
-
-function constantTimeBearerEqual(
-  header: string | null,
-  secret: string,
-): boolean {
-  if (header === null) return false
-  const expected = `Bearer ${secret}`
-  const headerBuf = Buffer.from(header)
-  const expectedBuf = Buffer.from(expected)
-  if (headerBuf.length !== expectedBuf.length) return false
-  return timingSafeEqual(headerBuf, expectedBuf)
 }

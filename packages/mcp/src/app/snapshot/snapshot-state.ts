@@ -9,7 +9,6 @@ import { messages } from '../app.lang.js'
 import { textOfToolResult } from '../bridge/tool-result-target.js'
 
 export type SnapshotState =
-  | { status: 'loading' }
   | { status: 'error'; message: MessageDescriptor | string }
   | { status: 'ready'; document: StaticDocument }
 

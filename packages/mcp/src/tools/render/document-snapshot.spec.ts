@@ -47,12 +47,15 @@ describe('documentSnapshotArgs', () => {
     at: '2031-01-01T00:00:00.000Z',
   }
 
-  it('reads a draft by variant and ignores the date', () => {
-    expect(documentSnapshotArgs({ ...base, source: 'draft' })).toEqual({
+  it('reads a draft by variant', () => {
+    expect(
+      documentSnapshotArgs({ ...base, source: 'draft', at: null }),
+    ).toEqual({
       kind: 'document',
       documentId: 'doc-1',
       variantId: 'v-1',
       at: null,
+      publishedSymbols: false,
     })
   })
 
@@ -62,17 +65,18 @@ describe('documentSnapshotArgs', () => {
       documentId: 'doc-1',
       variantId: null,
       at: base.at,
+      publishedSymbols: false,
     })
   })
 
-  it('shows a template draft with published symbols', () => {
+  it('shows a template draft with published symbols, as the editor does', () => {
     expect(
       documentSnapshotArgs({ ...base, tree: 'template', source: 'published' }),
     ).toEqual({
       kind: 'document',
       documentId: 'doc-1',
       variantId: 'v-1',
-      at: null,
+      at: base.at,
       publishedSymbols: true,
     })
   })

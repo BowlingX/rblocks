@@ -12,6 +12,8 @@ export interface McpAppConfig {
   >
   /** Editor URL for the standalone hint, e.g. `/editor`. */
   editorUrl: string
+  /** Where `createMcpAppVerifyHandler` is mounted, e.g. `/api/mcp-app/verify`. */
+  verifyUrl: string
 }
 
 const AppConfigContext = createContext<McpAppConfig | null>(null)

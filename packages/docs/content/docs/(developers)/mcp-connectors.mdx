@@ -77,7 +77,10 @@ view is the app's own `/mcp-app` route (`McpApp` from `@rblocks/mcp/app`), frame
 inline shell, so the site's components, styles and resolvers render exactly as published; the
 document JSON is fetched by the view through the same authenticated MCP session, never through
 the browser. Hosts without the extension, and Claude, which does not yet allow nested frames,
-get a link to the editor preview instead.
+get a link to the editor preview instead. The page only renders once its parent proves it is
+connected to this server: the app asks for a signed nonce through the MCP session and checks it
+against `MCP_APP_VERIFY_PATH` (`/api/mcp-app/verify`, mounted from `createMcpEndpoints().appVerify`)
+on its own origin, so a foreign page framing `/mcp-app` gets nothing to render.
 
 ## Deployment wiring
 

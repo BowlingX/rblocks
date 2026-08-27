@@ -16,7 +16,7 @@ import { FormattedMessage, useIntl } from 'react-intl'
 import type { RenderTarget } from '#tools/render/target.js'
 
 import { messages } from '../app.lang.js'
-import { useHost } from '../bridge/host-provider.js'
+import { useHostLink, useHostSignals } from '../bridge/host-provider.js'
 import { DocumentContent } from './document-content.js'
 import { VIEWPORT_WIDTH } from './inline-size.js'
 import { useInlineCanvas } from './use-inline-canvas.js'
@@ -47,7 +47,8 @@ function CanvasControls({ onReset, onFit }: CanvasControlsProps) {
 }
 
 function Actions({ target }: { target: RenderTarget }) {
-  const { bridge, hostContext, requestDisplayMode } = useHost()
+  const { bridge, requestDisplayMode } = useHostLink()
+  const { hostContext } = useHostSignals()
   const canFullscreen =
     hostContext.availableDisplayModes?.includes('fullscreen') ?? false
   const editorUrl = target.editorUrl

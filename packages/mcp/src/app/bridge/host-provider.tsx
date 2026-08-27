@@ -18,33 +18,51 @@ import type {
   ToolResultParams,
 } from './host-types.js'
 
+import { useAppConfig } from '../config-context.js'
 import { type HostBridge, createHostBridge } from './host-bridge.js'
 import { useConnectedApp } from './use-connected-app.js'
+import { verifyHost } from './verify-host.js'
 
-type HostStatus = 'standalone' | 'connecting' | 'ready' | 'failed'
+export type HostStatus =
+  | 'standalone'
+  | 'connecting'
+  | 'ready'
+  | 'failed'
+  | 'unverified'
 
-interface HostState {
+/** What the app can do with the host; changes only on connect. */
+interface HostLink {
   status: HostStatus
   bridge: HostBridge | null
+  requestDisplayMode: (mode: DisplayMode) => Promise<void>
+}
+
+/** What the host tells the app; changes on every notification. */
+interface HostSignals {
   hostContext: HostContext
   toolResult: ToolResultParams | null
-  requestDisplayMode: (mode: DisplayMode) => Promise<void>
 }
 
 const noop = () => Promise.resolve()
 
-const STANDALONE: HostState = {
+const STANDALONE_LINK: HostLink = {
   status: 'standalone',
   bridge: null,
-  hostContext: {},
-  toolResult: null,
   requestDisplayMode: noop,
 }
 
-const HostStateContext = createContext<HostState>(STANDALONE)
+const NO_SIGNALS: HostSignals = { hostContext: {}, toolResult: null }
 
-export function useHost() {
-  return use(HostStateContext)
+const HostLinkContext = createContext<HostLink>(STANDALONE_LINK)
+
+const HostSignalsContext = createContext<HostSignals>(NO_SIGNALS)
+
+export function useHostLink() {
+  return use(HostLinkContext)
+}
+
+export function useHostSignals() {
+  return use(HostSignalsContext)
 }
 
 /** Decided after hydration, so server and client render the same first frame. */
@@ -56,12 +74,33 @@ function useStandalone() {
   return standalone
 }
 
-function hostStatus(connected: boolean, failed: boolean): HostStatus {
-  if (failed) return 'failed'
-  return connected ? 'ready' : 'connecting'
+/** Runs once the handshake is done; the bridge stays hidden until the app origin accepts the nonce. */
+function useVerification(bridge: HostBridge, connected: boolean) {
+  const { verifyUrl } = useAppConfig()
+  const [verified, setVerified] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (!connected) return
+    let cancelled = false
+    const run = async () => {
+      const ok = await verifyHost(bridge, verifyUrl)
+      if (!cancelled) setVerified(ok)
+    }
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [bridge, connected, verifyUrl])
+  return verified
 }
 
-function useHostState(): HostState {
+/** `verified` stays null until the handshake is done, so it covers the connecting phase too. */
+function hostStatus(failed: boolean, verified: boolean | null): HostStatus {
+  if (failed) return 'failed'
+  if (verified === null) return 'connecting'
+  return verified ? 'ready' : 'unverified'
+}
+
+function useHostState() {
   const [toolResult, setToolResult] = useState<ToolResultParams | null>(null)
   const [hostContext, setHostContext] = useState<HostContext>({})
   const onAppCreated = useCallback((app: App) => {
@@ -79,6 +118,7 @@ function useHostState(): HostState {
   }, [app, connected])
 
   const bridge = useMemo(() => createHostBridge(app), [app])
+  const verified = useVerification(bridge, connected)
   const requestDisplayMode = useCallback(
     async (mode: DisplayMode) => {
       const displayMode = await bridge.requestDisplayMode(mode)
@@ -87,21 +127,29 @@ function useHostState(): HostState {
     [bridge],
   )
 
-  return useMemo(
+  const status = hostStatus(failed, verified)
+  const link = useMemo<HostLink>(
     () => ({
-      status: hostStatus(connected, failed),
-      bridge: connected ? bridge : null,
-      hostContext,
-      toolResult,
+      status,
+      bridge: status === 'ready' ? bridge : null,
       requestDisplayMode,
     }),
-    [connected, failed, bridge, hostContext, toolResult, requestDisplayMode],
+    [status, bridge, requestDisplayMode],
   )
+  const signals = useMemo<HostSignals>(
+    () => ({ hostContext, toolResult }),
+    [hostContext, toolResult],
+  )
+  return { link, signals }
 }
 
 function ConnectedHost({ children }: PropsWithChildren) {
-  const state = useHostState()
-  return <HostStateContext value={state}>{children}</HostStateContext>
+  const { link, signals } = useHostState()
+  return (
+    <HostLinkContext value={link}>
+      <HostSignalsContext value={signals}>{children}</HostSignalsContext>
+    </HostLinkContext>
+  )
 }
 
 /** Connects to the MCP host through the relay shell; renders as standalone when opened directly. */
@@ -109,7 +157,7 @@ export function HostProvider({ children }: PropsWithChildren) {
   const standalone = useStandalone()
   if (standalone === null) return null
   if (standalone) {
-    return <HostStateContext value={STANDALONE}>{children}</HostStateContext>
+    return <HostLinkContext value={STANDALONE_LINK}>{children}</HostLinkContext>
   }
   return <ConnectedHost>{children}</ConnectedHost>
 }

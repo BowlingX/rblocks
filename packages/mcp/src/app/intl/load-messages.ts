@@ -2,15 +2,10 @@ import type { AppLocale, LoadMessages } from '@rblocks/core/app/intl'
 
 type Messages = Awaited<ReturnType<LoadMessages>>
 
+/** Locale modules import their catalog statically, so the lib build bundles the JSON. */
 const catalogs: Record<AppLocale, () => Promise<Messages>> = {
-  en: () =>
-    import('./messages/en.json', { with: { type: 'json' } }).then(
-      (m) => m.default as Messages,
-    ),
-  de: () =>
-    import('./messages/de.json', { with: { type: 'json' } }).then(
-      (m) => m.default as Messages,
-    ),
+  en: () => import('#app/intl/locales/en.js').then((m) => m.messages),
+  de: () => import('#app/intl/locales/de.js').then((m) => m.messages),
 }
 
 /** The app's own catalog on top of whatever the host app loads for that locale. */

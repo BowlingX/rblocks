@@ -41,6 +41,12 @@
       "value": "The MCP host did not answer."
     }
   ],
+  "RfVnh+": [
+    {
+      "type": 0,
+      "value": "This preview only works inside an MCP client connected to this site."
+    }
+  ],
   "RsEtG2": [
     {
       "type": 0,
