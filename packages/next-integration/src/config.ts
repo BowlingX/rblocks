@@ -1,5 +1,16 @@
 import { parseEnv } from '@henriquecarv/znv'
+import { PHASE_PRODUCTION_BUILD } from 'next/constants'
 import { z } from 'zod'
+
+// `next build` also runs with NODE_ENV=production; only a serving process must bring its own secrets.
+const productionRuntime =
+  process.env.NODE_ENV === 'production' &&
+  process.env['NEXT_PHASE'] !== PHASE_PRODUCTION_BUILD
+
+function secret(placeholder: string) {
+  const schema = z.string().min(16)
+  return productionRuntime ? schema : schema.default(placeholder)
+}
 
 export const serverConfig = parseEnv(process.env, {
   BLOCKS_GRAPHQL_URL: z.url().default('http://localhost:9005/api/graphql'),
@@ -23,17 +34,11 @@ export const serverConfig = parseEnv(process.env, {
   BLOCKS_SELF_URL: z.url().default('http://localhost:3000'),
   /** Public URL of the MCP Apps preview page; defaults to `BLOCKS_SELF_URL` + `/mcp-app`. */
   BLOCKS_MCP_APP_URL: z.url().optional(),
-  /** Signs the nonces the preview page verifies; keep it private and at least 16 characters. */
-  BLOCKS_MCP_APP_SECRET: z
-    .string()
-    .min(16)
-    .default('thisisnotsuchagoodsecretreplaceme'),
+  /** Signs the nonces the preview page verifies; at least 16 characters, required in production. */
+  BLOCKS_MCP_APP_SECRET: secret('thisisnotsuchagoodsecretreplaceme'),
   /**
    * Shared secret guarding the internal `/api/revalidate` route — must match
    * the value the instrumentation sends as `Authorization: Bearer …`.
    */
-  BLOCKS_REVALIDATE_SECRET: z
-    .string()
-    .min(16)
-    .default('thisisnotsuchagoodsecretplacereplaceme'),
+  BLOCKS_REVALIDATE_SECRET: secret('thisisnotsuchagoodsecretplacereplaceme'),
 })

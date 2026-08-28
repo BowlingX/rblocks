@@ -4,6 +4,7 @@ import { RenderSnapshotQuery } from '#graphql/operations.js'
 import { answer, recordingClient } from '#tools/__fixtures__/tool-harness.js'
 
 import {
+  DOCUMENT_UNREADABLE,
   documentSnapshotArgs,
   NOTHING_PUBLISHED,
   readDocumentSnapshot,
@@ -119,6 +120,16 @@ describe('readDocumentSnapshot', () => {
     expect(document.root.map((node) => node.id)).toEqual(['button-1'])
   })
 
+  it('renders a slot id as its children', async () => {
+    const client = recordingClient()
+    client.respondWith(snapshotAnswer({ root }))
+    const document = await readDocumentSnapshot(client.gql, {
+      ...draft,
+      nodeId: 'hero-1:actions',
+    })
+    expect(document.root.map((node) => node.id)).toEqual(['button-1'])
+  })
+
   it('refuses an unknown node', async () => {
     const client = recordingClient()
     client.respondWith(snapshotAnswer({ root }))
@@ -133,5 +144,13 @@ describe('readDocumentSnapshot', () => {
     await expect(
       readDocumentSnapshot(client.gql, { ...draft, variantId: null }),
     ).rejects.toThrow(NOTHING_PUBLISHED)
+  })
+
+  it('does not blame publishing for an unreadable draft', async () => {
+    const client = recordingClient()
+    client.respondWith(snapshotAnswer(null))
+    await expect(readDocumentSnapshot(client.gql, draft)).rejects.toThrow(
+      DOCUMENT_UNREADABLE,
+    )
   })
 })

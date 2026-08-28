@@ -8,7 +8,6 @@ const catalogs: Record<AppLocale, () => Promise<Messages>> = {
   de: () => import('#app/intl/locales/de.js').then((m) => m.messages),
 }
 
-/** The app's own catalog on top of whatever the host app loads for that locale. */
 export function createLoadMessages(consumer?: LoadMessages): LoadMessages {
   return async (locale) => {
     const [theirs, ours] = await Promise.all([

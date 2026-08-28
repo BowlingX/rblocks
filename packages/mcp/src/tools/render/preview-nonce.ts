@@ -4,13 +4,17 @@ import type { ToolServer } from '#tools/guard.js'
 
 import { jsonResult } from '#tools/result.js'
 
-import { mintPreviewNonce } from './nonce.js'
+import { mintPreviewNonce, previewNonceAudience } from './nonce.js'
 import { registerAppOnlyTool } from './ui-meta.js'
 
 const OutputSchema = z.object({ nonce: z.string() })
 
-/** Proves to the preview page that its parent is connected to this server. */
-export function registerPreviewNonceTool(server: ToolServer, secret: string) {
+export function registerPreviewNonceTool(
+  server: ToolServer,
+  secret: string,
+  appOrigin: string,
+) {
+  const audience = previewNonceAudience(appOrigin)
   registerAppOnlyTool(
     server,
     'preview_nonce',
@@ -21,6 +25,10 @@ export function registerPreviewNonceTool(server: ToolServer, secret: string) {
       outputSchema: OutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    () => jsonResult({ nonce: mintPreviewNonce(secret) }, 'Nonce issued.'),
+    () =>
+      jsonResult(
+        { nonce: mintPreviewNonce(secret, audience) },
+        'Nonce issued.',
+      ),
   )
 }

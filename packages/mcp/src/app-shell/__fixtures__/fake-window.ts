@@ -1,4 +1,4 @@
-export interface Posted {
+interface Posted {
   data: unknown
   origin: string
 }
@@ -77,6 +77,7 @@ export interface FakeElement {
   replaceChildren: (...nodes: FakeElement[]) => void
   remove: () => void
   addEventListener: Listeners['add']
+  dispatch: Listeners['dispatch']
   click: () => void
   query: (className: string) => FakeElement | undefined
 }
@@ -123,6 +124,7 @@ export function fakeElement(tagName: string): FakeElement {
       parents.delete(node)
     },
     addEventListener: bus.add,
+    dispatch: bus.dispatch,
     click: () => bus.dispatch('click', {}),
     query: (className) => queryIn(node.children, className),
   }

@@ -18,7 +18,7 @@ import type { RenderTarget } from '#tools/render/target.js'
 import { messages } from '../app.lang.js'
 import { useHostLink, useHostSignals } from '../bridge/host-provider.js'
 import { DocumentContent } from './document-content.js'
-import { VIEWPORT_WIDTH } from './inline-size.js'
+import { MIN_ZOOM, VIEWPORT_WIDTH } from './inline-size.js'
 import { useInlineCanvas } from './use-inline-canvas.js'
 import styles from './views.module.css'
 
@@ -27,7 +27,6 @@ interface CanvasControlsProps {
   onFit: () => void
 }
 
-/** Reset returns to the initial, zoomed-in view; Fit shows the whole page. */
 function CanvasControls({ onReset, onFit }: CanvasControlsProps) {
   const intl = useIntl()
   return (
@@ -107,7 +106,7 @@ export function InlineCanvasView({
       />
       <InfiniteCanvas
         ref={canvasRef}
-        minZoom={0.05}
+        minZoom={MIN_ZOOM}
         viewportPadding={viewportPadding}
       >
         <div className={styles['page']} style={pageStyle}>

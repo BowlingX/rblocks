@@ -7,7 +7,7 @@ const EDITOR = 'https://app.example.com/editor'
 describe('editorPreviewUrl', () => {
   it('links a draft variant of a page', () => {
     expect(
-      editorPreviewUrl(EDITOR, 'page', 'row-1', {
+      editorPreviewUrl(EDITOR, 'page', 'row-1', 'draft', {
         kind: 'document',
         documentId: 'doc-1',
         variantId: 'v-1',
@@ -18,7 +18,7 @@ describe('editorPreviewUrl', () => {
 
   it('links the published mirror with a simulated date', () => {
     expect(
-      editorPreviewUrl(EDITOR, 'symbol', 'row-2', {
+      editorPreviewUrl(EDITOR, 'symbol', 'row-2', 'published', {
         kind: 'document',
         documentId: 'doc-2',
         variantId: null,
@@ -31,7 +31,7 @@ describe('editorPreviewUrl', () => {
 
   it('keeps the variant for a template shown with published symbols', () => {
     expect(
-      editorPreviewUrl(EDITOR, 'template', 'row-3', {
+      editorPreviewUrl(EDITOR, 'template', 'row-3', 'published', {
         kind: 'document',
         documentId: 'doc-3',
         variantId: 'v-3',

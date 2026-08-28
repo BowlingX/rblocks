@@ -6,7 +6,9 @@ import type { StaticDocument } from '@rblocks/core/cms/static'
 
 import { Button } from '@rblocks/core/ui/button'
 import { Topbar } from '@rblocks/core/ui/layout/topbar'
-import { Preview } from '@rblocks/core/ui/preview'
+import { Root as PreviewRoot } from '@rblocks/core/ui/preview/preview-context.jsx'
+import { Frame as PreviewFrame } from '@rblocks/core/ui/preview/preview-frame.jsx'
+import { MenuViewportSelection } from '@rblocks/core/ui/preview/preview-menu-viewport-selection.jsx'
 import { FormattedMessage } from 'react-intl'
 
 import { messages } from '../app.lang.js'
@@ -20,7 +22,6 @@ export interface FullscreenViewProps {
   onErrorChange: (failed: boolean) => void
 }
 
-/** The editor's preview frame: device presets, resize handles, its own scrolling. */
 export function FullscreenView({
   document,
   revealKey,
@@ -30,17 +31,17 @@ export function FullscreenView({
   const [ready, setReady] = useState(false)
   return (
     <div className={styles['fullscreen']}>
-      <Preview.Root initialDevice="desktop">
+      <PreviewRoot initialDevice="desktop">
         <Topbar
           menubar={
             <Button size="sm" variant="ghost" onClick={onExit}>
               <FormattedMessage {...messages.exitFullscreen} />
             </Button>
           }
-          actions={<Preview.MenuViewportSelection />}
+          actions={<MenuViewportSelection />}
         />
         <div className={styles['fullscreenArea']}>
-          <Preview.Frame
+          <PreviewFrame
             contentReady={ready}
             revealKey={revealKey}
             onClose={onExit}
@@ -50,9 +51,9 @@ export function FullscreenView({
               onReadyChange={setReady}
               onErrorChange={onErrorChange}
             />
-          </Preview.Frame>
+          </PreviewFrame>
         </div>
-      </Preview.Root>
+      </PreviewRoot>
     </div>
   )
 }

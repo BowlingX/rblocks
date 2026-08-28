@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { SeedDefaultSlotsSchema } from './seed-default-slots.js'
+
 const NodeId = z.string().min(1)
 
 /**
@@ -18,12 +20,6 @@ const Ref = z
   .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/u)
   .describe(
     'Alias for the node this op creates; later ops in the batch address its slots as `@<ref>:<slotName>`. Echoed back under `created`.',
-  )
-
-export const SeedDefaultSlotsSchema = z
-  .union([z.boolean(), z.array(z.string()).min(1)])
-  .describe(
-    'False creates every slot empty instead of seeded from `defaultSlots`; a list of slot names empties only those. Defaults to true, so children this batch adds land after the seeded content.',
   )
 
 const AddComponentOp = z.object({

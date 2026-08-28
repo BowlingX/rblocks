@@ -15,7 +15,6 @@ export function routeForTarget(target: RenderTarget) {
   return `/${target.kind}`
 }
 
-/** The tool's own explanation of a failed call, as the host relays it. */
 export function textOfToolResult(result: ToolResultParams | null) {
   const blocks = Array.isArray(result?.content)
     ? (result.content as { type?: string; text?: string }[])

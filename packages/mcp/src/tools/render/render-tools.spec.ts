@@ -68,6 +68,19 @@ describe('render_document', () => {
     })
   })
 
+  it('accepts a zoned date', async () => {
+    const client = recordingClient()
+    client.respondWith(aboutPageRow())
+    const result = await renderDocument(client, {
+      rowId: 'r1',
+      source: 'published',
+      at: '2031-01-01T00:00:00+01:00',
+    })
+    expect(result.structuredContent).toMatchObject({
+      snapshot: { at: '2031-01-01T00:00:00+01:00' },
+    })
+  })
+
   it('refuses a date for a draft', async () => {
     const client = recordingClient()
     const result = await renderDocument(client, {

@@ -22,12 +22,16 @@ export function preparePreviewApp(app: McpAppOptions): PreviewApp {
   const appOrigin = new URL(app.url).origin
   return {
     app,
-    shellHtml: previewShellHtml({ appUrl: app.url, appOrigin }),
+    shellHtml: previewShellHtml({
+      appUrl: app.url,
+      appOrigin,
+      ...(app.watchdogMs === undefined ? {} : { watchdogMs: app.watchdogMs }),
+    }),
     appOrigin,
   }
 }
 
-export interface RenderDeps extends SnapshotDeps {
+interface RenderDeps extends SnapshotDeps {
   preview: PreviewApp
 }
 
@@ -40,5 +44,5 @@ export function registerRenderTools(server: ToolServer, deps: RenderDeps) {
   })
   registerPreviewComponentTool(server, deps)
   registerReadSnapshotTool(server, deps)
-  registerPreviewNonceTool(server, app.secret)
+  registerPreviewNonceTool(server, app.secret, appOrigin)
 }

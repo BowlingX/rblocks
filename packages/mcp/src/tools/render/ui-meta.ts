@@ -28,10 +28,7 @@ function clientCapabilitiesOf(ctx: Partial<ServerContext> | undefined) {
     | undefined
 }
 
-/**
- * The refusal for a client that declared its capabilities without MCP Apps;
- * null when it did, or when the request carries no envelope (2025 era).
- */
+/** Null when the client declared MCP Apps, or sent no capabilities envelope at all (2025 era). */
 function uiClientOnly(ctx: Partial<ServerContext> | undefined) {
   const capabilities = clientCapabilitiesOf(ctx)
   if (!capabilities || capabilities.extensions?.[UI_EXTENSION_ID]) return null

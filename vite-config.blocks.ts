@@ -1,19 +1,17 @@
+import type { Plugin, UserConfig } from 'vite'
+
 import react from '@vitejs/plugin-react-swc'
 import { globSync } from 'node:fs'
 import path from 'node:path'
 import preserveDirectives from 'rollup-preserve-directives'
-import type { Plugin, UserConfig } from 'vite'
 
 import { createFormatjsSwcPlugin } from './formatjs-plugin.js'
-
-type SwcPlugin = [string, Record<string, unknown>]
 
 interface LibConfigOptions {
   /** Package directory holding `src/`. */
   dir: string
   /** Vite mode; the lib build strips formatjs default messages. */
   mode?: string
-  swcPlugins?: SwcPlugin[]
   plugins?: Plugin[]
 }
 
@@ -38,11 +36,68 @@ function libEntries(dir: string) {
   )
 }
 
-/** Shared lib build: one ES module per source file, deps and `#` imports external, formatjs ids injected, codegen documents tree-shakeable. */
+function cssImportStatements(chunkFileName: string, cssFiles: Set<string>) {
+  const dir = path.dirname(chunkFileName)
+  return [...cssFiles]
+    .map((css) => {
+      const rel = path.relative(dir, css).split(path.sep).join('/')
+      return `import ${JSON.stringify(rel.startsWith('.') ? rel : `./${rel}`)};`
+    })
+    .join('\n')
+}
+
+function spliceMapLines(
+  map: { mappings: string } | null | undefined,
+  at: number,
+  count: number,
+) {
+  if (!map?.mappings) return
+  const lines = map.mappings.split(';')
+  lines.splice(at, 0, ...Array.from({ length: count }, () => ''))
+  map.mappings = lines.join(';')
+}
+
+function insertAfterPrologue(
+  chunk: { code: string; map?: { mappings: string } | null },
+  imports: string,
+  importCount: number,
+) {
+  const prologue = chunk.code.match(/^(?:["'][^"']*["'];\s*)+/u)?.[0] ?? ''
+  chunk.code = `${prologue}${imports}\n${chunk.code.slice(prologue.length)}`
+  spliceMapLines(chunk.map, prologue.split('\n').length - 1, importCount)
+}
+
+function injectChunkCss(chunk: {
+  fileName: string
+  code: string
+  map?: { mappings: string } | null
+  viteMetadata?: { importedCss: Set<string> }
+}) {
+  const cssFiles = chunk.viteMetadata?.importedCss
+  if (!cssFiles?.size) return
+  insertAfterPrologue(
+    chunk,
+    cssImportStatements(chunk.fileName, cssFiles),
+    cssFiles.size,
+  )
+}
+
+function injectImportedCss(): Plugin {
+  return {
+    name: 'inject-imported-css',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type === 'chunk') injectChunkCss(chunk)
+      }
+    },
+  }
+}
+
+/** Shared lib build: one ES module per source file, externals kept, formatjs ids and CSS imports attached. */
 export function defineLibConfig({
   dir,
   mode,
-  swcPlugins = [],
   plugins = [],
 }: LibConfigOptions): UserConfig {
   return {
@@ -50,7 +105,6 @@ export function defineLibConfig({
       react({
         plugins: [
           createFormatjsSwcPlugin({ removeDefaultMessage: mode === 'lib' }),
-          ...swcPlugins,
           [
             '@swc-contrib/plugin-graphql-codegen-client-preset',
             { artifactDirectory: './src/gql', gqlTagName: 'graphql' },
@@ -58,6 +112,7 @@ export function defineLibConfig({
         ],
       }),
       preserveDirectives() as Plugin,
+      injectImportedCss(),
       ...plugins,
     ],
     build: {

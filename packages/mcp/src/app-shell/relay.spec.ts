@@ -73,6 +73,23 @@ describe('installRelay', () => {
     expect(env.self.cleared).toEqual([1])
   })
 
+  it('accepts the app from an opaque origin', () => {
+    const { env, frame } = boot()
+    fromApp(env, frame, rpc({ id: 1, method: 'x' }), 'null')
+    expect(env.parent.posted).toHaveLength(1)
+  })
+
+  it('gives a loaded page the whole watchdog again', () => {
+    const { env, frame } = boot()
+    frame.dispatch('load', {})
+    expect(env.self.cleared).toEqual([1])
+    expect(env.self.timers).toHaveLength(2)
+    env.self.fire(2)
+    expect(env.parent.posted[0]?.data).toMatchObject({
+      method: UI_METHODS.initialize,
+    })
+  })
+
   it('drops non-JSON-RPC and foreign messages', () => {
     const { env, frame } = boot()
     fromHost(env, { type: 'auth', token: 'x' })
@@ -174,6 +191,19 @@ describe('installRelay', () => {
       rpc({ id: 7, result: {} }),
       rpc({ id: 8, result: {} }),
     ])
+  })
+
+  it('answers a host request that reuses the initialize id', () => {
+    const { env } = boot()
+    block(env)
+    fromHost(env, rpc({ id: 1, method: 'ping' }))
+    expect(env.parent.posted[1]?.data).toEqual(rpc({ id: 1, result: {} }))
+    expect(env.document.body.query('title')).toBeUndefined()
+
+    fromHost(env, rpc({ id: 1, result: { hostContext: {} } }))
+    expect(env.parent.posted[2]?.data).toEqual(
+      rpc({ method: UI_METHODS.initialized }),
+    )
   })
 
   it('falls back when the app never speaks', () => {

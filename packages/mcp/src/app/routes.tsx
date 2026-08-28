@@ -32,7 +32,6 @@ function routeOf(result: ToolResultParams) {
   return null
 }
 
-/** Every tool result the host delivers becomes the current route. */
 function TargetNavigator() {
   const { toolResult } = useHostSignals()
   const navigate = useNavigate()

@@ -54,29 +54,28 @@ function useReportInlineSize(
   ready: boolean,
   toolbarHeight: number,
 ) {
-  const { bridge } = useHostLink()
+  const { reportSize } = useHostLink()
   const { hostContext } = useHostSignals()
   const maxHeight = hostMaxHeight(hostContext.containerDimensions)
   const lastRef = useRef<SizeReport>(null)
   useEffect(() => {
-    if (!bridge) return
     const frame: InlineFrame = { toolbarHeight, maxHeight }
     const next = sizeReport(width, contentHeight, ready, frame)
     if (!next || sameReport(lastRef.current, next)) return
     lastRef.current = next
-    bridge.reportSize({ width, height: next.height })
-  }, [bridge, width, contentHeight, ready, toolbarHeight, maxHeight])
+    reportSize({ width, height: next.height })
+  }, [reportSize, width, contentHeight, ready, toolbarHeight, maxHeight])
 }
 
 /** Non-canvas states are short; the host still needs a size to show them at all. */
 export function useReportStateSize() {
-  const { bridge } = useHostLink()
+  const { reportSize } = useHostLink()
   const { hostContext } = useHostSignals()
   const fullscreen = hostContext.displayMode === 'fullscreen'
   useEffect(() => {
-    if (!bridge || fullscreen) return
-    bridge.reportSize({ width: window.innerWidth, height: MIN_HEIGHT })
-  }, [bridge, fullscreen])
+    if (!fullscreen)
+      reportSize({ width: window.innerWidth, height: MIN_HEIGHT })
+  }, [reportSize, fullscreen])
 }
 
 interface Layout {
@@ -111,7 +110,6 @@ function usePlacement(
   )
 }
 
-/** The frame, the topbar and the page as measured. */
 function useInlineLayout() {
   const rootRef = useRef<HTMLDivElement>(null)
   const topbarRef = useRef<HTMLElement>(null)
@@ -121,26 +119,45 @@ function useInlineLayout() {
   return { rootRef, topbarRef, contentRef, size, toolbarHeight, contentHeight }
 }
 
-/** Drag pans, the camera starts zoomed in, and Reset/Fit re-place it. */
+/** Drag mode routes pointer and wheel events past the page to the canvas, so the root sees every camera move. */
+function useInteracted(rootRef: RefObject<HTMLElement | null>) {
+  const interactedRef = useRef(false)
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const mark = () => {
+      interactedRef.current = true
+    }
+    root.addEventListener('pointerdown', mark, { signal })
+    root.addEventListener('wheel', mark, { passive: true, signal })
+    return () => controller.abort()
+  }, [rootRef])
+  return interactedRef
+}
+
+/** Automatic placement follows layout changes only until the user moves the camera. */
 function useInlineCamera(
   canvasRef: RefObject<InfiniteCanvasRef | null>,
+  rootRef: RefObject<HTMLElement | null>,
   layout: Layout,
   ready: boolean,
 ) {
   const place = usePlacement(canvasRef, layout)
+  const interactedRef = useInteracted(rootRef)
   const { size, contentHeight, toolbarHeight } = layout
   useEffect(() => {
     canvasRef.current?.setDragModeEnabled(true)
   }, [canvasRef])
   useEffect(() => {
-    if (ready) place(INITIAL_VISIBLE_FRACTION, true)
-  }, [ready, size, contentHeight, toolbarHeight, place])
+    if (ready && !interactedRef.current) place(INITIAL_VISIBLE_FRACTION, true)
+  }, [ready, size, contentHeight, toolbarHeight, place, interactedRef])
   const reset = useCallback(() => place(INITIAL_VISIBLE_FRACTION), [place])
   const fit = useCallback(() => place(1), [place])
   return { reset, fit }
 }
 
-/** Measures the frame, reports the fitted size to the host and keeps the camera placed. */
 export function useInlineCanvas(
   canvasRef: RefObject<InfiniteCanvasRef | null>,
 ) {
@@ -152,6 +169,6 @@ export function useInlineCanvas(
     ready,
     layout.toolbarHeight,
   )
-  const camera = useInlineCamera(canvasRef, layout, ready)
+  const camera = useInlineCamera(canvasRef, layout.rootRef, layout, ready)
   return { ...layout, ...camera, setReady }
 }

@@ -85,7 +85,10 @@ export function createMcpEndpoints<
       ...(options.resourceName ? { resourceName: options.resourceName } : {}),
     }),
     appVerify: options.app
-      ? createMcpAppVerifyHandler(options.app.secret)
+      ? createMcpAppVerifyHandler(
+          options.app.secret,
+          new URL(options.app.url).origin,
+        )
       : notFound,
   }
 }

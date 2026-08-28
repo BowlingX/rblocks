@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { EditContext } from '#tools/edit-core.js'
 import type { ToolServer } from '#tools/guard.js'
 
-import { SeedDefaultSlotsSchema } from '#edit/ops.js'
+import { SeedDefaultSlotsSchema } from '#edit/seed-default-slots.js'
 import { jsonResult } from '#tools/result.js'
 
 import { type SnapshotDeps, componentSnapshot } from './component-snapshot.js'

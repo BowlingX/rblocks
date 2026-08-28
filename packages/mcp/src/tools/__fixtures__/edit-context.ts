@@ -23,7 +23,6 @@ const schemaRegistry = {
   },
 } as unknown as SchemaRegistry
 
-/** An edit context over a recording client, for tools that run the edit pipeline. */
 export function editContext() {
   const client = recordingClient()
   return {

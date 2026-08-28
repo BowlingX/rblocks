@@ -8,7 +8,6 @@ import packageJson from '../../../package.json' with { type: 'json' }
 
 const connecting = new WeakSet<App>()
 
-/** One App per mount; the handshake runs once even under Strict Mode's double effects. */
 export function useConnectedApp(onAppCreated: (app: App) => void) {
   const [app] = useState(() => {
     const created = new App(

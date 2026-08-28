@@ -28,11 +28,7 @@ interface Card {
   editorUrl?: string
 }
 
-/**
- * Runs inside the MCP Apps sandbox as the resource's only script, so it is
- * serialised with `Function.prototype.toString()` and must not reference
- * anything outside its own body.
- */
+/** Serialised with `Function.prototype.toString()` into the MCP Apps sandbox, so it must not reference anything outside its body. */
 export function installRelay(env: RelayEnv, config: RelayConfig) {
   const methods = config.methods
   const state = {
@@ -65,11 +61,12 @@ export function installRelay(env: RelayEnv, config: RelayConfig) {
     return event.source === env.parent
   }
 
+  // A host sandbox without allow-same-origin leaves the app with an opaque origin; the source check still holds.
   function fromApp(event: MessageEvent) {
     return (
       state.frame !== null &&
       event.source === state.frame.contentWindow &&
-      event.origin === config.appOrigin
+      (event.origin === config.appOrigin || event.origin === 'null')
     )
   }
 
@@ -147,8 +144,17 @@ export function installRelay(env: RelayEnv, config: RelayConfig) {
     else renderCard({ title: 'This host could not start the preview.' })
   }
 
+  function isInitializeReply(message: RpcMessage) {
+    return (
+      state.initializeId !== 0 &&
+      message.id === state.initializeId &&
+      message.method === undefined
+    )
+  }
+
   function handleBlocked(message: RpcMessage) {
-    if (message.id === state.initializeId) {
+    if (isInitializeReply(message)) {
+      state.initializeId = 0
       handleInitializeReply(message)
       return
     }
@@ -163,6 +169,11 @@ export function installRelay(env: RelayEnv, config: RelayConfig) {
     ) {
       answer(message)
     }
+  }
+
+  function armWatchdog() {
+    if (state.watchdog !== 0) env.self.clearTimeout(state.watchdog)
+    state.watchdog = env.self.setTimeout(enterBlocked, config.watchdogMs)
   }
 
   function enterBlocked() {
@@ -216,7 +227,11 @@ export function installRelay(env: RelayEnv, config: RelayConfig) {
   const frame = env.document.createElement('iframe')
   frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms')
   frame.src = config.appUrl
+  // A slow page gets the whole watchdog again once it has loaded; a blocked one never loads.
+  frame.addEventListener('load', () => {
+    if (state.phase === 'booting') armWatchdog()
+  })
   state.frame = frame
   env.document.body.append(frame)
-  state.watchdog = env.self.setTimeout(enterBlocked, config.watchdogMs)
+  armWatchdog()
 }

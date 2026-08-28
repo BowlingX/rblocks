@@ -18,9 +18,10 @@ import { FullscreenView } from './fullscreen-view.js'
 import { InlineCanvasView } from './inline-canvas-view.js'
 import { Empty, Failed, Loading } from './states.js'
 
+/** Keyed by the navigation, so a new tool result never inherits the previous target's state. */
 function useRouteTarget() {
-  const { state } = useLocation()
-  return useMemo(() => renderTargetOf(state), [state])
+  const { state, key } = useLocation()
+  return { target: useMemo(() => renderTargetOf(state), [state]), key }
 }
 
 function RenderedTarget({
@@ -91,6 +92,10 @@ function LoadedTarget({ target }: { target: RenderTarget }) {
 }
 
 export function TargetRoute() {
-  const target = useRouteTarget()
-  return target ? <LoadedTarget target={target} /> : <Navigate to="/" replace />
+  const { target, key } = useRouteTarget()
+  return target ? (
+    <LoadedTarget key={key} target={target} />
+  ) : (
+    <Navigate to="/" replace />
+  )
 }

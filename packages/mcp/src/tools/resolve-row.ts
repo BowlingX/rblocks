@@ -34,6 +34,10 @@ export function unknownRowText(tree: TreeKind, rowId: string) {
   return `No ${tree} tree row "${rowId}". If this row came from a different tree, pass \`kind\`; find_documents reports which tree it searched.`
 }
 
+export function folderRowText(rowId: string) {
+  return `Row "${rowId}" is a folder and holds no document; manage_tree lists the documents below it.`
+}
+
 /** Folder rows carry no document. */
 export function documentIdOf(row: ResolvedTreeRow | null | undefined) {
   return row && 'documentId' in row ? (row.documentId ?? undefined) : undefined

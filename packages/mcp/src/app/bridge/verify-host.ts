@@ -1,9 +1,6 @@
 import type { HostBridge } from './host-bridge.js'
 
-/**
- * Only a parent connected to this server can hand over a nonce the app's own
- * origin accepts; a page merely framing the app cannot forge one.
- */
+/** A page merely framing the app cannot forge a nonce the app's own origin accepts. */
 export async function verifyHost(
   bridge: Pick<HostBridge, 'callTool'>,
   verifyUrl: string,

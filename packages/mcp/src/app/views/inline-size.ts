@@ -10,6 +10,8 @@ export const TOOLBAR_HEIGHT = 48
 
 export const MIN_HEIGHT = 160
 
+export const MIN_ZOOM = 0.05
+
 /** Long pages are fitted into this much of the chat; zoom takes over from there. */
 export const MAX_INLINE_HEIGHT = 520
 
@@ -23,7 +25,6 @@ function fitScale(containerWidth: number) {
 }
 
 export interface InlineFrame {
-  /** Height the topbar takes above the page. */
   toolbarHeight: number
   maxHeight?: number
 }
@@ -41,10 +42,7 @@ export function inlineHeight(
   )
 }
 
-/**
- * Camera below the topbar, centred, never upscaled: fitted to the width
- * unless that would show less than `visibleFraction` of the page.
- */
+/** Fitted to the width and centred below the topbar, never upscaled, unless that would show less than `visibleFraction` of the page. */
 export function inlinePlacement(
   { width, height }: Size,
   contentHeight: number,
@@ -52,9 +50,12 @@ export function inlinePlacement(
   visibleFraction = 1,
 ) {
   const available = Math.max(height - toolbarHeight, 0)
-  const scale = Math.min(
-    fitScale(width),
-    contentHeight > 0 ? available / (contentHeight * visibleFraction) : 1,
+  const scale = Math.max(
+    MIN_ZOOM,
+    Math.min(
+      fitScale(width),
+      contentHeight > 0 ? available / (contentHeight * visibleFraction) : 1,
+    ),
   )
   return {
     x: (width - VIEWPORT_WIDTH * scale) / 2,

@@ -34,6 +34,8 @@ export type HostStatus =
 interface HostLink {
   status: HostStatus
   bridge: HostBridge | null
+  /** Available as soon as the handshake is done, so every state can size itself. */
+  reportSize: HostBridge['reportSize']
   requestDisplayMode: (mode: DisplayMode) => Promise<void>
 }
 
@@ -48,6 +50,7 @@ const noop = () => Promise.resolve()
 const STANDALONE_LINK: HostLink = {
   status: 'standalone',
   bridge: null,
+  reportSize: () => {},
   requestDisplayMode: noop,
 }
 
@@ -127,14 +130,22 @@ function useHostState() {
     [bridge],
   )
 
+  const reportSize = useCallback<HostBridge['reportSize']>(
+    (size) => {
+      if (connected) bridge.reportSize(size)
+    },
+    [bridge, connected],
+  )
+
   const status = hostStatus(failed, verified)
   const link = useMemo<HostLink>(
     () => ({
       status,
       bridge: status === 'ready' ? bridge : null,
+      reportSize,
       requestDisplayMode,
     }),
-    [status, bridge, requestDisplayMode],
+    [status, bridge, reportSize, requestDisplayMode],
   )
   const signals = useMemo<HostSignals>(
     () => ({ hostContext, toolResult }),

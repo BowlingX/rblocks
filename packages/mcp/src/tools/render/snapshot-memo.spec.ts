@@ -22,6 +22,23 @@ describe('memoizedSnapshot', () => {
     expect(build).toHaveBeenCalledTimes(4)
   })
 
+  it('keeps a newer build when an older one fails late', async () => {
+    let failFirst!: (error: Error) => void
+    const first = new Promise<typeof document>((_, reject) => {
+      failFirst = reject
+    })
+    const build = vi
+      .fn<() => Promise<typeof document>>()
+      .mockReturnValueOnce(first)
+      .mockResolvedValue(document)
+    const scope = snapshotScopeOf('d')
+    const stale = memoizedSnapshot(scope, {}, build, 1000)
+    const fresh = memoizedSnapshot(scope, {}, build, 100_000)
+    failFirst(new Error('late'))
+    await expect(stale).rejects.toThrow('late')
+    expect(memoizedSnapshot(scope, {}, build, 100_001)).toBe(fresh)
+  })
+
   it('forgets a failed build', async () => {
     const build = vi
       .fn<() => Promise<typeof document>>()

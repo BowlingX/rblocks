@@ -15,7 +15,7 @@ export interface HostBridge {
   reportSize: (size: { width: number; height: number }) => void
 }
 
-export type BridgeApp = Pick<
+type BridgeApp = Pick<
   App,
   'callServerTool' | 'requestDisplayMode' | 'openLink' | 'sendSizeChanged'
 >

@@ -32,10 +32,7 @@ interface Cached {
 
 const cache = new WeakMap<RenderTarget, Cached>()
 
-/**
- * One promise per target object, stable across renders and remounts so it can
- * be read with `use()`; a new tool result is a new target, and a retry a new attempt.
- */
+/** Stable per target object so `use()` can read it across renders; a retry is a new attempt. */
 export function snapshotPromise(
   bridge: HostBridge,
   target: RenderTarget,

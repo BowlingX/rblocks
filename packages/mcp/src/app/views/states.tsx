@@ -66,7 +66,6 @@ const HOST_FAILURES: Partial<Record<HostStatus, MessageDescriptor>> = {
   unverified: messages.hostUnverified,
 }
 
-/** The state to show instead of any route while the host link is broken. */
 export function hostFailure(status: HostStatus) {
   const message = HOST_FAILURES[status]
   return message ? <Failed message={message} /> : null

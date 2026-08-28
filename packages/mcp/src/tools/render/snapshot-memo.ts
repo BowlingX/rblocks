@@ -17,10 +17,7 @@ export function snapshotScopeOf(token: string) {
   return createHash('sha256').update(token).digest('base64url')
 }
 
-/**
- * preview_component builds a snapshot to validate it and the app asks for the
- * same one moments later; this hands out the first build.
- */
+/** preview_component validates by building; the app asks for the same snapshot moments later and gets that build. */
 export function memoizedSnapshot(
   scope: string,
   args: unknown,
@@ -32,6 +29,8 @@ export function memoizedSnapshot(
   if (hit && hit.expiresAt > now) return hit.value
   const value = build()
   entries.set(key, { expiresAt: now + TTL_MS, value })
-  value.catch(() => entries.delete(key))
+  value.catch(() => {
+    if (entries.get(key)?.value === value) entries.delete(key)
+  })
   return value
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   INITIAL_VISIBLE_FRACTION,
   MAX_INLINE_HEIGHT,
+  MIN_ZOOM,
   TOOLBAR_HEIGHT,
   inlineHeight,
   inlinePlacement,
@@ -55,6 +56,12 @@ describe('inlinePlacement', () => {
       inlinePlacement(size, 600, TOOLBAR_HEIGHT, INITIAL_VISIBLE_FRACTION)
         .scale,
     ).toBe(1)
+  })
+
+  it('never scales below the canvas minimum', () => {
+    expect(
+      inlinePlacement({ width: 600, height: 40 }, 2000, TOOLBAR_HEIGHT).scale,
+    ).toBe(MIN_ZOOM)
   })
 
   it('centres a page narrower than the container at full scale', () => {

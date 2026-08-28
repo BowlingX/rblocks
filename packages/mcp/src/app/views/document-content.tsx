@@ -6,7 +6,6 @@ import { ClientStaticRenderer } from '@rblocks/core/cms/static'
 
 import { useAppConfig } from '../config-context.js'
 
-/** The consumer's components rendered from a snapshot, with the site's resolvers and links. */
 export function DocumentContent({
   document,
   onReadyChange,

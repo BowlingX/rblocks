@@ -4,6 +4,7 @@ import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
 import {
+  folderRowText,
   type ResolvedTreeRow,
   resolveTreeRow,
   type RowTarget,
@@ -47,13 +48,13 @@ const InputSchema = z.object({
     'Defaults to draft. Templates never publish; `published` shows their draft with published symbols.',
   ),
   at: z.iso
-    .datetime()
+    .datetime({ offset: true })
     .optional()
     .describe('ISO date to simulate; `published` only.'),
   nodeId: z
     .string()
     .optional()
-    .describe('Node id from get_document; renders only that subtree.'),
+    .describe('Node or slot id from get_document; renders only that subtree.'),
 })
 
 type RenderDocumentInput = z.infer<typeof InputSchema>
@@ -69,10 +70,6 @@ function previewText(target: RenderTarget) {
 
 interface RenderRow extends RowTarget {
   node: ResolvedTreeRow
-}
-
-function folderRowText(rowId: string) {
-  return `Row "${rowId}" is a folder and holds no document to render; manage_tree lists the documents below it.`
 }
 
 /** A folder row exists but carries no document, which deserves a different answer than a missing row. */
@@ -93,7 +90,7 @@ interface RenderRequest extends RenderDocumentInput {
   source: RenderSource
 }
 
-function renderTargetOf(
+function buildRenderTarget(
   deps: RenderDocumentDeps,
   request: RenderRequest,
   row: RenderRow,
@@ -118,6 +115,7 @@ function renderTargetOf(
       deps.editorUrl,
       request.tree,
       request.rowId,
+      request.source,
       snapshot,
     ),
     snapshot,
@@ -134,7 +132,7 @@ async function renderDocument(
     return errorResult('`at` applies to `source: "published"` only.')
   }
   const row = await renderRow(deps.gql, args.rowId, tree)
-  const target = renderTargetOf(deps, { ...args, tree, source }, row)
+  const target = buildRenderTarget(deps, { ...args, tree, source }, row)
   return jsonResult(target, previewText(target))
 }
 

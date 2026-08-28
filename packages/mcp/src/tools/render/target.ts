@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { SeedDefaultSlotsSchema } from '#edit/ops.js'
+import { SeedDefaultSlotsSchema } from '#edit/seed-default-slots.js'
 
 export const RenderSourceSchema = z.enum(['draft', 'published'])
 

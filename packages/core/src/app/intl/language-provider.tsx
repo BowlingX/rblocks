@@ -15,8 +15,6 @@ import {
 import { IntlProvider, type ResolvedIntlConfig } from 'react-intl'
 import { z } from 'zod'
 
-import { useSession } from '#app/auth/client.jsx'
-
 import {
   type AppLocale,
   DEFAULT_LOCALE,
@@ -225,28 +223,5 @@ export const LanguageProviderBase = ({
         {children}
       </LocaleContent>
     </Suspense>
-  )
-}
-
-type Props = PropsWithChildren<{
-  loadMessages?: LoadMessages
-  fallback?: ReactNode
-}>
-
-export const LanguageProvider = ({
-  children,
-  loadMessages,
-  fallback,
-}: Props) => {
-  const { data } = useSession()
-  return (
-    <LanguageProviderBase
-      loadMessages={loadMessages}
-      userLocale={data?.user.locale}
-      userTimezone={data?.user.timezone}
-      fallback={fallback}
-    >
-      {children}
-    </LanguageProviderBase>
   )
 }

@@ -5,6 +5,8 @@ export interface McpAppOptions {
   editorUrl: string
   /** Signs the nonces the preview page verifies at `MCP_APP_VERIFY_PATH`; at least 16 characters. */
   secret: string
+  /** How long the framed page may take to load and speak before the preview falls back to a link card; 15 s by default. */
+  watchdogMs?: number
 }
 
 /** Where the host app mounts `createMcpAppVerifyHandler`, relative to the app origin. */
@@ -22,9 +24,13 @@ export function validateAppOptions(app: McpAppOptions): McpAppOptions {
       `The MCP app secret must be at least ${MIN_SECRET_LENGTH} characters.`,
     )
   }
+  if (app.watchdogMs !== undefined && !(app.watchdogMs > 0)) {
+    throw new Error('The MCP app watchdog must be a positive number of ms.')
+  }
   return {
     url: url.href,
     editorUrl: new URL(app.editorUrl).href,
     secret: app.secret,
+    ...(app.watchdogMs === undefined ? {} : { watchdogMs: app.watchdogMs }),
   }
 }
