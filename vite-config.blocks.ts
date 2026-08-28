@@ -94,25 +94,28 @@ function injectImportedCss(): Plugin {
   }
 }
 
+/** Rewrites `graphql()` calls against this package's codegen output; only the lib build wants that. */
+const GRAPHQL_CODEGEN_SWC_PLUGIN: [string, Record<string, unknown>] = [
+  '@swc-contrib/plugin-graphql-codegen-client-preset',
+  { artifactDirectory: './src/gql', gqlTagName: 'graphql' },
+]
+
 /** Shared lib build: one ES module per source file, externals kept, formatjs ids and CSS imports attached. */
 export function defineLibConfig({
   dir,
   mode,
   plugins = [],
 }: LibConfigOptions): UserConfig {
+  const lib = mode === 'lib'
   return {
     plugins: [
       react({
         plugins: [
-          createFormatjsSwcPlugin({ removeDefaultMessage: mode === 'lib' }),
-          [
-            '@swc-contrib/plugin-graphql-codegen-client-preset',
-            { artifactDirectory: './src/gql', gqlTagName: 'graphql' },
-          ],
+          createFormatjsSwcPlugin({ removeDefaultMessage: lib }),
+          ...(lib ? [GRAPHQL_CODEGEN_SWC_PLUGIN] : []),
         ],
       }),
-      preserveDirectives() as Plugin,
-      injectImportedCss(),
+      ...(lib ? [preserveDirectives() as Plugin, injectImportedCss()] : []),
       ...plugins,
     ],
     build: {

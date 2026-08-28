@@ -1,0 +1,117 @@
+import { AppBridge } from '@modelcontextprotocol/ext-apps/app-bridge'
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
+import { storyDocument } from '@rblocks/core/editor/stories/dnd.story-fixtures.jsx'
+
+import type { DisplayMode, HostContext } from '#app/bridge/host-types.js'
+import type { RenderTarget } from '#tools/render/target.js'
+
+type ToolResult = Awaited<ReturnType<NonNullable<AppBridge['oncalltool']>>>
+type SizeChange = Parameters<NonNullable<AppBridge['onsizechange']>>[0]
+
+export function documentResult(): ToolResult {
+  return { content: [], structuredContent: { document: storyDocument } }
+}
+
+export function errorResult(text: string): ToolResult {
+  return { isError: true, content: [{ type: 'text', text }] }
+}
+
+export function componentTarget(
+  overrides: Partial<RenderTarget> = {},
+): RenderTarget {
+  return {
+    kind: 'component',
+    name: 'Banner',
+    snapshot: {
+      kind: 'component',
+      type: 'banner',
+      props: { text: 'Preview banner' },
+    },
+    ...overrides,
+  }
+}
+
+export function targetResult(target = componentTarget()): ToolResult {
+  return {
+    content: [{ type: 'text', text: `Preview of "${target.name}"` }],
+    structuredContent: target,
+  }
+}
+
+export interface StoryHostOptions {
+  hostContext?: HostContext
+  answer?: (args: Record<string, unknown>) => ToolResult
+}
+
+let hosts = 0
+
+/** The host half of the MCP Apps protocol, linked to the app in memory instead of through a frame. */
+export async function createStoryHost({
+  hostContext,
+  answer = documentResult,
+}: StoryHostOptions = {}) {
+  const [hostTransport, appTransport] = InMemoryTransport.createLinkedPair()
+  const host = new AppBridge(
+    null,
+    { name: 'story-host', version: '0.0.0' },
+    {},
+    {
+      hostContext: {
+        displayMode: 'inline',
+        availableDisplayModes: ['inline', 'fullscreen'],
+        ...hostContext,
+      },
+    },
+  )
+  const sizes: SizeChange[] = []
+  const toolCalls: string[] = []
+  const displayModes: DisplayMode[] = []
+  const links: string[] = []
+  const initialized = new Promise<void>((resolve) => {
+    host.oninitialized = () => resolve()
+  })
+  host.addEventListener('sizechange', (params) => {
+    sizes.push(params)
+  })
+  host.oncalltool = async ({ name, arguments: args }) => {
+    toolCalls.push(name)
+    if (name === 'preview_nonce') {
+      return { content: [], structuredContent: { nonce: 'story' } }
+    }
+    return answer(args ?? {})
+  }
+  host.onrequestdisplaymode = async ({ mode }) => {
+    displayModes.push(mode)
+    return { mode }
+  }
+  host.onopenlink = async ({ url }) => {
+    links.push(url)
+    return {}
+  }
+  await host.connect(hostTransport)
+  hosts += 1
+  return {
+    id: hosts,
+    appTransport,
+    initialized,
+    sizes,
+    toolCalls,
+    displayModes,
+    links,
+    sendToolResult: (result: ToolResult) => host.sendToolResult(result),
+    close: () => host.close(),
+  }
+}
+
+type StoryHost = Awaited<ReturnType<typeof createStoryHost>>
+
+export function hostOf(loaded: Record<string, unknown>) {
+  return loaded['host'] as StoryHost
+}
+
+/** The story's host once the app has completed the handshake with it. */
+export async function readyHost(loaded: Record<string, unknown>) {
+  const host = hostOf(loaded)
+  await host.initialized
+  return host
+}

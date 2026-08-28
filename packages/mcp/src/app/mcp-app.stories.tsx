@@ -1,0 +1,238 @@
+import { storyComponentRegistry } from '@rblocks/core/editor/stories/dnd.story-fixtures.jsx'
+import { frameDocument } from '@rblocks/core/frame/__fixtures__/frame-document.js'
+import { getCanvasParts } from '@rblocks/core/ui/__fixtures__/infinite-canvas.js'
+import { getRenderedScale } from '@rblocks/core/ui/canvas'
+import { HttpResponse, http } from 'msw'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+
+import preview from '#.storybook/preview'
+import {
+  type StoryHostOptions,
+  componentTarget,
+  createStoryHost,
+  documentResult,
+  errorResult,
+  hostOf,
+  readyHost,
+  targetResult,
+} from '#app/__fixtures__/story-host.js'
+import {
+  MIN_HEIGHT,
+  WIDTH_BUCKET,
+  inlineHeight,
+} from '#app/views/inline-size.js'
+import { MCP_APP_VERIFY_PATH } from '#tools/render/app-options.js'
+
+import { McpApp } from './mcp-app.js'
+
+const verified = http.get(
+  `*${MCP_APP_VERIFY_PATH}`,
+  () => new HttpResponse(null, { status: 204 }),
+)
+
+const refused = http.get(
+  `*${MCP_APP_VERIFY_PATH}`,
+  () => new HttpResponse(null, { status: 403 }),
+)
+
+interface HostArgs {
+  /** `hostContext.locale` the host reports, e.g. `de` */
+  locale?: string
+  /** How many snapshot reads fail before one succeeds */
+  failSnapshots: number
+}
+
+function hostOptions({ locale, failSnapshots }: HostArgs): StoryHostOptions {
+  let failures = failSnapshots
+  return {
+    hostContext: locale ? { locale } : {},
+    answer: () => {
+      if (failures === 0) return documentResult()
+      failures -= 1
+      return errorResult('The snapshot could not be read.')
+    },
+  }
+}
+
+function zoomWheel(target: HTMLElement) {
+  target.dispatchEvent(
+    new WheelEvent('wheel', {
+      deltaY: -80,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+}
+
+const EDITOR_PREVIEW = '/editor#/documents/r1/preview?v=v1'
+
+/**
+ * The preview app driven by a real MCP Apps host: the SDK's `AppBridge` on
+ * an in-memory transport plays the chat client, so the handshake, the nonce
+ * check and every notification run exactly as they do in production.
+ */
+const meta = preview.meta({
+  title: 'App/McpApp',
+  parameters: { layout: 'fullscreen' },
+  args: { failSnapshots: 0 } as HostArgs,
+  loaders: [
+    async ({ args }) => ({
+      host: await createStoryHost(hostOptions(args as HostArgs)),
+    }),
+  ],
+  beforeEach: ({ msw, loaded }) => {
+    msw.use(verified)
+    return () => hostOf(loaded).close()
+  },
+  render: (_, { loaded }) => {
+    const host = hostOf(loaded)
+    return (
+      <McpApp
+        key={host.id}
+        transport={host.appTransport}
+        registry={storyComponentRegistry}
+        editorUrl="/editor"
+      />
+    )
+  },
+})
+
+/** A component target renders fitted to the width; the host is told the frame height. */
+export const Inline = meta.story({
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(targetResult())
+    const frame = await frameDocument(canvasElement, 'Preview banner')
+    const canvas = within(canvasElement)
+    expect(canvas.getByText('Banner')).toBeVisible()
+    expect(canvas.getByRole('button', { name: 'Fit to view' })).toBeVisible()
+    expect(canvas.queryByRole('button', { name: 'Open in editor' })).toBeNull()
+
+    const { root, content } = getCanvasParts(canvasElement)
+    const inline = root.parentElement!
+    const topbar = canvasElement.querySelector('header')!
+    const page = frame.body.querySelector('div > div')!
+    await waitFor(() => {
+      const width = Math.round(inline.clientWidth / WIDTH_BUCKET) * WIDTH_BUCKET
+      expect(host.sizes.at(-1)).toEqual({
+        width: inline.clientWidth,
+        height: inlineHeight(width, page.clientHeight, {
+          toolbarHeight: topbar.clientHeight,
+        }),
+      })
+    })
+
+    await waitFor(() => expect(getRenderedScale(content)).toBeCloseTo(1, 2))
+    zoomWheel(root)
+    await waitFor(() => expect(getRenderedScale(content)).toBeGreaterThan(1))
+    const reset = canvas.getByRole('button', { name: 'Reset view' })
+    await userEvent.tab()
+    expect(reset).toHaveFocus()
+    await waitFor(() => {
+      expect(reset).toHaveAttribute('data-popup-open')
+      expect(document.body.textContent).toContain('Reset view')
+    })
+    await userEvent.click(reset)
+    await waitFor(() => expect(getRenderedScale(content)).toBeCloseTo(1, 2))
+  },
+})
+
+/** Documents carry an editor deep link; the button hands it to the host. */
+export const OpensEditor = meta.story({
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(
+      targetResult(componentTarget({ editorUrl: EDITOR_PREVIEW })),
+    )
+    await frameDocument(canvasElement, 'Preview banner')
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Open in editor' }),
+    )
+    await waitFor(() => expect(host.links).toEqual([EDITOR_PREVIEW]))
+  },
+})
+
+/** The host grants fullscreen; the page moves into the editor's preview frame and back. */
+export const Fullscreen = meta.story({
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(targetResult())
+    await frameDocument(canvasElement, 'Preview banner')
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Fullscreen' }))
+    const exit = await canvas.findByRole('button', { name: 'Exit fullscreen' })
+    expect(host.displayModes).toEqual(['fullscreen'])
+    await frameDocument(canvasElement, 'Preview banner')
+    await userEvent.click(exit)
+    await canvas.findByRole('button', { name: 'Fullscreen' })
+    expect(host.displayModes).toEqual(['fullscreen', 'inline'])
+  },
+})
+
+/** A failed tool call shows its message instead of a preview. */
+export const ToolError = meta.story({
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(errorResult('The document is gone.'))
+    const alert = await within(canvasElement).findByRole('alert')
+    expect(alert).toHaveTextContent('The document is gone.')
+  },
+})
+
+/** A snapshot the server cannot deliver offers a retry, which reads it again; the click is native, since a suspended re-read inside an `act` scope never flushes. */
+export const SnapshotErrorThenRetry = meta.story({
+  args: { failSnapshots: 1 },
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(targetResult())
+    const canvas = within(canvasElement)
+    const alert = await canvas.findByRole('alert')
+    expect(alert).toHaveTextContent('The snapshot could not be read.')
+    canvas.getByRole('button', { name: 'Retry' }).click()
+    await frameDocument(canvasElement, 'Preview banner')
+    expect(
+      host.toolCalls.filter((name) => name === 'read_render_snapshot'),
+    ).toHaveLength(2)
+  },
+})
+
+/** A parent whose nonce the app origin rejects never gets a snapshot. */
+export const Unverified = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(refused)
+  },
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    const alert = await within(canvasElement).findByRole('alert')
+    expect(alert).toHaveTextContent('only works inside an MCP client')
+    await host.sendToolResult(targetResult())
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(host.toolCalls).toEqual(['preview_nonce'])
+  },
+})
+
+/** Connected, verified, and still waiting for the first tool result. */
+export const Waiting = meta.story({
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await within(canvasElement).findByText('Waiting for something to preview.')
+    await waitFor(() => expect(host.sizes.at(-1)?.height).toBe(MIN_HEIGHT))
+  },
+})
+
+/** The host's locale picks the catalog. */
+export const German = meta.story({
+  args: { locale: 'de' },
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    const canvas = within(canvasElement)
+    await canvas.findByText('Warte auf eine Vorschau.')
+    await host.sendToolResult(targetResult())
+    await frameDocument(canvasElement, 'Preview banner')
+    expect(canvas.getByRole('button', { name: 'Vollbild' })).toBeVisible()
+    expect(
+      canvas.getByRole('button', { name: 'Ansicht zurücksetzen' }),
+    ).toBeVisible()
+  },
+})

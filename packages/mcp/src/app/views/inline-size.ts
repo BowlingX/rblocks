@@ -18,7 +18,7 @@ export const MAX_INLINE_HEIGHT = 800
 /** The initial view zooms in to the width, but never hides more than this much of the page. */
 export const INITIAL_VISIBLE_FRACTION = 1 / 3
 
-const WIDTH_BUCKET = 32
+export const WIDTH_BUCKET = 32
 
 function fitScale(containerWidth: number) {
   return Math.min(1, containerWidth / VIEWPORT_WIDTH)

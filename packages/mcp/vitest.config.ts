@@ -1,17 +1,8 @@
-import { defineConfig } from 'vitest/config'
+import { defineTestConfig } from '../../vitest-config.blocks.js'
 
-export default defineConfig({
-  test: {
-    include: ['src/**/*.spec.ts'],
-    environment: 'node',
-    coverage: {
-      reporter: ['text-summary', 'json', 'json-summary'],
-      thresholds: {
-        lines: 77,
-        statements: 76,
-        functions: 75,
-        branches: 69,
-      },
-    },
-  },
+export default defineTestConfig({
+  dir: import.meta.dirname,
+  thresholds: { lines: 86, statements: 85, functions: 85, branches: 76 },
+  unit: { include: ['src/**/*.spec.ts'], environment: 'node' },
+  storybook: true,
 })

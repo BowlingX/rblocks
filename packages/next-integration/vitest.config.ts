@@ -1,21 +1,10 @@
 import path from 'node:path'
-import { defineConfig } from 'vitest/config'
 
-export default defineConfig({
-  resolve: {
-    alias: { '@': path.resolve(import.meta.dirname, 'src') },
-  },
-  test: {
-    include: ['**/*.spec.{ts,tsx}'],
-    environment: 'jsdom',
-    coverage: {
-      reporter: ['text-summary', 'json', 'json-summary'],
-      thresholds: {
-        lines: 91,
-        statements: 92,
-        functions: 84,
-        branches: 77,
-      },
-    },
-  },
+import { defineTestConfig } from '../../vitest-config.blocks.js'
+
+export default defineTestConfig({
+  dir: import.meta.dirname,
+  thresholds: { lines: 91, statements: 92, functions: 84, branches: 77 },
+  unit: { include: ['**/*.spec.{ts,tsx}'], environment: 'jsdom' },
+  resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
 })

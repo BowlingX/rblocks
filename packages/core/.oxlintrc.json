@@ -3,46 +3,13 @@
   "ignorePatterns": ["src/gql/**", "src/cms/static/__mocks__/**"],
   "overrides": [
     {
-      "files": [
-        "src/**/*.stories.tsx",
-        ".storybook/*.ts",
-        ".storybook/*.tsx",
-        "css-modules.d.ts",
-        "vitest.config.ts",
-        "vitest.setup.ts",
-        "vite.config.ts",
-        "codegen.ts"
-      ],
+      "files": ["css-modules.d.ts", "vitest.setup.ts"],
       "rules": {
         "import/no-default-export": "off"
       }
     },
     {
-      "files": [
-        "**/*.stories.tsx",
-        "**/*.spec.ts",
-        "**/*.spec.tsx",
-        "**/*.fixtures.tsx",
-        "**/__tests__/**",
-        ".storybook/**"
-      ],
-      "rules": {
-        "react-perf/jsx-no-new-object-as-prop": "off",
-        "react-perf/jsx-no-new-function-as-prop": "off",
-        "react-perf/jsx-no-new-array-as-prop": "off",
-        "react/no-array-index-key": "off",
-        "unicorn/consistent-function-scoping": "off",
-        "promise/always-return": "off",
-        "import/no-named-as-default": "off",
-        "no-shadow": "off",
-        "max-lines-per-function": "off",
-        "max-lines": "off",
-        "require-await": "off",
-        "unicorn/no-array-callback-reference": "off"
-      }
-    },
-    {
-      "files": [".storybook/**", "vitest.setup.ts", "src/app/main.tsx"],
+      "files": ["vitest.setup.ts", "src/app/main.tsx"],
       "rules": {
         "import/no-unassigned-import": "off"
       }

@@ -1,19 +1,4 @@
 {
   "extends": ["../../.oxlintrc.json"],
-  "ignorePatterns": ["dist", "src/gql/**"],
-  "overrides": [
-    {
-      "files": ["vitest.config.ts", "vite.config.ts", "codegen.ts"],
-      "rules": {
-        "import/no-default-export": "off"
-      }
-    },
-    {
-      "files": ["**/*.spec.ts", "**/__tests__/**"],
-      "rules": {
-        "no-shadow": "off",
-        "require-await": "off"
-      }
-    }
-  ]
+  "ignorePatterns": ["dist", "src/gql/**"]
 }

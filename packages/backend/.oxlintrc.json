@@ -3,12 +3,7 @@
   "ignorePatterns": ["dist", "src/gql/**"],
   "overrides": [
     {
-      "files": [
-        "vitest.config.ts",
-        "vite.config.ts",
-        "vite-database-env.ts",
-        "codegen.ts"
-      ],
+      "files": ["vite-database-env.ts"],
       "rules": {
         "import/no-default-export": "off"
       }
@@ -22,12 +17,8 @@
     {
       "files": ["**/*.spec.ts", "**/*.spec.tsx", "**/__tests__/**"],
       "rules": {
-        "no-shadow": "off",
         "no-await-in-loop": "off",
-        "unicorn/no-array-reverse": "off",
-        "unicorn/no-array-callback-reference": "off",
-        "import/no-named-as-default": "off",
-        "require-await": "off"
+        "unicorn/no-array-reverse": "off"
       }
     },
     {

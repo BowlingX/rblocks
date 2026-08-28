@@ -10,6 +10,8 @@ export const UI_METHODS = {
   initialized: 'ui/notifications/initialized',
   toolResult: 'ui/notifications/tool-result',
   sizeChanged: 'ui/notifications/size-changed',
+  hostContextChanged: 'ui/notifications/host-context-changed',
+  requestDisplayMode: 'ui/request-display-mode',
   openLink: 'ui/open-link',
   teardown: 'ui/resource-teardown',
   ping: 'ping',

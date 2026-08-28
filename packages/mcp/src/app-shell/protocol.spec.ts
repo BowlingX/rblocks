@@ -11,6 +11,8 @@ describe('protocol', () => {
       initialized: sdk.INITIALIZED_METHOD,
       toolResult: sdk.TOOL_RESULT_METHOD,
       sizeChanged: sdk.SIZE_CHANGED_METHOD,
+      hostContextChanged: sdk.HOST_CONTEXT_CHANGED_METHOD,
+      requestDisplayMode: sdk.REQUEST_DISPLAY_MODE_METHOD,
       openLink: sdk.OPEN_LINK_METHOD,
       teardown: sdk.RESOURCE_TEARDOWN_METHOD,
     })

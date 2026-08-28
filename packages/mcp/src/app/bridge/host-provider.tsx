@@ -20,7 +20,7 @@ import type {
 
 import { useAppConfig } from '../config-context.js'
 import { type HostBridge, createHostBridge } from './host-bridge.js'
-import { useConnectedApp } from './use-connected-app.js'
+import { type AppTransport, useConnectedApp } from './use-connected-app.js'
 import { verifyHost } from './verify-host.js'
 
 export type HostStatus =
@@ -103,7 +103,7 @@ function hostStatus(failed: boolean, verified: boolean | null): HostStatus {
   return verified ? 'ready' : 'unverified'
 }
 
-function useHostState() {
+function useHostState(transport?: AppTransport) {
   const [toolResult, setToolResult] = useState<ToolResultParams | null>(null)
   const [hostContext, setHostContext] = useState<HostContext>({})
   const onAppCreated = useCallback((app: App) => {
@@ -112,7 +112,7 @@ function useHostState() {
       setHostContext((previous) => ({ ...previous, ...changed }))
     app.onteardown = () => ({})
   }, [])
-  const { app, connected, failed } = useConnectedApp(onAppCreated)
+  const { app, connected, failed } = useConnectedApp(onAppCreated, transport)
 
   useEffect(() => {
     if (!connected) return
@@ -154,8 +154,15 @@ function useHostState() {
   return { link, signals }
 }
 
-function ConnectedHost({ children }: PropsWithChildren) {
-  const { link, signals } = useHostState()
+interface HostProviderProps {
+  transport?: AppTransport
+}
+
+function ConnectedHost({
+  transport,
+  children,
+}: PropsWithChildren<HostProviderProps>) {
+  const { link, signals } = useHostState(transport)
   return (
     <HostLinkContext value={link}>
       <HostSignalsContext value={signals}>{children}</HostSignalsContext>
@@ -164,8 +171,14 @@ function ConnectedHost({ children }: PropsWithChildren) {
 }
 
 /** Connects to the MCP host through the relay shell; renders as standalone when opened directly. */
-export function HostProvider({ children }: PropsWithChildren) {
+export function HostProvider({
+  transport,
+  children,
+}: PropsWithChildren<HostProviderProps>) {
   const standalone = useStandalone()
+  if (transport) {
+    return <ConnectedHost transport={transport}>{children}</ConnectedHost>
+  }
   if (standalone === null) return null
   if (standalone) {
     return <HostLinkContext value={STANDALONE_LINK}>{children}</HostLinkContext>

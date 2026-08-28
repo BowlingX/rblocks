@@ -12,6 +12,8 @@ import { RouterProvider } from 'react-router/dom'
 
 import { MCP_APP_VERIFY_PATH } from '#tools/render/app-options.js'
 
+import type { AppTransport } from './bridge/use-connected-app.js'
+
 import { HostProvider, useHostSignals } from './bridge/host-provider.js'
 import { AppConfigProvider, type McpAppConfig } from './config-context.js'
 import { createLoadMessages } from './intl/load-messages.js'
@@ -24,6 +26,8 @@ export type McpAppProps = McpAppConfig['renderer'] & {
   loadMessages?: LoadMessages
   /** Where `createMcpAppVerifyHandler` is mounted; defaults to `MCP_APP_VERIFY_PATH`. */
   verifyUrl?: string
+  /** Read on mount: replaces the postMessage link to the parent window for hosts that embed the app without a frame. */
+  transport?: AppTransport
 }
 
 /** Theme and locale follow what the MCP host reports; without a host the system and browser decide. */
@@ -53,6 +57,7 @@ function HostAdapted({
 export function McpApp({
   loadMessages,
   verifyUrl = MCP_APP_VERIFY_PATH,
+  transport,
   editorUrl,
   registry,
   resolve,
@@ -69,7 +74,7 @@ export function McpApp({
   )
   return (
     <AppConfigProvider value={config}>
-      <HostProvider>
+      <HostProvider transport={transport}>
         <HostAdapted loadMessages={loadMessages}>
           <RouterProvider router={router} />
         </HostAdapted>

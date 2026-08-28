@@ -4,17 +4,18 @@ import addonPerformance from '@github-ui/storybook-addon-performance-panel'
 import addonA11y from '@storybook/addon-a11y'
 import addonDocs from '@storybook/addon-docs'
 import addonVitest from '@storybook/addon-vitest'
-import { definePreview, type Decorator } from '@storybook/react-vite'
+import { definePreview } from '@storybook/react-vite'
 import { HttpResponse, http } from 'msw'
-import addonMsw from 'msw-storybook-addon'
-import { setupWorker } from 'msw/browser'
 import addonRtl from 'storybook-addon-rtl'
 import { configure } from 'storybook/test'
 
-import { LanguageProviderBase } from '#app/intl'
-import { deLocaleModule } from '#app/intl/locales/de.js'
-import { enLocaleModule } from '#app/intl/locales/en.js'
-import { ThemeProvider } from '#ui/theme'
+import {
+  storyGlobalTypes,
+  storyParameters,
+  withIntl,
+  withMsw,
+  withThemeProvider,
+} from '#storybook/preview.story-fixtures.jsx'
 import '#ui/theme/color-schemes/olive.css'
 import '#ui/theme/color-schemes/mauve.css'
 import '#ui/theme/color-schemes/cobalt.css'
@@ -32,94 +33,25 @@ function assetPlaceholderSvg(id: string) {
 // Increase the default timeout for CI runners
 configure({ asyncUtilTimeout: 5000 })
 
-function getSystemTheme(): 'light' | 'dark' {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light'
-}
-
-const withThemeProvider: Decorator = (Story, context) => {
-  const theme = context.globals['theme'] || getSystemTheme()
-  const colorScheme = context.globals['colorScheme'] || 'default'
-  const dir = context.globals['addonRtl'] || 'ltr'
-  return (
-    <ThemeProvider
-      direction={dir}
-      theme={theme as 'light' | 'dark'}
-      colorScheme={colorScheme}
-    >
-      <Story />
-    </ThemeProvider>
-  )
-}
-
-const staticLocaleModules = {
-  en: enLocaleModule,
-  de: deLocaleModule,
-}
-
-const withIntl: Decorator = (Story, context) => {
-  const locale = (context.globals['locale'] ??
-    'en') as keyof typeof staticLocaleModules
-  return (
-    <LanguageProviderBase
-      staticModule={staticLocaleModules[locale] ?? enLocaleModule}
-    >
-      <Story />
-    </LanguageProviderBase>
-  )
-}
-
 export default definePreview({
   addons: [
-    addonMsw(async () => {
-      const worker = setupWorker(
-        http.get('*/api/assets/:id/proxy/*', ({ params }) =>
-          HttpResponse.text(assetPlaceholderSvg(String(params['id'])), {
-            headers: { 'Content-Type': 'image/svg+xml' },
-          }),
-        ),
-      )
-
-      await worker.start({ onUnhandledRequest: 'bypass' })
-      return worker
-    }),
+    withMsw(
+      http.get('*/api/assets/:id/proxy/*', ({ params }) =>
+        HttpResponse.text(assetPlaceholderSvg(String(params['id'])), {
+          headers: { 'Content-Type': 'image/svg+xml' },
+        }),
+      ),
+    ),
     addonA11y(),
     addonDocs(),
     addonRtl(),
     addonVitest(),
     addonPerformance(),
   ],
-  decorators: [withIntl, withThemeProvider],
+  decorators: [withIntl(), withThemeProvider],
   tags: ['autodocs'],
   globalTypes: {
-    locale: {
-      description: 'Locale for components',
-      defaultValue: 'en',
-      toolbar: {
-        title: 'Locale',
-        icon: 'globe',
-        items: [
-          { value: 'en', title: 'English' },
-          { value: 'de', title: 'Deutsch' },
-        ],
-        dynamicTitle: true,
-      },
-    },
-    theme: {
-      description: 'Global theme for components',
-      defaultValue: 'system',
-      toolbar: {
-        title: 'Theme',
-        icon: 'paintbrush',
-        items: [
-          { value: 'light', title: 'Light' },
-          { value: 'dark', title: 'Dark' },
-          { value: 'system', title: 'System (default)' },
-        ],
-        dynamicTitle: true,
-      },
-    },
+    ...storyGlobalTypes,
     colorScheme: {
       description: 'Color scheme for components',
       defaultValue: 'default',
@@ -137,21 +69,5 @@ export default definePreview({
       },
     },
   },
-  parameters: {
-    layout: 'centered',
-    controls: {
-      matchers: {
-        color: /(background|color)$/iu,
-        date: /Date$/iu,
-      },
-    },
-    backgrounds: { disable: true },
-    a11y: {
-      test: 'error',
-      // base-ui's popover/menu/combobox focus guards are aria-hidden +
-      // focusable by design; axe's aria-hidden-focus is a known false-positive
-      // for focus-trap guards.
-      config: { rules: [{ id: 'aria-hidden-focus', enabled: false }] },
-    },
-  },
+  parameters: storyParameters,
 })
