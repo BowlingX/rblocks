@@ -48,17 +48,48 @@ async function seedConsent(clientId: string) {
   )
 }
 
-async function seedRefreshToken(clientId: string, userId: string) {
+async function seedRefreshToken(
+  clientId: string,
+  userId: string,
+  state: 'live' | 'expired' | 'revoked' = 'live',
+) {
   await using owner = await openOwnerClient()
   await owner.client.query(
     `insert into app_auth."oauthRefreshToken"
-       ("id", "token", "clientId", "userId", "expiresAt", "scopes")
-     values ($1, $2, $3, $4, now() + interval '30 days', $5)`,
+       ("id", "token", "clientId", "userId", "expiresAt", "revoked", "scopes")
+     values ($1, $2, $3, $4,
+       now() + case when $5 = 'expired' then interval '-1 day' else interval '30 days' end,
+       case when $5 = 'revoked' then now() else null end,
+       $6)`,
     [
       randomUUID(),
       uniqueId('refresh'),
       clientId,
       userId,
+      state,
+      JSON.stringify(['content:read']),
+    ],
+  )
+}
+
+async function seedAccessToken(
+  clientId: string,
+  userId: string,
+  state: 'live' | 'expired',
+) {
+  await using owner = await openOwnerClient()
+  await owner.client.query(
+    `insert into app_auth."oauthAccessToken"
+       ("id", "token", "clientId", "userId", "expiresAt", "scopes")
+     values ($1, $2, $3, $4,
+       now() + case when $5 = 'expired' then interval '-1 day' else interval '1 hour' end,
+       $6)`,
+    [
+      randomUUID(),
+      uniqueId('access'),
+      clientId,
+      userId,
+      state,
       JSON.stringify(['content:read']),
     ],
   )
@@ -111,6 +142,45 @@ describe('purgeStaleOauthClients task', () => {
     ])
     expect(consentedExists).toBe(true)
     expect(refreshedExists).toBe(true)
+  })
+
+  test('purges a client whose tokens are all spent', async () => {
+    const user = await createTestUser(`${uniqueId('spent')}@example.com`)
+    const [expiredRefresh, revokedRefresh, expiredAccess] = await Promise.all([
+      seedClient({ daysAgo: 31 }),
+      seedClient({ daysAgo: 31 }),
+      seedClient({ daysAgo: 31 }),
+    ])
+    await Promise.all([
+      seedRefreshToken(expiredRefresh, user.id, 'expired'),
+      // 1.7 rotates by writing a new row and revoking the old one, so a client
+      // that ever refreshed would otherwise be pinned for good.
+      seedRefreshToken(revokedRefresh, user.id, 'revoked'),
+      seedAccessToken(expiredAccess, user.id, 'expired'),
+    ])
+
+    await purgeStaleOauthClients({}, buildPoolHelpers(getDbPool()))
+
+    expect(await clientExists(expiredRefresh)).toBe(false)
+    expect(await clientExists(revokedRefresh)).toBe(false)
+    expect(await clientExists(expiredAccess)).toBe(false)
+  })
+
+  test('spares a client that still holds a live token', async () => {
+    const user = await createTestUser(`${uniqueId('live')}@example.com`)
+    const [liveRefresh, liveAccess] = await Promise.all([
+      seedClient({ daysAgo: 31 }),
+      seedClient({ daysAgo: 31 }),
+    ])
+    await Promise.all([
+      seedRefreshToken(liveRefresh, user.id, 'live'),
+      seedAccessToken(liveAccess, user.id, 'live'),
+    ])
+
+    await purgeStaleOauthClients({}, buildPoolHelpers(getDbPool()))
+
+    expect(await clientExists(liveRefresh)).toBe(true)
+    expect(await clientExists(liveAccess)).toBe(true)
   })
 
   test('spares clients owned by a user or provisioned by an operator', async () => {

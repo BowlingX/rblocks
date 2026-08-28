@@ -154,7 +154,6 @@ create table app_auth."oauthClientAssertion"
     "expiresAt" timestamptz not null
 );
 
-create index "oauthClient_clientId_idx" on app_auth."oauthClient" ("clientId");
 create index "oauthClient_userId_idx" on app_auth."oauthClient" ("userId");
 create index "oauthRefreshToken_clientId_idx" on app_auth."oauthRefreshToken" ("clientId");
 create index "oauthRefreshToken_sessionId_idx" on app_auth."oauthRefreshToken" ("sessionId");
