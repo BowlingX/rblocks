@@ -12,8 +12,8 @@ export const MIN_HEIGHT = 160
 
 export const MIN_ZOOM = 0.05
 
-/** Long pages are fitted into this much of the chat; zoom takes over from there. */
-export const MAX_INLINE_HEIGHT = 520
+/** Hard cap on the frame; zoom takes over from there. */
+export const MAX_INLINE_HEIGHT = 800
 
 /** The initial view zooms in to the width, but never hides more than this much of the page. */
 export const INITIAL_VISIBLE_FRACTION = 1 / 3
@@ -29,14 +29,15 @@ export interface InlineFrame {
   maxHeight?: number
 }
 
-/** Height the host should give the app: the page at its fitted width, capped by the host and by us. */
+/** As tall as the page at fit scale, up to the caps; past them the initial view zooms out. */
 export function inlineHeight(
   containerWidth: number,
   contentHeight: number,
   { toolbarHeight, maxHeight }: InlineFrame,
 ) {
+  const pageHeight = contentHeight * fitScale(containerWidth)
   return clamp(
-    Math.round(contentHeight * fitScale(containerWidth)) + toolbarHeight,
+    Math.round(pageHeight) + toolbarHeight,
     MIN_HEIGHT,
     Math.min(MAX_INLINE_HEIGHT, maxHeight ?? MAX_INLINE_HEIGHT),
   )

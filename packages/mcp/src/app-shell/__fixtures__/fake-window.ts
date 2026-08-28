@@ -72,6 +72,7 @@ export interface FakeElement {
   contentWindow: FakeWindow
   clientWidth: number
   scrollHeight: number
+  style: { height: string }
   setAttribute: (name: string, value: string) => void
   append: (...nodes: FakeElement[]) => void
   replaceChildren: (...nodes: FakeElement[]) => void
@@ -105,6 +106,7 @@ export function fakeElement(tagName: string): FakeElement {
       tagName === 'iframe' ? fakeWindow() : (null as unknown as FakeWindow),
     clientWidth: 600,
     scrollHeight: 120,
+    style: { height: '' },
     setAttribute: () => {},
     append: (...nodes) => {
       for (const child of nodes) {

@@ -22,6 +22,19 @@ describe('inlineHeight', () => {
     expect(inlineHeight(2048, 300, frame)).toBe(300 + TOOLBAR_HEIGHT)
   })
 
+  it('grows with the page until the cap, where the initial view still fits a third', () => {
+    expect(inlineHeight(512, 1400, frame)).toBe(700 + TOOLBAR_HEIGHT)
+    expect(inlineHeight(512, 3600, frame)).toBe(MAX_INLINE_HEIGHT)
+    expect(
+      inlinePlacement(
+        { width: 512, height: MAX_INLINE_HEIGHT },
+        3600,
+        TOOLBAR_HEIGHT,
+        INITIAL_VISIBLE_FRACTION,
+      ).scale,
+    ).toBe(0.5)
+  })
+
   it('caps long pages, the host cap winning when tighter', () => {
     expect(inlineHeight(1024, 5000, frame)).toBe(MAX_INLINE_HEIGHT)
     expect(inlineHeight(1024, 5000, { ...frame, maxHeight: 400 })).toBe(400)

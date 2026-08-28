@@ -197,12 +197,22 @@ export function installRelay(env: RelayEnv, config: RelayConfig) {
     state.frame?.contentWindow?.postMessage(message, config.appOrigin)
   }
 
+  // Hosts such as ChatGPT size the frame from this document's height, not from the notification.
+  function adoptAppSize(message: RpcMessage) {
+    const height = message.params?.['height']
+    if (typeof height === 'number') {
+      env.document.body.style.height = `${height}px`
+    }
+  }
+
   function onAppMessage(message: RpcMessage) {
     if (state.phase === 'booting') {
       state.phase = 'relaying'
       env.self.clearTimeout(state.watchdog)
     }
-    if (state.phase === 'relaying') env.parent.postMessage(message, '*')
+    if (state.phase !== 'relaying') return
+    if (message.method === methods.sizeChanged) adoptAppSize(message)
+    env.parent.postMessage(message, '*')
   }
 
   function onMessage(event: MessageEvent) {

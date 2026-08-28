@@ -10,8 +10,6 @@ import {
 } from '@rblocks/core/ui/shared/use-container-size.js'
 import { useContentHeight } from '@rblocks/core/ui/shared/use-content-height.js'
 
-import type { HostContext } from '../bridge/host-types.js'
-
 import { useHostLink, useHostSignals } from '../bridge/host-provider.js'
 import {
   INITIAL_VISIBLE_FRACTION,
@@ -41,13 +39,6 @@ function placeInline(
   canvas?.animateTo(x, y, scale, immediate)
 }
 
-/** A host that fixes the height wins over one that only caps it. */
-function hostMaxHeight(dimensions: HostContext['containerDimensions']) {
-  return dimensions && 'height' in dimensions
-    ? dimensions.height
-    : dimensions?.maxHeight
-}
-
 function useReportInlineSize(
   width: number,
   contentHeight: number | null,
@@ -56,7 +47,7 @@ function useReportInlineSize(
 ) {
   const { reportSize } = useHostLink()
   const { hostContext } = useHostSignals()
-  const maxHeight = hostMaxHeight(hostContext.containerDimensions)
+  const maxHeight = hostContext.containerDimensions?.maxHeight
   const lastRef = useRef<SizeReport>(null)
   useEffect(() => {
     const frame: InlineFrame = { toolbarHeight, maxHeight }

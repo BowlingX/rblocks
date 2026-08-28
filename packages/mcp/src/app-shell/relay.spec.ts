@@ -73,6 +73,17 @@ describe('installRelay', () => {
     expect(env.self.cleared).toEqual([1])
   })
 
+  it('sizes the shell to what the app reports', () => {
+    const { env, frame } = boot()
+    const message = rpc({
+      method: UI_METHODS.sizeChanged,
+      params: { width: 600, height: 480 },
+    })
+    fromApp(env, frame, message)
+    expect(env.document.body.style.height).toBe('480px')
+    expect(env.parent.posted).toEqual([{ data: message, origin: '*' }])
+  })
+
   it('accepts the app from an opaque origin', () => {
     const { env, frame } = boot()
     fromApp(env, frame, rpc({ id: 1, method: 'x' }), 'null')
