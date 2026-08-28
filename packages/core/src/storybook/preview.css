@@ -1,0 +1,12 @@
+.sb-show-main {
+  color-scheme: light dark;
+  background-color: var(--blocks-background);
+}
+
+.sb-show-main:has([data-theme='dark']) {
+  color-scheme: dark;
+}
+
+.sb-show-main:has([data-theme='light']) {
+  color-scheme: light;
+}

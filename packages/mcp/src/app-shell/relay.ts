@@ -36,6 +36,9 @@ export function installRelay(env: RelayEnv, config: RelayConfig) {
     frame: null as HTMLIFrameElement | null,
     requestId: 0,
     initializeId: 0,
+    displayModeId: null as number | string | null,
+    inlineHeight: '',
+    fullscreen: false,
     watchdog: 0,
   }
 
@@ -189,19 +192,42 @@ export function installRelay(env: RelayEnv, config: RelayConfig) {
     })
   }
 
+  // Hosts such as ChatGPT size the frame from this document's height, not from the notification.
+  function applyShellHeight() {
+    env.document.body.style.height = state.fullscreen
+      ? '100vh'
+      : state.inlineHeight
+  }
+
+  function displayModeOf(message: RpcMessage) {
+    if (message.method === methods.hostContextChanged) {
+      return message.params?.['displayMode']
+    }
+    if (message.id === state.displayModeId) {
+      state.displayModeId = null
+      return (message.result as { mode?: unknown } | undefined)?.mode
+    }
+    return null
+  }
+
   function onHostMessage(message: RpcMessage) {
     if (state.phase === 'blocked') {
       handleBlocked(message)
       return
     }
+    const mode = displayModeOf(message)
+    if (typeof mode === 'string') {
+      state.fullscreen = mode === 'fullscreen'
+      applyShellHeight()
+    }
     state.frame?.contentWindow?.postMessage(message, config.appOrigin)
   }
 
-  // Hosts such as ChatGPT size the frame from this document's height, not from the notification.
   function adoptAppSize(message: RpcMessage) {
     const height = message.params?.['height']
     if (typeof height === 'number') {
-      env.document.body.style.height = `${height}px`
+      state.inlineHeight = `${height}px`
+      applyShellHeight()
     }
   }
 
@@ -212,6 +238,12 @@ export function installRelay(env: RelayEnv, config: RelayConfig) {
     }
     if (state.phase !== 'relaying') return
     if (message.method === methods.sizeChanged) adoptAppSize(message)
+    if (
+      message.method === methods.requestDisplayMode &&
+      message.id !== undefined
+    ) {
+      state.displayModeId = message.id
+    }
     env.parent.postMessage(message, '*')
   }
 

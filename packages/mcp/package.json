@@ -8,6 +8,9 @@
     "**/*.css"
   ],
   "imports": {
+    "#.storybook/preview": {
+      "default": "./.storybook/preview.tsx"
+    },
     "#*": {
       "development": "./src/*/index.ts",
       "types": "./dist/*/index.d.ts",
@@ -44,14 +47,15 @@
   "scripts": {
     "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\"",
     "lint-ts": "tsc --noEmit",
-    "intl:extract": "formatjs extract 'src/app/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --out-file lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
+    "intl:extract": "formatjs extract 'src/app/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --ignore '**/*.stories.*' --ignore '**/__fixtures__/**' --out-file lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
     "intl:compile": "formatjs compile lang/de.json --ast --out-file src/app/intl/messages/de.json && formatjs compile lang/en.json --ast --out-file src/app/intl/messages/en.json",
-    "intl:verify": "node ../../intl-verify.mjs lang src/app/intl/messages 'src/app/**/*.{ts,tsx}' '**/*.d.ts' '**/*.spec.*'",
+    "intl:verify": "node ../../intl-verify.mjs lang src/app/intl/messages 'src/app/**/*.{ts,tsx}' '**/*.d.ts' '**/*.spec.*' '**/*.stories.*' '**/__fixtures__/**'",
     "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm intl:verify && pnpm lint-ts",
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix",
-    "test": "vitest",
-    "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
-    "codegen": "graphql-codegen --config codegen.ts"
+    "test": "NODE_OPTIONS='--expose-gc' vitest",
+    "test-ci": "NODE_OPTIONS='--expose-gc' vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
+    "codegen": "graphql-codegen --config codegen.ts",
+    "storybook": "storybook dev -p 6008"
   },
   "dependencies": {
     "@graphql-typed-document-node/core": "^3.2.0",
@@ -79,12 +83,25 @@
     "@graphql-codegen/cli": "^6.2.1",
     "@graphql-codegen/client-preset": "^5.2.4",
     "@modelcontextprotocol/client": "^2.0.0",
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@storybook/addon-a11y": "^10.4.6",
+    "@storybook/addon-docs": "^10.4.6",
+    "@storybook/addon-vitest": "^10.4.6",
+    "@storybook/react-vite": "^10.4.6",
     "@swc/plugin-formatjs": "9.14.1",
     "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
     "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react-swc": "^4.3.1",
+    "@vitest/browser": "^4.1.10",
+    "@vitest/browser-playwright": "^4.1.10",
     "@vitest/coverage-v8": "^4.1.4",
     "concurrently": "^10.0.4",
+    "msw": "^2.15.0",
+    "msw-storybook-addon": "^3.0.0",
+    "playwright": "^1.61.0",
     "react": "^19.2.7",
+    "storybook": "10.4.6",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-7": "npm:typescript@^7.0.2",
     "vite": "^8.1.5",
@@ -96,5 +113,10 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
   }
 }

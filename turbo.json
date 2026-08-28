@@ -37,12 +37,26 @@
       "outputs": []
     },
     "test": {
-      "inputs": ["src/**", "vitest.config.*", "vitest.setup.*", ".storybook/**"],
+      "inputs": [
+        "src/**",
+        "vitest.config.*",
+        "vitest.setup.*",
+        ".storybook/**",
+        "$TURBO_ROOT$/vitest-config.blocks.ts",
+        "$TURBO_ROOT$/formatjs-plugin.ts"
+      ],
       "outputs": [],
       "cache": false
     },
     "test-ci": {
-      "inputs": ["src/**", "vitest.config.*", "vitest.setup.*", ".storybook/**"],
+      "inputs": [
+        "src/**",
+        "vitest.config.*",
+        "vitest.setup.*",
+        ".storybook/**",
+        "$TURBO_ROOT$/vitest-config.blocks.ts",
+        "$TURBO_ROOT$/formatjs-plugin.ts"
+      ],
       "outputs": ["junit.xml", "coverage/**"]
     },
     "test-db": {

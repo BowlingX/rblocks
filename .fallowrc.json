@@ -6,6 +6,7 @@
     "**/__mocks__/**",
     "**/schema.graphql",
     "packages/core/public/**",
+    "packages/mcp/public/**",
     "packages/docs/public/**"
   ],
   "dynamicallyLoaded": [

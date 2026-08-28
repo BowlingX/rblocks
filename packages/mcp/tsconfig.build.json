@@ -11,5 +11,10 @@
     "emitDeclarationOnly": true
   },
   "include": ["src", "css-modules.d.ts"],
-  "exclude": ["**/*.spec.*", "**/__tests__/**", "**/__fixtures__/**"]
+  "exclude": [
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__fixtures__/**",
+    "**/*.stories.*"
+  ]
 }

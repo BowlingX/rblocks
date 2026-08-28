@@ -73,7 +73,44 @@
   },
   "overrides": [
     {
-      "files": ["**/*.css"],
+      "files": [
+        "**/vitest.config.ts",
+        "**/vite.config.ts",
+        "**/codegen.ts",
+        "**/*.stories.tsx",
+        "**/.storybook/*.ts",
+        "**/.storybook/*.tsx"
+      ],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.stories.tsx",
+        "**/*.spec.ts",
+        "**/*.spec.tsx",
+        "**/*.fixtures.tsx",
+        "**/*.story-fixtures.tsx",
+        "**/__tests__/**",
+        "**/__fixtures__/**",
+        "**/.storybook/**"
+      ],
+      "rules": {
+        "react-perf/jsx-no-new-object-as-prop": "off",
+        "react-perf/jsx-no-new-function-as-prop": "off",
+        "react-perf/jsx-no-new-array-as-prop": "off",
+        "react/no-array-index-key": "off",
+        "unicorn/consistent-function-scoping": "off",
+        "unicorn/no-array-callback-reference": "off",
+        "promise/always-return": "off",
+        "import/no-named-as-default": "off",
+        "no-shadow": "off",
+        "require-await": "off"
+      }
+    },
+    {
+      "files": ["**/*.css", "**/.storybook/**"],
       "rules": {
         "import/no-unassigned-import": "off"
       }

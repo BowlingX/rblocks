@@ -84,6 +84,59 @@ describe('installRelay', () => {
     expect(env.parent.posted).toEqual([{ data: message, origin: '*' }])
   })
 
+  it('lets a fullscreen app fill the viewport, then restores the inline height', () => {
+    const { env, frame } = boot()
+    fromApp(
+      env,
+      frame,
+      rpc({
+        method: UI_METHODS.sizeChanged,
+        params: { width: 600, height: 480 },
+      }),
+    )
+    fromHost(
+      env,
+      rpc({
+        method: UI_METHODS.hostContextChanged,
+        params: { displayMode: 'fullscreen' },
+      }),
+    )
+    expect(env.document.body.style.height).toBe('100vh')
+    fromApp(
+      env,
+      frame,
+      rpc({
+        method: UI_METHODS.sizeChanged,
+        params: { width: 600, height: 200 },
+      }),
+    )
+    expect(env.document.body.style.height).toBe('100vh')
+    fromHost(
+      env,
+      rpc({
+        method: UI_METHODS.hostContextChanged,
+        params: { displayMode: 'inline' },
+      }),
+    )
+    expect(env.document.body.style.height).toBe('200px')
+  })
+
+  it('follows the display mode the host grants the app', () => {
+    const { env, frame } = boot()
+    fromApp(
+      env,
+      frame,
+      rpc({
+        id: 7,
+        method: UI_METHODS.requestDisplayMode,
+        params: { mode: 'fullscreen' },
+      }),
+    )
+    fromHost(env, rpc({ id: 7, result: { mode: 'fullscreen' } }))
+    expect(env.document.body.style.height).toBe('100vh')
+    expect(env.parent.posted).toHaveLength(1)
+  })
+
   it('accepts the app from an opaque origin', () => {
     const { env, frame } = boot()
     fromApp(env, frame, rpc({ id: 1, method: 'x' }), 'null')

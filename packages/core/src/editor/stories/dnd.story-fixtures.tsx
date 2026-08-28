@@ -1,5 +1,7 @@
 import { type CSSProperties, type ReactNode, useMemo } from 'react'
 
+import type { StaticDocument } from '#cms/static'
+
 import { type ComponentRegistry, type SchemaRegistry } from '#cms'
 import { defineComponent, field } from '#schema'
 
@@ -185,4 +187,37 @@ export const storyComponentRegistry: ComponentRegistry<typeof storyRegistry> = {
   container: { schema: containerSchema, component: Container },
   slide: { schema: slideSchema, component: Slide },
   slider: { schema: sliderSchema, component: Slider },
+}
+
+/** A rendered page for `storyComponentRegistry`: banner, then a section with one card. */
+export const storyDocument: StaticDocument = {
+  root: [
+    {
+      id: 'n1',
+      type: 'banner',
+      props: { text: 'Preview banner' },
+      children: [],
+    },
+    {
+      id: 'n2',
+      type: 'section',
+      props: { title: 'Preview section' },
+      children: [
+        {
+          id: 'n2:content',
+          type: '$slot',
+          slotName: 'content',
+          props: {},
+          children: [
+            {
+              id: 'n3',
+              type: 'card',
+              props: { label: 'Preview card' },
+              children: [],
+            },
+          ],
+        },
+      ],
+    },
+  ],
 }

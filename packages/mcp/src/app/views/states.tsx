@@ -42,9 +42,11 @@ export function Standalone({ editorUrl }: { editorUrl: string }) {
       <Text variant="secondary">
         <FormattedMessage {...messages.standaloneHint} />
       </Text>
-      <a href={editorUrl}>
-        <FormattedMessage {...messages.openEditor} />
-      </a>
+      <Text variant="secondary">
+        <a href={editorUrl}>
+          <FormattedMessage {...messages.openEditor} />
+        </a>
+      </Text>
     </StateBox>
   )
 }

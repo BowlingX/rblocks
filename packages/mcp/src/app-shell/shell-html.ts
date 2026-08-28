@@ -13,7 +13,7 @@ const DEFAULT_WATCHDOG_MS = 15_000
 
 const STYLE = [
   'html,body{margin:0;background:transparent}',
-  'iframe{position:absolute;inset:0;display:block;border:0;width:100%;height:100%}',
+  'iframe{position:fixed;inset:0;display:block;border:0;width:100%;height:100%}',
   '.card{font-family:var(--font-sans,system-ui,sans-serif);color:var(--color-text-primary,#111);padding:16px;display:grid;gap:8px}',
   '.title{margin:0;font-weight:600}',
   '.hint{margin:0;color:var(--color-text-secondary,#666);font-size:.875em}',

@@ -35,6 +35,7 @@ import {
 } from '#cms/static/__mocks__/msw.js'
 import {
   storyComponentRegistry,
+  storyDocument,
   storyRegistry,
 } from '#editor/stories/dnd.story-fixtures.jsx'
 import { Topbar } from '#ui/layout/topbar'
@@ -50,38 +51,6 @@ import {
 const TREE_ID = '4f5b9d68-0000-4000-8000-00000000a001'
 const DOC_ID = '4f5b9d68-0000-4000-8000-00000000b001'
 const CHRISTMAS_ID = '4f5b9d68-0000-4000-8000-00000000c001'
-
-const SNAPSHOT = {
-  root: [
-    {
-      id: 'n1',
-      type: 'banner',
-      props: { text: 'Preview banner' },
-      children: [],
-    },
-    {
-      id: 'n2',
-      type: 'section',
-      props: { title: 'Preview section' },
-      children: [
-        {
-          id: 'n2:content',
-          type: '$slot',
-          slotName: 'content',
-          props: {},
-          children: [
-            {
-              id: 'n3',
-              type: 'card',
-              props: { label: 'Preview card' },
-              children: [],
-            },
-          ],
-        },
-      ],
-    },
-  ],
-}
 
 const treeNodeHandler = mockFetchDocumentTreeNodeQueryBlocks(() =>
   HttpResponse.json({
@@ -150,7 +119,7 @@ const snapshotHandler = mockFetchPreviewSnapshotQueryBlocks(({ variables }) =>
       document: {
         __typename: 'Document' as const,
         rowId: String(variables.documentId),
-        resolvedDocument: SNAPSHOT,
+        resolvedDocument: storyDocument,
       },
     },
   }),
@@ -356,7 +325,7 @@ const liveSnapshotHandler = mockFetchPreviewSnapshotQueryBlocks(
                     },
                   ],
                 }
-              : SNAPSHOT,
+              : storyDocument,
         },
       },
     }),
