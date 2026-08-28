@@ -1,5 +1,6 @@
 /// <reference types="msw-storybook-addon/types" />
-import './styles.css'
+import '@rblocks/core/style.css'
+import '@rblocks/core/storybook/preview.css'
 import {
   storyGlobalTypes,
   storyParameters,
