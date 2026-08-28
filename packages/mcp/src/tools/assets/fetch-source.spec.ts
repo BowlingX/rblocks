@@ -35,6 +35,27 @@ describe('fetchSource address guard', () => {
     )
   })
 
+  it('refuses the special-purpose ranges a prefix list misses', async () => {
+    await Promise.all(
+      [
+        '198.18.0.1',
+        '192.0.2.5',
+        '198.51.100.7',
+        '203.0.113.9',
+        '192.0.0.1',
+        '192.88.99.1',
+        '[fe90::1]',
+        '[2002:7f00:1::1]',
+        '[64:ff9b::7f00:1]',
+        '[2001:db8::1]',
+      ].map((host) =>
+        expect(
+          fetchSource(`http://${host}/x`, { maxBytes: 1000 }),
+        ).rejects.toThrow(/inside this network/u),
+      ),
+    )
+  })
+
   it('refuses IPv6 loopback and unique-local addresses', async () => {
     await Promise.all(
       ['[::1]', '[fd00::1]', '[fe80::1]'].map((host) =>

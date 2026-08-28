@@ -130,6 +130,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
     },
     trustedOrigins: config.TRUSTED_ORIGINS as string[],
     advanced: {
+      trustedProxyHeaders: config.TRUSTED_PROXY_HEADERS,
       cookiePrefix: COOKIE_PREFIX,
       defaultCookieAttributes: {
         path: '/api',
