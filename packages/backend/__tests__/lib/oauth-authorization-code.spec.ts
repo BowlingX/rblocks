@@ -6,6 +6,8 @@ import { config } from '#config.js'
 import {
   ASSET_READ_SCOPE,
   ASSET_WRITE_SCOPE,
+  CLIENT_REGISTRATION_ALLOWED_SCOPES,
+  CLIENT_REGISTRATION_DEFAULT_SCOPES,
   CONTENT_READ_SCOPE,
   CONTENT_WRITE_SCOPE,
   MACHINE_SCOPES,
@@ -23,6 +25,14 @@ import {
 } from '../helpers/utils.js'
 
 setup()
+
+// 1.7 persists the union of both lists; a registration `scope` never narrows it.
+const REGISTERED_SCOPES = [
+  ...new Set([
+    ...CLIENT_REGISTRATION_DEFAULT_SCOPES,
+    ...CLIENT_REGISTRATION_ALLOWED_SCOPES,
+  ]),
+].toSorted()
 
 const MCP_RESOURCE = config.MCP_RESOURCES[0]!
 const REDIRECT_URI = 'http://localhost:6274/oauth/callback'
@@ -53,10 +63,17 @@ async function register(body: Record<string, unknown>) {
   })
 }
 
+/** A loopback redirect URI is only valid for a native client, and only a native client may be public. */
+const PUBLIC_NATIVE_CLIENT = {
+  application_type: 'native',
+  token_endpoint_auth_method: 'none',
+} as const
+
 async function registerMcpClient(): Promise<RegisteredClient> {
   const response = await register({
     client_name: uniqueId('mcp-client'),
     redirect_uris: [REDIRECT_URI],
+    ...PUBLIC_NATIVE_CLIENT,
   })
   const body = await response.text()
   expect(response.ok, `registration failed: ${response.status} ${body}`).toBe(
@@ -169,29 +186,38 @@ describe('dynamic client registration', () => {
   })
 
   test('grants the scopes the MCP endpoint requires by default', async () => {
-    // Defaults must include the write scopes and offline_access, or a client
-    // that omits `scope` could never authorize or get a refresh token.
     const client = await registerMcpClient()
-    expect(client.scope.split(' ').toSorted()).toEqual(
-      [
+    expect(client.scope.split(' ').toSorted()).toEqual(REGISTERED_SCOPES)
+    expect(REGISTERED_SCOPES).toEqual(
+      expect.arrayContaining([
         CONTENT_READ_SCOPE,
         CONTENT_WRITE_SCOPE,
         ASSET_READ_SCOPE,
         ASSET_WRITE_SCOPE,
         OFFLINE_ACCESS_SCOPE,
-      ].toSorted(),
+      ]),
     )
   })
 
-  test('allows a client to register for write explicitly', async () => {
+  test('an explicit scope does not narrow the stored ceiling', async () => {
     const response = await register({
       client_name: uniqueId('writer-client'),
       redirect_uris: [REDIRECT_URI],
+      application_type: 'native',
       scope: USER_GRANTABLE_SCOPES.join(' '),
     })
     const client = (await response.json()) as RegisteredClient
-    expect(client.scope.split(' ').toSorted()).toEqual(
-      USER_GRANTABLE_SCOPES.toSorted(),
+    expect(client.scope.split(' ').toSorted()).toEqual(REGISTERED_SCOPES)
+  })
+
+  test('refuses a loopback redirect URI for a web client', async () => {
+    const response = await register({
+      client_name: uniqueId('web-client'),
+      redirect_uris: [REDIRECT_URI],
+    })
+    expect(response.status).toBe(400)
+    expect(((await response.json()) as { error?: string }).error).toBe(
+      'invalid_redirect_uri',
     )
   })
 
@@ -199,6 +225,7 @@ describe('dynamic client registration', () => {
     const response = await register({
       client_name: uniqueId('greedy-client'),
       redirect_uris: [REDIRECT_URI],
+      application_type: 'native',
       scope: 'root:everything',
     })
     expect(response.status).toBe(400)
@@ -208,6 +235,7 @@ describe('dynamic client registration', () => {
     const response = await register({
       client_name: uniqueId('m2m-client'),
       redirect_uris: [REDIRECT_URI],
+      application_type: 'native',
       grant_types: ['client_credentials'],
     })
     expect(response.status).toBe(400)
@@ -330,6 +358,7 @@ describe('authorization code flow', () => {
     const registration = await register({
       client_name: uniqueId('writer-client'),
       redirect_uris: [REDIRECT_URI],
+      application_type: 'native',
       scope: USER_GRANTABLE_SCOPES.join(' '),
     })
     const client = (await registration.json()) as RegisteredClient
@@ -348,10 +377,12 @@ describe('authorization code flow', () => {
     expect(response.headers.get('location')).not.toContain('error=')
   })
 
-  test('a narrowly registered client cannot widen its scopes at authorize', async () => {
+  test('a client cannot authorize outside the operator-approved scopes', async () => {
+    // The stored ceiling, not the registration request, is the authorize boundary.
     const registration = await register({
       client_name: uniqueId('narrow-client'),
       redirect_uris: [REDIRECT_URI],
+      application_type: 'native',
       scope: CONTENT_READ_SCOPE,
     })
     const narrow = (await registration.json()) as RegisteredClient
@@ -359,7 +390,7 @@ describe('authorization code flow', () => {
       client_id: narrow.client_id,
       redirect_uri: REDIRECT_URI,
       response_type: 'code',
-      scope: USER_GRANTABLE_SCOPES.join(' '),
+      scope: `${CONTENT_READ_SCOPE} root:everything`,
       code_challenge: pkcePair().challenge,
       code_challenge_method: 'S256',
     })
@@ -368,7 +399,7 @@ describe('authorization code flow', () => {
       { headers: sessionHeaders },
     )
     expect(response.headers.get('location')).toContain(
-      `The+following+scopes+are+invalid%3A+${encodeURIComponent(CONTENT_WRITE_SCOPE)}`,
+      `The+following+scopes+are+invalid%3A+${encodeURIComponent('root:everything')}`,
     )
   })
 
@@ -489,7 +520,7 @@ describe('refresh tokens', () => {
     expect(body.access_token).toBeUndefined()
   })
 
-  test('the client_credentials grant still refuses offline_access', async () => {
+  test('a dynamically registered client cannot use client_credentials', async () => {
     const registration = await getTestApp().request(
       '/api/auth/oauth2/register',
       {
@@ -497,14 +528,13 @@ describe('refresh tokens', () => {
         headers: sessionRequestHeaders(),
         body: JSON.stringify({
           client_name: uniqueId('machine-client'),
-          redirect_uris: [REDIRECT_URI],
+          redirect_uris: ['https://machine.example/callback'],
           grant_types: ['client_credentials'],
+          token_endpoint_auth_method: 'client_secret_post',
         }),
       },
     )
     const machine = (await registration.json()) as RegisteredClient
-    // Registered without explicit scope, so defaults (incl. offline_access)
-    // apply — but no user stands behind a machine token, so refusal follows.
     expect(machine.scope.split(' ')).toContain(OFFLINE_ACCESS_SCOPE)
 
     const response = await getTestApp().request('/api/auth/oauth2/token', {
@@ -519,9 +549,10 @@ describe('refresh tokens', () => {
       }),
     })
 
+    // A registration cannot award itself `clientCredentialsScopes`.
     expect(response.status).toBe(400)
     expect(((await response.json()) as { error?: string }).error).toBe(
-      'invalid_scope',
+      'unauthorized_client',
     )
   })
 })
@@ -583,6 +614,7 @@ describe('OAuth endpoint CORS', () => {
       body: JSON.stringify({
         client_name: uniqueId('cors-client'),
         redirect_uris: [REDIRECT_URI],
+        application_type: 'native',
       }),
     })
     expect(response.ok).toBe(true)

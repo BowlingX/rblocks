@@ -1,5 +1,7 @@
+import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
 import type { Pool } from 'pg'
 
+import { cimd } from '@better-auth/cimd'
 import { oauthProvider } from '@better-auth/oauth-provider'
 import { passkey } from '@better-auth/passkey'
 import { betterAuth, type BetterAuthPlugin } from 'better-auth'
@@ -21,6 +23,11 @@ import {
 import { enqueueSendEmail } from '../emails/enqueue.js'
 import { authPool } from '../pg/pool.js'
 import { userAdditionalFields } from './auth-fields.js'
+import { fetchClientMetadataResource } from './cimd-fetch.js'
+import {
+  OAUTH_RESOURCE_IDENTIFIERS,
+  OAUTH_RESOURCES,
+} from './oauth-resources.js'
 import {
   CLIENT_REGISTRATION_ALLOWED_SCOPES,
   CLIENT_REGISTRATION_DEFAULT_SCOPES,
@@ -55,10 +62,18 @@ export {
 const COOKIE_PREFIX = 'rblocks'
 export const SESSION_TOKEN_COOKIE = `${COOKIE_PREFIX}.session_token`
 
+export interface CreateAuthOverrides<T extends BetterAuthPlugin[]> {
+  plugins?: T
+  /** Replaces the CIMD network transport, which reaches attacker-named hosts. */
+  clientMetadataFetch?: ClientMetadataResourceFetch
+}
+
 export function createAuth<const T extends BetterAuthPlugin[]>(
   pool: Pool,
-  extraPlugins?: T,
+  overrides?: CreateAuthOverrides<T>,
 ) {
+  const clientMetadataFetch =
+    overrides?.clientMetadataFetch ?? fetchClientMetadataResource
   return betterAuth({
     appName: config.APP_NAME,
     basePath: '/api/auth',
@@ -150,7 +165,10 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
         loginPage: config.APP_URL,
         consentPage: config.APP_URL,
         scopes: OAUTH_PROVIDER_SCOPES,
-        validAudiences: [config.AUTH_AUDIENCE, ...config.MCP_RESOURCES],
+        resources: OAUTH_RESOURCES,
+        // Config owns these rows; a hand-edited one needs a restart.
+        cachedResources: new Set(OAUTH_RESOURCE_IDENTIFIERS),
+        clientRegistrationDefaultResources: OAUTH_RESOURCE_IDENTIFIERS,
         accessTokenExpiresIn: 300,
         m2mAccessTokenExpiresIn: 300,
         // Pinned because the consent screen states this window; every refresh
@@ -167,11 +185,15 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
         // permissions. Write is included because the MCP endpoint requires it.
         clientRegistrationDefaultScopes: CLIENT_REGISTRATION_DEFAULT_SCOPES,
         clientRegistrationAllowedScopes: CLIENT_REGISTRATION_ALLOWED_SCOPES,
-        silenceWarnings: {
-          // /.well-known/oauth-authorization-server/api/auth is set up
-          oauthAuthServerConfig: true,
-        },
       }),
+      ...(config.CIMD_ENABLED
+        ? [
+            cimd({
+              fetchClientMetadataResource: clientMetadataFetch,
+              metadataProfile: 'mcp-2026-07-28',
+            }),
+          ]
+        : []),
       customSession(
         ({ user, session }) => {
           // admin plugin populates `user.role` at runtime; not in customSession's inferred type.
@@ -186,7 +208,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
         },
         { user: { additionalFields: userAdditionalFields } },
       ),
-      ...(extraPlugins ?? []),
+      ...(overrides?.plugins ?? []),
     ] as const,
   })
 }

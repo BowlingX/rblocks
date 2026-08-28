@@ -2,6 +2,10 @@ import { parseEnv } from '@henriquecarv/znv'
 import { z } from 'zod'
 
 import { OAUTH_SCOPES } from '#lib/auth.js'
+import {
+  linkConfiguredResources,
+  PROVISIONED_METADATA,
+} from '#lib/oauth-clients/create-client.js'
 import { hashClientSecret } from '#lib/oauth-secret.js'
 import { authPool } from '#pg/pool.js'
 
@@ -18,16 +22,20 @@ await authPool.query(
   `insert into app_auth."oauthClient"
      (id, "clientId", "clientSecret", disabled,
       "redirectUris", "grantTypes", "tokenEndpointAuthMethod",
-      "responseTypes", scopes, "createdAt", "updatedAt")
+      "responseTypes", scopes, "clientCredentialsScopes", metadata,
+      "createdAt", "updatedAt")
    values
      ($1, $1, $2, false,
       $3::jsonb, $4::jsonb, 'client_secret_post',
-      '["code"]'::jsonb, $5::jsonb, now(), now())
+      '["code"]'::jsonb, $5::jsonb, $5::jsonb, $6::jsonb,
+      now(), now())
    on conflict ("clientId") do update
      set "clientSecret" = excluded."clientSecret",
          disabled = false,
          "grantTypes" = excluded."grantTypes",
          scopes = excluded.scopes,
+         "clientCredentialsScopes" = excluded."clientCredentialsScopes",
+         metadata = excluded.metadata,
          "updatedAt" = now()`,
   [
     fixturesConfig.FIXTURES_OAUTH_CLIENT_ID,
@@ -35,7 +43,10 @@ await authPool.query(
     JSON.stringify(['http://localhost:3000/oauth/callback']),
     JSON.stringify(['client_credentials']),
     JSON.stringify(OAUTH_SCOPES),
+    JSON.stringify(PROVISIONED_METADATA),
   ],
 )
+
+await linkConfiguredResources(authPool, fixturesConfig.FIXTURES_OAUTH_CLIENT_ID)
 
 await authPool.end()

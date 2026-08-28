@@ -9,6 +9,7 @@ import { forceReloadRoom } from './tasks/force-reload-room.js'
 import { processAsset } from './tasks/process-asset.js'
 import { pruneDocumentPublishHistory } from './tasks/prune-document-publish-history.js'
 import { purgeDeletedAssets } from './tasks/purge-deleted-assets.js'
+import { purgeExpiredClientAssertions } from './tasks/purge-expired-client-assertions.js'
 import { purgeStaleOauthClients } from './tasks/purge-stale-oauth-clients.js'
 import { reapAssetUploads } from './tasks/reap-asset-uploads.js'
 import { reapStuckPublishes } from './tasks/reap-stuck-publishes.js'
@@ -37,6 +38,7 @@ export async function startWorker(connectionString: string): Promise<Runner> {
       processAsset,
       pruneDocumentPublishHistory,
       purgeDeletedAssets,
+      purgeExpiredClientAssertions,
       purgeStaleOauthClients,
       reapAssetUploads,
       reapStuckPublishes,
@@ -48,6 +50,7 @@ export async function startWorker(connectionString: string): Promise<Runner> {
       '*/15 * * * * reapAssetUploads',
       '30 3 * * * purgeDeletedAssets',
       '0 4 * * * purgeStaleOauthClients',
+      '15 4 * * * purgeExpiredClientAssertions',
     ].join('\n'),
   })
 

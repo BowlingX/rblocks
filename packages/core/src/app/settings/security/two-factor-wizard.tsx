@@ -81,8 +81,20 @@ export function TwoFactorWizard({
   }, [onOpenChange])
 
   const enable = useCallback(
-    (password: string) => authClient.twoFactor.enable({ password }),
-    [authClient],
+    async (password: string) => {
+      const { data, error } = await authClient.twoFactor.enable({
+        password,
+        method: 'totp',
+      })
+      if (error) return { data: null, error }
+      return data?.method === 'totp'
+        ? { data, error: null }
+        : {
+            data: null,
+            error: { message: intl.formatMessage(messages.enableFailed) },
+          }
+    },
+    [authClient, intl],
   )
 
   const handleEnabled = useCallback((data: TotpSetupData) => {

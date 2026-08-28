@@ -7,7 +7,7 @@ import { testUtils } from 'better-auth/plugins'
 import { createAuth } from '#lib/auth.js'
 
 export function createTestAuth(pool: Pool) {
-  return createAuth(pool, [testUtils()])
+  return createAuth(pool, { plugins: [testUtils()] })
 }
 
 type TestAuth = ReturnType<typeof createTestAuth>

@@ -41,7 +41,7 @@ export function createJwksVerifier(
         )
       }
 
-      // better-auth mints access tokens with `azp` (authorized party); there is no `client_id` claim.
+      // `sub` is the client id on a machine token, so it is not a user id here.
       const clientId = payload['azp'] ?? payload.sub
       if (typeof clientId !== 'string' || !clientId) {
         throw invalidToken('Token is missing an azp or sub claim')

@@ -11,6 +11,7 @@ import type { AppPgSettings } from './types.js'
 import { config } from '../config.js'
 import { SESSION_TOKEN_COOKIE } from '../lib/auth.js'
 import { UnauthenticatedError } from '../lib/graphql-errors.js'
+import { OAUTH_RESOURCE_IDENTIFIERS } from '../lib/oauth-resources.js'
 import { MACHINE_PERMISSIONS } from '../lib/oauth-scopes.js'
 import {
   appPermissionsForRole,
@@ -35,11 +36,6 @@ function extractBearerToken(headers: Headers) {
   return match?.[1] ?? null
 }
 
-// MCP clients audience-bind tokens to the MCP endpoint (RFC 8707), so GraphQL
-// must accept that audience too. Safe only while MCP ships in this deployment;
-// separate hosting would need an RFC 8693 exchange instead.
-const ACCEPTED_AUDIENCES = [config.AUTH_AUDIENCE, ...config.MCP_RESOURCES]
-
 async function tryVerifyServiceToken(
   token: string,
   authInstance: { api: Pick<AuthApi, 'getJwks'> },
@@ -53,7 +49,7 @@ async function tryVerifyServiceToken(
       },
       verifyOptions: {
         issuer: config.AUTH_ISSUER,
-        audience: ACCEPTED_AUDIENCES,
+        audience: [...OAUTH_RESOURCE_IDENTIFIERS],
       },
     })
   } catch {
@@ -110,13 +106,12 @@ export interface BearerIdentity {
 }
 
 /**
- * The user a delegated bearer token acts for; null for machine clients (no
- * `sub`) or a since-removed/banned user. Permissions are re-derived from the
- * live role, not copied from the token, so a demotion takes effect immediately.
+ * The user a delegated bearer token acts for; null for machine clients or a
+ * since-removed/banned user. Permissions are re-derived from the live role, not
+ * copied from the token, so a demotion takes effect immediately.
  */
 export async function resolveBearerIdentity(claims: JWTPayload, pool: Pool) {
-  // Only authorization_code tokens carry `sub`; machine clients have `azp` alone.
-  const subject = readClaim(claims, 'sub')
+  const subject = delegatedSubject(claims)
   if (!subject) return null
 
   const identity = await currentUserIdentity(pool, subject)
@@ -133,6 +128,12 @@ export async function resolveBearerIdentity(claims: JWTPayload, pool: Pool) {
       appPermissionsForRole(identity.role),
     ),
   }
+}
+
+/** Null when the client is its own subject: 1.7 sets `sub` to the client id on a machine token. */
+function delegatedSubject(claims: JWTPayload) {
+  const subject = readClaim(claims, 'sub')
+  return subject && subject !== readClaim(claims, 'azp') ? subject : null
 }
 
 function machineBearerSettings(claims: JWTPayload, base: BasePgSettings) {
@@ -159,7 +160,7 @@ export async function bearerPgSettings(
 ) {
   const claims = await verifiedBearerClaims(headers, authInstance)
   if (!claims) return null
-  if (!readClaim(claims, 'sub')) return machineBearerSettings(claims, base)
+  if (!delegatedSubject(claims)) return machineBearerSettings(claims, base)
 
   if (!pool) throw new UnauthenticatedError(INVALID_BEARER_MESSAGE)
   const identity = await resolveBearerIdentity(claims, pool)

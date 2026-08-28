@@ -31,7 +31,7 @@ export interface OnPublishOptions {
   /**
    * Audience identifier of the resource server (i.e. the GraphQL backend),
    * sent as the `resource` parameter to the token endpoint. Must match one
-   * of the server's `validAudiences`.
+   * of the server's `resources`.
    * Defaults to the origin of `graphqlUrl`.
    */
   resource?: string

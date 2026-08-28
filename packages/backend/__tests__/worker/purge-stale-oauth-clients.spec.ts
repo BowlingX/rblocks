@@ -17,7 +17,7 @@ setup()
 interface SeedOptions {
   daysAgo: number
   userId?: string
-  isPublic?: boolean
+  provisioned?: boolean
 }
 
 async function seedClient(options: SeedOptions): Promise<string> {
@@ -25,13 +25,13 @@ async function seedClient(options: SeedOptions): Promise<string> {
   await using owner = await openOwnerClient()
   await owner.client.query(
     `insert into app_auth."oauthClient"
-       ("id", "clientId", "redirectUris", "public", "userId", "createdAt")
-     values ($1, $2, $3, $4, $5, now() - make_interval(days => $6))`,
+       ("id", "clientId", "redirectUris", "metadata", "userId", "createdAt")
+     values ($1, $2, $3, $4::jsonb, $5, now() - make_interval(days => $6))`,
     [
       randomUUID(),
       clientId,
       JSON.stringify([OAUTH_REDIRECT_URI]),
-      options.isPublic ?? true,
+      JSON.stringify(options.provisioned ? { provisioned: true } : {}),
       options.userId ?? null,
       options.daysAgo,
     ],
@@ -113,20 +113,20 @@ describe('purgeStaleOauthClients task', () => {
     expect(refreshedExists).toBe(true)
   })
 
-  test('spares clients owned by a user or registered confidentially', async () => {
+  test('spares clients owned by a user or provisioned by an operator', async () => {
     const user = await createTestUser(`${uniqueId('owner')}@example.com`)
-    const [owned, confidential] = await Promise.all([
+    const [owned, provisioned] = await Promise.all([
       seedClient({ daysAgo: 31, userId: user.id }),
-      seedClient({ daysAgo: 31, isPublic: false }),
+      seedClient({ daysAgo: 31, provisioned: true }),
     ])
 
     await purgeStaleOauthClients({}, buildPoolHelpers(getDbPool()))
 
-    const [ownedExists, confidentialExists] = await Promise.all([
+    const [ownedExists, provisionedExists] = await Promise.all([
       clientExists(owned),
-      clientExists(confidential),
+      clientExists(provisioned),
     ])
     expect(ownedExists).toBe(true)
-    expect(confidentialExists).toBe(true)
+    expect(provisionedExists).toBe(true)
   })
 })

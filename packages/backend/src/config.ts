@@ -19,6 +19,8 @@ export const config = parseEnv(process.env, {
   APP_URL: z.string(),
   /** Extra RFC 8707 resources tokens may be audience-bound to, e.g. an MCP endpoint. */
   MCP_RESOURCES: z.array(z.string()).default([]),
+  /** Accept Client ID Metadata Documents, so a client_id URL identifies a client by domain ownership. */
+  CIMD_ENABLED: z.boolean().default(true),
   /** Headers checked in order for the trusted client IP used by auth rate limiting. */
   CLIENT_IP_HEADERS: z.array(z.string()).default(['x-forwarded-for']),
   PUBLISH_HISTORY_KEEP_RECENT: z.coerce.number().int().positive().default(20),

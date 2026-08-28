@@ -1,6 +1,7 @@
 import type { Task } from 'graphile-worker'
 
 import { config } from '../../config.js'
+import { PROVISIONED_METADATA } from '../../lib/oauth-clients/create-client.js'
 
 export const purgeStaleOauthClients: Task<'purgeStaleOauthClients'> = async (
   _payload,
@@ -11,8 +12,8 @@ export const purgeStaleOauthClients: Task<'purgeStaleOauthClients'> = async (
   // with honest use. Any consent or token marks a client as used and spares it.
   const { rowCount } = await helpers.query(
     `delete from app_auth."oauthClient" oc
-     where oc."public"
-       and oc."userId" is null
+     where oc."userId" is null
+       and not coalesce(oc."metadata" @> $2::jsonb, false)
        and oc."createdAt" < now() - make_interval(days => $1)
        and not exists (select 1 from app_auth."oauthConsent" c
                        where c."clientId" = oc."clientId")
@@ -20,7 +21,7 @@ export const purgeStaleOauthClients: Task<'purgeStaleOauthClients'> = async (
                        where r."clientId" = oc."clientId")
        and not exists (select 1 from app_auth."oauthAccessToken" a
                        where a."clientId" = oc."clientId")`,
-    [config.OAUTH_CLIENT_RETENTION_DAYS],
+    [config.OAUTH_CLIENT_RETENTION_DAYS, JSON.stringify(PROVISIONED_METADATA)],
   )
 
   if (rowCount) {

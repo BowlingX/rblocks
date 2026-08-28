@@ -36,6 +36,7 @@ create table app_auth."session"
 create table app_auth."account"
 (
     "id"                    text                                  not null primary key,
+    "issuer"                text                                  not null,
     "accountId"             text                                  not null,
     "providerId"            text                                  not null,
     "userId"                text                                  not null references app_auth."user" ("id") on delete cascade,
@@ -88,6 +89,7 @@ create table app_auth."passkey"
 
 create index "session_userId_idx" on app_auth."session" ("userId");
 create index "account_userId_idx" on app_auth."account" ("userId");
+create unique index "account_issuer_accountId_uidx" on app_auth."account" ("issuer", "accountId");
 create index "verification_identifier_idx" on app_auth."verification" ("identifier");
 create index "twoFactor_secret_idx" on app_auth."twoFactor" ("secret");
 create index "twoFactor_userId_idx" on app_auth."twoFactor" ("userId");

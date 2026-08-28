@@ -1013,6 +1013,9 @@
   "VS+3fh": {
     "defaultMessage": "Tablet-Vorschau"
   },
+  "Vd+cFu": {
+    "defaultMessage": "Die Authenticator-Einrichtung konnte nicht gestartet werden. Bitte versuche es erneut."
+  },
   "VdfJA7": {
     "defaultMessage": "Wir haben einen Bestätigungslink an <strong>{currentEmail}</strong> (deine aktuelle Adresse) gesendet. Die Änderung zu <strong>{newEmail}</strong> wird wirksam, sobald du sie dort bestätigst und die neue Adresse verifizierst."
   },

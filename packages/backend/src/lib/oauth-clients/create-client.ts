@@ -2,6 +2,7 @@ import type { Pool } from 'pg'
 
 import { randomBytes } from 'node:crypto'
 
+import { OAUTH_RESOURCES } from '../oauth-resources.js'
 import { OAUTH_SCOPES } from '../oauth-scopes.js'
 import { hashClientSecret } from '../oauth-secret.js'
 
@@ -17,6 +18,9 @@ export interface CreateOAuthClientResult {
   clientSecret: string
   created: boolean
 }
+
+/** 1.7 stamps nothing that separates a provisioned client from a self-registered one. */
+export const PROVISIONED_METADATA = { provisioned: true } as const
 
 export function generateClientId() {
   return randomBytes(16).toString('base64url')
@@ -51,11 +55,13 @@ export async function createClientCredentialsClient(
     `insert into app_auth."oauthClient"
        (id, "clientId", "clientSecret", disabled, name,
         "redirectUris", "grantTypes", "tokenEndpointAuthMethod",
-        "responseTypes", scopes, "createdAt", "updatedAt")
+        "responseTypes", scopes, "clientCredentialsScopes", metadata,
+        "createdAt", "updatedAt")
      values
        ($1, $1, $2, false, $3,
         $4::jsonb, '["client_credentials"]'::jsonb, 'client_secret_post',
-        '["code"]'::jsonb, $5::jsonb, now(), now())
+        '["code"]'::jsonb, $5::jsonb, $5::jsonb, $6::jsonb,
+        now(), now())
      on conflict ("clientId") do nothing`,
     [
       clientId,
@@ -63,8 +69,32 @@ export async function createClientCredentialsClient(
       input.name ?? clientId,
       JSON.stringify(input.redirectUris ?? []),
       JSON.stringify(scopes),
+      JSON.stringify(PROVISIONED_METADATA),
     ],
   )
 
+  await linkConfiguredResources(pool, clientId)
+
   return { clientId, clientSecret, created: (rowCount ?? 0) > 0 }
+}
+
+// The CLI never runs the plugin init that seeds oauthResource, and seedMode is
+// insertOnly, so this must write the rows the provider would have written.
+export async function linkConfiguredResources(pool: Pool, clientId: string) {
+  const identifiers = OAUTH_RESOURCES.map((resource) => resource.identifier)
+  const names = OAUTH_RESOURCES.map((resource) => resource.name)
+
+  await pool.query(
+    `with seeded as (
+       insert into app_auth."oauthResource" (id, identifier, name, "createdAt", "updatedAt")
+       select gen_random_uuid()::text, identifier, name, now(), now()
+       from unnest($2::text[], $3::text[]) as seed(identifier, name)
+       on conflict (identifier) do nothing
+     )
+     insert into app_auth."oauthClientResource" (id, "clientId", "resourceId", "createdAt")
+     select gen_random_uuid()::text, $1, identifier, now()
+     from unnest($2::text[]) as identifier
+     on conflict ("clientId", "resourceId") do nothing`,
+    [clientId, identifiers, names],
+  )
 }
