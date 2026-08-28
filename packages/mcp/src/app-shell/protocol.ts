@@ -1,6 +1,7 @@
-// FIXME: duplicates the ext-apps constants because its .d.ts re-exports them from an extensionless
-// "./types",  which NodeNext cannot resolve during declaration emit;
-// protocol.spec.ts pins the values.
+// FIXME: duplicates the ext-apps constants because its .d.ts re-exports them from an
+// extensionless "./types", which NodeNext cannot resolve during declaration emit;
+// protocol.spec.ts pins the values. Import them once this is released:
+// https://github.com/modelcontextprotocol/ext-apps/pull/705
 
 export const UI_PROTOCOL_VERSION = '2026-01-26'
 

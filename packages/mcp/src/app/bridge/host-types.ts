@@ -1,6 +1,10 @@
+// FIXME: mirrors the slice of the ext-apps types the preview reads (McpUiHostContext,
+// tool-result params) because its .d.ts re-exports them from an extensionless "./types",
+// which NodeNext cannot resolve during declaration emit. Alias the SDK types once this
+// is released: https://github.com/modelcontextprotocol/ext-apps/pull/705
+
 export type DisplayMode = 'inline' | 'fullscreen' | 'pip'
 
-/** The slice of the MCP Apps host context the preview reads; the SDK's own types do not resolve under NodeNext. */
 export interface HostContext {
   locale?: string
   theme?: 'light' | 'dark'
