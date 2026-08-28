@@ -1,5 +1,3 @@
-import type { StaticDocument } from '@rblocks/core/cms/static'
-
 import { z } from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
@@ -26,9 +24,11 @@ import {
   documentIdOf,
   type ResolvedTreeRow,
   resolveTreeRow,
+  unknownRowText,
 } from './resolve-row.js'
 import { errorResult, jsonResult } from './result.js'
 import { STAMP_NOTE, STAMP_SHAPE, stampOf } from './stamps.js'
+import { staticContentOf } from './static-content.js'
 import { type TreeKind, TreeKindSchema } from './tree-kind.js'
 import {
   selectVariant,
@@ -178,13 +178,6 @@ function registerFind(server: ToolServer, deps: ContentReadDeps) {
   )
 }
 
-/** The resolver answers `{ root }` or nothing; the JSON scalar types it as opaque. */
-function staticContentOf(value: unknown): StaticDocument | null {
-  if (typeof value !== 'object' || value === null) return null
-  const document = value as StaticDocument
-  return Array.isArray(document.root) ? document : null
-}
-
 function rowFields(node: ResolvedTreeRow): z.infer<typeof DocumentRowSchema> {
   const stamps = stampOf(node)
   // A folder row carries none of the document fields, `type` only a page.
@@ -274,11 +267,7 @@ function registerGet(server: ToolServer, deps: ContentReadDeps) {
       if (blocked) return errorResult(blocked)
 
       const node = await resolveTreeRow(deps.gql, args.rowId, tree)
-      if (!node) {
-        return errorResult(
-          `No ${tree} tree row "${args.rowId}". If this row came from a different tree, pass \`kind\`; find_documents reports which tree it searched.`,
-        )
-      }
+      if (!node) return errorResult(unknownRowText(tree, args.rowId))
       const defaultVariantId = defaultVariantIdOf(node)
       if (!defaultVariantId) return jsonResult(rowFields(node))
 

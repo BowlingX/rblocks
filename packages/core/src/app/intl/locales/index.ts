@@ -20,6 +20,12 @@ export function isAppLocale(value: string): value is AppLocale {
   return (SUPPORTED_LOCALES as readonly string[]).includes(value)
 }
 
+/** `de-AT` becomes `de`; a language without a catalog yields null. */
+export function appLocaleOf(tag: string): AppLocale | null {
+  const language = tag.split('-')[0]
+  return language && isAppLocale(language) ? language : null
+}
+
 export const localeLoaders: Record<AppLocale, () => Promise<LocaleModule>> = {
   en: () => import('#app/intl/locales/en.js').then((m) => m.enLocaleModule),
   de: () => import('#app/intl/locales/de.js').then((m) => m.deLocaleModule),

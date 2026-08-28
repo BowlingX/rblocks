@@ -1,11 +1,12 @@
 export {
-  LanguageProvider,
   LanguageProviderBase,
   useLanguage,
   type LoadMessages,
 } from './language-provider.js'
+export { LanguageProvider } from './session-language-provider.js'
 export {
   type AppLocale,
+  appLocaleOf,
   DEFAULT_LOCALE,
   isAppLocale,
   type LocaleModule,

@@ -1,0 +1,50 @@
+{
+  "3OrdgP": {
+    "defaultMessage": "Exit fullscreen"
+  },
+  "62nsdy": {
+    "defaultMessage": "Retry"
+  },
+  "94eb26": {
+    "defaultMessage": "Reset view"
+  },
+  "9YZmzs": {
+    "defaultMessage": "Loading preview."
+  },
+  "9pR5uQ": {
+    "defaultMessage": "Nothing to render yet."
+  },
+  "KpVgCa": {
+    "defaultMessage": "The preview answered with unexpected data."
+  },
+  "LA7y3U": {
+    "defaultMessage": "The MCP host did not answer."
+  },
+  "RfVnh+": {
+    "defaultMessage": "This preview only works inside an MCP client connected to this site."
+  },
+  "RsEtG2": {
+    "defaultMessage": "Fit to view"
+  },
+  "aeQpbR": {
+    "defaultMessage": "This page renders previews for MCP clients. Open the editor to preview documents directly."
+  },
+  "fx7e0i": {
+    "defaultMessage": "Waiting for something to preview."
+  },
+  "gWTvDb": {
+    "defaultMessage": "The preview failed to render."
+  },
+  "iEGVli": {
+    "defaultMessage": "Open in editor"
+  },
+  "t/sh5v": {
+    "defaultMessage": "The preview could not be read."
+  },
+  "umWDeO": {
+    "defaultMessage": "Open the editor"
+  },
+  "zvKOAu": {
+    "defaultMessage": "Fullscreen"
+  }
+}

@@ -1,0 +1,34 @@
+@layer blocks.components {
+  .inline {
+    position: fixed;
+    inset: 0;
+    overflow: clip;
+    background-color: var(--blocks-muted);
+  }
+
+  .page {
+    position: relative;
+  }
+
+  .frameRoot {
+    block-size: 100%;
+  }
+
+  .fullscreen {
+    position: fixed;
+    inset: 0;
+  }
+
+  .fullscreenArea {
+    position: absolute;
+    inset: 0;
+    inset-block-start: var(--blocks-topbar-height);
+  }
+
+  .state {
+    display: grid;
+    gap: var(--blocks-spacing-sm);
+    justify-items: start;
+    padding: var(--blocks-spacing-lg);
+  }
+}

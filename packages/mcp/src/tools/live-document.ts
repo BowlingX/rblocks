@@ -5,6 +5,8 @@ import { serializeDocument } from '@rblocks/core/cms/static'
 import { serializeWithFragments } from '@rblocks/core/yjs'
 import { z } from 'zod'
 
+import { StaticNodeSchema } from './static-content.js'
+
 export const LIVE_CONTENT_NOTE =
   'with the node ids edit_document addresses; a slot is `${nodeId}:${slotName}`.'
 
@@ -17,19 +19,6 @@ export interface LiveReadResult {
   /** Editor-facing node names, by node id. Only nodes that carry one appear. */
   names: Record<string, string>
 }
-
-const StaticNodeSchema: z.ZodType<StaticNode, StaticNode> = z.lazy(() =>
-  z.object({
-    id: z
-      .string()
-      .describe('The id edit_document addresses; a slot is `id:slotName`.'),
-    type: z.string(),
-    props: z.record(z.string(), z.unknown()),
-    slotName: z.string().optional(),
-    symbolId: z.string().optional(),
-    children: z.array(StaticNodeSchema),
-  }),
-)
 
 export const LiveFieldsSchema = z.object({
   content: z.object({ root: z.array(StaticNodeSchema) }).nullish(),

@@ -4,7 +4,9 @@
   "private": true,
   "license": "FSL-1.1-ALv2",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "imports": {
     "#*": {
       "development": "./src/*/index.ts",
@@ -32,12 +34,20 @@
       "development": "./src/web/index.ts",
       "types": "./dist/web/index.d.ts",
       "import": "./dist/web/index.js"
+    },
+    "./app": {
+      "development": "./src/app/index.ts",
+      "types": "./dist/app/index.d.ts",
+      "import": "./dist/app/index.js"
     }
   },
   "scripts": {
     "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\"",
     "lint-ts": "tsc --noEmit",
-    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm lint-ts",
+    "intl:extract": "formatjs extract 'src/app/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --out-file lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
+    "intl:compile": "formatjs compile lang/de.json --ast --out-file src/app/intl/messages/de.json && formatjs compile lang/en.json --ast --out-file src/app/intl/messages/en.json",
+    "intl:verify": "node ../../intl-verify.mjs lang src/app/intl/messages 'src/app/**/*.{ts,tsx}' '**/*.d.ts' '**/*.spec.*'",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm intl:verify && pnpm lint-ts",
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix",
     "test": "vitest",
     "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
@@ -47,6 +57,7 @@
     "@graphql-typed-document-node/core": "^3.2.0",
     "@hocuspocus/provider": "^4.4.0",
     "@mcp-b/react-webmcp": "^5.0.1",
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
     "@modelcontextprotocol/hono": "^2.0.0",
     "@modelcontextprotocol/server": "^2.0.0",
     "@rblocks/core": "workspace:*",
@@ -55,15 +66,20 @@
     "graphql": "^16.13.2",
     "hono": "^4.12.30",
     "jose": "^6.2.4",
+    "lucide-react": "^1.28.0",
+    "react-intl": "^10.1.14",
+    "react-router": "^8.3.0",
     "ws": "^8.18.3",
     "yjs": "^13.6.32",
     "zod": "^4.4.3"
   },
   "devDependencies": {
     "@apollo/client": "^4.2.8",
+    "@formatjs/cli": "^6.16.11",
     "@graphql-codegen/cli": "^6.2.1",
     "@graphql-codegen/client-preset": "^5.2.4",
     "@modelcontextprotocol/client": "^2.0.0",
+    "@swc/plugin-formatjs": "9.14.1",
     "@types/react": "^19.2.17",
     "@types/ws": "^8.18.1",
     "@vitest/coverage-v8": "^4.1.4",

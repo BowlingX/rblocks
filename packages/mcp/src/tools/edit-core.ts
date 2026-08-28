@@ -123,13 +123,15 @@ export interface BatchOutcome {
   richtext: EditedRichText[]
 }
 
-export function problemReport(problems: OpProblem[]) {
+export function problemText(problems: OpProblem[]) {
   const lines = problems.map(
     (problem) => `  ops[${problem.index}] (${problem.op}): ${problem.message}`,
   )
-  return errorResult(
-    `Nothing was changed. ${problems.length} problem(s):\n${lines.join('\n')}`,
-  )
+  return `Nothing was changed. ${problems.length} problem(s):\n${lines.join('\n')}`
+}
+
+export function problemReport(problems: OpProblem[]) {
+  return errorResult(problemText(problems))
 }
 
 function createdTypeOf(op: EditOp) {

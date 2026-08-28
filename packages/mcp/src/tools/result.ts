@@ -1,7 +1,7 @@
 /** `content` mirrors `structuredContent` because a client without structured output sees only text. */
-export function jsonResult<Value>(value: Value) {
+export function jsonResult<Value>(value: Value, text = JSON.stringify(value)) {
   return {
-    content: [{ type: 'text' as const, text: JSON.stringify(value) }],
+    content: [{ type: 'text' as const, text }],
     structuredContent: value,
   }
 }

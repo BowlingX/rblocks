@@ -14,7 +14,7 @@ import {
 } from '#cms/template-tree'
 import { useFragment } from '#gql/fragment-masking.js'
 
-import { type WorkspaceKind } from './use-workspace-kind.js'
+import { type WorkspaceKind } from './workspace-path.js'
 
 export interface TreeNodeMeta {
   documentId: string | null

@@ -8,8 +8,14 @@ import {
   CreateDocumentVariantMutation,
   HighestVariantOrderQuery,
 } from '#graphql/operations.js'
-import { documentIdOf, resolveTreeRow } from '#tools/resolve-row.js'
+import {
+  documentIdOf,
+  folderRowText,
+  resolveTreeRow,
+  unknownRowText,
+} from '#tools/resolve-row.js'
 import { errorResult, jsonResult } from '#tools/result.js'
+import { ToolError } from '#tools/tool-error.js'
 
 import { DOCUMENT_STATUSES, scheduleWindowRule } from './resolve.js'
 
@@ -63,9 +69,12 @@ async function resolveDocumentId(
   gql: GraphQLClient,
   input: CreateVariantInput,
 ) {
-  return documentIdOf(
-    await resolveTreeRow(gql, input.rowId, input.kind ?? 'page'),
-  )
+  const kind = input.kind ?? 'page'
+  const node = await resolveTreeRow(gql, input.rowId, kind)
+  if (!node) throw new ToolError(unknownRowText(kind, input.rowId))
+  const documentId = documentIdOf(node)
+  if (!documentId) throw new ToolError(folderRowText(input.rowId))
+  return documentId
 }
 
 /** Variants order by the same fractional keys as tree siblings, and collide the same way. */
@@ -90,11 +99,6 @@ export function registerCreateVariantTool(
     },
     async (input) => {
       const documentId = await resolveDocumentId(gql, input)
-      if (!documentId) {
-        return errorResult(
-          `No ${input.kind ?? 'page'} for row "${input.rowId}". If this row came from a different tree, pass \`kind\`.`,
-        )
-      }
 
       const data = await gql(CreateDocumentVariantMutation, {
         documentId,

@@ -4,11 +4,11 @@ export {
   type RegistryInput,
   resolveRegistryInput,
 } from './registry-input.js'
-export {
-  type WorkspaceKind,
-  type WorkspaceTarget,
-  useWorkspaceTarget,
-} from './routes/editor/use-workspace-kind.js'
+export { useWorkspaceTarget } from './routes/editor/use-workspace-kind.js'
+export type {
+  WorkspaceKind,
+  WorkspaceTarget,
+} from './routes/editor/workspace-path.js'
 export { useIsPreviewRoute } from './routes/preview/use-preview-mode.js'
 export {
   useWorkspaceConfig,

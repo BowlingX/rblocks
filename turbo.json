@@ -9,7 +9,8 @@
         "tsconfig.json",
         "package.json",
         "vite.config.*",
-        "formatjs-plugin.*"
+        "$TURBO_ROOT$/vite-config.blocks.ts",
+        "$TURBO_ROOT$/formatjs-plugin.ts"
       ],
       "outputs": ["dist/**"]
     },

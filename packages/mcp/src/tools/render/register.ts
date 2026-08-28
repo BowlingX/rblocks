@@ -1,0 +1,48 @@
+import type { ToolServer } from '#tools/guard.js'
+
+import { previewShellHtml } from '#app-shell/shell-html.js'
+
+import type { McpAppOptions } from './app-options.js'
+import type { SnapshotDeps } from './component-snapshot.js'
+
+import { registerPreviewComponentTool } from './preview-component.js'
+import { registerPreviewNonceTool } from './preview-nonce.js'
+import { registerPreviewResource } from './preview-resource.js'
+import { registerReadSnapshotTool } from './read-snapshot.js'
+import { registerRenderDocumentTool } from './render-document.js'
+
+export interface PreviewApp {
+  app: McpAppOptions
+  shellHtml: string
+  appOrigin: string
+}
+
+/** Built once per server factory: the shell is the same for every session. */
+export function preparePreviewApp(app: McpAppOptions): PreviewApp {
+  const appOrigin = new URL(app.url).origin
+  return {
+    app,
+    shellHtml: previewShellHtml({
+      appUrl: app.url,
+      appOrigin,
+      ...(app.watchdogMs === undefined ? {} : { watchdogMs: app.watchdogMs }),
+    }),
+    appOrigin,
+  }
+}
+
+interface RenderDeps extends SnapshotDeps {
+  preview: PreviewApp
+}
+
+export function registerRenderTools(server: ToolServer, deps: RenderDeps) {
+  const { app, shellHtml, appOrigin } = deps.preview
+  registerPreviewResource(server, shellHtml, appOrigin)
+  registerRenderDocumentTool(server, {
+    gql: deps.gql,
+    editorUrl: app.editorUrl,
+  })
+  registerPreviewComponentTool(server, deps)
+  registerReadSnapshotTool(server, deps)
+  registerPreviewNonceTool(server, app.secret, appOrigin)
+}

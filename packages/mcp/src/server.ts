@@ -10,6 +10,7 @@ import { McpServer } from '@modelcontextprotocol/server'
 import type { GraphQLClient } from './graphql/client.js'
 import type { DocumentTypeDescriptor } from './registry/document-types.js'
 import type { ComponentDescriptor } from './registry/project-schema.js'
+import type { McpAppOptions } from './tools/render/app-options.js'
 
 import packageJson from '../package.json' with { type: 'json' }
 import { BLOCKS_MCP_ICONS } from './brand.js'
@@ -29,6 +30,12 @@ import { registerDocumentTypesTool } from './tools/document-types.js'
 import { registerEditDocumentTool } from './tools/edit-document.js'
 import { ToolServer } from './tools/guard.js'
 import { readLiveDocument } from './tools/read-live.js'
+import {
+  type PreviewApp,
+  preparePreviewApp,
+  registerRenderTools,
+} from './tools/render/register.js'
+import { snapshotScopeOf } from './tools/render/snapshot-memo.js'
 import { registerManageTreeTool } from './tools/trees/manage-tree.js'
 import { registerCreateVariantTool } from './tools/variants/create-variant.js'
 import { registerUpdateVariantTool } from './tools/variants/update-variant.js'
@@ -54,8 +61,20 @@ export interface McpServerFactoryOptions {
   assetMetadataSchema?: Record<string, unknown>
   /** Hostnames `upload_asset` may fetch a `sourceUrl` from. Empty means any public host. */
   uploadAllowedHosts?: readonly string[]
+  /** Mount of `@rblocks/mcp/app`; enables the MCP Apps preview tools. */
+  app?: McpAppOptions
   serverInfo?: Implementation
   fetchFn?: typeof fetch
+}
+
+function editContextOf(options: McpServerFactoryOptions, gql: GraphQLClient) {
+  return {
+    gql,
+    components: options.components,
+    schemaRegistry: options.schemaRegistry,
+    documentTypes: options.documentTypes,
+    documentTypeRegistry: options.documentTypeRegistry,
+  }
 }
 
 function registerReadTools(
@@ -63,6 +82,7 @@ function registerReadTools(
   options: McpServerFactoryOptions,
   gql: GraphQLClient,
   token: string,
+  preview: PreviewApp | null,
 ) {
   registerContentReadTools(tools, {
     gql,
@@ -79,6 +99,13 @@ function registerReadTools(
   registerAssetTools(tools, gql)
   if (options.assetMetadataSchema) {
     registerAssetMetadataTool(tools, options.assetMetadataSchema)
+  }
+  if (preview) {
+    registerRenderTools(tools, {
+      ...editContextOf(options, gql),
+      preview,
+      snapshotScope: snapshotScopeOf(token),
+    })
   }
 }
 
@@ -116,11 +143,7 @@ function registerWriteTools(
   registerCreateVariantTool(tools, gql)
   registerUpdateVariantTool(tools, gql)
   registerEditDocumentTool(tools, {
-    gql,
-    components: options.components,
-    schemaRegistry: options.schemaRegistry,
-    documentTypes: options.documentTypes,
-    documentTypeRegistry: options.documentTypeRegistry,
+    ...editContextOf(options, gql),
     collabUrl: options.collabUrl,
     token,
   })
@@ -130,6 +153,7 @@ export function buildMcpServerFactory(
   options: McpServerFactoryOptions,
 ): McpServerFactory {
   const serverInfo = options.serverInfo ?? DEFAULT_SERVER_INFO
+  const preview = options.app ? preparePreviewApp(options.app) : null
   return (ctx) => {
     const server = new McpServer(serverInfo, {
       instructions: SERVER_INSTRUCTIONS,
@@ -147,7 +171,7 @@ export function buildMcpServerFactory(
         token,
         ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
       })
-      registerReadTools(tools, options, gql, token)
+      registerReadTools(tools, options, gql, token, preview)
       registerWriteTools(tools, options, gql, token, ctx.authInfo?.scopes ?? [])
     }
     return server

@@ -4,7 +4,6 @@ import {
   type CSSProperties,
   type ComponentType,
   type RefObject,
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -20,6 +19,7 @@ import {
   whenSrcdocCommitted,
 } from '#frame'
 import { type Size, useContainerSize } from '#ui/shared/use-container-size.js'
+import { useContentHeight } from '#ui/shared/use-content-height.js'
 import { withViewTransition } from '#utils/view-transition.js'
 
 import styles from './component-preview.module.css'
@@ -80,30 +80,6 @@ function usePreviewMountNode(
   }, [iframeRef, colorScheme])
 
   return stylesReady ? mountNode : null
-}
-
-function useContentHeight() {
-  const observerRef = useRef<ResizeObserver | null>(null)
-  const [height, setHeight] = useState<number | null>(null)
-
-  const refCallback = useCallback((el: HTMLDivElement | null) => {
-    observerRef.current?.disconnect()
-    observerRef.current = null
-
-    if (!el) return
-
-    const observer = new ResizeObserver(([entry]) => {
-      setHeight(entry!.contentRect.height)
-    })
-    observer.observe(el)
-    observerRef.current = observer
-  }, [])
-
-  useEffect(() => {
-    return () => observerRef.current?.disconnect()
-  }, [])
-
-  return [refCallback, height] as const
 }
 
 function fitTransform(

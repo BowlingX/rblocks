@@ -13,7 +13,7 @@ import {
   useWorkspaceNotFoundGuard,
 } from './guards/index.js'
 import { useTreeNodeMeta } from './use-tree-node-meta.js'
-import { type WorkspaceKind } from './use-workspace-kind.js'
+import { type WorkspaceKind } from './workspace-path.js'
 
 interface Props {
   treeRowId: string | null

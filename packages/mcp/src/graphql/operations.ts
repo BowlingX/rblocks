@@ -149,6 +149,25 @@ export const DraftSymbolQuery = graphql(`
   }
 `)
 
+/** Mirrors the editor preview: a null `variantId` reads the published mirror. */
+export const RenderSnapshotQuery = graphql(`
+  query McpRenderSnapshot(
+    $documentId: UUID!
+    $variantId: UUID
+    $at: Datetime
+    $publishedSymbols: Boolean
+  ) {
+    document(rowId: $documentId) {
+      rowId
+      resolvedDocument(
+        variantId: $variantId
+        at: $at
+        publishedSymbols: $publishedSymbols
+      )
+    }
+  }
+`)
+
 // Both asset queries project their rows through assetResults, so the selection is
 // shared: a field added to one and not the other would surface as a projection type error.
 export const AssetTreeHeadFragment = graphql(`

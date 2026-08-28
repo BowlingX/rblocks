@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { SeedDefaultSlotsSchema } from './seed-default-slots.js'
+
 const NodeId = z.string().min(1)
 
 /**
@@ -25,12 +27,7 @@ const AddComponentOp = z.object({
   parent: ParentId,
   type: z.string().min(1).describe('Component type from list_components.'),
   ref: Ref.optional(),
-  seedDefaultSlots: z
-    .union([z.boolean(), z.array(z.string()).min(1)])
-    .optional()
-    .describe(
-      'False creates every slot empty instead of seeded from `defaultSlots`; a list of slot names empties only those. Defaults to true, so children this batch adds land after the seeded content.',
-    ),
+  seedDefaultSlots: SeedDefaultSlotsSchema.optional(),
   props: z
     .record(z.string(), z.unknown())
     .optional()

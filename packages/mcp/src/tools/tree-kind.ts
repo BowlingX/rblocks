@@ -14,6 +14,16 @@ const TREE_KIND: Record<WorkspaceKind, TreeKind> = {
   template: 'template',
 }
 
+const WORKSPACE_KIND = {
+  page: 'document',
+  symbol: 'symbol',
+  template: 'template',
+} satisfies Record<TreeKind, WorkspaceKind>
+
 export function treeKindOf(kind: WorkspaceKind) {
   return TREE_KIND[kind]
+}
+
+export function workspaceKindOf(kind: TreeKind) {
+  return WORKSPACE_KIND[kind]
 }

@@ -20,12 +20,14 @@ import {
   resolveEditInputs,
 } from './edit-core.js'
 import {
-  defaultVariantIdOf,
-  documentIdOf,
-  type ResolvedTreeRow,
+  folderRowText,
+  type RowTarget,
   resolveTreeRow,
+  targetOf,
+  unknownRowText,
 } from './resolve-row.js'
-import { errorResult, jsonResult } from './result.js'
+import { jsonResult } from './result.js'
+import { ToolError } from './tool-error.js'
 import { type TreeKind, TreeKindSchema } from './tree-kind.js'
 import { selectVariant, variantsOf } from './variants/resolve.js'
 
@@ -56,19 +58,6 @@ export interface EditDocumentDeps extends EditContext {
   token: string
 }
 
-interface EditTarget {
-  /** Room name. The ACTIVE variant, which equals the document id only while a document has one variant. */
-  variantId: string
-  /** The document's own id: stored by symbol references, compared by the self-reference guard. */
-  documentId: string
-}
-
-function targetOf(node: ResolvedTreeRow | null | undefined): EditTarget | null {
-  const variantId = defaultVariantIdOf(node)
-  const documentId = documentIdOf(node)
-  return variantId && documentId ? { variantId, documentId } : null
-}
-
 async function resolveTarget(
   deps: EditDocumentDeps,
   rowId: string,
@@ -76,8 +65,10 @@ async function resolveTarget(
   variant: string | undefined,
 ) {
   const node = await resolveTreeRow(deps.gql, rowId, kind)
+  if (!node) throw new ToolError(unknownRowText(kind, rowId))
   const target = targetOf(node)
-  if (!target || !variant) return target
+  if (!target) throw new ToolError(folderRowText(rowId))
+  if (!variant) return target
   return {
     ...target,
     variantId: selectVariant(variantsOf(node), variant, target.variantId),
@@ -86,7 +77,7 @@ async function resolveTarget(
 
 export async function editInRoom(
   deps: EditDocumentDeps,
-  target: EditTarget,
+  target: RowTarget,
   ops: EditInput['ops'],
   resolutions: EditResolutions,
 ) {
@@ -127,11 +118,6 @@ async function runEdit(deps: EditDocumentDeps, input: EditInput) {
     resolveTarget(deps, input.rowId, kind, input.variant),
   ])
   if (inputs.problems.length > 0) return problemReport(inputs.problems)
-  if (!target) {
-    return errorResult(
-      `No editable ${kind} for row "${input.rowId}". If this row came from a different tree, pass \`kind\`; find_documents reports which tree it searched.`,
-    )
-  }
 
   const outcome = await editInRoom(deps, target, input.ops, inputs.resolutions)
   if (outcome.problems.length > 0) return problemReport(outcome.problems)

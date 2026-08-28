@@ -68,20 +68,36 @@ an editing marker labelled "via WebMCP" for everyone in the room, the editing us
 against its in-memory document; hosts without an auth client pass `canEdit` to
 `WebMcpServer` instead of relying on the session.
 
+## Rendered previews (MCP Apps)
+
+`render_document` and `preview_component` attach an [MCP Apps](https://modelcontextprotocol.io/extensions/apps)
+view: a host that supports the extension renders the page, one node or a seeded component
+inline, scaled onto a canvas, with a fullscreen mode that uses the editor's preview frame. The
+view is the app's own `/mcp-app` route (`McpApp` from `@rblocks/mcp/app`), framed by a small
+inline shell, so the site's components, styles and resolvers render exactly as published; the
+document JSON is fetched by the view through the same authenticated MCP session, never through
+the browser. Hosts without the extension, and Claude, which does not yet allow nested frames,
+get a link to the editor preview instead. The page only renders once its parent proves it is
+connected to this server: the app asks for a signed nonce through the MCP session and checks it
+against `MCP_APP_VERIFY_PATH` (`/api/mcp-app/verify`, mounted from `createMcpEndpoints().appVerify`)
+on its own origin, so a foreign page framing `/mcp-app` gets nothing to render.
+
 ## Deployment wiring
 
 The flow spans two origins: the Next.js app (MCP resource) and the backend (authorization
 server). Every URL must agree **exactly**.
 
-| Variable              | Package          | Value in production                                                                                                |
-| --------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `BLOCKS_MCP_RESOURCE` | next-integration | Public URL of the MCP endpoint, e.g. `https://app.example.com/api/mcp`; the URL users paste into their MCP client. |
-| `MCP_RESOURCES`       | backend          | JSON array that must contain `BLOCKS_MCP_RESOURCE` verbatim.                                                       |
-| `BLOCKS_AUTH_URL`     | next-integration | Public base URL of the auth server, e.g. `https://api.example.com/api/auth`.                                       |
-| `BLOCKS_AUTH_ISSUER`  | next-integration | Must equal the backend's `AUTH_ISSUER`.                                                                            |
-| `AUTH_AUDIENCE`       | backend          | Public backend origin, e.g. `https://api.example.com`.                                                             |
-| `ALLOWED_HOSTS`       | backend          | Must include the public backend host.                                                                              |
-| `TRUSTED_ORIGINS`     | backend          | Cookie-flow origins (the app itself). MCP clients need **no** entry.                                               |
+| Variable                | Package          | Value in production                                                                                                 |
+| ----------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `BLOCKS_MCP_RESOURCE`   | next-integration | Public URL of the MCP endpoint, e.g. `https://app.example.com/api/mcp`; the URL users paste into their MCP client.  |
+| `BLOCKS_MCP_APP_URL`    | next-integration | Public URL of the preview page; defaults to `BLOCKS_SELF_URL` + `/mcp-app`. Must be HTTPS for Claude.               |
+| `BLOCKS_MCP_APP_SECRET` | next-integration | Signs the single-use nonces the preview page verifies; at least 16 characters. Required when serving in production. |
+| `MCP_RESOURCES`         | backend          | JSON array that must contain `BLOCKS_MCP_RESOURCE` verbatim.                                                        |
+| `BLOCKS_AUTH_URL`       | next-integration | Public base URL of the auth server, e.g. `https://api.example.com/api/auth`.                                        |
+| `BLOCKS_AUTH_ISSUER`    | next-integration | Must equal the backend's `AUTH_ISSUER`.                                                                             |
+| `AUTH_AUDIENCE`         | backend          | Public backend origin, e.g. `https://api.example.com`.                                                              |
+| `ALLOWED_HOSTS`         | backend          | Must include the public backend host.                                                                               |
+| `TRUSTED_ORIGINS`       | backend          | Cookie-flow origins (the app itself). MCP clients need **no** entry.                                                |
 
 Operational notes:
 

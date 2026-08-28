@@ -13,7 +13,7 @@ import { SymbolTreeChangedSubscription } from '#cms/symbol-tree'
 import { TemplateTreeChangedSubscription } from '#cms/template-tree'
 import { useToast } from '#ui/toast'
 
-import { type WorkspaceKind } from '../use-workspace-kind.js'
+import { type WorkspaceKind } from '../workspace-path.js'
 import { messages } from './use-tree-node-exists-guard.lang.js'
 
 type TreeChangePayload = Pick<

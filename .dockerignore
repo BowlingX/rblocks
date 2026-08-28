@@ -9,6 +9,7 @@
 !.npmrc
 !next-config.blocks.mjs
 !vite-config.blocks.ts
+!formatjs-plugin.ts
 !dev-import-loader.mjs
 
 !packages

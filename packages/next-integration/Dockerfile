@@ -18,6 +18,7 @@ RUN --mount=type=cache,id=pnpm-store-next-integration,target=/root/.local/share/
 COPY --from=pruner /app/out/full/ .
 COPY tsconfig.base.json ./tsconfig.base.json
 COPY vite-config.blocks.ts ./vite-config.blocks.ts
+COPY formatjs-plugin.ts ./formatjs-plugin.ts
 COPY next-config.blocks.mjs ./next-config.blocks.mjs
 
 ENV TURBOPACK_STATS=1

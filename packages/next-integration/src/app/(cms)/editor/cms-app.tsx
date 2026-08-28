@@ -9,7 +9,8 @@ import { assetMetadataSchema } from '@/lib/cms/asset-metadata'
 import { documentTypeRegistry } from '@/lib/cms/document-types'
 import { componentRegistry } from '@/lib/cms/registry'
 import { linkHref } from '@/lib/cms/routing'
-import { EDITOR_PATH, SW_URL } from '@/lib/pwa'
+import { EDITOR_PATH } from '@/lib/paths'
+import { SW_URL } from '@/lib/pwa'
 
 interface Props {
   resolve: ResolveAction

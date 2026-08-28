@@ -3,7 +3,7 @@ import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist'
 
 import { installEditorServiceWorker } from '@rblocks/core/pwa/sw'
 
-import { EDITOR_PATH } from './lib/pwa'
+import { EDITOR_PATH } from './lib/paths'
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
