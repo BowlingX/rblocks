@@ -1,5 +1,5 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
-import type { McpServer } from '@modelcontextprotocol/server'
+import type { McpServer, ServerContext } from '@modelcontextprotocol/server'
 import type { ZodType } from 'zod'
 
 import { print } from 'graphql'
@@ -21,6 +21,12 @@ export interface SentRequest {
 
 export interface QueuedAnswer<TData = unknown> {
   data: TData
+  error?: unknown
+}
+
+/** The request rejects with `error`, as the client does on a GraphQL failure. */
+export function failure(error: unknown): QueuedAnswer {
+  return { data: undefined, error }
 }
 
 /** Pairs a fixture with its document so it is checked against that operation's result type. */
@@ -52,6 +58,7 @@ export function recordingClient(): RecordingClient {
       variables: variables as Record<string, unknown>,
     })
     const next = responses.shift() ?? sticky
+    if (next?.error) return Promise.reject(next.error)
     return Promise.resolve(next ? next.data : {})
   }) as GraphQLClient
 
@@ -70,12 +77,17 @@ export function recordingClient(): RecordingClient {
   }
 }
 
+const NO_CONTEXT = { mcpReq: {} } as unknown as ServerContext
+
 /** Parses args and checks the result against the tool's schemas, as the transport and server would. */
 export async function callTool<Args extends Record<string, unknown>>(
   register: (server: ToolServer) => void,
   args: Args,
+  ctx: ServerContext = NO_CONTEXT,
 ): Promise<ToolResult> {
-  let callback: ((args: unknown) => Promise<ToolResult>) | undefined
+  let callback:
+    | ((args: unknown, ctx: ServerContext) => Promise<ToolResult>)
+    | undefined
   let config: { inputSchema: ZodType; outputSchema?: ZodType } | undefined
   const server = new ToolServer({
     registerTool: (
@@ -84,13 +96,16 @@ export async function callTool<Args extends Record<string, unknown>>(
       cb: unknown,
     ) => {
       config = registered
-      callback = cb as (args: unknown) => Promise<ToolResult>
+      callback = cb as (
+        args: unknown,
+        ctx: ServerContext,
+      ) => Promise<ToolResult>
     },
     registerResource: () => {},
   } as unknown as McpServer)
   register(server)
 
-  const result = await callback!(config!.inputSchema.parse(args))
+  const result = await callback!(config!.inputSchema.parse(args), ctx)
   if (!result.isError) config!.outputSchema?.parse(result.structuredContent)
   return result
 }

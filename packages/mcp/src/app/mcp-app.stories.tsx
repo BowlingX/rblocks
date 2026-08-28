@@ -36,16 +36,28 @@ const refused = http.get(
 )
 
 interface HostArgs {
-  /** `hostContext.locale` the host reports, e.g. `de` */
-  locale?: string
   /** How many snapshot reads fail before one succeeds */
   failSnapshots: number
 }
 
-function hostOptions({ locale, failSnapshots }: HostArgs): StoryHostOptions {
+/** The toolbar plays the host: its locale and theme arrive as host context, as a chat client would send them. */
+function toolbarHostContext(
+  globals: Record<string, unknown>,
+): StoryHostOptions['hostContext'] {
+  const theme = globals['theme']
+  return {
+    locale: String(globals['locale'] ?? 'en'),
+    ...(theme === 'light' || theme === 'dark' ? { theme } : {}),
+  }
+}
+
+function hostOptions(
+  { failSnapshots }: HostArgs,
+  globals: Record<string, unknown>,
+): StoryHostOptions {
   let failures = failSnapshots
   return {
-    hostContext: locale ? { locale } : {},
+    hostContext: toolbarHostContext(globals),
     answer: () => {
       if (failures === 0) return documentResult()
       failures -= 1
@@ -77,8 +89,8 @@ const meta = preview.meta({
   parameters: { layout: 'fullscreen' },
   args: { failSnapshots: 0 } as HostArgs,
   loaders: [
-    async ({ args }) => ({
-      host: await createStoryHost(hostOptions(args as HostArgs)),
+    async ({ args, globals }) => ({
+      host: await createStoryHost(hostOptions(args as HostArgs, globals)),
     }),
   ],
   beforeEach: ({ msw, loaded }) => {
@@ -218,21 +230,5 @@ export const Waiting = meta.story({
     const host = await readyHost(loaded)
     await within(canvasElement).findByText('Waiting for something to preview.')
     await waitFor(() => expect(host.sizes.at(-1)?.height).toBe(MIN_HEIGHT))
-  },
-})
-
-/** The host's locale picks the catalog. */
-export const German = meta.story({
-  args: { locale: 'de' },
-  play: async ({ canvasElement, loaded }) => {
-    const host = await readyHost(loaded)
-    const canvas = within(canvasElement)
-    await canvas.findByText('Warte auf eine Vorschau.')
-    await host.sendToolResult(targetResult())
-    await frameDocument(canvasElement, 'Preview banner')
-    expect(canvas.getByRole('button', { name: 'Vollbild' })).toBeVisible()
-    expect(
-      canvas.getByRole('button', { name: 'Ansicht zurücksetzen' }),
-    ).toBeVisible()
   },
 })

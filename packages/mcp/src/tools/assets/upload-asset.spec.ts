@@ -1,0 +1,399 @@
+import type { ServerContext } from '@modelcontextprotocol/server'
+
+import { GraphQLRequestError } from '@rblocks/core/cms'
+import { ErrorCode } from '@rblocks/core/errors'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  answer,
+  callTool,
+  failure,
+  recordingClient,
+} from '#tools/__fixtures__/tool-harness.js'
+import { AssetChildOrdersQuery } from '#tools/trees/operations.js'
+
+import { fetchSource } from './fetch-source.js'
+import {
+  AbortAssetUploadMutation,
+  AssetStateQuery,
+  AssetUploadConfigQuery,
+  CreateAssetUploadMutation,
+  FinalizeAssetUploadMutation,
+} from './operations.js'
+import { registerUploadAssetTool } from './upload-asset.js'
+
+vi.mock('./fetch-source.js', () => ({ fetchSource: vi.fn() }))
+
+const source = vi.mocked(fetchSource)
+const put = vi.fn(() => Promise.resolve(new Response(null, { status: 200 })))
+
+let client = recordingClient()
+
+function uploadAsset(args: Record<string, unknown>, ctx?: ServerContext) {
+  return callTool(
+    (server) =>
+      registerUploadAssetTool(server, {
+        gql: client.gql,
+        allowedHosts: ['cdn.example.com'],
+      }),
+    args,
+    ctx,
+  )
+}
+
+function progressContext() {
+  const messages: string[] = []
+  const ctx = {
+    mcpReq: {
+      _meta: { progressToken: 'tok' },
+      notify: (notification: { params: { message: string } }) => {
+        messages.push(notification.params.message)
+        return Promise.resolve()
+      },
+    },
+  } as unknown as ServerContext
+  return { ctx, messages }
+}
+
+const limits = answer(AssetUploadConfigQuery, {
+  assetUploadConfig: {
+    acceptedMimeTypes: ['image/png', 'image/svg+xml', 'video/mp4'],
+    maxBytesImage: '1000',
+    maxBytesVideo: '5000',
+    maxBytesOther: '500',
+    maxBytesSvg: '200',
+  },
+})
+
+const noSiblings = answer(AssetChildOrdersQuery, {
+  assetChildren: { nodes: [{ orderIndex: 'a0' }] },
+})
+
+const created = answer(CreateAssetUploadMutation, {
+  createAssetUpload: {
+    method: 'PUT',
+    url: 'https://storage.test/put',
+    headers: { 'content-type': 'image/png', 'x-amz-acl': 'private', ttl: 60 },
+    expiresAt: '2031-01-01T00:00:00Z',
+    asset: { rowId: 'a1', state: 'pending' },
+  },
+})
+
+const finalized = answer(FinalizeAssetUploadMutation, {
+  finalizeAssetUpload: { asset: { rowId: 'a1', state: 'uploaded' } },
+})
+
+const aborted = answer(AbortAssetUploadMutation, {
+  abortAssetUpload: { asset: { rowId: 'a1', state: 'expired' } },
+})
+
+function imageState(state: 'processing' | 'ready') {
+  return answer(AssetStateQuery, {
+    assets: {
+      nodes: [
+        {
+          __typename: 'ImageAsset',
+          rowId: 'a1',
+          state,
+          contentType: 'image/png',
+          sizeBytes: '3',
+          errorReason: null,
+          width: 10,
+          height: 20,
+          thumbhash: 'th',
+          sha256: 'sh',
+        },
+      ],
+    },
+  })
+}
+
+const videoState = answer(AssetStateQuery, {
+  assets: {
+    nodes: [
+      {
+        __typename: 'VideoAsset',
+        rowId: 'a1',
+        state: 'ready',
+        contentType: 'video/mp4',
+        sizeBytes: '3',
+        errorReason: null,
+        width: 640,
+        height: 360,
+      },
+    ],
+  },
+})
+
+const noAsset = answer(AssetStateQuery, { assets: { nodes: [] } })
+
+function graphqlError(code: string) {
+  return new GraphQLRequestError('refused', 200, [{ message: code, code }])
+}
+
+function fetched(contentType: string | null, filename: string | null) {
+  return { bytes: Buffer.from('abc'), contentType, filename }
+}
+
+function createCalls() {
+  return client.sent.filter((call) =>
+    call.query.includes('McpCreateAssetUpload'),
+  )
+}
+
+beforeEach(() => {
+  client = recordingClient()
+  source.mockReset()
+  put.mockClear()
+  vi.stubGlobal('fetch', put)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+describe('upload_asset presigned mode', () => {
+  it('registers the upload and hands back the signed request', async () => {
+    client.queue(limits, noSiblings, created)
+    const result = await uploadAsset({
+      contentType: 'image/png',
+      sizeBytes: 3,
+      filename: 'Hero Image.PNG',
+      folder: 'f1',
+      name: 'Hero',
+    })
+    expect(result.structuredContent).toEqual({
+      assetId: 'a1',
+      slug: 'hero-image.png',
+      method: 'PUT',
+      url: 'https://storage.test/put',
+      headers: { 'content-type': 'image/png', 'x-amz-acl': 'private' },
+      expiresAt: '2031-01-01T00:00:00Z',
+      next: expect.stringContaining('finish_asset_upload'),
+    })
+    expect(client.operationNames()).toEqual([
+      'McpAssetUploadConfig',
+      'McpAssetChildOrders',
+      'McpCreateAssetUpload',
+    ])
+    expect(client.lastCall().variables).toMatchObject({
+      parentId: 'f1',
+      slug: 'hero-image.png',
+      name: 'Hero',
+      filename: 'Hero Image.PNG',
+      contentType: 'image/png',
+      sizeBytes: '3',
+      orderIndex: expect.stringMatching(/^a[1-9]/u),
+    })
+    expect(source).not.toHaveBeenCalled()
+  })
+
+  it('needs the media type and the exact length without a source', async () => {
+    const result = await uploadAsset({ contentType: 'image/png' })
+    expect(result.isError).toBe(true)
+    expect(result.content[0]?.text).toContain('sizeBytes')
+    expect(client.sent).toEqual([])
+  })
+
+  it('refuses a media type the project does not accept', async () => {
+    client.queue(limits)
+    const result = await uploadAsset({
+      contentType: 'application/zip',
+      sizeBytes: 3,
+    })
+    expect(result.isError).toBe(true)
+    expect(result.content[0]?.text).toContain('not an accepted media type')
+    expect(createCalls()).toHaveLength(0)
+  })
+
+  it('retries a taken slug with a suffix', async () => {
+    client.queue(
+      limits,
+      noSiblings,
+      failure(graphqlError(ErrorCode.SlugConflict)),
+      created,
+    )
+    const result = await uploadAsset({
+      contentType: 'image/png',
+      sizeBytes: 3,
+      filename: 'hero.png',
+    })
+    expect(result.isError).toBeUndefined()
+    const slugs = createCalls().map((call) => call.variables['slug'])
+    expect(slugs[0]).toBe('hero.png')
+    expect(slugs[1]).toMatch(/^hero-[a-z0-9]{6}\.png$/u)
+    expect(result.structuredContent?.['slug']).toBe(slugs[1])
+  })
+
+  it('gives up after three slug attempts', async () => {
+    const conflict = failure(graphqlError(ErrorCode.SlugConflict))
+    client.queue(limits, noSiblings, conflict, conflict, conflict, created)
+    const result = await uploadAsset({ contentType: 'image/png', sizeBytes: 3 })
+    expect(result.isError).toBe(true)
+    expect(createCalls()).toHaveLength(3)
+  })
+
+  it('does not retry other failures', async () => {
+    client.queue(limits, noSiblings, failure(graphqlError('FORBIDDEN')))
+    const result = await uploadAsset({ contentType: 'image/png', sizeBytes: 3 })
+    expect(result.isError).toBe(true)
+    expect(createCalls()).toHaveLength(1)
+  })
+})
+
+describe('upload_asset from a source URL', () => {
+  it('fetches, stores, finalizes and reports the ready asset', async () => {
+    source.mockResolvedValue(fetched('image/png', 'pic.png'))
+    client.queue(limits, noSiblings, created, finalized, imageState('ready'))
+    const { ctx, messages } = progressContext()
+
+    const result = await uploadAsset(
+      { sourceUrl: 'https://cdn.example.com/pic.png' },
+      ctx,
+    )
+
+    expect(result.structuredContent).toEqual({
+      assetId: 'a1',
+      slug: 'pic.png',
+      state: 'ready',
+      ready: true,
+      errorReason: null,
+      contentType: 'image/png',
+      sizeBytes: '3',
+      width: 10,
+      height: 20,
+      thumbhash: 'th',
+      sha256: 'sh',
+    })
+    expect(source).toHaveBeenCalledWith(
+      'https://cdn.example.com/pic.png',
+      expect.objectContaining({
+        maxBytes: 5000,
+        allowedHosts: ['cdn.example.com'],
+      }),
+    )
+    expect(put).toHaveBeenCalledWith('https://storage.test/put', {
+      method: 'PUT',
+      headers: { 'content-type': 'image/png', 'x-amz-acl': 'private' },
+      body: new Uint8Array(Buffer.from('abc')),
+    })
+    expect(client.operationNames()).toEqual([
+      'McpAssetUploadConfig',
+      'McpAssetChildOrders',
+      'McpCreateAssetUpload',
+      'McpFinalizeAssetUpload',
+      'McpAssetState',
+    ])
+    expect(messages).toEqual([
+      'fetching the source',
+      'uploading to storage',
+      'finalizing',
+    ])
+  })
+
+  it('caps the transfer by the media type once it is known', async () => {
+    source.mockResolvedValue(fetched('image/svg+xml', null))
+    client.queue(limits, noSiblings, created, finalized, imageState('ready'))
+    await uploadAsset({
+      sourceUrl: 'https://cdn.example.com/logo',
+      contentType: 'image/svg+xml',
+    })
+    const options = source.mock.calls[0]![1]
+    expect(options.maxBytes).toBe(200)
+    expect(options.refineCap?.('image/png')).toBe(1000)
+    expect(options.refineCap?.('video/mp4')).toBe(5000)
+    expect(options.refineCap?.('application/pdf')).toBe(500)
+    expect(client.lastCall().variables).toBeDefined()
+    expect(createCalls()[0]?.variables['filename']).toBe('upload')
+  })
+
+  it('asks for the media type when the source does not name one', async () => {
+    source.mockResolvedValue(fetched(null, null))
+    client.queue(limits)
+    const result = await uploadAsset({ sourceUrl: 'https://cdn.example.com/x' })
+    expect(result.isError).toBe(true)
+    expect(result.content[0]?.text).toContain('pass `contentType`')
+    expect(createCalls()).toHaveLength(0)
+  })
+
+  it('aborts the upload when storage refuses the bytes', async () => {
+    source.mockResolvedValue(fetched('image/png', 'pic.png'))
+    put.mockResolvedValueOnce(new Response(null, { status: 500 }))
+    client.queue(limits, noSiblings, created, aborted)
+    const result = await uploadAsset({
+      sourceUrl: 'https://cdn.example.com/pic.png',
+    })
+    expect(result.isError).toBe(true)
+    expect(result.content[0]?.text).toContain('HTTP 500')
+    expect(client.operationNames()).toContain('McpAbortAssetUpload')
+    expect(client.operationNames()).not.toContain('McpFinalizeAssetUpload')
+  })
+
+  it('polls until processing finishes', async () => {
+    vi.useFakeTimers()
+    source.mockResolvedValue(fetched('image/png', 'pic.png'))
+    client.queue(
+      limits,
+      noSiblings,
+      created,
+      finalized,
+      imageState('processing'),
+      imageState('processing'),
+      imageState('ready'),
+    )
+    const { ctx, messages } = progressContext()
+    const pending = uploadAsset(
+      { sourceUrl: 'https://cdn.example.com/pic.png' },
+      ctx,
+    )
+    await vi.runAllTimersAsync()
+    const result = await pending
+    expect(result.structuredContent).toMatchObject({ ready: true })
+    expect(result.structuredContent).not.toHaveProperty('hint')
+    expect(messages.filter((m) => m.startsWith('processing'))).toEqual([
+      'processing (processing)',
+      'processing (processing)',
+    ])
+  })
+
+  it('hands over to finish_asset_upload when processing outlasts the wait', async () => {
+    vi.useFakeTimers()
+    source.mockResolvedValue(fetched('image/png', 'pic.png'))
+    client.queue(limits, noSiblings, created, finalized)
+    client.respondWith(imageState('processing'))
+    const pending = uploadAsset({
+      sourceUrl: 'https://cdn.example.com/pic.png',
+    })
+    await vi.runAllTimersAsync()
+    const result = await pending
+    expect(result.structuredContent).toMatchObject({
+      ready: false,
+      state: 'processing',
+      hint: expect.stringContaining('finish_asset_upload'),
+    })
+    expect(
+      client.operationNames().filter((name) => name === 'McpAssetState'),
+    ).toHaveLength(9)
+  })
+
+  it('reports a video by its dimensions only', async () => {
+    source.mockResolvedValue(fetched('video/mp4', 'clip.mp4'))
+    client.queue(limits, noSiblings, created, finalized, videoState)
+    const result = await uploadAsset({
+      sourceUrl: 'https://cdn.example.com/clip.mp4',
+    })
+    expect(result.structuredContent).toMatchObject({ width: 640, height: 360 })
+    expect(result.structuredContent).not.toHaveProperty('thumbhash')
+  })
+
+  it('fails when the registered asset cannot be read back', async () => {
+    source.mockResolvedValue(fetched('image/png', 'pic.png'))
+    client.queue(limits, noSiblings, created, finalized, noAsset)
+    const result = await uploadAsset({
+      sourceUrl: 'https://cdn.example.com/pic.png',
+    })
+    expect(result.isError).toBe(true)
+    expect(result.content[0]?.text).toBe('No asset "a1".')
+  })
+})
