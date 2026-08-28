@@ -1,3 +1,7 @@
+// FIXME: duplicates the ext-apps constants because its .d.ts re-exports them from an extensionless
+// "./types",  which NodeNext cannot resolve during declaration emit;
+// protocol.spec.ts pins the values.
+
 export const UI_PROTOCOL_VERSION = '2026-01-26'
 
 export const UI_METHODS = {
