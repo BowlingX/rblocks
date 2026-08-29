@@ -93,19 +93,21 @@ on its own origin, so a foreign page framing `/mcp-app` gets nothing to render.
 The flow spans two origins: the Next.js app (MCP resource) and the backend (authorization
 server). Every URL must agree **exactly**.
 
-| Variable                | Package          | Value in production                                                                                                               |
-| ----------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `BLOCKS_MCP_RESOURCE`   | next-integration | Public URL of the MCP endpoint, e.g. `https://app.example.com/api/mcp`; the URL users paste into their MCP client.                |
-| `BLOCKS_MCP_APP_URL`    | next-integration | Public URL of the preview page; defaults to `BLOCKS_SELF_URL` + `/mcp-app`. Must be HTTPS for Claude.                             |
-| `BLOCKS_MCP_APP_SECRET` | next-integration | Signs the single-use nonces the preview page verifies; at least 16 characters. Required when serving in production.               |
-| `MCP_RESOURCES`         | backend          | JSON array that must contain `BLOCKS_MCP_RESOURCE` verbatim.                                                                      |
-| `BLOCKS_AUTH_URL`       | next-integration | Public base URL of the auth server, e.g. `https://api.example.com/api/auth`.                                                      |
-| `BLOCKS_AUTH_ISSUER`    | next-integration | Must equal the backend's `AUTH_ISSUER`.                                                                                           |
-| `AUTH_AUDIENCE`         | backend          | Public backend origin, e.g. `https://api.example.com`.                                                                            |
-| `ALLOWED_HOSTS`         | backend          | Must include the public backend host.                                                                                             |
-| `TRUSTED_ORIGINS`       | backend          | Cookie-flow origins (the app itself). MCP clients need **no** entry.                                                              |
-| `CIMD_ENABLED`          | backend          | Accept Client ID Metadata Documents. Defaults to true; set false to force every client through dynamic registration.              |
-| `TRUSTED_PROXY_HEADERS` | backend          | Derive the request origin from `x-forwarded-host` / `-proto`. Defaults to false; enable only behind a proxy that overwrites both. |
+| Variable                     | Package          | Value in production                                                                                                               |
+| ---------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `BLOCKS_MCP_RESOURCE`        | next-integration | Public URL of the MCP endpoint, e.g. `https://app.example.com/api/mcp`; the URL users paste into their MCP client.                |
+| `BLOCKS_MCP_APP_URL`         | next-integration | Public URL of the preview page; defaults to `BLOCKS_SELF_URL` + `/mcp-app`. Must be HTTPS for Claude.                             |
+| `BLOCKS_MCP_APP_SECRET`      | next-integration | Signs the single-use nonces the preview page verifies; at least 16 characters. Required when serving in production.               |
+| `MCP_RESOURCES`              | backend          | JSON array that must contain `BLOCKS_MCP_RESOURCE` verbatim.                                                                      |
+| `BLOCKS_AUTH_URL`            | next-integration | Public base URL of the auth server, e.g. `https://api.example.com/api/auth`.                                                      |
+| `BLOCKS_AUTH_ISSUER`         | next-integration | Must equal the backend's `AUTH_ISSUER`.                                                                                           |
+| `AUTH_AUDIENCE`              | backend          | Public backend origin, e.g. `https://api.example.com`.                                                                            |
+| `ALLOWED_HOSTS`              | backend          | Must include the public backend host.                                                                                             |
+| `TRUSTED_ORIGINS`            | backend          | Cookie-flow origins (the app itself). MCP clients need **no** entry.                                                              |
+| `CIMD_ENABLED`               | backend          | Accept Client ID Metadata Documents. Defaults to true; set false to force every client through dynamic registration.              |
+| `TRUSTED_PROXY_HEADERS`      | backend          | Derive the request origin from `x-forwarded-host` / `-proto`. Defaults to false; enable only behind a proxy that overwrites both. |
+| `SESSION_RETENTION_DAYS`     | backend          | Grace before an expired session row is swept. Defaults to 1.                                                                      |
+| `OAUTH_TOKEN_RETENTION_DAYS` | backend          | Grace before an expired OAuth token row is swept. Defaults to 7.                                                                  |
 
 Operational notes:
 

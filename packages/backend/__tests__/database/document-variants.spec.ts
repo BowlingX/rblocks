@@ -68,8 +68,9 @@ async function createOverlappingPublishedVariants(
   client: PoolClient,
   docId: string,
 ) {
-  const start = new Date(Date.now() - 60_000)
-  const end = new Date(Date.now() + 60_000)
+  // Wide enough that a slow run cannot let the window lapse before the assert.
+  const start = new Date(Date.now() - 3_600_000)
+  const end = new Date(Date.now() + 3_600_000)
   const {
     rows: [low],
   } = await client.query(
@@ -561,8 +562,8 @@ describe('document_variant CRUD', () => {
       withUser(async (client) => {
         const docId = await createDocumentWithContent(client)
         await publishBaseline(client, docId)
-        const start = new Date(Date.now() - 60_000)
-        const end = new Date(Date.now() + 60_000)
+        const start = new Date(Date.now() - 3_600_000)
+        const end = new Date(Date.now() + 3_600_000)
         const {
           rows: [christmas],
         } = await client.query(

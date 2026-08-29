@@ -10,6 +10,9 @@ import { processAsset } from './tasks/process-asset.js'
 import { pruneDocumentPublishHistory } from './tasks/prune-document-publish-history.js'
 import { purgeDeletedAssets } from './tasks/purge-deleted-assets.js'
 import { purgeExpiredClientAssertions } from './tasks/purge-expired-client-assertions.js'
+import { purgeExpiredOauthTokens } from './tasks/purge-expired-oauth-tokens.js'
+import { purgeExpiredSessions } from './tasks/purge-expired-sessions.js'
+import { purgeExpiredVerifications } from './tasks/purge-expired-verifications.js'
 import { purgeStaleOauthClients } from './tasks/purge-stale-oauth-clients.js'
 import { reapAssetUploads } from './tasks/reap-asset-uploads.js'
 import { reapStuckPublishes } from './tasks/reap-stuck-publishes.js'
@@ -39,6 +42,9 @@ export async function startWorker(connectionString: string): Promise<Runner> {
       pruneDocumentPublishHistory,
       purgeDeletedAssets,
       purgeExpiredClientAssertions,
+      purgeExpiredOauthTokens,
+      purgeExpiredSessions,
+      purgeExpiredVerifications,
       purgeStaleOauthClients,
       reapAssetUploads,
       reapStuckPublishes,
@@ -51,6 +57,9 @@ export async function startWorker(connectionString: string): Promise<Runner> {
       '30 3 * * * purgeDeletedAssets',
       '0 4 * * * purgeStaleOauthClients',
       '15 4 * * * purgeExpiredClientAssertions',
+      '30 4 * * * purgeExpiredOauthTokens',
+      '45 4 * * * purgeExpiredVerifications',
+      '0 5 * * * purgeExpiredSessions',
     ].join('\n'),
   })
 

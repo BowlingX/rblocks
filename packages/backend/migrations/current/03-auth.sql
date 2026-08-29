@@ -88,6 +88,7 @@ create table app_auth."passkey"
 );
 
 create index "session_userId_idx" on app_auth."session" ("userId");
+create index "session_expiresAt_idx" on app_auth."session" ("expiresAt");
 create index "account_userId_idx" on app_auth."account" ("userId");
 create unique index "account_issuer_accountId_uidx" on app_auth."account" ("issuer", "accountId");
 create index "verification_identifier_idx" on app_auth."verification" ("identifier");

@@ -1,6 +1,9 @@
 import type { BetterAuthOptions } from 'better-auth'
+import type { UserWithRole } from 'better-auth/plugins/admin'
 
 import { z } from 'zod'
+
+import type { RoleName } from './permissions.js'
 
 import {
   DEFAULT_LOCALE,
@@ -27,3 +30,9 @@ export const userAdditionalFields = {
 } satisfies NonNullable<
   NonNullable<BetterAuthOptions['user']>['additionalFields']
 >
+
+/** The admin plugin's user columns are added at runtime, so `customSession` sees the base `User`. */
+export type AppUser = Omit<UserWithRole, 'role' | 'banned'> & {
+  role?: RoleName | null
+  banned?: boolean | null
+}

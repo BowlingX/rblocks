@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import {
   createTestUser,
+  getAuthPool,
   loginTestUser,
   revokeUserSessions,
   runGraphQLQuery,
@@ -29,6 +30,20 @@ describe('stale session cookies', () => {
         message: 'Authentication required',
         extensions: { code: 'UNAUTHENTICATED' },
       },
+    ])
+  })
+
+  test('fails closed once the user is banned', async () => {
+    const user = await createTestUser('banned-session@example.com')
+    const { headers } = await loginTestUser(user.id)
+
+    await getAuthPool().query(`update "user" set banned = true where id = $1`, [
+      user.id,
+    ])
+
+    const after = await runGraphQLQuery({ query: QUERY, headers })
+    expect(after.errors).toMatchObject([
+      { extensions: { code: 'UNAUTHENTICATED' } },
     ])
   })
 

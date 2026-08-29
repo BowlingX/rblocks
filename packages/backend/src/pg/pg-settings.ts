@@ -64,6 +64,9 @@ export async function sessionPgSettings(
 ) {
   const session = await authInstance.api.getSession({ headers })
   if (!session) return null
+  // better-auth checks `banned` only at session creation, so a live cookie
+  // would otherwise outlive the ban.
+  if (session.user.banned) return null
   return {
     ...base,
     role: config.DB_ROLE_USER,

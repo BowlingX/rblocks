@@ -88,6 +88,10 @@ export const config = parseEnv(process.env, {
   ASSET_MAX_PENDING_PER_USER: z.coerce.number().int().positive().default(20),
   ASSET_TRASH_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   OAUTH_CLIENT_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+  /** Grace after a session expires before its row is swept. */
+  SESSION_RETENTION_DAYS: z.coerce.number().int().positive().default(1),
+  /** Grace after an OAuth token expires or is revoked before its row is swept. */
+  OAUTH_TOKEN_RETENTION_DAYS: z.coerce.number().int().positive().default(7),
   ANTHROPIC_API_KEY: z.string().optional(),
   ASSET_CLASSIFICATION_MODEL: z.string().default('claude-haiku-4-5'),
 })

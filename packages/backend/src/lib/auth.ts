@@ -22,7 +22,7 @@ import {
 } from '../emails/auth-action.js'
 import { enqueueSendEmail } from '../emails/enqueue.js'
 import { authPool } from '../pg/pool.js'
-import { userAdditionalFields } from './auth-fields.js'
+import { type AppUser, userAdditionalFields } from './auth-fields.js'
 import { fetchClientMetadataResource } from './cimd-fetch.js'
 import {
   OAUTH_RESOURCE_IDENTIFIERS,
@@ -37,7 +37,6 @@ import {
   ac,
   appPermissionsForRole,
   DEFAULT_ROLE,
-  type RoleName,
   roles,
 } from './permissions.js'
 import { reauthenticate } from './reauthenticate.js'
@@ -197,14 +196,11 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
         : []),
       customSession(
         ({ user, session }) => {
-          // admin plugin populates `user.role` at runtime; not in customSession's inferred type.
-          const userWithRole = user as typeof user & { role?: RoleName | null }
+          const appUser = user as AppUser
           return Promise.resolve({
-            user: userWithRole,
+            user: appUser,
             session,
-            permissions: appPermissionsForRole(
-              userWithRole.role ?? DEFAULT_ROLE,
-            ),
+            permissions: appPermissionsForRole(appUser.role ?? DEFAULT_ROLE),
           })
         },
         { user: { additionalFields: userAdditionalFields } },
