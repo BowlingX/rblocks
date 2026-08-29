@@ -1,5 +1,6 @@
 import type { IncomingMessage } from 'node:http'
 
+import { isPublicRoutableHost } from '@better-auth/core/utils/host'
 import { lookup as dnsLookup } from 'node:dns'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
@@ -18,53 +19,6 @@ export interface FetchedSource {
   bytes: Buffer
   contentType: string | null
   filename: string | null
-}
-
-/** Loopback, link-local (cloud metadata), CGNAT, private and multicast. */
-const BLOCKED_IPV4: readonly ((a: number, b: number) => boolean)[] = [
-  (a) => a === 0 || a === 10 || a === 127,
-  (a) => a >= 224,
-  (a, b) => a === 169 && b === 254,
-  (a, b) => a === 172 && b >= 16 && b <= 31,
-  (a, b) => a === 192 && b === 168,
-  (a, b) => a === 100 && b >= 64 && b <= 127,
-]
-
-function isBlockedIpv4(address: string): boolean {
-  const [a = 0, b = 0] = address.split('.').map(Number)
-  return BLOCKED_IPV4.some((matches) => matches(a, b))
-}
-
-const BLOCKED_IPV6_PREFIXES = ['fe80', 'fc', 'fd', 'ff']
-
-function isBlockedIpv6(address: string): boolean {
-  const normalized = address.toLowerCase().split('%')[0] ?? ''
-  if (normalized === '::' || normalized === '::1') return true
-  if (normalized.startsWith('::ffff:')) {
-    const mapped = mappedIpv4(normalized.slice('::ffff:'.length))
-    // Undecodable mapped forms fail closed rather than reaching the network.
-    return mapped === null || isBlockedIpv4(mapped)
-  }
-  return BLOCKED_IPV6_PREFIXES.some((prefix) => normalized.startsWith(prefix))
-}
-
-function isBlockedAddress(address: string): boolean {
-  return isIP(address) === 4 ? isBlockedIpv4(address) : isBlockedIpv6(address)
-}
-
-/** `URL` normalises `::ffff:127.0.0.1` to `::ffff:7f00:1`, so both must decode. */
-function mappedIpv4(remainder: string): string | null {
-  if (remainder.includes('.')) {
-    return isIP(remainder) === 4 ? remainder : null
-  }
-  const groups = remainder.split(':')
-  if (groups.length !== 2) return null
-  const hex = groups.map((group) => group.padStart(4, '0')).join('')
-  if (!/^[0-9a-f]{8}$/u.test(hex)) return null
-  const octets = [0, 2, 4, 6].map((at) =>
-    Number.parseInt(hex.slice(at, at + 2), 16),
-  )
-  return octets.join('.')
 }
 
 function assertHostAllowed(hostname: string, allowed: readonly string[]) {
@@ -90,8 +44,8 @@ function guardedLookup(
     { ...(options as object), all: true },
     (error, addresses) => {
       if (error) return callback(error, '')
-      const usable = addresses.filter(
-        (entry) => !isBlockedAddress(entry.address),
+      const usable = addresses.filter((entry) =>
+        isPublicRoutableHost(entry.address),
       )
       if (usable.length === 0) {
         return callback(
@@ -246,7 +200,7 @@ async function followFrom(
   }
   const host = hostAddress(url)
   assertHostAllowed(host, options.allowedHosts ?? [])
-  if (isIP(host) && isBlockedAddress(host)) {
+  if (isIP(host) && !isPublicRoutableHost(host)) {
     throw new ToolError(
       `Refusing to fetch from ${host}, which is inside this network.`,
     )

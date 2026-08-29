@@ -32,6 +32,7 @@ interface DeleteAssetObjectsPayload {
 interface ReapAssetUploadsPayload {}
 interface PurgeDeletedAssetsPayload {}
 interface PurgeStaleOauthClientsPayload {}
+interface PurgeExpiredClientAssertionsPayload {}
 
 declare namespace GraphileWorker {
   interface Tasks {
@@ -47,5 +48,6 @@ declare namespace GraphileWorker {
     reapAssetUploads: ReapAssetUploadsPayload
     purgeDeletedAssets: PurgeDeletedAssetsPayload
     purgeStaleOauthClients: PurgeStaleOauthClientsPayload
+    purgeExpiredClientAssertions: PurgeExpiredClientAssertionsPayload
   }
 }

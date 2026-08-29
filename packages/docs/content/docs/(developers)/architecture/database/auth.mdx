@@ -17,7 +17,7 @@ description: 'The app_auth schema: better-auth tables, OAuth provider storage, a
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `"user"`       | Account row: `citext` unique email, `role` (text, default `'user'`), ban fields, `twoFactorEnabled`, `locale`/`timezone`. |
 | `session`      | Active session: unique `token`, expiry, `ipAddress`/`userAgent`, `impersonatedBy`.                                        |
-| `account`      | Login-provider link per user; holds the password hash for credential accounts.                                            |
+| `account`      | Login-provider link per user; holds the password hash for credential accounts. Identified by `(issuer, accountId)`.       |
 | `verification` | Short-lived identifier/value pairs with expiry.                                                                           |
 | `twoFactor`    | TOTP secret and backup codes per user.                                                                                    |
 | `passkey`      | WebAuthn credential: public key, `credentialID`, counter, device type.                                                    |
@@ -28,17 +28,20 @@ description: 'The app_auth schema: better-auth tables, OAuth provider storage, a
 
 better-auth's `jwt()` and `@better-auth/oauth-provider` plugins add:
 
-| Table                                    | Purpose                                                                                                                                  |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `jwks`                                   | Signing keypairs for issued JWTs.                                                                                                        |
-| `oauthClient`                            | Registered client: unique `clientId`, optional secret, `redirectUris`, registration metadata, `disabled` flag, optional owning `userId`. |
-| `oauthRefreshToken` / `oauthAccessToken` | Issued tokens with scopes and expiry, optionally linked to the originating `session`; an access token references its refresh token.      |
-| `oauthConsent`                           | Scopes a user has granted to a client.                                                                                                   |
+| Table                                    | Purpose                                                                                                                                                                                                               |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jwks`                                   | Signing keypairs for issued JWTs, with the algorithm and curve they were generated for.                                                                                                                               |
+| `oauthClient`                            | Registered client: unique `clientId`, optional secret, `redirectUris`, registration metadata, `disabled` flag, optional owning `userId`. `clientDiscoveryId` is `cimd` when the client came from a metadata document. |
+| `oauthResource`                          | A resource tokens may be audience-bound to (RFC 8707), with its own lifetimes, signing key and scope allowlist.                                                                                                       |
+| `oauthClientResource`                    | Which resources a client may request tokens for; anything else is refused as `invalid_target`.                                                                                                                        |
+| `oauthRefreshToken` / `oauthAccessToken` | Issued tokens with scopes, resources and expiry, optionally linked to the originating `session`; an access token references its refresh token.                                                                        |
+| `oauthConsent`                           | Scopes and resources a user has granted to a client.                                                                                                                                                                  |
+| `oauthClientAssertion`                   | Seen `private_key_jwt` assertion ids, so one cannot be replayed. Nothing prunes it.                                                                                                                                   |
 
 Two quirks:
 
 - Array-valued fields (`scopes`, `redirectUris`, …) are `jsonb`, because better-auth's kysely adapter maps `string[]` to jsonb on Postgres.
-- The token/consent tables reference the `clientId` **value** (unique), not the `oauthClient` row id.
+- The token/consent tables reference the `clientId` **value** (unique), not the `oauthClient` row id; `oauthClientResource` likewise references `oauthResource.identifier`.
 
 ## Database roles
 

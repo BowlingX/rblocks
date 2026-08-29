@@ -11,4 +11,7 @@ export const messages = defineMessages({
   continueLabel: { defaultMessage: 'Continue' },
   checking: { defaultMessage: 'Checking…' },
   copyFailed: { defaultMessage: 'Could not copy to clipboard' },
+  enableFailed: {
+    defaultMessage: 'Could not start authenticator setup. Please try again.',
+  },
 })

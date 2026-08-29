@@ -22,11 +22,13 @@ const owner = decodeURIComponent(new URL(baseUrl).username)
 
 const OBJECT_IN_USE = '55006'
 const DROP_RETRY_DELAY_MS = 100
-const DROP_DRAIN_DEADLINE_MS = 2000
+const DROP_DRAIN_DEADLINE_MS = 30_000
 
 // A plain drop while just-released clients are still draining raises 55006,
 // and `with (force)` instead would kill them mid-close as unhandled 57P01
-// errors — so retry gracefully and force only once the deadline passes.
+// errors, which fail the run even when every test passed. Retrying costs
+// nothing once the backends are gone, so the deadline only has to outlast the
+// slowest drain; measured 4-12s under coverage.
 async function dropWhenIdle(
   admin: Client,
   workerDb: string,
@@ -37,6 +39,9 @@ async function dropWhenIdle(
   } catch (error) {
     if ((error as { code?: string }).code !== OBJECT_IN_USE) throw error
     if (Date.now() >= deadlineAt) {
+      console.warn(
+        `[database-env] "${workerDb}" still had backends after ${DROP_DRAIN_DEADLINE_MS}ms; forcing the drop may surface 57P01`,
+      )
       await admin.query(
         `drop database if exists "${quoteIdent(workerDb)}" with (force)`,
       )

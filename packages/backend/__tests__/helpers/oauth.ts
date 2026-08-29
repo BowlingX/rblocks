@@ -14,6 +14,14 @@ interface OAuthTestClient {
 
 let counter = 0
 
+async function readJson<T>(response: Response, what: string): Promise<T> {
+  const body = await response.text()
+  if (!response.ok) {
+    throw new Error(`${what} failed: ${response.status} ${body}`)
+  }
+  return JSON.parse(body) as T
+}
+
 export async function createTestOAuthClient(
   options: { scopes?: string[] } = {},
 ): Promise<OAuthTestClient> {
@@ -90,11 +98,15 @@ async function registerAgentClient(
       client_name: clientName ?? `agent-${counter}-${Date.now().toString(36)}`,
       redirect_uris: [OAUTH_REDIRECT_URI],
       scope: grantableScopes.join(' '),
+      // Loopback needs native, and 1.7 issues a secret unless `none` is asked for.
+      application_type: 'native',
+      token_endpoint_auth_method: 'none',
     }),
   })
-  const { client_id: clientId } = (await registration.json()) as {
-    client_id: string
-  }
+  const { client_id: clientId } = await readJson<{ client_id: string }>(
+    registration,
+    'agent registration',
+  )
   return clientId
 }
 
@@ -121,7 +133,8 @@ async function authorizeAndConsent(
       oauth_query: new URL(location).searchParams.toString(),
     }),
   })
-  const { url } = (await consented.json()) as { url: string }
+  const { url } = await readJson<{ url?: string }>(consented, 'consent')
+  if (!url) throw new Error('consent returned no authorization url')
   const code = new URL(url).searchParams.get('code')
   if (!code) throw new Error('consent did not return an authorization code')
   return code
@@ -136,11 +149,10 @@ async function exchangeAuthorizationCode(
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body,
   })
-  const text = await response.text()
-  if (!response.ok) {
-    throw new Error(`Token request failed: ${response.status} ${text}`)
-  }
-  return (JSON.parse(text) as { access_token: string }).access_token
+  const { access_token: accessToken } = await readJson<{
+    access_token: string
+  }>(response, 'Token request')
+  return accessToken
 }
 
 /**

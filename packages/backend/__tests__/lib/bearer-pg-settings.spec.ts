@@ -183,7 +183,7 @@ describe('audience', () => {
     const { aud } = JSON.parse(
       Buffer.from(accessToken.split('.')[1]!, 'base64url').toString(),
     ) as { aud: string }
-    // An audience outside `validAudiences` cannot be minted at all, so the
+    // An audience outside `resources` cannot be minted at all, so the
     // negative path is enforced by the authorization server, not here.
     expect(aud).toBe(MCP_RESOURCE)
   })

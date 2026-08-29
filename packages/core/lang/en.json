@@ -1013,6 +1013,9 @@
   "VS+3fh": {
     "defaultMessage": "Tablet preview"
   },
+  "Vd+cFu": {
+    "defaultMessage": "Could not start authenticator setup. Please try again."
+  },
   "VdfJA7": {
     "defaultMessage": "We sent a confirmation link to <strong>{currentEmail}</strong> (your current address). The change to <strong>{newEmail}</strong> takes effect after you confirm it there and verify the new address."
   },

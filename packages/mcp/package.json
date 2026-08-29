@@ -58,6 +58,7 @@
     "storybook": "storybook dev -p 6008"
   },
   "dependencies": {
+    "@better-auth/core": "^1.7.2",
     "@graphql-typed-document-node/core": "^3.2.0",
     "@hocuspocus/provider": "^4.4.0",
     "@mcp-b/react-webmcp": "^5.0.1",

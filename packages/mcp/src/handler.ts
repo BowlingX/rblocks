@@ -43,7 +43,7 @@ export interface McpRouteHandlerOptions<
   graphqlEndpoint: string
   /** Websocket URL of the collaboration endpoint, e.g. `ws://localhost:9005/api/collaboration`. */
   collabUrl: string
-  /** Must be an exact member of the authorization server's `validAudiences`. */
+  /** Must be an exact member of the authorization server's `resources`. */
   resource: string
   issuer: string
   jwksUrl: string

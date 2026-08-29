@@ -10,7 +10,7 @@ export const config = parseEnv(process.env, {
   FIXTURES_PASSWORD: z.string(),
 })
 
-const auth = createAuth(authPool, [testUtils()])
+const auth = createAuth(authPool, { plugins: [testUtils()] })
 const ctx = await auth.$context
 
 const existing = await ctx.internalAdapter.findUserByEmail(
