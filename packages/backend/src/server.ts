@@ -1,5 +1,7 @@
 import { serve, upgradeWebSocket } from '@hono/node-server'
 import { Hono } from 'hono'
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:https'
 import { WebSocketServer } from 'ws'
 
 import { createApp } from './app.js'
@@ -24,12 +26,23 @@ await ready
 const runner = await startWorker(config.OWNER_DATABASE_URL)
 registerWorkerAddJob(runner.addJob)
 
-const server = serve(
-  { fetch: app.fetch, port: 9005, websocket: { server: wss } },
-  (info) => {
-    console.log(`Listening on http://[${info.address}]:${info.port}`)
-  },
-)
+async function httpsOptions() {
+  const { HTTPS_KEY_FILE, HTTPS_CERT_FILE } = config
+  if (!HTTPS_KEY_FILE || !HTTPS_CERT_FILE) return null
+  const [key, cert] = await Promise.all([
+    readFile(HTTPS_KEY_FILE),
+    readFile(HTTPS_CERT_FILE),
+  ])
+  return { createServer, serverOptions: { key, cert } }
+}
+
+const https = await httpsOptions()
+const options = { fetch: app.fetch, port: 9005, websocket: { server: wss } }
+
+const server = serve(https ? { ...options, ...https } : options, (info) => {
+  const scheme = https ? 'https' : 'http'
+  console.log(`Listening on ${scheme}://[${info.address}]:${info.port}`)
+})
 
 let shutdownPromise: Promise<void> | undefined
 

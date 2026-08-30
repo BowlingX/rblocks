@@ -54,7 +54,8 @@
     "@swc-contrib/plugin-graphql-codegen-client-preset",
     "hono",
     "@serwist/cli",
-    "badge-maker"
+    "badge-maker",
+    "@dotenvx/dotenvx"
   ],
   "health": {
     "thresholdOverrides": [

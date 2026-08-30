@@ -5,6 +5,8 @@ import { getRenderedScale } from '@rblocks/core/ui/canvas'
 import { HttpResponse, http } from 'msw'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import type { HostContext } from '#app/bridge/host-types.js'
+
 import preview from '#.storybook/preview'
 import {
   type StoryHostOptions,
@@ -38,6 +40,8 @@ const refused = http.get(
 interface HostArgs {
   /** How many snapshot reads fail before one succeeds */
   failSnapshots: number
+  /** Container dimensions the host advertises */
+  containerDimensions?: HostContext['containerDimensions']
 }
 
 /** The toolbar plays the host: its locale and theme arrive as host context, as a chat client would send them. */
@@ -52,12 +56,15 @@ function toolbarHostContext(
 }
 
 function hostOptions(
-  { failSnapshots }: HostArgs,
+  { failSnapshots, containerDimensions }: HostArgs,
   globals: Record<string, unknown>,
 ): StoryHostOptions {
   let failures = failSnapshots
   return {
-    hostContext: toolbarHostContext(globals),
+    hostContext: {
+      ...toolbarHostContext(globals),
+      ...(containerDimensions && { containerDimensions }),
+    },
     answer: () => {
       if (failures === 0) return documentResult()
       failures -= 1
@@ -75,6 +82,26 @@ function zoomWheel(target: HTMLElement) {
       cancelable: true,
     }),
   )
+}
+
+async function expectReportedSize(
+  canvasElement: HTMLElement,
+  frame: Document,
+  host: Awaited<ReturnType<typeof readyHost>>,
+) {
+  const { root } = getCanvasParts(canvasElement)
+  const inline = root.parentElement!
+  const topbar = canvasElement.querySelector('header')!
+  const page = frame.body.querySelector('div > div')!
+  await waitFor(() => {
+    const width = Math.round(inline.clientWidth / WIDTH_BUCKET) * WIDTH_BUCKET
+    expect(host.sizes.at(-1)).toEqual({
+      width: inline.clientWidth,
+      height: inlineHeight(width, page.clientHeight, {
+        toolbarHeight: topbar.clientHeight,
+      }),
+    })
+  })
 }
 
 const EDITOR_PREVIEW = '/editor#/documents/r1/preview?v=v1'
@@ -121,20 +148,9 @@ export const Inline = meta.story({
     expect(canvas.getByRole('button', { name: 'Fit to view' })).toBeVisible()
     expect(canvas.queryByRole('button', { name: 'Open in editor' })).toBeNull()
 
-    const { root, content } = getCanvasParts(canvasElement)
-    const inline = root.parentElement!
-    const topbar = canvasElement.querySelector('header')!
-    const page = frame.body.querySelector('div > div')!
-    await waitFor(() => {
-      const width = Math.round(inline.clientWidth / WIDTH_BUCKET) * WIDTH_BUCKET
-      expect(host.sizes.at(-1)).toEqual({
-        width: inline.clientWidth,
-        height: inlineHeight(width, page.clientHeight, {
-          toolbarHeight: topbar.clientHeight,
-        }),
-      })
-    })
+    await expectReportedSize(canvasElement, frame, host)
 
+    const { root, content } = getCanvasParts(canvasElement)
     await waitFor(() => expect(getRenderedScale(content)).toBeCloseTo(1, 2))
     zoomWheel(root)
     await waitFor(() => expect(getRenderedScale(content)).toBeGreaterThan(1))
@@ -147,6 +163,18 @@ export const Inline = meta.story({
     })
     await userEvent.click(reset)
     await waitFor(() => expect(getRenderedScale(content)).toBeCloseTo(1, 2))
+  },
+})
+
+/** A host that echoes the frame it granted back as a cap must not pin the preview to it. */
+export const CappedHost = meta.story({
+  args: { containerDimensions: { maxHeight: 200, maxWidth: 734 } },
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(targetResult())
+    const frame = await frameDocument(canvasElement, 'Preview banner')
+    await expectReportedSize(canvasElement, frame, host)
+    expect(host.sizes.at(-1)!.height).toBeGreaterThan(200)
   },
 })
 

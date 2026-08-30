@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   INITIAL_VISIBLE_FRACTION,
   MAX_INLINE_HEIGHT,
+  MIN_HEIGHT,
   MIN_ZOOM,
   TOOLBAR_HEIGHT,
   inlineHeight,
@@ -35,10 +36,9 @@ describe('inlineHeight', () => {
     ).toBe(0.5)
   })
 
-  it('caps long pages, the host cap winning when tighter', () => {
+  it('caps long pages and floors short ones', () => {
     expect(inlineHeight(1024, 5000, frame)).toBe(MAX_INLINE_HEIGHT)
-    expect(inlineHeight(1024, 5000, { ...frame, maxHeight: 400 })).toBe(400)
-    expect(inlineHeight(1024, 10, frame)).toBe(160)
+    expect(inlineHeight(1024, 10, frame)).toBe(MIN_HEIGHT)
   })
 })
 

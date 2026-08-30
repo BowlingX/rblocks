@@ -32,6 +32,7 @@
     "migrate-apply": "dotenvx run -f .env -f .migrate.env -- graphile-worker --schema-only && pnpm cli migrate",
     "cli": "dotenvx run --convention=nextjs -f .env.local -f .migrate.env -- vite-node ./src/cli.ts",
     "dev": "dotenvx run --convention=nextjs -f .env.local -- vite-node --watch ./src/server.ts",
+    "dev-https": "dotenvx run --convention=nextjs -f .env.https --overload -- vite-node --watch ./src/server.ts",
     "email": "email dev --dir ./src/emails/preview",
     "build": "vite build",
     "build-lib": "tsc -p tsconfig.build.json",

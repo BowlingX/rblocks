@@ -223,7 +223,9 @@ export function installRelay(env: RelayEnv, config: RelayConfig) {
     state.frame?.contentWindow?.postMessage(message, config.appOrigin)
   }
 
+  // A size reported while fullscreen describes the host's frame, not the inline one.
   function adoptAppSize(message: RpcMessage) {
+    if (state.fullscreen) return
     const height = message.params?.['height']
     if (typeof height === 'number') {
       state.inlineHeight = `${height}px`

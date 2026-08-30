@@ -101,6 +101,10 @@
       "persistent": true,
       "cache": false
     },
+    "dev-https": {
+      "persistent": true,
+      "cache": false
+    },
     "//#qa-root": {
       "inputs": [
         "scripts/**",

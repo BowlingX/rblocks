@@ -92,6 +92,8 @@ export const config = parseEnv(process.env, {
   SESSION_RETENTION_DAYS: z.coerce.number().int().positive().default(1),
   /** Grace after an OAuth token expires or is revoked before its row is swept. */
   OAUTH_TOKEN_RETENTION_DAYS: z.coerce.number().int().positive().default(7),
+  HTTPS_KEY_FILE: z.string().optional(),
+  HTTPS_CERT_FILE: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   ASSET_CLASSIFICATION_MODEL: z.string().default('claude-haiku-4-5'),
 })
