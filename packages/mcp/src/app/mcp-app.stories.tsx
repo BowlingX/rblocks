@@ -110,7 +110,7 @@ async function expectReportedSize(
   const { root } = getCanvasParts(canvasElement)
   const inline = root.parentElement!
   const topbar = canvasElement.querySelector('header')!
-  const page = frame.body.querySelector('div > div')!
+  const page = frame.body.firstElementChild!
   await waitFor(() => {
     const width = Math.round(inline.clientWidth / WIDTH_BUCKET) * WIDTH_BUCKET
     expect(host.sizes.at(-1)).toEqual({
@@ -191,8 +191,8 @@ export const CappedHost = meta.story({
     const host = await readyHost(loaded)
     await host.sendToolResult(targetResult())
     const frame = await frameDocument(canvasElement, 'Preview banner')
+    await waitFor(() => expect(host.sizes.at(-1)!.height).toBeGreaterThan(200))
     await expectReportedSize(canvasElement, frame, host)
-    expect(host.sizes.at(-1)!.height).toBeGreaterThan(200)
   },
 })
 
