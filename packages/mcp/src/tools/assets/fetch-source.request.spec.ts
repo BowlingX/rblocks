@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { LocalResponse } from './__fixtures__/local-server.js'
+
 import { localServer } from './__fixtures__/local-server.js'
 import { fetchSource } from './fetch-source.js'
 
@@ -35,5 +37,47 @@ describe('fetchSource request', () => {
     ).rejects.toThrow(
       /HTTP 403\. The host refused this server.*presigned mode/u,
     )
+  })
+
+  it('follows a redirect to the body it lands on', async () => {
+    const base = await local.listen((req): LocalResponse =>
+      req.url === '/moved.png'
+        ? { status: 302, headers: { location: '/final.png' } }
+        : { headers: { 'content-type': 'image/png' }, body: 'payload' },
+    )
+    const source = await fetchSource(`${base}/moved.png`, { maxBytes: 1000 })
+    expect(source.bytes.toString()).toBe('payload')
+    expect(source.filename).toBe('final.png')
+  })
+
+  it('gives up once a redirect chain outruns the hop limit', async () => {
+    let hops = 0
+    const base = await local.listen(() => {
+      hops += 1
+      return { status: 302, headers: { location: `/hop-${hops}.png` } }
+    })
+    await expect(
+      fetchSource(`${base}/a.png`, { maxBytes: 1000 }),
+    ).rejects.toThrow(/redirected more than 3 times/u)
+    expect(hops).toBe(4)
+  })
+
+  it('refuses a host this deployment does not allow', async () => {
+    const base = await local.listen(() => ({ body: 'x' }))
+    await expect(
+      fetchSource(`${base}/a.png`, {
+        maxBytes: 1000,
+        allowedHosts: ['assets.example.com'],
+      }),
+    ).rejects.toThrow(/only fetches uploads from: assets\.example\.com/u)
+  })
+
+  it('fetches from a host on the allow list', async () => {
+    const base = await local.listen(() => ({ body: 'ok' }))
+    const source = await fetchSource(`${base}/a.png`, {
+      maxBytes: 1000,
+      allowedHosts: ['localhost'],
+    })
+    expect(source.bytes.toString()).toBe('ok')
   })
 })

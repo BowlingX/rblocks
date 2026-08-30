@@ -1,0 +1,110 @@
+import { gql } from 'postgraphile/utils'
+
+export const subscriptionsTypeDefs = gql`
+  type DocumentTreeChangedPayload {
+    event: String!
+    id: UUID
+    row: DocumentTree
+  }
+  type SymbolTreeChangedPayload {
+    event: String!
+    id: UUID
+    row: SymbolTree
+  }
+  type TemplateTreeChangedPayload {
+    event: String!
+    id: UUID
+    row: TemplateTree
+  }
+  type PublishChangedPayload {
+    event: String!
+    id: UUID
+    publish: Publish
+  }
+  type PublishOperationChangedPayload {
+    event: String!
+    id: UUID
+    operation: PublishOperation
+  }
+  type DocumentVariantChangedPayload {
+    event: String!
+    id: UUID
+    variant: DocumentVariant
+  }
+  type DocumentContentRestoredPayload {
+    event: String!
+    id: UUID
+    variant: DocumentVariant
+  }
+  type AssetChangedPayload {
+    event: String!
+    id: UUID
+    asset: Asset
+  }
+  type AssetTreeChangedPayload {
+    event: String!
+    id: UUID
+    row: AssetTree
+  }
+
+  extend type Subscription {
+    """
+    Event stream for document_tree rows (insert/update/delete).
+    """
+    documentTreeChanged: DocumentTreeChangedPayload
+
+    """
+    Event stream for symbol_tree rows (insert/update/delete).
+    """
+    symbolTreeChanged: SymbolTreeChangedPayload
+
+    """
+    Event stream for template_tree rows (insert/update/delete).
+    """
+    templateTreeChanged: TemplateTreeChangedPayload
+
+    """
+    Event stream for publish status changes.
+    """
+    publishChanged: PublishChangedPayload
+
+    """
+    Event stream for publish_operation rows.
+    """
+    publishOperationChanged: PublishOperationChangedPayload
+
+    """
+    Global event stream for document_variant lifecycle (create / update /
+    delete).
+    """
+    documentVariantChanged: DocumentVariantChangedPayload
+
+    """
+    Event stream for document_variant lifecycle scoped to a single
+    document.
+    """
+    documentVariantChangedForDocument(
+      documentId: UUID!
+    ): DocumentVariantChangedPayload
+
+    """
+    Signal that a content restore landed for a document.
+    """
+    documentContentRestored(documentId: UUID!): DocumentContentRestoredPayload
+
+    """
+    Event stream for asset rows (insert/update/delete).
+    """
+    assetChanged: AssetChangedPayload
+
+    """
+    Event stream for a single asset, scoped by id.
+    """
+    assetChangedById(assetId: UUID!): AssetChangedPayload
+
+    """
+    Event stream for asset_tree rows (insert/update/delete).
+    """
+    assetTreeChanged: AssetTreeChangedPayload
+  }
+`

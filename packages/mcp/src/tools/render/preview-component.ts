@@ -7,11 +7,7 @@ import { SeedDefaultSlotsSchema } from '#edit/seed-default-slots.js'
 import { jsonResult } from '#tools/result.js'
 
 import { type SnapshotDeps, componentSnapshot } from './component-snapshot.js'
-import {
-  type ComponentSnapshotArgs,
-  type RenderTarget,
-  RenderTargetSchema,
-} from './target.js'
+import { type ComponentSnapshotArgs, ComponentTargetSchema } from './target.js'
 import { uiToolMeta } from './ui-meta.js'
 
 const DESCRIPTION = [
@@ -52,8 +48,8 @@ async function previewComponent(
 ) {
   const snapshot = snapshotOf(args)
   await componentSnapshot(ctx, snapshot)
-  const target: RenderTarget = {
-    kind: 'component',
+  const target = {
+    kind: 'component' as const,
     name: labelOf(ctx, args.type),
     snapshot,
   }
@@ -73,7 +69,7 @@ export function registerPreviewComponentTool(
       title: 'Preview component',
       description: DESCRIPTION,
       inputSchema: InputSchema,
-      outputSchema: RenderTargetSchema,
+      outputSchema: ComponentTargetSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
       _meta: uiToolMeta(['model', 'app']),
     },

@@ -6,7 +6,7 @@ import type {
 
 import { jsonParse, type JSONParseStep } from 'postgraphile/@dataplan/json'
 import { context, lambda, listen, type Step } from 'postgraphile/grafast'
-import { extendSchema, gql } from 'postgraphile/utils'
+import { extendSchema } from 'postgraphile/utils'
 
 import type {
   SubscriptionAssetChangedByIdArgs,
@@ -21,6 +21,7 @@ import {
   claimHasPermission,
   CONTENT_READ_PERMISSIONS,
 } from '../../lib/permissions.js'
+import { subscriptionsTypeDefs } from './subscriptions.typedefs.js'
 
 type Payload = { id: string; event: string }
 
@@ -104,116 +105,7 @@ export const SubscriptionsPlugin = extendSchema((build) => {
   const assetTree = r['asset_tree']
 
   return {
-    typeDefs: gql`
-      type DocumentTreeChangedPayload {
-        event: String!
-        id: UUID
-        row: DocumentTree
-      }
-      type SymbolTreeChangedPayload {
-        event: String!
-        id: UUID
-        row: SymbolTree
-      }
-      type TemplateTreeChangedPayload {
-        event: String!
-        id: UUID
-        row: TemplateTree
-      }
-      type PublishChangedPayload {
-        event: String!
-        id: UUID
-        publish: Publish
-      }
-      type PublishOperationChangedPayload {
-        event: String!
-        id: UUID
-        operation: PublishOperation
-      }
-      type DocumentVariantChangedPayload {
-        event: String!
-        id: UUID
-        variant: DocumentVariant
-      }
-      type DocumentContentRestoredPayload {
-        event: String!
-        id: UUID
-        variant: DocumentVariant
-      }
-      type AssetChangedPayload {
-        event: String!
-        id: UUID
-        asset: Asset
-      }
-      type AssetTreeChangedPayload {
-        event: String!
-        id: UUID
-        row: AssetTree
-      }
-
-      extend type Subscription {
-        """
-        Event stream for document_tree rows (insert/update/delete).
-        """
-        documentTreeChanged: DocumentTreeChangedPayload
-
-        """
-        Event stream for symbol_tree rows (insert/update/delete).
-        """
-        symbolTreeChanged: SymbolTreeChangedPayload
-
-        """
-        Event stream for template_tree rows (insert/update/delete).
-        """
-        templateTreeChanged: TemplateTreeChangedPayload
-
-        """
-        Event stream for publish status changes.
-        """
-        publishChanged: PublishChangedPayload
-
-        """
-        Event stream for publish_operation rows.
-        """
-        publishOperationChanged: PublishOperationChangedPayload
-
-        """
-        Global event stream for document_variant lifecycle (create / update /
-        delete).
-        """
-        documentVariantChanged: DocumentVariantChangedPayload
-
-        """
-        Event stream for document_variant lifecycle scoped to a single
-        document.
-        """
-        documentVariantChangedForDocument(
-          documentId: UUID!
-        ): DocumentVariantChangedPayload
-
-        """
-        Signal that a content restore landed for a document.
-        """
-        documentContentRestored(
-          documentId: UUID!
-        ): DocumentContentRestoredPayload
-
-        """
-        Event stream for asset rows (insert/update/delete).
-        """
-        assetChanged: AssetChangedPayload
-
-        """
-        Event stream for a single asset, scoped by id.
-        """
-        assetChangedById(assetId: UUID!): AssetChangedPayload
-
-        """
-        Event stream for asset_tree rows (insert/update/delete).
-        """
-        assetTreeChanged: AssetTreeChangedPayload
-      }
-    `,
+    typeDefs: subscriptionsTypeDefs,
     objects: {
       Subscription: {
         plans: {

@@ -1,6 +1,10 @@
+import type { StaticDocument } from '@rblocks/core/cms/static'
+
 import { z } from 'zod'
 
 import { SeedDefaultSlotsSchema } from '#edit/seed-default-slots.js'
+import { StaticDocumentSchema } from '#tools/static-content.js'
+import { TreeKindSchema } from '#tools/tree-kind.js'
 
 export const RenderSourceSchema = z.enum(['draft', 'published'])
 
@@ -33,17 +37,61 @@ export const SnapshotArgsSchema = z.discriminatedUnion('kind', [
 
 export type SnapshotArgs = z.infer<typeof SnapshotArgsSchema>
 
-export const RenderTargetSchema = z.object({
-  kind: z.enum(['document', 'node', 'component']),
+export const RenderOriginSchema = z.object({
+  rowId: z.string(),
+  tree: TreeKindSchema,
+  variant: z.string().optional(),
+  source: RenderSourceSchema,
+  at: z.string().nullable(),
+  nodeId: z.string().optional(),
+})
+
+export type RenderOrigin = z.infer<typeof RenderOriginSchema>
+
+export const DocumentTargetSchema = z.object({
+  kind: z.literal(['document', 'node']),
   name: z.string(),
-  source: RenderSourceSchema.optional(),
-  editorUrl: z
-    .string()
-    .optional()
-    .describe('Editor preview deep link; absent for component previews.'),
-  snapshot: SnapshotArgsSchema.describe(
+  editorUrl: z.string().describe('Editor preview deep link.'),
+  snapshot: DocumentSnapshotSchema.describe(
+    'Passed verbatim to read_render_snapshot by the preview app.',
+  ),
+  origin: RenderOriginSchema.describe(
+    'What was asked for; re-resolved through resolve_render_target when the preview app refreshes.',
+  ),
+})
+
+export type RenderDocumentTarget = z.infer<typeof DocumentTargetSchema>
+
+export const ComponentTargetSchema = z.object({
+  kind: z.literal('component'),
+  name: z.string(),
+  snapshot: ComponentSnapshotSchema.describe(
     'Passed verbatim to read_render_snapshot by the preview app.',
   ),
 })
 
+export type RenderComponentTarget = z.infer<typeof ComponentTargetSchema>
+
+/** A document target re-resolves from its row; a component target is self-contained. */
+export const RenderTargetSchema = z.discriminatedUnion('kind', [
+  DocumentTargetSchema,
+  ComponentTargetSchema,
+])
+
 export type RenderTarget = z.infer<typeof RenderTargetSchema>
+
+export interface SnapshotResult {
+  document: StaticDocument
+  deleted: boolean
+}
+
+export const RefreshRenderSchema = z.object({
+  render: z
+    .object({
+      target: DocumentTargetSchema,
+      document: StaticDocumentSchema,
+      deleted: z.boolean(),
+    })
+    .nullable()
+    .describe('Null once the row is gone; the app keeps the target it holds.'),
+})

@@ -1,8 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-
-import type { StaticDocument } from '@rblocks/core/cms/static'
+import { useMemo, useState } from 'react'
 
 import { Button } from '@rblocks/core/ui/button'
 import { Topbar } from '@rblocks/core/ui/layout/topbar'
@@ -11,25 +9,29 @@ import { Frame as PreviewFrame } from '@rblocks/core/ui/preview/preview-frame.js
 import { MenuViewportSelection } from '@rblocks/core/ui/preview/preview-menu-viewport-selection.jsx'
 import { FormattedMessage } from 'react-intl'
 
+import type { PreviewState } from '../snapshot/use-preview.js'
+
 import { messages } from '../app.lang.js'
 import { DocumentContent } from './document-content.js'
+import {
+  DeletedBadge,
+  PreviewBody,
+  RefreshControl,
+} from './preview-controls.js'
 import { useReportFullscreenSize } from './use-inline-canvas.js'
 import styles from './views.module.css'
 
 export interface FullscreenViewProps {
-  document: StaticDocument
-  revealKey: string
+  preview: PreviewState
   onExit: () => void
-  onErrorChange: (failed: boolean) => void
 }
 
-export function FullscreenView({
-  document,
-  revealKey,
-  onExit,
-  onErrorChange,
-}: FullscreenViewProps) {
+export function FullscreenView({ preview, onExit }: FullscreenViewProps) {
   const [ready, setReady] = useState(false)
+  const revealKey = useMemo(
+    () => JSON.stringify(preview.target.snapshot),
+    [preview.target],
+  )
   useReportFullscreenSize()
   return (
     <div className={styles['fullscreen']}>
@@ -41,19 +43,29 @@ export function FullscreenView({
             </Button>
           }
           actions={<MenuViewportSelection />}
+          trailing={
+            <>
+              <DeletedBadge {...preview} />
+              <RefreshControl {...preview} />
+            </>
+          }
         />
         <div className={styles['fullscreenArea']}>
-          <PreviewFrame
-            contentReady={ready}
-            revealKey={revealKey}
-            onClose={onExit}
-          >
-            <DocumentContent
-              document={document}
-              onReadyChange={setReady}
-              onErrorChange={onErrorChange}
-            />
-          </PreviewFrame>
+          <PreviewBody preview={preview}>
+            {(document) => (
+              <PreviewFrame
+                contentReady={ready}
+                revealKey={revealKey}
+                onClose={onExit}
+              >
+                <DocumentContent
+                  document={document}
+                  onReadyChange={setReady}
+                  onErrorChange={preview.onRenderError}
+                />
+              </PreviewFrame>
+            )}
+          </PreviewBody>
         </div>
       </PreviewRoot>
     </div>

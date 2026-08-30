@@ -12,6 +12,8 @@ import {
 } from 'node:fs/promises'
 import { dirname, join, relative, resolve as pathResolve } from 'node:path'
 
+import { type PackageJson, resolveHashSpecifier } from './nft-imports.ts'
+
 interface ManualPackageEntry {
   package: string
   siblingGlob: string
@@ -43,17 +45,7 @@ async function loadManualPackages(path: string): Promise<ManualPackageEntry[]> {
   }
 }
 
-// @vercel/nft only resolves package.json "imports"/"exports" via a fixed
-// condition list; This adds support to our internal imports (prefixed with `#`)
 const HASH_IMPORT_RE = /from\s+["'](#[^"']+)["']/gu
-
-interface PackageJsonImports {
-  [specifier: string]: Record<string, string> | undefined
-}
-
-interface PackageJson {
-  imports?: PackageJsonImports
-}
 
 const pkgJsonCache = new Map<string, PackageJson>()
 async function loadPkgJson(pkgRoot: string): Promise<PackageJson> {
@@ -70,41 +62,6 @@ const PACKAGE_PREFIX_RE = /^packages\/([^/]+)\//u
 function ownerPackageRoot(relPath: string): string | null {
   const name = PACKAGE_PREFIX_RE.exec(relPath)?.[1]
   return name ? `${base}/packages/${name}` : null
-}
-
-function resolveHashSpecifier(
-  pkg: PackageJson,
-  specifier: string,
-): string | null {
-  let best: { specificity: number; resolved: string } | null = null
-  for (const [pattern, conditions] of Object.entries(pkg.imports ?? {})) {
-    const target =
-      conditions?.['default'] ??
-      conditions?.['import'] ??
-      conditions?.['require'] ??
-      conditions?.['node']
-    if (!target) continue
-    if (pattern === specifier) return target
-    const starIdx = pattern.indexOf('*')
-    if (starIdx === -1) continue
-    const prefix = pattern.slice(0, starIdx)
-    const suffix = pattern.slice(starIdx + 1)
-    if (
-      specifier.startsWith(prefix) &&
-      specifier.endsWith(suffix) &&
-      specifier.length >= prefix.length + suffix.length
-    ) {
-      const specificity = prefix.length + suffix.length
-      if (!best || specificity > best.specificity) {
-        const middle = specifier.slice(
-          prefix.length,
-          specifier.length - suffix.length,
-        )
-        best = { specificity, resolved: target.replace('*', middle) }
-      }
-    }
-  }
-  return best?.resolved ?? null
 }
 
 async function findHashImportTargets(relPath: string): Promise<string[]> {

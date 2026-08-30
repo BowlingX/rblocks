@@ -25,4 +25,6 @@ export const messages = defineMessages({
   },
   resetView: { defaultMessage: 'Reset view' },
   fitToView: { defaultMessage: 'Fit to view' },
+  refreshPreview: { defaultMessage: 'Refresh preview' },
+  deleted: { defaultMessage: 'Deleted' },
 })

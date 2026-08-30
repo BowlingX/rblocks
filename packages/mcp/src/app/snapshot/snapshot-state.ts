@@ -10,7 +10,7 @@ import { textOfToolResult } from '../bridge/tool-result-target.js'
 
 export type SnapshotState =
   | { status: 'error'; message: MessageDescriptor | string }
-  | { status: 'ready'; document: StaticDocument }
+  | { status: 'ready'; document: StaticDocument; deleted: boolean }
 
 export function failed(message: MessageDescriptor | string): SnapshotState {
   return { status: 'error', message }
@@ -21,9 +21,11 @@ export function snapshotStateOf(result: CallToolResult): SnapshotState {
   if (result.isError) {
     return failed(textOfToolResult(result) ?? messages.unreadable)
   }
-  const payload = result.structuredContent as { document?: unknown } | undefined
+  const payload = result.structuredContent as
+    | { document?: unknown; deleted?: boolean }
+    | undefined
   const document = staticContentOf(payload?.document)
   return document
-    ? { status: 'ready', document }
+    ? { status: 'ready', document, deleted: payload?.deleted === true }
     : failed(messages.unexpectedData)
 }

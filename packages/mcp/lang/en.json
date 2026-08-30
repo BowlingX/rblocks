@@ -1,4 +1,7 @@
 {
+  "/D0AQM": {
+    "defaultMessage": "Refresh preview"
+  },
   "3OrdgP": {
     "defaultMessage": "Exit fullscreen"
   },
@@ -13,6 +16,9 @@
   },
   "9pR5uQ": {
     "defaultMessage": "Nothing to render yet."
+  },
+  "KQvWvD": {
+    "defaultMessage": "Deleted"
   },
   "KpVgCa": {
     "defaultMessage": "The preview answered with unexpected data."

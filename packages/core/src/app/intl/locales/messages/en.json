@@ -283,6 +283,12 @@
       "value": "Authorize application"
     }
   ],
+  "2NX/Oz": [
+    {
+      "type": 0,
+      "value": "Stale data - requires refresh"
+    }
+  ],
   "2XkSLC": [
     {
       "type": 0,

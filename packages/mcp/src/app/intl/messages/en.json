@@ -1,4 +1,10 @@
 {
+  "/D0AQM": [
+    {
+      "type": 0,
+      "value": "Refresh preview"
+    }
+  ],
   "3OrdgP": [
     {
       "type": 0,
@@ -27,6 +33,12 @@
     {
       "type": 0,
       "value": "Nothing to render yet."
+    }
+  ],
+  "KQvWvD": [
+    {
+      "type": 0,
+      "value": "Deleted"
     }
   ],
   "KpVgCa": [

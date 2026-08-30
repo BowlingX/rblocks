@@ -3,22 +3,34 @@ import { z } from 'zod'
 import type { ToolServer } from '#tools/guard.js'
 
 import { jsonResult } from '#tools/result.js'
-import { StaticNodeSchema } from '#tools/static-content.js'
+import { StaticDocumentSchema } from '#tools/static-content.js'
 
 import { type SnapshotDeps, componentSnapshot } from './component-snapshot.js'
 import { readDocumentSnapshot } from './document-snapshot.js'
-import { type SnapshotArgs, SnapshotArgsSchema } from './target.js'
+import {
+  type SnapshotArgs,
+  type SnapshotResult,
+  SnapshotArgsSchema,
+} from './target.js'
 import { registerAppOnlyTool } from './ui-meta.js'
 
 const InputSchema = z.object({ target: SnapshotArgsSchema })
 
 const OutputSchema = z.object({
-  document: z.object({ root: z.array(StaticNodeSchema) }),
+  document: StaticDocumentSchema,
+  deleted: z
+    .boolean()
+    .describe(
+      'The document is no longer in any tree; the preview shows retained content.',
+    ),
 })
 
-function readSnapshot(ctx: SnapshotDeps, target: SnapshotArgs) {
+async function readSnapshot(
+  ctx: SnapshotDeps,
+  target: SnapshotArgs,
+): Promise<SnapshotResult> {
   return target.kind === 'component'
-    ? componentSnapshot(ctx, target)
+    ? { document: await componentSnapshot(ctx, target), deleted: false }
     : readDocumentSnapshot(ctx.gql, target)
 }
 
@@ -40,7 +52,7 @@ export function registerReadSnapshotTool(
     },
     async (args) =>
       jsonResult(
-        { document: await readSnapshot(ctx, args.target) },
+        await readSnapshot(ctx, args.target),
         'Snapshot delivered to the preview app.',
       ),
   )

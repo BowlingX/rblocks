@@ -11,7 +11,17 @@ describe('snapshotStateOf', () => {
         content: [{ type: 'text', text: 'ok' }],
         structuredContent: { document: { root } },
       }),
-    ).toEqual({ status: 'ready', document: { root } })
+    ).toEqual({ status: 'ready', document: { root }, deleted: false })
+  })
+
+  it('marks a document that is no longer in any tree', () => {
+    const root = [{ id: 'n', type: 'hero', props: {}, children: [] }]
+    expect(
+      snapshotStateOf({
+        content: [],
+        structuredContent: { document: { root }, deleted: true },
+      }),
+    ).toEqual({ status: 'ready', document: { root }, deleted: true })
   })
 
   it('surfaces the tool error text', () => {

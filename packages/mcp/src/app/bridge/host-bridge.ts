@@ -37,3 +37,22 @@ export function createHostBridge(app: BridgeApp): HostBridge {
     },
   }
 }
+
+function messageOf(error: unknown) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+/** Turns a rejected call into the error result the caller would have got, so one branch handles both. */
+export function callToolSafely(
+  bridge: HostBridge,
+  name: string,
+  args: Record<string, unknown>,
+  timeoutMs: number,
+): Promise<CallToolResult> {
+  return bridge
+    .callTool(name, args, AbortSignal.timeout(timeoutMs))
+    .catch((error: unknown) => ({
+      isError: true as const,
+      content: [{ type: 'text' as const, text: messageOf(error) }],
+    }))
+}
