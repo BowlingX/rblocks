@@ -21,6 +21,8 @@ interface RefreshButtonProps extends Pick<
   ComponentProps<typeof IconButton>,
   'onClick' | 'size' | 'ref' | 'disabled'
 > {
+  /** Accessible name, and the tooltip unless the data is stale. */
+  label?: string
   /** Whether an external data request is in progress. */
   loading?: boolean
   /** Whether the associated data is stale. Shows an accent dot indicator. */
@@ -28,6 +30,7 @@ interface RefreshButtonProps extends Pick<
 }
 
 export function RefreshButton({
+  label,
   loading,
   stale,
   size = 'sm',
@@ -47,6 +50,7 @@ export function RefreshButton({
   }, [loading])
 
   const showStale = !!stale && !loading
+  const name = label ?? intl.formatMessage(messages.refreshExternalData)
 
   const triggerProps = useMemo(
     () => ({
@@ -54,7 +58,7 @@ export function RefreshButton({
         <IconButton
           ref={ref}
           className={styles['root']}
-          aria-label={intl.formatMessage(messages.refreshExternalData)}
+          aria-label={name}
           size={size}
           variant="ghost"
           disabled={loading || disabled}
@@ -62,12 +66,11 @@ export function RefreshButton({
         />
       ),
     }),
-    [ref, size, loading, rest, disabled, intl],
+    [ref, size, loading, rest, disabled, name],
   )
 
   return (
     <Tooltip
-      disabled={!showStale}
       triggerProps={triggerProps}
       trigger={
         <>
@@ -80,7 +83,7 @@ export function RefreshButton({
         </>
       }
     >
-      Stale data — requires refresh
+      {showStale ? intl.formatMessage(messages.staleData) : name}
     </Tooltip>
   )
 }

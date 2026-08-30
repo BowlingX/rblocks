@@ -5,8 +5,7 @@ import type { ReactNode } from 'react'
 import type { StaticDocument } from '@rblocks/core/cms/static'
 
 import { Badge } from '@rblocks/core/ui/badge'
-import { TooltipIconButton } from '@rblocks/core/ui/icon-button'
-import { RefreshCw } from 'lucide-react'
+import { RefreshButton } from '@rblocks/core/ui/refresh-button'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import type { PreviewState } from '../snapshot/use-preview.js'
@@ -19,10 +18,9 @@ export function RefreshControl({ refresh, loading }: PreviewState) {
   const intl = useIntl()
   if (!refresh) return null
   return (
-    <TooltipIconButton
+    <RefreshButton
       label={intl.formatMessage(messages.refreshPreview)}
-      icon={<RefreshCw />}
-      disabled={loading}
+      loading={loading}
       onClick={refresh}
     />
   )

@@ -110,6 +110,9 @@
   "2HVTEO": {
     "defaultMessage": "Authorize application"
   },
+  "2NX/Oz": {
+    "defaultMessage": "Stale data - requires refresh"
+  },
   "2XkSLC": {
     "defaultMessage": "Could not rename the symbol. Please try again."
   },
