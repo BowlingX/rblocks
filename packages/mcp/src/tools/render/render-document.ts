@@ -1,29 +1,18 @@
 import { z } from 'zod'
 
-import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
-import {
-  folderRowText,
-  type ResolvedTreeRow,
-  resolveTreeRow,
-  type RowTarget,
-  targetOf,
-  unknownRowText,
-} from '#tools/resolve-row.js'
 import { errorResult, jsonResult } from '#tools/result.js'
-import { ToolError } from '#tools/tool-error.js'
-import { type TreeKind, TreeKindSchema } from '#tools/tree-kind.js'
-import { selectVariant, variantsOf } from '#tools/variants/resolve.js'
+import { TreeKindSchema } from '#tools/tree-kind.js'
 
-import { documentSnapshotArgs } from './document-snapshot.js'
-import { editorPreviewUrl } from './preview-link.js'
+import type { RenderDocumentTarget, RenderOrigin } from './target.js'
+
 import {
-  type RenderSource,
-  type RenderTarget,
-  RenderSourceSchema,
-  RenderTargetSchema,
-} from './target.js'
+  type RenderDocumentDeps,
+  buildRenderTarget,
+  renderRow,
+} from './document-target.js'
+import { DocumentTargetSchema, RenderSourceSchema } from './target.js'
 import { uiToolMeta } from './ui-meta.js'
 
 const DESCRIPTION = [
@@ -59,66 +48,18 @@ const InputSchema = z.object({
 
 type RenderDocumentInput = z.infer<typeof InputSchema>
 
-export interface RenderDocumentDeps {
-  gql: GraphQLClient
-  editorUrl: string
+function previewText(target: RenderDocumentTarget) {
+  return `Preview of "${target.name}" (${target.origin.source}) is shown in the app view. Without one, open ${target.editorUrl}.`
 }
 
-function previewText(target: RenderTarget) {
-  return `Preview of "${target.name}" (${target.source}) is shown in the app view. Without one, open ${target.editorUrl}.`
-}
-
-interface RenderRow extends RowTarget {
-  node: ResolvedTreeRow
-}
-
-/** A folder row exists but carries no document, which deserves a different answer than a missing row. */
-async function renderRow(
-  gql: GraphQLClient,
-  rowId: string,
-  tree: TreeKind,
-): Promise<RenderRow> {
-  const node = await resolveTreeRow(gql, rowId, tree)
-  if (!node) throw new ToolError(unknownRowText(tree, rowId))
-  const target = targetOf(node)
-  if (!target) throw new ToolError(folderRowText(rowId))
-  return { node, ...target }
-}
-
-interface RenderRequest extends RenderDocumentInput {
-  tree: TreeKind
-  source: RenderSource
-}
-
-function buildRenderTarget(
-  deps: RenderDocumentDeps,
-  request: RenderRequest,
-  row: RenderRow,
-): RenderTarget {
-  const snapshot = documentSnapshotArgs({
-    tree: request.tree,
-    documentId: row.documentId,
-    variantId: selectVariant(
-      variantsOf(row.node),
-      request.variant,
-      row.variantId,
-    ),
-    source: request.source,
-    at: request.at ?? null,
-    nodeId: request.nodeId,
-  })
+function originOf(args: RenderDocumentInput): RenderOrigin {
   return {
-    kind: request.nodeId ? 'node' : 'document',
-    name: row.node.name,
-    source: request.source,
-    editorUrl: editorPreviewUrl(
-      deps.editorUrl,
-      request.tree,
-      request.rowId,
-      request.source,
-      snapshot,
-    ),
-    snapshot,
+    rowId: args.rowId,
+    tree: args.kind ?? 'page',
+    variant: args.variant,
+    source: args.source ?? 'draft',
+    at: args.at ?? null,
+    nodeId: args.nodeId,
   }
 }
 
@@ -126,13 +67,12 @@ async function renderDocument(
   deps: RenderDocumentDeps,
   args: RenderDocumentInput,
 ) {
-  const tree = args.kind ?? 'page'
-  const source = args.source ?? 'draft'
-  if (args.at && source === 'draft') {
+  const origin = originOf(args)
+  if (args.at && origin.source === 'draft') {
     return errorResult('`at` applies to `source: "published"` only.')
   }
-  const row = await renderRow(deps.gql, args.rowId, tree)
-  const target = buildRenderTarget(deps, { ...args, tree, source }, row)
+  const row = await renderRow(deps.gql, origin.rowId, origin.tree)
+  const target = buildRenderTarget(deps, origin, row)
   return jsonResult(target, previewText(target))
 }
 
@@ -146,7 +86,7 @@ export function registerRenderDocumentTool(
       title: 'Render document',
       description: DESCRIPTION,
       inputSchema: InputSchema,
-      outputSchema: RenderTargetSchema,
+      outputSchema: DocumentTargetSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
       _meta: uiToolMeta(['model', 'app']),
     },

@@ -34,6 +34,8 @@ export function inlineHeight(
   contentHeight: number,
   { toolbarHeight }: InlineFrame,
 ) {
+  // Note: We do not restrict it to maxHeight, as it seems that ChatGPT reports the wrong height as maxHeight (it reports back the current height)
+  // TODO: Revisit this in the future and compare with other mcp app hosts...
   const pageHeight = contentHeight * fitScale(containerWidth)
   return clamp(
     Math.round(pageHeight) + toolbarHeight,

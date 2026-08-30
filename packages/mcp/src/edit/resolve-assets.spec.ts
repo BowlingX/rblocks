@@ -2,10 +2,26 @@ import { describe, expect, it } from 'vitest'
 
 import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js'
 
+import { AssetPreviewsQuery } from '#graphql/operations.js'
+import { answer, recordingClient } from '#tools/__fixtures__/tool-harness.js'
+
 import type { ResolvedAsset } from './resolve-assets.js'
 
 import { linkedParagraph } from './__fixtures__/pm.js'
-import { applyAssetResolutions, embeddedAssetIds } from './resolve-assets.js'
+import {
+  applyAssetResolutions,
+  embeddedAssetIds,
+  fetchAssets,
+} from './resolve-assets.js'
+
+const ASSET_ID = '00000000-0000-4000-8000-000000000001'
+const OTHER_ID = '00000000-0000-4000-8000-000000000002'
+
+function previews(...nodes: Record<string, unknown>[]) {
+  return answer(AssetPreviewsQuery, {
+    assetPreviews: nodes as never,
+  })
+}
 
 const IMAGES: RichTextSchemaConstraint = {
   path: 'body',
@@ -144,5 +160,41 @@ describe('applyAssetResolutions', () => {
       .content[0]!.marks[0]
     expect(mark).toMatchObject({ attrs: { asset: { kind: 'image' } } })
     expect(mark).not.toHaveProperty('attrs.asset.width')
+  })
+})
+
+describe('fetchAssets', () => {
+  it('asks only for ids that could be assets, and not at all when none are', async () => {
+    const client = recordingClient()
+    await expect(fetchAssets(client.gql, ['nope', ''])).resolves.toEqual(
+      new Map(),
+    )
+    expect(client.sent).toEqual([])
+  })
+
+  it('drops previews that are not ready, so a soft-deleted asset reads as missing', async () => {
+    const client = recordingClient()
+    client.respondWith(
+      previews(
+        { id: ASSET_ID, kind: 'image', state: 'processing' },
+        { id: OTHER_ID, kind: 'image', state: 'ready' },
+      ),
+    )
+    const byId = await fetchAssets(client.gql, [ASSET_ID, OTHER_ID, 'nope'])
+    expect([...byId.keys()]).toEqual([OTHER_ID])
+    expect(client.lastCall().variables).toEqual({ ids: [ASSET_ID, OTHER_ID] })
+  })
+
+  it('normalises the dimensions a preview leaves out', async () => {
+    const client = recordingClient()
+    client.respondWith(previews({ id: ASSET_ID, kind: 'file', state: 'ready' }))
+    const byId = await fetchAssets(client.gql, [ASSET_ID])
+    expect(byId.get(ASSET_ID)).toEqual({
+      id: ASSET_ID,
+      kind: 'file',
+      width: null,
+      height: null,
+      thumbhash: null,
+    })
   })
 })

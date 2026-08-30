@@ -33,3 +33,7 @@ export const StaticNodeSchema: z.ZodType<StaticNode, StaticNode> = z.lazy(() =>
     children: z.array(StaticNodeSchema),
   }),
 )
+
+export const StaticDocumentSchema = z.object({
+  root: z.array(StaticNodeSchema),
+})

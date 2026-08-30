@@ -7,13 +7,13 @@ export function noPageRow() {
   return answer(ResolvePageQuery, { documentTrees: { nodes: [] } })
 }
 
-export function aboutPageRow() {
+export function aboutPageRow(name = 'About') {
   return answer(ResolvePageQuery, {
     documentTrees: {
       nodes: [
         {
           rowId: 'r1',
-          name: 'About',
+          name,
           ...STAMPS,
           slugPath: 'about',
           type: 'page',

@@ -25,6 +25,44 @@
     inset-block-start: var(--blocks-topbar-height);
   }
 
+  .skeleton {
+    display: grid;
+    align-content: start;
+    gap: var(--blocks-spacing-md);
+    padding: var(--blocks-spacing-lg);
+  }
+
+  .skeletonBar {
+    block-size: 1.25rem;
+    border-radius: var(--blocks-radius-sm);
+    background-color: var(--blocks-muted-foreground);
+    opacity: 0.15;
+  }
+
+  .skeletonBar:nth-child(1) {
+    inline-size: 40%;
+  }
+
+  .skeletonBar:nth-child(2) {
+    block-size: 8rem;
+  }
+
+  .skeletonBar:nth-child(4) {
+    inline-size: 70%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .skeletonBar {
+      animation: skeleton-pulse 1.4s ease-in-out infinite;
+    }
+  }
+
+  @keyframes skeleton-pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
   .state {
     display: grid;
     gap: var(--blocks-spacing-sm);

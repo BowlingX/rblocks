@@ -1,4 +1,7 @@
-import { storyComponentRegistry } from '@rblocks/core/editor/stories/dnd.story-fixtures.jsx'
+import {
+  storyComponentRegistry,
+  storyDocument,
+} from '@rblocks/core/editor/stories/dnd.story-fixtures.jsx'
 import { frameDocument } from '@rblocks/core/frame/__fixtures__/frame-document.js'
 import { getCanvasParts } from '@rblocks/core/ui/__fixtures__/infinite-canvas.js'
 import { getRenderedScale } from '@rblocks/core/ui/canvas'
@@ -10,14 +13,15 @@ import type { HostContext } from '#app/bridge/host-types.js'
 import preview from '#.storybook/preview'
 import {
   type StoryHostOptions,
-  componentTarget,
   createStoryHost,
   documentResult,
   errorResult,
   hostOf,
   readyHost,
+  refreshResult,
   targetResult,
 } from '#app/__fixtures__/story-host.js'
+import { documentTarget } from '#app/__fixtures__/targets.js'
 import {
   MIN_HEIGHT,
   WIDTH_BUCKET,
@@ -39,7 +43,11 @@ const refused = http.get(
 
 interface HostArgs {
   /** How many snapshot reads fail before one succeeds */
-  failSnapshots: number
+  failSnapshots?: number
+  /** Name `refresh_render_target` answers with; without one the row reads as gone */
+  refreshedName?: string
+  /** Whether the snapshot reports the document as no longer in any tree */
+  deleted?: boolean
   /** Container dimensions the host advertises */
   containerDimensions?: HostContext['containerDimensions']
 }
@@ -56,7 +64,7 @@ function toolbarHostContext(
 }
 
 function hostOptions(
-  { failSnapshots, containerDimensions }: HostArgs,
+  { failSnapshots = 0, refreshedName, deleted, containerDimensions }: HostArgs,
   globals: Record<string, unknown>,
 ): StoryHostOptions {
   let failures = failSnapshots
@@ -65,8 +73,18 @@ function hostOptions(
       ...toolbarHostContext(globals),
       ...(containerDimensions && { containerDimensions }),
     },
-    answer: () => {
-      if (failures === 0) return documentResult()
+    answer: (name) => {
+      if (name === 'refresh_render_target') {
+        return refreshResult(
+          refreshedName
+            ? {
+                target: documentTarget({ name: refreshedName }),
+                document: storyDocument,
+              }
+            : null,
+        )
+      }
+      if (failures === 0) return documentResult(deleted === true)
       failures -= 1
       return errorResult('The snapshot could not be read.')
     },
@@ -114,7 +132,7 @@ const EDITOR_PREVIEW = '/editor#/documents/r1/preview?v=v1'
 const meta = preview.meta({
   title: 'App/McpApp',
   parameters: { layout: 'fullscreen' },
-  args: { failSnapshots: 0 } as HostArgs,
+  args: {} as HostArgs,
   loaders: [
     async ({ args, globals }) => ({
       host: await createStoryHost(hostOptions(args as HostArgs, globals)),
@@ -183,7 +201,7 @@ export const OpensEditor = meta.story({
   play: async ({ canvasElement, loaded }) => {
     const host = await readyHost(loaded)
     await host.sendToolResult(
-      targetResult(componentTarget({ editorUrl: EDITOR_PREVIEW })),
+      targetResult(documentTarget({ editorUrl: EDITOR_PREVIEW })),
     )
     await frameDocument(canvasElement, 'Preview banner')
     await userEvent.click(
@@ -258,5 +276,37 @@ export const Waiting = meta.story({
     const host = await readyHost(loaded)
     await within(canvasElement).findByText('Waiting for something to preview.')
     await waitFor(() => expect(host.sizes.at(-1)?.height).toBe(MIN_HEIGHT))
+  },
+})
+
+/** Refresh re-resolves the row and applies the new content in one round trip, without remounting the frame. */
+export const RefreshesTarget = meta.story({
+  args: { refreshedName: 'About us' },
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(targetResult(documentTarget()))
+    await frameDocument(canvasElement, 'Preview banner')
+    const canvas = within(canvasElement)
+    const frame = canvasElement.querySelector('iframe')
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Refresh preview' }),
+    )
+    await canvas.findByText('About us')
+    expect(host.toolCalls).toContain('refresh_render_target')
+    expect(
+      host.toolCalls.filter((name) => name === 'read_render_snapshot'),
+    ).toHaveLength(1)
+    expect(canvasElement.querySelector('iframe')).toBe(frame)
+  },
+})
+
+/** A document that is no longer in any tree still renders, badged as deleted. */
+export const DeletedDocument = meta.story({
+  args: { deleted: true },
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(targetResult(documentTarget()))
+    await frameDocument(canvasElement, 'Preview banner')
+    await within(canvasElement).findByText('Deleted')
   },
 })

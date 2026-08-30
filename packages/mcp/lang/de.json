@@ -1,4 +1,7 @@
 {
+  "/D0AQM": {
+    "defaultMessage": "Vorschau aktualisieren"
+  },
   "3OrdgP": {
     "defaultMessage": "Vollbild beenden"
   },
@@ -13,6 +16,9 @@
   },
   "9pR5uQ": {
     "defaultMessage": "Noch nichts zu rendern."
+  },
+  "KQvWvD": {
+    "defaultMessage": "Gelöscht"
   },
   "KpVgCa": {
     "defaultMessage": "Die Vorschau hat unerwartete Daten geliefert."

@@ -34,9 +34,12 @@ const draft = {
   at: null,
 }
 
-function snapshotAnswer(resolvedDocument: unknown) {
+function snapshotAnswer(
+  resolvedDocument: unknown,
+  deletedAt: string | null = null,
+) {
   return answer(RenderSnapshotQuery, {
-    document: { rowId: 'doc-1', resolvedDocument },
+    document: { rowId: 'doc-1', deletedAt, resolvedDocument },
   })
 }
 
@@ -107,13 +110,21 @@ describe('readDocumentSnapshot', () => {
     client.respondWith(snapshotAnswer({ root }))
     await expect(
       readDocumentSnapshot(client.gql, { ...draft, variantId: null }),
-    ).resolves.toEqual({ root })
+    ).resolves.toEqual({ document: { root }, deleted: false })
+  })
+
+  it('reports a document that is no longer in any tree', async () => {
+    const client = recordingClient()
+    client.respondWith(snapshotAnswer({ root }, '2031-01-01T00:00:00.000Z'))
+    await expect(
+      readDocumentSnapshot(client.gql, draft),
+    ).resolves.toMatchObject({ deleted: true })
   })
 
   it('narrows to a nested node', async () => {
     const client = recordingClient()
     client.respondWith(snapshotAnswer({ root }))
-    const document = await readDocumentSnapshot(client.gql, {
+    const { document } = await readDocumentSnapshot(client.gql, {
       ...draft,
       nodeId: 'button-1',
     })
@@ -123,7 +134,7 @@ describe('readDocumentSnapshot', () => {
   it('renders a slot id as its children', async () => {
     const client = recordingClient()
     client.respondWith(snapshotAnswer({ root }))
-    const document = await readDocumentSnapshot(client.gql, {
+    const { document } = await readDocumentSnapshot(client.gql, {
       ...draft,
       nodeId: 'hero-1:actions',
     })

@@ -5,33 +5,36 @@ import { storyDocument } from '@rblocks/core/editor/stories/dnd.story-fixtures.j
 import type { DisplayMode, HostContext } from '#app/bridge/host-types.js'
 import type { RenderTarget } from '#tools/render/target.js'
 
+import { componentTarget } from './targets.js'
+
 type ToolResult = Awaited<ReturnType<NonNullable<AppBridge['oncalltool']>>>
 type SizeChange = Parameters<NonNullable<AppBridge['onsizechange']>>[0]
 
-export function documentResult(): ToolResult {
-  return { content: [], structuredContent: { document: storyDocument } }
+export function documentResult(deleted = false): ToolResult {
+  return {
+    content: [],
+    structuredContent: { document: storyDocument, deleted },
+  }
+}
+
+export function refreshResult(
+  render: { target: RenderTarget; document: unknown; deleted?: boolean } | null,
+): ToolResult {
+  return {
+    content: [],
+    structuredContent: {
+      render: render && { deleted: false, ...render },
+    },
+  }
 }
 
 export function errorResult(text: string): ToolResult {
   return { isError: true, content: [{ type: 'text', text }] }
 }
 
-export function componentTarget(
-  overrides: Partial<RenderTarget> = {},
-): RenderTarget {
-  return {
-    kind: 'component',
-    name: 'Banner',
-    snapshot: {
-      kind: 'component',
-      type: 'banner',
-      props: { text: 'Preview banner' },
-    },
-    ...overrides,
-  }
-}
-
-export function targetResult(target = componentTarget()): ToolResult {
+export function targetResult(
+  target: RenderTarget = componentTarget(),
+): ToolResult {
   return {
     content: [{ type: 'text', text: `Preview of "${target.name}"` }],
     structuredContent: target,
@@ -40,7 +43,7 @@ export function targetResult(target = componentTarget()): ToolResult {
 
 export interface StoryHostOptions {
   hostContext?: HostContext
-  answer?: (args: Record<string, unknown>) => ToolResult
+  answer?: (name: string) => ToolResult
 }
 
 let hosts = 0
@@ -48,7 +51,7 @@ let hosts = 0
 /** The host half of the MCP Apps protocol, linked to the app in memory instead of through a frame. */
 export async function createStoryHost({
   hostContext,
-  answer = documentResult,
+  answer = () => documentResult(),
 }: StoryHostOptions = {}) {
   const [hostTransport, appTransport] = InMemoryTransport.createLinkedPair()
   const host = new AppBridge(
@@ -73,12 +76,12 @@ export async function createStoryHost({
   host.addEventListener('sizechange', (params) => {
     sizes.push(params)
   })
-  host.oncalltool = async ({ name, arguments: args }) => {
+  host.oncalltool = async ({ name }) => {
     toolCalls.push(name)
     if (name === 'preview_nonce') {
       return { content: [], structuredContent: { nonce: 'story' } }
     }
-    return answer(args ?? {})
+    return answer(name)
   }
   host.onrequestdisplaymode = async ({ mode }) => {
     displayModes.push(mode)

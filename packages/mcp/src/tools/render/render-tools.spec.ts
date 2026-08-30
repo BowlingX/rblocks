@@ -12,6 +12,7 @@ import {
 
 import { registerPreviewComponentTool } from './preview-component.js'
 import { registerReadSnapshotTool } from './read-snapshot.js'
+import { registerRefreshTargetTool } from './refresh-target.js'
 import { registerRenderDocumentTool } from './render-document.js'
 
 const editorUrl = 'https://app.example.com/editor'
@@ -40,7 +41,6 @@ describe('render_document', () => {
     expect(result.structuredContent).toEqual({
       kind: 'document',
       name: 'About',
-      source: 'draft',
       editorUrl: `${editorUrl}#/documents/r1/preview?v=v1`,
       snapshot: {
         kind: 'document',
@@ -49,6 +49,7 @@ describe('render_document', () => {
         at: null,
         publishedSymbols: false,
       },
+      origin: { rowId: 'r1', tree: 'page', source: 'draft', at: null },
     })
     expect(result.content[0]?.text).toContain('Preview of "About" (draft)')
   })
@@ -115,6 +116,50 @@ describe('render_document', () => {
   })
 })
 
+describe('refresh_render_target', () => {
+  const origin = {
+    rowId: 'r1',
+    tree: 'page' as const,
+    source: 'draft' as const,
+    at: null,
+  }
+
+  function refreshTarget(client: ReturnType<typeof recordingClient>) {
+    return callTool(
+      (server) =>
+        registerRefreshTargetTool(server, { gql: client.gql, editorUrl }),
+      { origin },
+    )
+  }
+
+  it('re-resolves the row and answers with the document in one call', async () => {
+    const client = recordingClient()
+    const root = [{ id: 'n1', type: 'hero', props: {}, children: [] }]
+    client.queue(
+      aboutPageRow('About us'),
+      answer(RenderSnapshotQuery, {
+        document: { rowId: 'd1', deletedAt: null, resolvedDocument: { root } },
+      }),
+    )
+    const result = await refreshTarget(client)
+    expect(result.structuredContent).toMatchObject({
+      render: {
+        target: { name: 'About us', origin },
+        document: { root },
+        deleted: false,
+      },
+    })
+  })
+
+  it('answers null for a row that is gone, so the app keeps its target', async () => {
+    const client = recordingClient()
+    client.respondWith(noPageRow())
+    const result = await refreshTarget(client)
+    expect(result.isError).toBeFalsy()
+    expect(result.structuredContent).toEqual({ render: null })
+  })
+})
+
 describe('preview_component', () => {
   it('answers a component target named by its label', async () => {
     const { deps } = snapshotDeps()
@@ -160,7 +205,10 @@ describe('read_render_snapshot', () => {
         },
       },
     )
-    expect(result.structuredContent).toEqual({ document: { root } })
+    expect(result.structuredContent).toEqual({
+      document: { root },
+      deleted: false,
+    })
     expect(result.content[0]?.text).not.toContain('"root"')
   })
 

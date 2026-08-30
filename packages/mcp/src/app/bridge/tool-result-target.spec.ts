@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { documentTarget } from '../__fixtures__/targets.js'
 import {
   routeForTarget,
   targetOfToolResult,
@@ -9,17 +10,7 @@ import {
 describe('targetOfToolResult', () => {
   it('parses a render target and routes by kind', () => {
     const target = targetOfToolResult({
-      structuredContent: {
-        kind: 'node',
-        name: 'Hero',
-        snapshot: {
-          kind: 'document',
-          documentId: 'd',
-          variantId: 'v',
-          at: null,
-          nodeId: 'n',
-        },
-      },
+      structuredContent: documentTarget({ kind: 'node', name: 'Hero' }),
     })
     expect(target?.name).toBe('Hero')
     expect(routeForTarget(target!)).toBe('/node')
@@ -30,6 +21,11 @@ describe('targetOfToolResult', () => {
       targetOfToolResult({ structuredContent: { results: [] } }),
     ).toBeNull()
     expect(targetOfToolResult(null)).toBeNull()
+  })
+
+  it('refuses a document target that carries no origin', () => {
+    const { origin: _origin, ...withoutOrigin } = documentTarget()
+    expect(targetOfToolResult({ structuredContent: withoutOrigin })).toBeNull()
   })
 })
 

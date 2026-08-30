@@ -10,7 +10,11 @@ import { RenderSnapshotQuery } from '#graphql/operations.js'
 import { findStaticNode, staticContentOf } from '#tools/static-content.js'
 import { ToolError } from '#tools/tool-error.js'
 
-import type { DocumentSnapshotArgs, RenderSource } from './target.js'
+import type {
+  DocumentSnapshotArgs,
+  RenderSource,
+  SnapshotResult,
+} from './target.js'
 
 export const NOTHING_PUBLISHED =
   'Nothing is published for this document, or this token cannot read published content.'
@@ -68,7 +72,7 @@ function subtreeOf(document: StaticDocument, nodeId: string): StaticDocument {
 export async function readDocumentSnapshot(
   gql: GraphQLClient,
   args: DocumentSnapshotArgs,
-): Promise<StaticDocument> {
+): Promise<SnapshotResult> {
   const data = await gql(RenderSnapshotQuery, snapshotVariables(args))
   const document = staticContentOf(data.document?.resolvedDocument)
   if (!document) {
@@ -76,5 +80,8 @@ export async function readDocumentSnapshot(
       args.variantId === null ? NOTHING_PUBLISHED : DOCUMENT_UNREADABLE,
     )
   }
-  return args.nodeId ? subtreeOf(document, args.nodeId) : document
+  return {
+    document: args.nodeId ? subtreeOf(document, args.nodeId) : document,
+    deleted: data.document?.deletedAt != null,
+  }
 }

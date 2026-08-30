@@ -159,6 +159,7 @@ export const RenderSnapshotQuery = graphql(`
   ) {
     document(rowId: $documentId) {
       rowId
+      deletedAt
       resolvedDocument(
         variantId: $variantId
         at: $at

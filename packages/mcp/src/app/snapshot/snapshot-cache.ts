@@ -2,27 +2,18 @@ import type { RenderTarget } from '#tools/render/target.js'
 
 import type { HostBridge } from '../bridge/host-bridge.js'
 
-import { messages } from '../app.lang.js'
-import {
-  type SnapshotState,
-  failed,
-  snapshotStateOf,
-} from './snapshot-state.js'
+import { callToolSafely } from '../bridge/host-bridge.js'
+import { type SnapshotState, snapshotStateOf } from './snapshot-state.js'
 
 const SNAPSHOT_TIMEOUT_MS = 30_000
 
-function messageOf(error: unknown) {
-  return error instanceof Error ? error.message : messages.unreadable
-}
-
 function readSnapshot(bridge: HostBridge, target: RenderTarget) {
-  return bridge
-    .callTool(
-      'read_render_snapshot',
-      { target: target.snapshot },
-      AbortSignal.timeout(SNAPSHOT_TIMEOUT_MS),
-    )
-    .then(snapshotStateOf, (error: unknown) => failed(messageOf(error)))
+  return callToolSafely(
+    bridge,
+    'read_render_snapshot',
+    { target: target.snapshot },
+    SNAPSHOT_TIMEOUT_MS,
+  ).then(snapshotStateOf)
 }
 
 interface Cached {
@@ -32,7 +23,7 @@ interface Cached {
 
 const cache = new WeakMap<RenderTarget, Cached>()
 
-/** Stable per target object so `use()` can read it across renders; a retry is a new attempt. */
+/** Stable per target object, so a re-render never re-reads; a retry is a new attempt. */
 export function snapshotPromise(
   bridge: HostBridge,
   target: RenderTarget,
@@ -43,4 +34,9 @@ export function snapshotPromise(
   const promise = readSnapshot(bridge, target)
   cache.set(target, { attempt, promise })
   return promise
+}
+
+/** A refresh answers with the document too, so its target starts out already read. */
+export function seedSnapshot(target: RenderTarget, state: SnapshotState) {
+  cache.set(target, { attempt: 0, promise: Promise.resolve(state) })
 }

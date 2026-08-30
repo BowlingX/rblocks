@@ -9,6 +9,7 @@ import { registerPreviewComponentTool } from './preview-component.js'
 import { registerPreviewNonceTool } from './preview-nonce.js'
 import { registerPreviewResource } from './preview-resource.js'
 import { registerReadSnapshotTool } from './read-snapshot.js'
+import { registerRefreshTargetTool } from './refresh-target.js'
 import { registerRenderDocumentTool } from './render-document.js'
 
 export interface PreviewApp {
@@ -38,10 +39,9 @@ interface RenderDeps extends SnapshotDeps {
 export function registerRenderTools(server: ToolServer, deps: RenderDeps) {
   const { app, shellHtml, appOrigin } = deps.preview
   registerPreviewResource(server, shellHtml, appOrigin)
-  registerRenderDocumentTool(server, {
-    gql: deps.gql,
-    editorUrl: app.editorUrl,
-  })
+  const renderDeps = { gql: deps.gql, editorUrl: app.editorUrl }
+  registerRenderDocumentTool(server, renderDeps)
+  registerRefreshTargetTool(server, renderDeps)
   registerPreviewComponentTool(server, deps)
   registerReadSnapshotTool(server, deps)
   registerPreviewNonceTool(server, app.secret, appOrigin)
