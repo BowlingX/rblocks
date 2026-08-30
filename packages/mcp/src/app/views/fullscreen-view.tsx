@@ -13,6 +13,7 @@ import { FormattedMessage } from 'react-intl'
 
 import { messages } from '../app.lang.js'
 import { DocumentContent } from './document-content.js'
+import { useReportFullscreenSize } from './use-inline-canvas.js'
 import styles from './views.module.css'
 
 export interface FullscreenViewProps {
@@ -29,6 +30,7 @@ export function FullscreenView({
   onErrorChange,
 }: FullscreenViewProps) {
   const [ready, setReady] = useState(false)
+  useReportFullscreenSize()
   return (
     <div className={styles['fullscreen']}>
       <PreviewRoot initialDevice="desktop">

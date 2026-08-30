@@ -26,20 +26,19 @@ function fitScale(containerWidth: number) {
 
 export interface InlineFrame {
   toolbarHeight: number
-  maxHeight?: number
 }
 
-/** As tall as the page at fit scale, up to the caps; past them the initial view zooms out. */
+/** As tall as the page at fit scale, up to the cap; past it the initial view zooms out. */
 export function inlineHeight(
   containerWidth: number,
   contentHeight: number,
-  { toolbarHeight, maxHeight }: InlineFrame,
+  { toolbarHeight }: InlineFrame,
 ) {
   const pageHeight = contentHeight * fitScale(containerWidth)
   return clamp(
     Math.round(pageHeight) + toolbarHeight,
     MIN_HEIGHT,
-    Math.min(MAX_INLINE_HEIGHT, maxHeight ?? MAX_INLINE_HEIGHT),
+    MAX_INLINE_HEIGHT,
   )
 }
 

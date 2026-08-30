@@ -84,7 +84,7 @@ describe('installRelay', () => {
     expect(env.parent.posted).toEqual([{ data: message, origin: '*' }])
   })
 
-  it('lets a fullscreen app fill the viewport, then restores the inline height', () => {
+  it('ignores a size reported while fullscreen, then restores the inline height', () => {
     const { env, frame } = boot()
     fromApp(
       env,
@@ -118,7 +118,7 @@ describe('installRelay', () => {
         params: { displayMode: 'inline' },
       }),
     )
-    expect(env.document.body.style.height).toBe('200px')
+    expect(env.document.body.style.height).toBe('480px')
   })
 
   it('follows the display mode the host grants the app', () => {

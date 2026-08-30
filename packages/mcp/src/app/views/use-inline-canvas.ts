@@ -13,7 +13,6 @@ import { useContentHeight } from '@rblocks/core/ui/shared/use-content-height.js'
 import { useHostLink, useHostSignals } from '../bridge/host-provider.js'
 import {
   INITIAL_VISIBLE_FRACTION,
-  type InlineFrame,
   MIN_HEIGHT,
   type SizeReport,
   TOOLBAR_HEIGHT,
@@ -46,16 +45,13 @@ function useReportInlineSize(
   toolbarHeight: number,
 ) {
   const { reportSize } = useHostLink()
-  const { hostContext } = useHostSignals()
-  const maxHeight = hostContext.containerDimensions?.maxHeight
   const lastRef = useRef<SizeReport>(null)
   useEffect(() => {
-    const frame: InlineFrame = { toolbarHeight, maxHeight }
-    const next = sizeReport(width, contentHeight, ready, frame)
+    const next = sizeReport(width, contentHeight, ready, { toolbarHeight })
     if (!next || sameReport(lastRef.current, next)) return
     lastRef.current = next
     reportSize({ width, height: next.height })
-  }, [reportSize, width, contentHeight, ready, toolbarHeight, maxHeight])
+  }, [reportSize, width, contentHeight, ready, toolbarHeight])
 }
 
 /** Non-canvas states are short; the host still needs a size to show them at all. */
@@ -67,6 +63,19 @@ export function useReportStateSize() {
     if (!fullscreen)
       reportSize({ width: window.innerWidth, height: MIN_HEIGHT })
   }, [reportSize, fullscreen])
+}
+
+/** Fullscreen is host-sized, but a host that resizes only on a report still has to be told. */
+export function useReportFullscreenSize() {
+  const { reportSize } = useHostLink()
+  useEffect(() => {
+    const controller = new AbortController()
+    const report = () =>
+      reportSize({ width: window.innerWidth, height: window.innerHeight })
+    report()
+    window.addEventListener('resize', report, { signal: controller.signal })
+    return () => controller.abort()
+  }, [reportSize])
 }
 
 interface Layout {
