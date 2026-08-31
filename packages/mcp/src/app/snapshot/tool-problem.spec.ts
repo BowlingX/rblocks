@@ -8,7 +8,6 @@ import { problemOfToolResult } from './tool-problem.js'
 
 const text = 'Nothing is published for this document.'
 
-/** Only an unknown code needs a hand-built envelope; the rest use the server's own builder. */
 const unknownCode = {
   isError: true,
   content: [{ type: 'text' as const, text }],
