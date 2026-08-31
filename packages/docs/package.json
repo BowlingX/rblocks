@@ -2,7 +2,7 @@
   "name": "@rblocks/docs",
   "version": "0.1.0",
   "private": true,
-  "license": "FSL-1.1-ALv2",
+  "license": "MPL-2.0",
   "imports": {
     "#components/*.js": {
       "development": "./src/components/*.ts"

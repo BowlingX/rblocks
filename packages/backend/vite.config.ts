@@ -1,5 +1,11 @@
 import react from '@vitejs/plugin-react-swc'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { defineConfig } from 'vite'
+
+const mediainfoDir = dirname(
+  createRequire(import.meta.url).resolve('mediainfo.js/package.json'),
+)
 
 export default defineConfig({
   plugins: [
@@ -15,6 +21,11 @@ export default defineConfig({
       ],
     }),
   ],
+  resolve: {
+    alias: {
+      'mediainfo.js': join(mediainfoDir, 'dist/esm/index.js'),
+    },
+  },
   build: {
     lib: {
       entry: { server: 'src/server-entry.ts', cli: 'src/cli-entry.ts' },

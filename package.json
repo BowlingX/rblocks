@@ -1,7 +1,7 @@
 {
   "name": "@rblocks/root",
   "private": true,
-  "license": "FSL-1.1-ALv2",
+  "license": "MPL-2.0",
   "scripts": {
     "qa": "turbo run qa qa-root",
     "qa-root": "oxlint scripts && oxfmt --check scripts && tsc --noEmit",

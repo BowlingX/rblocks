@@ -27,7 +27,7 @@ Requires Node 24+, [pnpm](https://pnpm.io), and Docker.
 
 ```bash
 pnpm install
-docker compose up -d                            # Postgres, MinIO, imgproxy, Redis, Mailcrab
+docker compose up -d                            # Postgres, RustFS (S3), imgproxy, Mailcrab
 pnpm --filter @rblocks/backend migrate-apply    # apply database migrations
 pnpm --filter @rblocks/backend fixtures:import  # local users & OAuth clients
 pnpm --filter @rblocks/backend dev              # API + collaboration server on :9005
@@ -49,4 +49,4 @@ Early stage, pre-release: APIs, schemas, and the database layout may still chang
 
 ## License
 
-rblocks is [Fair Source](https://fair.io/), licensed under the [Functional Source License, Version 1.1, Apache 2.0 Future License](LICENSE.md) (`FSL-1.1-ALv2`). In short: you may read, run, self-host, modify, and redistribute it for any purpose except offering a competing product or service — and each release automatically becomes Apache 2.0 two years after publication.
+Copyright David Heidrich. rblocks is open source, licensed under the [Mozilla Public License 2.0](LICENSE.md) (`MPL-2.0`). In short: use, modify, and redistribute it freely, including in proprietary applications; only modifications to MPL-licensed files themselves must remain available under MPL-2.0 when distributed. The entire repository history is licensed under MPL-2.0, including commits that predate this notice and still contain the earlier FSL-1.1-ALv2 license text; that license was never operative, since no version of rblocks was released or distributed before the switch.

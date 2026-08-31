@@ -1,4 +1,4 @@
-FROM node:24-alpine AS base
+FROM node:24.20.0-alpine@sha256:e67514e5d0f6c46656005e1b693b2ec9d52e80b641307de684d4a015ba7a4eaf AS base
 ENV CI=TRUE
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
@@ -30,20 +30,32 @@ COPY --from=builder /app/packages/next-integration/.next/static/chunks/ /.next/s
 COPY --from=builder /app/packages/next-integration/.next/app-path-routes-manifest.json /.next/app-path-routes-manifest.json
 COPY --from=builder /app/packages/next-integration/.next/server/app-paths-manifest.json /.next/server/app-paths-manifest.json
 
-FROM node:24-alpine AS runner
+FROM anchore/syft:v1.51.1@sha256:95fe0835e5bebc6f8b1f8acef68d47d63d594ef4c0f25c097ff853b23cbac74c AS syft
+
+FROM node:24.20.0-alpine@sha256:e67514e5d0f6c46656005e1b693b2ec9d52e80b641307de684d4a015ba7a4eaf AS runner-base
+RUN apk add --no-cache tini
+
+FROM runner-base AS compliance
+COPY --from=syft /syft /usr/local/bin/syft
+RUN --mount=type=bind,source=scripts,target=/tools \
+    --mount=type=bind,from=builder,source=/app,target=/lookup \
+    --mount=type=bind,from=builder,source=/app/packages/next-integration/.next/standalone,target=/scanroot/app \
+    --mount=type=bind,from=runner-base,source=/usr/local/bin/node,target=/scanroot/usr/local/bin/node \
+    sh /tools/container-compliance.sh frontend
+
+FROM runner-base AS runner
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME=0.0.0.0
-
-RUN apk add --no-cache tini
 
 WORKDIR /app
 COPY --from=builder --chown=node:node /app/packages/next-integration/.next/standalone .
 COPY --from=builder --chown=node:node /app/packages/next-integration/.next/static ./packages/next-integration/.next/static
 COPY --from=builder --chown=node:node /app/packages/next-integration/public ./packages/next-integration/public
 COPY LICENSE.md /app/LICENSE.md
+COPY --from=compliance /licenses /licenses
 
-LABEL org.opencontainers.image.licenses=FSL-1.1-ALv2
+LABEL org.opencontainers.image.licenses=MPL-2.0
 
 USER 1000:1000
 EXPOSE 3000

@@ -12,6 +12,8 @@
 !formatjs-plugin.ts
 !vitest-config.blocks.ts
 !dev-import-loader.mjs
+!scripts/generate-third-party-notices.mts
+!scripts/container-compliance.sh
 
 !packages
 packages/*/node_modules

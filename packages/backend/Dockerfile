@@ -1,4 +1,4 @@
-FROM node:24-alpine AS base
+FROM node:24.20.0-alpine@sha256:e67514e5d0f6c46656005e1b693b2ec9d52e80b641307de684d4a015ba7a4eaf AS base
 ENV CI=TRUE
 RUN corepack enable && apk add --no-cache libc6-compat
 
@@ -24,9 +24,21 @@ WORKDIR /app
 COPY --from=installer /app /app
 RUN node packages/backend/nft-prune.ts /app /app/packages/backend /pruned
 
-FROM node:24-alpine AS runner
-RUN apk add --no-cache perl tini && \
-    addgroup -S -g 10001 backend && adduser -S -u 10001 -G backend backend
+FROM anchore/syft:v1.51.1@sha256:95fe0835e5bebc6f8b1f8acef68d47d63d594ef4c0f25c097ff853b23cbac74c AS syft
+
+FROM node:24.20.0-alpine@sha256:e67514e5d0f6c46656005e1b693b2ec9d52e80b641307de684d4a015ba7a4eaf AS runner-base
+RUN apk add --no-cache perl tini
+
+FROM runner-base AS compliance
+COPY --from=syft /syft /usr/local/bin/syft
+RUN --mount=type=bind,source=scripts,target=/tools \
+    --mount=type=bind,from=installer,source=/app,target=/lookup \
+    --mount=type=bind,from=pruned-deps,source=/pruned,target=/scanroot/app \
+    --mount=type=bind,from=runner-base,source=/usr/local/bin/node,target=/scanroot/usr/local/bin/node \
+    sh /tools/container-compliance.sh backend
+
+FROM runner-base AS runner
+RUN addgroup -S -g 10001 backend && adduser -S -u 10001 -G backend backend
 WORKDIR /app
 COPY --from=pruned-deps /pruned/node_modules ./node_modules
 COPY --from=pruned-deps /pruned/packages/backend/node_modules ./packages/backend/node_modules
@@ -40,6 +52,7 @@ COPY --from=installer /app/packages/backend/.gmrc ./packages/backend/.gmrc
 COPY packages/backend/docker-entrypoint.sh ./packages/backend/docker-entrypoint.sh
 COPY packages/backend/container-profile.sh ./packages/backend/container-profile.sh
 COPY LICENSE.md /app/LICENSE.md
+COPY --from=compliance /licenses /licenses
 
 RUN printf '#!/bin/sh\ncd /app/packages/backend || exit 1\nexec node dist/cli.js "$@"\n' > /usr/local/bin/rblocks && \
     chmod 755 /usr/local/bin/rblocks
@@ -50,7 +63,7 @@ ENV ENV=/app/packages/backend/container-profile.sh \
     RBLOCKS_CLI_NAME=rblocks \
     NODE_ENV=production
 
-LABEL org.opencontainers.image.licenses=FSL-1.1-ALv2
+LABEL org.opencontainers.image.licenses=MPL-2.0
 
 EXPOSE 9005
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

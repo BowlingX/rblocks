@@ -186,7 +186,7 @@ jobs:
       pull-requests: write
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18.6-alpine@sha256:d3e1620b530c944afa6e887d22eb899824da68e19c52024bf98f5220c88a65b2
         env:
           POSTGRES_PASSWORD: postgres
         options: >-
@@ -216,25 +216,8 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
 
-      # Service containers cannot override the image command, which MinIO needs.
-      # imgproxy reaches MinIO by container name, so both share a network.
-      - name: Start MinIO and imgproxy
-        run: |
-          docker network create assets
-          docker run -d --name minio --network assets -p 9010:9000 \
-            -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
-            minio/minio:latest server /data
-          docker run -d --name imgproxy --network assets -p 9020:8080 \
-            -e IMGPROXY_KEY=943b421c9eb07c830af81030552c86009268de4e532ba2ee2eab8247c6da0881 \
-            -e IMGPROXY_SALT=520f986b998545b4785e0defbc4f3c1203f22de2374a3d53cb7a7fe9fea309c5 \
-            -e IMGPROXY_USE_S3=true \
-            -e IMGPROXY_S3_ENDPOINT=http://minio:9000 \
-            -e AWS_ACCESS_KEY_ID=minioadmin \
-            -e AWS_SECRET_ACCESS_KEY=minioadmin \
-            -e AWS_REGION=us-east-1 \
-            -e IMGPROXY_ALLOWED_SOURCES=s3:// \
-            -e IMGPROXY_SANITIZE_SVG=true \
-            darthsim/imgproxy:v3
+      - name: Start RustFS and imgproxy
+        run: docker compose up -d rustfs imgproxy
 
       - run: pnpm test-db-ci
 
