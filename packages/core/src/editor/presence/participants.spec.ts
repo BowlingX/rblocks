@@ -7,11 +7,7 @@ import type {
   PresenceAwarenessState,
 } from './pointer-presence.js'
 
-import {
-  computeRemoteParticipants,
-  NO_PARTICIPANTS,
-  sameRemoteParticipants,
-} from './participants.js'
+import { computeRemoteParticipants, NO_PARTICIPANTS } from './participants.js'
 
 function makeAwareness(
   states: Map<number, PresenceAwarenessState>,
@@ -134,29 +130,5 @@ describe('computeRemoteParticipants', () => {
       { clientId: 2, name: 'Ada', color: '#111111' },
       { clientId: 4, name: 'Ada', color: '#333333' },
     ])
-  })
-})
-
-describe('sameRemoteParticipants', () => {
-  const ada = { clientId: 2, name: 'Ada', color: '#111111' }
-
-  it('treats identical content as equal', () => {
-    expect(sameRemoteParticipants([ada], [{ ...ada }])).toBe(true)
-  })
-
-  it('detects changes in identity and length', () => {
-    expect(sameRemoteParticipants([ada], [{ ...ada, color: '#222222' }])).toBe(
-      false,
-    )
-    expect(sameRemoteParticipants([ada], [])).toBe(false)
-  })
-
-  it('detects a change of agent identity', () => {
-    const agent = { ...ada, kind: 'agent' as const, via: 'Claude' }
-    expect(sameRemoteParticipants([ada], [agent])).toBe(false)
-    expect(sameRemoteParticipants([agent], [{ ...agent, via: 'Other' }])).toBe(
-      false,
-    )
-    expect(sameRemoteParticipants([agent], [{ ...agent }])).toBe(true)
   })
 })

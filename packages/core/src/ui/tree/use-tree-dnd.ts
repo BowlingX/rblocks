@@ -1,6 +1,8 @@
 import type React from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { isEqual } from 'es-toolkit'
+
 import {
   acceptNodeDrag,
   classifyDrag,
@@ -19,7 +21,6 @@ import {
   type DropIndicatorState,
   locatePointer,
   resolveDropIndicator,
-  sameDropIndicator,
   wouldCreateCycle,
 } from './tree-dnd-geometry.js'
 import { useTreeAutoScroll } from './use-tree-auto-scroll.js'
@@ -296,7 +297,7 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
         getNodeData,
         canDrop,
       })
-      setDropIndicator((prev) => (sameDropIndicator(prev, next) ? prev : next))
+      setDropIndicator((prev) => (isEqual(prev, next) ? prev : next))
     },
     [
       flatNodes,

@@ -97,7 +97,3 @@ export function stateReport(width: number, bottom: number) {
     height: Math.max(MIN_HEIGHT, Math.ceil(bottom)),
   }
 }
-
-export function sameReport(previous: SizeReport | null, next: SizeReport) {
-  return previous?.bucket === next.bucket && previous.height === next.height
-}

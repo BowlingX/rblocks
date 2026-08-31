@@ -54,21 +54,3 @@ export function computeRemoteParticipants(awareness: PresenceAwareness) {
   if (byIdentity.size === 0) return NO_PARTICIPANTS
   return [...byIdentity.values()].toSorted((a, b) => a.clientId - b.clientId)
 }
-
-export function sameRemoteParticipants(
-  a: RemoteParticipant[],
-  b: RemoteParticipant[],
-) {
-  if (a === b) return true
-  if (a.length !== b.length) return false
-  return a.every((participant, i) => {
-    const other = b[i]!
-    return (
-      participant.clientId === other.clientId &&
-      participant.name === other.name &&
-      participant.color === other.color &&
-      participant.kind === other.kind &&
-      participant.via === other.via
-    )
-  })
-}

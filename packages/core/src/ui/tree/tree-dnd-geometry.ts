@@ -13,20 +13,6 @@ export interface DropIndicatorState {
   depth: number
 }
 
-export function sameDropIndicator(
-  a: DropIndicatorState | null,
-  b: DropIndicatorState | null,
-) {
-  if (a === b) return true
-  if (!a || !b) return false
-  return (
-    a.targetId === b.targetId &&
-    a.position === b.position &&
-    a.y === b.y &&
-    a.depth === b.depth
-  )
-}
-
 const DROP_THRESHOLD = 0.25
 export const INDENT_PER_LEVEL = 16
 
