@@ -2,8 +2,14 @@
   "/D0AQM": {
     "defaultMessage": "Vorschau aktualisieren"
   },
+  "0TmGSX": {
+    "defaultMessage": "Dieses Dokument konnte nicht gelesen werden; es wurde möglicherweise gelöscht."
+  },
   "3OrdgP": {
     "defaultMessage": "Vollbild beenden"
+  },
+  "5GmO42": {
+    "defaultMessage": "Dieser Teil des Dokuments existiert nicht mehr."
   },
   "62nsdy": {
     "defaultMessage": "Erneut versuchen"
@@ -16,6 +22,9 @@
   },
   "9pR5uQ": {
     "defaultMessage": "Noch nichts zu rendern."
+  },
+  "F2kgPk": {
+    "defaultMessage": "Dieses Konto darf diesen Inhalt nicht lesen."
   },
   "KQvWvD": {
     "defaultMessage": "Gelöscht"
@@ -32,8 +41,14 @@
   "RsEtG2": {
     "defaultMessage": "Einpassen"
   },
+  "Tm8bvn": {
+    "defaultMessage": "Für dieses Dokument ist noch nichts veröffentlicht."
+  },
   "aeQpbR": {
     "defaultMessage": "Diese Seite rendert Vorschauen für MCP-Clients. Öffne den Editor, um Dokumente direkt anzusehen."
+  },
+  "c0RZsH": {
+    "defaultMessage": "Dieser Eintrag ist nicht mehr im Baum."
   },
   "fx7e0i": {
     "defaultMessage": "Warte auf eine Vorschau."
@@ -44,8 +59,17 @@
   "iEGVli": {
     "defaultMessage": "Im Editor öffnen"
   },
+  "jYTt0T": {
+    "defaultMessage": "Dieser Eintrag ist ein Ordner und enthält kein Dokument."
+  },
+  "njze+P": {
+    "defaultMessage": "Die Sitzung ist abgelaufen. Verbinde den MCP-Client neu und versuche es erneut."
+  },
   "t/sh5v": {
     "defaultMessage": "Die Vorschau konnte nicht gelesen werden."
+  },
+  "uZxoIl": {
+    "defaultMessage": "Die Vorschau-Anfrage ist unerwartet fehlgeschlagen."
   },
   "umWDeO": {
     "defaultMessage": "Editor öffnen"

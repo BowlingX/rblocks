@@ -8,7 +8,7 @@ import {
   targetOf,
   unknownRowText,
 } from '#tools/resolve-row.js'
-import { ToolError } from '#tools/tool-error.js'
+import { ToolError, ToolErrorCode } from '#tools/tool-error.js'
 import { type TreeKind } from '#tools/tree-kind.js'
 import { selectVariant, variantsOf } from '#tools/variants/resolve.js'
 
@@ -46,8 +46,10 @@ export async function renderRow(
   tree: TreeKind,
 ): Promise<RenderRow> {
   const { found, row } = await lookupRenderRow(gql, rowId, tree)
-  if (!found) throw new ToolError(unknownRowText(tree, rowId))
-  if (!row) throw new ToolError(folderRowText(rowId))
+  if (!found) {
+    throw new ToolError(unknownRowText(tree, rowId), ToolErrorCode.RowMissing)
+  }
+  if (!row) throw new ToolError(folderRowText(rowId), ToolErrorCode.RowIsFolder)
   return row
 }
 

@@ -2,8 +2,14 @@
   "/D0AQM": {
     "defaultMessage": "Refresh preview"
   },
+  "0TmGSX": {
+    "defaultMessage": "This document could not be read; it may have been deleted."
+  },
   "3OrdgP": {
     "defaultMessage": "Exit fullscreen"
+  },
+  "5GmO42": {
+    "defaultMessage": "That part of the document no longer exists."
   },
   "62nsdy": {
     "defaultMessage": "Retry"
@@ -16,6 +22,9 @@
   },
   "9pR5uQ": {
     "defaultMessage": "Nothing to render yet."
+  },
+  "F2kgPk": {
+    "defaultMessage": "This account may not read this content."
   },
   "KQvWvD": {
     "defaultMessage": "Deleted"
@@ -32,8 +41,14 @@
   "RsEtG2": {
     "defaultMessage": "Fit to view"
   },
+  "Tm8bvn": {
+    "defaultMessage": "Nothing is published for this document yet."
+  },
   "aeQpbR": {
     "defaultMessage": "This page renders previews for MCP clients. Open the editor to preview documents directly."
+  },
+  "c0RZsH": {
+    "defaultMessage": "This entry is no longer in the tree."
   },
   "fx7e0i": {
     "defaultMessage": "Waiting for something to preview."
@@ -44,8 +59,17 @@
   "iEGVli": {
     "defaultMessage": "Open in editor"
   },
+  "jYTt0T": {
+    "defaultMessage": "This entry is a folder and holds no document."
+  },
+  "njze+P": {
+    "defaultMessage": "The session expired. Reconnect the MCP client and try again."
+  },
   "t/sh5v": {
     "defaultMessage": "The preview could not be read."
+  },
+  "uZxoIl": {
+    "defaultMessage": "The preview request failed unexpectedly."
   },
   "umWDeO": {
     "defaultMessage": "Open the editor"

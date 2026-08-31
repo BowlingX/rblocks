@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { RenderSnapshotQuery } from '#graphql/operations.js'
 import { answer, recordingClient } from '#tools/__fixtures__/tool-harness.js'
+import { ToolErrorCode } from '#tools/tool-error.js'
 
 import {
   DOCUMENT_UNREADABLE,
@@ -155,6 +156,14 @@ describe('readDocumentSnapshot', () => {
     await expect(
       readDocumentSnapshot(client.gql, { ...draft, variantId: null }),
     ).rejects.toThrow(NOTHING_PUBLISHED)
+  })
+
+  it('codes the failures so the preview app can localize them', async () => {
+    const client = recordingClient()
+    client.respondWith(snapshotAnswer(null))
+    await expect(
+      readDocumentSnapshot(client.gql, { ...draft, variantId: null }),
+    ).rejects.toMatchObject({ code: ToolErrorCode.NothingPublished })
   })
 
   it('does not blame publishing for an unreadable draft', async () => {

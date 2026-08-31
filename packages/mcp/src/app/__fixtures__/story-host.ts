@@ -8,6 +8,9 @@ import type { RenderTarget } from '#tools/render/target.js'
 import { componentTarget } from './targets.js'
 
 type ToolResult = Awaited<ReturnType<NonNullable<AppBridge['oncalltool']>>>
+
+/** The server's own builder, so a story cannot drift from the envelope production sends. */
+export { errorResult } from '#tools/result.js'
 type SizeChange = Parameters<NonNullable<AppBridge['onsizechange']>>[0]
 
 export function documentResult(deleted = false): ToolResult {
@@ -26,10 +29,6 @@ export function refreshResult(
       render: render && { deleted: false, ...render },
     },
   }
-}
-
-export function errorResult(text: string): ToolResult {
-  return { isError: true, content: [{ type: 'text', text }] }
 }
 
 export function targetResult(

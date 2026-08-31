@@ -13,12 +13,12 @@ import { useContentHeight } from '@rblocks/core/ui/shared/use-content-height.js'
 import { useHostLink, useHostSignals } from '../bridge/host-provider.js'
 import {
   INITIAL_VISIBLE_FRACTION,
-  MIN_HEIGHT,
   type SizeReport,
   TOOLBAR_HEIGHT,
   inlinePlacement,
   sameReport,
   sizeReport,
+  stateReport,
 } from './inline-size.js'
 
 function placeInline(
@@ -48,21 +48,38 @@ function useReportInlineSize(
   const lastRef = useRef<SizeReport>(null)
   useEffect(() => {
     const next = sizeReport(width, contentHeight, ready, { toolbarHeight })
-    if (!next || sameReport(lastRef.current, next)) return
+    if (!next) {
+      // A state box owns the frame while the canvas is gone; forget what it was sized to.
+      lastRef.current = null
+      return
+    }
+    if (sameReport(lastRef.current, next)) return
     lastRef.current = next
     reportSize({ width, height: next.height })
   }, [reportSize, width, contentHeight, ready, toolbarHeight])
 }
 
-/** Non-canvas states are short; the host still needs a size to show them at all. */
 export function useReportStateSize() {
   const { reportSize } = useHostLink()
   const { hostContext } = useHostSignals()
   const fullscreen = hostContext.displayMode === 'fullscreen'
-  useEffect(() => {
-    if (!fullscreen)
-      reportSize({ width: window.innerWidth, height: MIN_HEIGHT })
-  }, [reportSize, fullscreen])
+  return useCallback(
+    (element: HTMLElement | null) => {
+      if (fullscreen || !element) return
+      let last: SizeReport | null = null
+      const observer = new ResizeObserver(() => {
+        // State messages may have a variable height
+        const width = window.innerWidth
+        const next = stateReport(width, element.getBoundingClientRect().bottom)
+        if (sameReport(last, next)) return
+        last = next
+        reportSize({ width, height: next.height })
+      })
+      observer.observe(element)
+      return () => observer.disconnect()
+    },
+    [reportSize, fullscreen],
+  )
 }
 
 /** Fullscreen is host-sized, but a host that resizes only on a report still has to be told. */

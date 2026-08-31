@@ -6,7 +6,7 @@ import { staticContentOf } from '#tools/static-content.js'
 import type { CallToolResult } from '../bridge/host-bridge.js'
 
 import { messages } from '../app.lang.js'
-import { textOfToolResult } from '../bridge/tool-result-target.js'
+import { problemOfToolResult } from './tool-problem.js'
 
 export type SnapshotState =
   | { status: 'error'; message: MessageDescriptor | string }
@@ -18,9 +18,7 @@ export function failed(message: MessageDescriptor | string): SnapshotState {
 
 /** The server and the MCP client already validated the payload; only its shape is checked again here. */
 export function snapshotStateOf(result: CallToolResult): SnapshotState {
-  if (result.isError) {
-    return failed(textOfToolResult(result) ?? messages.unreadable)
-  }
+  if (result.isError) return failed(problemOfToolResult(result))
   const payload = result.structuredContent as
     | { document?: unknown; deleted?: boolean }
     | undefined

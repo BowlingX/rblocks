@@ -6,7 +6,7 @@ import {
 } from '@rblocks/core/cms'
 import { ErrorCode } from '@rblocks/core/errors'
 
-import { ToolError } from './tool-error.js'
+import { ToolError, ToolErrorCode } from './tool-error.js'
 
 const UNAUTHENTICATED_TOOL_MESSAGE =
   'The request was not authenticated; the access token may have expired. Re-authenticate and try again.'
@@ -22,12 +22,24 @@ function maskedBackendMessage(error: unknown) {
   return known.map((entry) => entry.message).join(' ')
 }
 
-export function toolFailureText(toolName: string, error: unknown) {
-  if (error instanceof ToolError) return error.message
-  if (isUnauthenticatedError(error)) return UNAUTHENTICATED_TOOL_MESSAGE
-  if (isForbiddenError(error)) return FORBIDDEN_MESSAGE
-  return (
-    maskedBackendMessage(error) ??
-    `The ${toolName} tool failed unexpectedly. The error was logged on the server. Try again, or take a different approach.`
-  )
+/** The text is model-facing prose; the code is what the preview app localizes for a human. */
+export function toolFailure(toolName: string, error: unknown) {
+  if (error instanceof ToolError) {
+    return { text: error.message, code: error.code }
+  }
+  if (isUnauthenticatedError(error)) {
+    return {
+      text: UNAUTHENTICATED_TOOL_MESSAGE,
+      code: ToolErrorCode.Unauthenticated,
+    }
+  }
+  if (isForbiddenError(error)) {
+    return { text: FORBIDDEN_MESSAGE, code: ToolErrorCode.Forbidden }
+  }
+  const masked = maskedBackendMessage(error)
+  if (masked) return { text: masked }
+  return {
+    text: `The ${toolName} tool failed unexpectedly. The error was logged on the server. Try again, or take a different approach.`,
+    code: ToolErrorCode.ToolFailed,
+  }
 }

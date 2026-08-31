@@ -50,7 +50,7 @@ export function FullscreenView({ preview, onExit }: FullscreenViewProps) {
             </>
           }
         />
-        <div className={styles['fullscreenArea']}>
+        <div className={styles['topbarArea']}>
           <PreviewBody preview={preview}>
             {(document) => (
               <PreviewFrame

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { toolFailureText } from '#tools/failure-text.js'
+import { toolFailure } from '#tools/failure-text.js'
 import { errorResult } from '#tools/result.js'
 
 export function invalidArguments(error: z.ZodError) {
@@ -15,7 +15,8 @@ export function guarded<TInput, TResult>(
     try {
       return await execute(input)
     } catch (error) {
-      return errorResult(toolFailureText(name, error))
+      const { text, code } = toolFailure(name, error)
+      return errorResult(text, code)
     }
   }
 }

@@ -72,6 +72,10 @@ export interface SizeReport {
   height: number
 }
 
+function widthBucket(width: number) {
+  return Math.round(width / WIDTH_BUCKET)
+}
+
 export function sizeReport(
   width: number,
   contentHeight: number | null,
@@ -79,10 +83,18 @@ export function sizeReport(
   frame: InlineFrame,
 ): SizeReport | null {
   if (!ready || contentHeight === null || width === 0) return null
-  const bucket = Math.round(width / WIDTH_BUCKET)
+  const bucket = widthBucket(width)
   return {
     bucket,
     height: inlineHeight(bucket * WIDTH_BUCKET, contentHeight, frame),
+  }
+}
+
+/** A state box is sized by its own content; its rect bottom already carries the chrome the CSS reserves above it. */
+export function stateReport(width: number, bottom: number) {
+  return {
+    bucket: widthBucket(width),
+    height: Math.max(MIN_HEIGHT, Math.ceil(bottom)),
   }
 }
 
