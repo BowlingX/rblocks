@@ -8,7 +8,6 @@ import {
   TOOLBAR_HEIGHT,
   inlineHeight,
   inlinePlacement,
-  sameReport,
   sizeReport,
   stateReport,
 } from './inline-size.js'
@@ -94,10 +93,8 @@ describe('sizeReport', () => {
 
   it('treats a scrollbar-sized width change as the same report', () => {
     const before = sizeReport(700, 400, true, frame)!
-    const after = sizeReport(688, 400, true, frame)!
-    expect(sameReport(before, after)).toBe(true)
-    expect(sameReport(null, after)).toBe(false)
-    expect(sameReport(before, sizeReport(500, 400, true, frame)!)).toBe(false)
+    expect(sizeReport(688, 400, true, frame)).toEqual(before)
+    expect(sizeReport(500, 400, true, frame)).not.toEqual(before)
   })
 })
 
@@ -108,8 +105,8 @@ describe('stateReport', () => {
   })
 
   it('treats a scrollbar-sized width change as the same report', () => {
-    expect(sameReport(stateReport(700, 100), stateReport(688, 100))).toBe(true)
-    expect(sameReport(stateReport(700, 100), stateReport(500, 100))).toBe(false)
-    expect(sameReport(stateReport(700, 100), stateReport(700, 240))).toBe(false)
+    expect(stateReport(688, 100)).toEqual(stateReport(700, 100))
+    expect(stateReport(500, 100)).not.toEqual(stateReport(700, 100))
+    expect(stateReport(700, 240)).not.toEqual(stateReport(700, 100))
   })
 })

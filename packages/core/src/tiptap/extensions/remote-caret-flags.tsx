@@ -7,6 +7,7 @@ import type { Editor } from '@tiptap/react'
 
 import { yCursorPluginKey } from '@tiptap/y-tiptap'
 import { cx } from 'cva'
+import { isEqual } from 'es-toolkit'
 import { createPortal } from 'react-dom'
 
 import type { AwarenessUser } from '#sync/awareness-user.js'
@@ -28,18 +29,6 @@ interface AwarenessStatesSource {
 }
 
 const NO_FLAGS: CaretFlag[] = []
-
-function sameFlags(a: CaretFlag[], b: CaretFlag[]) {
-  if (a.length !== b.length) return false
-  return a.every((flag, i) => {
-    const other = b[i]!
-    return (
-      flag.clientId === other.clientId &&
-      flag.name === other.name &&
-      flag.color === other.color
-    )
-  })
-}
 
 function computeFlags(
   editor: Editor,
@@ -103,7 +92,7 @@ export const RemoteCaretFlags = memo(function RemoteCaretFlags({
 
     const update = () => {
       const next = computeFlags(editor, awareness)
-      setFlags((prev) => (sameFlags(prev, next) ? prev : next))
+      setFlags((prev) => (isEqual(prev, next) ? prev : next))
     }
 
     update()

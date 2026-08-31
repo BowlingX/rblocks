@@ -1,3 +1,5 @@
+import { isEqual } from 'es-toolkit'
+
 import type { AwarenessUser } from '#sync/awareness-user.js'
 
 const POINTER_FIELD = 'pointer'
@@ -87,16 +89,6 @@ export function computeRemotePointers(
   return pointers.toSorted((a, b) => a.clientId - b.clientId)
 }
 
-function samePointer(a: RemotePointer, b: RemotePointer) {
-  return (
-    a.clientId === b.clientId &&
-    a.name === b.name &&
-    a.color === b.color &&
-    a.x === b.x &&
-    a.y === b.y
-  )
-}
-
 export function reuseRemotePointers(
   prev: RemotePointer[],
   next: RemotePointer[],
@@ -104,7 +96,7 @@ export function reuseRemotePointers(
   const prevById = new Map(prev.map((pointer) => [pointer.clientId, pointer]))
   const merged = next.map((pointer) => {
     const previous = prevById.get(pointer.clientId)
-    return previous && samePointer(previous, pointer) ? previous : pointer
+    return previous && isEqual(previous, pointer) ? previous : pointer
   })
   const unchanged =
     merged.length === prev.length &&

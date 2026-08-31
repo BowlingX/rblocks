@@ -9,6 +9,7 @@ import {
   useContainerSize,
 } from '@rblocks/core/ui/shared/use-container-size.js'
 import { useContentHeight } from '@rblocks/core/ui/shared/use-content-height.js'
+import { isEqual } from 'es-toolkit'
 
 import { useHostLink, useHostSignals } from '../bridge/host-provider.js'
 import {
@@ -16,7 +17,6 @@ import {
   type SizeReport,
   TOOLBAR_HEIGHT,
   inlinePlacement,
-  sameReport,
   sizeReport,
   stateReport,
 } from './inline-size.js'
@@ -53,7 +53,7 @@ function useReportInlineSize(
       lastRef.current = null
       return
     }
-    if (sameReport(lastRef.current, next)) return
+    if (isEqual(lastRef.current, next)) return
     lastRef.current = next
     reportSize({ width, height: next.height })
   }, [reportSize, width, contentHeight, ready, toolbarHeight])
@@ -71,7 +71,7 @@ export function useReportStateSize() {
         // State messages may have a variable height
         const width = window.innerWidth
         const next = stateReport(width, element.getBoundingClientRect().bottom)
-        if (sameReport(last, next)) return
+        if (isEqual(last, next)) return
         last = next
         reportSize({ width, height: next.height })
       })
