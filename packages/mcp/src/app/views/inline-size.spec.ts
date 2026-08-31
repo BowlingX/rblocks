@@ -10,6 +10,7 @@ import {
   inlinePlacement,
   sameReport,
   sizeReport,
+  stateReport,
 } from './inline-size.js'
 
 const frame = { toolbarHeight: TOOLBAR_HEIGHT }
@@ -97,5 +98,18 @@ describe('sizeReport', () => {
     expect(sameReport(before, after)).toBe(true)
     expect(sameReport(null, after)).toBe(false)
     expect(sameReport(before, sizeReport(500, 400, true, frame)!)).toBe(false)
+  })
+})
+
+describe('stateReport', () => {
+  it('floors a short state and follows a message that wraps', () => {
+    expect(stateReport(700, 100).height).toBe(MIN_HEIGHT)
+    expect(stateReport(700, 240.4).height).toBe(241)
+  })
+
+  it('treats a scrollbar-sized width change as the same report', () => {
+    expect(sameReport(stateReport(700, 100), stateReport(688, 100))).toBe(true)
+    expect(sameReport(stateReport(700, 100), stateReport(500, 100))).toBe(false)
+    expect(sameReport(stateReport(700, 100), stateReport(700, 240))).toBe(false)
   })
 })

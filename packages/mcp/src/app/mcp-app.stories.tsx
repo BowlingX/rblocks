@@ -28,6 +28,7 @@ import {
   inlineHeight,
 } from '#app/views/inline-size.js'
 import { MCP_APP_VERIFY_PATH } from '#tools/render/app-options.js'
+import { ToolErrorCode } from '#tools/tool-error.js'
 
 import { McpApp } from './mcp-app.js'
 
@@ -44,6 +45,10 @@ const refused = http.get(
 interface HostArgs {
   /** How many snapshot reads fail before one succeeds */
   failSnapshots?: number
+  /** Code the failing snapshot reads carry, as a real tool failure would */
+  failureCode?: ToolErrorCode
+  /** 1-based snapshot read that fails, after earlier ones succeeded */
+  failSnapshotAt?: number
   /** Name `refresh_render_target` answers with; without one the row reads as gone */
   refreshedName?: string
   /** Whether the snapshot reports the document as no longer in any tree */
@@ -63,30 +68,39 @@ function toolbarHostContext(
   }
 }
 
+/** Without a name the row reads as gone, which sends the app back to a fresh snapshot read. */
+function refreshAnswer(refreshedName?: string) {
+  if (!refreshedName) return refreshResult(null)
+  return refreshResult({
+    target: documentTarget({ name: refreshedName }),
+    document: storyDocument,
+  })
+}
+
+function snapshotFails(read: number, args: HostArgs) {
+  return read <= (args.failSnapshots ?? 0) || read === args.failSnapshotAt
+}
+
 function hostOptions(
-  { failSnapshots = 0, refreshedName, deleted, containerDimensions }: HostArgs,
+  args: HostArgs,
   globals: Record<string, unknown>,
 ): StoryHostOptions {
-  let failures = failSnapshots
+  let reads = 0
   return {
     hostContext: {
       ...toolbarHostContext(globals),
-      ...(containerDimensions && { containerDimensions }),
+      ...(args.containerDimensions && {
+        containerDimensions: args.containerDimensions,
+      }),
     },
     answer: (name) => {
       if (name === 'refresh_render_target') {
-        return refreshResult(
-          refreshedName
-            ? {
-                target: documentTarget({ name: refreshedName }),
-                document: storyDocument,
-              }
-            : null,
-        )
+        return refreshAnswer(args.refreshedName)
       }
-      if (failures === 0) return documentResult(deleted === true)
-      failures -= 1
-      return errorResult('The snapshot could not be read.')
+      reads += 1
+      return snapshotFails(reads, args)
+        ? errorResult('The snapshot could not be read.', args.failureCode)
+        : documentResult(args.deleted === true)
     },
   }
 }
@@ -308,5 +322,48 @@ export const DeletedDocument = meta.story({
     await host.sendToolResult(targetResult(documentTarget()))
     await frameDocument(canvasElement, 'Preview banner')
     await within(canvasElement).findByText('Deleted')
+  },
+})
+
+/** A coded failure is shown in the viewer's language; the server's English prose stays for the model. */
+export const LocalizedToolError = meta.story({
+  globals: { locale: 'de' },
+  args: {
+    failSnapshots: Number.POSITIVE_INFINITY,
+    failureCode: ToolErrorCode.NothingPublished,
+  },
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(targetResult())
+    const alert = await within(canvasElement).findByRole('alert')
+    expect(alert).toHaveTextContent(
+      'Für dieses Dokument ist noch nichts veröffentlicht.',
+    )
+    expect(alert).not.toHaveTextContent('Nothing is published')
+  },
+})
+
+/** After an error interlude the canvas re-asserts its height; the state box's frame must not stick. */
+export const ResizesBackAfterError = meta.story({
+  args: { failSnapshotAt: 2 },
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(targetResult(documentTarget()))
+    const frame = await frameDocument(canvasElement, 'Preview banner')
+    const canvas = within(canvasElement)
+    await expectReportedSize(canvasElement, frame, host)
+    const canvasHeight = host.sizes.at(-1)!.height
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Refresh preview' }),
+    )
+    await canvas.findByRole('alert')
+    await waitFor(() =>
+      expect(host.sizes.at(-1)!.height).not.toBe(canvasHeight),
+    )
+
+    canvas.getByRole('button', { name: 'Retry' }).click()
+    await frameDocument(canvasElement, 'Preview banner')
+    await waitFor(() => expect(host.sizes.at(-1)!.height).toBe(canvasHeight))
   },
 })

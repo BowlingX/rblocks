@@ -8,9 +8,10 @@ import styles from './views.module.css'
 
 export function PreviewSkeleton() {
   const intl = useIntl()
-  useReportStateSize()
+  const ref = useReportStateSize()
   return (
     <output
+      ref={ref}
       aria-busy="true"
       aria-label={intl.formatMessage(messages.loading)}
       className={styles['skeleton']}

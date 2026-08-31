@@ -22,4 +22,5 @@ export interface ToolResultParams {
   content?: unknown
   structuredContent?: unknown
   isError?: boolean
+  _meta?: Record<string, unknown>
 }

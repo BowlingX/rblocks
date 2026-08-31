@@ -8,7 +8,7 @@ import type { TreeKind } from '#tools/tree-kind.js'
 
 import { RenderSnapshotQuery } from '#graphql/operations.js'
 import { findStaticNode, staticContentOf } from '#tools/static-content.js'
-import { ToolError } from '#tools/tool-error.js'
+import { ToolError, ToolErrorCode } from '#tools/tool-error.js'
 
 import type {
   DocumentSnapshotArgs,
@@ -65,7 +65,12 @@ function snapshotVariables(args: DocumentSnapshotArgs) {
 
 function subtreeOf(document: StaticDocument, nodeId: string): StaticDocument {
   const node = findStaticNode(document.root, nodeId)
-  if (!node) throw new ToolError(`No node "${nodeId}" in this document.`)
+  if (!node) {
+    throw new ToolError(
+      `No node "${nodeId}" in this document.`,
+      ToolErrorCode.NodeMissing,
+    )
+  }
   return { root: node.type === NODE_TYPE_SLOT ? node.children : [node] }
 }
 
@@ -76,9 +81,9 @@ export async function readDocumentSnapshot(
   const data = await gql(RenderSnapshotQuery, snapshotVariables(args))
   const document = staticContentOf(data.document?.resolvedDocument)
   if (!document) {
-    throw new ToolError(
-      args.variantId === null ? NOTHING_PUBLISHED : DOCUMENT_UNREADABLE,
-    )
+    throw args.variantId === null
+      ? new ToolError(NOTHING_PUBLISHED, ToolErrorCode.NothingPublished)
+      : new ToolError(DOCUMENT_UNREADABLE, ToolErrorCode.DocumentUnreadable)
   }
   return {
     document: args.nodeId ? subtreeOf(document, args.nodeId) : document,

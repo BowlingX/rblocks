@@ -5,10 +5,22 @@
       "value": "Vorschau aktualisieren"
     }
   ],
+  "0TmGSX": [
+    {
+      "type": 0,
+      "value": "Dieses Dokument konnte nicht gelesen werden; es wurde möglicherweise gelöscht."
+    }
+  ],
   "3OrdgP": [
     {
       "type": 0,
       "value": "Vollbild beenden"
+    }
+  ],
+  "5GmO42": [
+    {
+      "type": 0,
+      "value": "Dieser Teil des Dokuments existiert nicht mehr."
     }
   ],
   "62nsdy": [
@@ -33,6 +45,12 @@
     {
       "type": 0,
       "value": "Noch nichts zu rendern."
+    }
+  ],
+  "F2kgPk": [
+    {
+      "type": 0,
+      "value": "Dieses Konto darf diesen Inhalt nicht lesen."
     }
   ],
   "KQvWvD": [
@@ -65,10 +83,22 @@
       "value": "Einpassen"
     }
   ],
+  "Tm8bvn": [
+    {
+      "type": 0,
+      "value": "Für dieses Dokument ist noch nichts veröffentlicht."
+    }
+  ],
   "aeQpbR": [
     {
       "type": 0,
       "value": "Diese Seite rendert Vorschauen für MCP-Clients. Öffne den Editor, um Dokumente direkt anzusehen."
+    }
+  ],
+  "c0RZsH": [
+    {
+      "type": 0,
+      "value": "Dieser Eintrag ist nicht mehr im Baum."
     }
   ],
   "fx7e0i": [
@@ -89,10 +119,28 @@
       "value": "Im Editor öffnen"
     }
   ],
+  "jYTt0T": [
+    {
+      "type": 0,
+      "value": "Dieser Eintrag ist ein Ordner und enthält kein Dokument."
+    }
+  ],
+  "njze+P": [
+    {
+      "type": 0,
+      "value": "Die Sitzung ist abgelaufen. Verbinde den MCP-Client neu und versuche es erneut."
+    }
+  ],
   "t/sh5v": [
     {
       "type": 0,
       "value": "Die Vorschau konnte nicht gelesen werden."
+    }
+  ],
+  "uZxoIl": [
+    {
+      "type": 0,
+      "value": "Die Vorschau-Anfrage ist unerwartet fehlgeschlagen."
     }
   ],
   "umWDeO": [

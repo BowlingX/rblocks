@@ -15,9 +15,9 @@ import styles from './views.module.css'
 type StateBoxProps = PropsWithChildren<{ role?: string; 'aria-busy'?: boolean }>
 
 function StateBox({ children, ...rest }: StateBoxProps) {
-  useReportStateSize()
+  const ref = useReportStateSize()
   return (
-    <div className={styles['state']} {...rest}>
+    <div ref={ref} className={styles['state']} {...rest}>
       {children}
     </div>
   )

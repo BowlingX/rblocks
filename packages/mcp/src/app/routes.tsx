@@ -12,23 +12,20 @@ import {
 
 import type { ToolResultParams } from './bridge/host-types.js'
 
-import { messages } from './app.lang.js'
 import { useHostLink, useHostSignals } from './bridge/host-provider.js'
 import {
   routeForTarget,
   targetOfToolResult,
-  textOfToolResult,
 } from './bridge/tool-result-target.js'
 import { useAppConfig } from './config-context.js'
+import { problemOfToolResult } from './snapshot/tool-problem.js'
 import { Failed, Standalone, Waiting, hostFailure } from './views/states.js'
 import { TargetRoute } from './views/target-route.js'
 
 function routeOf(result: ToolResultParams) {
   const target = targetOfToolResult(result)
   if (target) return { path: routeForTarget(target), state: target }
-  if (result.isError) {
-    return { path: '/failed', state: { message: textOfToolResult(result) } }
-  }
+  if (result.isError) return { path: '/failed', state: result }
   return null
 }
 
@@ -67,8 +64,7 @@ function IdleRoute() {
 
 function FailedRoute() {
   const { state } = useLocation()
-  const text = (state as { message?: string | null } | null)?.message
-  return <Failed message={text ?? messages.unreadable} />
+  return <Failed message={problemOfToolResult(state as ToolResultParams)} />
 }
 
 export function createAppRouter() {

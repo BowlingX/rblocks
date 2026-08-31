@@ -1,17 +1,14 @@
-import {
-  storyComponentRegistry,
-  storyDocument,
-} from '@rblocks/core/editor/stories/dnd.story-fixtures.jsx'
+import { storyDocument } from '@rblocks/core/editor/stories/dnd.story-fixtures.jsx'
 import { frameDocument } from '@rblocks/core/frame/__fixtures__/frame-document.js'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { storyAppConfig } from '#app/__fixtures__/app-config.js'
 import { documentTarget } from '#app/__fixtures__/targets.js'
-import { MCP_APP_VERIFY_PATH } from '#tools/render/app-options.js'
 
 import type { PreviewState } from '../snapshot/use-preview.js'
 
-import { AppConfigProvider, type McpAppConfig } from '../config-context.js'
+import { AppConfigProvider } from '../config-context.js'
 import { FullscreenView } from './fullscreen-view.js'
 
 const exit = fn()
@@ -26,12 +23,6 @@ const previewState: PreviewState = {
   refresh: fn(),
 }
 
-const config: McpAppConfig = {
-  renderer: { registry: storyComponentRegistry },
-  editorUrl: '/editor',
-  verifyUrl: MCP_APP_VERIFY_PATH,
-}
-
 /** The editor's preview frame around a rendered document, as the app shows it in fullscreen. */
 const meta = preview.meta({
   title: 'App/FullscreenView',
@@ -42,7 +33,7 @@ const meta = preview.meta({
     exit.mockClear()
   },
   render: (args) => (
-    <AppConfigProvider value={config}>
+    <AppConfigProvider value={storyAppConfig}>
       <FullscreenView {...args} />
     </AppConfigProvider>
   ),

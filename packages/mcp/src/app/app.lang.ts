@@ -27,4 +27,26 @@ export const messages = defineMessages({
   fitToView: { defaultMessage: 'Fit to view' },
   refreshPreview: { defaultMessage: 'Refresh preview' },
   deleted: { defaultMessage: 'Deleted' },
+  nothingPublished: {
+    defaultMessage: 'Nothing is published for this document yet.',
+  },
+  documentUnreadable: {
+    defaultMessage:
+      'This document could not be read; it may have been deleted.',
+  },
+  nodeMissing: {
+    defaultMessage: 'That part of the document no longer exists.',
+  },
+  rowMissing: { defaultMessage: 'This entry is no longer in the tree.' },
+  rowIsFolder: {
+    defaultMessage: 'This entry is a folder and holds no document.',
+  },
+  unauthenticated: {
+    defaultMessage:
+      'The session expired. Reconnect the MCP client and try again.',
+  },
+  forbidden: { defaultMessage: 'This account may not read this content.' },
+  toolFailed: {
+    defaultMessage: 'The preview request failed unexpectedly.',
+  },
 })

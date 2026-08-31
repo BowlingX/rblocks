@@ -126,27 +126,29 @@ export function InlineCanvasView({ preview }: InlineCanvasViewProps) {
         }
         trailing={<Actions target={preview.target} />}
       />
-      <PreviewBody preview={preview}>
-        {(document) => (
-          <InfiniteCanvas
-            ref={canvasRef}
-            minZoom={MIN_ZOOM}
-            viewportPadding={viewportPadding}
-          >
-            <div className={styles['page']} style={pageStyle}>
-              <IFrame rootClassName={styles['frameRoot']}>
-                <div ref={canvas.contentRef}>
-                  <DocumentContent
-                    document={document}
-                    onReadyChange={canvas.setReady}
-                    onErrorChange={preview.onRenderError}
-                  />
-                </div>
-              </IFrame>
-            </div>
-          </InfiniteCanvas>
-        )}
-      </PreviewBody>
+      <div className={styles['topbarArea']}>
+        <PreviewBody preview={preview}>
+          {(document) => (
+            <InfiniteCanvas
+              ref={canvasRef}
+              minZoom={MIN_ZOOM}
+              viewportPadding={viewportPadding}
+            >
+              <div className={styles['page']} style={pageStyle}>
+                <IFrame rootClassName={styles['frameRoot']}>
+                  <div ref={canvas.contentRef}>
+                    <DocumentContent
+                      document={document}
+                      onReadyChange={canvas.setReady}
+                      onErrorChange={preview.onRenderError}
+                    />
+                  </div>
+                </IFrame>
+              </div>
+            </InfiniteCanvas>
+          )}
+        </PreviewBody>
+      </div>
     </div>
   )
 }

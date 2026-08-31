@@ -1,5 +1,8 @@
 import type { App } from '@modelcontextprotocol/ext-apps'
 
+import { errorResult } from '#tools/result.js'
+import { ToolErrorCode } from '#tools/tool-error.js'
+
 import type { DisplayMode } from './host-types.js'
 
 export type CallToolResult = Awaited<ReturnType<App['callServerTool']>>
@@ -51,8 +54,7 @@ export function callToolSafely(
 ): Promise<CallToolResult> {
   return bridge
     .callTool(name, args, AbortSignal.timeout(timeoutMs))
-    .catch((error: unknown) => ({
-      isError: true as const,
-      content: [{ type: 'text' as const, text: messageOf(error) }],
-    }))
+    .catch((error: unknown) =>
+      errorResult(messageOf(error), ToolErrorCode.ToolFailed),
+    )
 }

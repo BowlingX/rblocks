@@ -11,7 +11,7 @@ import type {
 
 import { isCallToolResult } from '@modelcontextprotocol/server'
 
-import { toolFailureText } from './failure-text.js'
+import { toolFailure } from './failure-text.js'
 import { errorResult } from './result.js'
 
 type Parsed<Schema extends StandardSchemaWithJSON> =
@@ -65,7 +65,8 @@ export function guardToolCallback(name: string, cb: AnyToolHandler) {
       return await invoke(cb, args)
     } catch (error) {
       console.error('[mcp]', name, error)
-      return errorResult(toolFailureText(name, error))
+      const { text, code } = toolFailure(name, error)
+      return errorResult(text, code)
     }
   }
 }
