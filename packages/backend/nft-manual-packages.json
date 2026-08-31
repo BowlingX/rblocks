@@ -5,8 +5,8 @@
     "reason": "spawns exiftool-vendored.pl's Perl script via a computed path nft can't trace"
   },
   {
-    "package": "@ffprobe-installer/ffprobe",
-    "siblingGlob": "*",
-    "reason": "resolves its platform-specific binary package via a computed require.resolve() nft can't trace"
+    "package": "mediainfo.js/dist/esm",
+    "siblingGlob": "MediaInfoModule.wasm",
+    "reason": "loads dist/MediaInfoModule.wasm via a runtime-computed path nft can't trace"
   }
 ]
