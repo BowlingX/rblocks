@@ -17,6 +17,7 @@
     "packages/backend/vite-database-env.ts",
     "packages/backend/nft-prune.ts",
     "packages/next-integration/src/sw.ts",
+    "scripts/generate-third-party-notices.mts",
     "dev-import-loader.mjs"
   ],
   "workspaces": {
