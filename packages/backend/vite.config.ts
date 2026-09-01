@@ -10,7 +10,6 @@ const mediainfoDir = dirname(
   createRequire(import.meta.url).resolve('mediainfo.js/package.json'),
 )
 
-/** Loads the env files for the Vite mode before the entry runs; under `vite-node --watch` an env edit re-runs the entry with the new values. */
 function dotenvReload(): Plugin {
   return {
     name: 'dotenv-reload',
