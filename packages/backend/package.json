@@ -5,42 +5,24 @@
   "license": "MPL-2.0",
   "type": "module",
   "imports": {
-    "#gql-types.js": {
-      "types": "./src/gql/types.ts",
-      "development": "./src/gql/types.ts",
-      "default": "./dist/gql/types.js"
-    },
-    "#gql/*.js": {
-      "types": "./__tests__/gql/*.ts",
-      "development": "./__tests__/gql/*.ts",
-      "default": "./__tests__/gql/*.js"
-    },
-    "#*.js": {
-      "types": "./src/*.ts",
-      "development": "./src/*.ts",
-      "default": "./dist/*.js"
-    },
-    "#*.jsx": {
-      "types": "./src/*.tsx",
-      "development": "./src/*.tsx",
-      "default": "./dist/*.js"
-    }
+    "#gql-types.js": "./src/gql/types.ts",
+    "#gql/*.js": "./__tests__/gql/*.ts",
+    "#*.js": "./src/*.ts",
+    "#*.jsx": "./src/*.tsx"
   },
   "scripts": {
     "migrate": "dotenvx run -f .env -f .migrate.env -- graphile-migrate",
     "migrate:watch": "dotenvx run -f .env -f .migrate.env -- graphile-migrate watch",
     "migrate-apply": "dotenvx run -f .env -f .migrate.env -- graphile-worker --schema-only && pnpm cli migrate",
     "cli": "dotenvx run --convention=nextjs -f .env.local -f .migrate.env -- vite-node ./src/cli.ts",
-    "dev": "dotenvx run --convention=nextjs -f .env.local -- vite-node --watch ./src/server.ts",
-    "dev-https": "dotenvx run --convention=nextjs -f .env.https --overload -- vite-node --watch ./src/server.ts",
+    "dev": "vite-node --watch ./src/server.ts",
+    "dev-https": "vite-node --watch --mode https ./src/server.ts",
     "email": "email dev --dir ./src/emails/preview",
     "build": "vite build",
-    "build-lib": "tsc -p tsconfig.build.json",
     "start": "dotenvx run --convention=nextjs -f .env.local -- node dist/server.js",
-    "schema:export": "dotenvx run --convention=nextjs -f .env.local -- vite-node ./src/scripts/export-schema.ts",
     "fixtures:import": "dotenvx run --convention=nextjs -f .migrate.env --overload -- vite-node ./src/scripts/load-auth-fixtures.ts && dotenvx run --convention=nextjs -f .migrate.env --overload -- vite-node ./src/scripts/load-oauth-fixtures.ts",
     "auth:generate-schema": "dotenvx run -f .env -f .migrate.env -- npx auth@1.7.2 generate --config ./src/lib/auth.ts --output .generated/auth-schema.sql -y",
-    "codegen": "pnpm schema:export && graphql-codegen --config codegen.ts",
+    "codegen": "vite-node ./src/scripts/codegen.ts",
     "intl:extract": "formatjs extract 'src/**/*.{ts,tsx}' --ignore '**/*.d.ts' --out-file src/lib/i18n/lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
     "intl:compile": "formatjs compile-folder --ast src/lib/i18n/lang src/lib/i18n/compiled",
     "lint-ts": "tsc --noEmit",

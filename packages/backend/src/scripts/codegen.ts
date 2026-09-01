@@ -1,4 +1,9 @@
-import type { CodegenConfig } from '@graphql-codegen/cli'
+import { generate } from '@graphql-codegen/cli'
+import { writeFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { printSchema } from 'postgraphile/graphql'
+
+import { pgl, releaseDatabase } from '../pg/pgl.js'
 
 const scalars = {
   UUID: 'string',
@@ -10,8 +15,14 @@ const scalars = {
   LTree: 'string',
 }
 
-const config: CodegenConfig = {
-  schema: 'schema.graphql',
+const packageDir = resolve(import.meta.dirname, '../..')
+
+const sdl = printSchema(await pgl.getSchema())
+await writeFile(join(packageDir, 'schema.graphql'), sdl + '\n')
+
+await generate({
+  cwd: packageDir,
+  schema: sdl,
   documents: ['__tests__/**/*.ts'],
   ignoreNoDocuments: true,
   generates: {
@@ -33,6 +44,6 @@ const config: CodegenConfig = {
       },
     },
   },
-}
+})
 
-export default config
+await releaseDatabase()
