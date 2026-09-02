@@ -15,9 +15,15 @@
       "outputs": ["dist/**"]
     },
     "build": {
-      "dependsOn": ["^build", "build-lib"],
-      "inputs": ["src/**", "next.config.*", "tsconfig.json", "package.json"],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "dependsOn": ["^build", "^build-lib"],
+      "inputs": [
+        "src/**",
+        "next.config.*",
+        "vite.config.*",
+        "tsconfig.json",
+        "package.json"
+      ],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "lint-ts": {
       "dependsOn": ["build-lib", "^build-lib"],

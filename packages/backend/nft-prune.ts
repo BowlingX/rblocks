@@ -127,6 +127,9 @@ async function copyTracedFile(relPath: string): Promise<void> {
     await symlink(target, dest).catch(() => {})
   } else {
     await cp(src, dest)
+    if (PACKAGE_PREFIX_RE.test(relPath) && relPath.endsWith('.js')) {
+      await cp(`${src}.map`, `${dest}.map`).catch(() => {})
+    }
   }
 }
 

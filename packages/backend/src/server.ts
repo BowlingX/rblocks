@@ -1,5 +1,6 @@
 import { serve, upgradeWebSocket } from '@hono/node-server'
 import { Hono } from 'hono'
+import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:https'
 import { WebSocketServer } from 'ws'
@@ -10,7 +11,7 @@ import { destroyCollaboration } from './hocuspocus/instance.js'
 import { registerCollaborationRoute } from './hocuspocus/route.js'
 import { shutdownExiftool } from './lib/assets/metadata/exiftool.js'
 import { auth } from './lib/auth.js'
-import { pgl } from './pg/pgl.js'
+import { pgl, releaseDatabase } from './pg/pgl.js'
 import { startWorker } from './worker/run.js'
 import { registerWorkerAddJob, releaseWorkerUtils } from './worker/utils.js'
 
@@ -48,11 +49,16 @@ let shutdownPromise: Promise<void> | undefined
 
 function shutdown() {
   shutdownPromise ??= (async () => {
+    const closed = once(server, 'close')
     server.close()
     await destroyCollaboration()
     await runner.stop()
     await releaseWorkerUtils()
     await shutdownExiftool()
+    for (const client of wss.clients) client.terminate()
+    if ('closeAllConnections' in server) server.closeAllConnections()
+    await closed
+    await releaseDatabase()
   })()
   return shutdownPromise
 }
@@ -65,24 +71,8 @@ const shutdownSignals = [
   'SIGABRT',
 ] as const
 
-if (import.meta.hot) {
-  import.meta.hot.on('vite:beforeFullReload', async () => {
-    await shutdown()
-  })
-
-  import.meta.hot.dispose(async () => {
-    await shutdown()
-  })
-} else {
-  for (const signal of shutdownSignals) {
-    process.on(signal, onShutdownSignal)
-  }
-}
-
 function onShutdownSignal(signal: NodeJS.Signals) {
-  if (shutdownPromise) {
-    process.exit(1)
-  }
+  if (shutdownPromise) return
   console.log(`Received ${signal}, shutting down gracefully`)
   shutdown().then(
     () => process.exit(0),
@@ -92,3 +82,14 @@ function onShutdownSignal(signal: NodeJS.Signals) {
     },
   )
 }
+
+const signals = import.meta.hot
+  ? shutdownSignals.filter((signal) => signal !== 'SIGTERM')
+  : shutdownSignals
+
+for (const signal of signals) process.on(signal, onShutdownSignal)
+
+import.meta.hot?.on('vite:beforeFullReload', async () => {
+  for (const signal of signals) process.off(signal, onShutdownSignal)
+  await shutdown()
+})
