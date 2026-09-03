@@ -82,7 +82,7 @@
     "@hocuspocus/provider": "^4.4.0",
     "@react-email/ui": "^6.6.0",
     "@simplewebauthn/server": "^13.3.3",
-    "@swc/plugin-formatjs": "9.14.1",
+    "@swc/plugin-formatjs": "^10",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.16.0",
     "@types/react": "^19.2.17",
