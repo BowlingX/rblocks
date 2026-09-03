@@ -117,8 +117,8 @@ importers:
         specifier: ^10.4.6
         version: 10.4.6(@vitest/browser-playwright@4.1.11)(@vitest/browser@4.1.10)(@vitest/runner@4.1.10)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(storybook@10.4.6(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)(@testing-library/dom@10.4.1)(@types/react@19.2.17)(prettier@3.8.4)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(vitest@4.1.11)
       '@swc-contrib/plugin-graphql-codegen-client-preset':
-        specifier: 0.31.0
-        version: 0.31.0
+        specifier: 0.32.0
+        version: 0.32.0
       '@types/node':
         specifier: ^25.6.0
         version: 25.6.0
@@ -4978,8 +4978,8 @@ packages:
       typescript:
         optional: true
 
-  '@swc-contrib/plugin-graphql-codegen-client-preset@0.31.0':
-    resolution: {integrity: sha512-ZDxB1XyXyJlrRrjUoHsNQUt8K3VxuO9FKwlJ1hO1QfX3BLpYbAQNLknaqzapJezASX1jIhlbgz7FH0cltvzewA==}
+  '@swc-contrib/plugin-graphql-codegen-client-preset@0.32.0':
+    resolution: {integrity: sha512-Ky1LSUenAc+9RsehGxw23Rh/KWUGrry94eqfrZ/zBEmqVLxZ011UIQY6sp3KO4C8NlEA4PaO53EEkTb52PFMJA==}
     engines: {node: '>=16'}
 
   '@swc/core-darwin-arm64@1.16.1':
@@ -14835,7 +14835,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@swc-contrib/plugin-graphql-codegen-client-preset@0.31.0': {}
+  '@swc-contrib/plugin-graphql-codegen-client-preset@0.32.0': {}
 
   '@swc/core-darwin-arm64@1.16.1':
     optional: true

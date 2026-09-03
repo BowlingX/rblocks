@@ -20,7 +20,7 @@
     "badges": "node scripts/generate-badges.mts"
   },
   "devDependencies": {
-    "@swc-contrib/plugin-graphql-codegen-client-preset": "0.31.0",
+    "@swc-contrib/plugin-graphql-codegen-client-preset": "0.32.0",
     "@types/node": "^25.6.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
