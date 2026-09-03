@@ -2,6 +2,7 @@
   "name": "@rblocks/root",
   "private": true,
   "license": "MPL-2.0",
+  "type": "module",
   "scripts": {
     "qa": "turbo run qa qa-root",
     "qa-root": "oxlint scripts && oxfmt --check scripts && tsc --noEmit",
@@ -19,13 +20,13 @@
     "badges": "node scripts/generate-badges.mts"
   },
   "devDependencies": {
-    "@swc-contrib/plugin-graphql-codegen-client-preset": "0.31.0",
+    "@swc-contrib/plugin-graphql-codegen-client-preset": "0.32.0",
     "@types/node": "^25.6.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@storybook/addon-vitest": "^10.4.6",
-    "@vitejs/plugin-react-swc": "^4.3.1",
-    "@vitest/browser-playwright": "^4.1.10",
+    "@vitejs/plugin-react-swc": "^4.3.3",
+    "@vitest/browser-playwright": "^4.1.11",
     "badge-maker": "^6.0.0",
     "fallow": "^3.17.0",
     "oxfmt": "^0.63.0",
@@ -37,8 +38,8 @@
     "turbo": "^2.10.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-7": "npm:typescript@^7.0.2",
-    "vite": "^8.1.5",
-    "vitest": "^4.1.10"
+    "vite": "^8.2.2",
+    "vitest": "^4.1.11"
   },
   "packageManager": "pnpm@12.3.0+sha512.d7bd39a488131de200aeec1dbc9ca58b890437f09b1f925b1bf820fdc463df01a329e3699c3d8a7bb186d5cf3f75cb68ce820c69d6b2c983525bc0821de4c529"
 }
