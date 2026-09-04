@@ -2,7 +2,7 @@ import { fn } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
-import { withAuthCardWidth } from './auth-card-story-decorator.js'
+import { withAuthCardWidth } from './auth-card.story-fixtures.js'
 import { PasswordConfirmForm } from './password-confirm-form.js'
 
 const accept = async () => ({ data: { status: true }, error: null })

@@ -1,8 +1,20 @@
 {
   "name": "@rblocks/core",
   "version": "0.1.0",
-  "private": true,
+  "description": "Schema-first collaborative React CMS framework",
+  "homepage": "https://bowlingx.github.io/rblocks",
   "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BowlingX/rblocks.git",
+    "directory": "packages/core"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE.md"
+  ],
   "type": "module",
   "sideEffects": [
     "**/*.css"
@@ -57,7 +69,43 @@
       "development": "./src/*/index.ts",
       "types": "./dist/*/index.d.ts",
       "import": "./dist/*/index.js"
-    }
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "imports": {
+      "#*": {
+        "types": "./dist/*/index.d.ts",
+        "import": "./dist/*/index.js"
+      },
+      "#*.js": {
+        "types": "./dist/*.d.ts",
+        "import": "./dist/*.js"
+      },
+      "#*.jsx": {
+        "types": "./dist/*.d.ts",
+        "import": "./dist/*.js"
+      },
+      "#style.css": "./dist/style.css"
+    },
+    "exports": {
+      "./style.css": "./dist/style.css",
+      "./*.css": "./dist/*.css",
+      "./*.js": {
+        "types": "./dist/*.d.ts",
+        "import": "./dist/*.js"
+      },
+      "./*.jsx": {
+        "types": "./dist/*.d.ts",
+        "import": "./dist/*.js"
+      },
+      "./*": {
+        "types": "./dist/*/index.d.ts",
+        "import": "./dist/*/index.js"
+      },
+      "./package.json": "./package.json"
+    },
+    "access": "restricted"
   },
   "scripts": {
     "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\"",
@@ -71,7 +119,8 @@
     "test-ci": "NODE_OPTIONS='--expose-gc' vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
     "codegen": "graphql-codegen --config codegen.ts",
     "storybook": "storybook dev -p 6007",
-    "storybook:build": "storybook build"
+    "storybook:build": "storybook build",
+    "prepublishOnly": "pnpm exec turbo run build-lib"
   },
   "dependencies": {
     "@apollo/client": "^4.2.8",
@@ -82,6 +131,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@graphql-typed-document-node/core": "^3.2.0",
     "@hocuspocus/provider": "^4.4.0",
     "@hocuspocus/provider-react": "^4.4.0",
     "@rjsf/core": "^6.5.2",
@@ -113,13 +163,14 @@
     "fractional-indexing": "^3.2.0",
     "graphql": "^16.13.2",
     "graphql-ws": "^6.0.8",
-    "lucide-react": "^1.17.0",
+    "lucide-react": "^1.28.0",
     "react-aria-components": "^1.18.0",
     "react-intl": "^10.1.14",
     "react-qr-code": "^2.2.0",
     "react-router": "^8.3.0",
     "serwist": "^9.5.12",
     "thumbhash": "^0.1.1",
+    "type-fest": "^5.8.0",
     "ws": "^8.21.0",
     "yjs": "^13.6.32",
     "zod": "^4.4.3",
@@ -132,7 +183,6 @@
     "@graphql-codegen/cli": "^6.2.1",
     "@graphql-codegen/client-preset": "^5.2.4",
     "@graphql-codegen/typescript-msw": "^4.0.1",
-    "@graphql-typed-document-node/core": "^3.2.0",
     "@storybook/addon-a11y": "^10.4.6",
     "@storybook/addon-docs": "^10.4.6",
     "@storybook/addon-vitest": "^10.4.6",
@@ -158,7 +208,6 @@
     "playwright": "^1.61.0",
     "storybook": "10.4.6",
     "storybook-addon-rtl": "^3.0.2",
-    "type-fest": "^5.8.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-7": "npm:typescript@^7.0.2",
     "vite": "^8.2.2",
@@ -167,6 +216,9 @@
   "peerDependencies": {
     "react": "^19",
     "react-dom": "^19"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "msw": {
     "workerDirectory": [

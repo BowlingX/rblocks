@@ -390,6 +390,9 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.2.7)
+      '@graphql-typed-document-node/core':
+        specifier: ^3.2.0
+        version: 3.2.0(graphql@16.14.2)
       '@hocuspocus/provider':
         specifier: ^4.4.0
         version: 4.4.0(y-protocols@1.0.7(yjs@13.6.32))(yjs@13.6.32)
@@ -484,7 +487,7 @@ importers:
         specifier: ^6.0.8
         version: 6.0.8(graphql@16.14.2)(ws@8.21.0)
       lucide-react:
-        specifier: ^1.17.0
+        specifier: ^1.28.0
         version: 1.28.0(react@19.2.7)
       react:
         specifier: 19.2.7
@@ -510,6 +513,9 @@ importers:
       thumbhash:
         specifier: ^0.1.1
         version: 0.1.1
+      type-fest:
+        specifier: ^5.8.0
+        version: 5.8.0
       ws:
         specifier: ^8.21.0
         version: 8.21.0
@@ -541,9 +547,6 @@ importers:
       '@graphql-codegen/typescript-msw':
         specifier: ^4.0.1
         version: 4.0.1(graphql@16.14.2)(msw@2.15.0(@types/node@25.6.0)(@typescript/typescript6@6.0.2))
-      '@graphql-typed-document-node/core':
-        specifier: ^3.2.0
-        version: 3.2.0(graphql@16.14.2)
       '@storybook/addon-a11y':
         specifier: ^10.4.6
         version: 10.4.6(storybook@10.4.6(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)(@testing-library/dom@10.4.1)(@types/react@19.2.17)(prettier@3.8.4)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))
@@ -619,9 +622,6 @@ importers:
       storybook-addon-rtl:
         specifier: ^3.0.2
         version: 3.0.2(storybook@10.4.6(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)(@testing-library/dom@10.4.1)(@types/react@19.2.17)(prettier@3.8.4)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))
-      type-fest:
-        specifier: ^5.8.0
-        version: 5.8.0
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -761,6 +761,9 @@ importers:
       '@modelcontextprotocol/hono':
         specifier: ^2.0.0
         version: 2.0.0(@modelcontextprotocol/server@2.0.0)(hono@4.12.30)
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.30.0
+        version: 1.30.0(supports-color@10.2.2)(zod@4.4.3)
       '@modelcontextprotocol/server':
         specifier: ^2.0.0
         version: 2.0.0
@@ -770,6 +773,9 @@ importers:
       '@tiptap/pm':
         specifier: ^3.28.0
         version: 3.28.0
+      '@types/ws':
+        specifier: ^8.18.1
+        version: 8.18.1
       es-toolkit:
         specifier: ^1.47.0
         version: 1.47.0
@@ -794,6 +800,9 @@ importers:
       ws:
         specifier: ^8.18.3
         version: 8.21.0
+      y-protocols:
+        specifier: ^1.0.7
+        version: 1.0.7(yjs@13.6.32)
       yjs:
         specifier: ^13.6.32
         version: 13.6.32
@@ -816,9 +825,6 @@ importers:
       '@modelcontextprotocol/client':
         specifier: ^2.0.0
         version: 2.0.0
-      '@modelcontextprotocol/sdk':
-        specifier: ^1.30.0
-        version: 1.30.0(supports-color@10.2.2)(zod@4.4.3)
       '@storybook/addon-a11y':
         specifier: ^10.4.6
         version: 10.4.6(storybook@10.4.6(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)(@testing-library/dom@10.4.1)(@types/react@19.2.17)(prettier@3.8.4)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))
@@ -840,9 +846,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.3
         version: 19.2.3(@types/react@19.2.17)
-      '@types/ws':
-        specifier: ^8.18.1
-        version: 8.18.1
       '@vitejs/plugin-react-swc':
         specifier: ^4.3.3
         version: 4.3.3(@swc/helpers@0.5.23)(vite@8.2.2(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.7.0)(less@4.5.1)(sass@1.97.3)(stylus@0.62.0(supports-color@10.2.2))(terser@5.39.0)(tsx@4.21.0)(yaml@2.9.0))

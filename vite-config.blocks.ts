@@ -1,11 +1,12 @@
 import type { Plugin, UserConfig } from 'vite'
 
 import react from '@vitejs/plugin-react-swc'
-import { globSync } from 'node:fs'
+import { globSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import preserveDirectives from 'rollup-preserve-directives'
 
 import { createFormatjsSwcPlugin } from './formatjs-plugin.js'
+import tsconfigLib from './tsconfig.lib.json' with { type: 'json' }
 
 interface LibConfigOptions {
   /** Package directory holding `src/`. */
@@ -15,15 +16,7 @@ interface LibConfigOptions {
   plugins?: Plugin[]
 }
 
-const ENTRY_EXCLUDE = [
-  '**/*.d.ts',
-  '**/*.stories.*',
-  '**/*.story-fixtures.*',
-  '**/*.spec.*',
-  '**/*.test.*',
-  '**/__tests__/**',
-  '**/__fixtures__/**',
-]
+const ENTRY_EXCLUDE = ['**/*.d.ts', ...tsconfigLib.exclude]
 
 function libEntries(dir: string) {
   return Object.fromEntries(
@@ -94,6 +87,34 @@ function injectImportedCss(): Plugin {
   }
 }
 
+function realpathOrNull(file: string) {
+  try {
+    return realpathSync(file)
+  } catch {
+    return null
+  }
+}
+
+/** Ships only `name` and `version` when the package imports its own manifest. */
+function packageJsonSubset(dir: string): Plugin {
+  const manifest = realpathSync(path.join(dir, 'package.json'))
+  return {
+    name: 'package-json-subset',
+    enforce: 'pre',
+    transform: {
+      filter: { id: /package\.json(?:\?.*)?$/u },
+      handler(code, id) {
+        if (realpathOrNull(id.split('?')[0] ?? id) !== manifest) return null
+        const { name, version } = JSON.parse(code) as {
+          name: string
+          version: string
+        }
+        return JSON.stringify({ name, version })
+      },
+    },
+  }
+}
+
 /** Rewrites `graphql()` calls against this package's codegen output; only the lib build wants that. */
 const GRAPHQL_CODEGEN_SWC_PLUGIN: [string, Record<string, unknown>] = [
   '@swc-contrib/plugin-graphql-codegen-client-preset',
@@ -115,9 +136,16 @@ export function defineLibConfig({
           ...(lib ? [GRAPHQL_CODEGEN_SWC_PLUGIN] : []),
         ],
       }),
-      ...(lib ? [preserveDirectives() as Plugin, injectImportedCss()] : []),
+      ...(lib
+        ? [
+            preserveDirectives() as Plugin,
+            injectImportedCss(),
+            packageJsonSubset(dir),
+          ]
+        : []),
       ...plugins,
     ],
+    publicDir: lib ? false : undefined,
     build: {
       // vite does not support browserslist - so we have to manually target
       // For now we target the latest versions - to be checked before launching possibly
