@@ -1,0 +1,61 @@
+# {{APP_NAME}}
+
+A [rblocks](https://github.com/BowlingX/rblocks) site: a Next.js app that renders published pages and hosts the editor at `/rblocks/editor`, plus a Docker Compose stack with the rblocks backend (http://localhost:9005), PostgreSQL, RustFS, imgproxy and Mailcrab (http://localhost:1080, catches outgoing mail).
+
+Open the app at `http://localhost:3000`, not `127.0.0.1`: the backend and the S3 store only trust that exact origin.
+
+## Start
+
+```sh
+docker compose up -d
+{{PM_RUN}} dev
+```
+
+`create-app` already migrated the database and created your admin account and the OAuth client the app uses. On a fresh machine, run those steps by hand before `{{PM_RUN}} dev`:
+
+```sh
+docker compose run --rm -T backend migrate --current
+printf '%s' "$ADMIN_PASSWORD" | docker compose run --rm -T backend create-user --email {{ADMIN_EMAIL}} --role admin --password-stdin --exists-ok
+docker compose run --rm -T backend create-oauth-client --client-id {{OAUTH_CLIENT_ID}} --scopes content:read_published,publish:read --json
+```
+
+Put the printed `clientId` and `clientSecret` into `.env` as `BLOCKS_OAUTH_CLIENT_ID` and `BLOCKS_OAUTH_CLIENT_SECRET`.
+
+## Log in
+
+Go to http://localhost:3000/rblocks/editor and sign in with the admin email and password you chose during setup. Password reset and verification mails land in Mailcrab at http://localhost:1080.
+
+## Your first page
+
+In the editor, create a page document with the slug `index`; it becomes the homepage (`/`). Every other slug maps to `/<slug>`. Add a Hello World component, publish the page, and open http://localhost:3000.
+
+## Edit the Hello World component
+
+- `src/lib/cms/schemas/hello-world.schema.ts` declares the component's props with `defineComponent`; the editor form is generated from it.
+- `src/lib/cms/components/hello-world.tsx` renders those props.
+- `src/lib/cms/registry.ts` registers schema and component, `src/lib/cms/document-types.ts` lists which components a page may contain, and `src/rblocks.ts` hands both to `@rblocks/next`.
+
+To add a component, create a schema and a component, register both, and add the schema to the page's `allowedTypes`.
+
+## Connect an AI agent
+
+The MCP endpoint is http://localhost:3000/api/rblocks/mcp. Point an MCP client at it; the OAuth flow signs in through the editor. See the [MCP connectors guide](https://bowlingx.github.io/rblocks/docs/mcp-connectors).
+
+## Upgrading
+
+Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `RBLOCKS_BACKEND_IMAGE` in `.env` to the same release, then:
+
+```sh
+{{PM}} install
+docker compose pull
+docker compose run --rm -T backend migrate --current
+docker compose up -d
+```
+
+Until rblocks ships committed migrations, `migrate --current` re-runs the whole current migration whenever it changed between releases, which recreates the content schema. Export anything you need before upgrading.
+
+## Learn more
+
+- [Next.js integration](https://bowlingx.github.io/rblocks/docs/editor-setup): `defineApp` options, the `BLOCKS_*` variables in `.env` (read by both `docker compose` and the app; `.env.example` shows its shape), paths and the editor service worker.
+- [Deployment](https://bowlingx.github.io/rblocks/docs/self-hosting/deployment): production URLs, S3, imgproxy and SMTP.
+- [Backend CLI](https://bowlingx.github.io/rblocks/docs/self-hosting/cli): everything `docker compose run --rm -T backend <command>` can do.

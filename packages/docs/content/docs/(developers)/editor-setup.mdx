@@ -1,6 +1,48 @@
 ---
-title: Editor Integration
-description: Mount the admin app and wire up registries, custom controls, and translations.
+title: Next.js Integration
+description: Wire a Next.js app to rblocks with @rblocks/next.
 ---
 
-_This page is not written yet._
+`@rblocks/next` renders published pages with caching, serves the editor and the MCP endpoint, and refreshes pages when content is published. `npx @rblocks/create-app` generates the files below; this page explains them so you can wire an existing app.
+
+## Files
+
+| File                                     | Purpose                                                                                        |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `src/rblocks.ts`                         | `defineApp({ componentRegistry, documentTypeRegistry, resolve })`                              |
+| `src/rblocks.client.tsx`                 | `createClient({ componentRegistry, documentTypeRegistry })` exports `Editor` and `McpApp`      |
+| `src/lib/cms/resolve.ts`                 | A `'use server'` module exporting `createResolveAction(createResolvers())`; add resolvers here |
+| `app/page.tsx`, `app/[...slug]/page.tsx` | `PublishedPage` and `publishedPageMetadata` render published documents                         |
+| `app/rblocks/[[...rblocks]]/page.tsx`    | `AppPage` serves the editor at `/rblocks/editor` and the MCP preview at `/rblocks/mcp-app`     |
+| `app/api/rblocks/[...rblocks]/route.ts`  | `createRouteHandler(app)` serves the MCP endpoint, cache revalidation and OAuth metadata       |
+| `src/instrumentation.ts`                 | `createRegister()` subscribes to publish events                                                |
+| `next.config.ts`                         | `createNextConfig({ ...yourConfig })`                                                          |
+
+Everything rblocks serves lives under `/rblocks` and `/api/rblocks`, so it cannot collide with your pages. To move it, pass the same `paths` to `defineApp` and `createNextConfig` and rename the two folders.
+
+## Options
+
+Besides the registries and `resolve`, `defineApp` accepts:
+
+- `schemaRegistry`: pass one when the MCP server should not import your components.
+- `assetMetadataSchema`: extra asset fields for the editor and the MCP server.
+- `homeSlug` (default `index`) and `resolveDocumentHref` for document links.
+- `mcp`: `resourceName`, `uploadAllowedHosts`, `serverInfo`, `allowedHosts`.
+- `onDegraded`: called when a resolver fails during rendering; logs by default.
+
+`publishedPageMetadata(app, segments, map)` takes a mapper from your document meta to Next `Metadata`; by default title and description are used. `<LayoutSymbol app={app} slug="/layout/header" as="header" />` renders a published symbol in a layout.
+
+## Environment
+
+`create-app` writes these into `.env`; all are read on the server.
+
+| Key                                                                                                   | Meaning                                                                    |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `BLOCKS_BASE_URL`, `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL`, `BLOCKS_AUTH_URL`, `BLOCKS_AUTH_ISSUER` | Backend URLs                                                               |
+| `BLOCKS_OAUTH_CLIENT_ID`, `BLOCKS_OAUTH_CLIENT_SECRET`                                                | Machine client that reads published content                                |
+| `BLOCKS_SELF_URL`                                                                                     | Public URL of the app                                                      |
+| `BLOCKS_MCP_RESOURCE`, `BLOCKS_MCP_APP_URL`                                                           | Public MCP and preview URLs; default to `BLOCKS_SELF_URL` plus their paths |
+| `BLOCKS_MCP_APP_SECRET`, `BLOCKS_REVALIDATE_SECRET`                                                   | Secrets of at least 16 characters, required in production                  |
+| `BLOCKS_EDITOR_SW`                                                                                    | Editor service worker: `off` (default), `production` or `on`               |
+
+The [deployment page](/self-hosting/deployment) lists which of these must agree with the backend. `--with service-worker` scaffolds the worker (`src/sw.ts` calling `installServiceWorker`) and sets `BLOCKS_EDITOR_SW=production`.

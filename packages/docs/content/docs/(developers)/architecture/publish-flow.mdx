@@ -127,7 +127,7 @@ A cache type policy ranks statuses (`draft < pending < applying < applied/failed
 
 Publish status changes fire the `publishChanged` GraphQL subscription (topic `publish:all`, gated on `publish_read`). Host apps consume it through `@rblocks/core`: a machine OAuth client (client-credentials, `publish:read` + `content:read_published` scopes) opens a graphql-ws subscription, and `applied` events are hydrated into affected sets using the computed columns `affectedSlugPaths`, `affectedSymbolId`, `previousSlugPath`, and `deletedNode` on `publish_operation`.
 
-`registerCacheInvalidations` maps those sets to cache tags (`page:<slug>`, `variant:<id>`, `symbol:<documentId>`) and POSTs them to the host's revalidate route; the Next.js integration wires this in `instrumentation.ts` and resolves tags via `revalidateTag`.
+`registerCacheInvalidations` maps those sets to cache tags (`page:<slug>`, `variant:<id>`, `symbol:<documentId>`) and POSTs them to the host's revalidate route; `@rblocks/next` wires this through `createRegister()` in `instrumentation.ts` and resolves tags via `revalidateTag`.
 
 ## Related
 

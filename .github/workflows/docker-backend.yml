@@ -8,6 +8,7 @@ on:
       - packages/core/**
       - .dockerignore
       - tsconfig.base.json
+      - tsconfig.lib.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - turbo.json
@@ -19,22 +20,71 @@ on:
       - packages/core/**
       - .dockerignore
       - tsconfig.base.json
+      - tsconfig.lib.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - turbo.json
       - .github/workflows/docker-backend.yml
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to build (empty builds the triggering ref)
+        type: string
+        default: ''
+      version:
+        description: Release version to tag; must equal packages/backend/package.json at ref (empty builds a dev-<sha> image)
+        type: string
+        default: ''
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: ''
+      version:
+        type: string
+        default: ''
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.version || 'dev' }}
   cancel-in-progress: true
 
 env:
   IMAGE_NAME: ghcr.io/bowlingx/rblocks-backend
+  IMAGE_TAGS: |
+    type=sha,prefix=dev-,format=short,enable=${{ inputs.version == '' }}
+    type=semver,pattern={{version}},value=v${{ inputs.version || '0.0.0' }},enable=${{ inputs.version != '' }}
+    type=semver,pattern={{major}}.{{minor}},value=v${{ inputs.version || '0.0.0' }},enable=${{ inputs.version != '' }}
+    type=semver,pattern={{major}},value=v${{ inputs.version || '0.0.0' }},enable=${{ inputs.version != '' && !startsWith(inputs.version, '0.') }}
 
 jobs:
+  version:
+    name: Resolve version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - id: resolve
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$RELEASE_VERSION" ]; then
+            manifest=$(node -p "require('./packages/backend/package.json').version")
+            if [ "$manifest" != "$RELEASE_VERSION" ]; then
+              echo "::error::version $RELEASE_VERSION does not match packages/backend/package.json ($manifest)"
+              exit 1
+            fi
+            echo "version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.0.0-dev.$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build (${{ matrix.arch }})
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +101,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: docker/setup-buildx-action@v4
         id: setup-buildx
@@ -86,7 +138,8 @@ jobs:
         id: meta
         with:
           images: ${{ env.IMAGE_NAME }}
-          tags: type=sha,prefix=dev-,format=short
+          flavor: latest=auto
+          tags: ${{ env.IMAGE_TAGS }}
 
       - uses: docker/build-push-action@v7
         id: build
@@ -94,12 +147,60 @@ jobs:
           context: .
           file: packages/backend/Dockerfile
           platforms: ${{ matrix.platform }}
+          build-args: RBLOCKS_VERSION=${{ needs.version.outputs.version }}
           outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=${{ github.event_name != 'pull_request' }}
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,scope=${{ matrix.arch }}
+
+      - uses: docker/build-push-action@v7
+        if: matrix.arch == 'amd64'
+        with:
+          context: .
+          file: packages/backend/Dockerfile
+          target: runner
+          platforms: ${{ matrix.platform }}
+          build-args: RBLOCKS_VERSION=${{ needs.version.outputs.version }}
+          load: true
+          tags: rblocks-backend:smoke
+          cache-from: type=gha,scope=${{ matrix.arch }}
+
+      - name: Check the image reports its version
+        if: matrix.arch == 'amd64'
+        run: docker run --rm rblocks-backend:smoke --version | grep -qxF "${{ needs.version.outputs.version }}"
+
+      - uses: pnpm/action-setup@v6
+        if: matrix.arch == 'amd64' && github.event_name == 'pull_request'
+
+      - uses: actions/setup-node@v7
+        if: matrix.arch == 'amd64' && github.event_name == 'pull_request'
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Scaffold an app and bootstrap the stack with the smoke image
+        if: matrix.arch == 'amd64' && github.event_name == 'pull_request'
+        env:
+          RBLOCKS_ADMIN_EMAIL: admin@example.com
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @rblocks/create-app run build-lib
+          RBLOCKS_ADMIN_PASSWORD=$(openssl rand -hex 12)
+          export RBLOCKS_ADMIN_PASSWORD
+          node packages/create-app/dist/cli.js "$RUNNER_TEMP/stack" --no-interaction --skip-install --backend-image rblocks-backend:smoke
+          cd "$RUNNER_TEMP/stack"
+          grep -q '^BLOCKS_OAUTH_CLIENT_ID=.' .env && grep -q '^BLOCKS_OAUTH_CLIENT_SECRET=.' .env
+          curl -fsS http://localhost:9005/healthz | grep -q "\"version\":\"${{ needs.version.outputs.version }}\""
+          client_id=$(sed -n 's/^BLOCKS_OAUTH_CLIENT_ID=//p' .env)
+          client_secret=$(sed -n 's/^BLOCKS_OAUTH_CLIENT_SECRET=//p' .env)
+          curl -fsS -X POST http://localhost:9005/api/auth/oauth2/token \
+            -d grant_type=client_credentials -d "client_id=$client_id" -d "client_secret=$client_secret" \
+            -d scope=content:read_published -d resource=http://localhost:9005 | grep -q access_token
+          docker compose run --rm -T backend migrate --current
+          docker compose up -d
+          docker compose down -v
 
       - name: Save digest
         if: github.event_name != 'pull_request'
@@ -116,7 +217,7 @@ jobs:
 
   merge:
     name: Merge multi-arch manifest
-    needs: build
+    needs: [version, build]
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request'
     permissions:
@@ -140,11 +241,17 @@ jobs:
         id: meta
         with:
           images: ${{ env.IMAGE_NAME }}
-          tags: type=sha,prefix=dev-,format=short
+          flavor: latest=auto
+          tags: ${{ env.IMAGE_TAGS }}
 
       - name: Create and push multi-arch manifest
         run: |
-          docker buildx imagetools create \
-            -t ${{ steps.meta.outputs.tags }} \
-            ${{ env.IMAGE_NAME }}@$(cat /tmp/digest/amd64.txt) \
-            ${{ env.IMAGE_NAME }}@$(cat /tmp/digest/arm64.txt)
+          read -ra tags <<< "$(jq -r '.tags[] | "-t " + .' <<< "$DOCKER_METADATA_OUTPUT_JSON" | tr '\n' ' ')"
+          docker buildx imagetools create "${tags[@]}" \
+            "${{ env.IMAGE_NAME }}@$(cat /tmp/digest/amd64.txt)" \
+            "${{ env.IMAGE_NAME }}@$(cat /tmp/digest/arm64.txt)"
+
+      - name: Check the published image reports its version
+        run: |
+          image=$(jq -r '.tags[0]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          docker run --rm "$image" --version | grep -qxF "${{ needs.version.outputs.version }}"

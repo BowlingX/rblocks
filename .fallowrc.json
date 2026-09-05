@@ -7,7 +7,9 @@
     "**/schema.graphql",
     "packages/core/public/**",
     "packages/mcp/public/**",
-    "packages/docs/public/**"
+    "packages/docs/public/**",
+    "packages/create-app/.variants/**",
+    "packages/create-app/templates/features/*/files/**"
   ],
   "dynamicallyLoaded": [
     "packages/docs/content/**/*.mdx",
@@ -18,15 +20,25 @@
     "packages/backend/nft-prune.ts",
     "packages/next-integration/src/sw.ts",
     "scripts/generate-third-party-notices.mts",
-    "dev-import-loader.mjs"
+    "dev-import-loader.mjs",
+    "packages/create-app/templates/**",
+    "packages/create-app/scripts/check-templates.mts"
   ],
   "workspaces": {
-    "packages": ["packages/*"]
+    "packages": [
+      "packages/*"
+    ]
   },
-  "publicPackages": ["@rblocks/core"],
+  "publicPackages": [
+    "@rblocks/core",
+    "@rblocks/mcp",
+    "@rblocks/next"
+  ],
   "duplicates": {
     "ignoreImports": true,
-    "ignore": ["packages/docs/src/components/examples/**"]
+    "ignore": [
+      "packages/docs/src/components/examples/**"
+    ]
   },
   "audit": {
     "deadCodeBaseline": "fallow-baselines/dead-code.json",
@@ -56,12 +68,20 @@
     "hono",
     "@serwist/cli",
     "badge-maker",
-    "@dotenvx/dotenvx"
+    "@dotenvx/dotenvx",
+    "@rblocks/backend",
+    "serwist",
+    "@serwist/next",
+    "@apollo/client"
   ],
   "health": {
     "thresholdOverrides": [
       {
-        "files": ["**/*.spec.*", "**/*.test.*", "**/*.stories.*"],
+        "files": [
+          "**/*.spec.*",
+          "**/*.test.*",
+          "**/*.stories.*"
+        ],
         "maxUnitSize": 2000,
         "reason": "Vitest describe() and Storybook play() blocks are structural wrappers, not unit-size risk; complexity and CRAP checks stay active for these files."
       }

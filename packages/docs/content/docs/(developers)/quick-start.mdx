@@ -1,7 +1,64 @@
 ---
 title: Quick Start
 description: Run rblocks locally and build your first block.
-icon: Rocket
 ---
 
-_This page is not written yet._
+You need Node.js 22 or newer with pnpm, npm or yarn, and Docker with Docker Compose.
+
+<Callout>
+  The bootstrap command supports these package managers and runtimes only. A
+  manual install guide will follow.
+</Callout>
+
+<Steps>
+
+<Step>
+
+### Create a site
+
+```sh
+npx @rblocks/create-app my-site
+```
+
+The command scaffolds a Next.js app, starts the backend with Docker Compose and creates your admin account. Add `--with service-worker` for an installable editor. For unattended runs pass `--no-interaction` together with `--admin-email` and `RBLOCKS_ADMIN_PASSWORD`.
+
+</Step>
+
+<Step>
+
+### Start the app
+
+```sh
+cd my-site
+pnpm dev
+```
+
+</Step>
+
+<Step>
+
+### Publish your first page
+
+Open http://localhost:3000/rblocks/editor and sign in. Create a page with the slug `index`, add the Hello World component, publish it and open http://localhost:3000.
+
+</Step>
+
+<Step>
+
+### Build your own block
+
+- `src/lib/cms/schemas/hello-world.schema.ts` declares the props with `defineComponent`; the editor form is generated from it.
+- `src/lib/cms/components/hello-world.tsx` renders them.
+- `src/lib/cms/registry.ts` registers both, and `src/lib/cms/document-types.ts` lists which components a page may contain.
+
+Copy the pair, register the new schema and component, and add the schema to the page's `allowedTypes`.
+
+</Step>
+
+</Steps>
+
+## Next steps
+
+- [Next.js Integration](/editor-setup) explains the generated files.
+- [MCP Connectors](/mcp-connectors): your app already serves an MCP endpoint at `/api/rblocks/mcp`.
+- [Deployment](/self-hosting/deployment) when you go to production.

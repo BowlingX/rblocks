@@ -6,6 +6,8 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { defineConfig } from 'vite'
 
+import { nodeExternals } from '../../vite-config.blocks.ts'
+
 const mediainfoDir = dirname(
   createRequire(import.meta.url).resolve('mediainfo.js/package.json'),
 )
@@ -67,8 +69,7 @@ export default defineConfig({
     minify: false,
     sourcemap: true,
     rolldownOptions: {
-      external: (id) =>
-        !id.startsWith('.') && !id.startsWith('/') && !id.startsWith('#'),
+      external: nodeExternals(['@rblocks/cli-kit']),
       output: {
         entryFileNames: '[name].js',
       },

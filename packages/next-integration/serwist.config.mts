@@ -6,7 +6,7 @@ const buildId = readFileSync('.next/BUILD_ID', 'utf8').trim()
 export default serwist({
   swSrc: 'src/sw.ts',
   swDest: 'public/sw.js',
-  globPatterns: ['public/editor/**'],
+  globPatterns: ['public/rblocks/editor/**'],
   precachePrerendered: false,
   esbuildOptions: { banner: { js: `// build ${buildId}` } },
 })

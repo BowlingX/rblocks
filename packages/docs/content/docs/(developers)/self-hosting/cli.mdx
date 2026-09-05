@@ -3,4 +3,58 @@ title: CLI
 description: 'The rblocks ops CLI: migrations, users, and OAuth clients.'
 ---
 
-_This page is not written yet._
+The backend image ships the `rblocks` ops CLI. Any container argument other than `server` runs it with the server's environment:
+
+```sh
+docker compose run --rm -T backend <command> [options]
+```
+
+`-T` disables the pseudo-terminal so you can pipe secrets on stdin.
+
+## `rblocks --version`
+
+Prints the version the image was built from; needs no database.
+
+## `rblocks migrate`
+
+Applies un-executed committed migrations. They are hash-tracked and lock-protected, so running it on every deploy is safe.
+
+`--current` also applies the uncommitted migration in `migrations/current`. Whenever its content changed since the last run, it runs again and starts by dropping the app schemas. Apps created with `create-app` use this variant until the backend ships committed migrations.
+
+Required environment: `OWNER_DATABASE_URL`, `DB_ROLE_CLIENT`, `DB_ROLE_ANON`, `DB_ROLE_USER`, `DB_ROLE_CLIENT_PASSWORD`.
+
+## `rblocks create-user`
+
+Creates a user with a verified email address.
+
+```sh
+printf '%s' "$ADMIN_PASSWORD" | docker compose run --rm -T backend \
+  create-user --email admin@example.com --role admin --password-stdin --exists-ok
+```
+
+| Option                                    | Meaning                                          |
+| ----------------------------------------- | ------------------------------------------------ |
+| `--email <email>`                         | Sign-in email address.                           |
+| `--role <role>`                           | `user`, `publisher` or `admin` (default `user`). |
+| `--name <name>`                           | Display name (default: the email local part).    |
+| `--password <value>` / `--password-stdin` | Password as an argument or on stdin.             |
+| `--exists-ok`                             | Exit successfully when the user already exists.  |
+
+## `rblocks create-oauth-client`
+
+Creates a `client_credentials` OAuth client, for example the app's service client. The secret is printed exactly once.
+
+```sh
+docker compose run --rm -T backend \
+  create-oauth-client --client-id my-app-web --scopes content:read_published,publish:read --json
+```
+
+| Option                 | Meaning                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `--client-id <id>`     | Client id (default: generated).                                              |
+| `--name <name>`        | Display name (default: the client id).                                       |
+| `--scopes <scopes>`    | Comma-separated scopes (default: all).                                       |
+| `--redirect-uri <uri>` | Redirect URI, repeatable.                                                    |
+| `--json`               | Print `{"clientId","clientSecret"}` on stdout; status messages go to stderr. |
+
+Exits with code 3 when the client id already exists; secrets are never rotated implicitly.

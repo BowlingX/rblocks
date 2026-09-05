@@ -1,0 +1,131 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { describe, expect, test } from 'vitest'
+
+import type { RunOptions, Runner } from './run.ts'
+
+import { bootstrap, parseClientJson } from './bootstrap.ts'
+
+interface Call {
+  args: string[]
+  options: RunOptions
+}
+
+interface Outcome {
+  status: number
+  stdout?: string
+  stderr?: string
+}
+
+const commandOf = (args: string[]) =>
+  (args[1] === 'run' ? args[5] : args[1]) ?? ''
+
+function fakeRunner(outcomes: Record<string, Outcome> = {}) {
+  const calls: Call[] = []
+  const run: Runner = (_command, args, options) => {
+    calls.push({ args, options })
+    return { stdout: '', stderr: '', status: 0, ...outcomes[commandOf(args)] }
+  }
+  return { calls, run }
+}
+
+function project() {
+  const dir = mkdtempSync(path.join(tmpdir(), 'bootstrap-'))
+  writeFileSync(
+    path.join(dir, '.env'),
+    'BLOCKS_SELF_URL=http://localhost:3000\n# BLOCKS_OAUTH_CLIENT_ID=\n# BLOCKS_OAUTH_CLIENT_SECRET=\n',
+  )
+  return dir
+}
+
+const healthy = () =>
+  Promise.resolve(
+    new Response(JSON.stringify({ status: 'ok', version: '0.3.2' })),
+  )
+
+function options(dir: string, run: Runner, fetchFn = healthy) {
+  return {
+    dir,
+    appName: 'my-site',
+    admin: { email: 'admin@example.com', password: 'hunter22' },
+    oauthClientId: 'my-site-web',
+    run,
+    log: () => {},
+    fetchFn: fetchFn as unknown as typeof fetch,
+    sleep: () => Promise.resolve(),
+  }
+}
+
+const clientJson = {
+  status: 0,
+  stdout: 'status\n{"clientId":"my-site-web","clientSecret":"s3cret"}\n',
+}
+
+describe('bootstrap', () => {
+  test('runs migrate, create-user, create-oauth-client and starts the backend', async () => {
+    const dir = project()
+    const { calls, run } = fakeRunner({ 'create-oauth-client': clientJson })
+    const result = await bootstrap(options(dir, run))
+    expect(result).toEqual({
+      client: { clientId: 'my-site-web', clientSecret: 's3cret' },
+      version: '0.3.2',
+    })
+    expect(calls.map((call) => call.args.join(' '))).toEqual([
+      'compose up -d pod postgres rustfs rustfs-init imgproxy mailcrab',
+      'compose run --rm -T backend migrate --current',
+      'compose run --rm -T backend create-user --email admin@example.com --role admin --password-stdin --exists-ok',
+      'compose run --rm -T backend create-oauth-client --client-id my-site-web --name my-site web --scopes content:read_published,publish:read --json',
+      'compose up -d backend',
+    ])
+    expect(calls[2]?.options.input).toBe('hunter22')
+    expect(calls[3]?.options.capture).toBe(true)
+    expect(readFileSync(path.join(dir, '.env'), 'utf8')).toBe(
+      'BLOCKS_SELF_URL=http://localhost:3000\nBLOCKS_OAUTH_CLIENT_ID=my-site-web\nBLOCKS_OAUTH_CLIENT_SECRET=s3cret\n',
+    )
+  })
+
+  test('explains reused volumes when the oauth client exists', async () => {
+    const { run } = fakeRunner({
+      'create-oauth-client': {
+        status: 3,
+        stderr:
+          'OAuth client "my-site-web" already exists; choose a different --client-id',
+      },
+    })
+    await expect(bootstrap(options(project(), run))).rejects.toThrow(
+      'docker compose down -v',
+    )
+  })
+
+  test('fails when a compose step fails', async () => {
+    const { run } = fakeRunner({ migrate: { status: 1 } })
+    await expect(bootstrap(options(project(), run))).rejects.toThrow(
+      'migrate --current failed',
+    )
+  })
+
+  test('gives up when the backend never becomes healthy', async () => {
+    const { run } = fakeRunner({ 'create-oauth-client': clientJson })
+    let clock = 0
+    const never = () => Promise.reject(new Error('ECONNREFUSED'))
+    await expect(
+      bootstrap({
+        ...options(project(), run, never),
+        now: () => (clock += 70_000),
+      }),
+    ).rejects.toThrow('did not become healthy')
+  })
+})
+
+describe('parseClientJson', () => {
+  test('takes the last line and validates the shape', () => {
+    expect(
+      parseClientJson('noise\n{"clientId":"a","clientSecret":"b"}\n'),
+    ).toEqual({ clientId: 'a', clientSecret: 'b' })
+    expect(() => parseClientJson('{"clientId":"a"}')).toThrow(
+      'client id and secret',
+    )
+    expect(() => parseClientJson('')).toThrow('client id and secret')
+  })
+})

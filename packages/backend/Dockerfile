@@ -14,6 +14,7 @@ RUN --mount=type=cache,id=pnpm-store-backend,target=/root/.local/share/pnpm/stor
     pnpm install --frozen-lockfile
 COPY --from=pruner /app/out/full/ .
 COPY tsconfig.base.json ./tsconfig.base.json
+COPY tsconfig.lib.json ./tsconfig.lib.json
 COPY vite-config.blocks.ts ./vite-config.blocks.ts
 COPY formatjs-plugin.ts ./formatjs-plugin.ts
 RUN npx turbo@2.10.5 run build --filter=@rblocks/backend...
@@ -59,11 +60,14 @@ RUN printf '#!/bin/sh\ncd /app/packages/backend || exit 1\nexec node dist/cli.js
 
 WORKDIR /app/packages/backend
 USER 10001:10001
+ARG RBLOCKS_VERSION=0.0.0-dev
 ENV ENV=/app/packages/backend/container-profile.sh \
     RBLOCKS_CLI_NAME=rblocks \
+    RBLOCKS_VERSION=$RBLOCKS_VERSION \
     NODE_ENV=production
 
-LABEL org.opencontainers.image.licenses=MPL-2.0
+LABEL org.opencontainers.image.licenses=MPL-2.0 \
+      org.opencontainers.image.source=https://github.com/BowlingX/rblocks
 
 EXPOSE 9005
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

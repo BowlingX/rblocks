@@ -520,20 +520,17 @@ describe('createMcpRouteHandler MCP Apps', () => {
     const client = await connect(VALID, { app: APP })
     const result = await client.callTool({ name: 'preview_nonce' })
     const { nonce } = result.structuredContent as { nonce: string }
-    const verify = createMcpAppVerifyHandler(
-      APP.secret,
-      'https://app.example.com',
-    )
+    const verify = createMcpAppVerifyHandler(APP)
     const url = `https://app.example.com${MCP_APP_VERIFY_PATH}?n=`
     expect(verify(new Request(url + encodeURIComponent(nonce))).status).toBe(
       204,
     )
     expect(verify(new Request(`${url}forged`)).status).toBe(403)
     expect(
-      createMcpAppVerifyHandler(
-        'another-secret-long-enough',
-        'https://app.example.com',
-      )(new Request(url + encodeURIComponent(nonce))).status,
+      createMcpAppVerifyHandler({
+        ...APP,
+        secret: 'another-secret-long-enough',
+      })(new Request(url + encodeURIComponent(nonce))).status,
     ).toBe(403)
     await client.close()
   })

@@ -122,6 +122,14 @@ const GRAPHQL_CODEGEN_SWC_PLUGIN: [string, Record<string, unknown>] = [
 ]
 
 /** Shared lib build: one ES module per source file, externals kept, formatjs ids and CSS imports attached. */
+export function nodeExternals(bundled: string[] = []) {
+  return (id: string) =>
+    !id.startsWith('.') &&
+    !id.startsWith('/') &&
+    !id.startsWith('#') &&
+    !bundled.includes(id)
+}
+
 export function defineLibConfig({
   dir,
   mode,

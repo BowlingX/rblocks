@@ -1,0 +1,29 @@
+import { describe, expect, test } from 'vitest'
+
+import { resolvePaths } from './paths.js'
+
+describe('resolvePaths', () => {
+  test('derives every mount from the two prefixes', () => {
+    expect(resolvePaths()).toEqual({
+      api: '/api/rblocks',
+      pages: '/rblocks',
+      mcp: '/api/rblocks/mcp',
+      mcpAppVerify: '/api/rblocks/mcp-app/verify',
+      revalidate: '/api/rblocks/revalidate',
+      protectedResource: '/api/rblocks/oauth-protected-resource',
+      editor: '/rblocks/editor',
+      mcpApp: '/rblocks/mcp-app',
+      editorManifest: '/rblocks/editor/manifest.webmanifest',
+    })
+  })
+
+  test('accepts custom prefixes and trims trailing slashes', () => {
+    const paths = resolvePaths({ api: '/api/cms/', pages: '/cms' })
+    expect(paths.mcp).toBe('/api/cms/mcp')
+    expect(paths.editor).toBe('/cms/editor')
+  })
+
+  test('rejects prefixes without a leading slash', () => {
+    expect(() => resolvePaths({ api: 'api' })).toThrow('must start with')
+  })
+})

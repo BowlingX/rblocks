@@ -17,6 +17,7 @@ RUN --mount=type=cache,id=pnpm-store-next-integration,target=/root/.local/share/
     pnpm install --frozen-lockfile
 COPY --from=pruner /app/out/full/ .
 COPY tsconfig.base.json ./tsconfig.base.json
+COPY tsconfig.lib.json ./tsconfig.lib.json
 COPY vite-config.blocks.ts ./vite-config.blocks.ts
 COPY formatjs-plugin.ts ./formatjs-plugin.ts
 COPY next-config.blocks.mjs ./next-config.blocks.mjs

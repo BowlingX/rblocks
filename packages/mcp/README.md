@@ -4,24 +4,24 @@ MCP server that exposes rblocks to AI agents: document CRUD and tree operations,
 
 ## Install
 
-The package is published privately under the `@rblocks` npm organization. Installing it needs an npm account with access to the scope, or a read-only granular access token in `~/.npmrc`.
+New projects start with `npx @rblocks/create-app my-site`; `@rblocks/next` depends on this package and mounts its endpoints, so apps rarely install it directly.
 
 ```sh
-pnpm add @rblocks/core @rblocks/mcp
+pnpm add @rblocks/mcp
 ```
 
 Peer dependencies: `react` 19 and `@apollo/client` 4 (the same copy `@rblocks/core` uses).
 
 ## Entry points
 
-- `@rblocks/mcp` (server only): `createMcpEndpoints` returns Web-standard `Request` handlers for the MCP endpoint, the OAuth protected-resource metadata and the MCP Apps verify route. Mount them from Node route handlers; the module pulls in `hono`, `ws` and `node:*`.
+- `@rblocks/mcp` (server only): `createMcpEndpoints` returns Web-standard `Request` handlers for the MCP endpoint, the OAuth protected-resource metadata and the MCP Apps verify route. With Next.js, `@rblocks/next` mounts them under `/api/rblocks`; elsewhere, mount them from Node route handlers. The module pulls in `hono`, `ws` and `node:*`.
 - `@rblocks/mcp/web` (browser): `WebMcpServer`, rendered as a child of the editor `Main`, plus the GraphQL documents the tools use.
-- `@rblocks/mcp/app` (browser): `McpApp`, the MCP Apps preview page a host mounts at `/mcp-app`.
+- `@rblocks/mcp/app` (browser): `McpApp`, the MCP Apps preview page; `@rblocks/next` serves it at `/rblocks/mcp-app`.
 
 ## Documentation
 
 - MCP connectors and deployment: https://bowlingx.github.io/rblocks/docs/mcp-connectors
-- Repository: https://github.com/BowlingX/rblocks (the reference host app is `packages/next-integration`)
+- Repository: https://github.com/BowlingX/rblocks (the demo app is `packages/next-integration`)
 
 ## Preview app stories
 

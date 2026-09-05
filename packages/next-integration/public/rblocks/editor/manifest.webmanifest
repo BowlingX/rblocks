@@ -1,0 +1,29 @@
+{
+  "id": "/rblocks/editor",
+  "name": "rblocks Editor",
+  "short_name": "Editor",
+  "description": "Content editor for the rblocks CMS",
+  "start_url": "/rblocks/editor",
+  "scope": "/rblocks/editor",
+  "display": "standalone",
+  "background_color": "#0B0B0D",
+  "theme_color": "#0B0B0D",
+  "icons": [
+    {
+      "src": "/rblocks/editor/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/rblocks/editor/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/rblocks/editor/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

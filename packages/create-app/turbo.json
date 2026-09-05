@@ -1,0 +1,24 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "lint-ts": {
+      "inputs": ["src/**", "scripts/**", "templates/**", "tsconfig.json"]
+    },
+    "qa": {
+      "inputs": [
+        "src/**",
+        "scripts/**",
+        "templates/**",
+        ".oxlintrc.json",
+        "tsconfig.json"
+      ]
+    },
+    "test": {
+      "inputs": ["src/**", "templates/**", "vitest.config.*"]
+    },
+    "test-ci": {
+      "inputs": ["src/**", "templates/**", "vitest.config.*"]
+    }
+  }
+}

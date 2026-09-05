@@ -1,0 +1,74 @@
+import { Main } from '@rblocks/core/app'
+import { McpApp as McpAppShell } from '@rblocks/mcp/app'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { resolve } from '../__fixtures__/app.js'
+import { Editor } from './editor.js'
+import { createClient } from './index.js'
+import { McpApp } from './mcp-app.js'
+
+vi.mock('@rblocks/core/app', () => ({ Main: vi.fn(() => null) }))
+vi.mock('@rblocks/mcp/app', () => ({ McpApp: vi.fn(() => null) }))
+vi.mock('@rblocks/mcp/web', () => ({ WebMcpServer: vi.fn(() => null) }))
+
+const registry = {}
+const editorProps = {
+  baseURL: 'http://localhost:9005',
+  resolve,
+  homeSlug: 'index',
+  serviceWorker: { url: '/sw.js', scope: '/rblocks/editor', enabled: false },
+}
+const previewProps = {
+  resolve,
+  editorPath: '/rblocks/editor',
+  homeSlug: 'index',
+  verifyUrl: '/api/rblocks/mcp-app/verify',
+}
+
+describe('createClient', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('binds the registries into the editor and preview components', () => {
+    const client = createClient({
+      componentRegistry: registry,
+      webMcp: false,
+    })
+    const editor = client.Editor(editorProps)
+    expect(editor.type).toBe(Editor)
+    expect(editor.props).toMatchObject({
+      ...editorProps,
+      componentRegistry: registry,
+    })
+    expect(client.McpApp(previewProps).type).toBe(McpApp)
+  })
+
+  it('renders Main with the WebMCP server and a default href resolver', () => {
+    renderToStaticMarkup(
+      <Editor {...editorProps} componentRegistry={registry} />,
+    )
+    const props = vi.mocked(Main).mock.calls[0]?.[0]
+    expect(props?.serviceWorker).toEqual(editorProps.serviceWorker)
+    expect(props?.resolveDocumentHref?.({ slugPath: 'index' } as never)).toBe(
+      '/',
+    )
+    expect(props?.children).not.toBeNull()
+    renderToStaticMarkup(
+      <Editor {...editorProps} componentRegistry={registry} webMcp={false} />,
+    )
+    expect(vi.mocked(Main).mock.calls[1]?.[0].children).toBeNull()
+  })
+
+  it('renders the preview app with the editor and verify locations', () => {
+    renderToStaticMarkup(
+      <McpApp {...previewProps} componentRegistry={registry} />,
+    )
+    expect(vi.mocked(McpAppShell).mock.calls[0]?.[0]).toMatchObject({
+      editorUrl: '/rblocks/editor',
+      verifyUrl: previewProps.verifyUrl,
+      registry,
+    })
+  })
+})

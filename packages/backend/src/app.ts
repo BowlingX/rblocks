@@ -14,6 +14,7 @@ import type { auth } from './lib/auth.js'
 import { registerAssetDownloadRoute } from './assets/download-route.js'
 import { registerAssetProxyRoute } from './assets/proxy-route.js'
 import { config } from './config.js'
+import { RBLOCKS_VERSION } from './version.js'
 
 type AuthApi = (typeof auth)['api']
 
@@ -42,7 +43,7 @@ export function createApp(
   auth: AuthInstance,
   upgradeWebSocket?: UpgradeWebSocket,
 ) {
-  app.get('/healthz', (c) => c.json({ status: 'ok' }))
+  app.get('/healthz', (c) => c.json({ status: 'ok', version: RBLOCKS_VERSION }))
 
   const publicCors = cors({ origin: '*' })
   const trustedCors = cors({

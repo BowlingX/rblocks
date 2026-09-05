@@ -17,14 +17,16 @@
     "build": "turbo run build",
     "fix": "turbo run fix fix-root",
     "fix-root": "oxfmt scripts && oxlint --fix scripts",
-    "badges": "node scripts/generate-badges.mts"
+    "badges": "node scripts/generate-badges.mts",
+    "release": "super-release",
+    "release:dry": "super-release --dry-run"
   },
   "devDependencies": {
+    "@storybook/addon-vitest": "^10.4.6",
     "@swc-contrib/plugin-graphql-codegen-client-preset": "0.32.0",
     "@types/node": "^25.6.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@storybook/addon-vitest": "^10.4.6",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/browser-playwright": "^4.1.11",
     "badge-maker": "^6.0.0",
@@ -36,8 +38,7 @@
     "rollup-preserve-directives": "^1.1.3",
     "super-release": "^1.13.2",
     "turbo": "^2.10.5",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-7": "npm:typescript@^7.0.2",
+    "typescript": "^7.0.2",
     "vite": "^8.2.2",
     "vitest": "^4.1.11"
   },

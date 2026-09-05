@@ -45,7 +45,7 @@ export const demoCopy = {
   },
   cta: {
     headline: 'Build your first block in five minutes.',
-    command: 'pnpm add @rblocks/core',
+    command: 'npx @rblocks/create-app my-site',
     buttonLabel: 'Start the quickstart',
   },
 } as const

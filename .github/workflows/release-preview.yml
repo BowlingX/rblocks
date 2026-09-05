@@ -1,0 +1,28 @@
+name: Release preview
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: release-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  preview:
+    name: Release preview
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: bowlingx/super-release@v1
+        with:
+          preview: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

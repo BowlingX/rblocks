@@ -1,0 +1,121 @@
+import { revalidateTag } from 'next/cache'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { defineTestApp } from '../__fixtures__/app.js'
+import { createRouteHandler } from './index.js'
+
+vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }))
+
+const site = defineTestApp()
+const handlers = createRouteHandler(site)
+const origin = 'http://localhost:3000'
+
+function call(
+  method: keyof typeof handlers,
+  path: string,
+  init: RequestInit = {},
+) {
+  const segments = path
+    .replace(/^\/api\/rblocks\//u, '')
+    .replace(/\?.*$/u, '')
+    .split('/')
+  return handlers[method](
+    new Request(`${origin}${path}`, {
+      method,
+      headers: { host: 'localhost:3000' },
+      ...init,
+    }),
+    { params: Promise.resolve({ rblocks: segments }) },
+  )
+}
+
+function challengeScopes(header: string | null) {
+  const match = /scope="([^"]*)"/u.exec(header ?? '')
+  return (match?.[1] ?? '').split(' ').filter(Boolean)
+}
+
+describe('createRouteHandler', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('challenges unauthenticated MCP requests with the metadata URL', async () => {
+    const response = await call('POST', '/api/rblocks/mcp', {
+      headers: { host: 'localhost:3000', 'content-type': 'application/json' },
+      body: '{}',
+    })
+    expect(response.status).toBe(401)
+    expect(response.headers.get('www-authenticate')).toContain(
+      'resource_metadata="http://localhost:3000/.well-known/oauth-protected-resource/api/rblocks/mcp"',
+    )
+  })
+
+  it('advertises the scopes the metadata document supports, including offline_access', async () => {
+    const challenge = (
+      await call('POST', '/api/rblocks/mcp', {
+        headers: { host: 'localhost:3000', 'content-type': 'application/json' },
+        body: '{}',
+      })
+    ).headers.get('www-authenticate')
+    const metadata = (await (
+      await call('GET', '/api/rblocks/oauth-protected-resource/api/rblocks/mcp')
+    ).json()) as { resource: string; scopes_supported: string[] }
+    expect(challengeScopes(challenge)).toEqual(metadata.scopes_supported)
+    expect(challengeScopes(challenge)).toContain('offline_access')
+    expect(metadata.resource).toBe('http://localhost:3000/api/rblocks/mcp')
+  })
+
+  it('answers browser preflight on the MCP endpoint', async () => {
+    const response = await call('OPTIONS', '/api/rblocks/mcp')
+    expect(response.status).toBe(204)
+    expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  })
+
+  it('serves the metadata document through the well-known rewrite', async () => {
+    const response = await handlers.GET(
+      new Request(
+        `${origin}/.well-known/oauth-protected-resource/api/rblocks/mcp`,
+      ),
+      {
+        params: Promise.resolve({
+          rblocks: ['oauth-protected-resource', 'api', 'rblocks', 'mcp'],
+        }),
+      },
+    )
+    expect(response.status).toBe(200)
+  })
+
+  it('refuses forged preview nonces', async () => {
+    const response = await call('GET', '/api/rblocks/mcp-app/verify?n=forged')
+    expect(response.status).toBe(403)
+  })
+
+  it('guards and applies revalidation', async () => {
+    expect((await call('POST', '/api/rblocks/revalidate')).status).toBe(401)
+    const response = await call('POST', '/api/rblocks/revalidate', {
+      headers: {
+        host: 'localhost:3000',
+        authorization: `Bearer ${site.env.BLOCKS_REVALIDATE_SECRET}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ tags: ['page:/index'] }),
+    })
+    expect(response.status).toBe(200)
+    expect(revalidateTag).toHaveBeenCalledWith('page:/index', 'default')
+  })
+
+  it('answers 404 for unknown routes and 405 for wrong methods', async () => {
+    expect((await call('GET', '/api/rblocks/nope')).status).toBe(404)
+    const wrong = await call('GET', '/api/rblocks/revalidate')
+    expect(wrong.status).toBe(405)
+    expect(wrong.headers.get('allow')).toBe('POST')
+  })
+
+  it('explains a route file mounted under another prefix', async () => {
+    await expect(
+      handlers.GET(new Request(`${origin}/api/other/mcp`), {
+        params: Promise.resolve({ rblocks: ['mcp'] }),
+      }),
+    ).rejects.toThrow('paths.api is /api/rblocks')
+  })
+})

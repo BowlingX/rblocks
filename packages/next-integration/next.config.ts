@@ -1,27 +1,20 @@
 import type { NextConfig } from 'next'
 
+import { createNextConfig } from '@rblocks/next/config'
 import path from 'node:path'
 
 import { withBlocksCore } from '../../next-config.blocks.mjs'
-import { HOME_SLUG } from './src/lib/cms/routing'
 
 const nextConfig: NextConfig = withBlocksCore({
-  redirects: () =>
-    Promise.resolve([
-      { source: `/${HOME_SLUG}`, destination: '/', permanent: true },
-    ]),
-  cacheComponents: true,
-  cacheLife: {
-    'cms-unreachable': { revalidate: 5 },
-    'cms-absent': { revalidate: 60 },
-    'cms-degraded': { revalidate: 30 },
-  },
-  partialPrefetching: true,
-  output: 'standalone',
-  outputFileTracingRoot: path.join(__dirname, '../..'),
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  ...createNextConfig({
+    partialPrefetching: true,
+    output: 'standalone',
+    outputFileTracingRoot: path.join(__dirname, '../..'),
+    typescript: {
+      ignoreBuildErrors: true,
+    },
+  }),
+  transpilePackages: ['@rblocks/next'],
 })
 
 export default nextConfig

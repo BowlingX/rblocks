@@ -1,3 +1,12 @@
+import {
+  ConflictError,
+  isInteractive,
+  parseCliArgs,
+  promptText,
+  splitList,
+  usageError,
+} from '@rblocks/cli-kit'
+
 import type { CreateOAuthClientResult } from '../lib/oauth-clients/create-client.js'
 
 import {
@@ -5,14 +14,13 @@ import {
   generateClientId,
 } from '../lib/oauth-clients/create-client.js'
 import { OAUTH_SCOPES } from '../lib/oauth-scopes.js'
-import { isInteractive, promptText } from './lib/prompt.js'
-import { parseCliArgs, PROG, usageError } from './lib/usage.js'
+import { PROG } from './lib/prog.js'
 
 export const help = `Usage: ${PROG} create-oauth-client [options]
 
 Create an OAuth client for the client_credentials grant (machine-to-machine).
 The client secret is generated and printed exactly once; store it securely.
-Fails if the client id already exists (secrets are never rotated implicitly).
+Fails with exit code 3 if the client id already exists (secrets are never rotated implicitly).
 
 Options:
   --client-id <id>      Client id (default: generated; prompted when interactive)
@@ -28,13 +36,7 @@ Requires the full backend environment (database configuration).
 `
 
 export function resolveScopes(raw?: string) {
-  const scopes =
-    raw === undefined
-      ? OAUTH_SCOPES
-      : raw
-          .split(',')
-          .map((scope) => scope.trim())
-          .filter(Boolean)
+  const scopes = raw === undefined ? OAUTH_SCOPES : splitList(raw)
   try {
     assertValidScopes(scopes)
   } catch (error) {
@@ -93,7 +95,7 @@ export async function run(argv: string[]) {
       redirectUris: values['redirect-uri'],
     })
     if (!result.created) {
-      throw new Error(
+      throw new ConflictError(
         `OAuth client "${result.clientId}" already exists; choose a different --client-id`,
       )
     }

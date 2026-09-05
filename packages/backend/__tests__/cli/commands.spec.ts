@@ -1,42 +1,10 @@
+import { UsageError } from '@rblocks/cli-kit'
 import { describe, expect, test } from 'vitest'
 
 import { resolveScopes } from '#cli/create-oauth-client.js'
 import { requiredIdentity, resolveRole } from '#cli/create-user.js'
-import { applyKeystroke } from '#cli/lib/prompt.js'
-import { missingFlagsError, parseCliArgs, UsageError } from '#cli/lib/usage.js'
+import { parseMigrateArgs } from '#cli/migrate.js'
 import { OAUTH_SCOPES, PUBLISH_READ_SCOPE } from '#lib/oauth-scopes.js'
-
-describe('applyKeystroke', () => {
-  test('appends printable characters', () => {
-    expect(applyKeystroke('ab', 'c')).toEqual({ action: 'edit', value: 'abc' })
-  })
-
-  test('removes the last character on backspace and delete', () => {
-    expect(applyKeystroke('abc', '\u007F')).toEqual({
-      action: 'edit',
-      value: 'ab',
-    })
-    expect(applyKeystroke('abc', '\b')).toEqual({ action: 'edit', value: 'ab' })
-    expect(applyKeystroke('', '\u007F')).toEqual({ action: 'edit', value: '' })
-  })
-
-  test('submits on carriage return, newline, and ctrl-d', () => {
-    expect(applyKeystroke('x', '\r')).toEqual({ action: 'submit' })
-    expect(applyKeystroke('x', '\n')).toEqual({ action: 'submit' })
-    expect(applyKeystroke('x', '\u0004')).toEqual({ action: 'submit' })
-  })
-
-  test('interrupts on ctrl-c', () => {
-    expect(applyKeystroke('x', '\u0003')).toEqual({ action: 'interrupt' })
-  })
-
-  test('ignores other control characters', () => {
-    expect(applyKeystroke('x', '\u0001')).toEqual({
-      action: 'edit',
-      value: 'x',
-    })
-  })
-})
 
 describe('resolveRole', () => {
   test('defaults to the default role', () => {
@@ -73,6 +41,17 @@ describe('requiredIdentity', () => {
   })
 })
 
+describe('parseMigrateArgs', () => {
+  test('applies committed migrations only by default', () => {
+    expect(parseMigrateArgs([])).toEqual({ current: false })
+    expect(parseMigrateArgs(['--current'])).toEqual({ current: true })
+  })
+
+  test('rejects unknown flags as a usage error', () => {
+    expect(() => parseMigrateArgs(['--shadow'])).toThrow(UsageError)
+  })
+})
+
 describe('resolveScopes', () => {
   test('defaults to all configured scopes', () => {
     expect(resolveScopes()).toEqual(OAUTH_SCOPES)
@@ -87,17 +66,5 @@ describe('resolveScopes', () => {
   test('rejects unknown scopes as a usage error', () => {
     expect(() => resolveScopes('bogus:scope')).toThrow(UsageError)
     expect(() => resolveScopes('bogus:scope')).toThrow('bogus:scope')
-  })
-})
-
-describe('usage helpers', () => {
-  test('parseCliArgs wraps parse failures as usage errors', () => {
-    expect(() => parseCliArgs({ args: ['--bogus'], options: {} })).toThrow(
-      UsageError,
-    )
-  })
-
-  test('missingFlagsError names the missing flags', () => {
-    expect(missingFlagsError(['--email']).message).toContain('--email')
   })
 })

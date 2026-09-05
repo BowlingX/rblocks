@@ -4,10 +4,10 @@ The rblocks framework: the schema system (`defineComponent`, fields), the visual
 
 ## Install
 
-The package is published privately under the `@rblocks` npm organization. Installing it needs an npm account with access to the scope, or a read-only granular access token in `~/.npmrc`.
+New projects start with `npx @rblocks/create-app my-site`, which installs this package together with `@rblocks/next` and the matching backend image.
 
 ```sh
-pnpm add @rblocks/core @rblocks/mcp
+pnpm add @rblocks/core @rblocks/next
 ```
 
 Peer dependencies: `react` and `react-dom` 19. Import `@rblocks/core/style.css` once in the root layout; everything else is a subpath entry such as `@rblocks/core/schema`, `@rblocks/core/app` or `@rblocks/core/cms/static`. The package ships prebuilt ESM with type declarations and runs in Next.js 16 without `transpilePackages`.
@@ -15,4 +15,5 @@ Peer dependencies: `react` and `react-dom` 19. Import `@rblocks/core/style.css` 
 ## Documentation
 
 - Docs: https://bowlingx.github.io/rblocks
-- Repository: https://github.com/BowlingX/rblocks (the reference host app is `packages/next-integration`)
+- Next.js integration: `@rblocks/next` (https://bowlingx.github.io/rblocks/docs/editor-setup)
+- Repository: https://github.com/BowlingX/rblocks (the demo app is `packages/next-integration`)

@@ -1,6 +1,6 @@
 {
   "name": "@rblocks/core",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Schema-first collaborative React CMS framework",
   "homepage": "https://bowlingx.github.io/rblocks",
   "license": "MPL-2.0",
@@ -108,7 +108,7 @@
     "access": "restricted"
   },
   "scripts": {
-    "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\"",
+    "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\" && mkdir -p dist/ui/theme/color-schemes && cp src/ui/theme/color-schemes/*.css dist/ui/theme/color-schemes/",
     "intl:extract": "formatjs extract 'src/{app,cms,editor,errors,fields,tiptap,ui}/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --ignore '**/*.stories.*' --out-file lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
     "intl:compile": "formatjs compile lang/de.json --ast --out-file src/app/intl/locales/messages/de.json && formatjs compile lang/en.json --ast --out-file src/app/intl/locales/messages/en.json",
     "lint-ts": "tsc --noEmit",
@@ -208,8 +208,7 @@
     "playwright": "^1.61.0",
     "storybook": "10.4.6",
     "storybook-addon-rtl": "^3.0.2",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-7": "npm:typescript@^7.0.2",
+    "typescript": "^7.0.2",
     "vite": "^8.2.2",
     "vitest": "^4.1.11"
   },

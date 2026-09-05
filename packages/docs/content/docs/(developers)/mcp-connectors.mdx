@@ -1,123 +1,52 @@
 ---
 title: MCP Connectors
-description: The tools the MCP server exposes and the wiring to connect Claude, ChatGPT, and other clients.
+description: Connect AI clients to rblocks and enable tools in the editor.
 ---
 
-rblocks exposes an MCP server at `/api/mcp` on the frontend origin. Clients discover it, identify
-themselves, and complete an OAuth login with user consent. There is no manual client setup. What
-agents can do once connected is covered in [AI Agents](/agents).
+Connect Claude, ChatGPT or another MCP client to `https://your-app.example.com/api/rblocks/mcp`, then sign in and approve access. Clients register automatically. See [AI Agents](/agents) for what agents can do with rblocks.
 
-A client identifies itself with a **Client ID Metadata Document** where it has one: its `client_id`
-is an HTTPS URL serving its own metadata, so the name and redirect URIs it claims are backed by
-domain ownership. Claude, Claude Code, ChatGPT and VS Code all publish one. Anything else falls back
-to **dynamic registration**, which is self-asserted and unverified; those rows are purged after
-`OAUTH_CLIENT_RETENTION_DAYS` if they never reach consent. Either way the consent screen offers only
-the scopes the signed-in user holds themselves.
+## Permissions and tools
 
-## Tools
+Every connection includes read access; write tools need the matching scope, and users cannot grant more than they have. `offline_access` keeps a connection active for up to 30 days without a new login.
 
-Every connection carries the read scopes; write tools appear only when the token includes the
-matching write scope, and the consent screen withholds anything the signed-in user cannot grant
-themselves.
+| Scope                         | Tools                                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content:read` + `asset:read` | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `find_assets`, `describe_asset_metadata`¹ |
+| `content:write`               | `create_document`, `edit_document`, `create_variant`, `update_variant`, `manage_tree` for pages, symbols and templates                      |
+| `asset:write`                 | `upload_asset`, `finish_asset_upload`, `update_asset`, `manage_tree` for assets                                                             |
 
-| Scope                                       | Tools                                                                                                                                       |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content:read` + `asset:read` (every token) | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `find_assets`, `describe_asset_metadata`¹ |
-| + `content:write`                           | `create_document`, `edit_document`, `create_variant`, `update_variant`, and `manage_tree` on the page, symbol and template trees            |
-| + `asset:write`                             | `upload_asset`, `finish_asset_upload`, `update_asset`, and `manage_tree` on the asset tree                                                  |
+¹ When the workspace defines an [asset metadata schema](/schema/assets).
 
-¹ Registered only when the workspace defines an [asset metadata schema](/schema/assets).
+Changes follow the editor's [publish flow](/architecture/publish-flow); MCP tools do not publish.
 
-Structural changes queue [publish operations](/architecture/publish-flow) exactly as the editor
-does; nothing here publishes.
-
-Users should grant `offline_access` when connecting: access tokens are short-lived, and the
-refreshed connection survives up to 30 days of inactivity.
-
-### Uploading
-
-`upload_asset` has two modes. With a `sourceUrl`, the server fetches the bytes itself (capped at
-100 MB, SSRF-guarded, narrowable via `uploadAllowedHosts` on `createMcpEndpoints`, identifying
-itself as `rblocks-mcp/<version>` for hosts that allow-list user agents); this is the only mode
-that works from shell-less clients like claude.ai and ChatGPT.
-
-With `contentType` and `sizeBytes` instead, it returns a presigned PUT for the caller to upload
-directly and confirm with `finish_asset_upload`, which suits large files.
+`upload_asset` either fetches a `sourceUrl` on the server (up to 100 MB, restrict hosts with `mcp.uploadAllowedHosts`) or, given `contentType` and `sizeBytes`, returns a presigned PUT URL to finish with `finish_asset_upload`.
 
 ## In the browser (WebMCP)
 
-Agent browsers that implement [WebMCP](https://developer.chrome.com/docs/ai/webmcp) let a page
-register tools directly with the tab through `document.modelContext`. The editor can expose its
-live context this way, which the remote server cannot see: mount `WebMcpServer` from
-`@rblocks/mcp/web` as a child of `Main`.
+[WebMCP](https://developer.chrome.com/docs/ai/webmcp) lets browser agents work with the open editor, including its selection and live document. `createClient` enables it by default (`webMcp: false` turns it off); a custom setup mounts `<WebMcpServer />` from `@rblocks/mcp/web` inside `Main`.
 
-```tsx
-import { Main } from '@rblocks/core/app'
-import { WebMcpServer } from '@rblocks/mcp/web'
+| Tool                                    | Purpose                                                          |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| `get_editor_context`                    | Read the current route, open document, sync state and selection. |
+| `get_open_document`                     | Read the live document while it is open.                         |
+| `list_components`, `describe_component` | Discover available components and their schemas.                 |
+| `edit_open_document`                    | Apply edits as one undo step. Requires `content:write`.          |
 
-;<Main {...props}>
-  <WebMcpServer />
-</Main>
-```
-
-| Tool                                    | Reports                                                                                                                                      |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_editor_context`                    | The route (`kind` and `rowId` as the server tools take them), the open document and its sync state, drilled-into symbols, the selected node. |
-| `get_open_document`                     | The shown document live from the editing session, in the shape `get_document` returns; registered only while a document is open.             |
-| `list_components`, `describe_component` | The component catalogue, exactly as the server tools describe it.                                                                            |
-| `edit_open_document`                    | The same ops as `edit_document`, applied to the shown document as one undo step; registered only for users holding `content:write`.          |
-
-The tools run as the signed-in user. While `edit_open_document` writes, the touched nodes carry
-an editing marker labelled "via WebMCP" for everyone in the room, the editing user included. Only browsers with a native `modelContext` register anything (Chrome: enable
-`chrome://flags/#enable-webmcp-testing`); there is no polyfill. Inspect the registration with
-`await document.modelContext.getTools()` in DevTools. The [demo](/demo) registers the same tools
-against its in-memory document; hosts without an auth client pass `canEdit` to
-`WebMcpServer` instead of relying on the session.
+Tools run as the signed-in user and need a browser with WebMCP support; in Chrome enable `chrome://flags/#enable-webmcp-testing`. Try it in the [Demo](/demo).
 
 ## Rendered previews (MCP Apps)
 
-`render_document` and `preview_component` attach an [MCP Apps](https://modelcontextprotocol.io/extensions/apps)
-view: a host that supports the extension renders the page, one node or a seeded component
-inline, scaled onto a canvas, with a fullscreen mode that uses the editor's preview frame. The
-view is the app's own `/mcp-app` route (`McpApp` from `@rblocks/mcp/app`), framed by a small
-inline shell, so the site's components, styles and resolvers render exactly as published; the
-document JSON is fetched by the view through the same authenticated MCP session, never through
-the browser. The toolbar renders before the first snapshot arrives and stays put across
-reloads: refresh re-resolves the row and returns the new content in one round trip, so a
-rename or a new default variant lands without remounting the frame. A document that has been
-removed from every tree still renders its retained content, behind a `Deleted` badge. Hosts
-without the extension, and Claude, which does not yet allow nested frames, get a link to the
-editor preview instead. The page only renders once its parent proves it is
-connected to this server: the app asks for a signed nonce through the MCP session and checks it
-against `MCP_APP_VERIFY_PATH` (`/api/mcp-app/verify`, mounted from `createMcpEndpoints().appVerify`)
-on its own origin, so a foreign page framing `/mcp-app` gets nothing to render.
+`render_document` and `preview_component` show pages, nodes or components inline in clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps), using your components, styles and resolvers. Other clients receive an editor preview link. `@rblocks/next` serves the preview at `/rblocks/mcp-app`.
 
-## Deployment wiring
+## Deployment
 
-The flow spans two origins: the Next.js app (MCP resource) and the backend (authorization
-server). Every URL must agree **exactly**.
+The app serves MCP; the backend handles authentication.
 
-| Variable                     | Package          | Value in production                                                                                                               |
-| ---------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `BLOCKS_MCP_RESOURCE`        | next-integration | Public URL of the MCP endpoint, e.g. `https://app.example.com/api/mcp`; the URL users paste into their MCP client.                |
-| `BLOCKS_MCP_APP_URL`         | next-integration | Public URL of the preview page; defaults to `BLOCKS_SELF_URL` + `/mcp-app`. Must be HTTPS for Claude.                             |
-| `BLOCKS_MCP_APP_SECRET`      | next-integration | Signs the single-use nonces the preview page verifies; at least 16 characters. Required when serving in production.               |
-| `MCP_RESOURCES`              | backend          | JSON array that must contain `BLOCKS_MCP_RESOURCE` verbatim.                                                                      |
-| `BLOCKS_AUTH_URL`            | next-integration | Public base URL of the auth server, e.g. `https://api.example.com/api/auth`.                                                      |
-| `BLOCKS_AUTH_ISSUER`         | next-integration | Must equal the backend's `AUTH_ISSUER`.                                                                                           |
-| `AUTH_AUDIENCE`              | backend          | Public backend origin, e.g. `https://api.example.com`.                                                                            |
-| `ALLOWED_HOSTS`              | backend          | Must include the public backend host.                                                                                             |
-| `TRUSTED_ORIGINS`            | backend          | Cookie-flow origins (the app itself). MCP clients need **no** entry.                                                              |
-| `CIMD_ENABLED`               | backend          | Accept Client ID Metadata Documents. Defaults to true; set false to force every client through dynamic registration.              |
-| `TRUSTED_PROXY_HEADERS`      | backend          | Derive the request origin from `x-forwarded-host` / `-proto`. Defaults to false; enable only behind a proxy that overwrites both. |
-| `SESSION_RETENTION_DAYS`     | backend          | Grace before an expired session row is swept. Defaults to 1.                                                                      |
-| `OAUTH_TOKEN_RETENTION_DAYS` | backend          | Grace before an expired OAuth token row is swept. Defaults to 7.                                                                  |
+| Variable                | Where   | Value                                                                     |
+| ----------------------- | ------- | ------------------------------------------------------------------------- |
+| `BLOCKS_MCP_RESOURCE`   | App     | Public MCP URL; defaults to `BLOCKS_SELF_URL` plus `/api/rblocks/mcp`     |
+| `MCP_RESOURCES`         | Backend | JSON array containing exactly that URL                                    |
+| `BLOCKS_MCP_APP_URL`    | App     | Public preview URL; defaults to `BLOCKS_SELF_URL` plus `/rblocks/mcp-app` |
+| `BLOCKS_MCP_APP_SECRET` | App     | At least 16 characters; required in production                            |
 
-Operational notes:
-
-- Behind a proxy, forward the original `Host` header; the MCP endpoint validates it against
-  `BLOCKS_MCP_RESOURCE`.
-- If a WAF fronts either origin, allowlist Anthropic's egress range `160.79.104.0/21`; clients
-  allow only ~10 seconds for the connection handshake.
-- Stale anonymous client registrations are purged daily after `OAUTH_CLIENT_RETENTION_DAYS`
-  (default 30); registration is rate-limited per IP.
+Forward the original `Host` header through your proxy: the endpoint validates it against `BLOCKS_MCP_RESOURCE`. MCP clients need no entry in `TRUSTED_ORIGINS`.

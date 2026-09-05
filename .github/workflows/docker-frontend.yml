@@ -7,8 +7,10 @@ on:
       - packages/next-integration/**
       - packages/core/**
       - packages/mcp/**
+      - packages/next/**
       - .dockerignore
       - tsconfig.base.json
+      - tsconfig.lib.json
       - next-config.blocks.mjs
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -21,6 +23,7 @@ on:
       - packages/core/**
       - .dockerignore
       - tsconfig.base.json
+      - tsconfig.lib.json
       - next-config.blocks.mjs
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -78,7 +81,7 @@ jobs:
                 "id": "pnpm-store-next-integration"
               }
             }
-          skip-extraction: ${{ steps.pnpm-store-cache.outputs.cache-hit == 'true' && steps.turbopack-cache.outputs.cache-hit == 'true' }}
+          skip-extraction: ${{ steps.pnpm-store-cache.outputs.cache-hit == 'true' }}
 
       - uses: docker/login-action@v4
         if: github.event_name != 'pull_request'
@@ -169,5 +172,5 @@ jobs:
         run: |
           docker buildx imagetools create \
             -t ${{ steps.meta.outputs.tags }} \
-            ${{ env.IMAGE_NAME }}@$(cat /tmp/digest/amd64.txt) \
-            ${{ env.IMAGE_NAME }}@$(cat /tmp/digest/arm64.txt)
+            "${{ env.IMAGE_NAME }}@$(cat /tmp/digest/amd64.txt)" \
+            "${{ env.IMAGE_NAME }}@$(cat /tmp/digest/arm64.txt)"
