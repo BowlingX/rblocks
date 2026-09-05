@@ -30,7 +30,7 @@
     "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/browser-playwright": "^4.1.11",
     "badge-maker": "^6.0.0",
-    "fallow": "^3.17.0",
+    "fallow": "^3.22.0",
     "oxfmt": "^0.63.0",
     "oxlint": "^1.78.0",
     "oxlint-tailwindcss": "^1.10.0",

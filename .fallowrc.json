@@ -25,20 +25,12 @@
     "packages/create-app/scripts/check-templates.mts"
   ],
   "workspaces": {
-    "packages": [
-      "packages/*"
-    ]
+    "packages": ["packages/*"]
   },
-  "publicPackages": [
-    "@rblocks/core",
-    "@rblocks/mcp",
-    "@rblocks/next"
-  ],
+  "publicPackages": ["@rblocks/core", "@rblocks/mcp", "@rblocks/next"],
   "duplicates": {
     "ignoreImports": true,
-    "ignore": [
-      "packages/docs/src/components/examples/**"
-    ]
+    "ignore": ["packages/docs/src/components/examples/**"]
   },
   "audit": {
     "deadCodeBaseline": "fallow-baselines/dead-code.json",
@@ -72,16 +64,13 @@
     "@rblocks/backend",
     "serwist",
     "@serwist/next",
-    "@apollo/client"
+    "@apollo/client",
+    "react-dom"
   ],
   "health": {
     "thresholdOverrides": [
       {
-        "files": [
-          "**/*.spec.*",
-          "**/*.test.*",
-          "**/*.stories.*"
-        ],
+        "files": ["**/*.spec.*", "**/*.test.*", "**/*.stories.*"],
         "maxUnitSize": 2000,
         "reason": "Vitest describe() and Storybook play() blocks are structural wrappers, not unit-size risk; complexity and CRAP checks stay active for these files."
       }
