@@ -23,12 +23,8 @@ Every prompt has a flag and an environment variable, so the command also runs un
 | `--skip-docker`     | `RBLOCKS_SKIP_DOCKER=1`          | Do not start or provision the Docker stack                                 |
 | `--no-interaction`  | `RBLOCKS_NO_INTERACTION=1`       | Never prompt; missing required values fail with a usage error              |
 
-Each release of `@rblocks/create-app` pins the exact `@rblocks/core`, `@rblocks/next` and backend image versions it was released with; they are read from this package's own manifest at scaffold time.
+Each release pins the `@rblocks/core`, `@rblocks/next` and backend image versions it was built with.
 
 ## Optional features
 
-`templates/features/<name>/` holds an overlay: `feature.json` declares package.json merges, gitignore lines, environment keys and a README section, and `files/` is copied over the base template. The first feature is `service-worker`, the installable editor shell.
-
-## Development
-
-`pnpm lint-ts` type-checks the CLI and scaffolds every template variant into `.variants/` to type-check it against the built `@rblocks/core`, `@rblocks/mcp` and `@rblocks/next` (run through turbo so the libraries are built first). `pnpm test` covers the scaffolding, secret generation, argument parsing and the Docker orchestration with a recorded runner.
+`--with service-worker` adds an installable editor shell that stays available offline. Without `--with`, the command asks about each feature interactively.

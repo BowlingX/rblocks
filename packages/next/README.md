@@ -1,3 +1,3 @@
 # @rblocks/next
 
-Next.js integration for rblocks: one catch-all API route for the MCP endpoint, the MCP preview verification, the protected-resource metadata and cache revalidation; published page rendering with the cache policy; the editor and MCP preview pages; and the `next.config`, instrumentation and service worker helpers. `npx @rblocks/create-app my-site` wires all of it.
+Next.js integration for rblocks: published page rendering with caching, the editor and MCP preview pages, and one API route for the MCP endpoint and cache revalidation. `npx @rblocks/create-app my-site` wires it up; the [Next.js integration guide](https://bowlingx.github.io/rblocks/docs/editor-setup) explains the files.

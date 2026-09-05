@@ -2,7 +2,7 @@
 
 The self-hostable rblocks backend: GraphQL API (PostGraphile) over Postgres, Hocuspocus real-time collaboration server, S3 asset pipeline with imgproxy, background workers, database migrations, and the `rblocks` ops CLI.
 
-Ships as `ghcr.io/bowlingx/rblocks-backend` (multi-arch: linux/amd64 and linux/arm64). Release tags follow the backend package version (`0.1.0`, `0.1`, `latest`); pushes to `develop` publish `dev-<sha>` snapshots. `docker run --rm ghcr.io/bowlingx/rblocks-backend:<tag> --version` prints the version, and `GET /healthz` returns it as `version`.
+Ships as `ghcr.io/bowlingx/rblocks-backend` for linux/amd64 and linux/arm64; the [deployment guide](https://bowlingx.github.io/rblocks/docs/self-hosting/deployment) covers tags and upgrades.
 
 ## Ops CLI
 

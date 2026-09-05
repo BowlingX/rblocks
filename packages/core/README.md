@@ -10,7 +10,7 @@ New projects start with `npx @rblocks/create-app my-site`, which installs this p
 pnpm add @rblocks/core @rblocks/next
 ```
 
-Peer dependencies: `react` and `react-dom` 19. Import `@rblocks/core/style.css` once in the root layout; everything else is a subpath entry such as `@rblocks/core/schema`, `@rblocks/core/app` or `@rblocks/core/cms/static`. The package ships prebuilt ESM with type declarations and runs in Next.js 16 without `transpilePackages`.
+Peer dependencies: `react` and `react-dom` 19. Import `@rblocks/core/style.css` once in the root layout; everything else is a subpath entry such as `@rblocks/core/schema`, `@rblocks/core/app` or `@rblocks/core/cms/static`.
 
 ## Documentation
 

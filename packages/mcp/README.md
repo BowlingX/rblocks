@@ -14,7 +14,7 @@ Peer dependencies: `react` 19 and `@apollo/client` 4 (the same copy `@rblocks/co
 
 ## Entry points
 
-- `@rblocks/mcp` (server only): `createMcpEndpoints` returns Web-standard `Request` handlers for the MCP endpoint, the OAuth protected-resource metadata and the MCP Apps verify route. With Next.js, `@rblocks/next` mounts them under `/api/rblocks`; elsewhere, mount them from Node route handlers. The module pulls in `hono`, `ws` and `node:*`.
+- `@rblocks/mcp` (server only): `createMcpEndpoints` returns Web-standard `Request` handlers for the MCP endpoint, the OAuth protected-resource metadata and the MCP Apps verify route. With Next.js, `@rblocks/next` mounts them under `/api/rblocks`; elsewhere, mount them from Node route handlers.
 - `@rblocks/mcp/web` (browser): `WebMcpServer`, rendered as a child of the editor `Main`, plus the GraphQL documents the tools use.
 - `@rblocks/mcp/app` (browser): `McpApp`, the MCP Apps preview page; `@rblocks/next` serves it at `/rblocks/mcp-app`.
 
@@ -23,6 +23,6 @@ Peer dependencies: `react` 19 and `@apollo/client` 4 (the same copy `@rblocks/co
 - MCP connectors and deployment: https://bowlingx.github.io/rblocks/docs/mcp-connectors
 - Repository: https://github.com/BowlingX/rblocks (the demo app is `packages/next-integration`)
 
-## Preview app stories
+## Development
 
-`pnpm --filter @rblocks/mcp storybook` opens the preview app's stories, which drive the real app through the SDK's `AppBridge` on an in-memory transport (the `transport` prop of `McpApp`); `pnpm --filter @rblocks/mcp test` runs them headless next to the unit specs.
+`pnpm --filter @rblocks/mcp storybook` opens the preview app's stories; `pnpm --filter @rblocks/mcp test` runs them headless next to the unit specs.
