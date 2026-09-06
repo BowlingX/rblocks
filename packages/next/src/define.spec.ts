@@ -50,6 +50,6 @@ describe('defineApp', () => {
   test('reports degraded renders to the console by default', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     defineTestApp().onDegraded('page "/x"', [])
-    expect(error).toHaveBeenCalledWith('[blocks] page "/x" degraded:', [])
+    expect(error).toHaveBeenCalledWith('[rblocks] page "/x" degraded:', [])
   })
 })

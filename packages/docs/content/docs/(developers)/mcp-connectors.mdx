@@ -3,7 +3,18 @@ title: MCP Connectors
 description: Connect AI clients to rblocks and enable tools in the editor.
 ---
 
-Connect Claude, ChatGPT or another MCP client to `https://your-app.example.com/api/rblocks/mcp`, then sign in and approve access. Clients register automatically. See [AI Agents](/agents) for what agents can do with rblocks.
+Connect Claude, ChatGPT or another [MCP](https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro)
+client to `https://your-app.example.com/api/rblocks/mcp`.
+See [AI Agents](/agents) for what agents can do with rblocks.
+
+You can also use the MCP server while developing locally (e.g. here with claude)
+
+```bash
+claude mcp add rblocks --transport http http://localhost:3000/api/rblocks/mcp
+```
+
+This can help you establish an agentic workflow where you can validate created components / or generate example pages
+with how your components will look.
 
 ## Permissions and tools
 
@@ -17,13 +28,14 @@ Every connection includes read access; write tools need the matching scope, and 
 
 ¹ When the workspace defines an [asset metadata schema](/schema/assets).
 
-Changes follow the editor's [publish flow](/architecture/publish-flow); MCP tools do not publish.
+Changes follow the editor's [publish flow](/architecture/publish-flow); MCP tools currently do not support any publishing.
 
-`upload_asset` either fetches a `sourceUrl` on the server (up to 100 MB, restrict hosts with `mcp.uploadAllowedHosts`) or, given `contentType` and `sizeBytes`, returns a presigned PUT URL to finish with `finish_asset_upload`.
+`upload_asset` either fetches a `sourceUrl` on the server (up to 100 MB, restrict hosts with `mcp.uploadAllowedHosts`)
+or, given `contentType` and `sizeBytes`, returns a presigned PUT URL to finish with `finish_asset_upload`.
 
 ## In the browser (WebMCP)
 
-[WebMCP](https://developer.chrome.com/docs/ai/webmcp) lets browser agents work with the open editor, including its selection and live document. `createClient` enables it by default (`webMcp: false` turns it off); a custom setup mounts `<WebMcpServer />` from `@rblocks/mcp/web` inside `Main`.
+[WebMCP](https://developer.chrome.com/docs/ai/webmcp) lets browser agents work with the open editor, including its selection and live document.
 
 | Tool                                    | Purpose                                                          |
 | --------------------------------------- | ---------------------------------------------------------------- |
@@ -36,17 +48,4 @@ Tools run as the signed-in user and need a browser with WebMCP support; in Chrom
 
 ## Rendered previews (MCP Apps)
 
-`render_document` and `preview_component` show pages, nodes or components inline in clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps), using your components, styles and resolvers. Other clients receive an editor preview link. `@rblocks/next` serves the preview at `/rblocks/mcp-app`.
-
-## Deployment
-
-The app serves MCP; the backend handles authentication.
-
-| Variable                | Where   | Value                                                                     |
-| ----------------------- | ------- | ------------------------------------------------------------------------- |
-| `BLOCKS_MCP_RESOURCE`   | App     | Public MCP URL; defaults to `BLOCKS_SELF_URL` plus `/api/rblocks/mcp`     |
-| `MCP_RESOURCES`         | Backend | JSON array containing exactly that URL                                    |
-| `BLOCKS_MCP_APP_URL`    | App     | Public preview URL; defaults to `BLOCKS_SELF_URL` plus `/rblocks/mcp-app` |
-| `BLOCKS_MCP_APP_SECRET` | App     | At least 16 characters; required in production                            |
-
-Forward the original `Host` header through your proxy: the endpoint validates it against `BLOCKS_MCP_RESOURCE`. MCP clients need no entry in `TRUSTED_ORIGINS`.
+`render_document` and `preview_component` show pages, nodes or components inline in clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps), using your components, styles and resolvers.

@@ -71,7 +71,7 @@ export interface App<
 }
 
 const logDegraded: DegradedReporter = (scope, failures) => {
-  console.error(`[blocks] ${scope} degraded:`, failures)
+  console.error(`[rblocks] ${scope} degraded:`, failures)
 }
 
 function serviceWorkerOptions(

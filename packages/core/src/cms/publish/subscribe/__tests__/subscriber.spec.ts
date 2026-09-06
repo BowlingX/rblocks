@@ -151,9 +151,9 @@ describe('createSubscriber url callback', () => {
       String(args[0] ?? '').includes('connect attempt'),
     )
     expect(attemptLogs.map((c: unknown[]) => String(c[0]))).toEqual([
-      '[blocks] subscriber connect attempt (1)',
-      '[blocks] subscriber connect attempt (2)',
-      '[blocks] subscriber connect attempt (3)',
+      '[rblocks] subscriber connect attempt (1)',
+      '[rblocks] subscriber connect attempt (2)',
+      '[rblocks] subscriber connect attempt (3)',
     ])
   })
 })

@@ -1,6 +1,7 @@
 # @rblocks/core
 
-The rblocks framework: the schema system (`defineComponent`, fields), the visual editor, the Yjs-based collaboration runtime, and the UI kit. Framework-agnostic React 19, hosted by an app such as the one `npx @rblocks/create-app my-app` scaffolds.
+This is the rblocks core framework and includes the visual editor, Yjs-based collaboration runtime, and the UI kit.
+The core package is Framework-agnostic and can be used with any React 19-compatible framework.
 
 ## Install
 

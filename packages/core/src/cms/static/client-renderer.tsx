@@ -29,7 +29,7 @@ function prepare<TRegistry extends SchemaRegistry>(
   return prepareStaticRender(options).then(
     ({ node }): RenderState => ({ status: 'ready', node }),
     (error: unknown): RenderState => {
-      console.error('[blocks] static preview render failed:', error)
+      console.error('[rblocks] static preview render failed:', error)
       return { status: 'error' }
     },
   )

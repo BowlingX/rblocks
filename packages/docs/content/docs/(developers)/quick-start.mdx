@@ -5,11 +5,6 @@ description: Run rblocks locally and build your first block.
 
 You need Node.js 22 or newer with pnpm, npm or yarn, and Docker with Docker Compose.
 
-<Callout>
-  The bootstrap command supports these package managers and runtimes only. A
-  manual install guide will follow.
-</Callout>
-
 <Steps>
 
 <Step>
@@ -47,11 +42,8 @@ Open http://localhost:3000/rblocks/editor and sign in. Create a page with the sl
 
 ### Build your own block
 
-- `src/lib/cms/schemas/hello-world.schema.ts` declares the props with `defineComponent`; the editor form is generated from it.
-- `src/lib/cms/components/hello-world.tsx` renders them.
-- `src/lib/cms/registry.ts` registers both, and `src/lib/cms/document-types.ts` lists which components a page may contain.
-
-Copy the pair, register the new schema and component, and add the schema to the page's `allowedTypes`.
+To get a better understanding, have a look at `src/lib/cms/schemas/hello-world.schema.ts` and
+`src/lib/cms/components/hello-world.tsx`. You can find out more about schema definitions [here](/schema).
 
 </Step>
 
@@ -59,6 +51,5 @@ Copy the pair, register the new schema and component, and add the schema to the 
 
 ## Next steps
 
-- [Next.js Integration](/editor-setup) explains the generated files.
 - [MCP Connectors](/mcp-connectors): your app already serves an MCP endpoint at `/api/rblocks/mcp`.
 - [Deployment](/self-hosting/deployment) when you go to production.

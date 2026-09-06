@@ -45,7 +45,7 @@ async function loadPublishedDocument(
   } catch (err) {
     if (!isProductionBuild()) throw new PublishedDocumentUnavailableError(err)
     console.error(
-      '[blocks] CMS unreachable during build, prerendering degraded:',
+      '[rblocks] CMS unreachable during build, prerendering degraded:',
       err,
     )
     return FAILED

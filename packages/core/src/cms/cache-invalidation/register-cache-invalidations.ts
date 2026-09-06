@@ -66,7 +66,7 @@ export function registerCacheInvalidations(
       })
     },
     error: (err) => {
-      console.error('[blocks] publishChanged subscription error:', err)
+      console.error('[rblocks] publishChanged subscription error:', err)
     },
     complete: () => {},
   })
@@ -81,7 +81,7 @@ export function registerCacheInvalidations(
       void handleVariantChanged(payload, { invalidateTags })
     },
     error: (err) => {
-      console.error('[blocks] documentVariantChanged subscription error:', err)
+      console.error('[rblocks] documentVariantChanged subscription error:', err)
     },
     complete: () => {},
   })
@@ -137,7 +137,7 @@ export async function handlePublishApplied(
       ...hydrated.affectedSymbolIds.map(symbolCacheTag),
     ])
   } catch (err) {
-    console.error('[blocks] failed to hydrate publish', publishId, err)
+    console.error('[rblocks] failed to hydrate publish', publishId, err)
   }
 }
 
@@ -157,7 +157,7 @@ export function makePostInvalidator(
     })
     if (!res.ok) {
       console.error(
-        '[blocks] revalidate POST failed',
+        '[rblocks] revalidate POST failed',
         res.status,
         await res.text().catch(() => ''),
       )

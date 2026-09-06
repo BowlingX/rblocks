@@ -109,10 +109,11 @@ async function authorize(
   clientId: string,
   challenge: string,
   scope: string = CONTENT_READ_SCOPE,
+  redirectUri: string = REDIRECT_URI,
 ) {
   const query = new URLSearchParams({
     client_id: clientId,
-    redirect_uri: REDIRECT_URI,
+    redirect_uri: redirectUri,
     response_type: 'code',
     scope,
     state: 'state-123',
@@ -254,6 +255,26 @@ describe('authorization code flow', () => {
     expect(location.searchParams.get('client_id')).toBe(client.client_id)
     expect(location.searchParams.get('scope')).toBe(CONTENT_READ_SCOPE)
     expect(location.searchParams.get('sig')).toBeTruthy()
+  })
+
+  test('accepts an ephemeral port on a registered localhost redirect URI', async () => {
+    const response = await register({
+      client_name: uniqueId('loopback-client'),
+      redirect_uris: ['http://localhost/callback'],
+      ...PUBLIC_NATIVE_CLIENT,
+    })
+    const client = (await response.json()) as RegisteredClient
+
+    const authorized = await authorize(
+      client.client_id,
+      pkcePair().challenge,
+      CONTENT_READ_SCOPE,
+      'http://localhost:3118/callback',
+    )
+    expect(authorized.status).toBe(302)
+    const location = new URL(authorized.headers.get('location')!)
+    expect(`${location.origin}${location.pathname}`).toBe(config.APP_URL)
+    expect(location.searchParams.get('error')).toBeNull()
   })
 
   test('rejects an authorization request without PKCE', async () => {
