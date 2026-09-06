@@ -15,7 +15,6 @@ describe('parseEnv', () => {
   test('falls back to the local stack', () => {
     const env = parseEnv({})
     expect(env.BLOCKS_MCP_RESOURCE).toBeUndefined()
-    expect(parseEnv()).toBe(parseEnv())
     expect(env.BLOCKS_EDITOR_SW).toBe('off')
     expect(env.BLOCKS_MCP_APP_SECRET.length).toBeGreaterThanOrEqual(16)
   })

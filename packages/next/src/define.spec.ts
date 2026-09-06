@@ -1,22 +1,14 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import type { defineTestApp } from './__fixtures__/app.js'
-
-type TestAppOptions = Parameters<typeof defineTestApp>[0]
-
-async function freshApp(options?: TestAppOptions) {
-  vi.resetModules()
-  const fixtures = await import('./__fixtures__/app.js')
-  return fixtures.defineTestApp(options)
-}
+import { defineTestApp } from './__fixtures__/app.js'
 
 describe('defineApp', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })
 
-  test('fills in the defaults', async () => {
-    const site = await freshApp()
+  test('fills in the defaults', () => {
+    const site = defineTestApp()
     expect(site.id).toBe('default')
     expect(site.homeSlug).toBe('index')
     expect(site.paths.mcp).toBe('/api/rblocks/mcp')
@@ -30,10 +22,10 @@ describe('defineApp', () => {
     })
   })
 
-  test('honours custom paths, home slug and the service worker mode', async () => {
+  test('honours custom paths, home slug and the service worker mode', () => {
     vi.stubEnv('BLOCKS_EDITOR_SW', 'on')
     vi.stubEnv('BLOCKS_MCP_RESOURCE', 'https://cms.example/api/cms/mcp')
-    const site = await freshApp({
+    const site = defineTestApp({
       paths: { api: '/api/cms', pages: '/cms' },
       homeSlug: 'home',
     })
@@ -47,17 +39,17 @@ describe('defineApp', () => {
     })
   })
 
-  test('enables the service worker in production mode only for production', async () => {
+  test('enables the service worker in production mode only for production', () => {
     vi.stubEnv('BLOCKS_EDITOR_SW', 'production')
-    expect((await freshApp()).serviceWorker.enabled).toBe(false)
+    expect(defineTestApp().serviceWorker.enabled).toBe(false)
     vi.stubEnv('NODE_ENV', 'production')
     vi.stubEnv('NEXT_PHASE', 'phase-production-build')
-    expect((await freshApp()).serviceWorker.enabled).toBe(true)
+    expect(defineTestApp().serviceWorker.enabled).toBe(true)
   })
 
-  test('reports degraded renders to the console by default', async () => {
+  test('reports degraded renders to the console by default', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    ;(await freshApp()).onDegraded('page "/x"', [])
+    defineTestApp().onDegraded('page "/x"', [])
     expect(error).toHaveBeenCalledWith('[blocks] page "/x" degraded:', [])
   })
 })

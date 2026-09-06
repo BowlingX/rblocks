@@ -10,17 +10,15 @@ const RENDER_SCOPE = 'content:read_published'
 let tokenClient: OAuthTokenClient | undefined
 
 export function serviceTokenClient() {
+  if (tokenClient) return tokenClient
   const env = parseEnv()
-  const client =
-    tokenClient ??
-    createServiceTokenClient({
-      authUrl: env.BLOCKS_AUTH_URL,
-      graphqlUrl: env.BLOCKS_GRAPHQL_URL,
-      clientId: env.BLOCKS_OAUTH_CLIENT_ID,
-      clientSecret: env.BLOCKS_OAUTH_CLIENT_SECRET,
-      scope: RENDER_SCOPE,
-      fetchFn: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
-    })
-  tokenClient = client
-  return client
+  tokenClient = createServiceTokenClient({
+    authUrl: env.BLOCKS_AUTH_URL,
+    graphqlUrl: env.BLOCKS_GRAPHQL_URL,
+    clientId: env.BLOCKS_OAUTH_CLIENT_ID,
+    clientSecret: env.BLOCKS_OAUTH_CLIENT_SECRET,
+    scope: RENDER_SCOPE,
+    fetchFn: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+  })
+  return tokenClient
 }

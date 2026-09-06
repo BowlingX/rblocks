@@ -32,17 +32,10 @@ export const envSchema = {
   BLOCKS_EDITOR_SW: z.enum(['off', 'on', 'production']).default('off'),
 } satisfies Schemas
 
-function parse(source: Record<string, string | undefined>) {
+export function parseEnv(
+  source: Record<string, string | undefined> = process.env,
+) {
   return parseEnvWith(source, envSchema)
 }
 
-export type Env = ReturnType<typeof parse>
-
-let cached: Env | undefined
-
-export function parseEnv(source?: Record<string, string | undefined>): Env {
-  if (source) return parse(source)
-  const env = cached ?? parse(process.env)
-  cached = env
-  return env
-}
+export type Env = ReturnType<typeof parseEnv>
