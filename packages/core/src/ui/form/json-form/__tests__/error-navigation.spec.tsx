@@ -2,7 +2,7 @@ import type { RJSFSchema } from '@rjsf/utils'
 
 import { screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   expectErrorListVisible,
@@ -17,10 +17,6 @@ import {
 // Tests start with form data and clear fields to trigger onChange validation.
 
 describe('JsonForm Error Navigation', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   describe('Error Display', () => {
     it('should show error popover trigger when validation errors exist', async () => {
       await renderAndClearRequiredName()

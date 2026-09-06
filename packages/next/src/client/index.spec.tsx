@@ -1,7 +1,7 @@
 import { Main } from '@rblocks/core/app'
 import { McpApp as McpAppShell } from '@rblocks/mcp/app'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { resolve } from '../__fixtures__/app.js'
 import { Editor } from './editor.js'
@@ -27,10 +27,6 @@ const previewProps = {
 }
 
 describe('createClient', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   it('binds the registries into the editor and preview components', () => {
     const client = createClient({
       componentRegistry: registry,

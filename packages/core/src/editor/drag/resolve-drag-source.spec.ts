@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
@@ -85,10 +85,6 @@ describe('resolveToolbarDragSource', () => {
 
 describe('resolvePointDragSource', () => {
   const ref = { current: document.createElement('div') }
-
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
 
   it('resolves the node under the pointer with its rect', () => {
     elementAtPoint.mockReturnValue({

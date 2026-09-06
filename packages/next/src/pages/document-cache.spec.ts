@@ -1,7 +1,7 @@
 import type { FetchedDocument } from '@rblocks/core/cms/static'
 
 import { cacheLife, cacheTag } from 'next/cache'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   PublishedDocumentUnavailableError,
@@ -35,9 +35,6 @@ function fetched(endAt: string | null): FetchedDocument {
 }
 
 describe('resolvePublishedDocument', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
   afterEach(() => {
     vi.unstubAllEnvs()
   })

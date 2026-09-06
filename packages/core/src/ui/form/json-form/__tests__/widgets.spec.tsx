@@ -2,15 +2,11 @@ import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 
 import { screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { renderJsonForm } from './test-utils.js'
 
 describe('JsonForm Widgets', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   describe('Text Input Widget', () => {
     const stringSchema: RJSFSchema = {
       type: 'object',

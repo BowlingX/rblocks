@@ -4,7 +4,7 @@ import type {
 } from '@rblocks/core/cms/static'
 
 import { cacheLife } from 'next/cache'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { defineTestApp } from '../__fixtures__/app.js'
 import { DegradedRenderReport } from './degraded.js'
@@ -19,10 +19,6 @@ function externalWith(failures: ResolveFailure[]): StaticExternalData {
 }
 
 describe('DegradedRenderReport', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   it('reports once and shortens the cache life when resolvers failed', async () => {
     const failures: ResolveFailure[] = [
       {

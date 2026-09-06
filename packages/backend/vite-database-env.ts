@@ -1,5 +1,5 @@
 import type { Client } from 'pg'
-import type { Environment } from 'vitest/environments'
+import type { Environment } from 'vitest/runtime'
 
 import { setTimeout as sleep } from 'node:timers/promises'
 import { Pool } from 'pg'
@@ -24,11 +24,6 @@ const OBJECT_IN_USE = '55006'
 const DROP_RETRY_DELAY_MS = 100
 const DROP_DRAIN_DEADLINE_MS = 30_000
 
-// A plain drop while just-released clients are still draining raises 55006,
-// and `with (force)` instead would kill them mid-close as unhandled 57P01
-// errors, which fail the run even when every test passed. Retrying costs
-// nothing once the backends are gone, so the deadline only has to outlast the
-// slowest drain; measured 4-12s under coverage.
 async function dropWhenIdle(
   admin: Client,
   workerDb: string,

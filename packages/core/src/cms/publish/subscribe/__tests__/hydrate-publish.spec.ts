@@ -191,11 +191,7 @@ describe('hydratePublish', () => {
   })
 
   test('sends the access token as a Bearer header', async () => {
-    const fetchFn = vi.fn(async (_url: string | URL, init?: RequestInit) => {
-      const headers = (init?.headers ?? {}) as Record<string, string>
-      expect(headers['authorization']).toBe('Bearer my-token')
-      return new Response(JSON.stringify(nullPublishPayload()))
-    })
+    const fetchFn = jsonResponseFetch(nullPublishPayload())
 
     await hydratePublish('pub-3', {
       endpoint: 'http://x/api/graphql',
@@ -203,7 +199,12 @@ describe('hydratePublish', () => {
       fetchFn: fetchFn as unknown as typeof fetch,
     })
 
-    expect(fetchFn).toHaveBeenCalledOnce()
+    expect(fetchFn).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({
+        headers: expect.objectContaining({ authorization: 'Bearer my-token' }),
+      }),
+    )
   })
 
   test('delete op contributes the deletedNode slugPath', async () => {

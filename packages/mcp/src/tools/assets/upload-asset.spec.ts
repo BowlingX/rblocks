@@ -144,7 +144,6 @@ function createCalls() {
 beforeEach(() => {
   client = recordingClient()
   source.mockReset()
-  put.mockClear()
   vi.stubGlobal('fetch', put)
 })
 

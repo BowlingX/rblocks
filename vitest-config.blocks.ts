@@ -20,7 +20,7 @@ interface UnitProject {
   environment: 'node' | 'jsdom'
   setupFiles?: string[]
   testTimeout?: number
-  /** Compiles react-intl message ids, for specs that render intl components. */
+  /** Compiles react-intl message ids, for specs that render intl components; stories always get it. */
   intl?: boolean
 }
 
@@ -44,26 +44,18 @@ function intlReact() {
   return react({ plugins: [formatjsSwcPlugin] })
 }
 
-function unitProject({
-  intl,
-  ...test
-}: UnitProject): TestProjectInlineConfiguration {
-  return {
-    extends: true,
-    plugins: intl ? [intlReact()] : [],
-    test: { name: 'unit', ...test },
-  }
+function ignoreResizeObserverLoop(error: { message: string }) {
+  if (error.message.includes('ResizeObserver loop')) return false
 }
 
 // Coverage-instrumented stories on a 4-core CI runner routinely take several times
 // their local wall time; retries keep a one-off browser stall from failing the run.
 function storybookProject(dir: string): TestProjectInlineConfiguration {
   return {
-    extends: true,
-    plugins: [
-      storybookTest({ configDir: path.join(dir, '.storybook') }),
-      intlReact(),
-    ],
+    plugins: [storybookTest({ configDir: path.join(dir, '.storybook') })],
+    // addon-vitest 10.6 still loads its page handle from the vitest 4 id; without
+    // this alias its viewport handling silently skips under vitest 5.
+    resolve: { alias: { '@vitest/browser/context': 'vitest/browser' } },
     test: {
       name: 'storybook',
       testTimeout: 30_000,
@@ -82,23 +74,22 @@ function storybookProject(dir: string): TestProjectInlineConfiguration {
 export function defineTestConfig({
   dir,
   thresholds,
-  unit,
+  unit: { intl, ...unit },
   storybook = false,
-  resolve,
+  resolve = {},
 }: TestConfigOptions) {
   return defineConfig({
-    ...(resolve ? { resolve } : {}),
+    resolve,
+    plugins: intl || storybook ? [intlReact()] : [],
     test: {
-      onUnhandledError(error) {
-        if (error.message.includes('ResizeObserver loop')) return false
-      },
+      onUnhandledError: ignoreResizeObserverLoop,
       coverage: {
         reporter: ['text-summary', 'json', 'json-summary'],
         exclude: COVERAGE_EXCLUDE,
         thresholds,
       },
       projects: [
-        unitProject(unit),
+        { test: { name: 'unit', ...unit } },
         ...(storybook ? [storybookProject(dir)] : []),
       ],
     },

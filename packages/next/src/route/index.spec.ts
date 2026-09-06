@@ -1,5 +1,5 @@
 import { revalidateTag } from 'next/cache'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { defineTestApp } from '../__fixtures__/app.js'
 import { createRouteHandler } from './index.js'
@@ -35,10 +35,6 @@ function challengeScopes(header: string | null) {
 }
 
 describe('createRouteHandler', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   it('challenges unauthenticated MCP requests with the metadata URL', async () => {
     const response = await call('POST', '/api/rblocks/mcp', {
       headers: { host: 'localhost:3000', 'content-type': 'application/json' },

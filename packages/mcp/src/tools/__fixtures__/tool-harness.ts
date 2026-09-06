@@ -48,33 +48,73 @@ export interface RecordingClient {
   lastCall: () => SentRequest
 }
 
-export function recordingClient(): RecordingClient {
-  const sent: SentRequest[] = []
+export interface FetchRequest extends SentRequest {
+  url: string
+  authorization: string | null
+}
+
+export interface RecordingFetch extends Omit<RecordingClient, 'gql' | 'sent'> {
+  fetchFn: typeof fetch
+  sent: FetchRequest[]
+}
+
+function answerQueue() {
   let responses: QueuedAnswer[] = []
   let sticky: QueuedAnswer | undefined
-  const gql = ((document: never, variables: never) => {
-    sent.push({
-      query: print(document),
-      variables: variables as Record<string, unknown>,
-    })
-    const next = responses.shift() ?? sticky
-    if (next?.error) return Promise.reject(next.error)
-    return Promise.resolve(next ? next.data : {})
-  }) as GraphQLClient
-
   return {
-    gql,
-    sent,
-    queue: (...next) => {
+    queue: (...next: QueuedAnswer[]) => {
       responses = next
     },
-    respondWith: (response) => {
+    respondWith: (response: QueuedAnswer) => {
       sticky = response
     },
+    next: () => responses.shift() ?? sticky,
+  }
+}
+
+function recorder<T extends SentRequest>() {
+  const sent: T[] = []
+  return {
+    sent,
     operationNames: () =>
       sent.map((call) => call.query.match(/(?:query|mutation) (\w+)/u)?.[1]),
     lastCall: () => sent.at(-1)!,
   }
+}
+
+export function recordingClient(): RecordingClient {
+  const { next, ...answers } = answerQueue()
+  const calls = recorder<SentRequest>()
+  const gql = ((document: never, variables: never) => {
+    calls.sent.push({
+      query: print(document),
+      variables: variables as Record<string, unknown>,
+    })
+    const answer = next()
+    if (answer?.error) return Promise.reject(answer.error)
+    return Promise.resolve(answer ? answer.data : {})
+  }) as GraphQLClient
+
+  return { gql, ...calls, ...answers }
+}
+
+/** Answers the GraphQL requests a route handler sends over `fetch`; a queued `failure` becomes a GraphQL error. */
+export function recordingFetch(): RecordingFetch {
+  const { next, ...answers } = answerQueue()
+  const calls = recorder<FetchRequest>()
+  const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.sent.push({
+      ...(JSON.parse(String(init?.body)) as SentRequest),
+      url: String(input),
+      authorization: new Headers(init?.headers).get('authorization'),
+    })
+    const answer = next()
+    return Response.json(
+      answer?.error ? { errors: [answer.error] } : { data: answer?.data ?? {} },
+    )
+  }) as typeof fetch
+
+  return { fetchFn, ...calls, ...answers }
 }
 
 const NO_CONTEXT = { mcpReq: {} } as unknown as ServerContext

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
@@ -40,10 +40,6 @@ function payload(overrides: Partial<DropPayload> = {}): DropPayload {
 function run(t: DropTarget, p: DropPayload) {
   applyDrop(doc as unknown as PageDocument<SchemaRegistry>, t, p)
 }
-
-beforeEach(() => {
-  vi.clearAllMocks()
-})
 
 describe('create drops', () => {
   it('appends to the root placeholder', () => {

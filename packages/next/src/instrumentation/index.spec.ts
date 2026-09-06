@@ -10,7 +10,6 @@ vi.mock('@rblocks/core/cms/cache-invalidation', () => ({
 describe('createRegister', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
-    vi.clearAllMocks()
   })
 
   it('does nothing outside the node runtime', async () => {
