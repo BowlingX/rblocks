@@ -11,6 +11,7 @@ export interface CreateOAuthClientInput {
   name?: string
   scopes?: string[]
   redirectUris?: string[]
+  replace?: boolean
 }
 
 export interface CreateOAuthClientResult {
@@ -18,6 +19,14 @@ export interface CreateOAuthClientResult {
   clientSecret: string
   created: boolean
 }
+
+const ON_CONFLICT_REPLACE = `do update set
+        "clientSecret" = excluded."clientSecret",
+        name = excluded.name,
+        "redirectUris" = excluded."redirectUris",
+        scopes = excluded.scopes,
+        "clientCredentialsScopes" = excluded."clientCredentialsScopes",
+        "updatedAt" = now()`
 
 /** 1.7 stamps nothing that separates a provisioned client from a self-registered one. */
 export const PROVISIONED_METADATA = { provisioned: true } as const
@@ -51,7 +60,7 @@ export async function createClientCredentialsClient(
   const clientSecret = randomBytes(32).toString('base64url')
   const hashedSecret = await hashClientSecret(clientSecret)
 
-  const { rowCount } = await pool.query(
+  const { rows } = await pool.query<{ created: boolean }>(
     `insert into app_auth."oauthClient"
        (id, "clientId", "clientSecret", disabled, name,
         "redirectUris", "grantTypes", "tokenEndpointAuthMethod",
@@ -62,7 +71,8 @@ export async function createClientCredentialsClient(
         $4::jsonb, '["client_credentials"]'::jsonb, 'client_secret_post',
         '["code"]'::jsonb, $5::jsonb, $5::jsonb, $6::jsonb,
         now(), now())
-     on conflict ("clientId") do nothing`,
+     on conflict ("clientId") ${input.replace ? ON_CONFLICT_REPLACE : 'do nothing'}
+     returning (xmax = 0) as created`,
     [
       clientId,
       hashedSecret,
@@ -75,7 +85,7 @@ export async function createClientCredentialsClient(
 
   await linkConfiguredResources(pool, clientId)
 
-  return { clientId, clientSecret, created: (rowCount ?? 0) > 0 }
+  return { clientId, clientSecret, created: rows[0]?.created ?? false }
 }
 
 // The CLI never runs the plugin init that seeds oauthResource, and seedMode is

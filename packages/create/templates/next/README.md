@@ -21,6 +21,12 @@ docker compose run --rm -T backend create-oauth-client --client-id {{OAUTH_CLIEN
 
 Put the printed `clientId` and `clientSecret` into `.env` as `BLOCKS_OAUTH_CLIENT_ID` and `BLOCKS_OAUTH_CLIENT_SECRET`.
 
+After changing `POSTGRES_PASSWORD`, `DB_OWNER_PASSWORD` or `DB_CLIENT_PASSWORD` in `.env`, apply them to the running database with `docker compose up -d postgres && docker compose exec -T postgres sh /docker-entrypoint-initdb.d/01-rblocks.sh`.
+
+## Start over
+
+`docker compose down -v` stops the stack and deletes the database and uploaded assets. Afterwards, `docker compose up -d` starts from scratch; repeat the migrate, admin and OAuth client steps above.
+
 ## Log in
 
 Go to http://localhost:3000/rblocks/editor and sign in with the admin email and password you chose during setup. Password reset and verification mails land in Mailcrab at http://localhost:1080.

@@ -49,12 +49,13 @@ docker compose run --rm -T backend \
   create-oauth-client --client-id my-app-web --scopes content:read_published,publish:read --json
 ```
 
-| Option                 | Meaning                                                                      |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| `--client-id <id>`     | Client id (default: generated).                                              |
-| `--name <name>`        | Display name (default: the client id).                                       |
-| `--scopes <scopes>`    | Comma-separated scopes (default: all).                                       |
-| `--redirect-uri <uri>` | Redirect URI, repeatable.                                                    |
-| `--json`               | Print `{"clientId","clientSecret"}` on stdout; status messages go to stderr. |
+| Option                 | Meaning                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `--client-id <id>`     | Client id (default: generated).                                                        |
+| `--name <name>`        | Display name (default: the client id).                                                 |
+| `--scopes <scopes>`    | Comma-separated scopes (default: all).                                                 |
+| `--redirect-uri <uri>` | Redirect URI, repeatable.                                                              |
+| `--replace`            | Rotate the secret and update the name, scopes and redirect URIs of an existing client. |
+| `--json`               | Print `{"clientId","clientSecret"}` on stdout; status messages go to stderr.           |
 
-Exits with code 3 when the client id already exists; secrets are never rotated implicitly.
+Exits with code 3 when the client id already exists and `--replace` is not given; secrets are never rotated implicitly.
