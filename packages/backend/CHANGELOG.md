@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.0] - 2026-09-07
+
+### 🚀 Features
+
+- Added `TRUSTED_PROXIES`, `AUTH_RATE_LIMIT` options; Disable `AUTH_RATE_LIMIT` by default for local dev within template. Use `client-ip` as fallback for rate-limiter, added `jwks-reset` command.
 ## [0.1.1] - 2026-09-07
 
 ### 🐛 Bug Fixes
