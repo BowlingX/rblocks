@@ -35,6 +35,7 @@ function assertSameAsDemo(dir: string, files: string[]) {
 
 async function typecheck(name: string, dir: string) {
   try {
+    await run('pnpm', ['exec', 'next', 'typegen', dir], { cwd: packageDir })
     await run(
       'pnpm',
       ['exec', 'tsc', '--noEmit', '-p', path.join(dir, 'tsconfig.json')],

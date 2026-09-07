@@ -1,5 +1,3 @@
-import type React from 'react'
-
 import type { Metadata } from 'next'
 
 import '../../globals.css'
@@ -26,11 +24,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default function CmsRootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+export default function CmsRootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en">
       <body

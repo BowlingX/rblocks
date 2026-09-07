@@ -58,6 +58,5 @@ Until rblocks ships committed migrations, `migrate --current` re-runs the whole 
 
 ## Learn more
 
-- [Next.js integration](https://bowlingx.github.io/rblocks/editor-setup): `defineApp` options, the `BLOCKS_*` variables in `.env` (read by both `docker compose` and the app; `.env.example` shows its shape), paths and the editor service worker.
 - [Deployment](https://bowlingx.github.io/rblocks/self-hosting/deployment): production URLs, S3, imgproxy and SMTP.
 - [Backend CLI](https://bowlingx.github.io/rblocks/self-hosting/cli): everything `docker compose run --rm -T backend <command>` can do.
