@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.1] - 2026-09-07
+
+### 🐛 Bug Fixes
+
+- Make `create` bootstrapping idempotent (#37)
 ## [0.1.0] - 2026-09-07
 
 ### 🚀 Features
