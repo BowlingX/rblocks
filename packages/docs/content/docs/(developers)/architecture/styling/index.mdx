@@ -31,7 +31,7 @@ import { ThemeProvider } from '@rblocks/core/ui/theme'
 Two more setup facts:
 
 - **Fonts**: the tokens reference Inter (upgraded to InterVariable where supported), but the package ships no font files. Load Inter yourself.
-- **Browser baseline**: the CSS is built for current browsers (target `chrome147`) and uses `light-dark()`, `color-mix()`, `oklch()`, relative color syntax, CSS nesting, and `:has()` without fallbacks.
+- **Browser baseline**: the CSS is built for current browsers (target `chrome147`) and uses `light-dark()`, `color-mix()`, `oklch()`, relative color syntax, CSS nesting, and `:has()` without fallbacks. Declare a matching `browserslist` in your app, e.g. `"browserslist": ["baseline 2024"]` in `package.json`; with Next's default targets, Lightning CSS lowers `light-dark()` to undefined custom properties and the editor renders unstyled (see https://github.com/parcel-bundler/lightningcss/issues/873, https://lightningcss.dev/transpilation.html#browser-targets).
 
 ## Cascade layers
 

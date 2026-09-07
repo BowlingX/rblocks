@@ -21,7 +21,7 @@ docker compose run --rm -T backend create-oauth-client --client-id {{OAUTH_CLIEN
 
 Put the printed `clientId` and `clientSecret` into `.env` as `BLOCKS_OAUTH_CLIENT_ID` and `BLOCKS_OAUTH_CLIENT_SECRET`.
 
-After changing `POSTGRES_PASSWORD`, `DB_OWNER_PASSWORD` or `DB_CLIENT_PASSWORD` in `.env`, apply them to the running database with `docker compose up -d postgres && docker compose exec -T postgres sh /docker-entrypoint-initdb.d/01-rblocks.sh`.
+After changing `POSTGRES_PASSWORD`, `DB_OWNER_PASSWORD` or `DB_CLIENT_PASSWORD` in `.env`, apply them to the running database with `docker compose up -d postgres && docker compose exec -T postgres sh /docker-entrypoint-initdb.d/01-rblocks.sh`. To rotate `BETTER_AUTH_SECRET`, add `BETTER_AUTH_SECRETS="2:<new>,1:<old>"` to the backend environment instead of replacing it (see Better Auth's [secret rotation](https://better-auth.com/docs/reference/security#secret-rotation) and the [`secrets` option](https://better-auth.com/docs/reference/options#secrets)); if the old secret is lost, run `docker compose run --rm -T backend reset-jwks`, restart the backend, and have users re-enrol two-factor authentication.
 
 ## Start over
 
