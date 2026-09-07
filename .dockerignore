@@ -6,6 +6,7 @@
 !pnpm-workspace.yaml
 !turbo.json
 !tsconfig.base.json
+!tsconfig.lib.json
 !.npmrc
 !next-config.blocks.mjs
 !vite-config.blocks.ts

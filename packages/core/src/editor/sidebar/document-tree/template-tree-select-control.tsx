@@ -28,6 +28,8 @@ function TemplateTreeSelectControl({
   disabled,
   readOnly,
   placeholder,
+  onFocus,
+  onBlur,
 }: CustomControlProps<string>) {
   const { dataSource, allNodes } = useTreeData(
     templateTreeDescriptor,
@@ -73,6 +75,8 @@ function TemplateTreeSelectControl({
       placeholder={placeholder}
       disabled={disabled}
       readOnly={readOnly}
+      onFocus={onFocus}
+      onBlur={onBlur}
       clearable
     />
   )

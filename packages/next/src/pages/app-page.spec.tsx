@@ -1,0 +1,90 @@
+import { connection } from 'next/server'
+import { renderToReadableStream } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+
+import type { EditorProps, McpAppProps } from './app-page.js'
+
+import { defineTestApp } from '../__fixtures__/app.js'
+import { AppPage, appPageMetadata, appPageStaticParams } from './app-page.js'
+
+vi.mock('next/server', () => ({ connection: vi.fn(() => Promise.resolve()) }))
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+}))
+
+const site = defineTestApp()
+const Editor = (props: EditorProps) => (
+  <div
+    data-editor={props.serviceWorker.scope}
+    data-sw={String(props.serviceWorker.enabled)}
+  />
+)
+const McpApp = (props: McpAppProps) => (
+  <div data-verify={props.verifyUrl} data-editor={props.editorPath} />
+)
+
+async function render(segments?: string[]) {
+  const stream = await renderToReadableStream(
+    <AppPage
+      app={site}
+      editor={Editor}
+      mcpApp={McpApp}
+      params={Promise.resolve({ rblocks: segments })}
+    />,
+    { onError: () => {} },
+  )
+  await stream.allReady
+  return new Response(stream).text()
+}
+
+describe('AppPage', () => {
+  it('renders the editor behind a connection', async () => {
+    const html = await render(['editor'])
+    expect(html).toContain('data-editor="/rblocks/editor"')
+    expect(html).toContain('data-sw="false"')
+    expect(connection).toHaveBeenCalled()
+  })
+
+  it('renders the MCP preview with its verify URL', async () => {
+    const html = await render(['mcp-app'])
+    expect(html).toContain('data-verify="/api/rblocks/mcp-app/verify"')
+  })
+
+  it('is not found for other segments', async () => {
+    const html = await render(['other'])
+    expect(html).not.toContain('data-editor')
+  })
+})
+
+describe('appPageMetadata', () => {
+  const metadata = appPageMetadata(site)
+
+  it('marks the editor noindex and adds the manifest only with a service worker', async () => {
+    expect(
+      await metadata({ params: Promise.resolve({ rblocks: ['editor'] }) }),
+    ).toEqual({ title: 'Editor', robots: { index: false, follow: false } })
+    const withWorker = appPageMetadata({
+      ...site,
+      serviceWorker: { ...site.serviceWorker, enabled: true },
+    })
+    expect(
+      await withWorker({ params: Promise.resolve({ rblocks: ['editor'] }) }),
+    ).toMatchObject({ manifest: '/rblocks/editor/manifest.webmanifest' })
+  })
+
+  it('names the preview and leaves other segments empty', async () => {
+    expect(
+      await metadata({ params: Promise.resolve({ rblocks: ['mcp-app'] }) }),
+    ).toEqual({ title: 'Preview', robots: { index: false, follow: false } })
+    expect(await metadata({ params: Promise.resolve({}) })).toEqual({})
+  })
+
+  it('lists both pages as static params', () => {
+    expect(appPageStaticParams()).toEqual([
+      { rblocks: ['editor'] },
+      { rblocks: ['mcp-app'] },
+    ])
+  })
+})

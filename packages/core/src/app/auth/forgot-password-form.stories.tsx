@@ -2,7 +2,7 @@ import { fn } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
-import { withAuthCardWidth } from './auth-card-story-decorator.js'
+import { withAuthCardWidth } from './auth-card.story-fixtures.js'
 import { ForgotPasswordForm } from './forgot-password-form.js'
 
 const meta = preview.meta({

@@ -2,7 +2,7 @@ import type { LinkFieldValue } from '@rblocks/core/fields'
 
 import { describe, expect, it } from 'vitest'
 
-import { HOME_SLUG, hrefOf, linkHref, slugPathFromSegments } from './routing'
+import { hrefOf, linkHref } from './routing'
 
 function linkTo(slugPath: string): LinkFieldValue {
   return {
@@ -11,21 +11,6 @@ function linkTo(slugPath: string): LinkFieldValue {
     slugPath,
   }
 }
-
-describe('slugPathFromSegments', () => {
-  it('maps the root URL to the homepage slug', () => {
-    expect(HOME_SLUG).toBe('index')
-    expect(slugPathFromSegments()).toBe('/index')
-    expect(slugPathFromSegments([])).toBe('/index')
-  })
-
-  it('joins segments into a root-relative slug path', () => {
-    expect(slugPathFromSegments(['about'])).toBe('/about')
-    expect(slugPathFromSegments(['products', 'widgets'])).toBe(
-      '/products/widgets',
-    )
-  })
-})
 
 describe('hrefOf', () => {
   it('falls back to a hash for an unlinked CTA', () => {

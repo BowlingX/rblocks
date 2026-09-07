@@ -10,7 +10,8 @@
         "package.json",
         "vite.config.*",
         "$TURBO_ROOT$/vite-config.blocks.ts",
-        "$TURBO_ROOT$/formatjs-plugin.ts"
+        "$TURBO_ROOT$/formatjs-plugin.ts",
+        "$TURBO_ROOT$/tsconfig.lib.json"
       ],
       "outputs": ["dist/**"]
     },
@@ -27,7 +28,12 @@
     },
     "lint-ts": {
       "dependsOn": ["build-lib", "^build-lib"],
-      "inputs": ["src/**", "__tests__/**", "tsconfig.json", ".storybook/**/*.ts"],
+      "inputs": [
+        "src/**",
+        "__tests__/**",
+        "tsconfig.json",
+        ".storybook/**/*.ts"
+      ],
       "outputs": []
     },
     "qa": {

@@ -1,5 +1,23 @@
 # @rblocks/core
 
-The rblocks framework: the schema system (`defineComponent`, fields), the visual editor, the Yjs-based collaboration runtime, and the UI kit. Framework-agnostic React — hosted by apps such as [`packages/next-integration`](../next-integration).
+This is the rblocks core framework and includes the visual editor, Yjs-based collaboration runtime, and the UI kit.
+The core package is Framework-agnostic and can be used with any React 19-compatible framework.
 
-See the [root README](../../README.md) and [`packages/docs`](../docs) for documentation.
+## Install
+
+New projects start with `npx @rblocks/create-app my-site`, which installs this package together with `@rblocks/next` and the matching backend image.
+
+```sh
+pnpm add @rblocks/core @rblocks/next
+```
+
+Peer dependencies: `react` and `react-dom` 19. Import `@rblocks/core/style.css` once in the root layout; everything else is a subpath entry such as `@rblocks/core/schema`, `@rblocks/core/app` or `@rblocks/core/cms/static`.
+
+## Documentation
+
+- Docs: https://bowlingx.github.io/rblocks
+- Repository: https://github.com/BowlingX/rblocks
+
+## Attribution
+
+Thank you, [Roxy Velez](https://www.roxyvelez.com/) for contributing the rblocks Logo

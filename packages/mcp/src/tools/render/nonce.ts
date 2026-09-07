@@ -6,8 +6,11 @@ import { MCP_APP_VERIFY_PATH } from './app-options.js'
 export const NONCE_TTL_MS = 60_000
 
 /** The verify URL the nonce is minted for; the same secret on another deployment cannot reuse it. */
-export function previewNonceAudience(appOrigin: string) {
-  return `${appOrigin}${MCP_APP_VERIFY_PATH}`
+export function previewNonceAudience(
+  appOrigin: string,
+  verifyPath = MCP_APP_VERIFY_PATH,
+) {
+  return `${appOrigin}${verifyPath}`
 }
 
 function sign(secret: string, payload: string) {

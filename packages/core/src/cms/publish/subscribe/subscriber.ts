@@ -61,8 +61,8 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
   )
 
   const logPrefix = options.name
-    ? `[blocks] subscriber[${options.name}]`
-    : '[blocks] subscriber'
+    ? `[rblocks] subscriber[${options.name}]`
+    : '[rblocks] subscriber'
   let attempts = 0
   let wasConnected = false
   let handshakeOk = false

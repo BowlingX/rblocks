@@ -101,7 +101,7 @@ export function onPublish(
       )
     },
     error: (err) => {
-      console.error('[blocks] publish subscription error:', err)
+      console.error('[rblocks] publish subscription error:', err)
     },
     complete: () => {
       // graphql-ws auto-reconnects; nothing to do here.
@@ -153,7 +153,7 @@ async function handlePublishChanged(
     if (!hydrated) return
     await callback({ ...hydrated, status, event })
   } catch (err) {
-    console.error('[blocks] failed to hydrate publish', publishId, err)
+    console.error('[rblocks] failed to hydrate publish', publishId, err)
   }
 }
 

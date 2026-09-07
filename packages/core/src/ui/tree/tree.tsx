@@ -114,7 +114,7 @@ export interface TreeProps<TNode extends TreeNode = TreeNode> {
    * treat the drag like an internal move; ignored for tree-initiated drags.
    */
   externalDraggedId?: string | null
-  /** Read-only mode (no drag, no selection change) */
+  /** Read-only mode: no drag and drop, no rename. Selection still works. */
   readOnly?: boolean
   /** Render action buttons for a node (shown on hover/selection) */
   renderNodeActions?: (nodeId: string) => ReactNode
@@ -268,6 +268,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
       getNodeIcon: getNodeIconFromNode,
       canRename,
       onRename,
+      readOnly,
     },
   )
 

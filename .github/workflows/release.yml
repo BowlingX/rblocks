@@ -1,0 +1,108 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Plan the release without publishing, tagging or pushing
+        type: boolean
+        default: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      issues: write
+      pull-requests: write
+    outputs:
+      released: ${{ steps.run.outputs.released }}
+      sha: ${{ steps.run.outputs.sha }}
+      backend_version: ${{ steps.run.outputs.backend_version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Run super-release
+        id: run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          before=$(git rev-parse HEAD)
+          if [ "$DRY_RUN" = "true" ]; then
+            pnpm exec super-release --dry-run
+          else
+            pnpm exec super-release
+          fi
+          sha=$(git rev-parse HEAD)
+          released=false
+          if [ "$sha" != "$before" ]; then released=true; fi
+          {
+            echo "sha=$sha"
+            echo "released=$released"
+            echo "backend_version=$(git tag --points-at HEAD | sed -n 's#^@rblocks/backend/v##p')"
+          } >> "$GITHUB_OUTPUT"
+
+  backend-image:
+    name: Backend image
+    needs: release
+    if: needs.release.outputs.backend_version != ''
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker-backend.yml
+    with:
+      ref: ${{ needs.release.outputs.sha }}
+      version: ${{ needs.release.outputs.backend_version }}
+
+  sync-develop:
+    name: Merge main into develop
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - name: Merge and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2; do
+            git fetch origin develop main
+            git reset --hard origin/develop
+            git merge --no-ff origin/main -m "chore: merge main into develop [skip ci]"
+            if git push origin develop; then exit 0; fi
+            echo "push rejected on attempt $attempt, retrying"
+          done
+          exit 1

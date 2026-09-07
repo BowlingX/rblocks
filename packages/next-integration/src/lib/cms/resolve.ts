@@ -1,16 +1,12 @@
 'use server'
 
-import { createBuiltinResolvers } from '@rblocks/core/cms/resolvers'
 import { createResolveAction } from '@rblocks/core/cms/static'
+import { createResolvers } from '@rblocks/next'
 
-import { serverConfig } from '@/config'
 import { testimonialsResolver } from '@/lib/cms/resolvers/testimonials'
-import { serviceTokenClient } from '@/lib/service-token'
 
-export const resolve = createResolveAction({
-  ...createBuiltinResolvers({
-    tokenClient: serviceTokenClient,
-    endpoint: serverConfig.BLOCKS_GRAPHQL_URL,
+export const resolve = createResolveAction(
+  createResolvers({
+    [testimonialsResolver.name]: testimonialsResolver.adapter,
   }),
-  [testimonialsResolver.name]: testimonialsResolver.adapter,
-})
+)

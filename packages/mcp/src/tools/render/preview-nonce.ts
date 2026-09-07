@@ -13,8 +13,9 @@ export function registerPreviewNonceTool(
   server: ToolServer,
   secret: string,
   appOrigin: string,
+  verifyPath?: string,
 ) {
-  const audience = previewNonceAudience(appOrigin)
+  const audience = previewNonceAudience(appOrigin, verifyPath)
   registerAppOnlyTool(
     server,
     'preview_nonce',

@@ -1,20 +1,32 @@
 'use client'
 
-import { type ComponentProps, useCallback, useRef, useState } from 'react'
+import {
+  type ComponentProps,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import { Field } from '@base-ui/react/field'
 import { Popover } from '@base-ui/react/popover'
+import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
+import {
+  SyntheticInputControl,
+  type SyntheticInputControlRenderProps,
+  useFieldFocus,
+} from '#ui/form/field'
 import { popupSurface } from '#ui/form/popup-surface.js'
 import { usePortalContainer } from '#ui/theme'
 import { Tree, type TreeNode, type TreeProps } from '#ui/tree'
 
-import { LeadingCheckbox } from './leading-checkbox.js'
 import styles from './styles.module.css'
 import { TreeSelectField } from './tree-select-trigger.js'
 import { messages } from './tree-select.lang.js'
+import { useTreeSelectRows } from './use-tree-select-rows.js'
 import { useTreeSelectState } from './use-tree-select-state.js'
 
 interface TreeSelectBaseProps<TNode extends TreeNode> extends Pick<
@@ -29,18 +41,26 @@ interface TreeSelectBaseProps<TNode extends TreeNode> extends Pick<
   /** Placeholder shown in the trigger when nothing is selected */
   placeholder?: string
   disabled?: boolean
+  /** Locks the value; the popup can still be opened and browsed */
   readOnly?: boolean
   /** Show a clear button when there is a selection */
   clearable?: boolean
-  /** Id forwarded to the trigger (for `Field` label association) */
+  /** Id of the focusable trigger; defaults to the surrounding `Field`'s control id */
   id?: string
   className?: string
   /** Pass-through props for the popover positioner */
-  positionerProps?: ComponentProps<typeof Popover.Positioner>
+  positionerProps?: Omit<
+    ComponentProps<typeof Popover.Positioner>,
+    'onFocus' | 'onBlur'
+  >
   /** Restrict which nodes can be picked; unselectable rows render without a checkbox and ignore activation */
   isNodeSelectable?: (node: TNode) => boolean
   /** Label for a selected id that is missing from the data source (defaults to the raw id) */
   getMissingNodeLabel?: (nodeId: string) => string
+  /** Called when focus enters the field or its popup */
+  onFocus?: () => void
+  /** Called when focus leaves both the field and its popup */
+  onBlur?: () => void
 }
 
 interface SingleTreeSelectProps<
@@ -78,37 +98,36 @@ export type TreeSelectProps<TNode extends TreeNode = TreeNode> =
 // Keep the popover on the top/bottom axis; never flip to left/right.
 const COLLISION_AVOIDANCE = { fallbackAxisSide: 'none' } as const
 
-/**
- * A dropdown that picks one node (single) or many nodes (multi) from a tree.
- * Built on `Popover` with the virtualized `Tree` in the popup. Multi-select
- * renders a checkbox per row; `selectionMode` picks between cascading
- * subtree checks (compact, top-most value) and independent per-node toggles
- * (exact-id value).
- */
-export function TreeSelect<TNode extends TreeNode = TreeNode>(
-  props: TreeSelectProps<TNode>,
-) {
+type TreeSelectControlProps<TNode extends TreeNode> = TreeSelectProps<TNode> & {
+  field: SyntheticInputControlRenderProps
+}
+
+function TreeSelectControl<TNode extends TreeNode>({
+  field,
+  ...props
+}: TreeSelectControlProps<TNode>) {
   const {
     dataSource,
     rootId = 'root',
     getNodeLabel,
     getNodeIcon,
     placeholder,
-    disabled,
     readOnly,
     clearable,
     showSearch = true,
     defaultExpandedIds,
-    id,
     className,
     positionerProps,
     isNodeSelectable,
+    onFocus,
+    onBlur,
   } = props
 
   const intl = useIntl()
   const portalContainer = usePortalContainer()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLDivElement>(null)
+  const positionerRef = useRef<HTMLDivElement>(null)
 
   const {
     multiple,
@@ -125,70 +144,65 @@ export function TreeSelect<TNode extends TreeNode = TreeNode>(
   const placeholderText =
     placeholder ?? intl.formatMessage(messages.placeholder)
 
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (readOnly) return
-      setOpen(next)
-    },
-    [readOnly],
-  )
+  const { handleFocus, handleBlur } = useFieldFocus({
+    field,
+    triggerRef,
+    positionerRef,
+    open,
+    onFocus,
+    onBlur,
+  })
 
-  const isSelectable = useCallback(
-    (nodeId: string) => {
-      if (!isNodeSelectable) return true
-      const node = dataSource.getNode(nodeId)
-      return node !== null && isNodeSelectable(node)
-    },
-    [isNodeSelectable, dataSource],
-  )
+  const mergedPositionerRef = useMergedRefs(positionerRef, positionerProps?.ref)
 
-  const handleSingleSelect = useCallback(
-    (nodeId: string | null) => {
-      if (nodeId !== null && !isSelectable(nodeId)) return
-      selectSingle(nodeId)
-      setOpen(false)
-    },
-    [selectSingle, isSelectable],
-  )
+  const closePopup = useCallback(() => setOpen(false), [])
+  const treeProps = useTreeSelectRows({
+    dataSource,
+    isNodeSelectable,
+    readOnly,
+    multiple,
+    singleValue,
+    selectSingle,
+    toggle,
+    getState,
+    resolveLabel,
+    closePopup,
+  })
 
-  const handleToggle = useCallback(
-    (nodeId: string) => {
-      if (!isSelectable(nodeId)) return
-      toggle(nodeId)
-    },
-    [isSelectable, toggle],
-  )
-
-  const renderNodeLeading = useCallback(
-    (nodeId: string) =>
-      isSelectable(nodeId) ? (
-        <LeadingCheckbox
-          nodeId={nodeId}
-          label={resolveLabel(nodeId)}
-          state={getState(nodeId)}
-          onToggle={toggle}
-        />
-      ) : null,
-    [isSelectable, resolveLabel, getState, toggle],
+  const {
+    id,
+    disabled,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-describedby': ariaDescribedBy,
+  } = field
+  const triggerProps = useMemo(
+    () => ({
+      id,
+      disabled,
+      'aria-labelledby': ariaLabelledBy,
+      'aria-describedby': ariaDescribedBy,
+    }),
+    [id, disabled, ariaLabelledBy, ariaDescribedBy],
   )
 
   return (
-    <Popover.Root open={open} onOpenChange={handleOpenChange}>
+    <Popover.Root open={open} onOpenChange={setOpen}>
       <TreeSelectField
         multiple={multiple}
-        id={id}
+        triggerProps={triggerProps}
         placeholderText={placeholderText}
         removeLabel={intl.formatMessage(messages.remove)}
         clearLabel={intl.formatMessage(messages.clear)}
         toggleLabel={intl.formatMessage(messages.toggle)}
         clearable={clearable}
-        disabled={disabled}
         readOnly={readOnly}
         selectedIds={selectedIds}
         singleLabel={singleLabel}
         resolveLabel={resolveLabel}
         onRemove={toggle}
         onClear={clear}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
         className={className}
         triggerRef={triggerRef}
       />
@@ -200,6 +214,9 @@ export function TreeSelect<TNode extends TreeNode = TreeNode>(
           align="start"
           collisionAvoidance={COLLISION_AVOIDANCE}
           {...positionerProps}
+          ref={mergedPositionerRef}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
           className={cx(styles['positioner'], positionerProps?.className)}
         >
           <Popover.Popup
@@ -216,18 +233,33 @@ export function TreeSelect<TNode extends TreeNode = TreeNode>(
                 getNodeIcon={getNodeIcon}
                 showSearch={showSearch}
                 defaultExpandedIds={defaultExpandedIds}
-                canSelect={isNodeSelectable ? isSelectable : undefined}
-                {...(multiple
-                  ? { renderNodeLeading, onNodeActivate: handleToggle }
-                  : {
-                      selectedId: singleValue,
-                      onSelectChange: handleSingleSelect,
-                    })}
+                {...treeProps}
               />
             </Field.Root>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
+  )
+}
+
+/**
+ * A dropdown that picks one node (single) or many nodes (multi) from a tree.
+ */
+export function TreeSelect<TNode extends TreeNode = TreeNode>(
+  props: TreeSelectProps<TNode>,
+) {
+  const renderField = useCallback(
+    (field: SyntheticInputControlRenderProps) => (
+      <TreeSelectControl field={field} {...props} />
+    ),
+    [props],
+  )
+  return (
+    <SyntheticInputControl
+      id={props.id}
+      disabled={props.disabled}
+      render={renderField}
+    />
   )
 }

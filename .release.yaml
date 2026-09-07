@@ -1,9 +1,55 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bowlingx/super-release/v1.4.0/schema.json
+# yaml-language-server: $schema=./node_modules/super-release/config-schema.json
 
 branches:
   - main
 
 packages:
   - '@rblocks/core'
+  - '@rblocks/mcp'
+  - '@rblocks/next'
   - '@rblocks/backend'
-  - '@rblocks/docs'
+  - '@rblocks/cli-kit'
+  - '@rblocks/create-app'
+
+ignore:
+  - '**/*.spec.*'
+  - '**/*.test.*'
+  - '**/*.stories.*'
+  - '**/*.story-fixtures.*'
+  - '**/*.fixtures.*'
+  - '**/__tests__/**'
+  - '**/__fixtures__/**'
+  - '**/__mocks__/**'
+  - '**/.storybook/**'
+
+dependencies:
+  - pnpm-lock.yaml
+  - pnpm-workspace.yaml
+  - tsconfig.base.json
+  - tsconfig.lib.json
+  - vite-config.blocks.ts
+  - formatjs-plugin.ts
+  - turbo.json
+
+steps:
+  - name: changelog
+  - name: npm
+    packages:
+      - '@rblocks/core'
+      - '@rblocks/mcp'
+      - '@rblocks/next'
+      - '@rblocks/create-app'
+    options:
+      access: restricted
+      provenance: false
+      check_registry: false
+      package_manager: pnpm
+  - name: github
+    options:
+      release_name_template: '{name} v{version}'
+      comment_on_success: true
+
+git:
+  push: true
+  remote: origin
+  atomic: true

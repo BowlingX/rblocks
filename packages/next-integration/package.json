@@ -9,46 +9,44 @@
     "build": "next build && serwist build serwist.config.mts",
     "start": "next start",
     "lint-ts": "next typegen && tsc --noEmit",
-    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm lint-ts",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
     "test": "vitest",
     "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\"",
     "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage"
   },
   "dependencies": {
-    "@base-ui/react": "^1.7.0",
-    "@henriquecarv/znv": "^0.6.4",
+    "@base-ui/react": "^1.8.0",
     "@rblocks/core": "workspace:*",
-    "@rblocks/mcp": "workspace:*",
+    "@rblocks/next": "workspace:*",
     "@tailwindcss/postcss": "^4.3.1",
     "@tailwindcss/typography": "^0.5.20",
-    "cva": "1.0.0-beta.8",
+    "cva": "1.0.0-beta.9",
     "embla-carousel-autoplay": "9.0.0-rc02",
     "embla-carousel-fade": "9.0.0-rc02",
     "embla-carousel-react": "9.0.0-rc02",
-    "lucide-react": "^1.17.0",
-    "next": "^16.3.3",
+    "lucide-react": "^1.42.0",
+    "next": "^16.3.4",
     "postcss": "^8.5.23",
     "react": "^19.2.7",
     "react-dom": "^19.2.6",
     "tailwindcss": "^4.3.0",
     "tailwindcss-motion": "^1.1.1",
-    "zod": "^4.4.3"
+    "zod": "^4.5.4"
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "^1.51.2",
     "@serwist/cli": "^9.5.12",
     "@serwist/next": "^9.5.12",
     "@swc/plugin-formatjs": "9.14.1",
-    "@vitest/coverage-v8": "^4.1.4",
+    "@vitest/coverage-v8": "^5.0.0",
     "jsdom": "^27.4.0",
     "serwist": "^9.5.12",
     "typescript": "^7.0.2",
     "typescript-plugin-css-modules": "^5.2.0",
     "vite": "^8.2.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.0.0"
   },
   "browserslist": [
     "baseline 2024"
-  ],
-  "packageManager": "pnpm@10.26.2+sha512.0e308ff2005fc7410366f154f625f6631ab2b16b1d2e70238444dd6ae9d630a8482d92a451144debc492416896ed16f7b114a86ec68b8404b2443869e68ffda6"
+  ]
 }

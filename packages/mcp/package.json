@@ -1,8 +1,20 @@
 {
   "name": "@rblocks/mcp",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.0.0",
+  "description": "MCP server, WebMCP tools and MCP Apps preview for rblocks: lets AI agents read and edit documents, assets and schemas alongside human editors.",
+  "homepage": "https://bowlingx.github.io/rblocks",
   "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BowlingX/rblocks.git",
+    "directory": "packages/mcp"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE.md"
+  ],
   "type": "module",
   "sideEffects": [
     "**/*.css"
@@ -42,7 +54,40 @@
       "development": "./src/app/index.ts",
       "types": "./dist/app/index.d.ts",
       "import": "./dist/app/index.js"
-    }
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "imports": {
+      "#*": {
+        "types": "./dist/*/index.d.ts",
+        "import": "./dist/*/index.js"
+      },
+      "#*.js": {
+        "types": "./dist/*.d.ts",
+        "import": "./dist/*.js"
+      },
+      "#*.jsx": {
+        "types": "./dist/*.d.ts",
+        "import": "./dist/*.js"
+      }
+    },
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./web": {
+        "types": "./dist/web/index.d.ts",
+        "import": "./dist/web/index.js"
+      },
+      "./app": {
+        "types": "./dist/app/index.d.ts",
+        "import": "./dist/app/index.js"
+      },
+      "./package.json": "./package.json"
+    },
+    "access": "restricted"
   },
   "scripts": {
     "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\"",
@@ -50,33 +95,36 @@
     "intl:extract": "formatjs extract 'src/app/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --ignore '**/*.stories.*' --ignore '**/__fixtures__/**' --out-file lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
     "intl:compile": "formatjs compile lang/de.json --ast --out-file src/app/intl/messages/de.json && formatjs compile lang/en.json --ast --out-file src/app/intl/messages/en.json",
     "intl:verify": "node ../../intl-verify.mjs lang src/app/intl/messages 'src/app/**/*.{ts,tsx}' '**/*.d.ts' '**/*.spec.*' '**/*.stories.*' '**/__fixtures__/**'",
-    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm intl:verify && pnpm lint-ts",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm intl:verify",
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix",
     "test": "NODE_OPTIONS='--expose-gc' vitest",
     "test-ci": "NODE_OPTIONS='--expose-gc' vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
     "codegen": "graphql-codegen --config codegen.ts",
-    "storybook": "storybook dev -p 6008"
+    "storybook": "storybook dev -p 6008",
+    "prepublishOnly": "pnpm exec turbo run build-lib"
   },
   "dependencies": {
-    "@better-auth/core": "^1.7.2",
+    "@better-auth/core": "^1.7.3",
     "@graphql-typed-document-node/core": "^3.2.0",
     "@hocuspocus/provider": "^4.4.0",
     "@mcp-b/react-webmcp": "^5.0.1",
     "@modelcontextprotocol/ext-apps": "^1.7.5",
     "@modelcontextprotocol/hono": "^2.0.0",
+    "@modelcontextprotocol/sdk": "^1.30.0",
     "@modelcontextprotocol/server": "^2.0.0",
     "@rblocks/core": "workspace:*",
     "@tiptap/pm": "^3.28.0",
+    "@types/ws": "^8.18.1",
     "es-toolkit": "^1.47.0",
     "graphql": "^16.13.2",
     "hono": "^4.12.30",
     "jose": "^6.2.4",
-    "lucide-react": "^1.28.0",
+    "lucide-react": "^1.42.0",
     "react-intl": "^10.1.14",
     "react-router": "^8.3.0",
     "ws": "^8.18.3",
     "yjs": "^13.6.32",
-    "zod": "^4.4.3"
+    "zod": "^4.5.4"
   },
   "devDependencies": {
     "@apollo/client": "^4.2.8",
@@ -84,29 +132,26 @@
     "@graphql-codegen/cli": "^6.2.1",
     "@graphql-codegen/client-preset": "^5.2.4",
     "@modelcontextprotocol/client": "^2.0.0",
-    "@modelcontextprotocol/sdk": "^1.30.0",
-    "@storybook/addon-a11y": "^10.4.6",
-    "@storybook/addon-docs": "^10.4.6",
-    "@storybook/addon-vitest": "^10.4.6",
-    "@storybook/react-vite": "^10.4.6",
+    "@storybook/addon-a11y": "^10.6.0",
+    "@storybook/addon-docs": "^10.6.0",
+    "@storybook/addon-vitest": "^10.6.0",
+    "@storybook/react-vite": "^10.6.0",
     "@swc/plugin-formatjs": "9.14.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@types/ws": "^8.18.1",
     "@vitejs/plugin-react-swc": "^4.3.3",
-    "@vitest/browser": "^4.1.11",
-    "@vitest/browser-playwright": "^4.1.11",
-    "@vitest/coverage-v8": "^4.1.4",
+    "@vitest/browser": "^5.0.0",
+    "@vitest/browser-playwright": "^5.0.0",
+    "@vitest/coverage-v8": "^5.0.0",
     "concurrently": "^10.0.4",
     "msw": "^2.15.0",
     "msw-storybook-addon": "^3.0.0",
     "playwright": "^1.61.0",
     "react": "^19.2.7",
-    "storybook": "10.4.6",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-7": "npm:typescript@^7.0.2",
+    "storybook": "10.6.0",
+    "typescript": "^7.0.2",
     "vite": "^8.2.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.0.0"
   },
   "peerDependencies": {
     "@apollo/client": "^4",

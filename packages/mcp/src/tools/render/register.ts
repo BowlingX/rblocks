@@ -44,5 +44,5 @@ export function registerRenderTools(server: ToolServer, deps: RenderDeps) {
   registerRefreshTargetTool(server, renderDeps)
   registerPreviewComponentTool(server, deps)
   registerReadSnapshotTool(server, deps)
-  registerPreviewNonceTool(server, app.secret, appOrigin)
+  registerPreviewNonceTool(server, app.secret, appOrigin, app.verifyPath)
 }

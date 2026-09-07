@@ -12,6 +12,7 @@ import { registerCollaborationRoute } from './hocuspocus/route.js'
 import { shutdownExiftool } from './lib/assets/metadata/exiftool.js'
 import { auth } from './lib/auth.js'
 import { pgl, releaseDatabase } from './pg/pgl.js'
+import { RBLOCKS_VERSION } from './version.js'
 import { startWorker } from './worker/run.js'
 import { registerWorkerAddJob, releaseWorkerUtils } from './worker/utils.js'
 
@@ -42,7 +43,9 @@ const options = { fetch: app.fetch, port: 9005, websocket: { server: wss } }
 
 const server = serve(https ? { ...options, ...https } : options, (info) => {
   const scheme = https ? 'https' : 'http'
-  console.log(`Listening on ${scheme}://[${info.address}]:${info.port}`)
+  console.log(
+    `rblocks ${RBLOCKS_VERSION} listening on ${scheme}://[${info.address}]:${info.port}`,
+  )
 })
 
 let shutdownPromise: Promise<void> | undefined

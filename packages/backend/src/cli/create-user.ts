@@ -1,18 +1,17 @@
-import type { CreateUserResult } from '../lib/users/create-user.js'
-
-import { DEFAULT_ROLE, type RoleName, roles } from '../lib/permissions.js'
 import {
   isInteractive,
+  missingFlagsError,
+  parseCliArgs,
   promptSecretTwice,
   promptText,
   readStdin,
-} from './lib/prompt.js'
-import {
-  missingFlagsError,
-  parseCliArgs,
-  PROG,
   UsageError,
-} from './lib/usage.js'
+} from '@rblocks/cli-kit'
+
+import type { CreateUserResult } from '../lib/users/create-user.js'
+
+import { DEFAULT_ROLE, type RoleName, roles } from '../lib/permissions.js'
+import { PROG } from './lib/prog.js'
 
 const ROLE_NAMES = Object.keys(roles).join(', ')
 

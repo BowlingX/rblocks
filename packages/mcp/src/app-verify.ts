@@ -1,3 +1,5 @@
+import type { McpAppOptions } from './tools/render/app-options.js'
+
 import {
   NONCE_TTL_MS,
   previewNonceAudience,
@@ -17,18 +19,17 @@ function singleUse(now: () => number) {
   }
 }
 
-/** Mount at `MCP_APP_VERIFY_PATH` on the app origin: answers the preview app's nonce check without authentication. */
+/** Mount at `app.verifyPath` on the app origin: answers the preview app's nonce check without authentication. */
 export function createMcpAppVerifyHandler(
-  secret: string,
-  appOrigin: string,
+  app: Pick<McpAppOptions, 'secret' | 'url' | 'verifyPath'>,
   now: () => number = Date.now,
 ) {
-  const audience = previewNonceAudience(appOrigin)
+  const audience = previewNonceAudience(new URL(app.url).origin, app.verifyPath)
   const firstUse = singleUse(now)
   return (request: Request) => {
     const nonce = new URL(request.url).searchParams.get('n') ?? ''
     const ok =
-      verifyPreviewNonce(secret, audience, nonce, now()) && firstUse(nonce)
+      verifyPreviewNonce(app.secret, audience, nonce, now()) && firstUse(nonce)
     return new Response(null, {
       status: ok ? 204 : 403,
       headers: {

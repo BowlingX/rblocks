@@ -62,6 +62,24 @@ export function useTreeItemHandlers({
 
   useEffect(() => cancelPendingRename, [cancelPendingRename])
 
+  const activateNode = useCallback(() => {
+    setFocusedId(node.id)
+    if (canSelect && !canSelect(node.id)) {
+      if (node.hasChildren) toggleExpanded(node.id)
+      return
+    }
+    setSelectedId(node.id)
+    onSelectChange?.(node.id)
+  }, [
+    canSelect,
+    node.id,
+    node.hasChildren,
+    onSelectChange,
+    setFocusedId,
+    setSelectedId,
+    toggleExpanded,
+  ])
+
   const handleClick = useCallback(
     (e: MouseEvent) => {
       e.stopPropagation()
@@ -75,31 +93,18 @@ export function useTreeItemHandlers({
         }, RENAME_CLICK_DELAY)
         return
       }
-      if (canSelect && !canSelect(node.id)) {
-        setFocusedId(node.id)
-        if (node.hasChildren) toggleExpanded(node.id)
-        treeRef.current?.focus()
-        return
-      }
-      setSelectedId(node.id)
-      setFocusedId(node.id)
-      onSelectChange?.(node.id)
+      activateNode()
       treeRef.current?.focus()
     },
     [
+      activateNode,
       cancelPendingRename,
       canRenameById,
-      canSelect,
       isEditing,
       isSelected,
       node.id,
-      node.hasChildren,
       onRename,
-      onSelectChange,
       setEditingId,
-      setFocusedId,
-      setSelectedId,
-      toggleExpanded,
       treeRef,
     ],
   )
@@ -129,12 +134,10 @@ export function useTreeItemHandlers({
     (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
-        setSelectedId(node.id)
-        setFocusedId(node.id)
-        onSelectChange?.(node.id)
+        activateNode()
       }
     },
-    [node.id, setSelectedId, setFocusedId, onSelectChange],
+    [activateNode],
   )
 
   const onNativeDragStart = useCallback(

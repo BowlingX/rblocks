@@ -116,7 +116,6 @@ function makeContext(
 }
 
 beforeEach(() => {
-  vi.clearAllMocks()
   nearestIframe.mockReturnValue(null)
   elementAtPoint.mockReturnValue(makeHit())
   dropInfo.mockReturnValue({ position: 'before', direction: 'vertical' })

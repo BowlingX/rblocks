@@ -1,19 +1,21 @@
-import type { AuthInfo, OAuthTokenVerifier } from '@modelcontextprotocol/server'
+import type { Client } from '@modelcontextprotocol/client'
 import type { SchemaRegistry } from '@rblocks/core/cms'
 
 import {
-  Client,
-  StreamableHTTPClientTransport,
-} from '@modelcontextprotocol/client'
-import {
   CLIENT_CAPABILITIES_META_KEY,
   CLIENT_INFO_META_KEY,
-  OAuthError,
-  OAuthErrorCode,
   PROTOCOL_VERSION_META_KEY,
 } from '@modelcontextprotocol/server'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
+
+import {
+  connectClient,
+  HOST,
+  RESOURCE,
+  ROUTE_OPTIONS,
+} from '#__fixtures__/handler.js'
+import { stubVerifier } from '#auth/__fixtures__/verifier.js'
 
 import type { DescribeComponentInput } from './tools/components.js'
 
@@ -28,10 +30,6 @@ import {
 } from './scopes.js'
 import { MCP_APP_VERIFY_PATH } from './tools/render/app-options.js'
 import { UI_EXTENSION_ID } from './tools/render/ui-meta.js'
-
-const RESOURCE = 'https://app.example.com/api/mcp'
-const GRAPHQL_ENDPOINT = 'https://api.example.com/api/graphql'
-const HOST = 'app.example.com'
 
 const schemaRegistry: SchemaRegistry = {
   hero: {
@@ -53,35 +51,10 @@ const schemaRegistry: SchemaRegistry = {
 const VALID = 'valid-token'
 const NARROW = 'narrow-token'
 
-function authInfo(token: string, scopes: string[]): AuthInfo {
-  return {
-    token,
-    clientId: 'test-client',
-    scopes,
-    expiresAt: Math.floor(Date.now() / 1000) + 300,
-    resource: new URL(RESOURCE),
-  }
-}
-
-const verifier: OAuthTokenVerifier = {
-  verifyAccessToken(token) {
-    if (token === VALID) {
-      return Promise.resolve(
-        authInfo(token, [
-          ...MCP_REQUIRED_SCOPES,
-          CONTENT_WRITE_SCOPE,
-          ASSET_WRITE_SCOPE,
-        ]),
-      )
-    }
-    if (token === NARROW) {
-      return Promise.resolve(authInfo(token, ['content:read_published']))
-    }
-    return Promise.reject(
-      new OAuthError(OAuthErrorCode.InvalidToken, 'Unknown token'),
-    )
-  },
-}
+const verifier = stubVerifier({
+  [VALID]: [...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE, ASSET_WRITE_SCOPE],
+  [NARROW]: ['content:read_published'],
+})
 
 const APP = {
   url: 'https://app.example.com/mcp-app',
@@ -93,12 +66,7 @@ function createHandler(options: ConnectOptions = {}) {
   return createMcpRouteHandler({
     schemaRegistry,
     assetMetadataSchema: z.object({ credit: z.string().optional() }),
-    resource: RESOURCE,
-    issuer: 'https://auth.example.com/api/auth',
-    jwksUrl: 'https://auth.example.com/api/auth/jwks',
-    requiredScopes: [...MCP_REQUIRED_SCOPES],
-    graphqlEndpoint: GRAPHQL_ENDPOINT,
-    collabUrl: 'ws://collab.test/api/collaboration',
+    ...ROUTE_OPTIONS,
     verifier,
     ...options,
   })
@@ -123,24 +91,8 @@ interface ConnectOptions {
   app?: typeof APP
 }
 
-async function connect(token: string, options: ConnectOptions = {}) {
-  const handler = createHandler(options)
-  const client = new Client({ name: 'spec', version: '0.0.0' })
-  const transport = new StreamableHTTPClientTransport(new URL(RESOURCE), {
-    authProvider: { token: () => Promise.resolve(token) },
-    fetch: (url, init) =>
-      handler(
-        new Request(url, {
-          ...init,
-          headers: {
-            ...Object.fromEntries(new Headers(init?.headers)),
-            host: HOST,
-          },
-        }),
-      ),
-  })
-  await client.connect(transport)
-  return client
+function connect(token: string, options: ConnectOptions = {}) {
+  return connectClient(createHandler(options), token)
 }
 
 describe('createMcpRouteHandler authorization', () => {
@@ -184,12 +136,8 @@ describe('createMcpRouteHandler authorization', () => {
   it('accepts a Host header carrying the resource port', async () => {
     const handler = createMcpRouteHandler({
       schemaRegistry,
+      ...ROUTE_OPTIONS,
       resource: 'http://localhost:3000/api/mcp',
-      issuer: 'https://auth.example.com/api/auth',
-      jwksUrl: 'https://auth.example.com/api/auth/jwks',
-      requiredScopes: [...MCP_REQUIRED_SCOPES],
-      graphqlEndpoint: GRAPHQL_ENDPOINT,
-      collabUrl: 'ws://collab.test/api/collaboration',
       verifier,
     })
     const response = await handler(
@@ -520,20 +468,17 @@ describe('createMcpRouteHandler MCP Apps', () => {
     const client = await connect(VALID, { app: APP })
     const result = await client.callTool({ name: 'preview_nonce' })
     const { nonce } = result.structuredContent as { nonce: string }
-    const verify = createMcpAppVerifyHandler(
-      APP.secret,
-      'https://app.example.com',
-    )
+    const verify = createMcpAppVerifyHandler(APP)
     const url = `https://app.example.com${MCP_APP_VERIFY_PATH}?n=`
     expect(verify(new Request(url + encodeURIComponent(nonce))).status).toBe(
       204,
     )
     expect(verify(new Request(`${url}forged`)).status).toBe(403)
     expect(
-      createMcpAppVerifyHandler(
-        'another-secret-long-enough',
-        'https://app.example.com',
-      )(new Request(url + encodeURIComponent(nonce))).status,
+      createMcpAppVerifyHandler({
+        ...APP,
+        secret: 'another-secret-long-enough',
+      })(new Request(url + encodeURIComponent(nonce))).status,
     ).toBe(403)
     await client.close()
   })

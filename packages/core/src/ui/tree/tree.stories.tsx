@@ -378,11 +378,26 @@ export const Accessibility = meta.story({
   render: () => <FileTreeStoryFrame />,
 })
 
+const renameSpy = fn()
+
 /**
- * Read-only tree (no selection change, no drag and drop).
+ * Read-only tree: selection still navigates, but rows cannot be renamed or
+ * dragged even when `onRename` is set.
  */
 export const ReadOnly = meta.story({
-  render: () => <FileTreeStoryFrame readOnly />,
+  render: () => <FileTreeStoryFrame readOnly onRename={renameSpy} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    const srcFolder = await canvas.findByRole('treeitem', { name: /^src$/u })
+    await userEvent.click(srcFolder)
+    await waitFor(() => {
+      expect(srcFolder).toHaveAttribute('aria-selected', 'true')
+    })
+
+    await userEvent.keyboard('{F2}')
+    expect(canvas.queryByRole('textbox')).toBeNull()
+  },
 })
 
 /**

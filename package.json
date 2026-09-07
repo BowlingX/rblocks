@@ -17,18 +17,21 @@
     "build": "turbo run build",
     "fix": "turbo run fix fix-root",
     "fix-root": "oxfmt scripts && oxlint --fix scripts",
-    "badges": "node scripts/generate-badges.mts"
+    "badges": "node scripts/generate-badges.mts",
+    "release": "super-release",
+    "release:dry": "super-release --dry-run"
   },
   "devDependencies": {
+    "@storybook/addon-vitest": "^10.6.0",
     "@swc-contrib/plugin-graphql-codegen-client-preset": "0.32.0",
     "@types/node": "^25.6.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@storybook/addon-vitest": "^10.4.6",
     "@vitejs/plugin-react-swc": "^4.3.3",
-    "@vitest/browser-playwright": "^4.1.11",
+    "@vitest/browser": "^5.0.0",
+    "@vitest/browser-playwright": "^5.0.0",
     "badge-maker": "^6.0.0",
-    "fallow": "^3.17.0",
+    "fallow": "^3.22.0",
     "oxfmt": "^0.63.0",
     "oxlint": "^1.78.0",
     "oxlint-tailwindcss": "^1.10.0",
@@ -36,10 +39,9 @@
     "rollup-preserve-directives": "^1.1.3",
     "super-release": "^1.13.2",
     "turbo": "^2.10.5",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-7": "npm:typescript@^7.0.2",
+    "typescript": "^7.0.2",
     "vite": "^8.2.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.0.0"
   },
-  "packageManager": "pnpm@12.3.0+sha512.d7bd39a488131de200aeec1dbc9ca58b890437f09b1f925b1bf820fdc463df01a329e3699c3d8a7bb186d5cf3f75cb68ce820c69d6b2c983525bc0821de4c529"
+  "packageManager": "pnpm@12.3.4+sha512.961aa41fb077da3a04a441d9f8e15ebc0c96da8ef710b2eb67bf9ee7cb0610eabd48f1fd85f51cffe73846785fa0f87c56a3a872a1d893f8446741b5cce45457"
 }

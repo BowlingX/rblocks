@@ -14,7 +14,6 @@ const sendMail = vi.fn()
 
 describe('sendEmail task', () => {
   beforeEach(() => {
-    sendMail.mockReset()
     vi.mocked(getMailer).mockReturnValue({
       sendMail,
     } as unknown as ReturnType<typeof getMailer>)

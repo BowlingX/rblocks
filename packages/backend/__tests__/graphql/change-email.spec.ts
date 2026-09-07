@@ -54,7 +54,7 @@ describe('change email flow', () => {
   it('enqueues a confirmation email to the current address', async () => {
     const res = await authedPost(headers, '/api/auth/change-email', {
       newEmail,
-      callbackURL: 'http://localhost:3000/editor',
+      callbackURL: 'http://localhost:3000/rblocks/editor',
     })
     expect(res.status).toBe(200)
 

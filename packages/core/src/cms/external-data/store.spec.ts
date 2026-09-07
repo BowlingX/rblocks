@@ -1076,11 +1076,6 @@ describe('ExternalDataStore', () => {
       })
     }
 
-    beforeEach(() => {
-      imageMetaResolver.mockClear()
-      clockResolver.mockClear()
-    })
-
     it('fetches all three levels in a single fetchAll', async () => {
       const { doc, store } = setupMultiLevel()
 

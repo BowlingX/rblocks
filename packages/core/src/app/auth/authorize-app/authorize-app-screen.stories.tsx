@@ -2,7 +2,7 @@ import { expect, fn, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
-import { withAuthCardWidth } from '../auth-card-story-decorator.js'
+import { withAuthCardWidth } from '../auth-card.story-fixtures.js'
 import { AuthorizeAppScreen } from './authorize-app-screen.js'
 import { resolveScopeGrants } from './granted-scopes.js'
 

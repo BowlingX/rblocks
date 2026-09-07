@@ -1,4 +1,5 @@
 export * from './main.js'
+export type { ServiceWorkerOptions } from './pwa/service-worker-manager.js'
 export {
   type RegistryFactoryContext,
   type RegistryInput,

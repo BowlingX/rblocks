@@ -1,6 +1,72 @@
 ---
 title: Deployment
-description: Run the backend and frontend with the official Docker images.
+description: Run the rblocks backend from the official Docker image next to your Next.js app.
 ---
 
-_This page is not written yet._
+You run two things: the backend container and your Next.js app. The backend also needs PostgreSQL, an S3-compatible store, imgproxy and SMTP. The `docker-compose.yaml` that `create-app` scaffolds wires them for local development and is the reference for production.
+
+## Backend image
+
+`ghcr.io/bowlingx/rblocks-backend` is a multi-arch image for `linux/amd64` and `linux/arm64`. Its entrypoint is the [ops CLI](/self-hosting/cli); without a command it starts the server, and `GET /healthz` reports `status` and `version`.
+
+| Tag         | Meaning                                                 |
+| ----------- | ------------------------------------------------------- |
+| `0.1.0`     | Exactly this release; what `create-app` pins in `.env`  |
+| `0.1`       | The latest patch release of that minor line             |
+| `latest`    | The latest release                                      |
+| `dev-<sha>` | A build of that commit on `develop`; not for production |
+
+Pin the exact tag in production and move it together with `@rblocks/core` and `@rblocks/next`; the three are released together.
+
+## Values that must agree
+
+The browser talks to the backend directly and the backend validates what the app sends, so these values must match. The scaffolded compose file derives the backend side from `.env`.
+
+| App (`BLOCKS_*`)                                             | Backend setting                  | Rule                                                                |
+| ------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------- |
+| `BLOCKS_BASE_URL`                                            | `AUTH_AUDIENCE`, `ALLOWED_HOSTS` | The public origin of the backend; `ALLOWED_HOSTS` lists its host    |
+| `BLOCKS_AUTH_ISSUER`                                         | `AUTH_ISSUER`                    | Identical URL, `<backend origin>/api/auth`                          |
+| `BLOCKS_SELF_URL`                                            | `TRUSTED_ORIGINS`, `APP_URL`     | The public origin of the app; `APP_URL` points at `/rblocks/editor` |
+| `BLOCKS_MCP_RESOURCE`                                        | `MCP_RESOURCES`                  | The app's MCP URL, listed verbatim                                  |
+| `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL`, `BLOCKS_AUTH_URL` | (derived from `BLOCKS_BASE_URL`) | Server-side endpoints; may use an internal hostname                 |
+
+`S3_ENDPOINT` and `IMGPROXY_URL` must be reachable under the same host and port from browsers and from the backend container, because presigned upload URLs and image URLs are handed to the browser as-is. In production that means public hostnames; locally the compose file shares one network namespace (the `pod` service), so restart it with `docker compose up -d` rather than restarting `pod` alone.
+
+The remaining backend settings are on the [configuration page](/self-hosting/configuration).
+
+## Rolling out a new version
+
+<Steps>
+
+<Step>
+
+Bump `@rblocks/core` and `@rblocks/next` in the app and the backend image tag to the same release.
+
+</Step>
+
+<Step>
+
+Pull the image and migrate before starting the new backend:
+
+```sh
+docker compose pull
+docker compose run --rm -T backend migrate --current
+docker compose up -d
+```
+
+</Step>
+
+<Step>
+
+Build and deploy the app.
+
+</Step>
+
+</Steps>
+
+`migrate` applies committed migrations only. Until rblocks ships committed migrations, `--current` is required and re-runs the current migration whenever it changed between releases.
+
+<Callout type="warn">
+  `migrate --current` recreates the content schema and removes all content when
+  the migration changed. Back up your data before running it.
+</Callout>

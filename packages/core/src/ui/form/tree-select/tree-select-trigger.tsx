@@ -1,6 +1,6 @@
 'use client'
 
-import { type Ref, useCallback } from 'react'
+import { type FocusEvent, type Ref, useCallback } from 'react'
 
 import { Popover } from '@base-ui/react/popover'
 import { ChevronDown, X } from 'lucide-react'
@@ -17,13 +17,14 @@ import {
   type KeyDownHandler,
   MultiValueTrigger,
   SingleValueTrigger,
+  type TriggerProps,
 } from './parts.js'
 import styles from './styles.module.css'
 
 interface TreeSelectFieldProps {
   multiple: boolean
-  /** Id forwarded to the field trigger (for `Field` label association). */
-  id?: string
+  /** Id, disabled state and aria wiring for the focusable value trigger. */
+  triggerProps: TriggerProps
   /** Accessible name + placeholder for the field. */
   placeholderText: string
   /** Accessible-name prefix for chip remove buttons (multi). */
@@ -33,7 +34,6 @@ interface TreeSelectFieldProps {
   /** Accessible name for the chevron toggle. */
   toggleLabel: string
   clearable?: boolean
-  disabled?: boolean
   readOnly?: boolean
   /** Selected node ids, rendered as chips (multi). */
   selectedIds: string[]
@@ -42,63 +42,63 @@ interface TreeSelectFieldProps {
   resolveLabel: (nodeId: string) => string
   onRemove: (nodeId: string) => void
   onClear: () => void
+  onFocus: (event: FocusEvent<HTMLElement>) => void
+  onBlur: (event: FocusEvent<HTMLElement>) => void
   className?: string
   triggerRef: Ref<HTMLDivElement>
 }
 
 export function TreeSelectField({
   multiple,
-  id,
+  triggerProps,
   placeholderText,
   removeLabel,
   clearLabel,
   toggleLabel,
   clearable,
-  disabled,
   readOnly,
   selectedIds,
   singleLabel,
   resolveLabel,
   onRemove,
   onClear,
+  onFocus,
+  onBlur,
   className,
   triggerRef,
 }: TreeSelectFieldProps) {
-  const inert = disabled || readOnly
+  const { disabled } = triggerProps
 
   const hasValue = multiple ? selectedIds.length > 0 : singleLabel !== null
-  const showClear = clearable && hasValue
+  const showClear = clearable && hasValue && !readOnly
 
-  const handleKeyDown = useCallback<KeyDownHandler>(
-    (event) => {
-      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-      event.preventDefault()
-      if (!inert) event.currentTarget.click()
-    },
-    [inert],
-  )
+  const handleKeyDown = useCallback<KeyDownHandler>((event) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    event.preventDefault()
+    event.currentTarget.click()
+  }, [])
 
   return (
     <div
       ref={triggerRef}
       data-readonly={readOnly || undefined}
       className={fieldRoot({ class: className })}
+      onFocus={onFocus}
+      onBlur={onBlur}
     >
       {multiple ? (
         <MultiValueTrigger
-          id={id}
-          disabled={disabled}
+          {...triggerProps}
           placeholderText={placeholderText}
           selectedIds={selectedIds}
           removeLabel={removeLabel}
           resolveLabel={resolveLabel}
-          onRemove={inert ? undefined : onRemove}
+          onRemove={disabled || readOnly ? undefined : onRemove}
           onKeyDown={handleKeyDown}
         />
       ) : (
         <SingleValueTrigger
-          id={id}
-          disabled={disabled}
+          {...triggerProps}
           placeholderText={placeholderText}
           singleLabel={singleLabel}
           onKeyDown={handleKeyDown}
@@ -113,7 +113,7 @@ export function TreeSelectField({
           })}
           aria-label={clearLabel}
           onClick={onClear}
-          disabled={inert}
+          disabled={disabled}
           variant="muted"
           size="sm"
         >

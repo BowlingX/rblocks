@@ -1,7 +1,9 @@
 import type React from 'react'
 import { Suspense } from 'react'
 
-import { LayoutSymbol } from './layout-symbol'
+import { LayoutSymbol } from '@rblocks/next'
+
+import { app } from '@/rblocks'
 
 export default function PublicPageLayout({
   children,
@@ -11,11 +13,11 @@ export default function PublicPageLayout({
   return (
     <>
       <Suspense fallback={null}>
-        <LayoutSymbol slug="/layout/header" as="header" />
+        <LayoutSymbol app={app} slug="/layout/header" as="header" />
       </Suspense>
       <main className="min-h-svh">{children}</main>
       <Suspense fallback={null}>
-        <LayoutSymbol slug="/layout/footer" as="footer" />
+        <LayoutSymbol app={app} slug="/layout/footer" as="footer" />
       </Suspense>
     </>
   )

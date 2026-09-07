@@ -272,7 +272,7 @@ export const PropsFormEndToEnd = meta.story({
     expect(readProps()).toMatchObject({ page: null, pages: [] })
 
     const singleTrigger = canvas.getByRole('button', {
-      name: /select a document/iu,
+      name: /page link/iu,
     })
     await waitFor(() => {
       expect(singleTrigger).toBeEnabled()
@@ -298,7 +298,7 @@ export const PropsFormEndToEnd = meta.story({
     })
 
     const multiTrigger = canvas.getByRole('button', {
-      name: /select documents/iu,
+      name: /related pages/iu,
     })
     await waitFor(() => {
       expect(multiTrigger).toBeEnabled()

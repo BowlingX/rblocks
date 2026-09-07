@@ -1,0 +1,34 @@
+import { describe, expect, test } from 'vitest'
+
+import { summaryLines } from './summary.ts'
+
+describe('summaryLines', () => {
+  test('prints the dev command, login and urls', () => {
+    const lines = summaryLines({
+      dir: 'my-site',
+      packageManager: 'pnpm',
+      admin: { email: 'admin@example.com', password: 'hunter22' },
+      skipInstall: false,
+      skipDocker: false,
+      backendVersion: '0.3.2',
+    }).join('\n')
+    expect(lines).toContain('Backend 0.3.2 is running')
+    expect(lines).toContain('  pnpm dev')
+    expect(lines).toContain('Login:   admin@example.com')
+    expect(lines).toContain('Editor:  http://localhost:3000/rblocks/editor')
+    expect(lines).toContain('MCP:     http://localhost:3000/api/rblocks/mcp')
+    expect(lines).not.toContain('docker compose run')
+  })
+
+  test('lists the manual steps when install and docker were skipped', () => {
+    const lines = summaryLines({
+      dir: 'my-site',
+      packageManager: 'npm',
+      skipInstall: true,
+      skipDocker: true,
+    }).join('\n')
+    expect(lines).toContain('  npm install')
+    expect(lines).toContain('README.md')
+    expect(lines).toContain('  npm run dev')
+  })
+})

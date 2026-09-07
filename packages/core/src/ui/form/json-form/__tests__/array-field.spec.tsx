@@ -2,15 +2,11 @@ import type { RJSFSchema } from '@rjsf/utils'
 
 import { screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { renderJsonForm } from './test-utils.js'
 
 describe('JsonForm Array Field', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   describe('Basic Array Operations', () => {
     const simpleArraySchema: RJSFSchema = {
       type: 'object',

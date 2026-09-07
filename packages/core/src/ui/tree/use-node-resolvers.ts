@@ -7,7 +7,10 @@ interface UseNodeResolversOptions<TNode extends TreeNode> {
   getNodeIcon?: (node: TNode) => ReactNode
   canRename?: (node: TNode) => boolean
   onRename?: (nodeId: string, newLabel: string) => void
+  readOnly?: boolean
 }
+
+const NEVER_RENAME = () => false
 
 /**
  * Wrap the node-level `getNodeLabel` / `getNodeIcon` / `canRename` props into
@@ -20,6 +23,7 @@ export function useNodeResolvers<TNode extends TreeNode>(
     getNodeIcon,
     canRename,
     onRename,
+    readOnly,
   }: UseNodeResolversOptions<TNode>,
 ) {
   const getNodeLabelById = useCallback(
@@ -39,13 +43,14 @@ export function useNodeResolvers<TNode extends TreeNode>(
   }, [dataSource, getNodeIcon])
 
   const canRenameById = useMemo(() => {
+    if (readOnly) return NEVER_RENAME
     if (!onRename) return
     if (!canRename) return () => true
     return (nodeId: string) => {
       const node = dataSource.getNode(nodeId)
       return node ? canRename(node) : false
     }
-  }, [canRename, dataSource, onRename])
+  }, [canRename, dataSource, onRename, readOnly])
 
   return {
     getNodeLabel: getNodeLabelById,

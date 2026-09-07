@@ -4,3 +4,4 @@ export {
   type SyntheticInputControlProps,
   type SyntheticInputControlRenderProps,
 } from './synthetic-input-control.js'
+export { useFieldFocus } from './use-field-focus.js'

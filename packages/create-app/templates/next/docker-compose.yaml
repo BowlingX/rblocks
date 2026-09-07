@@ -1,0 +1,124 @@
+services:
+  pod:
+    image: registry.k8s.io/pause:3.10@sha256:ee6521f290b2168b6e0935a181d4cff9be1ac3f505666ef0e3c98fae8199917a
+    ports:
+      - '127.0.0.1:9005:9005'
+      - '127.0.0.1:9010:9010'
+      - '127.0.0.1:9020:9020'
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:18.6-alpine@sha256:d3e1620b530c944afa6e887d22eb899824da68e19c52024bf98f5220c88a65b2
+    shm_size: 128MB
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_CLIENT_PASSWORD: ${DB_CLIENT_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  rustfs:
+    image: rustfs/rustfs:1.0.0-rc.4@sha256:a9fbb5e5bfce09ccd0869ac9a7b0e39191c6868d75ec4c5d08ebbd5475db5d6b
+    network_mode: service:pod
+    environment:
+      RUSTFS_ADDRESS: ':9010'
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_CONSOLE_ENABLE: 'false'
+      RUSTFS_CORS_ALLOWED_ORIGINS: ${BLOCKS_SELF_URL}
+    volumes:
+      - rustfs-data:/data
+    restart: unless-stopped
+
+  rustfs-init:
+    image: amazon/aws-cli:2.36.35@sha256:914ea4d4cc484eeae38810210a4b14fb54974273d00ae525646eb1940b61f7c3
+    depends_on:
+      - rustfs
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      AWS_REGION: us-east-1
+      AWS_ENDPOINT_URL: http://pod:9010
+    entrypoint: >
+      /bin/sh -c "
+      until aws s3api list-buckets >/dev/null 2>&1; do sleep 1; done;
+      aws s3api create-bucket --bucket rblocks 2>/dev/null;
+      exit 0"
+    restart: 'no'
+
+  imgproxy:
+    image: darthsim/imgproxy:v3.31.4@sha256:73c5dda13199745b0d2d00e4149d4a589c5b2e205dbf335ca05eca8276b54712
+    network_mode: service:pod
+    depends_on:
+      - rustfs
+    environment:
+      IMGPROXY_BIND: ':9020'
+      IMGPROXY_KEY: ${IMGPROXY_KEY}
+      IMGPROXY_SALT: ${IMGPROXY_SALT}
+      IMGPROXY_USE_S3: 'true'
+      IMGPROXY_S3_ENDPOINT: http://localhost:9010
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      AWS_REGION: us-east-1
+      IMGPROXY_ALLOWED_SOURCES: s3://
+      IMGPROXY_SANITIZE_SVG: 'true'
+    restart: unless-stopped
+
+  mailcrab:
+    image: marlonb/mailcrab:v1.9.0@sha256:fbe35c063cb4c8c169e32f4d91e09ee44459843a005a567cfd3dc9876779e194
+    ports:
+      - '127.0.0.1:1080:1080'
+    restart: unless-stopped
+
+  backend:
+    image: ${RBLOCKS_BACKEND_IMAGE}
+    network_mode: service:pod
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs-init:
+        condition: service_completed_successfully
+      imgproxy:
+        condition: service_started
+      mailcrab:
+        condition: service_started
+    environment:
+      TRUSTED_ORIGINS: '["${BLOCKS_SELF_URL}"]'
+      ALLOWED_HOSTS: '["localhost","localhost:9005"]'
+      DATABASE_URL: postgres://rblocks_client:${DB_CLIENT_PASSWORD}@postgres:5432/rblocks
+      OWNER_DATABASE_URL: postgres://rblocks_owner:${DB_OWNER_PASSWORD}@postgres:5432/rblocks
+      DB_ROLE_USER: app_user
+      DB_ROLE_ANON: app_anon
+      DB_ROLE_CLIENT: rblocks_client
+      DB_ROLE_CLIENT_PASSWORD: ${DB_CLIENT_PASSWORD}
+      AUTH_ISSUER: ${BLOCKS_AUTH_ISSUER}
+      AUTH_AUDIENCE: ${BLOCKS_BASE_URL}
+      APP_URL: ${BLOCKS_SELF_URL}/rblocks/editor
+      MCP_RESOURCES: '["${BLOCKS_MCP_RESOURCE}"]'
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      S3_ENDPOINT: http://localhost:9010
+      S3_BUCKET: rblocks
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      IMGPROXY_URL: http://localhost:9020
+      IMGPROXY_KEY: ${IMGPROXY_KEY}
+      IMGPROXY_SALT: ${IMGPROXY_SALT}
+      SMTP_HOST: mailcrab
+      SMTP_PORT: '1025'
+      APP_NAME: ${RBLOCKS_APP_NAME}
+      EMAIL_FROM: '${RBLOCKS_APP_NAME} <no-reply@localhost>'
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  rustfs-data:

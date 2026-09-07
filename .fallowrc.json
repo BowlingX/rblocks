@@ -7,7 +7,9 @@
     "**/schema.graphql",
     "packages/core/public/**",
     "packages/mcp/public/**",
-    "packages/docs/public/**"
+    "packages/docs/public/**",
+    "packages/create-app/.variants/**",
+    "packages/create-app/templates/features/*/files/**"
   ],
   "dynamicallyLoaded": [
     "packages/docs/content/**/*.mdx",
@@ -18,15 +20,20 @@
     "packages/backend/nft-prune.ts",
     "packages/next-integration/src/sw.ts",
     "scripts/generate-third-party-notices.mts",
-    "dev-import-loader.mjs"
+    "dev-import-loader.mjs",
+    "packages/create-app/templates/**",
+    "packages/create-app/scripts/check-templates.mts"
   ],
   "workspaces": {
     "packages": ["packages/*"]
   },
-  "publicPackages": ["@rblocks/core"],
+  "publicPackages": ["@rblocks/core", "@rblocks/mcp", "@rblocks/next"],
   "duplicates": {
     "ignoreImports": true,
-    "ignore": ["packages/docs/src/components/examples/**"]
+    "ignore": [
+      "packages/docs/src/components/examples/**",
+      "packages/create-app/templates/**"
+    ]
   },
   "audit": {
     "deadCodeBaseline": "fallow-baselines/dead-code.json",
@@ -40,6 +47,7 @@
     "fumadocs-ui",
     "twoslash",
     "typescript-7",
+    "clsx",
     "@tailwindcss/typography",
     "tailwindcss-motion",
     "vite-node",
@@ -56,7 +64,12 @@
     "hono",
     "@serwist/cli",
     "badge-maker",
-    "@dotenvx/dotenvx"
+    "@dotenvx/dotenvx",
+    "@rblocks/backend",
+    "serwist",
+    "@serwist/next",
+    "@apollo/client",
+    "react-dom"
   ],
   "health": {
     "thresholdOverrides": [

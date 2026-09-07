@@ -92,7 +92,6 @@ describe('useTreeKeyboard', () => {
 
   beforeEach(() => {
     flatNodes = createFlatNodes()
-    vi.clearAllMocks()
   })
 
   const renderKeyboardHook = (

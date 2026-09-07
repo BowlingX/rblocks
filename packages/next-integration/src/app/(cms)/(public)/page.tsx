@@ -1,17 +1,12 @@
-import { Suspense } from 'react'
+import { PublishedPage, publishedPageMetadata } from '@rblocks/next'
 
-import { HOME_SLUG_PATH } from '@/lib/cms/routing'
-
-import { PublishedPageBody, publishedPageMetadata } from './published-page'
-
-export default function HomePage() {
-  return (
-    <Suspense fallback={null}>
-      <PublishedPageBody slug={HOME_SLUG_PATH} />
-    </Suspense>
-  )
-}
+import { documentMetaToMetadata } from '@/lib/cms/metadata'
+import { app } from '@/rblocks'
 
 export function generateMetadata() {
-  return publishedPageMetadata(HOME_SLUG_PATH)
+  return publishedPageMetadata(app, documentMetaToMetadata)
+}
+
+export default function HomePage() {
+  return <PublishedPage app={app} />
 }

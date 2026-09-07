@@ -1,4 +1,7 @@
-import { messageOf, PROG, UsageError } from '#cli/lib/usage.js'
+import { formatRows, reportError } from '@rblocks/cli-kit'
+
+import { PROG } from '#cli/lib/prog.js'
+import { RBLOCKS_VERSION } from '#version.js'
 
 interface CliModule {
   help: string
@@ -11,7 +14,7 @@ const commands: Record<
 > = {
   migrate: {
     description:
-      'Apply committed and current (uncommitted) database migrations',
+      'Apply committed database migrations (--current also applies migrations/current)',
     load: () => import('#cli/migrate.js'),
   },
   'create-user': {
@@ -25,9 +28,10 @@ const commands: Record<
 }
 
 function usageText() {
-  const width = Math.max(...Object.keys(commands).map((name) => name.length))
-  const lines = Object.entries(commands).map(
-    ([name, { description }]) => `  ${name.padEnd(width)}  ${description}`,
+  const lines = formatRows(
+    Object.entries(commands).map(
+      ([name, { description }]): [string, string] => [name, description],
+    ),
   )
   return [
     `Usage: ${PROG} <command> [options]`,
@@ -35,12 +39,20 @@ function usageText() {
     'Commands:',
     ...lines,
     '',
+    'Options:',
+    '  --version, -V  Print the running version',
+    '',
     `Run \`${PROG} <command> --help\` for command usage.`,
   ].join('\n')
 }
 
 const [name, ...argv] = process.argv.slice(2)
 const wantsHelp = name === 'help'
+
+if (name === '--version' || name === '-V') {
+  console.log(RBLOCKS_VERSION)
+  process.exit(0)
+}
 
 if (
   !name ||
@@ -70,11 +82,5 @@ if (wantsHelp || argv.includes('--help') || argv.includes('-h')) {
 try {
   await mod.run(argv)
 } catch (error) {
-  if (error instanceof UsageError) {
-    console.error(error.message)
-    console.error(`Run \`${PROG} ${target} --help\` for usage.`)
-    process.exit(2)
-  }
-  console.error(messageOf(error))
-  process.exit(1)
+  process.exit(reportError(error, `${PROG} ${target} --help`))
 }

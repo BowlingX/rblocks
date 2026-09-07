@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "customConditions": [],
+    "noEmit": false,
+    "rootDir": "${configDir}/src",
+    "declaration": true,
+    "declarationDir": "${configDir}/dist",
+    "emitDeclarationOnly": true
+  },
+  "include": ["${configDir}/src", "${configDir}/css-modules.d.ts"],
+  "exclude": [
+    "**/*.spec.*",
+    "**/*.test.*",
+    "**/*.stories.*",
+    "**/*.story-fixtures.*",
+    "**/*.fixtures.*",
+    "**/__tests__/**",
+    "**/__fixtures__/**",
+    "**/__mocks__/**",
+    "**/stories/**"
+  ]
+}

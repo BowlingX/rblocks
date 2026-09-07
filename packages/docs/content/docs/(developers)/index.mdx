@@ -16,17 +16,18 @@ import {
   TextCursorInput,
 } from 'lucide-react'
 
-rblocks (**reactive**-blocks) is a self-hosted CMS framework for React. You describe your
-content model as [Zod](https://zod.dev/) schemas, and rblocks derives the TypeScript types,
-runtime validation, and the visual editor UI from that single definition. Documents are edited
-collaboratively in real time and published as plain JSON snapshots that your app renders.
+rblocks (**reactive** blocks) is a self-hosted page builder and CMS framework for React. It works with your existing components inside Next.js and other React projects.
+
+Define your content model with [Zod](https://zod.dev/) schemas. rblocks generates TypeScript types, runtime validation, and a visual editor from that single definition - so content editors and [AI agents](/agents) can build pages with your components collaboratively.
+
+Please try the [Demo](/demo) to get a quick overview of what rblocks can do. If you want to start directly, try the [Quickstart](/quick-start) guide.
 
 <Callout type="warn">
-  rblocks is pre-release software. APIs, schemas, and the database layout may
-  still change.
+  rblocks is prerelease software at 0.x. APIs, schemas and the database layout
+  will still change between minor releases.
 </Callout>
 
-## One schema per component
+## Component schemas
 
 ```ts twoslash title="hero.schema.ts"
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
@@ -59,15 +60,6 @@ From this definition rblocks derives:
 
 Components nest through typed slots, where each slot declares which child types it accepts.
 The [schema reference](/schema) covers the full definition API.
-
-## Editing and publishing
-
-The editor is multiplayer: documents are backed by [Yjs](https://yjs.dev), so several people
-(and [AI agents](/agents) connected through MCP) can edit the same document at once. Yjs is only
-involved while editing; publishing writes a plain JSON snapshot that your app renders without any
-CRDT machinery.
-
-You can try the editor in the [demo](/demo), no setup required.
 
 ## Learn more
 

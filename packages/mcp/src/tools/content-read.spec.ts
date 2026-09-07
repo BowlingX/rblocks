@@ -1,15 +1,16 @@
-import type { AuthInfo, OAuthTokenVerifier } from '@modelcontextprotocol/server'
+import type { Client } from '@modelcontextprotocol/client'
 import type { SchemaRegistry } from '@rblocks/core/cms'
 
-import {
-  Client,
-  StreamableHTTPClientTransport,
-} from '@modelcontextprotocol/client'
-import { OAuthError, OAuthErrorCode } from '@modelcontextprotocol/server'
 import { ErrorCode } from '@rblocks/core/errors'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
+import {
+  connectClient,
+  GRAPHQL_ENDPOINT,
+  ROUTE_OPTIONS,
+} from '#__fixtures__/handler.js'
+import { stubVerifier } from '#auth/__fixtures__/verifier.js'
 import {
   DraftDocumentQuery,
   DraftSymbolQuery,
@@ -24,11 +25,13 @@ import type { FindDocumentsInput, GetDocumentInput } from './content-read.js'
 
 import { aboutPageRow, noPageRow } from './__fixtures__/rows.js'
 import { STAMPS } from './__fixtures__/stamps.js'
-import { answer, type QueuedAnswer } from './__fixtures__/tool-harness.js'
+import {
+  answer,
+  failure,
+  type RecordingFetch,
+  recordingFetch,
+} from './__fixtures__/tool-harness.js'
 
-const RESOURCE = 'https://app.example.com/api/mcp'
-const HOST = 'app.example.com'
-const GRAPHQL_ENDPOINT = 'https://api.example.com/api/graphql'
 const TOKEN = 'valid-token'
 
 const schemaRegistry: SchemaRegistry = {
@@ -39,88 +42,20 @@ const schemaRegistry: SchemaRegistry = {
   },
 }
 
-const verifier: OAuthTokenVerifier = {
-  verifyAccessToken(token) {
-    if (token !== TOKEN) {
-      return Promise.reject(
-        new OAuthError(OAuthErrorCode.InvalidToken, 'Unknown token'),
-      )
-    }
-    return Promise.resolve({
-      token,
-      clientId: 'test-client',
-      scopes: [...MCP_REQUIRED_SCOPES],
-      expiresAt: Math.floor(Date.now() / 1000) + 300,
-      resource: new URL(RESOURCE),
-    } satisfies AuthInfo)
-  },
-}
+const verifier = stubVerifier({ [TOKEN]: MCP_REQUIRED_SCOPES })
 
-interface Recorded {
-  url: string
-  authorization: string | null
-  query: string
-  variables: Record<string, unknown>
-}
+let gql: RecordingFetch
 
-let recorded: Recorded[] = []
-let responses: QueuedAnswer[] = []
-let nextErrors: { message: string; extensions?: { code: string } }[] | null =
-  null
-
-function stubFetch() {
-  return (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const body = JSON.parse(String(init?.body)) as {
-      query: string
-      variables: Record<string, unknown>
-    }
-    recorded.push({
-      url: String(input),
-      authorization:
-        (init?.headers as Record<string, string> | undefined)?.[
-          'authorization'
-        ] ?? null,
-      query: body.query,
-      variables: body.variables,
-    })
-    const data = responses.shift()?.data ?? {}
-    const payload = nextErrors ? { errors: nextErrors } : { data }
-    return new Response(JSON.stringify(payload), {
-      status: 200,
-      headers: { 'content-type': 'application/json' },
-    })
-  }) as unknown as typeof fetch
-}
-
-async function connect() {
-  const handler = createMcpRouteHandler({
-    schemaRegistry,
-    resource: RESOURCE,
-    issuer: 'https://auth.example.com/api/auth',
-    jwksUrl: 'https://auth.example.com/api/auth/jwks',
-    requiredScopes: [...MCP_REQUIRED_SCOPES],
-    graphqlEndpoint: GRAPHQL_ENDPOINT,
-    collabUrl: 'ws://collab.test/api/collaboration',
-    verifier,
-    fetchFn: stubFetch(),
-  })
-  const client = new Client({ name: 'spec', version: '0.0.0' })
-  await client.connect(
-    new StreamableHTTPClientTransport(new URL(RESOURCE), {
-      authProvider: { token: () => Promise.resolve(TOKEN) },
-      fetch: (url, init) =>
-        handler(
-          new Request(url, {
-            ...init,
-            headers: {
-              ...Object.fromEntries(new Headers(init?.headers)),
-              host: HOST,
-            },
-          }),
-        ),
+function connect() {
+  return connectClient(
+    createMcpRouteHandler({
+      schemaRegistry,
+      ...ROUTE_OPTIONS,
+      verifier,
+      fetchFn: gql.fetchFn,
     }),
+    TOKEN,
   )
-  return client
 }
 
 function findDocuments(client: Client, args: FindDocumentsInput) {
@@ -132,27 +67,25 @@ function getDocument(client: Client, args: GetDocumentInput) {
 }
 
 beforeEach(() => {
-  recorded = []
-  responses = []
-  nextErrors = null
+  gql = recordingFetch()
 })
 
 describe('content read tools', () => {
   it('queries GraphQL as the caller, forwarding their bearer token', async () => {
-    responses = [
+    gql.queue(
       answer(FindDocumentsQuery, {
         findDocuments: {
           nodes: [{ rowId: 'r1', name: 'About', ...STAMPS }],
         },
       }),
-    ]
+    )
     const client = await connect()
 
     const result = await findDocuments(client, { query: 'about' })
 
-    expect(recorded).toHaveLength(1)
-    expect(recorded[0]!.url).toBe(GRAPHQL_ENDPOINT)
-    expect(recorded[0]!.authorization).toBe(`Bearer ${TOKEN}`)
+    expect(gql.sent).toHaveLength(1)
+    expect(gql.sent[0]!.url).toBe(GRAPHQL_ENDPOINT)
+    expect(gql.sent[0]!.authorization).toBe(`Bearer ${TOKEN}`)
     expect(result.structuredContent).toEqual({
       results: [{ rowId: 'r1', name: 'About', ...STAMPS }],
     })
@@ -160,22 +93,22 @@ describe('content read tools', () => {
   })
 
   it('routes kind to the matching tree search', async () => {
-    responses = [answer(FindSymbolsQuery, { findSymbols: { nodes: [] } })]
+    gql.queue(answer(FindSymbolsQuery, { findSymbols: { nodes: [] } }))
     const client = await connect()
 
     await findDocuments(client, { query: 'footer', kind: 'symbol' })
 
-    expect(recorded[0]!.query).toContain('McpFindSymbols')
+    expect(gql.sent[0]!.query).toContain('McpFindSymbols')
     await client.close()
   })
 
   it('passes the type filter through only for pages', async () => {
-    responses = [answer(FindDocumentsQuery, { findDocuments: { nodes: [] } })]
+    gql.queue(answer(FindDocumentsQuery, { findDocuments: { nodes: [] } }))
     const client = await connect()
 
     await findDocuments(client, { query: 'report', type: ['post'] })
 
-    expect(recorded[0]!.variables).toMatchObject({
+    expect(gql.sent[0]!.variables).toMatchObject({
       query: 'report',
       type: ['post'],
     })
@@ -183,7 +116,7 @@ describe('content read tools', () => {
   })
 
   it('reports a missing document rather than returning an empty result', async () => {
-    responses = [noPageRow()]
+    gql.queue(noPageRow())
     const client = await connect()
 
     const result = await getDocument(client, { rowId: 'missing' })
@@ -194,7 +127,7 @@ describe('content read tools', () => {
   })
 
   it('resolves a symbol row against the symbol tree, not the page tree', async () => {
-    responses = [
+    gql.queue(
       answer(ResolveSymbolQuery, {
         symbolTrees: {
           nodes: [
@@ -208,7 +141,7 @@ describe('content read tools', () => {
           ],
         },
       }),
-    ]
+    )
     const client = await connect()
 
     const result = await getDocument(client, {
@@ -225,7 +158,7 @@ describe('content read tools', () => {
   })
 
   it('assembles a symbol from the symbol tree, since it resolves its own refs', async () => {
-    responses = [
+    gql.queue(
       answer(ResolveSymbolQuery, {
         symbolTrees: {
           nodes: [
@@ -247,7 +180,7 @@ describe('content read tools', () => {
           ],
         },
       }),
-    ]
+    )
     const client = await connect()
 
     const result = await getDocument(client, {
@@ -256,7 +189,7 @@ describe('content read tools', () => {
       assembled: true,
     })
 
-    expect(recorded[1]!.query).toContain('McpDraftSymbol')
+    expect(gql.sent[1]!.query).toContain('McpDraftSymbol')
     expect(result.structuredContent).toMatchObject({
       content: { root: [] },
       inlinedSymbolIds: ['nested'],
@@ -265,7 +198,7 @@ describe('content read tools', () => {
   })
 
   it('refuses assembled on a template, which carries no resolved content', async () => {
-    responses = []
+    gql.queue()
     const client = await connect()
 
     const result = await getDocument(client, {
@@ -281,7 +214,7 @@ describe('content read tools', () => {
   })
 
   it('reads the assembled copy from GraphQL when asked for it', async () => {
-    responses = [
+    gql.queue(
       aboutPageRow(),
       answer(DraftDocumentQuery, {
         documentTrees: {
@@ -293,7 +226,7 @@ describe('content read tools', () => {
           ],
         },
       }),
-    ]
+    )
     const client = await connect()
 
     const result = await getDocument(client, { rowId: 'r1', assembled: true })
@@ -327,12 +260,12 @@ describe('error redaction', () => {
   }
 
   it('redacts internal GraphQL errors instead of forwarding them', async () => {
-    nextErrors = [
-      {
+    gql.queue(
+      failure({
         message:
           'Cannot query field "findDocuments" on type "Query". Did you mean "documents"?',
-      },
-    ]
+      }),
+    )
 
     const text = await findDocumentsError()
 
@@ -342,12 +275,12 @@ describe('error redaction', () => {
   })
 
   it('forwards backend-masked messages for known error codes', async () => {
-    nextErrors = [
-      {
+    gql.queue(
+      failure({
         message: 'A document with this slug already exists at this level.',
         extensions: { code: ErrorCode.SlugConflict },
-      },
-    ]
+      }),
+    )
 
     const text = await findDocumentsError()
 

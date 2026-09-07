@@ -31,7 +31,7 @@ export const pageDocumentType = defineDocument({
   meta: field.object({
     title: field.string({
       label: 'SEO Title',
-      placeholder: 'Defaults to the page name.',
+      placeholder: 'Falls back to the site title.',
     }),
     description: field.string({
       label: 'Meta Description',

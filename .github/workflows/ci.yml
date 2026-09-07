@@ -4,7 +4,7 @@ on:
   push:
     branches: [develop]
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -26,7 +26,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm qa
+      - run: pnpm qa --concurrency=50%
   test:
     name: Tests
     runs-on: ubuntu-latest
@@ -75,7 +75,7 @@ jobs:
             gh run download "$run_id" --name coverage-reports --dir coverage-base --repo "$GITHUB_REPOSITORY" || true
           fi
           found=true
-          for p in core mcp next-integration; do
+          for p in core mcp next next-integration create-app; do
             [ -f "coverage-base/$p/coverage/coverage-summary.json" ] || found=false
           done
           echo "found=$found" >> "$GITHUB_OUTPUT"
@@ -93,6 +93,13 @@ jobs:
           name: mcp
           working-directory: packages/mcp
           json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/mcp/coverage/coverage-summary.json' || '' }}
+      - name: Coverage report (next)
+        if: github.event_name == 'pull_request'
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          name: next
+          working-directory: packages/next
+          json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/next/coverage/coverage-summary.json' || '' }}
       - name: Coverage report (next-integration)
         if: github.event_name == 'pull_request'
         uses: davelosert/vitest-coverage-report-action@v2
@@ -100,6 +107,13 @@ jobs:
           name: next-integration
           working-directory: packages/next-integration
           json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/next-integration/coverage/coverage-summary.json' || '' }}
+      - name: Coverage report (create-app)
+        if: github.event_name == 'pull_request'
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          name: create-app
+          working-directory: packages/create-app
+          json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/create-app/coverage/coverage-summary.json' || '' }}
       - name: Test report
         if: ${{ !cancelled() }}
         uses: dorny/test-reporter@v3

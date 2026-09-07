@@ -27,7 +27,7 @@ export interface McpEndpointsOptions<
   graphqlEndpoint: string
   /** Websocket URL of the collaboration endpoint. */
   collabUrl: string
-  /** Canonical public URL of the MCP endpoint, e.g. `https://app.example.com/api/mcp`. */
+  /** Canonical public URL of the MCP endpoint, e.g. `https://app.example.com/api/rblocks/mcp`. */
   resource: string
   /** Base URL of the Blocks auth server, e.g. `https://api.example.com/api/auth`. */
   authUrl: string
@@ -45,7 +45,7 @@ export interface McpEndpoints {
   mcp: (request: Request) => Promise<Response>
   /** Mount at `/.well-known/oauth-protected-resource/**`. */
   protectedResource: (request: Request) => Response
-  /** Mount at `MCP_APP_VERIFY_PATH` on the app origin; answers 404 until `app` is configured. */
+  /** Mount at `app.verifyPath` (default `MCP_APP_VERIFY_PATH`) on the app origin; answers 404 until `app` is configured. */
   appVerify: (request: Request) => Response
 }
 
@@ -84,11 +84,6 @@ export function createMcpEndpoints<
       scopesSupported: [...MCP_SUPPORTED_SCOPES],
       ...(options.resourceName ? { resourceName: options.resourceName } : {}),
     }),
-    appVerify: options.app
-      ? createMcpAppVerifyHandler(
-          options.app.secret,
-          new URL(options.app.url).origin,
-        )
-      : notFound,
+    appVerify: options.app ? createMcpAppVerifyHandler(options.app) : notFound,
   }
 }

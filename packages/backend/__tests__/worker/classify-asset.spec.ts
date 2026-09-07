@@ -78,7 +78,6 @@ describe('classifyAsset task', () => {
   })
 
   beforeEach(() => {
-    stubClassifier.classifyImage.mockClear()
     vi.mocked(getClassifier).mockReturnValue(null)
   })
 

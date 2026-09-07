@@ -109,12 +109,6 @@ import '@rblocks/core/ui/theme/color-schemes/cobalt.css'
 ;<ThemeProvider colorScheme="cobalt">…</ThemeProvider>
 ```
 
-<Callout type="warn">
-  Scheme CSS currently resolves from source via the package's `development`
-  export condition. The build does not yet emit these files under `dist/`, so
-  this import fails for built-package consumers.
-</Callout>
-
 Available schemes: `cobalt`, `ink`, `mauve`, `olive` (plus the built-in `default`, which needs no import). Each file redefines only the tokens its hue changes, under `[data-color-scheme='<name>']` in `blocks.tokens`. Status colors (`--blocks-destructive`, `--blocks-success`, `--blocks-warning`) are identical across schemes.
 
 ## Design tokens
