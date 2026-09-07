@@ -25,6 +25,11 @@ const commands: Record<
     description: 'Create a client_credentials OAuth client (secret shown once)',
     load: () => import('#cli/create-oauth-client.js'),
   },
+  'reset-jwks': {
+    description:
+      'Delete the JWT signing keys (run after changing BETTER_AUTH_SECRET)',
+    load: () => import('#cli/reset-jwks.js'),
+  },
 }
 
 function usageText() {

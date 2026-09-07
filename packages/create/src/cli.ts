@@ -106,7 +106,7 @@ async function preflight(options: ResolvedOptions) {
   const volumes = leftoverVolumes(runCommand, cwd, options.appName)
   if (volumes.length > 0) {
     log(
-      `Reusing the Docker volumes of an earlier stack named ${options.appName} (${volumes.join(', ')}); their content is kept. For a clean slate, run "docker compose -p ${options.appName} down -v" first.`,
+      `Reusing the Docker volumes of an earlier stack named ${options.appName} (${volumes.join(', ')}); their content is kept, but users with two-factor authentication must re-enrol it. For a clean slate, run "docker compose -p ${options.appName} down -v" first.`,
     )
   }
 }

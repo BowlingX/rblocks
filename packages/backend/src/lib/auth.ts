@@ -24,6 +24,7 @@ import { enqueueSendEmail } from '../emails/enqueue.js'
 import { authPool } from '../pg/pool.js'
 import { type AppUser, userAdditionalFields } from './auth-fields.js'
 import { fetchClientMetadataResource } from './cimd-fetch.js'
+import { FORWARDED_FOR_HEADER } from './client-ip.js'
 import {
   OAUTH_RESOURCE_IDENTIFIERS,
   OAUTH_RESOURCES,
@@ -128,6 +129,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
       },
     },
     trustedOrigins: config.TRUSTED_ORIGINS as string[],
+    rateLimit: { enabled: config.AUTH_RATE_LIMIT },
     advanced: {
       trustedProxyHeaders: config.TRUSTED_PROXY_HEADERS,
       cookiePrefix: COOKIE_PREFIX,
@@ -136,7 +138,10 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
         sameSite: 'lax',
       },
       ipAddress: {
-        ipAddressHeaders: config.CLIENT_IP_HEADERS as string[],
+        ipAddressHeaders: [
+          ...new Set([...config.CLIENT_IP_HEADERS, FORWARDED_FOR_HEADER]),
+        ],
+        trustedProxies: config.TRUSTED_PROXIES as string[],
       },
     },
     plugins: [

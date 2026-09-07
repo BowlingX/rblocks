@@ -107,6 +107,7 @@ services:
       APP_URL: ${BLOCKS_SELF_URL}/rblocks/editor
       MCP_RESOURCES: '["${BLOCKS_MCP_RESOURCE}"]'
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_SECRETS: ${BETTER_AUTH_SECRETS:-}
       S3_ENDPOINT: http://localhost:9010
       S3_BUCKET: rblocks
       S3_REGION: us-east-1

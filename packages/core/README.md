@@ -11,7 +11,7 @@ New projects start with `pnpm create @rblocks my-site`, which installs this pack
 pnpm add @rblocks/core @rblocks/next
 ```
 
-Peer dependencies: `react` and `react-dom` 19. Import `@rblocks/core/style.css` once in the root layout; everything else is a subpath entry such as `@rblocks/core/schema`, `@rblocks/core/app` or `@rblocks/core/cms/static`.
+Peer dependencies: `react` and `react-dom` 19. Import `@rblocks/core/style.css` once in the root layout and set `"browserslist": ["baseline 2024"]` in your `package.json` so the bundler keeps `light-dark()` intact; everything else is a subpath entry such as `@rblocks/core/schema`, `@rblocks/core/app` or `@rblocks/core/cms/static`.
 
 ## Documentation
 

@@ -76,12 +76,13 @@ describe('bootstrap', () => {
       'compose exec -T postgres sh /docker-entrypoint-initdb.d/01-rblocks.sh',
       'compose up -d pod postgres rustfs rustfs-init imgproxy mailcrab',
       'compose run --rm -T backend migrate --current',
+      'compose run --rm -T backend reset-jwks',
       'compose run --rm -T backend create-user --email admin@example.com --role admin --password-stdin --exists-ok',
       'compose run --rm -T backend create-oauth-client --client-id my-site-web --name my-site web --scopes content:read_published,publish:read --replace --json',
       'compose up -d backend',
     ])
-    expect(calls[4]?.options.input).toBe('hunter22')
-    expect(calls[5]?.options.capture).toBe(true)
+    expect(calls[5]?.options.input).toBe('hunter22')
+    expect(calls[6]?.options.capture).toBe(true)
     expect(readFileSync(path.join(dir, '.env'), 'utf8')).toBe(
       'BLOCKS_SELF_URL=http://localhost:3000\nBLOCKS_OAUTH_CLIENT_ID=my-site-web\nBLOCKS_OAUTH_CLIENT_SECRET=s3cret\n',
     )

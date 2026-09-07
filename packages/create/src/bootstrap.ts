@@ -133,6 +133,8 @@ export async function bootstrap(options: BootstrapOptions) {
   compose(options, ['up', '-d', ...INFRA_SERVICES])
   options.log('Applying database migrations')
   compose(options, [...BACKEND_RUN, 'migrate', '--current'])
+  options.log('Resetting JWT signing keys')
+  compose(options, [...BACKEND_RUN, 'reset-jwks'])
   options.log(`Creating admin user ${options.admin.email}`)
   compose(
     options,

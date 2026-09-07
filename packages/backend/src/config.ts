@@ -1,3 +1,4 @@
+import { findInvalidTrustedProxies } from '@better-auth/core/utils/ip'
 import { parseEnv } from '@henriquecarv/znv'
 import { z } from 'zod'
 
@@ -23,8 +24,17 @@ export const config = parseEnv(process.env, {
   TRUSTED_PROXY_HEADERS: z.boolean().default(false),
   /** Accept Client ID Metadata Documents, so a client_id URL identifies a client by domain ownership. */
   CIMD_ENABLED: z.boolean().default(true),
-  /** Headers checked in order for the trusted client IP used by auth rate limiting. */
+  /** Headers checked in order for the client IP used by auth rate limiting; x-forwarded-for, which carries the connection address, is always checked last. */
   CLIENT_IP_HEADERS: z.array(z.string()).default(['x-forwarded-for']),
+  /** CIDR ranges of reverse proxies in front of the backend; forwarded-for chains are resolved past them. */
+  TRUSTED_PROXIES: z
+    .array(z.string().trim())
+    .default([])
+    .refine((entries) => findInvalidTrustedProxies(entries).length === 0, {
+      error: 'TRUSTED_PROXIES entries must be IP addresses or CIDR ranges',
+    }),
+  /** Force auth rate limiting on or off; by default it is on in production only. */
+  AUTH_RATE_LIMIT: z.boolean().optional(),
   PUBLISH_HISTORY_KEEP_RECENT: z.coerce.number().int().positive().default(20),
   PUBLISH_HISTORY_KEEP_MONTHLY_FOR_DAYS: z.coerce
     .number()

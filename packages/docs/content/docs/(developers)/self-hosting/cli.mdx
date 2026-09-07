@@ -59,3 +59,12 @@ docker compose run --rm -T backend \
 | `--json`               | Print `{"clientId","clientSecret"}` on stdout; status messages go to stderr.           |
 
 Exits with code 3 when the client id already exists and `--replace` is not given; secrets are never rotated implicitly.
+
+## `rblocks reset-jwks`
+
+Deletes the stored JWT signing keys; the server mints a new key pair when it next issues a token, and a restart makes tokens signed with the old keys stop validating immediately (a running server caches the old public keys for up to five minutes). `BETTER_AUTH_SECRET` encrypts the stored private keys and the two-factor secrets, so a replaced secret makes the server log `Failed to decrypt private key` and breaks two-factor sign-in. To rotate a secret in production, keep the old one decryptable instead: set `BETTER_AUTH_SECRETS="2:<new>,1:<old>"` (the first entry encrypts, the rest only decrypt; see Better Auth's [secret rotation](https://better-auth.com/docs/reference/security#secret-rotation) and [`secrets` option](https://better-auth.com/docs/reference/options#secrets)) and keep `BETTER_AUTH_SECRET` set to the original value, which still decrypts data written before the switch. Stored keys and two-factor secrets are never re-encrypted, so an old entry can only be removed after `reset-jwks` and two-factor re-enrolment. Run `reset-jwks` only when the old secret is gone, as after re-scaffolding with `@rblocks/create`; users then need to sign in again and re-enrol two-factor.
+
+```sh
+docker compose run --rm -T backend reset-jwks
+docker compose restart backend
+```

@@ -1,3 +1,4 @@
+import type { HttpBindings } from '@hono/node-server'
 import type { Hono } from 'hono'
 import type { UpgradeWebSocket } from 'hono/ws'
 import type { PostGraphileInstance } from 'postgraphile'
@@ -14,6 +15,7 @@ import type { auth } from './lib/auth.js'
 import { registerAssetDownloadRoute } from './assets/download-route.js'
 import { registerAssetProxyRoute } from './assets/proxy-route.js'
 import { config } from './config.js'
+import { withClientIp } from './lib/client-ip.js'
 import { RBLOCKS_VERSION } from './version.js'
 
 type AuthApi = (typeof auth)['api']
@@ -30,6 +32,9 @@ const PUBLIC_OAUTH_PATHS = new Set([
   '/api/auth/oauth2/userinfo',
   '/api/auth/.well-known/openid-configuration',
 ])
+
+const peerAddress = (env: unknown) =>
+  (env as Partial<HttpBindings> | undefined)?.incoming?.socket.remoteAddress
 
 interface AuthInstance {
   handler: (typeof auth)['handler']
@@ -77,9 +82,11 @@ export function createApp(
     )
   }
 
-  app.on(['POST', 'GET'], '/api/auth/*', (c) => {
-    return auth.handler(c.req.raw)
-  })
+  app.on(['POST', 'GET'], '/api/auth/*', (c) =>
+    auth.handler(
+      withClientIp(c.req.raw, peerAddress(c.env), config.TRUSTED_PROXIES),
+    ),
+  )
 
   registerAssetDownloadRoute(app)
   registerAssetProxyRoute(app, auth)
