@@ -1,0 +1,53 @@
+# Changelog
+
+## [0.1.0] - 2026-09-07
+
+### 🚀 Features
+
+- Publish preparations, create-app / template and further adjustments, dependency updates
+- Adjusted hmr, add support for reloading envs; package backend as single bundle
+- Localized errors, error chroma adjustments (#29)
+- Added refresh content for mcp apps; cleanup
+- Adjusted resize handling, ignore maxHeight setting for now, added https dev mode
+- Migrate to better-auth 1.7
+- Added storybook to mcp; migrated some tests; additional test coverage, adjusted iframe height calculations
+- Added mcp apps / document / component previews (#24)
+- Added basic webmcp server implementation, refactoring, cleanup (#23)
+- Added form example, add reading action state / api (#20), removed navigation blocking again
+- Setup preview frame, added unit to number-field
+- Add restrictions for document allowedTypes and symbol adjustments (#16)
+- Simplified mcp tools, added user agent for fetcher, added references info; refactoring
+- Added image edit modal for assets, improved tiptap rendering
+- Adjusted badge generation, removed return types where implicit returns are possible, cleanup, name adjustments, homepage handling / link moving
+- Improved presence overlays, added a virtual room for demonstration purposes, added demo case within docs homepage
+- Adjusted coverage handling
+- Generate coverage badges
+- Added support for service workers,  update tanstack table to v9 (#92)
+- Further variant adjustments
+- Added missing output schemes, enhanced types, simplifications
+- MCP server optimizations and features
+- Added mcp server, added oauth apps, some refactoring, a11y (#83)
+
+### 🐛 Bug Fixes
+
+- Cleanup unecessary comparators (#30)
+- Adjusted height calculation
+- D&d pick next candidate, editor leaking into components, bundle size monitor (#14)
+- Made db tests more resilient (#90)
+- Configure ip address headers, bump mcp to stable `2.0`
+
+### ⚙️ Miscellaneous Tasks
+
+- Renamed create command, adjusted preview
+- Bumped vite, swc plugins
+- Bumped pnpm
+- Migration to MPL 2.0 license; adjusted incompatible dependencies (ffmpeg to mediainfo.js), added package license informations
+- Added tailwind linting, cleanup unused package (#22)
+- Bump dependencies
+- Bumped nextjs
+- Adjusted examples
+- Docs updates, fixed several bugs / optimizations
+- Adjusted release age restrictions
+- *(docs)* Updated readmes (#93)
+- Bumped nextjs to latest, fixed flaky tests
+- Bumped packages, adjusted includes
