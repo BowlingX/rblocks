@@ -41,7 +41,7 @@ To add a component, create a schema and a component, register both, and add the 
 
 ## Connect an AI agent
 
-The MCP endpoint is http://localhost:3000/api/rblocks/mcp. Point an MCP client at it; the OAuth flow signs in through the editor. See the [MCP connectors guide](https://bowlingx.github.io/rblocks/docs/mcp-connectors).
+The MCP endpoint is http://localhost:3000/api/rblocks/mcp. Point an MCP client at it; the OAuth flow signs in through the editor. See the [MCP connectors guide](https://bowlingx.github.io/rblocks/mcp-connectors).
 
 ## Upgrading
 
@@ -58,6 +58,6 @@ Until rblocks ships committed migrations, `migrate --current` re-runs the whole 
 
 ## Learn more
 
-- [Next.js integration](https://bowlingx.github.io/rblocks/docs/editor-setup): `defineApp` options, the `BLOCKS_*` variables in `.env` (read by both `docker compose` and the app; `.env.example` shows its shape), paths and the editor service worker.
-- [Deployment](https://bowlingx.github.io/rblocks/docs/self-hosting/deployment): production URLs, S3, imgproxy and SMTP.
-- [Backend CLI](https://bowlingx.github.io/rblocks/docs/self-hosting/cli): everything `docker compose run --rm -T backend <command>` can do.
+- [Next.js integration](https://bowlingx.github.io/rblocks/editor-setup): `defineApp` options, the `BLOCKS_*` variables in `.env` (read by both `docker compose` and the app; `.env.example` shows its shape), paths and the editor service worker.
+- [Deployment](https://bowlingx.github.io/rblocks/self-hosting/deployment): production URLs, S3, imgproxy and SMTP.
+- [Backend CLI](https://bowlingx.github.io/rblocks/self-hosting/cli): everything `docker compose run --rm -T backend <command>` can do.

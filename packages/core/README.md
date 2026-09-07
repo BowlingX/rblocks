@@ -16,5 +16,8 @@ Peer dependencies: `react` and `react-dom` 19. Import `@rblocks/core/style.css` 
 ## Documentation
 
 - Docs: https://bowlingx.github.io/rblocks
-- Next.js integration: `@rblocks/next` (https://bowlingx.github.io/rblocks/docs/editor-setup)
-- Repository: https://github.com/BowlingX/rblocks (the demo app is `packages/next-integration`)
+- Repository: https://github.com/BowlingX/rblocks
+
+## Attribution
+
+Thank you, [Roxy Velez](https://www.roxyvelez.com/) for contributing the rblocks Logo

@@ -20,7 +20,7 @@ Peer dependencies: `react` 19 and `@apollo/client` 4 (the same copy `@rblocks/co
 
 ## Documentation
 
-- MCP connectors and deployment: https://bowlingx.github.io/rblocks/docs/mcp-connectors
+- MCP connectors and deployment: https://bowlingx.github.io/rblocks/mcp-connectors
 - Repository: https://github.com/BowlingX/rblocks (the demo app is `packages/next-integration`)
 
 ## Development

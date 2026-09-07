@@ -17,7 +17,7 @@
 npx @rblocks/create-app my-site
 ```
 
-This scaffolds a Next.js site with the editor, public page rendering and the MCP endpoint, plus a Docker Compose stack for the backend and its services; it then installs dependencies, starts the stack, migrates the database and creates your admin account. The [quick start](https://bowlingx.github.io/rblocks/docs/quick-start) walks through the first login and page.
+This scaffolds a Next.js site with the editor, public page rendering and the MCP endpoint, plus a Docker Compose stack for the backend and its services; it then installs dependencies, starts the stack, migrates the database and creates your admin account. The [quick start](https://bowlingx.github.io/rblocks/quick-start) walks through the first login and page.
 
 ## Repository layout
 
@@ -50,8 +50,8 @@ The documentation lives in [`packages/docs`](packages/docs) (`pnpm --filter @rbl
 
 ## Docker images
 
-- `ghcr.io/bowlingx/rblocks-backend` — the backend, usable as-is; run `rblocks --help` inside the container for the ops CLI. Tags and upgrades are covered in the [deployment guide](https://bowlingx.github.io/rblocks/docs/self-hosting/deployment).
-- `ghcr.io/bowlingx/rblocks-frontend` — the reference host app, intended as a demo/starting point.
+- `ghcr.io/bowlingx/rblocks-backend` — the backend, usable as-is; run `rblocks --help` inside the container for the ops CLI. Tags and upgrades are covered in the [deployment guide](https://bowlingx.github.io/rblocks/self-hosting/deployment).
+- `ghcr.io/bowlingx/rblocks-frontend` — the reference host app; Just for demo purposes / development & testing
 
 ## Releasing
 
@@ -60,6 +60,10 @@ Releases run from `main` with [super-release](https://github.com/BowlingX/super-
 ## Status
 
 rblocks is at 0.x: APIs, schemas and the database layout will still change between minor releases.
+
+## Attribution
+
+Thank you, [Roxy Velez](https://www.roxyvelez.com/) for contributing the rblocks Logo
 
 ## License
 
