@@ -6,11 +6,14 @@ import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 import type { Metadata } from 'next'
 
 import type { App } from '../define.js'
-import type { DocumentMetadataMapper } from './metadata.js'
 
 import { slugPathOf } from '../routing.js'
 import { CachedPageBody, CachedSymbol, cachedPageMeta } from './cached.js'
-import { defaultDocumentMetadata } from './metadata.js'
+
+export type DocumentMetadataMapper<TDocs extends DocumentTypeRegistry> = (
+  meta: ResolvedDocumentMeta<TDocs> | undefined,
+  slug: string,
+) => Metadata
 
 export type PublishedSegments =
   | readonly string[]
@@ -44,16 +47,13 @@ export async function publishedPageMetadata<
   TDocs extends DocumentTypeRegistry,
 >(
   app: App<TSchemas, TDocs>,
+  map: DocumentMetadataMapper<TDocs>,
   segments?: PublishedSegments,
-  map: DocumentMetadataMapper<TDocs> = defaultDocumentMetadata,
 ): Promise<Metadata> {
   const slug = slugPathOf(app.homeSlug, await segments)
   const resolved = await cachedPageMeta(app.id, slug)
   if (!resolved) return {}
-  return map(resolved.meta as ResolvedDocumentMeta<TDocs> | undefined, {
-    slug,
-    fallbackTitle: resolved.fallbackTitle,
-  })
+  return map(resolved.meta as ResolvedDocumentMeta<TDocs> | undefined, slug)
 }
 
 export interface LayoutSymbolProps {

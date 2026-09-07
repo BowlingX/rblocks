@@ -1,5 +1,4 @@
 import type { ResolvedDocumentMeta } from '@rblocks/core/cms/static'
-import type { DocumentMetadataContext } from '@rblocks/next'
 import type { Metadata } from 'next'
 
 import type { DocumentTypeRegistryMap } from '@/lib/cms/document-types'
@@ -27,14 +26,10 @@ function pageMetadata(fields: FieldsOf<'page'>) {
   return metadata
 }
 
-export function documentMetaToMetadata(
-  meta: DocumentMeta | undefined,
-  { fallbackTitle }: DocumentMetadataContext,
-) {
+export function documentMetaToMetadata(meta: DocumentMeta | undefined) {
   if (!meta) return {}
 
   const metadata = pageMetadata(meta.fields)
-  const title = meta.fields.title || fallbackTitle
-  if (title) metadata.title = title
+  if (meta.fields.title) metadata.title = meta.fields.title
   return metadata
 }

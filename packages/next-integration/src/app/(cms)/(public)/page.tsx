@@ -4,7 +4,7 @@ import { documentMetaToMetadata } from '@/lib/cms/metadata'
 import { app } from '@/rblocks'
 
 export function generateMetadata() {
-  return publishedPageMetadata(app, undefined, documentMetaToMetadata)
+  return publishedPageMetadata(app, documentMetaToMetadata)
 }
 
 export default function HomePage() {

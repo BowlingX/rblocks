@@ -1,5 +1,6 @@
 import { PublishedPage, publishedPageMetadata } from '@rblocks/next'
 
+import { documentMetaToMetadata } from '@/lib/cms/metadata'
 import { app } from '@/rblocks'
 
 interface Props {
@@ -13,6 +14,7 @@ export function generateStaticParams() {
 export function generateMetadata({ params }: Props) {
   return publishedPageMetadata(
     app,
+    documentMetaToMetadata,
     params.then(({ slug }) => slug),
   )
 }

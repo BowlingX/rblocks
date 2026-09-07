@@ -5,7 +5,7 @@ description: Extend the asset library with a project-wide metadata schema.
 
 Assets (images, videos, files) live in a shared library. Besides built-in fields like alt text,
 a project can attach its own metadata to every asset: a copyright notice, a license, a photographer
-credit. This is the **asset metadata schema**: one Zod object per project.
+credit. This is the **asset metadata schema**: one object schema per project.
 
 `createAssetField` binds that schema into a typed `asset()` field builder for your components and
 documents:
@@ -13,9 +13,8 @@ documents:
 ```ts twoslash title="asset-metadata.ts"
 import { createAssetField } from '@rblocks/core/fields'
 import { field } from '@rblocks/core/schema'
-import { z } from 'zod'
 
-export const assetMetadataSchema = z.object({
+export const assetMetadataSchema = field.object({
   copyright: field.string({ label: 'Copyright' }).optional(),
 })
 
@@ -35,9 +34,8 @@ fully typed) into the resolved value the component receives:
 // @filename: asset-metadata.ts
 import { createAssetField } from '@rblocks/core/fields'
 import { field } from '@rblocks/core/schema'
-import { z } from 'zod'
 
-export const assetMetadataSchema = z.object({
+export const assetMetadataSchema = field.object({
   copyright: field.string({ label: 'Copyright' }).optional(),
 })
 

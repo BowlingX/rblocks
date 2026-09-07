@@ -94,7 +94,7 @@ interface ButtonProps
 }
 ```
 
-Class merging uses `cx` from `cva`: `className={cx(button({ variant, size }), className)}`. `clsx` is not a dependency. One deliberate exception: Menu parts replace rather than merge (`className ?? defaultClass` in `menu-parts.tsx`), which also lets Base UI's `(state) => string` callback form of `className` flow through unchanged.
+Class merging uses `cx` from `cva`: `className={cx(button({ variant, size }), className)}`. One deliberate exception: Menu parts replace rather than merge (`className ?? defaultClass` in `menu-parts.tsx`), which also lets Base UI's `(state) => string` callback form of `className` flow through unchanged.
 
 Shared styling is done with single-purpose cva helpers composed via the `class`/`className` argument; cva `compose` is used nowhere. The inventory:
 

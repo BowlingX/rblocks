@@ -30,7 +30,10 @@
   "publicPackages": ["@rblocks/core", "@rblocks/mcp", "@rblocks/next"],
   "duplicates": {
     "ignoreImports": true,
-    "ignore": ["packages/docs/src/components/examples/**"]
+    "ignore": [
+      "packages/docs/src/components/examples/**",
+      "packages/create-app/templates/**"
+    ]
   },
   "audit": {
     "deadCodeBaseline": "fallow-baselines/dead-code.json",
@@ -44,6 +47,7 @@
     "fumadocs-ui",
     "twoslash",
     "typescript-7",
+    "clsx",
     "@tailwindcss/typography",
     "tailwindcss-motion",
     "vite-node",

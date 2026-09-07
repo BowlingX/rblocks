@@ -14,8 +14,8 @@ export function generateStaticParams() {
 export function generateMetadata({ params }: Props) {
   return publishedPageMetadata(
     app,
-    params.then(({ slug }) => slug),
     documentMetaToMetadata,
+    params.then(({ slug }) => slug),
   )
 }
 

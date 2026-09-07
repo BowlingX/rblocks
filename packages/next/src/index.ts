@@ -12,14 +12,10 @@ export { createResolvers } from './resolvers.js'
 export type { PathsInput } from './paths.js'
 export type { DocumentHrefResolver } from './routing.js'
 export {
-  defaultDocumentMetadata,
-  type DocumentMetadataContext,
-  type DocumentMetadataMapper,
-} from './pages/metadata.js'
-export {
   LayoutSymbol,
   PublishedPage,
   publishedPageMetadata,
+  type DocumentMetadataMapper,
   type LayoutSymbolProps,
   type PublishedPageProps,
   type PublishedSegments,

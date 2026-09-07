@@ -13,37 +13,39 @@ vi.mock('./cached.js', () => ({
   CachedSymbol: () => null,
   cachedPageMeta: vi.fn((_appId: string, slug: string) =>
     Promise.resolve(
-      slug === '/missing'
-        ? null
-        : {
-            meta: { type: 'page', fields: { title: slug } },
-            fallbackTitle: 'Doc',
-          },
+      slug === '/missing' ? null : { meta: { fields: { title: slug } } },
     ),
   ),
 }))
 
 const site = defineTestApp()
+const titleOnly = (meta: { fields: Record<string, unknown> } | undefined) => ({
+  title: String(meta?.fields['title']),
+})
 
 describe('published page entry points', () => {
-  it('resolves the slug and maps the meta with the default mapper', async () => {
+  it('resolves the slug and hands the meta to the mapper', async () => {
     expect(
-      await publishedPageMetadata(site, Promise.resolve(['a', 'b'])),
+      await publishedPageMetadata(site, titleOnly, Promise.resolve(['a', 'b'])),
     ).toEqual({ title: '/a/b' })
     expect(cachedPageMeta).toHaveBeenLastCalledWith('default', '/a/b')
-    expect(await publishedPageMetadata(site)).toEqual({ title: '/index' })
-    expect(await publishedPageMetadata(site, ['missing'])).toEqual({})
+    expect(await publishedPageMetadata(site, titleOnly)).toEqual({
+      title: '/index',
+    })
+    expect(await publishedPageMetadata(site, titleOnly, ['missing'])).toEqual(
+      {},
+    )
   })
 
-  it('lets the page supply its own mapper', async () => {
+  it('passes the slug to the mapper', async () => {
     const metadata = await publishedPageMetadata(
       site,
-      ['x'],
-      (meta, context) => ({
-        title: `${String(meta?.fields['title'])} by ${context.fallbackTitle}`,
+      (meta, slug) => ({
+        title: `${String(meta?.fields['title'])} at ${slug}`,
       }),
+      ['x'],
     )
-    expect(metadata).toEqual({ title: '/x by Doc' })
+    expect(metadata).toEqual({ title: '/x at /x' })
   })
 
   it('renders the cached body inside a suspense boundary', () => {

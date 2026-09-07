@@ -1,6 +1,3 @@
-import type { ResolvedDocumentMeta } from '@rblocks/core/cms/static'
-import type { DocumentTypeRegistry } from '@rblocks/core/schema'
-
 import {
   createDocumentMetaResolver,
   fetchDocumentBySlug,
@@ -49,15 +46,7 @@ export async function CachedPageBody({
   )
 }
 
-export interface CachedPageMeta {
-  meta: ResolvedDocumentMeta<DocumentTypeRegistry> | undefined
-  fallbackTitle: string | undefined
-}
-
-export async function cachedPageMeta(
-  appId: string,
-  slug: string,
-): Promise<CachedPageMeta | null> {
+export async function cachedPageMeta(appId: string, slug: string) {
   'use cache'
   cacheTag(pageCacheTag(slug))
   const resolved = await cachedPage(slug)
@@ -70,10 +59,7 @@ export async function cachedPageMeta(
     onFailures: (failures) =>
       reportDegraded(appId, `document meta for "${slug}"`, failures),
   })
-  return {
-    meta: await resolveDocumentMeta(resolved.data.metadata),
-    fallbackTitle: resolved.data.variant.displayName,
-  }
+  return { meta: await resolveDocumentMeta(resolved.data.metadata) }
 }
 
 export async function CachedSymbol({

@@ -29,11 +29,13 @@ Go to http://localhost:3000/rblocks/editor and sign in with the admin email and 
 
 In the editor, create a page document with the slug `index`; it becomes the homepage (`/`). Every other slug maps to `/<slug>`. Add a Hello World component, publish the page, and open http://localhost:3000.
 
-## Edit the Hello World component
+## Schemas
 
-- `src/lib/cms/schemas/hello-world.schema.ts` declares the component's props with `defineComponent`; the editor form is generated from it.
-- `src/lib/cms/components/hello-world.tsx` renders those props.
-- `src/lib/cms/registry.ts` registers schema and component, `src/lib/cms/document-types.ts` lists which components a page may contain, and `src/rblocks.ts` hands both to `@rblocks/next`.
+The app ships one of each schema kind; `src/rblocks.ts` and `src/rblocks.client.tsx` hand them to `@rblocks/next`.
+
+- Component: `src/lib/cms/schemas/hello-world.schema.ts` declares the props with `defineComponent`; the editor form is generated from it, `src/lib/cms/components/hello-world.tsx` renders them, and `src/lib/cms/registry.ts` registers both.
+- Document: `src/lib/cms/document-types.ts` defines the `page` type, its SEO meta fields and which components a page may contain. `src/lib/cms/metadata.ts` maps those fields into the `generateMetadata` result of the public routes.
+- Asset: `src/lib/cms/asset-metadata.ts` adds a copyright field to every asset in the library and exports the bound `asset()` field builder for component props.
 
 To add a component, create a schema and a component, register both, and add the schema to the page's `allowedTypes`.
 
