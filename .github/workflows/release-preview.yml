@@ -24,6 +24,6 @@ jobs:
       - uses: bowlingx/super-release@v1
         with:
           preview: true
-          args: '--base main'
+          base: main
         env:
           GITHUB_TOKEN: ${{ github.token }}

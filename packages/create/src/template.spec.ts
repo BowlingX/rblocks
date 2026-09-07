@@ -25,7 +25,7 @@ function pinnedRanges(manifest: Manifest) {
 }
 
 describe('template dependencies', () => {
-  test('use the ranges create-app is developed and type-checked against', () => {
+  test('use the ranges @rblocks/create is developed and type-checked against', () => {
     const own = readManifest(path.join(packageDir, 'package.json'))
     const featuresDir = path.join(templatesDir, 'features')
     const manifests = [

@@ -11,11 +11,31 @@ You need Node.js 22 or newer with pnpm, npm or yarn, and Docker with Docker Comp
 
 ### Create a site
 
+<Tabs items={['pnpm', 'npm', 'yarn']}>
+  <Tab value="pnpm">
+
 ```sh
-npx @rblocks/create-app my-site
+pnpm create @rblocks my-site
 ```
 
-The command scaffolds a Next.js app, starts the backend with Docker Compose and creates your admin account. Add `--with service-worker` for an installable editor. For unattended runs pass `--no-interaction` together with `--admin-email` and `RBLOCKS_ADMIN_PASSWORD`.
+  </Tab>
+  <Tab value="npm">
+
+```sh
+npm create @rblocks@latest my-site
+```
+
+  </Tab>
+  <Tab value="yarn">
+
+```sh
+yarn create @rblocks my-site
+```
+
+  </Tab>
+</Tabs>
+
+The command scaffolds a Next.js app, starts the backend with Docker Compose and creates your admin account. Add `--with service-worker` for an installable editor (with npm, put flags after `--`: `npm create @rblocks@latest my-site -- --with service-worker`). For unattended runs pass `--no-interaction` together with `--admin-email` and `RBLOCKS_ADMIN_PASSWORD`.
 
 </Step>
 

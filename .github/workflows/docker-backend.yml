@@ -231,11 +231,11 @@ jobs:
         env:
           RBLOCKS_ADMIN_EMAIL: admin@example.com
         run: |
-          pnpm install --frozen-lockfile --filter @rblocks/create-app --filter @rblocks/cli-kit
-          pnpm --filter @rblocks/create-app run build-lib
+          pnpm install --frozen-lockfile --filter @rblocks/create --filter @rblocks/cli-kit
+          pnpm --filter @rblocks/create run build-lib
           RBLOCKS_ADMIN_PASSWORD=$(openssl rand -hex 12)
           export RBLOCKS_ADMIN_PASSWORD
-          node packages/create-app/dist/cli.js "$RUNNER_TEMP/stack" --no-interaction --skip-install --backend-image rblocks-backend:smoke
+          node packages/create/dist/cli.js "$RUNNER_TEMP/stack" --no-interaction --skip-install --backend-image rblocks-backend:smoke
           cd "$RUNNER_TEMP/stack"
           grep -q '^BLOCKS_OAUTH_CLIENT_ID=.' .env && grep -q '^BLOCKS_OAUTH_CLIENT_SECRET=.' .env
           curl -fsS http://localhost:9005/healthz | grep -q "\"version\":\"${{ needs.version.outputs.version }}\""

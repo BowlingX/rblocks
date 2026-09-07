@@ -7,7 +7,7 @@ import {
 } from '@rblocks/cli-kit'
 import { z } from 'zod'
 
-export const PROG = 'create-rblocks-app'
+export const PROG = 'create-rblocks'
 
 export const PACKAGE_MANAGERS = ['pnpm', 'npm', 'yarn'] as const
 

@@ -4,7 +4,7 @@ MCP server that exposes rblocks to AI agents: document CRUD and tree operations,
 
 ## Install
 
-New projects start with `npx @rblocks/create-app my-site`; `@rblocks/next` depends on this package and mounts its endpoints, so apps rarely install it directly.
+New projects start with `pnpm create @rblocks my-site`; `@rblocks/next` depends on this package and mounts its endpoints, so apps rarely install it directly.
 
 ```sh
 pnpm add @rblocks/mcp

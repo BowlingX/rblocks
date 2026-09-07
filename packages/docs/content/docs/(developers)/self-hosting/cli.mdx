@@ -19,7 +19,7 @@ Prints the version the image was built from; needs no database.
 
 Applies un-executed committed migrations. They are hash-tracked and lock-protected, so running it on every deploy is safe.
 
-`--current` also applies the uncommitted migration in `migrations/current`. Whenever its content changed since the last run, it runs again and starts by dropping the app schemas. Apps created with `create-app` use this variant until the backend ships committed migrations.
+`--current` also applies the uncommitted migration in `migrations/current`. Whenever its content changed since the last run, it runs again and starts by dropping the app schemas. Apps created with `@rblocks/create` use this variant until the backend ships committed migrations.
 
 Required environment: `OWNER_DATABASE_URL`, `DB_ROLE_CLIENT`, `DB_ROLE_ANON`, `DB_ROLE_USER`, `DB_ROLE_CLIENT_PASSWORD`.
 

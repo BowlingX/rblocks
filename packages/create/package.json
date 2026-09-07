@@ -1,5 +1,5 @@
 {
-  "name": "@rblocks/create-app",
+  "name": "@rblocks/create",
   "version": "0.0.0",
   "description": "Scaffold a rblocks site: a Next.js app with the editor, public rendering and MCP server, plus the Docker Compose stack for the backend.",
   "homepage": "https://bowlingx.github.io/rblocks",
@@ -7,10 +7,10 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/BowlingX/rblocks.git",
-    "directory": "packages/create-app"
+    "directory": "packages/create"
   },
   "bin": {
-    "create-rblocks-app": "./dist/cli.js"
+    "create-rblocks": "./dist/cli.js"
   },
   "files": [
     "dist",

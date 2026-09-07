@@ -11,7 +11,7 @@ docker compose up -d
 {{PM_RUN}} dev
 ```
 
-`create-app` already migrated the database and created your admin account and the OAuth client the app uses. On a fresh machine, run those steps by hand before `{{PM_RUN}} dev`:
+`@rblocks/create` already migrated the database and created your admin account and the OAuth client the app uses. On a fresh machine, run those steps by hand before `{{PM_RUN}} dev`:
 
 ```sh
 docker compose run --rm -T backend migrate --current
