@@ -1,0 +1,228 @@
+# Changelog
+
+## [0.1.0] - 2026-09-07
+
+### 🚀 Features
+
+- Publish preparations, create-app / template and further adjustments, dependency updates
+- Adjusted hmr, add support for reloading envs; package backend as single bundle
+- Added refresh content for mcp apps; cleanup
+- Adjusted resize handling, ignore maxHeight setting for now, added https dev mode
+- Migrate to better-auth 1.7
+- Added storybook to mcp; migrated some tests; additional test coverage, adjusted iframe height calculations
+- Added mcp apps / document / component previews (#24)
+- Added basic webmcp server implementation, refactoring, cleanup (#23)
+- Simplified asset dialog; added thumbhash preloaders (#21)
+- Added form example, add reading action state / api (#20), removed navigation blocking again
+- Refactored preview / draft / live; Made current version more clear, added state transitions
+- New testimonials example, adjusted client renderer to fetch only (#18)
+- Setup preview frame, added unit to number-field
+- Add restrictions for document allowedTypes and symbol adjustments (#16)
+- Forward gesture events for overlays, cleanup, refactoring
+- Make focal points useful, added more examples (#13)
+- Simplified mcp tools, added user agent for fetcher, added references info; refactoring
+- Added image edit modal for assets, improved tiptap rendering
+- Adjusted badge generation, removed return types where implicit returns are possible, cleanup, name adjustments, homepage handling / link moving
+- Improved presence overlays, added a virtual room for demonstration purposes, added demo case within docs homepage
+- Adjusted coverage handling
+- Generate coverage badges
+- Added support for service workers,  update tanstack table to v9 (#92)
+- Use header/footer layouts with symbols (#89)
+- Further variant adjustments
+- Compress thumbhash
+- Adjusted render pipeline and error handling; adjusted `user` role permissions
+- MCP server optimizations and features
+- Added mcp server, added oauth apps, some refactoring, a11y (#83)
+- Added reauth dialog required for certain features (#82)
+- Added action overlay controls and knobs, adjusted overlay styles
+- Presence cursors, avatars, missing translations, i18n compilations (#80)
+- Split css chunks; moved some inline css styles into modules; cleanup
+- Examples, small fixes here and there (#77)
+- Setup backend docker build (#69)
+- Added asset field picker, cleanup, refactoring; Added slash commands within wysiwyg, added link assets, setup image proxy
+- Asset gallery
+- Added link field (#65)
+- Added partial publishing wip
+- Added datagrid component (#56)
+- Setup app composition (#17)
+- Cleanup docs
+- More docs, restrict richtext schemas
+- Switched to full zod only validation, cleanup, adjustments
+- Use props cache as well for our form, memoize array components
+- Virtualize array items
+- Implement cache for props / external data updates; cleanup
+- Fixed some proxy gc/weakref issues, added fixture user, starting app layout/routing
+- Handle defaults for emptyValue in uiSchema
+- Bumped next.js, adjusted component preview
+- Adjusted default handling, cleanup
+- Switch to oxc*
+- Move title and description as part of the json schema
+- Add custom controls
+- Added combobox to widgets
+- Style adjustments, final care, added groups to select
+- Added combobox (wip)
+- Setup unions
+- Setup unions
+- Add clearable select
+- Added example that uses `dist` builds
+
+### 🐛 Bug Fixes
+
+- Cleanup unecessary comparators (#30)
+- Removed sandbox
+- D&d pick next candidate, editor leaking into components, bundle size monitor (#14)
+- Fixed missing external id; fixed stale d&d for virtualized items (#11)
+- Fixed exit transitions for multiplayer layers (#5)
+- Made db tests more resilient (#90)
+- Removed trailing node extension
+- Fixed stale `ytree` array observer for batched transaction
+- Adjusted styles
+- Configure ip address headers, bump mcp to stable `2.0`
+- Fixed symbol creation race condition
+- Canvas froze after tree nodes were deleted and re-added (dead observers)
+- Fixed race condition
+- Fixed a possible cases where we would load a phantom variant that does not exist (#71)
+- Fixed css / order issues
+- Sync symbol table document wide (#70)
+- Fixed styles, fixed missing instrumentation, removed turbo caching
+- Removed hardcoded urls
+- Fixed backend
+- Bumped better-auth
+- Fixed variant cache reorder, removed / cleanedup claude instructions / skills (#63)
+- Fixed tab order issue
+- Make sure undo manager is bound to the current document in view
+- Fixed missing label/description for custom fields, unify
+- Focus ring adjustments
+- Fixed union branch focus and navigation issues
+- Fixed missing labels for arrays/unions, adjusted docs
+- Fixed array reorder / object with undefined
+- Improve performance for large arrays further
+- Adjusted toolbar types / groups
+- Render richtext nodes with readonly editors
+- Fixed rich-text overlay's showing some times if they should not
+- Fixed union for external fields
+- Fixed type
+- Fixed types
+- Fixed tests, cleanup
+- Fixed union switch, added tests
+- Added missing display labels, cleanup move handling
+- Panel adjustments / fixed double border lines in some situations
+- Fixed width calculation for text overlay
+- Fixed a11y for radio-segment-buttons
+- Improved icon styling by default
+- Simplify
+- Fixed unions
+- Fixed optional in docs, fixed console.log, fixed html hierarchy
+- Fixed rendering issues
+- Fixed sever issues with external/custom controls, refactored schema for external
+- Adjusted controlled mode for radio segment
+- Fixed tests and labels
+- Error handling for union
+- Fixed boolean fields to initialize with `false`
+- Discriminative union labels
+- Moved fields
+- Support propper docs imports
+
+### ⚡ Performance
+
+- Inline-editor performance adjustments and bugfixes
+- Adjust canvas rendering
+- Fixed several performance issues regarding canvas, hittests, overlays, support video streaming (#73)
+- Fixed array copy/delete ops / identity churn (#72)
+
+### ⚙️ Miscellaneous Tasks
+
+- Renamed create command, adjusted preview
+- Bumped vite, swc plugins
+- Bumped pnpm
+- Migration to MPL 2.0 license; adjusted incompatible dependencies (ffmpeg to mediainfo.js), added package license informations
+- Added tailwind linting, cleanup unused package (#22)
+- Bump dependencies
+- Bumped nextjs
+- Keep thumbhash background
+- Cleanup unused classes
+- Docs updates, fixed several bugs / optimizations
+- Adjusted release age restrictions
+- *(docs)* Updated readmes (#93)
+- Adjusted text
+- Bumped nextjs to latest, fixed flaky tests
+- Bumped packages, adjusted includes
+- Bumped packages, migrated msw stories
+- Deduplicated styles (#76)
+- Bumped, fixed invalid args
+- Bumped packages
+- Make tests more robust
+- Bumped packages
+- Bumped packages
+- Refactor / simplify / unify (#55)
+- Cleanup
+- Cleanup unused code
+- Fixed build
+- Use subpaths for color picker components
+- Cleanup
+- Bumped oxlint/ofxmt, fixed errors, fixed test warnings
+- Cleanup unused code
+- Added login / layouts, moved hocuspocus logic, adjustments
+- Cleanup
+- Restructured richtext overlay, performance improvements
+- Formatting
+- Perf
+- Further perf optimizations, bugfixes
+- Added tests for gc, avoid full serialization to json
+- Enable clone
+- Cleanup
+- Adjustments
+- Adjustments
+- Adjustments
+- Adjustments
+- Some qa
+- Moved configuration to root, qa
+- Bumped packages
+- Cleanup, adjusted imports, added more strict ts rules
+- Bumped typescript to v6
+- Cleanup / added missing linting to demo, added defaults
+- Types
+- Adjusted types / docs
+- Adjusted types / docs
+- Adjusted types / docs
+- Docs / fixes
+- Adjustments
+- Cleanup, adjusted popover
+- Cleanup
+- Split components
+- Added component list, generics
+- Docs
+- Docs, formatting
+- Adjusted `undefined` handling
+- Adjustments
+- Bumped packages
+- Adjusted custom field types
+- Adjusted docs
+- Refactored stories
+- Removed biome, enabled all plugins
+- Started migrating to oxlint
+- Added support for boolean discriminators
+- Fixed anyOf
+- Refactored interface
+- Cleanup
+- Snapshot, multi
+- Adjusted preview field
+- Docs
+- Style adjustments
+- Adjustments
+- Adjustments
+- Use input schema
+- Added performance panel
+- Minor optimizations
+- Added missing files
+- Adjustments
+- Bugfixes
+- Snapshot
+- Reworked structure
+- Docs, removed unused features
+- Docs
+- Adjustments
+- Adjustments
+- Added build
+- Removed unnecessary resolver
+- Restructured repository

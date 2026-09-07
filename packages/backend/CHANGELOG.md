@@ -1,0 +1,141 @@
+# Changelog
+
+## [0.1.0] - 2026-09-07
+
+### 🚀 Features
+
+- Publish preparations, create-app / template and further adjustments, dependency updates
+- Adjusted hmr, add support for reloading envs; package backend as single bundle
+- Added refresh content for mcp apps; cleanup
+- Adjusted resize handling, ignore maxHeight setting for now, added https dev mode
+- Migrate to better-auth 1.7
+- Added storybook to mcp; migrated some tests; additional test coverage, adjusted iframe height calculations
+- Added mcp apps / document / component previews (#24)
+- Added basic webmcp server implementation, refactoring, cleanup (#23)
+- Added form example, add reading action state / api (#20), removed navigation blocking again
+- Refactored preview / draft / live; Made current version more clear, added state transitions
+- Setup preview frame, added unit to number-field
+- Simplified mcp tools, added user agent for fetcher, added references info; refactoring
+- Added image edit modal for assets, improved tiptap rendering
+- Adjusted badge generation, removed return types where implicit returns are possible, cleanup, name adjustments, homepage handling / link moving
+- Improved presence overlays, added a virtual room for demonstration purposes, added demo case within docs homepage
+- Adjusted coverage handling
+- Generate coverage badges
+- Added support for service workers,  update tanstack table to v9 (#92)
+- Use header/footer layouts with symbols (#89)
+- Further variant adjustments
+- Adjusted render pipeline and error handling; adjusted `user` role permissions
+- MCP server optimizations and features
+- Added mcp server, added oauth apps, some refactoring, a11y (#83)
+- Added reauth dialog required for certain features (#82)
+- Added action overlay controls and knobs, adjusted overlay styles
+- Presence cursors, avatars, missing translations, i18n compilations (#80)
+- Split css chunks; moved some inline css styles into modules; cleanup
+- Examples, small fixes here and there (#77)
+- Download files via node instead of ffmpeg
+- Added healthcheck, added committed folder
+- Setup basic cli
+- Setup backend docker build (#69)
+- Added asset field picker, cleanup, refactoring; Added slash commands within wysiwyg, added link assets, setup image proxy
+- Asset gallery
+- Added link field (#65)
+- Added partial publishing wip
+- Added datagrid component (#56)
+- Setup app composition (#17)
+- Cleanup docs
+- Switched to full zod only validation, cleanup, adjustments
+- Fixed some proxy gc/weakref issues, added fixture user, starting app layout/routing
+- Bumped next.js, adjusted component preview
+- Switch to oxc*
+- Added example that uses `dist` builds
+- Added color-picker component
+- Add AI page builder with TanStack AI SDK
+- Added array fields, fixed error state handling in forms, fixed `undefined` handling in array proxies
+- Some more prototyping
+
+### 🐛 Bug Fixes
+
+- Made db tests more resilient (#90)
+- Configure ip address headers, bump mcp to stable `2.0`
+- Fixed symbol creation race condition
+- Fixed a possible cases where we would load a phantom variant that does not exist (#71)
+- Make pool sizes configurable
+- Fixed styles, fixed missing instrumentation, removed turbo caching
+- Fixed backend
+- Bumped better-auth
+- Fixed variant cache reorder, removed / cleanedup claude instructions / skills (#63)
+- Fixed missing label/description for custom fields, unify
+- Improve performance for large arrays further
+- Support propper docs imports
+- Fixed edge case with array reordering, added drop styles
+
+### ⚡ Performance
+
+- Inline-editor performance adjustments and bugfixes
+- Fixed several performance issues regarding canvas, hittests, overlays, support video streaming (#73)
+
+### ⚙️ Miscellaneous Tasks
+
+- Renamed create command, adjusted preview
+- Bumped vite, swc plugins
+- Bumped pnpm
+- Migration to MPL 2.0 license; adjusted incompatible dependencies (ffmpeg to mediainfo.js), added package license informations
+- Additional cleanup jobs
+- Added tailwind linting, cleanup unused package (#22)
+- Bump dependencies
+- Bumped nextjs
+- Docs updates, fixed several bugs / optimizations
+- Adjusted release age restrictions
+- *(docs)* Updated readmes (#93)
+- Bumped nextjs to latest, fixed flaky tests
+- Bumped packages, adjusted includes
+- Bumped packages, migrated msw stories
+- Added css noop loader
+- Added frontend docker build
+- Bumped, fixed invalid args
+- Bumped packages
+- Updated schema
+- Make tests more robust
+- Make tests more robust
+- Bumped packages
+- Bumped packages
+- Cleanup unused code
+- Bumped oxlint/ofxmt, fixed errors, fixed test warnings
+- Added login / layouts, moved hocuspocus logic, adjustments
+- Cleanup
+- Restructured richtext overlay, performance improvements
+- Adjustments
+- Adjustments
+- Adjustments
+- Moved configuration to root, qa
+- Bumped packages
+- Bumped typescript to v6
+- Cleanup / added missing linting to demo, added defaults
+- Bumped packages
+- Removed biome, enabled all plugins
+- Started migrating to oxlint
+- Added performance panel
+- Docs
+- Added build
+- Restructured repository
+- Setup some temp example docs
+- Setup turbopack, setup fumadocs, adjustments
+- Bumped packages
+- Adjustments
+- Adjustments, resolve color
+- Adjustments
+- Bumped material-ui
+- Switched to lucide-react icons
+- Added image support, bugfixes, testing large documents
+- Custom carret (safari issues)
+- Cleanup
+- Added tests
+- Bugfixes
+- Cleanup
+- Fixed linting errors, switched to biome
+- Radio segment adjustments
+- Adjustments
+- Adjustments
+- Cleanup
+- More stuff
+- Tests
