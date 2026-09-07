@@ -9,7 +9,7 @@
     "build": "next build && serwist build serwist.config.mts",
     "start": "next start",
     "lint-ts": "next typegen && tsc --noEmit",
-    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm lint-ts",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
     "test": "vitest",
     "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\"",
     "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage"

@@ -21,9 +21,8 @@ RUN npx turbo@2.10.5 run build --filter=@rblocks/backend...
 
 
 FROM base AS pruned-deps
-WORKDIR /app
-COPY --from=installer /app /app
-RUN node packages/backend/nft-prune.ts /app /app/packages/backend /pruned
+RUN --mount=type=bind,from=installer,source=/app,target=/app \
+    node /app/packages/backend/nft-prune.ts /app /app/packages/backend /pruned
 
 FROM anchore/syft:v1.51.1@sha256:95fe0835e5bebc6f8b1f8acef68d47d63d594ef4c0f25c097ff853b23cbac74c AS syft
 

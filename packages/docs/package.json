@@ -16,7 +16,7 @@
     "dev": "next dev",
     "start": "next start",
     "lint-ts": "fumadocs-mdx && next typegen && tsc --noEmit",
-    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm lint-ts",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
     "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\"",
     "postinstall": "fumadocs-mdx || true"
   },

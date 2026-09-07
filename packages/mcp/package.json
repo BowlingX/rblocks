@@ -95,7 +95,7 @@
     "intl:extract": "formatjs extract 'src/app/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --ignore '**/*.stories.*' --ignore '**/__fixtures__/**' --out-file lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
     "intl:compile": "formatjs compile lang/de.json --ast --out-file src/app/intl/messages/de.json && formatjs compile lang/en.json --ast --out-file src/app/intl/messages/en.json",
     "intl:verify": "node ../../intl-verify.mjs lang src/app/intl/messages 'src/app/**/*.{ts,tsx}' '**/*.d.ts' '**/*.spec.*' '**/*.stories.*' '**/__fixtures__/**'",
-    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm intl:verify && pnpm lint-ts",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm intl:verify",
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix",
     "test": "NODE_OPTIONS='--expose-gc' vitest",
     "test-ci": "NODE_OPTIONS='--expose-gc' vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",

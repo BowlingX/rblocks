@@ -26,7 +26,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm qa
+      - run: pnpm qa --concurrency=50%
   test:
     name: Tests
     runs-on: ubuntu-latest
