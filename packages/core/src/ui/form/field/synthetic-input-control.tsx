@@ -18,7 +18,10 @@ import styles from './styles.module.css'
 
 export interface SyntheticInputControlRenderProps<
   V extends string = string,
-> extends Pick<ComponentProps<'input'>, 'id' | 'disabled'> {
+> extends Pick<
+  ComponentProps<'input'>,
+  'id' | 'disabled' | 'aria-labelledby' | 'aria-describedby'
+> {
   value: V | undefined
   defaultValue: V
   onChange: (value: V) => void

@@ -18,12 +18,12 @@ drive the same derived machinery: TypeScript types, generated inspector forms, a
 validation.
 
 - **Component schemas**: [`defineComponent`](/schema/components) describes one block type: its
-  props and its slots. This is the schema you write most.
+  props and its slots. This is the schema you usually write most.
 - **Document schemas**: [`defineDocument`](/schema/documents) describes a document _type_
   (`page`, `blog-post`, …) with document-level meta fields such as SEO title, description, or an
-  Open Graph image. The editor shows them in the document settings, outside any component.
+  Open Graph image etc.. The editor shows them in the document settings, outside any component.
 - **Asset metadata schema**: one per project. It adds custom fields (for example a copyright
-  notice) that every asset in the library carries. [`createAssetField`](/schema/assets) binds it
+  notice, AI usage hints etc.) that every asset in the library carries. [`createAssetField`](/schema/assets) binds it
   into a typed [`asset()`](/schema/fields/asset) field builder, so components that select assets see the
   extra metadata with full types.
 
@@ -42,8 +42,7 @@ graph TD
     R --> K["Canvas & published pages"]
 ```
 
-A document schema looks like a component schema without slots. Its fields describe the document,
-not a block on it:
+A document schema looks like a component schema without slots. Its fields describe the document:
 
 ```ts twoslash title="page.document.ts"
 import { defineDocument, field } from '@rblocks/core/schema'
@@ -83,7 +82,7 @@ the same mechanics:
 - Nestable folders.
 - Per-node slugs with a resolved slug path.
 - Drag-and-drop ordering via fractional index keys.
-- Soft deletion: removing a tree node orphans its document rather than destroying it, and orphaned
+- Soft deletion: removing a tree node orphans its document and orphaned
   documents can be restored.
 
 ## Variants

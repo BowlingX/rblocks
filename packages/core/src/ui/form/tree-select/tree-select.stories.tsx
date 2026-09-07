@@ -225,23 +225,29 @@ export const Multi = meta.story({
 })
 
 /**
- * Wrapped in `Field` for label, helper text and error display. Pass matching
- * `controlId`/`id` so the label associates with (and opens) the field.
+ * Wrapped in `Field` for label, helper text and error display. The label
+ * associates automatically, and the error tooltip opens while the field (or
+ * its popup) has focus.
  */
 export const InField = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string | null>(null)
     return (
-      <div style={{ width: 360 }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+          width: 360,
+        }}
+      >
         <Field
           label="Landing page"
-          controlId="landing-page"
           helperText="The page shown at the site root"
           labelPosition="top"
           error={value === null ? 'Please choose a page' : null}
         >
           <TreeSelect
-            id="landing-page"
             dataSource={dataSource}
             getNodeLabel={getNodeLabel}
             getNodeIcon={getNodeIcon}
@@ -251,17 +257,50 @@ export const InField = meta.story({
             onValueChange={setValue}
           />
         </Field>
+        <input aria-label="Next field" />
       </div>
     )
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(document.body)
+    const errorIcon = () =>
+      canvas.getByRole('button', { name: 'Error message' })
 
     // Clicking the field's label opens the popover (label → trigger).
     await userEvent.click(canvas.getByText('Landing page'))
     await waitFor(() => {
       expect(body.getByRole('tree')).toBeInTheDocument()
+    })
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => {
+      expect(body.queryByRole('tree')).toBeNull()
+    })
+
+    // Focusing the trigger opens the error tooltip, like every other control.
+    const trigger = canvas.getByRole('button', { name: /landing page/iu })
+    trigger.focus()
+    await waitFor(() => {
+      expect(errorIcon()).toHaveAttribute('data-popup-open')
+    })
+
+    // Focus moving into the popup keeps the field focused.
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => {
+      expect(
+        body.getByRole('combobox', { name: /search tree/iu }),
+      ).toHaveFocus()
+    })
+    expect(errorIcon()).toHaveAttribute('data-popup-open')
+
+    // Tabbing out of the popup blurs the field and closes the tooltip.
+    await userEvent.tab()
+    await userEvent.tab()
+    await waitFor(() => {
+      expect(
+        canvas.getByRole('textbox', { name: /next field/iu }),
+      ).toHaveFocus()
+      expect(errorIcon()).not.toHaveAttribute('data-popup-open')
     })
   },
 })
@@ -497,7 +536,8 @@ export const Disabled = meta.story({
 })
 
 /**
- * Read-only trigger: shows the value but can't be opened or changed.
+ * Read-only: the value is locked, but the popup still opens so the tree can
+ * be browsed. Picking a row does nothing and keeps the popup open.
  */
 export const Readonly = meta.story({
   render: () => (
@@ -507,9 +547,76 @@ export const Readonly = meta.story({
         dataSource={dataSource}
         getNodeLabel={getNodeLabel}
         getNodeIcon={getNodeIcon}
+        defaultExpandedIds={defaultExpandedIds}
         placeholder="Pick a page…"
         defaultValue="home"
       />
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+
+    const trigger = await canvas.findByRole('button', { name: /pick a page/iu })
+    await userEvent.click(trigger)
+    await body.findByRole('tree')
+
+    const about = await body.findByRole('treeitem', { name: /about/iu })
+    await userEvent.click(about)
+    expect(body.getByRole('tree')).toBeInTheDocument()
+    expect(about).toHaveAttribute('aria-selected', 'false')
+    expect(trigger).toHaveTextContent('Home')
+
+    const assets = body.getByRole('treeitem', { name: /assets/iu })
+    await userEvent.click(assets)
+    await waitFor(() => {
+      expect(assets).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => {
+      expect(body.queryByRole('tree')).toBeNull()
+      expect(trigger).toHaveFocus()
+    })
+  },
+})
+
+/**
+ * Read-only multi-select: chips lose their remove button, the clear button is
+ * hidden, and the checkboxes in the popup are `aria-readonly`.
+ */
+export const ReadonlyMulti = meta.story({
+  render: () => (
+    <div style={{ width: 360 }}>
+      <TreeSelect
+        multiple
+        readOnly
+        clearable
+        dataSource={dataSource}
+        getNodeLabel={getNodeLabel}
+        getNodeIcon={getNodeIcon}
+        defaultExpandedIds={defaultExpandedIds}
+        placeholder="Pick pages…"
+        defaultValue={['home']}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+
+    expect(canvas.queryByRole('button', { name: /remove/iu })).toBeNull()
+    expect(canvas.queryByRole('button', { name: /clear/iu })).toBeNull()
+
+    await userEvent.click(canvas.getByRole('button', { name: /pick pages/iu }))
+    const about = await body.findByRole('checkbox', { name: 'About' })
+    expect(about).toHaveAttribute('aria-readonly', 'true')
+    await userEvent.click(about)
+    expect(about).not.toBeChecked()
+    expect(body.getByRole('checkbox', { name: 'Home' })).toBeChecked()
+
+    await userEvent.click(body.getByRole('treeitem', { name: /about/iu }))
+    await userEvent.keyboard('{Enter}')
+    expect(about).not.toBeChecked()
+  },
 })

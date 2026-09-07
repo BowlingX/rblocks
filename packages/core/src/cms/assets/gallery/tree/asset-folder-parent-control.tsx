@@ -57,6 +57,8 @@ function ParentControl({
   disabled,
   readOnly,
   placeholder,
+  onFocus,
+  onBlur,
 }: CustomControlProps<string>) {
   const { source, getNodeLabel } = useAssetFolderParent()
   const handleValueChange = useCallback(
@@ -74,6 +76,8 @@ function ParentControl({
       placeholder={placeholder}
       showSearch
       disabled={disabled || readOnly}
+      onFocus={onFocus}
+      onBlur={onBlur}
     />
   )
 }

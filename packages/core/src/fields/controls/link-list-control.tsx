@@ -22,6 +22,8 @@ export function LinkListControl({
   disabled,
   readOnly,
   placeholder,
+  onFocus,
+  onBlur,
 }: CustomControlProps<LinkFieldValue[]>) {
   const intl = useIntl()
   const {
@@ -93,6 +95,8 @@ export function LinkListControl({
       }
       disabled={disabled || pending}
       readOnly={readOnly}
+      onFocus={onFocus}
+      onBlur={onBlur}
       clearable
     />
   )

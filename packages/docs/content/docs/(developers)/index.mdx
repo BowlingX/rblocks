@@ -18,9 +18,9 @@ import {
 
 rblocks (**reactive** blocks) is a self-hosted page builder and CMS framework for React. It works with your existing components inside Next.js and other React projects.
 
-Define your content model with [Zod](https://zod.dev/) schemas. rblocks generates TypeScript types, runtime validation, and a visual editor from that single definition - so content editors and AI agents can build pages with your components.
+Define your content model with [Zod](https://zod.dev/) schemas. rblocks generates TypeScript types, runtime validation, and a visual editor from that single definition - so content editors and [AI agents](/agents) can build pages with your components collaboratively.
 
-Please try the [Demo](/demo) to get a sense of what rblocks can do. If you want to start directly, try our [Quickstart](/quick-start) guide.
+Please try the [Demo](/demo) to get a quick overview of what rblocks can do. If you want to start directly, try the [Quickstart](/quick-start) guide.
 
 <Callout type="warn">
   rblocks is prerelease software at 0.x. APIs, schemas and the database layout
@@ -60,11 +60,6 @@ From this definition rblocks derives:
 
 Components nest through typed slots, where each slot declares which child types it accepts.
 The [schema reference](/schema) covers the full definition API.
-
-## Editing and publishing
-
-The editor is multiplayer: documents are backed by [Yjs](https://yjs.dev), so several people
-(and [AI agents](/agents) connected through MCP) can edit the same document at once.
 
 ## Learn more
 

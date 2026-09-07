@@ -113,12 +113,7 @@ export const AllDisabled = meta.story({
         />
       </Field>
 
-      <Field
-        name="tree-select"
-        label="Tree Select"
-        controlId="tree-select-disabled"
-        style={fieldStyle}
-      >
+      <Field name="tree-select" label="Tree Select" style={fieldStyle}>
         <TreeSelect
           id="tree-select-disabled"
           dataSource={treeDataSource}
@@ -211,12 +206,7 @@ export const AllErrors = meta.story({
         />
       </Field>
 
-      <Field
-        name="tree-select"
-        label="Tree Select"
-        controlId="tree-select-error"
-        error="Please pick a page"
-      >
+      <Field name="tree-select" label="Tree Select" error="Please pick a page">
         <TreeSelect
           id="tree-select-error"
           dataSource={treeDataSource}
@@ -293,12 +283,7 @@ export const AllReadonly = meta.story({
         />
       </Field>
 
-      <Field
-        name="tree-select"
-        label="Tree Select"
-        controlId="tree-select-readonly"
-        style={fieldStyle}
-      >
+      <Field name="tree-select" label="Tree Select" style={fieldStyle}>
         <TreeSelect
           id="tree-select-readonly"
           dataSource={treeDataSource}

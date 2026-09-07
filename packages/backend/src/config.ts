@@ -15,7 +15,7 @@ export const config = parseEnv(process.env, {
   DB_ROLE_ANON: z.string(),
   AUTH_ISSUER: z.string(),
   AUTH_AUDIENCE: z.string(),
-  /** URL of the app hosting the editor SPA — the OAuth login and consent screens live there. */
+  /** URL of the app hosting the editor SPA, the OAuth login and consent screens live there. */
   APP_URL: z.string(),
   /** Extra RFC 8707 resources tokens may be audience-bound to, e.g. an MCP endpoint. */
   MCP_RESOURCES: z.array(z.string()).default([]),
@@ -31,7 +31,7 @@ export const config = parseEnv(process.env, {
     .int()
     .positive()
     .default(365),
-  APP_NAME: z.string().default('Blocks'),
+  APP_NAME: z.string().default('rblocks'),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SMTP_SECURE: z.boolean().default(false),
@@ -94,6 +94,7 @@ export const config = parseEnv(process.env, {
   OAUTH_TOKEN_RETENTION_DAYS: z.coerce.number().int().positive().default(7),
   HTTPS_KEY_FILE: z.string().optional(),
   HTTPS_CERT_FILE: z.string().optional(),
+  /** Optional auto classification for images (generates tags, alt-text's etc.) */
   ANTHROPIC_API_KEY: z.string().optional(),
   ASSET_CLASSIFICATION_MODEL: z.string().default('claude-haiku-4-5'),
 })

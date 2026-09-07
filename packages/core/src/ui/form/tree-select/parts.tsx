@@ -1,6 +1,11 @@
 'use client'
 
-import { type KeyboardEvent, memo, useCallback } from 'react'
+import {
+  type ComponentProps,
+  type KeyboardEvent,
+  memo,
+  useCallback,
+} from 'react'
 
 import { Popover } from '@base-ui/react/popover'
 import { cx } from 'cva'
@@ -16,6 +21,11 @@ import {
 import styles from './styles.module.css'
 
 export type KeyDownHandler = (event: KeyboardEvent<HTMLElement>) => void
+
+export type TriggerProps = Pick<
+  ComponentProps<typeof Popover.Trigger>,
+  'id' | 'disabled' | 'aria-labelledby' | 'aria-describedby'
+>
 
 const TreeSelectChip = memo(function TreeSelectChip({
   nodeId,
@@ -39,24 +49,20 @@ const TreeSelectChip = memo(function TreeSelectChip({
   )
 })
 
-interface ValueTriggerProps {
-  id?: string
-  disabled?: boolean
+interface ValueTriggerProps extends TriggerProps {
   placeholderText: string
   onKeyDown: KeyDownHandler
 }
 
 export function SingleValueTrigger({
-  id,
-  disabled,
   placeholderText,
   singleLabel,
   onKeyDown,
+  ...triggerProps
 }: ValueTriggerProps & { singleLabel: string | null }) {
   return (
     <Popover.Trigger
-      id={id}
-      disabled={disabled}
+      {...triggerProps}
       aria-label={placeholderText}
       className={fieldValue({ single: true })}
       onKeyDown={onKeyDown}
@@ -74,14 +80,13 @@ export function SingleValueTrigger({
 }
 
 export function MultiValueTrigger({
-  id,
-  disabled,
   placeholderText,
   selectedIds,
   removeLabel,
   resolveLabel,
   onRemove,
   onKeyDown,
+  ...triggerProps
 }: ValueTriggerProps & {
   selectedIds: string[]
   removeLabel: string
@@ -102,8 +107,7 @@ export function MultiValueTrigger({
         ))}
       </div>
       <Popover.Trigger
-        id={id}
-        disabled={disabled}
+        {...triggerProps}
         aria-label={placeholderText}
         className={fieldValue({ class: styles['overlayTrigger'] })}
         onKeyDown={onKeyDown}

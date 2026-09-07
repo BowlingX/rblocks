@@ -119,7 +119,7 @@
     "graphql": "^16.13.2",
     "hono": "^4.12.30",
     "jose": "^6.2.4",
-    "lucide-react": "^1.28.0",
+    "lucide-react": "^1.42.0",
     "react-intl": "^10.1.14",
     "react-router": "^8.3.0",
     "ws": "^8.18.3",

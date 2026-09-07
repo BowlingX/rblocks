@@ -23,8 +23,8 @@ onlyBuiltDependencies:
   - sharp
 
 minimumReleaseAgeExclude:
-  - '@fumadocs/base-ui@16.14.3'
-  - fumadocs-core@16.14.3
+  - '@fumadocs/base-ui@16.14.3 || 16.15.8'
+  - fumadocs-core@16.14.3 || 16.15.8
   - fumadocs-mdx@15.2.3
   - '@next/env@16.3.3'
   - '@next/swc-darwin-arm64@16.3.3'
@@ -48,3 +48,17 @@ minimumReleaseAgeExclude:
   - '@better-auth/prisma-adapter@1.7.3'
   - '@better-auth/telemetry@1.7.3'
   - better-auth@1.7.3
+  - lucide-react@1.42.0
+  - '@takumi-rs/core-darwin-arm64@2.13.7'
+  - '@takumi-rs/core-darwin-x64@2.13.7'
+  - '@takumi-rs/core-linux-arm64-gnu@2.13.7'
+  - '@takumi-rs/core-linux-arm64-musl@2.13.7'
+  - '@takumi-rs/core-linux-x64-gnu@2.13.7'
+  - '@takumi-rs/core-linux-x64-musl@2.13.7'
+  - '@takumi-rs/core-win32-arm64-msvc@2.13.7'
+  - '@takumi-rs/core-win32-x64-msvc@2.13.7'
+  - '@takumi-rs/core@2.13.7'
+  - '@takumi-rs/helpers@2.13.7'
+  - '@takumi-rs/image-response@2.13.7'
+  - '@takumi-rs/wasm@2.13.7'
+  - takumi-js@2.13.7
