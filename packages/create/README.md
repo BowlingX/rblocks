@@ -31,6 +31,8 @@ Every prompt has a flag and an environment variable, so the command also runs un
 
 Each release pins the `@rblocks/core`, `@rblocks/next` and backend image versions it was built with.
 
+In case bootstrapping fails (for whatever reason), you can rerun the command (with the same project-name); It will then try to continue where it left off.
+
 ## Optional features
 
 `--with service-worker` adds an installable editor shell that stays available offline. Without `--with`, the command asks about each feature interactively.

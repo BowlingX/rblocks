@@ -1,4 +1,3 @@
-import { EXIT_CODES } from '@rblocks/cli-kit'
 import path from 'node:path'
 import { z } from 'zod'
 
@@ -14,6 +13,13 @@ const HEALTHZ_URL = `${BACKEND_URL}/healthz`
 const HEALTH_TIMEOUT_MS = 120_000
 const HEALTH_INTERVAL_MS = 2_000
 const BACKEND_RUN = ['run', '--rm', '-T', 'backend']
+const ROLE_SYNC = [
+  'exec',
+  '-T',
+  'postgres',
+  'sh',
+  '/docker-entrypoint-initdb.d/01-rblocks.sh',
+]
 
 const OAuthClient = z.object({
   clientId: z.string().min(1),
@@ -86,16 +92,12 @@ function createOAuthClient(options: BootstrapOptions): OAuthClient {
       `${options.appName} web`,
       '--scopes',
       OAUTH_SCOPES,
+      '--replace',
       '--json',
     ],
     { cwd: options.dir, capture: true },
   )
   if (result.status === 0) return parseClientJson(result.stdout)
-  if (result.status === EXIT_CODES.conflict) {
-    throw new Error(
-      `OAuth client "${options.oauthClientId}" already exists: an earlier stack with the same project name left its database volume behind. Run "docker compose down -v" in ${options.dir} for a clean slate, or rerun with --oauth-client-id <another id>.`,
-    )
-  }
   throw new Error(`create-oauth-client failed:\n${result.stderr.trim()}`)
 }
 
@@ -123,7 +125,11 @@ export async function bootstrap(options: BootstrapOptions) {
     sleep: options.sleep ?? defaultSleep,
     now: options.now ?? Date.now,
   }
-  options.log('Starting PostgreSQL, RustFS, imgproxy and Mailcrab')
+  options.log('Starting PostgreSQL')
+  compose(options, ['up', '-d', '--wait', 'postgres'])
+  options.log('Syncing database roles with .env')
+  compose(options, ROLE_SYNC)
+  options.log('Starting RustFS, imgproxy and Mailcrab')
   compose(options, ['up', '-d', ...INFRA_SERVICES])
   options.log('Applying database migrations')
   compose(options, [...BACKEND_RUN, 'migrate', '--current'])

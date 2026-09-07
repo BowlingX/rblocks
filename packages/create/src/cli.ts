@@ -1,5 +1,6 @@
 import {
   isInteractive,
+  messageOf,
   promptSecretTwice,
   promptText,
   promptYesNo,
@@ -19,7 +20,13 @@ import {
   PROG,
 } from './args.ts'
 import { bootstrap } from './bootstrap.ts'
-import { ensureDockerCompose, pullImages } from './docker.ts'
+import {
+  ensureBackendImage,
+  ensureDockerCompose,
+  leftoverVolumes,
+  pullImages,
+  stopLeftoverStack,
+} from './docker.ts'
 import { listFeatures } from './features.ts'
 import { resolveOptions } from './options.ts'
 import { takenPorts } from './ports.ts'
@@ -80,12 +87,26 @@ function complete(input: CliInput, available: Feature[]) {
   return promptMissing(input, available)
 }
 
-async function preflight() {
-  ensureDockerCompose(runCommand, process.cwd())
+async function preflight(options: ResolvedOptions) {
+  const cwd = process.cwd()
+  ensureDockerCompose(runCommand, cwd)
+  if (stopLeftoverStack(runCommand, cwd, options.appName)) {
+    log(
+      `Stopped the earlier stack named ${options.appName}; its volumes are kept`,
+    )
+  }
   const taken = await takenPorts()
   if (taken.length > 0) {
     throw new Error(
       `Port(s) ${taken.join(', ')} on 127.0.0.1 are already in use; stop the other process (the rblocks stack needs ${REQUIRED_PORTS.join(', ')}) or rerun with --skip-docker.`,
+    )
+  }
+  log(`Checking access to ${options.backendImage}`)
+  ensureBackendImage(runCommand, cwd, options.backendImage)
+  const volumes = leftoverVolumes(runCommand, cwd, options.appName)
+  if (volumes.length > 0) {
+    log(
+      `Reusing the Docker volumes of an earlier stack named ${options.appName} (${volumes.join(', ')}); their content is kept. For a clean slate, run "docker compose -p ${options.appName} down -v" first.`,
     )
   }
 }
@@ -99,14 +120,16 @@ function install(options: ResolvedOptions) {
 
 async function provision(options: ResolvedOptions, admin: Admin) {
   log('Pulling the Docker images')
-  pullImages(runCommand, options.dir, options.backendImage)
-  const result = await bootstrap({
-    ...options,
-    admin,
-    run: runCommand,
-    log,
-  })
-  return result.version
+  pullImages(runCommand, options.dir)
+  try {
+    const result = await bootstrap({ ...options, admin, run: runCommand, log })
+    return result.version
+  } catch (error) {
+    throw new Error(
+      `${messageOf(error)}\nThe stack in ${options.dir} is still running; inspect it with "docker compose logs backend". To start over, run "docker compose down -v" there, delete the directory and rerun.`,
+      { cause: error },
+    )
+  }
 }
 
 async function create(options: ResolvedOptions) {
@@ -132,7 +155,7 @@ async function main(argv: string[]) {
   const available = listFeatures(path.join(templatesDir, 'features'))
   const input = await complete(parsed, available)
   const options = resolveOptions(input, available)
-  if (!options.skipDocker) await preflight()
+  if (!options.skipDocker) await preflight(options)
   await create(options)
 }
 

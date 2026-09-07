@@ -72,29 +72,27 @@ describe('bootstrap', () => {
       version: '0.3.2',
     })
     expect(calls.map((call) => call.args.join(' '))).toEqual([
+      'compose up -d --wait postgres',
+      'compose exec -T postgres sh /docker-entrypoint-initdb.d/01-rblocks.sh',
       'compose up -d pod postgres rustfs rustfs-init imgproxy mailcrab',
       'compose run --rm -T backend migrate --current',
       'compose run --rm -T backend create-user --email admin@example.com --role admin --password-stdin --exists-ok',
-      'compose run --rm -T backend create-oauth-client --client-id my-site-web --name my-site web --scopes content:read_published,publish:read --json',
+      'compose run --rm -T backend create-oauth-client --client-id my-site-web --name my-site web --scopes content:read_published,publish:read --replace --json',
       'compose up -d backend',
     ])
-    expect(calls[2]?.options.input).toBe('hunter22')
-    expect(calls[3]?.options.capture).toBe(true)
+    expect(calls[4]?.options.input).toBe('hunter22')
+    expect(calls[5]?.options.capture).toBe(true)
     expect(readFileSync(path.join(dir, '.env'), 'utf8')).toBe(
       'BLOCKS_SELF_URL=http://localhost:3000\nBLOCKS_OAUTH_CLIENT_ID=my-site-web\nBLOCKS_OAUTH_CLIENT_SECRET=s3cret\n',
     )
   })
 
-  test('explains reused volumes when the oauth client exists', async () => {
+  test('surfaces create-oauth-client failures', async () => {
     const { run } = fakeRunner({
-      'create-oauth-client': {
-        status: 3,
-        stderr:
-          'OAuth client "my-site-web" already exists; choose a different --client-id',
-      },
+      'create-oauth-client': { status: 1, stderr: 'Invalid scopes: nope' },
     })
     await expect(bootstrap(options(project(), run))).rejects.toThrow(
-      'docker compose down -v',
+      'Invalid scopes: nope',
     )
   })
 

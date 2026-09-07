@@ -50,6 +50,34 @@ describe('createClientCredentialsClient', () => {
     expect(result.clientId.length).toBeGreaterThanOrEqual(22)
   })
 
+  test('replaces the secret, name and scopes of an existing client on request', async () => {
+    const clientId = uniqueId('cli-oauth-replace')
+    const first = await createClientCredentialsClient(getAuthPool(), {
+      clientId,
+    })
+    const second = await createClientCredentialsClient(getAuthPool(), {
+      clientId,
+      name: 'renamed',
+      scopes: [PUBLISH_READ_SCOPE],
+      replace: true,
+    })
+
+    expect(second.created).toBe(false)
+    expect(second.clientSecret).not.toBe(first.clientSecret)
+    const { rows } = await getAuthPool().query(
+      `select "clientSecret", name, scopes, "clientCredentialsScopes"
+         from "oauthClient" where "clientId" = $1`,
+      [clientId],
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0].clientSecret).toBe(
+      await hashClientSecret(second.clientSecret),
+    )
+    expect(rows[0].name).toBe('renamed')
+    expect(rows[0].scopes).toEqual([PUBLISH_READ_SCOPE])
+    expect(rows[0].clientCredentialsScopes).toEqual([PUBLISH_READ_SCOPE])
+  })
+
   test('does not overwrite an existing client', async () => {
     const clientId = uniqueId('cli-oauth-dup')
 
