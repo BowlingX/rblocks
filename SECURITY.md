@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-rblocks is at 0.x. Security fixes go into the next release only: the latest published versions of `@rblocks/core`, `@rblocks/next`, `@rblocks/mcp` and `@rblocks/create-app` and the latest `ghcr.io/bowlingx/rblocks-backend` tag. Older releases are not patched.
+rblocks is at 0.x. Security fixes go into the next release only: the latest published versions of `@rblocks/core`, `@rblocks/next`, `@rblocks/mcp` and `@rblocks/create` and the latest `ghcr.io/bowlingx/rblocks-backend` tag. Older releases are not patched.
 
 ## Reporting a vulnerability
 

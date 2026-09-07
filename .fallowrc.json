@@ -8,8 +8,8 @@
     "packages/core/public/**",
     "packages/mcp/public/**",
     "packages/docs/public/**",
-    "packages/create-app/.variants/**",
-    "packages/create-app/templates/features/*/files/**"
+    "packages/create/.variants/**",
+    "packages/create/templates/features/*/files/**"
   ],
   "dynamicallyLoaded": [
     "packages/docs/content/**/*.mdx",
@@ -21,8 +21,8 @@
     "packages/next-integration/src/sw.ts",
     "scripts/generate-third-party-notices.mts",
     "dev-import-loader.mjs",
-    "packages/create-app/templates/**",
-    "packages/create-app/scripts/check-templates.mts"
+    "packages/create/templates/**",
+    "packages/create/scripts/check-templates.mts"
   ],
   "workspaces": {
     "packages": ["packages/*"]
@@ -32,7 +32,7 @@
     "ignoreImports": true,
     "ignore": [
       "packages/docs/src/components/examples/**",
-      "packages/create-app/templates/**"
+      "packages/create/templates/**"
     ]
   },
   "audit": {

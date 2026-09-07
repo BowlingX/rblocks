@@ -14,7 +14,8 @@
 ## Getting started
 
 ```bash
-npx @rblocks/create-app my-site
+pnpm create @rblocks my-site
+# or: npm create @rblocks@latest my-site / yarn create @rblocks my-site
 ```
 
 This scaffolds a Next.js site with the editor, public page rendering and the MCP endpoint, plus a Docker Compose stack for the backend and its services; it then installs dependencies, starts the stack, migrates the database and creates your admin account. The [quick start](https://bowlingx.github.io/rblocks/quick-start) walks through the first login and page.
@@ -28,7 +29,7 @@ This scaffolds a Next.js site with the editor, public page rendering and the MCP
 | [`packages/mcp`](packages/mcp)                           | MCP server exposing documents, assets, and schemas to AI agents            | ![Health](.github/badges/health-mcp.svg)              | ![Coverage](.github/badges/coverage-mcp.svg)              |
 | [`packages/next`](packages/next)                         | Next.js integration: `@rblocks/next` wires pages, editor, API and caching  | ![Health](.github/badges/health-next.svg)             | ![Coverage](.github/badges/coverage-next.svg)             |
 | [`packages/next-integration`](packages/next-integration) | Reference DEMO Next.js host app (editor + public rendering)                | ![Health](.github/badges/health-next-integration.svg) | ![Coverage](.github/badges/coverage-next-integration.svg) |
-| [`packages/create-app`](packages/create-app)             | `npx @rblocks/create-app`: scaffolds a Next.js site plus the Docker stack  | ![Health](.github/badges/health-create-app.svg)       | ![Coverage](.github/badges/coverage-create-app.svg)       |
+| [`packages/create`](packages/create)                     | `pnpm create @rblocks`: scaffolds a Next.js site plus the Docker stack     | ![Health](.github/badges/health-create.svg)           | ![Coverage](.github/badges/coverage-create.svg)           |
 | [`packages/docs`](packages/docs)                         | Documentation site                                                         | —                                                     | —                                                         |
 
 ## Development

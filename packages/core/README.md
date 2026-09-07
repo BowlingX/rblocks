@@ -5,7 +5,7 @@ The core package is Framework-agnostic and can be used with any React 19-compati
 
 ## Install
 
-New projects start with `npx @rblocks/create-app my-site`, which installs this package together with `@rblocks/next` and the matching backend image.
+New projects start with `pnpm create @rblocks my-site`, which installs this package together with `@rblocks/next` and the matching backend image.
 
 ```sh
 pnpm add @rblocks/core @rblocks/next

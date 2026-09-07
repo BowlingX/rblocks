@@ -9,7 +9,7 @@ packages:
   - '@rblocks/next'
   - '@rblocks/backend'
   - '@rblocks/cli-kit'
-  - '@rblocks/create-app'
+  - '@rblocks/create'
 
 ignore:
   - '**/*.spec.*'
@@ -38,7 +38,7 @@ steps:
       - '@rblocks/core'
       - '@rblocks/mcp'
       - '@rblocks/next'
-      - '@rblocks/create-app'
+      - '@rblocks/create'
     options:
       access: restricted
       provenance: false

@@ -3,18 +3,18 @@ title: Deployment
 description: Run the rblocks backend from the official Docker image next to your Next.js app.
 ---
 
-You run two things: the backend container and your Next.js app. The backend also needs PostgreSQL, an S3-compatible store, imgproxy and SMTP. The `docker-compose.yaml` that `create-app` scaffolds wires them for local development and is the reference for production.
+You run two things: the backend container and your Next.js app. The backend also needs PostgreSQL, an S3-compatible store, imgproxy and SMTP. The `docker-compose.yaml` that `@rblocks/create` scaffolds wires them for local development and is the reference for production.
 
 ## Backend image
 
 `ghcr.io/bowlingx/rblocks-backend` is a multi-arch image for `linux/amd64` and `linux/arm64`. Its entrypoint is the [ops CLI](/self-hosting/cli); without a command it starts the server, and `GET /healthz` reports `status` and `version`.
 
-| Tag         | Meaning                                                 |
-| ----------- | ------------------------------------------------------- |
-| `0.1.0`     | Exactly this release; what `create-app` pins in `.env`  |
-| `0.1`       | The latest patch release of that minor line             |
-| `latest`    | The latest release                                      |
-| `dev-<sha>` | A build of that commit on `develop`; not for production |
+| Tag         | Meaning                                                     |
+| ----------- | ----------------------------------------------------------- |
+| `0.1.0`     | Exactly this release; what `@rblocks/create` pins in `.env` |
+| `0.1`       | The latest patch release of that minor line                 |
+| `latest`    | The latest release                                          |
+| `dev-<sha>` | A build of that commit on `develop`; not for production     |
 
 Pin the exact tag in production and move it together with `@rblocks/core` and `@rblocks/next`; the three are released together.
 

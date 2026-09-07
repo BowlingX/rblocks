@@ -9,7 +9,7 @@ const siblings = { core: '1.2.3', next: '1.2.6', backend: '1.2.5' }
 
 function workspace(devDependencies: Record<string, string>) {
   const root = mkdtempSync(path.join(tmpdir(), 'versions-'))
-  const dir = path.join(root, 'create-app')
+  const dir = path.join(root, 'create')
   mkdirSync(dir)
   writeFileSync(
     path.join(dir, 'package.json'),

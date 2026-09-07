@@ -1,10 +1,16 @@
-# @rblocks/create-app
+# @rblocks/create
 
 Scaffolds a rblocks site: a Next.js app with the collaborative editor, public page rendering and the MCP server route, plus a Docker Compose stack running the rblocks backend, PostgreSQL, an S3-compatible store, imgproxy and a mail catcher. After copying the template it installs dependencies, starts the stack, applies the database migrations, creates your admin account and the OAuth client the app uses, and prints where to log in.
 
 ```sh
-npx @rblocks/create-app my-site
+pnpm create @rblocks my-site
+# or
+npm create @rblocks@latest my-site
+# or
+yarn create @rblocks my-site
 ```
+
+With npm, flags for the command go after `--`, e.g. `npm create @rblocks@latest my-site -- --with service-worker`; pnpm and yarn forward them as they are. Running the package directly also works: `npx @rblocks/create my-site`.
 
 ## Options
 
