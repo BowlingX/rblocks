@@ -41,7 +41,7 @@ steps:
       - '@rblocks/create'
     options:
       access: restricted
-      provenance: true
+      provenance: false
       package_manager: pnpm
   - name: github
     options:
