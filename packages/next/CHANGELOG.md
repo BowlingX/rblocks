@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2] - 2026-09-09
+
+### 🐛 Bug Fixes
+
+- Invalidate caches directly on publish (#40)
 ## [0.1.1] - 2026-09-09
 
 ### 🐛 Bug Fixes
