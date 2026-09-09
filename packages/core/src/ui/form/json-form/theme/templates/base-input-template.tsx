@@ -8,6 +8,7 @@ import {
   type StrictRJSFSchema,
   examplesId,
   getInputProps,
+  getSchemaType,
 } from '@rjsf/utils'
 
 import { Input } from '#ui/form/input'
@@ -44,6 +45,12 @@ export function BaseInputTemplate<
     ...extraProps,
     ...getInputProps<T, S, F>(schema, type, options),
   }
+
+  const schemaType = getSchemaType(schema)
+  const isNumeric =
+    !type &&
+    !options.inputType &&
+    (schemaType === 'number' || schemaType === 'integer')
 
   const clearable = 'emptyValue' in options
 
@@ -84,7 +91,7 @@ export function BaseInputTemplate<
     onFocus(id, value)
   }, [id, onFocus, value])
 
-  if (inputProps.type === 'number') {
+  if (isNumeric) {
     return (
       <>
         <NumberField

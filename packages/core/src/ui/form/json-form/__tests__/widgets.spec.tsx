@@ -2,7 +2,7 @@ import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 
 import { screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { renderJsonForm } from './test-utils.js'
 
@@ -209,6 +209,54 @@ describe('JsonForm Widgets', () => {
       renderJsonForm({ schema: integerSchema, formData: { count: 10 } })
 
       expect(screen.getByRole('textbox')).toHaveValue('10')
+    })
+
+    describe('with a comma decimal separator', () => {
+      beforeEach(() => {
+        Object.defineProperty(navigator, 'languages', {
+          value: ['de-DE'],
+          configurable: true,
+        })
+      })
+
+      afterEach(() => {
+        Reflect.deleteProperty(navigator, 'languages')
+      })
+
+      it('should keep stepping with the keyboard after typing a value', async () => {
+        const onChange = vi.fn()
+        renderJsonForm({ schema: numberSchema, formData: { age: 1 }, onChange })
+
+        const input = screen.getByRole('textbox')
+        await userEvent.clear(input)
+        await userEvent.type(input, '5')
+        await userEvent.keyboard('{ArrowUp}{ArrowUp}')
+
+        await waitFor(() => {
+          expect(input).toHaveValue('7')
+        })
+        expect(onChange.mock.lastCall?.[0].formData.age).toBe(7)
+      })
+
+      it('should step a loaded value with the increment button', async () => {
+        const onChange = vi.fn()
+        renderJsonForm({ schema: numberSchema, formData: { age: 5 }, onChange })
+
+        const increment = screen.getAllByRole('button')[0]!
+        await userEvent.click(increment)
+        await userEvent.click(increment)
+
+        await waitFor(() => {
+          expect(screen.getByRole('textbox')).toHaveValue('7')
+        })
+        expect(onChange.mock.lastCall?.[0].formData.age).toBe(7)
+      })
+
+      it('should display a loaded decimal', () => {
+        renderJsonForm({ schema: numberSchema, formData: { age: 2.5 } })
+
+        expect(screen.getByRole('textbox')).toHaveValue('2.5')
+      })
     })
   })
 

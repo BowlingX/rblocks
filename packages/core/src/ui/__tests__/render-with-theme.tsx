@@ -10,10 +10,10 @@ afterEach(() => {
   cleanup()
 })
 
-export function renderWithTheme(ui: ReactElement) {
+export function renderWithTheme(ui: ReactElement, locale = 'en') {
   return render(ui, {
     wrapper: ({ children }) => (
-      <IntlProvider locale="en" defaultLocale="en">
+      <IntlProvider locale={locale} defaultLocale="en">
         <ThemeProvider>{children}</ThemeProvider>
       </IntlProvider>
     ),

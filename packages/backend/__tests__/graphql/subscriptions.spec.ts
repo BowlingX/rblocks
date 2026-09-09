@@ -21,6 +21,8 @@ import {
 
 setup()
 
+type OwnerClient = Awaited<ReturnType<typeof openOwnerClient>>
+
 function nextWithin<T>(stream: {
   next(): Promise<SubscriptionMessage<T>>
 }): Promise<SubscriptionMessage<T>> {
@@ -52,6 +54,57 @@ describe('GraphQL subscriptions end-to-end', () => {
     expect(['error', 'next']).toContain(msg.type)
     const errors = msg.payload?.errors as { message?: string }[] | undefined
     expect(errors?.[0]?.message).toMatch(/Authentication required/iu)
+  }
+
+  async function withDocument(
+    run: (owner: OwnerClient, documentId: string) => Promise<void>,
+  ) {
+    await using owner = await openOwnerClient()
+    const {
+      rows: [doc],
+    } = await owner.client.query<{ id: string }>(
+      `insert into app_public.document default values returning id`,
+    )
+    const documentId = doc!.id
+    try {
+      await run(owner, documentId)
+    } finally {
+      await owner.client.query(
+        `delete from app_public.document where id = $1`,
+        [documentId],
+      )
+    }
+  }
+
+  async function expectScopedOnly(
+    documentId: string,
+    headers: Record<string, string>,
+    event: string,
+    trigger: () => Promise<unknown>,
+  ) {
+    await using subscriber = await openWsSubscriber(serverHandle.port, headers)
+    const globalStream = subscriber.subscribe<{
+      documentVariantChanged: { event: string } | null
+    }>(`subscription { documentVariantChanged { event } }`)
+    const scopedStream = subscriber.subscribe<{
+      documentVariantChangedForDocument: { event: string } | null
+    }>(
+      `subscription Sub($documentId: UUID!) {
+        documentVariantChangedForDocument(documentId: $documentId) { event }
+      }`,
+      { documentId },
+    )
+    const globalMessage = globalStream.next()
+    const scopedMsg = await triggerUntilMessage(scopedStream.next(), trigger)
+    expect(
+      scopedMsg.payload?.data?.documentVariantChangedForDocument?.event,
+    ).toBe(event)
+
+    const globalOutcome = await Promise.race([
+      globalMessage.then(() => 'delivered' as const),
+      sleep(1_000).then(() => 'silent' as const),
+    ])
+    expect(globalOutcome).toBe('silent')
   }
 
   beforeAll(async () => {
@@ -192,6 +245,36 @@ describe('GraphQL subscriptions end-to-end', () => {
         [documentId],
       )
     }
+  })
+
+  test('a status write reaches the doc-scoped channel only', async () => {
+    const headers = await serviceBearerHeaders()
+    await withDocument(async (owner, documentId) => {
+      await owner.client.query(
+        `insert into app_public.document_variant (id, document_id, display_name, data, status)
+         values ($1, $1, 'WS Status', ''::bytea, 'published')`,
+        [documentId],
+      )
+      await expectScopedOnly(documentId, headers, 'update', () =>
+        owner.client.query(
+          `update app_public.document_variant set status = 'draft' where id = $1`,
+          [documentId],
+        ),
+      )
+    })
+  })
+
+  test('a draft-only variant never reaches the global channel', async () => {
+    const headers = await serviceBearerHeaders()
+    await withDocument(async (owner, documentId) => {
+      await expectScopedOnly(documentId, headers, 'create', () =>
+        owner.client.query(
+          `insert into app_public.document_variant (document_id, display_name, data)
+           values ($1, 'Draft', ''::bytea)`,
+          [documentId],
+        ),
+      )
+    })
   })
 
   test('documentVariantChanged rejects anonymous subscribers', async () => {
