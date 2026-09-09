@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode, Ref } from 'react'
 import { NumberField as BaseNumberField } from '@base-ui/react/number-field'
 import { cx } from 'cva'
 import { ChevronDown, ChevronUp } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import { fieldSurface, fieldText } from '#ui/form/field-surface.js'
 
@@ -23,19 +24,23 @@ export interface NumberFieldProps extends Omit<
   ref?: Ref<HTMLInputElement>
 }
 
+/** Formats and parses in the react-intl locale unless `locale` is given. */
 function NumberField({
   placeholder,
   showButtons = true,
   allowWheelScrub = true,
+  locale,
   unit,
   inputProps,
   className,
   ref,
   ...rest
 }: NumberFieldProps) {
+  const intl = useIntl()
   return (
     <BaseNumberField.Root
       allowWheelScrub={allowWheelScrub}
+      locale={locale ?? intl.locale}
       className={cx(styles['root'], className)}
       {...rest}
     >

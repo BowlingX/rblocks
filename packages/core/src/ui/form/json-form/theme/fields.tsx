@@ -7,6 +7,7 @@ import type {
 
 import { ExternalField } from './fields/external-field.js'
 import { NullableAnyOfField } from './fields/nullable-any-of-field.js'
+import { NumberField } from './fields/number-field.js'
 import { ObjectFieldWithCustomWidget } from './fields/object-field-with-custom-widget.js'
 import { RichTextField } from './fields/richtext-field/index.js'
 
@@ -20,6 +21,7 @@ export function generateFields<
     ExternalField,
     AnyOfField: NullableAnyOfField,
     OneOfField: NullableAnyOfField,
+    NumberField,
     ObjectField: ObjectFieldWithCustomWidget,
   }
 }

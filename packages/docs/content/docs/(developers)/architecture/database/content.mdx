@@ -45,7 +45,7 @@ Every document has at least one variant. The **baseline** is the row with the lo
 Triggers on the table:
 
 - A `before update` trigger flips `status` from `published` to `changed` whenever `content_hash` changes: the editor's "unpublished changes" signal.
-- GraphQL subscription triggers publish to `document_variant:all` and `document_variant:doc:<id>`, but the update triggers fire only on the settings columns (`start_at`, `end_at`, `display_name`, `order_index`, `status`); Hocuspocus writes `data`/`content_hash` on every keystroke.
+- GraphQL subscription triggers publish to `document_variant:all` and `document_variant:doc:<id>`, but the update triggers fire only on the settings columns (`start_at`, `end_at`, `display_name`, `order_index`); Hocuspocus writes `data`/`content_hash` on every keystroke. Only the doc-scoped channel additionally fires on `status`, so the editor sees publish state live while cache invalidation handles publishes through `publishChanged`. The global channel also skips rows outside the published-only select policy (status `published` or `changed`), so draft-only variants never reach published-only subscribers.
 
 Two indexes matter: a partial resolver index on `(document_id, order_index desc, start_at desc, id) where status in ('published', 'changed')`, and `document_variant_baseline_idx (document_id, order_index, id)` for baseline lookup on draft-only documents.
 

@@ -10,7 +10,7 @@ export function symbolCacheTag(symbolId: string) {
   return `symbol:${symbolId}`
 }
 
-/** Per-variant cache tag — invalidated on publish apply and on live settings events (start_at/end_at/display_name/order_index/delete) via the documentVariantChanged subscription. */
+/** Per-variant cache tag. Invalidated on publish apply (publishChanged) and on live settings events such as start_at, end_at, display_name, order_index and delete (documentVariantChanged). */
 export function variantCacheTag(variantId: string) {
   return `variant:${variantId}`
 }
