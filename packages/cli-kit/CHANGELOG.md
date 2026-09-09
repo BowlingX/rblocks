@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.1] - 2026-09-09
+
+### 🐛 Bug Fixes
+
+- Fixed double notification calls, remove unpublished variant notifications, bumped `react-jsonschema-form`, fixed `NumberField` behavior, see https://github.com/rjsf-team/react-jsonschema-form/issues/5241 (#39)
 ## [0.1.0] - 2026-09-07
 
 ### 🚀 Features
