@@ -97,7 +97,7 @@ describe('createRouteHandler', () => {
       body: JSON.stringify({ tags: ['page:/index'] }),
     })
     expect(response.status).toBe(200)
-    expect(revalidateTag).toHaveBeenCalledWith('page:/index', 'default')
+    expect(revalidateTag).toHaveBeenCalledWith('page:/index', { expire: 0 })
   })
 
   it('answers 404 for unknown routes and 405 for wrong methods', async () => {

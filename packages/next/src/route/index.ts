@@ -48,7 +48,7 @@ function buildRoutes(app: App): Route[] {
   })
   const revalidate = createRevalidateRouteHandler({
     secret: env.BLOCKS_REVALIDATE_SECRET,
-    revalidate: (tag) => revalidateTag(tag, 'default'),
+    revalidate: (tag) => revalidateTag(tag, { expire: 0 }),
   })
   return [
     {
