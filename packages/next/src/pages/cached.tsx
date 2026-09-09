@@ -19,10 +19,7 @@ async function cachedPage(slug: string) {
   'use cache'
   cacheTag(pageCacheTag(slug))
   return await resolvePublishedDocument('page', (options) =>
-    fetchDocumentBySlug(slug, {
-      ...options,
-      fetchInit: { next: { tags: [pageCacheTag(slug)] } },
-    }),
+    fetchDocumentBySlug(slug, options),
   )
 }
 
