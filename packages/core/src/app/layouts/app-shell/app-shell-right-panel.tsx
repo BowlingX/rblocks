@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { FormattedMessage, useIntl } from 'react-intl'
 
@@ -8,9 +8,9 @@ import { useWorkspaceKind } from '#app/routes/editor/use-workspace-kind.js'
 import { VariantsSettingsSection } from '#cms/document-variants'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
 import { useDocumentSyncStore } from '#editor/document-sync-store.js'
-import { useEditorStore } from '#editor/editor-store-context.jsx'
 import { ComponentPropsForm } from '#editor/sidebar/component-props-form'
 import { DocumentMetaForm } from '#editor/sidebar/document-meta-form'
+import { useNodeSelectionStart } from '#editor/use-node-selection-start.js'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { Tabs } from '#ui/layout/tabs'
 import { emptyState } from '#ui/shared/empty-state.js'
@@ -22,7 +22,6 @@ type InspectorTab = 'selection' | 'document' | 'settings'
 export const AppShellRightPanel = () => {
   const intl = useIntl()
   const navigation = useDocumentNavigation()
-  const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
   const documentId = useDocumentSyncStore((s) => s.activeDocumentId)
   const kind = useWorkspaceKind()
 
@@ -31,13 +30,8 @@ export const AppShellRightPanel = () => {
   const showVariants = kind === 'document' || kind === 'symbol'
 
   const [tab, setTab] = useState<InspectorTab>('selection')
-  const prevSelectedNodeIdRef = useRef(selectedNodeId)
-
-  useEffect(() => {
-    const prev = prevSelectedNodeIdRef.current
-    prevSelectedNodeIdRef.current = selectedNodeId
-    if (!prev && selectedNodeId) setTab('selection')
-  }, [selectedNodeId])
+  const showSelection = useCallback(() => setTab('selection'), [])
+  useNodeSelectionStart(showSelection)
 
   useEffect(() => {
     setTab((current) => {
