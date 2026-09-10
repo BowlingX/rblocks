@@ -84,6 +84,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
     database: pool,
     emailAndPassword: {
       enabled: true,
+      disableSignUp: true,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
         await enqueueSendEmail({

@@ -94,10 +94,10 @@ export async function createTestUser(
   name = 'Test User',
 ) {
   const { auth } = getCtx()
-  const response = await auth.api.signUpEmail({
+  const { user } = await auth.api.createUser({
     body: { email, password, name },
   })
-  return response.user
+  return user
 }
 
 export async function setUserRole(userId: string, role: string) {
