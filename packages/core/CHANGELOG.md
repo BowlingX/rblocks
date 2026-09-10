@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2] - 2026-09-10
+
+### 🐛 Bug Fixes
+
+- #71, switch tab on node selection (#150)
 ## [0.1.1] - 2026-09-09
 
 ### 🐛 Bug Fixes
