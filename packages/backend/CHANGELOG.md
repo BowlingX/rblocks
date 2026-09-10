@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.2] - 2026-09-10
+
+### 🐛 Bug Fixes
+
+- Disable self registration by default (#149)
 ## [0.2.1] - 2026-09-09
 
 ### 🐛 Bug Fixes
