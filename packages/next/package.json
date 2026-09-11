@@ -22,6 +22,11 @@
       "development": "./src/*.ts",
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
+    },
+    "#*.jsx": {
+      "development": "./src/*.tsx",
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
     }
   },
   "exports": {
@@ -72,6 +77,10 @@
   "publishConfig": {
     "imports": {
       "#*.js": {
+        "types": "./dist/*.d.ts",
+        "import": "./dist/*.js"
+      },
+      "#*.jsx": {
         "types": "./dist/*.d.ts",
         "import": "./dist/*.js"
       }

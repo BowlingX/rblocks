@@ -2,6 +2,7 @@
 
 import { type ReactNode, useMemo, useState } from 'react'
 
+import { getCanvasParts, parseScale } from '@rblocks/fixtures/canvas'
 import {
   ChevronLeft,
   ChevronRight,
@@ -27,7 +28,6 @@ import {
   type KnobPlacement,
   type KnobSide,
 } from '#schema'
-import { getCanvasParts, parseScale } from '#ui/__fixtures__/infinite-canvas.js'
 import {
   centerOf,
   createPointerEvent,

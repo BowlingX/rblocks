@@ -1,0 +1,20 @@
+{
+  "name": "@rblocks/fixtures",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "exports": {
+    "./frame": "./src/frame.ts",
+    "./canvas": "./src/canvas.ts"
+  },
+  "scripts": {
+    "lint-ts": "tsc --noEmit",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
+    "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix"
+  },
+  "devDependencies": {
+    "storybook": "10.6.0",
+    "typescript": "^7.0.2"
+  }
+}

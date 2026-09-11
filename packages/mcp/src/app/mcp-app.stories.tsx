@@ -1,16 +1,16 @@
-import {
-  storyComponentRegistry,
-  storyDocument,
-} from '@rblocks/core/editor/stories/dnd.story-fixtures.jsx'
-import { frameDocument } from '@rblocks/core/frame/__fixtures__/frame-document.js'
-import { getCanvasParts } from '@rblocks/core/ui/__fixtures__/infinite-canvas.js'
 import { getRenderedScale } from '@rblocks/core/ui/canvas'
+import { getCanvasParts } from '@rblocks/fixtures/canvas'
+import { frameDocument } from '@rblocks/fixtures/frame'
 import { HttpResponse, http } from 'msw'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import type { HostContext } from '#app/bridge/host-types.js'
 
 import preview from '#.storybook/preview'
+import {
+  storyComponentRegistry,
+  storyDocument,
+} from '#app/__fixtures__/story-document.jsx'
 import {
   type StoryHostOptions,
   createStoryHost,

@@ -1,3 +1,5 @@
+import { Suspense } from 'react'
+
 import { Main } from '@rblocks/core/app'
 import { McpApp as McpAppShell } from '@rblocks/mcp/app'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -38,7 +40,12 @@ describe('createClient', () => {
       ...editorProps,
       componentRegistry: registry,
     })
-    expect(client.McpApp(previewProps).type).toBe(McpApp)
+    const mcpApp = client.McpApp(previewProps)
+    expect(mcpApp.type).toBe(Suspense)
+    expect(mcpApp.props.children.props).toMatchObject({
+      ...previewProps,
+      componentRegistry: registry,
+    })
   })
 
   it('renders Main with the WebMCP server and a default href resolver', () => {

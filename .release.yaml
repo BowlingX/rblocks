@@ -12,6 +12,7 @@ packages:
   - '@rblocks/create'
 
 ignore:
+  - 'packages/fixtures/**'
   - '**/*.spec.*'
   - '**/*.test.*'
   - '**/*.stories.*'

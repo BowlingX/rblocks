@@ -5,6 +5,7 @@ import { ComponentProps, type ReactNode, lazy, useMemo } from 'react'
 import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
+import type { LoadMessages } from '#app/intl'
 import type { ComponentRegistry, ResolveAction } from '#cms'
 import type { DocumentTypeRegistry } from '#schema'
 
@@ -16,7 +17,7 @@ import { AuthClientProvider } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { EditorExtensionsProvider } from '#app/editor-extensions.jsx'
-import { LanguageProvider, type LoadMessages } from '#app/intl'
+import { LanguageProvider } from '#app/intl/session-language-provider.jsx'
 import { ServiceWorkerManager, type ServiceWorkerOptions } from '#app/pwa'
 import {
   type RegistryInput,
@@ -29,15 +30,16 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
-import { composeResolveAction, deriveSchemaRegistry } from '#cms'
 import { AssetProxyBaseProvider } from '#cms/assets/proxy-context.jsx'
+import { composeResolveAction } from '#cms/external-data/compose-resolve-action.js'
+import { deriveSchemaRegistry } from '#cms/renderer/derive-schema-registry.js'
 import {
   ASSET_RESOLVER_NAME,
   createEditorAssetPreview,
   createEditorAssetResolver,
 } from '#fields'
 import { createAssetPreviewsFetch } from '#fields/asset/preview-fetch.js'
-import { CollaborationUrlProvider } from '#sync'
+import { CollaborationUrlProvider } from '#sync/collaboration-url.jsx'
 import { ThemeProvider } from '#ui/theme'
 import { Toast, Toaster } from '#ui/toast'
 

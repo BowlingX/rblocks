@@ -1,9 +1,9 @@
-import { storyDocument } from '@rblocks/core/editor/stories/dnd.story-fixtures.jsx'
-import { frameDocument } from '@rblocks/core/frame/__fixtures__/frame-document.js'
+import { frameDocument } from '@rblocks/fixtures/frame'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { storyAppConfig } from '#app/__fixtures__/app-config.js'
+import { storyDocument } from '#app/__fixtures__/story-document.jsx'
 import { documentTarget } from '#app/__fixtures__/targets.js'
 
 import type { PreviewState } from '../snapshot/use-preview.js'

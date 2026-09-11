@@ -13,5 +13,4 @@ export {
   SUPPORTED_LOCALES,
 } from './locales/index.js'
 export { LanguageSwitcher, useLocaleOptions } from './language-switcher.js'
-export { useFormSchemaProps } from './use-form-schema-props.js'
 export { defaultRichTextElements } from './rich-text.js'

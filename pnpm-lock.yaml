@@ -574,6 +574,9 @@ importers:
       '@graphql-codegen/typescript-msw':
         specifier: ^4.0.1
         version: 4.0.1(graphql@16.14.2)(msw@2.15.0(@types/node@25.6.0)(typescript@7.0.2))
+      '@rblocks/fixtures':
+        specifier: workspace:*
+        version: link:../fixtures
       '@storybook/addon-a11y':
         specifier: ^10.6.0
         version: 10.6.0(storybook@10.6.0(@types/react@19.2.17)(prettier@3.8.4)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))
@@ -832,6 +835,15 @@ importers:
         specifier: ^4.5.4
         version: 4.5.4
 
+  packages/fixtures:
+    devDependencies:
+      storybook:
+        specifier: 10.6.0
+        version: 10.6.0(@types/react@19.2.17)(prettier@3.8.4)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/mcp:
     dependencies:
       '@better-auth/core':
@@ -913,6 +925,9 @@ importers:
       '@modelcontextprotocol/client':
         specifier: ^2.0.0
         version: 2.0.0
+      '@rblocks/fixtures':
+        specifier: workspace:*
+        version: link:../fixtures
       '@storybook/addon-a11y':
         specifier: ^10.6.0
         version: 10.6.0(storybook@10.6.0(@types/react@19.2.17)(prettier@3.8.4)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))
