@@ -14,6 +14,9 @@
   "+4oSSz": {
     "defaultMessage": "Wird generiert, wenn leer."
   },
+  "+5UVwY": {
+    "defaultMessage": "Web-Anwendungen brauchen https-Redirect-URIs; native Anwendungen dürfen localhost oder ein eigenes Schema verwenden."
+  },
   "+A1TVo": {
     "defaultMessage": "Dein Identitätsanbieter hat diese E-Mail-Adresse nicht bestätigt, daher kann sie hier nicht zur Anmeldung verwendet werden."
   },
@@ -122,6 +125,9 @@
   "0x4E7Y": {
     "defaultMessage": "Verbinde Google oder einen beliebigen OpenID-Connect-Anbieter, damit sich Personen mit ihrem Organisationskonto anmelden können."
   },
+  "1+bBHI": {
+    "defaultMessage": "Aus für Anwendungen, die kein Geheimnis sicher aufbewahren können, etwa Single-Page- oder Mobile-Apps. Sie authentifizieren sich allein mit PKCE."
+  },
   "13zTdt": {
     "defaultMessage": "Anbieter-ID"
   },
@@ -184,6 +190,9 @@
   },
   "2gva1W": {
     "defaultMessage": "Asset löschen"
+  },
+  "2iqhQS": {
+    "defaultMessage": "Zustimmungsseite überspringen"
   },
   "2lSvG5": {
     "defaultMessage": "Beim Anbieter zu registrierende Callback-URL"
@@ -422,6 +431,9 @@
   "8b7JuR": {
     "defaultMessage": "Inspektor"
   },
+  "8hkiCY": {
+    "defaultMessage": "{name} möchte Sie anmelden. Die Anwendung kann:"
+  },
   "8kRuVQ": {
     "defaultMessage": "Tags hinzufügen…"
   },
@@ -451,6 +463,9 @@
   },
   "9EZXpi": {
     "defaultMessage": "Rolle ändern"
+  },
+  "9McOXP": {
+    "defaultMessage": "Ihren Namen und Ihr Bild lesen"
   },
   "9PougJ": {
     "defaultMessage": "Arbeitsbereich wird geladen"
@@ -526,6 +541,9 @@
   },
   "B0q94I": {
     "defaultMessage": "Hilfetext"
+  },
+  "B6CB37": {
+    "defaultMessage": "Web"
   },
   "B7p2EC": {
     "defaultMessage": "Client-Secret"
@@ -725,6 +743,9 @@
   "GgXBPh": {
     "defaultMessage": "Alternativtext"
   },
+  "GlRxTV": {
+    "defaultMessage": "Zustimmung"
+  },
   "Gts8j+": {
     "defaultMessage": "Noch keine veröffentlichten Versionen."
   },
@@ -914,8 +935,17 @@
   "Lanilk": {
     "defaultMessage": "Eine Veröffentlichung konnte nicht angewendet werden und wurde nicht erneut versucht. Nimm eine Änderung vor, um einen neuen Entwurf zu beginnen."
   },
+  "LiUej0": {
+    "defaultMessage": "Wohin der Anbieter nach der Anmeldung zurückleitet. Exakt abgeglichen, außer beim Port einer Loopback-URI."
+  },
+  "M+zamI": {
+    "defaultMessage": "Nativ oder Desktop"
+  },
   "M77Nuo": {
     "defaultMessage": "Ungültige Anmeldedaten"
+  },
+  "MC0w4u": {
+    "defaultMessage": "Bestätigen, wer Sie sind"
   },
   "MED5Mq": {
     "defaultMessage": "Medien hochladen und ändern"
@@ -985,6 +1015,9 @@
   },
   "NrN4XZ": {
     "defaultMessage": "Registriert von"
+  },
+  "NyGy9P": {
+    "defaultMessage": "Client speichern"
   },
   "O/7OKm": {
     "defaultMessage": "Das Aufheben der Veröffentlichung konnte nicht eingereiht werden. Bitte versuche es erneut."
@@ -1223,6 +1256,9 @@
   "Talyd0": {
     "defaultMessage": "Verlinken mit"
   },
+  "TeV+dw": {
+    "defaultMessage": "{name} gespeichert"
+  },
   "Tegb8d": {
     "defaultMessage": "Zum Editor"
   },
@@ -1261,6 +1297,9 @@
   },
   "UdLgQh": {
     "defaultMessage": "Dieser Upload ist nicht in einem Zustand, der diese Aktion erlaubt."
+  },
+  "UlHd1h": {
+    "defaultMessage": "Nur für Anwendungen, die Sie selbst betreiben: Personen werden angemeldet, ohne gefragt zu werden, was die Anwendung lesen darf."
   },
   "Us7LYd": {
     "defaultMessage": "Beschreibe das Asset für Screenreader"
@@ -1319,6 +1358,9 @@
   "WAkbIF": {
     "defaultMessage": "Zuschnittbereich"
   },
+  "WFdOHZ": {
+    "defaultMessage": "Redirect-URIs"
+  },
   "WKCp0D": {
     "defaultMessage": "Asset"
   },
@@ -1330,6 +1372,9 @@
   },
   "WV86p5": {
     "defaultMessage": "Vorlage auswählen…"
+  },
+  "WXI74H": {
+    "defaultMessage": "Öffentlicher Client: Er braucht kein Geheimnis."
   },
   "WvWTsM": {
     "defaultMessage": "Verlauf…"
@@ -1426,9 +1471,6 @@
   },
   "Zmrie7": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung"
-  },
-  "ZojnCt": {
-    "defaultMessage": "Maschinen-Clients erlauben Skripten und Diensten den API-Zugriff; Konnektoren registrieren sich selbst, wenn jemand sie verbindet."
   },
   "a/Y/S1": {
     "defaultMessage": "Anbieter speichern"
@@ -1559,6 +1601,9 @@
   "cl4pKG": {
     "defaultMessage": "Popup umschalten"
   },
+  "cmfttW": {
+    "defaultMessage": "Client-Secret ausstellen"
+  },
   "cr1jN8": {
     "defaultMessage": "Link entfernen"
   },
@@ -1603,6 +1648,9 @@
   },
   "dgPRmw": {
     "defaultMessage": "Die benutzerdefinierten Metadaten dieses Assets sind zu groß."
+  },
+  "dhTx9z": {
+    "defaultMessage": "Maschinen-Clients erlauben Skripten und Diensten den API-Zugriff, Anwendungs-Clients melden Personen mit ihrem rblocks-Konto an, und Konnektoren registrieren sich selbst, wenn jemand sie verbindet."
   },
   "doTRpC": {
     "defaultMessage": "Passkey konnte nicht entfernt werden"
@@ -1769,9 +1817,6 @@
   "hzIXh+": {
     "defaultMessage": "Anmeldung"
   },
-  "i42aqk": {
-    "defaultMessage": "Maschinen-Client erstellen"
-  },
   "iFsDVR": {
     "defaultMessage": "Wird geladen"
   },
@@ -1877,8 +1922,14 @@
   "kO3T8e": {
     "defaultMessage": "Deine E-Mail-Adresse ist zugleich dein Login. Bevor die Änderung wirksam wird, senden wir einen Bestätigungslink an deine aktuelle Adresse."
   },
+  "kYC75T": {
+    "defaultMessage": "Ihre E-Mail-Adresse lesen"
+  },
   "kfby99": {
     "defaultMessage": "Dieses Passwort ist zu lang."
+  },
+  "kpbabF": {
+    "defaultMessage": "Client-Typ"
   },
   "kqso8P": {
     "defaultMessage": "Varianten werden geladen…"

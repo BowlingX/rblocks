@@ -29,6 +29,12 @@
       "value": "Wird generiert, wenn leer."
     }
   ],
+  "+5UVwY": [
+    {
+      "type": 0,
+      "value": "Web-Anwendungen brauchen https-Redirect-URIs; native Anwendungen dürfen localhost oder ein eigenes Schema verwenden."
+    }
+  ],
   "+A1TVo": [
     {
       "type": 0,
@@ -303,6 +309,12 @@
       "value": "Verbinde Google oder einen beliebigen OpenID-Connect-Anbieter, damit sich Personen mit ihrem Organisationskonto anmelden können."
     }
   ],
+  "1+bBHI": [
+    {
+      "type": 0,
+      "value": "Aus für Anwendungen, die kein Geheimnis sicher aufbewahren können, etwa Single-Page- oder Mobile-Apps. Sie authentifizieren sich allein mit PKCE."
+    }
+  ],
   "13zTdt": [
     {
       "type": 0,
@@ -443,6 +455,12 @@
     {
       "type": 0,
       "value": "Asset löschen"
+    }
+  ],
+  "2iqhQS": [
+    {
+      "type": 0,
+      "value": "Zustimmungsseite überspringen"
     }
   ],
   "2lSvG5": [
@@ -969,6 +987,16 @@
       "value": "Inspektor"
     }
   ],
+  "8hkiCY": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " möchte Sie anmelden. Die Anwendung kann:"
+    }
+  ],
   "8kRuVQ": [
     {
       "type": 0,
@@ -1031,6 +1059,12 @@
     {
       "type": 0,
       "value": "Rolle ändern"
+    }
+  ],
+  "9McOXP": [
+    {
+      "type": 0,
+      "value": "Ihren Namen und Ihr Bild lesen"
     }
   ],
   "9PougJ": [
@@ -1193,6 +1227,12 @@
     {
       "type": 0,
       "value": "Hilfetext"
+    }
+  ],
+  "B6CB37": [
+    {
+      "type": 0,
+      "value": "Web"
     }
   ],
   "B7p2EC": [
@@ -1645,6 +1685,12 @@
       "value": "Alternativtext"
     }
   ],
+  "GlRxTV": [
+    {
+      "type": 0,
+      "value": "Zustimmung"
+    }
+  ],
   "Gts8j+": [
     {
       "type": 0,
@@ -2057,10 +2103,28 @@
       "value": "Eine Veröffentlichung konnte nicht angewendet werden und wurde nicht erneut versucht. Nimm eine Änderung vor, um einen neuen Entwurf zu beginnen."
     }
   ],
+  "LiUej0": [
+    {
+      "type": 0,
+      "value": "Wohin der Anbieter nach der Anmeldung zurückleitet. Exakt abgeglichen, außer beim Port einer Loopback-URI."
+    }
+  ],
+  "M+zamI": [
+    {
+      "type": 0,
+      "value": "Nativ oder Desktop"
+    }
+  ],
   "M77Nuo": [
     {
       "type": 0,
       "value": "Ungültige Anmeldedaten"
+    }
+  ],
+  "MC0w4u": [
+    {
+      "type": 0,
+      "value": "Bestätigen, wer Sie sind"
     }
   ],
   "MED5Mq": [
@@ -2219,6 +2283,12 @@
     {
       "type": 0,
       "value": "Registriert von"
+    }
+  ],
+  "NyGy9P": [
+    {
+      "type": 0,
+      "value": "Client speichern"
     }
   ],
   "O/7OKm": [
@@ -2731,6 +2801,16 @@
       "value": "Verlinken mit"
     }
   ],
+  "TeV+dw": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " gespeichert"
+    }
+  ],
   "Tegb8d": [
     {
       "type": 0,
@@ -2815,6 +2895,12 @@
     {
       "type": 0,
       "value": "Dieser Upload ist nicht in einem Zustand, der diese Aktion erlaubt."
+    }
+  ],
+  "UlHd1h": [
+    {
+      "type": 0,
+      "value": "Nur für Anwendungen, die Sie selbst betreiben: Personen werden angemeldet, ohne gefragt zu werden, was die Anwendung lesen darf."
     }
   ],
   "Us7LYd": [
@@ -2963,6 +3049,12 @@
       "value": "Zuschnittbereich"
     }
   ],
+  "WFdOHZ": [
+    {
+      "type": 0,
+      "value": "Redirect-URIs"
+    }
+  ],
   "WKCp0D": [
     {
       "type": 0,
@@ -2985,6 +3077,12 @@
     {
       "type": 0,
       "value": "Vorlage auswählen…"
+    }
+  ],
+  "WXI74H": [
+    {
+      "type": 0,
+      "value": "Öffentlicher Client: Er braucht kein Geheimnis."
     }
   ],
   "WvWTsM": [
@@ -3189,12 +3287,6 @@
     {
       "type": 0,
       "value": "Zwei-Faktor-Authentifizierung"
-    }
-  ],
-  "ZojnCt": [
-    {
-      "type": 0,
-      "value": "Maschinen-Clients erlauben Skripten und Diensten den API-Zugriff; Konnektoren registrieren sich selbst, wenn jemand sie verbindet."
     }
   ],
   "a/Y/S1": [
@@ -3459,6 +3551,12 @@
       "value": "Popup umschalten"
     }
   ],
+  "cmfttW": [
+    {
+      "type": 0,
+      "value": "Client-Secret ausstellen"
+    }
+  ],
   "cr1jN8": [
     {
       "type": 0,
@@ -3551,6 +3649,12 @@
     {
       "type": 0,
       "value": "Die benutzerdefinierten Metadaten dieses Assets sind zu groß."
+    }
+  ],
+  "dhTx9z": [
+    {
+      "type": 0,
+      "value": "Maschinen-Clients erlauben Skripten und Diensten den API-Zugriff, Anwendungs-Clients melden Personen mit ihrem rblocks-Konto an, und Konnektoren registrieren sich selbst, wenn jemand sie verbindet."
     }
   ],
   "doTRpC": [
@@ -3943,12 +4047,6 @@
       "value": "Anmeldung"
     }
   ],
-  "i42aqk": [
-    {
-      "type": 0,
-      "value": "Maschinen-Client erstellen"
-    }
-  ],
   "iFsDVR": [
     {
       "type": 0,
@@ -4175,10 +4273,22 @@
       "value": "Deine E-Mail-Adresse ist zugleich dein Login. Bevor die Änderung wirksam wird, senden wir einen Bestätigungslink an deine aktuelle Adresse."
     }
   ],
+  "kYC75T": [
+    {
+      "type": 0,
+      "value": "Ihre E-Mail-Adresse lesen"
+    }
+  ],
   "kfby99": [
     {
       "type": 0,
       "value": "Dieses Passwort ist zu lang."
+    }
+  ],
+  "kpbabF": [
+    {
+      "type": 0,
+      "value": "Client-Typ"
     }
   ],
   "kqso8P": [

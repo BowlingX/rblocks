@@ -65,13 +65,64 @@ docker compose run --rm -T backend auth-settings --password-sign-in on --second-
 
 The **OAuth clients** tab lists three kinds of client:
 
-| Kind              | Origin                                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------- |
-| `machine`         | `client_credentials` clients created here or with the CLI, for example your app's service client. |
-| `app`             | Authorization-code clients provisioned by an operator.                                            |
-| `self_registered` | Dynamically registered [MCP connectors](/mcp-connectors).                                         |
+| Kind              | Origin                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `machine`         | `client_credentials` clients that act for themselves, for example your app's service client. |
+| `app`             | Authorization-code clients that sign people in.                                              |
+| `self_registered` | Dynamically registered [MCP connectors](/mcp-connectors).                                    |
 
-Machine clients get their secret exactly once, at creation or on rotation. Disabling a client refuses its tokens; deleting it also revokes consents, so a connector has to register again. Machine clients cannot hold `user:manage`.
+Admins create the first two kinds, in the editor or with the CLI. Secrets are shown exactly once, at creation or on rotation. Disabling a client refuses its tokens; deleting it also revokes consents, so a connector has to register again. Every client can be edited afterwards, which never touches its secret.
+
+### Machine clients
+
+A machine client authenticates with its own id and secret and no user is involved, so its token carries whatever the client was created with. Choose from the read scopes; `user:manage` is not offered.
+
+```sh
+docker compose run --rm -T backend create-oauth-client \
+  --client-id deploy-hook --scopes publish:read,content:read_published
+```
+
+### Application clients
+
+An application client runs the authorization-code flow: a person signs in at rblocks, approves the request and the app receives a token that acts on their behalf. PKCE with `S256` is mandatory and the client can never exceed the permissions of the person who consented.
+
+Creating one asks for:
+
+- **Redirect URIs.** Where the flow returns to. They are matched exactly, apart from the port of a loopback URI, and none of them may carry a fragment or credentials.
+- **Application.** `Web` requires `https` on a non-loopback host. `Native or desktop` allows `http://localhost`, `http://127.0.0.1`, `http://[::1]` or a reverse-domain private-use scheme such as `com.example.app:/callback`, and refuses `file:`, `javascript:` and `data:`.
+- **Client secret.** On issues one and the client authenticates with it. Off makes a public client that authenticates with PKCE alone, which is what a single-page or mobile app needs; a public client has no secret to rotate.
+- **Scopes.** The identity scopes below, any permission scope, and `offline_access` for a refresh token.
+- **Consent.** Skipping the consent screen signs people in without asking what the app may read. Only do that for apps you run yourself.
+
+```sh
+docker compose run --rm -T backend create-oauth-client \
+  --kind app --client-id intranet --name Intranet \
+  --redirect-uri https://intranet.example.com/callback
+```
+
+Add `--application-type native`, `--public` or `--skip-consent` for the cases above; `--scopes` defaults to `openid,profile,email`.
+
+### Sign in with rblocks
+
+With an application client in place, rblocks is an OpenID Connect provider for your other apps. Point the app's OIDC library at the discovery document:
+
+```text
+<AUTH_ISSUER>/.well-known/openid-configuration
+```
+
+With the default compose stack that is `http://localhost:9005/api/auth/.well-known/openid-configuration`.
+
+Three scopes describe the identity, and each one adds claims:
+
+| Scope     | Claims                                         |
+| --------- | ---------------------------------------------- |
+| `openid`  | `sub`, the stable user id                      |
+| `profile` | `name`, `given_name`, `family_name`, `picture` |
+| `email`   | `email`, `email_verified`                      |
+
+The claims are served at `<AUTH_ISSUER>/oauth2/userinfo` against the access token, not inside the ID token, so read them there once the code is exchanged.
+
+Identity scopes convey no authority: a token holding nothing but `openid profile email` is refused by the GraphQL API. Ask for permission scopes as well if the app should also read or write content.
 
 ## Audit
 

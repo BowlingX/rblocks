@@ -38,18 +38,54 @@ export const adminTypeDefs = gql`
     identityProvider: IdentityProvider
   }
 
-  input MachineClientInput {
+  """
+  A \`machine\` client holds \`client_credentials\` and needs no redirect URI;
+  an \`app\` client signs users in through the authorization-code flow and
+  needs at least one. \`self_registered\` cannot be created here.
+  """
+  input OauthClientInput {
+    kind: OauthClientKind!
     clientId: String
     name: String
     scopes: [String!]
+    """
+    App clients only. Matched exactly at sign-in, apart from the port of a loopback URI.
+    """
+    redirectUris: [String!]
+    """
+    App clients only. \`web\` requires https; \`native\` allows loopback and private-use schemes.
+    """
+    applicationType: String
+    """
+    App clients only. A confidential client gets a secret; a public one authenticates with PKCE alone.
+    """
+    confidential: Boolean
+    """
+    App clients only. Skips the consent screen; for first-party apps.
+    """
+    skipConsent: Boolean
   }
 
   """
-  The secret is returned exactly once and never stored in clear.
+  Fields of an existing client an admin may change. The secret is untouched.
   """
-  type MachineClientSecretPayload {
+  input OauthClientUpdateInput {
+    name: String
+    scopes: [String!]
+    redirectUris: [String!]
+    skipConsent: Boolean
+  }
+
+  """
+  The secret is returned exactly once and never stored in clear; it is null for a public client.
+  """
+  type OauthClientSecretPayload {
     client: ManagedOauthClient
-    clientSecret: String!
+    clientSecret: String
+  }
+
+  type OauthClientPayload {
+    client: ManagedOauthClient
   }
 
   extend type IdentityProvider {
@@ -82,12 +118,19 @@ export const adminTypeDefs = gql`
       input: IdentityProviderConfigInput!
     ): IdentityProviderPayload
     """
-    Creates a client_credentials client. Requires the \`user_manage\` permission.
+    Creates a machine or app OAuth client. Requires the \`user_manage\` permission.
     """
-    createMachineClient(input: MachineClientInput!): MachineClientSecretPayload
+    createOauthClient(input: OauthClientInput!): OauthClientSecretPayload
+    """
+    Changes an existing client's name, scopes, redirect URIs or consent handling. Requires the \`user_manage\` permission.
+    """
+    updateOauthClient(
+      clientId: String!
+      input: OauthClientUpdateInput!
+    ): OauthClientPayload
     """
     Replaces a client's secret. Requires the \`user_manage\` permission.
     """
-    rotateClientSecret(clientId: String!): MachineClientSecretPayload
+    rotateClientSecret(clientId: String!): OauthClientSecretPayload
   }
 `

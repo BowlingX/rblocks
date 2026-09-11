@@ -17,6 +17,8 @@ create view app_public.managed_oauth_client as
     coalesce(array(select jsonb_array_elements_text(c."grantTypes")), '{}'::text[]) as grant_types,
     coalesce(array(select jsonb_array_elements_text(c."redirectUris")), '{}'::text[]) as redirect_uris,
     c."tokenEndpointAuthMethod" as token_endpoint_auth_method,
+    c."applicationType" as application_type,
+    coalesce(c."skipConsent", false) as skip_consent,
     c."clientSecret" is not null as has_secret,
     c."userId" as owner_user_id,
     c.uri,
@@ -31,6 +33,8 @@ comment on column app_public.managed_oauth_client.kind is E'@behavior +attribute
 comment on column app_public.managed_oauth_client.disabled is E'@behavior +attribute:filterBy\nDisabled clients cannot obtain or refresh tokens.';
 comment on column app_public.managed_oauth_client.scopes is 'Scopes the client may request; delegated grants are further limited by the consenting user''s role.';
 comment on column app_public.managed_oauth_client.token_endpoint_auth_method is 'How the client authenticates at the token endpoint; `none` for public clients.';
+comment on column app_public.managed_oauth_client.application_type is 'Whether the client redirects to a `web` or a `native` target. Null for clients that never redirect.';
+comment on column app_public.managed_oauth_client.skip_consent is 'Whether the client is trusted to sign people in without showing the consent screen.';
 comment on column app_public.managed_oauth_client.has_secret is 'Whether the client holds a secret that can be rotated.';
 comment on column app_public.managed_oauth_client.owner_user_id is 'User who registered the client. Null for provisioned clients.';
 comment on column app_public.managed_oauth_client.uri is 'Homepage declared by the client. Null when not declared.';

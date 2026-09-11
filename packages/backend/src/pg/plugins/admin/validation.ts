@@ -1,3 +1,4 @@
+import { validateRedirectUris } from '@rblocks/core/auth-actions'
 import { ErrorCode } from '@rblocks/core/errors'
 import { SafeError } from 'postgraphile/grafast'
 import { z } from 'zod'
@@ -5,7 +6,8 @@ import { z } from 'zod'
 import type {
   IdentityProviderConfigInput,
   InvitationInput,
-  MachineClientInput,
+  OauthClientInput,
+  OauthClientUpdateInput,
 } from '#gql-types.js'
 
 import { roleMappingSchema } from '#lib/sso/config.js'
@@ -50,7 +52,7 @@ export function validateIdentityProviderInput(
   return parsed.data
 }
 
-const machineClientSchema = z.object({
+const clientBase = {
   clientId: z
     .string()
     .trim()
@@ -58,10 +60,57 @@ const machineClientSchema = z.object({
     .nullish(),
   name: z.string().trim().min(1).max(80).nullish(),
   scopes: z.array(z.string().trim().min(1)).nullish(),
+}
+
+const appClientSchema = z
+  .object({
+    ...clientBase,
+    kind: z.literal('app'),
+    applicationType: z.enum(['web', 'native']).nullish(),
+    confidential: z.boolean().nullish(),
+    skipConsent: z.boolean().nullish(),
+    redirectUris: z.array(z.string().trim().min(1)).min(1),
+  })
+  .superRefine((input, ctx) => {
+    try {
+      validateRedirectUris(input.redirectUris, input.applicationType ?? 'web')
+    } catch (error) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['redirectUris'],
+        message:
+          error instanceof Error ? error.message : 'Invalid redirect URI',
+      })
+    }
+  })
+
+const machineClientSchema = z.object({
+  ...clientBase,
+  kind: z.literal('machine'),
 })
 
-export function validateMachineClientInput(input: MachineClientInput) {
-  const parsed = machineClientSchema.safeParse(input)
+const oauthClientSchema = z.discriminatedUnion('kind', [
+  machineClientSchema,
+  appClientSchema,
+])
+
+export type ValidOauthClientInput = z.infer<typeof oauthClientSchema>
+
+export function validateOauthClientInput(input: OauthClientInput) {
+  const parsed = oauthClientSchema.safeParse(input)
+  if (!parsed.success) throwInvalidInput(parsed.error)
+  return parsed.data
+}
+
+const clientUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(80).nullish(),
+  scopes: z.array(z.string().trim().min(1)).nullish(),
+  redirectUris: z.array(z.string().trim().min(1)).nullish(),
+  skipConsent: z.boolean().nullish(),
+})
+
+export function validateOauthClientUpdate(input: OauthClientUpdateInput) {
+  const parsed = clientUpdateSchema.safeParse(input)
   if (!parsed.success) throwInvalidInput(parsed.error)
   return parsed.data
 }

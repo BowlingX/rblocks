@@ -203,6 +203,10 @@ export const OauthClientRowFragment = graphql(`
     disabled
     scopes
     hasSecret
+    redirectUris
+    applicationType
+    skipConsent
+    tokenEndpointAuthMethod
     createdAt
     owner {
       rowId
@@ -222,13 +226,26 @@ export const AdminOauthClientsQuery = graphql(`
   }
 `)
 
-export const CreateMachineClientMutation = graphql(`
-  mutation CreateMachineClient($input: MachineClientInput!) {
-    createMachineClient(input: $input) {
+export const CreateOauthClientMutation = graphql(`
+  mutation CreateOauthClient($input: OauthClientInput!) {
+    createOauthClient(input: $input) {
       clientSecret
       client {
         clientId
         name
+        ...OauthClientRow
+      }
+    }
+  }
+`)
+
+export const UpdateOauthClientMutation = graphql(`
+  mutation UpdateOauthClient(
+    $clientId: String!
+    $input: OauthClientUpdateInput!
+  ) {
+    updateOauthClient(clientId: $clientId, input: $input) {
+      client {
         ...OauthClientRow
       }
     }

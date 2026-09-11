@@ -5,7 +5,7 @@ import { useCallback, useMemo } from 'react'
 import { useIntl } from 'react-intl'
 
 import { scopeMessages } from '#app/auth/authorize-app/authorize-app-screen.lang.js'
-import { ALL_OAUTH_SCOPES } from '#auth-actions'
+import { APP_CLIENT_SCOPES, MACHINE_CLIENT_SCOPES } from '#auth-actions'
 import { createCustomField } from '#schema'
 import { Checkbox } from '#ui/form/checkbox'
 import {
@@ -14,18 +14,18 @@ import {
 } from '#ui/form/json-form'
 
 import styles from '../styles.module.css'
-
-const MACHINE_SCOPES = ALL_OAUTH_SCOPES.filter(
-  (scope) => scope !== 'user:manage',
-)
+import { TagsControl } from '../tags-control.js'
 
 function ScopeChecklist({
   value,
   onChange,
   disabled,
   readOnly,
-}: CustomControlProps<string[]>) {
+  options,
+  // `app` offers the identity and refresh scopes on top of the machine set.
+}: CustomControlProps<string[], { app: boolean }>) {
   const intl = useIntl()
+  const offered = options?.app ? APP_CLIENT_SCOPES : MACHINE_CLIENT_SCOPES
   const selected = useMemo(() => value ?? [], [value])
   const toggle = useCallback(
     (scope: string, checked: boolean) =>
@@ -38,7 +38,7 @@ function ScopeChecklist({
   )
   return (
     <div className={styles['stack']}>
-      {MACHINE_SCOPES.map((scope) => (
+      {offered.map((scope) => (
         <ScopeOption
           key={scope}
           scope={scope}
@@ -85,6 +85,9 @@ function ScopeOption({
   )
 }
 
-export const clientControls = defineCustomControls({ scopes: ScopeChecklist })
+export const clientControls = defineCustomControls({
+  scopes: ScopeChecklist,
+  tags: TagsControl,
+})
 
 export const clientCustomField = createCustomField<typeof clientControls>()

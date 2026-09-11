@@ -71,6 +71,10 @@
   }
 
   .headerWrapper {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--blocks-card);
     border-bottom: 1px solid var(--blocks-border);
   }
 

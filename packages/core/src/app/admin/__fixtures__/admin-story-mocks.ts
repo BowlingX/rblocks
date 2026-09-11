@@ -140,6 +140,10 @@ export function storyClient(
     disabled: false,
     scopes: ['publish:read', 'content:read_published'],
     hasSecret: true,
+    redirectUris: [],
+    applicationType: null,
+    skipConsent: false,
+    tokenEndpointAuthMethod: 'client_secret_post',
     createdAt: '2026-05-01T09:00:00Z',
     owner: null,
     ...overrides,
@@ -148,6 +152,15 @@ export function storyClient(
 
 export const SAMPLE_CLIENTS: StoryClient[] = [
   storyClient({ clientId: 'deploy-hook', name: 'Deploy hook' }),
+  storyClient({
+    clientId: 'intranet',
+    name: 'Intranet',
+    kind: 'app',
+    scopes: ['openid', 'profile', 'email'],
+    redirectUris: ['https://intranet.example.com/callback'],
+    applicationType: 'web',
+    skipConsent: true,
+  }),
   storyClient({
     clientId: 'claude-desktop',
     name: 'Claude',

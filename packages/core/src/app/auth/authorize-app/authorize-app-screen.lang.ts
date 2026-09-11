@@ -6,6 +6,9 @@ export const messages = defineMessages({
   wantsAccess: {
     defaultMessage: '{name} wants to act on your behalf. It will be able to:',
   },
+  wantsIdentity: {
+    defaultMessage: '{name} wants to sign you in. It will be able to:',
+  },
   scopeColumn: { defaultMessage: 'Requested access' },
   withheldHint: {
     defaultMessage: 'Your account does not have the permission to grant this.',
@@ -32,6 +35,9 @@ export const messages = defineMessages({
   scopeUserManage: {
     defaultMessage: 'Manage users, roles and sign-in settings',
   },
+  scopeOpenid: { defaultMessage: 'Confirm who you are' },
+  scopeProfile: { defaultMessage: 'Read your name and picture' },
+  scopeEmail: { defaultMessage: 'Read your email address' },
   scopeOfflineAccess: {
     defaultMessage: 'Stay connected without signing in again',
   },
@@ -51,4 +57,7 @@ export const scopeMessages: Record<
   'asset:write': messages.scopeAssetWrite,
   'user:manage': messages.scopeUserManage,
   offline_access: messages.scopeOfflineAccess,
+  openid: messages.scopeOpenid,
+  profile: messages.scopeProfile,
+  email: messages.scopeEmail,
 }

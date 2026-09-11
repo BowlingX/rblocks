@@ -14,9 +14,9 @@ import {
 
 setup()
 
-const CreateMachineClient = graphql(`
-  mutation AdminCreateMachineClient($input: MachineClientInput!) {
-    createMachineClient(input: $input) {
+const CreateClient = graphql(`
+  mutation AdminCreateOauthClient($input: OauthClientInput!) {
+    createOauthClient(input: $input) {
       clientSecret
       client {
         clientId
@@ -25,6 +25,23 @@ const CreateMachineClient = graphql(`
         scopes
         hasSecret
         disabled
+        redirectUris
+        tokenEndpointAuthMethod
+      }
+    }
+  }
+`)
+
+const UpdateClient = graphql(`
+  mutation AdminUpdateOauthClient(
+    $clientId: String!
+    $input: OauthClientUpdateInput!
+  ) {
+    updateOauthClient(clientId: $clientId, input: $input) {
+      client {
+        name
+        scopes
+        redirectUris
       }
     }
   }
@@ -94,14 +111,18 @@ async function tokenStatus(clientId: string, clientSecret: string) {
 describe('OAuth client administration', () => {
   test('creates a machine client whose secret works exactly as returned', async () => {
     const result = await runAuthenticatedGraphQLQuery(
-      CreateMachineClient,
+      CreateClient,
       adminHeaders,
       {
-        input: { name: 'Deploy hook', scopes: ['publish:read'] },
+        input: {
+          kind: 'machine',
+          name: 'Deploy hook',
+          scopes: ['publish:read'],
+        },
       },
     )
     expect(result.errors).toBeUndefined()
-    const payload = result.data?.createMachineClient
+    const payload = result.data?.createOauthClient
     expect(payload?.client).toMatchObject({
       name: 'Deploy hook',
       kind: 'machine',
@@ -110,7 +131,7 @@ describe('OAuth client administration', () => {
       disabled: false,
     })
     expect(
-      await tokenStatus(payload!.client!.clientId, payload!.clientSecret),
+      await tokenStatus(payload!.client!.clientId, payload!.clientSecret!),
     ).toBe(200)
 
     const listed = await runAuthenticatedGraphQLQuery(
@@ -126,14 +147,18 @@ describe('OAuth client administration', () => {
 
   test('rotating invalidates the old secret', async () => {
     const created = await runAuthenticatedGraphQLQuery(
-      CreateMachineClient,
+      CreateClient,
       adminHeaders,
       {
-        input: { clientId: uniqueId('rotate'), scopes: ['publish:read'] },
+        input: {
+          kind: 'machine',
+          clientId: uniqueId('rotate'),
+          scopes: ['publish:read'],
+        },
       },
     )
-    const { clientId } = created.data!.createMachineClient!.client!
-    const oldSecret = created.data!.createMachineClient!.clientSecret
+    const { clientId } = created.data!.createOauthClient!.client!
+    const oldSecret = created.data!.createOauthClient!.clientSecret
 
     const rotated = await runAuthenticatedGraphQLQuery(
       RotateSecret,
@@ -142,20 +167,24 @@ describe('OAuth client administration', () => {
     )
     const newSecret = rotated.data!.rotateClientSecret!.clientSecret
     expect(newSecret).not.toBe(oldSecret)
-    expect(await tokenStatus(clientId, oldSecret)).not.toBe(200)
-    expect(await tokenStatus(clientId, newSecret)).toBe(200)
+    expect(await tokenStatus(clientId, oldSecret!)).not.toBe(200)
+    expect(await tokenStatus(clientId, newSecret!)).toBe(200)
   })
 
   test('disabling stops token issuance and deleting removes the client', async () => {
     const created = await runAuthenticatedGraphQLQuery(
-      CreateMachineClient,
+      CreateClient,
       adminHeaders,
       {
-        input: { clientId: uniqueId('disable'), scopes: ['publish:read'] },
+        input: {
+          kind: 'machine',
+          clientId: uniqueId('disable'),
+          scopes: ['publish:read'],
+        },
       },
     )
-    const { clientId } = created.data!.createMachineClient!.client!
-    const secret = created.data!.createMachineClient!.clientSecret
+    const { clientId } = created.data!.createOauthClient!.client!
+    const secret = created.data!.createOauthClient!.clientSecret
 
     const disabled = await runAuthenticatedGraphQLQuery(
       SetDisabled,
@@ -163,7 +192,7 @@ describe('OAuth client administration', () => {
       { clientId, disabled: true },
     )
     expect(disabled.data?.setOauthClientDisabled?.result?.disabled).toBe(true)
-    expect(await tokenStatus(clientId, secret)).not.toBe(200)
+    expect(await tokenStatus(clientId, secret!)).not.toBe(200)
 
     const deleted = await runAuthenticatedGraphQLQuery(
       DeleteClient,
@@ -171,6 +200,107 @@ describe('OAuth client administration', () => {
       { clientId },
     )
     expect(deleted.data?.deleteOauthClient?.result).toBe(true)
+  })
+
+  test('creates an app client that signs users in but mints no machine token', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      CreateClient,
+      adminHeaders,
+      {
+        input: {
+          kind: 'app',
+          name: 'Intranet',
+          scopes: ['openid', 'profile', 'email'],
+          redirectUris: ['https://intranet.example.com/callback'],
+        },
+      },
+    )
+    expect(result.errors).toBeUndefined()
+    const payload = result.data?.createOauthClient
+    expect(payload?.client).toMatchObject({
+      kind: 'app',
+      scopes: ['openid', 'profile', 'email'],
+      redirectUris: ['https://intranet.example.com/callback'],
+      tokenEndpointAuthMethod: 'client_secret_post',
+      hasSecret: true,
+    })
+    expect(
+      await tokenStatus(payload!.client!.clientId, payload!.clientSecret!),
+    ).not.toBe(200)
+  })
+
+  test('a public app client gets no secret', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      CreateClient,
+      adminHeaders,
+      {
+        input: {
+          kind: 'app',
+          name: 'Desktop',
+          applicationType: 'native',
+          confidential: false,
+          redirectUris: ['http://127.0.0.1:1234/callback'],
+        },
+      },
+    )
+    expect(result.data?.createOauthClient?.clientSecret).toBeNull()
+    expect(result.data?.createOauthClient?.client).toMatchObject({
+      kind: 'app',
+      hasSecret: false,
+      tokenEndpointAuthMethod: 'none',
+    })
+  })
+
+  test('refuses a redirect URI the sign-in endpoint would reject', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      CreateClient,
+      adminHeaders,
+      {
+        input: {
+          kind: 'app',
+          name: 'Insecure',
+          redirectUris: ['http://app.example.com/callback'],
+        },
+      },
+    )
+    expect(result.errors).toHaveLength(1)
+    const [error] = result.errors as Array<{
+      extensions?: { code?: string; fieldErrors?: { path: string }[] }
+    }>
+    expect(error?.extensions?.code).toBe('INVALID_INPUT')
+    expect(error?.extensions?.fieldErrors?.[0]?.path).toBe('redirectUris')
+  })
+
+  test('editing replaces the redirect URIs without touching the secret', async () => {
+    const created = await runAuthenticatedGraphQLQuery(
+      CreateClient,
+      adminHeaders,
+      {
+        input: {
+          kind: 'app',
+          clientId: uniqueId('edit'),
+          name: 'Before',
+          redirectUris: ['https://before.example.com/callback'],
+        },
+      },
+    )
+    const { clientId } = created.data!.createOauthClient!.client!
+
+    const updated = await runAuthenticatedGraphQLQuery(
+      UpdateClient,
+      adminHeaders,
+      {
+        clientId,
+        input: {
+          name: 'After',
+          redirectUris: ['https://after.example.com/callback'],
+        },
+      },
+    )
+    expect(updated.data?.updateOauthClient?.client).toMatchObject({
+      name: 'After',
+      redirectUris: ['https://after.example.com/callback'],
+    })
   })
 
   test('members cannot list clients through the auth API while registration stays open', async () => {

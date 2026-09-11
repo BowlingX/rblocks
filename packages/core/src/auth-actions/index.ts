@@ -32,6 +32,9 @@ export const OAUTH_CLIENT_ID_PARAM = 'client_id'
 
 export {
   ALL_OAUTH_SCOPES,
+  APP_CLIENT_SCOPES,
+  IDENTITY_SCOPES,
+  type IdentityScope,
   MACHINE_CLIENT_SCOPES,
   type OAuthScope,
   OFFLINE_ACCESS_SCOPE,
@@ -44,6 +47,14 @@ export {
 } from './scopes.js'
 
 export { ROLE_NAMES, type RoleName } from './roles.js'
+
+export {
+  type ApplicationType,
+  RedirectUriError,
+  validateRedirectUri,
+  validateRedirectUriShape,
+  validateRedirectUris,
+} from './redirect-uris.js'
 
 export const UNAUTHENTICATED_CODE = 'UNAUTHENTICATED'
 export const UNAUTHENTICATED_MESSAGE = 'Authentication required'

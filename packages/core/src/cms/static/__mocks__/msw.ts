@@ -2427,22 +2427,11 @@ export type LoginOption = {
   passwordSignInEnabled?: Maybe<Scalars['Boolean']['output']>;
 };
 
-export type MachineClientInput = {
-  clientId?: InputMaybe<Scalars['String']['input']>;
-  name?: InputMaybe<Scalars['String']['input']>;
-  scopes?: InputMaybe<Array<Scalars['String']['input']>>;
-};
-
-/** The secret is returned exactly once and never stored in clear. */
-export type MachineClientSecretPayload = {
-  __typename?: 'MachineClientSecretPayload';
-  client?: Maybe<ManagedOauthClient>;
-  clientSecret: Scalars['String']['output'];
-};
-
 /** An OAuth client as seen by an administrator. Secrets are never readable. Requires the `user_manage` permission (raises otherwise). */
 export type ManagedOauthClient = Node & {
   __typename?: 'ManagedOauthClient';
+  /** Whether the client redirects to a `web` or a `native` target. Null for clients that never redirect. */
+  applicationType?: Maybe<Scalars['String']['output']>;
   clientId: Scalars['String']['output'];
   /** When the client was registered. */
   createdAt?: Maybe<Scalars['Datetime']['output']>;
@@ -2464,6 +2453,8 @@ export type ManagedOauthClient = Node & {
   redirectUris?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Scopes the client may request; delegated grants are further limited by the consenting user's role. */
   scopes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Whether the client is trusted to sign people in without showing the consent screen. */
+  skipConsent?: Maybe<Scalars['Boolean']['output']>;
   /** How the client authenticates at the token endpoint; `none` for public clients. */
   tokenEndpointAuthMethod?: Maybe<Scalars['String']['output']>;
   updatedAt?: Maybe<Scalars['Datetime']['output']>;
@@ -2476,6 +2467,8 @@ export type ManagedOauthClient = Node & {
  * tested for equality and combined with a logical ‘and.’
  */
 export type ManagedOauthClientCondition = {
+  /** Checks for equality with the object’s `applicationType` field. */
+  applicationType?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `clientId` field. */
   clientId?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `createdAt` field. */
@@ -2490,6 +2483,8 @@ export type ManagedOauthClientCondition = {
   name?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `ownerUserId` field. */
   ownerUserId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `skipConsent` field. */
+  skipConsent?: InputMaybe<Scalars['Boolean']['input']>;
   /** Checks for equality with the object’s `tokenEndpointAuthMethod` field. */
   tokenEndpointAuthMethod?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `updatedAt` field. */
@@ -2522,6 +2517,8 @@ export type ManagedOauthClientEdge = {
 
 /** Methods to use when ordering `ManagedOauthClient`. */
 export type ManagedOauthClientOrderBy =
+  | 'APPLICATION_TYPE_ASC'
+  | 'APPLICATION_TYPE_DESC'
   | 'CLIENT_ID_ASC'
   | 'CLIENT_ID_DESC'
   | 'CREATED_AT_ASC'
@@ -2539,6 +2536,8 @@ export type ManagedOauthClientOrderBy =
   | 'OWNER_USER_ID_DESC'
   | 'PRIMARY_KEY_ASC'
   | 'PRIMARY_KEY_DESC'
+  | 'SKIP_CONSENT_ASC'
+  | 'SKIP_CONSENT_DESC'
   | 'TOKEN_ENDPOINT_AUTH_METHOD_ASC'
   | 'TOKEN_ENDPOINT_AUTH_METHOD_DESC'
   | 'UPDATED_AT_ASC'
@@ -2968,8 +2967,8 @@ export type Mutation = {
   createDocumentWithContent?: Maybe<CreateDocumentWithContentPayload>;
   /** Registers an OpenID Connect provider; endpoints are read from the issuer's discovery document. Requires the `user_manage` permission. */
   createIdentityProvider?: Maybe<IdentityProviderPayload>;
-  /** Creates a client_credentials client. Requires the `user_manage` permission. */
-  createMachineClient?: Maybe<MachineClientSecretPayload>;
+  /** Creates a machine or app OAuth client. Requires the `user_manage` permission. */
+  createOauthClient?: Maybe<OauthClientSecretPayload>;
   /** Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; compute it from the target parent's existing children, since the `a0` default collides with every other symbol created without one. */
   createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
   /** Returns the caller's open draft publish, creating one if none exists. */
@@ -3065,7 +3064,7 @@ export type Mutation = {
   /** Ends every session of a user and revokes their delegated tokens; returns the number of sessions ended. Requires the `user_manage` permission. */
   revokeUserSessions?: Maybe<RevokeUserSessionsPayload>;
   /** Replaces a client's secret. Requires the `user_manage` permission. */
-  rotateClientSecret?: Maybe<MachineClientSecretPayload>;
+  rotateClientSecret?: Maybe<OauthClientSecretPayload>;
   /** Enables or disables sign-in through a provider. Disabling is refused when password sign-in is off and this was the last provider an admin can use. Requires the `user_manage` permission. */
   setIdentityProviderEnabled?: Maybe<SetIdentityProviderEnabledPayload>;
   /** Disables or re-enables a client; disabling also revokes its outstanding tokens. Requires the `user_manage` permission. */
@@ -3090,6 +3089,8 @@ export type Mutation = {
   updateDocumentVariantSettings?: Maybe<UpdateDocumentVariantSettingsPayload>;
   /** Rewrites a provider's configuration. Requires the `user_manage` permission. */
   updateIdentityProvider?: Maybe<IdentityProviderPayload>;
+  /** Changes an existing client's name, scopes, redirect URIs or consent handling. Requires the `user_manage` permission. */
+  updateOauthClient?: Maybe<OauthClientPayload>;
 };
 
 
@@ -3180,8 +3181,8 @@ export type MutationCreateIdentityProviderArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationCreateMachineClientArgs = {
-  input: MachineClientInput;
+export type MutationCreateOauthClientArgs = {
+  input: OauthClientInput;
 };
 
 
@@ -3529,10 +3530,37 @@ export type MutationUpdateIdentityProviderArgs = {
   input: IdentityProviderConfigInput;
 };
 
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpdateOauthClientArgs = {
+  clientId: Scalars['String']['input'];
+  input: OauthClientUpdateInput;
+};
+
 /** An object with a globally unique `ID`. */
 export type Node = {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
+};
+
+/**
+ * A `machine` client holds `client_credentials` and needs no redirect URI;
+ * an `app` client signs users in through the authorization-code flow and
+ * needs at least one. `self_registered` cannot be created here.
+ */
+export type OauthClientInput = {
+  /** App clients only. `web` requires https; `native` allows loopback and private-use schemes. */
+  applicationType?: InputMaybe<Scalars['String']['input']>;
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  /** App clients only. A confidential client gets a secret; a public one authenticates with PKCE alone. */
+  confidential?: InputMaybe<Scalars['Boolean']['input']>;
+  kind: OauthClientKind;
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** App clients only. Matched exactly at sign-in, apart from the port of a loopback URI. */
+  redirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
+  scopes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** App clients only. Skips the consent screen; for first-party apps. */
+  skipConsent?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 /**
@@ -3545,11 +3573,31 @@ export type OauthClientKind =
   | 'machine'
   | 'self_registered';
 
+export type OauthClientPayload = {
+  __typename?: 'OauthClientPayload';
+  client?: Maybe<ManagedOauthClient>;
+};
+
 /** Public profile of an OAuth client. `name` is chosen by the client at registration and is not verified. */
 export type OauthClientProfile = {
   __typename?: 'OauthClientProfile';
   clientId?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
+};
+
+/** The secret is returned exactly once and never stored in clear; it is null for a public client. */
+export type OauthClientSecretPayload = {
+  __typename?: 'OauthClientSecretPayload';
+  client?: Maybe<ManagedOauthClient>;
+  clientSecret?: Maybe<Scalars['String']['output']>;
+};
+
+/** Fields of an existing client an admin may change. The secret is untouched. */
+export type OauthClientUpdateInput = {
+  name?: InputMaybe<Scalars['String']['input']>;
+  redirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
+  scopes?: InputMaybe<Array<Scalars['String']['input']>>;
+  skipConsent?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 export type OrphanedDocument = {
@@ -7275,26 +7323,34 @@ export type DeleteIdentityProviderMutationVariables = Exact<{
 
 export type DeleteIdentityProviderMutation = { __typename?: 'Mutation', deleteIdentityProvider?: { __typename?: 'DeleteIdentityProviderPayload', result?: boolean | null } | null };
 
-export type OauthClientRowFragment = { __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+export type OauthClientRowFragment = { __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, redirectUris?: Array<string | null> | null, applicationType?: string | null, skipConsent?: boolean | null, tokenEndpointAuthMethod?: string | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
 
 export type AdminOauthClientsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type AdminOauthClientsQuery = { __typename?: 'Query', managedOauthClients?: { __typename?: 'ManagedOauthClientConnection', nodes: Array<{ __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null> } | null };
+export type AdminOauthClientsQuery = { __typename?: 'Query', managedOauthClients?: { __typename?: 'ManagedOauthClientConnection', nodes: Array<{ __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, redirectUris?: Array<string | null> | null, applicationType?: string | null, skipConsent?: boolean | null, tokenEndpointAuthMethod?: string | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null> } | null };
 
-export type CreateMachineClientMutationVariables = Exact<{
-  input: MachineClientInput;
+export type CreateOauthClientMutationVariables = Exact<{
+  input: OauthClientInput;
 }>;
 
 
-export type CreateMachineClientMutation = { __typename?: 'Mutation', createMachineClient?: { __typename?: 'MachineClientSecretPayload', clientSecret: string, client?: { __typename?: 'ManagedOauthClient', clientId: string, name?: string | null, id: string, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null } | null };
+export type CreateOauthClientMutation = { __typename?: 'Mutation', createOauthClient?: { __typename?: 'OauthClientSecretPayload', clientSecret?: string | null, client?: { __typename?: 'ManagedOauthClient', clientId: string, name?: string | null, id: string, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, redirectUris?: Array<string | null> | null, applicationType?: string | null, skipConsent?: boolean | null, tokenEndpointAuthMethod?: string | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null } | null };
+
+export type UpdateOauthClientMutationVariables = Exact<{
+  clientId: Scalars['String']['input'];
+  input: OauthClientUpdateInput;
+}>;
+
+
+export type UpdateOauthClientMutation = { __typename?: 'Mutation', updateOauthClient?: { __typename?: 'OauthClientPayload', client?: { __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, redirectUris?: Array<string | null> | null, applicationType?: string | null, skipConsent?: boolean | null, tokenEndpointAuthMethod?: string | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null } | null };
 
 export type RotateClientSecretMutationVariables = Exact<{
   clientId: Scalars['String']['input'];
 }>;
 
 
-export type RotateClientSecretMutation = { __typename?: 'Mutation', rotateClientSecret?: { __typename?: 'MachineClientSecretPayload', clientSecret: string, client?: { __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null } | null };
+export type RotateClientSecretMutation = { __typename?: 'Mutation', rotateClientSecret?: { __typename?: 'OauthClientSecretPayload', clientSecret?: string | null, client?: { __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, redirectUris?: Array<string | null> | null, applicationType?: string | null, skipConsent?: boolean | null, tokenEndpointAuthMethod?: string | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null } | null };
 
 export type SetOauthClientDisabledMutationVariables = Exact<{
   clientId: Scalars['String']['input'];
@@ -7302,7 +7358,7 @@ export type SetOauthClientDisabledMutationVariables = Exact<{
 }>;
 
 
-export type SetOauthClientDisabledMutation = { __typename?: 'Mutation', setOauthClientDisabled?: { __typename?: 'SetOauthClientDisabledPayload', result?: { __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null } | null };
+export type SetOauthClientDisabledMutation = { __typename?: 'Mutation', setOauthClientDisabled?: { __typename?: 'SetOauthClientDisabledPayload', result?: { __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, redirectUris?: Array<string | null> | null, applicationType?: string | null, skipConsent?: boolean | null, tokenEndpointAuthMethod?: string | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null } | null };
 
 export type DeleteOauthClientMutationVariables = Exact<{
   clientId: Scalars['String']['input'];
@@ -9189,19 +9245,41 @@ export const mockAdminOauthClientsQueryBlocks = (resolver: GraphQLResponseResolv
  * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
  * @see https://mswjs.io/docs/basics/response-resolver
  * @example
- * mockCreateMachineClientMutationBlocks(
+ * mockCreateOauthClientMutationBlocks(
  *   ({ query, variables }) => {
  *     const { input } = variables;
  *     return HttpResponse.json({
- *       data: { createMachineClient }
+ *       data: { createOauthClient }
  *     })
  *   },
  *   requestOptions
  * )
  */
-export const mockCreateMachineClientMutationBlocks = (resolver: GraphQLResponseResolver<CreateMachineClientMutation, CreateMachineClientMutationVariables>, options?: RequestHandlerOptions) =>
-  blocks.mutation<CreateMachineClientMutation, CreateMachineClientMutationVariables>(
-    'CreateMachineClient',
+export const mockCreateOauthClientMutationBlocks = (resolver: GraphQLResponseResolver<CreateOauthClientMutation, CreateOauthClientMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<CreateOauthClientMutation, CreateOauthClientMutationVariables>(
+    'CreateOauthClient',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockUpdateOauthClientMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { clientId, input } = variables;
+ *     return HttpResponse.json({
+ *       data: { updateOauthClient }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockUpdateOauthClientMutationBlocks = (resolver: GraphQLResponseResolver<UpdateOauthClientMutation, UpdateOauthClientMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<UpdateOauthClientMutation, UpdateOauthClientMutationVariables>(
+    'UpdateOauthClient',
     resolver,
     options
   )

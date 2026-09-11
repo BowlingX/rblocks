@@ -1,16 +1,15 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
 import { useMutation } from '@apollo/client/react'
-import { type IntlShape, useIntl } from 'react-intl'
+import { useIntl } from 'react-intl'
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { ErrorCode } from '#errors'
-import { type PropsOf, defineComponent, field } from '#schema'
 import {
   CustomControlProvider,
   JsonForm,
@@ -19,42 +18,20 @@ import {
   useJsonFormState,
 } from '#ui/form/json-form'
 
+import type { ClientFormData, ClientKind } from './client-form-schema.js'
 import type { IssuedSecret } from './client-secret-dialog.js'
 
 import { FormDialog } from '../form-dialog.js'
-import { CreateMachineClientMutation } from '../operations.js'
+import { CreateOauthClientMutation } from '../operations.js'
+import {
+  INITIAL_CLIENT,
+  clientFieldPath,
+  clientInput,
+  createClientDefinition,
+} from './client-form-schema.js'
 import { messages } from './clients.lang.js'
-import { clientControls, clientCustomField } from './scope-checklist.js'
+import { clientControls } from './scope-checklist.js'
 import { CLIENT_REFETCH } from './use-client-actions.js'
-
-function createClientDefinition(intl: IntlShape) {
-  return defineComponent({
-    type: 'machineClient',
-    props: field.object({
-      name: field
-        .string({ label: intl.formatMessage(messages.nameLabel) })
-        .min(1),
-      clientId: field
-        .string({
-          label: intl.formatMessage(messages.clientIdLabel),
-          description: intl.formatMessage(messages.clientIdDescription),
-        })
-        .optional(),
-      scopes: clientCustomField(field.array(field.string()).min(1), {
-        label: intl.formatMessage(messages.scopesLabel),
-        control: { name: 'scopes' },
-      }),
-    }),
-  })
-}
-
-type ClientFormData = PropsOf<ReturnType<typeof createClientDefinition>>
-
-const INITIAL: ClientFormData = {
-  name: '',
-  clientId: '',
-  scopes: ['publish:read', 'content:read_published'],
-}
 
 const FIELD_BY_CODE = { [ErrorCode.SlugConflict]: 'clientId' }
 
@@ -70,15 +47,20 @@ export function CreateClientDialog({
   onCreated,
 }: CreateClientDialogProps) {
   const intl = useIntl()
-  const toErrorSchema = useErrorSchema(FIELD_BY_CODE)
   const schemaProps = useFormSchemaProps(createClientDefinition)
+  const kindRef = useRef<ClientKind>(INITIAL_CLIENT.config.kind)
+  const mapPath = useCallback(
+    (path: string) => clientFieldPath(kindRef.current, path),
+    [],
+  )
+  const toErrorSchema = useErrorSchema(FIELD_BY_CODE, mapPath)
   const { extraErrors, submitting, clearExtraErrors, submit } =
     useFormSubmit(toErrorSchema)
   const { formData, handleChange, reset, formKey } = useJsonFormState(
-    INITIAL,
+    INITIAL_CLIENT,
     clearExtraErrors,
   )
-  const [create] = useMutation(CreateMachineClientMutation, {
+  const [create] = useMutation(CreateOauthClientMutation, {
     refetchQueries: CLIENT_REFETCH,
     fetchPolicy: 'no-cache',
   })
@@ -92,22 +74,17 @@ export function CreateClientDialog({
     async (event: IChangeEvent<ClientFormData>) => {
       const data = event.formData
       if (!data) return
+      kindRef.current = data.config.kind
       const created = await submit(async () => {
         const result = await create({
-          variables: {
-            input: {
-              name: data.name,
-              clientId: data.clientId || null,
-              scopes: data.scopes,
-            },
-          },
+          variables: { input: clientInput(data) },
         })
-        const payload = result.data?.createMachineClient
+        const payload = result.data?.createOauthClient
         if (payload?.client) {
           onCreated({
             clientId: payload.client.clientId,
             name: payload.client.name || payload.client.clientId,
-            clientSecret: payload.clientSecret,
+            clientSecret: payload.clientSecret ?? null,
           })
         }
       })

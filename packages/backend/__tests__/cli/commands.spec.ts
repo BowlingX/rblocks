@@ -2,7 +2,11 @@ import { UsageError } from '@rblocks/cli-kit'
 import { describe, expect, test } from 'vitest'
 
 import { parseAuthSettingsArgs } from '#cli/auth-settings.js'
-import { resolveScopes } from '#cli/create-oauth-client.js'
+import {
+  resolveApplicationType,
+  resolveKind,
+  resolveScopes,
+} from '#cli/create-oauth-client.js'
 import { requiredIdentity, resolveRole } from '#cli/create-user.js'
 import { parseMigrateArgs } from '#cli/migrate.js'
 import { parseSetRoleArgs } from '#cli/set-role.js'
@@ -76,6 +80,29 @@ describe('resolveScopes', () => {
 
   test('refuses user management for machine clients', () => {
     expect(() => resolveScopes(USER_MANAGE_SCOPE)).toThrow(UsageError)
+  })
+})
+
+describe('create-oauth-client kinds', () => {
+  test('app clients may hold identity scopes, machine clients may not', () => {
+    expect(resolveScopes('openid,email', 'app')).toEqual(['openid', 'email'])
+    expect(() => resolveScopes('openid', 'machine')).toThrow(UsageError)
+  })
+
+  test('defaults differ per kind', () => {
+    expect(resolveScopes(undefined, 'app')).toEqual([
+      'openid',
+      'profile',
+      'email',
+    ])
+    expect(resolveScopes()).toContain('content:read')
+  })
+
+  test('rejects an unknown kind or application type', () => {
+    expect(() => resolveKind('service')).toThrow(UsageError)
+    expect(() => resolveApplicationType('desktop')).toThrow(UsageError)
+    expect(resolveKind()).toBe('machine')
+    expect(resolveApplicationType('native')).toBe('native')
   })
 })
 

@@ -15,7 +15,11 @@ import type { ScopeGrant } from './granted-scopes.js'
 
 import { messages } from './authorize-app-screen.lang.js'
 import { ClientIdentity } from './client-identity.js'
-import { conveysAuthority, grantableScopes } from './granted-scopes.js'
+import {
+  canGrant,
+  conveysAuthority,
+  grantableScopes,
+} from './granted-scopes.js'
 import { RequestedScopes } from './requested-scopes.js'
 import styles from './styles.module.css'
 
@@ -88,7 +92,8 @@ export function AuthorizeAppScreen({
 }: AuthorizeAppScreenProps) {
   const intl = useIntl()
   const name = client.clientName || intl.formatMessage(messages.unknownClient)
-  const canGrantAnything = conveysAuthority(grants)
+  const canGrantAnything = canGrant(grants)
+  const signInOnly = !conveysAuthority(grants)
   const keepsConnection = grants.some((grant) => grant.kind === 'session')
 
   const handleAccept = useCallback(
@@ -109,7 +114,11 @@ export function AuthorizeAppScreen({
           />
           {canGrantAnything ? (
             <>
-              <RequestedScopes name={name} grants={grants} />
+              <RequestedScopes
+                name={name}
+                grants={grants}
+                signInOnly={signInOnly}
+              />
               {keepsConnection && (
                 <Text variant="secondary" size="sm">
                   <FormattedMessage defaultMessage="The connection lapses after 30 days without use." />

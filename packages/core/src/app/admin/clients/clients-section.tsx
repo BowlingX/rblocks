@@ -11,7 +11,7 @@ import type { OauthClientRowFragment } from '#gql/graphql.js'
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { useFragment } from '#gql/fragment-masking.js'
 import { Button } from '#ui/button'
-import { Dialog } from '#ui/dialog'
+import { Dialog, useDialogSubject } from '#ui/dialog'
 import { ListToolbar } from '#ui/list-toolbar'
 
 import type { ConfirmCopy } from '../use-kind-confirm.js'
@@ -26,6 +26,7 @@ import { ClientSecretDialog } from './client-secret-dialog.js'
 import { ClientsGrid } from './clients-grid.js'
 import { messages } from './clients.lang.js'
 import { CreateClientDialog } from './create-client-dialog.js'
+import { EditClientDialog } from './edit-client-dialog.js'
 import { clientName, useClientActions } from './use-client-actions.js'
 
 type ConfirmKind = 'rotate' | 'delete'
@@ -58,6 +59,7 @@ export function ClientsSection() {
     useCompactNodes(data?.managedOauthClients?.nodes),
   )
   const actions = useClientActions()
+  const editDialog = useDialogSubject<OauthClientRowFragment>()
   const [createOpen, setCreateOpen] = useState(false)
   const runConfirmed = useCallback(
     (kind: ConfirmKind, client: OauthClientRowFragment) =>
@@ -90,6 +92,7 @@ export function ClientsSection() {
       <ClientsGrid
         clients={clients}
         loading={loading && clients.length === 0}
+        onEdit={editDialog.show}
         onRotate={requestRotate}
         onToggle={actions.toggle}
         onDelete={requestDelete}
@@ -99,6 +102,12 @@ export function ClientsSection() {
         open={createOpen}
         onClose={closeCreate}
         onCreated={actions.showSecret}
+      />
+      <EditClientDialog
+        open={editDialog.open}
+        client={editDialog.subject}
+        onClose={editDialog.close}
+        onOpenChangeComplete={editDialog.onOpenChangeComplete}
       />
       <ClientSecretDialog dialog={actions.secretDialog} />
       <Dialog.Confirm {...confirm.dialog} />

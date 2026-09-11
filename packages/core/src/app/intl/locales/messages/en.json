@@ -29,6 +29,12 @@
       "value": "Generated when left empty."
     }
   ],
+  "+5UVwY": [
+    {
+      "type": 0,
+      "value": "Web apps need https redirect URIs; native apps may use localhost or a private-use scheme."
+    }
+  ],
   "+A1TVo": [
     {
       "type": 0,
@@ -307,6 +313,12 @@
       "value": "Connect Google or any OpenID Connect provider so people can sign in with their organisation account."
     }
   ],
+  "1+bBHI": [
+    {
+      "type": 0,
+      "value": "Off for apps that cannot keep a secret, such as single-page or mobile apps. They authenticate with PKCE alone."
+    }
+  ],
   "13zTdt": [
     {
       "type": 0,
@@ -443,6 +455,12 @@
     {
       "type": 0,
       "value": "Delete asset"
+    }
+  ],
+  "2iqhQS": [
+    {
+      "type": 0,
+      "value": "Skip the consent screen"
     }
   ],
   "2lSvG5": [
@@ -965,6 +983,16 @@
       "value": "Inspector"
     }
   ],
+  "8hkiCY": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " wants to sign you in. It will be able to:"
+    }
+  ],
   "8kRuVQ": [
     {
       "type": 0,
@@ -1027,6 +1055,12 @@
     {
       "type": 0,
       "value": "Change role"
+    }
+  ],
+  "9McOXP": [
+    {
+      "type": 0,
+      "value": "Read your name and picture"
     }
   ],
   "9PougJ": [
@@ -1189,6 +1223,12 @@
     {
       "type": 0,
       "value": "Helper text"
+    }
+  ],
+  "B6CB37": [
+    {
+      "type": 0,
+      "value": "Web"
     }
   ],
   "B7p2EC": [
@@ -1633,6 +1673,12 @@
       "value": "Alternative text"
     }
   ],
+  "GlRxTV": [
+    {
+      "type": 0,
+      "value": "Consent"
+    }
+  ],
   "Gts8j+": [
     {
       "type": 0,
@@ -2045,10 +2091,28 @@
       "value": "A publish could not be applied and was not retried. Make a change to start a new draft."
     }
   ],
+  "LiUej0": [
+    {
+      "type": 0,
+      "value": "Where the provider sends people back after sign-in. Matched exactly, apart from the port of a loopback URI."
+    }
+  ],
+  "M+zamI": [
+    {
+      "type": 0,
+      "value": "Native or desktop"
+    }
+  ],
   "M77Nuo": [
     {
       "type": 0,
       "value": "Invalid credentials"
+    }
+  ],
+  "MC0w4u": [
+    {
+      "type": 0,
+      "value": "Confirm who you are"
     }
   ],
   "MED5Mq": [
@@ -2207,6 +2271,12 @@
     {
       "type": 0,
       "value": "Registered by"
+    }
+  ],
+  "NyGy9P": [
+    {
+      "type": 0,
+      "value": "Save client"
     }
   ],
   "O/7OKm": [
@@ -2715,6 +2785,16 @@
       "value": "Link to"
     }
   ],
+  "TeV+dw": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " saved"
+    }
+  ],
   "Tegb8d": [
     {
       "type": 0,
@@ -2799,6 +2879,12 @@
     {
       "type": 0,
       "value": "This upload is not in a state that allows this operation."
+    }
+  ],
+  "UlHd1h": [
+    {
+      "type": 0,
+      "value": "Only for apps you run yourself: people are signed in without being asked what the app may read."
     }
   ],
   "Us7LYd": [
@@ -2947,6 +3033,12 @@
       "value": "Crop region"
     }
   ],
+  "WFdOHZ": [
+    {
+      "type": 0,
+      "value": "Redirect URIs"
+    }
+  ],
   "WKCp0D": [
     {
       "type": 0,
@@ -2969,6 +3061,12 @@
     {
       "type": 0,
       "value": "Select a template…"
+    }
+  ],
+  "WXI74H": [
+    {
+      "type": 0,
+      "value": "Public client: it needs no secret."
     }
   ],
   "WvWTsM": [
@@ -3173,12 +3271,6 @@
     {
       "type": 0,
       "value": "Two-factor authentication"
-    }
-  ],
-  "ZojnCt": [
-    {
-      "type": 0,
-      "value": "Machine clients let scripts and services call the API; connectors register themselves when someone connects them."
     }
   ],
   "a/Y/S1": [
@@ -3447,6 +3539,12 @@
       "value": "Toggle popup"
     }
   ],
+  "cmfttW": [
+    {
+      "type": 0,
+      "value": "Issue a client secret"
+    }
+  ],
   "cr1jN8": [
     {
       "type": 0,
@@ -3539,6 +3637,12 @@
     {
       "type": 0,
       "value": "The custom metadata for this asset is too large."
+    }
+  ],
+  "dhTx9z": [
+    {
+      "type": 0,
+      "value": "Machine clients let scripts and services call the API, application clients let people sign in with their rblocks account, and connectors register themselves when someone connects them."
     }
   ],
   "doTRpC": [
@@ -3935,12 +4039,6 @@
       "value": "Sign-in"
     }
   ],
-  "i42aqk": [
-    {
-      "type": 0,
-      "value": "Create machine client"
-    }
-  ],
   "iFsDVR": [
     {
       "type": 0,
@@ -4167,10 +4265,22 @@
       "value": "Your email address is also your login. A confirmation link will be sent to your current address before the change takes effect."
     }
   ],
+  "kYC75T": [
+    {
+      "type": 0,
+      "value": "Read your email address"
+    }
+  ],
   "kfby99": [
     {
       "type": 0,
       "value": "This password is too long."
+    }
+  ],
+  "kpbabF": [
+    {
+      "type": 0,
+      "value": "Client type"
     }
   ],
   "kqso8P": [

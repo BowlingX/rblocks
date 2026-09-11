@@ -14,6 +14,9 @@
   "+4oSSz": {
     "defaultMessage": "Generated when left empty."
   },
+  "+5UVwY": {
+    "defaultMessage": "Web apps need https redirect URIs; native apps may use localhost or a private-use scheme."
+  },
   "+A1TVo": {
     "defaultMessage": "Your identity provider has not verified this email address, so it cannot be used to sign in here."
   },
@@ -122,6 +125,9 @@
   "0x4E7Y": {
     "defaultMessage": "Connect Google or any OpenID Connect provider so people can sign in with their organisation account."
   },
+  "1+bBHI": {
+    "defaultMessage": "Off for apps that cannot keep a secret, such as single-page or mobile apps. They authenticate with PKCE alone."
+  },
   "13zTdt": {
     "defaultMessage": "Provider id"
   },
@@ -184,6 +190,9 @@
   },
   "2gva1W": {
     "defaultMessage": "Delete asset"
+  },
+  "2iqhQS": {
+    "defaultMessage": "Skip the consent screen"
   },
   "2lSvG5": {
     "defaultMessage": "Callback URL to register at the provider"
@@ -422,6 +431,9 @@
   "8b7JuR": {
     "defaultMessage": "Inspector"
   },
+  "8hkiCY": {
+    "defaultMessage": "{name} wants to sign you in. It will be able to:"
+  },
   "8kRuVQ": {
     "defaultMessage": "Add tags…"
   },
@@ -451,6 +463,9 @@
   },
   "9EZXpi": {
     "defaultMessage": "Change role"
+  },
+  "9McOXP": {
+    "defaultMessage": "Read your name and picture"
   },
   "9PougJ": {
     "defaultMessage": "Workspace loading"
@@ -526,6 +541,9 @@
   },
   "B0q94I": {
     "defaultMessage": "Helper text"
+  },
+  "B6CB37": {
+    "defaultMessage": "Web"
   },
   "B7p2EC": {
     "defaultMessage": "Client secret"
@@ -725,6 +743,9 @@
   "GgXBPh": {
     "defaultMessage": "Alternative text"
   },
+  "GlRxTV": {
+    "defaultMessage": "Consent"
+  },
   "Gts8j+": {
     "defaultMessage": "No published versions yet."
   },
@@ -914,8 +935,17 @@
   "Lanilk": {
     "defaultMessage": "A publish could not be applied and was not retried. Make a change to start a new draft."
   },
+  "LiUej0": {
+    "defaultMessage": "Where the provider sends people back after sign-in. Matched exactly, apart from the port of a loopback URI."
+  },
+  "M+zamI": {
+    "defaultMessage": "Native or desktop"
+  },
   "M77Nuo": {
     "defaultMessage": "Invalid credentials"
+  },
+  "MC0w4u": {
+    "defaultMessage": "Confirm who you are"
   },
   "MED5Mq": {
     "defaultMessage": "Upload and change media"
@@ -985,6 +1015,9 @@
   },
   "NrN4XZ": {
     "defaultMessage": "Registered by"
+  },
+  "NyGy9P": {
+    "defaultMessage": "Save client"
   },
   "O/7OKm": {
     "defaultMessage": "Could not queue the unpublish. Please try again."
@@ -1223,6 +1256,9 @@
   "Talyd0": {
     "defaultMessage": "Link to"
   },
+  "TeV+dw": {
+    "defaultMessage": "{name} saved"
+  },
   "Tegb8d": {
     "defaultMessage": "Go to the editor"
   },
@@ -1261,6 +1297,9 @@
   },
   "UdLgQh": {
     "defaultMessage": "This upload is not in a state that allows this operation."
+  },
+  "UlHd1h": {
+    "defaultMessage": "Only for apps you run yourself: people are signed in without being asked what the app may read."
   },
   "Us7LYd": {
     "defaultMessage": "Describe the asset for screen readers"
@@ -1319,6 +1358,9 @@
   "WAkbIF": {
     "defaultMessage": "Crop region"
   },
+  "WFdOHZ": {
+    "defaultMessage": "Redirect URIs"
+  },
   "WKCp0D": {
     "defaultMessage": "Asset"
   },
@@ -1330,6 +1372,9 @@
   },
   "WV86p5": {
     "defaultMessage": "Select a template…"
+  },
+  "WXI74H": {
+    "defaultMessage": "Public client: it needs no secret."
   },
   "WvWTsM": {
     "defaultMessage": "History…"
@@ -1426,9 +1471,6 @@
   },
   "Zmrie7": {
     "defaultMessage": "Two-factor authentication"
-  },
-  "ZojnCt": {
-    "defaultMessage": "Machine clients let scripts and services call the API; connectors register themselves when someone connects them."
   },
   "a/Y/S1": {
     "defaultMessage": "Save provider"
@@ -1559,6 +1601,9 @@
   "cl4pKG": {
     "defaultMessage": "Toggle popup"
   },
+  "cmfttW": {
+    "defaultMessage": "Issue a client secret"
+  },
   "cr1jN8": {
     "defaultMessage": "Remove link"
   },
@@ -1603,6 +1648,9 @@
   },
   "dgPRmw": {
     "defaultMessage": "The custom metadata for this asset is too large."
+  },
+  "dhTx9z": {
+    "defaultMessage": "Machine clients let scripts and services call the API, application clients let people sign in with their rblocks account, and connectors register themselves when someone connects them."
   },
   "doTRpC": {
     "defaultMessage": "Could not remove passkey"
@@ -1769,9 +1817,6 @@
   "hzIXh+": {
     "defaultMessage": "Sign-in"
   },
-  "i42aqk": {
-    "defaultMessage": "Create machine client"
-  },
   "iFsDVR": {
     "defaultMessage": "Loading"
   },
@@ -1877,8 +1922,14 @@
   "kO3T8e": {
     "defaultMessage": "Your email address is also your login. A confirmation link will be sent to your current address before the change takes effect."
   },
+  "kYC75T": {
+    "defaultMessage": "Read your email address"
+  },
   "kfby99": {
     "defaultMessage": "This password is too long."
+  },
+  "kpbabF": {
+    "defaultMessage": "Client type"
   },
   "kqso8P": {
     "defaultMessage": "Loading variants…"

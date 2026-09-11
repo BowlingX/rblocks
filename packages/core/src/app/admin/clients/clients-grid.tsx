@@ -2,7 +2,7 @@
 
 import { type ReactNode, useMemo } from 'react'
 
-import { Power, RefreshCw, Trash2 } from 'lucide-react'
+import { Pencil, Power, RefreshCw, Trash2 } from 'lucide-react'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { OauthClientRowFragment } from '#gql/graphql.js'
@@ -34,6 +34,7 @@ const kindMessages: Record<Kind, MessageDescriptor> = {
 export interface ClientsGridProps {
   clients: readonly OauthClientRowFragment[]
   loading: boolean
+  onEdit: (client: OauthClientRowFragment) => void
   onRotate: (client: OauthClientRowFragment) => void
   onToggle: (client: OauthClientRowFragment) => void
   onDelete: (client: OauthClientRowFragment) => void
@@ -53,6 +54,15 @@ function KindCell({ row }: Cell) {
   )
 }
 
+function RedirectsCell({ row }: Cell) {
+  const { redirectUris } = row.original
+  const values = useMemo(
+    () => (redirectUris ?? []).filter((uri): uri is string => uri !== null),
+    [redirectUris],
+  )
+  return values.length > 0 ? <BadgeList values={values} /> : null
+}
+
 function ScopesCell({ row }: Cell) {
   const { scopes } = row.original
   const values = useMemo(
@@ -67,6 +77,7 @@ const rowId = (client: OauthClientRowFragment) => client.clientId
 export function ClientsGrid({
   clients,
   loading,
+  onEdit,
   onRotate,
   onToggle,
   onDelete,
@@ -116,6 +127,14 @@ export function ClientsGrid({
           user: (client) => client.owner,
         }),
         {
+          id: 'redirectUris',
+          accessorFn: (client) => client.redirectUris,
+          header: intl.formatMessage(messages.colRedirects),
+          size: 220,
+          enableSorting: false,
+          cell: RedirectsCell,
+        },
+        {
           id: 'createdAt',
           accessorFn: (client) => client.createdAt,
           header: intl.formatMessage(messages.colCreated),
@@ -123,6 +142,16 @@ export function ClientsGrid({
           cell: DateCell,
         },
         createActionsColumn<OauthClientRowFragment>((client) => [
+          ...(client.kind === 'self_registered'
+            ? []
+            : [
+                {
+                  id: 'edit',
+                  label: intl.formatMessage(messages.actionEdit),
+                  icon: <Pencil />,
+                  onSelect: () => onEdit(client),
+                },
+              ]),
           ...(client.hasSecret
             ? [
                 {
@@ -150,7 +179,7 @@ export function ClientsGrid({
           },
         ]),
       ]),
-    [intl, onRotate, onToggle, onDelete],
+    [intl, onEdit, onRotate, onToggle, onDelete],
   )
 
   return (

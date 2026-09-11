@@ -7,8 +7,9 @@ import {
   sessionHandler,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
 import {
-  mockCreateMachineClientMutationBlocks,
+  mockCreateOauthClientMutationBlocks,
   mockRotateClientSecretMutationBlocks,
+  mockUpdateOauthClientMutationBlocks,
 } from '#cms/static/__mocks__/msw.js'
 
 import {
@@ -23,17 +24,19 @@ import { ClientsSection } from './clients-section.js'
 
 const createSpy = fn()
 const rotateSpy = fn()
+const updateSpy = fn()
 
 const handlers = [
   sessionHandler(ADMIN_SESSION),
   ...adminHandlers(),
-  mockCreateMachineClientMutationBlocks(({ variables }) => {
+  mockCreateOauthClientMutationBlocks(({ variables }) => {
     createSpy(variables.input)
     return HttpResponse.json({
       data: {
-        createMachineClient: {
-          __typename: 'MachineClientSecretPayload' as const,
-          clientSecret: 'one-time-secret',
+        createOauthClient: {
+          __typename: 'OauthClientSecretPayload' as const,
+          clientSecret:
+            variables.input.confidential === false ? null : 'one-time-secret',
           client: {
             ...sampleClient({
               clientId: variables.input.clientId ?? 'generated-id',
@@ -44,12 +47,26 @@ const handlers = [
       },
     })
   }),
+  mockUpdateOauthClientMutationBlocks(({ variables }) => {
+    updateSpy(variables)
+    return HttpResponse.json({
+      data: {
+        updateOauthClient: {
+          __typename: 'OauthClientPayload' as const,
+          client: sampleClient({
+            clientId: variables.clientId,
+            name: variables.input.name ?? 'Client',
+          }),
+        },
+      },
+    })
+  }),
   mockRotateClientSecretMutationBlocks(({ variables }) => {
     rotateSpy(variables)
     return HttpResponse.json({
       data: {
         rotateClientSecret: {
-          __typename: 'MachineClientSecretPayload' as const,
+          __typename: 'OauthClientSecretPayload' as const,
           clientSecret: 'rotated-secret',
           client: sampleClient({ clientId: variables.clientId }),
         },
@@ -66,9 +83,37 @@ const meta = preview.meta({
     msw.use(...handlers)
     createSpy.mockClear()
     rotateSpy.mockClear()
+    updateSpy.mockClear()
   },
   decorators: adminSectionDecorators,
 })
+
+async function openCreateDialog(canvasElement: HTMLElement, name: string) {
+  const canvas = within(canvasElement)
+  const body = within(canvasElement.ownerDocument.body)
+  await canvas.findByText('Deploy hook')
+  await userEvent.click(canvas.getByRole('button', { name: 'Create client' }))
+  const dialog = await body.findByRole('dialog', { name: 'Create client' })
+  await userEvent.type(within(dialog).getByLabelText('Name'), name)
+  return { body, dialog, form: within(dialog) }
+}
+
+async function chooseAppBranch(
+  body: ReturnType<typeof within>,
+  form: ReturnType<typeof within>,
+  redirectUri: string,
+) {
+  await userEvent.click(form.getByRole('radio', { name: 'Application' }))
+  const redirects = await form.findByRole('combobox', { name: 'Redirect URIs' })
+  await userEvent.click(redirects)
+  await userEvent.type(redirects, redirectUri)
+  await userEvent.click(
+    await body.findByRole('option', { name: `Add "${redirectUri}"` }),
+  )
+}
+
+const submitCreate = (form: ReturnType<typeof within>) =>
+  userEvent.click(form.getByRole('button', { name: 'Create client' }))
 
 /** Machine and self-registered clients with their scopes and owner. */
 export const List = meta.story({
@@ -83,25 +128,14 @@ export const List = meta.story({
 /** Creating a machine client reveals the secret exactly once. */
 export const CreateShowsSecretOnce = meta.story({
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-    await canvas.findByText('Deploy hook')
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Create machine client' }),
-    )
-    const dialog = await body.findByRole('dialog', {
-      name: 'Create machine client',
-    })
-    await userEvent.type(
-      within(dialog).getByLabelText('Name'),
+    const { body, form } = await openCreateDialog(
+      canvasElement,
       'Nightly export',
     )
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: 'Create client' }),
-    )
+    await submitCreate(form)
     await waitFor(() =>
       expect(createSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'Nightly export' }),
+        expect.objectContaining({ kind: 'machine', name: 'Nightly export' }),
       ),
     )
     const secret = await body.findByRole('dialog', {
@@ -147,6 +181,109 @@ export const RotateConfirm = meta.story({
       expect(
         body.queryByRole('dialog', { name: 'Client secret for Deploy hook' }),
       ).toBeNull(),
+    )
+  },
+})
+
+/** The app branch asks for redirect URIs and hands identity scopes to the client. */
+export const CreateAppClient = meta.story({
+  play: async ({ canvasElement }) => {
+    const redirect = 'https://intranet.example.com/callback'
+    const { body, form } = await openCreateDialog(canvasElement, 'Intranet')
+    await chooseAppBranch(body, form, redirect)
+    await userEvent.click(
+      form.getByRole('checkbox', { name: /Confirm who you are/u }),
+    )
+    await submitCreate(form)
+
+    await waitFor(() =>
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'app',
+          name: 'Intranet',
+          redirectUris: [redirect],
+          scopes: ['openid'],
+        }),
+      ),
+    )
+  },
+})
+
+/** A URI that is not a URL is refused in the form, before any request. */
+export const RedirectUriNotAUrl = meta.story({
+  play: async ({ canvasElement }) => {
+    const { body, form } = await openCreateDialog(canvasElement, 'Intranet')
+    await chooseAppBranch(body, form, 'sfsd')
+    await submitCreate(form)
+    await waitFor(() =>
+      expect(
+        form.getByRole('combobox', { name: 'Redirect URIs' }),
+      ).toHaveAttribute('aria-invalid', 'true'),
+    )
+    await body.findByText('Not a valid URL: sfsd')
+    expect(createSpy).not.toHaveBeenCalled()
+  },
+})
+
+/** A redirect URI the server refuses marks the tag field, not just the error list. */
+export const RedirectUriRejected = meta.story({
+  beforeEach({ msw }) {
+    msw.use(
+      mockCreateOauthClientMutationBlocks(() =>
+        HttpResponse.json({
+          errors: [
+            {
+              message: 'Invalid input',
+              extensions: {
+                code: 'INVALID_INPUT',
+                fieldErrors: [
+                  { path: 'redirectUris', message: 'Not a valid URL: nope' },
+                ],
+              },
+            },
+          ],
+        }),
+      ),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const { body, form } = await openCreateDialog(canvasElement, 'Intranet')
+    await chooseAppBranch(body, form, 'https://intranet.example.com/callback')
+    await userEvent.click(
+      form.getByRole('checkbox', { name: /Confirm who you are/u }),
+    )
+    await submitCreate(form)
+    await waitFor(() =>
+      expect(
+        form.getByRole('combobox', { name: 'Redirect URIs' }),
+      ).toHaveAttribute('aria-invalid', 'true'),
+    )
+    await body.findByText('Not a valid URL: nope')
+  },
+})
+
+/** Editing an app client starts from what it already has. */
+export const EditAppClient = meta.story({
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const cell = await canvas.findByText('Intranet')
+    await userEvent.click(rowActionsButton(cell.closest('tr')!))
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Edit' }))
+
+    const dialog = await body.findByRole('dialog', { name: 'Edit Intranet' })
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Save client' }),
+    )
+    await waitFor(() =>
+      expect(updateSpy).toHaveBeenCalledWith({
+        clientId: 'intranet',
+        input: expect.objectContaining({
+          name: 'Intranet',
+          redirectUris: ['https://intranet.example.com/callback'],
+          skipConsent: true,
+        }),
+      }),
     )
   },
 })

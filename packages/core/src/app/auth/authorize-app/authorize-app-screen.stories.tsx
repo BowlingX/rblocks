@@ -88,6 +88,25 @@ export const WithOfflineAccess = meta.story({
 })
 
 /**
+ * Signing in to another application with an rblocks account. Identity scopes
+ * delegate no authority, so any signed-in user can grant them and the card
+ * says the application wants to sign them in rather than act for them.
+ */
+export const SignInOnly = meta.story({
+  args: {
+    client: { clientId: 'intranet', clientName: 'Intranet' },
+    grants: resolveScopeGrants(['openid', 'profile', 'email'], []),
+    redirect: { host: 'intranet.example.com', loopback: false },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText(/wants to sign you in/iu)
+    expect(canvas.getByText(/read your email address/iu)).toBeVisible()
+    expect(canvas.getByRole('button', { name: /^authorize$/iu })).toBeEnabled()
+  },
+})
+
+/**
  * The user holds none of the permissions asked for, and `offline_access` alone
  * conveys no authority — so the warning stands and authorizing stays disabled.
  */

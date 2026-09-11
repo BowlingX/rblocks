@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { permissionsForScopeString } from '#auth-actions'
 
 import {
+  canGrant,
   conveysAuthority,
   grantableScopes,
   resolveScopeGrants,
@@ -30,6 +31,18 @@ describe('resolveScopeGrants', () => {
     expect(
       resolveScopeGrants(['made:up'], ['content_read', 'content_write']),
     ).toEqual([{ scope: 'made:up', grantable: false, kind: 'permission' }])
+  })
+
+  it('grants identity scopes to a user who holds no permissions', () => {
+    expect(resolveScopeGrants(['openid', 'profile', 'email'], [])).toEqual([
+      { scope: 'openid', grantable: true, kind: 'identity' },
+      { scope: 'profile', grantable: true, kind: 'identity' },
+      { scope: 'email', grantable: true, kind: 'identity' },
+    ])
+  })
+
+  it('never turns an identity scope into a permission', () => {
+    expect(permissionsForScopeString('openid profile email')).toEqual([])
   })
 
   it('grants offline_access to a user who holds no permissions', () => {
@@ -82,6 +95,22 @@ describe('conveysAuthority', () => {
 
   it('is false for a request made up of durations alone', () => {
     expect(conveysAuthority(resolveScopeGrants(['offline_access'], []))).toBe(
+      false,
+    )
+  })
+})
+
+describe('canGrant', () => {
+  it('is true for a sign-in that asks for an identity only', () => {
+    expect(canGrant(resolveScopeGrants(['openid', 'email'], []))).toBe(true)
+  })
+
+  it('is false for a request made up of durations alone', () => {
+    expect(canGrant(resolveScopeGrants(['offline_access'], []))).toBe(false)
+  })
+
+  it('is false when the user holds none of the permissions asked for', () => {
+    expect(canGrant(resolveScopeGrants(['audit:read'], ['content_read']))).toBe(
       false,
     )
   })

@@ -65,7 +65,7 @@ export function useClientActions() {
             setSecret({
               clientId: client.clientId,
               name: clientName(client),
-              clientSecret: payload.clientSecret,
+              clientSecret: payload.clientSecret ?? null,
             })
           }
         },

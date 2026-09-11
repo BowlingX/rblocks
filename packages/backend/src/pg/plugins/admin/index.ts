@@ -48,7 +48,16 @@ export const AdminPlugin = extendSchema((build) => {
           },
         },
       },
-      MachineClientSecretPayload: {
+      OauthClientSecretPayload: {
+        plans: {
+          client($payload: Step<{ clientId: string }>) {
+            return managedClient.get({
+              client_id: access($payload, 'clientId'),
+            })
+          },
+        },
+      },
+      OauthClientPayload: {
         plans: {
           client($payload: Step<{ clientId: string }>) {
             return managedClient.get({

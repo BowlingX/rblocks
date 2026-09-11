@@ -14,15 +14,24 @@ interface RequestedScopesProps {
   name: string
   /** Requested scopes paired with whether this user is able to grant them. */
   grants: ScopeGrant[]
+  /** True when the request asks for an identity only, delegating no authority. */
+  signInOnly?: boolean
 }
 
 /** The "{app} will be able to …" block of the consent card. */
-export function RequestedScopes({ name, grants }: RequestedScopesProps) {
+export function RequestedScopes({
+  name,
+  grants,
+  signInOnly = false,
+}: RequestedScopesProps) {
   const intl = useIntl()
   return (
     <>
       <Text variant="secondary">
-        {intl.formatMessage(messages.wantsAccess, { name })}
+        {intl.formatMessage(
+          signInOnly ? messages.wantsIdentity : messages.wantsAccess,
+          { name },
+        )}
       </Text>
       <ScopeGrid grants={grants} />
     </>

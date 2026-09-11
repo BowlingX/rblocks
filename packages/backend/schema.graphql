@@ -1654,6 +1654,16 @@ type ManagedOauthClient implements Node {
   """
   tokenEndpointAuthMethod: String
 
+  """
+  Whether the client redirects to a `web` or a `native` target. Null for clients that never redirect.
+  """
+  applicationType: String
+
+  """
+  Whether the client is trusted to sign people in without showing the consent screen.
+  """
+  skipConsent: Boolean
+
   """Whether the client holds a secret that can be rotated."""
   hasSecret: Boolean
 
@@ -2562,6 +2572,12 @@ input ManagedOauthClientCondition {
   """Checks for equality with the object’s `tokenEndpointAuthMethod` field."""
   tokenEndpointAuthMethod: String
 
+  """Checks for equality with the object’s `applicationType` field."""
+  applicationType: String
+
+  """Checks for equality with the object’s `skipConsent` field."""
+  skipConsent: Boolean
+
   """Checks for equality with the object’s `hasSecret` field."""
   hasSecret: Boolean
 
@@ -2593,6 +2609,10 @@ enum ManagedOauthClientOrderBy {
   DISABLED_DESC
   TOKEN_ENDPOINT_AUTH_METHOD_ASC
   TOKEN_ENDPOINT_AUTH_METHOD_DESC
+  APPLICATION_TYPE_ASC
+  APPLICATION_TYPE_DESC
+  SKIP_CONSENT_ASC
+  SKIP_CONSENT_DESC
   HAS_SECRET_ASC
   HAS_SECRET_DESC
   OWNER_USER_ID_ASC
@@ -7125,17 +7145,29 @@ type Mutation {
   ): IdentityProviderPayload
 
   """
-  Creates a client_credentials client. Requires the `user_manage` permission.
+  Creates a machine or app OAuth client. Requires the `user_manage` permission.
   """
-  createMachineClient(
+  createOauthClient(
     """
     The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
     """
-    input: MachineClientInput!
-  ): MachineClientSecretPayload
+    input: OauthClientInput!
+  ): OauthClientSecretPayload
+
+  """
+  Changes an existing client's name, scopes, redirect URIs or consent handling. Requires the `user_manage` permission.
+  """
+  updateOauthClient(
+    clientId: String!
+
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: OauthClientUpdateInput!
+  ): OauthClientPayload
 
   """Replaces a client's secret. Requires the `user_manage` permission."""
-  rotateClientSecret(clientId: String!): MachineClientSecretPayload
+  rotateClientSecret(clientId: String!): OauthClientSecretPayload
 }
 
 """
@@ -7217,16 +7249,56 @@ type IdentityProviderPayload {
   identityProvider: IdentityProvider
 }
 
-input MachineClientInput {
+"""
+A `machine` client holds `client_credentials` and needs no redirect URI;
+an `app` client signs users in through the authorization-code flow and
+needs at least one. `self_registered` cannot be created here.
+"""
+input OauthClientInput {
+  kind: OauthClientKind!
   clientId: String
   name: String
   scopes: [String!]
+
+  """
+  App clients only. Matched exactly at sign-in, apart from the port of a loopback URI.
+  """
+  redirectUris: [String!]
+
+  """
+  App clients only. `web` requires https; `native` allows loopback and private-use schemes.
+  """
+  applicationType: String
+
+  """
+  App clients only. A confidential client gets a secret; a public one authenticates with PKCE alone.
+  """
+  confidential: Boolean
+
+  """App clients only. Skips the consent screen; for first-party apps."""
+  skipConsent: Boolean
 }
 
-"""The secret is returned exactly once and never stored in clear."""
-type MachineClientSecretPayload {
+"""
+Fields of an existing client an admin may change. The secret is untouched.
+"""
+input OauthClientUpdateInput {
+  name: String
+  scopes: [String!]
+  redirectUris: [String!]
+  skipConsent: Boolean
+}
+
+"""
+The secret is returned exactly once and never stored in clear; it is null for a public client.
+"""
+type OauthClientSecretPayload {
   client: ManagedOauthClient
-  clientSecret: String!
+  clientSecret: String
+}
+
+type OauthClientPayload {
+  client: ManagedOauthClient
 }
 
 """A hierarchical page tree for organizing the site structure."""
