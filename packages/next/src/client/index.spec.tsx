@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import { Main } from '@rblocks/core/app'
 import { McpApp as McpAppShell } from '@rblocks/mcp/app'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { prerenderToNodeStream } from 'react-dom/static'
 import { describe, expect, it, vi } from 'vitest'
 
 import { resolve } from '../__fixtures__/app.js'
@@ -70,6 +71,16 @@ describe('createClient', () => {
     )
     expect(vi.mocked(McpAppShell).mock.calls[0]?.[0]).toMatchObject({
       editorUrl: '/rblocks/editor',
+      verifyUrl: previewProps.verifyUrl,
+      registry,
+    })
+  })
+
+  it('resolves the lazy boundary to the preview app', async () => {
+    vi.mocked(McpAppShell).mockClear()
+    const client = createClient({ componentRegistry: registry })
+    await prerenderToNodeStream(client.McpApp(previewProps))
+    expect(vi.mocked(McpAppShell).mock.calls[0]?.[0]).toMatchObject({
       verifyUrl: previewProps.verifyUrl,
       registry,
     })

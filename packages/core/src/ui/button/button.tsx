@@ -3,6 +3,8 @@ import type { ComponentProps, ReactNode, Ref } from 'react'
 import { Button as BaseButton } from '@base-ui/react/button'
 import { cva, cx, type VariantProps } from 'cva'
 
+import { iconBox } from '#ui/shared/icon-box.js'
+
 import styles from './styles.module.css'
 
 const button = cva({
@@ -52,7 +54,7 @@ function Button({
       className={cx(button({ variant, size }), className)}
       {...rest}
     >
-      {startIcon && <span className={styles['icon']}>{startIcon}</span>}
+      {startIcon && <span className={iconBox({ size })}>{startIcon}</span>}
       {children}
     </BaseButton>
   )

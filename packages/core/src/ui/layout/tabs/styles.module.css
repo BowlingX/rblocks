@@ -148,23 +148,6 @@
     margin-left: -1rem;
   }
 
-  .icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-
-    & > svg {
-      width: 0.875rem;
-      height: 0.875rem;
-    }
-  }
-
-  .iconOnly .icon > svg {
-    width: 1rem;
-    height: 1rem;
-  }
-
   .label {
     overflow: hidden;
     text-overflow: ellipsis;

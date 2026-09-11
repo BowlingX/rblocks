@@ -1,0 +1,21 @@
+@layer blocks.components {
+  .iconBox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    & > svg {
+      width: var(--icon-box-size);
+      height: var(--icon-box-size);
+    }
+  }
+
+  .sm {
+    --icon-box-size: 0.875rem;
+  }
+
+  .md {
+    --icon-box-size: 1rem;
+  }
+}

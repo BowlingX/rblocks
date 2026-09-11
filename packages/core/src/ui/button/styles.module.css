@@ -147,22 +147,4 @@
       color: var(--blocks-accent-foreground);
     }
   }
-
-  /* fallow-ignore-next-line css-duplicate-block -- icon-centering flex box matches the tabs icon by coincidence; the svg sizes differ and coupling the components isn't worth four declarations */
-  .icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-
-    & > svg {
-      width: 1rem;
-      height: 1rem;
-    }
-  }
-
-  .sm .icon > svg {
-    width: 0.875rem;
-    height: 0.875rem;
-  }
 }
