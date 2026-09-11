@@ -11,14 +11,19 @@ import {
   EMAIL_CHANGE_COMPLETED,
   EMAIL_CHANGE_CONFIRMED,
   EMAIL_CHANGED_PATH,
+  INVITE,
   OAUTH_AUTHORIZE_PATH,
   PASSWORD_RESET,
   RESET_PASSWORD_PATH,
+  SSO_ERROR,
+  SSO_LINKED,
 } from '#auth-actions'
 import { useToast } from '#ui/toast'
 
 import { messages } from './auth-redirect-gate.lang.js'
 import { isAuthorizeRedirect } from './authorize-app/authorize-request.js'
+import { ssoErrorMessage } from './sso/sso-error-message.js'
+import { messages as ssoMessages } from './sso/sso.lang.js'
 
 interface AuthRedirect {
   action: string | null
@@ -28,15 +33,23 @@ interface AuthRedirect {
   oauth: boolean
 }
 
-function readAuthRedirect() {
-  if (typeof window === 'undefined') return null
-  const search = window.location.search
+interface AuthRedirectTarget {
+  to: string
+  state?: unknown
+}
+
+export function resolveAuthRedirect(search: string): AuthRedirect | null {
   const params = new URLSearchParams(search)
   const action = params.get(AUTH_ACTION_PARAM)
   const error = params.get('error')
   const oauth = isAuthorizeRedirect(search)
   if (!action && !error && !oauth) return null
   return { action, error, token: params.get('token'), oauth }
+}
+
+function readAuthRedirect() {
+  if (typeof window === 'undefined') return null
+  return resolveAuthRedirect(window.location.search)
 }
 
 const COMPLETION_TARGETS: Record<string, string> = {
@@ -48,16 +61,29 @@ function passwordResetTarget(redirect: AuthRedirect) {
   const params = new URLSearchParams()
   if (redirect.token) params.set('token', redirect.token)
   if (redirect.error) params.set('error', redirect.error)
+  if (redirect.action === INVITE) params.set('invite', '1')
   return `${RESET_PASSWORD_PATH}?${params}`
 }
 
-function targetFor(redirect: AuthRedirect) {
-  if (redirect.oauth) return OAUTH_AUTHORIZE_PATH
-  if (redirect.action === PASSWORD_RESET) return passwordResetTarget(redirect)
-  if (redirect.error) {
-    return `${EMAIL_CHANGED_PATH}?error=${encodeURIComponent(redirect.error)}`
+export function targetFor(redirect: AuthRedirect): AuthRedirectTarget | null {
+  if (redirect.oauth) return { to: OAUTH_AUTHORIZE_PATH }
+  if (redirect.action === INVITE && !redirect.token) {
+    return { to: '/', state: { invite: true } }
   }
-  return COMPLETION_TARGETS[String(redirect.action)] ?? null
+  if (redirect.action === PASSWORD_RESET || redirect.action === INVITE) {
+    return { to: passwordResetTarget(redirect) }
+  }
+  if (redirect.action === SSO_ERROR) {
+    return { to: '/', state: { ssoError: redirect.error } }
+  }
+  if (redirect.action === SSO_LINKED) return { to: '/' }
+  if (redirect.error) {
+    return {
+      to: `${EMAIL_CHANGED_PATH}?error=${encodeURIComponent(redirect.error)}`,
+    }
+  }
+  const to = COMPLETION_TARGETS[String(redirect.action)]
+  return to ? { to } : null
 }
 
 function stripRealSearch() {
@@ -66,15 +92,45 @@ function stripRealSearch() {
   window.history.replaceState(null, '', `${pathname}${hash}`)
 }
 
-export function AuthRedirectGate() {
+function useRedirectAnnouncement(redirect: AuthRedirect | null) {
   const intl = useIntl()
   const { data: session } = useSession()
   const toast = useToast()
+  const announced = useRef(false)
+
+  useEffect(() => {
+    if (!redirect || announced.current) return
+    announced.current = true
+    if (redirect.action === EMAIL_CHANGE_COMPLETED && !redirect.error) {
+      toast.add({
+        title: intl.formatMessage(messages.emailUpdatedTitle),
+        description: session
+          ? undefined
+          : intl.formatMessage(messages.emailUpdatedDescription),
+        type: 'success',
+      })
+    } else if (redirect.action === SSO_LINKED) {
+      toast.add(
+        redirect.error
+          ? {
+              title: intl.formatMessage(ssoMessages.accountLinkFailed),
+              description: ssoErrorMessage(intl, redirect.error),
+              type: 'error',
+            }
+          : {
+              title: intl.formatMessage(ssoMessages.accountLinked),
+              type: 'success',
+            },
+      )
+    }
+  }, [redirect, intl, session, toast])
+}
+
+export function AuthRedirectGate() {
   const [redirect] = useState(readAuthRedirect)
   const [pendingTarget, setPendingTarget] = useState(() =>
     redirect ? targetFor(redirect) : null,
   )
-  const announced = useRef(false)
 
   useEffect(() => {
     if (redirect && !redirect.oauth) stripRealSearch()
@@ -84,23 +140,13 @@ export function AuthRedirectGate() {
     if (pendingTarget !== null) setPendingTarget(null)
   }, [pendingTarget])
 
-  const completed = Boolean(
-    redirect && !redirect.error && redirect.action === EMAIL_CHANGE_COMPLETED,
-  )
+  useRedirectAnnouncement(redirect)
 
-  useEffect(() => {
-    if (!completed || announced.current) return
-    announced.current = true
-    toast.add({
-      title: intl.formatMessage(messages.emailUpdatedTitle),
-      description: session
-        ? undefined
-        : intl.formatMessage(messages.emailUpdatedDescription),
-      type: 'success',
-    })
-  }, [completed, intl, session, toast])
-
-  if (pendingTarget) return <Navigate to={pendingTarget} replace />
+  if (pendingTarget) {
+    return (
+      <Navigate to={pendingTarget.to} state={pendingTarget.state} replace />
+    )
+  }
 
   return <Outlet />
 }

@@ -5,6 +5,12 @@
       "value": "Bild"
     }
   ],
+  "+13aED": [
+    {
+      "type": 0,
+      "value": "Identitätsanbieter hinzufügen"
+    }
+  ],
   "+1phjc": [
     {
       "type": 0,
@@ -15,6 +21,18 @@
     {
       "type": 0,
       "value": "Die Live-Version bestimmt die gerenderte Variante"
+    }
+  ],
+  "+4oSSz": [
+    {
+      "type": 0,
+      "value": "Wird generiert, wenn leer."
+    }
+  ],
+  "+A1TVo": [
+    {
+      "type": 0,
+      "value": "Dein Identitätsanbieter hat diese E-Mail-Adresse nicht bestätigt, daher kann sie hier nicht zur Anmeldung verwendet werden."
     }
   ],
   "+D7NsB": [
@@ -33,6 +51,12 @@
     {
       "type": 0,
       "value": " ausgewählt"
+    }
+  ],
+  "+IpcY+": [
+    {
+      "type": 0,
+      "value": "Anmeldeeinstellungen"
     }
   ],
   "+JFCwp": [
@@ -71,6 +95,12 @@
       "value": "Zwei-Faktor-Authentifizierung aktiviert"
     }
   ],
+  "+goFsL": [
+    {
+      "type": 0,
+      "value": "Anbieter hinzufügen"
+    }
+  ],
   "+j5xqF": [
     {
       "type": 0,
@@ -83,6 +113,12 @@
       "value": "Mit Passkey anmelden"
     }
   ],
+  "+vVZ/G": [
+    {
+      "type": 0,
+      "value": "Verbinden"
+    }
+  ],
   "/0KH+2": [
     {
       "type": 0,
@@ -93,6 +129,12 @@
     {
       "type": 0,
       "value": "Gib den sechsstelligen Code aus deiner Authenticator-App ein."
+    }
+  ],
+  "/4GN+O": [
+    {
+      "type": 0,
+      "value": "Benutzer einladen"
     }
   ],
   "/GCoTA": [
@@ -175,6 +217,18 @@
       "value": "Dieses Dokument wurde auf eine frühere Version zurückgesetzt."
     }
   ],
+  "03kp9U": [
+    {
+      "type": 0,
+      "value": "Die Anmeldung über diesen Anbieter konnte nicht gestartet werden."
+    }
+  ],
+  "08XUMG": [
+    {
+      "type": 0,
+      "value": "Dein Passwort ist gesetzt. Melde dich an, um loszulegen."
+    }
+  ],
   "08d23j": [
     {
       "type": 0,
@@ -203,6 +257,12 @@
       "value": " über einen Agenten"
     }
   ],
+  "0FjfTq": [
+    {
+      "type": 0,
+      "value": "Einige Felder enthalten ungültige Werte."
+    }
+  ],
   "0Sa7vU": [
     {
       "type": 1,
@@ -225,6 +285,24 @@
       "value": "Assets hinzufügen"
     }
   ],
+  "0x4E7Y": [
+    {
+      "type": 0,
+      "value": "Verbinde Google oder einen beliebigen OpenID-Connect-Anbieter, damit sich Personen mit ihrem Organisationskonto anmelden können."
+    }
+  ],
+  "13zTdt": [
+    {
+      "type": 0,
+      "value": "Anbieter-ID"
+    }
+  ],
+  "159pCl": [
+    {
+      "type": 0,
+      "value": "Issuer-URL"
+    }
+  ],
   "1DX5CO": [
     {
       "type": 0,
@@ -243,16 +321,56 @@
       "value": "Wird verarbeitet"
     }
   ],
+  "1Sy3OT": [
+    {
+      "type": 0,
+      "value": "Die Person kann sich sofort wieder anmelden."
+    }
+  ],
   "1WRNbs": [
     {
       "type": 0,
       "value": "Schreibe etwas, tippe '/' für Befehle…"
     }
   ],
+  "1ZgrhW": [
+    {
+      "type": 0,
+      "value": "Rolle"
+    }
+  ],
   "1d8d7T": [
     {
       "type": 0,
       "value": "Angeforderter Zugriff"
+    }
+  ],
+  "1f3pJG": [
+    {
+      "type": 0,
+      "value": "Rolle von "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " zu "
+    },
+    {
+      "type": 1,
+      "value": "role"
+    },
+    {
+      "type": 0,
+      "value": " geändert"
+    }
+  ],
+  "1tDwIL": [
+    {
+      "type": 0,
+      "value": "Konto verbunden"
     }
   ],
   "2E9pdT": [
@@ -309,6 +427,30 @@
       "value": "Asset löschen"
     }
   ],
+  "2lSvG5": [
+    {
+      "type": 0,
+      "value": "Beim Anbieter zu registrierende Callback-URL"
+    }
+  ],
+  "2vS6+U": [
+    {
+      "type": 0,
+      "value": "Konto konnte nicht verbunden werden"
+    }
+  ],
+  "2xzKzs": [
+    {
+      "type": 0,
+      "value": "Erlaubte E-Mail-Domains"
+    }
+  ],
+  "38x6oD": [
+    {
+      "type": 0,
+      "value": "Rollenzuordnung"
+    }
+  ],
   "3HepmQ": [
     {
       "type": 0,
@@ -345,6 +487,12 @@
       "value": "Aktiv"
     }
   ],
+  "3jML4Z": [
+    {
+      "type": 0,
+      "value": "Tippen und Enter drücken…"
+    }
+  ],
   "3kbIhS": [
     {
       "type": 0,
@@ -361,6 +509,38 @@
     {
       "type": 0,
       "value": "Dateigröße"
+    }
+  ],
+  "3y80YG": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Benutzer"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Benutzer"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "4/aFfy": [
@@ -393,6 +573,18 @@
       "value": "Abbrechen"
     }
   ],
+  "48L8de": [
+    {
+      "type": 0,
+      "value": "Über diesen Anbieter verknüpfte Konten verlieren diese Anmeldemethode."
+    }
+  ],
+  "4A7Ocm": [
+    {
+      "type": 0,
+      "value": "Anmeldung mit E-Mail und Passwort erlauben"
+    }
+  ],
   "4BjjZV": [
     {
       "type": 0,
@@ -403,6 +595,20 @@
     {
       "type": 0,
       "value": "(leer)"
+    }
+  ],
+  "4ZQaan": [
+    {
+      "type": 0,
+      "value": "Einladung für "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    },
+    {
+      "type": 0,
+      "value": " widerrufen"
     }
   ],
   "4aal2m": [
@@ -421,6 +627,20 @@
     {
       "type": 0,
       "value": "Duplizieren"
+    }
+  ],
+  "4gXpPi": [
+    {
+      "type": 0,
+      "value": "Einladung an "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    },
+    {
+      "type": 0,
+      "value": " gesendet"
     }
   ],
   "4kN+pz": [
@@ -475,6 +695,20 @@
     {
       "type": 0,
       "value": "Dieser Backup-Code hat nicht funktioniert. Bitte versuche es erneut."
+    }
+  ],
+  "53SVUR": [
+    {
+      "type": 0,
+      "value": "Sperre von "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " aufgehoben"
     }
   ],
   "577R2r": [
@@ -555,6 +789,12 @@
       "value": "Erneut versuchen"
     }
   ],
+  "6636EL": [
+    {
+      "type": 0,
+      "value": "Die Anmeldung über deinen Identitätsanbieter ist fehlgeschlagen. Bitte versuche es erneut."
+    }
+  ],
   "69NTbn": [
     {
       "type": 0,
@@ -567,10 +807,28 @@
       "value": "Auf 100 % zoomen"
     }
   ],
+  "6Sj2lN": [
+    {
+      "type": 0,
+      "value": "Claim"
+    }
+  ],
   "6YEa4Y": [
     {
       "type": 0,
       "value": "Was ist in dieser Veröffentlichung enthalten?"
+    }
+  ],
+  "6Z4lsZ": [
+    {
+      "type": 0,
+      "value": "Benutzer nach Name oder E-Mail suchen"
+    }
+  ],
+  "6xQg6j": [
+    {
+      "type": 0,
+      "value": "Benutzer sperren"
     }
   ],
   "7/ZrH1": [
@@ -645,6 +903,12 @@
       "value": "Zurück zur Anmeldung"
     }
   ],
+  "83nTSd": [
+    {
+      "type": 0,
+      "value": "Einladung senden"
+    }
+  ],
   "8BaLs0": [
     {
       "type": 0,
@@ -687,6 +951,16 @@
       "value": "Tags hinzufügen…"
     }
   ],
+  "8tbL0B": [
+    {
+      "type": 0,
+      "value": "Weiter mit "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
   "8typ4g": [
     {
       "type": 0,
@@ -727,6 +1001,12 @@
     {
       "type": 0,
       "value": "Der Ordner konnte nicht erstellt werden. Bitte versuche es erneut."
+    }
+  ],
+  "9EZXpi": [
+    {
+      "type": 0,
+      "value": "Rolle ändern"
     }
   ],
   "9PougJ": [
@@ -851,6 +1131,18 @@
       "value": "Download erzwingen"
     }
   ],
+  "AkCxS/": [
+    {
+      "type": 0,
+      "value": "Grund"
+    }
+  ],
+  "Akimig": [
+    {
+      "type": 0,
+      "value": "Client erstellen"
+    }
+  ],
   "AnykoJ": [
     {
       "type": 0,
@@ -877,6 +1169,12 @@
     {
       "type": 0,
       "value": "Hilfetext"
+    }
+  ],
+  "B7p2EC": [
+    {
+      "type": 0,
+      "value": "Client-Secret"
     }
   ],
   "B8MRsI": [
@@ -917,10 +1215,22 @@
       "value": "Anwendung neu laden"
     }
   ],
+  "BI+2D1": [
+    {
+      "type": 0,
+      "value": "Diese Aktion kann nicht auf dein eigenes Konto angewendet werden."
+    }
+  ],
   "BOTqvW": [
     {
       "type": 0,
       "value": "Erhöhe die Sicherheit, indem bei der Anmeldung mit Passwort zusätzlich ein Einmalcode aus einer Authenticator-App erforderlich ist."
+    }
+  ],
+  "BTTexs": [
+    {
+      "type": 0,
+      "value": "Die Einstellungen konnten nicht gespeichert werden"
     }
   ],
   "BakoFg": [
@@ -983,6 +1293,12 @@
       "value": "automatisch generiert"
     }
   ],
+  "CNbLI0": [
+    {
+      "type": 0,
+      "value": "Die Anmeldung mit Passwort ist ausgeschaltet. Du meldest dich über einen Identitätsanbieter oder einen Passkey an, daher lassen sich E-Mail-Adresse und Passwort hier nicht ändern."
+    }
+  ],
   "CW0Ho3": [
     {
       "type": 0,
@@ -993,6 +1309,20 @@
     {
       "type": 0,
       "value": "Falls ein Konto mit dieser Adresse existiert, haben wir dir einen Link zum Zurücksetzen deines Passworts geschickt."
+    }
+  ],
+  "CYCKhR": [
+    {
+      "type": 0,
+      "value": "Einladung erneut an "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    },
+    {
+      "type": 0,
+      "value": " gesendet"
     }
   ],
   "CZW+Da": [
@@ -1059,6 +1389,12 @@
       "value": "Danke für die Bestätigung. Wir haben jetzt einen Verifizierungslink an deine neue Adresse gesendet — die Änderung wird abgeschlossen, sobald du sie dort bestätigst."
     }
   ],
+  "Di9aNL": [
+    {
+      "type": 0,
+      "value": "Einladung zurückziehen"
+    }
+  ],
   "DkQ5Q8": [
     {
       "type": 0,
@@ -1093,10 +1429,32 @@
       "value": "Keine passenden Komponenten"
     }
   ],
+  "EAVuwy": [
+    {
+      "type": 0,
+      "value": "Dieser Einladungslink ist ungültig oder abgelaufen. Bitte lass dir von einem Administrator eine neue Einladung schicken."
+    }
+  ],
+  "EB+Myq": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " sperren"
+    }
+  ],
   "ECzNTO": [
     {
       "type": 0,
       "value": "Ausstehende Vorgänge"
+    }
+  ],
+  "EJzpC9": [
+    {
+      "type": 0,
+      "value": "Einladung erneut senden"
     }
   ],
   "ENpn6O": [
@@ -1133,6 +1491,12 @@
     {
       "type": 0,
       "value": "Dieses Dokument hat kein Metadaten-Schema."
+    }
+  ],
+  "EwRIOm": [
+    {
+      "type": 0,
+      "value": "Benutzer"
     }
   ],
   "F1xUPr": [
@@ -1173,6 +1537,18 @@
       "value": "Vorlage erstellen"
     }
   ],
+  "FR9BkY": [
+    {
+      "type": 0,
+      "value": "Benutzer einladen"
+    }
+  ],
+  "FSQoGu": [
+    {
+      "type": 0,
+      "value": "Aktiviere mindestens einen Identitätsanbieter."
+    }
+  ],
   "FazwRl": [
     {
       "type": 0,
@@ -1201,6 +1577,12 @@
     {
       "type": 0,
       "value": "Mit dieser E-Mail-Adresse existiert bereits ein Konto."
+    }
+  ],
+  "G1AsaX": [
+    {
+      "type": 0,
+      "value": "Zu dieser Identität passt kein Konto. Bitte eine Administratorin oder einen Administrator um eine Einladung."
     }
   ],
   "GMu0Br": [
@@ -1257,6 +1639,12 @@
       "value": "Erstellen Sie ein neues Dokument oder wählen Sie eines auf der Registerkarte „Dokumente“ aus."
     }
   ],
+  "H6g42R": [
+    {
+      "type": 0,
+      "value": "Automatisch aufheben am"
+    }
+  ],
   "H84yg5": [
     {
       "type": 0,
@@ -1267,6 +1655,12 @@
     {
       "type": 0,
       "value": "Name"
+    }
+  ],
+  "HQjenJ": [
+    {
+      "type": 0,
+      "value": "Administration…"
     }
   ],
   "HWhnps": [
@@ -1291,6 +1685,12 @@
     {
       "type": 0,
       "value": "Assets nach Name, Alternativtext oder Tags durchsuchen"
+    }
+  ],
+  "Hvp+/6": [
+    {
+      "type": 0,
+      "value": "Ersetzen"
     }
   ],
   "I7jgKq": [
@@ -1323,6 +1723,18 @@
       "value": "Fertig"
     }
   ],
+  "IbW1Dd": [
+    {
+      "type": 0,
+      "value": "Sperre aufheben"
+    }
+  ],
+  "IcxZZm": [
+    {
+      "type": 0,
+      "value": "Die Änderung konnte nicht übernommen werden"
+    }
+  ],
   "IfyZ6W": [
     {
       "type": 0,
@@ -1341,10 +1753,28 @@
       "value": "Slug"
     }
   ],
+  "IvjoDS": [
+    {
+      "type": 0,
+      "value": "Verbunden"
+    }
+  ],
+  "J1MOf/": [
+    {
+      "type": 0,
+      "value": "Erlaubte Domains"
+    }
+  ],
   "J6ywQ3": [
     {
       "type": 0,
       "value": "Kamera"
+    }
+  ],
+  "J8de3O": [
+    {
+      "type": 0,
+      "value": "Willkommen! Wähle ein Passwort, um die Einrichtung deines Kontos abzuschließen."
     }
   ],
   "J9E+D7": [
@@ -1377,10 +1807,28 @@
       "value": "Neues Passwort festlegen"
     }
   ],
+  "JXdbo8": [
+    {
+      "type": 0,
+      "value": "Fertig"
+    }
+  ],
+  "Jby93H": [
+    {
+      "type": 0,
+      "value": "Wenn ausgeschaltet, melden sich Personen nur über einen Identitätsanbieter oder einen Passkey an; Passwort-Zurücksetzungen werden abgelehnt."
+    }
+  ],
   "JcxKqA": [
     {
       "type": 0,
       "value": "Das Symbol konnte nicht verschoben werden. Bitte versuche es erneut."
+    }
+  ],
+  "JeROGO": [
+    {
+      "type": 0,
+      "value": "Beliebige Domain"
     }
   ],
   "JkS37H": [
@@ -1501,6 +1949,12 @@
       "value": "Ebenen"
     }
   ],
+  "Kdc67U": [
+    {
+      "type": 0,
+      "value": "Publisher"
+    }
+  ],
   "KeviPm": [
     {
       "type": 0,
@@ -1579,6 +2033,20 @@
       "value": "Medien hochladen und ändern"
     }
   ],
+  "MNvPZ9": [
+    {
+      "type": 0,
+      "value": "Secret von "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " rotieren?"
+    }
+  ],
   "MY9bC6": [
     {
       "type": 0,
@@ -1627,6 +2095,12 @@
       "value": "Bestätigen"
     }
   ],
+  "N4yLkb": [
+    {
+      "type": 0,
+      "value": "Aus Vorlage"
+    }
+  ],
   "N7ZHMN": [
     {
       "type": 0,
@@ -1643,6 +2117,26 @@
     {
       "type": 0,
       "value": "Optionen"
+    }
+  ],
+  "NGj3nU": [
+    {
+      "type": 0,
+      "value": "Einladung erneut an "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    },
+    {
+      "type": 0,
+      "value": " senden?"
+    }
+  ],
+  "NGrOMT": [
+    {
+      "type": 0,
+      "value": "Wird auf der Anmeldeschaltfläche angezeigt."
     }
   ],
   "NHv+H6": [
@@ -1673,6 +2167,22 @@
     {
       "type": 0,
       "value": "Einstellungen…"
+    }
+  ],
+  "NO8wur": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " gelöscht"
+    }
+  ],
+  "NrN4XZ": [
+    {
+      "type": 0,
+      "value": "Registriert von"
     }
   ],
   "O/7OKm": [
@@ -1711,6 +2221,12 @@
       "value": "Variante"
     }
   ],
+  "OR35RA": [
+    {
+      "type": 0,
+      "value": "Nur offene Einladungen können zurückgezogen werden."
+    }
+  ],
   "ORGv1Q": [
     {
       "type": 0,
@@ -1721,6 +2237,20 @@
     {
       "type": 0,
       "value": "Mobile Vorschau"
+    }
+  ],
+  "OXwmiu": [
+    {
+      "type": 0,
+      "value": "Rolle von "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " ändern"
     }
   ],
   "Okl/Cr": [
@@ -1757,6 +2287,18 @@
     {
       "type": 0,
       "value": "Parallele Bearbeitungen"
+    }
+  ],
+  "PGhMds": [
+    {
+      "type": 0,
+      "value": "Jede offene Sitzung und jedes verbundene Anwendungs-Token wird ungültig."
+    }
+  ],
+  "PO83gc": [
+    {
+      "type": 0,
+      "value": "Zuletzt gesehen"
     }
   ],
   "POJ46N": [
@@ -1809,6 +2351,12 @@
       "value": "Dateityp"
     }
   ],
+  "PuU15u": [
+    {
+      "type": 0,
+      "value": "Nicht verbunden"
+    }
+  ],
   "Py189G": [
     {
       "type": 0,
@@ -1819,6 +2367,22 @@
     {
       "type": 0,
       "value": "Dieser Link ist ungültig oder abgelaufen."
+    }
+  ],
+  "Q2gteC": [
+    {
+      "type": 0,
+      "value": "Leer lassen, um die aktuelle Rolle zu behalten."
+    }
+  ],
+  "QBETcE": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " überall abgemeldet"
     }
   ],
   "QG6+rR": [
@@ -1903,6 +2467,12 @@
       "value": "Knoten ziehen"
     }
   ],
+  "RFgPQT": [
+    {
+      "type": 0,
+      "value": "oder weiter mit"
+    }
+  ],
   "RKRuF7": [
     {
       "type": 0,
@@ -1913,6 +2483,16 @@
     {
       "type": 0,
       "value": "Optionen anzeigen"
+    }
+  ],
+  "RWjyYK": [
+    {
+      "type": 0,
+      "value": "Client-Secret für "
+    },
+    {
+      "type": 1,
+      "value": "name"
     }
   ],
   "RWoRpT": [
@@ -1961,6 +2541,12 @@
     {
       "type": 0,
       "value": "Symbol erstellen"
+    }
+  ],
+  "SKYydV": [
+    {
+      "type": 0,
+      "value": "Ein Benutzer mit dieser E-Mail-Adresse existiert bereits."
     }
   ],
   "SOGttA": [
@@ -2019,6 +2605,12 @@
       "value": "Übergibt den Zugriff an eine Anwendung auf Ihrem Gerät. Fahren Sie nur fort, wenn Sie diese Anfrage selbst gestartet haben."
     }
   ],
+  "SiJcGL": [
+    {
+      "type": 0,
+      "value": "Claim-Wert"
+    }
+  ],
   "Sjo1P4": [
     {
       "type": 0,
@@ -2035,6 +2627,12 @@
     {
       "type": 0,
       "value": "Editor-Werkzeugleiste"
+    }
+  ],
+  "Sw7+1d": [
+    {
+      "type": 0,
+      "value": "Endpunkte werden aus dem Discovery-Dokument des Issuers gelesen."
     }
   ],
   "T0bwmY": [
@@ -2065,6 +2663,12 @@
     {
       "type": 0,
       "value": "Vorschau"
+    }
+  ],
+  "TOYL0a": [
+    {
+      "type": 0,
+      "value": "Kleinbuchstaben, Ziffern und Bindestriche. Teil der Callback-URL und daher später nicht änderbar."
     }
   ],
   "TREF5U": [
@@ -2133,6 +2737,20 @@
       "value": "Die Änderungen konnten nicht veröffentlicht werden. Bitte versuche es erneut."
     }
   ],
+  "UJMv63": [
+    {
+      "type": 0,
+      "value": "Einladung für "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    },
+    {
+      "type": 0,
+      "value": " zurückziehen?"
+    }
+  ],
   "ULsJTk": [
     {
       "type": 0,
@@ -2175,6 +2793,12 @@
       "value": "Passwort vergessen?"
     }
   ],
+  "V52jNn": [
+    {
+      "type": 0,
+      "value": "Aktiviert"
+    }
+  ],
   "VBfMnq": [
     {
       "type": 1,
@@ -2195,6 +2819,12 @@
     {
       "type": 0,
       "value": "Neuer Ordner"
+    }
+  ],
+  "VODzRK": [
+    {
+      "type": 0,
+      "value": "Dies ist deine einzige Anmeldemöglichkeit und kann nicht entfernt werden."
     }
   ],
   "VS+3fh": [
@@ -2321,6 +2951,18 @@
       "value": "Die E-Mail zum Zurücksetzen konnte nicht gesendet werden. Bitte versuche es erneut."
     }
   ],
+  "XB3qk9": [
+    {
+      "type": 0,
+      "value": "Die Passwort-Anmeldung kann noch nicht ausgeschaltet werden"
+    }
+  ],
+  "XHVdjt": [
+    {
+      "type": 0,
+      "value": "Deine E-Mail-Domain ist für diese Anmeldemethode nicht zugelassen."
+    }
+  ],
   "XHYdTL": [
     {
       "type": 0,
@@ -2357,6 +2999,12 @@
       "value": "Optionen konnten nicht geladen werden"
     }
   ],
+  "XtUrMc": [
+    {
+      "type": 0,
+      "value": "Sperren"
+    }
+  ],
   "XuOjHZ": [
     {
       "type": 0,
@@ -2379,6 +3027,12 @@
     {
       "type": 0,
       "value": "Der ursprüngliche Speicherort existiert nicht mehr – wähle aus, wohin dieses Element wiederhergestellt werden soll."
+    }
+  ],
+  "YDMrKK": [
+    {
+      "type": 0,
+      "value": "Benutzer"
     }
   ],
   "YKsO5C": [
@@ -2449,6 +3103,12 @@
       "value": "Die Symbolbibliothek konnte nicht geladen werden."
     }
   ],
+  "ZN00al": [
+    {
+      "type": 0,
+      "value": "Das Konto konnte nicht getrennt werden."
+    }
+  ],
   "ZQJoRa": [
     {
       "type": 0,
@@ -2465,16 +3125,52 @@
       "value": "variant"
     }
   ],
+  "ZZEAxV": [
+    {
+      "type": 0,
+      "value": "Diese Anmeldemethode ist nicht verfügbar."
+    }
+  ],
+  "ZmIH8d": [
+    {
+      "type": 0,
+      "value": "Überall abmelden"
+    }
+  ],
   "Zmrie7": [
     {
       "type": 0,
       "value": "Zwei-Faktor-Authentifizierung"
     }
   ],
+  "ZojnCt": [
+    {
+      "type": 0,
+      "value": "Maschinen-Clients erlauben Skripten und Diensten den API-Zugriff; Konnektoren registrieren sich selbst, wenn jemand sie verbindet."
+    }
+  ],
+  "a/Y/S1": [
+    {
+      "type": 0,
+      "value": "Anbieter speichern"
+    }
+  ],
   "a5msuh": [
     {
       "type": 0,
       "value": "Ja"
+    }
+  ],
+  "aAxvB2": [
+    {
+      "type": 0,
+      "value": "Nur Konten mit diesen E-Mail-Domains dürfen sich anmelden. Leer erlaubt jede Domain."
+    }
+  ],
+  "aCFQ7D": [
+    {
+      "type": 0,
+      "value": "Maschine"
     }
   ],
   "aCP8AA": [
@@ -2507,6 +3203,12 @@
       "value": "Zum Sortieren ziehen"
     }
   ],
+  "aK9E+b": [
+    {
+      "type": 0,
+      "value": "Das Konto, seine Sitzungen und Passkeys werden dauerhaft entfernt. Erstellte Inhalte bleiben erhalten."
+    }
+  ],
   "aPMmc8": [
     {
       "type": 0,
@@ -2535,6 +3237,12 @@
     {
       "type": 0,
       "value": "Größe"
+    }
+  ],
+  "akuiOs": [
+    {
+      "type": 0,
+      "value": "Keine passenden Benutzer"
     }
   ],
   "ap1iCP": [
@@ -2601,10 +3309,22 @@
       "value": "Der Ordner konnte nicht angelegt werden. Bitte versuche es erneut."
     }
   ],
+  "bqbIjU": [
+    {
+      "type": 0,
+      "value": "Anmeldeeinstellungen gespeichert"
+    }
+  ],
   "branxe": [
     {
       "type": 0,
       "value": "Ihr Konto hat nicht die Berechtigung, dies zu gewähren."
+    }
+  ],
+  "brfiKZ": [
+    {
+      "type": 0,
+      "value": "Geheimnis verbergen"
     }
   ],
   "buCyWO": [
@@ -2617,6 +3337,12 @@
     {
       "type": 0,
       "value": "Ausgewählt"
+    }
+  ],
+  "c+sm1o": [
+    {
+      "type": 0,
+      "value": "Die Anmeldung mit Passwort ist ausgeschaltet. Fahre mit einem Identitätsanbieter oder einem Passkey fort."
     }
   ],
   "c39xBf": [
@@ -2643,6 +3369,12 @@
       "value": "Gib eine http(s)-Adresse, einen mailto:- oder tel:-Link oder einen Pfad an, der mit „/“ beginnt."
     }
   ],
+  "cQyKR1": [
+    {
+      "type": 0,
+      "value": "Endpunkte"
+    }
+  ],
   "cSpGb7": [
     {
       "type": 0,
@@ -2659,6 +3391,12 @@
     {
       "type": 0,
       "value": "Asset entfernen"
+    }
+  ],
+  "cbO4Of": [
+    {
+      "type": 0,
+      "value": "Diese Identität gehört zu einem anderen Konto. Melde dich ab und versuche es erneut."
     }
   ],
   "cbcf2z": [
@@ -2683,6 +3421,12 @@
     {
       "type": 0,
       "value": "Diese Vorlage ist nicht mehr verfügbar – zurück zum Start."
+    }
+  ],
+  "cuk+MM": [
+    {
+      "type": 0,
+      "value": "Keine OAuth-Clients"
     }
   ],
   "cvBprO": [
@@ -2733,6 +3477,16 @@
       "value": "Anzeigename"
     }
   ],
+  "dPH6n+": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " deaktiviert"
+    }
+  ],
   "dQvZ+J": [
     {
       "type": 0,
@@ -2769,6 +3523,12 @@
       "value": "Die Vorlage konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
   ],
+  "e5x8FT": [
+    {
+      "type": 0,
+      "value": "Art"
+    }
+  ],
   "e9nmYn": [
     {
       "type": 0,
@@ -2793,6 +3553,12 @@
       "value": "E-Mail-Adresse"
     }
   ],
+  "eMmmeJ": [
+    {
+      "type": 0,
+      "value": "Der vorherige Link funktioniert nicht mehr."
+    }
+  ],
   "eOL7ZU": [
     {
       "type": 0,
@@ -2815,6 +3581,24 @@
     {
       "type": 0,
       "value": "Veröffentlichungsverlauf"
+    }
+  ],
+  "f+sh2j": [
+    {
+      "type": 0,
+      "value": "Administration"
+    }
+  ],
+  "f/kA8c": [
+    {
+      "type": 0,
+      "value": "Rolle, wenn nichts zutrifft"
+    }
+  ],
+  "f0iXlo": [
+    {
+      "type": 0,
+      "value": "Passwort festlegen"
     }
   ],
   "f1gRVw": [
@@ -2865,6 +3649,46 @@
       "value": "Neues Passwort"
     }
   ],
+  "fTh/ao": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Regel"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Regeln"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    },
+    {
+      "type": 0,
+      "value": " für "
+    },
+    {
+      "type": 1,
+      "value": "claim"
+    }
+  ],
   "fdCS5/": [
     {
       "type": 0,
@@ -2913,6 +3737,22 @@
       "value": "Ohne „#“ und Leerzeichen."
     }
   ],
+  "g9o/2L": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " löschen?"
+    }
+  ],
+  "gEixIH": [
+    {
+      "type": 0,
+      "value": "Das aktuelle Secret wird sofort ungültig; das neue erhältst du einmalig."
+    }
+  ],
   "gZbloJ": [
     {
       "type": 0,
@@ -2939,6 +3779,12 @@
       "value": " gesendet. Die Änderung wird wirksam, sobald du sie dort bestätigst."
     }
   ],
+  "gnHI9Q": [
+    {
+      "type": 0,
+      "value": "Ein Geheimnis ist gespeichert"
+    }
+  ],
   "gyrIEl": [
     {
       "type": 0,
@@ -2949,6 +3795,12 @@
     {
       "type": 0,
       "value": "Wähle ein neues Passwort"
+    }
+  ],
+  "h2WJzs": [
+    {
+      "type": 0,
+      "value": "Manuelle Rollen"
     }
   ],
   "h5P++h": [
@@ -2975,6 +3827,12 @@
     {
       "type": 1,
       "value": "client"
+    }
+  ],
+  "hJZwTS": [
+    {
+      "type": 0,
+      "value": "E-Mail-Adresse"
     }
   ],
   "hLAkBx": [
@@ -3025,10 +3883,28 @@
       "value": "Diesem Gerät vertrauen"
     }
   ],
+  "hzIXh+": [
+    {
+      "type": 0,
+      "value": "Anmeldung"
+    }
+  ],
+  "i42aqk": [
+    {
+      "type": 0,
+      "value": "Maschinen-Client erstellen"
+    }
+  ],
   "iFsDVR": [
     {
       "type": 0,
       "value": "Wird geladen"
+    }
+  ],
+  "iHN12u": [
+    {
+      "type": 0,
+      "value": "Admin"
     }
   ],
   "iMPZ/6": [
@@ -3079,10 +3955,22 @@
       "value": "Leere Arbeitsfläche — lege eine Komponente ab, um zu beginnen"
     }
   ],
+  "ik3tBf": [
+    {
+      "type": 0,
+      "value": "Konto getrennt"
+    }
+  ],
   "ip0XCG": [
     {
       "type": 0,
       "value": "Gib den sechsstelligen Code aus deiner Authenticator-App ein, um die Einrichtung zu bestätigen."
+    }
+  ],
+  "j+KI9g": [
+    {
+      "type": 0,
+      "value": "Enter drücken zum Hinzufügen"
     }
   ],
   "jAavL/": [
@@ -3097,6 +3985,12 @@
       "value": "Wiederherstellung fehlgeschlagen"
     }
   ],
+  "jGx4ox": [
+    {
+      "type": 0,
+      "value": "Leer lassen für eine dauerhafte Sperre."
+    }
+  ],
   "jHJmjf": [
     {
       "type": 0,
@@ -3107,6 +4001,12 @@
     {
       "type": 0,
       "value": "Präferenzen konnten nicht gespeichert werden"
+    }
+  ],
+  "jUGUcQ": [
+    {
+      "type": 0,
+      "value": "Benutzer, Rollen und Anmeldeeinstellungen verwalten"
     }
   ],
   "jUqYir": [
@@ -3131,6 +4031,12 @@
       "value": "Linksbündig"
     }
   ],
+  "jjKqbm": [
+    {
+      "type": 0,
+      "value": "Einladung abgelaufen"
+    }
+  ],
   "jlcfS6": [
     {
       "type": 0,
@@ -3143,10 +4049,28 @@
       "value": "Zurücksetzen"
     }
   ],
+  "joDyyj": [
+    {
+      "type": 0,
+      "value": "Scopes"
+    }
+  ],
+  "jp9i9N": [
+    {
+      "type": 0,
+      "value": "Kopiere das Secret jetzt. Es wird nur einmal angezeigt und kann später nicht wiederhergestellt werden."
+    }
+  ],
   "jvo0vs": [
     {
       "type": 0,
       "value": "Speichern"
+    }
+  ],
+  "jwhET3": [
+    {
+      "type": 0,
+      "value": "Anwendung"
     }
   ],
   "k/m1jM": [
@@ -3159,6 +4083,12 @@
     {
       "type": 0,
       "value": "Leere Gliederung — lege eine Komponente ab, um sie hinzuzufügen"
+    }
+  ],
+  "kAAlGL": [
+    {
+      "type": 0,
+      "value": "Regeln"
     }
   ],
   "kBJUtE": [
@@ -3201,6 +4131,12 @@
     {
       "type": 0,
       "value": "Varianten werden geladen…"
+    }
+  ],
+  "kugSOf": [
+    {
+      "type": 0,
+      "value": "Nur für andere Administratoren sichtbar."
     }
   ],
   "l/OqLB": [
@@ -3247,6 +4183,20 @@
       "value": "Symbol bearbeiten"
     }
   ],
+  "l79PQh": [
+    {
+      "type": 0,
+      "value": "Sperre von "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " aufheben?"
+    }
+  ],
   "l95YvM": [
     {
       "type": 0,
@@ -3277,6 +4227,12 @@
       "value": "Folge der Aufforderung deines Browsers, um den Passkey zu erstellen…"
     }
   ],
+  "lWQWxE": [
+    {
+      "type": 0,
+      "value": "Willkommen! Melde dich mit einem der Anbieter unten an, um die Einrichtung deines Kontos abzuschließen."
+    }
+  ],
   "lZ6BPr": [
     {
       "type": 0,
@@ -3293,6 +4249,12 @@
     {
       "type": 0,
       "value": "Ordner hinzufügen"
+    }
+  ],
+  "lnDyln": [
+    {
+      "type": 0,
+      "value": "Die Passwort-Anmeldung ist ausgeschaltet, daher muss mindestens ein Admin einen funktionierenden Identitätsanbieter behalten."
     }
   ],
   "lziheh": [
@@ -3337,6 +4299,12 @@
       "value": "Dieses Dokument hat noch keinen Inhalt."
     }
   ],
+  "mndpkb": [
+    {
+      "type": 0,
+      "value": "Anbieter gespeichert"
+    }
+  ],
   "nAC6CH": [
     {
       "type": 1,
@@ -3357,6 +4325,12 @@
     {
       "type": 0,
       "value": "Dieses Symbol ist nicht mehr verfügbar – zurück zum Dokument."
+    }
+  ],
+  "njqGJJ": [
+    {
+      "type": 0,
+      "value": "Verknüpfte Konten"
     }
   ],
   "o1ZNnE": [
@@ -3381,6 +4355,12 @@
     {
       "type": 0,
       "value": "Nichts ausstehend. Deine Änderungen erscheinen hier."
+    }
+  ],
+  "oKcr+C": [
+    {
+      "type": 0,
+      "value": "Gib den Claim an, den die Rollenregeln auslesen."
     }
   ],
   "oLAGfo": [
@@ -3461,6 +4441,12 @@
       "value": "Der Dateiinhalt stimmt nicht mit dem Dateityp überein."
     }
   ],
+  "oy6Pwn": [
+    {
+      "type": 0,
+      "value": "Dieses Konto ist gesperrt."
+    }
+  ],
   "p+kmJg": [
     {
       "type": 0,
@@ -3477,6 +4463,12 @@
     {
       "type": 0,
       "value": "Hochladen"
+    }
+  ],
+  "p556q3": [
+    {
+      "type": 0,
+      "value": "Kopiert"
     }
   ],
   "pHczqv": [
@@ -3545,6 +4537,12 @@
       "value": "Vollbild umschalten"
     }
   ],
+  "qJje/s": [
+    {
+      "type": 0,
+      "value": "Eingeladen"
+    }
+  ],
   "qK912r": [
     {
       "type": 0,
@@ -3561,6 +4559,18 @@
     {
       "type": 0,
       "value": "Das simulierte Datum bestimmt die gerenderte Variante"
+    }
+  ],
+  "qW1+7M": [
+    {
+      "type": 0,
+      "value": "Secret rotieren"
+    }
+  ],
+  "qj1uhz": [
+    {
+      "type": 0,
+      "value": "Trennen"
     }
   ],
   "qj71j1": [
@@ -3593,6 +4603,12 @@
       "value": "Wird deaktiviert…"
     }
   ],
+  "rB0uxL": [
+    {
+      "type": 0,
+      "value": "Standard ist der Teil der E-Mail vor dem @."
+    }
+  ],
   "rOS9Ns": [
     {
       "type": 0,
@@ -3603,6 +4619,18 @@
     {
       "type": 0,
       "value": "Arbeitsbereich"
+    }
+  ],
+  "rPYcgQ": [
+    {
+      "type": 0,
+      "value": "PKCE verwenden"
+    }
+  ],
+  "rQ9OEQ": [
+    {
+      "type": 0,
+      "value": "Tokens und Einwilligungen werden widerrufen. Konnektoren müssen sich neu registrieren."
     }
   ],
   "rQUSqe": [
@@ -3629,6 +4657,12 @@
       "value": "Speicherort"
     }
   ],
+  "rvz7Q7": [
+    {
+      "type": 0,
+      "value": "Leer lassen, um das gespeicherte Secret zu behalten."
+    }
+  ],
   "rxehLG": [
     {
       "type": 0,
@@ -3639,6 +4673,26 @@
     {
       "type": 0,
       "value": "Ziel"
+    }
+  ],
+  "s3IOQQ": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " bearbeiten"
+    }
+  ],
+  "s3ZZz/": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " aktiviert"
     }
   ],
   "s4yZXg": [
@@ -3691,10 +4745,22 @@
       "value": "Bestätigungs-E-Mail gesendet"
     }
   ],
+  "sZ/iV8": [
+    {
+      "type": 0,
+      "value": "Das Konto wird entfernt; die Adresse kann später erneut eingeladen werden."
+    }
+  ],
   "sq+2Tt": [
     {
       "type": 0,
       "value": "Link bearbeiten"
+    }
+  ],
+  "swP8pH": [
+    {
+      "type": 0,
+      "value": "Anmeldemethoden"
     }
   ],
   "syEQFE": [
@@ -3713,6 +4779,12 @@
     {
       "type": 0,
       "value": "Die E-Mail-Änderung konnte nicht angefordert werden. Bitte versuche es erneut."
+    }
+  ],
+  "tAN7zl": [
+    {
+      "type": 0,
+      "value": "Benutzer suchen…"
     }
   ],
   "tActYl": [
@@ -3775,10 +4847,22 @@
       "value": " %)"
     }
   ],
+  "tpwxn3": [
+    {
+      "type": 0,
+      "value": "Es sind keine Anmeldemethoden verfügbar. Bitte wende dich an die Administration."
+    }
+  ],
   "tsx/60": [
     {
       "type": 0,
       "value": "Das Asset konnte nicht gelöscht werden. Bitte versuche es erneut."
+    }
+  ],
+  "tthToS": [
+    {
+      "type": 0,
+      "value": "Deaktiviert"
     }
   ],
   "tzMNF3": [
@@ -3807,6 +4891,18 @@
       "value": "“"
     }
   ],
+  "uAPm+d": [
+    {
+      "type": 0,
+      "value": "Client-ID"
+    }
+  ],
+  "uDcCXN": [
+    {
+      "type": 0,
+      "value": "Issuer"
+    }
+  ],
   "uH62QS": [
     {
       "type": 0,
@@ -3819,6 +4915,12 @@
       "value": "Brennweite"
     }
   ],
+  "uNCrB5": [
+    {
+      "type": 0,
+      "value": "z. B. groups"
+    }
+  ],
   "uXKvtQ": [
     {
       "type": 0,
@@ -3829,6 +4931,12 @@
     {
       "type": 0,
       "value": "Ziehe aus dem Komponenten-Panel oder dem Baum"
+    }
+  ],
+  "ukTDby": [
+    {
+      "type": 0,
+      "value": "Deine verknüpften Konten konnten nicht geladen werden."
     }
   ],
   "uln7eT": [
@@ -3849,6 +4957,12 @@
       "value": "Kein Dokument geöffnet."
     }
   ],
+  "uyII6T": [
+    {
+      "type": 0,
+      "value": "Discovery-Dokument"
+    }
+  ],
   "vBlT6y": [
     {
       "type": 0,
@@ -3861,6 +4975,18 @@
       "value": "Das Wiederherstellen eines Symbols, dessen übergeordnetes Element entfernt wurde, wird noch nicht unterstützt."
     }
   ],
+  "vPe5fe": [
+    {
+      "type": 0,
+      "value": "Mindestens ein aktiver Admin muss bestehen bleiben."
+    }
+  ],
+  "vRem4J": [
+    {
+      "type": 0,
+      "value": "Keine Identitätsanbieter"
+    }
+  ],
   "vXCeIi": [
     {
       "type": 0,
@@ -3871,6 +4997,12 @@
     {
       "type": 0,
       "value": "Fehlermeldung"
+    }
+  ],
+  "vYoRlQ": [
+    {
+      "type": 0,
+      "value": "Selbst registriert"
     }
   ],
   "vf+RDs": [
@@ -3909,10 +5041,22 @@
       "value": "Passwort bestätigen"
     }
   ],
+  "w4vB66": [
+    {
+      "type": 0,
+      "value": "Mindestens ein Admin muss ein Konto über einen aktivierten Anbieter verbinden."
+    }
+  ],
   "w7tf2z": [
     {
       "type": 0,
       "value": "Veröffentlicht"
+    }
+  ],
+  "wEQDC6": [
+    {
+      "type": 0,
+      "value": "Bearbeiten"
     }
   ],
   "wFmAFC": [
@@ -3937,6 +5081,12 @@
     {
       "type": 0,
       "value": "Zwei-Faktor-Authentifizierung deaktiviert"
+    }
+  ],
+  "wUlCgz": [
+    {
+      "type": 0,
+      "value": "Geheimnis anzeigen"
     }
   ],
   "wWFMPS": [
@@ -4003,6 +5153,12 @@
       "value": "Zwei-Faktor-Authentifizierung aktivieren"
     }
   ],
+  "x+n3Id": [
+    {
+      "type": 0,
+      "value": "OAuth-Clients"
+    }
+  ],
   "x8GwKg": [
     {
       "type": 0,
@@ -4035,6 +5191,28 @@
     {
       "type": 1,
       "value": "date"
+    }
+  ],
+  "xZwRyY": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " überall abmelden?"
+    }
+  ],
+  "xerM7K": [
+    {
+      "type": 0,
+      "value": "Gesperrt"
+    }
+  ],
+  "xmArJw": [
+    {
+      "type": 0,
+      "value": "Identitätsanbieter"
     }
   ],
   "xo6xYn": [
@@ -4143,6 +5321,16 @@
       "value": "In neuem Tab öffnen"
     }
   ],
+  "zIpZCC": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " gesperrt"
+    }
+  ],
   "zN6gSb": [
     {
       "type": 0,
@@ -4153,6 +5341,20 @@
     {
       "type": 0,
       "value": "Veröffentlichung der Variante aufheben"
+    }
+  ],
+  "zlcGrW": [
+    {
+      "type": 0,
+      "value": "Neues Secret für "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " ausgestellt"
     }
   ],
   "zpPXXn": [

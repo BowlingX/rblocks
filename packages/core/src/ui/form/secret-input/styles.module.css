@@ -1,0 +1,5 @@
+@layer blocks.modifiers {
+  .stored {
+    padding-inline-end: 5.5rem;
+  }
+}

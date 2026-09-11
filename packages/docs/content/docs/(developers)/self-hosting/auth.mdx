@@ -1,6 +1,72 @@
 ---
 title: Authentication & Permissions
-description: User authentication, OAuth clients, and permission scopes.
+description: Users, roles, invitations, external identity providers, login settings and OAuth clients.
 ---
 
-_This page is not written yet._
+rblocks has no self-registration. Every account starts as an invitation from an admin (or from the `create-user` CLI), and people sign in with a password, a passkey or an external identity provider. Admins manage all of this in the editor under **Administration** in the top bar; the same operations are available through GraphQL (permission `user_manage`, OAuth scope `user:manage`) and a few of them through the [CLI](/self-hosting/cli).
+
+## Users and roles
+
+Three roles exist: `user`, `publisher` and `admin`. The [permission matrix](/architecture/database/auth#permissions-and-roles) lists what each role may do; only admins manage users, identity providers, OAuth clients and login settings.
+
+The **Users** tab lists every account with its status:
+
+| Status           | Meaning                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| `invited`        | The invitation link is still valid and the person has not signed in yet.                               |
+| `invite_expired` | The link lapsed (default seven days, `INVITE_TTL_HOURS`). Resend the invitation to issue a fresh link. |
+| `active`         | The account can sign in.                                                                               |
+| `banned`         | Sign-in is refused, open sessions were ended and delegated tokens revoked; unban restores the account. |
+
+Row actions cover changing the role, banning, ending all sessions, resending or revoking an invitation and deleting the account. Two guards apply everywhere: you cannot act on your own account, and the last active admin cannot be demoted, banned or deleted.
+
+### Invitations
+
+An invitation creates the account without a password and emails a link. With password sign-in enabled the link opens a **Set your password** screen; with password sign-in switched off it points at the login page, where the person continues with an identity provider. The invited email must match what the provider reports, and the provider has to mark it as verified.
+
+## Identity providers
+
+The **Identity providers** tab registers OpenID Connect providers. Google is a preset (issuer `https://accounts.google.com`); any other OIDC provider works with its issuer URL, client id and client secret. Endpoints are read from the issuer's discovery document when the provider is saved, so a provider on a private network must be listed in `TRUSTED_ORIGINS`; public hosts need nothing.
+
+Register this callback URL at the provider (it is shown in the provider dialog):
+
+```text
+<AUTH_ISSUER>/sso/callback/<providerId>
+```
+
+With the default compose stack that is `http://localhost:9005/api/auth/sso/callback/google`.
+
+Provider sign-in never creates accounts. The identity is matched against existing users by the linked account and then by email; anyone else is refused with `NO_MATCHING_ACCOUNT`. Two optional settings narrow this further:
+
+- **Allowed email domains** refuses identities whose email domain is not listed.
+- **Role mapping** reads a claim of the ID token (for example `groups`) and maps its values to roles; the highest matching role wins and the optional default applies when nothing matches. Accounts keep their role when no mapping is configured. The last active admin is never demoted by a mapping.
+
+Users connect and disconnect providers themselves under **Settings › Linked accounts**; the only remaining sign-in method cannot be disconnected.
+
+## Login settings
+
+The **Login settings** tab holds one switch: **Allow email and password sign-in**. Switching it off hides the credentials form on the login page and refuses password sign-in, password reset and password changes on the server; passkeys and identity providers keep working, and the account settings hide the email and password forms.
+
+The switch can only be turned off when at least one provider is enabled and at least one active admin has connected an account through an enabled provider. The same rule protects those prerequisites afterwards: disabling or deleting the last such provider, or demoting or banning the last such admin, is refused with `ADMIN_LOCKOUT`.
+
+Should you still lock yourself out, the CLI turns password sign-in back on without any check:
+
+```sh
+docker compose run --rm -T backend auth-settings --password-sign-in on
+```
+
+## OAuth clients
+
+The **OAuth clients** tab lists three kinds of client:
+
+| Kind              | Origin                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| `machine`         | `client_credentials` clients created here or with the CLI, for example your app's service client. |
+| `app`             | Authorization-code clients provisioned by an operator.                                            |
+| `self_registered` | Dynamically registered [MCP connectors](/mcp-connectors).                                         |
+
+Machine clients get their secret exactly once, at creation or on rotation. Disabling a client refuses its tokens; deleting it also revokes consents, so a connector has to register again. Machine clients cannot hold `user:manage`.
+
+## Audit
+
+Every administrative change (invitations, role changes, bans, provider and client edits, login-settings updates) is written to `audit_log` as an `admin` entry with the acting user and the target.

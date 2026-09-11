@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { type IntlShape, useIntl } from 'react-intl'
+import { useLocation } from 'react-router'
 
 import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
 import { useAuthClient } from '#app/auth/client.jsx'
@@ -12,9 +13,14 @@ import {
 } from '#app/auth/forgot-password-form.jsx'
 import { LoginForm, LoginFormValues } from '#app/auth/login-form.jsx'
 import { PASSKEY_CANCEL_CODES } from '#app/auth/passkey-errors.js'
+import { ssoErrorMessage } from '#app/auth/sso/sso-error-message.js'
+import { startProviderSignIn } from '#app/auth/sso/start-provider-sign-in.js'
+import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
+import authStyles from '#app/auth/styles.module.css'
 import { TwoFactorLoginForm } from '#app/auth/two-factor-login-form'
 import { useAuthForm } from '#app/auth/use-auth-form.js'
 import { AnonymousLayout } from '#app/layouts/anonymous-layout'
+import { Alert } from '#ui/alert'
 import { fieldErrorSchema } from '#ui/form/json-form'
 
 import { messages } from './login-screen.lang.js'
@@ -39,9 +45,30 @@ const passkeyErrorSchema = (intl: IntlShape) =>
 const resetRequestErrorSchema = (intl: IntlShape) =>
   fieldErrorSchema(intl.formatMessage(messages.resetRequestFailed), 'email')
 
+interface LoginLocationState {
+  ssoError?: string | null
+  invite?: boolean
+}
+
+function useSsoError() {
+  const intl = useIntl()
+  const location = useLocation()
+  const [providerError, setProviderError] = useState<string | null>(null)
+  const routed = (location.state as LoginLocationState | null)?.ssoError
+  const message =
+    providerError ??
+    (routed === undefined ? null : ssoErrorMessage(intl, routed))
+  return { message, setProviderError }
+}
+
 export const LoginScreen = () => {
   const intl = useIntl()
   const authClient = useAuthClient()
+  const loginOptions = usePublicLoginOptions()
+  const { message: ssoErrorMessageText, setProviderError } = useSsoError()
+  const invited = Boolean(
+    (useLocation().state as LoginLocationState | null)?.invite,
+  )
   const [step, setStep] = useState<
     'credentials' | 'two-factor' | 'forgot-password'
   >('credentials')
@@ -120,6 +147,18 @@ export const LoginScreen = () => {
     clearExtraErrors()
   }, [clearExtraErrors])
 
+  const onProviderSignIn = useCallback(
+    (providerId: string) => {
+      const start = async () => {
+        if (!(await startProviderSignIn(authClient, providerId))) {
+          setProviderError(ssoErrorMessage(intl, null))
+        }
+      }
+      void start()
+    },
+    [authClient, intl, setProviderError],
+  )
+
   const onForgotPassword = useCallback(() => {
     setStep('forgot-password')
     setResetLinkSent(false)
@@ -144,15 +183,28 @@ export const LoginScreen = () => {
 
   return (
     <AnonymousLayout>
-      {step === 'credentials' && (
-        <LoginForm
-          submitting={submitting}
-          extraErrors={extraErrors}
-          onValuesChange={clearExtraErrors}
-          onFormSubmit={onFormSubmit}
-          onPasskeySignIn={onPasskeySignIn}
-          onForgotPassword={onForgotPassword}
-        />
+      {step === 'credentials' && loginOptions.ready && (
+        <div className={authStyles['screenStack']}>
+          {invited ? (
+            <Alert variant="info">
+              {intl.formatMessage(messages.inviteWelcome)}
+            </Alert>
+          ) : null}
+          {ssoErrorMessageText ? (
+            <Alert variant="destructive">{ssoErrorMessageText}</Alert>
+          ) : null}
+          <LoginForm
+            submitting={submitting}
+            extraErrors={extraErrors}
+            onValuesChange={clearExtraErrors}
+            onFormSubmit={onFormSubmit}
+            onPasskeySignIn={onPasskeySignIn}
+            onForgotPassword={onForgotPassword}
+            passwordSignIn={loginOptions.passwordSignInEnabled}
+            providers={loginOptions.providers}
+            onProviderSignIn={onProviderSignIn}
+          />
+        </div>
       )}
       {step === 'two-factor' && (
         <TwoFactorLoginForm

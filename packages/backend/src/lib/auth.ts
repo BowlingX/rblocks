@@ -23,6 +23,7 @@ import {
 import { enqueueSendEmail } from '../emails/enqueue.js'
 import { authPool } from '../pg/pool.js'
 import { type AppUser, userAdditionalFields } from './auth-fields.js'
+import { createBeforeHook, createDatabaseHooks } from './auth-hooks.js'
 import { fetchClientMetadataResource } from './cimd-fetch.js'
 import { FORWARDED_FOR_HEADER } from './client-ip.js'
 import {
@@ -41,6 +42,7 @@ import {
   roles,
 } from './permissions.js'
 import { reauthenticate } from './reauthenticate.js'
+import { createSsoPlugin } from './sso/plugin.js'
 
 export {
   ASSET_READ_SCOPE,
@@ -50,6 +52,7 @@ export {
   CONTENT_READ_PUBLISHED_SCOPE,
   CONTENT_READ_SCOPE,
   CONTENT_WRITE_SCOPE,
+  MACHINE_CLIENT_SCOPES,
   MACHINE_PERMISSIONS,
   MACHINE_SCOPES,
   OAUTH_PROVIDER_SCOPES,
@@ -57,7 +60,14 @@ export {
   OFFLINE_ACCESS_SCOPE,
   PUBLISH_READ_SCOPE,
   USER_GRANTABLE_SCOPES,
+  USER_MANAGE_SCOPE,
 } from './oauth-scopes.js'
+
+function canManageUsers(role: unknown) {
+  return appPermissionsForRole(
+    typeof role === 'string' ? role : DEFAULT_ROLE,
+  ).includes('user_manage')
+}
 
 const COOKIE_PREFIX = 'rblocks'
 export const SESSION_TOKEN_COOKIE = `${COOKIE_PREFIX}.session_token`
@@ -131,6 +141,8 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
     },
     trustedOrigins: config.TRUSTED_ORIGINS as string[],
     rateLimit: { enabled: config.AUTH_RATE_LIMIT },
+    hooks: { before: createBeforeHook(pool) },
+    databaseHooks: createDatabaseHooks(),
     advanced: {
       trustedProxyHeaders: config.TRUSTED_PROXY_HEADERS,
       cookiePrefix: COOKIE_PREFIX,
@@ -191,7 +203,11 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
         // permissions. Write is included because the MCP endpoint requires it.
         clientRegistrationDefaultScopes: CLIENT_REGISTRATION_DEFAULT_SCOPES,
         clientRegistrationAllowedScopes: CLIENT_REGISTRATION_ALLOWED_SCOPES,
+        // Registration stays open for MCP; everything else is admin work.
+        clientPrivileges: ({ user, action }) =>
+          action === 'create' || canManageUsers(user?.['role']),
       }),
+      createSsoPlugin(),
       ...(config.CIMD_ENABLED
         ? [
             cimd({
@@ -217,3 +233,11 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
 }
 
 export const auth = createAuth(authPool)
+
+type AuthContext = Awaited<(typeof auth)['$context']>
+
+/** The slice of the auth instance that request handlers and GraphQL plugins need. */
+export interface AppAuthInstance {
+  api: Pick<(typeof auth)['api'], 'getSession' | 'getJwks' | 'createUser'>
+  $context: Promise<Pick<AuthContext, 'internalAdapter'>>
+}

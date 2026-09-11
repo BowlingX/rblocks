@@ -1,17 +1,19 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { useIntl } from 'react-intl'
 
 import { createCustomField } from '#schema'
-import { Combobox, type ComboboxOption } from '#ui/form/combobox'
 import {
   type CustomControlProps,
   defineCustomControls,
 } from '#ui/form/json-form'
+import { TagInput } from '#ui/form/tag-input'
 
 import { messages } from './asset-edit-dialog.lang.js'
+
+const NO_TAGS: string[] = []
 
 function AssetTagsControl({
   value,
@@ -24,30 +26,13 @@ function AssetTagsControl({
   placeholder,
 }: CustomControlProps<string[]>) {
   const intl = useIntl()
-  const tags = useMemo(() => value ?? [], [value])
-
-  const options = useMemo<ComboboxOption[]>(
-    () => tags.map((tag) => ({ value: tag, label: tag })),
-    [tags],
-  )
-
-  const handleValueChange = useCallback(
-    (next: string[]) => {
-      onChange([...new Set(next.map((tag) => tag.trim()).filter(Boolean))])
-    },
-    [onChange],
-  )
-
   const inputProps = useMemo(() => ({ onFocus, onBlur }), [onFocus, onBlur])
 
   return (
-    <Combobox
+    <TagInput
       id={id}
-      multiple
-      creatable
-      options={options}
-      value={tags}
-      onValueChange={handleValueChange}
+      value={value ?? NO_TAGS}
+      onValueChange={onChange}
       disabled={disabled}
       readOnly={readOnly}
       placeholder={placeholder ?? intl.formatMessage(messages.tagsPlaceholder)}

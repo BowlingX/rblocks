@@ -60,7 +60,7 @@ function OperationCell({ row }: CellContext<PublishOp, unknown>) {
 
 function TargetCell({ row }: CellContext<PublishOp, unknown>) {
   const intl = useIntl()
-  const variant = variantSuffix(row.original)
+  const variant = variantSuffix(row.original, intl)
   return (
     <span>
       {sourceLabel(row.original, intl)}

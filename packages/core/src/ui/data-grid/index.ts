@@ -7,6 +7,7 @@ export {
 export { SELECT_COLUMN_ID, createSelectColumn } from './select-column.js'
 export { ExpandToggle } from './expand-toggle.js'
 export { createUserColumn } from './user-column.js'
+export { createActionsColumn, type RowAction } from './row-actions.js'
 export type {
   CellContext,
   ColumnDef,

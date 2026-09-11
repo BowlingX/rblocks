@@ -15,8 +15,11 @@ import {
 const content = ['read', 'write', 'read_published'] as const
 const asset = ['read', 'write'] as const
 
+const userAdmin = [...defaultStatements.user, 'manage'] as const
+
 const statement = {
   ...defaultStatements,
+  user: userAdmin,
   content,
   asset,
   document: ['publish'],
@@ -46,6 +49,7 @@ export const publisher = ac.newRole({
 
 export const admin = ac.newRole({
   ...adminAc.statements,
+  user: userAdmin,
   content,
   asset,
   document: ['publish'],
@@ -76,6 +80,7 @@ const APP_PERMISSIONS: readonly Permission[] = [
   'audit_read',
   'asset_read',
   'asset_write',
+  'user_manage',
 ]
 
 export const CONTENT_READ_PERMISSIONS: readonly Permission[] = [

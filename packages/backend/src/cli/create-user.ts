@@ -11,6 +11,7 @@ import {
 import type { CreateUserResult } from '../lib/users/create-user.js'
 
 import { DEFAULT_ROLE, type RoleName, roles } from '../lib/permissions.js'
+import { localPart } from '../lib/users/local-part.js'
 import { PROG } from './lib/prog.js'
 
 const ROLE_NAMES = Object.keys(roles).join(', ')
@@ -62,10 +63,6 @@ export function resolveRole(role?: string) {
     throw new UsageError(`Invalid role "${value}". Valid roles: ${ROLE_NAMES}`)
   }
   return value
-}
-
-function localPart(email: string) {
-  return email.split('@')[0] || email
 }
 
 export function requiredIdentity(flags: CreateUserFlags) {

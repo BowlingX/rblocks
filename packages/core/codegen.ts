@@ -26,6 +26,8 @@ const config: CodegenConfig = {
     'src/cms/symbol-tree/operations.ts',
     'src/cms/template-tree/operations.ts',
     'src/fields/asset/operations.ts',
+    'src/app/admin/operations.ts',
+    'src/app/auth/sso/operations.ts',
   ],
   ignoreNoDocuments: true,
   generates: {

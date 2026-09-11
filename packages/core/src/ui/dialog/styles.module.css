@@ -47,8 +47,9 @@
   .content {
     display: flex;
     flex-direction: column;
+    max-height: inherit;
     border-radius: calc(var(--blocks-radius-md) - 1px);
-    overflow: clip;
+    overflow: clip auto;
     isolation: isolate;
   }
 
@@ -66,6 +67,12 @@
 
   .headerWrapper {
     border-bottom: 1px solid var(--blocks-border);
+  }
+
+  .description {
+    margin: 0;
+    color: var(--blocks-muted-foreground);
+    font-size: var(--blocks-font-size-sm);
   }
 
   .header {

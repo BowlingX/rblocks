@@ -683,7 +683,7 @@ describe('scope vocabulary', () => {
   test('every permission is delegable by a user with that permission', () => {
     expect(USER_GRANTABLE_SCOPES).toContain(CONTENT_READ_SCOPE)
     expect(USER_GRANTABLE_SCOPES).toContain(CONTENT_WRITE_SCOPE)
-    expect(USER_GRANTABLE_SCOPES).toHaveLength(8)
+    expect(USER_GRANTABLE_SCOPES).toHaveLength(9)
   })
 
   test('offline_access is not part of the permission vocabulary', () => {

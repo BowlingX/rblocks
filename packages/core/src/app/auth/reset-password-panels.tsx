@@ -14,15 +14,25 @@ import { ForgotPasswordForm } from './forgot-password-form.js'
 import { messages } from './reset-password-screen.lang.js'
 import styles from './styles.module.css'
 
-export function ResetPasswordDonePanel() {
+export function ResetPasswordDonePanel({
+  invite = false,
+}: {
+  invite?: boolean
+}) {
   const intl = useIntl()
   return (
     <AnonymousLayout>
       <Panel.Root className={styles['root']}>
-        <Panel.Header title={intl.formatMessage(messages.resetPasswordTitle)} />
+        <Panel.Header
+          title={intl.formatMessage(
+            invite ? messages.setPasswordTitle : messages.resetPasswordTitle,
+          )}
+        />
         <Panel.Body className={styles['fields']}>
           <Alert variant="success">
-            <FormattedMessage defaultMessage="Your password has been changed and you’ve been signed out on all devices. Sign in with your new password." />
+            {intl.formatMessage(
+              invite ? messages.inviteDone : messages.resetDone,
+            )}
           </Alert>
         </Panel.Body>
         <Panel.Footer>
@@ -42,18 +52,26 @@ export function ResetPasswordDonePanel() {
 type ResetPasswordInvalidPanelProps = Pick<
   ComponentProps<typeof ForgotPasswordForm>,
   'submitting' | 'sent' | 'extraErrors' | 'onValuesChange' | 'onFormSubmit'
->
+> & {
+  /** An invitation link: resends are up to an administrator, so no reset form. */
+  invite?: boolean
+}
 
-export function ResetPasswordInvalidPanel(
-  props: ResetPasswordInvalidPanelProps,
-) {
+export function ResetPasswordInvalidPanel({
+  invite = false,
+  ...props
+}: ResetPasswordInvalidPanelProps) {
   return (
     <AnonymousLayout>
       <div className={styles['screenStack']}>
         <Alert variant="destructive">
-          <FormattedMessage defaultMessage="This reset link is invalid or has expired. Please request a new one." />
+          {invite ? (
+            <FormattedMessage {...messages.inviteInvalid} />
+          ) : (
+            <FormattedMessage defaultMessage="This reset link is invalid or has expired. Please request a new one." />
+          )}
         </Alert>
-        <ForgotPasswordForm {...props} />
+        {invite ? null : <ForgotPasswordForm {...props} />}
         <Button
           variant="ghost"
           size="sm"

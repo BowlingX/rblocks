@@ -1,5 +1,7 @@
+import type { Pool } from 'pg'
 import type { Step } from 'postgraphile/grafast'
 
+import type { AppAuthInstance } from '#lib/auth.js'
 import type { RoleName } from '#lib/permissions.js'
 
 export type SessionRole = RoleName | 'service'
@@ -25,6 +27,8 @@ declare global {
   namespace Grafast {
     interface Context {
       requestOrigin?: string | null
+      auth: AppAuthInstance
+      authPool: Pool
     }
   }
 }

@@ -61,6 +61,8 @@ export interface TextFieldMeta extends BaseFieldMeta {
   widget?: 'text' | 'password'
   /** Autocomplete hint forwarded to the input element (e.g. `new-password`) */
   autocomplete?: AutoFill
+  /** For password fields: a value is already stored, so the input starts as a "replace" affordance. */
+  secretIsSet?: boolean
 }
 
 export interface NumberFieldMeta extends BaseFieldMeta {

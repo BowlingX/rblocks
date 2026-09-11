@@ -8,6 +8,14 @@
     }
   }
 
+  .errorsInPanel {
+    margin-block-end: var(--blocks-spacing-md);
+  }
+
+  .errorsAbove {
+    margin-block-end: var(--blocks-spacing-md);
+  }
+
   .nested {
     display: flex;
     flex-direction: column;

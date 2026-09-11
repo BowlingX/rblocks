@@ -2,11 +2,13 @@
 
 import { useCallback, useState } from 'react'
 
+import { FormattedMessage } from 'react-intl'
 import { useSearchParams } from 'react-router'
 
 import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
 import { AnonymousLayout } from '#app/layouts/anonymous-layout'
+import { Alert } from '#ui/alert'
 import { fieldErrorSchema } from '#ui/form/json-form'
 
 import { ForgotPasswordFormValues } from './forgot-password-form.js'
@@ -19,6 +21,7 @@ import {
   ResetPasswordInvalidPanel,
 } from './reset-password-panels.js'
 import { messages } from './reset-password-screen.lang.js'
+import styles from './styles.module.css'
 import { useAuthErrorMessage } from './use-auth-error-message.js'
 import { type AuthActionResult, useAuthForm } from './use-auth-form.js'
 
@@ -36,6 +39,8 @@ interface ResetPasswordScreenProps {
   onRequestReset: (email: string) => Promise<AuthActionResult<unknown>>
   /** Fires after a successful reset, e.g. to scrub the token from the URL */
   onResetComplete?: () => void
+  /** The link came from an invitation: the user sets a first password */
+  invite?: boolean
 }
 
 function isLinkInvalid(
@@ -52,6 +57,7 @@ export function ResetPasswordScreen({
   onResetPassword,
   onRequestReset,
   onResetComplete,
+  invite = false,
 }: ResetPasswordScreenProps) {
   const resolveAuthError = useAuthErrorMessage()
   const [done, setDone] = useState(false)
@@ -97,11 +103,12 @@ export function ResetPasswordScreen({
     [onRequestReset, resolveAuthError, submit],
   )
 
-  if (done) return <ResetPasswordDonePanel />
+  if (done) return <ResetPasswordDonePanel invite={invite} />
 
   if (isLinkInvalid(token, error, tokenRejected)) {
     return (
       <ResetPasswordInvalidPanel
+        invite={invite}
         submitting={submitting}
         sent={resetLinkSent}
         extraErrors={extraErrors}
@@ -113,12 +120,20 @@ export function ResetPasswordScreen({
 
   return (
     <AnonymousLayout>
-      <ResetPasswordForm
-        submitting={submitting}
-        extraErrors={extraErrors}
-        onValuesChange={clearExtraErrors}
-        onFormSubmit={handleResetSubmit}
-      />
+      <div className={styles['screenStack']}>
+        {invite ? (
+          <Alert variant="info">
+            <FormattedMessage {...messages.inviteWelcome} />
+          </Alert>
+        ) : null}
+        <ResetPasswordForm
+          invite={invite}
+          submitting={submitting}
+          extraErrors={extraErrors}
+          onValuesChange={clearExtraErrors}
+          onFormSubmit={handleResetSubmit}
+        />
+      </div>
     </AnonymousLayout>
   )
 }
@@ -152,6 +167,7 @@ export function ResetPasswordRoute() {
     <ResetPasswordScreen
       token={searchParams.get('token')}
       error={searchParams.get('error')}
+      invite={searchParams.get('invite') === '1'}
       onResetPassword={onResetPassword}
       onRequestReset={onRequestReset}
       onResetComplete={onResetComplete}

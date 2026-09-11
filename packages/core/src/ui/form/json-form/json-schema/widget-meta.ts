@@ -34,6 +34,13 @@ export function applyBaseMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
       unit: meta.unit,
     }
   }
+
+  if ('secretIsSet' in meta && meta.secretIsSet) {
+    uiSchema['ui:options'] = {
+      ...uiSchema['ui:options'],
+      secretIsSet: true,
+    }
+  }
 }
 
 export function applyControlMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {

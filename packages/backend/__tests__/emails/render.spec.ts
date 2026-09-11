@@ -46,6 +46,35 @@ describe('renderEmail', () => {
     expect(text).toContain('https://example.com/reset?token=abc')
   })
 
+  it('renders the invitation in both modes', async () => {
+    const password = await renderEmail({
+      template: 'inviteUser',
+      props: {
+        userName: 'Ada',
+        appName: 'Blocks',
+        url: 'https://example.com/invite?token=abc',
+        mode: 'password',
+        expiresInDays: 7,
+      },
+    })
+    expect(password.subject).toBe('You have been invited to Blocks')
+    expect(password.html).toContain('choose a password')
+    expect(password.html).toContain('7 days')
+    expect(password.text).toContain('https://example.com/invite?token=abc')
+
+    const sso = await renderEmail({
+      template: 'inviteUser',
+      props: {
+        userName: 'Ada',
+        appName: 'Blocks',
+        url: 'https://example.com/',
+        mode: 'sso',
+        expiresInDays: 7,
+      },
+    })
+    expect(sso.html).toContain('organisation account')
+  })
+
   it('renders with a recipient locale and timezone', async () => {
     const { html, subject } = await renderEmail(
       {

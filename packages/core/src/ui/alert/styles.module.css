@@ -18,6 +18,13 @@
     line-height: var(--blocks-line-height);
   }
 
+  /* Full-width strip at the top of a panel; only the bottom edge is drawn. */
+  .banner {
+    border-width: 0 0 1px;
+    border-radius: 0;
+    padding-block: var(--blocks-spacing-md);
+  }
+
   .icon {
     flex-shrink: 0;
     width: 1rem;

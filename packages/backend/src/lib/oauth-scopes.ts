@@ -2,6 +2,7 @@ import type { Permission } from '@rblocks/core/cms/static'
 
 import {
   ALL_OAUTH_SCOPES,
+  MACHINE_CLIENT_SCOPES as SHARED_MACHINE_CLIENT_SCOPES,
   type OAuthScope,
   OFFLINE_ACCESS_SCOPE,
   scopeForPermission,
@@ -22,6 +23,7 @@ export const CONTENT_READ_SCOPE = scopeForPermission('content_read')
 export const CONTENT_WRITE_SCOPE = scopeForPermission('content_write')
 export const ASSET_READ_SCOPE = scopeForPermission('asset_read')
 export const ASSET_WRITE_SCOPE = scopeForPermission('asset_write')
+export const USER_MANAGE_SCOPE = scopeForPermission('user_manage')
 
 // Fixed rather than derived from a role: no user sits behind a machine token.
 export const MACHINE_PERMISSIONS: readonly Permission[] = [
@@ -36,6 +38,10 @@ export const MACHINE_SCOPES: OAuthScope[] =
 export const USER_GRANTABLE_SCOPES: OAuthScope[] = [...ALL_OAUTH_SCOPES]
 
 export const OAUTH_SCOPES: OAuthScope[] = [...ALL_OAUTH_SCOPES]
+
+export const MACHINE_CLIENT_SCOPES: OAuthScope[] = [
+  ...SHARED_MACHINE_CLIENT_SCOPES,
+]
 
 export const OAUTH_PROVIDER_SCOPES: ProviderScope[] = [
   ...OAUTH_SCOPES,

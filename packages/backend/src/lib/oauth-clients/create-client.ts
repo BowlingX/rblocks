@@ -3,7 +3,7 @@ import type { Pool } from 'pg'
 import { randomBytes } from 'node:crypto'
 
 import { OAUTH_RESOURCES } from '../oauth-resources.js'
-import { OAUTH_SCOPES } from '../oauth-scopes.js'
+import { MACHINE_CLIENT_SCOPES } from '../oauth-scopes.js'
 import { hashClientSecret } from '../oauth-secret.js'
 
 export interface CreateOAuthClientInput {
@@ -35,17 +35,21 @@ export function generateClientId() {
   return randomBytes(16).toString('base64url')
 }
 
+export function generateClientSecret() {
+  return randomBytes(32).toString('base64url')
+}
+
 export function assertValidScopes(scopes: string[]) {
   if (scopes.length === 0) {
     throw new Error(
-      `At least one scope is required. Allowed scopes: ${OAUTH_SCOPES.join(', ')}`,
+      `At least one scope is required. Allowed scopes: ${MACHINE_CLIENT_SCOPES.join(', ')}`,
     )
   }
-  const allowed = new Set<string>(OAUTH_SCOPES)
+  const allowed = new Set<string>(MACHINE_CLIENT_SCOPES)
   const invalid = scopes.filter((scope) => !allowed.has(scope))
   if (invalid.length > 0) {
     throw new Error(
-      `Invalid scopes: ${invalid.join(', ')}. Allowed scopes: ${OAUTH_SCOPES.join(', ')}`,
+      `Invalid scopes: ${invalid.join(', ')}. Allowed scopes: ${MACHINE_CLIENT_SCOPES.join(', ')}`,
     )
   }
 }
@@ -54,10 +58,10 @@ export async function createClientCredentialsClient(
   pool: Pool,
   input: CreateOAuthClientInput = {},
 ) {
-  const scopes = input.scopes ?? OAUTH_SCOPES
+  const scopes = input.scopes ?? MACHINE_CLIENT_SCOPES
   assertValidScopes(scopes)
   const clientId = input.clientId ?? generateClientId()
-  const clientSecret = randomBytes(32).toString('base64url')
+  const clientSecret = generateClientSecret()
   const hashedSecret = await hashClientSecret(clientSecret)
 
   const { rows } = await pool.query<{ created: boolean }>(

@@ -6,6 +6,7 @@ import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 
 import { formatBytes } from '#ui/format-bytes'
 import { Text } from '#ui/text'
+import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
 
 import { assetSize } from '../asset-media.js'
 import { messages } from './asset-edit-dialog.lang.js'
@@ -22,8 +23,6 @@ const EXIF_ROWS: ReadonlyArray<{
   { key: 'iso', label: messages.exifIso },
   { key: 'focalLength', label: messages.exifFocalLength },
 ]
-
-const DATE_FORMAT = { dateStyle: 'medium', timeStyle: 'short' } as const
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -67,11 +66,11 @@ export function AssetFacts({ asset }: { asset: AssetGalleryAssetFragment }) {
         />
         <Fact
           label={intl.formatMessage(messages.created)}
-          value={intl.formatDate(asset.createdAt, DATE_FORMAT)}
+          value={intl.formatDate(asset.createdAt, DATETIME_DISPLAY_FORMAT)}
         />
         <Fact
           label={intl.formatMessage(messages.updated)}
-          value={intl.formatDate(asset.updatedAt, DATE_FORMAT)}
+          value={intl.formatDate(asset.updatedAt, DATETIME_DISPLAY_FORMAT)}
         />
       </dl>
       {exif && (
@@ -93,7 +92,10 @@ export function AssetFacts({ asset }: { asset: AssetGalleryAssetFragment }) {
             {exif.capturedAt && (
               <Fact
                 label={intl.formatMessage(messages.exifCaptured)}
-                value={intl.formatDate(exif.capturedAt, DATE_FORMAT)}
+                value={intl.formatDate(
+                  exif.capturedAt,
+                  DATETIME_DISPLAY_FORMAT,
+                )}
               />
             )}
           </dl>

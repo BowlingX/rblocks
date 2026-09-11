@@ -1,0 +1,292 @@
+import { graphql } from '#gql/gql.js'
+
+export const ManagedUserRowFragment = graphql(`
+  fragment ManagedUserRow on ManagedUser {
+    id
+    rowId
+    name
+    email
+    image
+    role
+    status
+    banned
+    banReason
+    createdAt
+    lastSeenAt
+    hasPassword
+    linkedProviderIds
+  }
+`)
+
+export const AdminUsersQuery = graphql(`
+  query AdminUsers(
+    $query: String
+    $role: UserRole
+    $status: ManagedUserStatus
+    $sort: ManagedUserSort
+    $desc: Boolean
+    $first: Int
+    $after: Cursor
+  ) {
+    searchManagedUsers(
+      pQuery: $query
+      pRole: $role
+      pStatus: $status
+      pSort: $sort
+      pDesc: $desc
+      first: $first
+      after: $after
+    ) {
+      nodes {
+        ...ManagedUserRow
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      totalCount
+    }
+  }
+`)
+
+export const InviteUserMutation = graphql(`
+  mutation InviteUser($input: InvitationInput!) {
+    inviteUser(input: $input) {
+      user {
+        ...ManagedUserRow
+      }
+    }
+  }
+`)
+
+export const ResendInviteMutation = graphql(`
+  mutation ResendInvite($userId: String!) {
+    resendInvite(userId: $userId) {
+      user {
+        ...ManagedUserRow
+      }
+    }
+  }
+`)
+
+export const RevokeInviteMutation = graphql(`
+  mutation RevokeInvite($userId: String!) {
+    revokeInvite(input: { pUserId: $userId }) {
+      result
+    }
+  }
+`)
+
+export const SetUserRoleMutation = graphql(`
+  mutation SetUserRole($userId: String!, $role: UserRole!) {
+    setUserRole(input: { pUserId: $userId, pRole: $role }) {
+      result {
+        ...ManagedUserRow
+      }
+    }
+  }
+`)
+
+export const BanUserMutation = graphql(`
+  mutation BanUser($userId: String!, $reason: String, $expiresAt: Datetime) {
+    banUser(
+      input: { pUserId: $userId, pReason: $reason, pExpiresAt: $expiresAt }
+    ) {
+      result {
+        ...ManagedUserRow
+      }
+    }
+  }
+`)
+
+export const UnbanUserMutation = graphql(`
+  mutation UnbanUser($userId: String!) {
+    unbanUser(input: { pUserId: $userId }) {
+      result {
+        ...ManagedUserRow
+      }
+    }
+  }
+`)
+
+export const RevokeUserSessionsMutation = graphql(`
+  mutation RevokeUserSessions($userId: String!) {
+    revokeUserSessions(input: { pUserId: $userId }) {
+      result
+    }
+  }
+`)
+
+export const DeleteUserMutation = graphql(`
+  mutation DeleteUser($userId: String!) {
+    deleteUser(input: { pUserId: $userId }) {
+      result
+    }
+  }
+`)
+
+export const IdentityProviderRowFragment = graphql(`
+  fragment IdentityProviderRow on IdentityProvider {
+    id
+    rowId
+    providerId
+    displayName
+    issuer
+    enabled
+    allowedDomains
+    roleMapping
+    clientId
+    hasClientSecret
+    scopes
+    pkce
+    callbackUrl
+  }
+`)
+
+export const AdminIdentityProvidersQuery = graphql(`
+  query AdminIdentityProviders {
+    identityProviders(orderBy: [DISPLAY_NAME_ASC]) {
+      nodes {
+        ...IdentityProviderRow
+      }
+    }
+  }
+`)
+
+export const CreateIdentityProviderMutation = graphql(`
+  mutation CreateIdentityProvider($input: IdentityProviderConfigInput!) {
+    createIdentityProvider(input: $input) {
+      identityProvider {
+        ...IdentityProviderRow
+      }
+    }
+  }
+`)
+
+export const UpdateIdentityProviderMutation = graphql(`
+  mutation UpdateIdentityProvider(
+    $id: String!
+    $input: IdentityProviderConfigInput!
+  ) {
+    updateIdentityProvider(id: $id, input: $input) {
+      identityProvider {
+        ...IdentityProviderRow
+      }
+    }
+  }
+`)
+
+export const SetIdentityProviderEnabledMutation = graphql(`
+  mutation SetIdentityProviderEnabled($id: String!, $enabled: Boolean!) {
+    setIdentityProviderEnabled(input: { pId: $id, pEnabled: $enabled }) {
+      result {
+        ...IdentityProviderRow
+      }
+    }
+  }
+`)
+
+export const DeleteIdentityProviderMutation = graphql(`
+  mutation DeleteIdentityProvider($id: String!) {
+    deleteIdentityProvider(input: { pId: $id }) {
+      result
+    }
+  }
+`)
+
+export const OauthClientRowFragment = graphql(`
+  fragment OauthClientRow on ManagedOauthClient {
+    id
+    clientId
+    name
+    kind
+    disabled
+    scopes
+    hasSecret
+    createdAt
+    owner {
+      rowId
+      name
+      image
+    }
+  }
+`)
+
+export const AdminOauthClientsQuery = graphql(`
+  query AdminOauthClients {
+    managedOauthClients(orderBy: [CREATED_AT_DESC]) {
+      nodes {
+        ...OauthClientRow
+      }
+    }
+  }
+`)
+
+export const CreateMachineClientMutation = graphql(`
+  mutation CreateMachineClient($input: MachineClientInput!) {
+    createMachineClient(input: $input) {
+      clientSecret
+      client {
+        clientId
+        name
+        ...OauthClientRow
+      }
+    }
+  }
+`)
+
+export const RotateClientSecretMutation = graphql(`
+  mutation RotateClientSecret($clientId: String!) {
+    rotateClientSecret(clientId: $clientId) {
+      clientSecret
+      client {
+        ...OauthClientRow
+      }
+    }
+  }
+`)
+
+export const SetOauthClientDisabledMutation = graphql(`
+  mutation SetOauthClientDisabled($clientId: String!, $disabled: Boolean!) {
+    setOauthClientDisabled(
+      input: { pClientId: $clientId, pDisabled: $disabled }
+    ) {
+      result {
+        ...OauthClientRow
+      }
+    }
+  }
+`)
+
+export const DeleteOauthClientMutation = graphql(`
+  mutation DeleteOauthClient($clientId: String!) {
+    deleteOauthClient(input: { pClientId: $clientId }) {
+      result
+    }
+  }
+`)
+
+export const AuthSettingsRowFragment = graphql(`
+  fragment AuthSettingsRow on AuthSetting {
+    passwordSignInEnabled
+    passwordSignInBlockers
+  }
+`)
+
+export const AdminAuthSettingsQuery = graphql(`
+  query AdminAuthSettings {
+    currentAuthSettings {
+      ...AuthSettingsRow
+    }
+  }
+`)
+
+export const UpdateAuthSettingsMutation = graphql(`
+  mutation UpdateAuthSettings($enabled: Boolean!) {
+    updateAuthSettings(input: { pPasswordSignInEnabled: $enabled }) {
+      result {
+        ...AuthSettingsRow
+      }
+    }
+  }
+`)

@@ -1,0 +1,21 @@
+@layer blocks.components {
+  .root {
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
+    padding: var(--blocks-spacing-xl) var(--blocks-spacing-md);
+  }
+
+  .title {
+    color: var(--blocks-foreground);
+    font-size: var(--blocks-font-size-md);
+    font-weight: 600;
+  }
+
+  .description {
+    max-width: 32rem;
+  }
+
+  .action {
+    margin-block-start: var(--blocks-spacing-sm);
+  }
+}

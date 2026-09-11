@@ -4,7 +4,7 @@ import {
   assertValidScopes,
   createClientCredentialsClient,
 } from '#lib/oauth-clients/create-client.js'
-import { OAUTH_SCOPES, PUBLISH_READ_SCOPE } from '#lib/oauth-scopes.js'
+import { MACHINE_CLIENT_SCOPES, PUBLISH_READ_SCOPE } from '#lib/oauth-scopes.js'
 import { hashClientSecret } from '#lib/oauth-secret.js'
 
 import { fetchClientCredentialsToken } from '../helpers/oauth.js'
@@ -37,7 +37,7 @@ describe('createClientCredentialsClient', () => {
     expect(rows[0].grantTypes).toEqual(['client_credentials'])
     expect(rows[0].responseTypes).toEqual(['code'])
     expect(rows[0].tokenEndpointAuthMethod).toBe('client_secret_post')
-    expect(rows[0].scopes).toEqual(OAUTH_SCOPES)
+    expect(rows[0].scopes).toEqual(MACHINE_CLIENT_SCOPES)
     expect(rows[0].redirectUris).toEqual([])
     expect(rows[0].disabled).toBe(false)
     expect(rows[0].name).toBe(clientId)

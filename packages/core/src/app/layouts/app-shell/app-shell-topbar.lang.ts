@@ -2,7 +2,7 @@ import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
   assets: { defaultMessage: 'Assets…' },
-  settings: { defaultMessage: 'Settings' },
+  administration: { defaultMessage: 'Administration…' },
   keyboardShortcuts: { defaultMessage: 'Keyboard shortcuts' },
   about: { defaultMessage: 'About' },
 })

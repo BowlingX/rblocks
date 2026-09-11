@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
-import { CONTENT_READ_SCOPE, USER_GRANTABLE_SCOPES } from '#lib/auth.js'
+import {
+  CONTENT_READ_SCOPE,
+  MACHINE_CLIENT_SCOPES,
+  USER_GRANTABLE_SCOPES,
+  USER_MANAGE_SCOPE,
+} from '#lib/auth.js'
 import { bearerPgSettings, SERVICE_ROLE } from '#pg/pg-settings.js'
 
 import {
@@ -76,7 +81,7 @@ describe('machine tokens', () => {
 
   test('never carry write permissions', async () => {
     const client = await createTestOAuthClient({
-      scopes: [...USER_GRANTABLE_SCOPES],
+      scopes: [...MACHINE_CLIENT_SCOPES],
     })
     const { access_token: token } = await fetchClientCredentialsToken(
       getTestApp(),
@@ -144,6 +149,22 @@ describe('delegated tokens', () => {
     expect((await settingsFor(accessToken))?.['jwt.claims.permissions']).toBe(
       'content_read',
     )
+  })
+
+  test('delegate user management only from an admin', async () => {
+    const admin = await newUser('admin')
+    const member = await newUser('user')
+    const scope = `${CONTENT_READ_SCOPE} ${USER_MANAGE_SCOPE}`
+
+    const adminToken = await delegatedToken(admin.id, scope)
+    expect(
+      (await settingsFor(adminToken.accessToken))?.['jwt.claims.permissions'],
+    ).toBe('content_read user_manage')
+
+    const memberToken = await delegatedToken(member.id, scope)
+    expect(
+      (await settingsFor(memberToken.accessToken))?.['jwt.claims.permissions'],
+    ).toBe('content_read')
   })
 
   test('are rejected once the user is banned', async () => {

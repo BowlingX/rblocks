@@ -6,11 +6,16 @@
 
 create type app_public.audit_action as enum (
   'PUBLISH_APPLIED', 'PUBLISH_FAILED',
-  'TEMPLATE_CREATED', 'TEMPLATE_UPDATED', 'TEMPLATE_MOVED', 'TEMPLATE_DELETED'
+  'TEMPLATE_CREATED', 'TEMPLATE_UPDATED', 'TEMPLATE_MOVED', 'TEMPLATE_DELETED',
+  'USER_INVITED', 'INVITE_RESENT', 'INVITE_REVOKED', 'USER_ROLE_CHANGED',
+  'USER_BANNED', 'USER_UNBANNED', 'USER_SESSIONS_REVOKED', 'USER_DELETED',
+  'IDENTITY_PROVIDER_CREATED', 'IDENTITY_PROVIDER_UPDATED', 'IDENTITY_PROVIDER_DELETED',
+  'OAUTH_CLIENT_CREATED', 'OAUTH_CLIENT_SECRET_ROTATED', 'OAUTH_CLIENT_UPDATED', 'OAUTH_CLIENT_DELETED',
+  'AUTH_SETTINGS_UPDATED'
 );
 
 create type app_public.audit_entity_type as enum (
-  'publish', 'template'
+  'publish', 'template', 'admin'
 );
 
 create table app_public.audit_log (
@@ -22,10 +27,10 @@ create table app_public.audit_log (
   created_at  timestamptz not null default now()
 );
 
-comment on table app_public.audit_log is E'@interface mode:relational type:entity_type\n@type publish references:app_public.audit_publish_detail\n@type template references:app_public.audit_template_detail\n@behavior -insert -update -delete\nAudit trail for content management operations. Documents and symbols are audited at publish time; templates are audited on direct edits.';
+comment on table app_public.audit_log is E'@interface mode:relational type:entity_type\n@type publish references:app_public.audit_publish_detail\n@type template references:app_public.audit_template_detail\n@type admin references:app_public.audit_admin_detail\n@behavior -insert -update -delete\nAudit trail for content management and administration operations. Documents and symbols are audited at publish time; templates are audited on direct edits; user, identity-provider, OAuth-client and login-settings changes are audited as `admin` rows.';
 comment on column app_public.audit_log.action is 'The action that was performed.';
 comment on column app_public.audit_log.entity_type is 'The type of entity that was affected.';
-comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id.';
+comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`).';
 comment on column app_public.audit_log.user_id is 'The user who performed the action. Null for system actions.';
 
 create index audit_log_entity_idx on app_public.audit_log(entity_type, entity_id);

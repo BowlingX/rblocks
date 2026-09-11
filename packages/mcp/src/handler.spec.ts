@@ -27,6 +27,7 @@ import {
   CONTENT_WRITE_SCOPE,
   MCP_REQUIRED_SCOPES,
   MCP_SUPPORTED_SCOPES,
+  USER_MANAGE_SCOPE,
 } from './scopes.js'
 import { MCP_APP_VERIFY_PATH } from './tools/render/app-options.js'
 import { UI_EXTENSION_ID } from './tools/render/ui-meta.js'
@@ -50,10 +51,12 @@ const schemaRegistry: SchemaRegistry = {
 
 const VALID = 'valid-token'
 const NARROW = 'narrow-token'
+const ADMIN = 'admin-token'
 
 const verifier = stubVerifier({
   [VALID]: [...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE, ASSET_WRITE_SCOPE],
   [NARROW]: ['content:read_published'],
+  [ADMIN]: [...MCP_REQUIRED_SCOPES, USER_MANAGE_SCOPE],
 })
 
 const APP = {
@@ -295,6 +298,23 @@ describe('createMcpRouteHandler tools', () => {
       'upload_asset',
     ])
     await client.close()
+  })
+
+  it('adds the account tools only for a user:manage token', async () => {
+    const admin = await connect(ADMIN)
+    const adminTools = (await admin.listTools()).tools.map((tool) => tool.name)
+    expect(adminTools).toEqual(
+      expect.arrayContaining(['list_users', 'invite_user', 'set_user_role']),
+    )
+    expect(adminTools).not.toContain('create_document')
+    await admin.close()
+
+    const editor = await connect(VALID)
+    const editorTools = (await editor.listTools()).tools.map(
+      (tool) => tool.name,
+    )
+    expect(editorTools).not.toContain('list_users')
+    await editor.close()
   })
 
   it('declares an output schema for every tool', async () => {

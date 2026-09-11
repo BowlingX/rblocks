@@ -10,7 +10,7 @@ import { useIntl } from 'react-intl'
 import type { Header, RowData } from './table-features.js'
 
 import { messages } from './data-grid.lang.js'
-import { SELECT_COLUMN_ID } from './select-column.js'
+import { stickyCellClass } from './sticky-columns.js'
 import styles from './styles.module.css'
 
 const RESIZE_STEP = 8
@@ -38,7 +38,6 @@ export function DataGridHeaderCell<TData extends RowData>({
 }: DataGridHeaderCellProps<TData>) {
   const intl = useIntl()
   const { column } = header
-  const isSticky = column.id === SELECT_COLUMN_ID
   const canSort = column.getCanSort()
   const sortDirection = column.getIsSorted()
   const canResize = enableColumnResizing && column.getCanResize()
@@ -75,7 +74,7 @@ export function DataGridHeaderCell<TData extends RowData>({
   return (
     <th
       scope="col"
-      className={cx(styles['headerCell'], isSticky && styles['stickyCell'])}
+      className={cx(styles['headerCell'], stickyCellClass(column.id))}
       aria-sort={ariaSort}
     >
       {canSort ? (

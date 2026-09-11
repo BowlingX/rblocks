@@ -81,6 +81,10 @@ export function createCmsCache() {
             keyArgs: ['pSearch', 'pSort', 'pDesc', 'pCategory'],
             merge: mergeNodesConnection,
           },
+          searchManagedUsers: {
+            keyArgs: ['pQuery', 'pRole', 'pStatus', 'pSort', 'pDesc'],
+            merge: mergeNodesConnection,
+          },
         },
       },
       ...Object.fromEntries(

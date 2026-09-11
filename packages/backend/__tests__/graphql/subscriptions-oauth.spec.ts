@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, test } from 'vitest'
 
-import { OAUTH_SCOPES } from '#lib/auth.js'
+import { MACHINE_CLIENT_SCOPES } from '#lib/auth.js'
 
 import {
   createTestOAuthClient,
@@ -21,7 +21,9 @@ describe('GraphQL subscriptions with bearer (service) auth', () => {
 
   beforeAll(async () => {
     serverHandle = await startWsServer()
-    const client = await createTestOAuthClient({ scopes: OAUTH_SCOPES })
+    const client = await createTestOAuthClient({
+      scopes: MACHINE_CLIENT_SCOPES,
+    })
     const tokenResp = await fetchClientCredentialsToken(getTestApp(), client)
     token = tokenResp.access_token
   })

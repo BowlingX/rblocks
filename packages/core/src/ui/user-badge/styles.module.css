@@ -1,4 +1,18 @@
 @layer blocks.components {
+  .text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .secondary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--blocks-muted-foreground);
+    font-size: var(--blocks-font-size-xs);
+  }
+
   .name {
     overflow: hidden;
     text-overflow: ellipsis;

@@ -689,12 +689,110 @@ export type AssetUploadPartInput = {
 };
 
 export type AuditAction =
+  | 'AUTH_SETTINGS_UPDATED'
+  | 'IDENTITY_PROVIDER_CREATED'
+  | 'IDENTITY_PROVIDER_DELETED'
+  | 'IDENTITY_PROVIDER_UPDATED'
+  | 'INVITE_RESENT'
+  | 'INVITE_REVOKED'
+  | 'OAUTH_CLIENT_CREATED'
+  | 'OAUTH_CLIENT_DELETED'
+  | 'OAUTH_CLIENT_SECRET_ROTATED'
+  | 'OAUTH_CLIENT_UPDATED'
   | 'PUBLISH_APPLIED'
   | 'PUBLISH_FAILED'
   | 'TEMPLATE_CREATED'
   | 'TEMPLATE_DELETED'
   | 'TEMPLATE_MOVED'
-  | 'TEMPLATE_UPDATED';
+  | 'TEMPLATE_UPDATED'
+  | 'USER_BANNED'
+  | 'USER_DELETED'
+  | 'USER_INVITED'
+  | 'USER_ROLE_CHANGED'
+  | 'USER_SESSIONS_REVOKED'
+  | 'USER_UNBANNED';
+
+/** Detail data for administration audit entries. Targets are plain ids so the row outlives the deleted user, client or provider. */
+export type AuditAdminDetail = AuditLog & Node & {
+  __typename?: 'AuditAdminDetail';
+  /** The action that was performed. */
+  action: AuditAction;
+  createdAt: Scalars['Datetime']['output'];
+  /** Action-specific summary such as the previous and new role. Null when the action carries no extra data. */
+  detail?: Maybe<Scalars['JSON']['output']>;
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  entityId: Scalars['UUID']['output'];
+  /** The type of entity that was affected. */
+  entityType: AuditEntityType;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  rowId: Scalars['UUID']['output'];
+  /** The affected OAuth client id. Null unless the action targets a client. */
+  targetClientId?: Maybe<Scalars['String']['output']>;
+  /** The affected identity provider id. Null unless the action targets a provider. */
+  targetProviderId?: Maybe<Scalars['String']['output']>;
+  /** The affected user. Null for client, provider and settings actions. */
+  targetUserId?: Maybe<Scalars['String']['output']>;
+  /** The user who performed the action. Null for system actions. */
+  userId?: Maybe<Scalars['String']['output']>;
+};
+
+/**
+ * A condition to be used against `AuditAdminDetail` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type AuditAdminDetailCondition = {
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `entityId` field. */
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `entityType` field. */
+  entityType?: InputMaybe<AuditEntityType>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `targetUserId` field. */
+  targetUserId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `userId` field. */
+  userId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `AuditAdminDetail` values. */
+export type AuditAdminDetailConnection = {
+  __typename?: 'AuditAdminDetailConnection';
+  /** A list of edges which contains the `AuditAdminDetail` and cursor to aid in pagination. */
+  edges: Array<Maybe<AuditAdminDetailEdge>>;
+  /** A list of `AuditAdminDetail` objects. */
+  nodes: Array<Maybe<AuditAdminDetail>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `AuditAdminDetail` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `AuditAdminDetail` edge in the connection. */
+export type AuditAdminDetailEdge = {
+  __typename?: 'AuditAdminDetailEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `AuditAdminDetail` at the end of the edge. */
+  node?: Maybe<AuditAdminDetail>;
+};
+
+/** Methods to use when ordering `AuditAdminDetail`. */
+export type AuditAdminDetailOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'ENTITY_ID_ASC'
+  | 'ENTITY_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'TARGET_USER_ID_ASC'
+  | 'TARGET_USER_ID_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
 
 /**
  * Per-document content + metadata diff captured at publish-apply time.
@@ -711,15 +809,16 @@ export type AuditContentDiff = {
 };
 
 export type AuditEntityType =
+  | 'admin'
   | 'publish'
   | 'template';
 
-/** Audit trail for content management operations. Documents and symbols are audited at publish time; templates are audited on direct edits. */
+/** Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates are audited on direct edits; user, identity-provider, OAuth-client and login-settings changes are audited as `admin` rows. */
 export type AuditLog = {
   /** The action that was performed. */
   action: AuditAction;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -799,7 +898,7 @@ export type AuditPublishDetail = AuditLog & Node & {
   /** All editors who contributed to this publish. */
   contributors: Array<Maybe<Scalars['String']['output']>>;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -886,7 +985,7 @@ export type AuditTemplateDetail = AuditLog & Node & {
   action: AuditAction;
   createdAt: Scalars['Datetime']['output'];
   documentId?: Maybe<Scalars['UUID']['output']>;
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -976,6 +1075,49 @@ export type AuditTreeChanges = {
   move: Array<AuditTreeChange>;
   renameSlug: Array<AuditTreeChange>;
   updateMetadata: Array<AuditTreeChange>;
+};
+
+/** Site-wide login settings. */
+export type AuthSetting = {
+  __typename?: 'AuthSetting';
+  /** Empty when password sign-in may be switched off; otherwise the reasons it must stay on. */
+  passwordSignInBlockers?: Maybe<Array<Maybe<PasswordSignInBlocker>>>;
+  /** Whether email and password sign-in (and password resets) are accepted. Passkeys and identity providers are unaffected. */
+  passwordSignInEnabled?: Maybe<Scalars['Boolean']['output']>;
+  updatedAt?: Maybe<Scalars['Datetime']['output']>;
+};
+
+/** All input for the `banUser` mutation. */
+export type BanUserInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pExpiresAt?: InputMaybe<Scalars['Datetime']['input']>;
+  pReason?: InputMaybe<Scalars['String']['input']>;
+  pUserId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `banUser` mutation. */
+export type BanUserPayload = {
+  __typename?: 'BanUserPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `ManagedUser`. May be used by Relay 1. */
+  managedUserEdge?: Maybe<ManagedUserEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<ManagedUser>;
+};
+
+
+/** The output of our `banUser` mutation. */
+export type BanUserPayloadManagedUserEdgeArgs = {
+  orderBy?: Array<ManagedUserOrderBy>;
 };
 
 export type CompleteAssetMultipartUploadPayload = {
@@ -1297,6 +1439,52 @@ export type DeleteDocumentVariantPayload = {
   query?: Maybe<Query>;
 };
 
+/** All input for the `deleteIdentityProvider` mutation. */
+export type DeleteIdentityProviderInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `deleteIdentityProvider` mutation. */
+export type DeleteIdentityProviderPayload = {
+  __typename?: 'DeleteIdentityProviderPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['Boolean']['output']>;
+};
+
+/** All input for the `deleteOauthClient` mutation. */
+export type DeleteOauthClientInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pClientId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `deleteOauthClient` mutation. */
+export type DeleteOauthClientPayload = {
+  __typename?: 'DeleteOauthClientPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['Boolean']['output']>;
+};
+
 /** All input for the `deleteSymbolNode` mutation. */
 export type DeleteSymbolNodeInput = {
   /**
@@ -1364,6 +1552,29 @@ export type DeleteTreeNodePayload = {
   /** Our root query field type. Allows us to run any query from our mutation payload. */
   query?: Maybe<Query>;
   result?: Maybe<Scalars['UUID']['output']>;
+};
+
+/** All input for the `deleteUser` mutation. */
+export type DeleteUserInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pUserId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `deleteUser` mutation. */
+export type DeleteUserPayload = {
+  __typename?: 'DeleteUserPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['Boolean']['output']>;
 };
 
 /** A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes. */
@@ -1963,6 +2174,146 @@ export type FinalizeAssetUploadPayload = {
   asset?: Maybe<Asset>;
 };
 
+/** An external OpenID Connect identity provider used for sign-in. The client secret is never readable; `hasClientSecret` tells whether one is stored. Requires the `user_manage` permission (raises otherwise). */
+export type IdentityProvider = Node & {
+  __typename?: 'IdentityProvider';
+  /** Email domains accepted from this provider. Empty means any domain. */
+  allowedDomains?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Redirect URI to register at the provider. */
+  callbackUrl: Scalars['String']['output'];
+  /** OAuth client id registered at the provider. */
+  clientId?: Maybe<Scalars['String']['output']>;
+  createdAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Admin who created the provider. Null when that user was deleted. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** OpenID discovery document URL. Null when endpoints were configured by hand. */
+  discoveryEndpoint?: Maybe<Scalars['String']['output']>;
+  /** Label shown on the sign-in button. */
+  displayName?: Maybe<Scalars['String']['output']>;
+  /** Disabled providers are hidden from the sign-in screen and reject sign-in attempts. */
+  enabled?: Maybe<Scalars['Boolean']['output']>;
+  /** Whether a client secret is stored. */
+  hasClientSecret?: Maybe<Scalars['Boolean']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** OpenID issuer URL. */
+  issuer?: Maybe<Scalars['String']['output']>;
+  /** Whether PKCE is used for the authorization code flow. */
+  pkce?: Maybe<Scalars['Boolean']['output']>;
+  /** Stable slug that is part of the callback URL registered at the provider. */
+  providerId?: Maybe<Scalars['String']['output']>;
+  /** Claim-to-role mapping applied on every sign-in, as `{"claim": "groups", "map": {"cms-admins": "admin"}, "default": "user"}`. Null when roles are managed manually. */
+  roleMapping?: Maybe<Scalars['JSON']['output']>;
+  rowId: Scalars['String']['output'];
+  /** Scopes requested from the provider. */
+  scopes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  updatedAt?: Maybe<Scalars['Datetime']['output']>;
+};
+
+/**
+ * A condition to be used against `IdentityProvider` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type IdentityProviderCondition = {
+  /** Checks for equality with the object’s `clientId` field. */
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `createdBy` field. */
+  createdBy?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `discoveryEndpoint` field. */
+  discoveryEndpoint?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `displayName` field. */
+  displayName?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `enabled` field. */
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Checks for equality with the object’s `hasClientSecret` field. */
+  hasClientSecret?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Checks for equality with the object’s `issuer` field. */
+  issuer?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `pkce` field. */
+  pkce?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Checks for equality with the object’s `providerId` field. */
+  providerId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `updatedAt` field. */
+  updatedAt?: InputMaybe<Scalars['Datetime']['input']>;
+};
+
+export type IdentityProviderConfigInput = {
+  allowedDomains?: InputMaybe<Array<Scalars['String']['input']>>;
+  clientId: Scalars['String']['input'];
+  /** Omit or pass null on update to keep the stored secret. */
+  clientSecret?: InputMaybe<Scalars['String']['input']>;
+  discoveryEndpoint?: InputMaybe<Scalars['String']['input']>;
+  displayName: Scalars['String']['input'];
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  issuer: Scalars['String']['input'];
+  pkce?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Stable slug that becomes part of the callback URL; 2 to 63 lowercase letters, digits and dashes. */
+  providerId: Scalars['String']['input'];
+  roleMapping?: InputMaybe<Scalars['JSON']['input']>;
+  scopes?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** A connection to a list of `IdentityProvider` values. */
+export type IdentityProviderConnection = {
+  __typename?: 'IdentityProviderConnection';
+  /** A list of edges which contains the `IdentityProvider` and cursor to aid in pagination. */
+  edges: Array<Maybe<IdentityProviderEdge>>;
+  /** A list of `IdentityProvider` objects. */
+  nodes: Array<Maybe<IdentityProvider>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `IdentityProvider` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `IdentityProvider` edge in the connection. */
+export type IdentityProviderEdge = {
+  __typename?: 'IdentityProviderEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `IdentityProvider` at the end of the edge. */
+  node?: Maybe<IdentityProvider>;
+};
+
+/** Methods to use when ordering `IdentityProvider`. */
+export type IdentityProviderOrderBy =
+  | 'CLIENT_ID_ASC'
+  | 'CLIENT_ID_DESC'
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'CREATED_BY_ASC'
+  | 'CREATED_BY_DESC'
+  | 'DISCOVERY_ENDPOINT_ASC'
+  | 'DISCOVERY_ENDPOINT_DESC'
+  | 'DISPLAY_NAME_ASC'
+  | 'DISPLAY_NAME_DESC'
+  | 'ENABLED_ASC'
+  | 'ENABLED_DESC'
+  | 'HAS_CLIENT_SECRET_ASC'
+  | 'HAS_CLIENT_SECRET_DESC'
+  | 'ISSUER_ASC'
+  | 'ISSUER_DESC'
+  | 'NATURAL'
+  | 'PKCE_ASC'
+  | 'PKCE_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'PROVIDER_ID_ASC'
+  | 'PROVIDER_ID_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'UPDATED_AT_ASC'
+  | 'UPDATED_AT_DESC';
+
+export type IdentityProviderPayload = {
+  __typename?: 'IdentityProviderPayload';
+  identityProvider?: Maybe<IdentityProvider>;
+};
+
 /** A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata. */
 export type ImageAsset = Asset & Node & {
   __typename?: 'ImageAsset';
@@ -2050,6 +2401,389 @@ export type ImageDeliveryInput = {
    */
   widths?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
+
+export type InvitationInput = {
+  email: Scalars['String']['input'];
+  /** Display name; defaults to the part of the email before the @. */
+  name?: InputMaybe<Scalars['String']['input']>;
+  role?: InputMaybe<UserRole>;
+};
+
+export type InviteUserPayload = {
+  __typename?: 'InviteUserPayload';
+  user?: Maybe<ManagedUser>;
+};
+
+/** What the sign-in screen may offer. */
+export type LoginOption = {
+  __typename?: 'LoginOption';
+  passwordSignInEnabled?: Maybe<Scalars['Boolean']['output']>;
+};
+
+export type MachineClientInput = {
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  scopes?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** The secret is returned exactly once and never stored in clear. */
+export type MachineClientSecretPayload = {
+  __typename?: 'MachineClientSecretPayload';
+  client?: Maybe<ManagedOauthClient>;
+  clientSecret: Scalars['String']['output'];
+};
+
+/** An OAuth client as seen by an administrator. Secrets are never readable. Requires the `user_manage` permission (raises otherwise). */
+export type ManagedOauthClient = Node & {
+  __typename?: 'ManagedOauthClient';
+  clientId: Scalars['String']['output'];
+  /** When the client was registered. */
+  createdAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Disabled clients cannot obtain or refresh tokens. */
+  disabled?: Maybe<Scalars['Boolean']['output']>;
+  grantTypes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Whether the client holds a secret that can be rotated. */
+  hasSecret?: Maybe<Scalars['Boolean']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** How the client obtains tokens. */
+  kind?: Maybe<OauthClientKind>;
+  /** Display name. Chosen by the client itself for self-registered clients and not verified. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** Profile of the user who registered the client. Null for provisioned clients. */
+  owner?: Maybe<UserProfile>;
+  /** User who registered the client. Null for provisioned clients. */
+  ownerUserId?: Maybe<Scalars['String']['output']>;
+  redirectUris?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Scopes the client may request; delegated grants are further limited by the consenting user's role. */
+  scopes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** How the client authenticates at the token endpoint; `none` for public clients. */
+  tokenEndpointAuthMethod?: Maybe<Scalars['String']['output']>;
+  updatedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Homepage declared by the client. Null when not declared. */
+  uri?: Maybe<Scalars['String']['output']>;
+};
+
+/**
+ * A condition to be used against `ManagedOauthClient` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type ManagedOauthClientCondition = {
+  /** Checks for equality with the object’s `clientId` field. */
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `disabled` field. */
+  disabled?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Checks for equality with the object’s `hasSecret` field. */
+  hasSecret?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Checks for equality with the object’s `kind` field. */
+  kind?: InputMaybe<OauthClientKind>;
+  /** Checks for equality with the object’s `name` field. */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `ownerUserId` field. */
+  ownerUserId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `tokenEndpointAuthMethod` field. */
+  tokenEndpointAuthMethod?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `updatedAt` field. */
+  updatedAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `uri` field. */
+  uri?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `ManagedOauthClient` values. */
+export type ManagedOauthClientConnection = {
+  __typename?: 'ManagedOauthClientConnection';
+  /** A list of edges which contains the `ManagedOauthClient` and cursor to aid in pagination. */
+  edges: Array<Maybe<ManagedOauthClientEdge>>;
+  /** A list of `ManagedOauthClient` objects. */
+  nodes: Array<Maybe<ManagedOauthClient>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `ManagedOauthClient` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `ManagedOauthClient` edge in the connection. */
+export type ManagedOauthClientEdge = {
+  __typename?: 'ManagedOauthClientEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `ManagedOauthClient` at the end of the edge. */
+  node?: Maybe<ManagedOauthClient>;
+};
+
+/** Methods to use when ordering `ManagedOauthClient`. */
+export type ManagedOauthClientOrderBy =
+  | 'CLIENT_ID_ASC'
+  | 'CLIENT_ID_DESC'
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'DISABLED_ASC'
+  | 'DISABLED_DESC'
+  | 'HAS_SECRET_ASC'
+  | 'HAS_SECRET_DESC'
+  | 'KIND_ASC'
+  | 'KIND_DESC'
+  | 'NAME_ASC'
+  | 'NAME_DESC'
+  | 'NATURAL'
+  | 'OWNER_USER_ID_ASC'
+  | 'OWNER_USER_ID_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'TOKEN_ENDPOINT_AUTH_METHOD_ASC'
+  | 'TOKEN_ENDPOINT_AUTH_METHOD_DESC'
+  | 'UPDATED_AT_ASC'
+  | 'UPDATED_AT_DESC'
+  | 'URI_ASC'
+  | 'URI_DESC';
+
+/** A sign-in session of a managed user. Requires the `user_manage` permission (raises otherwise). */
+export type ManagedSession = Node & {
+  __typename?: 'ManagedSession';
+  createdAt?: Maybe<Scalars['Datetime']['output']>;
+  expiresAt?: Maybe<Scalars['Datetime']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Admin who opened this session on the user's behalf. Null for the user's own sessions. */
+  impersonatedBy?: Maybe<Scalars['String']['output']>;
+  /** Client address recorded at sign-in. Null when unknown. */
+  ipAddress?: Maybe<Scalars['String']['output']>;
+  rowId: Scalars['String']['output'];
+  updatedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Reads a single `ManagedUser` that is related to this `ManagedSession`. */
+  user?: Maybe<ManagedUser>;
+  /** Browser user agent recorded at sign-in. Null when unknown. */
+  userAgent?: Maybe<Scalars['String']['output']>;
+  userId?: Maybe<Scalars['String']['output']>;
+};
+
+/**
+ * A condition to be used against `ManagedSession` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type ManagedSessionCondition = {
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `expiresAt` field. */
+  expiresAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `impersonatedBy` field. */
+  impersonatedBy?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `ipAddress` field. */
+  ipAddress?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `updatedAt` field. */
+  updatedAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `userAgent` field. */
+  userAgent?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `userId` field. */
+  userId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `ManagedSession` values. */
+export type ManagedSessionConnection = {
+  __typename?: 'ManagedSessionConnection';
+  /** A list of edges which contains the `ManagedSession` and cursor to aid in pagination. */
+  edges: Array<Maybe<ManagedSessionEdge>>;
+  /** A list of `ManagedSession` objects. */
+  nodes: Array<Maybe<ManagedSession>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `ManagedSession` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `ManagedSession` edge in the connection. */
+export type ManagedSessionEdge = {
+  __typename?: 'ManagedSessionEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `ManagedSession` at the end of the edge. */
+  node?: Maybe<ManagedSession>;
+};
+
+/** Methods to use when ordering `ManagedSession`. */
+export type ManagedSessionOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'EXPIRES_AT_ASC'
+  | 'EXPIRES_AT_DESC'
+  | 'IMPERSONATED_BY_ASC'
+  | 'IMPERSONATED_BY_DESC'
+  | 'IP_ADDRESS_ASC'
+  | 'IP_ADDRESS_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'UPDATED_AT_ASC'
+  | 'UPDATED_AT_DESC'
+  | 'USER_AGENT_ASC'
+  | 'USER_AGENT_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
+
+/** A user as seen by an administrator. Requires the `user_manage` permission (raises otherwise). */
+export type ManagedUser = Node & {
+  __typename?: 'ManagedUser';
+  /** When a temporary ban ends. Null for permanent bans and unbanned users. */
+  banExpires?: Maybe<Scalars['Datetime']['output']>;
+  /** Reason recorded with the ban. Null when not banned or none was given. */
+  banReason?: Maybe<Scalars['String']['output']>;
+  /** True while a ban is in force. */
+  banned?: Maybe<Scalars['Boolean']['output']>;
+  /** When the user was created or invited. */
+  createdAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Sign-in email address. */
+  email?: Maybe<Scalars['String']['output']>;
+  emailVerified?: Maybe<Scalars['Boolean']['output']>;
+  /** Whether the user can sign in with a password. */
+  hasPassword?: Maybe<Scalars['Boolean']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  image?: Maybe<Scalars['String']['output']>;
+  /** When the newest invitation link stops working. Null once the user has signed in or was never invited by link. */
+  inviteExpiresAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Last session activity. Null when the user never signed in or every session has been purged. */
+  lastSeenAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Identity providers with an account linked to this user. */
+  linkedProviderIds?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Reads and enables pagination through a set of `ManagedSession`. */
+  managedSessionsByUserId: ManagedSessionConnection;
+  /** Display name. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** Application role. Null when the stored role is not one of the known roles. */
+  role?: Maybe<UserRole>;
+  rowId: Scalars['String']['output'];
+  /** Lifecycle status derived from bans, linked accounts and open invitation links. */
+  status?: Maybe<ManagedUserStatus>;
+};
+
+
+/** A user as seen by an administrator. Requires the `user_manage` permission (raises otherwise). */
+export type ManagedUserManagedSessionsByUserIdArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<ManagedSessionCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<ManagedSessionOrderBy>>;
+};
+
+/**
+ * A condition to be used against `ManagedUser` object types. All fields are tested
+ * for equality and combined with a logical ‘and.’
+ */
+export type ManagedUserCondition = {
+  /** Checks for equality with the object’s `banExpires` field. */
+  banExpires?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `banReason` field. */
+  banReason?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `banned` field. */
+  banned?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `email` field. */
+  email?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `emailVerified` field. */
+  emailVerified?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Checks for equality with the object’s `hasPassword` field. */
+  hasPassword?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Checks for equality with the object’s `image` field. */
+  image?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `inviteExpiresAt` field. */
+  inviteExpiresAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `lastSeenAt` field. */
+  lastSeenAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `name` field. */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `role` field. */
+  role?: InputMaybe<UserRole>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `status` field. */
+  status?: InputMaybe<ManagedUserStatus>;
+};
+
+/** A connection to a list of `ManagedUser` values. */
+export type ManagedUserConnection = {
+  __typename?: 'ManagedUserConnection';
+  /** A list of edges which contains the `ManagedUser` and cursor to aid in pagination. */
+  edges: Array<Maybe<ManagedUserEdge>>;
+  /** A list of `ManagedUser` objects. */
+  nodes: Array<Maybe<ManagedUser>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `ManagedUser` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `ManagedUser` edge in the connection. */
+export type ManagedUserEdge = {
+  __typename?: 'ManagedUserEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `ManagedUser` at the end of the edge. */
+  node?: Maybe<ManagedUser>;
+};
+
+/** Methods to use when ordering `ManagedUser`. */
+export type ManagedUserOrderBy =
+  | 'BANNED_ASC'
+  | 'BANNED_DESC'
+  | 'BAN_EXPIRES_ASC'
+  | 'BAN_EXPIRES_DESC'
+  | 'BAN_REASON_ASC'
+  | 'BAN_REASON_DESC'
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'EMAIL_ASC'
+  | 'EMAIL_DESC'
+  | 'EMAIL_VERIFIED_ASC'
+  | 'EMAIL_VERIFIED_DESC'
+  | 'HAS_PASSWORD_ASC'
+  | 'HAS_PASSWORD_DESC'
+  | 'IMAGE_ASC'
+  | 'IMAGE_DESC'
+  | 'INVITE_EXPIRES_AT_ASC'
+  | 'INVITE_EXPIRES_AT_DESC'
+  | 'LAST_SEEN_AT_ASC'
+  | 'LAST_SEEN_AT_DESC'
+  | 'NAME_ASC'
+  | 'NAME_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROLE_ASC'
+  | 'ROLE_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'STATUS_ASC'
+  | 'STATUS_DESC';
+
+/** Sort field for the user administration listing. */
+export type ManagedUserSort =
+  | 'created_at'
+  | 'email'
+  | 'last_seen_at'
+  | 'name'
+  | 'role'
+  | 'status';
+
+/**
+ * Lifecycle of a managed user: `invited` while the invitation link is valid,
+ * `invite_expired` once it lapsed without a sign-in, `banned` while a ban is in
+ * force, otherwise `active`.
+ */
+export type ManagedUserStatus =
+  | 'active'
+  | 'banned'
+  | 'invite_expired'
+  | 'invited';
 
 /** All input for the `moveAssetNode` mutation. */
 export type MoveAssetNodeInput = {
@@ -2199,6 +2933,8 @@ export type Mutation = {
   addTemplateNode?: Maybe<AddTemplateNodePayload>;
   /** Creates a new tree node under the given parent. Pass `null` as parent to create a root-level node. `pNodeType` must be `document` (default) or `folder`. Folders are URL-transparent and do not contribute to descendant `slugPath`s. */
   addTreeNode?: Maybe<AddTreeNodePayload>;
+  /** Bans a user, ends their sessions and revokes their delegated tokens. `pExpiresAt` null means until unbanned. Refused for your own account and for the last active admin. Requires the `user_manage` permission. */
+  banUser?: Maybe<BanUserPayload>;
   /**
    * Completes the multipart upload in storage; verification happens in
    * `finalizeAssetUpload`.
@@ -2223,6 +2959,10 @@ export type Mutation = {
   createDocumentVariant?: Maybe<CreateDocumentVariantPayload>;
   /** Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document's id, so a collaboration room keyed by that id resolves to it; later variants do not. */
   createDocumentWithContent?: Maybe<CreateDocumentWithContentPayload>;
+  /** Registers an OpenID Connect provider; endpoints are read from the issuer's discovery document. Requires the `user_manage` permission. */
+  createIdentityProvider?: Maybe<IdentityProviderPayload>;
+  /** Creates a client_credentials client. Requires the `user_manage` permission. */
+  createMachineClient?: Maybe<MachineClientSecretPayload>;
   /** Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; compute it from the target parent's existing children, since the `a0` default collides with every other symbol created without one. */
   createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
   /** Returns the caller's open draft publish, creating one if none exists. */
@@ -2235,17 +2975,25 @@ export type Mutation = {
   deleteDocumentById?: Maybe<DeleteDocumentPayload>;
   /** Deletes a variant; refuses to remove a document's last remaining variant. */
   deleteDocumentVariant?: Maybe<DeleteDocumentVariantPayload>;
+  /** Removes a provider and unlinks every account that used it. Refused when password sign-in is off and this was the last provider an admin can use. Requires the `user_manage` permission. */
+  deleteIdentityProvider?: Maybe<DeleteIdentityProviderPayload>;
+  /** Deletes a client together with its tokens and consents. Requires the `user_manage` permission. */
+  deleteOauthClient?: Maybe<DeleteOauthClientPayload>;
   /** Deletes a symbol tree node. All descendant nodes are removed via cascade. */
   deleteSymbolNode?: Maybe<DeleteSymbolNodePayload>;
   /** Deletes a template tree node. All descendant nodes are removed via cascade. */
   deleteTemplateNode?: Maybe<DeleteTemplateNodePayload>;
   /** Deletes a page node. All descendant nodes are removed via cascade. */
   deleteTreeNode?: Maybe<DeleteTreeNodePayload>;
+  /** Permanently deletes a user together with their sessions, linked accounts and passkeys; content they created keeps its data but loses the attribution. Refused for your own account and for the last active admin. Requires the `user_manage` permission. */
+  deleteUser?: Maybe<DeleteUserPayload>;
   /**
    * Verifies the uploaded bytes and moves the asset to `uploaded`,
    * enqueueing processing. Idempotent.
    */
   finalizeAssetUpload?: Maybe<FinalizeAssetUploadPayload>;
+  /** Creates a user without a password and emails an invitation. Requires the `user_manage` permission. */
+  inviteUser?: Maybe<InviteUserPayload>;
   /** Moves an asset tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveAssetNode?: Maybe<MoveAssetNodePayload>;
   /** Moves a symbol tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
@@ -2286,6 +3034,8 @@ export type Mutation = {
   reorderTemplateNode?: Maybe<ReorderTemplateNodePayload>;
   /** Updates the order index of a page node to change its position among siblings. */
   reorderTreeNode?: Maybe<ReorderTreeNodePayload>;
+  /** Replaces the pending invitation link and emails it again. Requires the `user_manage` permission. */
+  resendInvite?: Maybe<InviteUserPayload>;
   /** Restores a deleted symbol node and its subtree, relinking the surviving document. */
   restoreDeletedSymbolNode?: Maybe<RestoreDeletedSymbolNodePayload>;
   /** Restores a deleted template node, relinking the surviving document. */
@@ -2303,18 +3053,36 @@ export type Mutation = {
   revertPublishOperation?: Maybe<RevertPublishOperationPayload>;
   /** Reverts an applied symbol-tree operation, queuing the inverse operation into the draft. */
   revertSymbolPublishOperation?: Maybe<RevertSymbolPublishOperationPayload>;
+  /** Withdraws a pending invitation by deleting the invited user. Refused once the user has signed in. Requires the `user_manage` permission. */
+  revokeInvite?: Maybe<RevokeInvitePayload>;
+  /** Ends every session of a user and revokes their delegated tokens; returns the number of sessions ended. Requires the `user_manage` permission. */
+  revokeUserSessions?: Maybe<RevokeUserSessionsPayload>;
+  /** Replaces a client's secret. Requires the `user_manage` permission. */
+  rotateClientSecret?: Maybe<MachineClientSecretPayload>;
+  /** Enables or disables sign-in through a provider. Disabling is refused when password sign-in is off and this was the last provider an admin can use. Requires the `user_manage` permission. */
+  setIdentityProviderEnabled?: Maybe<SetIdentityProviderEnabledPayload>;
+  /** Disables or re-enables a client; disabling also revokes its outstanding tokens. Requires the `user_manage` permission. */
+  setOauthClientDisabled?: Maybe<SetOauthClientDisabledPayload>;
+  /** Changes a user's role. Refused for your own account and when it would demote the last active admin. Requires the `user_manage` permission. */
+  setUserRole?: Maybe<SetUserRolePayload>;
   /** Presigns the upload of a single multipart part. */
   signAssetPart?: Maybe<SignAssetPartPayload>;
   /** Submits a draft publish for immediate apply. `pOpIds` null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit. */
   submitPublish?: Maybe<SubmitPublishPayload>;
+  /** Lifts a ban. Requires the `user_manage` permission. */
+  unbanUser?: Maybe<UnbanUserPayload>;
   /** Replaces the user-editable metadata of an asset: alt text (null clears it), tags and custom fields. */
   updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
+  /** Switches email and password sign-in on or off. Switching it off is refused while `passwordSignInBlockers` is not empty. Requires the `user_manage` permission. */
+  updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
   /** Updates a single `Document` using a unique key and a patch. */
   updateDocument?: Maybe<UpdateDocumentPayload>;
   /** Updates a single `Document` using its globally unique id and a patch. */
   updateDocumentById?: Maybe<UpdateDocumentPayload>;
   /** Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`. */
   updateDocumentVariantSettings?: Maybe<UpdateDocumentVariantSettingsPayload>;
+  /** Rewrites a provider's configuration. Requires the `user_manage` permission. */
+  updateIdentityProvider?: Maybe<IdentityProviderPayload>;
 };
 
 
@@ -2345,6 +3113,12 @@ export type MutationAddTemplateNodeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationAddTreeNodeArgs = {
   input: AddTreeNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationBanUserArgs = {
+  input: BanUserInput;
 };
 
 
@@ -2393,6 +3167,18 @@ export type MutationCreateDocumentWithContentArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateIdentityProviderArgs = {
+  input: IdentityProviderConfigInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateMachineClientArgs = {
+  input: MachineClientInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateSymbolWithDocumentArgs = {
   input: CreateSymbolWithDocumentInput;
 };
@@ -2429,6 +3215,18 @@ export type MutationDeleteDocumentVariantArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationDeleteIdentityProviderArgs = {
+  input: DeleteIdentityProviderInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationDeleteOauthClientArgs = {
+  input: DeleteOauthClientInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteSymbolNodeArgs = {
   input: DeleteSymbolNodeInput;
 };
@@ -2447,8 +3245,20 @@ export type MutationDeleteTreeNodeArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationDeleteUserArgs = {
+  input: DeleteUserInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationFinalizeAssetUploadArgs = {
   assetId: Scalars['UUID']['input'];
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationInviteUserArgs = {
+  input: InvitationInput;
 };
 
 
@@ -2573,6 +3383,12 @@ export type MutationReorderTreeNodeArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationResendInviteArgs = {
+  userId: Scalars['String']['input'];
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationRestoreDeletedSymbolNodeArgs = {
   input: RestoreDeletedSymbolNodeInput;
 };
@@ -2615,6 +3431,42 @@ export type MutationRevertSymbolPublishOperationArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationRevokeInviteArgs = {
+  input: RevokeInviteInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationRevokeUserSessionsArgs = {
+  input: RevokeUserSessionsInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationRotateClientSecretArgs = {
+  clientId: Scalars['String']['input'];
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationSetIdentityProviderEnabledArgs = {
+  input: SetIdentityProviderEnabledInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationSetOauthClientDisabledArgs = {
+  input: SetOauthClientDisabledInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationSetUserRoleArgs = {
+  input: SetUserRoleInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationSignAssetPartArgs = {
   assetId: Scalars['UUID']['input'];
   partNumber: Scalars['Int']['input'];
@@ -2629,8 +3481,20 @@ export type MutationSubmitPublishArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationUnbanUserArgs = {
+  input: UnbanUserInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationUpdateAssetMetadataArgs = {
   input: UpdateAssetMetadataInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpdateAuthSettingsArgs = {
+  input: UpdateAuthSettingsInput;
 };
 
 
@@ -2651,11 +3515,28 @@ export type MutationUpdateDocumentVariantSettingsArgs = {
   input: UpdateDocumentVariantSettingsInput;
 };
 
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpdateIdentityProviderArgs = {
+  id: Scalars['String']['input'];
+  input: IdentityProviderConfigInput;
+};
+
 /** An object with a globally unique `ID`. */
 export type Node = {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
 };
+
+/**
+ * `machine` clients authenticate with their own credentials (client_credentials),
+ * `app` clients act on behalf of a consenting user, `self_registered` clients
+ * registered themselves dynamically (for example MCP connectors).
+ */
+export type OauthClientKind =
+  | 'app'
+  | 'machine'
+  | 'self_registered';
 
 /** Public profile of an OAuth client. `name` is chosen by the client at registration and is not verified. */
 export type OauthClientProfile = {
@@ -2832,6 +3713,14 @@ export type PageNodeResolvedDocumentArgs = {
   variantId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
+/**
+ * Why password sign-in cannot be switched off right now: no identity provider is
+ * enabled, or no active admin has an account linked to an enabled provider.
+ */
+export type PasswordSignInBlocker =
+  | 'no_admin_with_external_account'
+  | 'no_enabled_provider';
+
 /** Catalogue of application permissions. Each value names a resource and the action it allows, as `resource_action`. */
 export type Permission =
   | 'asset_read'
@@ -2841,7 +3730,37 @@ export type Permission =
   | 'content_read_published'
   | 'content_write'
   | 'document_publish'
-  | 'publish_read';
+  | 'publish_read'
+  | 'user_manage';
+
+/** An enabled identity provider as offered on the sign-in screen. */
+export type PublicIdentityProvider = {
+  __typename?: 'PublicIdentityProvider';
+  displayName?: Maybe<Scalars['String']['output']>;
+  providerId?: Maybe<Scalars['String']['output']>;
+};
+
+/** A connection to a list of `PublicIdentityProvider` values. */
+export type PublicIdentityProviderConnection = {
+  __typename?: 'PublicIdentityProviderConnection';
+  /** A list of edges which contains the `PublicIdentityProvider` and cursor to aid in pagination. */
+  edges: Array<Maybe<PublicIdentityProviderEdge>>;
+  /** A list of `PublicIdentityProvider` objects. */
+  nodes: Array<Maybe<PublicIdentityProvider>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `PublicIdentityProvider` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `PublicIdentityProvider` edge in the connection. */
+export type PublicIdentityProviderEdge = {
+  __typename?: 'PublicIdentityProviderEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `PublicIdentityProvider` at the end of the edge. */
+  node?: Maybe<PublicIdentityProvider>;
+};
 
 /** The unit of editor intent that groups operations to apply atomically, like a git commit. */
 export type Publish = Node & {
@@ -3536,6 +4455,12 @@ export type Query = Node & {
   assetUploadParts: Array<AssetUploadPart>;
   /** Reads and enables pagination through a set of `Asset`. */
   assets?: Maybe<AssetConnection>;
+  /** Get a single `AuditAdminDetail`. */
+  auditAdminDetail?: Maybe<AuditAdminDetail>;
+  /** Reads a single `AuditAdminDetail` using its globally unique `ID`. */
+  auditAdminDetailById?: Maybe<AuditAdminDetail>;
+  /** Reads and enables pagination through a set of `AuditAdminDetail`. */
+  auditAdminDetails?: Maybe<AuditAdminDetailConnection>;
   /** Reads and enables pagination through a set of `AuditLog`. */
   auditLogs?: Maybe<AuditLogConnection>;
   /** Get a single `AuditPublishDetail`. */
@@ -3550,6 +4475,8 @@ export type Query = Node & {
   auditTemplateDetailById?: Maybe<AuditTemplateDetail>;
   /** Reads and enables pagination through a set of `AuditTemplateDetail`. */
   auditTemplateDetails?: Maybe<AuditTemplateDetailConnection>;
+  /** The site login settings. Requires the `user_manage` permission (raises otherwise). */
+  currentAuthSettings?: Maybe<AuthSetting>;
   /** The OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token. */
   currentClient?: Maybe<OauthClientProfile>;
   /** Returns the OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token. */
@@ -3610,12 +4537,38 @@ export type Query = Node & {
   hasPermission?: Maybe<Scalars['Boolean']['output']>;
   /** The root query type must be a `Node` to work well with Relay 1 mutations. This just resolves to `query`. */
   id: Scalars['ID']['output'];
+  /** Get a single `IdentityProvider`. */
+  identityProvider?: Maybe<IdentityProvider>;
+  /** Reads a single `IdentityProvider` using its globally unique `ID`. */
+  identityProviderById?: Maybe<IdentityProvider>;
+  /** Reads and enables pagination through a set of `IdentityProvider`. */
+  identityProviders?: Maybe<IdentityProviderConnection>;
   /** Reads a single `ImageAsset` using its globally unique `ID`. */
   imageAssetById?: Maybe<ImageAsset>;
   /** Returns true if the current session has an authenticated user. */
   isAuthenticated?: Maybe<Scalars['Boolean']['output']>;
   /** The most recently submitted publish (pending/applying/applied/failed), or null. */
   latestSubmittedPublish?: Maybe<Publish>;
+  /** Sign-in options for the login screen. Readable without a session. */
+  loginOptions?: Maybe<LoginOption>;
+  /** Get a single `ManagedOauthClient`. */
+  managedOauthClient?: Maybe<ManagedOauthClient>;
+  /** Reads a single `ManagedOauthClient` using its globally unique `ID`. */
+  managedOauthClientById?: Maybe<ManagedOauthClient>;
+  /** Reads and enables pagination through a set of `ManagedOauthClient`. */
+  managedOauthClients?: Maybe<ManagedOauthClientConnection>;
+  /** Get a single `ManagedSession`. */
+  managedSession?: Maybe<ManagedSession>;
+  /** Reads a single `ManagedSession` using its globally unique `ID`. */
+  managedSessionById?: Maybe<ManagedSession>;
+  /** Reads and enables pagination through a set of `ManagedSession`. */
+  managedSessions?: Maybe<ManagedSessionConnection>;
+  /** Get a single `ManagedUser`. */
+  managedUser?: Maybe<ManagedUser>;
+  /** Reads a single `ManagedUser` using its globally unique `ID`. */
+  managedUserById?: Maybe<ManagedUser>;
+  /** Reads and enables pagination through a set of `ManagedUser`. */
+  managedUsers?: Maybe<ManagedUserConnection>;
   /** Fetches an object given its globally unique `ID`. */
   node?: Maybe<Node>;
   /** The user who deleted this document. */
@@ -3624,6 +4577,8 @@ export type Query = Node & {
   orphanedDocuments?: Maybe<OrphanedDocumentConnection>;
   /** Reads a single `PageNode` using its globally unique `ID`. */
   pageNodeById?: Maybe<PageNode>;
+  /** Enabled identity providers for the sign-in screen. Readable without a session. */
+  publicIdentityProviders?: Maybe<PublicIdentityProviderConnection>;
   /** Get a single `Publish`. */
   publish?: Maybe<Publish>;
   /** Reads a single `Publish` using its globally unique `ID`. */
@@ -3699,6 +4654,8 @@ export type Query = Node & {
   resolveTemplatePath?: Maybe<TemplateTree>;
   /** Resolves a URL path (e.g. `/products/widgets`) to a page node. Leading and trailing slashes are stripped; the remainder matches `slugPath` verbatim (URL-form text). */
   resolveTreePath?: Maybe<DocumentTree>;
+  /** Users whose name or email starts with the given words (every word must match), optionally narrowed by role and status. Requires the `user_manage` permission (raises otherwise). */
+  searchManagedUsers?: Maybe<ManagedUserConnection>;
   /** Reads a single `Symbol` using its globally unique `ID`. */
   symbolById?: Maybe<Symbol>;
   /** Returns the direct children of a symbol tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
@@ -3830,6 +4787,30 @@ export type QueryAssetsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<AssetOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditAdminDetailArgs = {
+  auditId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditAdminDetailByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditAdminDetailsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AuditAdminDetailCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AuditAdminDetailOrderBy>>;
 };
 
 
@@ -4076,8 +5057,104 @@ export type QueryHasPermissionArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryIdentityProviderArgs = {
+  rowId: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryIdentityProviderByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryIdentityProvidersArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<IdentityProviderCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<IdentityProviderOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryImageAssetByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryManagedOauthClientArgs = {
+  clientId: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryManagedOauthClientByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryManagedOauthClientsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<ManagedOauthClientCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<ManagedOauthClientOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryManagedSessionArgs = {
+  rowId: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryManagedSessionByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryManagedSessionsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<ManagedSessionCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<ManagedSessionOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryManagedUserArgs = {
+  rowId: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryManagedUserByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryManagedUsersArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<ManagedUserCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<ManagedUserOrderBy>>;
 };
 
 
@@ -4104,6 +5181,14 @@ export type QueryOrphanedDocumentsArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryPageNodeByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublicIdentityProvidersArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -4286,6 +5371,19 @@ export type QueryResolveTemplatePathArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryResolveTreePathArgs = {
   pUrlPath: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QuerySearchManagedUsersArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pDesc?: InputMaybe<Scalars['Boolean']['input']>;
+  pQuery?: InputMaybe<Scalars['String']['input']>;
+  pRole?: InputMaybe<UserRole>;
+  pSort?: InputMaybe<ManagedUserSort>;
+  pStatus?: InputMaybe<ManagedUserStatus>;
 };
 
 
@@ -5046,6 +6144,148 @@ export type RevertSymbolPublishOperationPayloadSymbolTreeEdgeArgs = {
   orderBy?: Array<SymbolTreeOrderBy>;
 };
 
+/** All input for the `revokeInvite` mutation. */
+export type RevokeInviteInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pUserId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `revokeInvite` mutation. */
+export type RevokeInvitePayload = {
+  __typename?: 'RevokeInvitePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['Boolean']['output']>;
+};
+
+/** All input for the `revokeUserSessions` mutation. */
+export type RevokeUserSessionsInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pUserId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `revokeUserSessions` mutation. */
+export type RevokeUserSessionsPayload = {
+  __typename?: 'RevokeUserSessionsPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['Int']['output']>;
+};
+
+/** All input for the `setIdentityProviderEnabled` mutation. */
+export type SetIdentityProviderEnabledInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  pId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `setIdentityProviderEnabled` mutation. */
+export type SetIdentityProviderEnabledPayload = {
+  __typename?: 'SetIdentityProviderEnabledPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `IdentityProvider`. May be used by Relay 1. */
+  identityProviderEdge?: Maybe<IdentityProviderEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<IdentityProvider>;
+};
+
+
+/** The output of our `setIdentityProviderEnabled` mutation. */
+export type SetIdentityProviderEnabledPayloadIdentityProviderEdgeArgs = {
+  orderBy?: Array<IdentityProviderOrderBy>;
+};
+
+/** All input for the `setOauthClientDisabled` mutation. */
+export type SetOauthClientDisabledInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pClientId?: InputMaybe<Scalars['String']['input']>;
+  pDisabled?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** The output of our `setOauthClientDisabled` mutation. */
+export type SetOauthClientDisabledPayload = {
+  __typename?: 'SetOauthClientDisabledPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `ManagedOauthClient`. May be used by Relay 1. */
+  managedOauthClientEdge?: Maybe<ManagedOauthClientEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<ManagedOauthClient>;
+};
+
+
+/** The output of our `setOauthClientDisabled` mutation. */
+export type SetOauthClientDisabledPayloadManagedOauthClientEdgeArgs = {
+  orderBy?: Array<ManagedOauthClientOrderBy>;
+};
+
+/** All input for the `setUserRole` mutation. */
+export type SetUserRoleInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pRole?: InputMaybe<UserRole>;
+  pUserId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `setUserRole` mutation. */
+export type SetUserRolePayload = {
+  __typename?: 'SetUserRolePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `ManagedUser`. May be used by Relay 1. */
+  managedUserEdge?: Maybe<ManagedUserEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<ManagedUser>;
+};
+
+
+/** The output of our `setUserRole` mutation. */
+export type SetUserRolePayloadManagedUserEdgeArgs = {
+  orderBy?: Array<ManagedUserOrderBy>;
+};
+
 export type SignAssetPartPayload = {
   __typename?: 'SignAssetPartPayload';
   expiresAt: Scalars['Datetime']['output'];
@@ -5637,6 +6877,37 @@ export type TemplateTreeOrderBy =
   | 'SORT_PATH_ASC'
   | 'SORT_PATH_DESC';
 
+/** All input for the `unbanUser` mutation. */
+export type UnbanUserInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pUserId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `unbanUser` mutation. */
+export type UnbanUserPayload = {
+  __typename?: 'UnbanUserPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `ManagedUser`. May be used by Relay 1. */
+  managedUserEdge?: Maybe<ManagedUserEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<ManagedUser>;
+};
+
+
+/** The output of our `unbanUser` mutation. */
+export type UnbanUserPayloadManagedUserEdgeArgs = {
+  orderBy?: Array<ManagedUserOrderBy>;
+};
+
 /** All input for the `updateAssetMetadata` mutation. */
 export type UpdateAssetMetadataInput = {
   /**
@@ -5669,6 +6940,29 @@ export type UpdateAssetMetadataPayload = {
 /** The output of our `updateAssetMetadata` mutation. */
 export type UpdateAssetMetadataPayloadAssetEdgeArgs = {
   orderBy?: Array<AssetOrderBy>;
+};
+
+/** All input for the `updateAuthSettings` mutation. */
+export type UpdateAuthSettingsInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pPasswordSignInEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** The output of our `updateAuthSettings` mutation. */
+export type UpdateAuthSettingsPayload = {
+  __typename?: 'UpdateAuthSettingsPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<AuthSetting>;
 };
 
 /** All input for the `updateDocumentById` mutation. */
@@ -5785,6 +7079,12 @@ export type UserProfileEdge = {
   node?: Maybe<UserProfile>;
 };
 
+/** Application role of a user. Mirrors the roles in `src/lib/permissions.ts`. */
+export type UserRole =
+  | 'admin'
+  | 'publisher'
+  | 'user';
+
 /** A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata. */
 export type VideoAsset = Asset & Node & {
   __typename?: 'VideoAsset';
@@ -5854,6 +7154,172 @@ export type VideoAssetAssetTreesArgs = {
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<AssetTreeOrderBy>>;
 };
+
+export type ManagedUserRowFragment = { __typename?: 'ManagedUser', id: string, rowId: string, name?: string | null, email?: string | null, image?: string | null, role?: UserRole | null, status?: ManagedUserStatus | null, banned?: boolean | null, banReason?: string | null, createdAt?: string | null, lastSeenAt?: string | null, hasPassword?: boolean | null, linkedProviderIds?: Array<string | null> | null };
+
+export type AdminUsersQueryVariables = Exact<{
+  query?: InputMaybe<Scalars['String']['input']>;
+  role?: InputMaybe<UserRole>;
+  status?: InputMaybe<ManagedUserStatus>;
+  sort?: InputMaybe<ManagedUserSort>;
+  desc?: InputMaybe<Scalars['Boolean']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+}>;
+
+
+export type AdminUsersQuery = { __typename?: 'Query', searchManagedUsers?: { __typename?: 'ManagedUserConnection', totalCount: number, nodes: Array<{ __typename?: 'ManagedUser', id: string, rowId: string, name?: string | null, email?: string | null, image?: string | null, role?: UserRole | null, status?: ManagedUserStatus | null, banned?: boolean | null, banReason?: string | null, createdAt?: string | null, lastSeenAt?: string | null, hasPassword?: boolean | null, linkedProviderIds?: Array<string | null> | null } | null>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } | null };
+
+export type InviteUserMutationVariables = Exact<{
+  input: InvitationInput;
+}>;
+
+
+export type InviteUserMutation = { __typename?: 'Mutation', inviteUser?: { __typename?: 'InviteUserPayload', user?: { __typename?: 'ManagedUser', id: string, rowId: string, name?: string | null, email?: string | null, image?: string | null, role?: UserRole | null, status?: ManagedUserStatus | null, banned?: boolean | null, banReason?: string | null, createdAt?: string | null, lastSeenAt?: string | null, hasPassword?: boolean | null, linkedProviderIds?: Array<string | null> | null } | null } | null };
+
+export type ResendInviteMutationVariables = Exact<{
+  userId: Scalars['String']['input'];
+}>;
+
+
+export type ResendInviteMutation = { __typename?: 'Mutation', resendInvite?: { __typename?: 'InviteUserPayload', user?: { __typename?: 'ManagedUser', id: string, rowId: string, name?: string | null, email?: string | null, image?: string | null, role?: UserRole | null, status?: ManagedUserStatus | null, banned?: boolean | null, banReason?: string | null, createdAt?: string | null, lastSeenAt?: string | null, hasPassword?: boolean | null, linkedProviderIds?: Array<string | null> | null } | null } | null };
+
+export type RevokeInviteMutationVariables = Exact<{
+  userId: Scalars['String']['input'];
+}>;
+
+
+export type RevokeInviteMutation = { __typename?: 'Mutation', revokeInvite?: { __typename?: 'RevokeInvitePayload', result?: boolean | null } | null };
+
+export type SetUserRoleMutationVariables = Exact<{
+  userId: Scalars['String']['input'];
+  role: UserRole;
+}>;
+
+
+export type SetUserRoleMutation = { __typename?: 'Mutation', setUserRole?: { __typename?: 'SetUserRolePayload', result?: { __typename?: 'ManagedUser', id: string, rowId: string, name?: string | null, email?: string | null, image?: string | null, role?: UserRole | null, status?: ManagedUserStatus | null, banned?: boolean | null, banReason?: string | null, createdAt?: string | null, lastSeenAt?: string | null, hasPassword?: boolean | null, linkedProviderIds?: Array<string | null> | null } | null } | null };
+
+export type BanUserMutationVariables = Exact<{
+  userId: Scalars['String']['input'];
+  reason?: InputMaybe<Scalars['String']['input']>;
+  expiresAt?: InputMaybe<Scalars['Datetime']['input']>;
+}>;
+
+
+export type BanUserMutation = { __typename?: 'Mutation', banUser?: { __typename?: 'BanUserPayload', result?: { __typename?: 'ManagedUser', id: string, rowId: string, name?: string | null, email?: string | null, image?: string | null, role?: UserRole | null, status?: ManagedUserStatus | null, banned?: boolean | null, banReason?: string | null, createdAt?: string | null, lastSeenAt?: string | null, hasPassword?: boolean | null, linkedProviderIds?: Array<string | null> | null } | null } | null };
+
+export type UnbanUserMutationVariables = Exact<{
+  userId: Scalars['String']['input'];
+}>;
+
+
+export type UnbanUserMutation = { __typename?: 'Mutation', unbanUser?: { __typename?: 'UnbanUserPayload', result?: { __typename?: 'ManagedUser', id: string, rowId: string, name?: string | null, email?: string | null, image?: string | null, role?: UserRole | null, status?: ManagedUserStatus | null, banned?: boolean | null, banReason?: string | null, createdAt?: string | null, lastSeenAt?: string | null, hasPassword?: boolean | null, linkedProviderIds?: Array<string | null> | null } | null } | null };
+
+export type RevokeUserSessionsMutationVariables = Exact<{
+  userId: Scalars['String']['input'];
+}>;
+
+
+export type RevokeUserSessionsMutation = { __typename?: 'Mutation', revokeUserSessions?: { __typename?: 'RevokeUserSessionsPayload', result?: number | null } | null };
+
+export type DeleteUserMutationVariables = Exact<{
+  userId: Scalars['String']['input'];
+}>;
+
+
+export type DeleteUserMutation = { __typename?: 'Mutation', deleteUser?: { __typename?: 'DeleteUserPayload', result?: boolean | null } | null };
+
+export type IdentityProviderRowFragment = { __typename?: 'IdentityProvider', id: string, rowId: string, providerId?: string | null, displayName?: string | null, issuer?: string | null, enabled?: boolean | null, allowedDomains?: Array<string | null> | null, roleMapping?: unknown | null, clientId?: string | null, hasClientSecret?: boolean | null, scopes?: Array<string | null> | null, pkce?: boolean | null, callbackUrl: string };
+
+export type AdminIdentityProvidersQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AdminIdentityProvidersQuery = { __typename?: 'Query', identityProviders?: { __typename?: 'IdentityProviderConnection', nodes: Array<{ __typename?: 'IdentityProvider', id: string, rowId: string, providerId?: string | null, displayName?: string | null, issuer?: string | null, enabled?: boolean | null, allowedDomains?: Array<string | null> | null, roleMapping?: unknown | null, clientId?: string | null, hasClientSecret?: boolean | null, scopes?: Array<string | null> | null, pkce?: boolean | null, callbackUrl: string } | null> } | null };
+
+export type CreateIdentityProviderMutationVariables = Exact<{
+  input: IdentityProviderConfigInput;
+}>;
+
+
+export type CreateIdentityProviderMutation = { __typename?: 'Mutation', createIdentityProvider?: { __typename?: 'IdentityProviderPayload', identityProvider?: { __typename?: 'IdentityProvider', id: string, rowId: string, providerId?: string | null, displayName?: string | null, issuer?: string | null, enabled?: boolean | null, allowedDomains?: Array<string | null> | null, roleMapping?: unknown | null, clientId?: string | null, hasClientSecret?: boolean | null, scopes?: Array<string | null> | null, pkce?: boolean | null, callbackUrl: string } | null } | null };
+
+export type UpdateIdentityProviderMutationVariables = Exact<{
+  id: Scalars['String']['input'];
+  input: IdentityProviderConfigInput;
+}>;
+
+
+export type UpdateIdentityProviderMutation = { __typename?: 'Mutation', updateIdentityProvider?: { __typename?: 'IdentityProviderPayload', identityProvider?: { __typename?: 'IdentityProvider', id: string, rowId: string, providerId?: string | null, displayName?: string | null, issuer?: string | null, enabled?: boolean | null, allowedDomains?: Array<string | null> | null, roleMapping?: unknown | null, clientId?: string | null, hasClientSecret?: boolean | null, scopes?: Array<string | null> | null, pkce?: boolean | null, callbackUrl: string } | null } | null };
+
+export type SetIdentityProviderEnabledMutationVariables = Exact<{
+  id: Scalars['String']['input'];
+  enabled: Scalars['Boolean']['input'];
+}>;
+
+
+export type SetIdentityProviderEnabledMutation = { __typename?: 'Mutation', setIdentityProviderEnabled?: { __typename?: 'SetIdentityProviderEnabledPayload', result?: { __typename?: 'IdentityProvider', id: string, rowId: string, providerId?: string | null, displayName?: string | null, issuer?: string | null, enabled?: boolean | null, allowedDomains?: Array<string | null> | null, roleMapping?: unknown | null, clientId?: string | null, hasClientSecret?: boolean | null, scopes?: Array<string | null> | null, pkce?: boolean | null, callbackUrl: string } | null } | null };
+
+export type DeleteIdentityProviderMutationVariables = Exact<{
+  id: Scalars['String']['input'];
+}>;
+
+
+export type DeleteIdentityProviderMutation = { __typename?: 'Mutation', deleteIdentityProvider?: { __typename?: 'DeleteIdentityProviderPayload', result?: boolean | null } | null };
+
+export type OauthClientRowFragment = { __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+
+export type AdminOauthClientsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AdminOauthClientsQuery = { __typename?: 'Query', managedOauthClients?: { __typename?: 'ManagedOauthClientConnection', nodes: Array<{ __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null> } | null };
+
+export type CreateMachineClientMutationVariables = Exact<{
+  input: MachineClientInput;
+}>;
+
+
+export type CreateMachineClientMutation = { __typename?: 'Mutation', createMachineClient?: { __typename?: 'MachineClientSecretPayload', clientSecret: string, client?: { __typename?: 'ManagedOauthClient', clientId: string, name?: string | null, id: string, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null } | null };
+
+export type RotateClientSecretMutationVariables = Exact<{
+  clientId: Scalars['String']['input'];
+}>;
+
+
+export type RotateClientSecretMutation = { __typename?: 'Mutation', rotateClientSecret?: { __typename?: 'MachineClientSecretPayload', clientSecret: string, client?: { __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null } | null };
+
+export type SetOauthClientDisabledMutationVariables = Exact<{
+  clientId: Scalars['String']['input'];
+  disabled: Scalars['Boolean']['input'];
+}>;
+
+
+export type SetOauthClientDisabledMutation = { __typename?: 'Mutation', setOauthClientDisabled?: { __typename?: 'SetOauthClientDisabledPayload', result?: { __typename?: 'ManagedOauthClient', id: string, clientId: string, name?: string | null, kind?: OauthClientKind | null, disabled?: boolean | null, scopes?: Array<string | null> | null, hasSecret?: boolean | null, createdAt?: string | null, owner?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null } | null } | null };
+
+export type DeleteOauthClientMutationVariables = Exact<{
+  clientId: Scalars['String']['input'];
+}>;
+
+
+export type DeleteOauthClientMutation = { __typename?: 'Mutation', deleteOauthClient?: { __typename?: 'DeleteOauthClientPayload', result?: boolean | null } | null };
+
+export type AuthSettingsRowFragment = { __typename?: 'AuthSetting', passwordSignInEnabled?: boolean | null, passwordSignInBlockers?: Array<PasswordSignInBlocker | null> | null };
+
+export type AdminAuthSettingsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AdminAuthSettingsQuery = { __typename?: 'Query', currentAuthSettings?: { __typename?: 'AuthSetting', passwordSignInEnabled?: boolean | null, passwordSignInBlockers?: Array<PasswordSignInBlocker | null> | null } | null };
+
+export type UpdateAuthSettingsMutationVariables = Exact<{
+  enabled: Scalars['Boolean']['input'];
+}>;
+
+
+export type UpdateAuthSettingsMutation = { __typename?: 'Mutation', updateAuthSettings?: { __typename?: 'UpdateAuthSettingsPayload', result?: { __typename?: 'AuthSetting', passwordSignInEnabled?: boolean | null, passwordSignInBlockers?: Array<PasswordSignInBlocker | null> | null } | null } | null };
+
+export type PublicLoginOptionsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type PublicLoginOptionsQuery = { __typename?: 'Query', loginOptions?: { __typename?: 'LoginOption', passwordSignInEnabled?: boolean | null } | null, publicIdentityProviders?: { __typename?: 'PublicIdentityProviderConnection', nodes: Array<{ __typename?: 'PublicIdentityProvider', providerId?: string | null, displayName?: string | null } | null> } | null };
 
 type AssetTreeRow_AssetFolder_Fragment = { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType };
 
@@ -7378,6 +8844,486 @@ export type AssetFieldPreviewsQueryVariables = Exact<{
 export type AssetFieldPreviewsQuery = { __typename?: 'Query', assetPreviews: Array<{ __typename?: 'AssetPreview', id: string, kind: AssetCategory, mimeType?: string | null, width?: number | null, height?: number | null, thumbhash?: string | null, altText?: string | null, customMetadata?: unknown | null }> };
 
 const blocks = graphql.link('/api/graphql')
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAdminUsersQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { query, role, status, sort, desc, first, after } = variables;
+ *     return HttpResponse.json({
+ *       data: { searchManagedUsers }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAdminUsersQueryBlocks = (resolver: GraphQLResponseResolver<AdminUsersQuery, AdminUsersQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<AdminUsersQuery, AdminUsersQueryVariables>(
+    'AdminUsers',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockInviteUserMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { input } = variables;
+ *     return HttpResponse.json({
+ *       data: { inviteUser }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockInviteUserMutationBlocks = (resolver: GraphQLResponseResolver<InviteUserMutation, InviteUserMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<InviteUserMutation, InviteUserMutationVariables>(
+    'InviteUser',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockResendInviteMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { userId } = variables;
+ *     return HttpResponse.json({
+ *       data: { resendInvite }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockResendInviteMutationBlocks = (resolver: GraphQLResponseResolver<ResendInviteMutation, ResendInviteMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<ResendInviteMutation, ResendInviteMutationVariables>(
+    'ResendInvite',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockRevokeInviteMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { userId } = variables;
+ *     return HttpResponse.json({
+ *       data: { revokeInvite }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockRevokeInviteMutationBlocks = (resolver: GraphQLResponseResolver<RevokeInviteMutation, RevokeInviteMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<RevokeInviteMutation, RevokeInviteMutationVariables>(
+    'RevokeInvite',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockSetUserRoleMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { userId, role } = variables;
+ *     return HttpResponse.json({
+ *       data: { setUserRole }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockSetUserRoleMutationBlocks = (resolver: GraphQLResponseResolver<SetUserRoleMutation, SetUserRoleMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<SetUserRoleMutation, SetUserRoleMutationVariables>(
+    'SetUserRole',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockBanUserMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { userId, reason, expiresAt } = variables;
+ *     return HttpResponse.json({
+ *       data: { banUser }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockBanUserMutationBlocks = (resolver: GraphQLResponseResolver<BanUserMutation, BanUserMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<BanUserMutation, BanUserMutationVariables>(
+    'BanUser',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockUnbanUserMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { userId } = variables;
+ *     return HttpResponse.json({
+ *       data: { unbanUser }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockUnbanUserMutationBlocks = (resolver: GraphQLResponseResolver<UnbanUserMutation, UnbanUserMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<UnbanUserMutation, UnbanUserMutationVariables>(
+    'UnbanUser',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockRevokeUserSessionsMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { userId } = variables;
+ *     return HttpResponse.json({
+ *       data: { revokeUserSessions }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockRevokeUserSessionsMutationBlocks = (resolver: GraphQLResponseResolver<RevokeUserSessionsMutation, RevokeUserSessionsMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<RevokeUserSessionsMutation, RevokeUserSessionsMutationVariables>(
+    'RevokeUserSessions',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockDeleteUserMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { userId } = variables;
+ *     return HttpResponse.json({
+ *       data: { deleteUser }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockDeleteUserMutationBlocks = (resolver: GraphQLResponseResolver<DeleteUserMutation, DeleteUserMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<DeleteUserMutation, DeleteUserMutationVariables>(
+    'DeleteUser',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAdminIdentityProvidersQueryBlocks(
+ *   ({ query, variables }) => {
+ *     return HttpResponse.json({
+ *       data: { identityProviders }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAdminIdentityProvidersQueryBlocks = (resolver: GraphQLResponseResolver<AdminIdentityProvidersQuery, AdminIdentityProvidersQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<AdminIdentityProvidersQuery, AdminIdentityProvidersQueryVariables>(
+    'AdminIdentityProviders',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockCreateIdentityProviderMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { input } = variables;
+ *     return HttpResponse.json({
+ *       data: { createIdentityProvider }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockCreateIdentityProviderMutationBlocks = (resolver: GraphQLResponseResolver<CreateIdentityProviderMutation, CreateIdentityProviderMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<CreateIdentityProviderMutation, CreateIdentityProviderMutationVariables>(
+    'CreateIdentityProvider',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockUpdateIdentityProviderMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { id, input } = variables;
+ *     return HttpResponse.json({
+ *       data: { updateIdentityProvider }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockUpdateIdentityProviderMutationBlocks = (resolver: GraphQLResponseResolver<UpdateIdentityProviderMutation, UpdateIdentityProviderMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<UpdateIdentityProviderMutation, UpdateIdentityProviderMutationVariables>(
+    'UpdateIdentityProvider',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockSetIdentityProviderEnabledMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { id, enabled } = variables;
+ *     return HttpResponse.json({
+ *       data: { setIdentityProviderEnabled }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockSetIdentityProviderEnabledMutationBlocks = (resolver: GraphQLResponseResolver<SetIdentityProviderEnabledMutation, SetIdentityProviderEnabledMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<SetIdentityProviderEnabledMutation, SetIdentityProviderEnabledMutationVariables>(
+    'SetIdentityProviderEnabled',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockDeleteIdentityProviderMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { id } = variables;
+ *     return HttpResponse.json({
+ *       data: { deleteIdentityProvider }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockDeleteIdentityProviderMutationBlocks = (resolver: GraphQLResponseResolver<DeleteIdentityProviderMutation, DeleteIdentityProviderMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<DeleteIdentityProviderMutation, DeleteIdentityProviderMutationVariables>(
+    'DeleteIdentityProvider',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAdminOauthClientsQueryBlocks(
+ *   ({ query, variables }) => {
+ *     return HttpResponse.json({
+ *       data: { managedOauthClients }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAdminOauthClientsQueryBlocks = (resolver: GraphQLResponseResolver<AdminOauthClientsQuery, AdminOauthClientsQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<AdminOauthClientsQuery, AdminOauthClientsQueryVariables>(
+    'AdminOauthClients',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockCreateMachineClientMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { input } = variables;
+ *     return HttpResponse.json({
+ *       data: { createMachineClient }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockCreateMachineClientMutationBlocks = (resolver: GraphQLResponseResolver<CreateMachineClientMutation, CreateMachineClientMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<CreateMachineClientMutation, CreateMachineClientMutationVariables>(
+    'CreateMachineClient',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockRotateClientSecretMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { clientId } = variables;
+ *     return HttpResponse.json({
+ *       data: { rotateClientSecret }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockRotateClientSecretMutationBlocks = (resolver: GraphQLResponseResolver<RotateClientSecretMutation, RotateClientSecretMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<RotateClientSecretMutation, RotateClientSecretMutationVariables>(
+    'RotateClientSecret',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockSetOauthClientDisabledMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { clientId, disabled } = variables;
+ *     return HttpResponse.json({
+ *       data: { setOauthClientDisabled }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockSetOauthClientDisabledMutationBlocks = (resolver: GraphQLResponseResolver<SetOauthClientDisabledMutation, SetOauthClientDisabledMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<SetOauthClientDisabledMutation, SetOauthClientDisabledMutationVariables>(
+    'SetOauthClientDisabled',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockDeleteOauthClientMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { clientId } = variables;
+ *     return HttpResponse.json({
+ *       data: { deleteOauthClient }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockDeleteOauthClientMutationBlocks = (resolver: GraphQLResponseResolver<DeleteOauthClientMutation, DeleteOauthClientMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<DeleteOauthClientMutation, DeleteOauthClientMutationVariables>(
+    'DeleteOauthClient',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAdminAuthSettingsQueryBlocks(
+ *   ({ query, variables }) => {
+ *     return HttpResponse.json({
+ *       data: { currentAuthSettings }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAdminAuthSettingsQueryBlocks = (resolver: GraphQLResponseResolver<AdminAuthSettingsQuery, AdminAuthSettingsQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<AdminAuthSettingsQuery, AdminAuthSettingsQueryVariables>(
+    'AdminAuthSettings',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockUpdateAuthSettingsMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { enabled } = variables;
+ *     return HttpResponse.json({
+ *       data: { updateAuthSettings }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockUpdateAuthSettingsMutationBlocks = (resolver: GraphQLResponseResolver<UpdateAuthSettingsMutation, UpdateAuthSettingsMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<UpdateAuthSettingsMutation, UpdateAuthSettingsMutationVariables>(
+    'UpdateAuthSettings',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockPublicLoginOptionsQueryBlocks(
+ *   ({ query, variables }) => {
+ *     return HttpResponse.json({
+ *       data: { loginOptions, publicIdentityProviders }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockPublicLoginOptionsQueryBlocks = (resolver: GraphQLResponseResolver<PublicLoginOptionsQuery, PublicLoginOptionsQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<PublicLoginOptionsQuery, PublicLoginOptionsQueryVariables>(
+    'PublicLoginOptions',
+    resolver,
+    options
+  )
 
 /**
  * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))

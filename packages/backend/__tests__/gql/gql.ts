@@ -14,6 +14,20 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  mutation AdminCreateProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        rowId\n        providerId\n        displayName\n        issuer\n        clientId\n        hasClientSecret\n        scopes\n        pkce\n        discoveryEndpoint\n        allowedDomains\n        enabled\n        callbackUrl\n      }\n    }\n  }\n": typeof types.AdminCreateProviderDocument,
+    "\n  mutation AdminUpdateProvider(\n    $id: String!\n    $input: IdentityProviderConfigInput!\n  ) {\n    updateIdentityProvider(id: $id, input: $input) {\n      identityProvider {\n        clientId\n        hasClientSecret\n        displayName\n      }\n    }\n  }\n": typeof types.AdminUpdateProviderDocument,
+    "\n  query PublicProviders {\n    publicIdentityProviders {\n      nodes {\n        providerId\n        displayName\n      }\n    }\n    loginOptions {\n      passwordSignInEnabled\n    }\n  }\n": typeof types.PublicProvidersDocument,
+    "\n  mutation AdminSetProviderEnabled($id: String!, $enabled: Boolean!) {\n    setIdentityProviderEnabled(input: { pId: $id, pEnabled: $enabled }) {\n      result {\n        enabled\n      }\n    }\n  }\n": typeof types.AdminSetProviderEnabledDocument,
+    "\n  mutation AdminCreateMachineClient($input: MachineClientInput!) {\n    createMachineClient(input: $input) {\n      clientSecret\n      client {\n        clientId\n        name\n        kind\n        scopes\n        hasSecret\n        disabled\n      }\n    }\n  }\n": typeof types.AdminCreateMachineClientDocument,
+    "\n  mutation AdminRotateSecret($clientId: String!) {\n    rotateClientSecret(clientId: $clientId) {\n      clientSecret\n    }\n  }\n": typeof types.AdminRotateSecretDocument,
+    "\n  mutation AdminSetClientDisabled($clientId: String!, $disabled: Boolean!) {\n    setOauthClientDisabled(\n      input: { pClientId: $clientId, pDisabled: $disabled }\n    ) {\n      result {\n        disabled\n      }\n    }\n  }\n": typeof types.AdminSetClientDisabledDocument,
+    "\n  mutation AdminDeleteClient($clientId: String!) {\n    deleteOauthClient(input: { pClientId: $clientId }) {\n      result\n    }\n  }\n": typeof types.AdminDeleteClientDocument,
+    "\n  query AdminListClients {\n    managedOauthClients(first: 100) {\n      nodes {\n        clientId\n        kind\n      }\n    }\n  }\n": typeof types.AdminListClientsDocument,
+    "\n  query AdminSearchUsers($query: String, $status: ManagedUserStatus) {\n    searchManagedUsers(pQuery: $query, pStatus: $status, first: 50) {\n      nodes {\n        rowId\n        email\n        role\n        status\n        hasPassword\n      }\n    }\n  }\n": typeof types.AdminSearchUsersDocument,
+    "\n  mutation AdminInviteUser($input: InvitationInput!) {\n    inviteUser(input: $input) {\n      user {\n        rowId\n        email\n        role\n        status\n      }\n    }\n  }\n": typeof types.AdminInviteUserDocument,
+    "\n  mutation AdminSetUserRole($userId: String!, $role: UserRole!) {\n    setUserRole(input: { pUserId: $userId, pRole: $role }) {\n      result {\n        rowId\n        role\n      }\n    }\n  }\n": typeof types.AdminSetUserRoleDocument,
+    "\n  mutation AdminBanUser($userId: String!, $reason: String) {\n    banUser(input: { pUserId: $userId, pReason: $reason }) {\n      result {\n        status\n        banReason\n      }\n    }\n  }\n": typeof types.AdminBanUserDocument,
+    "\n  mutation AdminDeleteUser($userId: String!) {\n    deleteUser(input: { pUserId: $userId }) {\n      result\n    }\n  }\n": typeof types.AdminDeleteUserDocument,
     "\n  query AssetDelivery($rowId: UUID!) {\n    assets(condition: { rowId: $rowId }) {\n      nodes {\n        rowId\n        state\n        category\n        thumbnailUrl\n        previewUrl\n        downloadUrl\n      }\n    }\n  }\n": typeof types.AssetDeliveryDocument,
     "\n  query AssetExif($rowId: UUID!) {\n    assets(condition: { rowId: $rowId }) {\n      nodes {\n        rowId\n        exif {\n          camera\n          lens\n          aperture\n          exposure\n          iso\n          focalLength\n          capturedAt\n        }\n      }\n    }\n  }\n": typeof types.AssetExifDocument,
     "\n  mutation GalleryAddAssetNode(\n    $parentId: UUID\n    $slug: String!\n    $nodeType: AssetTreeNodeType\n    $assetId: UUID\n    $orderIndex: String\n    $name: String\n  ) {\n    addAssetNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pNodeType: $nodeType\n        pAssetId: $assetId\n        pOrderIndex: $orderIndex\n        pName: $name\n      }\n    ) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.GalleryAddAssetNodeDocument,
@@ -120,6 +134,20 @@ type Documents = {
     "\n  query VariantAffectedTags($variantId: UUID!) {\n    documentVariant(rowId: $variantId) {\n      rowId\n      affectedSlugPaths\n      affectedSymbolId\n    }\n  }\n": typeof types.VariantAffectedTagsDocument,
 };
 const documents: Documents = {
+    "\n  mutation AdminCreateProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        rowId\n        providerId\n        displayName\n        issuer\n        clientId\n        hasClientSecret\n        scopes\n        pkce\n        discoveryEndpoint\n        allowedDomains\n        enabled\n        callbackUrl\n      }\n    }\n  }\n": types.AdminCreateProviderDocument,
+    "\n  mutation AdminUpdateProvider(\n    $id: String!\n    $input: IdentityProviderConfigInput!\n  ) {\n    updateIdentityProvider(id: $id, input: $input) {\n      identityProvider {\n        clientId\n        hasClientSecret\n        displayName\n      }\n    }\n  }\n": types.AdminUpdateProviderDocument,
+    "\n  query PublicProviders {\n    publicIdentityProviders {\n      nodes {\n        providerId\n        displayName\n      }\n    }\n    loginOptions {\n      passwordSignInEnabled\n    }\n  }\n": types.PublicProvidersDocument,
+    "\n  mutation AdminSetProviderEnabled($id: String!, $enabled: Boolean!) {\n    setIdentityProviderEnabled(input: { pId: $id, pEnabled: $enabled }) {\n      result {\n        enabled\n      }\n    }\n  }\n": types.AdminSetProviderEnabledDocument,
+    "\n  mutation AdminCreateMachineClient($input: MachineClientInput!) {\n    createMachineClient(input: $input) {\n      clientSecret\n      client {\n        clientId\n        name\n        kind\n        scopes\n        hasSecret\n        disabled\n      }\n    }\n  }\n": types.AdminCreateMachineClientDocument,
+    "\n  mutation AdminRotateSecret($clientId: String!) {\n    rotateClientSecret(clientId: $clientId) {\n      clientSecret\n    }\n  }\n": types.AdminRotateSecretDocument,
+    "\n  mutation AdminSetClientDisabled($clientId: String!, $disabled: Boolean!) {\n    setOauthClientDisabled(\n      input: { pClientId: $clientId, pDisabled: $disabled }\n    ) {\n      result {\n        disabled\n      }\n    }\n  }\n": types.AdminSetClientDisabledDocument,
+    "\n  mutation AdminDeleteClient($clientId: String!) {\n    deleteOauthClient(input: { pClientId: $clientId }) {\n      result\n    }\n  }\n": types.AdminDeleteClientDocument,
+    "\n  query AdminListClients {\n    managedOauthClients(first: 100) {\n      nodes {\n        clientId\n        kind\n      }\n    }\n  }\n": types.AdminListClientsDocument,
+    "\n  query AdminSearchUsers($query: String, $status: ManagedUserStatus) {\n    searchManagedUsers(pQuery: $query, pStatus: $status, first: 50) {\n      nodes {\n        rowId\n        email\n        role\n        status\n        hasPassword\n      }\n    }\n  }\n": types.AdminSearchUsersDocument,
+    "\n  mutation AdminInviteUser($input: InvitationInput!) {\n    inviteUser(input: $input) {\n      user {\n        rowId\n        email\n        role\n        status\n      }\n    }\n  }\n": types.AdminInviteUserDocument,
+    "\n  mutation AdminSetUserRole($userId: String!, $role: UserRole!) {\n    setUserRole(input: { pUserId: $userId, pRole: $role }) {\n      result {\n        rowId\n        role\n      }\n    }\n  }\n": types.AdminSetUserRoleDocument,
+    "\n  mutation AdminBanUser($userId: String!, $reason: String) {\n    banUser(input: { pUserId: $userId, pReason: $reason }) {\n      result {\n        status\n        banReason\n      }\n    }\n  }\n": types.AdminBanUserDocument,
+    "\n  mutation AdminDeleteUser($userId: String!) {\n    deleteUser(input: { pUserId: $userId }) {\n      result\n    }\n  }\n": types.AdminDeleteUserDocument,
     "\n  query AssetDelivery($rowId: UUID!) {\n    assets(condition: { rowId: $rowId }) {\n      nodes {\n        rowId\n        state\n        category\n        thumbnailUrl\n        previewUrl\n        downloadUrl\n      }\n    }\n  }\n": types.AssetDeliveryDocument,
     "\n  query AssetExif($rowId: UUID!) {\n    assets(condition: { rowId: $rowId }) {\n      nodes {\n        rowId\n        exif {\n          camera\n          lens\n          aperture\n          exposure\n          iso\n          focalLength\n          capturedAt\n        }\n      }\n    }\n  }\n": types.AssetExifDocument,
     "\n  mutation GalleryAddAssetNode(\n    $parentId: UUID\n    $slug: String!\n    $nodeType: AssetTreeNodeType\n    $assetId: UUID\n    $orderIndex: String\n    $name: String\n  ) {\n    addAssetNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pNodeType: $nodeType\n        pAssetId: $assetId\n        pOrderIndex: $orderIndex\n        pName: $name\n      }\n    ) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.GalleryAddAssetNodeDocument,
@@ -240,6 +268,62 @@ const documents: Documents = {
  */
 export function graphql(source: string): unknown;
 
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminCreateProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        rowId\n        providerId\n        displayName\n        issuer\n        clientId\n        hasClientSecret\n        scopes\n        pkce\n        discoveryEndpoint\n        allowedDomains\n        enabled\n        callbackUrl\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation AdminCreateProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        rowId\n        providerId\n        displayName\n        issuer\n        clientId\n        hasClientSecret\n        scopes\n        pkce\n        discoveryEndpoint\n        allowedDomains\n        enabled\n        callbackUrl\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminUpdateProvider(\n    $id: String!\n    $input: IdentityProviderConfigInput!\n  ) {\n    updateIdentityProvider(id: $id, input: $input) {\n      identityProvider {\n        clientId\n        hasClientSecret\n        displayName\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation AdminUpdateProvider(\n    $id: String!\n    $input: IdentityProviderConfigInput!\n  ) {\n    updateIdentityProvider(id: $id, input: $input) {\n      identityProvider {\n        clientId\n        hasClientSecret\n        displayName\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PublicProviders {\n    publicIdentityProviders {\n      nodes {\n        providerId\n        displayName\n      }\n    }\n    loginOptions {\n      passwordSignInEnabled\n    }\n  }\n"): (typeof documents)["\n  query PublicProviders {\n    publicIdentityProviders {\n      nodes {\n        providerId\n        displayName\n      }\n    }\n    loginOptions {\n      passwordSignInEnabled\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminSetProviderEnabled($id: String!, $enabled: Boolean!) {\n    setIdentityProviderEnabled(input: { pId: $id, pEnabled: $enabled }) {\n      result {\n        enabled\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation AdminSetProviderEnabled($id: String!, $enabled: Boolean!) {\n    setIdentityProviderEnabled(input: { pId: $id, pEnabled: $enabled }) {\n      result {\n        enabled\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminCreateMachineClient($input: MachineClientInput!) {\n    createMachineClient(input: $input) {\n      clientSecret\n      client {\n        clientId\n        name\n        kind\n        scopes\n        hasSecret\n        disabled\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation AdminCreateMachineClient($input: MachineClientInput!) {\n    createMachineClient(input: $input) {\n      clientSecret\n      client {\n        clientId\n        name\n        kind\n        scopes\n        hasSecret\n        disabled\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminRotateSecret($clientId: String!) {\n    rotateClientSecret(clientId: $clientId) {\n      clientSecret\n    }\n  }\n"): (typeof documents)["\n  mutation AdminRotateSecret($clientId: String!) {\n    rotateClientSecret(clientId: $clientId) {\n      clientSecret\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminSetClientDisabled($clientId: String!, $disabled: Boolean!) {\n    setOauthClientDisabled(\n      input: { pClientId: $clientId, pDisabled: $disabled }\n    ) {\n      result {\n        disabled\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation AdminSetClientDisabled($clientId: String!, $disabled: Boolean!) {\n    setOauthClientDisabled(\n      input: { pClientId: $clientId, pDisabled: $disabled }\n    ) {\n      result {\n        disabled\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminDeleteClient($clientId: String!) {\n    deleteOauthClient(input: { pClientId: $clientId }) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation AdminDeleteClient($clientId: String!) {\n    deleteOauthClient(input: { pClientId: $clientId }) {\n      result\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AdminListClients {\n    managedOauthClients(first: 100) {\n      nodes {\n        clientId\n        kind\n      }\n    }\n  }\n"): (typeof documents)["\n  query AdminListClients {\n    managedOauthClients(first: 100) {\n      nodes {\n        clientId\n        kind\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AdminSearchUsers($query: String, $status: ManagedUserStatus) {\n    searchManagedUsers(pQuery: $query, pStatus: $status, first: 50) {\n      nodes {\n        rowId\n        email\n        role\n        status\n        hasPassword\n      }\n    }\n  }\n"): (typeof documents)["\n  query AdminSearchUsers($query: String, $status: ManagedUserStatus) {\n    searchManagedUsers(pQuery: $query, pStatus: $status, first: 50) {\n      nodes {\n        rowId\n        email\n        role\n        status\n        hasPassword\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminInviteUser($input: InvitationInput!) {\n    inviteUser(input: $input) {\n      user {\n        rowId\n        email\n        role\n        status\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation AdminInviteUser($input: InvitationInput!) {\n    inviteUser(input: $input) {\n      user {\n        rowId\n        email\n        role\n        status\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminSetUserRole($userId: String!, $role: UserRole!) {\n    setUserRole(input: { pUserId: $userId, pRole: $role }) {\n      result {\n        rowId\n        role\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation AdminSetUserRole($userId: String!, $role: UserRole!) {\n    setUserRole(input: { pUserId: $userId, pRole: $role }) {\n      result {\n        rowId\n        role\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminBanUser($userId: String!, $reason: String) {\n    banUser(input: { pUserId: $userId, pReason: $reason }) {\n      result {\n        status\n        banReason\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation AdminBanUser($userId: String!, $reason: String) {\n    banUser(input: { pUserId: $userId, pReason: $reason }) {\n      result {\n        status\n        banReason\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminDeleteUser($userId: String!) {\n    deleteUser(input: { pUserId: $userId }) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation AdminDeleteUser($userId: String!) {\n    deleteUser(input: { pUserId: $userId }) {\n      result\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

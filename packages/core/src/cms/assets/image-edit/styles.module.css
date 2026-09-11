@@ -31,7 +31,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--blocks-spacing-md);
-    border-inline-start: 1px solid var(--blocks-border);
     padding-inline-start: var(--blocks-spacing-lg);
     /* Grid children floor at min-content, so without this the form can end up
        wider than its track and spill over the editor. */
@@ -58,9 +57,9 @@
     }
 
     .details {
+      --inset-divider-display: none;
       grid-column: 1;
       grid-row: 2;
-      border-inline-start: none;
       padding-inline-start: 0;
       border-block-start: 1px solid var(--blocks-border);
       padding-block-start: var(--blocks-spacing-md);

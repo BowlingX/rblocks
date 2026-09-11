@@ -24,7 +24,7 @@ Role names are `:DB_ROLE_*` placeholders substituted per deployment (see [/self-
 
 ## Permissions and RLS
 
-Policies check the 8-value `app_public.permission` enum, parsed from the space-separated JWT claim `jwt.claims.permissions` by `current_user_permissions()`.
+Policies check the 9-value `app_public.permission` enum, parsed from the space-separated JWT claim `jwt.claims.permissions` by `current_user_permissions()`.
 
 | Permission               | Grants                                                                                                                                     |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -36,6 +36,7 @@ Policies check the 8-value `app_public.permission` enum, parsed from the space-s
 | `audit_read`             | Read the audit log.                                                                                                                        |
 | `asset_read`             | Read assets.                                                                                                                               |
 | `asset_write`            | Update asset editorial fields (`alt_text`, `tags`, `custom_metadata`), mutate the asset tree, and drive the upload lifecycle.              |
+| `user_manage`            | Manage users, invitations, identity providers, OAuth clients and login settings.                                                           |
 
 `app_private.can_read_content()` (true for `content_read` or `content_read_published`) is the shared select predicate for tables both the editor and the public renderer read.
 

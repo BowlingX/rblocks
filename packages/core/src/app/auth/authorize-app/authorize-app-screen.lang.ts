@@ -29,6 +29,9 @@ export const messages = defineMessages({
   scopeAuditRead: { defaultMessage: 'Read the audit log' },
   scopeAssetRead: { defaultMessage: 'Read your media library' },
   scopeAssetWrite: { defaultMessage: 'Upload and change media' },
+  scopeUserManage: {
+    defaultMessage: 'Manage users, roles and sign-in settings',
+  },
   scopeOfflineAccess: {
     defaultMessage: 'Stay connected without signing in again',
   },
@@ -46,5 +49,6 @@ export const scopeMessages: Record<
   'audit:read': messages.scopeAuditRead,
   'asset:read': messages.scopeAssetRead,
   'asset:write': messages.scopeAssetWrite,
+  'user:manage': messages.scopeUserManage,
   offline_access: messages.scopeOfflineAccess,
 }

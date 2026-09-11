@@ -14,6 +14,15 @@ export interface ResetPasswordProps {
   url: string
 }
 
+export interface InviteUserProps {
+  userName: string
+  appName: string
+  url: string
+  /** `sso` when password sign-in is off and the link only leads to the sign-in screen. */
+  mode: 'password' | 'sso'
+  expiresInDays: number
+}
+
 export type EmailJob =
   | {
       template: 'changeEmailConfirmation'
@@ -21,5 +30,6 @@ export type EmailJob =
     }
   | { template: 'verifyEmail'; props: VerifyEmailProps }
   | { template: 'resetPassword'; props: ResetPasswordProps }
+  | { template: 'inviteUser'; props: InviteUserProps }
 
 export type SendEmailPayload = EmailJob & { to: string; userId: string }

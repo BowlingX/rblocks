@@ -8,7 +8,7 @@ import { Button } from '#ui/button'
 import { IconButton } from '#ui/icon-button'
 import { Text } from '#ui/text'
 
-import { Dialog } from './index.js'
+import { Dialog, useDialogSubject } from './index.js'
 
 const meta = preview.meta({
   title: 'UI/Dialog',
@@ -176,4 +176,52 @@ export const Granular = meta.story({
       </Dialog.Portal>
     </Dialog.Root>
   ),
+})
+
+function SubjectStory() {
+  const dialog = useDialogSubject<string>()
+  return (
+    <>
+      <Button onClick={() => dialog.show('Alpha')}>Open Alpha</Button>
+      <Button onClick={() => dialog.show('Beta')}>Open Beta</Button>
+      <Dialog.Root
+        open={dialog.open}
+        onOpenChange={dialog.onOpenChange}
+        onOpenChangeComplete={dialog.onOpenChangeComplete}
+      >
+        <Dialog.Window>
+          <Dialog.Header title={`Subject ${dialog.subject ?? ''}`} />
+          <Dialog.Body>
+            <Text>The subject stays visible while the dialog closes.</Text>
+          </Dialog.Body>
+          <Dialog.Footer>
+            <Button variant="ghost" onClick={dialog.close}>
+              Cancel
+            </Button>
+          </Dialog.Footer>
+        </Dialog.Window>
+      </Dialog.Root>
+    </>
+  )
+}
+
+/** `useDialogSubject` keeps the item until the close transition finished. */
+export const SubjectDialog = meta.story({
+  render: () => <SubjectStory />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(canvas.getByRole('button', { name: 'Open Alpha' }))
+    const popup = await body.findByRole('dialog')
+    await expect(popup).toHaveTextContent('Subject Alpha')
+
+    await userEvent.click(body.getByRole('button', { name: 'Cancel' }))
+    await expect(popup).toHaveTextContent('Subject Alpha')
+    await waitFor(() => expect(popup).not.toBeInTheDocument())
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Open Beta' }))
+    await expect(await body.findByRole('dialog')).toHaveTextContent(
+      'Subject Beta',
+    )
+  },
 })

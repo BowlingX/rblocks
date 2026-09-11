@@ -11,4 +11,8 @@
     gap: var(--blocks-spacing-sm);
     margin-top: var(--blocks-spacing-sm);
   }
+
+  .alignStart {
+    justify-content: flex-start;
+  }
 }

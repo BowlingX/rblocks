@@ -16,13 +16,14 @@ import { framelessPanels, Panel } from '#ui/panel'
 
 import { newPasswordField } from './new-password-field.js'
 import { messages } from './reset-password-form.lang.js'
+import { messages as screenMessages } from './reset-password-screen.lang.js'
 import styles from './styles.module.css'
 
 const createResetPasswordDefinition = (intl: IntlShape) =>
   defineComponent({
     type: 'resetPassword',
     props: field.object({
-      newPassword: newPasswordField(intl),
+      newPassword: newPasswordField(intl, { labelPosition: 'top' }),
     }),
   })
 
@@ -33,6 +34,8 @@ export type ResetPasswordFormValues = PropsOf<
 const INITIAL_DATA: ResetPasswordFormValues = { newPassword: '' }
 
 interface ResetPasswordFormProps {
+  /** The link came from an invitation: the user sets a first password */
+  invite?: boolean
   submitting?: boolean
   extraErrors?: ErrorSchema<unknown>
   /** Fires on any value change, e.g. to clear server-side errors */
@@ -41,12 +44,16 @@ interface ResetPasswordFormProps {
 }
 
 export const ResetPasswordForm = ({
+  invite = false,
   submitting = false,
   extraErrors,
   onValuesChange,
   onFormSubmit,
 }: ResetPasswordFormProps) => {
   const intl = useIntl()
+  const title = intl.formatMessage(
+    invite ? screenMessages.setPasswordTitle : messages.title,
+  )
   const schemaProps = useFormSchemaProps(createResetPasswordDefinition)
   const { formData, handleChange } = useJsonFormState(
     INITIAL_DATA,
@@ -63,8 +70,8 @@ export const ResetPasswordForm = ({
 
   return (
     <JsonForm<ResetPasswordFormValues>
-      title={intl.formatMessage(messages.title)}
-      aria-label={intl.formatMessage(messages.title)}
+      title={title}
+      aria-label={title}
       className={cx(styles['card'], framelessPanels)}
       schema={schemaProps.jsonSchema}
       uiSchema={schemaProps.uiSchema}

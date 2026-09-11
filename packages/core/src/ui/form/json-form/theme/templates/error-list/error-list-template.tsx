@@ -8,11 +8,13 @@ import {
   type StrictRJSFSchema,
   TranslatableString,
 } from '@rjsf/utils'
+import { cx } from 'cva'
 import { CircleAlert, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { UnionBranchInfo } from '#ui/form/json-form/validator/zod-rjsf-validator.js'
 
+import { Alert } from '#ui/alert'
 import { Breadcrumb, type BreadcrumbItem } from '#ui/breadcrumb'
 import { messages } from '#ui/form/json-form/json-form.lang.js'
 import { useErrorsOptional } from '#ui/form/json-form/theme/errors-context.jsx'
@@ -426,11 +428,10 @@ export function ErrorsPopoverTrigger<
 
   const popupProps = useMemo(() => ({ finalFocus }), [finalFocus])
 
-  if (!errorsContext || errorsContext.errors.length === 0) {
-    return null
-  }
+  const errors = errorsContext?.errors.filter((error) => !isRootError(error))
+  if (!errorsContext || !errors || errors.length === 0) return null
 
-  const { errors, idPrefix, schema } = errorsContext
+  const { idPrefix, schema } = errorsContext
 
   return (
     <Popover
@@ -456,6 +457,38 @@ export function ErrorsPopoverTrigger<
  * The actual UI is rendered by ErrorsPopoverTrigger in the Panel.
  * This template returns null but updates the ErrorsContext.
  */
+/** Errors that belong to the form as a whole rather than to one field. */
+export function isRootError(error: RJSFValidationError) {
+  return !error.property || error.property === '.'
+}
+
+export function useRootErrors() {
+  const errors = useErrorsOptional()?.errors
+  return useMemo(
+    () => errors?.filter((error) => isRootError(error)) ?? [],
+    [errors],
+  )
+}
+
+export function RootErrors({
+  errors,
+  className,
+}: {
+  errors: RJSFValidationError[]
+  className?: string
+}) {
+  if (errors.length === 0) return null
+  return (
+    <div className={cx(styles['rootErrors'], className)}>
+      {errors.map((error) => (
+        <Alert key={errorKey(error)} variant="destructive">
+          {error.message}
+        </Alert>
+      ))}
+    </div>
+  )
+}
+
 function errorKey(error: RJSFValidationError) {
   return `${error.property ?? ''}|${error.name ?? ''}|${error.message ?? ''}`
 }

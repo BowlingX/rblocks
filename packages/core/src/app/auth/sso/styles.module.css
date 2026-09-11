@@ -1,0 +1,15 @@
+@layer blocks.components {
+  .providerList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
+  }
+
+  .providers {
+    padding: 0 var(--blocks-spacing-md) var(--blocks-spacing-md);
+  }
+
+  .providersLabel {
+    text-align: center;
+  }
+}

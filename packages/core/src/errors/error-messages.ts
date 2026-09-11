@@ -54,5 +54,18 @@ export const errorMessages: Record<ErrorCode | 'generic', MessageDescriptor> =
     STORAGE_NOT_CONFIGURED: {
       defaultMessage: 'File storage is not configured on this server.',
     },
+    ADMIN_LOCKOUT: {
+      defaultMessage:
+        'Password sign-in is switched off, so at least one admin must keep a working identity provider.',
+    },
+    SELF_ADMIN_ACTION: {
+      defaultMessage: 'You cannot apply this action to your own account.',
+    },
+    LAST_ADMIN: { defaultMessage: 'At least one active admin must remain.' },
+    NOT_INVITED: { defaultMessage: 'Only pending invitations can be revoked.' },
+    USER_EXISTS: {
+      defaultMessage: 'A user with this email address already exists.',
+    },
+    INVALID_INPUT: { defaultMessage: 'Some fields have invalid values.' },
     generic: { defaultMessage: 'Something went wrong. Please try again.' },
   })

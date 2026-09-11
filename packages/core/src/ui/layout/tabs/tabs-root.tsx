@@ -5,6 +5,8 @@ import { Children, type ReactNode, isValidElement, useMemo } from 'react'
 import { Tabs as BaseTabs } from '@base-ui/react/tabs'
 import { cx } from 'cva'
 
+import { insetDivider as insetDividerLine } from '#ui/shared/inset-divider.js'
+
 import styles from './styles.module.css'
 import { Item, type TabsItemProps } from './tabs-item.js'
 
@@ -51,6 +53,8 @@ export interface TabsRootProps {
   orientation?: Orientation
   /** Hide the label text in the tab trigger (icon-only). Useful for narrow vertical strips. */
   iconOnly?: boolean
+  /** Vertical only: keeps the list divider away from the surrounding borders. */
+  insetDivider?: boolean
   /** Additional class name */
   className?: string
   /** Tabs.Item children */
@@ -68,6 +72,7 @@ export function Root({
   onValueChange,
   orientation = 'horizontal',
   iconOnly = false,
+  insetDivider = false,
   className,
   children,
 }: TabsRootProps) {
@@ -104,7 +109,11 @@ export function Root({
       )}
     >
       <BaseTabs.List
-        className={cx(styles['list'], styles[`list-${orientation}`])}
+        className={cx(
+          styles['list'],
+          styles[`list-${orientation}`],
+          insetDivider && [styles['insetDivider'], insetDividerLine()],
+        )}
       >
         {items.map((tab) => (
           <TabTrigger key={tab.value} tab={tab} iconOnly={iconOnly} />

@@ -11,6 +11,7 @@ export const SCOPE_BY_PERMISSION = {
   audit_read: 'audit:read',
   asset_read: 'asset:read',
   asset_write: 'asset:write',
+  user_manage: 'user:manage',
 } as const satisfies Record<Permission, string>
 
 export type OAuthScope = (typeof SCOPE_BY_PERMISSION)[Permission]
@@ -31,6 +32,10 @@ export const PERMISSION_BY_SCOPE = Object.fromEntries(
 
 export const ALL_OAUTH_SCOPES: readonly OAuthScope[] =
   Object.values(SCOPE_BY_PERMISSION)
+
+/** Scopes a client_credentials client may hold; user administration stays with signed-in admins. */
+export const MACHINE_CLIENT_SCOPES: readonly OAuthScope[] =
+  ALL_OAUTH_SCOPES.filter((scope) => scope !== SCOPE_BY_PERMISSION.user_manage)
 
 export function scopeForPermission(permission: Permission): OAuthScope {
   return SCOPE_BY_PERMISSION[permission]

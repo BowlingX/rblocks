@@ -20,7 +20,7 @@
   .header {
     display: block;
     min-width: max-content;
-    background-color: var(--blocks-background);
+    background-color: var(--blocks-muted);
     border-block-end: 1px solid var(--blocks-border);
   }
 
@@ -162,11 +162,18 @@
 
   .stickyCell {
     position: sticky;
-    inset-inline-start: 0;
     z-index: 1;
-    padding-inline: 0;
-    background-color: var(--blocks-background);
+    background-color: var(--blocks-card);
     transition: background-color var(--blocks-transition-fast);
+  }
+
+  .stickyStart {
+    inset-inline-start: 0;
+    padding-inline: 0;
+  }
+
+  .stickyEnd {
+    inset-inline-end: 0;
   }
 
   .selectControl {
@@ -180,6 +187,7 @@
 
   .headerRow .stickyCell {
     z-index: 3;
+    background-color: var(--blocks-muted);
   }
 
   .row:hover .stickyCell {

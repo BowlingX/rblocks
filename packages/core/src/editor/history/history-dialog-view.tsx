@@ -20,6 +20,7 @@ import {
   createUserColumn,
 } from '#ui/data-grid'
 import { inlineRow } from '#ui/shared/inline-row.js'
+import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
 
 import { messages } from './history-dialog.lang.js'
 import styles from './history-dialog.module.css'
@@ -51,12 +52,7 @@ function WhenCell({ row }: CellContext<HistoryGridRow, unknown>) {
   return (
     <span className={inlineRow()}>
       <ExpandToggle row={row} />
-      <span>
-        {intl.formatDate(data.createdAt, {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        })}
-      </span>
+      <span>{intl.formatDate(data.createdAt, DATETIME_DISPLAY_FORMAT)}</span>
     </span>
   )
 }

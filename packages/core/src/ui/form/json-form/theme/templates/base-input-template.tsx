@@ -14,6 +14,7 @@ import {
 import { Input } from '#ui/form/input'
 import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
 import { NumberField } from '#ui/form/number-field'
+import { SecretInput } from '#ui/form/secret-input'
 
 /**
  * Template behind the `<input>`-based widgets of the core theme, which differ
@@ -115,9 +116,13 @@ export function BaseInputTemplate<
     )
   }
 
+  const isSecret = inputProps.type === 'password'
+  const TextInput = isSecret ? SecretInput : Input
+  const secretProps = isSecret ? { isSet: Boolean(options['secretIsSet']) } : {}
+
   return (
     <>
-      <Input
+      <TextInput
         id={id}
         name={id}
         placeholder={placeholder}
@@ -129,6 +134,7 @@ export function BaseInputTemplate<
         clearable={clearable && !readonly}
         onClear={_onClear}
         list={schema.examples ? examplesId(id) : undefined}
+        {...secretProps}
         {...inputProps}
         value={value || value === 0 ? value : ''}
         onChange={onChangeOverride || _onChange}

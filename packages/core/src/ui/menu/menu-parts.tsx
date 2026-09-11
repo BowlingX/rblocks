@@ -63,13 +63,30 @@ export function Popup({ children, className, ...props }: PopupProps) {
 export interface ItemProps extends ComponentProps<typeof BaseMenu.Item> {
   /** Keyboard shortcut to display */
   shortcut?: string
+  /** Leading icon, sized to the text */
+  icon?: ReactNode
+  /** `destructive` colors the item for delete-like actions. */
+  tone?: 'default' | 'destructive'
   children: ReactNode
 }
 
-export function Item({ children, shortcut, className, ...props }: ItemProps) {
+export function Item({
+  children,
+  shortcut,
+  icon,
+  tone,
+  className,
+  ...props
+}: ItemProps) {
   return (
-    <BaseMenu.Item className={className ?? menuItemSurface()} {...props}>
-      <span>{children}</span>
+    <BaseMenu.Item
+      className={className ?? menuItemSurface({ tone })}
+      {...props}
+    >
+      <span className={styles['label']}>
+        {icon ? <span className={styles['icon']}>{icon}</span> : null}
+        {children}
+      </span>
       {shortcut && <span className={styles['shortcut']}>{shortcut}</span>}
     </BaseMenu.Item>
   )

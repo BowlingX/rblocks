@@ -25,6 +25,14 @@ const commands: Record<
     description: 'Create a client_credentials OAuth client (secret shown once)',
     load: () => import('#cli/create-oauth-client.js'),
   },
+  'set-role': {
+    description: 'Change the role of an existing user (recovery path)',
+    load: () => import('#cli/set-role.js'),
+  },
+  'auth-settings': {
+    description: 'Show or change login settings (password sign-in on|off)',
+    load: () => import('#cli/auth-settings.js'),
+  },
   'reset-jwks': {
     description:
       'Delete the JWT signing keys (run after changing BETTER_AUTH_SECRET)',

@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: 'The rblocks ops CLI: migrations, users, and OAuth clients.'
+description: 'The rblocks ops CLI: migrations, users, roles, login settings and OAuth clients.'
 ---
 
 The backend image ships the `rblocks` ops CLI. Any container argument other than `server` runs it with the server's environment:
@@ -59,6 +59,22 @@ docker compose run --rm -T backend \
 | `--json`               | Print `{"clientId","clientSecret"}` on stdout; status messages go to stderr.           |
 
 Exits with code 3 when the client id already exists and `--replace` is not given; secrets are never rotated implicitly.
+
+## `rblocks set-role`
+
+Changes the role of an existing user, bypassing the self and last-admin guards of the editor. Use it to recover an admin account.
+
+```sh
+docker compose run --rm -T backend set-role --email admin@example.com --role admin
+```
+
+## `rblocks auth-settings`
+
+Prints the login settings; with `--password-sign-in` it switches email and password sign-in on or off. `on` skips the lockout check the editor applies, so it always works as an escape hatch (see [Login settings](/self-hosting/auth#login-settings)).
+
+```sh
+docker compose run --rm -T backend auth-settings --password-sign-in on --json
+```
 
 ## `rblocks reset-jwks`
 

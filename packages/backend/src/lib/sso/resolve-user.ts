@@ -1,0 +1,221 @@
+import type {
+  SSOOptions,
+  SSOUserResolution,
+  SSOUserResolutionContext,
+  SSOUserResolutionInput,
+} from '@better-auth/sso'
+
+import { SsoSignInError } from '@rblocks/core/auth-actions'
+
+import type { RoleName } from '../permissions.js'
+
+import {
+  ROLE_PRECEDENCE,
+  type RoleMapping,
+  roleMappingSchema,
+} from './config.js'
+
+type Database = SSOUserResolutionContext['database']
+
+interface ProviderRow {
+  enabled: boolean
+  allowedDomains: string[] | string | null
+  roleMapping: unknown
+}
+
+interface UserRow {
+  id: string
+  email: string
+  role: string | null
+  banned: boolean | null
+  banExpires: Date | string | null
+  emailVerified: boolean
+}
+
+function reject(code: string, message: string): SSOUserResolution {
+  return { action: 'reject', code, message }
+}
+
+function isBanned(user: UserRow) {
+  if (!user.banned) return false
+  return !user.banExpires || new Date(user.banExpires) > new Date()
+}
+
+function parseDomains(value: ProviderRow['allowedDomains']): string[] {
+  if (Array.isArray(value)) return value
+  if (typeof value === 'string' && value.startsWith('[')) {
+    return JSON.parse(value) as string[]
+  }
+  return []
+}
+
+function emailDomainAllowed(email: string, domains: string[]) {
+  if (domains.length === 0) return true
+  const domain = email.slice(email.lastIndexOf('@') + 1).toLowerCase()
+  return domains.some((allowed) => allowed.toLowerCase() === domain)
+}
+
+function parseRoleMapping(value: unknown): RoleMapping | null {
+  if (value == null) return null
+  const parsed = roleMappingSchema.safeParse(
+    typeof value === 'string' ? JSON.parse(value) : value,
+  )
+  return parsed.success ? parsed.data : null
+}
+
+function claimValues(claims: Record<string, unknown>, claim: string) {
+  const value = claims[claim]
+  if (Array.isArray(value)) return value.map(String)
+  return value == null ? [] : [String(value)]
+}
+
+export function mappedRole(
+  mapping: RoleMapping,
+  claims: Record<string, unknown>,
+): RoleName | null {
+  const matched = new Set(
+    claimValues(claims, mapping.claim)
+      .map((value) => mapping.map[value])
+      .filter((role): role is RoleName => role !== undefined),
+  )
+  return (
+    ROLE_PRECEDENCE.find((role) => matched.has(role)) ?? mapping.default ?? null
+  )
+}
+
+async function otherActiveAdminExists(database: Database, userId: string) {
+  const admins = await database.findMany<UserRow>({
+    model: 'user',
+    where: [{ field: 'role', value: 'admin' }],
+  })
+  return admins.some((admin) => admin.id !== userId && !isBanned(admin))
+}
+
+async function applyRoleMapping(
+  database: Database,
+  provider: ProviderRow,
+  user: UserRow,
+  claims: Record<string, unknown>,
+) {
+  const mapping = parseRoleMapping(provider.roleMapping)
+  if (!mapping) return
+  const role = mappedRole(mapping, claims)
+  if (!role || role === user.role) return
+  if (
+    user.role === 'admin' &&
+    !(await otherActiveAdminExists(database, user.id))
+  ) {
+    return
+  }
+  try {
+    await database.update({
+      model: 'user',
+      where: [{ field: 'id', value: user.id }],
+      update: { role, updatedAt: new Date() },
+    })
+  } catch (error) {
+    console.warn('[sso] role mapping skipped', user.id, error)
+  }
+}
+
+async function findLinkedUser(
+  database: Database,
+  input: SSOUserResolutionInput,
+  claims: Record<string, unknown>,
+) {
+  const account = await database.findOne<{ userId: string }>({
+    model: 'account',
+    where: [
+      { field: 'providerId', value: input.providerId },
+      { field: 'accountId', value: input.accountKey.accountId },
+    ],
+  })
+  if (account) {
+    return database.findOne<UserRow>({
+      model: 'user',
+      where: [{ field: 'id', value: account.userId }],
+    })
+  }
+  const email = input.providerUser.email?.toLowerCase()
+  if (!email) return null
+  // Only a verified email may claim an existing account; an unverified one
+  // would let anyone with that address at the provider take the account over.
+  if (claims['email_verified'] !== true) {
+    return reject(
+      SsoSignInError.EmailNotVerified,
+      'The identity provider has not verified this email address.',
+    )
+  }
+  return database.findOne<UserRow>({
+    model: 'user',
+    where: [{ field: 'email', value: email }],
+  })
+}
+
+function verifiedClaims(input: SSOUserResolutionInput) {
+  return input.protocol === 'oidc' ? input.verifiedIdTokenClaims : {}
+}
+
+type Admission =
+  | { provider: ProviderRow; user: UserRow }
+  | ReturnType<typeof reject>
+
+/** The provider must be enabled and the identity must map to an allowed, unbanned user. */
+async function admit(
+  database: Database,
+  input: SSOUserResolutionInput,
+  claims: Record<string, unknown>,
+): Promise<Admission> {
+  const provider = await database.findOne<ProviderRow>({
+    model: 'ssoProvider',
+    where: [{ field: 'providerId', value: input.providerId }],
+  })
+  if (!provider?.enabled) {
+    return reject(
+      SsoSignInError.ProviderDisabled,
+      'This sign-in method is not available.',
+    )
+  }
+  const user = await findLinkedUser(database, input, claims)
+  if (user && 'action' in user) return user
+  if (!user) {
+    return reject(
+      SsoSignInError.NoMatchingAccount,
+      'No account matches this identity. Ask an administrator to invite you.',
+    )
+  }
+  if (!emailDomainAllowed(user.email, parseDomains(provider.allowedDomains))) {
+    return reject(
+      SsoSignInError.EmailDomainNotAllowed,
+      'Accounts from this email domain cannot sign in through this provider.',
+    )
+  }
+  if (isBanned(user)) {
+    return reject(SsoSignInError.UserBanned, 'This account is banned.')
+  }
+  return { provider, user }
+}
+
+/**
+ * Sign-in only: an identity either links to an invited or existing user or is
+ * rejected, so the plugin never creates an account on its own.
+ */
+export function createResolveUser(): NonNullable<SSOOptions['resolveUser']> {
+  return async (input, { database }) => {
+    const claims = verifiedClaims(input)
+    const admission = await admit(database, input, claims)
+    if ('action' in admission) return admission
+    const { provider, user } = admission
+
+    await applyRoleMapping(database, provider, user, claims)
+    if (!user.emailVerified && claims['email_verified'] === true) {
+      await database.update({
+        model: 'user',
+        where: [{ field: 'id', value: user.id }],
+        update: { emailVerified: true, updatedAt: new Date() },
+      })
+    }
+
+    return { action: 'link', userId: user.id, profile: 'preserve' }
+  }
+}

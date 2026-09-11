@@ -25,6 +25,7 @@ Every connection includes read access; write tools need the matching scope, and 
 | `content:read` + `asset:read` | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `find_assets`, `describe_asset_metadata`¹ |
 | `content:write`               | `create_document`, `edit_document`, `create_variant`, `update_variant`, `manage_tree` for pages, symbols and templates                      |
 | `asset:write`                 | `upload_asset`, `finish_asset_upload`, `update_asset`, `manage_tree` for assets                                                             |
+| `user:manage`                 | `list_users`, `invite_user`, `set_user_role` (admins only; the scope is withheld from everyone else)                                        |
 
 ¹ When the workspace defines an [asset metadata schema](/schema/assets).
 

@@ -1,0 +1,123 @@
+'use client'
+
+import { useCallback } from 'react'
+
+import type { TypedDocumentNode } from '@apollo/client'
+
+import { useMutation } from '@apollo/client/react'
+import { type MessageDescriptor, useIntl } from 'react-intl'
+
+import type { ManagedUserRowFragment, UserRole } from '#gql/graphql.js'
+
+import {
+  BanUserMutation,
+  DeleteUserMutation,
+  ResendInviteMutation,
+  RevokeInviteMutation,
+  RevokeUserSessionsMutation,
+  SetUserRoleMutation,
+  UnbanUserMutation,
+} from '../operations.js'
+import { useActionToast } from '../use-action-toast.js'
+import { roleMessages } from './user-status.js'
+import { messages } from './users.lang.js'
+
+export interface RefetchTarget {
+  query: typeof import('../operations.js').AdminUsersQuery
+  variables: Record<string, unknown>
+}
+
+export interface BanInput {
+  reason?: string | null
+  expiresAt?: string | null
+}
+
+type UserMutation = TypedDocumentNode<unknown, { userId: string }>
+type Run = (action: () => Promise<unknown>, title: string) => Promise<void>
+type Describe = (user: ManagedUserRowFragment) => string
+
+/** Mutations returning the row update the cached list themselves; only membership changes refetch. */
+function useUserMutation(
+  document: UserMutation,
+  run: Run,
+  describe: Describe,
+  refetchQueries?: RefetchTarget[],
+) {
+  const [mutate] = useMutation(document, { refetchQueries })
+  return useCallback(
+    (user: ManagedUserRowFragment) =>
+      run(() => mutate({ variables: { userId: user.rowId } }), describe(user)),
+    [run, mutate, describe],
+  )
+}
+
+/** Mutations of the users list; every one toasts its outcome. */
+export function useUserActions(refetchQueries: RefetchTarget[]) {
+  const intl = useIntl()
+  const run = useActionToast(messages.failed)
+  const describe = useCallback(
+    (message: MessageDescriptor): Describe =>
+      (user) =>
+        intl.formatMessage(message, { name: user.name, email: user.email }),
+    [intl],
+  )
+
+  const [setRole] = useMutation(SetUserRoleMutation)
+  const [ban] = useMutation(BanUserMutation)
+
+  return {
+    setRole: useCallback(
+      (user: ManagedUserRowFragment, role: UserRole) =>
+        run(
+          () => setRole({ variables: { userId: user.rowId, role } }),
+          intl.formatMessage(messages.roleChanged, {
+            name: user.name,
+            role: intl.formatMessage(roleMessages[role]),
+          }),
+        ),
+      [run, setRole, intl],
+    ),
+    ban: useCallback(
+      (user: ManagedUserRowFragment, input: BanInput) =>
+        run(
+          () =>
+            ban({
+              variables: {
+                userId: user.rowId,
+                reason: input.reason ?? null,
+                expiresAt: input.expiresAt ?? null,
+              },
+            }),
+          describe(messages.userBanned)(user),
+        ),
+      [run, ban, describe],
+    ),
+    unban: useUserMutation(
+      UnbanUserMutation,
+      run,
+      describe(messages.userUnbanned),
+    ),
+    revokeSessions: useUserMutation(
+      RevokeUserSessionsMutation,
+      run,
+      describe(messages.sessionsRevoked),
+    ),
+    resendInvite: useUserMutation(
+      ResendInviteMutation,
+      run,
+      describe(messages.inviteResent),
+    ),
+    revokeInvite: useUserMutation(
+      RevokeInviteMutation,
+      run,
+      describe(messages.inviteRevoked),
+      refetchQueries,
+    ),
+    delete: useUserMutation(
+      DeleteUserMutation,
+      run,
+      describe(messages.userDeleted),
+      refetchQueries,
+    ),
+  }
+}

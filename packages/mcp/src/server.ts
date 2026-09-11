@@ -17,7 +17,11 @@ import { BLOCKS_MCP_ICONS } from './brand.js'
 import { agentIdentity } from './collab/identity.js'
 import { createGraphQLClient } from './graphql/client.js'
 import { SERVER_INSTRUCTIONS } from './instructions.js'
-import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from './scopes.js'
+import {
+  ASSET_WRITE_SCOPE,
+  CONTENT_WRITE_SCOPE,
+  USER_MANAGE_SCOPE,
+} from './scopes.js'
 import { registerAssetMetadataTool } from './tools/assets/describe-metadata.js'
 import { registerAssetTools } from './tools/assets/find-assets.js'
 import { registerFinishUploadTool } from './tools/assets/finish-upload.js'
@@ -37,6 +41,7 @@ import {
 } from './tools/render/register.js'
 import { snapshotScopeOf } from './tools/render/snapshot-memo.js'
 import { registerManageTreeTool } from './tools/trees/manage-tree.js'
+import { registerUserTools } from './tools/users/register.js'
 import { registerCreateVariantTool } from './tools/variants/create-variant.js'
 import { registerUpdateVariantTool } from './tools/variants/update-variant.js'
 
@@ -137,6 +142,7 @@ function registerWriteTools(
   ) {
     registerManageTreeTool(tools, { gql, scopes })
   }
+  if (scopes.includes(USER_MANAGE_SCOPE)) registerUserTools(tools, gql)
   if (!scopes.includes(CONTENT_WRITE_SCOPE)) return
 
   registerCreateDocumentTool(tools, gql, options.documentTypes)

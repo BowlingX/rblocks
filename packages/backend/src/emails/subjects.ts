@@ -17,5 +17,10 @@ export function subjectFor(job: EmailJob, intl: IntlShape) {
       return intl.formatMessage({
         defaultMessage: 'Reset your password',
       })
+    case 'inviteUser':
+      return intl.formatMessage(
+        { defaultMessage: 'You have been invited to {appName}' },
+        { appName: job.props.appName },
+      )
   }
 }

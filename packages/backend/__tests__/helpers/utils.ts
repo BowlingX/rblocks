@@ -32,7 +32,7 @@ export function setup() {
       max: 3,
     })
     const auth = createTestAuth(authPool)
-    const preset = createPreset(pool, auth)
+    const preset = createPreset(pool, auth, authPool)
     const pgl = postgraphile(preset)
 
     const app = new Hono()

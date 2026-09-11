@@ -14,6 +14,7 @@ import {
   createUserColumn,
 } from '#ui/data-grid'
 import { truncate } from '#ui/shared/truncate.js'
+import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
 
 import { type OrphanedTreeRow, buildOrphanTree } from './build-orphan-tree.js'
 import { RestoreActionButton } from './restore-action-button.js'
@@ -83,11 +84,7 @@ function DeletedCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
   const intl = useIntl()
   const { deletedAt } = row.original
   if (!deletedAt) return <span />
-  return (
-    <span>
-      {intl.formatDate(deletedAt, { dateStyle: 'medium', timeStyle: 'short' })}
-    </span>
-  )
+  return <span>{intl.formatDate(deletedAt, DATETIME_DISPLAY_FORMAT)}</span>
 }
 
 function RestoreActionCell({ row }: CellContext<OrphanedTreeRow, unknown>) {

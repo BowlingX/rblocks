@@ -1,17 +1,8 @@
 'use client'
 
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useState,
-} from 'react'
-
-import { Search } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { Input } from '#ui/form/input'
+import { SearchInput } from '#ui/search-input'
 
 import { messages } from './asset-gallery-toolbar.lang.js'
 
@@ -29,48 +20,14 @@ export function AssetSearchInput({
   placeholder,
 }: AssetSearchInputProps) {
   const intl = useIntl()
-  const [localValue, setLocalValue] = useState(value)
-
-  useEffect(() => {
-    setLocalValue(value)
-  }, [value])
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      onValueChange(localValue)
-    }, 150)
-    return () => clearTimeout(handler)
-  }, [localValue, onValueChange])
-
-  const handleChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setLocalValue(e.target.value)
-  }, [])
-
-  const handleClear = useCallback(() => {
-    setLocalValue('')
-    onValueChange('')
-  }, [onValueChange])
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Escape') handleClear()
-    },
-    [handleClear],
-  )
-
   return (
-    <Input
-      type="text"
+    <SearchInput
+      value={value}
+      onValueChange={onValueChange}
       placeholder={
         placeholder ?? intl.formatMessage(messages.searchPlaceholder)
       }
-      value={localValue}
-      onChange={handleChange}
-      onKeyDown={handleKeyDown}
       aria-label={intl.formatMessage(messages.searchLabel)}
-      startAdornment={<Search />}
-      clearable
-      onClear={handleClear}
     />
   )
 }

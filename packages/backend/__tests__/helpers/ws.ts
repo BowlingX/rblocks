@@ -77,7 +77,7 @@ export async function startWsServer(): Promise<WsTestServer> {
     max: 3,
   })
   const auth = createAuth(authPool)
-  const preset = createPreset(pool, auth)
+  const preset = createPreset(pool, auth, authPool)
   const pgl = postgraphile(preset)
 
   const app = new Hono()

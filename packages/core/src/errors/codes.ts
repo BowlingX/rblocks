@@ -32,6 +32,12 @@ export const ErrorCode = {
   AssetMetadataTooLarge: 'ASSET_METADATA_TOO_LARGE',
   StorageNotConfigured: 'STORAGE_NOT_CONFIGURED',
   TooManyIds: 'TOO_MANY_IDS',
+  AdminLockout: 'ADMIN_LOCKOUT',
+  SelfAdminAction: 'SELF_ADMIN_ACTION',
+  LastAdmin: 'LAST_ADMIN',
+  NotInvited: 'NOT_INVITED',
+  UserExists: 'USER_EXISTS',
+  InvalidInput: 'INVALID_INPUT',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
@@ -135,6 +141,27 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     sqlstate: 'BL004',
     code: ErrorCode.TooManyIds,
     message: 'Too many ids for one lookup — request them in smaller batches.',
+  },
+  {
+    sqlstate: 'BL005',
+    code: ErrorCode.AdminLockout,
+    message:
+      'Password sign-in is switched off, so at least one admin must keep a working identity provider.',
+  },
+  {
+    sqlstate: 'BL007',
+    code: ErrorCode.SelfAdminAction,
+    message: 'You cannot apply this action to your own account.',
+  },
+  {
+    sqlstate: 'BL008',
+    code: ErrorCode.LastAdmin,
+    message: 'At least one active admin must remain.',
+  },
+  {
+    sqlstate: 'BL009',
+    code: ErrorCode.NotInvited,
+    message: 'Only pending invitations can be revoked.',
   },
   {
     sqlstate: '23514',

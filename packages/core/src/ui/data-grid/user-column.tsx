@@ -17,6 +17,10 @@ interface UserColumnOptions<TData extends RowData> {
   user: (row: TData) => ComponentProps<typeof UserBadge>['user']
   /** Resolves a fallback label (e.g. a raw id) when the profile is unresolved. */
   fallbackLabel?: (row: TData) => string | null | undefined
+  /** Resolves a muted second line, e.g. the email address. */
+  secondary?: (row: TData) => string | null | undefined
+  /** Sort key for the column; sorting stays off when omitted. */
+  accessorFn?: (row: TData) => string | null | undefined
 }
 
 /** A data-grid column that renders a referenced user's avatar and name. */
@@ -26,16 +30,20 @@ export function createUserColumn<TData extends RowData>({
   size,
   user,
   fallbackLabel,
+  secondary,
+  accessorFn,
 }: UserColumnOptions<TData>): ColumnDef<TData, unknown> {
   return {
     id,
     header,
     size,
-    enableSorting: false,
+    ...(accessorFn ? { accessorFn } : {}),
+    enableSorting: accessorFn !== undefined,
     cell: ({ row }: CellContext<TData, unknown>) => (
       <UserBadge
         user={user(row.original)}
         fallbackLabel={fallbackLabel?.(row.original)}
+        secondary={secondary?.(row.original)}
       />
     ),
   }

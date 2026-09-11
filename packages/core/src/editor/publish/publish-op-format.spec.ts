@@ -57,21 +57,23 @@ describe('sourceLabel', () => {
 
 describe('variantSuffix', () => {
   it('is empty for ops without a variant', () => {
-    expect(variantSuffix(op({}))).toBeNull()
+    expect(variantSuffix(op({}), intl)).toBeNull()
     expect(
       variantSuffix(
         op({ __typename: 'PublishOperationAdd', operation: 'add' }),
+        intl,
       ),
     ).toBeNull()
   })
 
   it('names the variant and its schedule window', () => {
-    expect(variantSuffix(op({ variant: { displayName: 'Summer' } }))).toBe(
-      '· Summer',
-    )
+    expect(
+      variantSuffix(op({ variant: { displayName: 'Summer' } }), intl),
+    ).toBe('· Summer')
     expect(
       variantSuffix(
         op({ variant: { displayName: 'Summer', startAt: '2026-06-01' } }),
+        intl,
       ),
     ).toMatch(/^· Summer \(.+ – …\)$/u)
   })

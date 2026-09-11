@@ -13,7 +13,7 @@ import {
   assertValidScopes,
   generateClientId,
 } from '../lib/oauth-clients/create-client.js'
-import { OAUTH_SCOPES } from '../lib/oauth-scopes.js'
+import { MACHINE_CLIENT_SCOPES } from '../lib/oauth-scopes.js'
 import { PROG } from './lib/prog.js'
 
 export const help = `Usage: ${PROG} create-oauth-client [options]
@@ -25,7 +25,7 @@ Fails with exit code 3 if the client id already exists, unless --replace is give
 Options:
   --client-id <id>      Client id (default: generated; prompted when interactive)
   --name <name>         Display name (default: client id)
-  --scopes <scopes>     Comma-separated scopes (default: ${OAUTH_SCOPES.join(',')})
+  --scopes <scopes>     Comma-separated scopes (default: ${MACHINE_CLIENT_SCOPES.join(',')})
   --redirect-uri <uri>  Redirect URI, repeatable (default: none)
   --replace             Rotate the secret and update an existing client instead of failing
   --json                Print {"clientId","clientSecret"} as JSON on stdout
@@ -37,7 +37,7 @@ Requires the full backend environment (database configuration).
 `
 
 export function resolveScopes(raw?: string) {
-  const scopes = raw === undefined ? OAUTH_SCOPES : splitList(raw)
+  const scopes = raw === undefined ? MACHINE_CLIENT_SCOPES : splitList(raw)
   try {
     assertValidScopes(scopes)
   } catch (error) {

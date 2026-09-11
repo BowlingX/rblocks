@@ -1,18 +1,12 @@
 'use client'
 
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  memo,
-  useCallback,
-  useEffect,
-  useState,
-} from 'react'
+import { type KeyboardEvent, memo, useCallback } from 'react'
 
 import { Search } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { Input } from '#ui/form/input'
+import { useDebouncedSearch } from '#ui/search-input/use-debounced-search.js'
 
 import styles from './styles.module.css'
 import { useTreeActions, useTreeStore } from './tree-hooks.js'
@@ -45,28 +39,11 @@ export const TreeSearch = memo(function TreeSearch({
   const filterText = useTreeStore((s) => s.filterText)
   const { setFilterText } = useTreeActions()
 
-  const [localValue, setLocalValue] = useState(filterText)
-
-  useEffect(() => {
-    setLocalValue(filterText)
-  }, [filterText])
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setFilterText(localValue)
-    }, debounceMs)
-
-    return () => clearTimeout(handler)
-  }, [localValue, debounceMs, setFilterText])
-
-  const handleChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setLocalValue(e.target.value)
-  }, [])
-
-  const handleClear = useCallback(() => {
-    setLocalValue('')
-    setFilterText('')
-  }, [setFilterText])
+  const {
+    localValue,
+    handleChange,
+    clear: handleClear,
+  } = useDebouncedSearch(filterText, setFilterText, debounceMs)
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {

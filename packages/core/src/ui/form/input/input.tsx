@@ -19,6 +19,8 @@ export interface InputProps extends BaseInput.Props {
   startAdornment?: ReactNode
   /** Element to display after the input (e.g., validation icon) */
   endAdornment?: ReactNode
+  /** Interactive control at the trailing edge, aligned like the clear button (e.g. copy, reveal) */
+  endAction?: ReactNode
   /** Show a clear button when the input has a value */
   clearable?: boolean
   /** Callback when clear button is clicked */
@@ -32,6 +34,7 @@ export function Input({
   wrapperClassName,
   startAdornment,
   endAdornment,
+  endAction,
   clearable,
   onClear,
   value,
@@ -54,7 +57,7 @@ export function Input({
   const hasValue = value === undefined ? Boolean(defaultValue) : Boolean(value)
   const showClear = clearable && hasValue
 
-  if (!startAdornment && !endAdornment && !clearable) {
+  if (!startAdornment && !endAdornment && !endAction && !clearable) {
     return (
       <BaseInput
         className={cx(fieldSurface(), fieldText(), styles['input'], className)}
@@ -69,7 +72,9 @@ export function Input({
     <div
       className={cx(styles['inputWrapper'], wrapperClassName)}
       data-has-start-adornment={startAdornment ? '' : undefined}
-      data-has-end-adornment={endAdornment || showClear ? '' : undefined}
+      data-has-end-adornment={
+        endAdornment || endAction || showClear ? '' : undefined
+      }
     >
       {startAdornment && (
         <div className={styles['startAdornment']}>{startAdornment}</div>
@@ -81,7 +86,8 @@ export function Input({
           fieldText(),
           styles['input'],
           startAdornment && styles['inputWithStartAdornment'],
-          (endAdornment || showClear) && styles['inputWithEndAdornment'],
+          (endAdornment || endAction || showClear) &&
+            styles['inputWithEndAdornment'],
           className,
         )}
         value={value}
@@ -103,6 +109,7 @@ export function Input({
       {endAdornment && (
         <div className={styles['endAdornment']}>{endAdornment}</div>
       )}
+      {endAction && <div className={styles['endAction']}>{endAction}</div>}
     </div>
   )
 }
