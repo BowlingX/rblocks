@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw'
 import type { Permission } from '#gql/graphql.js'
 
 import { AuthClientProvider } from '#app/auth/client.jsx'
+import { mockPublicLoginOptionsQueryBlocks } from '#cms/static/__mocks__/msw.js'
 
 export interface StorySessionUser {
   id: string
@@ -77,3 +78,35 @@ export const SAMPLE_PUBLIC_PROVIDERS = [
   { providerId: 'google', displayName: 'Google' },
   { providerId: 'okta', displayName: 'Okta' },
 ] as const
+
+export interface LoginOptions {
+  passwordSignInEnabled?: boolean
+  passkeySignInEnabled?: boolean
+  providers?: readonly { providerId: string; displayName: string }[]
+}
+
+/** Answers the anonymous login-options query the login and settings screens read. */
+export function loginOptionsHandler({
+  passwordSignInEnabled = true,
+  passkeySignInEnabled = true,
+  providers = SAMPLE_PUBLIC_PROVIDERS,
+}: LoginOptions = {}) {
+  return mockPublicLoginOptionsQueryBlocks(() =>
+    HttpResponse.json({
+      data: {
+        loginOptions: {
+          __typename: 'LoginOption' as const,
+          passwordSignInEnabled,
+          passkeySignInEnabled,
+        },
+        publicIdentityProviders: {
+          __typename: 'PublicIdentityProviderConnection' as const,
+          nodes: providers.map((provider) => ({
+            __typename: 'PublicIdentityProvider' as const,
+            ...provider,
+          })),
+        },
+      },
+    }),
+  )
+}

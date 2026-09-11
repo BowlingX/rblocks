@@ -1,52 +1,53 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 
-import { usePendingConfirm } from '#ui/dialog'
+import { type MessageDescriptor, useIntl } from 'react-intl'
 
-interface Pending<K extends string, T> {
-  kind: K
-  item: T
+import { useDialogSubject } from '#ui/dialog'
+
+export interface ConfirmCopy {
+  title: MessageDescriptor
+  description: MessageDescriptor
+  action: MessageDescriptor
+  destructive?: boolean
 }
 
 /** One confirm dialog shared by several row actions, keyed by the action kind. */
 export function useKindConfirm<K extends string, T>(
+  copy: Record<K, ConfirmCopy>,
   run: (kind: K, item: T) => Promise<unknown>,
+  values?: (item: T) => Record<string, string | null | undefined>,
 ) {
-  const confirm = usePendingConfirm<Pending<K, T>>()
+  const intl = useIntl()
+  const confirm = useDialogSubject<{ kind: K; item: T }>()
+  const { subject, show, close } = confirm
+
   const request = useCallback(
-    (kind: K) => (item: T) => confirm.request({ kind, item }),
-    [confirm],
+    (kind: K) => (item: T) => show({ kind, item }),
+    [show],
   )
   const onConfirm = useCallback(async () => {
-    const pending = confirm.pending
-    if (!pending) return
-    await run(pending.kind, pending.item)
-    confirm.clear()
-  }, [confirm, run])
-  const onOpenChange = useCallback(
-    (open: boolean) => {
-      if (!open) confirm.clear()
-    },
-    [confirm],
-  )
-  const { onOpenChangeComplete } = confirm
-  return useMemo(
-    () => ({
-      pending: confirm.pending,
-      open: confirm.open,
-      request,
-      onConfirm,
-      onOpenChange,
-      onOpenChangeComplete,
-    }),
-    [
-      confirm.pending,
-      confirm.open,
-      request,
-      onConfirm,
-      onOpenChange,
-      onOpenChangeComplete,
-    ],
-  )
+    if (!subject) return
+    await run(subject.kind, subject.item)
+    close()
+  }, [subject, run, close])
+
+  const current = subject ? copy[subject.kind] : null
+  const dialog = {
+    open: confirm.open,
+    onOpenChange: confirm.onOpenChange,
+    onOpenChangeComplete: confirm.onOpenChangeComplete,
+    onConfirm,
+    title: current
+      ? intl.formatMessage(current.title, values?.(subject!.item))
+      : '',
+    description: current ? intl.formatMessage(current.description) : null,
+    confirmLabel: current ? intl.formatMessage(current.action) : undefined,
+    variant: current?.destructive
+      ? ('destructive' as const)
+      : ('default' as const),
+  }
+
+  return { request, dialog }
 }

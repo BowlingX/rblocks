@@ -7,6 +7,7 @@ import { Trash2 } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import { useAuthClient } from '#app/auth/client.jsx'
+import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { IconButton } from '#ui/icon-button'
@@ -56,6 +57,7 @@ export function PasskeySection() {
   const authClient = useAuthClient()
   const toast = useToast()
   const [wizardOpen, setWizardOpen] = useState(false)
+  const { passkeySignInEnabled } = usePublicLoginOptions()
   const {
     data: passkeys,
     error: listError,
@@ -91,6 +93,11 @@ export function PasskeySection() {
       <h4 className={styles['subsectionTitle']}>
         <FormattedMessage defaultMessage="Passkeys" />
       </h4>
+      {passkeySignInEnabled ? null : (
+        <Alert variant="info">
+          {intl.formatMessage(messages.signInDisabled)}
+        </Alert>
+      )}
       {listError ? (
         <Alert variant="destructive">
           {intl.formatMessage(messages.loadFailed)}
@@ -112,11 +119,13 @@ export function PasskeySection() {
           <FormattedMessage defaultMessage="No passkeys yet. Passkeys let you sign in without a password." />
         </p>
       )}
-      <div>
-        <Button variant="primary" size="sm" onClick={openWizard}>
-          <FormattedMessage defaultMessage="Add passkey" />
-        </Button>
-      </div>
+      {passkeySignInEnabled ? (
+        <div>
+          <Button variant="primary" size="sm" onClick={openWizard}>
+            <FormattedMessage defaultMessage="Add passkey" />
+          </Button>
+        </div>
+      ) : null}
       <PasskeyWizard
         open={wizardOpen}
         onOpenChange={setWizardOpen}

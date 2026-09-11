@@ -24,6 +24,7 @@ import { enqueueSendEmail } from '../emails/enqueue.js'
 import { authPool } from '../pg/pool.js'
 import { type AppUser, userAdditionalFields } from './auth-fields.js'
 import { createBeforeHook, createDatabaseHooks } from './auth-hooks.js'
+import { secondFactorPending } from './auth-settings.js'
 import { fetchClientMetadataResource } from './cimd-fetch.js'
 import { FORWARDED_FOR_HEADER } from './client-ip.js'
 import {
@@ -217,13 +218,20 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
           ]
         : []),
       customSession(
-        ({ user, session }) => {
+        async ({ user, session }) => {
           const appUser = user as AppUser
-          return Promise.resolve({
+          const secondFactorRequired = await secondFactorPending(
+            pool,
+            appUser.id,
+          )
+          return {
             user: appUser,
             session,
-            permissions: appPermissionsForRole(appUser.role ?? DEFAULT_ROLE),
-          })
+            permissions: secondFactorRequired
+              ? []
+              : appPermissionsForRole(appUser.role ?? DEFAULT_ROLE),
+            secondFactorRequired,
+          }
         },
         { user: { additionalFields: userAdditionalFields } },
       ),

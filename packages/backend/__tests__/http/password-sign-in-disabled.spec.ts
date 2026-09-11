@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
-import { setPasswordSignIn } from '#lib/auth-settings.js'
+import { updateAuthSettings } from '#lib/auth-settings.js'
 
 import {
   createTestUser,
@@ -60,11 +60,11 @@ describe('password sign-in switched off', () => {
     await createTestUser(email, 'test-password-123')
     await seedProvider(providerId)
     await linkAdminTo(providerId)
-    await setPasswordSignIn(getAuthPool(), false)
+    await updateAuthSettings(getAuthPool(), { passwordSignInEnabled: false })
   })
 
   afterEach(async () => {
-    await setPasswordSignIn(getAuthPool(), true)
+    await updateAuthSettings(getAuthPool(), { passwordSignInEnabled: true })
   })
 
   test('refuses email sign-in and password resets', async () => {
@@ -97,7 +97,7 @@ describe('password sign-in switched off', () => {
   })
 
   test('comes back once the setting is switched on again', async () => {
-    await setPasswordSignIn(getAuthPool(), true)
+    await updateAuthSettings(getAuthPool(), { passwordSignInEnabled: true })
     const signIn = await post('/sign-in/email', {
       email,
       password: 'test-password-123',

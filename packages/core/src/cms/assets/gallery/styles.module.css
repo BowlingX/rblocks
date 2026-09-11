@@ -6,6 +6,11 @@
     min-height: 0;
   }
 
+  /* With a picker footer the divider stops at its border, not at the body edge. */
+  .body:has(.pickerFooter) .treePanel {
+    --divider-bleed-end: var(--blocks-spacing-md);
+  }
+
   .pickerFooter {
     display: flex;
     align-items: center;
@@ -23,6 +28,8 @@
   }
 
   .treePanel {
+    --divider-bleed-start: var(--blocks-spacing-lg);
+    --divider-bleed-end: var(--blocks-spacing-lg);
     display: flex;
     flex-direction: column;
     gap: var(--blocks-spacing-sm);

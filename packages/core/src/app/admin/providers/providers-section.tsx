@@ -14,6 +14,8 @@ import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { ListToolbar } from '#ui/list-toolbar'
 
+import type { ConfirmCopy } from '../use-kind-confirm.js'
+
 import {
   AdminIdentityProvidersQuery,
   IdentityProviderRowFragment as ProviderFragment,
@@ -26,6 +28,19 @@ import { messages } from './providers.lang.js'
 import { useProviderActions } from './use-provider-actions.js'
 import { useProviderForm } from './use-provider-form.js'
 
+const COPY: Record<'delete', ConfirmCopy> = {
+  delete: {
+    title: messages.confirmDeleteTitle,
+    description: messages.confirmDeleteDescription,
+    action: messages.actionDelete,
+    destructive: true,
+  },
+}
+
+const providerValues = (provider: IdentityProviderRowFragment) => ({
+  name: provider.displayName,
+})
+
 export function ProvidersSection() {
   const intl = useIntl()
   const { data, loading } = useQuery(AdminIdentityProvidersQuery, {
@@ -37,11 +52,15 @@ export function ProvidersSection() {
   )
   const actions = useProviderActions()
   const form = useProviderForm()
-  const confirm = useKindConfirm<'delete', IdentityProviderRowFragment>(
+  const { deleteProvider } = actions
+  const confirm = useKindConfirm(
+    COPY,
     useCallback(
-      (_kind, provider) => actions.deleteProvider(provider),
-      [actions],
+      (_kind: 'delete', provider: IdentityProviderRowFragment) =>
+        deleteProvider(provider),
+      [deleteProvider],
     ),
+    providerValues,
   )
 
   const { request } = confirm
@@ -71,22 +90,11 @@ export function ProvidersSection() {
       />
       <ProviderFormDialog
         open={form.open}
-        onOpenChange={form.close}
+        onClose={form.close}
         onOpenChangeComplete={form.onOpenChangeComplete}
         provider={form.editing}
       />
-      <Dialog.Confirm
-        open={confirm.open}
-        onOpenChange={confirm.onOpenChange}
-        onOpenChangeComplete={confirm.onOpenChangeComplete}
-        title={intl.formatMessage(messages.confirmDeleteTitle, {
-          name: confirm.pending?.item.displayName ?? '',
-        })}
-        description={intl.formatMessage(messages.confirmDeleteDescription)}
-        confirmLabel={intl.formatMessage(messages.actionDelete)}
-        variant="destructive"
-        onConfirm={confirm.onConfirm}
-      />
+      <Dialog.Confirm {...confirm.dialog} />
     </div>
   )
 }

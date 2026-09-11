@@ -26,6 +26,8 @@
   /* Deliberately not a scroll container: `overflow-y: auto` clips at the
      padding box, cutting focus rings and the start of every label. */
   .details {
+    --divider-bleed-start: var(--blocks-spacing-lg);
+    --divider-bleed-end: var(--blocks-spacing-lg);
     grid-column: 2;
     grid-row: 1;
     display: flex;
@@ -57,7 +59,7 @@
     }
 
     .details {
-      --inset-divider-display: none;
+      --flush-divider-display: none;
       grid-column: 1;
       grid-row: 2;
       padding-inline-start: 0;

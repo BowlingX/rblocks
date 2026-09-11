@@ -66,14 +66,14 @@ export function validateMachineClientInput(input: MachineClientInput) {
   return parsed.data
 }
 
+const inviteSchema = z.object({
+  email: z.email().trim().toLowerCase(),
+  name: z.string().trim().nullish(),
+})
+
 export function validateInviteInput(input: InvitationInput) {
-  const email = input.email.trim().toLowerCase()
-  if (!z.email().safeParse(email).success) {
-    throw new SafeError('A valid email address is required.')
-  }
-  return {
-    email,
-    name: input.name?.trim() || localPart(email),
-    role: input.role ?? 'user',
-  }
+  const parsed = inviteSchema.safeParse(input)
+  if (!parsed.success) throwInvalidInput(parsed.error)
+  const { email, name } = parsed.data
+  return { email, name: name || localPart(email), role: input.role ?? 'user' }
 }

@@ -20,10 +20,15 @@ const popup = cva({
       surface: '',
       bare: styles['bare'],
     },
+    overflow: {
+      clip: '',
+      visible: styles['overflowVisible'],
+    },
   },
   defaultVariants: {
     size: 'md',
     variant: 'surface',
+    overflow: 'clip',
   },
 })
 
@@ -37,6 +42,7 @@ interface DialogPopupProps
 export function Popup({
   size,
   variant,
+  overflow,
   className,
   children,
   ...rest
@@ -44,7 +50,7 @@ export function Popup({
   return (
     <BaseDialog.Popup
       {...rest}
-      className={popup({ size, variant, class: className })}
+      className={popup({ size, variant, overflow, class: className })}
     >
       <div className={styles['content']}>{children}</div>
     </BaseDialog.Popup>

@@ -5,8 +5,6 @@ import { Children, type ReactNode, isValidElement, useMemo } from 'react'
 import { Tabs as BaseTabs } from '@base-ui/react/tabs'
 import { cx } from 'cva'
 
-import { insetDivider as insetDividerLine } from '#ui/shared/inset-divider.js'
-
 import styles from './styles.module.css'
 import { Item, type TabsItemProps } from './tabs-item.js'
 
@@ -53,8 +51,6 @@ export interface TabsRootProps {
   orientation?: Orientation
   /** Hide the label text in the tab trigger (icon-only). Useful for narrow vertical strips. */
   iconOnly?: boolean
-  /** Vertical only: keeps the list divider away from the surrounding borders. */
-  insetDivider?: boolean
   /** Additional class name */
   className?: string
   /** Tabs.Item children */
@@ -72,7 +68,6 @@ export function Root({
   onValueChange,
   orientation = 'horizontal',
   iconOnly = false,
-  insetDivider = false,
   className,
   children,
 }: TabsRootProps) {
@@ -109,11 +104,7 @@ export function Root({
       )}
     >
       <BaseTabs.List
-        className={cx(
-          styles['list'],
-          styles[`list-${orientation}`],
-          insetDivider && [styles['insetDivider'], insetDividerLine()],
-        )}
+        className={cx(styles['list'], styles[`list-${orientation}`])}
       >
         {items.map((tab) => (
           <TabTrigger key={tab.value} tab={tab} iconOnly={iconOnly} />
@@ -126,6 +117,8 @@ export function Root({
             key={tab.value}
             value={tab.value}
             className={styles['panel']}
+            // Panels here always hold focusable content, so they need no tab stop of their own.
+            tabIndex={-1}
           >
             {tab.content}
           </BaseTabs.Panel>

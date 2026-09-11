@@ -22,7 +22,7 @@ import { messages } from './clients.lang.js'
 
 export const CLIENT_REFETCH = [{ query: AdminOauthClientsQuery }]
 
-const nameOf = (client: OauthClientRowFragment) =>
+export const clientName = (client: OauthClientRowFragment) =>
   client.name || client.clientId
 
 /** Client mutations plus the one-time secret a create or rotate hands back. */
@@ -47,7 +47,7 @@ export function useClientActions() {
         () =>
           setDisabled({ variables: { clientId: client.clientId, disabled } }),
         intl.formatMessage(disabled ? messages.disabled : messages.enabled, {
-          name: nameOf(client),
+          name: clientName(client),
         }),
       )
     },
@@ -64,12 +64,14 @@ export function useClientActions() {
           if (payload) {
             setSecret({
               clientId: client.clientId,
-              name: nameOf(client),
+              name: clientName(client),
               clientSecret: payload.clientSecret,
             })
           }
         },
-        intl.formatMessage(messages.secretRotated, { name: nameOf(client) }),
+        intl.formatMessage(messages.secretRotated, {
+          name: clientName(client),
+        }),
       ),
     [run, rotate, intl, setSecret],
   )
@@ -77,17 +79,14 @@ export function useClientActions() {
     (client: OauthClientRowFragment) =>
       run(
         () => remove({ variables: { clientId: client.clientId } }),
-        intl.formatMessage(messages.deleted, { name: nameOf(client) }),
+        intl.formatMessage(messages.deleted, { name: clientName(client) }),
       ),
     [run, remove, intl],
   )
 
   return {
-    secret: secretDialog.subject,
-    secretOpen: secretDialog.open,
-    setSecret,
-    clearSecret: secretDialog.close,
-    onSecretClosed: secretDialog.onOpenChangeComplete,
+    secretDialog,
+    showSecret: setSecret,
     toggle,
     rotateSecret,
     deleteClient,

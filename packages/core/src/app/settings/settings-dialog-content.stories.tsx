@@ -2,45 +2,16 @@ import { HttpResponse, http } from 'msw'
 import { expect, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import { AdminStoryProviders } from '#app/admin/__fixtures__/admin-story-providers.jsx'
+import { adminStoryDecorators } from '#app/admin/__fixtures__/admin-story-providers.jsx'
 import {
   ADMIN_SESSION,
+  loginOptionsHandler,
   sessionHandler,
-  withAuthClient,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
-import { mockPublicLoginOptionsQueryBlocks } from '#cms/static/__mocks__/msw.js'
 
 import { SettingsDialogContent } from './settings-dialog-content.js'
 
 const NOW = '2026-06-01T10:00:00.000Z'
-
-function loginOptionsHandler(passwordSignInEnabled: boolean) {
-  return mockPublicLoginOptionsQueryBlocks(() =>
-    HttpResponse.json({
-      data: {
-        loginOptions: {
-          __typename: 'LoginOption' as const,
-          passwordSignInEnabled,
-        },
-        publicIdentityProviders: {
-          __typename: 'PublicIdentityProviderConnection' as const,
-          nodes: [
-            {
-              __typename: 'PublicIdentityProvider' as const,
-              providerId: 'google',
-              displayName: 'Google',
-            },
-            {
-              __typename: 'PublicIdentityProvider' as const,
-              providerId: 'okta',
-              displayName: 'Okta',
-            },
-          ],
-        },
-      },
-    }),
-  )
-}
 
 function accountHandlers(withPassword: boolean) {
   const accounts = [
@@ -79,14 +50,7 @@ const meta = preview.meta({
   title: 'App/Settings/SettingsDialogContent',
   component: SettingsDialogContent,
   parameters: { layout: 'padded' },
-  decorators: [
-    withAuthClient,
-    (Story) => (
-      <AdminStoryProviders>
-        <Story />
-      </AdminStoryProviders>
-    ),
-  ],
+  decorators: adminStoryDecorators,
 })
 
 /** Password sign-in on: email and password forms plus linked accounts. */
@@ -94,7 +58,7 @@ export const Default = meta.story({
   beforeEach({ msw }) {
     msw.use(
       sessionHandler(ADMIN_SESSION),
-      loginOptionsHandler(true),
+      loginOptionsHandler(),
       ...accountHandlers(true),
     )
   },
@@ -117,7 +81,7 @@ export const PasswordSignInDisabled = meta.story({
   beforeEach({ msw }) {
     msw.use(
       sessionHandler(ADMIN_SESSION),
-      loginOptionsHandler(false),
+      loginOptionsHandler({ passwordSignInEnabled: false }),
       ...accountHandlers(false),
     )
   },

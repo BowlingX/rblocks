@@ -14,7 +14,7 @@ import { UsersSection } from './users/users-section.js'
 export function AdminDialogContent() {
   const intl = useIntl()
   return (
-    <Tabs.Root orientation="vertical" defaultValue="users" insetDivider>
+    <Tabs.Root orientation="vertical" defaultValue="users">
       <Tabs.Item
         value="users"
         label={intl.formatMessage(messages.tabUsers)}

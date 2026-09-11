@@ -270,6 +270,9 @@ export const AuthSettingsRowFragment = graphql(`
   fragment AuthSettingsRow on AuthSetting {
     passwordSignInEnabled
     passwordSignInBlockers
+    secondFactorRequired
+    canRequireSecondFactor
+    passkeySignInEnabled
   }
 `)
 
@@ -282,8 +285,18 @@ export const AdminAuthSettingsQuery = graphql(`
 `)
 
 export const UpdateAuthSettingsMutation = graphql(`
-  mutation UpdateAuthSettings($enabled: Boolean!) {
-    updateAuthSettings(input: { pPasswordSignInEnabled: $enabled }) {
+  mutation UpdateAuthSettings(
+    $passwordSignIn: Boolean!
+    $secondFactor: Boolean!
+    $passkeySignIn: Boolean!
+  ) {
+    updateAuthSettings(
+      input: {
+        pPasswordSignInEnabled: $passwordSignIn
+        pSecondFactorRequired: $secondFactor
+        pPasskeySignInEnabled: $passkeySignIn
+      }
+    ) {
       result {
         ...AuthSettingsRow
       }

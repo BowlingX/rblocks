@@ -13,7 +13,8 @@ import { ErrorCode } from '#errors'
 import { type PropsOf, defineComponent, field } from '#schema'
 import {
   JsonForm,
-  useFormSubmitState,
+  useErrorSchema,
+  useFormSubmit,
   useJsonFormState,
 } from '#ui/form/json-form'
 import { useToast } from '#ui/toast'
@@ -22,7 +23,6 @@ import type { RefetchTarget } from './use-user-actions.js'
 
 import { FormDialog } from '../form-dialog.js'
 import { InviteUserMutation } from '../operations.js'
-import { useAdminErrorSchema } from '../use-admin-error-schema.js'
 import { roleField } from './user-status.js'
 import { messages } from './users.lang.js'
 
@@ -64,15 +64,10 @@ function InviteUserForm({
 }: InviteUserFormProps) {
   const intl = useIntl()
   const toast = useToast()
-  const toErrorSchema = useAdminErrorSchema(FIELD_BY_CODE)
+  const toErrorSchema = useErrorSchema(FIELD_BY_CODE)
   const schemaProps = useFormSchemaProps(createInviteDefinition)
-  const {
-    extraErrors,
-    setExtraErrors,
-    submitting,
-    setSubmitting,
-    clearExtraErrors,
-  } = useFormSubmitState()
+  const { extraErrors, submitting, clearExtraErrors, submit } =
+    useFormSubmit(toErrorSchema)
   const { formData, handleChange, formKey } = useJsonFormState(
     INITIAL,
     clearExtraErrors,
@@ -83,9 +78,8 @@ function InviteUserForm({
     async (event: IChangeEvent<InviteFormData>) => {
       const data = event.formData
       if (!data) return
-      setSubmitting(true)
-      try {
-        await invite({
+      const invited = await submit(() =>
+        invite({
           variables: {
             input: {
               email: data.email,
@@ -93,27 +87,16 @@ function InviteUserForm({
               role: data.role,
             },
           },
-        })
-        toast.add({
-          title: intl.formatMessage(messages.inviteSent, { email: data.email }),
-          type: 'success',
-        })
-        onClose()
-      } catch (error) {
-        setExtraErrors(toErrorSchema(error))
-      } finally {
-        setSubmitting(false)
-      }
+        }),
+      )
+      if (!invited) return
+      toast.add({
+        title: intl.formatMessage(messages.inviteSent, { email: data.email }),
+        type: 'success',
+      })
+      onClose()
     },
-    [
-      invite,
-      toast,
-      intl,
-      onClose,
-      setSubmitting,
-      setExtraErrors,
-      toErrorSchema,
-    ],
+    [invite, toast, intl, onClose, submit],
   )
 
   return (
@@ -142,31 +125,30 @@ function InviteUserForm({
 
 export interface InviteUserDialogProps {
   open: boolean
-  onOpenChange: (open: boolean) => void
+  onClose: () => void
   onOpenChangeComplete?: (open: boolean) => void
   refetchQueries: RefetchTarget[]
 }
 
 export function InviteUserDialog({
   open,
-  onOpenChange,
+  onClose,
   onOpenChangeComplete,
   refetchQueries,
 }: InviteUserDialogProps) {
   const intl = useIntl()
-  const close = useCallback(() => onOpenChange(false), [onOpenChange])
   const title = intl.formatMessage(messages.inviteTitle)
 
   return (
     <FormDialog
       open={open}
-      onClose={close}
+      onClose={onClose}
       onOpenChangeComplete={onOpenChangeComplete}
       label={title}
     >
       <InviteUserForm
         title={title}
-        onClose={close}
+        onClose={onClose}
         refetchQueries={refetchQueries}
       />
     </FormDialog>

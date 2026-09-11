@@ -1,78 +1,96 @@
 import { parseCliArgs, UsageError } from '@rblocks/cli-kit'
 
+import type { AuthSettings } from '#lib/auth-settings.js'
+
 import { PROG } from './lib/prog.js'
 
-export const help = `Usage: ${PROG} auth-settings [--password-sign-in on|off] [--json]
+export const help = `Usage: ${PROG} auth-settings [--password-sign-in on|off] [--second-factor on|off] [--passkey-sign-in on|off] [--json]
 
-Show the site login settings, or switch email and password sign-in on or off.
-Switching it off is refused while no admin could still sign in through an
-identity provider; switching it on always works and is the recovery path.
+Show the site login settings, or change them.
+Switching password sign-in off is refused while no admin could still sign in
+through an identity provider; switching it on always works and is the
+recovery path. Requiring a second factor from here skips the check the editor
+applies, so make sure an admin has one first.
 
 Options:
   --password-sign-in <on|off>  Enable or disable email and password sign-in
+  --second-factor <on|off>     Require an authenticator app or passkey for password accounts
+  --passkey-sign-in <on|off>   Enable or disable passkeys
   --json                       Print the settings as JSON
 
 Requires the full backend environment (database configuration).
 `
 
 export interface AuthSettingsFlags {
-  passwordSignIn?: boolean
+  patch: Partial<AuthSettings>
   json: boolean
 }
 
-export function parseAuthSettingsArgs(argv: string[]): AuthSettingsFlags {
+function parseSwitch(flag: string, raw: string | undefined) {
+  if (raw === undefined) return
+  if (raw !== 'on' && raw !== 'off') {
+    throw new UsageError(`--${flag} expects "on" or "off"`)
+  }
+  return raw === 'on'
+}
+
+function definedOnly(patch: Partial<AuthSettings>) {
+  return Object.fromEntries(
+    Object.entries(patch).filter(([, value]) => value !== undefined),
+  )
+}
+
+export function parseAuthSettingsArgs(argv: string[]) {
   const { values } = parseCliArgs({
     args: argv,
     options: {
       'password-sign-in': { type: 'string' },
+      'second-factor': { type: 'string' },
+      'passkey-sign-in': { type: 'string' },
       json: { type: 'boolean' },
     },
   })
-  const raw = values['password-sign-in']
-  if (raw !== undefined && raw !== 'on' && raw !== 'off') {
-    throw new UsageError('--password-sign-in expects "on" or "off"')
-  }
   return {
-    ...(raw === undefined ? {} : { passwordSignIn: raw === 'on' }),
+    patch: definedOnly({
+      passwordSignInEnabled: parseSwitch(
+        'password-sign-in',
+        values['password-sign-in'],
+      ),
+      secondFactorRequired: parseSwitch(
+        'second-factor',
+        values['second-factor'],
+      ),
+      passkeySignInEnabled: parseSwitch(
+        'passkey-sign-in',
+        values['passkey-sign-in'],
+      ),
+    }),
     json: values.json === true,
   }
 }
 
-interface SettingsRow {
-  password_sign_in_enabled: boolean
-  blockers: string[]
-}
+const onOff = (value: boolean) => (value ? 'on' : 'off')
 
 export async function run(argv: string[]) {
   const flags = parseAuthSettingsArgs(argv)
-  const [{ authPool }, { setPasswordSignIn }] = await Promise.all([
-    import('#pg/pool.js'),
-    import('#lib/auth-settings.js'),
-  ])
+  const [{ authPool }, { readAuthSettingsReport, updateAuthSettings }] =
+    await Promise.all([import('#pg/pool.js'), import('#lib/auth-settings.js')])
   try {
-    if (flags.passwordSignIn !== undefined) {
-      await setPasswordSignIn(authPool, flags.passwordSignIn)
-    }
-    const { rows } = await authPool.query<SettingsRow>(
-      `select password_sign_in_enabled, app_private.password_sign_in_blockers()::text[] as blockers
-       from app_private.auth_settings`,
-    )
-    const row = rows[0]!
+    await updateAuthSettings(authPool, flags.patch)
+    const report = await readAuthSettingsReport(authPool)
     if (flags.json) {
-      console.log(
-        JSON.stringify({
-          passwordSignInEnabled: row.password_sign_in_enabled,
-          passwordSignInBlockers: row.blockers,
-        }),
-      )
+      console.log(JSON.stringify(report))
       return
     }
+    const { passwordSignInBlockers: blockers } = report
     console.log(
-      `Password sign-in: ${row.password_sign_in_enabled ? 'on' : 'off'}` +
-        (row.blockers.length > 0
-          ? ` (cannot be switched off: ${row.blockers.join(', ')})`
+      `Password sign-in: ${onOff(report.passwordSignInEnabled)}` +
+        (blockers.length > 0
+          ? ` (cannot be switched off: ${blockers.join(', ')})`
           : ''),
     )
+    console.log(`Second factor required: ${onOff(report.secondFactorRequired)}`)
+    console.log(`Passkey sign-in: ${onOff(report.passkeySignInEnabled)}`)
   } finally {
     await authPool.end()
   }

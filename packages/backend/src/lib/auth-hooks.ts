@@ -16,6 +16,7 @@ import { config } from '../config.js'
 import { readAuthSettings } from './auth-settings.js'
 
 const PASSWORD_SIGN_IN_DISABLED = 'PASSWORD_SIGN_IN_DISABLED'
+const PASSKEY_SIGN_IN_DISABLED = 'PASSKEY_SIGN_IN_DISABLED'
 
 const PASSWORD_PATHS = new Set([
   '/sign-in/email',
@@ -24,6 +25,14 @@ const PASSWORD_PATHS = new Set([
   '/reset-password',
   '/reset-password/:token',
   '/change-password',
+])
+
+/** Registration and authentication; listing and deleting passkeys stay available. */
+const PASSKEY_PATHS = new Set([
+  '/passkey/generate-register-options',
+  '/passkey/verify-registration',
+  '/passkey/generate-authenticate-options',
+  '/passkey/verify-authentication',
 ])
 
 const SSO_SIGN_IN_PATH = '/sign-in/sso'
@@ -48,6 +57,15 @@ async function assertPasswordSignInEnabled(pool: Pool, path: string) {
     code: PASSWORD_SIGN_IN_DISABLED,
     message:
       'Password sign-in is switched off. Use an identity provider or a passkey.',
+  })
+}
+
+async function assertPasskeySignInEnabled(pool: Pool) {
+  const { passkeySignInEnabled } = await readAuthSettings(pool)
+  if (passkeySignInEnabled) return
+  throw new APIError('FORBIDDEN', {
+    code: PASSKEY_SIGN_IN_DISABLED,
+    message: 'Passkey sign-in is switched off.',
   })
 }
 
@@ -91,6 +109,7 @@ export function createBeforeHook(pool: Pool) {
   return createAuthMiddleware(async (ctx) => {
     const path = ctx.path
     if (PASSWORD_PATHS.has(path)) await assertPasswordSignInEnabled(pool, path)
+    if (PASSKEY_PATHS.has(path)) await assertPasskeySignInEnabled(pool)
     if (path === SSO_SIGN_IN_PATH) await assertSsoSignInAllowed(pool, ctx.body)
     if (isHiddenRoute(path, Boolean(ctx.request))) {
       throw new APIError('NOT_FOUND')

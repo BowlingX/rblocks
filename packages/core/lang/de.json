@@ -20,6 +20,9 @@
   "+D7NsB": {
     "defaultMessage": "{count} von {max} ausgewählt"
   },
+  "+FjlKA": {
+    "defaultMessage": "Richte zuerst eine Authenticator-App oder einen Passkey für dein eigenes Konto ein."
+  },
   "+IpcY+": {
     "defaultMessage": "Anmeldeeinstellungen"
   },
@@ -46,6 +49,9 @@
   },
   "+j5xqF": {
     "defaultMessage": "Gelöschte Einträge"
+  },
+  "+qwSR9": {
+    "defaultMessage": "Die Anmeldung mit Passkeys ist für diese Website deaktiviert. Vorhandene Passkeys bleiben erhalten, können aber derzeit weder verwendet noch hinzugefügt werden."
   },
   "+tUDPN": {
     "defaultMessage": "Mit Passkey anmelden"
@@ -86,9 +92,6 @@
   "03kp9U": {
     "defaultMessage": "Die Anmeldung über diesen Anbieter konnte nicht gestartet werden."
   },
-  "08XUMG": {
-    "defaultMessage": "Dein Passwort ist gesetzt. Melde dich an, um loszulegen."
-  },
   "08d23j": {
     "defaultMessage": "Textformatierung"
   },
@@ -106,6 +109,9 @@
   },
   "0Sa7vU": {
     "defaultMessage": "{name} ziehen"
+  },
+  "0ZpgIo": {
+    "defaultMessage": "Konten mit Passwort müssen eine Authenticator-App oder einen Passkey einrichten, bevor sie den Editor nutzen können. Konten, die sich nur über einen Identitätsanbieter anmelden, sind ausgenommen."
   },
   "0oes+1": {
     "defaultMessage": "Das Dokument konnte nicht geladen werden."
@@ -161,6 +167,9 @@
   "2HVTEO": {
     "defaultMessage": "Anwendung autorisieren"
   },
+  "2Iv+vz": {
+    "defaultMessage": "Richte zuerst eine Authenticator-App oder einen Passkey für dein eigenes Konto ein, bevor du einen zweiten Faktor verlangst."
+  },
   "2NX/Oz": {
     "defaultMessage": "Daten sind veraltet - Aktualisierung erforderlich"
   },
@@ -187,6 +196,9 @@
   },
   "38x6oD": {
     "defaultMessage": "Rollenzuordnung"
+  },
+  "3FQ5/k": {
+    "defaultMessage": "Passkeys erlauben"
   },
   "3HepmQ": {
     "defaultMessage": "Symbol"
@@ -581,6 +593,9 @@
   "ChATeO": {
     "defaultMessage": "E-Mail-Adresse ändern"
   },
+  "Ck5euH": {
+    "defaultMessage": "Passkey hinzufügen"
+  },
   "Cn839n": {
     "defaultMessage": "Wird geändert…"
   },
@@ -856,6 +871,9 @@
   },
   "KRxbPe": {
     "defaultMessage": "Keine passenden Einträge"
+  },
+  "KXFNZx": {
+    "defaultMessage": "Zweiten Faktor verlangen"
   },
   "Kau+zp": {
     "defaultMessage": "Ebenen"
@@ -1181,6 +1199,9 @@
   "T4VxQN": {
     "defaultMessage": "Wird geladen…"
   },
+  "T8q6Ge": {
+    "defaultMessage": "Wenn aus, können Passkeys weder registriert noch zur Anmeldung verwendet werden; vorhandene bleiben erhalten."
+  },
   "TD9a2z": {
     "defaultMessage": "Horizontal spiegeln"
   },
@@ -1276,6 +1297,9 @@
   },
   "Vo93gC": {
     "defaultMessage": "Asset bearbeiten"
+  },
+  "Vr7HOt": {
+    "defaultMessage": "Authenticator-App einrichten"
   },
   "VwHYGO": {
     "defaultMessage": "Nach rechts drehen"
@@ -1706,6 +1730,9 @@
   "h5P++h": {
     "defaultMessage": "Varianten"
   },
+  "h7ERZi": {
+    "defaultMessage": "Diese Website verlangt für Konten mit Passwort einen zweiten Faktor. Richte einen ein, um fortzufahren."
+  },
   "h9aBq7": {
     "defaultMessage": "Passwort geändert"
   },
@@ -1933,6 +1960,9 @@
   },
   "nawoot": {
     "defaultMessage": "Dieses Symbol ist nicht mehr verfügbar – zurück zum Dokument."
+  },
+  "ncrjHU": {
+    "defaultMessage": "Konto absichern"
   },
   "njqGJJ": {
     "defaultMessage": "Verknüpfte Konten"
@@ -2228,6 +2258,9 @@
   "vBlT6y": {
     "defaultMessage": "Dokumente"
   },
+  "vK9YCU": {
+    "defaultMessage": "Willkommen! Melde dich an, um loszulegen."
+  },
   "vLV/ZO": {
     "defaultMessage": "Das Wiederherstellen eines Symbols, dessen übergeordnetes Element entfernt wurde, wird noch nicht unterstützt."
   },
@@ -2326,6 +2359,9 @@
   },
   "xLigG0": {
     "defaultMessage": "Auswahl"
+  },
+  "xXbJso": {
+    "defaultMessage": "Abmelden"
   },
   "xZV/vP": {
     "defaultMessage": "Ab {date}"

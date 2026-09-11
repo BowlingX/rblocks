@@ -1,5 +1,5 @@
 import { MemoryRouter } from 'react-router'
-import { fn } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
@@ -56,5 +56,38 @@ export const MissingToken = meta.story({
     token: null,
     onResetPassword: fn(),
     onRequestReset: fn(),
+  },
+})
+
+/**
+ * An invitation link: the screen welcomes the new account and, once the
+ * password is set, hands over to the login screen instead of confirming.
+ */
+export const InviteSetsPassword = meta.story({
+  args: {
+    token: 'invite-token',
+    invite: true,
+    onResetPassword: fn(async () => ({ data: {}, error: null })),
+    onRequestReset: fn(),
+    onResetComplete: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByText(
+        'Welcome! Choose a password to finish setting up your account.',
+      ),
+    ).toBeVisible()
+
+    await userEvent.type(
+      canvas.getByLabelText('New password'),
+      'a-long-enough-password',
+    )
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Set new password' }),
+    )
+
+    await waitFor(() => expect(args.onResetComplete).toHaveBeenCalled())
+    await expect(canvas.queryByText('Reset your password')).toBeNull()
   },
 })

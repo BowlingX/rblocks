@@ -6,14 +6,15 @@ export const messages = defineMessages({
     defaultMessage:
       'Welcome! Choose a password to finish setting up your account.',
   },
+  resetInvalid: {
+    defaultMessage:
+      'This reset link is invalid or has expired. Please request a new one.',
+  },
   inviteInvalid: {
     defaultMessage:
       'This invitation link is invalid or has expired. Ask an administrator to send a new invitation.',
   },
   setPasswordTitle: { defaultMessage: 'Set your password' },
-  inviteDone: {
-    defaultMessage: 'Your password is set. Sign in to get started.',
-  },
   resetDone: {
     defaultMessage:
       'Your password has been changed and you’ve been signed out on all devices. Sign in with your new password.',

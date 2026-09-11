@@ -40,10 +40,6 @@
     flex-shrink: 0;
   }
 
-  .list-vertical.insetDivider {
-    border-inline-end: 0;
-  }
-
   .tab {
     display: flex;
     align-items: center;

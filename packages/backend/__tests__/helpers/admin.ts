@@ -91,6 +91,16 @@ export async function seedSession(client: PoolClient, userId: string) {
   )
 }
 
+export async function seedPasskey(client: PoolClient, userId: string) {
+  await becomeOwner(client)
+  await client.query(
+    `insert into app_auth."passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp", "createdAt")
+     values ($1 || '-passkey', 'pk', $1, $1 || '-cred', 0, 'singleDevice', false, now())
+     on conflict (id) do nothing`,
+    [userId],
+  )
+}
+
 export async function seedProvider(
   client: PoolClient,
   providerId: string,

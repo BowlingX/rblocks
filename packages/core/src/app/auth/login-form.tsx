@@ -84,8 +84,7 @@ function ProviderSignIn({
   labelled = false,
 }: ProviderBlockProps) {
   const intl = useIntl()
-  const hasProviders = Boolean(providers?.length && onProviderSignIn)
-  if (!hasProviders) return null
+  if (!providers?.length || !onProviderSignIn) return null
   return (
     <div
       className={cx(
@@ -94,10 +93,10 @@ function ProviderSignIn({
       )}
     >
       <ProviderSignInButtons
-        providers={providers!}
+        providers={providers}
         disabled={submitting}
         label={labelled ? intl.formatMessage(ssoMessages.orContinueWith) : null}
-        onSignIn={onProviderSignIn!}
+        onSignIn={onProviderSignIn}
       />
     </div>
   )

@@ -6,12 +6,11 @@ import preview from '#.storybook/preview'
 import {
   ADMIN_SESSION,
   sessionHandler,
-  withAuthClient,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
 import { Button } from '#ui/button'
 
 import { adminHandlers } from './__fixtures__/admin-story-mocks.js'
-import { AdminStoryProviders } from './__fixtures__/admin-story-providers.jsx'
+import { adminStoryDecorators } from './__fixtures__/admin-story-providers.jsx'
 import { AdminDialog } from './admin-dialog.js'
 
 function DialogHost() {
@@ -34,14 +33,7 @@ const meta = preview.meta({
   beforeEach({ msw }) {
     msw.use(sessionHandler(ADMIN_SESSION), ...adminHandlers())
   },
-  decorators: [
-    withAuthClient,
-    (Story) => (
-      <AdminStoryProviders>
-        <Story />
-      </AdminStoryProviders>
-    ),
-  ],
+  decorators: adminStoryDecorators,
 })
 
 export const Default = meta.story({

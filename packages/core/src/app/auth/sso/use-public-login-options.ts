@@ -4,6 +4,8 @@ import { useMemo } from 'react'
 
 import { useQuery } from '@apollo/client/react'
 
+import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
+
 import { PublicLoginOptionsQuery } from './operations.js'
 
 export interface PublicProvider {
@@ -16,10 +18,10 @@ export function usePublicLoginOptions() {
   const { data, loading } = useQuery(PublicLoginOptionsQuery, {
     fetchPolicy: 'cache-and-network',
   })
+  const nodes = useCompactNodes(data?.publicIdentityProviders?.nodes)
   return useMemo(() => {
-    const nodes = data?.publicIdentityProviders?.nodes ?? []
     const providers: PublicProvider[] = nodes.flatMap((node) =>
-      node?.providerId
+      node.providerId
         ? [
             {
               providerId: node.providerId,
@@ -31,7 +33,8 @@ export function usePublicLoginOptions() {
     return {
       ready: !loading || Boolean(data),
       passwordSignInEnabled: data?.loginOptions?.passwordSignInEnabled ?? true,
+      passkeySignInEnabled: data?.loginOptions?.passkeySignInEnabled ?? true,
       providers,
     }
-  }, [data, loading])
+  }, [data, loading, nodes])
 }

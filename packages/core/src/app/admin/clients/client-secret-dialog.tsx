@@ -1,12 +1,12 @@
 'use client'
 
-import { useCallback, useId } from 'react'
+import { useId } from 'react'
 
 import { useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
 import { CopyField } from '#ui/copy-button'
-import { Dialog } from '#ui/dialog'
+import { Dialog, type DialogSubject } from '#ui/dialog'
 import { Field } from '#ui/form/field'
 
 import { messages } from './clients.lang.js'
@@ -17,32 +17,19 @@ export interface IssuedSecret {
   clientSecret: string
 }
 
-export interface ClientSecretDialogProps {
-  open: boolean
-  secret: IssuedSecret | null
-  onClose: () => void
-  onOpenChangeComplete?: (open: boolean) => void
-}
-
 /** Shows a freshly issued secret exactly once; it lives in component state only. */
 export function ClientSecretDialog({
-  open,
-  secret,
-  onClose,
-  onOpenChangeComplete,
-}: ClientSecretDialogProps) {
+  dialog,
+}: {
+  dialog: DialogSubject<IssuedSecret>
+}) {
   const intl = useIntl()
   const ids = { clientId: useId(), secret: useId() }
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (!next) onClose()
-    },
-    [onClose],
-  )
+  const { subject: secret, open, close, onOpenChangeComplete } = dialog
   return (
     <Dialog.Root
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={dialog.onOpenChange}
       onOpenChangeComplete={onOpenChangeComplete}
     >
       <Dialog.Window size="md">
@@ -69,7 +56,7 @@ export function ClientSecretDialog({
           </Field>
         </Dialog.Body>
         <Dialog.Footer>
-          <Button variant="primary" onClick={onClose}>
+          <Button variant="primary" onClick={close}>
             {intl.formatMessage(messages.done)}
           </Button>
         </Dialog.Footer>

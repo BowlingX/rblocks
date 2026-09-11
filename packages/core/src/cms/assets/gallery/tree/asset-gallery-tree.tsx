@@ -7,7 +7,7 @@ import { Folder, Images } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { acceptAssetMoveDrag, DRAG_TYPE_ASSET_MOVE } from '#ui/dnd-constants'
-import { insetDivider } from '#ui/shared/inset-divider.js'
+import { flushDivider } from '#ui/shared/flush-divider.js'
 import { Text } from '#ui/text'
 import { Tree } from '#ui/tree'
 
@@ -115,7 +115,7 @@ export function AssetGalleryTree({
       inert={dimmed || undefined}
       className={cx(
         styles['treePanel'],
-        insetDivider(),
+        flushDivider(),
         dimmed && styles['treePanelDimmed'],
       )}
     >

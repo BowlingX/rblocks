@@ -1,0 +1,25 @@
+@layer blocks.components {
+  .divider {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      /* Bleeds through the surrounding padding so the line meets the
+         neighbouring borders; the surface sets how far. */
+      inset-block-start: calc(-1 * var(--divider-bleed-start, 0px));
+      inset-block-end: calc(-1 * var(--divider-bleed-end, 0px));
+      width: 1px;
+      background: var(--blocks-border);
+      display: var(--flush-divider-display, block);
+    }
+  }
+
+  .end::after {
+    inset-inline-end: 0;
+  }
+
+  .start::after {
+    inset-inline-start: 0;
+  }
+}

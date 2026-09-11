@@ -70,10 +70,10 @@ docker compose run --rm -T backend set-role --email admin@example.com --role adm
 
 ## `rblocks auth-settings`
 
-Prints the login settings; with `--password-sign-in` it switches email and password sign-in on or off. `on` skips the lockout check the editor applies, so it always works as an escape hatch (see [Login settings](/self-hosting/auth#login-settings)).
+Prints the login settings; `--password-sign-in`, `--second-factor` and `--passkey-sign-in` each take `on` or `off`. The switches skip the checks the editor applies (a password-sign-in `on` never fails, and `--second-factor on` does not verify that an admin has a factor), so they work as an escape hatch (see [Login settings](/self-hosting/auth#login-settings)).
 
 ```sh
-docker compose run --rm -T backend auth-settings --password-sign-in on --json
+docker compose run --rm -T backend auth-settings --password-sign-in on --second-factor off --json
 ```
 
 ## `rblocks reset-jwks`

@@ -2,10 +2,9 @@
 
 import { useCallback, useMemo } from 'react'
 
-import { useIntl } from 'react-intl'
-
 import type { ManagedUserRowFragment } from '#gql/graphql.js'
 
+import type { ConfirmCopy } from '../use-kind-confirm.js'
 import type { useUserActions } from './use-user-actions.js'
 
 import { useKindConfirm } from '../use-kind-confirm.js'
@@ -15,24 +14,21 @@ type UserActions = ReturnType<typeof useUserActions>
 
 type ConfirmKind = Exclude<keyof UserActions, 'setRole' | 'ban'>
 
-const COPY = {
+const COPY: Record<ConfirmKind, ConfirmCopy> = {
   unban: {
     title: messages.confirmUnbanTitle,
     description: messages.confirmUnbanDescription,
     action: messages.actionUnban,
-    destructive: false,
   },
   revokeSessions: {
     title: messages.confirmRevokeSessionsTitle,
     description: messages.confirmRevokeSessionsDescription,
     action: messages.actionRevokeSessions,
-    destructive: false,
   },
   resendInvite: {
     title: messages.confirmResendTitle,
     description: messages.confirmResendDescription,
     action: messages.actionResendInvite,
-    destructive: false,
   },
   revokeInvite: {
     title: messages.confirmRevokeInviteTitle,
@@ -46,16 +42,20 @@ const COPY = {
     action: messages.actionDelete,
     destructive: true,
   },
-} as const
+}
+
+const userValues = (user: ManagedUserRowFragment) => ({
+  name: user.name,
+  email: user.email,
+})
 
 /** One confirm dialog for every user action that needs a second look; returns the props to render it with. */
 export function useUserConfirm(actions: UserActions) {
-  const intl = useIntl()
   const run = useCallback(
     (kind: ConfirmKind, user: ManagedUserRowFragment) => actions[kind](user),
     [actions],
   )
-  const confirm = useKindConfirm<ConfirmKind, ManagedUserRowFragment>(run)
+  const confirm = useKindConfirm(COPY, run, userValues)
   const { request } = confirm
   const handlers = useMemo(
     () => ({
@@ -68,22 +68,5 @@ export function useUserConfirm(actions: UserActions) {
     [request],
   )
 
-  const copy = confirm.pending ? COPY[confirm.pending.kind] : null
-  const values = {
-    name: confirm.pending?.item.name ?? '',
-    email: confirm.pending?.item.email ?? '',
-  }
-  const dialog = {
-    open: confirm.open,
-    onOpenChange: confirm.onOpenChange,
-    onOpenChangeComplete: confirm.onOpenChangeComplete,
-    onConfirm: confirm.onConfirm,
-    title: copy ? intl.formatMessage(copy.title, values) : '',
-    description: copy ? intl.formatMessage(copy.description) : null,
-    confirmLabel: copy ? intl.formatMessage(copy.action) : undefined,
-    variant: copy?.destructive
-      ? ('destructive' as const)
-      : ('default' as const),
-  }
-  return { handlers, dialog }
+  return { handlers, dialog: confirm.dialog }
 }

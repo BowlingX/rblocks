@@ -20,6 +20,9 @@
   "+D7NsB": {
     "defaultMessage": "{count} of {max} selected"
   },
+  "+FjlKA": {
+    "defaultMessage": "Set up an authenticator app or a passkey for your own account first."
+  },
   "+IpcY+": {
     "defaultMessage": "Login settings"
   },
@@ -46,6 +49,9 @@
   },
   "+j5xqF": {
     "defaultMessage": "Deleted items"
+  },
+  "+qwSR9": {
+    "defaultMessage": "Passkey sign-in is switched off for this site. Existing passkeys are kept but cannot be used or added right now."
   },
   "+tUDPN": {
     "defaultMessage": "Sign in with passkey"
@@ -86,9 +92,6 @@
   "03kp9U": {
     "defaultMessage": "Could not start the sign-in with this provider."
   },
-  "08XUMG": {
-    "defaultMessage": "Your password is set. Sign in to get started."
-  },
   "08d23j": {
     "defaultMessage": "Text formatting"
   },
@@ -106,6 +109,9 @@
   },
   "0Sa7vU": {
     "defaultMessage": "Drag {name}"
+  },
+  "0ZpgIo": {
+    "defaultMessage": "Accounts with a password must set up an authenticator app or a passkey before they can use the editor. Accounts that only sign in through an identity provider are exempt."
   },
   "0oes+1": {
     "defaultMessage": "The document could not be loaded."
@@ -161,6 +167,9 @@
   "2HVTEO": {
     "defaultMessage": "Authorize application"
   },
+  "2Iv+vz": {
+    "defaultMessage": "Set up an authenticator app or passkey for your own account before requiring one."
+  },
   "2NX/Oz": {
     "defaultMessage": "Stale data - requires refresh"
   },
@@ -187,6 +196,9 @@
   },
   "38x6oD": {
     "defaultMessage": "Role mapping"
+  },
+  "3FQ5/k": {
+    "defaultMessage": "Allow passkeys"
   },
   "3HepmQ": {
     "defaultMessage": "Symbol"
@@ -581,6 +593,9 @@
   "ChATeO": {
     "defaultMessage": "Change email"
   },
+  "Ck5euH": {
+    "defaultMessage": "Add a passkey"
+  },
   "Cn839n": {
     "defaultMessage": "Changing…"
   },
@@ -856,6 +871,9 @@
   },
   "KRxbPe": {
     "defaultMessage": "No matching items"
+  },
+  "KXFNZx": {
+    "defaultMessage": "Require a second factor"
   },
   "Kau+zp": {
     "defaultMessage": "Layers"
@@ -1181,6 +1199,9 @@
   "T4VxQN": {
     "defaultMessage": "Loading…"
   },
+  "T8q6Ge": {
+    "defaultMessage": "When off, passkeys can neither be registered nor used to sign in; existing ones are kept."
+  },
   "TD9a2z": {
     "defaultMessage": "Flip horizontally"
   },
@@ -1276,6 +1297,9 @@
   },
   "Vo93gC": {
     "defaultMessage": "Edit asset"
+  },
+  "Vr7HOt": {
+    "defaultMessage": "Set up an authenticator app"
   },
   "VwHYGO": {
     "defaultMessage": "Rotate right"
@@ -1706,6 +1730,9 @@
   "h5P++h": {
     "defaultMessage": "Variants"
   },
+  "h7ERZi": {
+    "defaultMessage": "This site requires a second factor for accounts with a password. Set one up to continue."
+  },
   "h9aBq7": {
     "defaultMessage": "Password changed"
   },
@@ -1933,6 +1960,9 @@
   },
   "nawoot": {
     "defaultMessage": "This symbol is no longer available — returning to the document."
+  },
+  "ncrjHU": {
+    "defaultMessage": "Secure your account"
   },
   "njqGJJ": {
     "defaultMessage": "Linked accounts"
@@ -2228,6 +2258,9 @@
   "vBlT6y": {
     "defaultMessage": "Documents"
   },
+  "vK9YCU": {
+    "defaultMessage": "Welcome! Sign in to get started."
+  },
   "vLV/ZO": {
     "defaultMessage": "Restoring a symbol whose parent was removed isn’t supported yet."
   },
@@ -2326,6 +2359,9 @@
   },
   "xLigG0": {
     "defaultMessage": "Selection"
+  },
+  "xXbJso": {
+    "defaultMessage": "Sign out"
   },
   "xZV/vP": {
     "defaultMessage": "From {date}"

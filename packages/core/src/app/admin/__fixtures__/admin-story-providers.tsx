@@ -25,6 +25,16 @@ export function AdminStoryProviders({ children }: { children: ReactNode }) {
   )
 }
 
+/** Auth client plus Apollo and toasts, for screens that render their own frame. */
+export const adminStoryDecorators: Decorator[] = [
+  withAuthClient,
+  (Story) => (
+    <AdminStoryProviders>
+      <Story />
+    </AdminStoryProviders>
+  ),
+]
+
 /** Auth client plus Apollo and toasts around a fixed-height section, for the admin section stories. */
 export const adminSectionDecorators: Decorator[] = [
   withAuthClient,

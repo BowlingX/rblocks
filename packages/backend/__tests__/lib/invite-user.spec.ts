@@ -2,7 +2,7 @@ import { INVITE } from '@rblocks/core/auth-actions'
 import { ErrorCode } from '@rblocks/core/errors'
 import { afterAll, describe, expect, test } from 'vitest'
 
-import { setPasswordSignIn } from '#lib/auth-settings.js'
+import { updateAuthSettings } from '#lib/auth-settings.js'
 import { inviteUser, resendInvite } from '#lib/users/invite-user.js'
 import { releaseWorkerUtils } from '#worker/utils.js'
 
@@ -151,7 +151,7 @@ describe('inviteUser', () => {
        values ($1, $1, $2, $3, now(), now())`,
       [uniqueId('acct'), providerId, admin.id],
     )
-    await setPasswordSignIn(getAuthPool(), false)
+    await updateAuthSettings(getAuthPool(), { passwordSignInEnabled: false })
     try {
       const email = `${uniqueId('invitee')}@example.com`
       const { userId } = await inviteUser(getTestAuth(), getAuthPool(), {
@@ -167,7 +167,7 @@ describe('inviteUser', () => {
       )
       expect(rows).toHaveLength(0)
     } finally {
-      await setPasswordSignIn(getAuthPool(), true)
+      await updateAuthSettings(getAuthPool(), { passwordSignInEnabled: true })
     }
   })
 })

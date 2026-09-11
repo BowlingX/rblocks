@@ -1694,11 +1694,6 @@ enum Permission {
   user_manage
 }
 
-"""What the sign-in screen may offer."""
-type LoginOption {
-  passwordSignInEnabled: Boolean
-}
-
 """A connection to a list of `PublicIdentityProvider` values."""
 type PublicIdentityProviderConnection {
   """A list of `PublicIdentityProvider` objects."""
@@ -1733,6 +1728,12 @@ type PublicIdentityProviderEdge {
   node: PublicIdentityProvider
 }
 
+"""What the sign-in screen may offer."""
+type LoginOption {
+  passwordSignInEnabled: Boolean
+  passkeySignInEnabled: Boolean
+}
+
 """
 Public profile of an OAuth client. `name` is chosen by the client at registration and is not verified.
 """
@@ -1755,29 +1756,6 @@ input OrphanedDocumentInput {
   sourceOpId: UUID
   deletedBy: String
   parentNodeId: UUID
-}
-
-"""Site-wide login settings."""
-type AuthSetting {
-  """
-  Whether email and password sign-in (and password resets) are accepted. Passkeys and identity providers are unaffected.
-  """
-  passwordSignInEnabled: Boolean
-
-  """
-  Empty when password sign-in may be switched off; otherwise the reasons it must stay on.
-  """
-  passwordSignInBlockers: [PasswordSignInBlocker]
-  updatedAt: Datetime
-}
-
-"""
-Why password sign-in cannot be switched off right now: no identity provider is
-enabled, or no active admin has an account linked to an enabled provider.
-"""
-enum PasswordSignInBlocker {
-  no_enabled_provider
-  no_admin_with_external_account
 }
 
 """A connection to a list of `OrphanedDocument` values."""
@@ -1823,6 +1801,42 @@ type OrphanedDocumentEdge {
 
   """The `OrphanedDocument` at the end of the edge."""
   node: OrphanedDocument
+}
+
+"""Site-wide login settings."""
+type AuthSetting {
+  """
+  Whether email and password sign-in (and password resets) are accepted. Passkeys and identity providers are unaffected.
+  """
+  passwordSignInEnabled: Boolean
+
+  """
+  Empty when password sign-in may be switched off; otherwise the reasons it must stay on.
+  """
+  passwordSignInBlockers: [PasswordSignInBlocker]
+
+  """
+  Whether accounts with a password must enrol an authenticator app or passkey before they can use the editor. Accounts that sign in through an identity provider only are exempt.
+  """
+  secondFactorRequired: Boolean
+
+  """
+  Whether the reader has a second factor themselves, and may therefore switch the requirement on.
+  """
+  canRequireSecondFactor: Boolean
+
+  """Whether passkeys can be registered and used to sign in."""
+  passkeySignInEnabled: Boolean
+  updatedAt: Datetime
+}
+
+"""
+Why password sign-in cannot be switched off right now: no identity provider is
+enabled, or no active admin has an account linked to an enabled provider.
+"""
+enum PasswordSignInBlocker {
+  no_enabled_provider
+  no_admin_with_external_account
 }
 
 """A connection to a list of `AssetTree` values."""
@@ -3271,6 +3285,8 @@ input UpdateAuthSettingsInput {
   """
   clientMutationId: String
   pPasswordSignInEnabled: Boolean
+  pSecondFactorRequired: Boolean
+  pPasskeySignInEnabled: Boolean
 }
 
 """The output of our `currentDraftPublish` mutation."""
@@ -5150,9 +5166,6 @@ type Query implements Node {
   """
   hasPermission(pPermission: Permission): Boolean
 
-  """Sign-in options for the login screen. Readable without a session."""
-  loginOptions: LoginOption
-
   """
   Enabled identity providers for the sign-in screen. Readable without a session.
   """
@@ -5170,6 +5183,9 @@ type Query implements Node {
     after: Cursor
   ): PublicIdentityProviderConnection
 
+  """Sign-in options for the login screen. Readable without a session."""
+  loginOptions: LoginOption
+
   """
   Returns the effective application permission set of the current session (e.g. `{document_publish, publish_read}`), or empty if none. Non-application tokens carried in the session are filtered out.
   """
@@ -5182,11 +5198,6 @@ type Query implements Node {
 
   """The user who deleted this document."""
   orphanedDocumentDeletedByUser(d: OrphanedDocumentInput): UserProfile
-
-  """
-  The site login settings. Requires the `user_manage` permission (raises otherwise).
-  """
-  currentAuthSettings: AuthSetting
 
   """
   Documents no longer referenced by any tree node, with their last-known identity. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Document/symbol orphans come from publish operations; template orphans (which never publish) from the deletion audit log.
@@ -5204,6 +5215,11 @@ type Query implements Node {
     """Read all values in the set after (below) this cursor."""
     after: Cursor
   ): OrphanedDocumentConnection
+
+  """
+  The site login settings. Requires the `user_manage` permission (raises otherwise).
+  """
+  currentAuthSettings: AuthSetting
 
   """
   Returns the current global draft publish, or null if none exists. Read-only.
@@ -6568,7 +6584,7 @@ type Mutation {
   ): PublishDocumentPayload
 
   """
-  Switches email and password sign-in on or off. Switching it off is refused while `passwordSignInBlockers` is not empty. Requires the `user_manage` permission.
+  Saves the login settings. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission.
   """
   updateAuthSettings(
     """
@@ -7180,7 +7196,7 @@ type InviteUserPayload {
 
 input IdentityProviderConfigInput {
   """
-  Stable slug that becomes part of the callback URL; 2 to 63 lowercase letters, digits and dashes.
+  Stable slug that becomes part of the callback URL; 2 to 63 lowercase letters, digits and dashes. Ignored on update; "credential" is reserved.
   """
   providerId: String!
   displayName: String!

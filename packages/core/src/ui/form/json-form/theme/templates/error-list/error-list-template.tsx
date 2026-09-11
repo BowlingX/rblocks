@@ -428,9 +428,11 @@ export function ErrorsPopoverTrigger<
 
   const popupProps = useMemo(() => ({ finalFocus }), [finalFocus])
 
-  const errors = errorsContext?.errors.filter((error) => !isRootError(error))
-  if (!errorsContext || !errors || errors.length === 0) return null
-
+  const errors = useMemo(
+    () => (errorsContext?.errors ?? []).filter((error) => !isRootError(error)),
+    [errorsContext?.errors],
+  )
+  if (!errorsContext || errors.length === 0) return null
   const { idPrefix, schema } = errorsContext
 
   return (
@@ -458,7 +460,7 @@ export function ErrorsPopoverTrigger<
  * This template returns null but updates the ErrorsContext.
  */
 /** Errors that belong to the form as a whole rather than to one field. */
-export function isRootError(error: RJSFValidationError) {
+function isRootError(error: RJSFValidationError) {
   return !error.property || error.property === '.'
 }
 

@@ -53,6 +53,11 @@
     isolation: isolate;
   }
 
+  /** Lets a form's error banner sit on the backdrop above the surface. */
+  .overflowVisible {
+    overflow: visible;
+  }
+
   .bare {
     border: none;
     background-color: transparent;

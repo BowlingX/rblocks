@@ -45,14 +45,20 @@ Users connect and disconnect providers themselves under **Settings › Linked ac
 
 ## Login settings
 
-The **Login settings** tab holds one switch: **Allow email and password sign-in**. Switching it off hides the credentials form on the login page and refuses password sign-in, password reset and password changes on the server; passkeys and identity providers keep working, and the account settings hide the email and password forms.
+The **Login settings** tab holds three switches.
+
+**Allow email and password sign-in.** Switching it off hides the credentials form on the login page and refuses password sign-in, password reset and password changes on the server; passkeys and identity providers keep working, and the account settings hide the email and password forms.
+
+**Allow passkeys.** Switching it off refuses passkey registration and sign-in on the server and hides the passkey button on the login page; existing passkeys are kept and come back when the switch is turned on again.
+
+**Require a second factor.** When on, every account that has a password must set up an authenticator app or, while passkeys are allowed, a passkey before it can use the editor: the session carries no permissions until then and the editor shows a setup screen instead of the workspace. Accounts that only sign in through an identity provider are exempt, since the provider owns multi-factor authentication for them. The switch can only be turned on by an admin who already has a factor themselves (`SECOND_FACTOR_SELF_REQUIRED` otherwise), and passkeys cannot be switched off while they are that admin's only factor.
 
 The switch can only be turned off when at least one provider is enabled and at least one active admin has connected an account through an enabled provider. The same rule protects those prerequisites afterwards: disabling or deleting the last such provider, or demoting or banning the last such admin, is refused with `ADMIN_LOCKOUT`.
 
-Should you still lock yourself out, the CLI turns password sign-in back on without any check:
+Should you still lock yourself out, the CLI changes any of the three settings without the editor's checks:
 
 ```sh
-docker compose run --rm -T backend auth-settings --password-sign-in on
+docker compose run --rm -T backend auth-settings --password-sign-in on --second-factor off
 ```
 
 ## OAuth clients

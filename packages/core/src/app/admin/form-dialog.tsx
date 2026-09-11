@@ -3,6 +3,7 @@
 import { type ComponentProps, type ReactNode, useCallback } from 'react'
 
 import { Dialog } from '#ui/dialog'
+import { FormContextProvider } from '#ui/form/json-form'
 import { framelessPanels } from '#ui/panel'
 
 export interface FormDialogProps {
@@ -42,11 +43,17 @@ export function FormDialog({
         <Dialog.Popup
           aria-label={label}
           size={size}
+          overflow="visible"
           className={framelessPanels}
         >
-          {children}
+          <FormContextProvider value={FORM_CONTEXT}>
+            {children}
+          </FormContextProvider>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
   )
 }
+
+/** Form-level errors sit on the backdrop above the dialog, clear of its fields. */
+const FORM_CONTEXT = { rootErrorsPlacement: 'above' } as const

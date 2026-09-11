@@ -53,6 +53,12 @@
       "value": " ausgewählt"
     }
   ],
+  "+FjlKA": [
+    {
+      "type": 0,
+      "value": "Richte zuerst eine Authenticator-App oder einen Passkey für dein eigenes Konto ein."
+    }
+  ],
   "+IpcY+": [
     {
       "type": 0,
@@ -105,6 +111,12 @@
     {
       "type": 0,
       "value": "Gelöschte Einträge"
+    }
+  ],
+  "+qwSR9": [
+    {
+      "type": 0,
+      "value": "Die Anmeldung mit Passkeys ist für diese Website deaktiviert. Vorhandene Passkeys bleiben erhalten, können aber derzeit weder verwendet noch hinzugefügt werden."
     }
   ],
   "+tUDPN": [
@@ -223,12 +235,6 @@
       "value": "Die Anmeldung über diesen Anbieter konnte nicht gestartet werden."
     }
   ],
-  "08XUMG": [
-    {
-      "type": 0,
-      "value": "Dein Passwort ist gesetzt. Melde dich an, um loszulegen."
-    }
-  ],
   "08d23j": [
     {
       "type": 0,
@@ -271,6 +277,12 @@
     {
       "type": 0,
       "value": " ziehen"
+    }
+  ],
+  "0ZpgIo": [
+    {
+      "type": 0,
+      "value": "Konten mit Passwort müssen eine Authenticator-App oder einen Passkey einrichten, bevor sie den Editor nutzen können. Konten, die sich nur über einen Identitätsanbieter anmelden, sind ausgenommen."
     }
   ],
   "0oes+1": [
@@ -397,6 +409,12 @@
       "value": "Anwendung autorisieren"
     }
   ],
+  "2Iv+vz": [
+    {
+      "type": 0,
+      "value": "Richte zuerst eine Authenticator-App oder einen Passkey für dein eigenes Konto ein, bevor du einen zweiten Faktor verlangst."
+    }
+  ],
   "2NX/Oz": [
     {
       "type": 0,
@@ -449,6 +467,12 @@
     {
       "type": 0,
       "value": "Rollenzuordnung"
+    }
+  ],
+  "3FQ5/k": [
+    {
+      "type": 0,
+      "value": "Passkeys erlauben"
     }
   ],
   "3HepmQ": [
@@ -1337,6 +1361,12 @@
       "value": "E-Mail-Adresse ändern"
     }
   ],
+  "Ck5euH": [
+    {
+      "type": 0,
+      "value": "Passkey hinzufügen"
+    }
+  ],
   "Cn839n": [
     {
       "type": 0,
@@ -1941,6 +1971,12 @@
     {
       "type": 0,
       "value": "Keine passenden Einträge"
+    }
+  ],
+  "KXFNZx": [
+    {
+      "type": 0,
+      "value": "Zweiten Faktor verlangen"
     }
   ],
   "Kau+zp": [
@@ -2647,6 +2683,12 @@
       "value": "Wird geladen…"
     }
   ],
+  "T8q6Ge": [
+    {
+      "type": 0,
+      "value": "Wenn aus, können Passkeys weder registriert noch zur Anmeldung verwendet werden; vorhandene bleiben erhalten."
+    }
+  ],
   "TD9a2z": [
     {
       "type": 0,
@@ -2877,6 +2919,12 @@
     {
       "type": 0,
       "value": "Asset bearbeiten"
+    }
+  ],
+  "Vr7HOt": [
+    {
+      "type": 0,
+      "value": "Authenticator-App einrichten"
     }
   ],
   "VwHYGO": [
@@ -3809,6 +3857,12 @@
       "value": "Varianten"
     }
   ],
+  "h7ERZi": [
+    {
+      "type": 0,
+      "value": "Diese Website verlangt für Konten mit Passwort einen zweiten Faktor. Richte einen ein, um fortzufahren."
+    }
+  ],
   "h9aBq7": [
     {
       "type": 0,
@@ -4325,6 +4379,12 @@
     {
       "type": 0,
       "value": "Dieses Symbol ist nicht mehr verfügbar – zurück zum Dokument."
+    }
+  ],
+  "ncrjHU": [
+    {
+      "type": 0,
+      "value": "Konto absichern"
     }
   ],
   "njqGJJ": [
@@ -4969,6 +5029,12 @@
       "value": "Dokumente"
     }
   ],
+  "vK9YCU": [
+    {
+      "type": 0,
+      "value": "Willkommen! Melde dich an, um loszulegen."
+    }
+  ],
   "vLV/ZO": [
     {
       "type": 0,
@@ -5181,6 +5247,12 @@
     {
       "type": 0,
       "value": "Auswahl"
+    }
+  ],
+  "xXbJso": [
+    {
+      "type": 0,
+      "value": "Abmelden"
     }
   ],
   "xZV/vP": [

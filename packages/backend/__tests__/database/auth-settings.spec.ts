@@ -1,10 +1,15 @@
+import type { PoolClient } from 'pg'
+
 import { describe, expect, test } from 'vitest'
+
+import { secondFactorPending } from '#lib/auth-settings.js'
 
 import {
   ADMIN_ID,
   becomeAdmin,
   expectPgError,
   readAdminAudit,
+  seedPasskey,
   seedProvider,
   seedUser,
 } from '../helpers/admin.js'
@@ -15,14 +20,27 @@ import {
   withRootDb,
 } from '../helpers/utils.js'
 
-async function readSettings(client: import('pg').PoolClient) {
+async function readSettings(client: PoolClient) {
   const { rows } = await client.query<{
     password_sign_in_enabled: boolean
     password_sign_in_blockers: string[]
+    second_factor_required: boolean
+    can_require_second_factor: boolean
+    passkey_sign_in_enabled: boolean
   }>(
-    `select password_sign_in_enabled, password_sign_in_blockers::text[] as password_sign_in_blockers from app_public.current_auth_settings()`,
+    `select password_sign_in_enabled, password_sign_in_blockers::text[] as password_sign_in_blockers,
+            second_factor_required, can_require_second_factor, passkey_sign_in_enabled
+     from app_public.current_auth_settings()`,
   )
   return rows[0]!
+}
+
+async function enableTotp(client: PoolClient, userId: string) {
+  await becomeOwner(client)
+  await client.query(
+    `update app_auth."user" set "twoFactorEnabled" = true where id = $1`,
+    [userId],
+  )
 }
 
 describe('login_options', () => {
@@ -57,7 +75,7 @@ describe('auth settings', () => {
       ])
       await expectPgError(
         client,
-        `select app_public.update_auth_settings(false)`,
+        `select app_public.update_auth_settings(false, false, true)`,
         [],
         'BL005',
       )
@@ -78,7 +96,7 @@ describe('auth settings', () => {
       const { rows } = await client.query<{
         password_sign_in_enabled: boolean
       }>(
-        `select (app_public.update_auth_settings(false)).password_sign_in_enabled`,
+        `select (app_public.update_auth_settings(false, false, true)).password_sign_in_enabled`,
       )
       expect(rows[0]?.password_sign_in_enabled).toBe(false)
 
@@ -96,7 +114,9 @@ describe('auth settings', () => {
         providers: ['okta'],
       })
       await becomeAdmin(client)
-      await client.query(`select app_public.update_auth_settings(false)`)
+      await client.query(
+        `select app_public.update_auth_settings(false, false, true)`,
+      )
 
       await expectPgError(
         client,
@@ -131,7 +151,9 @@ describe('auth settings', () => {
       )
       await becomeAdmin(client)
 
-      await client.query(`select app_public.update_auth_settings(true)`)
+      await client.query(
+        `select app_public.update_auth_settings(true, false, true)`,
+      )
       await client.query(
         `select app_public.set_identity_provider_enabled('okta', false)`,
       )
@@ -149,5 +171,81 @@ describe('auth settings', () => {
         detail: { passwordSignInEnabled: false },
         user_id: ADMIN_ID,
       })
+    }))
+})
+
+describe('second factor enforcement', () => {
+  test('requires the acting admin to have a factor first', () =>
+    withRootDb(async (client) => {
+      await becomeAdmin(client)
+      const before = await readSettings(client)
+      expect(before.second_factor_required).toBe(false)
+      expect(before.passkey_sign_in_enabled).toBe(true)
+
+      await expectPgError(
+        client,
+        `select app_public.update_auth_settings(true, true, true)`,
+        [],
+        'BL006',
+      )
+
+      await seedPasskey(client, ADMIN_ID)
+      await becomeAdmin(client)
+      await client.query(
+        `select app_public.update_auth_settings(true, true, true)`,
+      )
+      expect((await readSettings(client)).second_factor_required).toBe(true)
+
+      const audit = await readAdminAudit<{ action: string; detail: unknown }>(
+        client,
+        () => becomeAdmin(client),
+      )
+      expect(audit).toContainEqual(
+        expect.objectContaining({
+          action: 'AUTH_SETTINGS_UPDATED',
+          detail: expect.objectContaining({ secondFactorRequired: true }),
+        }),
+      )
+    }))
+
+  test('gates password accounts without a factor, never provider-only accounts', () =>
+    withRootDb(async (client) => {
+      await becomeAdmin(client)
+      await seedPasskey(client, ADMIN_ID)
+      await seedProvider(client, 'okta')
+      await seedUser(client, 'pw-user', { withPassword: true })
+      await seedUser(client, 'sso-user', { providers: ['okta'] })
+      await becomeAdmin(client)
+      await client.query(
+        `select app_public.update_auth_settings(true, true, true)`,
+      )
+
+      await becomeOwner(client)
+      expect(await secondFactorPending(client, 'pw-user')).toBe(true)
+      expect(await secondFactorPending(client, 'sso-user')).toBe(false)
+      expect(await secondFactorPending(client, ADMIN_ID)).toBe(false)
+
+      await seedPasskey(client, 'pw-user')
+      expect(await secondFactorPending(client, 'pw-user')).toBe(false)
+
+      await becomeAdmin(client)
+      await expectPgError(
+        client,
+        `select app_public.update_auth_settings(true, true, false)`,
+        [],
+        'BL006',
+      )
+      await enableTotp(client, ADMIN_ID)
+      await becomeAdmin(client)
+      await client.query(
+        `select app_public.update_auth_settings(true, true, false)`,
+      )
+      await becomeOwner(client)
+      expect(await secondFactorPending(client, 'pw-user')).toBe(true)
+
+      const anonymous = await client.query<{
+        passkey_sign_in_enabled: boolean
+      }>(`select passkey_sign_in_enabled from app_public.login_options()`)
+      expect(anonymous.rows[0]?.passkey_sign_in_enabled).toBe(false)
     }))
 })

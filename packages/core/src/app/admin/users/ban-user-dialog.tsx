@@ -97,7 +97,7 @@ function BanUserForm({ user, title, onClose, onSubmit }: BanUserFormProps) {
 export interface BanUserDialogProps {
   open: boolean
   user: ManagedUserRowFragment | null
-  onOpenChange: (open: boolean) => void
+  onClose: () => void
   onOpenChangeComplete?: (open: boolean) => void
   onSubmit: (user: ManagedUserRowFragment, input: BanInput) => Promise<void>
 }
@@ -105,12 +105,11 @@ export interface BanUserDialogProps {
 export function BanUserDialog({
   open,
   user,
-  onOpenChange,
+  onClose,
   onOpenChangeComplete,
   onSubmit,
 }: BanUserDialogProps) {
   const intl = useIntl()
-  const close = useCallback(() => onOpenChange(false), [onOpenChange])
   const title = intl.formatMessage(messages.banTitle, {
     name: user?.name ?? '',
   })
@@ -118,7 +117,7 @@ export function BanUserDialog({
   return (
     <FormDialog
       open={open}
-      onClose={close}
+      onClose={onClose}
       onOpenChangeComplete={onOpenChangeComplete}
       label={title}
     >
@@ -127,7 +126,7 @@ export function BanUserDialog({
           key={user.rowId}
           user={user}
           title={title}
-          onClose={close}
+          onClose={onClose}
           onSubmit={onSubmit}
         />
       ) : null}

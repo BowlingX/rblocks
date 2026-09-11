@@ -81,11 +81,17 @@ describe('resolveScopes', () => {
 
 describe('parseAuthSettingsArgs', () => {
   test('reads the switch and the output format', () => {
-    expect(parseAuthSettingsArgs([])).toEqual({ json: false })
+    expect(parseAuthSettingsArgs([])).toEqual({ patch: {}, json: false })
     expect(
-      parseAuthSettingsArgs(['--password-sign-in', 'off', '--json']),
+      parseAuthSettingsArgs([
+        '--password-sign-in',
+        'off',
+        '--second-factor',
+        'on',
+        '--json',
+      ]),
     ).toEqual({
-      passwordSignIn: false,
+      patch: { passwordSignInEnabled: false, secondFactorRequired: true },
       json: true,
     })
   })

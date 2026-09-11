@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 
 import { FormattedMessage } from 'react-intl'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
@@ -76,7 +76,8 @@ export function ResetPasswordScreen({
         },
         {
           onSuccess: () => {
-            setDone(true)
+            // An invitation continues straight to the login screen.
+            if (!invite) setDone(true)
             onResetComplete?.()
           },
           toErrorSchema: (resetError) =>
@@ -87,7 +88,7 @@ export function ResetPasswordScreen({
         },
       )
     },
-    [onResetComplete, onResetPassword, resolveAuthError, submit, token],
+    [invite, onResetComplete, onResetPassword, resolveAuthError, submit, token],
   )
 
   const handleRequestSubmit = useCallback(
@@ -103,7 +104,7 @@ export function ResetPasswordScreen({
     [onRequestReset, resolveAuthError, submit],
   )
 
-  if (done) return <ResetPasswordDonePanel invite={invite} />
+  if (done) return <ResetPasswordDonePanel />
 
   if (isLinkInvalid(token, error, tokenRejected)) {
     return (
@@ -142,6 +143,7 @@ export function ResetPasswordRoute() {
   const authClient = useAuthClient()
   const { refetch } = useSession()
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
 
   const onResetPassword = useCallback(
     (newPassword: string, token: string) =>
@@ -158,16 +160,20 @@ export function ResetPasswordRoute() {
     [authClient],
   )
 
+  const invite = searchParams.get('invite') === '1'
   const onResetComplete = useCallback(() => {
-    setSearchParams({}, { replace: true })
     refetch()
-  }, [refetch, setSearchParams])
+    // A finished invitation lands on the login screen, which welcomes it;
+    // a reset only drops the token from the URL.
+    if (invite) navigate('/', { replace: true, state: { invite: true } })
+    else setSearchParams({}, { replace: true })
+  }, [invite, navigate, refetch, setSearchParams])
 
   return (
     <ResetPasswordScreen
       token={searchParams.get('token')}
       error={searchParams.get('error')}
-      invite={searchParams.get('invite') === '1'}
+      invite={invite}
       onResetPassword={onResetPassword}
       onRequestReset={onRequestReset}
       onResetComplete={onResetComplete}

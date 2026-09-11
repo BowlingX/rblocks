@@ -4,6 +4,7 @@ export const PublicLoginOptionsQuery = graphql(`
   query PublicLoginOptions {
     loginOptions {
       passwordSignInEnabled
+      passkeySignInEnabled
     }
     publicIdentityProviders {
       nodes {

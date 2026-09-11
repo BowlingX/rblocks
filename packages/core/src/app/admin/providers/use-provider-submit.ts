@@ -9,7 +9,7 @@ import { useIntl } from 'react-intl'
 
 import type { IdentityProviderRowFragment } from '#gql/graphql.js'
 
-import { fieldErrorSchema } from '#ui/form/json-form'
+import { fieldErrorSchema, useErrorSchema } from '#ui/form/json-form'
 import { useToast } from '#ui/toast'
 
 import type { ProviderFormData } from './provider-schema.js'
@@ -18,7 +18,6 @@ import {
   CreateIdentityProviderMutation,
   UpdateIdentityProviderMutation,
 } from '../operations.js'
-import { useAdminErrorSchema } from '../use-admin-error-schema.js'
 import { EMPTY_PROVIDER } from './provider-schema.js'
 import { messages } from './providers.lang.js'
 import { roleMappingFromJson, roleMappingToJson } from './role-mapping.js'
@@ -72,7 +71,7 @@ export function useProviderSubmit(
 ) {
   const intl = useIntl()
   const toast = useToast()
-  const toErrorSchema = useAdminErrorSchema()
+  const toErrorSchema = useErrorSchema()
   const [create] = useMutation(CreateIdentityProviderMutation, {
     refetchQueries: PROVIDER_REFETCH,
   })

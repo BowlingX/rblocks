@@ -77,22 +77,22 @@ export function UsersSection() {
         handlers={handlers}
       />
       <InviteUserDialog
-        open={dialogs.isOpen('invite')}
-        onOpenChange={dialogs.close}
+        open={dialogs.open && dialogs.kind === 'invite'}
+        onClose={dialogs.close}
         onOpenChangeComplete={dialogs.onOpenChangeComplete}
         refetchQueries={list.refetchQueries}
       />
       <ChangeRoleDialog
-        open={dialogs.isOpen('role')}
-        user={dialogs.userFor('role')}
-        onOpenChange={dialogs.close}
+        open={dialogs.open && dialogs.kind === 'role'}
+        user={dialogs.kind === 'role' ? dialogs.user : null}
+        onClose={dialogs.close}
         onOpenChangeComplete={dialogs.onOpenChangeComplete}
         onSubmit={actions.setRole}
       />
       <BanUserDialog
-        open={dialogs.isOpen('ban')}
-        user={dialogs.userFor('ban')}
-        onOpenChange={dialogs.close}
+        open={dialogs.open && dialogs.kind === 'ban'}
+        user={dialogs.kind === 'ban' ? dialogs.user : null}
+        onClose={dialogs.close}
         onOpenChangeComplete={dialogs.onOpenChangeComplete}
         onSubmit={actions.ban}
       />

@@ -14,6 +14,8 @@ import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { ListToolbar } from '#ui/list-toolbar'
 
+import type { ConfirmCopy } from '../use-kind-confirm.js'
+
 import {
   AdminOauthClientsQuery,
   OauthClientRowFragment as ClientFragment,
@@ -24,11 +26,11 @@ import { ClientSecretDialog } from './client-secret-dialog.js'
 import { ClientsGrid } from './clients-grid.js'
 import { messages } from './clients.lang.js'
 import { CreateClientDialog } from './create-client-dialog.js'
-import { useClientActions } from './use-client-actions.js'
+import { clientName, useClientActions } from './use-client-actions.js'
 
 type ConfirmKind = 'rotate' | 'delete'
 
-const COPY = {
+const COPY: Record<ConfirmKind, ConfirmCopy> = {
   rotate: {
     title: messages.confirmRotateTitle,
     description: messages.confirmRotateDescription,
@@ -38,8 +40,13 @@ const COPY = {
     title: messages.confirmDeleteTitle,
     description: messages.confirmDeleteDescription,
     action: messages.actionDelete,
+    destructive: true,
   },
-} as const
+}
+
+const clientValues = (client: OauthClientRowFragment) => ({
+  name: clientName(client),
+})
 
 export function ClientsSection() {
   const intl = useIntl()
@@ -59,11 +66,10 @@ export function ClientsSection() {
         : actions.deleteClient(client),
     [actions],
   )
-  const confirm = useKindConfirm<ConfirmKind, OauthClientRowFragment>(
-    runConfirmed,
-  )
+  const confirm = useKindConfirm(COPY, runConfirmed, clientValues)
 
   const openCreate = useCallback(() => setCreateOpen(true), [])
+  const closeCreate = useCallback(() => setCreateOpen(false), [])
   const { request } = confirm
   const requestRotate = useMemo(() => request('rotate'), [request])
   const requestDelete = useMemo(() => request('delete'), [request])
@@ -77,9 +83,6 @@ export function ClientsSection() {
       {intl.formatMessage(messages.create)}
     </Button>
   )
-  const pending = confirm.pending
-  const copy = COPY[pending?.kind ?? 'delete']
-  const name = pending?.item.name ?? pending?.item.clientId ?? ''
 
   return (
     <div className={styles['section']}>
@@ -94,25 +97,11 @@ export function ClientsSection() {
       />
       <CreateClientDialog
         open={createOpen}
-        onOpenChange={setCreateOpen}
-        onCreated={actions.setSecret}
+        onClose={closeCreate}
+        onCreated={actions.showSecret}
       />
-      <ClientSecretDialog
-        open={actions.secretOpen}
-        secret={actions.secret}
-        onClose={actions.clearSecret}
-        onOpenChangeComplete={actions.onSecretClosed}
-      />
-      <Dialog.Confirm
-        open={confirm.open}
-        onOpenChange={confirm.onOpenChange}
-        onOpenChangeComplete={confirm.onOpenChangeComplete}
-        title={intl.formatMessage(copy.title, { name })}
-        description={intl.formatMessage(copy.description)}
-        confirmLabel={intl.formatMessage(copy.action)}
-        variant={pending?.kind === 'delete' ? 'destructive' : 'default'}
-        onConfirm={confirm.onConfirm}
-      />
+      <ClientSecretDialog dialog={actions.secretDialog} />
+      <Dialog.Confirm {...confirm.dialog} />
     </div>
   )
 }

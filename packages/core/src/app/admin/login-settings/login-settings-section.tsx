@@ -6,7 +6,8 @@ import type { IChangeEvent } from '@rjsf/core'
 
 import { useMutation, useQuery } from '@apollo/client/react'
 import { cx } from 'cva'
-import { type IntlShape, useIntl } from 'react-intl'
+import { isEqual } from 'es-toolkit'
+import { type IntlShape, type MessageDescriptor, useIntl } from 'react-intl'
 
 import type {
   AuthSettingsRowFragment,
@@ -15,11 +16,11 @@ import type {
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
+import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { useFragment } from '#gql/fragment-masking.js'
 import { type PropsOf, defineComponent, field } from '#schema'
 import { Alert } from '#ui/alert'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
-import { useToast } from '#ui/toast'
 
 import {
   AdminAuthSettingsQuery,
@@ -27,18 +28,15 @@ import {
   UpdateAuthSettingsMutation,
 } from '../operations.js'
 import styles from '../styles.module.css'
-import { useFailureToast } from '../use-failure-toast.js'
+import { useActionToast } from '../use-action-toast.js'
 import { messages } from './login-settings.lang.js'
 
-const BLOCKER_MESSAGES: Record<
-  PasswordSignInBlocker,
-  typeof messages.blockerNoProvider
-> = {
+const BLOCKER_MESSAGES: Record<PasswordSignInBlocker, MessageDescriptor> = {
   no_enabled_provider: messages.blockerNoProvider,
   no_admin_with_external_account: messages.blockerNoAdmin,
 }
 
-function createLoginSettingsDefinition(intl: IntlShape) {
+function createLoginSettingsDefinition(intl: IntlShape, canEnforce: boolean) {
   return defineComponent({
     type: 'loginSettings',
     props: field.object({
@@ -48,18 +46,41 @@ function createLoginSettingsDefinition(intl: IntlShape) {
         label: intl.formatMessage(messages.passwordLabel),
         description: intl.formatMessage(messages.passwordDescription),
       }),
+      passkeySignInEnabled: field.boolean({
+        widget: 'switch',
+        labelPosition: 'top',
+        label: intl.formatMessage(messages.passkeyLabel),
+        description: intl.formatMessage(messages.passkeyDescription),
+      }),
+      secondFactorRequired: field.boolean({
+        widget: 'switch',
+        labelPosition: 'top',
+        readonly: !canEnforce,
+        label: intl.formatMessage(messages.secondFactorLabel),
+        description: intl.formatMessage(messages.secondFactorDescription),
+      }),
     }),
   })
 }
 
-type LoginSettingsFormData = PropsOf<
+export type LoginSettingsValues = PropsOf<
   ReturnType<typeof createLoginSettingsDefinition>
 >
 
 export interface LoginSettingsFormProps {
   settings: AuthSettingsRowFragment
   saving: boolean
-  onSave: (passwordSignInEnabled: boolean) => Promise<void>
+  onSave: (values: LoginSettingsValues) => Promise<void>
+}
+
+function settingsValues(
+  settings: AuthSettingsRowFragment,
+): LoginSettingsValues {
+  return {
+    passwordSignInEnabled: settings.passwordSignInEnabled ?? true,
+    passkeySignInEnabled: settings.passkeySignInEnabled ?? true,
+    secondFactorRequired: settings.secondFactorRequired ?? false,
+  }
 }
 
 export function LoginSettingsForm({
@@ -68,26 +89,22 @@ export function LoginSettingsForm({
   onSave,
 }: LoginSettingsFormProps) {
   const intl = useIntl()
-  const schemaProps = useFormSchemaProps(createLoginSettingsDefinition)
-  const initial = useMemo<LoginSettingsFormData>(
-    () => ({ passwordSignInEnabled: settings.passwordSignInEnabled ?? true }),
-    [settings.passwordSignInEnabled],
+  const canEnforce = settings.canRequireSecondFactor ?? false
+  const schemaProps = useFormSchemaProps(
+    useCallback(
+      (shape: IntlShape) => createLoginSettingsDefinition(shape, canEnforce),
+      [canEnforce],
+    ),
   )
+  const initial = useMemo(() => settingsValues(settings), [settings])
   const { formData, handleChange, formKey } = useJsonFormState(initial)
-  const blockers = useMemo(
-    () =>
-      (settings.passwordSignInBlockers ?? []).filter(
-        (blocker): blocker is PasswordSignInBlocker => blocker !== null,
-      ),
-    [settings.passwordSignInBlockers],
-  )
-  const locked = blockers.length > 0 && (settings.passwordSignInEnabled ?? true)
-  const dirty = formData.passwordSignInEnabled !== initial.passwordSignInEnabled
+  const blockers = useCompactNodes(settings.passwordSignInBlockers)
+  const locked = blockers.length > 0 && initial.passwordSignInEnabled
 
   const handleSubmit = useCallback(
-    (event: IChangeEvent<LoginSettingsFormData>) => {
+    (event: IChangeEvent<LoginSettingsValues>) => {
       if (!event.formData) return
-      return onSave(event.formData.passwordSignInEnabled)
+      return onSave(event.formData)
     },
     [onSave],
   )
@@ -109,8 +126,13 @@ export function LoginSettingsForm({
           </ul>
         </Alert>
       ) : null}
+      {canEnforce ? null : (
+        <Alert variant="info" layout="banner">
+          {intl.formatMessage(messages.secondFactorSelfFirst)}
+        </Alert>
+      )}
       <div className={styles['narrow']}>
-        <JsonForm<LoginSettingsFormData>
+        <JsonForm<LoginSettingsValues>
           key={formKey}
           plain
           title={intl.formatMessage(messages.title)}
@@ -126,7 +148,7 @@ export function LoginSettingsForm({
           <FormActions
             align="start"
             submitting={saving}
-            disabled={!dirty}
+            disabled={isEqual(formData, initial)}
             label={intl.formatMessage(messages.save)}
             submittingLabel={intl.formatMessage(messages.saving)}
           />
@@ -138,8 +160,7 @@ export function LoginSettingsForm({
 
 export function LoginSettingsSection() {
   const intl = useIntl()
-  const toast = useToast()
-  const fail = useFailureToast(messages.failed)
+  const run = useActionToast(messages.failed)
   const { data } = useQuery(AdminAuthSettingsQuery, {
     fetchPolicy: 'cache-and-network',
   })
@@ -149,18 +170,19 @@ export function LoginSettingsSection() {
   })
 
   const save = useCallback(
-    async (passwordSignInEnabled: boolean) => {
-      try {
-        await update({ variables: { enabled: passwordSignInEnabled } })
-        toast.add({
-          title: intl.formatMessage(messages.saved),
-          type: 'success',
-        })
-      } catch (error) {
-        fail(error)
-      }
-    },
-    [update, toast, intl, fail],
+    (values: LoginSettingsValues) =>
+      run(
+        () =>
+          update({
+            variables: {
+              passwordSignIn: values.passwordSignInEnabled,
+              secondFactor: values.secondFactorRequired,
+              passkeySignIn: values.passkeySignInEnabled,
+            },
+          }),
+        intl.formatMessage(messages.saved),
+      ),
+    [run, update, intl],
   )
 
   if (!settings) return null

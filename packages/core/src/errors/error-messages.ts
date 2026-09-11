@@ -67,5 +67,9 @@ export const errorMessages: Record<ErrorCode | 'generic', MessageDescriptor> =
       defaultMessage: 'A user with this email address already exists.',
     },
     INVALID_INPUT: { defaultMessage: 'Some fields have invalid values.' },
+    SECOND_FACTOR_SELF_REQUIRED: {
+      defaultMessage:
+        'Set up an authenticator app or passkey for your own account before requiring one.',
+    },
     generic: { defaultMessage: 'Something went wrong. Please try again.' },
   })

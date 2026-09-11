@@ -1,6 +1,8 @@
 create table app_private.auth_settings (
   id                       boolean primary key default true check (id),
   password_sign_in_enabled boolean not null default true,
+  second_factor_required   boolean not null default false,
+  passkey_sign_in_enabled  boolean not null default true,
   updated_at               timestamptz not null default now(),
   updated_by               text references app_auth."user"(id) on delete set null
 );
@@ -78,19 +80,60 @@ create trigger user_lockout_guard
   for each statement execute function app_private.tg__assert_password_sign_in_safe();
 
 
+create or replace function app_private.user_has_second_factor(p_user_id text) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (
+    select 1 from app_auth."user" u where u.id = p_user_id and coalesce(u."twoFactorEnabled", false)
+  ) or exists (
+    select 1
+    from app_private.auth_settings s
+    join app_auth."passkey" k on k."userId" = p_user_id
+    where s.passkey_sign_in_enabled
+  );
+$$;
+
+comment on function app_private.user_has_second_factor(text) is 'Whether the user has an authenticator app or, while passkey sign-in is on, a passkey.';
+
+grant execute on function app_private.user_has_second_factor(text) to ":DB_ROLE_CLIENT";
+
+create or replace function app_private.second_factor_pending(p_user_id text) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select s.second_factor_required
+     and exists (
+       select 1 from app_auth."account" a
+       where a."userId" = p_user_id and a."providerId" = 'credential'
+     )
+     and not app_private.user_has_second_factor(p_user_id)
+  from app_private.auth_settings s;
+$$;
+
+comment on function app_private.second_factor_pending(text) is 'Whether enforcement blocks this user until they enrol a second factor. Accounts without a password are exempt: their identity provider owns multi-factor authentication.';
+
+grant execute on function app_private.second_factor_pending(text) to ":DB_ROLE_CLIENT";
+
+
 create type app_public.auth_settings as (
-  password_sign_in_enabled  boolean,
-  password_sign_in_blockers app_public.password_sign_in_blocker[],
-  updated_at                timestamptz
+  password_sign_in_enabled   boolean,
+  password_sign_in_blockers  app_public.password_sign_in_blocker[],
+  second_factor_required     boolean,
+  can_require_second_factor  boolean,
+  passkey_sign_in_enabled    boolean,
+  updated_at                 timestamptz
 );
 
 comment on type app_public.auth_settings is 'Site-wide login settings.';
 comment on column app_public.auth_settings.password_sign_in_enabled is 'Whether email and password sign-in (and password resets) are accepted. Passkeys and identity providers are unaffected.';
 comment on column app_public.auth_settings.password_sign_in_blockers is 'Empty when password sign-in may be switched off; otherwise the reasons it must stay on.';
+comment on column app_public.auth_settings.second_factor_required is 'Whether accounts with a password must enrol an authenticator app or passkey before they can use the editor. Accounts that sign in through an identity provider only are exempt.';
+comment on column app_public.auth_settings.can_require_second_factor is 'Whether the reader has a second factor themselves, and may therefore switch the requirement on.';
+comment on column app_public.auth_settings.passkey_sign_in_enabled is 'Whether passkeys can be registered and used to sign in.';
 
 create or replace function app_public.current_auth_settings() returns app_public.auth_settings
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select s.password_sign_in_enabled, app_private.password_sign_in_blockers(), s.updated_at
+  select s.password_sign_in_enabled, app_private.password_sign_in_blockers(),
+         s.second_factor_required,
+         app_private.user_has_second_factor(app_public.current_user_id()),
+         s.passkey_sign_in_enabled, s.updated_at
   from app_private.auth_settings s
   where app_private.require_permission('user_manage');
 $$;
@@ -99,37 +142,53 @@ comment on function app_public.current_auth_settings() is 'The site login settin
 
 grant execute on function app_public.current_auth_settings() to ":DB_ROLE_USER";
 
-create or replace function app_public.update_auth_settings(p_password_sign_in_enabled boolean) returns app_public.auth_settings
+create or replace function app_public.update_auth_settings(
+  p_password_sign_in_enabled boolean,
+  p_second_factor_required boolean,
+  p_passkey_sign_in_enabled boolean
+) returns app_public.auth_settings
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin
   perform app_private.assert_permission('user_manage');
 
   update app_private.auth_settings
   set password_sign_in_enabled = p_password_sign_in_enabled,
+      second_factor_required = p_second_factor_required,
+      passkey_sign_in_enabled = p_passkey_sign_in_enabled,
       updated_at = now(),
       updated_by = app_public.current_user_id();
 
+  -- Enrol first, then enforce: otherwise the admin locks themselves out with the save.
+  if p_second_factor_required and not app_private.user_has_second_factor(app_public.current_user_id()) then
+    raise exception 'Set up a second factor for your own account before requiring one'
+      using errcode = 'BL006';
+  end if;
+
   perform app_private.audit_admin('AUTH_SETTINGS_UPDATED', null, null, null,
-    jsonb_build_object('passwordSignInEnabled', p_password_sign_in_enabled));
+    jsonb_build_object(
+      'passwordSignInEnabled', p_password_sign_in_enabled,
+      'secondFactorRequired', p_second_factor_required,
+      'passkeySignInEnabled', p_passkey_sign_in_enabled));
 
   return app_public.current_auth_settings();
 end;
 $$;
 
-comment on function app_public.update_auth_settings(boolean) is 'Switches email and password sign-in on or off. Switching it off is refused while `passwordSignInBlockers` is not empty. Requires the `user_manage` permission.';
+comment on function app_public.update_auth_settings(boolean, boolean, boolean) is 'Saves the login settings. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission.';
 
-grant execute on function app_public.update_auth_settings(boolean) to ":DB_ROLE_USER";
+grant execute on function app_public.update_auth_settings(boolean, boolean, boolean) to ":DB_ROLE_USER";
 
 
 create type app_public.login_options as (
-  password_sign_in_enabled boolean
+  password_sign_in_enabled boolean,
+  passkey_sign_in_enabled  boolean
 );
 
 comment on type app_public.login_options is 'What the sign-in screen may offer.';
 
 create or replace function app_public.login_options() returns app_public.login_options
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select s.password_sign_in_enabled from app_private.auth_settings s;
+  select s.password_sign_in_enabled, s.passkey_sign_in_enabled from app_private.auth_settings s;
 $$;
 
 comment on function app_public.login_options() is 'Sign-in options for the login screen. Readable without a session.';

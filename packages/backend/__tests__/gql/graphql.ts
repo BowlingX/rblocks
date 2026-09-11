@@ -1081,10 +1081,16 @@ export type AuditTreeChanges = {
 /** Site-wide login settings. */
 export type AuthSetting = {
   __typename?: 'AuthSetting';
+  /** Whether the reader has a second factor themselves, and may therefore switch the requirement on. */
+  canRequireSecondFactor?: Maybe<Scalars['Boolean']['output']>;
+  /** Whether passkeys can be registered and used to sign in. */
+  passkeySignInEnabled?: Maybe<Scalars['Boolean']['output']>;
   /** Empty when password sign-in may be switched off; otherwise the reasons it must stay on. */
   passwordSignInBlockers?: Maybe<Array<Maybe<PasswordSignInBlocker>>>;
   /** Whether email and password sign-in (and password resets) are accepted. Passkeys and identity providers are unaffected. */
   passwordSignInEnabled?: Maybe<Scalars['Boolean']['output']>;
+  /** Whether accounts with a password must enrol an authenticator app or passkey before they can use the editor. Accounts that sign in through an identity provider only are exempt. */
+  secondFactorRequired?: Maybe<Scalars['Boolean']['output']>;
   updatedAt?: Maybe<Scalars['Datetime']['output']>;
 };
 
@@ -2252,7 +2258,7 @@ export type IdentityProviderConfigInput = {
   enabled?: InputMaybe<Scalars['Boolean']['input']>;
   issuer: Scalars['String']['input'];
   pkce?: InputMaybe<Scalars['Boolean']['input']>;
-  /** Stable slug that becomes part of the callback URL; 2 to 63 lowercase letters, digits and dashes. */
+  /** Stable slug that becomes part of the callback URL; 2 to 63 lowercase letters, digits and dashes. Ignored on update; "credential" is reserved. */
   providerId: Scalars['String']['input'];
   roleMapping?: InputMaybe<Scalars['JSON']['input']>;
   scopes?: InputMaybe<Array<Scalars['String']['input']>>;
@@ -2418,6 +2424,7 @@ export type InviteUserPayload = {
 /** What the sign-in screen may offer. */
 export type LoginOption = {
   __typename?: 'LoginOption';
+  passkeySignInEnabled?: Maybe<Scalars['Boolean']['output']>;
   passwordSignInEnabled?: Maybe<Scalars['Boolean']['output']>;
 };
 
@@ -3074,7 +3081,7 @@ export type Mutation = {
   unbanUser?: Maybe<UnbanUserPayload>;
   /** Replaces the user-editable metadata of an asset: alt text (null clears it), tags and custom fields. */
   updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
-  /** Switches email and password sign-in on or off. Switching it off is refused while `passwordSignInBlockers` is not empty. Requires the `user_manage` permission. */
+  /** Saves the login settings. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission. */
   updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
   /** Updates a single `Document` using a unique key and a patch. */
   updateDocument?: Maybe<UpdateDocumentPayload>;
@@ -6950,7 +6957,9 @@ export type UpdateAuthSettingsInput = {
    * payload verbatim. May be used to track mutations by the client.
    */
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pPasskeySignInEnabled?: InputMaybe<Scalars['Boolean']['input']>;
   pPasswordSignInEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  pSecondFactorRequired?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 /** The output of our `updateAuthSettings` mutation. */

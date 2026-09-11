@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import type { TypedDocumentNode } from '@apollo/client'
 
@@ -10,6 +10,7 @@ import { type MessageDescriptor, useIntl } from 'react-intl'
 import type { ManagedUserRowFragment, UserRole } from '#gql/graphql.js'
 
 import {
+  AdminUsersQuery,
   BanUserMutation,
   DeleteUserMutation,
   ResendInviteMutation,
@@ -23,13 +24,13 @@ import { roleMessages } from './user-status.js'
 import { messages } from './users.lang.js'
 
 export interface RefetchTarget {
-  query: typeof import('../operations.js').AdminUsersQuery
+  query: typeof AdminUsersQuery
   variables: Record<string, unknown>
 }
 
 export interface BanInput {
-  reason?: string | null
-  expiresAt?: string | null
+  reason: string | null
+  expiresAt: string | null
 }
 
 type UserMutation = TypedDocumentNode<unknown, { userId: string }>
@@ -62,62 +63,74 @@ export function useUserActions(refetchQueries: RefetchTarget[]) {
     [intl],
   )
 
-  const [setRole] = useMutation(SetUserRoleMutation)
-  const [ban] = useMutation(BanUserMutation)
+  const [setRoleMutation] = useMutation(SetUserRoleMutation)
+  const [banMutation] = useMutation(BanUserMutation)
 
-  return {
-    setRole: useCallback(
-      (user: ManagedUserRowFragment, role: UserRole) =>
-        run(
-          () => setRole({ variables: { userId: user.rowId, role } }),
-          intl.formatMessage(messages.roleChanged, {
-            name: user.name,
-            role: intl.formatMessage(roleMessages[role]),
-          }),
-        ),
-      [run, setRole, intl],
-    ),
-    ban: useCallback(
-      (user: ManagedUserRowFragment, input: BanInput) =>
-        run(
-          () =>
-            ban({
-              variables: {
-                userId: user.rowId,
-                reason: input.reason ?? null,
-                expiresAt: input.expiresAt ?? null,
-              },
-            }),
-          describe(messages.userBanned)(user),
-        ),
-      [run, ban, describe],
-    ),
-    unban: useUserMutation(
-      UnbanUserMutation,
-      run,
-      describe(messages.userUnbanned),
-    ),
-    revokeSessions: useUserMutation(
-      RevokeUserSessionsMutation,
-      run,
-      describe(messages.sessionsRevoked),
-    ),
-    resendInvite: useUserMutation(
-      ResendInviteMutation,
-      run,
-      describe(messages.inviteResent),
-    ),
-    revokeInvite: useUserMutation(
-      RevokeInviteMutation,
-      run,
-      describe(messages.inviteRevoked),
-      refetchQueries,
-    ),
-    delete: useUserMutation(
-      DeleteUserMutation,
-      run,
-      describe(messages.userDeleted),
-      refetchQueries,
-    ),
-  }
+  const setRole = useCallback(
+    (user: ManagedUserRowFragment, role: UserRole) =>
+      run(
+        () => setRoleMutation({ variables: { userId: user.rowId, role } }),
+        intl.formatMessage(messages.roleChanged, {
+          name: user.name,
+          role: intl.formatMessage(roleMessages[role]),
+        }),
+      ),
+    [run, setRoleMutation, intl],
+  )
+  const ban = useCallback(
+    (user: ManagedUserRowFragment, input: BanInput) =>
+      run(
+        () => banMutation({ variables: { userId: user.rowId, ...input } }),
+        describe(messages.userBanned)(user),
+      ),
+    [run, banMutation, describe],
+  )
+  const unban = useUserMutation(
+    UnbanUserMutation,
+    run,
+    describe(messages.userUnbanned),
+  )
+  const revokeSessions = useUserMutation(
+    RevokeUserSessionsMutation,
+    run,
+    describe(messages.sessionsRevoked),
+  )
+  const resendInvite = useUserMutation(
+    ResendInviteMutation,
+    run,
+    describe(messages.inviteResent),
+  )
+  const revokeInvite = useUserMutation(
+    RevokeInviteMutation,
+    run,
+    describe(messages.inviteRevoked),
+    refetchQueries,
+  )
+  const deleteUser = useUserMutation(
+    DeleteUserMutation,
+    run,
+    describe(messages.userDeleted),
+    refetchQueries,
+  )
+
+  return useMemo(
+    () => ({
+      setRole,
+      ban,
+      unban,
+      revokeSessions,
+      resendInvite,
+      revokeInvite,
+      delete: deleteUser,
+    }),
+    [
+      setRole,
+      ban,
+      unban,
+      revokeSessions,
+      resendInvite,
+      revokeInvite,
+      deleteUser,
+    ],
+  )
 }

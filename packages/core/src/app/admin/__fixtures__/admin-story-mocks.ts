@@ -167,6 +167,9 @@ export const SAMPLE_SETTINGS: StorySettings = {
   __typename: 'AuthSetting',
   passwordSignInEnabled: true,
   passwordSignInBlockers: [],
+  secondFactorRequired: false,
+  canRequireSecondFactor: true,
+  passkeySignInEnabled: true,
 }
 
 export function adminHandlers(

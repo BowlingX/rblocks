@@ -50,42 +50,50 @@ interface LoginLocationState {
   invite?: boolean
 }
 
-function useSsoError() {
+function useSsoError(routed: string | null | undefined) {
   const intl = useIntl()
-  const location = useLocation()
   const [providerError, setProviderError] = useState<string | null>(null)
-  const routed = (location.state as LoginLocationState | null)?.ssoError
   const message =
     providerError ??
     (routed === undefined ? null : ssoErrorMessage(intl, routed))
   return { message, setProviderError }
 }
 
-export const LoginScreen = () => {
-  const intl = useIntl()
-  const authClient = useAuthClient()
-  const loginOptions = usePublicLoginOptions()
-  const { message: ssoErrorMessageText, setProviderError } = useSsoError()
-  const invited = Boolean(
-    (useLocation().state as LoginLocationState | null)?.invite,
-  )
-  const [step, setStep] = useState<
-    'credentials' | 'two-factor' | 'forgot-password'
-  >('credentials')
-  const [resetLinkSent, setResetLinkSent] = useState(false)
-  const { extraErrors, submitting, clearExtraErrors, submit } = useAuthForm()
-  const autoFillStarted = useRef(false)
-
+/** Offers browser-mediated passkey autofill once, and only while passkeys are allowed. */
+function usePasskeyAutoFill(
+  authClient: ReturnType<typeof useAuthClient>,
+  enabled: boolean,
+) {
+  const started = useRef(false)
   useEffect(() => {
-    if (autoFillStarted.current) return
-    autoFillStarted.current = true
+    if (!enabled || started.current) return
+    started.current = true
     const startAutoFill = async () => {
       if (await conditionalMediationAvailable()) {
         void authClient.signIn.passkey({ autoFill: true })
       }
     }
     void startAutoFill()
-  }, [authClient])
+  }, [authClient, enabled])
+}
+
+export const LoginScreen = () => {
+  const intl = useIntl()
+  const authClient = useAuthClient()
+  const loginOptions = usePublicLoginOptions()
+  const routedState = useLocation().state as LoginLocationState | null
+  const { message: ssoErrorMessageText, setProviderError } = useSsoError(
+    routedState?.ssoError,
+  )
+  const invited = Boolean(routedState?.invite)
+  const [step, setStep] = useState<
+    'credentials' | 'two-factor' | 'forgot-password'
+  >('credentials')
+  const [resetLinkSent, setResetLinkSent] = useState(false)
+  const { extraErrors, submitting, clearExtraErrors, submit } = useAuthForm()
+
+  const passkeys = loginOptions.ready && loginOptions.passkeySignInEnabled
+  usePasskeyAutoFill(authClient, passkeys)
 
   const onFormSubmit = useCallback(
     ({ email, password, rememberMe }: LoginFormValues) =>
@@ -187,7 +195,11 @@ export const LoginScreen = () => {
         <div className={authStyles['screenStack']}>
           {invited ? (
             <Alert variant="info">
-              {intl.formatMessage(messages.inviteWelcome)}
+              {intl.formatMessage(
+                loginOptions.passwordSignInEnabled
+                  ? messages.inviteWelcome
+                  : messages.inviteWelcomeProviders,
+              )}
             </Alert>
           ) : null}
           {ssoErrorMessageText ? (
@@ -198,7 +210,7 @@ export const LoginScreen = () => {
             extraErrors={extraErrors}
             onValuesChange={clearExtraErrors}
             onFormSubmit={onFormSubmit}
-            onPasskeySignIn={onPasskeySignIn}
+            onPasskeySignIn={passkeys ? onPasskeySignIn : undefined}
             onForgotPassword={onForgotPassword}
             passwordSignIn={loginOptions.passwordSignInEnabled}
             providers={loginOptions.providers}

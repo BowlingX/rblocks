@@ -8,7 +8,7 @@ import { useIntl } from 'react-intl'
 import { Field } from '#ui/form/field'
 import { Input } from '#ui/form/input'
 import { Switch } from '#ui/form/switch'
-import { insetDivider } from '#ui/shared/inset-divider.js'
+import { flushDivider } from '#ui/shared/flush-divider.js'
 import { Text } from '#ui/text'
 
 import { messages } from './image-edit-dialog.lang.js'
@@ -38,7 +38,7 @@ export function ImageEditDetails({
   const handleClearAlt = useCallback(() => onAltChange(''), [onAltChange])
 
   return (
-    <div className={cx(styles['details'], insetDivider({ side: 'start' }))}>
+    <div className={cx(styles['details'], flushDivider({ side: 'start' }))}>
       <Text variant="heading3">
         {intl.formatMessage(messages.detailsLabel)}
       </Text>

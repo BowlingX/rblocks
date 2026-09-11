@@ -14,7 +14,7 @@ import { Button } from '#ui/button'
 import {
   CustomControlProvider,
   JsonForm,
-  useFormSubmitState,
+  useFormSubmit,
   useJsonFormState,
 } from '#ui/form/json-form'
 import { Menu } from '#ui/menu'
@@ -27,6 +27,7 @@ import {
   createProviderDefinition,
 } from './provider-schema.js'
 import {
+  DEFAULT_SCOPES,
   PROVIDER_TEMPLATES,
   type ProviderTemplate,
 } from './provider-templates.js'
@@ -64,7 +65,7 @@ function TemplateMenu({ onSelect }: TemplateSelect) {
           <Menu.Popup>
             {PROVIDER_TEMPLATES.map((template) => (
               <TemplateMenuItem
-                key={template.id}
+                key={template.providerId}
                 template={template}
                 onSelect={onSelect}
               />
@@ -93,47 +94,38 @@ function ProviderForm({ provider, title, onClose }: ProviderFormProps) {
     ),
   )
   const initial = useMemo(() => providerFormData(provider), [provider])
-  const {
-    extraErrors,
-    setExtraErrors,
-    submitting,
-    setSubmitting,
-    clearExtraErrors,
-  } = useFormSubmitState()
-  const { formData, handleChange, formKey } = useJsonFormState(
+  const { extraErrors, setExtraErrors, submitting, submit, clearExtraErrors } =
+    useFormSubmit()
+  const { formData, handleChange, setValues, formKey } = useJsonFormState(
     initial,
     clearExtraErrors,
   )
-  const submit = useProviderSubmit(provider)
+  const saveProvider = useProviderSubmit(provider)
 
   const applyTemplate = useCallback(
     (template: ProviderTemplate) => {
-      handleChange({
-        formData: {
-          ...formData,
-          displayName: formData.displayName || template.label,
-          providerId: formData.providerId || template.providerId,
-          issuer: template.issuer,
-          scopes: [...template.scopes],
-        },
-      } as IChangeEvent<ProviderFormData>)
+      setValues({
+        ...formData,
+        displayName: formData.displayName || template.label,
+        providerId: formData.providerId || template.providerId,
+        issuer: template.issuer,
+        scopes: [...DEFAULT_SCOPES],
+      })
     },
-    [formData, handleChange],
+    [formData, setValues],
   )
 
   const handleSubmit = useCallback(
     async (event: IChangeEvent<ProviderFormData>) => {
-      if (!event.formData) return
-      setSubmitting(true)
-      try {
-        const errors = await submit(event.formData)
+      const data = event.formData
+      if (!data) return
+      await submit(async () => {
+        const errors = await saveProvider(data)
         if (errors) setExtraErrors(errors)
         else onClose()
-      } finally {
-        setSubmitting(false)
-      }
+      })
     },
-    [submit, setSubmitting, setExtraErrors, onClose],
+    [submit, saveProvider, setExtraErrors, onClose],
   )
 
   return (
@@ -169,7 +161,7 @@ function ProviderForm({ provider, title, onClose }: ProviderFormProps) {
 
 export interface ProviderFormDialogProps {
   open: boolean
-  onOpenChange: (open: boolean) => void
+  onClose: () => void
   onOpenChangeComplete?: (open: boolean) => void
   /** Existing provider to edit; omitted when creating. */
   provider?: IdentityProviderRowFragment | null
@@ -177,12 +169,11 @@ export interface ProviderFormDialogProps {
 
 export function ProviderFormDialog({
   open,
-  onOpenChange,
+  onClose,
   onOpenChangeComplete,
   provider,
 }: ProviderFormDialogProps) {
   const intl = useIntl()
-  const close = useCallback(() => onOpenChange(false), [onOpenChange])
   const title = provider
     ? intl.formatMessage(messages.editTitle, {
         name: provider.displayName ?? '',
@@ -192,7 +183,7 @@ export function ProviderFormDialog({
   return (
     <FormDialog
       open={open}
-      onClose={close}
+      onClose={onClose}
       onOpenChangeComplete={onOpenChangeComplete}
       label={title}
       size="lg"
@@ -201,7 +192,7 @@ export function ProviderFormDialog({
         key={provider?.rowId ?? 'new'}
         provider={provider ?? null}
         title={title}
-        onClose={close}
+        onClose={onClose}
       />
     </FormDialog>
   )

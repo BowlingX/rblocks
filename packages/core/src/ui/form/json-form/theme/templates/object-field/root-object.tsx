@@ -56,16 +56,7 @@ interface RootObjectProps<
   title?: ReactNode
 }
 
-const NO_ERRORS: RJSFValidationError[] = []
-
-function splitRootErrors(
-  errors: RJSFValidationError[],
-  placement: 'inside' | 'above',
-) {
-  return placement === 'above'
-    ? { above: errors, inside: NO_ERRORS }
-    : { above: NO_ERRORS, inside: errors }
-}
+const EMPTY_ERRORS: RJSFValidationError[] = []
 
 function RootFields({
   rootErrors,
@@ -161,21 +152,18 @@ interface RootShellProps<
   properties: ObjectFieldTemplatePropertyType[]
 }
 
-const hasBody = ({
-  rootErrors,
-  properties,
-}: {
-  rootErrors: RJSFValidationError[]
-  properties: ObjectFieldTemplatePropertyType[]
-}) => rootErrors.length > 0 || properties.length > 0
-
 function PlainRootShell<
   T,
   S extends StrictRJSFSchema,
   F extends FormContextType,
->(props: RootShellProps<T, S, F>) {
-  const { title, prefix, registry, rootErrors, properties } = props
-  const showBody = hasBody(props)
+>({
+  title,
+  prefix,
+  registry,
+  rootErrors,
+  properties,
+}: RootShellProps<T, S, F>) {
+  const showBody = rootErrors.length > 0 || properties.length > 0
   return (
     <>
       <div className={styles['plainHeader']}>
@@ -197,9 +185,14 @@ function PanelRootShell<
   T,
   S extends StrictRJSFSchema,
   F extends FormContextType,
->(props: RootShellProps<T, S, F>) {
-  const { title, prefix, registry, rootErrors, properties } = props
-  const showBody = hasBody(props)
+>({
+  title,
+  prefix,
+  registry,
+  rootErrors,
+  properties,
+}: RootShellProps<T, S, F>) {
+  const showBody = rootErrors.length > 0 || properties.length > 0
   return (
     <Panel.Root>
       <Panel.Header
@@ -266,12 +259,13 @@ function RootObjectComponent<
     )
 
   const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
-  const errors = splitRootErrors(useRootErrors(), rootErrorsPlacement)
+  const rootErrors = useRootErrors()
+  const errorsAbove = rootErrorsPlacement === 'above'
   const shell = {
     title,
     prefix: rootHeaderPrefix,
     registry,
-    rootErrors: errors.inside,
+    rootErrors: errorsAbove ? EMPTY_ERRORS : rootErrors,
     properties: primitiveProperties,
   }
   const rootRef = useRef<HTMLDivElement>(null)
@@ -279,7 +273,9 @@ function RootObjectComponent<
   return (
     <FormAnchorProvider formRef={rootRef} position={popoverPosition}>
       <div ref={rootRef} className={styles['root']}>
-        <RootErrors errors={errors.above} className={styles['errorsAbove']} />
+        {errorsAbove && (
+          <RootErrors errors={rootErrors} className={styles['errorsAbove']} />
+        )}
         {plainRoot ? (
           <PlainRootShell {...shell} />
         ) : (

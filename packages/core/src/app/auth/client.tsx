@@ -66,6 +66,8 @@ type SessionWithPermissions = Omit<SessionResult, 'data'> & {
   data:
     | (NonNullable<SessionResult['data']> & {
         permissions: Permission[]
+        /** Enforcement blocks this account until it enrols a second factor. */
+        secondFactorRequired?: boolean
       })
     | null
 }

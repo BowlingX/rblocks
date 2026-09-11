@@ -53,6 +53,12 @@
       "value": " selected"
     }
   ],
+  "+FjlKA": [
+    {
+      "type": 0,
+      "value": "Set up an authenticator app or a passkey for your own account first."
+    }
+  ],
   "+IpcY+": [
     {
       "type": 0,
@@ -105,6 +111,12 @@
     {
       "type": 0,
       "value": "Deleted items"
+    }
+  ],
+  "+qwSR9": [
+    {
+      "type": 0,
+      "value": "Passkey sign-in is switched off for this site. Existing passkeys are kept but cannot be used or added right now."
     }
   ],
   "+tUDPN": [
@@ -227,12 +239,6 @@
       "value": "Could not start the sign-in with this provider."
     }
   ],
-  "08XUMG": [
-    {
-      "type": 0,
-      "value": "Your password is set. Sign in to get started."
-    }
-  ],
   "08d23j": [
     {
       "type": 0,
@@ -275,6 +281,12 @@
     {
       "type": 1,
       "value": "name"
+    }
+  ],
+  "0ZpgIo": [
+    {
+      "type": 0,
+      "value": "Accounts with a password must set up an authenticator app or a passkey before they can use the editor. Accounts that only sign in through an identity provider are exempt."
     }
   ],
   "0oes+1": [
@@ -397,6 +409,12 @@
       "value": "Authorize application"
     }
   ],
+  "2Iv+vz": [
+    {
+      "type": 0,
+      "value": "Set up an authenticator app or passkey for your own account before requiring one."
+    }
+  ],
   "2NX/Oz": [
     {
       "type": 0,
@@ -449,6 +467,12 @@
     {
       "type": 0,
       "value": "Role mapping"
+    }
+  ],
+  "3FQ5/k": [
+    {
+      "type": 0,
+      "value": "Allow passkeys"
     }
   ],
   "3HepmQ": [
@@ -1329,6 +1353,12 @@
       "value": "Change email"
     }
   ],
+  "Ck5euH": [
+    {
+      "type": 0,
+      "value": "Add a passkey"
+    }
+  ],
   "Cn839n": [
     {
       "type": 0,
@@ -1929,6 +1959,12 @@
     {
       "type": 0,
       "value": "No matching items"
+    }
+  ],
+  "KXFNZx": [
+    {
+      "type": 0,
+      "value": "Require a second factor"
     }
   ],
   "Kau+zp": [
@@ -2631,6 +2667,12 @@
       "value": "Loading…"
     }
   ],
+  "T8q6Ge": [
+    {
+      "type": 0,
+      "value": "When off, passkeys can neither be registered nor used to sign in; existing ones are kept."
+    }
+  ],
   "TD9a2z": [
     {
       "type": 0,
@@ -2861,6 +2903,12 @@
     {
       "type": 0,
       "value": "Edit asset"
+    }
+  ],
+  "Vr7HOt": [
+    {
+      "type": 0,
+      "value": "Set up an authenticator app"
     }
   ],
   "VwHYGO": [
@@ -3801,6 +3849,12 @@
       "value": "Variants"
     }
   ],
+  "h7ERZi": [
+    {
+      "type": 0,
+      "value": "This site requires a second factor for accounts with a password. Set one up to continue."
+    }
+  ],
   "h9aBq7": [
     {
       "type": 0,
@@ -4317,6 +4371,12 @@
     {
       "type": 0,
       "value": "This symbol is no longer available — returning to the document."
+    }
+  ],
+  "ncrjHU": [
+    {
+      "type": 0,
+      "value": "Secure your account"
     }
   ],
   "njqGJJ": [
@@ -4961,6 +5021,12 @@
       "value": "Documents"
     }
   ],
+  "vK9YCU": [
+    {
+      "type": 0,
+      "value": "Welcome! Sign in to get started."
+    }
+  ],
   "vLV/ZO": [
     {
       "type": 0,
@@ -5169,6 +5235,12 @@
     {
       "type": 0,
       "value": "Selection"
+    }
+  ],
+  "xXbJso": [
+    {
+      "type": 0,
+      "value": "Sign out"
     }
   ],
   "xZV/vP": [

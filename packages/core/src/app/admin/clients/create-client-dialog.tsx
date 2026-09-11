@@ -14,7 +14,8 @@ import { type PropsOf, defineComponent, field } from '#schema'
 import {
   CustomControlProvider,
   JsonForm,
-  useFormSubmitState,
+  useErrorSchema,
+  useFormSubmit,
   useJsonFormState,
 } from '#ui/form/json-form'
 
@@ -22,7 +23,6 @@ import type { IssuedSecret } from './client-secret-dialog.js'
 
 import { FormDialog } from '../form-dialog.js'
 import { CreateMachineClientMutation } from '../operations.js'
-import { useAdminErrorSchema } from '../use-admin-error-schema.js'
 import { messages } from './clients.lang.js'
 import { clientControls, clientCustomField } from './scope-checklist.js'
 import { CLIENT_REFETCH } from './use-client-actions.js'
@@ -60,25 +60,20 @@ const FIELD_BY_CODE = { [ErrorCode.SlugConflict]: 'clientId' }
 
 export interface CreateClientDialogProps {
   open: boolean
-  onOpenChange: (open: boolean) => void
+  onClose: () => void
   onCreated: (secret: IssuedSecret) => void
 }
 
 export function CreateClientDialog({
   open,
-  onOpenChange,
+  onClose,
   onCreated,
 }: CreateClientDialogProps) {
   const intl = useIntl()
-  const toErrorSchema = useAdminErrorSchema(FIELD_BY_CODE)
+  const toErrorSchema = useErrorSchema(FIELD_BY_CODE)
   const schemaProps = useFormSchemaProps(createClientDefinition)
-  const {
-    extraErrors,
-    setExtraErrors,
-    submitting,
-    setSubmitting,
-    clearExtraErrors,
-  } = useFormSubmitState()
+  const { extraErrors, submitting, clearExtraErrors, submit } =
+    useFormSubmit(toErrorSchema)
   const { formData, handleChange, reset, formKey } = useJsonFormState(
     INITIAL,
     clearExtraErrors,
@@ -88,17 +83,16 @@ export function CreateClientDialog({
     fetchPolicy: 'no-cache',
   })
   const close = useCallback(() => {
-    onOpenChange(false)
+    onClose()
     reset()
     clearExtraErrors()
-  }, [onOpenChange, reset, clearExtraErrors])
+  }, [onClose, reset, clearExtraErrors])
 
   const handleSubmit = useCallback(
     async (event: IChangeEvent<ClientFormData>) => {
       const data = event.formData
       if (!data) return
-      setSubmitting(true)
-      try {
+      const created = await submit(async () => {
         const result = await create({
           variables: {
             input: {
@@ -116,14 +110,10 @@ export function CreateClientDialog({
             clientSecret: payload.clientSecret,
           })
         }
-        close()
-      } catch (caught) {
-        setExtraErrors(toErrorSchema(caught))
-      } finally {
-        setSubmitting(false)
-      }
+      })
+      if (created) close()
     },
-    [create, onCreated, close, setSubmitting, setExtraErrors, toErrorSchema],
+    [create, onCreated, close, submit],
   )
 
   const title = intl.formatMessage(messages.createTitle)

@@ -7,6 +7,20 @@ export const messages = defineMessages({
     defaultMessage:
       'When off, people sign in through an identity provider or a passkey only, and password resets are refused.',
   },
+  passkeyLabel: { defaultMessage: 'Allow passkeys' },
+  passkeyDescription: {
+    defaultMessage:
+      'When off, passkeys can neither be registered nor used to sign in; existing ones are kept.',
+  },
+  secondFactorLabel: { defaultMessage: 'Require a second factor' },
+  secondFactorDescription: {
+    defaultMessage:
+      'Accounts with a password must set up an authenticator app or a passkey before they can use the editor. Accounts that only sign in through an identity provider are exempt.',
+  },
+  secondFactorSelfFirst: {
+    defaultMessage:
+      'Set up an authenticator app or a passkey for your own account first.',
+  },
   blockedTitle: {
     defaultMessage: 'Password sign-in cannot be switched off yet',
   },

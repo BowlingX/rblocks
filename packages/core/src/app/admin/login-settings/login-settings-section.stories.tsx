@@ -28,7 +28,13 @@ export const Enabled = meta.story({
     await expect(canvas.getByRole('button', { name: 'Save' })).toBeDisabled()
     await userEvent.click(toggle)
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith(false))
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({
+        passwordSignInEnabled: false,
+        passkeySignInEnabled: true,
+        secondFactorRequired: false,
+      }),
+    )
   },
 })
 
@@ -50,6 +56,24 @@ export const Blocked = meta.story({
     ).toHaveAttribute('aria-disabled', 'true')
     await expect(
       canvas.getByText('Enable at least one identity provider.'),
+    ).toBeInTheDocument()
+  },
+})
+
+/** Enforcement stays off until the acting admin has a factor of their own. */
+export const WithoutOwnFactor = meta.story({
+  args: {
+    settings: { ...SAMPLE_SETTINGS, canRequireSecondFactor: false },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('switch', { name: 'Require a second factor' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+    await expect(
+      canvas.getByText(
+        'Set up an authenticator app or a passkey for your own account first.',
+      ),
     ).toBeInTheDocument()
   },
 })

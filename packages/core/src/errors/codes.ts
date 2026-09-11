@@ -38,6 +38,7 @@ export const ErrorCode = {
   NotInvited: 'NOT_INVITED',
   UserExists: 'USER_EXISTS',
   InvalidInput: 'INVALID_INPUT',
+  SecondFactorSelfRequired: 'SECOND_FACTOR_SELF_REQUIRED',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
@@ -147,6 +148,12 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     code: ErrorCode.AdminLockout,
     message:
       'Password sign-in is switched off, so at least one admin must keep a working identity provider.',
+  },
+  {
+    sqlstate: 'BL006',
+    code: ErrorCode.SecondFactorSelfRequired,
+    message:
+      'Set up an authenticator app or passkey for your own account before requiring one.',
   },
   {
     sqlstate: 'BL007',

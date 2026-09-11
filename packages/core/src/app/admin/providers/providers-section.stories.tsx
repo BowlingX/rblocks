@@ -159,3 +159,88 @@ export const EditKeepsSecret = meta.story({
     )
   },
 })
+
+/** A rejected save puts field errors on their fields and the rest above the panel. */
+export const SaveFailsShowsErrors = meta.story({
+  beforeEach({ msw }) {
+    msw.use(
+      mockCreateIdentityProviderMutationBlocks(() =>
+        HttpResponse.json({
+          errors: [
+            {
+              message: 'Invalid input',
+              extensions: {
+                code: 'INVALID_INPUT',
+                fieldErrors: [
+                  { path: 'clientId', message: 'This client id is unknown.' },
+                ],
+              },
+            },
+          ],
+        }),
+      ),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await canvas.findByText('Google')
+    await userEvent.click(canvas.getByRole('button', { name: 'Add provider' }))
+    const dialog = await body.findByRole('dialog', {
+      name: 'Add identity provider',
+    })
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'From template' }),
+    )
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Google' }))
+    await userEvent.type(
+      within(dialog).getByLabelText('Client id'),
+      'unknown-client',
+    )
+    await userEvent.type(within(dialog).getByLabelText('Client secret'), 'shh')
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Save provider' }),
+    )
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText('Client id')).toHaveAttribute(
+        'aria-invalid',
+        'true',
+      ),
+    )
+    await expect(dialog).toBeInTheDocument()
+  },
+})
+
+/** An error without a field lands on the dialog itself, above the form. */
+export const SaveFailsWithFormError = meta.story({
+  beforeEach({ msw }) {
+    msw.use(
+      mockCreateIdentityProviderMutationBlocks(() =>
+        HttpResponse.json({
+          errors: [{ message: 'The provider could not be reached.' }],
+        }),
+      ),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await canvas.findByText('Google')
+    await userEvent.click(canvas.getByRole('button', { name: 'Add provider' }))
+    const dialog = await body.findByRole('dialog', {
+      name: 'Add identity provider',
+    })
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'From template' }),
+    )
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Google' }))
+    await userEvent.type(within(dialog).getByLabelText('Client id'), 'c')
+    await userEvent.type(within(dialog).getByLabelText('Client secret'), 'shh')
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Save provider' }),
+    )
+    await expect(
+      await within(dialog).findByText('The provider could not be reached.'),
+    ).toBeVisible()
+  },
+})

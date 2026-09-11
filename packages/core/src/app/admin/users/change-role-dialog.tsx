@@ -89,7 +89,7 @@ function ChangeRoleForm({
 export interface ChangeRoleDialogProps {
   open: boolean
   user: ManagedUserRowFragment | null
-  onOpenChange: (open: boolean) => void
+  onClose: () => void
   onOpenChangeComplete?: (open: boolean) => void
   onSubmit: (user: ManagedUserRowFragment, role: UserRole) => Promise<void>
 }
@@ -97,12 +97,11 @@ export interface ChangeRoleDialogProps {
 export function ChangeRoleDialog({
   open,
   user,
-  onOpenChange,
+  onClose,
   onOpenChangeComplete,
   onSubmit,
 }: ChangeRoleDialogProps) {
   const intl = useIntl()
-  const close = useCallback(() => onOpenChange(false), [onOpenChange])
   const title = intl.formatMessage(messages.changeRoleTitle, {
     name: user?.name ?? '',
   })
@@ -110,7 +109,7 @@ export function ChangeRoleDialog({
   return (
     <FormDialog
       open={open}
-      onClose={close}
+      onClose={onClose}
       onOpenChangeComplete={onOpenChangeComplete}
       label={title}
     >
@@ -119,7 +118,7 @@ export function ChangeRoleDialog({
           key={user.rowId}
           user={user}
           title={title}
-          onClose={close}
+          onClose={onClose}
           onSubmit={onSubmit}
         />
       ) : null}

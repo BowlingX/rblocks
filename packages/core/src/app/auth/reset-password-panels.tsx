@@ -14,25 +14,15 @@ import { ForgotPasswordForm } from './forgot-password-form.js'
 import { messages } from './reset-password-screen.lang.js'
 import styles from './styles.module.css'
 
-export function ResetPasswordDonePanel({
-  invite = false,
-}: {
-  invite?: boolean
-}) {
+export function ResetPasswordDonePanel() {
   const intl = useIntl()
   return (
     <AnonymousLayout>
       <Panel.Root className={styles['root']}>
-        <Panel.Header
-          title={intl.formatMessage(
-            invite ? messages.setPasswordTitle : messages.resetPasswordTitle,
-          )}
-        />
+        <Panel.Header title={intl.formatMessage(messages.resetPasswordTitle)} />
         <Panel.Body className={styles['fields']}>
           <Alert variant="success">
-            {intl.formatMessage(
-              invite ? messages.inviteDone : messages.resetDone,
-            )}
+            {intl.formatMessage(messages.resetDone)}
           </Alert>
         </Panel.Body>
         <Panel.Footer>
@@ -65,11 +55,9 @@ export function ResetPasswordInvalidPanel({
     <AnonymousLayout>
       <div className={styles['screenStack']}>
         <Alert variant="destructive">
-          {invite ? (
-            <FormattedMessage {...messages.inviteInvalid} />
-          ) : (
-            <FormattedMessage defaultMessage="This reset link is invalid or has expired. Please request a new one." />
-          )}
+          <FormattedMessage
+            {...(invite ? messages.inviteInvalid : messages.resetInvalid)}
+          />
         </Alert>
         {invite ? null : <ForgotPasswordForm {...props} />}
         <Button
