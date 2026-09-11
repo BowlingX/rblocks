@@ -5,7 +5,10 @@
     height: 100%;
     min-height: 0;
     overflow: auto;
-    overscroll-behavior: contain;
+    /* `none` also suppresses the bounce: a rubber band displaces the pinned
+       columns, and the scroll fade is anchored to the box, not the content. */
+    overscroll-behavior: none;
+    container-type: scroll-state;
     color: var(--blocks-foreground);
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);
@@ -168,9 +171,11 @@
 
   /* fallow-ignore-next-line css-dead-surface -- consumed via the sticky column map in sticky-columns.ts */
   .stickyCell {
+    --pinned-surface: var(--blocks-card);
     position: sticky;
     z-index: 1;
-    background-color: var(--blocks-card);
+    overflow: visible;
+    background-color: var(--pinned-surface);
     transition: background-color var(--blocks-transition-fast);
   }
 
@@ -185,6 +190,49 @@
     inset-inline-end: 0;
   }
 
+  /* Dissolves the content sliding under a pinned column. It travels with the
+     column, and stops short of the row separator so the grid stays ruled. */
+  .stickyStart::after,
+  .stickyEnd::before {
+    content: '';
+    position: absolute;
+    inset-block: 0 1px;
+    width: 2rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--blocks-transition-fast);
+  }
+
+  .stickyEnd::before {
+    inset-inline-end: 100%;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--pinned-surface) 85%
+    );
+  }
+
+  .stickyStart::after {
+    inset-inline-start: 100%;
+    background: linear-gradient(
+      to left,
+      transparent,
+      var(--pinned-surface) 85%
+    );
+  }
+
+  @container scroll-state(scrollable: inline-end) {
+    .stickyEnd::before {
+      opacity: 1;
+    }
+  }
+
+  @container scroll-state(scrollable: inline-start) {
+    .stickyStart::after {
+      opacity: 1;
+    }
+  }
+
   .selectControl {
     position: absolute;
     inset: 0;
@@ -195,16 +243,16 @@
   }
 
   .headerRow .stickyCell {
+    --pinned-surface: var(--blocks-muted);
     z-index: 3;
-    background-color: var(--blocks-muted);
   }
 
   .row:hover .stickyCell {
-    background-color: var(--blocks-muted);
+    --pinned-surface: var(--blocks-muted);
   }
 
   .row[data-selected] .stickyCell {
-    background-color: var(--blocks-accent);
+    --pinned-surface: var(--blocks-accent);
   }
 
   .expandToggleIcon {

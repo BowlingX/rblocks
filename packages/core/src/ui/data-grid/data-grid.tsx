@@ -24,6 +24,7 @@ import { DataGridHeader } from './data-grid-header.js'
 import { DataGridRow } from './data-grid-row.js'
 import { DataGridSkeleton } from './data-grid-skeleton.js'
 import { messages } from './data-grid.lang.js'
+import { scrollFadeClass } from './sticky-columns.js'
 import styles from './styles.module.css'
 import { useDataGrid } from './use-data-grid.js'
 
@@ -160,9 +161,16 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
     () => ({ height: totalSize }),
     [totalSize],
   )
+  const fadeClass = useMemo(
+    () => scrollFadeClass(leafColumnIds, stickyHeader),
+    [leafColumnIds, stickyHeader],
+  )
 
   return (
-    <div ref={handleScrollRef} className={cx(styles['scroller'], className)}>
+    <div
+      ref={handleScrollRef}
+      className={cx(styles['scroller'], fadeClass, className)}
+    >
       <table
         className={styles['table']}
         style={columnSizeVars}
