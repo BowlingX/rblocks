@@ -25,6 +25,11 @@ import { fieldErrorSchema } from '#ui/form/json-form'
 
 import { messages } from './login-screen.lang.js'
 
+type AuthClient = ReturnType<typeof useAuthClient>
+type LoginOptions = ReturnType<typeof usePublicLoginOptions>
+type AuthForm = ReturnType<typeof useAuthForm>
+type Step = 'credentials' | 'two-factor' | 'forgot-password'
+
 async function conditionalMediationAvailable() {
   if (typeof window === 'undefined' || !window.PublicKeyCredential) return false
   try {
@@ -60,10 +65,7 @@ function useSsoError(routed: string | null | undefined) {
 }
 
 /** Offers browser-mediated passkey autofill once, and only while passkeys are allowed. */
-function usePasskeyAutoFill(
-  authClient: ReturnType<typeof useAuthClient>,
-  enabled: boolean,
-) {
+function usePasskeyAutoFill(authClient: AuthClient, enabled: boolean) {
   const started = useRef(false)
   useEffect(() => {
     if (!enabled || started.current) return
@@ -77,40 +79,29 @@ function usePasskeyAutoFill(
   }, [authClient, enabled])
 }
 
-export const LoginScreen = () => {
-  const intl = useIntl()
-  const authClient = useAuthClient()
-  const loginOptions = usePublicLoginOptions()
-  const routedState = useLocation().state as LoginLocationState | null
-  const { message: ssoErrorMessageText, setProviderError } = useSsoError(
-    routedState?.ssoError,
-  )
-  const invited = Boolean(routedState?.invite)
-  const [step, setStep] = useState<
-    'credentials' | 'two-factor' | 'forgot-password'
-  >('credentials')
-  const [resetLinkSent, setResetLinkSent] = useState(false)
-  const { extraErrors, submitting, clearExtraErrors, submit } = useAuthForm()
+const wantsSecondFactor = (data: unknown) =>
+  typeof data === 'object' &&
+  data !== null &&
+  'twoFactorRedirect' in data &&
+  Boolean(data.twoFactorRedirect)
 
-  const passkeys = loginOptions.ready && loginOptions.passkeySignInEnabled
-  usePasskeyAutoFill(authClient, passkeys)
+function useCredentialsSignIn(
+  authClient: AuthClient,
+  form: AuthForm,
+  onSecondFactor: () => void,
+) {
+  const intl = useIntl()
+  const { submit } = form
 
   const onFormSubmit = useCallback(
-    ({ email, password, rememberMe }: LoginFormValues) =>
-      submit(() => authClient.signIn.email({ email, password, rememberMe }), {
+    (values: LoginFormValues) =>
+      submit(() => authClient.signIn.email(values), {
         onSuccess: (data) => {
-          if (
-            data &&
-            typeof data === 'object' &&
-            'twoFactorRedirect' in data &&
-            data.twoFactorRedirect
-          ) {
-            setStep('two-factor')
-          }
+          if (wantsSecondFactor(data)) onSecondFactor()
         },
         toErrorSchema: () => credentialsErrorSchema(intl),
       }),
-    [authClient, intl, submit],
+    [authClient, intl, submit, onSecondFactor],
   )
 
   const onPasskeySignIn = useCallback(() => {
@@ -127,6 +118,12 @@ export const LoginScreen = () => {
       { toErrorSchema: () => passkeyErrorSchema(intl) },
     )
   }, [authClient, intl, submit])
+
+  return { onFormSubmit, onPasskeySignIn }
+}
+
+function useSecondFactorVerification(authClient: AuthClient) {
+  const intl = useIntl()
 
   const onVerifyTotp = useCallback(
     async (code: string, trustDevice: boolean) => {
@@ -150,10 +147,66 @@ export const LoginScreen = () => {
     [authClient, intl],
   )
 
-  const onBackToCredentials = useCallback(() => {
-    setStep('credentials')
+  return { onVerifyTotp, onVerifyBackupCode }
+}
+
+function usePasswordReset(
+  authClient: AuthClient,
+  form: AuthForm,
+  onRequested: () => void,
+) {
+  const intl = useIntl()
+  const { submit, clearExtraErrors } = form
+  const [sent, setSent] = useState(false)
+
+  const onForgotPassword = useCallback(() => {
+    setSent(false)
     clearExtraErrors()
-  }, [clearExtraErrors])
+    onRequested()
+  }, [clearExtraErrors, onRequested])
+
+  const onForgotPasswordSubmit = useCallback(
+    ({ email }: ForgotPasswordFormValues) =>
+      submit(
+        () =>
+          authClient.requestPasswordReset({
+            email,
+            redirectTo: authCallbackUrl(),
+          }),
+        {
+          onSuccess: () => setSent(true),
+          toErrorSchema: () => resetRequestErrorSchema(intl),
+        },
+      ),
+    [authClient, intl, submit],
+  )
+
+  return { sent, onForgotPassword, onForgotPasswordSubmit }
+}
+
+interface CredentialsStepProps {
+  form: AuthForm
+  loginOptions: LoginOptions
+  passkeys: boolean
+  onFormSubmit: (values: LoginFormValues) => void
+  onPasskeySignIn: () => void
+  onForgotPassword: () => void
+}
+
+function CredentialsStep({
+  form,
+  loginOptions,
+  passkeys,
+  onFormSubmit,
+  onPasskeySignIn,
+  onForgotPassword,
+}: CredentialsStepProps) {
+  const intl = useIntl()
+  const authClient = useAuthClient()
+  const routedState = useLocation().state as LoginLocationState | null
+  const { message: ssoError, setProviderError } = useSsoError(
+    routedState?.ssoError,
+  )
 
   const onProviderSignIn = useCallback(
     (providerId: string) => {
@@ -167,71 +220,82 @@ export const LoginScreen = () => {
     [authClient, intl, setProviderError],
   )
 
-  const onForgotPassword = useCallback(() => {
-    setStep('forgot-password')
-    setResetLinkSent(false)
+  if (!loginOptions.ready) return null
+
+  return (
+    <div className={authStyles['screenStack']}>
+      {routedState?.invite ? (
+        <Alert variant="info">
+          {intl.formatMessage(
+            loginOptions.passwordSignInEnabled
+              ? messages.inviteWelcome
+              : messages.inviteWelcomeProviders,
+          )}
+        </Alert>
+      ) : null}
+      {ssoError ? <Alert variant="destructive">{ssoError}</Alert> : null}
+      <LoginForm
+        submitting={form.submitting}
+        extraErrors={form.extraErrors}
+        onValuesChange={form.clearExtraErrors}
+        onFormSubmit={onFormSubmit}
+        onPasskeySignIn={passkeys ? onPasskeySignIn : undefined}
+        onForgotPassword={onForgotPassword}
+        passwordSignIn={loginOptions.passwordSignInEnabled}
+        providers={loginOptions.providers}
+        onProviderSignIn={onProviderSignIn}
+      />
+    </div>
+  )
+}
+
+export const LoginScreen = () => {
+  const authClient = useAuthClient()
+  const loginOptions = usePublicLoginOptions()
+  const [step, setStep] = useState<Step>('credentials')
+  const form = useAuthForm()
+  const { clearExtraErrors } = form
+
+  const passkeys = loginOptions.ready && loginOptions.passkeySignInEnabled
+  usePasskeyAutoFill(authClient, passkeys)
+
+  const showSecondFactor = useCallback(() => setStep('two-factor'), [])
+  const showPasswordReset = useCallback(() => setStep('forgot-password'), [])
+  const onBackToCredentials = useCallback(() => {
+    setStep('credentials')
     clearExtraErrors()
   }, [clearExtraErrors])
 
-  const onForgotPasswordSubmit = useCallback(
-    ({ email }: ForgotPasswordFormValues) =>
-      submit(
-        () =>
-          authClient.requestPasswordReset({
-            email,
-            redirectTo: authCallbackUrl(),
-          }),
-        {
-          onSuccess: () => setResetLinkSent(true),
-          toErrorSchema: () => resetRequestErrorSchema(intl),
-        },
-      ),
-    [authClient, intl, submit],
-  )
+  const credentials = useCredentialsSignIn(authClient, form, showSecondFactor)
+  const secondFactor = useSecondFactorVerification(authClient)
+  const passwordReset = usePasswordReset(authClient, form, showPasswordReset)
 
   return (
     <AnonymousLayout>
-      {step === 'credentials' && loginOptions.ready && (
-        <div className={authStyles['screenStack']}>
-          {invited ? (
-            <Alert variant="info">
-              {intl.formatMessage(
-                loginOptions.passwordSignInEnabled
-                  ? messages.inviteWelcome
-                  : messages.inviteWelcomeProviders,
-              )}
-            </Alert>
-          ) : null}
-          {ssoErrorMessageText ? (
-            <Alert variant="destructive">{ssoErrorMessageText}</Alert>
-          ) : null}
-          <LoginForm
-            submitting={submitting}
-            extraErrors={extraErrors}
-            onValuesChange={clearExtraErrors}
-            onFormSubmit={onFormSubmit}
-            onPasskeySignIn={passkeys ? onPasskeySignIn : undefined}
-            onForgotPassword={onForgotPassword}
-            passwordSignIn={loginOptions.passwordSignInEnabled}
-            providers={loginOptions.providers}
-            onProviderSignIn={onProviderSignIn}
-          />
-        </div>
+      {step === 'credentials' && (
+        <CredentialsStep
+          form={form}
+          loginOptions={loginOptions}
+          passkeys={passkeys}
+          onFormSubmit={credentials.onFormSubmit}
+          onPasskeySignIn={credentials.onPasskeySignIn}
+          onForgotPassword={passwordReset.onForgotPassword}
+        />
       )}
       {step === 'two-factor' && (
         <TwoFactorLoginForm
-          onVerifyTotp={onVerifyTotp}
-          onVerifyBackupCode={onVerifyBackupCode}
+          onVerifyTotp={secondFactor.onVerifyTotp}
+          onVerifyBackupCode={secondFactor.onVerifyBackupCode}
           onBack={onBackToCredentials}
         />
       )}
       {step === 'forgot-password' && (
         <ForgotPasswordForm
-          submitting={submitting}
-          sent={resetLinkSent}
-          extraErrors={extraErrors}
-          onValuesChange={clearExtraErrors}
-          onFormSubmit={onForgotPasswordSubmit}
+          submitting={form.submitting}
+          sent={passwordReset.sent}
+          extraErrors={form.extraErrors}
+          onValuesChange={form.clearExtraErrors}
+          onFormSubmit={passwordReset.onForgotPasswordSubmit}
           onBack={onBackToCredentials}
         />
       )}

@@ -7,7 +7,7 @@
   }
 
   /* With a picker footer the divider stops at its border, not at the body edge. */
-  .body:has(.pickerFooter) .treePanel {
+  .pickerBody .treePanel {
     --divider-bleed-end: var(--blocks-spacing-md);
   }
 

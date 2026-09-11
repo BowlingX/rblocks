@@ -1,9 +1,8 @@
 @layer blocks.modifiers {
-  /* In a dialog the popup scrolls, so its own footer stays on the bottom edge.
+  /* In a dialog the popup scrolls, so its footer stays on the bottom edge.
      Content passing underneath needs an opaque colour, not the translucent
      input background. */
-  /* fallow-ignore-next-line css-selector-complexity -- excludes footers of panels nested in a body */
-  :where([role='dialog']) .footer:not(:where(.body *)) {
+  [role='dialog'] .footer {
     position: sticky;
     bottom: 0;
     z-index: 2;

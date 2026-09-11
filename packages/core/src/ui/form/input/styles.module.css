@@ -50,7 +50,7 @@
     padding-inline-end: 2rem;
   }
 
-  /* Wrapper for adornments and clearable inputs */
+  /* fallow-ignore-next-line css-duplicate-block -- shares a wrapper layout with the color picker by coincidence; consolidating would couple two unrelated components */
   .inputWrapper {
     position: relative;
     display: flex;

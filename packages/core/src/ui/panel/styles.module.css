@@ -56,13 +56,11 @@
 @layer blocks.modifiers {
   /* A panel framing a dialog leaves clipping to the popup, so its header can
      stick to the top edge while the dialog scrolls. */
-  /* fallow-ignore-next-line css-selector-complexity -- excludes panels nested in a body */
-  :where([role='dialog']) .root:not(:where(.body *)) {
+  [role='dialog'] .root {
     overflow: visible;
   }
 
-  /* fallow-ignore-next-line css-selector-complexity -- excludes headers of panels nested in a body */
-  :where([role='dialog']) .headerWrapper:not(:where(.body *)) {
+  [role='dialog'] .headerWrapper {
     position: sticky;
     top: 0;
     z-index: 2;
@@ -74,6 +72,15 @@
         box-shadow: 0 1px 0 var(--blocks-border);
       }
     }
+  }
+
+  /* A panel inside a body scrolls within it and stays under the frame's header. */
+  .body .root {
+    overflow: clip;
+  }
+
+  .body .headerWrapper {
+    z-index: 1;
   }
 
   .header {

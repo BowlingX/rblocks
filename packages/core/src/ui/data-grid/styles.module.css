@@ -117,11 +117,11 @@
     }
   }
 
-  .headerCell:hover .resizeHandle:not([data-resizing]) {
+  .headerCell:hover .resizeHandle {
     background-color: var(--blocks-border);
   }
 
-  .resizeHandle[data-resizing] {
+  .headerCell .resizeHandle[data-resizing] {
     background-color: var(--blocks-ring);
   }
 
@@ -166,6 +166,7 @@
     white-space: nowrap;
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the sticky column map in sticky-columns.ts */
   .stickyCell {
     position: sticky;
     z-index: 1;
@@ -173,11 +174,13 @@
     transition: background-color var(--blocks-transition-fast);
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the sticky column map in sticky-columns.ts */
   .stickyStart {
     inset-inline-start: 0;
     padding-inline: 0;
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the sticky column map in sticky-columns.ts */
   .stickyEnd {
     inset-inline-end: 0;
   }

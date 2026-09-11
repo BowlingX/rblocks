@@ -30,10 +30,12 @@
     color: var(--blocks-muted-foreground);
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- assigned to rowProps.className in asset-grid.tsx */
   .activatableRow {
     cursor: pointer;
   }
 
+  /* fallow-ignore-next-line css-dead-surface -- assigned to rowProps.className in asset-grid.tsx */
   .disabledRow {
     cursor: not-allowed;
     opacity: 0.4;

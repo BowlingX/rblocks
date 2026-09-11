@@ -68,6 +68,7 @@
 }
 
 @layer blocks.modifiers {
+  /* fallow-ignore-next-line css-dead-surface -- applied via the Dialog bodyClassName prop in asset-edit-dialog.tsx */
   .tabbedDialogBody {
     padding: 0;
     min-height: 0;

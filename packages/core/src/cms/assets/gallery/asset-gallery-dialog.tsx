@@ -3,6 +3,7 @@
 import type { ComponentProps } from 'react'
 import { lazy, useMemo } from 'react'
 
+import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
@@ -77,7 +78,10 @@ export function AssetGalleryDialog({
       onOpenChange={onOpenChange}
       title={intl.formatMessage(picker ? messages.pickerTitle : messages.title)}
       size="xl"
-      bodyClassName={styles['body']}
+      bodyClassName={cx(
+        styles['body'],
+        picker?.mode === 'multi' && styles['pickerBody'],
+      )}
       finalFocus={finalFocus}
     >
       <AssetGalleryDialogContent
