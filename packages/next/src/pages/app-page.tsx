@@ -5,6 +5,7 @@ import type { ServiceWorkerOptions } from '@rblocks/core/app'
 import type { ResolveAction } from '@rblocks/core/cms'
 import type { Metadata } from 'next'
 
+import { ReauthPopupCallback } from '@rblocks/core/app/auth/sso/reauth-popup-callback.jsx'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 
@@ -38,9 +39,10 @@ export interface AppPageProps extends AppPageParams {
 
 const EDITOR = SEGMENTS.editor
 const MCP_APP = SEGMENTS.mcpApp
+const REAUTH = SEGMENTS.reauthCallback
 
-async function segmentOf(params: AppPageParams['params']) {
-  return (await params).rblocks?.[0]
+async function segmentsOf(params: AppPageParams['params']) {
+  return (await params).rblocks ?? []
 }
 
 async function Dispatch({
@@ -49,7 +51,10 @@ async function Dispatch({
   mcpApp: McpApp,
   params,
 }: AppPageProps) {
-  const segment = await segmentOf(params)
+  const [segment, nested] = await segmentsOf(params)
+  // Answered before the editor exists: the popup closes without booting a
+  // session, Apollo or the message catalogs.
+  if (segment === EDITOR && nested === REAUTH) return <ReauthPopupCallback />
   if (segment === EDITOR) {
     await connection()
     return (
@@ -86,7 +91,10 @@ const NOINDEX = { index: false, follow: false }
 
 export function appPageMetadata(app: App) {
   return async ({ params }: AppPageParams): Promise<Metadata> => {
-    const segment = await segmentOf(params)
+    const [segment, nested] = await segmentsOf(params)
+    if (segment === EDITOR && nested === REAUTH) {
+      return { title: 'Signing in', robots: NOINDEX }
+    }
     if (segment === EDITOR) {
       return {
         title: 'Editor',
@@ -105,5 +113,9 @@ export function appPageMetadata(app: App) {
 }
 
 export function appPageStaticParams() {
-  return [{ rblocks: [EDITOR] }, { rblocks: [MCP_APP] }]
+  return [
+    { rblocks: [EDITOR] },
+    { rblocks: [EDITOR, REAUTH] },
+    { rblocks: [MCP_APP] },
+  ]
 }

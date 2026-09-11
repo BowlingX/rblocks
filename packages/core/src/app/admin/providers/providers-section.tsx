@@ -16,11 +16,11 @@ import { ListToolbar } from '#ui/list-toolbar'
 
 import type { ConfirmCopy } from '../use-kind-confirm.js'
 
+import layout from '../admin-layout.module.css'
 import {
   AdminIdentityProvidersQuery,
   IdentityProviderRowFragment as ProviderFragment,
 } from '../operations.js'
-import styles from '../styles.module.css'
 import { useKindConfirm } from '../use-kind-confirm.js'
 import { ProviderFormDialog } from './provider-form-dialog.js'
 import { ProvidersGrid } from './providers-grid.js'
@@ -78,7 +78,7 @@ export function ProvidersSection() {
   )
 
   return (
-    <div className={styles['section']}>
+    <div className={layout['section']}>
       <ListToolbar actions={addButton} />
       <ProvidersGrid
         providers={providers}

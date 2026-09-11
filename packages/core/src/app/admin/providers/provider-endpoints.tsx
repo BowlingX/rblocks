@@ -8,7 +8,7 @@ import { Collapsible } from '#ui/collapsible'
 import { CopyField } from '#ui/copy-button'
 import { Field } from '#ui/form/field'
 
-import styles from '../styles.module.css'
+import layout from '../admin-layout.module.css'
 import { messages } from './providers.lang.js'
 
 export interface ProviderEndpointsProps {
@@ -35,7 +35,7 @@ export function ProviderEndpoints({
     <Collapsible
       title={intl.formatMessage(messages.endpointsTitle)}
       defaultOpen={false}
-      contentClassName={styles['stack']}
+      contentClassName={layout['stack']}
     >
       {discoveryEndpoint ? (
         <Field

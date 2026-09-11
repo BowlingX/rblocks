@@ -1,0 +1,29 @@
+@layer blocks.components {
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-md);
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    padding: var(--blocks-spacing-lg) var(--blocks-spacing-md);
+  }
+
+  /* Overrides `.section`, so it stays in the same sheet to keep the order. */
+  .flush {
+    gap: 0;
+    padding: 0;
+  }
+
+  .grid {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-lg);
+  }
+}

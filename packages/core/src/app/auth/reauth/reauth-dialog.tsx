@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, lazy, useCallback } from 'react'
+import { Suspense, lazy, useCallback, useState } from 'react'
 
 import { useIntl } from 'react-intl'
 
@@ -8,38 +8,35 @@ import { Dialog } from '#ui/dialog'
 import { framelessPanels } from '#ui/panel'
 import { Spinner } from '#ui/spinner'
 
-import { useAuthClient } from '../client.js'
 import { messages } from './reauth-dialog.lang.js'
 import { useReauthStore } from './reauth-store.js'
 
-const PasswordConfirmForm = lazy(() =>
-  import('#app/auth/password-confirm-form.jsx').then((m) => ({
-    default: m.PasswordConfirmForm,
+const ReauthMethods = lazy(() =>
+  import('#app/auth/reauth/reauth-methods.jsx').then((m) => ({
+    default: m.ReauthMethods,
   })),
 )
 
 /**
- * Password prompt raised by `withFreshSession` when the server rejects an
- * action because the session is no longer fresh. Confirming replaces the
- * session with a fresh one and the original action is retried.
+ * Identity prompt raised by `withFreshSession` when the server rejects an action
+ * because the session is no longer fresh. Confirming replaces the session with a
+ * fresh one and the original action is retried.
  */
 export function ReauthDialog() {
   const intl = useIntl()
-  const authClient = useAuthClient()
   const open = useReauthStore((state) => state.pending !== null)
   const settle = useReauthStore((state) => state.settle)
+  const [busy, setBusy] = useState(false)
 
-  const confirm = useCallback(
-    (password: string) => authClient.reauthenticate({ password }),
-    [authClient],
-  )
   const handleSuccess = useCallback(() => settle(true), [settle])
   const cancel = useCallback(() => settle(false), [settle])
+  // Escape and backdrop presses are ignored while a proof is running, so a popup
+  // cannot be orphaned by accident; the dialog's own Cancel button still works.
   const handleOpenChange = useCallback(
     (next: boolean) => {
-      if (!next) settle(false)
+      if (!next && !busy) settle(false)
     },
-    [settle],
+    [busy, settle],
   )
 
   return (
@@ -50,15 +47,13 @@ export function ReauthDialog() {
         className={framelessPanels}
       >
         <Suspense fallback={<Spinner />}>
-          <PasswordConfirmForm
-            title={intl.formatMessage(messages.title)}
-            notice={intl.formatMessage(messages.notice)}
-            label={intl.formatMessage(messages.confirm)}
-            submittingLabel={intl.formatMessage(messages.confirming)}
-            onCancel={cancel}
-            action={confirm}
-            onSuccess={handleSuccess}
-          />
+          {open ? (
+            <ReauthMethods
+              onBusyChange={setBusy}
+              onConfirmed={handleSuccess}
+              onCancel={cancel}
+            />
+          ) : null}
         </Suspense>
       </Dialog.Window>
     </Dialog.Root>

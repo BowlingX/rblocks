@@ -291,6 +291,12 @@
       "value": "Konten mit Passwort müssen eine Authenticator-App oder einen Passkey einrichten, bevor sie den Editor nutzen können. Konten, die sich nur über einen Identitätsanbieter anmelden, sind ausgenommen."
     }
   ],
+  "0dgxWM": [
+    {
+      "type": 0,
+      "value": "Du meldest dich über einen Identitätsanbieter an. Lege ein Passwort fest, damit du dich auch mit deiner E-Mail-Adresse anmelden kannst."
+    }
+  ],
   "0oes+1": [
     {
       "type": 0,
@@ -413,6 +419,12 @@
     {
       "type": 0,
       "value": "Neue E-Mail-Adresse"
+    }
+  ],
+  "2GFjIN": [
+    {
+      "type": 0,
+      "value": "Passwort eingeben"
     }
   ],
   "2HVTEO": [
@@ -665,6 +677,12 @@
       "value": "Ihre Inhalte erstellen und ändern"
     }
   ],
+  "4bPJi8": [
+    {
+      "type": 0,
+      "value": "Die Anmeldung mit Passkey ist deaktiviert."
+    }
+  ],
   "4fHiNl": [
     {
       "type": 0,
@@ -841,6 +859,12 @@
     {
       "type": 0,
       "value": "Neuen Slug wählen"
+    }
+  ],
+  "6Czto9": [
+    {
+      "type": 0,
+      "value": "Bei der Anmeldung wird kein Code aus deiner Authenticator-App mehr abgefragt."
     }
   ],
   "6LGOui": [
@@ -1159,12 +1183,6 @@
       "value": "Asset wählen"
     }
   ],
-  "Aafhz5": [
-    {
-      "type": 0,
-      "value": "Du bist schon eine Weile angemeldet. Bitte bestätige dein Passwort, um mit dieser sicherheitsrelevanten Aktion fortzufahren."
-    }
-  ],
   "Ac+ezE": [
     {
       "type": 0,
@@ -1309,6 +1327,12 @@
       "value": "Das Passwort konnte nicht geändert werden. Bitte versuche es erneut."
     }
   ],
+  "BoITRK": [
+    {
+      "type": 0,
+      "value": "Wie möchtest du dich bestätigen?"
+    }
+  ],
   "Bp65dS": [
     {
       "type": 0,
@@ -1393,6 +1417,12 @@
     {
       "type": 0,
       "value": "E-Mail-Adresse oder Passwort ist falsch."
+    }
+  ],
+  "Ccylp7": [
+    {
+      "type": 0,
+      "value": "Deine Anmeldemethoden konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut."
     }
   ],
   "ChATeO": [
@@ -1793,6 +1823,20 @@
       "value": "Farben suchen…"
     }
   ],
+  "IPhZlo": [
+    {
+      "type": 0,
+      "value": "Mit "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " bestätigen"
+    }
+  ],
   "IZFEUg": [
     {
       "type": 0,
@@ -1871,6 +1915,12 @@
       "value": "Vorheriges"
     }
   ],
+  "JJx7Yp": [
+    {
+      "type": 0,
+      "value": "Diese Identität gehört zu einem anderen Konto, du bist jetzt also mit diesem Konto angemeldet. Melde dich erneut an, um fortzufahren."
+    }
+  ],
   "JKh7o+": [
     {
       "type": 0,
@@ -1911,6 +1961,12 @@
     {
       "type": 0,
       "value": "Rückgängig"
+    }
+  ],
+  "JkUmve": [
+    {
+      "type": 0,
+      "value": "Mit einem Passkey bestätigen"
     }
   ],
   "Jn8RtE": [
@@ -2327,6 +2383,12 @@
       "value": "Variante"
     }
   ],
+  "ONmuR8": [
+    {
+      "type": 0,
+      "value": "Du hast dich als jemand anderes angemeldet"
+    }
+  ],
   "OR35RA": [
     {
       "type": 0,
@@ -2473,6 +2535,12 @@
     {
       "type": 0,
       "value": "Dieser Link ist ungültig oder abgelaufen."
+    }
+  ],
+  "Q2TFRd": [
+    {
+      "type": 0,
+      "value": "Das Passwort konnte nicht festgelegt werden. Bitte versuche es erneut."
     }
   ],
   "Q2gteC": [
@@ -2723,6 +2791,12 @@
       "value": "Benutzerdefiniert"
     }
   ],
+  "SmNT4O": [
+    {
+      "type": 0,
+      "value": "Passwort festgelegt"
+    }
+  ],
   "Sprtdj": [
     {
       "type": 0,
@@ -2781,6 +2855,12 @@
     {
       "type": 0,
       "value": "Kleinbuchstaben, Ziffern und Bindestriche. Teil der Callback-URL und daher später nicht änderbar."
+    }
+  ],
+  "TQtRFj": [
+    {
+      "type": 0,
+      "value": "Du kannst dich gerade nicht bestätigen"
     }
   ],
   "TREF5U": [
@@ -2847,6 +2927,12 @@
       "value": "Aktivieren"
     }
   ],
+  "TwyMau": [
+    {
+      "type": 0,
+      "value": "Konto"
+    }
+  ],
   "U6t0OS": [
     {
       "type": 0,
@@ -2901,6 +2987,20 @@
     {
       "type": 0,
       "value": "Nur für Anwendungen, die Sie selbst betreiben: Personen werden angemeldet, ohne gefragt zu werden, was die Anwendung lesen darf."
+    }
+  ],
+  "Us5fkZ": [
+    {
+      "type": 0,
+      "value": "Es öffnet sich ein Fenster, in dem du dich erneut mit "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " anmeldest. Diese Seite bleibt geöffnet."
     }
   ],
   "Us7LYd": [
@@ -3005,6 +3105,12 @@
     {
       "type": 0,
       "value": "Asset bearbeiten"
+    }
+  ],
+  "VpLpBt": [
+    {
+      "type": 0,
+      "value": "Bitte bestätige, dass du es bist, um fortzufahren."
     }
   ],
   "Vr7HOt": [
@@ -3249,6 +3355,12 @@
       "value": "Die Symbolbibliothek konnte nicht geladen werden."
     }
   ],
+  "ZHMC9T": [
+    {
+      "type": 0,
+      "value": "Der Passkey konnte nicht überprüft werden. Bitte versuche es erneut."
+    }
+  ],
   "ZN00al": [
     {
       "type": 0,
@@ -3473,6 +3585,12 @@
       "value": "Gib diesem Passkey einen Namen, damit du ihn später wiedererkennst. Dein Browser fordert dich anschließend auf, mit deinem Authenticator zu bestätigen."
     }
   ],
+  "bvrOBB": [
+    {
+      "type": 0,
+      "value": "Passkey verwenden"
+    }
+  ],
   "byP6IC": [
     {
       "type": 0,
@@ -3593,6 +3711,12 @@
       "value": "Assets"
     }
   ],
+  "d2sELM": [
+    {
+      "type": 0,
+      "value": "Passwort festlegen"
+    }
+  ],
   "d8X+n5": [
     {
       "type": 0,
@@ -3675,6 +3799,12 @@
       "value": "Die Vorlage konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
   ],
+  "e0OKB8": [
+    {
+      "type": 0,
+      "value": "Für dieses Konto gibt es keine Möglichkeit mehr, deine Identität zu bestätigen. Melde dich erneut an, um fortzufahren."
+    }
+  ],
   "e5x8FT": [
     {
       "type": 0,
@@ -3733,6 +3863,12 @@
     {
       "type": 0,
       "value": "Veröffentlichungsverlauf"
+    }
+  ],
+  "eqFqRj": [
+    {
+      "type": 0,
+      "value": "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuche es erneut."
     }
   ],
   "f+sh2j": [
@@ -3903,6 +4039,12 @@
     {
       "type": 0,
       "value": "Das aktuelle Secret wird sofort ungültig; das neue erhältst du einmalig."
+    }
+  ],
+  "gPrWBC": [
+    {
+      "type": 0,
+      "value": "Dein Passwort ist der einzige Weg in dieses Konto. Füge eine Authenticator-App oder einen Passkey hinzu, um es zu schützen."
     }
   ],
   "gZbloJ": [
@@ -4403,6 +4545,20 @@
       "value": "Diese Autorisierung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
     }
   ],
+  "lecEn1": [
+    {
+      "type": 0,
+      "value": "Warten auf "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "…"
+    }
+  ],
   "leiRV9": [
     {
       "type": 0,
@@ -4469,6 +4625,12 @@
       "value": "Anbieter gespeichert"
     }
   ],
+  "n/Jdjy": [
+    {
+      "type": 0,
+      "value": "Zur Sicherheit"
+    }
+  ],
   "nAC6CH": [
     {
       "type": 1,
@@ -4501,6 +4663,12 @@
     {
       "type": 0,
       "value": "Verknüpfte Konten"
+    }
+  ],
+  "ntfspd": [
+    {
+      "type": 0,
+      "value": "Wird festgelegt…"
     }
   ],
   "o1ZNnE": [
@@ -4683,6 +4851,12 @@
       "value": "Nichts ausgewählt."
     }
   ],
+  "pnUXSD": [
+    {
+      "type": 0,
+      "value": "Die Zwei-Faktor-Authentifizierung konnte nicht deaktiviert werden."
+    }
+  ],
   "q0+99k": [
     {
       "type": 0,
@@ -4729,6 +4903,12 @@
     {
       "type": 0,
       "value": "Das simulierte Datum bestimmt die gerenderte Variante"
+    }
+  ],
+  "qTRyT6": [
+    {
+      "type": 0,
+      "value": "Du bist schon eine Weile angemeldet. Bitte bestätige, dass du es bist, um mit dieser sicherheitsrelevanten Aktion fortzufahren."
     }
   ],
   "qW1+7M": [
@@ -4903,6 +5083,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "s8T4jo": [
+    {
+      "type": 0,
+      "value": "Deine Anmeldemethoden konnten nicht geprüft werden"
+    }
+  ],
   "sFMK25": [
     {
       "type": 0,
@@ -4919,6 +5105,12 @@
     {
       "type": 0,
       "value": "Das Konto wird entfernt; die Adresse kann später erneut eingeladen werden."
+    }
+  ],
+  "scfgdM": [
+    {
+      "type": 0,
+      "value": "Erneut anmelden"
     }
   ],
   "sq+2Tt": [
@@ -5033,6 +5225,12 @@
     {
       "type": 0,
       "value": "Deaktiviert"
+    }
+  ],
+  "tyeu66": [
+    {
+      "type": 0,
+      "value": "Warten auf deinen Authenticator…"
     }
   ],
   "tzMNF3": [
@@ -5187,10 +5385,10 @@
       "value": "eindeutiger-slug"
     }
   ],
-  "vnZRop": [
+  "vhZkNO": [
     {
       "type": 0,
-      "value": "Bitte bestätige dein Passwort, um fortzufahren."
+      "value": "Anders bestätigen"
     }
   ],
   "voBl9K": [
@@ -5385,6 +5583,12 @@
       "value": " überall abmelden?"
     }
   ],
+  "xeS9wb": [
+    {
+      "type": 0,
+      "value": "Bestätige, dass du es bist"
+    }
+  ],
   "xerM7K": [
     {
       "type": 0,
@@ -5495,6 +5699,12 @@
     {
       "type": 0,
       "value": "Kontomenü"
+    }
+  ],
+  "z/Jy5w": [
+    {
+      "type": 0,
+      "value": "Dein Browser fragt dich, ob du mit dem registrierten Authenticator bestätigen möchtest."
     }
   ],
   "z4qMx5": [

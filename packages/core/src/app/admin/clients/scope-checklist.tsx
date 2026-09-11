@@ -13,7 +13,7 @@ import {
   defineCustomControls,
 } from '#ui/form/json-form'
 
-import styles from '../styles.module.css'
+import layout from '../admin-layout.module.css'
 import { TagsControl } from '../tags-control.js'
 
 function ScopeChecklist({
@@ -37,7 +37,7 @@ function ScopeChecklist({
     [selected, onChange],
   )
   return (
-    <div className={styles['stack']}>
+    <div className={layout['stack']}>
       {offered.map((scope) => (
         <ScopeOption
           key={scope}

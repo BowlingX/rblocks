@@ -22,13 +22,14 @@ import { type PropsOf, defineComponent, field } from '#schema'
 import { Alert } from '#ui/alert'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 
+import layout from '../admin-layout.module.css'
 import {
   AdminAuthSettingsQuery,
   AuthSettingsRowFragment as SettingsFragment,
   UpdateAuthSettingsMutation,
 } from '../operations.js'
-import styles from '../styles.module.css'
 import { useActionToast } from '../use-action-toast.js'
+import styles from './login-settings-section.module.css'
 import { messages } from './login-settings.lang.js'
 
 const BLOCKER_MESSAGES: Record<PasswordSignInBlocker, MessageDescriptor> = {
@@ -110,7 +111,7 @@ export function LoginSettingsForm({
   )
 
   return (
-    <div className={cx(styles['section'], styles['flush'])}>
+    <div className={cx(layout['section'], layout['flush'])}>
       {locked ? (
         <Alert
           variant="warning"

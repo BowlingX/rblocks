@@ -7,6 +7,10 @@ import { useIntl } from 'react-intl'
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
 import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
 import authStyles from '#app/auth/styles.module.css'
+import {
+  hasCredentialAccount,
+  useLinkedAccounts,
+} from '#app/auth/use-linked-accounts.js'
 import { AnonymousLayout } from '#app/layouts/anonymous-layout'
 import { PasskeyWizard } from '#app/settings/security/passkey-wizard.jsx'
 import { TwoFactorWizard } from '#app/settings/security/two-factor-wizard.jsx'
@@ -25,6 +29,7 @@ export function SecondFactorSetupScreen() {
   const authClient = useAuthClient()
   const { refetch } = useSession()
   const { ready, passkeySignInEnabled } = usePublicLoginOptions()
+  const { accounts } = useLinkedAccounts()
   const [wizard, setWizard] = useState<Wizard>(null)
 
   const openTotp = useCallback(() => setWizard('totp'), [])
@@ -61,6 +66,7 @@ export function SecondFactorSetupScreen() {
       <TwoFactorWizard
         open={wizard === 'totp'}
         onOpenChange={closeWizard}
+        withPassword={accounts === null ? null : hasCredentialAccount(accounts)}
         onEnabled={enrolled}
       />
       <PasskeyWizard

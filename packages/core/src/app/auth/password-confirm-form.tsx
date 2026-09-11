@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentProps, useCallback } from 'react'
+import { type ComponentProps, type ReactNode, useCallback } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
@@ -47,6 +47,8 @@ interface PasswordConfirmFormProps<T> {
   label: string
   submittingLabel: string
   submitVariant?: ComponentProps<typeof FormActions>['submitVariant']
+  /** Extra action beside the buttons, e.g. a switch to another confirmation method */
+  leading?: ReactNode
   onCancel?: () => void
   action: (
     password: string,
@@ -64,6 +66,7 @@ export function PasswordConfirmForm<T>({
   label,
   submittingLabel,
   submitVariant,
+  leading,
   onCancel,
   action,
   onSuccess,
@@ -114,6 +117,7 @@ export function PasswordConfirmForm<T>({
       )}
       <FormActions
         submitting={submitting}
+        leading={leading}
         label={label}
         submittingLabel={submittingLabel}
         submitVariant={submitVariant}

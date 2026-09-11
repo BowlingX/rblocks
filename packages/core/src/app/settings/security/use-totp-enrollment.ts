@@ -1,0 +1,91 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+
+import { useAuthClient } from '#app/auth/client.jsx'
+import { withFreshSession } from '#app/auth/reauth/with-fresh-session.js'
+
+export interface TotpSetupData {
+  totpURI: string
+  backupCodes: string[]
+}
+
+export type TwoFactorStep =
+  | { id: 'loading' }
+  | { id: 'password' }
+  | { id: 'starting' }
+  | ({ id: 'scan' } & TotpSetupData)
+  | ({ id: 'verify' } & TotpSetupData)
+  | { id: 'done'; backupCodes: string[] }
+  | { id: 'error' }
+
+/**
+ * Drives the enrolment steps. An account with no credential row is asked for no
+ * password, so a fresh session is the proof instead and setup starts on its own.
+ */
+export function useTotpEnrollment(open: boolean, withPassword: boolean | null) {
+  const authClient = useAuthClient()
+  const [step, setStep] = useState<TwoFactorStep>({ id: 'loading' })
+  const started = useRef(false)
+
+  useIsoLayoutEffect(() => {
+    if (!open) return
+    setStep({ id: 'loading' })
+    started.current = false
+  }, [open])
+
+  const enrolled = useCallback((data: TotpSetupData) => {
+    setStep({ id: 'scan', ...data })
+  }, [])
+
+  const startWithoutPassword = useCallback(async () => {
+    setStep({ id: 'starting' })
+    const result = await withFreshSession(() =>
+      authClient.twoFactor.enable({ method: 'totp' }),
+    )
+    const data = result.data
+    if (result.error || data?.method !== 'totp') {
+      setStep({ id: 'error' })
+      return
+    }
+    enrolled({ totpURI: data.totpURI, backupCodes: data.backupCodes })
+  }, [authClient, enrolled])
+
+  useEffect(() => {
+    if (!open || withPassword === null || started.current) return
+    started.current = true
+    if (withPassword) {
+      setStep({ id: 'password' })
+      return
+    }
+    void startWithoutPassword()
+  }, [open, startWithoutPassword, withPassword])
+
+  const retry = useCallback(() => {
+    void startWithoutPassword()
+  }, [startWithoutPassword])
+
+  const goToVerify = useCallback(() => {
+    setStep((current) =>
+      current.id === 'scan' ? { ...current, id: 'verify' } : current,
+    )
+  }, [])
+
+  const goToScan = useCallback(() => {
+    setStep((current) =>
+      current.id === 'verify' ? { ...current, id: 'scan' } : current,
+    )
+  }, [])
+
+  const finish = useCallback(() => {
+    setStep((current) =>
+      current.id === 'verify'
+        ? { id: 'done', backupCodes: current.backupCodes }
+        : current,
+    )
+  }, [])
+
+  return { step, enrolled, retry, goToVerify, goToScan, finish }
+}

@@ -1,0 +1,12 @@
+@layer blocks.modifiers {
+  .body {
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* With a picker footer the tree divider stops at its border, not at the
+     body edge; the tree panel reads the value it inherits. */
+  .pickerBody {
+    --gallery-tree-bleed-end: var(--blocks-spacing-md);
+  }
+}

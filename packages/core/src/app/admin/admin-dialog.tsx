@@ -8,7 +8,7 @@ import { useIntl } from 'react-intl'
 import { Dialog } from '#ui/dialog'
 
 import { messages } from './admin-dialog.lang.js'
-import styles from './styles.module.css'
+import styles from './admin-dialog.module.css'
 
 const AdminDialogContent = lazy(() =>
   import('#app/admin/admin-dialog-content.jsx').then((m) => ({

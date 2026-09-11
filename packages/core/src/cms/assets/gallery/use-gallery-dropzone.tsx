@@ -10,7 +10,7 @@ import {
 
 import { useDropzone, useFileInput } from '@uppy/react'
 
-import styles from './styles.module.css'
+import styles from './use-gallery-dropzone.module.css'
 
 export interface UseGalleryDropzoneOptions {
   disabled?: boolean

@@ -1,0 +1,36 @@
+@layer blocks.components {
+  .sections {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+
+    & > * + * {
+      border-top: 1px solid var(--blocks-border);
+      padding-top: 1.5rem;
+    }
+  }
+
+  .subsection {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
+  }
+
+  .subsectionTitle {
+    margin: 0;
+    font-size: var(--blocks-font-size-sm);
+    font-weight: 600;
+  }
+
+  .emptyText {
+    margin: 0;
+    font-size: var(--blocks-font-size-sm);
+    color: var(--blocks-muted-foreground);
+  }
+}
+
+@layer blocks.modifiers {
+  .tabContent {
+    padding: var(--blocks-spacing-lg) var(--blocks-spacing-md);
+  }
+}

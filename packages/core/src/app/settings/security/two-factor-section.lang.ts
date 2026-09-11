@@ -9,4 +9,11 @@ export const messages = defineMessages({
   },
   disable: { defaultMessage: 'Disable' },
   disabling: { defaultMessage: 'Disabling…' },
+  disableDescription: {
+    defaultMessage:
+      'Signing in will no longer ask for a code from your authenticator app.',
+  },
+  disableFailed: {
+    defaultMessage: 'Could not disable two-factor authentication.',
+  },
 })

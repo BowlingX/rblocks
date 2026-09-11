@@ -17,10 +17,10 @@ import {
 } from '#ui/data-grid'
 import { EmptyState } from '#ui/empty-state'
 
+import layout from '../admin-layout.module.css'
 import { BadgeList } from '../badge-list.js'
 import { EnabledCell, IdCell } from '../cells.js'
 import { DateCell } from '../date-cell.js'
-import styles from '../styles.module.css'
 import { messages } from './clients.lang.js'
 
 type Kind = NonNullable<OauthClientRowFragment['kind']>
@@ -183,7 +183,7 @@ export function ClientsGrid({
   )
 
   return (
-    <div className={styles['grid']}>
+    <div className={layout['grid']}>
       <DataGrid.Root<OauthClientRowFragment>
         aria-label={intl.formatMessage(messages.gridLabel)}
         columns={columns}

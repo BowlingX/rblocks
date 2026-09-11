@@ -7,9 +7,10 @@ import { Dialog } from '#ui/dialog'
 import { Field } from '#ui/form/field'
 import { OtpInput } from '#ui/form/otp-field'
 
-import styles from '../styles.module.css'
+import layout from '../settings-layout.module.css'
 import { TotpQrCode } from './totp-qr-code.js'
 import { messages } from './two-factor-steps.lang.js'
+import styles from './two-factor-steps.module.css'
 
 function totpSecret(totpURI: string) {
   return URL.parse(totpURI)?.searchParams.get('secret')
@@ -27,14 +28,14 @@ export function ScanStep({ totpURI, onNext, onCancel }: ScanStepProps) {
     <>
       <Dialog.Body>
         <div className={styles['wizardBody']}>
-          <p className={styles['emptyText']}>
+          <p className={layout['emptyText']}>
             <FormattedMessage defaultMessage="Scan this QR code with your preferred authenticator app (e.g. 1Password, Google Authenticator)." />
           </p>
           <div className={styles['qrWrapper']}>
             <TotpQrCode value={totpURI} />
           </div>
           {secret && (
-            <p className={styles['emptyText']}>
+            <p className={layout['emptyText']}>
               <FormattedMessage defaultMessage="Can’t scan? Enter this secret manually:" />{' '}
               <code className={styles['secret']}>{secret}</code>
             </p>
@@ -75,7 +76,7 @@ export function VerifyStep({
     <>
       <Dialog.Body>
         <div className={styles['wizardBody']}>
-          <p className={styles['emptyText']}>
+          <p className={layout['emptyText']}>
             <FormattedMessage defaultMessage="Enter the six-digit code from your authenticator app to confirm the setup." />
           </p>
           <Field
@@ -118,7 +119,7 @@ export function DoneStep({ backupCodes, onCopy, onClose }: DoneStepProps) {
     <>
       <Dialog.Body>
         <div className={styles['wizardBody']}>
-          <p className={styles['emptyText']}>
+          <p className={layout['emptyText']}>
             <FormattedMessage defaultMessage="Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app." />
           </p>
           <ul className={styles['backupCodes']}>

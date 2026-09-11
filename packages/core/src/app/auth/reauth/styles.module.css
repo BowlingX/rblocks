@@ -1,0 +1,7 @@
+@layer blocks {
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
+  }
+}

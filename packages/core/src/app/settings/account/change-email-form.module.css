@@ -1,0 +1,5 @@
+@layer blocks.modifiers {
+  .formAlert {
+    margin-block-start: var(--blocks-spacing-sm);
+  }
+}

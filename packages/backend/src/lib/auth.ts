@@ -43,6 +43,7 @@ import {
   roles,
 } from './permissions.js'
 import { reauthenticate } from './reauthenticate.js'
+import { setPassword } from './set-password.js'
 import { createSsoPlugin } from './sso/plugin.js'
 
 export {
@@ -160,8 +161,9 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
     },
     plugins: [
       openAPI(),
-      twoFactor(),
+      twoFactor({ allowPasswordless: true }),
       reauthenticate(),
+      setPassword(),
       passkey({
         rpID: config.PASSKEY_RP_ID,
         origin: (config.PASSKEY_ORIGINS as string[] | undefined) ?? null,

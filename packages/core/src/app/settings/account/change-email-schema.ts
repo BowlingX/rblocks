@@ -13,6 +13,7 @@ function createChangeEmailDefinition(intl: IntlShape) {
         label: intl.formatMessage(messages.newEmailLabel),
         description: intl.formatMessage(messages.newEmailDescription),
         autocomplete: 'email',
+        labelPosition: 'top',
       }),
     }),
   })

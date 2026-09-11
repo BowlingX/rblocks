@@ -52,6 +52,12 @@ describe('AppPage', () => {
     expect(html).toContain('data-verify="/api/rblocks/mcp-app/verify"')
   })
 
+  it('answers the re-authentication popup without the editor', async () => {
+    const html = await render(['editor', 'reauth'])
+    expect(html).not.toContain('data-editor')
+    expect(connection).not.toHaveBeenCalled()
+  })
+
   it('is not found for other segments', async () => {
     const html = await render(['other'])
     expect(html).not.toContain('data-editor')
@@ -84,6 +90,7 @@ describe('appPageMetadata', () => {
   it('lists both pages as static params', () => {
     expect(appPageStaticParams()).toEqual([
       { rblocks: ['editor'] },
+      { rblocks: ['editor', 'reauth'] },
       { rblocks: ['mcp-app'] },
     ])
   })

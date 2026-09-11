@@ -19,8 +19,8 @@ import {
 } from '#ui/form/json-form'
 import { useToast } from '#ui/toast'
 
-import styles from '../styles.module.css'
 import { messages } from './change-email-form.lang.js'
+import styles from './change-email-form.module.css'
 import {
   type ChangeEmailFormData,
   useChangeEmailSchemaProps,

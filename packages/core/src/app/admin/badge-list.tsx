@@ -2,7 +2,7 @@
 
 import { Badge } from '#ui/badge'
 
-import styles from './styles.module.css'
+import styles from './badge-list.module.css'
 
 const VISIBLE = 2
 

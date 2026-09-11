@@ -12,9 +12,11 @@ import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { IconButton } from '#ui/icon-button'
 import { truncate } from '#ui/shared/truncate.js'
+import { Text } from '#ui/text'
 import { useToast } from '#ui/toast'
 
-import styles from '../styles.module.css'
+import list from '../settings-item-list.module.css'
+import layout from '../settings-layout.module.css'
 import { messages } from './passkey-section.lang.js'
 import { PasskeyWizard } from './passkey-wizard.js'
 
@@ -29,11 +31,11 @@ function PasskeyItem({ id, name, createdAt, onDelete }: PasskeyItemProps) {
   const intl = useIntl()
   const handleDelete = useCallback(() => onDelete(id), [id, onDelete])
   return (
-    <li className={styles['item']}>
-      <span className={cx(styles['itemLabel'], truncate())}>
+    <li className={list['item']}>
+      <span className={cx(list['itemLabel'], truncate())}>
         {name || intl.formatMessage(messages.unnamedPasskey)}
       </span>
-      <span className={styles['itemMeta']}>
+      <span className={list['itemMeta']}>
         {intl.formatMessage(messages.addedDate, {
           date: intl.formatDate(new Date(createdAt), { dateStyle: 'medium' }),
         })}
@@ -89,10 +91,10 @@ export function PasskeySection() {
   )
 
   return (
-    <div className={styles['subsection']}>
-      <h4 className={styles['subsectionTitle']}>
+    <div className={layout['subsection']}>
+      <Text variant="heading3" className={layout['subsectionTitle']}>
         <FormattedMessage defaultMessage="Passkeys" />
-      </h4>
+      </Text>
       {passkeySignInEnabled ? null : (
         <Alert variant="info">
           {intl.formatMessage(messages.signInDisabled)}
@@ -103,7 +105,7 @@ export function PasskeySection() {
           {intl.formatMessage(messages.loadFailed)}
         </Alert>
       ) : passkeys?.length ? (
-        <ul className={styles['itemList']}>
+        <ul className={list['itemList']}>
           {passkeys.map((passkey) => (
             <PasskeyItem
               key={passkey.id}
@@ -115,9 +117,9 @@ export function PasskeySection() {
           ))}
         </ul>
       ) : (
-        <p className={styles['emptyText']}>
+        <Text variant="secondary" size="sm" render={<p />}>
           <FormattedMessage defaultMessage="No passkeys yet. Passkeys let you sign in without a password." />
-        </p>
+        </Text>
       )}
       {passkeySignInEnabled ? (
         <div>

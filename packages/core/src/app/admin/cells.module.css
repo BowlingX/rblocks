@@ -1,0 +1,13 @@
+@layer blocks.components {
+  .idCell {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    min-width: 0;
+  }
+
+  .mono {
+    font-family: var(--blocks-font-mono);
+    font-size: var(--blocks-font-size-xs);
+  }
+}

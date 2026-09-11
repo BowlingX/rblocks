@@ -27,7 +27,7 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
   const intl = useIntl()
 
   return (
-    <div className={styles['tabPanel']}>
+    <>
       <div className={styles['imageFrame']}>
         {asset.previewUrl ? (
           // oxlint-disable-next-line next/no-img-element
@@ -68,6 +68,6 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
         )}
       </div>
       <AssetFacts asset={asset} />
-    </div>
+    </>
   )
 }

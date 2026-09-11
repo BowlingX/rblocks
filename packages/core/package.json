@@ -165,6 +165,7 @@
     "graphql": "^16.13.2",
     "graphql-ws": "^6.0.8",
     "lucide-react": "^1.42.0",
+    "nanostores": "^1.5.2",
     "react-aria-components": "^1.18.0",
     "react-intl": "^10.1.14",
     "react-qr-code": "^2.2.0",

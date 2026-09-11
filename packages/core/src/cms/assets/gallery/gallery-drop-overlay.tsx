@@ -2,7 +2,7 @@
 
 import { Dropzone } from '#ui/dropzone'
 
-import styles from './styles.module.css'
+import styles from './gallery-drop-overlay.module.css'
 
 export function GalleryDropOverlay({ dragging }: { dragging: boolean }) {
   if (!dragging) return null

@@ -1,3 +1,5 @@
+import { REAUTH_CALLBACK_SEGMENT } from '@rblocks/core/auth-actions'
+
 export interface PathsInput {
   api?: string
   pages?: string
@@ -13,6 +15,7 @@ export interface Paths {
   editor: string
   mcpApp: string
   editorManifest: string
+  reauthCallback: string
 }
 
 export const SEGMENTS = {
@@ -22,6 +25,7 @@ export const SEGMENTS = {
   protectedResource: 'oauth-protected-resource',
   editor: 'editor',
   mcpApp: 'mcp-app',
+  reauthCallback: REAUTH_CALLBACK_SEGMENT,
 } as const
 
 export const PROTECTED_RESOURCE_WELL_KNOWN =
@@ -48,5 +52,6 @@ export function resolvePaths(input: PathsInput = {}): Paths {
     editor: `${pages}/${SEGMENTS.editor}`,
     mcpApp: `${pages}/${SEGMENTS.mcpApp}`,
     editorManifest: `${pages}/${SEGMENTS.editor}/manifest.webmanifest`,
+    reauthCallback: `${pages}/${SEGMENTS.editor}/${SEGMENTS.reauthCallback}`,
   }
 }

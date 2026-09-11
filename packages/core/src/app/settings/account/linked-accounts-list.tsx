@@ -2,13 +2,12 @@
 
 import { useCallback } from 'react'
 
-import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
-import { truncate } from '#ui/shared/truncate.js'
+import { Text } from '#ui/text'
 
-import styles from '../styles.module.css'
+import list from '../settings-item-list.module.css'
 import { messages } from './linked-accounts.lang.js'
 
 export interface LinkedAccountRow {
@@ -41,15 +40,15 @@ function LinkedAccountItem({
   const linked = row.accountId !== null
   const locked = linked && !row.canDisconnect
   return (
-    <li className={styles['item']}>
-      <span className={cx(styles['itemLabel'], truncate())}>
+    <li className={list['item']}>
+      <Text size="sm" truncate className={list['itemLabel']}>
         {row.displayName}
-      </span>
-      <span className={styles['itemMeta']}>
+      </Text>
+      <Text variant="secondary" size="sm" className={list['itemMeta']}>
         {intl.formatMessage(
           linked ? messages.connected : messages.notConnected,
         )}
-      </span>
+      </Text>
       <Button
         variant={linked ? 'ghost' : 'secondary'}
         size="sm"
@@ -80,7 +79,7 @@ export function LinkedAccountsList({
   onDisconnect,
 }: LinkedAccountsListProps) {
   return (
-    <ul className={styles['itemList']}>
+    <ul className={list['itemList']}>
       {rows.map((row) => (
         <LinkedAccountItem
           key={row.providerId}

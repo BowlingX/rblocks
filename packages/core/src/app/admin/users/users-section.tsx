@@ -11,7 +11,7 @@ import { Dialog } from '#ui/dialog'
 import { ListToolbar } from '#ui/list-toolbar'
 import { SearchInput } from '#ui/search-input'
 
-import styles from '../styles.module.css'
+import layout from '../admin-layout.module.css'
 import { BanUserDialog } from './ban-user-dialog.js'
 import { ChangeRoleDialog } from './change-role-dialog.js'
 import { InviteUserDialog } from './invite-user-dialog.js'
@@ -43,7 +43,7 @@ export function UsersSection() {
       : intl.formatMessage(messages.userCount, { count: list.totalCount })
 
   return (
-    <div className={styles['section']}>
+    <div className={layout['section']}>
       <ListToolbar
         search={
           <SearchInput

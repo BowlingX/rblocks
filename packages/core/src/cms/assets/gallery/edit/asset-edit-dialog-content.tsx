@@ -30,7 +30,7 @@ export function AssetEditDialogContent({
   const AssetIcon = assetCategoryIcon(asset.category)
 
   return (
-    <Tabs.Root orientation="vertical" defaultValue="asset">
+    <Tabs.Root orientation="vertical" padded defaultValue="asset">
       <Tabs.Item
         value="asset"
         label={intl.formatMessage(messages.tabAsset)}

@@ -295,6 +295,12 @@
       "value": "Accounts with a password must set up an authenticator app or a passkey before they can use the editor. Accounts that only sign in through an identity provider are exempt."
     }
   ],
+  "0dgxWM": [
+    {
+      "type": 0,
+      "value": "You sign in with an identity provider. Add a password so you can also sign in with your email address."
+    }
+  ],
   "0oes+1": [
     {
       "type": 0,
@@ -413,6 +419,12 @@
     {
       "type": 0,
       "value": "New email address"
+    }
+  ],
+  "2GFjIN": [
+    {
+      "type": 0,
+      "value": "Enter your password"
     }
   ],
   "2HVTEO": [
@@ -665,6 +677,12 @@
       "value": "Create and change your content"
     }
   ],
+  "4bPJi8": [
+    {
+      "type": 0,
+      "value": "Passkey sign-in is switched off."
+    }
+  ],
   "4fHiNl": [
     {
       "type": 0,
@@ -837,6 +855,12 @@
     {
       "type": 0,
       "value": "Choose a new slug"
+    }
+  ],
+  "6Czto9": [
+    {
+      "type": 0,
+      "value": "Signing in will no longer ask for a code from your authenticator app."
     }
   ],
   "6LGOui": [
@@ -1155,12 +1179,6 @@
       "value": "Pick asset"
     }
   ],
-  "Aafhz5": [
-    {
-      "type": 0,
-      "value": "You have been signed in for a while. Please confirm your password to continue with this security-sensitive action."
-    }
-  ],
   "Ac+ezE": [
     {
       "type": 0,
@@ -1305,6 +1323,12 @@
       "value": "Could not change the password. Please try again."
     }
   ],
+  "BoITRK": [
+    {
+      "type": 0,
+      "value": "How do you want to confirm?"
+    }
+  ],
   "Bp65dS": [
     {
       "type": 0,
@@ -1385,6 +1409,12 @@
     {
       "type": 0,
       "value": "The email or password is incorrect."
+    }
+  ],
+  "Ccylp7": [
+    {
+      "type": 0,
+      "value": "Your sign-in methods could not be loaded. Check your connection and try again."
     }
   ],
   "ChATeO": [
@@ -1781,6 +1811,16 @@
       "value": "Search colors..."
     }
   ],
+  "IPhZlo": [
+    {
+      "type": 0,
+      "value": "Confirm with "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
   "IZFEUg": [
     {
       "type": 0,
@@ -1859,6 +1899,12 @@
       "value": "Previous"
     }
   ],
+  "JJx7Yp": [
+    {
+      "type": 0,
+      "value": "That identity belongs to a different account, so you are now signed in as that account. Sign in again to continue."
+    }
+  ],
   "JKh7o+": [
     {
       "type": 0,
@@ -1899,6 +1945,12 @@
     {
       "type": 0,
       "value": "Undo"
+    }
+  ],
+  "JkUmve": [
+    {
+      "type": 0,
+      "value": "Confirm with a passkey"
     }
   ],
   "Jn8RtE": [
@@ -2315,6 +2367,12 @@
       "value": "Variant"
     }
   ],
+  "ONmuR8": [
+    {
+      "type": 0,
+      "value": "You signed in as someone else"
+    }
+  ],
   "OR35RA": [
     {
       "type": 0,
@@ -2457,6 +2515,12 @@
     {
       "type": 0,
       "value": "This link is invalid or has expired."
+    }
+  ],
+  "Q2TFRd": [
+    {
+      "type": 0,
+      "value": "The password could not be set. Please try again."
     }
   ],
   "Q2gteC": [
@@ -2707,6 +2771,12 @@
       "value": "Custom"
     }
   ],
+  "SmNT4O": [
+    {
+      "type": 0,
+      "value": "Password set"
+    }
+  ],
   "Sprtdj": [
     {
       "type": 0,
@@ -2765,6 +2835,12 @@
     {
       "type": 0,
       "value": "Lowercase letters, digits and dashes. Part of the callback URL, so it cannot change later."
+    }
+  ],
+  "TQtRFj": [
+    {
+      "type": 0,
+      "value": "You cannot confirm right now"
     }
   ],
   "TREF5U": [
@@ -2831,6 +2907,12 @@
       "value": "Enable"
     }
   ],
+  "TwyMau": [
+    {
+      "type": 0,
+      "value": "Account"
+    }
+  ],
   "U6t0OS": [
     {
       "type": 0,
@@ -2885,6 +2967,20 @@
     {
       "type": 0,
       "value": "Only for apps you run yourself: people are signed in without being asked what the app may read."
+    }
+  ],
+  "Us5fkZ": [
+    {
+      "type": 0,
+      "value": "A window opens so you can sign in with "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " again. This page stays open."
     }
   ],
   "Us7LYd": [
@@ -2989,6 +3085,12 @@
     {
       "type": 0,
       "value": "Edit asset"
+    }
+  ],
+  "VpLpBt": [
+    {
+      "type": 0,
+      "value": "Please confirm it’s you to continue."
     }
   ],
   "Vr7HOt": [
@@ -3233,6 +3335,12 @@
       "value": "Could not load the symbol library."
     }
   ],
+  "ZHMC9T": [
+    {
+      "type": 0,
+      "value": "The passkey could not be verified. Please try again."
+    }
+  ],
   "ZN00al": [
     {
       "type": 0,
@@ -3461,6 +3569,12 @@
       "value": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
     }
   ],
+  "bvrOBB": [
+    {
+      "type": 0,
+      "value": "Use a passkey"
+    }
+  ],
   "byP6IC": [
     {
       "type": 0,
@@ -3581,6 +3695,12 @@
       "value": "Assets"
     }
   ],
+  "d2sELM": [
+    {
+      "type": 0,
+      "value": "Set a password"
+    }
+  ],
   "d8X+n5": [
     {
       "type": 0,
@@ -3663,6 +3783,12 @@
       "value": "Could not delete the template. Please try again."
     }
   ],
+  "e0OKB8": [
+    {
+      "type": 0,
+      "value": "This account has no way left to confirm your identity. Sign in again to continue."
+    }
+  ],
   "e5x8FT": [
     {
       "type": 0,
@@ -3721,6 +3847,12 @@
     {
       "type": 0,
       "value": "Publish history"
+    }
+  ],
+  "eqFqRj": [
+    {
+      "type": 0,
+      "value": "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
     }
   ],
   "f+sh2j": [
@@ -3895,6 +4027,12 @@
     {
       "type": 0,
       "value": "The current secret stops working immediately; you get the new one once."
+    }
+  ],
+  "gPrWBC": [
+    {
+      "type": 0,
+      "value": "Your password is the only way into this account. Add an authenticator app or a passkey to protect it."
     }
   ],
   "gZbloJ": [
@@ -4395,6 +4533,20 @@
       "value": "We could not complete this authorization. Please try again."
     }
   ],
+  "lecEn1": [
+    {
+      "type": 0,
+      "value": "Waiting for "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "…"
+    }
+  ],
   "leiRV9": [
     {
       "type": 0,
@@ -4461,6 +4613,12 @@
       "value": "Provider saved"
     }
   ],
+  "n/Jdjy": [
+    {
+      "type": 0,
+      "value": "Go to Security"
+    }
+  ],
   "nAC6CH": [
     {
       "type": 1,
@@ -4493,6 +4651,12 @@
     {
       "type": 0,
       "value": "Linked accounts"
+    }
+  ],
+  "ntfspd": [
+    {
+      "type": 0,
+      "value": "Setting…"
     }
   ],
   "o1ZNnE": [
@@ -4675,6 +4839,12 @@
       "value": "Nothing selected."
     }
   ],
+  "pnUXSD": [
+    {
+      "type": 0,
+      "value": "Could not disable two-factor authentication."
+    }
+  ],
   "q0+99k": [
     {
       "type": 0,
@@ -4721,6 +4891,12 @@
     {
       "type": 0,
       "value": "The simulated date determines the rendered variant"
+    }
+  ],
+  "qTRyT6": [
+    {
+      "type": 0,
+      "value": "You have been signed in for a while. Please confirm it’s you to continue with this security-sensitive action."
     }
   ],
   "qW1+7M": [
@@ -4895,6 +5071,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "s8T4jo": [
+    {
+      "type": 0,
+      "value": "Could not check your sign-in methods"
+    }
+  ],
   "sFMK25": [
     {
       "type": 0,
@@ -4911,6 +5093,12 @@
     {
       "type": 0,
       "value": "The account is removed; you can invite the address again later."
+    }
+  ],
+  "scfgdM": [
+    {
+      "type": 0,
+      "value": "Sign in again"
     }
   ],
   "sq+2Tt": [
@@ -5025,6 +5213,12 @@
     {
       "type": 0,
       "value": "Disabled"
+    }
+  ],
+  "tyeu66": [
+    {
+      "type": 0,
+      "value": "Waiting for your authenticator…"
     }
   ],
   "tzMNF3": [
@@ -5179,10 +5373,10 @@
       "value": "unique-slug"
     }
   ],
-  "vnZRop": [
+  "vhZkNO": [
     {
       "type": 0,
-      "value": "Please confirm your password to continue."
+      "value": "Use another way to confirm"
     }
   ],
   "voBl9K": [
@@ -5377,6 +5571,12 @@
       "value": " out everywhere?"
     }
   ],
+  "xeS9wb": [
+    {
+      "type": 0,
+      "value": "Confirm it’s you"
+    }
+  ],
   "xerM7K": [
     {
       "type": 0,
@@ -5483,6 +5683,12 @@
     {
       "type": 0,
       "value": "Account menu"
+    }
+  ],
+  "z/Jy5w": [
+    {
+      "type": 0,
+      "value": "Your browser will ask you to confirm with the authenticator you registered."
     }
   ],
   "z4qMx5": [

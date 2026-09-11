@@ -18,7 +18,10 @@ const authErrorMessages: Record<string, MessageDescriptor> = defineMessages({
   PASSWORD_TOO_LONG: { defaultMessage: 'This password is too long.' },
   INVALID_TOKEN: { defaultMessage: 'This link is invalid or has expired.' },
   SESSION_NOT_FRESH: {
-    defaultMessage: 'Please confirm your password to continue.',
+    defaultMessage: 'Please confirm it’s you to continue.',
+  },
+  PASSKEY_SIGN_IN_DISABLED: {
+    defaultMessage: 'Passkey sign-in is switched off.',
   },
 })
 

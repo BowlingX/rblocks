@@ -14,10 +14,10 @@ import { Tree } from '#ui/tree'
 import type { CreateAssetFolderResult } from './create-asset-folder-form.js'
 
 import { GALLERY_ROOT_ID } from '../gallery-state.js'
-import styles from '../styles.module.css'
 import { AssetFolderActions } from './asset-folder-actions.js'
 import { AssetGalleryTreeHeader } from './asset-gallery-tree-header.js'
 import { messages } from './asset-gallery-tree.lang.js'
+import styles from './asset-gallery-tree.module.css'
 import {
   type GalleryTreeNode,
   useAssetGalleryTree,

@@ -9,6 +9,8 @@ export const messages = defineMessages({
   twoFactorEnabled: { defaultMessage: 'Two-factor authentication enabled' },
   backupCodesCopied: { defaultMessage: 'Backup codes copied' },
   continueLabel: { defaultMessage: 'Continue' },
+  cancel: { defaultMessage: 'Cancel' },
+  tryAgain: { defaultMessage: 'Try again' },
   checking: { defaultMessage: 'Checking…' },
   copyFailed: { defaultMessage: 'Could not copy to clipboard' },
   enableFailed: {

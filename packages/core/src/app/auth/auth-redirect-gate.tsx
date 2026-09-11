@@ -17,6 +17,7 @@ import {
   RESET_PASSWORD_PATH,
   SSO_ERROR,
   SSO_LINKED,
+  SSO_REAUTHENTICATED,
 } from '#auth-actions'
 import { useToast } from '#ui/toast'
 
@@ -77,6 +78,9 @@ export function targetFor(redirect: AuthRedirect): AuthRedirectTarget | null {
     return { to: '/', state: { ssoError: redirect.error } }
   }
   if (redirect.action === SSO_LINKED) return { to: '/' }
+  // A re-auth callback only reaches the main window when the popup lost its
+  // opener; without this it would fall through to the email-changed screen.
+  if (redirect.action === SSO_REAUTHENTICATED) return { to: '/' }
   if (redirect.error) {
     return {
       to: `${EMAIL_CHANGED_PATH}?error=${encodeURIComponent(redirect.error)}`,

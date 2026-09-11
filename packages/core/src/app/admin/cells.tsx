@@ -10,7 +10,7 @@ import { Badge } from '#ui/badge'
 import { CopyButton } from '#ui/copy-button'
 
 import { messages } from './admin-dialog.lang.js'
-import styles from './styles.module.css'
+import styles from './cells.module.css'
 
 /** Monospace identifier with a copy button; the column's accessor supplies the id. */
 export function IdCell<TData extends RowData>({

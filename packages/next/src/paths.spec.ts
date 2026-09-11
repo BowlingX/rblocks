@@ -14,6 +14,7 @@ describe('resolvePaths', () => {
       editor: '/rblocks/editor',
       mcpApp: '/rblocks/mcp-app',
       editorManifest: '/rblocks/editor/manifest.webmanifest',
+      reauthCallback: '/rblocks/editor/reauth',
     })
   })
 

@@ -15,9 +15,9 @@ import {
 } from '#ui/data-grid'
 import { EmptyState } from '#ui/empty-state'
 
+import layout from '../admin-layout.module.css'
 import { BadgeList } from '../badge-list.js'
 import { EnabledCell, IdCell } from '../cells.js'
-import styles from '../styles.module.css'
 import { messages } from './providers.lang.js'
 import { roleMappingFromJson } from './role-mapping.js'
 
@@ -141,7 +141,7 @@ export function ProvidersGrid({
   )
 
   return (
-    <div className={styles['grid']}>
+    <div className={layout['grid']}>
       <DataGrid.Root<IdentityProviderRowFragment>
         aria-label={intl.formatMessage(messages.gridLabel)}
         columns={columns}

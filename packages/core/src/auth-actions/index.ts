@@ -10,6 +10,7 @@ export const PASSWORD_RESET = 'password-reset'
 export const INVITE = 'invite'
 export const SSO_ERROR = 'sso-error'
 export const SSO_LINKED = 'sso-linked'
+export const SSO_REAUTHENTICATED = 'sso-reauthenticated'
 
 /** `error` codes an identity-provider sign-in can come back with, beyond better-auth's own. */
 export const SsoSignInError = {
@@ -25,6 +26,13 @@ export const SsoSignInError = {
 export const EMAIL_CHANGED_PATH = '/auth/email-changed'
 export const RESET_PASSWORD_PATH = '/auth/reset-password'
 export const OAUTH_AUTHORIZE_PATH = '/auth/authorize'
+
+/**
+ * Real path segment under the editor, not one of the hash routes above: the
+ * re-authentication popup lands on its own route so the host answers it
+ * without booting the editor.
+ */
+export const REAUTH_CALLBACK_SEGMENT = 'reauth'
 
 // Their presence in the real query string is what the redirect gate keys on.
 export const OAUTH_SIGNATURE_PARAM = 'sig'

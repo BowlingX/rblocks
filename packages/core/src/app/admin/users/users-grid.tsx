@@ -24,9 +24,9 @@ import {
   createUserColumn,
 } from '#ui/data-grid'
 
+import layout from '../admin-layout.module.css'
 import { BadgeList } from '../badge-list.js'
 import { DateCell } from '../date-cell.js'
-import styles from '../styles.module.css'
 import {
   isPendingInvite,
   roleMessages,
@@ -236,7 +236,7 @@ export function UsersGrid({
   )
 
   return (
-    <div className={styles['grid']}>
+    <div className={layout['grid']}>
       <DataGrid.Root<ManagedUserRowFragment>
         aria-label={intl.formatMessage(messages.gridLabel)}
         columns={columns}

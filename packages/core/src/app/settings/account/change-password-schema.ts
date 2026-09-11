@@ -14,13 +14,15 @@ function createChangePasswordDefinition(intl: IntlShape) {
         .password({
           label: intl.formatMessage(messages.currentPasswordLabel),
           autocomplete: 'current-password',
+          labelPosition: 'top',
         })
         .min(1, {
           message: intl.formatMessage(messages.currentPasswordRequired),
         }),
-      newPassword: newPasswordField(intl),
+      newPassword: newPasswordField(intl, { labelPosition: 'top' }),
       revokeOtherSessions: field.boolean({
         label: intl.formatMessage(messages.revokeOtherSessionsLabel),
+        labelPosition: 'top',
       }),
     }),
   })

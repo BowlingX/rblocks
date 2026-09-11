@@ -16,11 +16,11 @@ import { ListToolbar } from '#ui/list-toolbar'
 
 import type { ConfirmCopy } from '../use-kind-confirm.js'
 
+import layout from '../admin-layout.module.css'
 import {
   AdminOauthClientsQuery,
   OauthClientRowFragment as ClientFragment,
 } from '../operations.js'
-import styles from '../styles.module.css'
 import { useKindConfirm } from '../use-kind-confirm.js'
 import { ClientSecretDialog } from './client-secret-dialog.js'
 import { ClientsGrid } from './clients-grid.js'
@@ -87,7 +87,7 @@ export function ClientsSection() {
   )
 
   return (
-    <div className={styles['section']}>
+    <div className={layout['section']}>
       <ListToolbar actions={createButton} />
       <ClientsGrid
         clients={clients}

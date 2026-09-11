@@ -178,6 +178,13 @@
     flex-direction: column;
   }
 
+  .panelPadded {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-md);
+    padding: var(--blocks-spacing-lg) var(--blocks-spacing-md);
+  }
+
   .panel {
     position: relative;
     outline: 0;

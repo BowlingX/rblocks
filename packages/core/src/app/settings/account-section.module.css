@@ -1,0 +1,13 @@
+@layer blocks.components {
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-lg);
+  }
+
+  .sectionTitle {
+    margin: 0;
+    font-size: var(--blocks-font-size-md);
+    font-weight: 600;
+  }
+}
