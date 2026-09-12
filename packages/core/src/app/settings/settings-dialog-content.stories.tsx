@@ -130,6 +130,29 @@ export const SecurityTab = meta.story({
   },
 })
 
+/** The site requires a factor, so the only one on the account cannot be removed. */
+export const SecondFactorEnforced = meta.story({
+  beforeEach({ msw }) {
+    msw.use(
+      sessionHandler({
+        ...ADMIN_SESSION,
+        user: { ...ADMIN_SESSION.user, twoFactorEnabled: true },
+        secondFactorEnforced: true,
+      }),
+      loginOptionsHandler({}),
+      ...accountHandlers(true),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Security' }))
+    await expect(
+      await canvas.findByText(/your last one cannot be removed/u),
+    ).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Disable' })).toBeDisabled()
+  },
+})
+
 /** Nothing but a password guards the account, so the Security tab is offered. */
 export const SecondFactorReminder = meta.story({
   beforeEach({ msw }) {

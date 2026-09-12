@@ -96,18 +96,27 @@ comment on function app_private.user_has_second_factor(text) is 'Whether the use
 
 grant execute on function app_private.user_has_second_factor(text) to ":DB_ROLE_CLIENT";
 
-create or replace function app_private.second_factor_pending(p_user_id text) returns boolean
+create or replace function app_private.second_factor_enforced(p_user_id text) returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
   select s.second_factor_required
      and exists (
        select 1 from app_auth."account" a
        where a."userId" = p_user_id and a."providerId" = 'credential'
      )
-     and not app_private.user_has_second_factor(p_user_id)
   from app_private.auth_settings s;
 $$;
 
-comment on function app_private.second_factor_pending(text) is 'Whether enforcement blocks this user until they enrol a second factor. Accounts without a password are exempt: their identity provider owns multi-factor authentication.';
+comment on function app_private.second_factor_enforced(text) is 'Whether this user has to keep a second factor. Accounts without a password are exempt: their identity provider owns multi-factor authentication.';
+
+grant execute on function app_private.second_factor_enforced(text) to ":DB_ROLE_CLIENT";
+
+create or replace function app_private.second_factor_pending(p_user_id text) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select app_private.second_factor_enforced(p_user_id)
+     and not app_private.user_has_second_factor(p_user_id);
+$$;
+
+comment on function app_private.second_factor_pending(text) is 'Whether enforcement blocks this user until they enrol a second factor.';
 
 grant execute on function app_private.second_factor_pending(text) to ":DB_ROLE_CLIENT";
 

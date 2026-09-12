@@ -68,6 +68,8 @@ type SessionWithPermissions = Omit<SessionResult, 'data'> & {
         permissions: Permission[]
         /** Enforcement blocks this account until it enrols a second factor. */
         secondFactorRequired?: boolean
+        /** The site requires this account to keep a second factor. */
+        secondFactorEnforced?: boolean
       })
     | null
 }

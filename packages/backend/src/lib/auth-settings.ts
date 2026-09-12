@@ -62,10 +62,24 @@ export async function updateAuthSettings(
 }
 
 /** Whether enforcement blocks this user until they enrol a second factor. */
-export async function secondFactorPending(pool: Queryable, userId: string) {
-  const { rows } = await pool.query<{ pending: boolean }>(
-    'select app_private.second_factor_pending($1) as pending',
+export interface SecondFactorState {
+  /** The user has to keep a second factor. */
+  enforced: boolean
+  /** Enforcement blocks the user until they enrol one. */
+  pending: boolean
+}
+
+export async function secondFactorState(
+  pool: Queryable,
+  userId: string,
+): Promise<SecondFactorState> {
+  const { rows } = await pool.query<SecondFactorState>(
+    `select app_private.second_factor_enforced($1) as enforced,
+            app_private.second_factor_pending($1) as pending`,
     [userId],
   )
-  return rows[0]?.pending ?? false
+  return {
+    enforced: rows[0]?.enforced ?? false,
+    pending: rows[0]?.pending ?? false,
+  }
 }

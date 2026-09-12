@@ -1091,6 +1091,9 @@
   "PCSt5T": {
     "defaultMessage": "Präferenzen"
   },
+  "PENbzT": {
+    "defaultMessage": "Diese Website verlangt einen zweiten Faktor, daher lässt sich der letzte nicht entfernen. Fügen Sie zuerst einen weiteren hinzu, um ihn zu ersetzen."
+  },
   "PFgpja": {
     "defaultMessage": "Parallele Bearbeitungen"
   },

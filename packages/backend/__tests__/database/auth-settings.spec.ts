@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
-import { secondFactorPending } from '#lib/auth-settings.js'
+import { secondFactorState } from '#lib/auth-settings.js'
 
 import {
   ADMIN_ID,
@@ -221,12 +221,19 @@ describe('second factor enforcement', () => {
       )
 
       await becomeOwner(client)
-      expect(await secondFactorPending(client, 'pw-user')).toBe(true)
-      expect(await secondFactorPending(client, 'sso-user')).toBe(false)
-      expect(await secondFactorPending(client, ADMIN_ID)).toBe(false)
+      expect((await secondFactorState(client, 'pw-user')).pending).toBe(true)
+      expect((await secondFactorState(client, 'sso-user')).pending).toBe(false)
+      expect((await secondFactorState(client, ADMIN_ID)).pending).toBe(false)
 
       await seedPasskey(client, 'pw-user')
-      expect(await secondFactorPending(client, 'pw-user')).toBe(false)
+      expect(await secondFactorState(client, 'pw-user')).toEqual({
+        enforced: true,
+        pending: false,
+      })
+      expect(await secondFactorState(client, 'sso-user')).toEqual({
+        enforced: false,
+        pending: false,
+      })
 
       await becomeAdmin(client)
       await expectPgError(
@@ -241,7 +248,7 @@ describe('second factor enforcement', () => {
         `select app_public.update_auth_settings(true, true, false)`,
       )
       await becomeOwner(client)
-      expect(await secondFactorPending(client, 'pw-user')).toBe(true)
+      expect((await secondFactorState(client, 'pw-user')).pending).toBe(true)
 
       const anonymous = await client.query<{
         passkey_sign_in_enabled: boolean

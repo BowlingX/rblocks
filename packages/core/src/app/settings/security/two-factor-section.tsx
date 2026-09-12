@@ -17,34 +17,42 @@ import layout from '../settings-layout.module.css'
 import { TwoFactorDisableDialog } from './two-factor-disable-dialog.js'
 import { messages } from './two-factor-section.lang.js'
 import { TwoFactorWizard } from './two-factor-wizard.js'
+import { useSecondFactorLock } from './use-second-factor-lock.js'
+
+/** Closes the dialog and reports the outcome of switching the factor off. */
+function useDisableOutcome(refetch: () => void, close: (open: false) => void) {
+  const intl = useIntl()
+  const toast = useToast()
+
+  const onDisabled = useCallback(() => {
+    close(false)
+    refetch()
+    toast.add({ title: intl.formatMessage(messages.twoFactorDisabled) })
+  }, [close, intl, refetch, toast])
+
+  const onFailed = useCallback(() => {
+    close(false)
+    toast.add({
+      title: intl.formatMessage(messages.disableFailed),
+      type: 'error',
+    })
+  }, [close, intl, toast])
+
+  return { onDisabled, onFailed }
+}
 
 export function TwoFactorSection() {
-  const intl = useIntl()
   const { data: session, refetch } = useSession()
-  const toast = useToast()
   const [wizardOpen, setWizardOpen] = useState(false)
   const [disableOpen, setDisableOpen] = useState(false)
   const { accounts } = useLinkedAccounts()
+  const { lastFactor } = useSecondFactorLock()
 
   const enabled = Boolean(session?.user.twoFactorEnabled)
   const withPassword = accounts === null ? null : hasCredentialAccount(accounts)
 
   const handleEnabled = useCallback(() => refetch(), [refetch])
-
-  const handleDisabled = useCallback(() => {
-    setDisableOpen(false)
-    refetch()
-    toast.add({ title: intl.formatMessage(messages.twoFactorDisabled) })
-  }, [intl, refetch, toast])
-
-  const handleFailed = useCallback(() => {
-    setDisableOpen(false)
-    toast.add({
-      title: intl.formatMessage(messages.disableFailed),
-      type: 'error',
-    })
-  }, [intl, toast])
-
+  const { onDisabled, onFailed } = useDisableOutcome(refetch, setDisableOpen)
   const openDisable = useCallback(() => setDisableOpen(true), [])
   const openWizard = useCallback(() => setWizardOpen(true), [])
 
@@ -65,7 +73,7 @@ export function TwoFactorSection() {
           <Button
             variant="danger"
             size="sm"
-            disabled={withPassword === null}
+            disabled={withPassword === null || lastFactor}
             onClick={openDisable}
           >
             <FormattedMessage defaultMessage="Disable" />
@@ -86,8 +94,8 @@ export function TwoFactorSection() {
         open={disableOpen}
         onOpenChange={setDisableOpen}
         withPassword={withPassword}
-        onDisabled={handleDisabled}
-        onFailed={handleFailed}
+        onDisabled={onDisabled}
+        onFailed={onFailed}
       />
     </div>
   )

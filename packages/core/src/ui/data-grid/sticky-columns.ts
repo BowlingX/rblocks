@@ -16,19 +16,7 @@ export function stickyCellClass(columnId: string) {
   return STICKY_CLASS[columnId]
 }
 
-/**
- * Fades the grid at the edges it can still scroll towards. A pinned column
- * carries its own fade, so the mask skips that edge; the sticky header owns
- * the top edge, so that one only fades without it.
- */
-export function scrollFadeClass(
-  columnIds: readonly string[],
-  stickyHeader: boolean,
-) {
-  return scrollFade({
-    blockStart: !stickyHeader,
-    blockEnd: true,
-    inlineStart: !columnIds.includes(SELECT_COLUMN_ID),
-    inlineEnd: !columnIds.includes(ACTIONS_COLUMN_ID),
-  })
+/** Fades the vertical scroll edges; the inline edges are faded per row. */
+export function scrollFadeClass(stickyHeader: boolean) {
+  return scrollFade({ blockStart: !stickyHeader, blockEnd: true })
 }

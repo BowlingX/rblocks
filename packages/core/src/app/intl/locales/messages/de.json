@@ -2451,6 +2451,12 @@
       "value": "Präferenzen"
     }
   ],
+  "PENbzT": [
+    {
+      "type": 0,
+      "value": "Diese Website verlangt einen zweiten Faktor, daher lässt sich der letzte nicht entfernen. Fügen Sie zuerst einen weiteren hinzu, um ihn zu ersetzen."
+    }
+  ],
   "PFgpja": [
     {
       "type": 0,

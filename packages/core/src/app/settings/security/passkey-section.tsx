@@ -19,15 +19,24 @@ import list from '../settings-item-list.module.css'
 import layout from '../settings-layout.module.css'
 import { messages } from './passkey-section.lang.js'
 import { PasskeyWizard } from './passkey-wizard.js'
+import { useSecondFactorLock } from './use-second-factor-lock.js'
 
 interface PasskeyItemProps {
   id: string
   name: string | null | undefined
   createdAt: Date | string
+  /** The site requires a factor and this passkey is the last one. */
+  locked: boolean
   onDelete: (id: string) => void
 }
 
-function PasskeyItem({ id, name, createdAt, onDelete }: PasskeyItemProps) {
+function PasskeyItem({
+  id,
+  name,
+  createdAt,
+  locked,
+  onDelete,
+}: PasskeyItemProps) {
   const intl = useIntl()
   const handleDelete = useCallback(() => onDelete(id), [id, onDelete])
   return (
@@ -43,6 +52,7 @@ function PasskeyItem({ id, name, createdAt, onDelete }: PasskeyItemProps) {
       <IconButton
         variant="ghost"
         size="sm"
+        disabled={locked}
         aria-label={intl
           .formatMessage(messages.removePasskey, { name: name || '' })
           .trim()}
@@ -60,6 +70,7 @@ export function PasskeySection() {
   const toast = useToast()
   const [wizardOpen, setWizardOpen] = useState(false)
   const { passkeySignInEnabled } = usePublicLoginOptions()
+  const { lastFactor } = useSecondFactorLock()
   const {
     data: passkeys,
     error: listError,
@@ -112,6 +123,7 @@ export function PasskeySection() {
               id={passkey.id}
               name={passkey.name}
               createdAt={passkey.createdAt}
+              locked={lastFactor}
               onDelete={handleDelete}
             />
           ))}

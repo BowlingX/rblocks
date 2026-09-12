@@ -161,10 +161,7 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
     () => ({ height: totalSize }),
     [totalSize],
   )
-  const fadeClass = useMemo(
-    () => scrollFadeClass(leafColumnIds, stickyHeader),
-    [leafColumnIds, stickyHeader],
-  )
+  const fadeClass = useMemo(() => scrollFadeClass(stickyHeader), [stickyHeader])
 
   return (
     <div

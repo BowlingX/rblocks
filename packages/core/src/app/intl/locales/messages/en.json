@@ -2431,6 +2431,12 @@
       "value": "Preferences"
     }
   ],
+  "PENbzT": [
+    {
+      "type": 0,
+      "value": "This site requires a second factor, so your last one cannot be removed. Add another one first to replace it."
+    }
+  ],
   "PFgpja": [
     {
       "type": 0,

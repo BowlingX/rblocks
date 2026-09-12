@@ -14,11 +14,13 @@ export interface StorySessionUser {
   role?: string
   emailVerified?: boolean
   image?: string | null
+  twoFactorEnabled?: boolean
 }
 
 export interface StorySession {
   user: StorySessionUser
   permissions?: Permission[]
+  secondFactorEnforced?: boolean
 }
 
 const NOW = '2026-06-01T10:00:00.000Z'
@@ -44,6 +46,7 @@ export function sessionHandler(session: StorySession | null) {
               ...session.user,
             },
             permissions: session.permissions ?? [],
+            secondFactorEnforced: session.secondFactorEnforced ?? false,
           }
         : null,
     ),

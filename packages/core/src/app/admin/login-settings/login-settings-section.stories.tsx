@@ -57,6 +57,20 @@ export const Blocked = meta.story({
     await expect(
       canvas.getByText('Enable at least one identity provider.'),
     ).toBeInTheDocument()
+
+    const secondFactor = canvas.getByRole('switch', {
+      name: 'Require a second factor',
+    })
+    await expect(secondFactor).not.toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(secondFactor)
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({
+        passwordSignInEnabled: true,
+        passkeySignInEnabled: true,
+        secondFactorRequired: true,
+      }),
+    )
   },
 })
 

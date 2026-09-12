@@ -91,9 +91,9 @@
     }
   }
 
-  .ghost {
+  .ghost,
+  .muted {
     background-color: transparent;
-    color: var(--blocks-secondary-foreground);
 
     @media (hover: hover) {
       &:not([data-disabled]):hover {
@@ -106,6 +106,10 @@
       background-color: var(--blocks-accent-active);
       color: var(--blocks-accent-foreground);
     }
+  }
+
+  .ghost {
+    color: var(--blocks-secondary-foreground);
   }
 
   .danger {
@@ -132,19 +136,6 @@
   }
 
   .muted {
-    background-color: transparent;
     color: var(--blocks-muted-foreground);
-
-    @media (hover: hover) {
-      &:not([data-disabled]):hover {
-        background-color: var(--blocks-accent);
-        color: var(--blocks-accent-foreground);
-      }
-    }
-
-    &:active:not([data-disabled]) {
-      background-color: var(--blocks-accent-active);
-      color: var(--blocks-accent-foreground);
-    }
   }
 }

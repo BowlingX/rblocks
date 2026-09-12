@@ -37,13 +37,24 @@ const BLOCKER_MESSAGES: Record<PasswordSignInBlocker, MessageDescriptor> = {
   no_admin_with_external_account: messages.blockerNoAdmin,
 }
 
-function createLoginSettingsDefinition(intl: IntlShape, canEnforce: boolean) {
+interface SettingsGuards {
+  /** The acting admin holds a factor of their own. */
+  canEnforce: boolean
+  /** Switching password sign-in off would lock everyone out. */
+  passwordLocked: boolean
+}
+
+function createLoginSettingsDefinition(
+  intl: IntlShape,
+  { canEnforce, passwordLocked }: SettingsGuards,
+) {
   return defineComponent({
     type: 'loginSettings',
     props: field.object({
       passwordSignInEnabled: field.boolean({
         widget: 'switch',
         labelPosition: 'top',
+        readonly: passwordLocked,
         label: intl.formatMessage(messages.passwordLabel),
         description: intl.formatMessage(messages.passwordDescription),
       }),
@@ -91,16 +102,17 @@ export function LoginSettingsForm({
 }: LoginSettingsFormProps) {
   const intl = useIntl()
   const canEnforce = settings.canRequireSecondFactor ?? false
+  const initial = useMemo(() => settingsValues(settings), [settings])
+  const blockers = useCompactNodes(settings.passwordSignInBlockers)
+  const passwordLocked = blockers.length > 0 && initial.passwordSignInEnabled
   const schemaProps = useFormSchemaProps(
     useCallback(
-      (shape: IntlShape) => createLoginSettingsDefinition(shape, canEnforce),
-      [canEnforce],
+      (shape: IntlShape) =>
+        createLoginSettingsDefinition(shape, { canEnforce, passwordLocked }),
+      [canEnforce, passwordLocked],
     ),
   )
-  const initial = useMemo(() => settingsValues(settings), [settings])
   const { formData, handleChange, formKey } = useJsonFormState(initial)
-  const blockers = useCompactNodes(settings.passwordSignInBlockers)
-  const locked = blockers.length > 0 && initial.passwordSignInEnabled
 
   const handleSubmit = useCallback(
     (event: IChangeEvent<LoginSettingsValues>) => {
@@ -112,7 +124,7 @@ export function LoginSettingsForm({
 
   return (
     <div className={cx(layout['section'], layout['flush'])}>
-      {locked ? (
+      {passwordLocked ? (
         <Alert
           variant="warning"
           layout="banner"
@@ -142,7 +154,6 @@ export function LoginSettingsForm({
           uiSchema={schemaProps.uiSchema}
           validator={schemaProps.validator}
           formData={formData}
-          readonly={locked}
           onChange={handleChange}
           onSubmit={handleSubmit}
         >

@@ -7,6 +7,7 @@ import { cx } from 'cva'
 import type { HeaderGroup, RowData } from './table-features.js'
 
 import { DataGridHeaderCell } from './data-grid-header-cell.js'
+import { EdgeFade } from './edge-fade.js'
 import styles from './styles.module.css'
 
 interface DataGridHeaderProps<TData extends RowData> {
@@ -34,6 +35,7 @@ export function DataGridHeader<TData extends RowData>({
           className={styles['headerRow']}
           style={rowStyle}
         >
+          <EdgeFade edge="start" />
           {headerGroup.headers.map((header) => (
             <DataGridHeaderCell
               key={header.id}
@@ -41,6 +43,7 @@ export function DataGridHeader<TData extends RowData>({
               enableColumnResizing={enableColumnResizing}
             />
           ))}
+          <EdgeFade edge="end" />
         </tr>
       ))}
     </thead>

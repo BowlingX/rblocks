@@ -13,6 +13,7 @@ import { Tabs } from '#ui/layout/tabs'
 import { AccountSection } from './account-section.js'
 import { PreferencesSection } from './preferences/preferences-section.js'
 import { PasskeySection } from './security/passkey-section.js'
+import { SecondFactorNotice } from './security/second-factor-notice.js'
 import { TwoFactorSection } from './security/two-factor-section.js'
 import { messages } from './settings-dialog-content.lang.js'
 import layout from './settings-layout.module.css'
@@ -48,6 +49,7 @@ export function SettingsDialogContent() {
         label={intl.formatMessage(messages.security)}
         icon={<ShieldCheck />}
       >
+        <SecondFactorNotice />
         <div className={cx(layout['tabContent'], layout['sections'])}>
           <PasskeySection />
           <TwoFactorSection />

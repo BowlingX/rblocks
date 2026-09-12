@@ -1,12 +1,17 @@
+@property --row-surface {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
 @layer blocks.components {
   .scroller {
+    --row-surface: var(--blocks-card);
     position: relative;
     width: 100%;
     height: 100%;
     min-height: 0;
     overflow: auto;
-    /* `none` also suppresses the bounce: a rubber band displaces the pinned
-       columns, and the scroll fade is anchored to the box, not the content. */
     overscroll-behavior: none;
     container-type: scroll-state;
     color: var(--blocks-foreground);
@@ -34,6 +39,7 @@
   }
 
   .headerRow {
+    --row-surface: var(--blocks-muted);
     display: grid;
     align-items: stretch;
     width: 100%;
@@ -138,16 +144,79 @@
     display: grid;
     align-items: center;
     border-block-end: 1px solid var(--blocks-border);
-    transition: background-color var(--blocks-transition-fast);
+    transition:
+      background-color var(--blocks-transition-fast),
+      --row-surface var(--blocks-transition-fast);
 
     @media (hover: hover) {
       &:hover {
+        --row-surface: var(--blocks-muted);
         background-color: var(--blocks-muted);
       }
     }
 
     &[data-selected] {
+      --row-surface: var(--blocks-accent);
       background-color: var(--blocks-accent);
+    }
+  }
+
+  /* Pinned to a scroll edge, so the content sliding underneath dissolves
+     while the row keeps its background and separator. The inset steps aside
+     for a pinned column, whose width the grid publishes per column id. */
+  .edgeFade {
+    position: sticky;
+    width: 0;
+    padding: 0;
+    align-self: stretch;
+    pointer-events: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0 1px;
+      width: 2rem;
+      opacity: 0;
+      transition: opacity var(--blocks-transition-fast);
+    }
+  }
+
+  .edgeFadeStart {
+    inset-inline-start: var(--col-__select-size, 0px);
+
+    &::after {
+      inset-inline-start: 0;
+      background: linear-gradient(to left, transparent, var(--row-surface) 85%);
+    }
+  }
+
+  .edgeFadeEnd {
+    inset-inline-end: var(--col-__actions-size, 0px);
+
+    &::after {
+      inset-inline-end: 0;
+      background: linear-gradient(
+        to right,
+        transparent,
+        var(--row-surface) 85%
+      );
+    }
+  }
+
+  /* Header cells are positioned, so the fade needs to outrank them here. */
+  .headerRow .edgeFade {
+    z-index: 1;
+  }
+
+  @container scroll-state(scrollable: inline-start) {
+    .edgeFadeStart::after {
+      opacity: 1;
+    }
+  }
+
+  @container scroll-state(scrollable: inline-end) {
+    .edgeFadeEnd::after {
+      opacity: 1;
     }
   }
 
@@ -171,12 +240,10 @@
 
   /* fallow-ignore-next-line css-dead-surface -- consumed via the sticky column map in sticky-columns.ts */
   .stickyCell {
-    --pinned-surface: var(--blocks-card);
     position: sticky;
     z-index: 1;
     overflow: visible;
-    background-color: var(--pinned-surface);
-    transition: background-color var(--blocks-transition-fast);
+    background-color: var(--row-surface);
   }
 
   /* fallow-ignore-next-line css-dead-surface -- consumed via the sticky column map in sticky-columns.ts */
@@ -190,49 +257,6 @@
     inset-inline-end: 0;
   }
 
-  /* Dissolves the content sliding under a pinned column. It travels with the
-     column, and stops short of the row separator so the grid stays ruled. */
-  .stickyStart::after,
-  .stickyEnd::before {
-    content: '';
-    position: absolute;
-    inset-block: 0 1px;
-    width: 2rem;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--blocks-transition-fast);
-  }
-
-  .stickyEnd::before {
-    inset-inline-end: 100%;
-    background: linear-gradient(
-      to right,
-      transparent,
-      var(--pinned-surface) 85%
-    );
-  }
-
-  .stickyStart::after {
-    inset-inline-start: 100%;
-    background: linear-gradient(
-      to left,
-      transparent,
-      var(--pinned-surface) 85%
-    );
-  }
-
-  @container scroll-state(scrollable: inline-end) {
-    .stickyEnd::before {
-      opacity: 1;
-    }
-  }
-
-  @container scroll-state(scrollable: inline-start) {
-    .stickyStart::after {
-      opacity: 1;
-    }
-  }
-
   .selectControl {
     position: absolute;
     inset: 0;
@@ -243,16 +267,7 @@
   }
 
   .headerRow .stickyCell {
-    --pinned-surface: var(--blocks-muted);
     z-index: 3;
-  }
-
-  .row:hover .stickyCell {
-    --pinned-surface: var(--blocks-muted);
-  }
-
-  .row[data-selected] .stickyCell {
-    --pinned-surface: var(--blocks-accent);
   }
 
   .expandToggleIcon {
