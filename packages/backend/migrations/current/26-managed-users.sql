@@ -153,6 +153,8 @@ begin
 end;
 $$;
 
+comment on function app_private.assert_not_self(text) is 'Raises BL007 when the action targets the acting user. Never matches for the ops CLI, whose actor is not a user account.';
+
 create or replace function app_private.revoke_user_access(p_user_id text) returns int
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
@@ -176,13 +178,11 @@ grant execute on function app_private.consume_invite_tokens(text) to ":DB_ROLE_U
 
 create or replace function app_public.set_user_role(p_user_id text, p_role app_public.user_role) returns app_public.managed_user
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
-declare
-  v_previous text;
 begin
   perform app_private.assert_permission('user_manage');
   perform app_private.assert_not_self(p_user_id);
 
-  select role into v_previous from app_auth."user" where id = p_user_id;
+  perform 1 from app_auth."user" where id = p_user_id;
   if not found then
     raise exception 'User not found' using errcode = 'no_data_found';
   end if;
@@ -191,9 +191,6 @@ begin
   end if;
 
   update app_auth."user" set role = p_role::text, "updatedAt" = now() where id = p_user_id;
-
-  perform app_private.audit_admin('USER_ROLE_CHANGED', p_user_id, null, null,
-    jsonb_build_object('previousRole', v_previous, 'role', p_role));
 
   return m from app_public.managed_user m where m.id = p_user_id;
 end;
@@ -325,3 +322,21 @@ $$;
 comment on function app_public.revoke_invite(text) is 'Withdraws a pending invitation by deleting the invited user. Refused once the user has signed in. Requires the `user_manage` permission.';
 
 grant execute on function app_public.revoke_invite(text) to ":DB_ROLE_USER";
+
+
+create or replace function app_private.tg__audit_user_role() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform app_private.audit_admin('USER_ROLE_CHANGED', new.id, null, null,
+    jsonb_build_object('previousRole', old.role, 'role', new.role));
+  return new;
+end;
+$$;
+
+comment on function app_private.tg__audit_user_role() is 'Records a role change whoever made it, including the ops CLI, which skips the editor''s guards.';
+
+drop trigger if exists _900_audit_role on app_auth."user";
+create trigger _900_audit_role
+  after update of role on app_auth."user"
+  for each row when (old.role is distinct from new.role)
+  execute function app_private.tg__audit_user_role();

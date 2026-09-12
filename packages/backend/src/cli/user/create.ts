@@ -1,29 +1,39 @@
 import {
+  ConflictError,
+  exclusiveFlagsError,
   isInteractive,
   missingFlagsError,
+  oneOfError,
   parseCliArgs,
   promptSecretTwice,
   promptText,
   readStdin,
+  status,
   UsageError,
 } from '@rblocks/cli-kit'
 
-import type { CreateUserResult } from '../lib/users/create-user.js'
+import { DEFAULT_ROLE, type RoleName, roles } from '#lib/permissions.js'
+import {
+  type CreateUserInput,
+  type CreateUserResult,
+  createVerifiedUser,
+} from '#lib/users/create-user.js'
+import { localPart } from '#lib/users/local-part.js'
 
-import { DEFAULT_ROLE, type RoleName, roles } from '../lib/permissions.js'
-import { localPart } from '../lib/users/local-part.js'
-import { PROG } from './lib/prog.js'
+import { withAuth } from '../lib/db.js'
+import { PROG } from '../lib/prog.js'
 
-const ROLE_NAMES = Object.keys(roles).join(', ')
+const ROLE_NAMES = Object.keys(roles)
 
-export const help = `Usage: ${PROG} create-user [options]
+export const help = `Usage: ${PROG} user create [options]
 
 Create a user with a verified email, role, and password.
 Prompts for missing values when run in an interactive terminal.
+Fails with exit code 3 if the email is already taken, unless --exists-ok is given.
 
 Options:
   --email <email>     Email address used for sign-in
-  --role <role>       One of: ${ROLE_NAMES} (default: ${DEFAULT_ROLE})
+  --role <role>       One of: ${ROLE_NAMES.join(', ')} (default: ${DEFAULT_ROLE})
   --name <name>       Display name (default: email local part)
   --password <value>  Password as argument; prefer --password-stdin.
                       Useful with container args env expansion, e.g.
@@ -34,8 +44,8 @@ Options:
 Requires the full backend environment (database and auth configuration).
 
 Examples:
-  ${PROG} create-user
-  printf '%s' "$PASSWORD" | ${PROG} create-user --email admin@example.com --role admin --password-stdin
+  ${PROG} user create
+  printf '%s' "$PASSWORD" | ${PROG} user create --email admin@example.com --role admin --password-stdin
 `
 
 export interface CreateUserFlags {
@@ -47,11 +57,7 @@ export interface CreateUserFlags {
   existsOk: boolean
 }
 
-interface UserIdentity {
-  email: string
-  role: RoleName
-  name: string
-}
+type UserIdentity = Omit<CreateUserInput, 'password'>
 
 function isRoleName(value: string): value is RoleName {
   return value in roles
@@ -59,9 +65,7 @@ function isRoleName(value: string): value is RoleName {
 
 export function resolveRole(role?: string) {
   const value = role ?? DEFAULT_ROLE
-  if (!isRoleName(value)) {
-    throw new UsageError(`Invalid role "${value}". Valid roles: ${ROLE_NAMES}`)
-  }
+  if (!isRoleName(value)) throw oneOfError('--role', ROLE_NAMES)
   return value
 }
 
@@ -109,15 +113,17 @@ function printResult(
   existsOk: boolean,
 ) {
   if (result.created) {
-    console.log(
+    status(
       `Created user ${identity.email} (${result.userId}) with role ${identity.role}`,
     )
     return
   }
   if (!existsOk) {
-    throw new Error(`User ${identity.email} already exists (${result.userId})`)
+    throw new ConflictError(
+      `User ${identity.email} already exists (${result.userId})`,
+    )
   }
-  console.log(
+  status(
     `User ${identity.email} already exists (${result.userId}); nothing to do`,
   )
 }
@@ -136,7 +142,7 @@ export async function run(argv: string[]) {
   })
 
   if (values.password !== undefined && values['password-stdin']) {
-    throw new UsageError('Use either --password or --password-stdin, not both')
+    throw exclusiveFlagsError(['--password', '--password-stdin'])
   }
 
   const flags: CreateUserFlags = {
@@ -152,18 +158,10 @@ export async function run(argv: string[]) {
   const identity = interactive
     ? await promptIdentity(flags)
     : requiredIdentity(flags)
+  const password = await resolvePassword(flags, interactive)
 
-  const [{ auth }, { authPool }, { createVerifiedUser }] = await Promise.all([
-    import('#lib/auth.js'),
-    import('#pg/pool.js'),
-    import('#lib/users/create-user.js'),
-  ])
-
-  try {
-    const password = await resolvePassword(flags, interactive)
+  await withAuth(async (auth) => {
     const result = await createVerifiedUser(auth, { ...identity, password })
     printResult(result, identity, flags.existsOk)
-  } finally {
-    await authPool.end()
-  }
+  })
 }

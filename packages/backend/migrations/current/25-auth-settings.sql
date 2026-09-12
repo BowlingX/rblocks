@@ -27,6 +27,10 @@ $$;
 
 comment on function app_private.user_is_banned(boolean, timestamptz) is 'Whether a ban is in force right now: set and either permanent or not yet expired.';
 
+-- Function execute is checked against the caller even inside a view, so
+-- `managed_user` needs this granted.
+grant execute on function app_private.user_is_banned(boolean, timestamptz) to ":DB_ROLE_USER";
+
 create or replace function app_private.password_sign_in_blockers() returns app_public.password_sign_in_blocker[]
 language sql stable security definer set search_path = pg_catalog, public as $$
   select array_remove(array[
@@ -165,19 +169,13 @@ begin
       second_factor_required = p_second_factor_required,
       passkey_sign_in_enabled = p_passkey_sign_in_enabled,
       updated_at = now(),
-      updated_by = app_public.current_user_id();
+      updated_by = app_private.actor_user_id();
 
   -- Enrol first, then enforce: otherwise the admin locks themselves out with the save.
   if p_second_factor_required and not app_private.user_has_second_factor(app_public.current_user_id()) then
     raise exception 'Set up a second factor for your own account before requiring one'
       using errcode = 'BL006';
   end if;
-
-  perform app_private.audit_admin('AUTH_SETTINGS_UPDATED', null, null, null,
-    jsonb_build_object(
-      'passwordSignInEnabled', p_password_sign_in_enabled,
-      'secondFactorRequired', p_second_factor_required,
-      'passkeySignInEnabled', p_passkey_sign_in_enabled));
 
   return app_public.current_auth_settings();
 end;
@@ -204,3 +202,28 @@ comment on function app_public.login_options() is 'Sign-in options for the login
 
 grant execute on function app_public.login_options() to ":DB_ROLE_ANON";
 grant execute on function app_public.login_options() to ":DB_ROLE_USER";
+
+
+create or replace function app_private.tg__audit_auth_settings() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform app_private.audit_admin('AUTH_SETTINGS_UPDATED', null, null, null,
+    jsonb_build_object(
+      'passwordSignInEnabled', new.password_sign_in_enabled,
+      'secondFactorRequired', new.second_factor_required,
+      'passkeySignInEnabled', new.passkey_sign_in_enabled));
+  return new;
+end;
+$$;
+
+comment on function app_private.tg__audit_auth_settings() is 'Records a settings change whoever made it, including the ops CLI, which skips the editor''s checks.';
+
+drop trigger if exists _900_audit on app_private.auth_settings;
+create trigger _900_audit
+  after update on app_private.auth_settings
+  for each row when (
+    old.password_sign_in_enabled is distinct from new.password_sign_in_enabled
+    or old.second_factor_required is distinct from new.second_factor_required
+    or old.passkey_sign_in_enabled is distinct from new.passkey_sign_in_enabled
+  )
+  execute function app_private.tg__audit_auth_settings();

@@ -1,5 +1,4 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 import type {
   EditingPresence,
   EditingTarget,
@@ -8,29 +7,17 @@ import type {
 import { NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
 import { z } from 'zod'
 
+import type { RuntimeCheckContext } from '#edit/check-context.js'
 import type { OpProblem } from '#edit/static-checks.js'
 import type { GraphQLClient } from '#graphql/client.js'
-import type { DocumentTypeDescriptor } from '#registry/document-types.js'
-import type { ComponentDescriptor } from '#registry/project-schema.js'
 
 import { applyOp } from '#edit/apply.js'
 import { editingTargetsOf } from '#edit/editing-targets.js'
 import { EditOp, writtenValuesOf } from '#edit/ops.js'
 import { referenceIdsOf } from '#edit/reference-ids.js'
-import {
-  embeddedAssetIds,
-  fetchAssets,
-  type ResolvedAsset,
-} from '#edit/resolve-assets.js'
-import {
-  embeddedLinkRowIds,
-  fetchLinkTargets,
-  type ResolvedLink,
-} from '#edit/resolve-links.js'
-import {
-  resolveSymbolRefs,
-  type SymbolResolutions,
-} from '#edit/resolve-symbols.js'
+import { embeddedAssetIds, fetchAssets } from '#edit/resolve-assets.js'
+import { embeddedLinkRowIds, fetchLinkTargets } from '#edit/resolve-links.js'
+import { resolveSymbolRefs } from '#edit/resolve-symbols.js'
 import { prepareRichTextEdits } from '#edit/richtext-edit.js'
 import { runtimeOpProblems } from '#edit/runtime-checks.js'
 
@@ -62,60 +49,44 @@ export const EditOpsSchema = z
   .min(1)
   .describe('Applied in order, as one transaction.')
 
+const CreatedNodeSchema = z.object({
+  index: z.number().describe('Index of the op that created it.'),
+  id: z.string(),
+  type: z.string(),
+  ref: z
+    .string()
+    .optional()
+    .describe(
+      'The alias the op was given, so a follow-up batch can match it to the real id.',
+    ),
+})
+
+const EditedRichTextSchema = z.object({
+  index: z.number().describe('Index of the op that wrote it.'),
+  node: z.string(),
+  path: z.string(),
+  blocks: z.number().describe('Block count of the field after the edit.'),
+  changed: z.array(z.number()).describe('Final indices written.'),
+})
+
 export const EditOutcomeShape = {
   applied: z.number().describe('Number of ops applied, all or nothing.'),
-  created: z
-    .array(
-      z.object({
-        index: z.number().describe('Index of the op that created it.'),
-        id: z.string(),
-        type: z.string(),
-        ref: z.string().optional().describe('The alias the op was given.'),
-      }),
-    )
-    .optional(),
-  richtext: z
-    .array(
-      z.object({
-        index: z.number().describe('Index of the op that wrote it.'),
-        node: z.string(),
-        path: z.string(),
-        blocks: z.number().describe('Block count of the field after the edit.'),
-        changed: z.array(z.number()).describe('Final indices written.'),
-      }),
-    )
-    .optional(),
+  created: z.array(CreatedNodeSchema).optional(),
+  richtext: z.array(EditedRichTextSchema).optional(),
 }
 
-export interface EditContext {
-  gql: GraphQLClient
-  components: ComponentDescriptor[]
-  schemaRegistry: SchemaRegistry
-  documentTypes: DocumentTypeDescriptor[]
-  documentTypeRegistry: DocumentTypeRegistry
-}
+export type EditResolutions = Pick<
+  RuntimeCheckContext,
+  'symbols' | 'assets' | 'links'
+>
 
-export interface EditResolutions {
-  symbols: SymbolResolutions
-  assets: Map<string, ResolvedAsset>
-  links: Map<string, ResolvedLink>
-}
+export type EditContext = { gql: GraphQLClient } & Omit<
+  RuntimeCheckContext,
+  keyof EditResolutions
+>
 
-export interface CreatedNode {
-  index: number
-  id: string
-  type: string
-  /** Echoed back so a follow-up batch can match an alias to its real id. */
-  ref?: string
-}
-
-export interface EditedRichText {
-  index: number
-  node: string
-  path: string
-  blocks: number
-  changed: number[]
-}
+export type CreatedNode = z.infer<typeof CreatedNodeSchema>
+export type EditedRichText = z.infer<typeof EditedRichTextSchema>
 
 export interface BatchOutcome {
   problems: OpProblem[]

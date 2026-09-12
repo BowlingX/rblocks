@@ -5,15 +5,13 @@ import {
   validateRedirectUris,
 } from '@rblocks/core/auth-actions'
 
-import { APP_CLIENT_SCOPES, MACHINE_CLIENT_SCOPES } from '../oauth-scopes.js'
-import { assertValidScopes } from './create-client.js'
+import type { OauthClientUpdate } from './schema.js'
 
-export interface UpdateOAuthClientInput {
-  name?: string
-  scopes?: string[]
-  redirectUris?: string[]
-  skipConsent?: boolean
-}
+import {
+  APP_CLIENT_SCOPES,
+  assertValidScopes,
+  MACHINE_CLIENT_SCOPES,
+} from '../oauth-scopes.js'
 
 interface ClientRow {
   grant_types: string[] | null
@@ -24,7 +22,7 @@ interface ClientRow {
 export async function updateOauthClient(
   pool: Pool,
   clientId: string,
-  input: UpdateOAuthClientInput,
+  input: OauthClientUpdate,
 ) {
   const { rows } = await pool.query<ClientRow>(
     `select

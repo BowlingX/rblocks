@@ -15,6 +15,11 @@ import type {
   QueryAssetDeliveryArgs,
   QueryAssetPreviewsArgs,
 } from '#gql-types.js'
+import type {
+  AssetDeliveryRow as AssetDeliveryRowType,
+  AssetDeliverySource,
+  AssetPreview,
+} from '#gql-types.js'
 
 import { isReadyImage, toDownloadUrl } from '#lib/assets/delivery.js'
 import { buildImgproxyUrl, isImgproxyConfigured } from '#lib/assets/imgproxy.js'
@@ -29,38 +34,10 @@ import {
   type AssetPreviewRow,
 } from './sql.js'
 
-interface AssetDeliverySourceOut {
-  width: number
-  url: string
-}
-
-interface AssetDeliveryOut {
-  id: string
-  kind: string
-  mimeType: string | null
-  width: number | null
-  height: number | null
-  thumbhash: string | null
-  src: string | null
-  sources: AssetDeliverySourceOut[]
-  downloadUrl: string | null
-  altText: string | null
-  customMetadata: unknown
-  transform: string | null
-}
-
-interface AssetPreviewOut {
-  id: string
-  name: string | null
-  kind: string
-  state: string
-  mimeType: string | null
-  width: number | null
-  height: number | null
-  thumbhash: string | null
-  altText: string | null
-  customMetadata: unknown
-}
+// The rows this resolver returns, as the schema next door declares them.
+type AssetDeliverySourceOut = Omit<AssetDeliverySource, '__typename'>
+type AssetDeliveryOut = Omit<AssetDeliveryRowType, '__typename'>
+type AssetPreviewOut = Omit<AssetPreview, '__typename'>
 
 function buildSources(
   storageKey: string,

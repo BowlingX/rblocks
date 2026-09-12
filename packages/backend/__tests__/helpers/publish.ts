@@ -7,19 +7,30 @@ import { applyPublish } from '#worker/tasks/apply-publish.js'
 import { becomeOwner, becomeUser, openTestClient, withRootDb } from './utils.js'
 import { buildPoolHelpers } from './worker-helpers.js'
 
+function becomePublisher(client: PoolClient) {
+  return becomeUser(
+    client,
+    'pub-user',
+    'pub@test.com',
+    'Publisher',
+    'publisher',
+  )
+}
+
 export async function withPublisher<T>(
   fn: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
   return withRootDb(async (client) => {
-    await becomeUser(
-      client,
-      'pub-user',
-      'pub@test.com',
-      'Publisher',
-      'publisher',
-    )
+    await becomePublisher(client)
     return fn(client)
   })
+}
+
+/** Production reaches the sweep only from a security-definer caller, so a test has to as well. */
+export async function sweepPublishOps(client: PoolClient, publishId: string) {
+  await becomeOwner(client)
+  await client.query('select app_private.cleanup_publish_ops($1)', [publishId])
+  await becomePublisher(client)
 }
 
 /**

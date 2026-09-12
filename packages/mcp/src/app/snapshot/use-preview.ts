@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import type { StaticDocument } from '@rblocks/core/cms/static'
 import type { MessageDescriptor } from 'react-intl'
 
-import type { RenderOrigin, RenderTarget } from '#tools/render/target.js'
+import type {
+  RenderOrigin,
+  RenderTarget,
+  SnapshotResult,
+} from '#tools/render/target.js'
 
 import { RefreshRenderSchema } from '#tools/render/target.js'
 
@@ -19,10 +22,7 @@ const REFRESH_TIMEOUT_MS = 30_000
 
 type Problem = MessageDescriptor | string
 
-export interface PreviewContent {
-  document: StaticDocument
-  deleted: boolean
-}
+export type PreviewContent = SnapshotResult
 
 export interface PreviewState {
   target: RenderTarget

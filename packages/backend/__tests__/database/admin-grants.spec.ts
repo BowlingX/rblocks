@@ -1,0 +1,114 @@
+import { expect, test } from 'vitest'
+
+import { config } from '#config.js'
+
+import { withRootDb } from '../helpers/utils.js'
+
+/**
+ * Every `app_private` routine an API session may call. Adding a name here means
+ * accepting that `app_user` or `app_anon` can call it directly, whatever guards
+ * the surrounding `app_public` entry point applies.
+ */
+const API_REACHABLE = [
+  'add_document_node_impl',
+  'add_document_node_with_id_impl',
+  'add_tree_node_impl',
+  'add_tree_node_with_id_impl',
+  'append_to_current_publish',
+  'apply_publish_content',
+  'apply_tree_op',
+  'apply_unpublish',
+  'assert_asset_linkable',
+  'assert_content_write',
+  'assert_permission',
+  'assert_publisher',
+  'asset_delivery',
+  'asset_previews',
+  'audit_admin',
+  'baseline_variant_id',
+  'begin_asset_upload',
+  'can_read_content',
+  'compose_document_slug_path',
+  'compose_document_slug_prefix',
+  'compose_published_slug_path',
+  'compose_published_slug_prefix',
+  'consume_invite_tokens',
+  'current_actor_json',
+  'delete_tree_node_impl',
+  'ensure_published_folder_ancestors',
+  'expire_asset_upload',
+  'fail_asset_upload',
+  'finish_publish',
+  'get_asset_download_info',
+  'get_asset_render_info',
+  'get_asset_upload_info',
+  'get_or_create_current_publish',
+  'list_pending_publish_ops',
+  'mark_asset_uploaded',
+  'mark_op_applied',
+  'mark_op_failed',
+  'move_document_node_impl',
+  'move_tree_node_impl',
+  'oauth_client_kind',
+  'password_sign_in_blockers',
+  'prefix_conjunction',
+  'prefix_search_query',
+  'recompute_published_subtree',
+  'rename_document_node_slug_impl',
+  'rename_tree_node_slug_impl',
+  'reorder_tree_node_impl',
+  'require_permission',
+  'resolve_default_variant_id',
+  'restore_deleted_node_impl',
+  'retry_asset_processing',
+  'search_normalize',
+  'search_vector',
+  'set_asset_multipart_id',
+  'start_applying_publish',
+  'upsert_identity_provider',
+  'upsert_published_tree_for_document',
+  'user_is_banned',
+  'write_publish_audit',
+]
+
+interface RoutineRow {
+  name: string
+  reachable: boolean
+  public: boolean
+}
+
+/**
+ * `granted` separates a deliberate grant from the execute Postgres hands to
+ * public on every new routine, which `29-private-execute.sql` sweeps away.
+ */
+const ROUTINES = `select
+     p.proname as name,
+     has_function_privilege($1, p.oid, 'execute')
+       or has_function_privilege($2, p.oid, 'execute') as reachable,
+     has_function_privilege('public', p.oid, 'execute') as public
+   from pg_proc p
+   join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'app_private'`
+
+const readRoutines = (client: import('pg').PoolClient) =>
+  client.query<RoutineRow>(ROUTINES, [config.DB_ROLE_USER, config.DB_ROLE_ANON])
+
+test('only the allowlisted app_private routines are reachable from an API session', () =>
+  withRootDb(async (client) => {
+    const { rows } = await readRoutines(client)
+
+    expect(rows.length).toBeGreaterThan(API_REACHABLE.length)
+    expect(
+      rows
+        .filter((row) => row.reachable)
+        .map((row) => row.name)
+        .toSorted(),
+    ).toEqual(API_REACHABLE.toSorted())
+  }))
+
+test('nothing in app_private is left on the public execute default', () =>
+  withRootDb(async (client) => {
+    const { rows } = await readRoutines(client)
+
+    expect(rows.filter((row) => row.public).map((row) => row.name)).toEqual([])
+  }))

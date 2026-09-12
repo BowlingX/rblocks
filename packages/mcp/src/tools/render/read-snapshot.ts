@@ -3,7 +3,6 @@ import { z } from 'zod'
 import type { ToolServer } from '#tools/guard.js'
 
 import { jsonResult } from '#tools/result.js'
-import { StaticDocumentSchema } from '#tools/static-content.js'
 
 import { type SnapshotDeps, componentSnapshot } from './component-snapshot.js'
 import { readDocumentSnapshot } from './document-snapshot.js'
@@ -11,19 +10,11 @@ import {
   type SnapshotArgs,
   type SnapshotResult,
   SnapshotArgsSchema,
+  SnapshotSchema,
 } from './target.js'
 import { registerAppOnlyTool } from './ui-meta.js'
 
 const InputSchema = z.object({ target: SnapshotArgsSchema })
-
-const OutputSchema = z.object({
-  document: StaticDocumentSchema,
-  deleted: z
-    .boolean()
-    .describe(
-      'The document is no longer in any tree; the preview shows retained content.',
-    ),
-})
 
 async function readSnapshot(
   ctx: SnapshotDeps,
@@ -47,7 +38,7 @@ export function registerReadSnapshotTool(
       description:
         'Used by the preview app: returns the document JSON for the `snapshot` a render_document or preview_component answer carries. Large; not for reading.',
       inputSchema: InputSchema,
-      outputSchema: OutputSchema,
+      outputSchema: SnapshotSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (args) =>

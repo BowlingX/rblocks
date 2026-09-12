@@ -3,15 +3,25 @@ create type app_public.oauth_client_kind as enum ('machine', 'app', 'self_regist
 comment on type app_public.oauth_client_kind is '`machine` clients authenticate with their own credentials (client_credentials), `app` clients act on behalf of a consenting user, `self_registered` clients registered themselves dynamically (for example MCP connectors).';
 
 
+create or replace function app_private.oauth_client_kind(
+  p_metadata jsonb,
+  p_grant_types jsonb
+) returns app_public.oauth_client_kind
+language sql immutable as $$
+  select case
+    when not coalesce(p_metadata @> '{"provisioned": true}', false) then 'self_registered'
+    when coalesce(p_grant_types @> '["client_credentials"]', false) then 'machine'
+    else 'app'
+  end::app_public.oauth_client_kind;
+$$;
+
+grant execute on function app_private.oauth_client_kind(jsonb, jsonb) to ":DB_ROLE_USER";
+
 create view app_public.managed_oauth_client as
   select
     c."clientId" as client_id,
     c.name,
-    case
-      when not coalesce(c.metadata @> '{"provisioned": true}', false) then 'self_registered'
-      when coalesce(c."grantTypes" @> '["client_credentials"]', false) then 'machine'
-      else 'app'
-    end::app_public.oauth_client_kind as kind,
+    app_private.oauth_client_kind(c.metadata, c."grantTypes") as kind,
     coalesce(c.disabled, false) as disabled,
     coalesce(array(select jsonb_array_elements_text(c.scopes)), '{}'::text[]) as scopes,
     coalesce(array(select jsonb_array_elements_text(c."grantTypes")), '{}'::text[]) as grant_types,
@@ -97,3 +107,20 @@ $$;
 comment on function app_public.delete_oauth_client(text) is 'Deletes a client together with its tokens and consents. Requires the `user_manage` permission.';
 
 grant execute on function app_public.delete_oauth_client(text) to ":DB_ROLE_USER";
+
+
+create or replace function app_private.tg__audit_oauth_client() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform app_private.audit_admin('OAUTH_CLIENT_CREATED', null, new."clientId", null,
+    jsonb_build_object('kind', app_private.oauth_client_kind(new.metadata, new."grantTypes")));
+  return new;
+end;
+$$;
+
+comment on function app_private.tg__audit_oauth_client() is 'Records every client that appears, whoever created it: an administrator, the ops CLI, or a connector registering itself.';
+
+drop trigger if exists _900_audit on app_auth."oauthClient";
+create trigger _900_audit
+  after insert on app_auth."oauthClient"
+  for each row execute function app_private.tg__audit_oauth_client();

@@ -52,4 +52,11 @@ describe('usage helpers', () => {
     expect(stderr).toHaveBeenLastCalledWith('boom')
     stderr.mockRestore()
   })
+
+  test('reportError prefers the hint the usage error carries', () => {
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {})
+    reportError(new UsageError('bad flag', 'prog sub --help'), 'prog --help')
+    expect(stderr).toHaveBeenLastCalledWith('Run `prog sub --help` for usage.')
+    stderr.mockRestore()
+  })
 })

@@ -189,6 +189,21 @@ describe('identity provider administration', () => {
     )
   })
 
+  test('rejects the provider id reserved for password accounts', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      CreateProvider,
+      adminHeaders,
+      { input: providerInput('credential') },
+    )
+    const [error] = result.errors as Array<{
+      extensions?: { code?: string; fieldErrors?: { path: string }[] }
+    }>
+    expect(error?.extensions?.code).toBe('INVALID_INPUT')
+    expect(error?.extensions?.fieldErrors?.map((e) => e.path)).toEqual([
+      'providerId',
+    ])
+  })
+
   test('the sign-in screen sees enabled providers without a session', async () => {
     const providerId = uniqueId('okta')
     const created = await runAuthenticatedGraphQLQuery(

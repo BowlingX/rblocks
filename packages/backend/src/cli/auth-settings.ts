@@ -1,7 +1,13 @@
-import { parseCliArgs, UsageError } from '@rblocks/cli-kit'
+import { emit, emitJson, parseCliArgs, UsageError } from '@rblocks/cli-kit'
 
 import type { AuthSettings } from '#lib/auth-settings.js'
 
+import {
+  readAuthSettingsReport,
+  updateAuthSettings,
+} from '#lib/auth-settings.js'
+
+import { withAuthPool } from './lib/db.js'
 import { PROG } from './lib/prog.js'
 
 export const help = `Usage: ${PROG} auth-settings [--password-sign-in on|off] [--second-factor on|off] [--passkey-sign-in on|off] [--json]
@@ -73,25 +79,21 @@ const onOff = (value: boolean) => (value ? 'on' : 'off')
 
 export async function run(argv: string[]) {
   const flags = parseAuthSettingsArgs(argv)
-  const [{ authPool }, { readAuthSettingsReport, updateAuthSettings }] =
-    await Promise.all([import('#pg/pool.js'), import('#lib/auth-settings.js')])
-  try {
+  await withAuthPool(async (authPool) => {
     await updateAuthSettings(authPool, flags.patch)
     const report = await readAuthSettingsReport(authPool)
     if (flags.json) {
-      console.log(JSON.stringify(report))
+      emitJson(report)
       return
     }
     const { passwordSignInBlockers: blockers } = report
-    console.log(
+    emit(
       `Password sign-in: ${onOff(report.passwordSignInEnabled)}` +
         (blockers.length > 0
           ? ` (cannot be switched off: ${blockers.join(', ')})`
           : ''),
     )
-    console.log(`Second factor required: ${onOff(report.secondFactorRequired)}`)
-    console.log(`Passkey sign-in: ${onOff(report.passkeySignInEnabled)}`)
-  } finally {
-    await authPool.end()
-  }
+    emit(`Second factor required: ${onOff(report.secondFactorRequired)}`)
+    emit(`Passkey sign-in: ${onOff(report.passkeySignInEnabled)}`)
+  })
 }

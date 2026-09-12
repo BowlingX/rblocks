@@ -75,3 +75,21 @@ export const CLIENT_REGISTRATION_DEFAULT_SCOPES: ProviderScope[] = [
   ASSET_WRITE_SCOPE,
   OFFLINE_ACCESS_SCOPE,
 ]
+
+export function assertValidScopes(
+  scopes: string[],
+  allowedScopes: readonly string[] = MACHINE_CLIENT_SCOPES,
+) {
+  if (scopes.length === 0) {
+    throw new Error(
+      `At least one scope is required. Allowed scopes: ${allowedScopes.join(', ')}`,
+    )
+  }
+  const allowed = new Set<string>(allowedScopes)
+  const invalid = scopes.filter((scope) => !allowed.has(scope))
+  if (invalid.length > 0) {
+    throw new Error(
+      `Invalid scopes: ${invalid.join(', ')}. Allowed scopes: ${allowedScopes.join(', ')}`,
+    )
+  }
+}

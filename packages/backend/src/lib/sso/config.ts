@@ -13,6 +13,8 @@ export const ssoProviderAdditionalFields = {
   updatedAt: { type: 'date', required: false, input: false },
 } satisfies Record<string, DBFieldAttribute>
 
+export const DEFAULT_OIDC_SCOPES = ['openid', 'email', 'profile']
+
 const roleName = z.enum(ROLE_NAMES)
 
 export const roleMappingSchema = z.object({

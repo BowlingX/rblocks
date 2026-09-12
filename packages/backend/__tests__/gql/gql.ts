@@ -14,6 +14,10 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  mutation CliCreateOauthClient($input: OauthClientInput!) {\n    createOauthClient(input: $input) {\n      clientSecret\n      client {\n        clientId\n        kind\n      }\n    }\n  }\n": typeof types.CliCreateOauthClientDocument,
+    "\n  query CliReadOauthClient($clientId: String!) {\n    managedOauthClients(condition: { clientId: $clientId }) {\n      nodes {\n        clientId\n      }\n    }\n  }\n": typeof types.CliReadOauthClientDocument,
+    "\n  mutation CliDeleteOauthClient($clientId: String!) {\n    deleteOauthClient(input: { pClientId: $clientId }) {\n      result\n    }\n  }\n": typeof types.CliDeleteOauthClientDocument,
+    "\n  mutation CliCreateReservedProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        id\n      }\n    }\n  }\n": typeof types.CliCreateReservedProviderDocument,
     "\n  mutation AdminCreateProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        rowId\n        providerId\n        displayName\n        issuer\n        clientId\n        hasClientSecret\n        scopes\n        pkce\n        discoveryEndpoint\n        allowedDomains\n        enabled\n        callbackUrl\n      }\n    }\n  }\n": typeof types.AdminCreateProviderDocument,
     "\n  mutation AdminUpdateProvider(\n    $id: String!\n    $input: IdentityProviderConfigInput!\n  ) {\n    updateIdentityProvider(id: $id, input: $input) {\n      identityProvider {\n        clientId\n        hasClientSecret\n        displayName\n      }\n    }\n  }\n": typeof types.AdminUpdateProviderDocument,
     "\n  query PublicProviders {\n    publicIdentityProviders {\n      nodes {\n        providerId\n        displayName\n      }\n    }\n    loginOptions {\n      passwordSignInEnabled\n    }\n  }\n": typeof types.PublicProvidersDocument,
@@ -135,6 +139,10 @@ type Documents = {
     "\n  query VariantAffectedTags($variantId: UUID!) {\n    documentVariant(rowId: $variantId) {\n      rowId\n      affectedSlugPaths\n      affectedSymbolId\n    }\n  }\n": typeof types.VariantAffectedTagsDocument,
 };
 const documents: Documents = {
+    "\n  mutation CliCreateOauthClient($input: OauthClientInput!) {\n    createOauthClient(input: $input) {\n      clientSecret\n      client {\n        clientId\n        kind\n      }\n    }\n  }\n": types.CliCreateOauthClientDocument,
+    "\n  query CliReadOauthClient($clientId: String!) {\n    managedOauthClients(condition: { clientId: $clientId }) {\n      nodes {\n        clientId\n      }\n    }\n  }\n": types.CliReadOauthClientDocument,
+    "\n  mutation CliDeleteOauthClient($clientId: String!) {\n    deleteOauthClient(input: { pClientId: $clientId }) {\n      result\n    }\n  }\n": types.CliDeleteOauthClientDocument,
+    "\n  mutation CliCreateReservedProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        id\n      }\n    }\n  }\n": types.CliCreateReservedProviderDocument,
     "\n  mutation AdminCreateProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        rowId\n        providerId\n        displayName\n        issuer\n        clientId\n        hasClientSecret\n        scopes\n        pkce\n        discoveryEndpoint\n        allowedDomains\n        enabled\n        callbackUrl\n      }\n    }\n  }\n": types.AdminCreateProviderDocument,
     "\n  mutation AdminUpdateProvider(\n    $id: String!\n    $input: IdentityProviderConfigInput!\n  ) {\n    updateIdentityProvider(id: $id, input: $input) {\n      identityProvider {\n        clientId\n        hasClientSecret\n        displayName\n      }\n    }\n  }\n": types.AdminUpdateProviderDocument,
     "\n  query PublicProviders {\n    publicIdentityProviders {\n      nodes {\n        providerId\n        displayName\n      }\n    }\n    loginOptions {\n      passwordSignInEnabled\n    }\n  }\n": types.PublicProvidersDocument,
@@ -270,6 +278,22 @@ const documents: Documents = {
  */
 export function graphql(source: string): unknown;
 
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CliCreateOauthClient($input: OauthClientInput!) {\n    createOauthClient(input: $input) {\n      clientSecret\n      client {\n        clientId\n        kind\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CliCreateOauthClient($input: OauthClientInput!) {\n    createOauthClient(input: $input) {\n      clientSecret\n      client {\n        clientId\n        kind\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CliReadOauthClient($clientId: String!) {\n    managedOauthClients(condition: { clientId: $clientId }) {\n      nodes {\n        clientId\n      }\n    }\n  }\n"): (typeof documents)["\n  query CliReadOauthClient($clientId: String!) {\n    managedOauthClients(condition: { clientId: $clientId }) {\n      nodes {\n        clientId\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CliDeleteOauthClient($clientId: String!) {\n    deleteOauthClient(input: { pClientId: $clientId }) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation CliDeleteOauthClient($clientId: String!) {\n    deleteOauthClient(input: { pClientId: $clientId }) {\n      result\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CliCreateReservedProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        id\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CliCreateReservedProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        id\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

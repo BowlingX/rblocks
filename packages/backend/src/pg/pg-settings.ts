@@ -185,6 +185,25 @@ export function anonPgSettings(base?: BasePgSettings) {
   return { ...base, role: config.DB_ROLE_ANON }
 }
 
+/** Not a generated user id, so no account can hold it. */
+export const CLI_ACTOR = 'system:cli'
+
+const CLI_ROLE: RoleName = 'admin'
+
+/**
+ * The ops CLI acts with an administrator's permissions under an id that is not a
+ * user account, so its changes are audited as system actions.
+ */
+export function cliPgSettings(base?: BasePgSettings): AppPgSettings {
+  return {
+    ...base,
+    role: config.DB_ROLE_USER,
+    'jwt.claims.user_id': CLI_ACTOR,
+    'jwt.claims.role': CLI_ROLE,
+    'jwt.claims.permissions': appPermissionsForRole(CLI_ROLE).join(' '),
+  }
+}
+
 // The app role without user claims — anon lacks `app_private` schema usage.
 export function servicePgSettings(base?: BasePgSettings) {
   return { ...base, role: config.DB_ROLE_USER }

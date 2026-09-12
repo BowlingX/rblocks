@@ -31,7 +31,7 @@ comment on column app_public.identity_provider.has_client_secret is 'Whether a c
 comment on column app_public.identity_provider.scopes is 'Scopes requested from the provider.';
 comment on column app_public.identity_provider.pkce is 'Whether PKCE is used for the authorization code flow.';
 comment on column app_public.identity_provider.discovery_endpoint is 'OpenID discovery document URL. Null when endpoints were configured by hand.';
-comment on column app_public.identity_provider.created_by is 'Admin who created the provider. Null when that user was deleted.';
+comment on column app_public.identity_provider.created_by is 'Admin who created the provider. Null when the ops CLI created it or when that user was deleted.';
 
 grant select on app_public.identity_provider to ":DB_ROLE_USER";
 
@@ -78,7 +78,7 @@ begin
       (id, issuer, "oidcConfig", "providerId", domain, "displayName", enabled, "allowedDomains", "roleMapping", "createdBy")
     values
       (p_id, p_issuer, v_config::text, p_provider_id, v_domain, p_display_name, p_enabled,
-       to_jsonb(coalesce(p_allowed_domains, '{}'::text[])), p_role_mapping, app_public.current_user_id());
+       to_jsonb(coalesce(p_allowed_domains, '{}'::text[])), p_role_mapping, app_private.actor_user_id());
     perform app_private.audit_admin('IDENTITY_PROVIDER_CREATED', null, null, p_provider_id);
   end if;
 

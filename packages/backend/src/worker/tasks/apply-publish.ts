@@ -1,6 +1,13 @@
 import type { Task } from 'graphile-worker'
 import type { PoolClient } from 'pg'
 
+import type {
+  AuditContentDiff,
+  AuditTreeChange,
+  AuditTreeChanges,
+  PublishTreeKind,
+} from '#gql-types.js'
+
 import { compactYjsBinary } from '#lib/serialize.js'
 
 type Helpers = Parameters<Task<'applyPublish'>>[1]
@@ -8,7 +15,7 @@ type Helpers = Parameters<Task<'applyPublish'>>[1]
 interface PendingOp {
   id: string
   operation: string
-  tree: string
+  tree: PublishTreeKind
   target_id: string
   payload: Record<string, unknown>
 }
@@ -19,27 +26,10 @@ interface AppliedOp extends PendingOp {
   before_published_metadata: unknown
 }
 
-interface ContentDiff {
-  documentId: string
-  before: unknown
-  after: unknown
-  beforeMetadata: unknown
-  afterMetadata: unknown
-}
-
-interface TreeChange {
-  targetId: string
-  tree: string
-  newSlug?: string
-}
-
-interface TreeChangesSummary {
-  add: TreeChange[]
-  move: TreeChange[]
-  renameSlug: TreeChange[]
-  updateMetadata: TreeChange[]
-  delete: TreeChange[]
-}
+// The shapes the audit resolvers read back out of the stored JSON.
+type ContentDiff = Omit<AuditContentDiff, '__typename'>
+type TreeChange = Omit<AuditTreeChange, '__typename'>
+type TreeChangesSummary = Omit<AuditTreeChanges, '__typename'>
 
 export const applyPublish: Task<'applyPublish'> = async (payload, helpers) => {
   const { publishId } = payload

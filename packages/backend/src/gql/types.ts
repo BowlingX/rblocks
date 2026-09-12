@@ -732,7 +732,7 @@ export type AuditAdminDetail = AuditLog & Node & {
   targetProviderId?: Maybe<Scalars['String']['output']>;
   /** The affected user. Null for client, provider and settings actions. */
   targetUserId?: Maybe<Scalars['String']['output']>;
-  /** The user who performed the action. Null for system actions. */
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
   userId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -824,7 +824,7 @@ export type AuditLog = {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   rowId: Scalars['UUID']['output'];
-  /** The user who performed the action. Null for system actions. */
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
   userId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -912,7 +912,7 @@ export type AuditPublishDetail = AuditLog & Node & {
   treeChangesDetail?: Maybe<AuditTreeChanges>;
   /** The user who performed this action. */
   user?: Maybe<UserProfile>;
-  /** The user who performed the action. Null for system actions. */
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
   userId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1001,7 +1001,7 @@ export type AuditTemplateDetail = AuditLog & Node & {
   slugPath?: Maybe<Scalars['String']['output']>;
   /** The user who performed this action. */
   user?: Maybe<UserProfile>;
-  /** The user who performed the action. Null for system actions. */
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
   userId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -2189,7 +2189,7 @@ export type IdentityProvider = Node & {
   /** OAuth client id registered at the provider. */
   clientId?: Maybe<Scalars['String']['output']>;
   createdAt?: Maybe<Scalars['Datetime']['output']>;
-  /** Admin who created the provider. Null when that user was deleted. */
+  /** Admin who created the provider. Null when the ops CLI created it or when that user was deleted. */
   createdBy?: Maybe<Scalars['String']['output']>;
   /** OpenID discovery document URL. Null when endpoints were configured by hand. */
   discoveryEndpoint?: Maybe<Scalars['String']['output']>;

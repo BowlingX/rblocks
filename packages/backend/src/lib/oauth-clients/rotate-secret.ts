@@ -1,7 +1,7 @@
 import type { Pool } from 'pg'
 
+import { generateClientSecret } from '../oauth-ids.js'
 import { hashClientSecret } from '../oauth-secret.js'
-import { generateClientSecret } from './create-client.js'
 
 /** Null when the client does not exist or is a public client without a secret. */
 export async function rotateClientSecret(pool: Pool, clientId: string) {

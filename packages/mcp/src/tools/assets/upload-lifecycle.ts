@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
 
+import { SLUG_PATTERN } from '#tools/slug.js'
 import { ToolError } from '#tools/tool-error.js'
 
 import {
@@ -14,8 +15,6 @@ import {
   FinalizeAssetUploadMutation,
 } from './operations.js'
 import { AssetStateSchema } from './result-schemas.js'
-
-const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9._~-]*[a-z0-9])?$/u
 
 export type ProgressReporter = (message: string) => void
 

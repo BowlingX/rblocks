@@ -4,8 +4,7 @@ import { isPublicRoutableHost } from '@better-auth/core/utils/host'
 import { discoverOIDCConfig } from '@better-auth/sso'
 
 import { config } from '../../config.js'
-
-export const DEFAULT_OIDC_SCOPES = ['openid', 'email', 'profile']
+import { DEFAULT_OIDC_SCOPES } from './config.js'
 
 export interface OidcConfigInput {
   issuer: string

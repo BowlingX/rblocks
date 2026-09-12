@@ -1,12 +1,15 @@
 import { createTreeDataSource } from '#cms/tree-core'
 
-import type { DocumentTreeRowFragment as DocumentTreeRow } from '../../gql/graphql.js'
+import type {
+  DocumentTreeNodeType,
+  DocumentTreeRowFragment as DocumentTreeRow,
+} from '../../gql/graphql.js'
 import type {
   TreeDataSource,
   TreeNode,
 } from '../../ui/tree/tree-data-source.js'
 
-export type DocumentTreeNodeKind = 'document' | 'folder'
+export type DocumentTreeNodeKind = DocumentTreeNodeType
 
 export interface DocumentTreeNode extends TreeNode {
   slug: string | null

@@ -1,14 +1,17 @@
 import { ROLE_NAMES } from '@rblocks/core/auth-actions'
 import { z } from 'zod'
 
-import type { ManagedUserSummaryFragment } from '#gql/graphql.js'
+import type {
+  ManagedUserStatus,
+  ManagedUserSummaryFragment,
+} from '#gql/graphql.js'
 
 export const USER_STATUSES = [
   'active',
   'invited',
   'invite_expired',
   'banned',
-] as const
+] as const satisfies readonly ManagedUserStatus[]
 
 export const UserRoleSchema = z.enum(ROLE_NAMES)
 export const UserStatusSchema = z.enum(USER_STATUSES)

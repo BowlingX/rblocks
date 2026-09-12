@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { becomeAdmin, seedUser } from '../helpers/admin.js'
+import { becomeAdmin, readAdminAudit, seedUser } from '../helpers/admin.js'
 import { becomeUser, withRootDb } from '../helpers/utils.js'
 
 async function seedClient(
@@ -46,6 +46,25 @@ describe('managed_oauth_client', () => {
       await expect(
         client.query('select client_id from app_public.managed_oauth_client'),
       ).rejects.toMatchObject({ code: '42501' })
+    }))
+
+  test('audits every client that appears, registrant included', () =>
+    withRootDb(async (client) => {
+      await seedFixture(client)
+      const audit = await readAdminAudit<{
+        action: string
+        target_client_id: string
+        detail: { kind: string }
+      }>(client, () => becomeAdmin(client))
+      expect(
+        audit
+          .filter((row) => row.action === 'OAUTH_CLIENT_CREATED')
+          .map((row) => [row.target_client_id, row.detail.kind]),
+      ).toEqual([
+        ['machine', 'machine'],
+        ['app', 'app'],
+        ['agent', 'self_registered'],
+      ])
     }))
 
   test('derives the client kind and owner', () =>

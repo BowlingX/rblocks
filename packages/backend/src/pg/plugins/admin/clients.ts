@@ -6,6 +6,7 @@ import type {
   MutationRotateClientSecretArgs,
   MutationUpdateOauthClientArgs,
 } from '#gql-types.js'
+import type { OauthClientSpec } from '#lib/oauth-clients/schema.js'
 
 import {
   createAuthorizationCodeClient,
@@ -16,7 +17,6 @@ import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
 
 import type { TypedFieldArgs } from '../../types.js'
 import type { WithAdmin } from './context.js'
-import type { ValidOauthClientInput } from './validation.js'
 
 import { audit } from './context.js'
 import {
@@ -31,23 +31,11 @@ function asSafeError(error: unknown) {
 
 function createClient(
   pool: Parameters<typeof createClientCredentialsClient>[0],
-  input: ValidOauthClientInput,
+  input: OauthClientSpec,
 ) {
-  const common = {
-    clientId: input.clientId ?? undefined,
-    name: input.name ?? undefined,
-    scopes: input.scopes ?? undefined,
-  }
-  if (input.kind === 'machine') {
-    return createClientCredentialsClient(pool, common)
-  }
-  return createAuthorizationCodeClient(pool, {
-    ...common,
-    redirectUris: input.redirectUris,
-    applicationType: input.applicationType ?? undefined,
-    confidential: input.confidential ?? undefined,
-    skipConsent: input.skipConsent ?? undefined,
-  })
+  return input.kind === 'machine'
+    ? createClientCredentialsClient(pool, input)
+    : createAuthorizationCodeClient(pool, input)
 }
 
 export function clientMutations(withAdmin: WithAdmin) {
@@ -58,7 +46,7 @@ export function clientMutations(withAdmin: WithAdmin) {
     ) {
       return withAdmin(
         fieldArgs.getRaw('input'),
-        async (client, raw, { authPool }) => {
+        async (_client, raw, { authPool }) => {
           const input = validateOauthClientInput(raw)
           const created = await createClient(authPool, input).catch(
             (error: unknown) => {
@@ -73,10 +61,6 @@ export function clientMutations(withAdmin: WithAdmin) {
               },
             )
           }
-          await audit(client, 'OAUTH_CLIENT_CREATED', {
-            clientId: created.clientId,
-            detail: { kind: input.kind },
-          })
           return created
         },
       )
@@ -92,12 +76,11 @@ export function clientMutations(withAdmin: WithAdmin) {
         ),
         async (client, { clientId, input: raw }, { authPool }) => {
           const input = validateOauthClientUpdate(raw)
-          const updated = await updateOauthClient(authPool, clientId, {
-            name: input.name ?? undefined,
-            scopes: input.scopes ?? undefined,
-            redirectUris: input.redirectUris ?? undefined,
-            skipConsent: input.skipConsent ?? undefined,
-          }).catch((error: unknown) => {
+          const updated = await updateOauthClient(
+            authPool,
+            clientId,
+            input,
+          ).catch((error: unknown) => {
             throw asSafeError(error)
           })
           if (!updated) throw new SafeError('OAuth client not found.')

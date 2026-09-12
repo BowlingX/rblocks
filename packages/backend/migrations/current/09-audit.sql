@@ -31,7 +31,7 @@ comment on table app_public.audit_log is E'@interface mode:relational type:entit
 comment on column app_public.audit_log.action is 'The action that was performed.';
 comment on column app_public.audit_log.entity_type is 'The type of entity that was affected.';
 comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`).';
-comment on column app_public.audit_log.user_id is 'The user who performed the action. Null for system actions.';
+comment on column app_public.audit_log.user_id is 'The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session.';
 
 create index audit_log_entity_idx on app_public.audit_log(entity_type, entity_id);
 create index audit_log_user_idx on app_public.audit_log(user_id);

@@ -1,11 +1,15 @@
-import { missingFlagsError, parseCliArgs } from '@rblocks/cli-kit'
+import { missingFlagsError, parseCliArgs, status } from '@rblocks/cli-kit'
 
-import { resolveRole } from './create-user.js'
-import { PROG } from './lib/prog.js'
+import { setUserRoleByEmail } from '#lib/users/set-role.js'
 
-export const help = `Usage: ${PROG} set-role --email <email> --role <role>
+import { withAuthPool } from '../lib/db.js'
+import { PROG } from '../lib/prog.js'
+import { resolveRole } from './create.js'
+
+export const help = `Usage: ${PROG} user set-role --email <email> --role <role>
 
 Change a user's role from the shell, for example to restore an admin.
+This is the recovery path: it skips the self and last-admin checks the editor applies.
 
 Options:
   --email <email>  Email address of the user
@@ -31,17 +35,11 @@ export function parseSetRoleArgs(argv: string[]) {
 
 export async function run(argv: string[]) {
   const { email, role } = parseSetRoleArgs(argv)
-  const [{ authPool }, { setUserRoleByEmail }] = await Promise.all([
-    import('#pg/pool.js'),
-    import('#lib/users/set-role.js'),
-  ])
-  try {
+  await withAuthPool(async (authPool) => {
     const result = await setUserRoleByEmail(authPool, email, role)
     if (!result) throw new Error(`No user with email ${email}`)
-    console.log(
+    status(
       `Changed role of ${email} (${result.userId}) from ${result.previousRole ?? 'none'} to ${role}`,
     )
-  } finally {
-    await authPool.end()
-  }
+  })
 }

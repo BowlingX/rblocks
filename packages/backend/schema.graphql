@@ -1607,7 +1607,9 @@ type IdentityProvider implements Node {
   """
   discoveryEndpoint: String
 
-  """Admin who created the provider. Null when that user was deleted."""
+  """
+  Admin who created the provider. Null when the ops CLI created it or when that user was deleted.
+  """
   createdBy: String
   createdAt: Datetime
   updatedAt: Datetime
@@ -2449,7 +2451,9 @@ interface AuditLog implements Node {
   """
   entityId: UUID!
 
-  """The user who performed the action. Null for system actions."""
+  """
+  The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session.
+  """
   userId: String
   createdAt: Datetime!
 }
@@ -7988,7 +7992,9 @@ type AuditPublishDetail implements Node & AuditLog {
   """
   entityId: UUID!
 
-  """The user who performed the action. Null for system actions."""
+  """
+  The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session.
+  """
   userId: String
   createdAt: Datetime!
 
@@ -8030,7 +8036,9 @@ type AuditTemplateDetail implements Node & AuditLog {
   """
   entityId: UUID!
 
-  """The user who performed the action. Null for system actions."""
+  """
+  The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session.
+  """
   userId: String
   createdAt: Datetime!
 }
@@ -8072,7 +8080,9 @@ type AuditAdminDetail implements Node & AuditLog {
   """
   entityId: UUID!
 
-  """The user who performed the action. Null for system actions."""
+  """
+  The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session.
+  """
   userId: String
   createdAt: Datetime!
 }

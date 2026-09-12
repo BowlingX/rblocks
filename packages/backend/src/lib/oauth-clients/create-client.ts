@@ -1,44 +1,30 @@
 import type { Pool } from 'pg'
 
-import {
-  type ApplicationType,
-  validateRedirectUris,
-} from '@rblocks/core/auth-actions'
-import { randomBytes } from 'node:crypto'
+import { validateRedirectUris } from '@rblocks/core/auth-actions'
 
+import type { AppClientSpec, MachineClientSpec } from './schema.js'
+
+import { generateClientId, generateClientSecret } from '../oauth-ids.js'
 import { OAUTH_RESOURCES } from '../oauth-resources.js'
 import {
   APP_CLIENT_SCOPES,
+  assertValidScopes,
   IDENTITY_SCOPES,
   MACHINE_CLIENT_SCOPES,
 } from '../oauth-scopes.js'
 import { hashClientSecret } from '../oauth-secret.js'
 
-export interface CreateOAuthClientInput {
-  clientId?: string
-  name?: string
-  scopes?: string[]
-  redirectUris?: string[]
+/** The validated client spec, plus what provisioning adds on top of it. */
+export type CreateOAuthClientInput = Omit<MachineClientSpec, 'kind'> & {
+  redirectUris?: string[] | null
+  /** Provisioning supplies its own secret so a repeated run does not rotate it. */
+  clientSecret?: string
   replace?: boolean
 }
 
-export interface CreateOAuthClientResult {
-  clientId: string
-  clientSecret: string
-  created: boolean
-}
-
-export interface CreateAppClientInput {
-  clientId?: string
-  name?: string
-  scopes?: string[]
-  redirectUris: string[]
-  /** Decides the redirect-URI policy: `web` is https-only, `native` allows loopback. */
-  applicationType?: ApplicationType
-  /** A confidential client gets a secret; a public one authenticates with PKCE alone. */
-  confidential?: boolean
-  /** First-party apps may skip the consent screen. */
-  skipConsent?: boolean
+export type CreateAppClientInput = Omit<AppClientSpec, 'kind'> & {
+  /** Provisioning supplies its own secret so a repeated run does not rotate it. */
+  clientSecret?: string
 }
 
 export interface CreateAppClientResult {
@@ -63,32 +49,6 @@ const ON_CONFLICT_REPLACE = `do update set
 
 /** 1.7 stamps nothing that separates a provisioned client from a self-registered one. */
 export const PROVISIONED_METADATA = { provisioned: true } as const
-
-export function generateClientId() {
-  return randomBytes(16).toString('base64url')
-}
-
-export function generateClientSecret() {
-  return randomBytes(32).toString('base64url')
-}
-
-export function assertValidScopes(
-  scopes: string[],
-  allowedScopes: readonly string[] = MACHINE_CLIENT_SCOPES,
-) {
-  if (scopes.length === 0) {
-    throw new Error(
-      `At least one scope is required. Allowed scopes: ${allowedScopes.join(', ')}`,
-    )
-  }
-  const allowed = new Set<string>(allowedScopes)
-  const invalid = scopes.filter((scope) => !allowed.has(scope))
-  if (invalid.length > 0) {
-    throw new Error(
-      `Invalid scopes: ${invalid.join(', ')}. Allowed scopes: ${allowedScopes.join(', ')}`,
-    )
-  }
-}
 
 interface ClientRow {
   clientId: string
@@ -148,7 +108,7 @@ export async function createClientCredentialsClient(
   const scopes = [...(input.scopes ?? MACHINE_CLIENT_SCOPES)]
   assertValidScopes(scopes)
   const clientId = input.clientId ?? generateClientId()
-  const clientSecret = generateClientSecret()
+  const clientSecret = input.clientSecret ?? generateClientSecret()
 
   const created = await insertClient(
     pool,
@@ -188,7 +148,9 @@ export async function createAuthorizationCodeClient(
 
   const confidential = input.confidential ?? true
   const clientId = input.clientId ?? generateClientId()
-  const clientSecret = confidential ? generateClientSecret() : null
+  const clientSecret = confidential
+    ? (input.clientSecret ?? generateClientSecret())
+    : null
 
   const created = await insertClient(pool, {
     clientId,

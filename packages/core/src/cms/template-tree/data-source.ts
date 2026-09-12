@@ -1,9 +1,12 @@
-import type { TemplateTreeRowFragment as TemplateTreeRow } from '#gql/graphql.js'
+import type {
+  TemplateTreeNodeType,
+  TemplateTreeRowFragment as TemplateTreeRow,
+} from '#gql/graphql.js'
 import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
 
 import { createTreeDataSource } from '#cms/tree-core'
 
-export type TemplateTreeNodeKind = 'template' | 'folder'
+export type TemplateTreeNodeKind = TemplateTreeNodeType
 
 export interface TemplateTreeNode extends TreeNode {
   slug: string | null

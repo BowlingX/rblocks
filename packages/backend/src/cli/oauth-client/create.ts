@@ -1,28 +1,34 @@
 import type { ApplicationType } from '@rblocks/core/auth-actions'
+import type { Pool } from 'pg'
 
 import {
   ConflictError,
+  emit,
+  emitJson,
   isInteractive,
+  oneOfError,
   parseCliArgs,
   promptText,
   splitList,
+  status,
   usageError,
 } from '@rblocks/cli-kit'
 
-import {
-  assertValidScopes,
-  createAuthorizationCodeClient,
-  createClientCredentialsClient,
-  generateClientId,
-} from '../lib/oauth-clients/create-client.js'
+import type { CreateAppClientResult } from '#lib/oauth-clients/create-client.js'
+import type { OauthClientSpec } from '#lib/oauth-clients/schema.js'
+
+import { generateClientId } from '#lib/oauth-ids.js'
 import {
   APP_CLIENT_SCOPES,
+  assertValidScopes,
   IDENTITY_SCOPES,
   MACHINE_CLIENT_SCOPES,
-} from '../lib/oauth-scopes.js'
-import { PROG } from './lib/prog.js'
+} from '#lib/oauth-scopes.js'
 
-export const help = `Usage: ${PROG} create-oauth-client [options]
+import { withAuthPool } from '../lib/db.js'
+import { PROG } from '../lib/prog.js'
+
+export const help = `Usage: ${PROG} oauth-client create [options]
 
 Create an OAuth client. A machine client uses the client_credentials grant; an
 app client signs users in through the authorization-code flow and needs at
@@ -43,17 +49,17 @@ Options:
   --json                Print {"clientId","clientSecret"} as JSON on stdout
 
 Status messages go to stderr; only the secret (or JSON) is written to stdout:
-  SECRET=$(${PROG} create-oauth-client --client-id frontend)
+  SECRET=$(${PROG} oauth-client create --client-id frontend)
 
 Requires the full backend environment (database configuration).
 `
 
-export type ClientKind = 'machine' | 'app'
+export type ClientKind = OauthClientSpec['kind']
 
 export function resolveKind(raw?: string): ClientKind {
   if (raw === undefined || raw === 'machine') return 'machine'
   if (raw === 'app') return 'app'
-  throw usageError(new Error('--kind expects "machine" or "app"'))
+  throw oneOfError('--kind', ['machine', 'app'])
 }
 
 export function resolveScopes(raw?: string, kind: ClientKind = 'machine') {
@@ -73,31 +79,27 @@ export function resolveScopes(raw?: string, kind: ClientKind = 'machine') {
 export function resolveApplicationType(raw?: string): ApplicationType {
   if (raw === undefined || raw === 'web') return 'web'
   if (raw === 'native') return 'native'
-  throw usageError(new Error('--application-type expects "web" or "native"'))
+  throw oneOfError('--application-type', ['web', 'native'])
 }
 
-interface ClientResult {
-  clientId: string
-  clientSecret: string | null
-  created: boolean
-}
-
-function printClient(result: ClientResult, scopes: string[], json: boolean) {
-  process.stderr.write(
-    `${result.created ? 'Created' : 'Replaced'} OAuth client ${result.clientId} with scopes ${scopes.join(', ')}\n`,
+function printClient(
+  result: CreateAppClientResult,
+  scopes: string[],
+  json: boolean,
+) {
+  status(
+    `${result.created ? 'Created' : 'Replaced'} OAuth client ${result.clientId} with scopes ${scopes.join(', ')}`,
   )
   if (json) {
-    process.stdout.write(
-      `${JSON.stringify({ clientId: result.clientId, clientSecret: result.clientSecret })}\n`,
-    )
+    emitJson({ clientId: result.clientId, clientSecret: result.clientSecret })
     return
   }
   if (!result.clientSecret) {
-    process.stderr.write('Public client: it authenticates with PKCE alone.\n')
+    status('Public client: it authenticates with PKCE alone.')
     return
   }
-  process.stderr.write('Client secret (shown once, store it now):\n')
-  process.stdout.write(`${result.clientSecret}\n`)
+  status('Client secret (shown once, store it now):')
+  emit(result.clientSecret)
 }
 
 function parseValues(argv: string[]) {
@@ -126,8 +128,14 @@ interface ClientRequest {
   name: string | undefined
   scopes: string[]
   redirectUris: string[]
+  applicationType: ApplicationType
+  confidential: boolean
+  skipConsent: boolean
+  replace: boolean
+  json: boolean
 }
 
+// Resolved before the database is touched, so a bad value is a usage error.
 async function readRequest(values: Values): Promise<ClientRequest> {
   const kind = resolveKind(values.kind)
   const redirectUris = values['redirect-uri'] ?? []
@@ -144,42 +152,47 @@ async function readRequest(values: Values): Promise<ClientRequest> {
     name: values.name,
     scopes: resolveScopes(values.scopes, kind),
     redirectUris,
+    applicationType: resolveApplicationType(values['application-type']),
+    confidential: values.public !== true,
+    skipConsent: values['skip-consent'] === true,
+    replace: values.replace === true,
+    json: values.json === true,
   }
 }
 
-function createClient(
-  authPool: Parameters<typeof createClientCredentialsClient>[0],
-  { kind, ...common }: ClientRequest,
-  values: Values,
-): Promise<ClientResult> {
-  if (kind === 'app') {
+async function createClient(
+  authPool: Pool,
+  request: ClientRequest,
+): Promise<CreateAppClientResult> {
+  // Deferred: the writers reach `config.ts` through the configured OAuth resources.
+  const { createAuthorizationCodeClient, createClientCredentialsClient } =
+    await import('#lib/oauth-clients/create-client.js')
+  const { clientId, name, scopes, redirectUris } = request
+  const common = { clientId, name, scopes, redirectUris }
+  if (request.kind === 'app') {
     return createAuthorizationCodeClient(authPool, {
       ...common,
-      applicationType: resolveApplicationType(values['application-type']),
-      confidential: values.public !== true,
-      skipConsent: values['skip-consent'] === true,
+      applicationType: request.applicationType,
+      confidential: request.confidential,
+      skipConsent: request.skipConsent,
     })
   }
   return createClientCredentialsClient(authPool, {
     ...common,
-    replace: values.replace === true,
+    replace: request.replace,
   })
 }
 
 export async function run(argv: string[]) {
-  const values = parseValues(argv)
-  const request = await readRequest(values)
-  const { authPool } = await import('#pg/pool.js')
+  const request = await readRequest(parseValues(argv))
 
-  try {
-    const result = await createClient(authPool, request, values)
-    if (!result.created && values.replace !== true) {
+  await withAuthPool(async (authPool) => {
+    const result = await createClient(authPool, request)
+    if (!result.created && !request.replace) {
       throw new ConflictError(
         `OAuth client "${result.clientId}" already exists; choose a different --client-id`,
       )
     }
-    printClient(result, request.scopes, values.json === true)
-  } finally {
-    await authPool.end()
-  }
+    printClient(result, request.scopes, request.json)
+  })
 }

@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest'
 
+import { createClientCredentialsClient } from '#lib/oauth-clients/create-client.js'
 import {
   assertValidScopes,
-  createClientCredentialsClient,
-} from '#lib/oauth-clients/create-client.js'
-import { MACHINE_CLIENT_SCOPES, PUBLISH_READ_SCOPE } from '#lib/oauth-scopes.js'
+  MACHINE_CLIENT_SCOPES,
+  PUBLISH_READ_SCOPE,
+} from '#lib/oauth-scopes.js'
 import { hashClientSecret } from '#lib/oauth-secret.js'
 
 import { fetchClientCredentialsToken } from '../helpers/oauth.js'
@@ -13,6 +14,23 @@ import { getAuthPool, getTestApp, setup, uniqueId } from '../helpers/utils.js'
 setup()
 
 describe('createClientCredentialsClient', () => {
+  test('stores a supplied secret instead of generating one', async () => {
+    const clientId = uniqueId('cli-oauth')
+    const clientSecret = 'provisioned-by-the-chart'
+
+    const result = await createClientCredentialsClient(getAuthPool(), {
+      clientId,
+      clientSecret,
+    })
+
+    expect(result.clientSecret).toBe(clientSecret)
+    const { rows } = await getAuthPool().query<{ clientSecret: string }>(
+      `select "clientSecret" from "oauthClient" where "clientId" = $1`,
+      [clientId],
+    )
+    expect(rows[0]?.clientSecret).toBe(await hashClientSecret(clientSecret))
+  })
+
   test('creates a client with hashed secret and machine-to-machine defaults', async () => {
     const clientId = uniqueId('cli-oauth')
 

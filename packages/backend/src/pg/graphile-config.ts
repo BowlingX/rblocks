@@ -8,9 +8,11 @@ import { makePgService } from 'postgraphile/adaptors/pg'
 import { defaultMaskError } from 'postgraphile/grafserv'
 import { PostGraphileAmberPreset } from 'postgraphile/presets/amber'
 
+import type { AppAuthInstance } from '../lib/auth.js'
+import type { AppPgSettings } from './types.js'
+
 import { config } from '../config.js'
 import { resolveAllowedOrigin } from '../lib/allowed-host.js'
-import { type AppAuthInstance, auth } from '../lib/auth.js'
 import {
   FORBIDDEN_CODE,
   FORBIDDEN_MESSAGE,
@@ -37,8 +39,6 @@ import { SubscriptionsPlugin } from './plugins/subscriptions.js'
 import { TsvectorCodecPlugin } from './plugins/tsvector-codec.js'
 import 'postgraphile/grafserv/hono/v4'
 import 'postgraphile/grafserv/node'
-
-import { authPool, pool } from './pool.js'
 
 interface PgLikeError {
   code?: string
@@ -136,7 +136,10 @@ export function createPreset(
   pgPool: Pool,
   authInstance: AppAuthInstance,
   authDbPool: Pool,
+  /** Fixed session for a caller that carries no request, such as the ops CLI. */
+  fixedPgSettings?: AppPgSettings,
 ): GraphileConfig.Preset {
+  const admin = { auth: authInstance, authPool: authDbPool }
   return {
     extends: [PostGraphileAmberPreset, PgSimplifyInflectionPreset],
     plugins: [
@@ -156,6 +159,7 @@ export function createPreset(
         pool: pgPool,
         superuserConnectionString: config.OWNER_DATABASE_URL,
         schemas: ['app_public'],
+        ...(fixedPgSettings ? { pgSettings: () => fixedPgSettings } : {}),
       }),
     ],
     grafserv: {
@@ -169,11 +173,10 @@ export function createPreset(
     grafast: {
       explain: config.GRAPHILE_ENV === 'development',
       async context(requestContext, args) {
-        const headers = getHeaders(requestContext)
-        const admin = { auth: authInstance, authPool: authDbPool }
-        if (!headers) {
-          return { pgSettings: args.contextValue?.pgSettings, ...admin }
-        }
+        // A caller with no request carries its session on the pg service
+        // instead, and setting `pgSettings` here as well collides with it.
+        const headers = fixedPgSettings ? null : getHeaders(requestContext)
+        if (!headers) return admin
         const requestOrigin = getRequestOrigin(requestContext, headers)
         const basePg = args.contextValue?.pgSettings
         const settings =
@@ -187,5 +190,3 @@ export function createPreset(
     },
   }
 }
-
-export const preset = createPreset(pool, auth, authPool)
