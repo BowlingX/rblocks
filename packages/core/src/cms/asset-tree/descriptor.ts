@@ -1,6 +1,15 @@
 import type { AssetTreeRowFragment as AssetTreeRow } from '#gql/graphql.js'
 
-import { defineTreeDescriptor } from '#cms/tree-core'
+import {
+  defineTreeDescriptor,
+  deleteVariables,
+  moveVariables,
+  type OptimisticRowFields,
+  renameVariables,
+  reorderVariables,
+  rowSlugPath,
+  treeRowBase,
+} from '#cms/tree-core'
 import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
 
 import { createAssetTreeDataSource, type AssetTreeNode } from './data-source.js'
@@ -36,41 +45,21 @@ function maskRow<T extends AssetTreeRow>(row: T) {
     : Extract<AssetTreeRowRef, { __typename?: 'AssetNode' }>
 }
 
-function buildOptimisticRow(fields: {
-  rowId: string
-  parentId: string | null
-  slug: string
-  slugPath: string | null
-  orderIndex: string
-  sortPath: string
-  name: string
-  nodeType: string
-  assetId: string | null
-}) {
+function buildOptimisticRow(fields: OptimisticRowFields) {
   if (fields.nodeType === 'folder') {
     return maskRow({
       __typename: 'AssetFolder',
-      rowId: fields.rowId,
-      parentId: fields.parentId,
-      slug: fields.slug,
-      slugPath: fields.slugPath ?? fields.slug,
-      orderIndex: fields.orderIndex,
-      sortPath: fields.sortPath,
-      name: fields.name,
+      ...treeRowBase(fields),
+      slugPath: rowSlugPath(fields),
       nodeType: 'folder',
     })
   }
   return maskRow({
     __typename: 'AssetNode',
-    rowId: fields.rowId,
-    parentId: fields.parentId,
-    slug: fields.slug,
-    slugPath: fields.slugPath ?? fields.slug,
-    orderIndex: fields.orderIndex,
-    sortPath: fields.sortPath,
-    name: fields.name,
+    ...treeRowBase(fields),
+    slugPath: rowSlugPath(fields),
     nodeType: 'asset',
-    assetId: fields.assetId,
+    assetId: fields.documentId,
   })
 }
 
@@ -119,34 +108,27 @@ export const assetTreeDescriptor = defineTreeDescriptor<
   buildAddOptimistic: (fields) => ({
     addAssetNode: {
       __typename: 'AddAssetNodePayload',
-      result: buildOptimisticRow({ ...fields, assetId: fields.documentId }),
+      result: buildOptimisticRow(fields),
     },
   }),
   readAddedRow: (data) =>
     (data?.addAssetNode?.result ?? null) as unknown as AssetTreeRow | null,
-  buildMoveVariables: (nodeId, newParentId, newOrderIndex) => ({
-    nodeId,
-    newParentId,
-    newOrderIndex,
-  }),
+  buildMoveVariables: moveVariables,
   buildMoveOptimistic: (fields) => ({
     moveAssetNode: {
       __typename: 'MoveAssetNodePayload',
-      result: buildOptimisticRow({ ...fields, assetId: fields.documentId }),
+      result: buildOptimisticRow(fields),
     },
   }),
-  buildReorderVariables: (nodeId, newOrderIndex) => ({
-    nodeId,
-    newOrderIndex,
-  }),
-  buildDeleteVariables: (nodeId) => ({ nodeId }),
+  buildReorderVariables: reorderVariables,
+  buildDeleteVariables: deleteVariables,
   buildDeleteOptimistic: (nodeId) => ({
     deleteAssetNode: {
       __typename: 'DeleteAssetNodePayload',
       result: nodeId,
     },
   }),
-  buildRenameVariables: (nodeId, name) => ({ rowId: nodeId, name }),
+  buildRenameVariables: renameVariables,
   buildRenameOptimistic: (row, name) => ({
     renameAssetNodeName: {
       __typename: 'RenameAssetNodeNamePayload',

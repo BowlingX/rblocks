@@ -21,6 +21,20 @@ function pluck<K extends keyof PayloadShape>(key: K) {
   }
 }
 
+interface PayloadSource {
+  get: (key: 'payload') => Parameters<typeof lambda>[0]
+}
+
+/** Field plans reading one payload key each, by their GraphQL field name. */
+function payloadPlans(fields: Record<string, keyof PayloadShape>) {
+  return Object.fromEntries(
+    Object.entries(fields).map(([field, key]) => [
+      field,
+      ($op: PayloadSource) => lambda($op.get('payload'), pluck(key)),
+    ]),
+  )
+}
+
 /** Typed per-op fields derived from the hidden `payload` jsonb. */
 export const PublishOperationExtensionPlugin = extendSchema(
   () => ({
@@ -51,56 +65,27 @@ export const PublishOperationExtensionPlugin = extendSchema(
     `,
     objects: {
       PublishOperationRenameSlug: {
-        plans: {
-          newSlug($op) {
-            return lambda($op.get('payload'), pluck('new_slug'))
-          },
-        },
+        plans: payloadPlans({ newSlug: 'new_slug' }),
       },
       PublishOperationMove: {
-        plans: {
-          newParentId($op) {
-            return lambda($op.get('payload'), pluck('new_parent_id'))
-          },
-          newOrderIndex($op) {
-            return lambda($op.get('payload'), pluck('new_order_index'))
-          },
-        },
+        plans: payloadPlans({
+          newParentId: 'new_parent_id',
+          newOrderIndex: 'new_order_index',
+        }),
       },
       PublishOperationAdd: {
-        plans: {
-          parentId($op) {
-            return lambda($op.get('payload'), pluck('parent_id'))
-          },
-          slug($op) {
-            return lambda($op.get('payload'), pluck('slug'))
-          },
-          name($op) {
-            return lambda($op.get('payload'), pluck('name'))
-          },
-          type($op) {
-            return lambda($op.get('payload'), pluck('type'))
-          },
-          nodeType($op) {
-            return lambda($op.get('payload'), pluck('node_type'))
-          },
-          orderIndex($op) {
-            return lambda($op.get('payload'), pluck('order_index'))
-          },
-          documentId($op) {
-            return lambda($op.get('payload'), pluck('document_id'))
-          },
-        },
+        plans: payloadPlans({
+          parentId: 'parent_id',
+          slug: 'slug',
+          name: 'name',
+          type: 'type',
+          nodeType: 'node_type',
+          orderIndex: 'order_index',
+          documentId: 'document_id',
+        }),
       },
       PublishOperationUpdateMetadata: {
-        plans: {
-          name($op) {
-            return lambda($op.get('payload'), pluck('name'))
-          },
-          type($op) {
-            return lambda($op.get('payload'), pluck('type'))
-          },
-        },
+        plans: payloadPlans({ name: 'name', type: 'type' }),
       },
     },
   }),

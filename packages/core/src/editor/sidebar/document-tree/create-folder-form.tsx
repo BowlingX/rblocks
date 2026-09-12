@@ -1,7 +1,5 @@
 'use client'
 
-import { useCallback } from 'react'
-
 import { useCreateFolder } from '#cms/document-tree'
 
 import type { CreateNodeFormProps } from './create-node-popover.js'
@@ -13,23 +11,14 @@ export interface CreateFolderResult {
   documentTreeRowId: string
 }
 
-export function CreateFolderForm({
-  parentId,
-  onCreated,
-  onCancel,
-}: CreateNodeFormProps<CreateFolderResult>) {
-  const createFolder = useCreateFolder()
-  const handleCreate = useCallback(
-    (input: { name: string; parentId: string | null }) => createFolder(input),
-    [createFolder],
-  )
-
+export function CreateFolderForm(
+  props: CreateNodeFormProps<CreateFolderResult>,
+) {
+  const onCreate = useCreateFolder()
   return (
     <CreateFolderFormBase<CreateFolderResult>
-      parentId={parentId}
-      onCreated={onCreated}
-      onCancel={onCancel}
-      onCreate={handleCreate}
+      {...props}
+      onCreate={onCreate}
       messages={messages}
     />
   )

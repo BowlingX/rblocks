@@ -1,15 +1,16 @@
 import { type ComponentProps, useId } from 'react'
 
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'
-import { cva, type VariantProps } from 'cva'
+import { cva, cx, type VariantProps } from 'cva'
 import { Check, Minus } from 'lucide-react'
 
 import { controlLabel, controlLabelText } from '#ui/form/control-label.js'
+import { controlSurface } from '#ui/form/control-surface.js'
 
 import styles from './styles.module.css'
 
 const checkbox = cva({
-  base: styles['root'],
+  base: cx(controlSurface(), styles['root']),
   variants: {
     size: {
       sm: styles['sm'],

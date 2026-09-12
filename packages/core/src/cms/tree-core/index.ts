@@ -7,6 +7,14 @@ export {
   type TreeRows,
 } from './compute-drop-target.js'
 export { computeSortPath } from './compute-sort-path.js'
+export {
+  deleteVariables,
+  moveVariables,
+  renameVariables,
+  reorderVariables,
+  rowSlugPath,
+  treeRowBase,
+} from './optimistic-row.js'
 export { createTreeDataSource } from './create-tree-data-source.js'
 export {
   requireCreatedRowId,

@@ -20,58 +20,19 @@
     height: 1.25rem;
     padding: 2px;
     border-radius: var(--blocks-radius-full);
-    background-color: var(--blocks-input);
-    cursor: pointer;
+    --control-surface: var(--blocks-input);
+    background-color: var(--control-surface);
     transition: background-color var(--blocks-transition-fast);
 
     &:dir(rtl) {
       --_switch-dir: -1;
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--blocks-ring);
-      outline-offset: 2px;
-    }
-
     &[data-checked] {
       background-color: var(--blocks-primary);
     }
 
-    &[data-disabled] {
-      cursor: not-allowed;
-    }
-
-    &[data-readonly] {
-      cursor: default;
-    }
-
     &:not([data-disabled]):not([data-readonly]) {
-      @media (hover: hover) {
-        &:hover {
-          background-color: color-mix(
-            in oklch,
-            var(--blocks-input),
-            black var(--blocks-hover-mix)
-          );
-        }
-
-        &[data-checked]:hover {
-          background-color: color-mix(
-            in oklch,
-            var(--blocks-primary),
-            white var(--blocks-hover-mix)
-          );
-        }
-      }
-
-      &:active {
-        background-color: color-mix(
-          in oklch,
-          var(--blocks-input),
-          black var(--blocks-active-mix)
-        );
-      }
-
       &[data-checked]:active {
         background-color: color-mix(
           in oklch,

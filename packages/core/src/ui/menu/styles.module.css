@@ -31,19 +31,6 @@
     }
   }
 
-  .item {
-    outline: 0;
-    cursor: default;
-    user-select: none;
-    padding: var(--blocks-spacing-sm) var(--blocks-spacing-lg);
-    display: flex;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--blocks-spacing-lg);
-  }
-
   /* fallow-ignore-next-line css-dead-surface -- consumed via the itemSurface cva `destructive` variant */
   .itemDestructive {
     color: var(--blocks-destructive);
