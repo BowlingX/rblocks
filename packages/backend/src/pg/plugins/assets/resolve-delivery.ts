@@ -20,11 +20,10 @@ import type {
   AssetDeliverySource,
   AssetPreview,
 } from '#gql-types.js'
+import type { TypedFieldArgs } from '#pg/types.js'
 
 import { isReadyImage, toDownloadUrl } from '#lib/assets/delivery.js'
 import { buildImgproxyUrl, isImgproxyConfigured } from '#lib/assets/imgproxy.js'
-
-import type { TypedFieldArgs } from '../../types.js'
 
 import { resolveDeliveryTypeDefs } from './resolve-delivery.typedefs.js'
 import {

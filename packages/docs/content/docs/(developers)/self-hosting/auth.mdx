@@ -41,6 +41,14 @@ Provider sign-in never creates accounts. The identity is matched against existin
 - **Allowed email domains** refuses identities whose email domain is not listed.
 - **Role mapping** reads a claim of the ID token (for example `groups`) and maps its values to roles; the highest matching role wins and the optional default applies when nothing matches. Accounts keep their role when no mapping is configured. The last active admin is never demoted by a mapping.
 
+The same registrations can be made from the shell with [`rblocks identity-provider`](/self-hosting/cli#rblocks-identity-provider), which is how a deployment configures SSO before anyone signs in:
+
+```sh
+printf '%s' "$OKTA_SECRET" | docker compose run --rm -T backend \
+  identity-provider create --provider-id okta --display-name Okta \
+  --issuer https://example.okta.com --client-id 0oa1b2c3 --client-secret-stdin
+```
+
 Users connect and disconnect providers themselves under **Settings › Linked accounts**; the only remaining sign-in method cannot be disconnected.
 
 ## Confirming a sensitive action
@@ -79,7 +87,7 @@ The **OAuth clients** tab lists three kinds of client:
 | `app`             | Authorization-code clients that sign people in.                                              |
 | `self_registered` | Dynamically registered [MCP connectors](/mcp-connectors).                                    |
 
-Admins create the first two kinds, in the editor or with the CLI. Secrets are shown exactly once, at creation or on rotation. Disabling a client refuses its tokens; deleting it also revokes consents, so a connector has to register again. Every client can be edited afterwards, which never touches its secret.
+Admins create the first two kinds, in the editor or with the CLI. Secrets are shown exactly once, at creation or on rotation ([`rblocks oauth-client rotate-secret`](/self-hosting/cli#rblocks-oauth-client-rotate-secret) rotates one from the shell). Disabling a client refuses its tokens; deleting it also revokes consents, so a connector has to register again. Every client can be edited afterwards, which never touches its secret.
 
 ### Machine clients
 

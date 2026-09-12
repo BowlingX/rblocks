@@ -5,7 +5,10 @@ import { context, type Step } from 'postgraphile/grafast'
 
 import type { AuditAction } from '#gql-types.js'
 
-export type AdminServices = Pick<Grafast.Context, 'auth' | 'authPool'>
+export type AdminServices = Pick<Grafast.Context, 'auth' | 'authPool'> & {
+  /** The acting admin, for writes on the auth pool: it carries no session of its own. */
+  actorUserId: string | null
+}
 
 export type AdminAction<TIn, TOut> = (
   client: PgClient,
@@ -25,10 +28,12 @@ export function createWithAdmin(executor: PgExecutor): WithAdmin {
       executor,
       [$input, context()],
       async (client, [input, { auth, authPool }]) => {
-        await client.query({
-          text: "select app_private.assert_permission('user_manage')",
+        const { rows } = await client.query<{ actor: string | null }>({
+          text: `select app_private.assert_permission('user_manage'),
+                        app_public.current_user_id() as actor`,
         })
-        return run(client, input, { auth, authPool })
+        const actorUserId = rows[0]?.actor ?? null
+        return run(client, input, { auth, authPool, actorUserId })
       },
     )
 }

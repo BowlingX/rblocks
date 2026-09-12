@@ -7,12 +7,12 @@ import type {
   MutationCreateIdentityProviderArgs,
   MutationUpdateIdentityProviderArgs,
 } from '#gql-types.js'
+import type { IdentityProviderSpec } from '#lib/sso/schema.js'
+import type { TypedFieldArgs } from '#pg/types.js'
 
 import { buildOidcConfig, clientOidcSettings } from '#lib/sso/oidc-config.js'
 
-import type { TypedFieldArgs } from '../../types.js'
 import type { WithAdmin } from './context.js'
-import type { ValidIdentityProviderInput } from './validation.js'
 
 import { validateIdentityProviderInput } from './validation.js'
 
@@ -24,7 +24,7 @@ interface StoredProvider {
 async function upsertProvider(
   client: PgClient,
   id: string,
-  input: ValidIdentityProviderInput,
+  input: IdentityProviderSpec,
   stored: StoredProvider | null,
 ) {
   const sameIssuer =

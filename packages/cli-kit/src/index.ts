@@ -8,6 +8,7 @@ export {
 export { ConflictError } from './conflict.ts'
 export { emit, emitJson, status } from './output.ts'
 export {
+  definedOnly,
   EXIT_CODES,
   exclusiveFlagsError,
   formatRows,
@@ -15,6 +16,7 @@ export {
   missingFlagsError,
   oneOfError,
   parseCliArgs,
+  parseSwitch,
   reportError,
   splitList,
   UsageError,

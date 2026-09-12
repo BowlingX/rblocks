@@ -51,6 +51,21 @@ export function splitList(value?: string) {
     .filter(Boolean)
 }
 
+/** A flag that reads `on` or `off`; undefined when it was not given. */
+export function parseSwitch(flag: string, raw: string | undefined) {
+  if (raw === undefined) return
+  if (raw !== 'on' && raw !== 'off')
+    throw oneOfError(`--${flag}`, ['on', 'off'])
+  return raw === 'on'
+}
+
+/** Undefined means "not named on the command line", so it must not overwrite a stored value. */
+export function definedOnly<T extends object>(value: T) {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, item]) => item !== undefined),
+  ) as Partial<T>
+}
+
 export function formatRows(rows: readonly (readonly [string, string])[]) {
   const width = Math.max(0, ...rows.map(([left]) => left.length))
   return rows.map(([left, right]) => `  ${left.padEnd(width)}  ${right}`)

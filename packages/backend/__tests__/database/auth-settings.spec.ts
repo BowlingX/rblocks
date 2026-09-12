@@ -163,11 +163,12 @@ describe('auth settings', () => {
         () => becomeAdmin(client),
       )
       expect(audit.map((row) => row.action)).toEqual([
+        'IDENTITY_PROVIDER_CREATED',
         'AUTH_SETTINGS_UPDATED',
         'AUTH_SETTINGS_UPDATED',
         'IDENTITY_PROVIDER_UPDATED',
       ])
-      expect(audit[0]).toMatchObject({
+      expect(audit[1]).toMatchObject({
         detail: { passwordSignInEnabled: false },
         user_id: ADMIN_ID,
       })

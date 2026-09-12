@@ -4,6 +4,7 @@ import type {
   MutationInviteUserArgs,
   MutationResendInviteArgs,
 } from '#gql-types.js'
+import type { TypedFieldArgs } from '#pg/types.js'
 
 import {
   InviteError,
@@ -11,7 +12,6 @@ import {
   resendInvite,
 } from '#lib/users/invite-user.js'
 
-import type { TypedFieldArgs } from '../../types.js'
 import type { WithAdmin } from './context.js'
 
 import { audit } from './context.js'

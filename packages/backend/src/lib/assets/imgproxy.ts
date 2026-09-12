@@ -1,7 +1,7 @@
 import { format, type ImgproxyOptions } from '@rblocks/core/cms/assets'
 import { createHmac } from 'node:crypto'
 
-import { config } from '../../config.js'
+import { config } from '#config.js'
 
 export function isImgproxyConfigured() {
   return Boolean(

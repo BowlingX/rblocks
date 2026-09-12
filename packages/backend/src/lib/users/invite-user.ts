@@ -4,12 +4,13 @@ import { INVITE } from '@rblocks/core/auth-actions'
 import { ErrorCode } from '@rblocks/core/errors'
 import { randomBytes } from 'node:crypto'
 
+import { config } from '#config.js'
+import { withAuthAction } from '#emails/auth-action.js'
+import { enqueueSendEmail } from '#emails/enqueue.js'
+
 import type { AppAuthInstance } from '../auth.js'
 import type { RoleName } from '../permissions.js'
 
-import { config } from '../../config.js'
-import { withAuthAction } from '../../emails/auth-action.js'
-import { enqueueSendEmail } from '../../emails/enqueue.js'
 import { readAuthSettings } from '../auth-settings.js'
 
 export interface InviteUserInput {

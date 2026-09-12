@@ -3,7 +3,8 @@ import type { OIDCConfig } from '@better-auth/sso'
 import { isPublicRoutableHost } from '@better-auth/core/utils/host'
 import { discoverOIDCConfig } from '@better-auth/sso'
 
-import { config } from '../../config.js'
+import { config } from '#config.js'
+
 import { DEFAULT_OIDC_SCOPES } from './config.js'
 
 export interface OidcConfigInput {

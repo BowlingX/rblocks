@@ -118,13 +118,7 @@ comment on table app_private.asset_upload is 'In-flight upload bookkeeping (decl
 
 create index asset_upload_expires_at_idx on app_private.asset_upload (expires_at);
 
-create or replace function app_private.tg__asset_touch() returns trigger as $$
-begin
-  new.updated_at := now();
-  new.updated_by := coalesce(app_public.current_user_id(), new.updated_by);
-  return new;
-end;
-$$ language plpgsql;
+--!include functions/asset-touch.sql
 
 drop trigger if exists _100_touch on app_public.asset;
 create trigger _100_touch

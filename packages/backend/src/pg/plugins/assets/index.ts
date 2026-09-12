@@ -17,6 +17,7 @@ import type {
   MutationSignAssetPartArgs,
   QueryAssetUploadPartsArgs,
 } from '#gql-types.js'
+import type { TypedFieldArgs } from '#pg/types.js'
 
 import { config } from '#config.js'
 import {
@@ -24,8 +25,6 @@ import {
   maxBytesForMime,
   storageUploadContentType,
 } from '#lib/storage/index.js'
-
-import type { TypedFieldArgs } from '../../types.js'
 
 import { assetsTypeDefs } from './assets.typedefs.js'
 import {

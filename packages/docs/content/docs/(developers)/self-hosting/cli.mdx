@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: 'The rblocks ops CLI: migrations, users, roles, login settings and OAuth clients.'
+description: 'The rblocks ops CLI: migrations, users, roles, login settings, OAuth clients and identity providers.'
 ---
 
 The backend image ships the `rblocks` ops CLI. Any container argument other than `server` runs it with the server's environment:
@@ -65,6 +65,53 @@ docker compose run --rm -T backend \
 | `--json`                           | Print `{"clientId","clientSecret"}` on stdout; status messages go to stderr.           |
 
 Exits with code 3 when the client id already exists and `--replace` is not given; secrets are never rotated implicitly.
+
+## `rblocks oauth-client rotate-secret`
+
+Issues a new secret for a machine or confidential app client and invalidates the old one at once. Public clients authenticate with PKCE alone and have none to rotate.
+
+```sh
+SECRET=$(docker compose run --rm -T backend \
+  oauth-client rotate-secret --client-id deploy-hook)
+```
+
+`--json` prints `{"clientId","clientSecret"}` instead. The rotation is recorded in the audit log like one made in the editor.
+
+## `rblocks identity-provider`
+
+Registers the OpenID Connect providers people sign in with. See [Identity providers](/self-hosting/auth#identity-providers) for what the settings mean.
+
+```sh
+printf '%s' "$OKTA_SECRET" | docker compose run --rm -T backend \
+  identity-provider create --provider-id okta --display-name Okta \
+  --issuer https://example.okta.com --client-id 0oa1b2c3 --client-secret-stdin \
+  --allowed-domain example.com
+```
+
+The issuer's discovery document is read once and stored, so a provider on a private network must be listed in `TRUSTED_ORIGINS`. The callback URL to register at the provider is printed on stdout, and `--json` carries it as `callbackUrl` alongside the stored provider. Changing `--issuer` re-reads the document from the new issuer unless `--discovery-endpoint` names one.
+
+| Command              | Meaning                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `create`             | Registers a provider. Exit code 3 when the id exists, unless `--replace` is given.          |
+| `update`             | Changes only the values you name; an omitted secret keeps the stored one.                   |
+| `list`               | Prints every provider with its issuer and whether sign-in through it is enabled (`--json`). |
+| `enable` / `disable` | Offers or hides the provider on the sign-in screen.                                         |
+
+| Option                                              | Meaning                                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `--provider-id <id>`                                | Slug used in the callback URL. Every command but `list` takes it.                                                  |
+| `--display-name <name>`                             | Label on the sign-in button (default: the provider id).                                                            |
+| `--issuer <url>`                                    | OpenID issuer URL.                                                                                                 |
+| `--client-id <id>`                                  | OAuth client id registered at the provider.                                                                        |
+| `--client-secret <value>` / `--client-secret-stdin` | Client secret as an argument or on stdin.                                                                          |
+| `--discovery-endpoint <url>`                        | Discovery document URL, when it is not derived from the issuer.                                                    |
+| `--scopes <scopes>`                                 | Comma-separated (default `openid,email,profile`).                                                                  |
+| `--pkce <on\|off>`                                  | Use PKCE for the authorization code flow (default `on`).                                                           |
+| `--allowed-domain <domain>`                         | Email domain accepted from this provider, repeatable. Pass it once with an empty value to accept any domain again. |
+| `--role-mapping <json>`                             | `{"claim":"groups","map":{"cms-admins":"admin"},"default":"user"}`; an empty value clears it                       |
+| `--enabled <on\|off>`                               | Whether the provider is offered on the sign-in screen.                                                             |
+
+Disabling (or deleting) the last provider an admin could sign in with is refused while password sign-in is off, the same guard the editor applies.
 
 ## `rblocks set-role`
 

@@ -4,6 +4,7 @@ import { graphql } from '#gql/gql.js'
 
 import {
   createTestUser,
+  getAuthPool,
   getTestApp,
   loginTestUser,
   runAuthenticatedGraphQLQuery,
@@ -87,12 +88,29 @@ const ListClients = graphql(`
 `)
 
 let adminHeaders: Headers
+let adminId: string
 
 beforeAll(async () => {
   const admin = await createTestUser(`${uniqueId('admin')}@example.com`)
   await setUserRole(admin.id, 'admin')
+  adminId = admin.id
   adminHeaders = (await loginTestUser(admin.id)).headers
 })
+
+async function clientAudit(clientId: string) {
+  const { rows } = await getAuthPool().query<{
+    action: string
+    user_id: string | null
+  }>(
+    `select al.action, al.user_id
+     from app_public.audit_log al
+     join app_public.audit_admin_detail d on d.audit_id = al.id
+     where d.target_client_id = $1
+     order by al.created_at, al.id`,
+    [clientId],
+  )
+  return rows
+}
 
 async function tokenStatus(clientId: string, clientSecret: string) {
   const response = await getTestApp().request('/api/auth/oauth2/token', {
@@ -169,6 +187,12 @@ describe('OAuth client administration', () => {
     expect(newSecret).not.toBe(oldSecret)
     expect(await tokenStatus(clientId, oldSecret!)).not.toBe(200)
     expect(await tokenStatus(clientId, newSecret!)).toBe(200)
+
+    // The writes run on the auth pool, which carries no session of its own.
+    expect(await clientAudit(clientId)).toEqual([
+      { action: 'OAUTH_CLIENT_CREATED', user_id: adminId },
+      { action: 'OAUTH_CLIENT_SECRET_ROTATED', user_id: adminId },
+    ])
   })
 
   test('disabling stops token issuance and deleting removes the client', async () => {

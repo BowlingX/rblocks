@@ -11,12 +11,16 @@ export const rootSpec: GroupSpec = {
       load: () => import('./migrate.js'),
     },
     user: {
-      description: 'Manage users, roles and invitations',
+      description: 'Manage users and their roles',
       load: () => import('./user/index.js'),
     },
     'oauth-client': {
       description: 'Manage OAuth clients',
       load: () => import('./oauth-client/index.js'),
+    },
+    'identity-provider': {
+      description: 'Manage the identity providers people sign in with',
+      load: () => import('./identity-provider/index.js'),
     },
     'auth-settings': {
       description: 'Show or change login settings (password sign-in on|off)',

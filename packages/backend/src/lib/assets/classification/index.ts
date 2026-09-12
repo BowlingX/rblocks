@@ -1,6 +1,7 @@
+import { config } from '#config.js'
+
 import type { AssetClassifier } from './types.js'
 
-import { config } from '../../../config.js'
 import { AnthropicClassifier } from './anthropic.js'
 
 export type { AssetClassifier, ClassificationResult } from './types.js'

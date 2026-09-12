@@ -1,4 +1,10 @@
-import { emit, emitJson, parseCliArgs, UsageError } from '@rblocks/cli-kit'
+import {
+  definedOnly,
+  emit,
+  emitJson,
+  parseCliArgs,
+  parseSwitch,
+} from '@rblocks/cli-kit'
 
 import type { AuthSettings } from '#lib/auth-settings.js'
 
@@ -30,20 +36,6 @@ Requires the full backend environment (database configuration).
 export interface AuthSettingsFlags {
   patch: Partial<AuthSettings>
   json: boolean
-}
-
-function parseSwitch(flag: string, raw: string | undefined) {
-  if (raw === undefined) return
-  if (raw !== 'on' && raw !== 'off') {
-    throw new UsageError(`--${flag} expects "on" or "off"`)
-  }
-  return raw === 'on'
-}
-
-function definedOnly(patch: Partial<AuthSettings>) {
-  return Object.fromEntries(
-    Object.entries(patch).filter(([, value]) => value !== undefined),
-  )
 }
 
 export function parseAuthSettingsArgs(argv: string[]) {

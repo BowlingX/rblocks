@@ -2,6 +2,7 @@ import type { Pool } from 'pg'
 
 import { validateRedirectUris } from '@rblocks/core/auth-actions'
 
+import type { Queryable } from '../pg-actor.js'
 import type { AppClientSpec, MachineClientSpec } from './schema.js'
 
 import { generateClientId, generateClientSecret } from '../oauth-ids.js'
@@ -13,6 +14,7 @@ import {
   MACHINE_CLIENT_SCOPES,
 } from '../oauth-scopes.js'
 import { hashClientSecret } from '../oauth-secret.js'
+import { withActor } from '../pg-actor.js'
 
 /** The validated client spec, plus what provisioning adds on top of it. */
 export type CreateOAuthClientInput = Omit<MachineClientSpec, 'kind'> & {
@@ -20,11 +22,15 @@ export type CreateOAuthClientInput = Omit<MachineClientSpec, 'kind'> & {
   /** Provisioning supplies its own secret so a repeated run does not rotate it. */
   clientSecret?: string
   replace?: boolean
+  /** Whom the audit trigger records. Null for the ops CLI, which has no account. */
+  actorUserId?: string | null
 }
 
 export type CreateAppClientInput = Omit<AppClientSpec, 'kind'> & {
   /** Provisioning supplies its own secret so a repeated run does not rotate it. */
   clientSecret?: string
+  /** Whom the audit trigger records. Null for the ops CLI, which has no account. */
+  actorUserId?: string | null
 }
 
 export interface CreateAppClientResult {
@@ -64,9 +70,14 @@ interface ClientRow {
   skipConsent: boolean | null
 }
 
-async function insertClient(pool: Pool, row: ClientRow, replace = false) {
-  const { rows } = await pool.query<{ created: boolean }>(
-    `insert into app_auth."oauthClient"
+function insertClient(
+  pool: Pool,
+  row: ClientRow,
+  options: { replace?: boolean; actorUserId?: string | null } = {},
+) {
+  return withActor(pool, options.actorUserId, async (client) => {
+    const { rows } = await client.query<{ created: boolean }>(
+      `insert into app_auth."oauthClient"
        (id, "clientId", "clientSecret", disabled, name,
         "redirectUris", "grantTypes", "tokenEndpointAuthMethod",
         "responseTypes", scopes, "clientCredentialsScopes",
@@ -78,27 +89,28 @@ async function insertClient(pool: Pool, row: ClientRow, replace = false) {
         '["code"]'::jsonb, $7::jsonb, $8::jsonb,
         $9, $10, $11, $12::jsonb,
         now(), now())
-     on conflict ("clientId") ${replace ? ON_CONFLICT_REPLACE : 'do nothing'}
+     on conflict ("clientId") ${options.replace ? ON_CONFLICT_REPLACE : 'do nothing'}
      returning (xmax = 0) as created`,
-    [
-      row.clientId,
-      row.hashedSecret,
-      row.name,
-      JSON.stringify(row.redirectUris),
-      JSON.stringify(row.grantTypes),
-      row.tokenEndpointAuthMethod,
-      JSON.stringify(row.scopes),
-      JSON.stringify(row.clientCredentialsScopes),
-      row.applicationType,
-      row.requirePkce,
-      row.skipConsent,
-      JSON.stringify(PROVISIONED_METADATA),
-    ],
-  )
+      [
+        row.clientId,
+        row.hashedSecret,
+        row.name,
+        JSON.stringify(row.redirectUris),
+        JSON.stringify(row.grantTypes),
+        row.tokenEndpointAuthMethod,
+        JSON.stringify(row.scopes),
+        JSON.stringify(row.clientCredentialsScopes),
+        row.applicationType,
+        row.requirePkce,
+        row.skipConsent,
+        JSON.stringify(PROVISIONED_METADATA),
+      ],
+    )
 
-  await linkConfiguredResources(pool, row.clientId)
+    await linkConfiguredResources(client, row.clientId)
 
-  return rows[0]?.created ?? false
+    return rows[0]?.created ?? false
+  })
 }
 
 export async function createClientCredentialsClient(
@@ -126,7 +138,7 @@ export async function createClientCredentialsClient(
       requirePkce: null,
       skipConsent: null,
     },
-    input.replace,
+    { replace: input.replace, actorUserId: input.actorUserId },
   )
 
   return { clientId, clientSecret, created }
@@ -152,26 +164,33 @@ export async function createAuthorizationCodeClient(
     ? (input.clientSecret ?? generateClientSecret())
     : null
 
-  const created = await insertClient(pool, {
-    clientId,
-    hashedSecret: clientSecret ? await hashClientSecret(clientSecret) : null,
-    name: input.name ?? clientId,
-    redirectUris: [...input.redirectUris],
-    grantTypes: ['authorization_code', 'refresh_token'],
-    tokenEndpointAuthMethod: confidential ? 'client_secret_post' : 'none',
-    scopes,
-    clientCredentialsScopes: [],
-    applicationType,
-    requirePkce: true,
-    skipConsent: input.skipConsent ?? false,
-  })
+  const created = await insertClient(
+    pool,
+    {
+      clientId,
+      hashedSecret: clientSecret ? await hashClientSecret(clientSecret) : null,
+      name: input.name ?? clientId,
+      redirectUris: [...input.redirectUris],
+      grantTypes: ['authorization_code', 'refresh_token'],
+      tokenEndpointAuthMethod: confidential ? 'client_secret_post' : 'none',
+      scopes,
+      clientCredentialsScopes: [],
+      applicationType,
+      requirePkce: true,
+      skipConsent: input.skipConsent ?? false,
+    },
+    { actorUserId: input.actorUserId },
+  )
 
   return { clientId, clientSecret, created }
 }
 
 // The CLI never runs the plugin init that seeds oauthResource, and seedMode is
 // insertOnly, so this must write the rows the provider would have written.
-export async function linkConfiguredResources(pool: Pool, clientId: string) {
+export async function linkConfiguredResources(
+  pool: Queryable,
+  clientId: string,
+) {
   const identifiers = OAUTH_RESOURCES.map((resource) => resource.identifier)
   const names = OAUTH_RESOURCES.map((resource) => resource.name)
 
