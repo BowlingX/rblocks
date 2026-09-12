@@ -1,6 +1,6 @@
 import type { ExternalFieldSelect } from '#schema'
 
-import { focalPointOf, outputSizeOf } from '#cms/assets'
+import { focalPointOf, outputSizeOf } from '#cms/assets/image-options.js'
 
 import type {
   AssetDeliveryRaw,

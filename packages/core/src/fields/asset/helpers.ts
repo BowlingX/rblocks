@@ -1,8 +1,8 @@
 import { pick } from 'es-toolkit/compat'
 
-import type { AssetKind } from '#cms/assets'
+import type { AssetKind } from '#cms/assets/delivery-config.js'
 
-import { assetVariantKey, imageEditOptions } from '#cms/assets'
+import { assetVariantKey, imageEditOptions } from '#cms/assets/image-edit.js'
 
 import type { AssetFieldValue } from './types.js'
 

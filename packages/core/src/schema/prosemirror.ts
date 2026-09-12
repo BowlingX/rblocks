@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react'
 
-import * as Y from 'yjs'
 import { z } from 'zod'
-
-import type { YjsFieldHandler } from './types.js'
 
 /** Minimal ProseMirror mark structure */
 export interface ProseMirrorMark {
@@ -55,9 +52,4 @@ export type RichTextField = ReactNode & { readonly [RichTextBrand]: true }
 declare const ImageBrand: unique symbol
 export type ImageField = { src: string; alt?: string } & {
   readonly [ImageBrand]: true
-}
-
-export const yjsRichTextHandler: YjsFieldHandler<Y.XmlFragment> = {
-  init: () => new Y.XmlFragment(),
-  isMatch: (value): value is Y.XmlFragment => value instanceof Y.XmlFragment,
 }

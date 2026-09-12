@@ -32,6 +32,9 @@ export interface ColorPreset<Value extends string = ColorLikeValue> {
 
 export type ExtractPresetValue<T> = T extends ColorPreset<infer V> ? V : never
 
+/** Names the Y.js structure a field is stored as; the editor's Y.js layer owns the construction. */
+export type YjsFieldType = 'xmlFragment'
+
 export interface YjsFieldHandler<TYjsType = unknown> {
   /** Create the Y.js structure for this field */
   init: () => TYjsType
@@ -53,8 +56,8 @@ export interface BaseFieldMeta extends JsonSchemaAnnotations {
   /** Where the label is placed relative to the control. Defaults to `'side'`. */
   labelPosition?: 'side' | 'top'
   readonly?: boolean
-  /** @internal Y.js-specific initialization and handling; usually left untouched when building fields. */
-  yjs?: YjsFieldHandler
+  /** @internal Y.js-backed field; the editor's Y.js layer builds the structure. */
+  yjs?: YjsFieldType
 }
 
 export interface TextFieldMeta extends BaseFieldMeta {

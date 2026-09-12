@@ -1,4 +1,5 @@
-import type { AssetImageOptions, AssetKind } from '#cms/assets'
+import type { AssetKind } from '#cms/assets/delivery-config.js'
+import type { AssetImageOptions } from '#cms/assets/image-options.js'
 import type { NormPoint } from '#ui/image-editor/image-transform.js'
 
 /**
