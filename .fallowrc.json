@@ -81,5 +81,30 @@
       }
     ]
   },
-  "rules": {}
+  "rules": {},
+  "boundaries": {
+    "zones": [
+      {
+        "name": "static",
+        "patterns": ["packages/core/src/cms/static/**"]
+      },
+      {
+        "name": "editor",
+        "patterns": [
+          "packages/core/src/app/**",
+          "packages/core/src/editor/**",
+          "packages/core/src/sync/**"
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "from": "static",
+        "allow": []
+      }
+    ],
+    "coverage": {
+      "requireAllFiles": false
+    }
+  }
 }

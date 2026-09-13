@@ -7,10 +7,7 @@ import type {
 } from '#schema/types.js'
 
 const handlers: Record<YjsFieldType, YjsFieldHandler> = {
-  xmlFragment: {
-    init: () => new Y.XmlFragment(),
-    isMatch: (value): value is Y.XmlFragment => value instanceof Y.XmlFragment,
-  },
+  xmlFragment: { init: () => new Y.XmlFragment() },
 }
 
 export const yjsFieldHandler = (meta: BaseFieldMeta | undefined) =>

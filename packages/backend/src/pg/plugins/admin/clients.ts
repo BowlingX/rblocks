@@ -1,3 +1,4 @@
+import { RedirectUriError } from '@rblocks/core/auth-actions'
 import { ErrorCode } from '@rblocks/core/errors'
 import { lambda, SafeError, type Step } from 'postgraphile/grafast'
 
@@ -15,6 +16,7 @@ import {
 } from '#lib/oauth-clients/create-client.js'
 import { rotateClientSecret } from '#lib/oauth-clients/rotate-secret.js'
 import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
+import { ScopeError } from '#lib/oauth-scopes.js'
 
 import type { WithAdmin } from './context.js'
 
@@ -24,9 +26,11 @@ import {
   validateOauthClientUpdate,
 } from './validation.js'
 
-/** Creation refuses unknown scopes and malformed redirect URIs with a plain `Error`. */
+/** Only the validation failures are safe to surface; anything else would leak driver internals. */
 function asSafeError(error: unknown) {
-  return error instanceof Error ? new SafeError(error.message) : error
+  return error instanceof ScopeError || error instanceof RedirectUriError
+    ? new SafeError(error.message)
+    : error
 }
 
 function createClient(

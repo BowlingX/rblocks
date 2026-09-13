@@ -5,15 +5,15 @@ import { Suspense, useCallback } from 'react'
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { ViewportPresetId } from '@rblocks/core/ui/viewport-presets'
 
+import { Editor, PresenceAvatars } from '@rblocks/core/editor'
 import {
   LazyPreviewOverlay,
   LazyPreviewTopbarNav,
   LazyPreviewTopbarSelection,
-} from '@rblocks/core/app/routes/preview/lazy.js'
-import { PreviewSlot } from '@rblocks/core/app/routes/preview/preview-slot.jsx'
-import { useOpenPreview } from '@rblocks/core/app/routes/preview/use-open-preview.js'
-import { useIsPreviewRoute } from '@rblocks/core/app/routes/preview/use-preview-mode.js'
-import { Editor, PresenceAvatars } from '@rblocks/core/editor'
+} from '@rblocks/core/internal/app/routes/preview/lazy.js'
+import { PreviewSlot } from '@rblocks/core/internal/app/routes/preview/preview-slot.jsx'
+import { useOpenPreview } from '@rblocks/core/internal/app/routes/preview/use-open-preview.js'
+import { useIsPreviewRoute } from '@rblocks/core/internal/app/routes/preview/use-preview-mode.js'
 import { Menubar, type MenubarMenu } from '@rblocks/core/ui/layout/menubar'
 import { Topbar } from '@rblocks/core/ui/layout/topbar'
 import { Preview } from '@rblocks/core/ui/preview'

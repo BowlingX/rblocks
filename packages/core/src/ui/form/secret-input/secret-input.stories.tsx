@@ -56,6 +56,7 @@ export const IsSet = meta.story({
     await userEvent.click(canvas.getByRole('button', { name: 'Replace' }))
     const input = canvas.getByLabelText('Client secret')
     await expect(input).toHaveValue('')
+    await expect(input).toHaveFocus()
     await userEvent.type(input, 'new-secret')
     await expect(input).toHaveValue('new-secret')
   },

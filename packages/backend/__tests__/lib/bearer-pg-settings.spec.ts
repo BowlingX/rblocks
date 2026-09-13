@@ -1,13 +1,18 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
+import { updateAuthSettings } from '#lib/auth-settings.js'
 import {
   CONTENT_READ_SCOPE,
   MACHINE_CLIENT_SCOPES,
   USER_GRANTABLE_SCOPES,
   USER_MANAGE_SCOPE,
 } from '#lib/auth.js'
-import { bearerPgSettings, SERVICE_ROLE } from '#pg/pg-settings.js'
+import {
+  bearerPgSettings,
+  SECOND_FACTOR_REQUIRED_MESSAGE,
+  SERVICE_ROLE,
+} from '#pg/pg-settings.js'
 
 import {
   createTestOAuthClient,
@@ -90,6 +95,23 @@ describe('machine tokens', () => {
     const settings = await settingsFor(token)
 
     expect(settings?.['jwt.claims.permissions']).not.toContain('content_write')
+  })
+
+  test('keep their permissions while second factor enforcement is on', async () => {
+    const client = await createTestOAuthClient()
+    const { access_token: token } = await fetchClientCredentialsToken(
+      getTestApp(),
+      client,
+    )
+    await updateAuthSettings(getAuthPool(), { secondFactorRequired: true })
+    try {
+      const settings = await settingsFor(token)
+      expect(settings?.['jwt.claims.permissions']).toContain(
+        'content_read_published',
+      )
+    } finally {
+      await updateAuthSettings(getAuthPool(), { secondFactorRequired: false })
+    }
   })
 })
 
@@ -177,6 +199,44 @@ describe('delegated tokens', () => {
     await expect(settingsFor(accessToken)).rejects.toThrow(
       'Invalid or expired access token',
     )
+  })
+
+  test('are accepted again once a temporary ban has expired', async () => {
+    const user = await newUser()
+    const { accessToken } = await delegatedToken(user.id, CONTENT_READ_SCOPE)
+    await getAuthPool().query(
+      `update "user" set banned = true, "banExpires" = now() - interval '1 hour'
+        where id = $1`,
+      [user.id],
+    )
+
+    await expect(settingsFor(accessToken)).resolves.toMatchObject({
+      'jwt.claims.user_id': user.id,
+    })
+  })
+})
+
+describe('second factor enforcement', () => {
+  afterEach(async () => {
+    await updateAuthSettings(getAuthPool(), { secondFactorRequired: false })
+  })
+
+  test('are rejected with the reason until the user enrols', async () => {
+    const user = await newUser()
+    const { accessToken } = await delegatedToken(user.id, CONTENT_READ_SCOPE)
+    await updateAuthSettings(getAuthPool(), { secondFactorRequired: true })
+
+    await expect(settingsFor(accessToken)).rejects.toThrow(
+      SECOND_FACTOR_REQUIRED_MESSAGE,
+    )
+
+    await getAuthPool().query(
+      `update "user" set "twoFactorEnabled" = true where id = $1`,
+      [user.id],
+    )
+    await expect(settingsFor(accessToken)).resolves.toMatchObject({
+      'jwt.claims.permissions': 'content_read',
+    })
   })
 })
 

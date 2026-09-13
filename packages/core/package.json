@@ -55,15 +55,30 @@
       "development": "./src/*.css",
       "default": "./dist/*.css"
     },
-    "./*.js": {
+    "./internal/*.js": {
       "development": "./src/*.ts",
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
     },
-    "./*.jsx": {
+    "./internal/*.jsx": {
       "development": "./src/*.tsx",
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
+    },
+    "./cms/assets/image-options.js": {
+      "development": "./src/cms/assets/image-options.ts",
+      "types": "./dist/cms/assets/image-options.d.ts",
+      "import": "./dist/cms/assets/image-options.js"
+    },
+    "./cms/assets/thumbhash-placeholder.js": {
+      "development": "./src/cms/assets/thumbhash-placeholder.ts",
+      "types": "./dist/cms/assets/thumbhash-placeholder.d.ts",
+      "import": "./dist/cms/assets/thumbhash-placeholder.js"
+    },
+    "./cms/renderer/use-slot-child-count.js": {
+      "development": "./src/cms/renderer/use-slot-child-count.ts",
+      "types": "./dist/cms/renderer/use-slot-child-count.d.ts",
+      "import": "./dist/cms/renderer/use-slot-child-count.js"
     },
     "./*": {
       "development": "./src/*/index.ts",
@@ -91,13 +106,25 @@
     "exports": {
       "./style.css": "./dist/style.css",
       "./*.css": "./dist/*.css",
-      "./*.js": {
+      "./internal/*.js": {
         "types": "./dist/*.d.ts",
         "import": "./dist/*.js"
       },
-      "./*.jsx": {
+      "./internal/*.jsx": {
         "types": "./dist/*.d.ts",
         "import": "./dist/*.js"
+      },
+      "./cms/assets/image-options.js": {
+        "types": "./dist/cms/assets/image-options.d.ts",
+        "import": "./dist/cms/assets/image-options.js"
+      },
+      "./cms/assets/thumbhash-placeholder.js": {
+        "types": "./dist/cms/assets/thumbhash-placeholder.d.ts",
+        "import": "./dist/cms/assets/thumbhash-placeholder.js"
+      },
+      "./cms/renderer/use-slot-child-count.js": {
+        "types": "./dist/cms/renderer/use-slot-child-count.d.ts",
+        "import": "./dist/cms/renderer/use-slot-child-count.js"
       },
       "./*": {
         "types": "./dist/*/index.d.ts",

@@ -38,8 +38,6 @@ export type YjsFieldType = 'xmlFragment'
 export interface YjsFieldHandler<TYjsType = unknown> {
   /** Create the Y.js structure for this field */
   init: () => TYjsType
-  /** Check if a Y.js value matches this field type */
-  isMatch: (value: unknown) => value is TYjsType
 }
 
 /** `label` maps to `title` within a JSONSchema. */
@@ -61,7 +59,7 @@ export interface BaseFieldMeta extends JsonSchemaAnnotations {
 }
 
 export interface TextFieldMeta extends BaseFieldMeta {
-  widget?: 'text' | 'password'
+  widget?: 'text' | 'password' | 'hidden' | 'copy'
   /** Autocomplete hint forwarded to the input element (e.g. `new-password`) */
   autocomplete?: AutoFill
   /** For password fields: a value is already stored, so the input starts as a "replace" affordance. */

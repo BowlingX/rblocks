@@ -572,4 +572,25 @@ describe('componentSchemaToFormSchemaProps', () => {
       expect(uiSchema['name']?.['ui:widget']).toBeUndefined()
     })
   })
+
+  describe('hidden and copy widgets', () => {
+    it('maps widget meta to the rjsf hidden alias and the copy widget', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          rowId: field.string({ widget: 'hidden' }).optional(),
+          token: field.string({ label: 'Token', widget: 'copy' }),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['rowId']).toEqual(
+        expect.objectContaining({ 'ui:widget': 'hidden' }),
+      )
+      expect(uiSchema['token']).toEqual(
+        expect.objectContaining({ 'ui:widget': 'CopyWidget' }),
+      )
+    })
+  })
 })

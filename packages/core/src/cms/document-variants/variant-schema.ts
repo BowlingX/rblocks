@@ -53,7 +53,7 @@ function createVariantItemFields(intl: IntlShape) {
   return withScheduleWindowRule(
     field.object({
       displayName: variantDisplayNameField(intl),
-      rowId: field.string({ label: 'rowId', readonly: true }).optional(),
+      rowId: field.string({ widget: 'hidden' }).optional(),
       ...variantScheduleFields(intl),
     }),
     intl,

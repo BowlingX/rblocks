@@ -28,7 +28,7 @@ import {
   FetchSubtreeQuery,
 } from '@rblocks/core/cms/document-tree'
 import { FetchDocumentVariantsQuery } from '@rblocks/core/cms/document-variants'
-import { FetchPreviewSnapshotQuery } from '@rblocks/core/cms/preview/operations.js'
+import { FetchPreviewSnapshotQuery } from '@rblocks/core/internal/cms/preview/operations.js'
 import {
   AssetPreviewsQuery,
   ResolveLinkTargetsQuery,

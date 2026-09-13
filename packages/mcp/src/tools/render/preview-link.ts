@@ -1,6 +1,6 @@
-import { workspaceBasePath } from '@rblocks/core/app/routes/editor/workspace-path.js'
-import { PREVIEW_SEGMENT } from '@rblocks/core/app/routes/editor/workspace-splat.js'
-import { buildPreviewSearch } from '@rblocks/core/app/routes/preview/preview-search.js'
+import { workspaceBasePath } from '@rblocks/core/internal/app/routes/editor/workspace-path.js'
+import { PREVIEW_SEGMENT } from '@rblocks/core/internal/app/routes/editor/workspace-splat.js'
+import { buildPreviewSearch } from '@rblocks/core/internal/app/routes/preview/preview-search.js'
 
 import { type TreeKind, workspaceKindOf } from '#tools/tree-kind.js'
 

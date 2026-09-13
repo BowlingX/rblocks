@@ -1,6 +1,13 @@
 /// <reference types="msw-storybook-addon/types" />
 import './styles.css'
 import addonPerformance from '@github-ui/storybook-addon-performance-panel'
+import {
+  storyGlobalTypes,
+  storyParameters,
+  withIntl,
+  withMsw,
+  withThemeProvider,
+} from '@rblocks/fixtures/storybook'
 import addonA11y from '@storybook/addon-a11y'
 import addonDocs from '@storybook/addon-docs'
 import addonVitest from '@storybook/addon-vitest'
@@ -9,13 +16,6 @@ import { HttpResponse, http } from 'msw'
 import addonRtl from 'storybook-addon-rtl'
 import { configure } from 'storybook/test'
 
-import {
-  storyGlobalTypes,
-  storyParameters,
-  withIntl,
-  withMsw,
-  withThemeProvider,
-} from '#storybook/preview.story-fixtures.jsx'
 import '#ui/theme/color-schemes/olive.css'
 import '#ui/theme/color-schemes/mauve.css'
 import '#ui/theme/color-schemes/cobalt.css'

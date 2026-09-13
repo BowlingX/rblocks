@@ -1,2 +1,2 @@
 @import '#preamble.css';
-@import '../src/storybook/preview.css';
+@import '@rblocks/fixtures/storybook.css';

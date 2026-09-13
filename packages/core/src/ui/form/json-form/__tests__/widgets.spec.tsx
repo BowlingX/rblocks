@@ -602,4 +602,62 @@ describe('JsonForm Widgets', () => {
       expect(input).toHaveAttribute('autocomplete', 'new-password')
     })
   })
+
+  describe('Hidden Widget', () => {
+    const hiddenSchema: RJSFSchema = {
+      type: 'object',
+      properties: {
+        rowId: { type: 'string', title: 'Row id' },
+        name: { type: 'string', title: 'Name' },
+      },
+    }
+    const hiddenUiSchema: UiSchema = { rowId: { 'ui:widget': 'hidden' } }
+
+    it('renders neither the label nor a visible control', () => {
+      renderJsonForm({
+        schema: hiddenSchema,
+        uiSchema: hiddenUiSchema,
+        formData: { rowId: 'abc', name: 'Visible' },
+      })
+
+      expect(screen.queryByText('Row id')).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Name')).toBeVisible()
+    })
+
+    it('keeps the value in the form data', async () => {
+      const onChange = vi.fn()
+      renderJsonForm({
+        schema: hiddenSchema,
+        uiSchema: hiddenUiSchema,
+        formData: { rowId: 'abc', name: '' },
+        onChange,
+      })
+
+      await userEvent.type(screen.getByLabelText('Name'), 'x')
+      await waitFor(() => {
+        expect(onChange.mock.lastCall?.[0].formData.rowId).toBe('abc')
+      })
+    })
+  })
+
+  describe('Copy Widget', () => {
+    const copySchema: RJSFSchema = {
+      type: 'object',
+      properties: { token: { type: 'string', title: 'Token' } },
+    }
+    const copyUiSchema: UiSchema = { token: { 'ui:widget': 'CopyWidget' } }
+
+    it('renders the value read-only with a copy button', () => {
+      renderJsonForm({
+        schema: copySchema,
+        uiSchema: copyUiSchema,
+        formData: { token: 'secret-value' },
+      })
+
+      const input = screen.getByLabelText('Token')
+      expect(input).toHaveValue('secret-value')
+      expect(input).toHaveAttribute('readonly')
+      expect(screen.getByRole('button', { name: 'Copy' })).toBeVisible()
+    })
+  })
 })

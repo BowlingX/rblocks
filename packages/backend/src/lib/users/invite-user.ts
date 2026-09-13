@@ -103,9 +103,16 @@ export async function inviteUser(
   if (await internalAdapter.findUserByEmail(input.email)) {
     throw userExists()
   }
-  const { user } = await auth.api.createUser({
-    body: { email: input.email, name: input.name, role: input.role },
-  })
+  // Concurrent invites both pass the check above; the loser gets a unique
+  // violation, which reads as the same conflict.
+  const { user } = await auth.api
+    .createUser({
+      body: { email: input.email, name: input.name, role: input.role },
+    })
+    .catch(async (error: unknown) => {
+      if (await internalAdapter.findUserByEmail(input.email)) throw userExists()
+      throw error
+    })
   await sendInvite(auth, pool, user)
   return { userId: user.id }
 }

@@ -67,6 +67,17 @@ export type RoleName = keyof typeof roles
 
 export const DEFAULT_ROLE: RoleName = 'user'
 
+export interface BannableUser {
+  banned?: boolean | null
+  banExpires?: Date | string | null
+}
+
+/** Mirrors `app_private.user_is_banned`: set, and either permanent or not yet expired. */
+export function banInForce({ banned, banExpires }: BannableUser) {
+  if (!banned) return false
+  return !banExpires || new Date(banExpires) > new Date()
+}
+
 export function isRoleName(name: string): name is RoleName {
   return Object.hasOwn(roles, name)
 }

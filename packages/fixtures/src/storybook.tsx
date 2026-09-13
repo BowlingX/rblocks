@@ -1,17 +1,17 @@
 import type { Decorator, definePreview } from '@storybook/react-vite'
 import type { RequestHandler } from 'msw'
 
-import addonMsw from 'msw-storybook-addon'
-import { setupWorker } from 'msw/browser'
-
 import {
   type AppLocale,
   LanguageProviderBase,
   type LocaleModule,
-} from '#app/intl'
-import { deLocaleModule } from '#app/intl/locales/de.js'
-import { enLocaleModule } from '#app/intl/locales/en.js'
-import { ThemeProvider } from '#ui/theme'
+} from '@rblocks/core/app/intl'
+// The public barrel loads locales lazily on purpose; stories need them synchronously.
+import { deLocaleModule } from '@rblocks/core/internal/app/intl/locales/de.js'
+import { enLocaleModule } from '@rblocks/core/internal/app/intl/locales/en.js'
+import { ThemeProvider } from '@rblocks/core/ui/theme'
+import addonMsw from 'msw-storybook-addon'
+import { setupWorker } from 'msw/browser'
 
 type Messages = LocaleModule['messages']
 

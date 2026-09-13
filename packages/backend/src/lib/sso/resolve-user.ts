@@ -4,11 +4,13 @@ import type {
   SSOUserResolutionContext,
   SSOUserResolutionInput,
 } from '@better-auth/sso'
+import type { Pool } from 'pg'
 
 import { SsoSignInError } from '@rblocks/core/auth-actions'
 
 import type { RoleName } from '../permissions.js'
 
+import { banInForce } from '../permissions.js'
 import {
   ROLE_PRECEDENCE,
   type RoleMapping,
@@ -36,15 +38,21 @@ function reject(code: string, message: string): SSOUserResolution {
   return { action: 'reject', code, message }
 }
 
-function isBanned(user: UserRow) {
-  if (!user.banned) return false
-  return !user.banExpires || new Date(user.banExpires) > new Date()
+// Stored as jsonb but read back as a string by the adapter; a corrupt or
+// truncated value must not fail the whole sign-in.
+function parseJson(value: string): unknown {
+  try {
+    return JSON.parse(value)
+  } catch {
+    return null
+  }
 }
 
 function parseDomains(value: ProviderRow['allowedDomains']): string[] {
   if (Array.isArray(value)) return value
-  if (typeof value === 'string' && value.startsWith('[')) {
-    return JSON.parse(value) as string[]
+  if (typeof value === 'string') {
+    const parsed = parseJson(value)
+    return Array.isArray(parsed) ? (parsed as string[]) : []
   }
   return []
 }
@@ -58,7 +66,7 @@ function emailDomainAllowed(email: string, domains: string[]) {
 function parseRoleMapping(value: unknown): RoleMapping | null {
   if (value == null) return null
   const parsed = roleMappingSchema.safeParse(
-    typeof value === 'string' ? JSON.parse(value) : value,
+    typeof value === 'string' ? parseJson(value) : value,
   )
   return parsed.success ? parsed.data : null
 }
@@ -83,16 +91,11 @@ export function mappedRole(
   )
 }
 
-async function otherActiveAdminExists(database: Database, userId: string) {
-  const admins = await database.findMany<UserRow>({
-    model: 'user',
-    where: [{ field: 'role', value: 'admin' }],
-  })
-  return admins.some((admin) => admin.id !== userId && !isBanned(admin))
-}
-
+// `app_private.set_user_role` checks and writes in one transaction, so a
+// concurrent demotion cannot also see "another admin remains"; it raises
+// BL008 instead, which leaves the mapped role unapplied.
 async function applyRoleMapping(
-  database: Database,
+  pool: Pool,
   provider: ProviderRow,
   user: UserRow,
   claims: Record<string, unknown>,
@@ -101,18 +104,11 @@ async function applyRoleMapping(
   if (!mapping) return
   const role = mappedRole(mapping, claims)
   if (!role || role === user.role) return
-  if (
-    user.role === 'admin' &&
-    !(await otherActiveAdminExists(database, user.id))
-  ) {
-    return
-  }
   try {
-    await database.update({
-      model: 'user',
-      where: [{ field: 'id', value: user.id }],
-      update: { role, updatedAt: new Date() },
-    })
+    await pool.query('select app_private.set_user_role($1, $2)', [
+      user.id,
+      role,
+    ])
   } catch (error) {
     console.warn('[sso] role mapping skipped', user.id, error)
   }
@@ -190,7 +186,7 @@ async function admit(
       'Accounts from this email domain cannot sign in through this provider.',
     )
   }
-  if (isBanned(user)) {
+  if (banInForce(user)) {
     return reject(SsoSignInError.UserBanned, 'This account is banned.')
   }
   return { provider, user }
@@ -200,14 +196,16 @@ async function admit(
  * Sign-in only: an identity either links to an invited or existing user or is
  * rejected, so the plugin never creates an account on its own.
  */
-export function createResolveUser(): NonNullable<SSOOptions['resolveUser']> {
+export function createResolveUser(
+  pool: Pool,
+): NonNullable<SSOOptions['resolveUser']> {
   return async (input, { database }) => {
     const claims = verifiedClaims(input)
     const admission = await admit(database, input, claims)
     if ('action' in admission) return admission
     const { provider, user } = admission
 
-    await applyRoleMapping(database, provider, user, claims)
+    await applyRoleMapping(pool, provider, user, claims)
     if (!user.emailVerified && claims['email_verified'] === true) {
       await database.update({
         model: 'user',

@@ -1,12 +1,9 @@
 'use client'
 
-import { useId } from 'react'
-
 import { useIntl } from 'react-intl'
 
 import { Collapsible } from '#ui/collapsible'
 import { CopyField } from '#ui/copy-button'
-import { Field } from '#ui/form/field'
 
 import layout from '../admin-layout.module.css'
 import { messages } from './providers.lang.js'
@@ -28,7 +25,6 @@ export function ProviderEndpoints({
   callbackUrl,
 }: ProviderEndpointsProps) {
   const intl = useIntl()
-  const ids = { discovery: useId(), callback: useId() }
   const discoveryEndpoint = discoveryEndpointOf(issuer)
   if (!discoveryEndpoint && !callbackUrl) return null
   return (
@@ -38,20 +34,16 @@ export function ProviderEndpoints({
       contentClassName={layout['stack']}
     >
       {discoveryEndpoint ? (
-        <Field
+        <CopyField
           label={intl.formatMessage(messages.discoveryEndpoint)}
-          controlId={ids.discovery}
-        >
-          <CopyField id={ids.discovery} value={discoveryEndpoint} />
-        </Field>
+          value={discoveryEndpoint}
+        />
       ) : null}
       {callbackUrl ? (
-        <Field
+        <CopyField
           label={intl.formatMessage(messages.callbackUrl)}
-          controlId={ids.callback}
-        >
-          <CopyField id={ids.callback} value={callbackUrl} />
-        </Field>
+          value={callbackUrl}
+        />
       ) : null}
     </Collapsible>
   )

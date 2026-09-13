@@ -1,7 +1,7 @@
 import type { StaticDocument } from '@rblocks/core/cms/static'
 
-import { resolvePreview } from '@rblocks/core/app/routes/preview/preview-resolution.js'
 import { NODE_TYPE_SLOT } from '@rblocks/core/cms'
+import { resolvePreview } from '@rblocks/core/internal/app/routes/preview/preview-resolution.js'
 
 import type { GraphQLClient } from '#graphql/client.js'
 import type { TreeKind } from '#tools/tree-kind.js'

@@ -1,7 +1,7 @@
 import type { SSOUserResolutionInput } from '@better-auth/sso'
 
 import { SsoSignInError } from '@rblocks/core/auth-actions'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import { createResolveUser, mappedRole } from '#lib/sso/resolve-user.js'
 
@@ -31,6 +31,18 @@ function fakeDatabase(tables: FakeTables) {
     },
   }
   return { database, updates }
+}
+
+function fakePool(error?: Error) {
+  const queries: Array<{ text: string; values: unknown[] }> = []
+  const pool = {
+    query: async (text: string, values: unknown[]) => {
+      queries.push({ text, values })
+      if (error) throw error
+      return { rows: [] }
+    },
+  }
+  return { pool, queries }
 }
 
 function input(overrides: Partial<SSOUserResolutionInput> = {}) {
@@ -72,12 +84,14 @@ const ada = {
 async function resolve(
   tables: FakeTables,
   overrides?: Partial<SSOUserResolutionInput>,
+  roleWriteError?: Error,
 ) {
   const { database, updates } = fakeDatabase(tables)
-  const result = await createResolveUser()(input(overrides), {
+  const { pool, queries } = fakePool(roleWriteError)
+  const result = await createResolveUser(pool as never)(input(overrides), {
     database,
   } as never)
-  return { result, updates }
+  return { result, updates, queries }
 }
 
 describe('resolveUser', () => {
@@ -160,7 +174,7 @@ describe('resolveUser', () => {
   })
 
   test('applies the role mapping on every sign-in', async () => {
-    const { result, updates } = await resolve(
+    const { result, queries } = await resolve(
       {
         ssoProvider: [
           {
@@ -178,13 +192,19 @@ describe('resolveUser', () => {
       } as never,
     )
     expect(result).toMatchObject({ action: 'link' })
-    expect(updates).toEqual([
-      { model: 'user', update: expect.objectContaining({ role: 'publisher' }) },
+    expect(queries).toEqual([
+      {
+        text: 'select app_private.set_user_role($1, $2)',
+        values: ['u1', 'publisher'],
+      },
     ])
   })
 
-  test('never demotes the last active admin through a mapping', async () => {
-    const { updates } = await resolve(
+  // `app_private.set_user_role` raises BL008 rather than demoting the last
+  // active admin; the sign-in itself must still go through.
+  test('signs in when the database refuses the mapped role', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { result, queries } = await resolve(
       {
         ssoProvider: [
           {
@@ -194,9 +214,15 @@ describe('resolveUser', () => {
         ],
         user: [{ ...ada, role: 'admin' }],
       },
-      { verifiedIdTokenClaims: { groups: [] } } as never,
+      {
+        verifiedIdTokenClaims: { email_verified: true, groups: [] },
+      } as never,
+      Object.assign(new Error('At least one active admin must remain'), {
+        code: 'BL008',
+      }),
     )
-    expect(updates).toEqual([])
+    expect(queries).toHaveLength(1)
+    expect(result).toMatchObject({ action: 'link' })
   })
 
   test('marks an invited user verified when the provider asserts the email', async () => {

@@ -80,6 +80,19 @@ $$;
 
 grant execute on function app_private.consume_invite_tokens(text) to ":DB_ROLE_USER";
 
+create or replace function app_private.set_user_role(p_user_id text, p_role app_public.user_role) returns void
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
+begin
+  if p_role <> 'admin' then
+    perform app_private.assert_admin_stays(p_user_id);
+  end if;
+
+  update app_auth."user" set role = p_role::text, "updatedAt" = now() where id = p_user_id;
+end;
+$$;
+
+comment on function app_private.set_user_role(text, app_public.user_role) is 'Writes a role in the same transaction that checks an active admin remains. Callers own the permission check.';
+
 create or replace function app_public.set_user_role(p_user_id text, p_role app_public.user_role) returns app_public.managed_user
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin
@@ -90,11 +103,7 @@ begin
   if not found then
     raise exception 'User not found' using errcode = 'no_data_found';
   end if;
-  if p_role <> 'admin' then
-    perform app_private.assert_admin_stays(p_user_id);
-  end if;
-
-  update app_auth."user" set role = p_role::text, "updatedAt" = now() where id = p_user_id;
+  perform app_private.set_user_role(p_user_id, p_role);
 
   return m from app_public.managed_user m where m.id = p_user_id;
 end;

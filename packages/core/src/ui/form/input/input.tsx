@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useCallback, useRef } from 'react'
+import { type ReactNode, useCallback, useMemo, useRef } from 'react'
 
 import { Input as BaseInput } from '@base-ui/react/input'
 import { cx } from 'cva'
@@ -10,6 +10,7 @@ import { useIntl } from 'react-intl'
 import { fieldSurface, fieldText } from '#ui/form/field-surface.js'
 import { setNativeInputValue } from '#ui/form/set-native-input-value.js'
 import { IconButton } from '#ui/icon-button'
+import { mergeRefs } from '#utils/merge-refs.js'
 
 import { messages } from './input.lang.js'
 import styles from './styles.module.css'
@@ -39,10 +40,12 @@ export function Input({
   onClear,
   value,
   defaultValue,
+  ref,
   ...rest
 }: InputProps) {
   const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
+  const mergedRef = useMemo(() => mergeRefs(inputRef, ref), [ref])
 
   const handleClear = useCallback(() => {
     if (inputRef.current) {
@@ -60,6 +63,7 @@ export function Input({
   if (!startAdornment && !endAdornment && !endAction && !clearable) {
     return (
       <BaseInput
+        ref={mergedRef}
         className={cx(fieldSurface(), fieldText(), styles['input'], className)}
         value={value}
         defaultValue={defaultValue}
@@ -80,7 +84,7 @@ export function Input({
         <div className={styles['startAdornment']}>{startAdornment}</div>
       )}
       <BaseInput
-        ref={inputRef}
+        ref={mergedRef}
         className={cx(
           fieldSurface(),
           fieldText(),

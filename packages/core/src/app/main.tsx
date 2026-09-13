@@ -1,15 +1,16 @@
 'use client'
 
-import { ComponentProps, type ReactNode, lazy, useMemo } from 'react'
+import { ComponentProps, type ReactNode, Suspense, lazy, useMemo } from 'react'
 
 import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import type { LoadMessages } from '#app/intl'
+import type { ServiceWorkerOptions } from '#app/pwa/service-worker-manager.jsx'
 import type { ComponentRegistry, ResolveAction } from '#cms'
-import type { DocumentTypeRegistry } from '#schema'
 
 import '#style.css'
+import type { DocumentTypeRegistry } from '#schema'
 import type { CustomControls } from '#ui/form/json-form'
 
 import { ApolloClientProvider } from '#app/apollo'
@@ -18,7 +19,6 @@ import { ReauthDialog } from '#app/auth/reauth'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { EditorExtensionsProvider } from '#app/editor-extensions.jsx'
 import { LanguageProvider } from '#app/intl/session-language-provider.jsx'
-import { ServiceWorkerManager, type ServiceWorkerOptions } from '#app/pwa'
 import {
   type RegistryInput,
   resolveRegistryInput,
@@ -42,6 +42,12 @@ import { createAssetPreviewsFetch } from '#fields/asset/preview-fetch.js'
 import { CollaborationUrlProvider } from '#sync/collaboration-url.jsx'
 import { ThemeProvider } from '#ui/theme'
 import { Toast, Toaster } from '#ui/toast'
+
+const ServiceWorkerManager = lazy(() =>
+  import('#app/pwa/service-worker-manager.jsx').then((m) => ({
+    default: m.ServiceWorkerManager,
+  })),
+)
 
 const Provider = lazy(() =>
   import('#app/routes.jsx').then((m) => ({ default: m.Provider })),
@@ -199,7 +205,9 @@ export const Main = ({
                   </EditorExtensionsProvider>
                   <Toaster />
                   {serviceWorker ? (
-                    <ServiceWorkerManager {...serviceWorker} />
+                    <Suspense fallback={null}>
+                      <ServiceWorkerManager {...serviceWorker} />
+                    </Suspense>
                   ) : null}
                   <ReauthDialog />
                   <SessionExpired />

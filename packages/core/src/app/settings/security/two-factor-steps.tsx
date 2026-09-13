@@ -1,8 +1,11 @@
 'use client'
 
+import { useCallback } from 'react'
+
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
+import { CopyField, CopyTextButton } from '#ui/copy-button'
 import { Dialog } from '#ui/dialog'
 import { Field } from '#ui/form/field'
 import { OtpInput } from '#ui/form/otp-field'
@@ -35,10 +38,13 @@ export function ScanStep({ totpURI, onNext, onCancel }: ScanStepProps) {
             <TotpQrCode value={totpURI} />
           </div>
           {secret && (
-            <p className={layout['emptyText']}>
-              <FormattedMessage defaultMessage="Can’t scan? Enter this secret manually:" />{' '}
-              <code className={styles['secret']}>{secret}</code>
-            </p>
+            <CopyField
+              labelPosition="top"
+              label={
+                <FormattedMessage defaultMessage="Can’t scan? Enter this secret manually:" />
+              }
+              value={secret}
+            />
           )}
         </div>
       </Dialog.Body>
@@ -110,11 +116,11 @@ export function VerifyStep({
 
 interface DoneStepProps {
   backupCodes: string[]
-  onCopy: () => void
   onClose: () => void
 }
 
-export function DoneStep({ backupCodes, onCopy, onClose }: DoneStepProps) {
+export function DoneStep({ backupCodes, onClose }: DoneStepProps) {
+  const codes = useCallback(() => backupCodes.join('\n'), [backupCodes])
   return (
     <>
       <Dialog.Body>
@@ -130,9 +136,9 @@ export function DoneStep({ backupCodes, onCopy, onClose }: DoneStepProps) {
             ))}
           </ul>
           <div>
-            <Button type="button" variant="ghost" size="sm" onClick={onCopy}>
+            <CopyTextButton variant="ghost" size="sm" value={codes}>
               <FormattedMessage defaultMessage="Copy codes" />
-            </Button>
+            </CopyTextButton>
           </div>
         </div>
       </Dialog.Body>

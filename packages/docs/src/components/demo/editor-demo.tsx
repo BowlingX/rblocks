@@ -3,14 +3,14 @@
 import { useMemo, useState } from 'react'
 
 import { LanguageProviderBase } from '@rblocks/core/app/intl'
-import { PreviewShellProvider } from '@rblocks/core/app/routes/preview/preview-shell-provider.jsx'
 import { AppSkeleton } from '@rblocks/core/app/ui/app-skeleton'
+import { createPageDocument } from '@rblocks/core/cms'
+import { RoomVirtualizer } from '@rblocks/core/editor/virtual-room'
+import { PreviewShellProvider } from '@rblocks/core/internal/app/routes/preview/preview-shell-provider.jsx'
 import {
   type WorkspaceConfigValue,
   WorkspaceConfigProvider,
-} from '@rblocks/core/app/workspace-config.jsx'
-import { createPageDocument } from '@rblocks/core/cms'
-import { RoomVirtualizer } from '@rblocks/core/editor/virtual-room'
+} from '@rblocks/core/internal/app/workspace-config.jsx'
 import { Logo } from '@rblocks/core/ui/layout/logo'
 import { type MenubarMenu } from '@rblocks/core/ui/layout/menubar'
 import { ThemeProvider } from '@rblocks/core/ui/theme'

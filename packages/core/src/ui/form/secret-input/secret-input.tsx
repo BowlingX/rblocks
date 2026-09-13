@@ -1,9 +1,9 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { cx } from 'cva'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Pencil } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
@@ -31,11 +31,16 @@ export function SecretInput({
   ...rest
 }: SecretInputProps) {
   const intl = useIntl()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [revealed, setRevealed] = useState(false)
   const [replacing, setReplacing] = useState(false)
 
   const toggle = useCallback(() => setRevealed((value) => !value), [])
   const replace = useCallback(() => setReplacing(true), [])
+
+  useEffect(() => {
+    if (replacing) inputRef.current?.focus()
+  }, [replacing])
 
   if (isSet && !replacing) {
     return (
@@ -51,6 +56,7 @@ export function SecretInput({
             variant="ghost"
             size="sm"
             disabled={disabled}
+            startIcon={<Pencil />}
             onClick={replace}
           >
             {intl.formatMessage(messages.replace)}
@@ -63,6 +69,7 @@ export function SecretInput({
   return (
     <Input
       {...rest}
+      ref={inputRef}
       className={className}
       clearable={clearable}
       onClear={onClear}

@@ -97,6 +97,9 @@ export async function startProviderReauth(
   providerId: string,
   expectedUserId: string | undefined,
 ): Promise<ProviderReauthOutcome> {
+  // Without a known user the identity check below can only fail, so do not
+  // send anyone through the provider popup first.
+  if (!expectedUserId) return { status: 'failed', error: null }
   if (activePopup && !activePopup.closed) {
     activePopup.focus()
     return { status: 'busy' }

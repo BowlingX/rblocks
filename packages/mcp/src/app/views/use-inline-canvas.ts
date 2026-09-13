@@ -7,8 +7,8 @@ import type { InfiniteCanvasRef } from '@rblocks/core/ui/canvas'
 import {
   type Size,
   useContainerSize,
-} from '@rblocks/core/ui/shared/use-container-size.js'
-import { useContentHeight } from '@rblocks/core/ui/shared/use-content-height.js'
+} from '@rblocks/core/internal/ui/shared/use-container-size.js'
+import { useContentHeight } from '@rblocks/core/internal/ui/shared/use-content-height.js'
 import { isEqual } from 'es-toolkit'
 
 import { useHostLink, useHostSignals } from '../bridge/host-provider.js'

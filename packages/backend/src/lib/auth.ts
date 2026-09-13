@@ -210,7 +210,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
         clientPrivileges: ({ user, action }) =>
           action === 'create' || canManageUsers(user?.['role']),
       }),
-      createSsoPlugin(),
+      createSsoPlugin(pool),
       ...(config.CIMD_ENABLED
         ? [
             cimd({

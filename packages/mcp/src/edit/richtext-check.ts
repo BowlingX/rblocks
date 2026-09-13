@@ -1,5 +1,5 @@
-import { assetImageOptionsSchema } from '@rblocks/core/cms/assets/image-options-schema.js'
 import { ASSET_ALT_MAX_LENGTH } from '@rblocks/core/fields'
+import { assetImageOptionsSchema } from '@rblocks/core/internal/cms/assets/image-options-schema.js'
 import {
   ASSET_NODE_NAME,
   buildFieldPmSchema,

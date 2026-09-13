@@ -22,8 +22,13 @@ export function Provider({
   )
 }
 
+/** Null outside a `Toast.Provider`, for primitives that must work standalone. */
+export function useOptionalToast() {
+  return use(ToastManagerContext)
+}
+
 export function useToast() {
-  const manager = use(ToastManagerContext)
+  const manager = useOptionalToast()
   if (!manager) {
     throw new Error('useToast must be used within a Toast.Provider')
   }

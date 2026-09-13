@@ -94,23 +94,6 @@ export function TwoFactorWizard({
     [authClient, intl],
   )
 
-  const copyBackupCodes = useCallback(() => {
-    if (step.id !== 'done') return
-    const codes = step.backupCodes.join('\n')
-    const run = async () => {
-      try {
-        await navigator.clipboard.writeText(codes)
-        toast.add({ title: intl.formatMessage(messages.backupCodesCopied) })
-      } catch {
-        toast.add({
-          title: intl.formatMessage(messages.copyFailed),
-          type: 'error',
-        })
-      }
-    }
-    void run()
-  }, [intl, step, toast])
-
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Window
@@ -171,11 +154,7 @@ export function TwoFactorWizard({
           />
         )}
         {step.id === 'done' && (
-          <DoneStep
-            backupCodes={step.backupCodes}
-            onCopy={copyBackupCodes}
-            onClose={close}
-          />
+          <DoneStep backupCodes={step.backupCodes} onClose={close} />
         )}
       </Dialog.Window>
     </Dialog.Root>

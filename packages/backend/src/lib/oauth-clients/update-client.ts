@@ -41,9 +41,11 @@ export async function updateOauthClient(
       isMachine ? MACHINE_CLIENT_SCOPES : APP_CLIENT_SCOPES,
     )
   }
-  if (input.redirectUris && !isMachine) {
+  // A machine client has no redirect URIs, so unvalidated ones are never stored.
+  const redirectUris = isMachine ? undefined : input.redirectUris
+  if (redirectUris) {
     validateRedirectUris(
-      input.redirectUris,
+      redirectUris,
       (existing.application_type as ApplicationType | null) ?? 'web',
     )
   }
@@ -64,7 +66,7 @@ export async function updateOauthClient(
       input.name ?? null,
       input.scopes ? JSON.stringify(input.scopes) : null,
       isMachine,
-      input.redirectUris ? JSON.stringify(input.redirectUris) : null,
+      redirectUris ? JSON.stringify(redirectUris) : null,
       input.skipConsent ?? null,
     ],
   )

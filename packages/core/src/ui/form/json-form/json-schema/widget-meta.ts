@@ -67,6 +67,13 @@ export function applyWidgetMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
     case 'password':
       uiSchema['ui:widget'] = 'password'
       return 'continue'
+    case 'hidden':
+      // rjsf resolves this to its built-in HiddenWidget and suppresses the row.
+      uiSchema['ui:widget'] = 'hidden'
+      return 'terminal'
+    case 'copy':
+      uiSchema['ui:widget'] = 'CopyWidget'
+      return 'continue'
     case 'combobox':
       uiSchema['ui:widget'] = 'ComboboxWidget'
       return 'continue'

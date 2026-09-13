@@ -18,7 +18,7 @@
       cursor: default;
     }
 
-    &:not([data-disabled]):not([data-readonly]) {
+    &:not([data-disabled], [data-readonly]) {
       @media (hover: hover) {
         &:hover {
           background-color: color-mix(

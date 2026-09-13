@@ -5,7 +5,7 @@ import type { ServiceWorkerOptions } from '@rblocks/core/app'
 import type { ResolveAction } from '@rblocks/core/cms'
 import type { Metadata } from 'next'
 
-import { ReauthPopupCallback } from '@rblocks/core/app/auth/sso/reauth-popup-callback.jsx'
+import { ReauthPopupCallback } from '@rblocks/core/internal/app/auth/sso/reauth-popup-callback.jsx'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 

@@ -14,12 +14,6 @@
     align-self: center;
   }
 
-  .secret {
-    font-family: var(--blocks-font-mono, monospace);
-    user-select: all;
-    overflow-wrap: anywhere;
-  }
-
   .backupCodes {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

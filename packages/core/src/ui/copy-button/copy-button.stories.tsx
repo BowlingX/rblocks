@@ -4,6 +4,7 @@ import preview from '#.storybook/preview'
 
 import { CopyButton } from './copy-button.js'
 import { CopyField } from './copy-field.js'
+import { CopyTextButton } from './copy-text-button.js'
 
 const writeText = fn()
 
@@ -49,5 +50,26 @@ export const Field = meta.story({
     await expect(writeText).toHaveBeenCalledWith(
       'https://cms.example.com/api/auth/sso/callback/okta',
     )
+  },
+})
+
+/** A labelled button for bulk values; the label swaps to "Copied" on success. */
+export const TextButton = meta.story({
+  render: () => (
+    <CopyTextButton
+      variant="ghost"
+      size="sm"
+      value={() => ['ABCD-1234', 'EFGH-5678'].join('\n')}
+    >
+      Copy codes
+    </CopyTextButton>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Copy codes' }))
+    await expect(writeText).toHaveBeenCalledWith('ABCD-1234\nEFGH-5678')
+    await expect(
+      await canvas.findByRole('button', { name: 'Copied' }),
+    ).toBeVisible()
   },
 })

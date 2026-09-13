@@ -32,7 +32,7 @@
       background-color: var(--blocks-primary);
     }
 
-    &:not([data-disabled]):not([data-readonly]) {
+    &:not([data-disabled], [data-readonly]) {
       &[data-checked]:active {
         background-color: color-mix(
           in oklch,
@@ -63,10 +63,12 @@
       transform: translateX(calc(1rem * var(--_switch-dir)));
     }
 
+    /* fallow-ignore-next-line css-selector-complexity -- the thumb is styled from the root's state; a custom property would split one animation across two mechanisms */
     :not([data-disabled]):active > & {
       width: calc(1.25rem);
     }
 
+    /* fallow-ignore-next-line css-selector-complexity -- same root-state drive as above */
     :not([data-disabled])[data-checked]:active > & {
       transform: translateX(calc((1rem - 4px) * var(--_switch-dir)));
     }

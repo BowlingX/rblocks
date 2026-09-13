@@ -4,6 +4,7 @@
     flex-direction: column;
     gap: 1.5rem;
 
+    /* fallow-ignore-next-line css-selector-complexity -- divider between adjacent sections, whatever they are; specificity stays (0,0,0) */
     & > * + * {
       border-top: 1px solid var(--blocks-border);
       padding-top: 1.5rem;

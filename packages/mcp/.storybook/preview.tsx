@@ -1,13 +1,13 @@
 /// <reference types="msw-storybook-addon/types" />
 import '@rblocks/core/style.css'
-import '@rblocks/core/storybook/preview.css'
+import '@rblocks/fixtures/storybook.css'
 import {
   storyGlobalTypes,
   storyParameters,
   withIntl,
   withMsw,
   withThemeProvider,
-} from '@rblocks/core/storybook/preview.story-fixtures.jsx'
+} from '@rblocks/fixtures/storybook'
 import addonA11y from '@storybook/addon-a11y'
 import addonDocs from '@storybook/addon-docs'
 import addonVitest from '@storybook/addon-vitest'

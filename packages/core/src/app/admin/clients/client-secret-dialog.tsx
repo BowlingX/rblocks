@@ -1,14 +1,11 @@
 'use client'
 
-import { useId } from 'react'
-
 import { useIntl } from 'react-intl'
 
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { CopyField } from '#ui/copy-button'
 import { Dialog, type DialogSubject } from '#ui/dialog'
-import { Field } from '#ui/form/field'
 
 import { messages } from './clients.lang.js'
 
@@ -26,7 +23,6 @@ export function ClientSecretDialog({
   dialog: DialogSubject<IssuedSecret>
 }) {
   const intl = useIntl()
-  const ids = { clientId: useId(), secret: useId() }
   const { subject: secret, open, close, onOpenChangeComplete } = dialog
   return (
     <Dialog.Root
@@ -44,19 +40,15 @@ export function ClientSecretDialog({
           <Dialog.Description>
             {intl.formatMessage(messages.secretWarning)}
           </Dialog.Description>
-          <Field
+          <CopyField
             label={intl.formatMessage(messages.clientIdField)}
-            controlId={ids.clientId}
-          >
-            <CopyField id={ids.clientId} value={secret?.clientId ?? ''} />
-          </Field>
+            value={secret?.clientId ?? ''}
+          />
           {secret?.clientSecret ? (
-            <Field
+            <CopyField
               label={intl.formatMessage(messages.clientSecretField)}
-              controlId={ids.secret}
-            >
-              <CopyField id={ids.secret} value={secret.clientSecret} />
-            </Field>
+              value={secret.clientSecret}
+            />
           ) : (
             <Alert variant="info">
               {intl.formatMessage(messages.publicClient)}
