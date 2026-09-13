@@ -9,11 +9,7 @@ import { useIntl } from 'react-intl'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { useCreateAssetFolder } from '#cms/asset-tree'
 import { FolderNameConflictError, hasGraphQLErrorCode } from '#cms/tree-core'
-import {
-  CreateNodeJsonForm,
-  slugify,
-  useCreateNodeForm,
-} from '#editor/create-node'
+import { CreateNodeJsonForm, useCreateNodeForm } from '#editor/create-node'
 import { type CreateNodeFormProps } from '#editor/sidebar/document-tree'
 import { ErrorCode } from '#errors'
 import { CustomControlProvider, fieldErrorSchema } from '#ui/form/json-form'
@@ -81,7 +77,6 @@ export function CreateAssetFolderForm({
         async () => {
           const result = await createFolder({
             name,
-            slug: slugify(name),
             parentId: parent,
           })
           return { ...result, parentId: parent }

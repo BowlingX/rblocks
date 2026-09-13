@@ -221,6 +221,9 @@
   "3JxaKs": {
     "defaultMessage": "Template"
   },
+  "3Jz+T7": {
+    "defaultMessage": "Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit."
+  },
   "3OGyhq": {
     "defaultMessage": "Session expired"
   },

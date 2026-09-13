@@ -1,5 +1,7 @@
 import type { IntlShape } from 'react-intl'
 
+import { SLUG_PATTERN } from '#cms/tree-core'
+import { errorMessages } from '#errors/error-messages.js'
 import { type PropsOf, defineComponent, field } from '#schema'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
@@ -26,6 +28,9 @@ export function documentSlugField(intl: IntlShape) {
       placeholder: intl.formatMessage(messages.slugPlaceholder),
     })
     .min(1, { message: intl.formatMessage(messages.slugRequired) })
+    .regex(SLUG_PATTERN, {
+      message: intl.formatMessage(errorMessages.INVALID_SLUG),
+    })
 }
 
 export function documentTypeField(

@@ -12,11 +12,7 @@ import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { Text } from '#ui/text'
 
-import type {
-  RestoreConflict,
-  RestoreConflictKind,
-  ResolveFn,
-} from './restore-conflict.types.js'
+import type { RestoreConflict, ResolveFn } from './restore-conflict.types.js'
 
 import { ConflictDialogShell } from './conflict-dialog-shell.js'
 import styles from './conflict-form-shell.module.css'
@@ -116,22 +112,11 @@ function ConflictContent({
   onResolve: ResolveFn
   onCancel: () => void
 }) {
-  const intl = useIntl()
-
   if (conflict.kind === 'slug') {
     return (
       <SlugConflictForm
         message={conflict.message}
         onResolve={onResolve}
-        onCancel={onCancel}
-      />
-    )
-  }
-  if (conflict.kind === 'error') {
-    return (
-      <Notice
-        title={intl.formatMessage(messages.errorTitle)}
-        body={<Alert variant="destructive">{conflict.message}</Alert>}
         onCancel={onCancel}
       />
     )
@@ -146,12 +131,6 @@ function ConflictContent({
   )
 }
 
-function titleFor(kind: RestoreConflictKind) {
-  if (kind === 'slug') return messages.slugTitle
-  if (kind === 'parent') return messages.parentTitle
-  return messages.errorTitle
-}
-
 export function RestoreConflictDialog({
   conflict,
   dataSource,
@@ -163,7 +142,9 @@ export function RestoreConflictDialog({
   return (
     <ConflictDialogShell
       open={conflict !== null}
-      ariaLabel={intl.formatMessage(titleFor(conflict?.kind ?? 'error'))}
+      ariaLabel={intl.formatMessage(
+        conflict?.kind === 'slug' ? messages.slugTitle : messages.parentTitle,
+      )}
       onCancel={onCancel}
     >
       {conflict && (

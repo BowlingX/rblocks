@@ -4,9 +4,8 @@ import { useCallback } from 'react'
 
 import type { MessageDescriptor } from 'react-intl'
 
+import { useFailureToast } from '#errors/use-failure-toast.js'
 import { useToast } from '#ui/toast'
-
-import { useFailureToast } from './use-failure-toast.js'
 
 /** Runs a mutation and toasts either the given success title or the failure. */
 export function useActionToast(failed: MessageDescriptor) {

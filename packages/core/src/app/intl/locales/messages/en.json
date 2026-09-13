@@ -517,6 +517,12 @@
       "value": "Template"
     }
   ],
+  "3Jz+T7": [
+    {
+      "type": 0,
+      "value": "Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit."
+    }
+  ],
   "3OGyhq": [
     {
       "type": 0,

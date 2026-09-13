@@ -45,7 +45,7 @@ export function ParentConflictForm({
     [intl],
   )
   const { extraErrors, submitting, clearExtraErrors, submit } =
-    useConflictSubmit('parent', 'targetParent', onResolve)
+    useConflictSubmit('targetParent', onResolve)
   const { formData, handleChange } = useJsonFormState(INITIAL, clearExtraErrors)
 
   const getNodeLabel = useCallback(

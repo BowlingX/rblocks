@@ -22,6 +22,7 @@ export {
 } from './create-folder-result.js'
 export { FolderNameConflictError } from './folder-errors.js'
 export { SlugConflictError } from './slug-errors.js'
+export { SLUG_PATTERN } from './slug-pattern.js'
 export { hasGraphQLErrorCode } from './has-graphql-error-code.js'
 export { useNextOrderIndex } from './use-next-order-index.js'
 export { usePendingIds } from './use-pending-ids.js'

@@ -58,6 +58,14 @@ export const WithItems = meta.story({
       name: 'Restore',
     })
     expect(restoreButtons.length).toBeGreaterThanOrEqual(2)
+
+    const scroller = screen.getByRole('table').parentElement as HTMLElement
+    expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
+    const visible = scroller.getBoundingClientRect()
+    const button = restoreButtons[0]!.getBoundingClientRect()
+    expect(button.left).toBeGreaterThanOrEqual(visible.left)
+    expect(button.right).toBeLessThanOrEqual(visible.right)
+
     await userEvent.click(restoreButtons[0]!)
     await waitFor(() => expect(args.onRestore).toHaveBeenCalled())
     const [restoredRow] = args.onRestore.mock.calls[0]!

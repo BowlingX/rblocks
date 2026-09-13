@@ -17,6 +17,7 @@ import {
   type CellContext,
   DataGrid,
   type SortingState,
+  createCustomActionsColumn,
   createDataGridColumns,
 } from '#ui/data-grid'
 import { DRAG_TYPE_ASSET_MOVE, useLabelDragImage } from '#ui/dnd-constants'
@@ -207,18 +208,7 @@ export function AssetGrid({
           size: 140,
           cell: CreatedCell,
         },
-        ...(showActions
-          ? createDataGridColumns<AssetGridRow>([
-              {
-                id: 'actions',
-                header: intl.formatMessage(messages.colActions),
-                enableSorting: false,
-                enableResizing: false,
-                size: 90,
-                cell: ActionsCell,
-              },
-            ])
-          : []),
+        ...(showActions ? [createCustomActionsColumn(ActionsCell, 90)] : []),
       ]),
     [intl, showActions],
   )

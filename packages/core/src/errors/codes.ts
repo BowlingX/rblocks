@@ -19,6 +19,7 @@ import type { GraphQLFormattedError } from 'graphql'
 
 export const ErrorCode = {
   SlugConflict: 'SLUG_CONFLICT',
+  InvalidSlug: 'INVALID_SLUG',
   FolderNameConflict: 'FOLDER_NAME_CONFLICT',
   InvalidTreeParent: 'INVALID_TREE_PARENT',
   PublishedUrlConflict: 'PUBLISHED_URL_CONFLICT',
@@ -49,6 +50,8 @@ interface PgErrorMapping {
   sqlstate: string
   /** When provided, must also match the `constraint` on the original PG error. */
   constraint?: string
+  /** When provided, the original PG error's `constraint` must end with it. */
+  constraintSuffix?: string
   /** When provided, must also match a substring of the original PG message. */
   messageIncludes?: string
   code: ErrorCode
@@ -107,6 +110,13 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     constraint: 'template_tree_slug_unique_per_parent',
     code: ErrorCode.SlugConflict,
     message: 'A template with this slug already exists at this level.',
+  },
+  {
+    sqlstate: '23514',
+    constraintSuffix: '_slug_format',
+    code: ErrorCode.InvalidSlug,
+    message:
+      'Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit.',
   },
   {
     sqlstate: 'P0001',
@@ -199,6 +209,8 @@ export function findKnownPgError(
   for (const entry of KNOWN_PG_ERRORS) {
     if (entry.sqlstate !== sqlstate) continue
     if (entry.constraint && entry.constraint !== constraint) continue
+    if (entry.constraintSuffix && !constraint?.endsWith(entry.constraintSuffix))
+      continue
     if (entry.messageIncludes && !message?.includes(entry.messageIncludes))
       continue
     return entry

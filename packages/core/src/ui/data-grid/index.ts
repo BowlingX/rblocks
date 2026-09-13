@@ -7,7 +7,10 @@ export type { DataGridProps } from './data-grid.js'
 export { SELECT_COLUMN_ID, createSelectColumn } from './select-column.js'
 export { ExpandToggle } from './expand-toggle.js'
 export { createUserColumn } from './user-column.js'
-export { createActionsColumn } from './actions-column.js'
+export {
+  createActionsColumn,
+  createCustomActionsColumn,
+} from './actions-column.js'
 export type { RowAction } from './row-actions.js'
 export type {
   CellContext,

@@ -133,8 +133,7 @@ export const SlugConflictRepeated = meta.story({
       message: 'The original slug is taken.',
     },
     onResolve: fn(async (): Promise<RestoreOutcome> => ({
-      status: 'conflict',
-      kind: 'slug',
+      status: 'failed',
       message: 'That slug is also taken.',
     })),
   },
@@ -167,13 +166,16 @@ export const SymbolDeferred = meta.story({
   },
 })
 
-export const GenericError = meta.story({
-  args: { conflict: conflict('error') },
-  play: async () => {
-    await waitFor(() =>
-      expect(
-        screen.getByText('A node with that slug already exists.'),
-      ).toBeInTheDocument(),
-    )
+export const SlugInvalidFormat = meta.story({
+  args: { conflict: conflict('slug') },
+  play: async ({ args }) => {
+    const input = await screen.findByPlaceholderText('unique-slug')
+    await userEvent.type(input, 'Bad Slug')
+    await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
+
+    expect(
+      await screen.findByText(/may only contain lowercase letters/iu),
+    ).toBeInTheDocument()
+    expect(args.onResolve).not.toHaveBeenCalled()
   },
 })

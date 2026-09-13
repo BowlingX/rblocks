@@ -34,12 +34,12 @@ export function SlugConflictForm({
   const intl = useIntl()
   const schemaProps = useMemo(() => buildSlugConflictSchemaProps(intl), [intl])
   const { extraErrors, submitting, clearExtraErrors, submit } =
-    useConflictSubmit('slug', 'slug', onResolve)
+    useConflictSubmit('slug', onResolve)
   const { formData, handleChange } = useJsonFormState(INITIAL, clearExtraErrors)
 
   const handleSubmit = useCallback(
     (event: IChangeEvent<SlugConflictFormData>) => {
-      const slug = event.formData?.slug?.trim()
+      const slug = event.formData?.slug
       if (!slug) return
       void submit({ newSlug: slug })
     },

@@ -5,7 +5,6 @@ export const messages = defineMessages({
   colType: { defaultMessage: 'Type' },
   colSize: { defaultMessage: 'Size' },
   colCreated: { defaultMessage: 'Created' },
-  colActions: { defaultMessage: 'Actions' },
   edit: { defaultMessage: 'Edit asset' },
   delete: { defaultMessage: 'Delete asset' },
   empty: { defaultMessage: 'No assets found.' },

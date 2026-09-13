@@ -16,6 +16,7 @@ import {
   type CellContext,
   DataGrid,
   ExpandToggle,
+  createCustomActionsColumn,
   createDataGridColumns,
   createUserColumn,
 } from '#ui/data-grid'
@@ -160,12 +161,7 @@ export function HistoryDialogView({
           size: 120,
           cell: ActionCell,
         },
-        {
-          id: 'actions',
-          header: '',
-          size: 120,
-          cell: RestoreActionCell,
-        },
+        createCustomActionsColumn(RestoreActionCell, 120),
       ]),
     [intl],
   )

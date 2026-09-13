@@ -7,11 +7,7 @@ import type { IChangeEvent } from '@rjsf/core'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import { FolderNameConflictError, hasGraphQLErrorCode } from '#cms/tree-core'
-import {
-  CreateNodeJsonForm,
-  slugify,
-  useCreateNodeForm,
-} from '#editor/create-node'
+import { CreateNodeJsonForm, useCreateNodeForm } from '#editor/create-node'
 import { ErrorCode } from '#errors'
 import { fieldErrorSchema } from '#ui/form/json-form'
 
@@ -31,11 +27,9 @@ interface CreateFolderFormBaseProps<TResult> {
   parentId?: string | null
   onCreated?: (result: TResult) => void
   onCancel?: () => void
-  /** Receives the derived slug too; trees that let the server pick may ignore it. */
   onCreate: (input: {
     name: string
     parentId: string | null
-    slug: string
   }) => Promise<TResult>
   messages: CreateFolderMessages
 }
@@ -86,8 +80,7 @@ export function CreateFolderFormBase<TResult>({
     (event: IChangeEvent<CreateFolderFormData>) => {
       const name = (event.formData?.name ?? '').trim()
       return submit(
-        () =>
-          onCreate({ name, parentId: parentId ?? null, slug: slugify(name) }),
+        () => onCreate({ name, parentId: parentId ?? null }),
         onCreated,
         folderErrorSchema,
       )

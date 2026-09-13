@@ -2,11 +2,11 @@ import { screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The dialog lazy-loads this form, and its module graph is expensive to
+// The dialog lazy-loads its methods, and that module graph is expensive to
 // transform. Importing it for side effects pays that during collection, which
-// is untimed, rather than inside a hook that has to guess a timeout.
+// is untimed, rather than inside the first test that opens the dialog.
 // oxlint-disable-next-line import/no-unassigned-import
-import '#app/auth/password-confirm-form.jsx'
+import '#app/auth/reauth/reauth-methods.jsx'
 import { renderWithTheme } from '#ui/__tests__/render-with-theme.jsx'
 
 import { ReauthDialog } from './reauth-dialog.js'

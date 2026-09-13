@@ -1,6 +1,6 @@
 import type { OrphanedDocumentRow } from '#cms/restore'
 
-export type RestoreConflictKind = 'parent' | 'slug' | 'error'
+export type RestoreConflictKind = 'parent' | 'slug'
 
 export interface RestoreConflict {
   row: OrphanedDocumentRow
@@ -17,6 +17,6 @@ export interface ResolveOptions {
 
 export type RestoreOutcome =
   | { status: 'resolved' }
-  | { status: 'conflict'; kind: RestoreConflictKind; message: string }
+  | { status: 'failed'; message: string }
 
 export type ResolveFn = (opts: ResolveOptions) => Promise<RestoreOutcome>
