@@ -22,7 +22,7 @@ async function computeThumbhash(bytes: Uint8Array): Promise<string> {
 
 async function readExifTags(bytes: Uint8Array, extension: string) {
   await using tempFile = await createTempFile(bytes, extension)
-  return getExiftool().read(tempFile.path)
+  return await getExiftool().read(tempFile.path)
 }
 
 export async function extractImageMetadata(
