@@ -3,6 +3,6 @@ export {
   ErrorsPopoverContent,
   ErrorsPopoverTrigger,
   RootErrors,
-  propertyToFieldId,
   useRootErrors,
 } from './error-list-template.js'
+export { propertyToFieldId } from './error-path.js'

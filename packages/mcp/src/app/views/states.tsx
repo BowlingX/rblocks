@@ -3,8 +3,10 @@
 import type { PropsWithChildren } from 'react'
 
 import { Button } from '@rblocks/core/ui/button'
+import { ErrorDetails } from '@rblocks/core/ui/error-details'
 import { Text } from '@rblocks/core/ui/text'
 import { FormattedMessage, type MessageDescriptor, useIntl } from 'react-intl'
+import { useRouteError } from 'react-router'
 
 import type { HostStatus } from '../bridge/host-provider.js'
 
@@ -68,18 +70,24 @@ const HOST_FAILURES: Partial<Record<HostStatus, MessageDescriptor>> = {
   unverified: messages.hostUnverified,
 }
 
-export function hostFailure(status: HostStatus) {
+export function HostGate({
+  status,
+  children,
+}: PropsWithChildren<{ status: HostStatus }>) {
   const message = HOST_FAILURES[status]
-  return message ? <Failed message={message} /> : null
+  return message ? <Failed message={message} /> : children
 }
 
 export function Failed({
   message,
   onRetry,
+  error,
 }: {
   /** A descriptor for the app's own failures; tool errors arrive as text from the server. */
   message: MessageDescriptor | string
   onRetry?: () => void
+  /** A caught render error, shown as a copyable stack trace. */
+  error?: unknown
 }) {
   const intl = useIntl()
   return (
@@ -92,6 +100,12 @@ export function Failed({
           <FormattedMessage {...messages.retry} />
         </Button>
       )}
+      {error !== undefined && <ErrorDetails error={error} />}
     </StateBox>
   )
+}
+
+/** Route error boundary: a view that threw while rendering. */
+export function RouteFailed() {
+  return <Failed message={messages.renderFailed} error={useRouteError()} />
 }

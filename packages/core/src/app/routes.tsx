@@ -1,7 +1,5 @@
 'use client'
 
-import { useMemo } from 'react'
-
 import { RouteObject, createHashRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
@@ -13,6 +11,10 @@ import { AppLayout } from '#app/layouts/app-layout'
 import { DocumentRoute } from '#app/routes/editor/documents/document-route.jsx'
 import { EmptyState } from '#app/routes/empty-state'
 import {
+  RootErrorBoundary,
+  RouteErrorBoundary,
+} from '#app/routes/route-error-boundary.jsx'
+import {
   EMAIL_CHANGED_PATH,
   OAUTH_AUTHORIZE_PATH,
   RESET_PASSWORD_PATH,
@@ -22,6 +24,7 @@ const routes = [
   {
     Component: AuthRedirectGate,
     HydrateFallback: () => null,
+    ErrorBoundary: RootErrorBoundary,
     children: [
       {
         path: EMAIL_CHANGED_PATH,
@@ -39,28 +42,31 @@ const routes = [
         path: '/',
         Component: AppLayout,
         children: [
-          { index: true, Component: EmptyState },
           {
-            path: 'documents/:documentTreeId/*',
-            Component: DocumentRoute,
+            ErrorBoundary: RouteErrorBoundary,
+            children: [
+              { index: true, Component: EmptyState },
+              {
+                path: 'documents/:documentTreeId/*',
+                Component: DocumentRoute,
+              },
+              {
+                path: 'symbols/:symbolTreeId/*',
+                Component: DocumentRoute,
+              },
+              {
+                path: 'templates/:templateTreeId/*',
+                Component: DocumentRoute,
+              },
+              { path: '*', Component: EmptyState },
+            ],
           },
-          {
-            path: 'symbols/:symbolTreeId/*',
-            Component: DocumentRoute,
-          },
-          {
-            path: 'templates/:templateTreeId/*',
-            Component: DocumentRoute,
-          },
-          { path: '*', Component: EmptyState },
         ],
       },
     ],
   },
 ] satisfies RouteObject[]
 
-export const Provider = () => {
-  const router = useMemo(() => createHashRouter(routes), [])
+const router = createHashRouter(routes)
 
-  return <RouterProvider router={router} />
-}
+export const Provider = () => <RouterProvider router={router} />

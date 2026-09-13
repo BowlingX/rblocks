@@ -1751,6 +1751,12 @@
       "value": "Name"
     }
   ],
+  "HO922/": [
+    {
+      "type": 0,
+      "value": "Copy details"
+    }
+  ],
   "HQjenJ": [
     {
       "type": 0,
@@ -1875,6 +1881,12 @@
       "value": "Camera"
     }
   ],
+  "J7Dkc0": [
+    {
+      "type": 0,
+      "value": "Change its properties to try again, or select it to copy the error details."
+    }
+  ],
   "J8de3O": [
     {
       "type": 0,
@@ -1997,6 +2009,12 @@
     {
       "type": 0,
       "value": "Add link"
+    }
+  ],
+  "JqiqNj": [
+    {
+      "type": 0,
+      "value": "Something went wrong"
     }
   ],
   "Ju1qdH": [
@@ -2667,6 +2685,12 @@
       "value": "Errors"
     }
   ],
+  "RgPRnt": [
+    {
+      "type": 0,
+      "value": "The server could not be reached. Check your connection and try again."
+    }
+  ],
   "Rw7iI7": [
     {
       "type": 0,
@@ -2793,6 +2817,16 @@
     {
       "type": 0,
       "value": "Endpoints are read from the issuer’s discovery document."
+    }
+  ],
+  "T0E3QA": [
+    {
+      "type": 1,
+      "value": "label"
+    },
+    {
+      "type": 0,
+      "value": " could not be rendered"
     }
   ],
   "T0bwmY": [
@@ -3611,6 +3645,12 @@
       "value": "Enter an http(s) address, a mailto: or tel: link, or a path starting with \"/\"."
     }
   ],
+  "cP+euz": [
+    {
+      "type": 0,
+      "value": "This view stopped working. Reload the page to continue."
+    }
+  ],
   "cQyKR1": [
     {
       "type": 0,
@@ -3991,6 +4031,12 @@
       "value": "Saved"
     }
   ],
+  "g/hfuE": [
+    {
+      "type": 0,
+      "value": "Copy error details"
+    }
+  ],
   "g2V+es": [
     {
       "type": 0,
@@ -4175,6 +4221,12 @@
     {
       "type": 0,
       "value": "Sign-in"
+    }
+  ],
+  "iCun/Y": [
+    {
+      "type": 0,
+      "value": "Stack trace"
     }
   ],
   "iFsDVR": [

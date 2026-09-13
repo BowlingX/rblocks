@@ -4,7 +4,7 @@ import { memo, useMemo } from 'react'
 
 import type * as Y from 'yjs'
 
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorContent } from '@tiptap/react'
 
 import type {
   RichTextAssetsMeta,
@@ -24,8 +24,8 @@ import { RichtextSlashMenu, useSlashPlaceholder } from '#tiptap/slash'
 import { usePortalContainer } from '#ui/theme'
 
 import { isInsideSymbol, useRendererContext } from './context.js'
+import { useActivatedEditor } from './use-activated-editor.js'
 import { useActiveEditBlockers } from './use-active-edit-blockers.js'
-import { useEditingActivation } from './use-editing-activation.js'
 import { useIframeVirtualReference } from './use-iframe-virtual-reference.js'
 import { useMenuPositionSync } from './use-menu-position-sync.js'
 import { useRichTextOverlayPosition } from './use-richtext-overlay-position.js'
@@ -83,22 +83,12 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
   })
   const portalContainer = usePortalContainer()
 
-  const editor = useEditor(
-    {
-      extensions,
-      editable: isActive,
-      immediatelyRender: true,
-      injectCSS: false,
-      editorProps,
-    },
-    [extensions],
-  )
+  const editor = useActivatedEditor(extensions, editorProps, isActive)
 
   const isCanvasTransforming = useEditorStore(
     (s) => isActive && s.isCanvasTransforming,
   )
 
-  useEditingActivation(editor, isActive)
   useActiveEditBlockers(editor, isActive)
 
   const menuKeys = useMemo(

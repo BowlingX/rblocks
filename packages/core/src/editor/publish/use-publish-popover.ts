@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 interface UsePublishPopoverArgs {
   latestFailedId: string | undefined
@@ -14,14 +14,17 @@ export function usePublishPopover({
   clearError,
 }: UsePublishPopoverArgs) {
   const [open, setOpen] = useState(false)
+  const [surfacedFailureId, setSurfacedFailureId] = useState<string | null>(
+    null,
+  )
 
-  const surfacedFailureRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (!latestFailedId || latestFailedId !== submittedPublishId) return
-    if (surfacedFailureRef.current === latestFailedId) return
-    surfacedFailureRef.current = latestFailedId
+  if (
+    latestFailedId === submittedPublishId &&
+    surfacedFailureId !== latestFailedId
+  ) {
+    setSurfacedFailureId(latestFailedId)
     setOpen(true)
-  }, [latestFailedId, submittedPublishId])
+  }
 
   const onOpenChange = useCallback(
     (next: boolean) => {

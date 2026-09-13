@@ -2,11 +2,9 @@
 
 import { useMemo } from 'react'
 
-import { flushSync } from 'react-dom'
-
 import type { ViewportPresetId } from '#ui/viewport-presets'
 
-import { withViewTransition } from '#utils/view-transition.js'
+import { withReactViewTransition } from '#utils/view-transition.js'
 
 import type { PreviewStore } from './preview-store.js'
 
@@ -19,13 +17,9 @@ export function useAnimatedPreviewActions() {
   const storeApi = usePreviewStoreApi()
   return useMemo(() => {
     const animate = (mutate: (state: PreviewStore) => void) => {
-      withViewTransition(
+      withReactViewTransition(
         document,
-        () => {
-          flushSync(() => {
-            mutate(storeApi.getState())
-          })
-        },
+        () => mutate(storeApi.getState()),
         FRAME_TRANSITION_TYPES,
       )
     }

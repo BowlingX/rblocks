@@ -7,6 +7,7 @@ import { AppSkeleton } from '@rblocks/core/app/ui/app-skeleton'
 import { createPageDocument } from '@rblocks/core/cms'
 import { RoomVirtualizer } from '@rblocks/core/editor/virtual-room'
 import { PreviewShellProvider } from '@rblocks/core/internal/app/routes/preview/preview-shell-provider.jsx'
+import { RouteErrorBoundary } from '@rblocks/core/internal/app/routes/route-error-boundary.jsx'
 import {
   type WorkspaceConfigValue,
   WorkspaceConfigProvider,
@@ -68,10 +69,12 @@ export function EditorDemo() {
   // Memory router: the preview mode lives on a /preview URL suffix, kept out
   // of the browser URL so the statically exported demo page stays routable.
   const [memoryRouter] = useState(() =>
+    // oxlint-disable-next-line react-doctor/react-router-no-router-in-render -- created once per mount; the routes close over this demo's document
     createMemoryRouter(
       [
         {
           path: '/documents/:documentTreeId/*',
+          ErrorBoundary: RouteErrorBoundary,
           element: (
             <PreviewShellProvider>
               <DemoWorkspace doc={doc} menus={menus} />

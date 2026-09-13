@@ -2,7 +2,7 @@ import { cx } from 'cva'
 
 import { scrollFade } from '#ui/shared/scroll-fade.js'
 
-import { ACTIONS_COLUMN_ID } from './row-actions.js'
+import { ACTIONS_COLUMN_ID } from './actions-column.js'
 import { SELECT_COLUMN_ID } from './select-column.js'
 import styles from './styles.module.css'
 

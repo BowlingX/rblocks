@@ -6,16 +6,11 @@ import { cx } from 'cva'
 import { Check } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { fieldSurface, fieldText } from '#ui/form/field-surface.js'
 import { Menu } from '#ui/menu'
 import { VisuallyHidden } from '#ui/visually-hidden'
 
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
-
-export function menuTriggerClassName(className?: string) {
-  return cx(fieldSurface(), fieldText(), styles['deviceTrigger'], className)
-}
 
 export interface CheckableMenuItemProps extends PropsWithChildren {
   value: string

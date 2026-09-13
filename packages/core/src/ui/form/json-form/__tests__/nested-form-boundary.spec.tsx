@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { JsonForm } from '../json-form.js'
-import { ExternalDataProvider } from '../theme/external-data-context.js'
+import { ExternalDataProvider } from '../theme/external-data-provider.js'
 import { renderWithProviders, testSchemas } from './test-utils.js'
 
 const NO_STALE_FIELDS: string[] = []

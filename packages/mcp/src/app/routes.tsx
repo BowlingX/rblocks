@@ -19,7 +19,13 @@ import {
 } from './bridge/tool-result-target.js'
 import { useAppConfig } from './config-context.js'
 import { problemOfToolResult } from './snapshot/tool-problem.js'
-import { Failed, Standalone, Waiting, hostFailure } from './views/states.js'
+import {
+  Failed,
+  HostGate,
+  RouteFailed,
+  Standalone,
+  Waiting,
+} from './views/states.js'
 import { TargetRoute } from './views/target-route.js'
 
 function routeOf(result: ToolResultParams) {
@@ -47,7 +53,9 @@ function Root() {
   return (
     <>
       <TargetNavigator />
-      {hostFailure(status) ?? <Outlet />}
+      <HostGate status={status}>
+        <Outlet />
+      </HostGate>
     </>
   )
 }
@@ -72,11 +80,17 @@ export function createAppRouter() {
     {
       path: '/',
       Component: Root,
+      ErrorBoundary: RouteFailed,
       children: [
-        { index: true, Component: IdleRoute },
-        { path: 'failed', Component: FailedRoute },
-        { path: ':kind', Component: TargetRoute },
-        { path: '*', element: <Navigate to="/" replace /> },
+        {
+          ErrorBoundary: RouteFailed,
+          children: [
+            { index: true, Component: IdleRoute },
+            { path: 'failed', Component: FailedRoute },
+            { path: ':kind', Component: TargetRoute },
+            { path: '*', element: <Navigate to="/" replace /> },
+          ],
+        },
       ],
     },
   ])

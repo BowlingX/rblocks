@@ -43,15 +43,15 @@ export function listFeatures(featuresDir: string): Feature[] {
 }
 
 export function resolveFeatures(names: string[], available: Feature[]) {
-  const unknown = names.filter(
-    (name) => !available.some((feature) => feature.name === name),
-  )
+  const availableNames = new Set(available.map((feature) => feature.name))
+  const requested = new Set(names)
+  const unknown = names.filter((name) => !availableNames.has(name))
   if (unknown.length > 0) {
     throw new UsageError(
       `Unknown feature(s): ${unknown.join(', ')}. Available: ${available.map((feature) => feature.name).join(', ') || 'none'}`,
     )
   }
-  return available.filter((feature) => names.includes(feature.name))
+  return available.filter((feature) => requested.has(feature.name))
 }
 
 export function copyFeatureFiles(feature: Feature, dir: string) {

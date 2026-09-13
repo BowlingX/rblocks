@@ -5,9 +5,8 @@ import {
   createContext,
   use,
   useCallback,
-  useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
 } from 'react'
 
 import type { UndoManager } from 'yjs'
@@ -36,27 +35,29 @@ export function UndoManagerProvider({
   undoManager: UndoManager
   children: ReactNode
 }) {
-  const [canUndo, setCanUndo] = useState(false)
-  const [canRedo, setCanRedo] = useState(false)
-
-  useEffect(() => {
-    const update = () => {
-      setCanUndo(undoManager.undoStack.length > 0)
-      setCanRedo(undoManager.redoStack.length > 0)
-    }
-
-    undoManager.on('stack-item-added', update)
-    undoManager.on('stack-item-popped', update)
-    undoManager.on('stack-cleared', update)
-
-    update()
-
-    return () => {
-      undoManager.off('stack-item-added', update)
-      undoManager.off('stack-item-popped', update)
-      undoManager.off('stack-cleared', update)
-    }
-  }, [undoManager])
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      undoManager.on('stack-item-added', onChange)
+      undoManager.on('stack-item-popped', onChange)
+      undoManager.on('stack-cleared', onChange)
+      return () => {
+        undoManager.off('stack-item-added', onChange)
+        undoManager.off('stack-item-popped', onChange)
+        undoManager.off('stack-cleared', onChange)
+      }
+    },
+    [undoManager],
+  )
+  const canUndo = useSyncExternalStore(
+    subscribe,
+    () => undoManager.undoStack.length > 0,
+    () => false,
+  )
+  const canRedo = useSyncExternalStore(
+    subscribe,
+    () => undoManager.redoStack.length > 0,
+    () => false,
+  )
 
   const undo = useCallback(() => {
     undoManager.undo()

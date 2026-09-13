@@ -115,7 +115,7 @@ export async function startProviderReauth(
     providerId,
     callbackURL,
     errorCallbackURL: callbackURL,
-  }).catch(() => null)
+  })
   if (popup.closed) {
     activePopup = null
     return { status: 'cancelled' }

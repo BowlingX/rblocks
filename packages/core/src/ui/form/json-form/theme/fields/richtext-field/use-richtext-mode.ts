@@ -14,7 +14,7 @@ import type { JSONContent } from '@tiptap/core'
 import type { Editor } from '@tiptap/react'
 import type * as Y from 'yjs'
 
-import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.jsx'
+import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.js'
 import { isProseMirrorJson, isRichTextPlaceholder } from '#yjs'
 
 export type RichTextEditorMode = 'collaborative' | 'standalone'

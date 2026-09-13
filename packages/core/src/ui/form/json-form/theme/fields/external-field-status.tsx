@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 
 import { TriangleAlert } from 'lucide-react'
 
-import { useExternalDataContext } from '#ui/form/json-form/theme/external-data-context.jsx'
+import { useExternalDataContext } from '#ui/form/json-form/theme/external-data-context.js'
 import { RefreshButton } from '#ui/refresh-button'
 import { Tooltip } from '#ui/tooltip'
 

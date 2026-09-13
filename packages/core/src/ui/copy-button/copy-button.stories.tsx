@@ -1,3 +1,4 @@
+import { stubClipboard } from '@rblocks/fixtures/storybook'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -14,10 +15,7 @@ const meta = preview.meta({
   parameters: { layout: 'padded' },
   beforeEach: () => {
     writeText.mockClear()
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    })
+    stubClipboard(writeText)
   },
 })
 

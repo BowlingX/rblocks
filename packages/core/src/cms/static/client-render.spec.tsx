@@ -246,7 +246,7 @@ describe('ClientStaticRenderer', () => {
     )
 
     expect(screen.queryByTestId('product')).toBeNull()
-    expect(onReadyChange).toHaveBeenLastCalledWith(false)
+    expect(onReadyChange).not.toHaveBeenCalled()
     await waitFor(() => {
       expect(screen.getByTestId('product-price')).toHaveTextContent('7 EUR')
       expect(onReadyChange).toHaveBeenLastCalledWith(true)
@@ -266,7 +266,7 @@ describe('ClientStaticRenderer', () => {
       ...specRegistry,
       text: { schema: brokenSchema, component: TextComponent },
     }
-    const onErrorChange = vi.fn()
+    const onError = vi.fn()
 
     render(
       <ClientStaticRenderer
@@ -274,12 +274,12 @@ describe('ClientStaticRenderer', () => {
           { id: 'n1', type: 'text', props: { content: 'x' }, children: [] },
         ])}
         registry={registry}
-        onErrorChange={onErrorChange}
+        onError={onError}
       />,
     )
 
     await waitFor(() => {
-      expect(onErrorChange).toHaveBeenLastCalledWith(true)
+      expect(onError).toHaveBeenCalledTimes(1)
     })
     expect(screen.queryByTestId('text')).toBeNull()
     expect(consoleError).toHaveBeenCalled()

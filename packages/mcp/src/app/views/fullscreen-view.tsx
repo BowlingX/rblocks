@@ -61,7 +61,7 @@ export function FullscreenView({ preview, onExit }: FullscreenViewProps) {
                 <DocumentContent
                   document={document}
                   onReadyChange={setReady}
-                  onErrorChange={preview.onRenderError}
+                  onError={preview.onRenderError}
                 />
               </PreviewFrame>
             )}

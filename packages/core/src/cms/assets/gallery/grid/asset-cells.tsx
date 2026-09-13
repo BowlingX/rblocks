@@ -15,8 +15,7 @@ import { AssetGalleryAssetFragment } from '../operations.js'
 import { AssetGridActionsContext } from './asset-grid-actions.js'
 import { messages } from './asset-grid.lang.js'
 import { AssetThumbnailCell } from './asset-thumbnail-cell.js'
-
-export const itemLabel = (item: AssetGalleryItemData) => item.name || item.slug
+import { itemLabel } from './rows.js'
 
 interface AssetCellProps {
   item: AssetGalleryItemData

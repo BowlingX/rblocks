@@ -14,9 +14,8 @@ import {
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
-import { flushSync } from 'react-dom'
 
-import { withViewTransition } from '#utils/view-transition.js'
+import { withReactViewTransition } from '#utils/view-transition.js'
 
 import styles from './blocks.module.css'
 
@@ -122,11 +121,9 @@ export function ThemeProvider({
 
   const setTheme = useCallback(
     (next: 'light' | 'dark') => {
-      withViewTransition(document, () => {
-        flushSync(() => {
-          if (!controlled) setInternalTheme(next)
-          onThemeChange?.(next)
-        })
+      withReactViewTransition(document, () => {
+        if (!controlled) setInternalTheme(next)
+        onThemeChange?.(next)
       })
     },
     [controlled, onThemeChange],

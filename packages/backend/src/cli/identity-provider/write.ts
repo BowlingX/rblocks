@@ -60,9 +60,13 @@ export async function runWrite(argv: string[], mode: WriteMode) {
     throw usageError(new Error('--replace belongs to identity-provider create'))
   }
   // Deferred: reading the discovery document reaches `config.ts` through TRUSTED_ORIGINS.
-  const { readProviderRow, toProvider, upsertIdentityProvider } =
-    await import('#lib/sso/identity-providers.js')
-  const { providerCallbackUrl } = await import('#lib/sso/oidc-config.js')
+  const [
+    { readProviderRow, toProvider, upsertIdentityProvider },
+    { providerCallbackUrl },
+  ] = await Promise.all([
+    import('#lib/sso/identity-providers.js'),
+    import('#lib/sso/oidc-config.js'),
+  ])
 
   await withAuthPool(async (pool) => {
     const row = await readProviderRow(pool, flags.providerId)

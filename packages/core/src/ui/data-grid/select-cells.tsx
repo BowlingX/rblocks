@@ -7,20 +7,11 @@ import { useIntl } from 'react-intl'
 import { Checkbox } from '#ui/form/checkbox'
 import { VisuallyHidden } from '#ui/visually-hidden'
 
-import type {
-  CellContext,
-  ColumnDef,
-  HeaderContext,
-  RowData,
-} from './table-features.js'
+import type { CellContext, HeaderContext, RowData } from './table-features.js'
 
 import { messages } from './data-grid.lang.js'
 import { isRowEffectivelySelected } from './parent-selection.js'
 import styles from './styles.module.css'
-
-export const SELECT_COLUMN_ID = '__select'
-
-const SELECT_COLUMN_WIDTH = 44
 
 export function SelectHeader<TData extends RowData>({
   table,
@@ -73,24 +64,9 @@ export function SelectCell<TData extends RowData>({
 
 // A header cell with no accessible text fails axe's `empty-table-header`, so
 // the checkbox-less variant still names the column for assistive technology.
-function SelectColumnLabel() {
+export function SelectColumnLabel() {
   const intl = useIntl()
   return (
     <VisuallyHidden>{intl.formatMessage(messages.selectColumn)}</VisuallyHidden>
   )
-}
-
-export function createSelectColumn<TData extends RowData>(
-  enableSelectAll = true,
-): ColumnDef<TData, unknown> {
-  return {
-    id: SELECT_COLUMN_ID,
-    size: SELECT_COLUMN_WIDTH,
-    minSize: SELECT_COLUMN_WIDTH,
-    maxSize: SELECT_COLUMN_WIDTH,
-    enableResizing: false,
-    enableSorting: false,
-    header: enableSelectAll ? SelectHeader : SelectColumnLabel,
-    cell: SelectCell,
-  }
 }

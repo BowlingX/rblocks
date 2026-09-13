@@ -32,7 +32,7 @@ const RestoreRowContext = createContext<RestoreRowContextValue | null>(null)
 const getRowId = (row: OrphanedTreeRow) => row.nodeId ?? row.documentId ?? ''
 const getSubRows = (row: OrphanedTreeRow) => row.subRows
 
-export function rowLabel(row: OrphanedDocumentRow, untitled: string) {
+function rowLabel(row: OrphanedDocumentRow, untitled: string) {
   return row.lastKnownName?.trim() || row.lastKnownSlugPath || untitled
 }
 

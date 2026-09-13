@@ -9,10 +9,11 @@ export function useDebouncedSearch(
   debounceMs: number,
 ) {
   const [localValue, setLocalValue] = useState(value)
-
-  useEffect(() => {
+  const [syncedValue, setSyncedValue] = useState(value)
+  if (value !== syncedValue) {
+    setSyncedValue(value)
     setLocalValue(value)
-  }, [value])
+  }
 
   useEffect(() => {
     const handler = setTimeout(() => commit(localValue), debounceMs)

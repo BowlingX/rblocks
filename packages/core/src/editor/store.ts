@@ -110,6 +110,7 @@ interface EditorState {
 
   dropTarget: DropTarget | null
   editorApiVersion: number
+  renderErrorVersion: number
 }
 
 interface EditorActions {
@@ -145,6 +146,9 @@ interface EditorActions {
     handle: EditorApiMethods,
   ) => () => void
   getEditorApiFanout: (nodeId: string) => EditorApiMethods
+
+  registerRenderError: (nodeId: string, details: string) => () => void
+  getRenderErrorDetails: (nodeId: string) => string | null
 
   clearInteraction: () => void
   reset: () => void
@@ -229,6 +233,10 @@ function bumpEditorApiVersion(state: EditorState) {
   return { editorApiVersion: state.editorApiVersion + 1 }
 }
 
+function bumpRenderErrorVersion(state: EditorState) {
+  return { renderErrorVersion: state.renderErrorVersion + 1 }
+}
+
 export function createEditorStore() {
   const initialState: EditorState = {
     isCanvasTransforming: false,
@@ -255,10 +263,12 @@ export function createEditorStore() {
     draggedSymbol: null,
     dropTarget: null,
     editorApiVersion: 0,
+    renderErrorVersion: 0,
   }
 
   let lastPointerPosition: PointerPosition | null = null
   const editorApiHandles: EditorApiHandles = new Map()
+  const renderErrors = new Map<string, Set<{ details: string }>>()
 
   return createStore<EditorStore>((set, get) => ({
     ...initialState,
@@ -388,6 +398,20 @@ export function createEditorStore() {
 
     getEditorApiFanout: (nodeId) => createApiFanout(editorApiHandles, nodeId),
 
+    registerRenderError: (nodeId, details) => {
+      const unregister = registerApiHandle(renderErrors, nodeId, { details })
+      set(bumpRenderErrorVersion)
+      return () => {
+        unregister()
+        set(bumpRenderErrorVersion)
+      }
+    },
+
+    getRenderErrorDetails: (nodeId) => {
+      const [first] = renderErrors.get(nodeId) ?? []
+      return first?.details ?? null
+    },
+
     clearInteraction: () =>
       set((state) => {
         lastPointerPosition = null
@@ -398,6 +422,7 @@ export function createEditorStore() {
           transformedElementRef: state.transformedElementRef,
           isCanvasTransforming: state.isCanvasTransforming,
           editorApiVersion: state.editorApiVersion,
+          renderErrorVersion: state.renderErrorVersion,
         }
       }),
 

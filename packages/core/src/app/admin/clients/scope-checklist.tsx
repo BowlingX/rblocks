@@ -27,6 +27,7 @@ function ScopeChecklist({
   const intl = useIntl()
   const offered = options?.app ? APP_CLIENT_SCOPES : MACHINE_CLIENT_SCOPES
   const selected = useMemo(() => value ?? [], [value])
+  const selectedScopes = useMemo(() => new Set(selected), [selected])
   const toggle = useCallback(
     (scope: string, checked: boolean) =>
       onChange(
@@ -47,7 +48,7 @@ function ScopeChecklist({
               ? intl.formatMessage(scopeMessages[scope])
               : scope
           }
-          checked={selected.includes(scope)}
+          checked={selectedScopes.has(scope)}
           disabled={disabled || readOnly}
           onToggle={toggle}
         />

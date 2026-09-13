@@ -32,6 +32,21 @@ type AuthClientOptions = Omit<
   'plugins'
 >
 
+type FetchImpl = NonNullable<
+  NonNullable<AuthClientOptions['fetchOptions']>['customFetchImpl']
+>
+
+function resolveNetworkErrors(fetchImpl?: FetchImpl): FetchImpl {
+  return async (input, init) => {
+    try {
+      return await (fetchImpl ?? globalThis.fetch)(input, init)
+    } catch (error) {
+      if (init?.signal?.aborted) throw error
+      return Response.json({ code: 'NETWORK_ERROR' }, { status: 503 })
+    }
+  }
+}
+
 type AppAuthClient = ReturnType<
   typeof createAuthClient<{
     plugins: [
@@ -51,6 +66,12 @@ const createAppAuthClient = (authClientOptions: AuthClientOptions = {}) =>
       refetchWhenOffline: false,
     },
     ...authClientOptions,
+    fetchOptions: {
+      ...authClientOptions.fetchOptions,
+      customFetchImpl: resolveNetworkErrors(
+        authClientOptions.fetchOptions?.customFetchImpl,
+      ),
+    },
     plugins: [
       passkeyClient(),
       twoFactorClient(),

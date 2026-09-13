@@ -1,14 +1,9 @@
-import { useState } from 'react'
-
 import {
   createPointerEvent,
   nextFrame,
 } from '#ui/__fixtures__/pointer-events.js'
 
-import type { ImageTransform, PixelSize } from './image-transform.js'
-
-import { ImageEditor, type ImageEditorProps } from './image-editor.js'
-import { DEFAULT_IMAGE_TRANSFORM } from './image-transform.js'
+import type { PixelSize } from './image-transform.js'
 
 /** An asymmetric image at exactly `size`, so rotation and mirroring read clearly. */
 export function testImage({ width, height }: PixelSize) {
@@ -24,8 +19,6 @@ export function testImage({ width, height }: PixelSize) {
 export const LANDSCAPE: PixelSize = { width: 4000, height: 3000 }
 
 export const PORTRAIT: PixelSize = { width: 3000, height: 4000 }
-
-const HARNESS_STYLE = { blockSize: 520, display: 'grid' } as const
 
 /** The crop geometry as the controls report it, in display-space pixels. */
 export function cropPixels(canvasElement: HTMLElement) {
@@ -63,31 +56,4 @@ export async function dragBy(
   await nextFrame()
   target.dispatchEvent(createPointerEvent('pointerup', to.x, to.y))
   await nextFrame()
-}
-
-type HarnessProps = Omit<
-  ImageEditorProps,
-  'value' | 'onValueChange' | 'src' | 'intrinsicSize'
-> & {
-  initial?: ImageTransform
-  intrinsicSize?: PixelSize
-}
-
-export function ImageEditorHarness({
-  initial,
-  intrinsicSize = LANDSCAPE,
-  ...rest
-}: HarnessProps) {
-  const [value, setValue] = useState(initial ?? DEFAULT_IMAGE_TRANSFORM)
-  return (
-    <div style={HARNESS_STYLE}>
-      <ImageEditor
-        {...rest}
-        src={testImage(intrinsicSize)}
-        intrinsicSize={intrinsicSize}
-        value={value}
-        onValueChange={setValue}
-      />
-    </div>
-  )
 }

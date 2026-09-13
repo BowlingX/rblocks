@@ -7,7 +7,7 @@ import type { AssetGalleryPickerConfig } from '#cms/assets/gallery/gallery-selec
 import type { AssetFieldValue } from '#fields/asset/types.js'
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 
-import { firstPickedMarker } from '#fields/controls/asset-picker-shared.jsx'
+import { firstPickedMarker } from '#fields/controls/gallery-item-marker.js'
 
 export function useGalleryPicker(
   accept: AssetKind[] | undefined,

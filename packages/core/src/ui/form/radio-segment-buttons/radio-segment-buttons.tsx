@@ -155,7 +155,7 @@ interface Props<
   onValueChange?: (value: Value) => void
 }
 
-// oxlint-disable-next-line jsx_a11y/label-has-associated-control
+// oxlint-disable-next-line jsx_a11y/label-has-associated-control, react-doctor/label-has-associated-control
 const DEFAULT_LABEL_ELEMENT = <label />
 
 // Per-option labels inside a `Field`; otherwise every radio inherits the field label's name.

@@ -85,6 +85,7 @@ export function VirtualizedItems({
           if (!entry) return null
 
           return (
+            // oxlint-disable-next-line react-doctor/tanstack-virtual-measure-element-requires-data-index -- ComponentListItem sets data-index from its index prop
             <ComponentListItem
               key={entry.type}
               entry={entry}

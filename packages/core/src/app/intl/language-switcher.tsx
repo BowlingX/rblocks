@@ -10,11 +10,16 @@ import { type AppLocale, SUPPORTED_LOCALES } from './locales/index.js'
 
 let cachedOptions: SelectOption<AppLocale>[] | undefined
 
+function autonym(locale: AppLocale) {
+  return (
+    new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale
+  )
+}
+
 function getLocaleOptions() {
   cachedOptions ??= SUPPORTED_LOCALES.map((value) => ({
     value,
-    label:
-      new Intl.DisplayNames([value], { type: 'language' }).of(value) ?? value,
+    label: autonym(value),
   }))
   return cachedOptions
 }

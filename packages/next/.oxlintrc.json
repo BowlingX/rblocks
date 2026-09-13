@@ -1,5 +1,6 @@
 {
-  "extends": ["../../.oxlintrc.json"],
+  "extends": ["../../.oxlintrc.json", "../../.oxlintrc.react.json"],
+  "settings": { "react-doctor": { "portedRuleMode": "curated" } },
   "ignorePatterns": ["dist"],
   "rules": {
     "import/no-unassigned-import": [
@@ -8,5 +9,13 @@
         "allow": ["server-only"]
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/pages/**"],
+      "rules": {
+        "react-doctor/only-export-components": "off"
+      }
+    }
+  ]
 }

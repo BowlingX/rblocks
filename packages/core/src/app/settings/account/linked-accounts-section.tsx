@@ -5,40 +5,18 @@ import { useCallback, useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 
 import type { PublicProvider } from '#app/auth/sso/use-public-login-options.js'
+import type { AccountRow } from '#app/auth/use-linked-accounts.js'
 
 import { useAuthClient } from '#app/auth/client.jsx'
 import { withFreshSession } from '#app/auth/reauth/with-fresh-session.js'
 import { startProviderSignIn } from '#app/auth/sso/start-provider-sign-in.js'
-import {
-  type AccountRow,
-  externalAccounts,
-  hasCredentialAccount,
-} from '#app/auth/use-linked-accounts.js'
 import { SSO_LINKED } from '#auth-actions'
 import { Alert } from '#ui/alert'
 import { useToast } from '#ui/toast'
 
-import type { LinkedAccountRow } from './linked-accounts-list.js'
-
+import { linkedAccountRows } from './linked-account-rows.js'
 import { LinkedAccountsList } from './linked-accounts-list.js'
 import { messages } from './linked-accounts.lang.js'
-
-export function linkedAccountRows(
-  providers: readonly PublicProvider[],
-  accounts: readonly AccountRow[],
-  passwordSignInEnabled = true,
-): LinkedAccountRow[] {
-  const hasPassword = passwordSignInEnabled && hasCredentialAccount(accounts)
-  const external = externalAccounts(accounts)
-  return providers.map((provider) => ({
-    providerId: provider.providerId,
-    displayName: provider.displayName,
-    accountId:
-      external.find((account) => account.providerId === provider.providerId)
-        ?.id ?? null,
-    canDisconnect: hasPassword || external.length > 1,
-  }))
-}
 
 export interface LinkedAccountsSectionProps {
   providers: readonly PublicProvider[]
@@ -69,17 +47,21 @@ export function LinkedAccountsSection({
     (providerId: string) => {
       const start = async () => {
         setBusy(true)
-        const started = await startProviderSignIn(
-          authClient,
-          providerId,
-          SSO_LINKED,
-        )
-        if (!started) {
-          setBusy(false)
-          toast.add({
-            title: intl.formatMessage(messages.connectFailed),
-            type: 'error',
-          })
+        let redirecting = false
+        try {
+          redirecting = await startProviderSignIn(
+            authClient,
+            providerId,
+            SSO_LINKED,
+          )
+          if (!redirecting) {
+            toast.add({
+              title: intl.formatMessage(messages.connectFailed),
+              type: 'error',
+            })
+          }
+        } finally {
+          setBusy(redirecting)
         }
       }
       void start()
@@ -91,21 +73,24 @@ export function LinkedAccountsSection({
     (accountId: string) => {
       const run = async () => {
         setBusy(true)
-        const result = await withFreshSession(() =>
-          authClient.unlinkAccount({ accountId }),
-        )
-        setBusy(false)
-        if (result.error) {
-          toast.add({
-            title: intl.formatMessage(messages.disconnectFailed),
-            type: 'error',
-          })
-          return
+        try {
+          const { error } = await withFreshSession(() =>
+            authClient.unlinkAccount({ accountId }),
+          )
+          toast.add(
+            error
+              ? {
+                  title: intl.formatMessage(messages.disconnectFailed),
+                  type: 'error',
+                }
+              : {
+                  title: intl.formatMessage(messages.disconnected),
+                  type: 'success',
+                },
+          )
+        } finally {
+          setBusy(false)
         }
-        toast.add({
-          title: intl.formatMessage(messages.disconnected),
-          type: 'success',
-        })
       }
       void run()
     },

@@ -23,6 +23,10 @@ const authErrorMessages: Record<string, MessageDescriptor> = defineMessages({
   PASSKEY_SIGN_IN_DISABLED: {
     defaultMessage: 'Passkey sign-in is switched off.',
   },
+  NETWORK_ERROR: {
+    defaultMessage:
+      'The server could not be reached. Check your connection and try again.',
+  },
 })
 
 export function authMessageFor(code: string | undefined) {

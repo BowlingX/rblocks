@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { DropPosition, TreeDropEvent } from '#ui/tree/tree-context.jsx'
 import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
@@ -67,14 +67,7 @@ export function useTreeBrowserView<
   }, [tree])
 
   const { expandedIds, setExpandedIds } = useWorkspaceTreeState(stateKey)
-  const initialExpandedIdsRef = useRef<string[] | null>(null)
-  if (initialExpandedIdsRef.current === null) {
-    initialExpandedIdsRef.current = Array.from(expandedIds)
-  }
-  const defaultExpandedIds = useMemo(
-    () => initialExpandedIdsRef.current ?? [],
-    [],
-  )
+  const [defaultExpandedIds] = useState(() => Array.from(expandedIds))
 
   const canDrag = useCallback(
     (node: TNode) => !treeRef.current.isPending(node.id),

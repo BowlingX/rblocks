@@ -71,8 +71,10 @@ async function findHashImportTargets(relPath: string): Promise<string[]> {
   const st = await lstat(absPath)
   if (!st.isFile() || !relPath.endsWith('.js')) return []
 
-  const content = await readFile(absPath, 'utf8')
-  const pkg = await loadPkgJson(pkgRoot)
+  const [content, pkg] = await Promise.all([
+    readFile(absPath, 'utf8'),
+    loadPkgJson(pkgRoot),
+  ])
   return [...content.matchAll(HASH_IMPORT_RE)]
     .map((m) => resolveHashSpecifier(pkg, m[1] ?? ''))
     .filter((target) => target != null)

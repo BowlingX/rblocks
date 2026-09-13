@@ -4,36 +4,13 @@ import { useCallback, useId, useMemo } from 'react'
 
 import { type IntlShape, useIntl } from 'react-intl'
 
-import { Badge } from '#ui/badge'
 import { Field } from '#ui/form/field'
 import { Select, type SelectOption } from '#ui/form/select'
 import { Text } from '#ui/text'
 
-import {
-  type PreviewSource,
-  type PreviewVariantItem,
-} from './preview-simulation-shared.js'
-import { messages } from './preview.lang.js'
+import type { PreviewSource } from './preview-simulation-shared.js'
 
-export function variantOption(
-  intl: IntlShape,
-  item: PreviewVariantItem,
-): SelectOption<string> {
-  return {
-    value: item.id,
-    label: item.label,
-    description: (item.schedule || item.activeAtDate) && (
-      <>
-        {item.schedule}
-        {item.activeAtDate && (
-          <Badge variant="success">
-            {intl.formatMessage(messages.variantActive)}
-          </Badge>
-        )}
-      </>
-    ),
-  }
-}
+import { messages } from './preview.lang.js'
 
 function lockedHint(
   intl: IntlShape,

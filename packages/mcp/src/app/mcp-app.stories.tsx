@@ -1,3 +1,5 @@
+import type { ComponentProps } from 'react'
+
 import { getRenderedScale } from '@rblocks/core/ui/canvas'
 import { getCanvasParts } from '@rblocks/fixtures/canvas'
 import { frameDocument } from '@rblocks/fixtures/frame'
@@ -365,5 +367,46 @@ export const ResizesBackAfterError = meta.story({
     canvas.getByRole('button', { name: 'Retry' }).click()
     await frameDocument(canvasElement, 'Preview banner')
     await waitFor(() => expect(host.sizes.at(-1)!.height).toBe(canvasHeight))
+  },
+})
+
+let bannerCrashes = false
+const StoryBanner = storyComponentRegistry.banner.component
+
+function CrashingBanner(props: ComponentProps<typeof StoryBanner>) {
+  if (bannerCrashes) throw new Error('banner crashed')
+  return <StoryBanner {...props} />
+}
+
+const crashingRegistry: typeof storyComponentRegistry = {
+  ...storyComponentRegistry,
+  banner: { ...storyComponentRegistry.banner, component: CrashingBanner },
+}
+
+/** A component that throws while rendering shows the failure; the next tool result renders again. */
+export const RecoversFromRenderCrash = meta.story({
+  beforeEach: () => {
+    bannerCrashes = true
+  },
+  render: (_, { loaded }) => {
+    const host = hostOf(loaded)
+    return (
+      <McpApp
+        key={host.id}
+        transport={host.appTransport}
+        registry={crashingRegistry}
+        editorUrl="/editor"
+      />
+    )
+  },
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(targetResult())
+    const alert = await within(canvasElement).findByRole('alert')
+    expect(alert).toHaveTextContent('The preview failed to render.')
+
+    bannerCrashes = false
+    await host.sendToolResult(targetResult())
+    await frameDocument(canvasElement, 'Preview banner')
   },
 })

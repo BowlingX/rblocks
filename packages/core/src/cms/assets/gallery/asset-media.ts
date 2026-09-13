@@ -1,3 +1,5 @@
+import { File, Film, Image } from 'lucide-react'
+
 import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 
 export function assetSize(asset: AssetGalleryAssetFragment) {
@@ -10,4 +12,12 @@ export function assetSize(asset: AssetGalleryAssetFragment) {
 
 export function assetThumbhash(asset: AssetGalleryAssetFragment) {
   return asset.__typename === 'ImageAsset' ? (asset.thumbhash ?? null) : null
+}
+
+export function assetCategoryIcon(
+  category: AssetGalleryAssetFragment['category'] | null | undefined,
+) {
+  if (category === 'image') return Image
+  if (category === 'video') return Film
+  return File
 }

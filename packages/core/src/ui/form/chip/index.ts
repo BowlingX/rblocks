@@ -1,1 +1,2 @@
-export { Chip, chipStyles } from './chip.js'
+export { Chip } from './chip.js'
+export { default as chipStyles } from './styles.module.css'

@@ -38,10 +38,11 @@ export function readMoveSourceId(
   return dataTransfer.getData(moveType) || null
 }
 
-export const acceptsDragTypes =
-  (...accepted: string[]) =>
-  (types: readonly string[]) =>
-    accepted.some((type) => types.includes(type))
+export const acceptsDragTypes = (...accepted: string[]) => {
+  const acceptedTypes = new Set(accepted)
+  return (types: readonly string[]) =>
+    types.some((type) => acceptedTypes.has(type))
+}
 
 export const acceptNodeDrag = acceptsDragTypes(DRAG_TYPE_MOVE, DRAG_TYPE_CREATE)
 export const acceptDocMoveDrag = acceptsDragTypes(DRAG_TYPE_DOC_MOVE)

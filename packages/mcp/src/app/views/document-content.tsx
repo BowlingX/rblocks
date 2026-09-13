@@ -9,11 +9,11 @@ import { useAppConfig } from '../config-context.js'
 export function DocumentContent({
   document,
   onReadyChange,
-  onErrorChange,
+  onError,
 }: {
   document: StaticDocument
   onReadyChange: (ready: boolean) => void
-  onErrorChange: (failed: boolean) => void
+  onError: () => void
 }) {
   const { renderer } = useAppConfig()
   return (
@@ -21,7 +21,7 @@ export function DocumentContent({
       {...renderer}
       document={document}
       onReadyChange={onReadyChange}
-      onErrorChange={onErrorChange}
+      onError={onError}
     />
   )
 }

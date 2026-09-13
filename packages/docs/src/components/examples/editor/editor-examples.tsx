@@ -5,16 +5,12 @@ import { quoteCardSchema } from './margin.schema'
 import { Panel } from './panel'
 import { panelSchema } from './panel.schema'
 import { QuoteCard } from './quote-card'
-import { Slideshow, slideshowSchema } from './slideshow-snippet'
+import { slideshowRegistry } from './slideshow-snippet'
 import { SpacedText } from './spaced-text'
 import { spacedTextSchema } from './spacing.schema'
 
 const panelRegistry = {
   panel: { schema: panelSchema, component: Panel },
-}
-
-const slideshowRegistry = {
-  slideshow: { schema: slideshowSchema, component: Slideshow },
 }
 
 const spacedTextRegistry = {

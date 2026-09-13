@@ -11,8 +11,8 @@ import {
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
+import type { DataGridColumn } from './data-grid-columns.js'
 import type {
-  ColumnDef,
   ExpandedState,
   RowData,
   RowSelectionState,
@@ -29,21 +29,6 @@ import styles from './styles.module.css'
 import { useDataGrid } from './use-data-grid.js'
 
 const LOADING_MORE_SKELETON_ROWS = 3
-
-export type DataGridColumn<TData extends RowData, TValue = unknown> = ColumnDef<
-  TData,
-  TValue
->
-
-/**
- * Identity helper that locks `TData` so every column's `cell`/`header` callback
- * is inferred without per-column generic annotations.
- */
-export function createDataGridColumns<TData extends RowData>(
-  columns: Array<DataGridColumn<TData>>,
-) {
-  return columns
-}
 
 export interface DataGridProps<TData extends RowData> {
   /** Column definitions. Use `createDataGridColumns<TData>([...])` for inference. */

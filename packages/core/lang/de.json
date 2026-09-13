@@ -782,6 +782,9 @@
   "HAlOn1": {
     "defaultMessage": "Name"
   },
+  "HO922/": {
+    "defaultMessage": "Details kopieren"
+  },
   "HQjenJ": {
     "defaultMessage": "Administration…"
   },
@@ -842,6 +845,9 @@
   "J6ywQ3": {
     "defaultMessage": "Kamera"
   },
+  "J7Dkc0": {
+    "defaultMessage": "Ändere die Eigenschaften, um es erneut zu versuchen, oder wähle es aus, um die Fehlerdetails zu kopieren."
+  },
   "J8de3O": {
     "defaultMessage": "Willkommen! Wähle ein Passwort, um die Einrichtung deines Kontos abzuschließen."
   },
@@ -886,6 +892,9 @@
   },
   "JnxkKM": {
     "defaultMessage": "Link hinzufügen"
+  },
+  "JqiqNj": {
+    "defaultMessage": "Etwas ist schiefgelaufen"
   },
   "Ju1qdH": {
     "defaultMessage": "Aktive Mitbearbeiter"
@@ -1199,6 +1208,9 @@
   "Rdlh9D": {
     "defaultMessage": "Fehler"
   },
+  "RgPRnt": {
+    "defaultMessage": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
+  },
   "Rw7iI7": {
     "defaultMessage": "Deaktivieren"
   },
@@ -1258,6 +1270,9 @@
   },
   "Sw7+1d": {
     "defaultMessage": "Endpunkte werden aus dem Discovery-Dokument des Issuers gelesen."
+  },
+  "T0E3QA": {
+    "defaultMessage": "{label} konnte nicht dargestellt werden"
   },
   "T0bwmY": {
     "defaultMessage": "Backup-Code verwenden"
@@ -1631,6 +1646,9 @@
   "cNotgo": {
     "defaultMessage": "Gib eine http(s)-Adresse, einen mailto:- oder tel:-Link oder einen Pfad an, der mit „/“ beginnt."
   },
+  "cP+euz": {
+    "defaultMessage": "Diese Ansicht funktioniert nicht mehr. Lade die Seite neu, um fortzufahren."
+  },
   "cQyKR1": {
     "defaultMessage": "Endpunkte"
   },
@@ -1802,6 +1820,9 @@
   "fsB/4p": {
     "defaultMessage": "Gespeichert"
   },
+  "g/hfuE": {
+    "defaultMessage": "Fehlerdetails kopieren"
+  },
   "g2V+es": {
     "defaultMessage": "Kursiv"
   },
@@ -1879,6 +1900,9 @@
   },
   "hzIXh+": {
     "defaultMessage": "Anmeldung"
+  },
+  "iCun/Y": {
+    "defaultMessage": "Stacktrace"
   },
   "iFsDVR": {
     "defaultMessage": "Wird geladen"

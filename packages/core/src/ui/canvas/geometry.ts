@@ -74,3 +74,87 @@ export function computePinchTransform(
     scale: newScale,
   }
 }
+
+export interface Insets {
+  top?: number
+  right?: number
+  bottom?: number
+  left?: number
+}
+
+export type ViewportPadding = Insets | (() => Insets)
+
+export function resolveInsets(viewportPadding: ViewportPadding | undefined) {
+  const i =
+    typeof viewportPadding === 'function'
+      ? viewportPadding()
+      : (viewportPadding ?? {})
+  return {
+    top: i.top ?? 0,
+    right: i.right ?? 0,
+    bottom: i.bottom ?? 0,
+    left: i.left ?? 0,
+  }
+}
+
+export function clampOffset(centeredOffset: number, inset: number) {
+  return inset > 0 ? Math.max(0, centeredOffset) : centeredOffset
+}
+
+export function getSafeArea(
+  canvasRect: DOMRect,
+  insets: ReturnType<typeof resolveInsets>,
+) {
+  return {
+    width: canvasRect.width - insets.left - insets.right,
+    height: canvasRect.height - insets.top - insets.bottom,
+  }
+}
+
+export function toCanvasBox(
+  rect: DOMRect,
+  canvasRect: DOMRect,
+  camera: Transform,
+) {
+  return {
+    x: (rect.left - canvasRect.left - camera.x) / camera.scale,
+    y: (rect.top - canvasRect.top - camera.y) / camera.scale,
+    width: rect.width / camera.scale,
+    height: rect.height / camera.scale,
+  }
+}
+
+export function centeredTransform({
+  canvasRect,
+  insets,
+  content,
+  base,
+  centerX,
+  centerY,
+}: {
+  canvasRect: DOMRect
+  insets: ReturnType<typeof resolveInsets>
+  content: { x: number; y: number; width: number; height: number }
+  base: Transform
+  centerX: boolean
+  centerY: boolean
+}) {
+  const safeArea = getSafeArea(canvasRect, insets)
+  const { scale } = base
+  return {
+    x: centerX
+      ? insets.left +
+        clampOffset((safeArea.width - content.width * scale) / 2, insets.left) -
+        content.x * scale
+      : insets.left + base.x,
+    y: centerY
+      ? insets.top +
+        clampOffset(
+          (safeArea.height - content.height * scale) / 2,
+          insets.top,
+        ) -
+        content.y * scale
+      : insets.top + base.y,
+    scale,
+  }
+}

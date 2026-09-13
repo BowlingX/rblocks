@@ -782,6 +782,9 @@
   "HAlOn1": {
     "defaultMessage": "Name"
   },
+  "HO922/": {
+    "defaultMessage": "Copy details"
+  },
   "HQjenJ": {
     "defaultMessage": "Administration…"
   },
@@ -842,6 +845,9 @@
   "J6ywQ3": {
     "defaultMessage": "Camera"
   },
+  "J7Dkc0": {
+    "defaultMessage": "Change its properties to try again, or select it to copy the error details."
+  },
   "J8de3O": {
     "defaultMessage": "Welcome! Choose a password to finish setting up your account."
   },
@@ -886,6 +892,9 @@
   },
   "JnxkKM": {
     "defaultMessage": "Add link"
+  },
+  "JqiqNj": {
+    "defaultMessage": "Something went wrong"
   },
   "Ju1qdH": {
     "defaultMessage": "Active collaborators"
@@ -1199,6 +1208,9 @@
   "Rdlh9D": {
     "defaultMessage": "Errors"
   },
+  "RgPRnt": {
+    "defaultMessage": "The server could not be reached. Check your connection and try again."
+  },
   "Rw7iI7": {
     "defaultMessage": "Disable"
   },
@@ -1258,6 +1270,9 @@
   },
   "Sw7+1d": {
     "defaultMessage": "Endpoints are read from the issuer’s discovery document."
+  },
+  "T0E3QA": {
+    "defaultMessage": "{label} could not be rendered"
   },
   "T0bwmY": {
     "defaultMessage": "Use a backup code"
@@ -1631,6 +1646,9 @@
   "cNotgo": {
     "defaultMessage": "Enter an http(s) address, a mailto: or tel: link, or a path starting with \"/\"."
   },
+  "cP+euz": {
+    "defaultMessage": "This view stopped working. Reload the page to continue."
+  },
   "cQyKR1": {
     "defaultMessage": "Endpoints"
   },
@@ -1802,6 +1820,9 @@
   "fsB/4p": {
     "defaultMessage": "Saved"
   },
+  "g/hfuE": {
+    "defaultMessage": "Copy error details"
+  },
   "g2V+es": {
     "defaultMessage": "Italic"
   },
@@ -1879,6 +1900,9 @@
   },
   "hzIXh+": {
     "defaultMessage": "Sign-in"
+  },
+  "iCun/Y": {
+    "defaultMessage": "Stack trace"
   },
   "iFsDVR": {
     "defaultMessage": "Loading"

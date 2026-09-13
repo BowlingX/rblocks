@@ -10,6 +10,7 @@ import {
 } from '#cms'
 import { EditorCanvas, EditorCanvasProvider } from '#editor/canvas'
 
+import { useRegisterRenderError } from '../../canvas-controls/use-register-render-error.js'
 import { EditorDragWrapper } from '../../drag/editor-drag-wrapper.js'
 import { EditorEventLayer } from '../../event-layer/editor-event-layer.js'
 import { EditorIframe } from '../../iframe/editor-iframe.js'
@@ -25,6 +26,21 @@ interface OverlayStoryShellProps {
   undoManager: Y.UndoManager
   iframeId: string
   registry: ComponentRegistry<SchemaRegistry>
+}
+
+function CanvasPageRenderer({
+  doc,
+  registry,
+}: Pick<OverlayStoryShellProps, 'doc' | 'registry'>) {
+  const registerRenderError = useRegisterRenderError()
+  return (
+    <PageRenderer
+      doc={doc}
+      registry={registry}
+      editorMode
+      registerRenderError={registerRenderError}
+    />
+  )
 }
 
 /**
@@ -51,7 +67,7 @@ export function OverlayStoryShell({
                   id={iframeId}
                   style={iframeStyle}
                 >
-                  <PageRenderer doc={doc} registry={registry} editorMode />
+                  <CanvasPageRenderer doc={doc} registry={registry} />
                 </EditorIframe>
               </div>
             </EditorCanvas>

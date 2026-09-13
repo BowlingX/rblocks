@@ -22,6 +22,7 @@ export function useAsyncResolve<Value>(
   const [failed, setFailed] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
+  // oxlint-disable-next-line react-doctor/no-set-state-after-await-in-effect -- both updates are skipped once the effect's controller aborts
   useEffect(() => {
     const values: Value[] = multiple
       ? (value as Value[]) || []

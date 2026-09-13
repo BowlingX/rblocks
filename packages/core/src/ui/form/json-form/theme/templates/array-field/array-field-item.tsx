@@ -12,7 +12,7 @@ import { isEqual } from 'es-toolkit/compat'
 
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
-import { stringifyPreview } from '../object-field/object-preview.js'
+import { stringifyPreview } from '../object-field/stringify-preview.js'
 import { LazyArrayItem } from './lazy-array-item.js'
 import { useLazyArrayItem } from './lazy-item-context.js'
 import { useArrayOrderable } from './orderable-context.js'

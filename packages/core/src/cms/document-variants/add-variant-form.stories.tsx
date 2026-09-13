@@ -12,10 +12,10 @@ import preview from '#.storybook/preview'
 
 import { mockCreateDocumentVariantMutationBlocks } from '../static/__mocks__/msw.js'
 import { AddVariantForm } from './add-variant-form.js'
+import { emptyDocumentVariantsHandler } from './variant-form-mocks.story-fixtures.js'
 import {
   STORY_DOCUMENT_ID,
   VariantFormStoryFrame,
-  emptyDocumentVariantsHandler,
 } from './variant-form.story-fixtures.js'
 
 const createSpy = fn()
@@ -68,27 +68,34 @@ const meta = preview.meta({
   ],
 })
 
-async function expandForm(canvas: ReturnType<typeof within>) {
+async function submitVariant(
+  canvasElement: HTMLElement,
+  values: { displayName: string; activeFrom: string; activeUntil: string },
+) {
+  const canvas = within(canvasElement)
   expect(canvas.queryByRole('textbox', { name: 'Display name' })).toBeNull()
   await userEvent.click(canvas.getByRole('button', { name: 'Add variant' }))
-  await canvas.findByRole('textbox', { name: 'Display name' })
+  await userEvent.type(
+    await canvas.findByRole('textbox', { name: 'Display name' }),
+    values.displayName,
+  )
+  await fireEvent.change(canvas.getByLabelText('Active from'), {
+    target: { value: values.activeFrom },
+  })
+  await fireEvent.change(canvas.getByLabelText('Active until'), {
+    target: { value: values.activeUntil },
+  })
+  await userEvent.click(canvas.getByRole('button', { name: 'Create' }))
+  return canvas
 }
 
 export const SubmitsSchedule = meta.story({
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expandForm(canvas)
-    await userEvent.type(
-      canvas.getByRole('textbox', { name: 'Display name' }),
-      'Christmas takeover',
-    )
-    await fireEvent.change(canvas.getByLabelText('Active from'), {
-      target: { value: '2026-12-01T12:00' },
+    await submitVariant(canvasElement, {
+      displayName: 'Christmas takeover',
+      activeFrom: '2026-12-01T12:00',
+      activeUntil: '2026-12-24T12:00',
     })
-    await fireEvent.change(canvas.getByLabelText('Active until'), {
-      target: { value: '2026-12-24T12:00' },
-    })
-    await userEvent.click(canvas.getByRole('button', { name: 'Create' }))
 
     await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1))
     const variables = createSpy.mock.calls[0]![0]
@@ -101,19 +108,11 @@ export const SubmitsSchedule = meta.story({
 
 export const InvertedWindowBlocked = meta.story({
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expandForm(canvas)
-    await userEvent.type(
-      canvas.getByRole('textbox', { name: 'Display name' }),
-      'Backwards',
-    )
-    await fireEvent.change(canvas.getByLabelText('Active from'), {
-      target: { value: '2026-12-24T12:00' },
+    const canvas = await submitVariant(canvasElement, {
+      displayName: 'Backwards',
+      activeFrom: '2026-12-24T12:00',
+      activeUntil: '2026-12-01T12:00',
     })
-    await fireEvent.change(canvas.getByLabelText('Active until'), {
-      target: { value: '2026-12-01T12:00' },
-    })
-    await userEvent.click(canvas.getByRole('button', { name: 'Create' }))
 
     await waitFor(() => {
       expect(canvas.getByText('Active until').closest('label')).toHaveAttribute(

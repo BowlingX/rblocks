@@ -2,15 +2,16 @@ import { type RefObject, useEffect, useRef } from 'react'
 
 import type { Virtualizer } from '@tanstack/react-virtual'
 
+import type { TreeStoreApi } from './tree-store.js'
+
 interface UseScrollToSelectionOptions {
+  store: TreeStoreApi
   controlledSelectedId?: string | null
   /** Tracks selections originating from inside the tree (clicks), to skip scroll. */
   internalSelectionRef: RefObject<string | null>
   getNodeIndex: (nodeId: string) => number
   getAncestorIds: (nodeId: string) => string[]
-  expandAncestors: (ids: string[]) => void
   virtualizer: Virtualizer<HTMLDivElement, Element>
-  setFocusedId: (id: string | null) => void
 }
 
 /**
@@ -19,13 +20,12 @@ interface UseScrollToSelectionOptions {
  * ancestors first, then scroll on the next render.
  */
 export function useScrollToSelection({
+  store,
   controlledSelectedId,
   internalSelectionRef,
   getNodeIndex,
   getAncestorIds,
-  expandAncestors,
   virtualizer,
-  setFocusedId,
 }: UseScrollToSelectionOptions) {
   const lastScrolledToIdRef = useRef<string | null>(null)
   const initialScrollDoneRef = useRef(false)
@@ -50,7 +50,7 @@ export function useScrollToSelection({
       if (index === -1) {
         const ancestors = getAncestorIds(controlledSelectedId)
         if (ancestors.length > 0) {
-          expandAncestors(ancestors)
+          store.getState().expandAncestors(ancestors)
         }
         return
       }
@@ -64,7 +64,7 @@ export function useScrollToSelection({
       })
 
       if (!initialScrollDoneRef.current) {
-        setFocusedId(controlledSelectedId)
+        store.getState().setFocusedId(controlledSelectedId)
         initialScrollDoneRef.current = true
       }
     }
@@ -73,8 +73,7 @@ export function useScrollToSelection({
     internalSelectionRef,
     getNodeIndex,
     getAncestorIds,
-    expandAncestors,
     virtualizer,
-    setFocusedId,
+    store,
   ])
 }

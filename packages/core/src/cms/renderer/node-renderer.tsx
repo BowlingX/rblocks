@@ -40,6 +40,7 @@ import {
 import { applyEditorOverrides } from './editor-overrides.js'
 import { mergeExternalData } from './external-data.js'
 import { useChildren, useNode, useNodeExternalData } from './hooks.js'
+import { NodeErrorBoundary } from './node-error-boundary.js'
 import {
   createStructuredCache,
   ensureRootObserved,
@@ -85,34 +86,30 @@ function useProcessedProps(
     ) => renderYjsRichText(value, fieldPath, fieldSchema, nodeId),
     [nodeId],
   )
-  return useMemo(() => {
+  const structured = useMemo(() => {
     if (!node?.props) return null
     const rootTarget = getYTarget(node.props)
     if (!rootTarget) return null
     ensureRootObserved(rootTarget)
-    const rendered = getStructured(
+    return getStructured(
       node.props,
       entry?.schema.props,
       '',
       renderRichText,
       rendererCache,
     ) as Record<string, unknown>
+  }, [node, entry, renderRichText])
+  const props = useMemo(() => {
+    if (!structured) return null
     const merged = mergeExternalData(
-      rendered,
+      structured,
       externalData,
       schemaWithExternal?.externalFields,
       previews,
     )
     return applyEditorOverrides(merged, overrides)
-  }, [
-    node,
-    entry,
-    externalData,
-    schemaWithExternal,
-    previews,
-    renderRichText,
-    overrides,
-  ])
+  }, [structured, externalData, schemaWithExternal, previews, overrides])
+  return props
 }
 
 // TODO: Think about this again in the future if we want to allow refetching from within components in editor mode
@@ -136,8 +133,14 @@ export const NodeRenderer = memo(function NodeRenderer({
 }: {
   nodeId: string
 }) {
-  const { doc, registry, externalDataStore, editorMode, registerEditorApi } =
-    useRendererContext()
+  const {
+    doc,
+    registry,
+    externalDataStore,
+    editorMode,
+    registerEditorApi,
+    registerRenderError,
+  } = useRendererContext()
   const node = useNode(doc, nodeId)
   const externalData = useNodeExternalData(nodeId)
   const entry =
@@ -180,6 +183,7 @@ export const NodeRenderer = memo(function NodeRenderer({
     ...(hasExternalFields && { refetch }),
     ...(slots && { slots }),
   }
+  const rendered = <Component {...(props as PropsOf<typeof schema>)} />
 
   return (
     <div
@@ -188,7 +192,18 @@ export const NodeRenderer = memo(function NodeRenderer({
       className={`node ${styles['node']}`}
       data-node-id={nodeId}
     >
-      <Component {...(props as PropsOf<typeof schema>)} />
+      {editorMode ? (
+        <NodeErrorBoundary
+          nodeId={nodeId}
+          label={schema.displayLabel ?? node.type}
+          resetKey={processedProps}
+          registerRenderError={registerRenderError}
+        >
+          {rendered}
+        </NodeErrorBoundary>
+      ) : (
+        rendered
+      )}
     </div>
   )
 })
@@ -201,8 +216,7 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
   nodeId: string
 }) {
   const parentContext = useRendererContext()
-  const { doc, registry, externalDataStore, editorMode, registerEditorApi } =
-    parentContext
+  const { doc } = parentContext
   const ancestors = parentContext.symbolPath ?? EMPTY_SYMBOL_PATH
   const symbolId = doc.getSymbolRefId(nodeId)
 
@@ -231,22 +245,12 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
     () =>
       symbolPageDoc
         ? ({
+            ...parentContext,
             doc: symbolPageDoc,
-            registry,
-            externalDataStore,
             symbolPath: nextPath,
-            editorMode,
-            registerEditorApi,
           } as RendererContextValue<SchemaRegistry>)
         : null,
-    [
-      symbolPageDoc,
-      registry,
-      externalDataStore,
-      nextPath,
-      editorMode,
-      registerEditorApi,
-    ],
+    [parentContext, symbolPageDoc, nextPath],
   )
 
   if (!contextValue || (symbolId && symbolCycleExceeded(ancestors, symbolId)))

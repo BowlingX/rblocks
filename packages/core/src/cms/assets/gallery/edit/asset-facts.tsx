@@ -48,12 +48,12 @@ export function AssetFacts({ asset }: { asset: AssetGalleryAssetFragment }) {
         {asset.originalFilename}
       </Text>
       <dl className={styles['facts']}>
-        {size && (
+        {size ? (
           <Fact
             label={intl.formatMessage(messages.dimensions)}
             value={`${size.width} × ${size.height}`}
           />
-        )}
+        ) : null}
         {asset.sizeBytes != null && (
           <Fact
             label={intl.formatMessage(messages.fileSize)}
