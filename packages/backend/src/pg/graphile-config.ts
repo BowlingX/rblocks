@@ -9,7 +9,6 @@ import { defaultMaskError } from 'postgraphile/grafserv'
 import { PostGraphileAmberPreset } from 'postgraphile/presets/amber'
 
 import type { AppAuthInstance } from '../lib/auth.js'
-import type { AppPgSettings } from './types.js'
 
 import { config } from '../config.js'
 import { resolveAllowedOrigin } from '../lib/allowed-host.js'
@@ -136,8 +135,6 @@ export function createPreset(
   pgPool: Pool,
   authInstance: AppAuthInstance,
   authDbPool: Pool,
-  /** Fixed session for a caller that carries no request, such as the ops CLI. */
-  fixedPgSettings?: AppPgSettings,
 ): GraphileConfig.Preset {
   const admin = { auth: authInstance, authPool: authDbPool }
   return {
@@ -159,7 +156,6 @@ export function createPreset(
         pool: pgPool,
         superuserConnectionString: config.OWNER_DATABASE_URL,
         schemas: ['app_public'],
-        ...(fixedPgSettings ? { pgSettings: () => fixedPgSettings } : {}),
       }),
     ],
     grafserv: {
@@ -173,9 +169,7 @@ export function createPreset(
     grafast: {
       explain: config.GRAPHILE_ENV === 'development',
       async context(requestContext, args) {
-        // A caller with no request carries its session on the pg service
-        // instead, and setting `pgSettings` here as well collides with it.
-        const headers = fixedPgSettings ? null : getHeaders(requestContext)
+        const headers = getHeaders(requestContext)
         if (!headers) return admin
         const requestOrigin = getRequestOrigin(requestContext, headers)
         const basePg = args.contextValue?.pgSettings
