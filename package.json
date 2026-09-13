@@ -34,6 +34,7 @@
     "fallow": "^3.25.0",
     "oxfmt": "^0.63.0",
     "oxlint": "^1.78.0",
+    "oxlint-plugin-react-doctor": "0.9.14",
     "oxlint-tailwindcss": "^1.10.0",
     "playwright": "^1.61.0",
     "rollup-preserve-directives": "^1.1.3",

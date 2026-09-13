@@ -3,6 +3,7 @@
 import { type ReactNode, useMemo, useState } from 'react'
 
 import { getCanvasParts, parseScale } from '@rblocks/fixtures/canvas'
+import { stubClipboard } from '@rblocks/fixtures/storybook'
 import {
   ChevronLeft,
   ChevronRight,
@@ -39,10 +40,8 @@ import type {
 } from '../../canvas-controls/types.js'
 import type { OverlayRect } from '../../store.js'
 
-import {
-  EditorCanvasProvider,
-  getActiveEditorCanvasStore,
-} from '../../canvas/editor-canvas-context.js'
+import { getActiveEditorCanvasStore } from '../../canvas/active-editor-canvas-store.js'
+import { EditorCanvasProvider } from '../../canvas/editor-canvas-context.js'
 import { getActiveEditorStore } from '../../editor-store-context.js'
 import { awaitCanvasReady } from '../../stories/dnd-test-utils.js'
 import { getNodeScreenPosition } from '../../utils.js'
@@ -479,6 +478,48 @@ export const DynamicActionIcon = meta.story({
     expect(doc.getNodeProps(nodeId)?.['open']).toBe(true)
     await waitFor(() =>
       expect(within(toggle).getByTestId('icon-open')).toBeInTheDocument(),
+    )
+  },
+})
+
+const brokenCardSchema = defineComponent({
+  type: 'brokenCard',
+  displayLabel: 'Broken Card',
+  props: field.object({}),
+  defaultValues: () => ({}),
+})
+
+function BrokenCard(): never {
+  throw new Error('Broken Card needs a title')
+}
+
+const brokenRegistry = { brokenCard: brokenCardSchema } satisfies SchemaRegistry
+const brokenComponentRegistry: ComponentRegistry<typeof brokenRegistry> = {
+  brokenCard: { schema: brokenCardSchema, component: BrokenCard },
+}
+
+const writeClipboardText = fn()
+
+/** A component that throws on the canvas stays selectable, and its toolbar copies the error details. */
+export const CopyRenderErrorDetails = meta.story({
+  beforeEach: () => {
+    writeClipboardText.mockClear()
+    stubClipboard(writeClipboardText)
+  },
+  render: overlayStoryRender(brokenComponentRegistry, 'brokenCard'),
+  play: async ({ canvasElement, parameters, userEvent }) => {
+    await setupSelectedNode(canvasElement, parameters)
+
+    const copy = await within(canvasElement).findByRole('button', {
+      name: 'Copy error details',
+    })
+    await userEvent.click(copy)
+    await waitFor(() =>
+      expect(writeClipboardText).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^Error: Broken Card needs a title\n[\s\S]*Component stack:[\s\S]*BrokenCard/u,
+        ),
+      ),
     )
   },
 })

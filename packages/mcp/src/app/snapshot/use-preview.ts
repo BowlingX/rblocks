@@ -31,7 +31,7 @@ export interface PreviewState {
   loading: boolean
   error: Problem | null
   retry: () => void
-  onRenderError: (failed: boolean) => void
+  onRenderError: () => void
   /** Null for component previews, whose snapshot is rebuilt from the args it carries. */
   refresh: (() => void) | null
 }
@@ -91,11 +91,14 @@ function useRefreshableTarget(
     if (!bridge || !origin) return null
     const apply = async () => {
       setRefreshing(true)
-      const render = await readRefresh(bridge, origin)
-      setRefreshing(false)
-      if (!render) return reread()
-      seedSnapshot(render.target, { status: 'ready', ...render })
-      setTarget(render.target)
+      try {
+        const render = await readRefresh(bridge, origin)
+        if (!render) return reread()
+        seedSnapshot(render.target, { status: 'ready', ...render })
+        setTarget(render.target)
+      } finally {
+        setRefreshing(false)
+      }
     }
     return () => void apply()
   }, [bridge, origin, reread])
@@ -122,6 +125,7 @@ export function usePreview(
     attempt,
   )
 
+  const onRenderError = useCallback(() => setRenderFailed(true), [])
   const retry = useCallback(() => {
     setRenderFailed(false)
     setError(null)
@@ -134,7 +138,7 @@ export function usePreview(
     loading: refreshing || reading,
     error: error ?? (renderFailed ? messages.renderFailed : null),
     retry,
-    onRenderError: setRenderFailed,
+    onRenderError,
     refresh,
   }
 }

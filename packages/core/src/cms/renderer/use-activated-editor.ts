@@ -2,11 +2,26 @@
 
 import { useEffect, useRef } from 'react'
 
-import type { Editor } from '@tiptap/react'
+import { type Editor, type UseEditorOptions, useEditor } from '@tiptap/react'
 
 import { syncCollaborationUndo } from '#tiptap/extensions'
 
-export function useEditingActivation(editor: Editor | null, isActive: boolean) {
+/** Editor for an in-canvas rich-text field that becomes editable (and focused) only while its field is being edited. */
+export function useActivatedEditor(
+  extensions: UseEditorOptions['extensions'],
+  editorProps: UseEditorOptions['editorProps'],
+  isActive: boolean,
+) {
+  const editor = useEditor(
+    {
+      extensions,
+      editable: isActive,
+      immediatelyRender: true,
+      injectCSS: false,
+      editorProps,
+    },
+    [extensions],
+  )
   const prevRef = useRef<{ editor: Editor; isActive: boolean } | null>(null)
 
   useEffect(() => {
@@ -41,4 +56,6 @@ export function useEditingActivation(editor: Editor | null, isActive: boolean) {
       })
     }
   }, [editor, isActive])
+
+  return editor
 }

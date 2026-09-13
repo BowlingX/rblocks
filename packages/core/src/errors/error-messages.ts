@@ -11,6 +11,10 @@ export const errorMessages: Record<ErrorCode | 'generic', MessageDescriptor> =
     SLUG_CONFLICT: {
       defaultMessage: 'An item with this slug already exists at this level.',
     },
+    INVALID_SLUG: {
+      defaultMessage:
+        'Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit.',
+    },
     FOLDER_NAME_CONFLICT: {
       defaultMessage: 'A folder with this name already exists at this level.',
     },

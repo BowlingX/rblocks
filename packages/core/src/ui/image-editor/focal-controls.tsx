@@ -9,7 +9,8 @@ import { clamp } from '#ui/canvas/geometry.js'
 import type { NormPoint, PixelSize } from './image-transform.js'
 
 import { messages } from './image-editor.lang.js'
-import { PixelRange, SHIFT_MULTIPLIER, rangeStep } from './pixel-range.js'
+import { SHIFT_MULTIPLIER, rangeStep } from './pixel-range-step.js'
+import { PixelRange } from './pixel-range.js'
 
 // Screen axes, not value axes: pressing up must move the marker up, which is a
 // decrease on an image's y axis.

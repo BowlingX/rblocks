@@ -13,18 +13,16 @@ import {
 import { Panel, framelessPanels } from '#ui/panel'
 import { Popover } from '#ui/popover'
 
-import { menuTriggerClassName } from './preview-checkable-menu-item.js'
 import { MenuDateSimulation } from './preview-menu-date-simulation.js'
+import { menuTriggerClassName } from './preview-menu-trigger.js'
 import {
   type PreviewSource,
   type PreviewVariantItem,
   sourceLabel,
 } from './preview-simulation-shared.js'
 import { TriggerSummary } from './preview-simulation-trigger.js'
-import {
-  VariantField,
-  variantOption,
-} from './preview-simulation-variant-field.js'
+import { VariantField } from './preview-simulation-variant-field.js'
+import { variantOption } from './preview-variant-option.js'
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
 

@@ -12,10 +12,10 @@ import {
 export interface ClientStaticRendererProps<
   TRegistry extends SchemaRegistry = SchemaRegistry,
 > extends PrepareStaticRenderOptions<TRegistry> {
-  /** Reports readiness so hosts can gate reveal animations; reports false on unmount. */
+  /** Reports readiness whenever a prepare settles, so hosts can gate reveal animations; reports false on unmount. */
   onReadyChange?: (ready: boolean) => void
   /** Reports a thrown prepare, so hosts can swap in their own error state. */
-  onErrorChange?: (failed: boolean) => void
+  onError?: () => void
 }
 
 type RenderState =
@@ -35,12 +35,25 @@ function prepare<TRegistry extends SchemaRegistry>(
   )
 }
 
-function useStaticRenderResult<TRegistry extends SchemaRegistry>({
-  document,
-  registry,
-  resolve,
-  resolveDocumentHref,
-}: PrepareStaticRenderOptions<TRegistry>): RenderState {
+type RenderCallbacks = Pick<
+  ClientStaticRendererProps,
+  'onReadyChange' | 'onError'
+>
+
+function useStaticRenderResult<TRegistry extends SchemaRegistry>(
+  {
+    document,
+    registry,
+    resolve,
+    resolveDocumentHref,
+  }: PrepareStaticRenderOptions<TRegistry>,
+  callbacks: RenderCallbacks,
+): RenderState {
+  const callbacksRef = useRef(callbacks)
+  useEffect(() => {
+    callbacksRef.current = callbacks
+  })
+  useEffect(() => () => callbacksRef.current.onReadyChange?.(false), [])
   const [state, setState] = useState<RenderState>({ status: 'loading' })
   const options = useMemo(
     () => ({ document, registry, resolve, resolveDocumentHref }),
@@ -64,7 +77,11 @@ function useStaticRenderResult<TRegistry extends SchemaRegistry>({
     taskRef.current = task
     const run = async () => {
       const resolved = await task.result
-      if (!cancelled) setState(resolved)
+      if (cancelled) return
+      setState(resolved)
+      const { onReadyChange, onError } = callbacksRef.current
+      onReadyChange?.(resolved.status === 'ready')
+      if (resolved.status === 'error') onError?.()
     }
     void run()
     return () => {
@@ -77,19 +94,10 @@ function useStaticRenderResult<TRegistry extends SchemaRegistry>({
 
 export function ClientStaticRenderer<TRegistry extends SchemaRegistry>({
   onReadyChange,
-  onErrorChange,
+  onError,
   ...options
 }: ClientStaticRendererProps<TRegistry>) {
-  const state = useStaticRenderResult(options)
-
-  useEffect(() => {
-    onReadyChange?.(state.status === 'ready')
-    return () => onReadyChange?.(false)
-  }, [onReadyChange, state.status])
-
-  useEffect(() => {
-    onErrorChange?.(state.status === 'error')
-  }, [onErrorChange, state.status])
+  const state = useStaticRenderResult(options, { onReadyChange, onError })
 
   return state.status === 'ready' ? state.node : null
 }

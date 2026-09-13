@@ -2,7 +2,7 @@ import { assertType, describe, it } from 'vitest'
 
 import type { CustomControlProps } from '#ui/form/json-form/theme/custom-control-context.jsx'
 
-import { defineCustomControls } from '#ui/form/json-form/theme/custom-control-context.jsx'
+import { defineCustomControls } from '#ui/form/json-form/theme/define-custom-controls.js'
 
 import { createCustomField } from './custom-field.js'
 import { field } from './fields/index.js'

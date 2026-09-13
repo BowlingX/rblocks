@@ -20,11 +20,8 @@ import {
   type ParentConflictFormData,
   buildParentConflictSchemaProps,
 } from './restore-conflict-dialog.schema.js'
-import {
-  ROOT_OPTION_ID,
-  RestoreLocationProvider,
-  restoreControls,
-} from './restore-location-control.js'
+import { RestoreLocationProvider } from './restore-location-context.js'
+import { ROOT_OPTION_ID, restoreControls } from './restore-location-control.js'
 import { useConflictSubmit } from './use-conflict-submit.js'
 
 const INITIAL: ParentConflictFormData = { targetParent: '' }
@@ -48,7 +45,7 @@ export function ParentConflictForm({
     [intl],
   )
   const { extraErrors, submitting, clearExtraErrors, submit } =
-    useConflictSubmit('parent', 'targetParent', onResolve)
+    useConflictSubmit('targetParent', onResolve)
   const { formData, handleChange } = useJsonFormState(INITIAL, clearExtraErrors)
 
   const getNodeLabel = useCallback(

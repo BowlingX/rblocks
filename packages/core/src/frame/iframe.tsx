@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom'
 import { useResolvedColorScheme } from '#ui/theme'
 import { mergeRefs } from '#utils/merge-refs.js'
 
+import { applyColorScheme } from './color-scheme.js'
 import styles from './iframe.module.css'
 import { whenSrcdocCommitted } from './srcdoc.js'
 import { useSyncWindowHeadNodes } from './sync.js'
@@ -35,12 +36,6 @@ interface IFrameProps extends React.PropsWithChildren<
 function inheritParentLang(target: Document) {
   const lang = document.documentElement.lang
   if (lang) target.documentElement.lang = lang
-}
-
-export function applyColorScheme(root: HTMLElement, dark: boolean) {
-  root.classList.toggle('dark', dark)
-  root.classList.toggle('light', !dark)
-  root.style.colorScheme = dark ? 'dark' : 'light'
 }
 
 /**
@@ -142,7 +137,7 @@ export function IFrame({
 
   return (
     <div className={cx(styles['root'], rootClassName)}>
-      {/* oxlint-disable-next-line react/iframe-missing-sandbox -- srcdoc frame that only hosts content portaled from this realm; a sandbox without allow-scripts keeps canvases from painting */}
+      {/* oxlint-disable-next-line react/iframe-missing-sandbox, react-doctor/iframe-missing-sandbox -- srcdoc frame that only hosts content portaled from this realm; a sandbox without allow-scripts keeps canvases from painting */}
       <iframe
         inert={!interactive}
         title="document preview"

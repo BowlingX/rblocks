@@ -38,7 +38,6 @@ export const TreeSearch = memo(function TreeSearch({
   const intl = useIntl()
   const filterText = useTreeStore((s) => s.filterText)
   const { setFilterText } = useTreeActions()
-
   const {
     localValue,
     handleChange,

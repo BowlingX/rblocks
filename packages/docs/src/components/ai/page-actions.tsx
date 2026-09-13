@@ -39,6 +39,7 @@ export function LLMCopyButton({
       await navigator.clipboard.write([
         new ClipboardItem({
           'text/plain': fetch(markdownUrl).then(async (res) => {
+            if (!res.ok) throw new Error(res.statusText)
             const content = await res.text()
             cache.set(markdownUrl, content)
 

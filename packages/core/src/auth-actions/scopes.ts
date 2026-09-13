@@ -1,3 +1,5 @@
+import { uniq } from 'es-toolkit'
+
 import type { Permission } from '#gql/graphql.js'
 
 // Wire spelling of a permission; kept explicit since the reverse mapping is
@@ -70,12 +72,10 @@ export function scopesForPermissions(
 
 /** Permissions named by a space-separated scope string; unknown scopes are dropped. */
 export function permissionsForScopeString(scope: string): Permission[] {
-  const permissions: Permission[] = []
-  for (const token of scope.split(' ').filter(Boolean)) {
-    const permission = permissionForScope(token)
-    if (permission && !permissions.includes(permission)) {
-      permissions.push(permission)
-    }
-  }
-  return permissions
+  return uniq(
+    scope
+      .split(' ')
+      .map((token) => permissionForScope(token))
+      .filter((permission): permission is Permission => permission !== null),
+  )
 }

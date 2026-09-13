@@ -14,10 +14,10 @@ import preview from '#.storybook/preview'
 
 import { mockUpdateDocumentVariantSettingsMutationBlocks } from '../static/__mocks__/msw.js'
 import { EditDraftVariantForm } from './edit-draft-variant-form.js'
+import { emptyDocumentVariantsHandler } from './variant-form-mocks.story-fixtures.js'
 import {
   STORY_DOCUMENT_ID,
   VariantFormStoryFrame,
-  emptyDocumentVariantsHandler,
 } from './variant-form.story-fixtures.js'
 
 const draftVariant: DocumentVariantFragment = {

@@ -20,17 +20,23 @@ async function computeThumbhash(bytes: Uint8Array): Promise<string> {
   )
 }
 
+async function readExifTags(bytes: Uint8Array, extension: string) {
+  await using tempFile = await createTempFile(bytes, extension)
+  return getExiftool().read(tempFile.path)
+}
+
 export async function extractImageMetadata(
   bytes: Uint8Array,
   extension: string,
 ): Promise<ImageMetadata> {
-  const meta = await sharp(bytes).metadata()
+  const [meta, thumbhash, tags] = await Promise.all([
+    sharp(bytes).metadata(),
+    computeThumbhash(bytes),
+    readExifTags(bytes, extension),
+  ])
   const swapped = (meta.orientation ?? 1) >= 5
   const width = (swapped ? meta.height : meta.width) ?? null
   const height = (swapped ? meta.width : meta.height) ?? null
-  const thumbhash = await computeThumbhash(bytes)
-  await using tempFile = await createTempFile(bytes, extension)
-  const tags = await getExiftool().read(tempFile.path)
   return {
     kind: 'image',
     width,

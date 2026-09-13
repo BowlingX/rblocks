@@ -43,6 +43,62 @@ const stopPointerDown: NonNullable<
   ComponentProps<typeof IconButton>['onPointerDown']
 > = (e) => e.stopPropagation()
 
+const normalizeColor = (value: string) =>
+  value.toLowerCase() === 'transparent' ? TRANSPARENT_HEX : value.toLowerCase()
+
+function useMatchedPreset<TPreset extends ColorPreset>(
+  rawValue: string,
+  presets: readonly TPreset[],
+) {
+  const matchedPreset = useMemo(() => {
+    if (!rawValue) return null
+    const normalizedRaw = normalizeColor(rawValue)
+    return (
+      presets.find(
+        (preset) => normalizeColor(preset.value) === normalizedRaw,
+      ) ?? null
+    )
+  }, [rawValue, presets])
+
+  const swatchPickerColor = useMemo(() => {
+    const swatch = matchedPreset?.swatch
+    return swatch ? parseColor(swatch).toFormat('hsb') : null
+  }, [matchedPreset?.swatch])
+
+  return { matchedPreset, swatchPickerColor }
+}
+
+function ColorPickerPresets<TPreset extends ColorPreset>({
+  withSeparator,
+}: {
+  withSeparator: boolean
+}) {
+  const intl = useIntl()
+  return (
+    <>
+      {withSeparator && <div className={styles['separator']} />}
+      <div className={styles['presetSection']}>
+        <Combobox.Input
+          render={<Input />}
+          placeholder={intl.formatMessage(messages.searchColors)}
+        />
+        <Combobox.List className={styles['presetList']}>
+          {(preset: TPreset) => (
+            <OptionItem
+              key={preset.value}
+              item={preset}
+              indicatorPosition="end"
+              startContent={
+                <ColorSwatch color={preset.swatch ?? preset.value} />
+              }
+            />
+          )}
+        </Combobox.List>
+      </div>
+    </>
+  )
+}
+
 export interface ColorPickerProps<
   TPreset extends ColorPreset = ColorPreset,
   Value extends ExtractPresetValue<TPreset> = ExtractPresetValue<TPreset>,
@@ -129,19 +185,10 @@ export function ColorPicker<
 
   const showClear = clearable && !!rawValue && !disabled && !readOnly
 
-  const matchedPreset = useMemo(() => {
-    if (!rawValue) return null
-    const normalize = (v: string) =>
-      v.toLowerCase() === 'transparent' ? TRANSPARENT_HEX : v.toLowerCase()
-    const normalizedRaw = normalize(rawValue)
-    return presets.find((p) => normalize(p.value) === normalizedRaw) ?? null
-  }, [rawValue, presets])
-
-  const swatchPickerColor = useMemo(() => {
-    const swatch = matchedPreset?.swatch
-    if (!swatch) return null
-    return parseColor(swatch).toFormat('hsb')
-  }, [matchedPreset?.swatch])
+  const { matchedPreset, swatchPickerColor } = useMatchedPreset(
+    rawValue,
+    presets,
+  )
 
   const effectivePickerColor = swatchPickerColor ?? pickerColor
   const effectiveDisplayColor = matchedPreset?.swatch ?? displayColor
@@ -156,11 +203,9 @@ export function ColorPicker<
     [handlePresetSelect],
   )
 
-  const selectedPreset = matchedPreset as TPreset | null
-
   return (
     <Combobox.Root<TPreset>
-      value={selectedPreset}
+      value={matchedPreset}
       onValueChange={handlePresetChange}
       onOpenChange={onOpenChange}
       disabled={disabled}
@@ -248,29 +293,7 @@ export function ColorPicker<
               )}
 
               {presets.length > 0 && (
-                <>
-                  {!presetsOnly && <div className={styles['separator']} />}
-                  <div className={styles['presetSection']}>
-                    <Combobox.Input
-                      render={<Input />}
-                      placeholder={intl.formatMessage(messages.searchColors)}
-                    />
-                    <Combobox.List className={styles['presetList']}>
-                      {(preset: TPreset) => (
-                        <OptionItem
-                          key={preset.value}
-                          item={preset}
-                          indicatorPosition="end"
-                          startContent={
-                            <ColorSwatch
-                              color={preset.swatch ?? preset.value}
-                            />
-                          }
-                        />
-                      )}
-                    </Combobox.List>
-                  </div>
-                </>
+                <ColorPickerPresets<TPreset> withSeparator={!presetsOnly} />
               )}
             </Combobox.Popup>
           </Combobox.Positioner>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ChangeEvent, useState } from 'react'
 
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
@@ -20,7 +20,7 @@ import {
   JsonForm,
   defineCustomControls,
 } from '../json-form.js'
-import { ExternalDataProvider } from '../theme/external-data-context.js'
+import { ExternalDataProvider } from '../theme/external-data-provider.js'
 import { allCountries } from './__fixtures__/countries.js'
 
 /**
@@ -134,6 +134,11 @@ interface Coordinates {
   lng: number
 }
 
+function coordinateFrom(event: ChangeEvent<HTMLInputElement>) {
+  const parsed = event.target.valueAsNumber
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
 function CoordinatesControl({
   value,
   onChange,
@@ -151,7 +156,7 @@ function CoordinatesControl({
         aria-label="Latitude"
         value={current.lat}
         disabled={disabled}
-        onChange={(e) => onChange({ ...current, lat: Number(e.target.value) })}
+        onChange={(e) => onChange({ ...current, lat: coordinateFrom(e) })}
         onFocus={onFocus}
         onBlur={onBlur}
       />
@@ -160,7 +165,7 @@ function CoordinatesControl({
         aria-label="Longitude"
         value={current.lng}
         disabled={disabled}
-        onChange={(e) => onChange({ ...current, lng: Number(e.target.value) })}
+        onChange={(e) => onChange({ ...current, lng: coordinateFrom(e) })}
         onFocus={onFocus}
         onBlur={onBlur}
       />

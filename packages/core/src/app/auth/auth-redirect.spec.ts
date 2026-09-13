@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { resolveAuthRedirect, targetFor } from './auth-redirect-gate.js'
+import { resolveAuthRedirect, targetFor } from './auth-redirect.js'
 
 describe('auth redirect targets', () => {
   it('routes identity-provider failures to the login screen with the code', () => {

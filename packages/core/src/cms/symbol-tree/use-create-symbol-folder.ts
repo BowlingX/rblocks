@@ -5,6 +5,7 @@ import { useCallback } from 'react'
 import { useMutation } from '@apollo/client/react'
 
 import { requireCreatedRowId, throwFolderCreateError } from '#cms/tree-core'
+import { slugifyOrRandom } from '#editor/create-node/slugify.js'
 
 import {
   AddSymbolFolderMutation,
@@ -14,7 +15,6 @@ import { useNextOrderIndex } from './use-next-order-index.js'
 
 interface CreateSymbolFolderInput {
   name: string
-  slug: string
   parentId?: string | null
 }
 
@@ -35,7 +35,7 @@ export function useCreateSymbolFolder() {
       const result = await addFolderMutation({
         variables: {
           parentId,
-          slug: input.slug,
+          slug: slugifyOrRandom(input.name),
           name: input.name,
           orderIndex: nextOrderIndex(parentId),
         },

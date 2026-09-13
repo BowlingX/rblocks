@@ -9,7 +9,7 @@ import type {
 } from './actions.js'
 import type { RefRegistry } from './refs.js'
 
-import { getActiveEditorCanvasStore } from '../../canvas/editor-canvas-context.js'
+import { getActiveEditorCanvasStore } from '../../canvas/active-editor-canvas-store.js'
 import { getActiveEditorStore } from '../../editor-store-context.js'
 import { getSelectionInfo } from '../../selection.js'
 import { contentPointForNode, movePointer } from './pointer.js'

@@ -1,0 +1,17 @@
+@layer blocks.components {
+  .root {
+    inline-size: 100%;
+    contain: inline-size;
+  }
+
+  .stack {
+    margin: 0;
+    max-height: 16rem;
+    overflow: auto;
+    font-family: var(--blocks-font-mono);
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    white-space: pre;
+    text-align: start;
+  }
+}

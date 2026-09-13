@@ -1,11 +1,10 @@
 'use client'
 
-import { type ReactNode, createContext, use, useCallback } from 'react'
+import { useCallback } from 'react'
 
 import { Folder, Images } from 'lucide-react'
 
 import type { CustomControlProps } from '#ui/form/json-form'
-import type { TreeDataSource } from '#ui/tree'
 
 import { createCustomField } from '#schema'
 import { defineCustomControls } from '#ui/form/json-form'
@@ -14,38 +13,7 @@ import { TreeSelect } from '#ui/form/tree-select'
 import type { GalleryTreeNode } from './use-asset-gallery-tree.js'
 
 import { GALLERY_ROOT_ID } from '../gallery-state.js'
-
-interface AssetFolderParentContextValue {
-  source: TreeDataSource<GalleryTreeNode>
-  getNodeLabel: (node: GalleryTreeNode) => string
-}
-
-const AssetFolderParentContext =
-  createContext<AssetFolderParentContextValue | null>(null)
-
-export function AssetFolderParentProvider({
-  value,
-  children,
-}: {
-  value: AssetFolderParentContextValue
-  children: ReactNode
-}) {
-  return (
-    <AssetFolderParentContext value={value}>
-      {children}
-    </AssetFolderParentContext>
-  )
-}
-
-function useAssetFolderParent() {
-  const ctx = use(AssetFolderParentContext)
-  if (!ctx) {
-    throw new Error(
-      'assetFolderParent control must be rendered within an AssetFolderParentProvider',
-    )
-  }
-  return ctx
-}
+import { useAssetFolderParent } from './asset-folder-parent-context.js'
 
 const getNodeIcon = (node: GalleryTreeNode) =>
   node.nodeType === 'root' ? <Images /> : <Folder />

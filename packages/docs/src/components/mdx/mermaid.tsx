@@ -1,25 +1,12 @@
 'use client'
 
-import {
-  type RefCallback,
-  use,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useState,
-} from 'react'
+import { type RefCallback, use, useCallback, useId, useMemo } from 'react'
 
+import { useHydrated } from '@rblocks/core/utils/use-hydrated'
 import { useTheme } from 'next-themes'
 
 export function Mermaid({ chart }: { chart: string }) {
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  if (!mounted) return
+  if (!useHydrated()) return
   return <MermaidContent chart={chart} />
 }
 

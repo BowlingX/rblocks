@@ -12,6 +12,8 @@ import {
 
 import type { App } from '@modelcontextprotocol/ext-apps'
 
+import { useHydrated } from '@rblocks/core/utils/use-hydrated'
+
 import type {
   DisplayMode,
   HostContext,
@@ -70,11 +72,7 @@ export function useHostSignals() {
 
 /** Decided after hydration, so server and client render the same first frame. */
 function useStandalone() {
-  const [standalone, setStandalone] = useState<boolean | null>(null)
-  useEffect(() => {
-    setStandalone(window.parent === window)
-  }, [])
-  return standalone
+  return useHydrated() ? window.parent === window : null
 }
 
 /** Runs once the handshake is done; the bridge stays hidden until the app origin accepts the nonce. */
@@ -112,13 +110,14 @@ function useHostState(transport?: AppTransport) {
       setHostContext((previous) => ({ ...previous, ...changed }))
     app.onteardown = () => ({})
   }, [])
-  const { app, connected, failed } = useConnectedApp(onAppCreated, transport)
-
-  useEffect(() => {
-    if (!connected) return
+  const onConnected = useCallback((app: App) => {
     const initial = app.getHostContext() as HostContext | undefined
     setHostContext((previous) => ({ ...initial, ...previous }))
-  }, [app, connected])
+  }, [])
+  const { app, connected, failed } = useConnectedApp(
+    { onAppCreated, onConnected },
+    transport,
+  )
 
   const bridge = useMemo(() => createHostBridge(app), [app])
   const verified = useVerification(bridge, connected)

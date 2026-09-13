@@ -37,12 +37,6 @@ export function useCustomControlContext() {
   return use(CustomControlContext)
 }
 
-export function defineCustomControls<const M extends CustomControls>(
-  controls: M,
-) {
-  return controls
-}
-
 export function CustomControlProvider({
   children,
   controls,

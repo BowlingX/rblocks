@@ -9,11 +9,8 @@ import { z } from 'zod'
 import { defineComponent, field } from '#schema'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
-import {
-  type BreadcrumbLabels,
-  buildBreadcrumbs,
-  dedupeErrors,
-} from './error-list-template.js'
+import { dedupeErrors } from './dedupe-errors.js'
+import { type BreadcrumbLabels, buildBreadcrumbs } from './error-path.js'
 
 const labels: BreadcrumbLabels = {
   root: 'Form',

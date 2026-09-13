@@ -10,8 +10,13 @@ const connecting = new WeakSet<App>()
 
 export type AppTransport = NonNullable<Parameters<App['connect']>[0]>
 
+interface ConnectedAppHandlers {
+  onAppCreated: (app: App) => void
+  onConnected: (app: App) => void
+}
+
 export function useConnectedApp(
-  onAppCreated: (app: App) => void,
+  { onAppCreated, onConnected }: ConnectedAppHandlers,
   transport?: AppTransport,
 ) {
   const [link] = useState(() => {
@@ -30,14 +35,17 @@ export function useConnectedApp(
   useEffect(() => {
     if (connecting.has(app)) return
     connecting.add(app)
-    app.connect(link.transport).then(
-      () => setConnected(true),
-      (error: unknown) => {
-        console.error('[mcp-app] host handshake failed:', error)
-        setFailed(true)
-      },
-    )
-  }, [app, link])
+    app
+      .connect(link.transport)
+      .then(() => onConnected(app))
+      .then(
+        () => setConnected(true),
+        (error: unknown) => {
+          console.error('[mcp-app] host handshake failed:', error)
+          setFailed(true)
+        },
+      )
+  }, [app, link, onConnected])
 
   return { app, connected, failed }
 }

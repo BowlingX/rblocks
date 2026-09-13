@@ -6,10 +6,12 @@ import { useIntl } from 'react-intl'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
 
+import { Badge } from '#ui/badge'
 import {
   type CellContext,
   DataGrid,
   ExpandToggle,
+  createCustomActionsColumn,
   createDataGridColumns,
   createUserColumn,
 } from '#ui/data-grid'
@@ -32,7 +34,7 @@ const RestoreRowContext = createContext<RestoreRowContextValue | null>(null)
 const getRowId = (row: OrphanedTreeRow) => row.nodeId ?? row.documentId ?? ''
 const getSubRows = (row: OrphanedTreeRow) => row.subRows
 
-export function rowLabel(row: OrphanedDocumentRow, untitled: string) {
+function rowLabel(row: OrphanedDocumentRow, untitled: string) {
   return row.lastKnownName?.trim() || row.lastKnownSlugPath || untitled
 }
 
@@ -49,10 +51,12 @@ function NameCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
 }
 
 function PathCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
+  const path = row.original.lastKnownSlugPath
+  if (!path) return null
   return (
-    <span className={styles['path']}>
-      {row.original.lastKnownSlugPath ?? ''}
-    </span>
+    <Badge className={styles['path']} title={path}>
+      <span className={truncate()}>{path}</span>
+    </Badge>
   )
 }
 
@@ -175,13 +179,7 @@ export function RestoreDeletedDialogView({
           size: 150,
           user: (row) => row.deletedByUser,
         }),
-        {
-          id: 'actions',
-          header: '',
-          enableSorting: false,
-          size: 120,
-          cell: RestoreActionCell,
-        },
+        createCustomActionsColumn(RestoreActionCell, 120),
       ]),
     [intl],
   )

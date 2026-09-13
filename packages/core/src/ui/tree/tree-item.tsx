@@ -1,6 +1,6 @@
 'use client'
 
-import { type CSSProperties, memo, useMemo } from 'react'
+import { type CSSProperties, type MouseEvent, memo, useMemo } from 'react'
 
 import { cx } from 'cva'
 import { ChevronRight } from 'lucide-react'
@@ -13,10 +13,11 @@ import type { FlatTreeNode } from './use-flat-tree.js'
 
 import { HighlightedText } from './highlighted-text.js'
 import styles from './styles.module.css'
-import { getTreeOptionId, useTreeContext } from './tree-context.js'
+import { useTreeContext } from './tree-context.js'
 import { useTreeNodeData, useTreeStore } from './tree-hooks.js'
 import { TreeItemRenameInput } from './tree-item-rename-input.js'
 import { messages } from './tree-item.lang.js'
+import { getTreeOptionId } from './tree-option-id.js'
 import { useTreeItemHandlers } from './use-tree-item-handlers.js'
 
 interface TreeItemProps {
@@ -27,6 +28,31 @@ interface TreeItemProps {
 
 const INDENT_PER_LEVEL = 16
 const ITEM_HEIGHT = 32
+
+function TreeItemExpander({
+  node,
+  onClick,
+}: {
+  node: FlatTreeNode
+  onClick: (event: MouseEvent) => void
+}) {
+  if (!node.hasChildren) {
+    return <div className={styles['expandPlaceholder']} />
+  }
+  return (
+    <IconButton
+      className={styles['expandButton']}
+      onClick={onClick}
+      data-expanded={node.isExpanded || undefined}
+      aria-label={node.isExpanded ? 'Collapse' : 'Expand'}
+      tabIndex={-1}
+      variant="ghost"
+      size="sm"
+    >
+      <ChevronRight className={styles['expandIcon']} />
+    </IconButton>
+  )
+}
 
 export const TreeItem = memo(function TreeItem({
   node,
@@ -117,21 +143,7 @@ export const TreeItem = memo(function TreeItem({
     >
       <div className={styles['indent']} style={indentStyle} />
 
-      {node.hasChildren ? (
-        <IconButton
-          className={styles['expandButton']}
-          onClick={handleExpandClick}
-          data-expanded={node.isExpanded || undefined}
-          aria-label={node.isExpanded ? 'Collapse' : 'Expand'}
-          tabIndex={-1}
-          variant="ghost"
-          size="sm"
-        >
-          <ChevronRight className={styles['expandIcon']} />
-        </IconButton>
-      ) : (
-        <div className={styles['expandPlaceholder']} />
-      )}
+      <TreeItemExpander node={node} onClick={handleExpandClick} />
 
       {renderNodeLeading && (
         <div

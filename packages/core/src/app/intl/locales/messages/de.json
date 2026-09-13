@@ -517,6 +517,12 @@
       "value": "Vorlage"
     }
   ],
+  "3Jz+T7": [
+    {
+      "type": 0,
+      "value": "Slugs dürfen nur Kleinbuchstaben, Ziffern und . _ ~ - enthalten und müssen mit einem Buchstaben oder einer Ziffer beginnen und enden."
+    }
+  ],
   "3OGyhq": [
     {
       "type": 0,
@@ -1763,6 +1769,12 @@
       "value": "Name"
     }
   ],
+  "HO922/": [
+    {
+      "type": 0,
+      "value": "Details kopieren"
+    }
+  ],
   "HQjenJ": [
     {
       "type": 0,
@@ -1891,6 +1903,12 @@
       "value": "Kamera"
     }
   ],
+  "J7Dkc0": [
+    {
+      "type": 0,
+      "value": "Ändere die Eigenschaften, um es erneut zu versuchen, oder wähle es aus, um die Fehlerdetails zu kopieren."
+    }
+  ],
   "J8de3O": [
     {
       "type": 0,
@@ -2013,6 +2031,12 @@
     {
       "type": 0,
       "value": "Link hinzufügen"
+    }
+  ],
+  "JqiqNj": [
+    {
+      "type": 0,
+      "value": "Etwas ist schiefgelaufen"
     }
   ],
   "Ju1qdH": [
@@ -2687,6 +2711,12 @@
       "value": "Fehler"
     }
   ],
+  "RgPRnt": [
+    {
+      "type": 0,
+      "value": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
+    }
+  ],
   "Rw7iI7": [
     {
       "type": 0,
@@ -2813,6 +2843,16 @@
     {
       "type": 0,
       "value": "Endpunkte werden aus dem Discovery-Dokument des Issuers gelesen."
+    }
+  ],
+  "T0E3QA": [
+    {
+      "type": 1,
+      "value": "label"
+    },
+    {
+      "type": 0,
+      "value": " konnte nicht dargestellt werden"
     }
   ],
   "T0bwmY": [
@@ -3627,6 +3667,12 @@
       "value": "Gib eine http(s)-Adresse, einen mailto:- oder tel:-Link oder einen Pfad an, der mit „/“ beginnt."
     }
   ],
+  "cP+euz": [
+    {
+      "type": 0,
+      "value": "Diese Ansicht funktioniert nicht mehr. Lade die Seite neu, um fortzufahren."
+    }
+  ],
   "cQyKR1": [
     {
       "type": 0,
@@ -4007,6 +4053,12 @@
       "value": "Gespeichert"
     }
   ],
+  "g/hfuE": [
+    {
+      "type": 0,
+      "value": "Fehlerdetails kopieren"
+    }
+  ],
   "g2V+es": [
     {
       "type": 0,
@@ -4187,6 +4239,12 @@
     {
       "type": 0,
       "value": "Anmeldung"
+    }
+  ],
+  "iCun/Y": [
+    {
+      "type": 0,
+      "value": "Stacktrace"
     }
   ],
   "iFsDVR": [

@@ -7,7 +7,7 @@ import type { ClientStaticRendererProps } from '@rblocks/core/cms/static'
 export interface McpAppConfig {
   renderer: Omit<
     ClientStaticRendererProps,
-    'document' | 'onReadyChange' | 'onErrorChange'
+    'document' | 'onReadyChange' | 'onError'
   >
   editorUrl: string
   verifyUrl: string

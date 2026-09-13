@@ -140,7 +140,7 @@ export function InlineCanvasView({ preview }: InlineCanvasViewProps) {
                     <DocumentContent
                       document={document}
                       onReadyChange={canvas.setReady}
-                      onErrorChange={preview.onRenderError}
+                      onError={preview.onRenderError}
                     />
                   </div>
                 </IFrame>

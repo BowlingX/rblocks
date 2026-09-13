@@ -21,6 +21,8 @@ export type TwoFactorStep =
   | { id: 'done'; backupCodes: string[] }
   | { id: 'error' }
 
+const PASSWORD_STEP: TwoFactorStep = { id: 'password' }
+
 /**
  * Drives the enrolment steps. An account with no credential row is asked for no
  * password, so a fresh session is the proof instead and setup starts on its own.
@@ -54,12 +56,8 @@ export function useTotpEnrollment(open: boolean, withPassword: boolean | null) {
   }, [authClient, enrolled])
 
   useEffect(() => {
-    if (!open || withPassword === null || started.current) return
+    if (!open || withPassword !== false || started.current) return
     started.current = true
-    if (withPassword) {
-      setStep({ id: 'password' })
-      return
-    }
     void startWithoutPassword()
   }, [open, startWithoutPassword, withPassword])
 
@@ -87,5 +85,12 @@ export function useTotpEnrollment(open: boolean, withPassword: boolean | null) {
     )
   }, [])
 
-  return { step, enrolled, retry, goToVerify, goToScan, finish }
+  return {
+    step: step.id === 'loading' && withPassword ? PASSWORD_STEP : step,
+    enrolled,
+    retry,
+    goToVerify,
+    goToScan,
+    finish,
+  }
 }

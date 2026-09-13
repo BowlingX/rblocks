@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { linkedAccountRows } from './linked-accounts-section.js'
+import { linkedAccountRows } from './linked-account-rows.js'
 
 const providers = [
   { providerId: 'google', displayName: 'Google' },

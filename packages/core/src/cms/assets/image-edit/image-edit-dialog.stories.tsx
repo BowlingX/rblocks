@@ -12,7 +12,7 @@ import {
   cropPixels,
   dragBy,
   frameRect,
-} from '#ui/image-editor/image-editor.story-fixtures.jsx'
+} from '#ui/image-editor/image-editor.story-fixtures.js'
 
 import type { ImageEditDialogProps } from './image-edit-dialog.js'
 

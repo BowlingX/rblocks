@@ -1,3 +1,5 @@
+import { difference } from 'es-toolkit'
+
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 
 import type { EditOp, RichTextEditStep } from './ops.js'
@@ -37,16 +39,14 @@ function checkSeededSlots(
 ) {
   if (!Array.isArray(op.seedDefaultSlots)) return []
   const declared = descriptor.slots.map((slot) => slot.name)
-  return op.seedDefaultSlots
-    .filter((name) => !declared.includes(name))
-    .map((name) => ({
-      index,
-      op: op.op,
-      message:
-        declared.length > 0
-          ? `\`seedDefaultSlots\` names "${name}", which is not a slot of "${op.type}". Its slots are: ${declared.join(', ')}.`
-          : `\`seedDefaultSlots\` names "${name}", but "${op.type}" declares no slots.`,
-    }))
+  return difference(op.seedDefaultSlots, declared).map((name) => ({
+    index,
+    op: op.op,
+    message:
+      declared.length > 0
+        ? `\`seedDefaultSlots\` names "${name}", which is not a slot of "${op.type}". Its slots are: ${declared.join(', ')}.`
+        : `\`seedDefaultSlots\` names "${name}", but "${op.type}" declares no slots.`,
+  }))
 }
 
 function checkAdd(

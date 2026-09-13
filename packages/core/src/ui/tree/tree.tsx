@@ -9,30 +9,19 @@ import {
   useRef,
 } from 'react'
 
-import {
-  type Range,
-  defaultRangeExtractor,
-  useVirtualizer,
-} from '@tanstack/react-virtual'
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
-import { useStore } from 'zustand'
-import { useShallow } from 'zustand/shallow'
 
 import { usePortalContainer } from '#ui/theme'
 
 import type { TreeDataSource, TreeNode } from './tree-data-source.js'
 
 import styles from './styles.module.css'
-import {
-  type TreeDropEvent,
-  TreeProvider,
-  getTreeOptionId,
-} from './tree-context.js'
+import { type TreeDropEvent, TreeProvider } from './tree-context.js'
 import { TreeDropIndicator } from './tree-drop-indicator.js'
 import { TreeItem } from './tree-item.js'
+import { getTreeOptionId } from './tree-option-id.js'
 import { TreeSearch } from './tree-search.js'
-import { type TreeStoreApi, createTreeStore } from './tree-store.js'
 import { messages } from './tree.lang.js'
 import { useControlledTreeSync } from './use-controlled-tree-sync.js'
 import { useFilterAutoExpand } from './use-filter-auto-expand.js'
@@ -41,8 +30,21 @@ import { useNodeResolvers } from './use-node-resolvers.js'
 import { useScrollToSelection } from './use-scroll-to-selection.js'
 import { useTreeDnd } from './use-tree-dnd.js'
 import { useTreeKeyboard } from './use-tree-keyboard.js'
+import { useTreeStoreState } from './use-tree-store-state.js'
+import { TREE_ITEM_HEIGHT, useTreeVirtualizer } from './use-tree-virtualizer.js'
 
-const ITEM_HEIGHT = 32
+const NO_DROP_TARGET = {}
+
+function TreeEmptyState({ filtering }: { filtering: boolean }) {
+  const intl = useIntl()
+  return (
+    <div className={styles['emptyState']}>
+      {intl.formatMessage(
+        filtering ? messages.noMatchingItems : messages.noItems,
+      )}
+    </div>
+  )
+}
 
 export type NodePosition = 'before' | 'after' | 'inside'
 
@@ -176,55 +178,22 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
   const portalContainer = usePortalContainer()
   const treeId = useId()
 
-  const storeRef = useRef<TreeStoreApi | null>(null)
-  if (!storeRef.current) {
-    storeRef.current = createTreeStore(defaultExpandedIds)
-  }
-  const store = storeRef.current
-
   const {
+    store,
     expandedIds,
     selectedId,
     focusedId,
     editingId,
     filterText,
     draggedId,
-  } = useStore(
-    store,
-    useShallow((s) => ({
-      expandedIds: s.expandedIds,
-      selectedId: s.selectedId,
-      focusedId: s.focusedId,
-      editingId: s.editingId,
-      filterText: s.filterText,
-      draggedId: s.draggedId,
-    })),
-  )
-
-  const {
-    setExpanded,
     expand,
     collapse,
-    expandAncestors,
     setSelectedId,
     setHoveredId,
     setFocusedId,
     setEditingId,
     setDragging,
-  } = useStore(
-    store,
-    useShallow((s) => ({
-      setExpanded: s.setExpanded,
-      expand: s.expand,
-      collapse: s.collapse,
-      expandAncestors: s.expandAncestors,
-      setSelectedId: s.setSelectedId,
-      setHoveredId: s.setHoveredId,
-      setFocusedId: s.setFocusedId,
-      setEditingId: s.setEditingId,
-      setDragging: s.setDragging,
-    })),
-  )
+  } = useTreeStoreState(defaultExpandedIds)
 
   // Track internal selections to avoid scrolling when user clicks within tree
   const internalSelectionRef = useRef<string | null>(null)
@@ -253,10 +222,6 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     controlledEditingId,
     editingId,
     expandedIds,
-    setSelectedId,
-    setHoveredId,
-    setExpanded,
-    setEditingId,
     onEditingIdChange,
     onExpandedChange,
   })
@@ -285,47 +250,21 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     getNodeLabel,
   })
 
-  useFilterAutoExpand({ filterExpandedIds, expandedIds, expandAncestors })
+  useFilterAutoExpand({ store, filterExpandedIds, expandedIds })
 
-  const draggedIndex = draggedId === null ? -1 : getNodeIndex(draggedId)
-  const rangeExtractor = useCallback(
-    (range: Range) => {
-      const indexes = defaultRangeExtractor(range)
-      if (draggedIndex < 0 || indexes.includes(draggedIndex)) return indexes
-      return draggedIndex < range.startIndex
-        ? [draggedIndex, ...indexes]
-        : [...indexes, draggedIndex]
-    },
-    [draggedIndex],
-  )
-
-  const virtualizer = useVirtualizer({
-    count: nodes.length,
-    getScrollElement: () => treeRef.current,
-    estimateSize: () => ITEM_HEIGHT,
-    overscan: 10, // Increased to reduce issues with keyboard navigation to virtualized nodes
-    rangeExtractor,
-  })
-
-  const scrollToIndex = useCallback(
-    (index: number) => {
-      // Use 'auto' align with instant behavior for reliable keyboard navigation
-      virtualizer.scrollToIndex(index, {
-        align: 'auto',
-        behavior: 'auto', // Instant scroll to avoid race conditions
-      })
-    },
-    [virtualizer],
+  const { virtualizer, scrollToIndex } = useTreeVirtualizer(
+    treeRef,
+    nodes.length,
+    draggedId === null ? -1 : getNodeIndex(draggedId),
   )
 
   useScrollToSelection({
+    store,
     controlledSelectedId,
     internalSelectionRef,
     getNodeIndex,
     getAncestorIds,
-    expandAncestors,
     virtualizer,
-    setFocusedId,
   })
 
   const { handleKeyDown, handleSearchKeyDown, handleFocus } = useTreeKeyboard({
@@ -370,7 +309,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     getNodeData: dataSource.getNode,
     isDragging: draggedId !== null,
     setDragging,
-    itemHeight: ITEM_HEIGHT,
+    itemHeight: TREE_ITEM_HEIGHT,
     treeRef,
     expand,
     portalContainer,
@@ -381,6 +320,26 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     getNodeDragData,
     externalDraggedId,
   })
+
+  const dropTargetProps = useMemo(
+    () =>
+      enableDragDrop && !readOnly
+        ? {
+            onDragOver: handleDragOver,
+            onDragLeave: handleDragLeave,
+            onDrop: handleDrop,
+            onDragEnd: handleDragEnd,
+          }
+        : NO_DROP_TARGET,
+    [
+      enableDragDrop,
+      readOnly,
+      handleDragOver,
+      handleDragLeave,
+      handleDrop,
+      handleDragEnd,
+    ],
+  )
 
   const virtualItems = virtualizer.getVirtualItems()
   const totalSize = virtualizer.getTotalSize()
@@ -428,12 +387,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
           tabIndex={0}
           onKeyDown={handleKeyDown}
           onFocus={handleFocus}
-          onDragOver={enableDragDrop && !readOnly ? handleDragOver : undefined}
-          onDragLeave={
-            enableDragDrop && !readOnly ? handleDragLeave : undefined
-          }
-          onDrop={enableDragDrop && !readOnly ? handleDrop : undefined}
-          onDragEnd={enableDragDrop && !readOnly ? handleDragEnd : undefined}
+          {...dropTargetProps}
         >
           <div className={styles['listContainer']} style={listContainerStyle}>
             {virtualItems.map((virtualItem) => {
@@ -452,15 +406,8 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
             {dropIndicator && <TreeDropIndicator indicator={dropIndicator} />}
           </div>
 
-          {/* Empty state */}
           {nodes.length === 0 &&
-            (emptyState ?? (
-              <div className={styles['emptyState']}>
-                {intl.formatMessage(
-                  filterText ? messages.noMatchingItems : messages.noItems,
-                )}
-              </div>
-            ))}
+            (emptyState ?? <TreeEmptyState filtering={Boolean(filterText)} />)}
         </div>
       </div>
     </TreeProvider>

@@ -12,6 +12,7 @@ import {
   type CellContext,
   DataGrid,
   type RowSelectionState,
+  createCustomActionsColumn,
   createDataGridColumns,
   createUserColumn,
 } from '#ui/data-grid'
@@ -140,15 +141,7 @@ export function PublishOpsGrid({
           user: (op) => op.createdByUser,
         }),
         ...(onRestoreDelete
-          ? createDataGridColumns<PublishOp>([
-              {
-                id: 'actions',
-                header: intl.formatMessage(messages.colActions),
-                enableSorting: false,
-                size: 110,
-                cell: ActionsCell,
-              },
-            ])
+          ? [createCustomActionsColumn(ActionsCell, 110)]
           : []),
       ]),
     [intl, onRestoreDelete],

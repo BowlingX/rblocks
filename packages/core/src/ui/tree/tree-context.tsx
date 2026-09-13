@@ -8,11 +8,6 @@ import type { FlatTreeNode } from './use-flat-tree.js'
 
 export type DropPosition = 'before' | 'after' | 'inside'
 
-/** DOM id for a tree row, used for `aria-activedescendant` wiring. */
-export function getTreeOptionId(treeId: string, nodeId: string) {
-  return `${treeId}-option-${nodeId}`
-}
-
 export type TreeDropEvent =
   | {
       kind: 'move'

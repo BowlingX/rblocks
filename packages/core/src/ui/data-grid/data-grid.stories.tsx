@@ -6,7 +6,7 @@ import preview from '#.storybook/preview'
 
 import type { RowSelectionState, SortingState } from './index.js'
 
-import { createDataGridColumns } from './data-grid.js'
+import { createDataGridColumns } from './data-grid-columns.js'
 import { ExpandToggle } from './expand-toggle.js'
 import * as DataGrid from './namespace.js'
 

@@ -3,9 +3,9 @@ import { expect, fn, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
-import { createDataGridColumns } from './data-grid.js'
+import { createActionsColumn } from './actions-column.js'
+import { createDataGridColumns } from './data-grid-columns.js'
 import * as DataGrid from './namespace.js'
-import { createActionsColumn } from './row-actions.js'
 
 interface Row {
   id: string

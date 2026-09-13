@@ -160,6 +160,7 @@ export function ResetPasswordRoute() {
     [authClient],
   )
 
+  // react-doctor-disable-next-line react-doctor/url-prefilled-privileged-action -- only selects invite copy and the post-reset redirect; the reset itself requires the emailed token
   const invite = searchParams.get('invite') === '1'
   const onResetComplete = useCallback(() => {
     refetch()

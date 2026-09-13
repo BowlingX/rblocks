@@ -20,6 +20,7 @@ import {
 } from '#editor/restore'
 import { ErrorCode } from '#errors'
 import { useErrorMessage } from '#errors/use-error-message.js'
+import { useFailureToast } from '#errors/use-failure-toast.js'
 
 import { HistoryDialogView } from './history-dialog-view.js'
 import { messages } from './history-dialog.lang.js'
@@ -41,6 +42,7 @@ export function HistoryDialog({
   const { variants } = useDocumentVariants(documentId, null)
   const { restoreContentVersion } = useRestoreActions()
   const resolveError = useErrorMessage()
+  const failRestore = useFailureToast(messages.restoreFailed)
   const [restoringId, setRestoringId] = useState<string | null>(null)
   const [conflict, setConflict] = useState<VariantRestoreConflict | null>(null)
 
@@ -77,13 +79,15 @@ export function HistoryDialog({
         } catch (error) {
           if (hasGraphQLErrorCode(error, ErrorCode.RestoreVariantMissing)) {
             setConflict({ historyId: row.rowId, message: resolveError(error) })
+          } else {
+            failRestore(error)
           }
         } finally {
           setRestoringId(null)
         }
       })()
     },
-    [restoreContentVersion, onOpenChange, resolveError],
+    [restoreContentVersion, onOpenChange, resolveError, failRestore],
   )
 
   const onResolveVariant = useCallback(

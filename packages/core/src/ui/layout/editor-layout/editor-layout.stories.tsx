@@ -33,7 +33,7 @@ import {
   createPageDocumentDataSource,
 } from '#ui/tree/adapters'
 
-import { EditorLayout } from './editor-layout.js'
+import * as EditorLayout from './namespace.js'
 
 const sectionSchema = defineComponent({
   type: 'section',

@@ -13,11 +13,14 @@ export function buildEnumItems<S extends StrictRJSFSchema = RJSFSchema>(
   enumDisabled: unknown[] | undefined,
   multiple: boolean | undefined,
 ) {
+  const disabledValues = new Set(
+    Array.isArray(enumDisabled) ? enumDisabled : [],
+  )
   return (
     enumOptions?.map(({ value, label }, index: number) => ({
       value: multiple ? value : value === null ? null : index.toString(),
       label: label,
-      disabled: Array.isArray(enumDisabled) && enumDisabled.includes(value),
+      disabled: disabledValues.has(value),
     })) || []
   )
 }

@@ -27,30 +27,63 @@ export interface EditorVisualOverlayProps {
   doc?: PageDocument<SchemaRegistry> | null
 }
 
-export const EditorVisualOverlay = memo(function EditorVisualOverlay({
-  doc,
-}: EditorVisualOverlayProps) {
+const HoverOverlays = memo(function HoverOverlays() {
   const {
-    isCanvasTransforming,
     hoveredNodeId,
+    hoveredIframeId,
     hoveredRect,
     hoveredIsSymbol,
     selectedNodeId,
-    selectedRect,
-    selectedIsSymbol,
-    selectedParentNodeId,
     selectedIframeId,
-    hoveredIframeId,
-    selectedParentRect,
     isDragging,
-    dropTarget,
   } = useEditorStore(
     useShallow((s) => ({
-      isCanvasTransforming: s.isCanvasTransforming,
       hoveredNodeId: s.hoveredNodeId,
       hoveredIframeId: s.hoveredIframeId,
       hoveredRect: s.hoveredRect,
       hoveredIsSymbol: s.hoveredIsSymbol,
+      selectedNodeId: s.selectedNodeId,
+      selectedIframeId: s.selectedIframeId,
+      isDragging: s.isDragging,
+    })),
+  )
+  const richTextRect = useRichTextEditingStore((s) => s.hoveredRichText.rect)
+
+  if (isDragging) return null
+  const hoversOtherNode =
+    hoveredNodeId !== selectedNodeId || selectedIframeId !== hoveredIframeId
+
+  return (
+    <>
+      {hoveredNodeId && richTextRect && (
+        <RichTextHoverOverlay rect={richTextRect} />
+      )}
+      {hoveredRect && hoversOtherNode && (
+        <NodeOutline
+          rect={hoveredRect}
+          variant="hover"
+          isSymbol={hoveredIsSymbol}
+        />
+      )}
+    </>
+  )
+})
+
+const SelectionOverlays = memo(function SelectionOverlays({
+  doc,
+  showOverlays,
+}: EditorVisualOverlayProps & { showOverlays: boolean }) {
+  const {
+    selectedNodeId,
+    selectedIframeId,
+    selectedRect,
+    selectedIsSymbol,
+    selectedParentNodeId,
+    selectedParentRect,
+    isDragging,
+    selectParent,
+  } = useEditorStore(
+    useShallow((s) => ({
       selectedNodeId: s.selectedNodeId,
       selectedIframeId: s.selectedIframeId,
       selectedRect: s.selectedRect,
@@ -58,43 +91,12 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay({
       selectedParentNodeId: s.selectedParentNodeId,
       selectedParentRect: s.selectedParentRect,
       isDragging: s.isDragging,
-      dropTarget: s.dropTarget,
+      selectParent: s.selectParent,
     })),
   )
-
-  const { isEditingRichText, hoveredRichText } = useRichTextEditingStore(
-    useShallow((s) => ({
-      isEditingRichText: s.isEditing,
-      hoveredRichText: s.hoveredRichText,
-    })),
-  )
-
-  const selectParent = useEditorStore((s) => s.selectParent)
-
-  const showOverlays = !isCanvasTransforming
-
-  if (isEditingRichText) {
-    return null
-  }
 
   return (
     <>
-      {showOverlays && hoveredNodeId && hoveredRichText.rect && !isDragging && (
-        <RichTextHoverOverlay rect={hoveredRichText.rect} />
-      )}
-
-      {showOverlays &&
-        hoveredRect &&
-        (hoveredNodeId !== selectedNodeId ||
-          selectedIframeId !== hoveredIframeId) &&
-        !isDragging && (
-          <NodeOutline
-            rect={hoveredRect}
-            variant="hover"
-            isSymbol={hoveredIsSymbol}
-          />
-        )}
-
       {showOverlays && selectedParentRect && (
         <NodeOutline
           rect={selectedParentRect}
@@ -102,7 +104,6 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay({
           isDragging={isDragging}
         />
       )}
-
       {selectedRect && selectedNodeId && selectedIframeId && (
         <SelectedNodeOverlay
           doc={doc}
@@ -115,8 +116,28 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay({
           onSelectParent={selectedParentNodeId ? selectParent : undefined}
         />
       )}
+    </>
+  )
+})
 
-      {showOverlays && dropTarget && <DropIndicator target={dropTarget} />}
+const DropTargetIndicator = memo(function DropTargetIndicator() {
+  const dropTarget = useEditorStore((s) => s.dropTarget)
+  return dropTarget && <DropIndicator target={dropTarget} />
+})
+
+export const EditorVisualOverlay = memo(function EditorVisualOverlay({
+  doc,
+}: EditorVisualOverlayProps) {
+  const showOverlays = useEditorStore((s) => !s.isCanvasTransforming)
+  const isEditingRichText = useRichTextEditingStore((s) => s.isEditing)
+
+  if (isEditingRichText) return null
+
+  return (
+    <>
+      {showOverlays && <HoverOverlays />}
+      <SelectionOverlays doc={doc} showOverlays={showOverlays} />
+      {showOverlays && <DropTargetIndicator />}
     </>
   )
 })

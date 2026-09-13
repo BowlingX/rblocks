@@ -11,5 +11,6 @@ export const messages = defineMessages({
   actionUnpublish: { defaultMessage: 'Unpublished' },
   badgeCurrent: { defaultMessage: 'Current' },
   deletedVariant: { defaultMessage: 'Deleted variant' },
+  restoreFailed: { defaultMessage: 'Couldn’t restore' },
   empty: { defaultMessage: 'No published versions yet.' },
 })

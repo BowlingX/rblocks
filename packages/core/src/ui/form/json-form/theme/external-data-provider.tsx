@@ -1,26 +1,14 @@
 'use client'
 
-import { type ReactNode, createContext, use, useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
-import type { ExternalFieldEntry, NodeExternalData } from '#cms'
+import type { NodeExternalData } from '#cms'
 
+import {
+  ExternalDataContext,
+  type ExternalDataContextValue,
+} from './external-data-context.js'
 import { OwnNodeContextBoundary } from './nested-form-marker.js'
-
-export interface ExternalDataContextValue {
-  getFieldEntry: (fieldPath: string) => ExternalFieldEntry | undefined
-  refreshField: (fieldPath: string) => void
-  staleFields: string[]
-  isLoading: boolean
-  hasExternalFields: boolean
-  refreshNode: () => void
-}
-
-export const ExternalDataContext =
-  createContext<ExternalDataContextValue | null>(null)
-
-export function useExternalDataContext() {
-  return use(ExternalDataContext)
-}
 
 export interface ExternalDataProviderProps {
   children: ReactNode

@@ -65,6 +65,14 @@ export function withIntl(
   }
 }
 
+/** Replaces `navigator.clipboard` so a story can assert what was copied. */
+export function stubClipboard(writeText: (text: string) => unknown) {
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText },
+  })
+}
+
 /** The msw worker every story may add handlers to through `beforeEach({ msw })`. */
 export function withMsw(...handlers: RequestHandler[]) {
   return addonMsw(async () => {

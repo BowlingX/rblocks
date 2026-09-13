@@ -16,9 +16,9 @@ import {
 
 import type { Anchor } from './image-transform.js'
 
+import { ImageEditorHarness } from './image-editor-harness.story-fixtures.js'
 import { ImageEditor } from './image-editor.js'
 import {
-  ImageEditorHarness,
   PORTRAIT,
   cropPixels,
   dragBy,

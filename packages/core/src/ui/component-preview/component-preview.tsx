@@ -151,7 +151,7 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
       className={cx(styles['root'], className)}
       style={rootStyle}
     >
-      {/* oxlint-disable-next-line react/iframe-missing-sandbox -- srcdoc frame that only hosts content portaled from this realm; a sandbox without allow-scripts keeps canvases from painting */}
+      {/* oxlint-disable-next-line react/iframe-missing-sandbox, react-doctor/iframe-missing-sandbox -- srcdoc frame that only hosts content portaled from this realm; a sandbox without allow-scripts keeps canvases from painting */}
       <iframe
         inert
         ref={iframeRef}

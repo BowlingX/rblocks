@@ -15,7 +15,7 @@ interface RootProps {
   ref?: Ref<HTMLDivElement>
 }
 
-function Root({ className, instanceId, children, ref }: RootProps) {
+export function Root({ className, instanceId, children, ref }: RootProps) {
   return (
     <div
       ref={ref}
@@ -34,13 +34,8 @@ interface MainProps {
   children: ReactNode
 }
 
-function Main({ className, children }: MainProps) {
+export function Main({ className, children }: MainProps) {
   return <main className={cx(styles['canvas'], className)}>{children}</main>
-}
-
-export const EditorLayout = {
-  Root,
-  Main,
 }
 
 export type {

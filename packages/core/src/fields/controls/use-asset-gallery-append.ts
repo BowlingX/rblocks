@@ -8,7 +8,7 @@ import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 
 import type { AssetFieldValue } from '../asset/types.js'
 
-import { markerFromGalleryItem } from './asset-picker-shared.js'
+import { markerFromGalleryItem } from './gallery-item-marker.js'
 
 export interface AssetGalleryAppendOptions {
   accept?: AssetKind[]

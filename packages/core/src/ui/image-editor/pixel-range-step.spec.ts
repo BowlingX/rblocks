@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { rangeStep, shiftNudge } from './pixel-range.js'
+import { rangeStep, shiftNudge } from './pixel-range-step.js'
 
 const FULL = { lower: 0, upper: 4000 }
 

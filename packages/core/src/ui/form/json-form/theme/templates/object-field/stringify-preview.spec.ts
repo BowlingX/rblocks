@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ITEM_ID_KEY } from '#yjs'
 
-import { stringifyPreview } from './object-preview.js'
+import { stringifyPreview } from './stringify-preview.js'
 
 describe('stringifyPreview', () => {
   it('shows the first string value', () => {

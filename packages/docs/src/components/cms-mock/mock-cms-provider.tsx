@@ -210,7 +210,8 @@ const allNodes: GalleryNode[] = [...rootNodes, ...marketingNodes]
 
 function byCategory(nodes: GalleryNode[], category: unknown) {
   if (!Array.isArray(category) || category.length === 0) return nodes
-  return nodes.filter((node) => category.includes(node.asset?.category))
+  const categories = new Set(category)
+  return nodes.filter((node) => categories.has(node.asset?.category))
 }
 
 function bySearch(nodes: GalleryNode[], search: unknown) {
@@ -252,28 +253,33 @@ function mockOperation<
 }
 
 function idsOf(ids: unknown) {
-  return (Array.isArray(ids) ? ids : [ids]).filter(
-    (id): id is string => typeof id === 'string',
+  return new Set(
+    (Array.isArray(ids) ? ids : [ids]).filter(
+      (id): id is string => typeof id === 'string',
+    ),
   )
 }
 
 const mocks = [
-  mockOperation(AssetPreviewsQuery, ({ ids }) => ({
-    assetPreviews: allNodes
-      .flatMap((node) => (node.asset ? [node.asset] : []))
-      .filter((asset) => idsOf(ids).includes(asset.rowId))
-      .map((asset) => ({
-        id: asset.rowId,
-        kind: asset.category,
-        state: asset.state,
-        width: 'width' in asset ? asset.width : null,
-        height: 'height' in asset ? asset.height : null,
-        thumbhash: 'thumbhash' in asset ? asset.thumbhash : null,
-      })),
-  })),
+  mockOperation(AssetPreviewsQuery, ({ ids }) => {
+    const requested = idsOf(ids)
+    return {
+      assetPreviews: allNodes
+        .flatMap((node) => (node.asset ? [node.asset] : []))
+        .filter((asset) => requested.has(asset.rowId))
+        .map((asset) => ({
+          id: asset.rowId,
+          kind: asset.category,
+          state: asset.state,
+          width: 'width' in asset ? asset.width : null,
+          height: 'height' in asset ? asset.height : null,
+          thumbhash: 'thumbhash' in asset ? asset.thumbhash : null,
+        })),
+    }
+  }),
   mockOperation(ResolveLinkTargetsQuery, ({ ids }) => ({
     documentLinkTargets: {
-      nodes: idsOf(ids).includes(DEMO_TREE_ID)
+      nodes: idsOf(ids).has(DEMO_TREE_ID)
         ? [
             {
               __typename: 'PageNode' as const,

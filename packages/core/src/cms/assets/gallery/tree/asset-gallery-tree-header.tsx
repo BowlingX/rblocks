@@ -13,7 +13,7 @@ import { Text } from '#ui/text'
 import type { CreateAssetFolderResult } from './create-asset-folder-form.js'
 import type { GalleryTreeNode } from './use-asset-gallery-tree.js'
 
-import { AssetFolderParentProvider } from './asset-folder-parent-control.js'
+import { AssetFolderParentProvider } from './asset-folder-parent-context.js'
 import styles from './asset-gallery-tree-header.module.css'
 import { messages } from './asset-gallery-tree.lang.js'
 import { messages as createFolderMessages } from './create-asset-folder-form.lang.js'

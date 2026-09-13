@@ -26,6 +26,7 @@ import type {
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import { nudgeLayout } from '../iframe-observer.js'
 import { createKnobBinding } from './knob-binding.js'
+import { useCopyRenderErrorAction } from './use-copy-render-error-action.js'
 
 type ErasedAction = EditorAction<Record<string, unknown>, EditorApiMethods>
 
@@ -163,12 +164,18 @@ export function useNodeOverlayControls(
     [editorActions, disabledSignature, runAction],
   )
 
-  const actions = useMemo<NodeOverlayAction[]>(
+  const schemaActions = useMemo<NodeOverlayAction[]>(
     () =>
       node && hasDynamicIcons(editorActions)
         ? withDynamicIcons(staticActions, editorActions, node, editorApi.api)
         : staticActions,
     [node, editorActions, staticActions, editorApi],
+  )
+  const copyRenderError = useCopyRenderErrorAction(nodeId)
+  const actions = useMemo(
+    () =>
+      copyRenderError ? [...schemaActions, copyRenderError] : schemaActions,
+    [schemaActions, copyRenderError],
   )
 
   const knobs = useMemo<SpacingKnobBinding[]>(
