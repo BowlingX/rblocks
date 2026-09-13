@@ -1,5 +1,7 @@
 /// <reference types="msw-storybook-addon/types" />
-import './styles.css'
+// preamble.css declares the layer order, so it has to land before any module CSS.
+import '#preamble.css'
+import '@rblocks/fixtures/storybook.css'
 import addonPerformance from '@github-ui/storybook-addon-performance-panel'
 import {
   storyGlobalTypes,

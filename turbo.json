@@ -127,6 +127,11 @@
       ],
       "outputs": []
     },
+    "@rblocks/fixtures#lint-ts": {
+      "dependsOn": ["@rblocks/core#build-lib"],
+      "inputs": ["src/**", "tsconfig.json"],
+      "outputs": []
+    },
     "//#fix-root": {
       "inputs": ["scripts/**", ".oxlintrc.json", ".oxfmtrc.json"],
       "outputs": [],
