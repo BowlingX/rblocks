@@ -7,6 +7,7 @@ export { MCP_REQUIRED_SCOPES } from './scopes.js'
 export {
   createMcpRouteHandler,
   type McpRouteHandlerOptions,
+  type McpServerOptions,
 } from './handler.js'
 export {
   buildProtectedResourceMetadata,

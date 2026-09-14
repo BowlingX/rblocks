@@ -5,6 +5,12 @@
       "value": "Image"
     }
   ],
+  "+13aED": [
+    {
+      "type": 0,
+      "value": "Add identity provider"
+    }
+  ],
   "+1phjc": [
     {
       "type": 0,
@@ -15,6 +21,24 @@
     {
       "type": 0,
       "value": "The live version determines the rendered variant"
+    }
+  ],
+  "+4oSSz": [
+    {
+      "type": 0,
+      "value": "Generated when left empty."
+    }
+  ],
+  "+5UVwY": [
+    {
+      "type": 0,
+      "value": "Web apps need https redirect URIs; native apps may use localhost or a private-use scheme."
+    }
+  ],
+  "+A1TVo": [
+    {
+      "type": 0,
+      "value": "Your identity provider has not verified this email address, so it cannot be used to sign in here."
     }
   ],
   "+D7NsB": [
@@ -33,6 +57,18 @@
     {
       "type": 0,
       "value": " selected"
+    }
+  ],
+  "+FjlKA": [
+    {
+      "type": 0,
+      "value": "Set up an authenticator app or a passkey for your own account first."
+    }
+  ],
+  "+IpcY+": [
+    {
+      "type": 0,
+      "value": "Login settings"
     }
   ],
   "+JFCwp": [
@@ -71,16 +107,34 @@
       "value": "Two-factor authentication enabled"
     }
   ],
+  "+goFsL": [
+    {
+      "type": 0,
+      "value": "Add provider"
+    }
+  ],
   "+j5xqF": [
     {
       "type": 0,
       "value": "Deleted items"
     }
   ],
+  "+qwSR9": [
+    {
+      "type": 0,
+      "value": "Passkey sign-in is switched off for this site. Existing passkeys are kept but cannot be used or added right now."
+    }
+  ],
   "+tUDPN": [
     {
       "type": 0,
       "value": "Sign in with passkey"
+    }
+  ],
+  "+vVZ/G": [
+    {
+      "type": 0,
+      "value": "Connect"
     }
   ],
   "/0KH+2": [
@@ -93,6 +147,18 @@
     {
       "type": 0,
       "value": "Enter the six-digit code from your authenticator app."
+    }
+  ],
+  "/4GN+O": [
+    {
+      "type": 0,
+      "value": "Invite user"
+    }
+  ],
+  "/AY03y": [
+    {
+      "type": 0,
+      "value": "Unique folder name"
     }
   ],
   "/GCoTA": [
@@ -151,6 +217,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "/bRQvf": [
+    {
+      "type": 0,
+      "value": "Its subfolders are removed and assets no longer referenced elsewhere are deleted."
+    }
+  ],
   "/bfzrI": [
     {
       "type": 0,
@@ -177,6 +249,12 @@
     {
       "type": 0,
       "value": "This document was restored to an earlier version."
+    }
+  ],
+  "03kp9U": [
+    {
+      "type": 0,
+      "value": "Could not start the sign-in with this provider."
     }
   ],
   "08d23j": [
@@ -207,6 +285,12 @@
       "value": " via an agent"
     }
   ],
+  "0FjfTq": [
+    {
+      "type": 0,
+      "value": "Some fields have invalid values."
+    }
+  ],
   "0Sa7vU": [
     {
       "type": 0,
@@ -215,6 +299,24 @@
     {
       "type": 1,
       "value": "name"
+    }
+  ],
+  "0ZpgIo": [
+    {
+      "type": 0,
+      "value": "Accounts with a password must set up an authenticator app or a passkey before they can use the editor. Accounts that only sign in through an identity provider are exempt."
+    }
+  ],
+  "0buwFJ": [
+    {
+      "type": 0,
+      "value": "The pending delete is undone."
+    }
+  ],
+  "0dgxWM": [
+    {
+      "type": 0,
+      "value": "You sign in with an identity provider. Add a password so you can also sign in with your email address."
     }
   ],
   "0oes+1": [
@@ -227,6 +329,30 @@
     {
       "type": 0,
       "value": "Add assets"
+    }
+  ],
+  "0x4E7Y": [
+    {
+      "type": 0,
+      "value": "Connect Google or any OpenID Connect provider so people can sign in with their organisation account."
+    }
+  ],
+  "1+bBHI": [
+    {
+      "type": 0,
+      "value": "Off for apps that cannot keep a secret, such as single-page or mobile apps. They authenticate with PKCE alone."
+    }
+  ],
+  "13zTdt": [
+    {
+      "type": 0,
+      "value": "Provider id"
+    }
+  ],
+  "159pCl": [
+    {
+      "type": 0,
+      "value": "Issuer URL"
     }
   ],
   "1DX5CO": [
@@ -247,16 +373,52 @@
       "value": "Processing"
     }
   ],
+  "1Sy3OT": [
+    {
+      "type": 0,
+      "value": "They can sign in again right away."
+    }
+  ],
   "1WRNbs": [
     {
       "type": 0,
       "value": "Write, type '/' for commands…"
     }
   ],
+  "1ZgrhW": [
+    {
+      "type": 0,
+      "value": "Role"
+    }
+  ],
   "1d8d7T": [
     {
       "type": 0,
       "value": "Requested access"
+    }
+  ],
+  "1f3pJG": [
+    {
+      "type": 0,
+      "value": "Role of "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " changed to "
+    },
+    {
+      "type": 1,
+      "value": "role"
+    }
+  ],
+  "1tDwIL": [
+    {
+      "type": 0,
+      "value": "Account connected"
     }
   ],
   "2E9pdT": [
@@ -277,10 +439,22 @@
       "value": "New email address"
     }
   ],
+  "2GFjIN": [
+    {
+      "type": 0,
+      "value": "Enter your password"
+    }
+  ],
   "2HVTEO": [
     {
       "type": 0,
       "value": "Authorize application"
+    }
+  ],
+  "2Iv+vz": [
+    {
+      "type": 0,
+      "value": "Set up an authenticator app or passkey for your own account before requiring one."
     }
   ],
   "2NX/Oz": [
@@ -307,10 +481,40 @@
       "value": "Color picker"
     }
   ],
-  "2gva1W": [
+  "2iqhQS": [
     {
       "type": 0,
-      "value": "Delete asset"
+      "value": "Skip the consent screen"
+    }
+  ],
+  "2lSvG5": [
+    {
+      "type": 0,
+      "value": "Callback URL to register at the provider"
+    }
+  ],
+  "2vS6+U": [
+    {
+      "type": 0,
+      "value": "Could not connect the account"
+    }
+  ],
+  "2xzKzs": [
+    {
+      "type": 0,
+      "value": "Allowed email domains"
+    }
+  ],
+  "38x6oD": [
+    {
+      "type": 0,
+      "value": "Role mapping"
+    }
+  ],
+  "3FQ5/k": [
+    {
+      "type": 0,
+      "value": "Allow passkeys"
     }
   ],
   "3HepmQ": [
@@ -323,6 +527,12 @@
     {
       "type": 0,
       "value": "Template"
+    }
+  ],
+  "3Jz+T7": [
+    {
+      "type": 0,
+      "value": "Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit."
     }
   ],
   "3OGyhq": [
@@ -349,6 +559,12 @@
       "value": "Active"
     }
   ],
+  "3jML4Z": [
+    {
+      "type": 0,
+      "value": "Type and press Enter…"
+    }
+  ],
   "3kbIhS": [
     {
       "type": 0,
@@ -365,6 +581,38 @@
     {
       "type": 0,
       "value": "File size"
+    }
+  ],
+  "3y80YG": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " user"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " users"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "4/aFfy": [
@@ -397,6 +645,18 @@
       "value": "Cancel"
     }
   ],
+  "48L8de": [
+    {
+      "type": 0,
+      "value": "Accounts linked through this provider lose that sign-in method."
+    }
+  ],
+  "4A7Ocm": [
+    {
+      "type": 0,
+      "value": "Allow email and password sign-in"
+    }
+  ],
   "4BjjZV": [
     {
       "type": 0,
@@ -407,6 +667,20 @@
     {
       "type": 0,
       "value": "(empty)"
+    }
+  ],
+  "4ZQaan": [
+    {
+      "type": 0,
+      "value": "Invitation for "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    },
+    {
+      "type": 0,
+      "value": " revoked"
     }
   ],
   "4aal2m": [
@@ -421,10 +695,26 @@
       "value": "Create and change your content"
     }
   ],
+  "4bPJi8": [
+    {
+      "type": 0,
+      "value": "Passkey sign-in is switched off."
+    }
+  ],
   "4fHiNl": [
     {
       "type": 0,
       "value": "Duplicate"
+    }
+  ],
+  "4gXpPi": [
+    {
+      "type": 0,
+      "value": "Invitation sent to "
+    },
+    {
+      "type": 1,
+      "value": "email"
     }
   ],
   "4kN+pz": [
@@ -479,6 +769,20 @@
     {
       "type": 0,
       "value": "That backup code didn’t work. Please try again."
+    }
+  ],
+  "53SVUR": [
+    {
+      "type": 0,
+      "value": "Ban on "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " lifted"
     }
   ],
   "577R2r": [
@@ -541,6 +845,12 @@
       "value": "Ordered list"
     }
   ],
+  "5m9miq": [
+    {
+      "type": 0,
+      "value": "It moves to the trash together with its children and can be restored from there."
+    }
+  ],
   "5sg7KC": [
     {
       "type": 0,
@@ -559,10 +869,22 @@
       "value": "Retry"
     }
   ],
+  "6636EL": [
+    {
+      "type": 0,
+      "value": "Sign-in with your identity provider failed. Please try again."
+    }
+  ],
   "69NTbn": [
     {
       "type": 0,
       "value": "Choose a new slug"
+    }
+  ],
+  "6Czto9": [
+    {
+      "type": 0,
+      "value": "Signing in will no longer ask for a code from your authenticator app."
     }
   ],
   "6LGOui": [
@@ -571,10 +893,28 @@
       "value": "Zoom to 100%"
     }
   ],
+  "6Sj2lN": [
+    {
+      "type": 0,
+      "value": "Claim"
+    }
+  ],
   "6YEa4Y": [
     {
       "type": 0,
       "value": "What's in this publish?"
+    }
+  ],
+  "6Z4lsZ": [
+    {
+      "type": 0,
+      "value": "Search users by name or email"
+    }
+  ],
+  "6xQg6j": [
+    {
+      "type": 0,
+      "value": "Ban user"
     }
   ],
   "7/ZrH1": [
@@ -649,6 +989,12 @@
       "value": "Back to login"
     }
   ],
+  "83nTSd": [
+    {
+      "type": 0,
+      "value": "Send invitation"
+    }
+  ],
   "8BaLs0": [
     {
       "type": 0,
@@ -685,10 +1031,30 @@
       "value": "Inspector"
     }
   ],
+  "8hkiCY": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " wants to sign you in. It will be able to:"
+    }
+  ],
   "8kRuVQ": [
     {
       "type": 0,
       "value": "Add tags…"
+    }
+  ],
+  "8tbL0B": [
+    {
+      "type": 0,
+      "value": "Continue with "
+    },
+    {
+      "type": 1,
+      "value": "name"
     }
   ],
   "8typ4g": [
@@ -731,6 +1097,18 @@
     {
       "type": 0,
       "value": "Could not create the folder. Please try again."
+    }
+  ],
+  "9EZXpi": [
+    {
+      "type": 0,
+      "value": "Change role"
+    }
+  ],
+  "9McOXP": [
+    {
+      "type": 0,
+      "value": "Read your name and picture"
     }
   ],
   "9PougJ": [
@@ -825,12 +1203,6 @@
       "value": "Pick asset"
     }
   ],
-  "Aafhz5": [
-    {
-      "type": 0,
-      "value": "You have been signed in for a while. Please confirm your password to continue with this security-sensitive action."
-    }
-  ],
   "Ac+ezE": [
     {
       "type": 0,
@@ -853,6 +1225,18 @@
     {
       "type": 0,
       "value": "Force download"
+    }
+  ],
+  "AkCxS/": [
+    {
+      "type": 0,
+      "value": "Reason"
+    }
+  ],
+  "Akimig": [
+    {
+      "type": 0,
+      "value": "Create client"
     }
   ],
   "AnykoJ": [
@@ -881,6 +1265,18 @@
     {
       "type": 0,
       "value": "Helper text"
+    }
+  ],
+  "B6CB37": [
+    {
+      "type": 0,
+      "value": "Web"
+    }
+  ],
+  "B7p2EC": [
+    {
+      "type": 0,
+      "value": "Client secret"
     }
   ],
   "B8MRsI": [
@@ -921,10 +1317,22 @@
       "value": "Reload application"
     }
   ],
+  "BI+2D1": [
+    {
+      "type": 0,
+      "value": "You cannot apply this action to your own account."
+    }
+  ],
   "BOTqvW": [
     {
       "type": 0,
       "value": "Add an extra layer of security by requiring a one-time code from an authenticator app when signing in with your password."
+    }
+  ],
+  "BTTexs": [
+    {
+      "type": 0,
+      "value": "The settings could not be saved"
     }
   ],
   "BakoFg": [
@@ -937,6 +1345,12 @@
     {
       "type": 0,
       "value": "Could not change the password. Please try again."
+    }
+  ],
+  "BoITRK": [
+    {
+      "type": 0,
+      "value": "How do you want to confirm?"
     }
   ],
   "Bp65dS": [
@@ -987,6 +1401,18 @@
       "value": "auto-generated"
     }
   ],
+  "CMN1Jp": [
+    {
+      "type": 0,
+      "value": "You can no longer sign in with it."
+    }
+  ],
+  "CNbLI0": [
+    {
+      "type": 0,
+      "value": "Password sign-in is switched off. You sign in through an identity provider or a passkey, so email address and password cannot be changed here."
+    }
+  ],
   "CW0Ho3": [
     {
       "type": 0,
@@ -999,16 +1425,38 @@
       "value": "If an account exists for this address, we’ve sent a link to reset your password."
     }
   ],
+  "CYCKhR": [
+    {
+      "type": 0,
+      "value": "Invitation resent to "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    }
+  ],
   "CZW+Da": [
     {
       "type": 0,
       "value": "The email or password is incorrect."
     }
   ],
+  "Ccylp7": [
+    {
+      "type": 0,
+      "value": "Your sign-in methods could not be loaded. Check your connection and try again."
+    }
+  ],
   "ChATeO": [
     {
       "type": 0,
       "value": "Change email"
+    }
+  ],
+  "Ck5euH": [
+    {
+      "type": 0,
+      "value": "Add a passkey"
     }
   ],
   "Cn839n": [
@@ -1027,6 +1475,12 @@
     {
       "type": 0,
       "value": "Pages"
+    }
+  ],
+  "D/IcaV": [
+    {
+      "type": 0,
+      "value": "You can connect it again later."
     }
   ],
   "D3idYv": [
@@ -1063,6 +1517,12 @@
       "value": "Thanks for confirming. We’ve now sent a verification link to your new address — the change completes once you confirm it there."
     }
   ],
+  "Di9aNL": [
+    {
+      "type": 0,
+      "value": "Revoke invitation"
+    }
+  ],
   "DkQ5Q8": [
     {
       "type": 0,
@@ -1091,16 +1551,52 @@
       "value": " was already added."
     }
   ],
+  "E/8dWs": [
+    {
+      "type": 0,
+      "value": "Remove passkey "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "?"
+    }
+  ],
   "E48Kyi": [
     {
       "type": 0,
       "value": "No matching components"
     }
   ],
+  "EAVuwy": [
+    {
+      "type": 0,
+      "value": "This invitation link is invalid or has expired. Ask an administrator to send a new invitation."
+    }
+  ],
+  "EB+Myq": [
+    {
+      "type": 0,
+      "value": "Ban "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
   "ECzNTO": [
     {
       "type": 0,
       "value": "Pending operations"
+    }
+  ],
+  "EJzpC9": [
+    {
+      "type": 0,
+      "value": "Resend invitation"
     }
   ],
   "ENpn6O": [
@@ -1139,6 +1635,12 @@
       "value": "This document has no metadata schema."
     }
   ],
+  "EwRIOm": [
+    {
+      "type": 0,
+      "value": "User"
+    }
+  ],
   "F1xUPr": [
     {
       "type": 0,
@@ -1173,6 +1675,18 @@
       "value": "Create template"
     }
   ],
+  "FR9BkY": [
+    {
+      "type": 0,
+      "value": "Invite a user"
+    }
+  ],
+  "FSQoGu": [
+    {
+      "type": 0,
+      "value": "Enable at least one identity provider."
+    }
+  ],
   "FazwRl": [
     {
       "type": 0,
@@ -1201,6 +1715,12 @@
     {
       "type": 0,
       "value": "An account with this email already exists."
+    }
+  ],
+  "G1AsaX": [
+    {
+      "type": 0,
+      "value": "No account matches this identity. Ask an administrator for an invitation."
     }
   ],
   "GMu0Br": [
@@ -1233,6 +1753,12 @@
       "value": "Alternative text"
     }
   ],
+  "GlRxTV": [
+    {
+      "type": 0,
+      "value": "Consent"
+    }
+  ],
   "Gts8j+": [
     {
       "type": 0,
@@ -1257,6 +1783,12 @@
       "value": "Create a new document or pick one from the Documents tab."
     }
   ],
+  "H6g42R": [
+    {
+      "type": 0,
+      "value": "Lift automatically on"
+    }
+  ],
   "H84yg5": [
     {
       "type": 0,
@@ -1267,6 +1799,18 @@
     {
       "type": 0,
       "value": "Name"
+    }
+  ],
+  "HO922/": [
+    {
+      "type": 0,
+      "value": "Copy details"
+    }
+  ],
+  "HQjenJ": [
+    {
+      "type": 0,
+      "value": "Administration…"
     }
   ],
   "HWhnps": [
@@ -1293,6 +1837,12 @@
       "value": "Search assets by name, alt text or tags"
     }
   ],
+  "Hvp+/6": [
+    {
+      "type": 0,
+      "value": "Replace"
+    }
+  ],
   "I7jgKq": [
     {
       "type": 0,
@@ -1317,10 +1867,38 @@
       "value": "Search colors..."
     }
   ],
+  "IPhZlo": [
+    {
+      "type": 0,
+      "value": "Confirm with "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "IXuOcz": [
+    {
+      "type": 0,
+      "value": "New name"
+    }
+  ],
   "IZFEUg": [
     {
       "type": 0,
       "value": "Ready"
+    }
+  ],
+  "IbW1Dd": [
+    {
+      "type": 0,
+      "value": "Lift ban"
+    }
+  ],
+  "IcxZZm": [
+    {
+      "type": 0,
+      "value": "The change could not be applied"
     }
   ],
   "IfyZ6W": [
@@ -1341,10 +1919,34 @@
       "value": "Slug"
     }
   ],
+  "IvjoDS": [
+    {
+      "type": 0,
+      "value": "Connected"
+    }
+  ],
+  "J1MOf/": [
+    {
+      "type": 0,
+      "value": "Allowed domains"
+    }
+  ],
   "J6ywQ3": [
     {
       "type": 0,
       "value": "Camera"
+    }
+  ],
+  "J7Dkc0": [
+    {
+      "type": 0,
+      "value": "Change its properties to try again, or select it to copy the error details."
+    }
+  ],
+  "J8de3O": [
+    {
+      "type": 0,
+      "value": "Welcome! Choose a password to finish setting up your account."
     }
   ],
   "J9E+D7": [
@@ -1365,6 +1967,12 @@
       "value": "Previous"
     }
   ],
+  "JJx7Yp": [
+    {
+      "type": 0,
+      "value": "That identity belongs to a different account, so you are now signed in as that account. Sign in again to continue."
+    }
+  ],
   "JKh7o+": [
     {
       "type": 0,
@@ -1377,16 +1985,40 @@
       "value": "Set new password"
     }
   ],
+  "JXdbo8": [
+    {
+      "type": 0,
+      "value": "Done"
+    }
+  ],
+  "Jby93H": [
+    {
+      "type": 0,
+      "value": "When off, people sign in through an identity provider or a passkey only, and password resets are refused."
+    }
+  ],
   "JcxKqA": [
     {
       "type": 0,
       "value": "Could not move the symbol. Please try again."
     }
   ],
+  "JeROGO": [
+    {
+      "type": 0,
+      "value": "Any domain"
+    }
+  ],
   "JkS37H": [
     {
       "type": 0,
       "value": "Undo"
+    }
+  ],
+  "JkUmve": [
+    {
+      "type": 0,
+      "value": "Confirm with a passkey"
     }
   ],
   "Jn8RtE": [
@@ -1435,10 +2067,30 @@
       "value": "Add link"
     }
   ],
+  "JqiqNj": [
+    {
+      "type": 0,
+      "value": "Something went wrong"
+    }
+  ],
   "Ju1qdH": [
     {
       "type": 0,
       "value": "Active collaborators"
+    }
+  ],
+  "JwBgLJ": [
+    {
+      "type": 0,
+      "value": "Restore "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "?"
     }
   ],
   "JybpsB": [
@@ -1495,10 +2147,22 @@
       "value": "No matching items"
     }
   ],
+  "KXFNZx": [
+    {
+      "type": 0,
+      "value": "Require a second factor"
+    }
+  ],
   "Kau+zp": [
     {
       "type": 0,
       "value": "Layers"
+    }
+  ],
+  "Kdc67U": [
+    {
+      "type": 0,
+      "value": "Publisher"
     }
   ],
   "KeviPm": [
@@ -1567,16 +2231,48 @@
       "value": "A publish could not be applied and was not retried. Make a change to start a new draft."
     }
   ],
+  "LiUej0": [
+    {
+      "type": 0,
+      "value": "Where the provider sends people back after sign-in. Matched exactly, apart from the port of a loopback URI."
+    }
+  ],
+  "M+zamI": [
+    {
+      "type": 0,
+      "value": "Native or desktop"
+    }
+  ],
   "M77Nuo": [
     {
       "type": 0,
       "value": "Invalid credentials"
     }
   ],
+  "MC0w4u": [
+    {
+      "type": 0,
+      "value": "Confirm who you are"
+    }
+  ],
   "MED5Mq": [
     {
       "type": 0,
       "value": "Upload and change media"
+    }
+  ],
+  "MNvPZ9": [
+    {
+      "type": 0,
+      "value": "Rotate the secret of "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "?"
     }
   ],
   "MY9bC6": [
@@ -1627,22 +2323,42 @@
       "value": "Confirm"
     }
   ],
+  "N4yLkb": [
+    {
+      "type": 0,
+      "value": "From template"
+    }
+  ],
   "N7ZHMN": [
     {
       "type": 0,
       "value": "No tags yet. Start typing to add one."
     }
   ],
-  "N97nmG": [
-    {
-      "type": 0,
-      "value": "Backup codes copied"
-    }
-  ],
   "NDV5Mq": [
     {
       "type": 0,
       "value": "Options"
+    }
+  ],
+  "NGj3nU": [
+    {
+      "type": 0,
+      "value": "Resend the invitation to "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    },
+    {
+      "type": 0,
+      "value": "?"
+    }
+  ],
+  "NGrOMT": [
+    {
+      "type": 0,
+      "value": "Shown on the sign-in button."
     }
   ],
   "NHv+H6": [
@@ -1673,6 +2389,28 @@
     {
       "type": 0,
       "value": "Settings…"
+    }
+  ],
+  "NO8wur": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " deleted"
+    }
+  ],
+  "NrN4XZ": [
+    {
+      "type": 0,
+      "value": "Registered by"
+    }
+  ],
+  "NyGy9P": [
+    {
+      "type": 0,
+      "value": "Save client"
     }
   ],
   "O/7OKm": [
@@ -1711,6 +2449,24 @@
       "value": "Variant"
     }
   ],
+  "ONmuR8": [
+    {
+      "type": 0,
+      "value": "You signed in as someone else"
+    }
+  ],
+  "OQE++n": [
+    {
+      "type": 0,
+      "value": "Enter a name."
+    }
+  ],
+  "OR35RA": [
+    {
+      "type": 0,
+      "value": "Only pending invitations can be revoked."
+    }
+  ],
   "ORGv1Q": [
     {
       "type": 0,
@@ -1721,6 +2477,16 @@
     {
       "type": 0,
       "value": "Mobile preview"
+    }
+  ],
+  "OXwmiu": [
+    {
+      "type": 0,
+      "value": "Change role of "
+    },
+    {
+      "type": 1,
+      "value": "name"
     }
   ],
   "Okl/Cr": [
@@ -1753,10 +2519,28 @@
       "value": "Preferences"
     }
   ],
+  "PENbzT": [
+    {
+      "type": 0,
+      "value": "This site requires a second factor, so your last one cannot be removed. Add another one first to replace it."
+    }
+  ],
   "PFgpja": [
     {
       "type": 0,
       "value": "Parallel edits"
+    }
+  ],
+  "PGhMds": [
+    {
+      "type": 0,
+      "value": "Every open session and connected application token stops working."
+    }
+  ],
+  "PO83gc": [
+    {
+      "type": 0,
+      "value": "Last seen"
     }
   ],
   "POJ46N": [
@@ -1809,6 +2593,12 @@
       "value": "File type"
     }
   ],
+  "PuU15u": [
+    {
+      "type": 0,
+      "value": "Not connected"
+    }
+  ],
   "Py189G": [
     {
       "type": 0,
@@ -1819,6 +2609,28 @@
     {
       "type": 0,
       "value": "This link is invalid or has expired."
+    }
+  ],
+  "Q2TFRd": [
+    {
+      "type": 0,
+      "value": "The password could not be set. Please try again."
+    }
+  ],
+  "Q2gteC": [
+    {
+      "type": 0,
+      "value": "Leave empty to keep the current role."
+    }
+  ],
+  "QBETcE": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " signed out everywhere"
     }
   ],
   "QG6+rR": [
@@ -1903,6 +2715,12 @@
       "value": "Drag node"
     }
   ],
+  "RFgPQT": [
+    {
+      "type": 0,
+      "value": "or continue with"
+    }
+  ],
   "RKRuF7": [
     {
       "type": 0,
@@ -1913,6 +2731,16 @@
     {
       "type": 0,
       "value": "Show options"
+    }
+  ],
+  "RWjyYK": [
+    {
+      "type": 0,
+      "value": "Client secret for "
+    },
+    {
+      "type": 1,
+      "value": "name"
     }
   ],
   "RWoRpT": [
@@ -1931,6 +2759,12 @@
     {
       "type": 0,
       "value": "Errors"
+    }
+  ],
+  "RgPRnt": [
+    {
+      "type": 0,
+      "value": "The server could not be reached. Check your connection and try again."
     }
   ],
   "Rw7iI7": [
@@ -1961,6 +2795,12 @@
     {
       "type": 0,
       "value": "Create symbol"
+    }
+  ],
+  "SKYydV": [
+    {
+      "type": 0,
+      "value": "A user with this email address already exists."
     }
   ],
   "SOGttA": [
@@ -2019,10 +2859,22 @@
       "value": "Hands access to an application running on your device. Continue only if you started this request yourself."
     }
   ],
+  "SiJcGL": [
+    {
+      "type": 0,
+      "value": "Claim value"
+    }
+  ],
   "Sjo1P4": [
     {
       "type": 0,
       "value": "Custom"
+    }
+  ],
+  "SmNT4O": [
+    {
+      "type": 0,
+      "value": "Password set"
     }
   ],
   "Sprtdj": [
@@ -2037,6 +2889,36 @@
       "value": "Editor toolbar"
     }
   ],
+  "Sw7+1d": [
+    {
+      "type": 0,
+      "value": "Endpoints are read from the issuer’s discovery document."
+    }
+  ],
+  "T+zomi": [
+    {
+      "type": 0,
+      "value": "Disconnect "
+    },
+    {
+      "type": 1,
+      "value": "provider"
+    },
+    {
+      "type": 0,
+      "value": "?"
+    }
+  ],
+  "T0E3QA": [
+    {
+      "type": 1,
+      "value": "label"
+    },
+    {
+      "type": 0,
+      "value": " could not be rendered"
+    }
+  ],
   "T0bwmY": [
     {
       "type": 0,
@@ -2047,6 +2929,12 @@
     {
       "type": 0,
       "value": "Loading…"
+    }
+  ],
+  "T8q6Ge": [
+    {
+      "type": 0,
+      "value": "When off, passkeys can neither be registered nor used to sign in; existing ones are kept."
     }
   ],
   "TD9a2z": [
@@ -2067,6 +2955,18 @@
       "value": "Preview"
     }
   ],
+  "TOYL0a": [
+    {
+      "type": 0,
+      "value": "Lowercase letters, digits and dashes. Part of the callback URL, so it cannot change later."
+    }
+  ],
+  "TQtRFj": [
+    {
+      "type": 0,
+      "value": "You cannot confirm right now"
+    }
+  ],
   "TREF5U": [
     {
       "type": 0,
@@ -2085,10 +2985,34 @@
       "value": "Link to"
     }
   ],
+  "TeV+dw": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " saved"
+    }
+  ],
   "Tegb8d": [
     {
       "type": 0,
       "value": "Go to the editor"
+    }
+  ],
+  "TfT4Hq": [
+    {
+      "type": 0,
+      "value": "Delete folder "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "?"
     }
   ],
   "ThZMaA": [
@@ -2121,6 +3045,12 @@
       "value": "Enable"
     }
   ],
+  "TwyMau": [
+    {
+      "type": 0,
+      "value": "Account"
+    }
+  ],
   "U6t0OS": [
     {
       "type": 0,
@@ -2131,6 +3061,20 @@
     {
       "type": 0,
       "value": "Could not publish the changes. Please try again."
+    }
+  ],
+  "UJMv63": [
+    {
+      "type": 0,
+      "value": "Revoke the invitation for "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    },
+    {
+      "type": 0,
+      "value": "?"
     }
   ],
   "ULsJTk": [
@@ -2157,6 +3101,26 @@
       "value": "This upload is not in a state that allows this operation."
     }
   ],
+  "UlHd1h": [
+    {
+      "type": 0,
+      "value": "Only for apps you run yourself: people are signed in without being asked what the app may read."
+    }
+  ],
+  "Us5fkZ": [
+    {
+      "type": 0,
+      "value": "A window opens so you can sign in with "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " again. This page stays open."
+    }
+  ],
   "Us7LYd": [
     {
       "type": 0,
@@ -2173,6 +3137,12 @@
     {
       "type": 0,
       "value": "Forgot password?"
+    }
+  ],
+  "V52jNn": [
+    {
+      "type": 0,
+      "value": "Enabled"
     }
   ],
   "VBfMnq": [
@@ -2195,6 +3165,12 @@
     {
       "type": 0,
       "value": "New folder"
+    }
+  ],
+  "VODzRK": [
+    {
+      "type": 0,
+      "value": "This is your only way to sign in and cannot be removed."
     }
   ],
   "VS+3fh": [
@@ -2249,6 +3225,18 @@
       "value": "Edit asset"
     }
   ],
+  "VpLpBt": [
+    {
+      "type": 0,
+      "value": "Please confirm it’s you to continue."
+    }
+  ],
+  "Vr7HOt": [
+    {
+      "type": 0,
+      "value": "Set up an authenticator app"
+    }
+  ],
   "VwHYGO": [
     {
       "type": 0,
@@ -2285,6 +3273,12 @@
       "value": "Crop region"
     }
   ],
+  "WFdOHZ": [
+    {
+      "type": 0,
+      "value": "Redirect URIs"
+    }
+  ],
   "WKCp0D": [
     {
       "type": 0,
@@ -2309,6 +3303,12 @@
       "value": "Select a template…"
     }
   ],
+  "WXI74H": [
+    {
+      "type": 0,
+      "value": "Public client: it needs no secret."
+    }
+  ],
   "WvWTsM": [
     {
       "type": 0,
@@ -2319,6 +3319,18 @@
     {
       "type": 0,
       "value": "Could not send the reset email. Please try again."
+    }
+  ],
+  "XB3qk9": [
+    {
+      "type": 0,
+      "value": "Password sign-in cannot be switched off yet"
+    }
+  ],
+  "XHVdjt": [
+    {
+      "type": 0,
+      "value": "Your email domain is not allowed for this sign-in method."
     }
   ],
   "XHYdTL": [
@@ -2357,6 +3369,12 @@
       "value": "Could not load options"
     }
   ],
+  "XtUrMc": [
+    {
+      "type": 0,
+      "value": "Ban"
+    }
+  ],
   "XuOjHZ": [
     {
       "type": 0,
@@ -2379,6 +3397,12 @@
     {
       "type": 0,
       "value": "The original location no longer exists — choose where to restore this item."
+    }
+  ],
+  "YDMrKK": [
+    {
+      "type": 0,
+      "value": "Users"
     }
   ],
   "YKsO5C": [
@@ -2449,6 +3473,18 @@
       "value": "Could not load the symbol library."
     }
   ],
+  "ZHMC9T": [
+    {
+      "type": 0,
+      "value": "The passkey could not be verified. Please try again."
+    }
+  ],
+  "ZN00al": [
+    {
+      "type": 0,
+      "value": "Could not disconnect the account."
+    }
+  ],
   "ZQJoRa": [
     {
       "type": 0,
@@ -2465,16 +3501,46 @@
       "value": "variant"
     }
   ],
+  "ZZEAxV": [
+    {
+      "type": 0,
+      "value": "This sign-in method is not available."
+    }
+  ],
+  "ZmIH8d": [
+    {
+      "type": 0,
+      "value": "Sign out everywhere"
+    }
+  ],
   "Zmrie7": [
     {
       "type": 0,
       "value": "Two-factor authentication"
     }
   ],
+  "a/Y/S1": [
+    {
+      "type": 0,
+      "value": "Save provider"
+    }
+  ],
   "a5msuh": [
     {
       "type": 0,
       "value": "Yes"
+    }
+  ],
+  "aAxvB2": [
+    {
+      "type": 0,
+      "value": "Only accounts with these email domains may sign in. Empty allows any domain."
+    }
+  ],
+  "aCFQ7D": [
+    {
+      "type": 0,
+      "value": "Machine"
     }
   ],
   "aCP8AA": [
@@ -2507,6 +3573,12 @@
       "value": "Drag to reorder"
     }
   ],
+  "aK9E+b": [
+    {
+      "type": 0,
+      "value": "The account, its sessions and passkeys are removed permanently. Content they created stays."
+    }
+  ],
   "aPMmc8": [
     {
       "type": 0,
@@ -2535,6 +3607,12 @@
     {
       "type": 0,
       "value": "Size"
+    }
+  ],
+  "akuiOs": [
+    {
+      "type": 0,
+      "value": "No users match"
     }
   ],
   "ap1iCP": [
@@ -2605,10 +3683,22 @@
       "value": "Could not add the folder. Please try again."
     }
   ],
+  "bqbIjU": [
+    {
+      "type": 0,
+      "value": "Login settings saved"
+    }
+  ],
   "branxe": [
     {
       "type": 0,
       "value": "Your account does not have the permission to grant this."
+    }
+  ],
+  "brfiKZ": [
+    {
+      "type": 0,
+      "value": "Hide secret"
     }
   ],
   "buCyWO": [
@@ -2617,10 +3707,36 @@
       "value": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
     }
   ],
+  "bvrOBB": [
+    {
+      "type": 0,
+      "value": "Use a passkey"
+    }
+  ],
   "byP6IC": [
     {
       "type": 0,
       "value": "Selected"
+    }
+  ],
+  "c+sm1o": [
+    {
+      "type": 0,
+      "value": "Password sign-in is switched off. Continue with an identity provider or a passkey."
+    }
+  ],
+  "c2NzTB": [
+    {
+      "type": 0,
+      "value": "The draft is replaced with the version from "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    },
+    {
+      "type": 0,
+      "value": "."
     }
   ],
   "c39xBf": [
@@ -2647,6 +3763,18 @@
       "value": "Enter an http(s) address, a mailto: or tel: link, or a path starting with \"/\"."
     }
   ],
+  "cP+euz": [
+    {
+      "type": 0,
+      "value": "This view stopped working. Reload the page to continue."
+    }
+  ],
+  "cQyKR1": [
+    {
+      "type": 0,
+      "value": "Endpoints"
+    }
+  ],
   "cSpGb7": [
     {
       "type": 0,
@@ -2665,6 +3793,12 @@
       "value": "Remove asset"
     }
   ],
+  "cbO4Of": [
+    {
+      "type": 0,
+      "value": "This identity belongs to a different account. Sign out and try again."
+    }
+  ],
   "cbcf2z": [
     {
       "type": 0,
@@ -2677,6 +3811,12 @@
       "value": "Toggle popup"
     }
   ],
+  "cmfttW": [
+    {
+      "type": 0,
+      "value": "Issue a client secret"
+    }
+  ],
   "cr1jN8": [
     {
       "type": 0,
@@ -2687,6 +3827,12 @@
     {
       "type": 0,
       "value": "This template is no longer available — returning to the start."
+    }
+  ],
+  "cuk+MM": [
+    {
+      "type": 0,
+      "value": "No OAuth clients"
     }
   ],
   "cvBprO": [
@@ -2705,6 +3851,12 @@
     {
       "type": 0,
       "value": "Assets"
+    }
+  ],
+  "d2sELM": [
+    {
+      "type": 0,
+      "value": "Set a password"
     }
   ],
   "d8X+n5": [
@@ -2737,6 +3889,16 @@
       "value": "Display name"
     }
   ],
+  "dPH6n+": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " disabled"
+    }
+  ],
   "dQvZ+J": [
     {
       "type": 0,
@@ -2755,6 +3917,12 @@
       "value": "The custom metadata for this asset is too large."
     }
   ],
+  "dhTx9z": [
+    {
+      "type": 0,
+      "value": "Machine clients let scripts and services call the API, application clients let people sign in with their rblocks account, and connectors register themselves when someone connects them."
+    }
+  ],
   "doTRpC": [
     {
       "type": 0,
@@ -2771,6 +3939,18 @@
     {
       "type": 0,
       "value": "Could not delete the template. Please try again."
+    }
+  ],
+  "e0OKB8": [
+    {
+      "type": 0,
+      "value": "This account has no way left to confirm your identity. Sign in again to continue."
+    }
+  ],
+  "e5x8FT": [
+    {
+      "type": 0,
+      "value": "Kind"
     }
   ],
   "e9nmYn": [
@@ -2797,6 +3977,12 @@
       "value": "E-Mail-Address"
     }
   ],
+  "eMmmeJ": [
+    {
+      "type": 0,
+      "value": "The previous link stops working."
+    }
+  ],
   "eOL7ZU": [
     {
       "type": 0,
@@ -2819,6 +4005,30 @@
     {
       "type": 0,
       "value": "Publish history"
+    }
+  ],
+  "eqFqRj": [
+    {
+      "type": 0,
+      "value": "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
+    }
+  ],
+  "f+sh2j": [
+    {
+      "type": 0,
+      "value": "Administration"
+    }
+  ],
+  "f/kA8c": [
+    {
+      "type": 0,
+      "value": "Role when nothing matches"
+    }
+  ],
+  "f0iXlo": [
+    {
+      "type": 0,
+      "value": "Set your password"
     }
   ],
   "f1gRVw": [
@@ -2869,6 +4079,46 @@
       "value": "New password"
     }
   ],
+  "fTh/ao": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " rule"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " rules"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    },
+    {
+      "type": 0,
+      "value": " on "
+    },
+    {
+      "type": 1,
+      "value": "claim"
+    }
+  ],
   "fdCS5/": [
     {
       "type": 0,
@@ -2899,6 +4149,12 @@
       "value": "Saved"
     }
   ],
+  "g/hfuE": [
+    {
+      "type": 0,
+      "value": "Copy error details"
+    }
+  ],
   "g2V+es": [
     {
       "type": 0,
@@ -2915,6 +4171,32 @@
     {
       "type": 0,
       "value": "Leave out \"#\" and spaces."
+    }
+  ],
+  "g9o/2L": [
+    {
+      "type": 0,
+      "value": "Delete "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "?"
+    }
+  ],
+  "gEixIH": [
+    {
+      "type": 0,
+      "value": "The current secret stops working immediately; you get the new one once."
+    }
+  ],
+  "gPrWBC": [
+    {
+      "type": 0,
+      "value": "Your password is the only way into this account. Add an authenticator app or a passkey to protect it."
     }
   ],
   "gZbloJ": [
@@ -2943,6 +4225,12 @@
       "value": ". The change takes effect once you confirm it there."
     }
   ],
+  "gnHI9Q": [
+    {
+      "type": 0,
+      "value": "A secret is stored"
+    }
+  ],
   "gyrIEl": [
     {
       "type": 0,
@@ -2955,10 +4243,22 @@
       "value": "Choose a new password"
     }
   ],
+  "h2WJzs": [
+    {
+      "type": 0,
+      "value": "Manual roles"
+    }
+  ],
   "h5P++h": [
     {
       "type": 0,
       "value": "Variants"
+    }
+  ],
+  "h7ERZi": [
+    {
+      "type": 0,
+      "value": "This site requires a second factor for accounts with a password. Set one up to continue."
     }
   ],
   "h9aBq7": [
@@ -2979,6 +4279,12 @@
     {
       "type": 1,
       "value": "client"
+    }
+  ],
+  "hJZwTS": [
+    {
+      "type": 0,
+      "value": "Email address"
     }
   ],
   "hLAkBx": [
@@ -3029,10 +4335,28 @@
       "value": "Trust this device"
     }
   ],
+  "hzIXh+": [
+    {
+      "type": 0,
+      "value": "Sign-in"
+    }
+  ],
+  "iCun/Y": [
+    {
+      "type": 0,
+      "value": "Stack trace"
+    }
+  ],
   "iFsDVR": [
     {
       "type": 0,
       "value": "Loading"
+    }
+  ],
+  "iHN12u": [
+    {
+      "type": 0,
+      "value": "Admin"
     }
   ],
   "iMPZ/6": [
@@ -3083,10 +4407,22 @@
       "value": "Empty canvas — drop a component to get started"
     }
   ],
+  "ik3tBf": [
+    {
+      "type": 0,
+      "value": "Account disconnected"
+    }
+  ],
   "ip0XCG": [
     {
       "type": 0,
       "value": "Enter the six-digit code from your authenticator app to confirm the setup."
+    }
+  ],
+  "j+KI9g": [
+    {
+      "type": 0,
+      "value": "Press Enter to add"
     }
   ],
   "jAavL/": [
@@ -3101,6 +4437,12 @@
       "value": "Couldn’t restore"
     }
   ],
+  "jGx4ox": [
+    {
+      "type": 0,
+      "value": "Leave empty for a permanent ban."
+    }
+  ],
   "jHJmjf": [
     {
       "type": 0,
@@ -3111,6 +4453,12 @@
     {
       "type": 0,
       "value": "Could not save preferences"
+    }
+  ],
+  "jUGUcQ": [
+    {
+      "type": 0,
+      "value": "Manage users, roles and sign-in settings"
     }
   ],
   "jUqYir": [
@@ -3135,6 +4483,12 @@
       "value": "Align left"
     }
   ],
+  "jjKqbm": [
+    {
+      "type": 0,
+      "value": "Invite expired"
+    }
+  ],
   "jlcfS6": [
     {
       "type": 0,
@@ -3147,10 +4501,28 @@
       "value": "Reset"
     }
   ],
+  "joDyyj": [
+    {
+      "type": 0,
+      "value": "Scopes"
+    }
+  ],
+  "jp9i9N": [
+    {
+      "type": 0,
+      "value": "Copy the secret now. It is shown only once and cannot be recovered later."
+    }
+  ],
   "jvo0vs": [
     {
       "type": 0,
       "value": "Save"
+    }
+  ],
+  "jwhET3": [
+    {
+      "type": 0,
+      "value": "Application"
     }
   ],
   "k/m1jM": [
@@ -3163,6 +4535,12 @@
     {
       "type": 0,
       "value": "Empty outline — drop a component to add it"
+    }
+  ],
+  "kAAlGL": [
+    {
+      "type": 0,
+      "value": "Rules"
     }
   ],
   "kBJUtE": [
@@ -3195,16 +4573,34 @@
       "value": "Your email address is also your login. A confirmation link will be sent to your current address before the change takes effect."
     }
   ],
+  "kYC75T": [
+    {
+      "type": 0,
+      "value": "Read your email address"
+    }
+  ],
   "kfby99": [
     {
       "type": 0,
       "value": "This password is too long."
     }
   ],
+  "kpbabF": [
+    {
+      "type": 0,
+      "value": "Client type"
+    }
+  ],
   "kqso8P": [
     {
       "type": 0,
       "value": "Loading variants…"
+    }
+  ],
+  "kugSOf": [
+    {
+      "type": 0,
+      "value": "Shown to other administrators only."
     }
   ],
   "l/OqLB": [
@@ -3251,6 +4647,20 @@
       "value": "Edit Symbol"
     }
   ],
+  "l79PQh": [
+    {
+      "type": 0,
+      "value": "Lift the ban on "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "?"
+    }
+  ],
   "l95YvM": [
     {
       "type": 0,
@@ -3281,10 +4691,30 @@
       "value": "Follow your browser’s prompt to create the passkey…"
     }
   ],
+  "lWQWxE": [
+    {
+      "type": 0,
+      "value": "Welcome! Sign in with one of the providers below to finish setting up your account."
+    }
+  ],
   "lZ6BPr": [
     {
       "type": 0,
       "value": "We could not complete this authorization. Please try again."
+    }
+  ],
+  "lecEn1": [
+    {
+      "type": 0,
+      "value": "Waiting for "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "…"
     }
   ],
   "leiRV9": [
@@ -3297,6 +4727,12 @@
     {
       "type": 0,
       "value": "Add folder"
+    }
+  ],
+  "lnDyln": [
+    {
+      "type": 0,
+      "value": "Password sign-in is switched off, so at least one admin must keep a working identity provider."
     }
   ],
   "lziheh": [
@@ -3341,6 +4777,24 @@
       "value": "This document has no content yet."
     }
   ],
+  "mndpkb": [
+    {
+      "type": 0,
+      "value": "Provider saved"
+    }
+  ],
+  "mwuTT3": [
+    {
+      "type": 0,
+      "value": "Choose a new name"
+    }
+  ],
+  "n/Jdjy": [
+    {
+      "type": 0,
+      "value": "Go to Security"
+    }
+  ],
   "nAC6CH": [
     {
       "type": 1,
@@ -3357,10 +4811,34 @@
       "value": "Captured"
     }
   ],
+  "nVnMq+": [
+    {
+      "type": 0,
+      "value": "The asset is removed from the library."
+    }
+  ],
   "nawoot": [
     {
       "type": 0,
       "value": "This symbol is no longer available — returning to the document."
+    }
+  ],
+  "ncrjHU": [
+    {
+      "type": 0,
+      "value": "Secure your account"
+    }
+  ],
+  "njqGJJ": [
+    {
+      "type": 0,
+      "value": "Linked accounts"
+    }
+  ],
+  "ntfspd": [
+    {
+      "type": 0,
+      "value": "Setting…"
     }
   ],
   "o1ZNnE": [
@@ -3385,6 +4863,12 @@
     {
       "type": 0,
       "value": "Nothing pending. Edits you make will appear here."
+    }
+  ],
+  "oKcr+C": [
+    {
+      "type": 0,
+      "value": "Name the claim the role mapping rules read."
     }
   ],
   "oLAGfo": [
@@ -3465,6 +4949,12 @@
       "value": "The file content does not match its file type."
     }
   ],
+  "oy6Pwn": [
+    {
+      "type": 0,
+      "value": "This account is blocked."
+    }
+  ],
   "p+kmJg": [
     {
       "type": 0,
@@ -3481,6 +4971,12 @@
     {
       "type": 0,
       "value": "Upload"
+    }
+  ],
+  "p556q3": [
+    {
+      "type": 0,
+      "value": "Copied"
     }
   ],
   "pHczqv": [
@@ -3525,6 +5021,12 @@
       "value": "Nothing selected."
     }
   ],
+  "pnUXSD": [
+    {
+      "type": 0,
+      "value": "Could not disable two-factor authentication."
+    }
+  ],
   "q0+99k": [
     {
       "type": 0,
@@ -3537,6 +5039,12 @@
       "value": "Verify"
     }
   ],
+  "qCCVIj": [
+    {
+      "type": 0,
+      "value": "The item returns to its previous location."
+    }
+  ],
   "qENDOK": [
     {
       "type": 0,
@@ -3547,6 +5055,12 @@
     {
       "type": 0,
       "value": "Toggle fullscreen"
+    }
+  ],
+  "qJje/s": [
+    {
+      "type": 0,
+      "value": "Invited"
     }
   ],
   "qK912r": [
@@ -3565,6 +5079,24 @@
     {
       "type": 0,
       "value": "The simulated date determines the rendered variant"
+    }
+  ],
+  "qTRyT6": [
+    {
+      "type": 0,
+      "value": "You have been signed in for a while. Please confirm it’s you to continue with this security-sensitive action."
+    }
+  ],
+  "qW1+7M": [
+    {
+      "type": 0,
+      "value": "Rotate secret"
+    }
+  ],
+  "qj1uhz": [
+    {
+      "type": 0,
+      "value": "Disconnect"
     }
   ],
   "qj71j1": [
@@ -3597,6 +5129,12 @@
       "value": "Disabling…"
     }
   ],
+  "rB0uxL": [
+    {
+      "type": 0,
+      "value": "Defaults to the part of the email before the @."
+    }
+  ],
   "rOS9Ns": [
     {
       "type": 0,
@@ -3607,6 +5145,18 @@
     {
       "type": 0,
       "value": "Workspace"
+    }
+  ],
+  "rPYcgQ": [
+    {
+      "type": 0,
+      "value": "Use PKCE"
+    }
+  ],
+  "rQ9OEQ": [
+    {
+      "type": 0,
+      "value": "Its tokens and consents are revoked. Connectors have to register again."
     }
   ],
   "rQUSqe": [
@@ -3633,6 +5183,12 @@
       "value": "Location"
     }
   ],
+  "rvz7Q7": [
+    {
+      "type": 0,
+      "value": "Leave empty to keep the stored secret."
+    }
+  ],
   "rxehLG": [
     {
       "type": 0,
@@ -3643,6 +5199,26 @@
     {
       "type": 0,
       "value": "Target"
+    }
+  ],
+  "s3IOQQ": [
+    {
+      "type": 0,
+      "value": "Edit "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "s3ZZz/": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " enabled"
     }
   ],
   "s4yZXg": [
@@ -3683,6 +5259,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "s8T4jo": [
+    {
+      "type": 0,
+      "value": "Could not check your sign-in methods"
+    }
+  ],
   "sFMK25": [
     {
       "type": 0,
@@ -3695,10 +5277,28 @@
       "value": "Confirmation email sent"
     }
   ],
+  "sZ/iV8": [
+    {
+      "type": 0,
+      "value": "The account is removed; you can invite the address again later."
+    }
+  ],
+  "scfgdM": [
+    {
+      "type": 0,
+      "value": "Sign in again"
+    }
+  ],
   "sq+2Tt": [
     {
       "type": 0,
       "value": "Edit link"
+    }
+  ],
+  "swP8pH": [
+    {
+      "type": 0,
+      "value": "Sign-in methods"
     }
   ],
   "syEQFE": [
@@ -3717,6 +5317,12 @@
     {
       "type": 0,
       "value": "Could not request the email change. Please try again."
+    }
+  ],
+  "tAN7zl": [
+    {
+      "type": 0,
+      "value": "Search users…"
     }
   ],
   "tActYl": [
@@ -3749,6 +5355,12 @@
       "value": "Cancel upload"
     }
   ],
+  "tQwrzU": [
+    {
+      "type": 0,
+      "value": "Restore this version?"
+    }
+  ],
   "tYTYvX": [
     {
       "type": 0,
@@ -3779,10 +5391,28 @@
       "value": "%)"
     }
   ],
+  "tpwxn3": [
+    {
+      "type": 0,
+      "value": "No sign-in methods are available. Please contact an administrator."
+    }
+  ],
   "tsx/60": [
     {
       "type": 0,
       "value": "Could not delete the asset. Please try again."
+    }
+  ],
+  "tthToS": [
+    {
+      "type": 0,
+      "value": "Disabled"
+    }
+  ],
+  "tyeu66": [
+    {
+      "type": 0,
+      "value": "Waiting for your authenticator…"
     }
   ],
   "tzMNF3": [
@@ -3811,6 +5441,18 @@
       "value": "\""
     }
   ],
+  "uAPm+d": [
+    {
+      "type": 0,
+      "value": "Client id"
+    }
+  ],
+  "uDcCXN": [
+    {
+      "type": 0,
+      "value": "Issuer"
+    }
+  ],
   "uH62QS": [
     {
       "type": 0,
@@ -3823,6 +5465,12 @@
       "value": "Focal length"
     }
   ],
+  "uNCrB5": [
+    {
+      "type": 0,
+      "value": "e.g. groups"
+    }
+  ],
   "uXKvtQ": [
     {
       "type": 0,
@@ -3833,6 +5481,18 @@
     {
       "type": 0,
       "value": "Drag from the Components panel or the Tree"
+    }
+  ],
+  "ukQpDs": [
+    {
+      "type": 0,
+      "value": "Folder"
+    }
+  ],
+  "ukTDby": [
+    {
+      "type": 0,
+      "value": "Could not load your linked accounts."
     }
   ],
   "uln7eT": [
@@ -3853,16 +5513,34 @@
       "value": "No document open."
     }
   ],
+  "uyII6T": [
+    {
+      "type": 0,
+      "value": "Discovery document"
+    }
+  ],
   "vBlT6y": [
     {
       "type": 0,
       "value": "Documents"
     }
   ],
-  "vLV/ZO": [
+  "vK9YCU": [
     {
       "type": 0,
-      "value": "Restoring a symbol whose parent was removed isn’t supported yet."
+      "value": "Welcome! Sign in to get started."
+    }
+  ],
+  "vPe5fe": [
+    {
+      "type": 0,
+      "value": "At least one active admin must remain."
+    }
+  ],
+  "vRem4J": [
+    {
+      "type": 0,
+      "value": "No identity providers"
     }
   ],
   "vXCeIi": [
@@ -3877,16 +5555,22 @@
       "value": "Error message"
     }
   ],
+  "vYoRlQ": [
+    {
+      "type": 0,
+      "value": "Self-registered"
+    }
+  ],
   "vf+RDs": [
     {
       "type": 0,
       "value": "unique-slug"
     }
   ],
-  "vnZRop": [
+  "vhZkNO": [
     {
       "type": 0,
-      "value": "Please confirm your password to continue."
+      "value": "Use another way to confirm"
     }
   ],
   "voBl9K": [
@@ -3913,10 +5597,22 @@
       "value": "Confirm your password"
     }
   ],
+  "w4vB66": [
+    {
+      "type": 0,
+      "value": "At least one admin has to connect an account through an enabled provider."
+    }
+  ],
   "w7tf2z": [
     {
       "type": 0,
       "value": "Published"
+    }
+  ],
+  "wEQDC6": [
+    {
+      "type": 0,
+      "value": "Edit"
     }
   ],
   "wFmAFC": [
@@ -3941,6 +5637,12 @@
     {
       "type": 0,
       "value": "Two-factor authentication disabled"
+    }
+  ],
+  "wUlCgz": [
+    {
+      "type": 0,
+      "value": "Show secret"
     }
   ],
   "wWFMPS": [
@@ -4003,6 +5705,12 @@
       "value": "Enable two-factor authentication"
     }
   ],
+  "x+n3Id": [
+    {
+      "type": 0,
+      "value": "OAuth clients"
+    }
+  ],
   "x8GwKg": [
     {
       "type": 0,
@@ -4027,6 +5735,12 @@
       "value": "Selection"
     }
   ],
+  "xXbJso": [
+    {
+      "type": 0,
+      "value": "Sign out"
+    }
+  ],
   "xZV/vP": [
     {
       "type": 0,
@@ -4035,6 +5749,38 @@
     {
       "type": 1,
       "value": "date"
+    }
+  ],
+  "xZwRyY": [
+    {
+      "type": 0,
+      "value": "Sign "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " out everywhere?"
+    }
+  ],
+  "xeS9wb": [
+    {
+      "type": 0,
+      "value": "Confirm it’s you"
+    }
+  ],
+  "xerM7K": [
+    {
+      "type": 0,
+      "value": "Banned"
+    }
+  ],
+  "xmArJw": [
+    {
+      "type": 0,
+      "value": "Identity providers"
     }
   ],
   "xo6xYn": [
@@ -4133,10 +5879,26 @@
       "value": "Account menu"
     }
   ],
+  "z/Jy5w": [
+    {
+      "type": 0,
+      "value": "Your browser will ask you to confirm with the authenticator you registered."
+    }
+  ],
   "z4qMx5": [
     {
       "type": 0,
       "value": "Open in a new tab"
+    }
+  ],
+  "zIpZCC": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " banned"
     }
   ],
   "zN6gSb": [
@@ -4149,6 +5911,16 @@
     {
       "type": 0,
       "value": "Unpublish variant"
+    }
+  ],
+  "zlcGrW": [
+    {
+      "type": 0,
+      "value": "New secret issued for "
+    },
+    {
+      "type": 1,
+      "value": "name"
     }
   ],
   "zpPXXn": [

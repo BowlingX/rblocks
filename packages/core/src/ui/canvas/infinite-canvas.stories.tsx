@@ -1,7 +1,7 @@
+import { getCanvasParts, parseScale } from '@rblocks/fixtures/canvas'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import { getCanvasParts, parseScale } from '#ui/__fixtures__/infinite-canvas.js'
 import { nextFrame } from '#ui/__fixtures__/pointer-events.js'
 import { Button } from '#ui/button'
 

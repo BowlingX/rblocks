@@ -1,0 +1,20 @@
+@layer blocks.components {
+  .treePanel {
+    --divider-bleed-start: var(--blocks-spacing-lg);
+    --divider-bleed-end: var(
+      --gallery-tree-bleed-end,
+      var(--blocks-spacing-lg)
+    );
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
+    flex: 0 0 16rem;
+    min-height: 0;
+    padding-right: var(--blocks-spacing-md);
+  }
+
+  .treePanelDimmed {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}

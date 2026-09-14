@@ -6,17 +6,19 @@ import { cx } from 'cva'
 import { Folder, Images } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
 import { acceptAssetMoveDrag, DRAG_TYPE_ASSET_MOVE } from '#ui/dnd-constants'
+import { flushDivider } from '#ui/shared/flush-divider.js'
 import { Text } from '#ui/text'
 import { Tree } from '#ui/tree'
 
 import type { CreateAssetFolderResult } from './create-asset-folder-form.js'
 
 import { GALLERY_ROOT_ID } from '../gallery-state.js'
-import styles from '../styles.module.css'
 import { AssetFolderActions } from './asset-folder-actions.js'
 import { AssetGalleryTreeHeader } from './asset-gallery-tree-header.js'
 import { messages } from './asset-gallery-tree.lang.js'
+import styles from './asset-gallery-tree.module.css'
 import {
   type GalleryTreeNode,
   useAssetGalleryTree,
@@ -40,6 +42,13 @@ export interface AssetGalleryTreeProps {
 }
 
 const canRenameFolder = (node: GalleryTreeNode) => node.nodeType === 'folder'
+
+const DELETE_COPY: ConfirmCopy = {
+  title: messages.confirmDeleteTitle,
+  description: messages.confirmDeleteDescription,
+  action: messages.deleteFolder,
+  destructive: true,
+}
 
 export function AssetGalleryTree({
   selectedFolderId,
@@ -86,6 +95,19 @@ export function AssetGalleryTree({
 
   const startRename = useCallback((nodeId: string) => setEditingId(nodeId), [])
 
+  const { deleteNode } = tree
+  const deleteConfirmed = useCallback(
+    async (nodeId: string) => {
+      await deleteNode(nodeId)
+    },
+    [deleteNode],
+  )
+  const deleteConfirm = useConfirmAction(
+    DELETE_COPY,
+    deleteConfirmed,
+    (nodeId) => ({ name: dataSource?.getNode(nodeId)?.name }),
+  )
+
   const renderNodeActions = useCallback(
     (nodeId: string) => {
       if (nodeId === GALLERY_ROOT_ID) return null
@@ -93,11 +115,11 @@ export function AssetGalleryTree({
         <AssetFolderActions
           nodeId={nodeId}
           onRename={startRename}
-          onDelete={tree.deleteNode}
+          onDelete={deleteConfirm.request}
         />
       )
     },
-    [startRename, tree.deleteNode],
+    [startRename, deleteConfirm.request],
   )
 
   const { expandNode } = tree
@@ -112,7 +134,11 @@ export function AssetGalleryTree({
     <section
       aria-label={intl.formatMessage(messages.folders)}
       inert={dimmed || undefined}
-      className={cx(styles['treePanel'], dimmed && styles['treePanelDimmed'])}
+      className={cx(
+        styles['treePanel'],
+        flushDivider(),
+        dimmed && styles['treePanelDimmed'],
+      )}
     >
       <AssetGalleryTreeHeader
         dataSource={tree.dataSource}
@@ -150,6 +176,7 @@ export function AssetGalleryTree({
           </Text>
         )
       )}
+      <Dialog.Confirm {...deleteConfirm.dialog} />
     </section>
   )
 }

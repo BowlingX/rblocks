@@ -2,6 +2,11 @@ import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
   invalidCredentials: { defaultMessage: 'Invalid credentials' },
+  inviteWelcome: { defaultMessage: 'Welcome! Sign in to get started.' },
+  inviteWelcomeProviders: {
+    defaultMessage:
+      'Welcome! Sign in with one of the providers below to finish setting up your account.',
+  },
   passkeyFailed: {
     defaultMessage: 'Passkey sign-in failed. Please try again.',
   },

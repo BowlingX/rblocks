@@ -8,7 +8,7 @@ import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import { useFragment } from '#gql/fragment-masking.js'
 import { Tabs } from '#ui/layout/tabs'
 
-import { assetCategoryIcon } from '../grid/asset-thumbnail-cell.js'
+import { assetCategoryIcon } from '../asset-media.js'
 import { AssetGalleryAssetFragment } from '../operations.js'
 import { messages } from './asset-edit-dialog.lang.js'
 import { AssetPanel } from './asset-panel.js'
@@ -30,7 +30,7 @@ export function AssetEditDialogContent({
   const AssetIcon = assetCategoryIcon(asset.category)
 
   return (
-    <Tabs.Root orientation="vertical" defaultValue="asset">
+    <Tabs.Root orientation="vertical" padded defaultValue="asset">
       <Tabs.Item
         value="asset"
         label={intl.formatMessage(messages.tabAsset)}

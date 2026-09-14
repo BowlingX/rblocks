@@ -1,0 +1,29 @@
+{
+  "name": "@rblocks/fixtures",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "exports": {
+    "./frame": "./src/frame.ts",
+    "./canvas": "./src/canvas.ts",
+    "./storybook": "./src/storybook.tsx",
+    "./storybook.css": "./src/storybook.css"
+  },
+  "scripts": {
+    "lint-ts": "tsc --noEmit",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
+    "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "^10.6.0",
+    "msw": "^2.15.0",
+    "msw-storybook-addon": "^3.0.0",
+    "storybook": "10.6.0",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "@rblocks/core": "workspace:*",
+    "react": "^19.2.7"
+  }
+}

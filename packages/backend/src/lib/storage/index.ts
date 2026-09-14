@@ -1,6 +1,7 @@
+import { config } from '#config.js'
+
 import type { StorageAdapter, StorageConfig } from './types.js'
 
-import { config } from '../../config.js'
 import { S3StorageAdapter } from './s3.js'
 
 export type {

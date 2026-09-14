@@ -367,20 +367,21 @@ export const RowActions = meta.story({
     onDeleteSpy.mockClear()
     onActivateSpy.mockClear()
     const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
     await canvas.findByText('Zebra shot')
     const imageRow = rowFor(canvasElement, 'Zebra shot')
+    const openMenu = () =>
+      userEvent.click(within(imageRow).getByRole('button', { name: 'Actions' }))
 
-    await userEvent.click(
-      within(imageRow).getByRole('button', { name: 'Edit asset' }),
-    )
+    await openMenu()
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Edit' }))
     expect(onEditSpy).toHaveBeenCalledWith(
       expect.objectContaining({ rowId: 'node-image-1' }),
     )
     expect(onActivateSpy).not.toHaveBeenCalled()
 
-    await userEvent.click(
-      within(imageRow).getByRole('button', { name: 'Delete asset' }),
-    )
+    await openMenu()
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Delete' }))
     expect(onDeleteSpy).toHaveBeenCalledWith(
       expect.objectContaining({ rowId: 'node-image-1' }),
     )
@@ -481,10 +482,7 @@ export const ReadOnly = meta.story({
     await canvas.findByText('Zebra shot')
 
     expect(
-      canvas.queryByRole('button', { name: 'Edit asset' }),
-    ).not.toBeInTheDocument()
-    expect(
-      canvas.queryByRole('button', { name: 'Delete asset' }),
+      canvas.queryByRole('button', { name: 'Actions' }),
     ).not.toBeInTheDocument()
     expect(rowFor(canvasElement, 'Zebra shot')).not.toHaveAttribute('draggable')
   },

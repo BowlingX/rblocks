@@ -33,6 +33,18 @@
       "value": ","
     }
   ],
+  "AsK+BI": [
+    {
+      "type": 0,
+      "value": "If you were not expecting this invitation, you can safely ignore this email."
+    }
+  ],
+  "AypQLV": [
+    {
+      "type": 0,
+      "value": "An administrator created an account for you. Sign in with your organisation account to get started."
+    }
+  ],
   "QTtE06": [
     {
       "type": 0,
@@ -43,10 +55,62 @@
       "value": "newEmail"
     }
   ],
+  "S8t8vu": [
+    {
+      "type": 0,
+      "value": "Set up your account"
+    }
+  ],
+  "SQJto2": [
+    {
+      "type": 0,
+      "value": "Sign in"
+    }
+  ],
   "UCzEkw": [
     {
       "type": 0,
       "value": "If you didn’t request a password reset, you can safely ignore this email — your password stays unchanged."
+    }
+  ],
+  "UdEBq8": [
+    {
+      "type": 0,
+      "value": "An administrator created an account for you. Click the button below to choose a password. This link expires in "
+    },
+    {
+      "type": 6,
+      "value": "days",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " day"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " days"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    },
+    {
+      "type": 0,
+      "value": "."
     }
   ],
   "XZGh6y": [
@@ -71,6 +135,16 @@
     {
       "type": 0,
       "value": "Click the button below to verify this email address for your account."
+    }
+  ],
+  "fCfvNb": [
+    {
+      "type": 0,
+      "value": "You have been invited to "
+    },
+    {
+      "type": 1,
+      "value": "appName"
     }
   ],
   "h0iLxp": [

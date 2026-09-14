@@ -10,11 +10,17 @@ import { type IntlShape, FormattedMessage, useIntl } from 'react-intl'
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { type PropsOf, defineComponent, field } from '#schema'
+import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 import { framelessPanels, Panel } from '#ui/panel'
 
+import type { PublicProvider } from './sso/use-public-login-options.js'
+
 import { messages } from './login-form.lang.js'
+import { ProviderSignInButtons } from './sso/provider-sign-in-buttons.js'
+import { messages as ssoMessages } from './sso/sso.lang.js'
+import ssoStyles from './sso/styles.module.css'
 import styles from './styles.module.css'
 
 const createLoginDefinition = (intl: IntlShape) =>
@@ -45,7 +51,13 @@ const INITIAL_DATA: LoginFormValues = {
   rememberMe: true,
 }
 
-interface LoginFormProps {
+interface ProviderSignInProps {
+  /** Enabled identity providers, rendered as "Continue with …" buttons */
+  providers?: readonly PublicProvider[]
+  onProviderSignIn?: (providerId: string) => void
+}
+
+interface LoginFormProps extends ProviderSignInProps {
   submitting?: boolean
   extraErrors?: ErrorSchema<unknown>
   /** Fires on any value change, e.g. to clear server-side errors */
@@ -55,6 +67,73 @@ interface LoginFormProps {
   onPasskeySignIn?: () => void
   /** When provided, renders a "Forgot password?" button that triggers this callback */
   onForgotPassword?: () => void
+  /** Off hides the credentials form; only providers and passkeys remain */
+  passwordSignIn?: boolean
+}
+
+interface ProviderBlockProps extends ProviderSignInProps {
+  submitting: boolean
+  /** Separates the providers from a credentials form above them */
+  labelled?: boolean
+}
+
+function ProviderSignIn({
+  providers,
+  onProviderSignIn,
+  submitting,
+  labelled = false,
+}: ProviderBlockProps) {
+  const intl = useIntl()
+  if (!providers?.length || !onProviderSignIn) return null
+  return (
+    <div
+      className={cx(
+        ssoStyles['providerList'],
+        labelled && ssoStyles['providers'],
+      )}
+    >
+      <ProviderSignInButtons
+        providers={providers}
+        disabled={submitting}
+        label={labelled ? intl.formatMessage(ssoMessages.orContinueWith) : null}
+        onSignIn={onProviderSignIn}
+      />
+    </div>
+  )
+}
+
+function PasskeyButton({ onPasskeySignIn }: { onPasskeySignIn: () => void }) {
+  return (
+    <Button type="button" variant="ghost" onClick={onPasskeySignIn}>
+      <FormattedMessage defaultMessage="Sign in with passkey" />
+    </Button>
+  )
+}
+
+function ProviderOnlyLogin({
+  onPasskeySignIn,
+  ...providerProps
+}: ProviderBlockProps & { onPasskeySignIn?: () => void }) {
+  const intl = useIntl()
+  const noMethods = !providerProps.providers?.length && !onPasskeySignIn
+  return (
+    <Panel.Root className={styles['card']}>
+      <Panel.Header title={intl.formatMessage(messages.loginTitle)} />
+      <Panel.Body className={styles['fields']}>
+        <ProviderSignIn {...providerProps} />
+        {noMethods ? (
+          <Alert variant="info">
+            {intl.formatMessage(ssoMessages.noSignInMethods)}
+          </Alert>
+        ) : null}
+      </Panel.Body>
+      {onPasskeySignIn ? (
+        <Panel.Footer>
+          <PasskeyButton onPasskeySignIn={onPasskeySignIn} />
+        </Panel.Footer>
+      ) : null}
+    </Panel.Root>
+  )
 }
 
 export const LoginForm = ({
@@ -64,6 +143,9 @@ export const LoginForm = ({
   onFormSubmit,
   onPasskeySignIn,
   onForgotPassword,
+  passwordSignIn = true,
+  providers,
+  onProviderSignIn,
 }: LoginFormProps) => {
   const intl = useIntl()
   const loginSchemaProps = useFormSchemaProps(createLoginDefinition)
@@ -80,6 +162,17 @@ export const LoginForm = ({
     [onFormSubmit],
   )
 
+  if (!passwordSignIn) {
+    return (
+      <ProviderOnlyLogin
+        submitting={submitting}
+        onPasskeySignIn={onPasskeySignIn}
+        providers={providers}
+        onProviderSignIn={onProviderSignIn}
+      />
+    )
+  }
+
   const form = (
     <JsonForm<LoginFormValues>
       title={intl.formatMessage(messages.loginTitle)}
@@ -94,12 +187,14 @@ export const LoginForm = ({
       onChange={handleChange}
       onSubmit={handleSubmit}
     >
+      <ProviderSignIn
+        providers={providers}
+        onProviderSignIn={onProviderSignIn}
+        submitting={submitting}
+        labelled
+      />
       <Panel.Footer>
-        {onPasskeySignIn && (
-          <Button type="button" variant="ghost" onClick={onPasskeySignIn}>
-            <FormattedMessage defaultMessage="Sign in with passkey" />
-          </Button>
-        )}
+        {onPasskeySignIn && <PasskeyButton onPasskeySignIn={onPasskeySignIn} />}
         <Button type="submit" variant="primary" disabled={submitting}>
           {submitting ? (
             <FormattedMessage defaultMessage="Signing in…" />

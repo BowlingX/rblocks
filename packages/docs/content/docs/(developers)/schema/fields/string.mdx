@@ -6,6 +6,10 @@ description: A text input field.
 import { TitleStringExample } from '@/components/examples/fields/string-title'
 import { OptionalSubtitleExample } from '@/components/examples/fields/string-optional-subtitle'
 import { DefaultValueStringExample } from '@/components/examples/fields/string-default-value'
+import { PasswordStringExample } from '@/components/examples/fields/string-password'
+import { SecretIsSetExample } from '@/components/examples/fields/string-secret-is-set'
+import { CopyStringExample } from '@/components/examples/fields/string-copy'
+import { HiddenStringExample } from '@/components/examples/fields/string-hidden'
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
@@ -51,6 +55,72 @@ a value is always present, for example allowing empty strings instead of `undefi
         <DefaultValueStringExample />
     </Tab>
 
+</Tabs>
+
+### Passwords
+
+`field.password` renders a masked input. Pair it with `autocomplete` so password managers
+offer the right entry.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Typescript">
+    <include lang="ts" cwd meta="twoslash">
+      src/components/examples/fields/string-password-snippet.ts
+    </include>
+  </Tab>
+  <Tab value="Preview">
+    <PasswordStringExample />
+  </Tab>
+</Tabs>
+
+### Stored secrets
+
+`secretIsSet` tells the form a value is already stored server-side. Rather than an empty box,
+the field reports that a secret exists and offers a `Replace` button. The stored value is never
+sent to the client, and leaving the field untouched keeps it as it is.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Typescript">
+    <include lang="ts" cwd meta="twoslash">
+      src/components/examples/fields/string-secret-is-set-snippet.ts
+    </include>
+  </Tab>
+  <Tab value="Preview">
+    <SecretIsSetExample />
+  </Tab>
+</Tabs>
+
+### Copyable values
+
+`widget: 'copy'` renders the value read-only in a monospace input with a copy button, for ids,
+URLs and one-time secrets the user needs to take away.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Typescript">
+    <include lang="ts" cwd meta="twoslash">
+      src/components/examples/fields/string-copy-snippet.ts
+    </include>
+  </Tab>
+  <Tab value="Preview">
+    <CopyStringExample />
+  </Tab>
+</Tabs>
+
+### Hidden fields
+
+`widget: 'hidden'` keeps a value in the form data without rendering a row for it. Use it for
+identifiers the server needs back but the user has no reason to see. Only scalar fields support
+it; array fields do not.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Typescript">
+    <include lang="ts" cwd meta="twoslash">
+      src/components/examples/fields/string-hidden-snippet.ts
+    </include>
+  </Tab>
+  <Tab value="Preview">
+    <HiddenStringExample />
+  </Tab>
 </Tabs>
 
 ### Format Variants

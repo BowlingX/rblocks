@@ -10,11 +10,9 @@ import { NumberField } from '#ui/form/number-field'
 import { Menu } from '#ui/menu'
 import { VIEWPORT_PRESETS, type ViewportPresetId } from '#ui/viewport-presets'
 
-import {
-  CheckableMenuItem,
-  menuTriggerClassName,
-} from './preview-checkable-menu-item.js'
+import { CheckableMenuItem } from './preview-checkable-menu-item.js'
 import { useFrameGeometry, usePreviewStore } from './preview-context.js'
+import { menuTriggerClassName } from './preview-menu-trigger.js'
 import {
   MAX_FRAME_WIDTH,
   MIN_FRAME_SIZE,

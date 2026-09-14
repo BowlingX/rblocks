@@ -1,9 +1,12 @@
-import type { AssetTreeRowFragment as AssetTreeRow } from '#gql/graphql.js'
+import type {
+  AssetTreeNodeType,
+  AssetTreeRowFragment as AssetTreeRow,
+} from '#gql/graphql.js'
 import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
 
 import { createTreeDataSource } from '#cms/tree-core'
 
-export type AssetTreeNodeKind = 'asset' | 'folder'
+export type AssetTreeNodeKind = AssetTreeNodeType
 
 export interface AssetTreeNode extends TreeNode {
   slug: string | null

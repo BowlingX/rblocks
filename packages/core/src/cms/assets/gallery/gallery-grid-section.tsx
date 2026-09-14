@@ -10,8 +10,8 @@ import type { AssetGalleryUpload } from './gallery-upload-row.js'
 
 import { messages } from './asset-gallery-toolbar.lang.js'
 import { GalleryDropOverlay } from './gallery-drop-overlay.js'
+import styles from './gallery-grid-section.module.css'
 import { AssetGrid } from './grid/asset-grid.js'
-import styles from './styles.module.css'
 
 export interface GalleryGridSectionProps {
   items: AssetGalleryItemFragment[]

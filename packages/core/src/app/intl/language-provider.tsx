@@ -15,6 +15,8 @@ import {
 import { IntlProvider, type ResolvedIntlConfig } from 'react-intl'
 import { z } from 'zod'
 
+import { useHydrated } from '#utils/use-hydrated'
+
 import {
   type AppLocale,
   DEFAULT_LOCALE,
@@ -49,10 +51,10 @@ export const useLanguage = () => {
 interface ActiveLanguage {
   module: LocaleModule
   consumerMessages?: ResolvedIntlConfig['messages']
-  failedLocale?: AppLocale
 }
 
 const activeLanguageCache = new Map<AppLocale, Promise<ActiveLanguage>>()
+const failedLocales = new Set<AppLocale>()
 
 function loadActiveLanguage(
   locale: AppLocale,
@@ -64,9 +66,9 @@ function loadActiveLanguage(
       .then(([module, consumerMessages]) => ({ module, consumerMessages }))
       .catch((error: unknown) => {
         if (locale === DEFAULT_LOCALE) throw error
-        return loadActiveLanguage(DEFAULT_LOCALE, loadMessages).then(
-          (fallback) => ({ ...fallback, failedLocale: locale }),
-        )
+        failedLocales.add(locale)
+        persistLocale(DEFAULT_LOCALE)
+        return loadActiveLanguage(DEFAULT_LOCALE, loadMessages)
       })
     activeLanguageCache.set(locale, promise)
     promise.catch(() => activeLanguageCache.delete(locale))
@@ -74,8 +76,8 @@ function loadActiveLanguage(
   return promise
 }
 
-function evictLocale(locale: AppLocale) {
-  activeLanguageCache.delete(locale)
+function evictFailedLocale(locale: AppLocale) {
+  if (failedLocales.delete(locale)) activeLanguageCache.delete(locale)
 }
 
 const onIntlError: ComponentProps<typeof IntlProvider>['onError'] = (error) => {
@@ -89,7 +91,6 @@ type LocaleContentProps = PropsWithChildren<{
   staticModule?: LocaleModule
   userTimezone?: string | null
   setLocale: (locale: AppLocale) => void
-  onLoadFailed?: (locale: AppLocale) => void
 }>
 
 let systemTimeZone: string | undefined
@@ -105,22 +106,13 @@ const LocaleContent = ({
   staticModule,
   userTimezone,
   setLocale,
-  onLoadFailed,
   children,
 }: LocaleContentProps) => {
-  const { module, consumerMessages, failedLocale } = staticModule
-    ? {
-        module: staticModule,
-        consumerMessages: undefined,
-        failedLocale: undefined,
-      }
+  const { module, consumerMessages } = staticModule
+    ? { module: staticModule, consumerMessages: undefined }
     : use(loadActiveLanguage(locale ?? DEFAULT_LOCALE, loadMessages))
 
   const timeZone = userTimezone ?? getSystemTimeZone()
-
-  useEffect(() => {
-    if (failedLocale) onLoadFailed?.(failedLocale)
-  }, [failedLocale, onLoadFailed])
 
   useEffect(() => {
     document.documentElement.lang = module.locale
@@ -181,31 +173,28 @@ export const LanguageProviderBase = ({
   staticModule,
   fallback = null,
 }: BaseProps) => {
-  const [requested, setRequested] = useState<AppLocale | null>(null)
-
-  useEffect(() => {
-    setRequested((current) => current ?? resolveInitialLocale())
-  }, [])
+  const hydrated = useHydrated()
+  const initialLocale = useMemo(
+    () => (hydrated ? resolveInitialLocale() : null),
+    [hydrated],
+  )
+  const [chosenLocale, setChosenLocale] = useState<AppLocale | null>(null)
+  const requested = chosenLocale ?? initialLocale
 
   useEffect(() => {
     if (!userLocale || !isAppLocale(userLocale)) return
     persistLocale(userLocale)
-    startTransition(() => setRequested(userLocale))
+    startTransition(() => setChosenLocale(userLocale))
   }, [userLocale])
 
   useEffect(() => {
-    if (locale) startTransition(() => setRequested(locale))
+    if (locale) startTransition(() => setChosenLocale(locale))
   }, [locale])
 
   const setLocale = useCallback((next: AppLocale) => {
+    evictFailedLocale(next)
     persistLocale(next)
-    startTransition(() => setRequested(next))
-  }, [])
-
-  const handleLoadFailed = useCallback((failed: AppLocale) => {
-    evictLocale(failed)
-    persistLocale(DEFAULT_LOCALE)
-    setRequested(DEFAULT_LOCALE)
+    startTransition(() => setChosenLocale(next))
   }, [])
 
   if (!staticModule && !requested) return fallback
@@ -218,7 +207,6 @@ export const LanguageProviderBase = ({
         staticModule={staticModule}
         userTimezone={userTimezone}
         setLocale={setLocale}
-        onLoadFailed={handleLoadFailed}
       >
         {children}
       </LocaleContent>

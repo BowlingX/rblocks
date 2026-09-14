@@ -240,7 +240,7 @@ export const ReadOnly: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('button', { name: 'Restore' })
+    await canvas.findByRole('button', { name: 'Actions' })
     expect(canvas.queryAllByRole('checkbox')).toHaveLength(0)
     expect(canvas.queryByRole('button', { name: 'Publish now' })).toBeNull()
     expect(canvas.queryByRole('textbox')).toBeNull()
@@ -254,8 +254,13 @@ export const RestoreDeletedOp: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    const restore = await canvas.findByRole('button', { name: 'Restore' })
-    await userEvent.click(restore)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Actions' }),
+    )
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: 'Restore' }),
+    )
     await waitFor(() => expect(args.onRestoreDelete).toHaveBeenCalled())
   },
 }

@@ -79,9 +79,13 @@ The `reapAssetUploads` worker aborts and expires stale `pending` uploads past `e
 
 Mutations mirror the other trees: `add_asset_node` (asset nodes are normally created by the upload mutations), `move_asset_node`, `reorder_asset_node`, `rename_asset_node_slug`, `rename_asset_node_name`, `delete_asset_node`, plus the readers `asset_children`, `fetch_asset_subtree` and `resolve_asset_path`.
 
-## Soft delete and retention purge
+Like templates, asset tree edits are audited directly (`audit_asset_tree`, writing `ASSET_*` rows with an `audit_asset_detail`), since the tree never publishes. The trigger fires on inserts, deletes and changes to `parent_id`, `slug`, `name` or `order_index`, so a folder move rewrites descendant paths without auditing every descendant. The deletion rows are what makes a removed node or folder restorable.
+
+## Soft delete, restore and retention purge
 
 Tree triggers drive the asset's `deleted_at`: removing the last node referencing an asset sets it; linking the asset back clears it.
+
+`restore_deleted_asset_node` re-creates a deleted node or folder subtree from its `ASSET_DELETED` audit rows with the original ids, which re-links the assets and clears their markers; `orphaned_documents(array['asset'])` lists what can be restored. See [History & restore](/architecture/history-restore).
 
 The `purgeDeletedAssets` worker hard-deletes rows soft-deleted longer than `ASSET_TRASH_RETENTION_DAYS` and enqueues `deleteAssetObjects` for their storage keys in the same statement, so a re-link racing the purge keeps its asset and a crash cannot separate row removal from object cleanup.
 

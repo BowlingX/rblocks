@@ -11,6 +11,11 @@ export type RegisterEditorApi = (
   handle: EditorApiMethods,
 ) => () => void
 
+export type RegisterRenderError = (
+  nodeId: string,
+  details: string,
+) => () => void
+
 export interface RendererContextValue<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
   registry: ComponentRegistry<TRegistry>
@@ -21,6 +26,8 @@ export interface RendererContextValue<TRegistry extends SchemaRegistry> {
   editorMode?: boolean
   /** Supplied by the editor canvas so components can expose their editor api. */
   registerEditorApi?: RegisterEditorApi
+  /** Supplied by the editor canvas so a node that failed to render can offer its error details. */
+  registerRenderError?: RegisterRenderError
 }
 
 export const EMPTY_SYMBOL_PATH: readonly string[] = []

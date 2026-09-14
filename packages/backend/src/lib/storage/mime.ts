@@ -2,7 +2,7 @@ import { assetCategoryForMime, assetMimeEntry } from '@rblocks/core/cms/assets'
 
 import type { AssetCategory } from '#gql-types.js'
 
-import { config } from '../../config.js'
+import { config } from '#config.js'
 
 const MAX_BYTES_BY_CATEGORY: Record<AssetCategory, number> = {
   image: config.ASSET_MAX_BYTES_IMAGE,

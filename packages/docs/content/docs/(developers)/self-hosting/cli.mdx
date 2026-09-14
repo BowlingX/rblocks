@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: 'The rblocks ops CLI: migrations, users, and OAuth clients.'
+description: 'The rblocks ops CLI: migrations, users, roles, login settings, OAuth clients and identity providers.'
 ---
 
 The backend image ships the `rblocks` ops CLI. Any container argument other than `server` runs it with the server's environment:
@@ -17,11 +17,9 @@ Prints the version the image was built from; needs no database.
 
 ## `rblocks migrate`
 
-Applies un-executed committed migrations. They are hash-tracked and lock-protected, so running it on every deploy is safe.
+Applies un-executed committed migrations (if you want to learn more checkout [graphile-migrate](https://github.com/graphile/migrate))
 
-`--current` also applies the uncommitted migration in `migrations/current`. Whenever its content changed since the last run, it runs again and starts by dropping the app schemas. Apps created with `@rblocks/create` use this variant until the backend ships committed migrations.
-
-Required environment: `OWNER_DATABASE_URL`, `DB_ROLE_CLIENT`, `DB_ROLE_ANON`, `DB_ROLE_USER`, `DB_ROLE_CLIENT_PASSWORD`.
+`--current` also applies the uncommitted migration in `migrations/current`. Whenever its content changed since the last run, it runs again and starts by dropping the app schemas (use only during development).
 
 ## `rblocks create-user`
 
@@ -42,29 +40,104 @@ printf '%s' "$ADMIN_PASSWORD" | docker compose run --rm -T backend \
 
 ## `rblocks create-oauth-client`
 
-Creates a `client_credentials` OAuth client, for example the app's service client. The secret is printed exactly once.
+Creates an OAuth client. A machine client uses `client_credentials`; an app client signs users in and needs at least one redirect URI. The secret is printed exactly once, and a public app client has none. See [OAuth clients](/self-hosting/auth#oauth-clients) for the rules each kind follows.
 
 ```sh
 docker compose run --rm -T backend \
   create-oauth-client --client-id my-app-web --scopes content:read_published,publish:read --json
+
+docker compose run --rm -T backend \
+  create-oauth-client --kind app --client-id intranet \
+  --redirect-uri https://intranet.example.com/callback
 ```
 
-| Option                 | Meaning                                                                                |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| `--client-id <id>`     | Client id (default: generated).                                                        |
-| `--name <name>`        | Display name (default: the client id).                                                 |
-| `--scopes <scopes>`    | Comma-separated scopes (default: all).                                                 |
-| `--redirect-uri <uri>` | Redirect URI, repeatable.                                                              |
-| `--replace`            | Rotate the secret and update the name, scopes and redirect URIs of an existing client. |
-| `--json`               | Print `{"clientId","clientSecret"}` on stdout; status messages go to stderr.           |
+| Option                             | Meaning                                                                                |
+| ---------------------------------- | -------------------------------------------------------------------------------------- |
+| `--kind <machine\|app>`            | Client kind (default `machine`).                                                       |
+| `--client-id <id>`                 | Client id (default: generated).                                                        |
+| `--name <name>`                    | Display name (default: the client id).                                                 |
+| `--scopes <scopes>`                | Comma-separated (machine: every scope but `user:manage`; app: `openid,profile,email`). |
+| `--redirect-uri <uri>`             | Redirect URI, repeatable. Required for `--kind app`.                                   |
+| `--application-type <web\|native>` | App clients: which redirect URIs are allowed (default `web`).                          |
+| `--public`                         | App clients: no secret, PKCE only.                                                     |
+| `--skip-consent`                   | App clients: sign people in without the consent screen.                                |
+| `--replace`                        | Rotate the secret and update an existing client.                                       |
+| `--json`                           | Print `{"clientId","clientSecret"}` on stdout; status messages go to stderr.           |
 
 Exits with code 3 when the client id already exists and `--replace` is not given; secrets are never rotated implicitly.
 
+## `rblocks oauth-client rotate-secret`
+
+Issues a new secret for a machine or confidential app client and invalidates the old one at once. Public clients authenticate with PKCE alone and have none to rotate.
+
+```sh
+SECRET=$(docker compose run --rm -T backend \
+  oauth-client rotate-secret --client-id deploy-hook)
+```
+
+`--json` prints `{"clientId","clientSecret"}` instead. The rotation is recorded in the audit log like one made in the editor.
+
+## `rblocks identity-provider`
+
+Registers the OpenID Connect providers people sign in with. See [Identity providers](/self-hosting/auth#identity-providers) for what the settings mean.
+
+```sh
+printf '%s' "$OKTA_SECRET" | docker compose run --rm -T backend \
+  identity-provider create --provider-id okta --display-name Okta \
+  --issuer https://example.okta.com --client-id 0oa1b2c3 --client-secret-stdin \
+  --allowed-domain example.com
+```
+
+The issuer's discovery document is read once and stored, so a provider on a private network must be listed in `TRUSTED_ORIGINS`. The callback URL to register at the provider is printed on stdout, and `--json` carries it as `callbackUrl` alongside the stored provider. Changing `--issuer` re-reads the document from the new issuer unless `--discovery-endpoint` names one.
+
+| Command              | Meaning                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `create`             | Registers a provider. Exit code 3 when the id exists, unless `--replace` is given.          |
+| `update`             | Changes only the values you name; an omitted secret keeps the stored one.                   |
+| `list`               | Prints every provider with its issuer and whether sign-in through it is enabled (`--json`). |
+| `enable` / `disable` | Offers or hides the provider on the sign-in screen.                                         |
+
+| Option                                              | Meaning                                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `--provider-id <id>`                                | Slug used in the callback URL. Every command but `list` takes it.                                                  |
+| `--display-name <name>`                             | Label on the sign-in button (default: the provider id).                                                            |
+| `--issuer <url>`                                    | OpenID issuer URL.                                                                                                 |
+| `--client-id <id>`                                  | OAuth client id registered at the provider.                                                                        |
+| `--client-secret <value>` / `--client-secret-stdin` | Client secret as an argument or on stdin.                                                                          |
+| `--discovery-endpoint <url>`                        | Discovery document URL, when it is not derived from the issuer.                                                    |
+| `--scopes <scopes>`                                 | Comma-separated (default `openid,email,profile`).                                                                  |
+| `--pkce <on\|off>`                                  | Use PKCE for the authorization code flow (default `on`).                                                           |
+| `--allowed-domain <domain>`                         | Email domain accepted from this provider, repeatable. Pass it once with an empty value to accept any domain again. |
+| `--role-mapping <json>`                             | `{"claim":"groups","map":{"cms-admins":"admin"},"default":"user"}`; an empty value clears it                       |
+| `--enabled <on\|off>`                               | Whether the provider is offered on the sign-in screen.                                                             |
+
+Disabling (or deleting) the last provider an admin could sign in with is refused while password sign-in is off, the same guard the editor applies.
+
+## `rblocks set-role`
+
+Changes the role of an existing user, bypassing the self and last-admin guards of the editor. Use it to recover an admin account.
+
+```sh
+docker compose run --rm -T backend set-role --email admin@example.com --role admin
+```
+
+## `rblocks auth-settings`
+
+Prints the login settings; `--password-sign-in`, `--second-factor` and `--passkey-sign-in` each take `on` or `off`. The switches skip the checks the editor applies, so they are the way out of a lockout (see [Login settings](/self-hosting/auth#login-settings)).
+
+```sh
+docker compose run --rm -T backend auth-settings --password-sign-in on --second-factor off --json
+```
+
 ## `rblocks reset-jwks`
 
-Deletes the stored JWT signing keys; the server mints a new key pair when it next issues a token, and a restart makes tokens signed with the old keys stop validating immediately (a running server caches the old public keys for up to five minutes). `BETTER_AUTH_SECRET` encrypts the stored private keys and the two-factor secrets, so a replaced secret makes the server log `Failed to decrypt private key` and breaks two-factor sign-in. To rotate a secret in production, keep the old one decryptable instead: set `BETTER_AUTH_SECRETS="2:<new>,1:<old>"` (the first entry encrypts, the rest only decrypt; see Better Auth's [secret rotation](https://better-auth.com/docs/reference/security#secret-rotation) and [`secrets` option](https://better-auth.com/docs/reference/options#secrets)) and keep `BETTER_AUTH_SECRET` set to the original value, which still decrypts data written before the switch. Stored keys and two-factor secrets are never re-encrypted, so an old entry can only be removed after `reset-jwks` and two-factor re-enrolment. Run `reset-jwks` only when the old secret is gone, as after re-scaffolding with `@rblocks/create` (currently the only use case really); users then need to sign in again and re-enrol two-factor.
+Deletes the stored JWT signing keys. The server mints a new pair with the next token; restart it so tokens signed with the old keys stop validating.
 
 ```sh
 docker compose run --rm -T backend reset-jwks
 docker compose restart backend
 ```
+
+Only run this when the old `BETTER_AUTH_SECRET` is gone, such as after re-scaffolding with `@rblocks/create`. Everyone signs in again and re-enrols two-factor.
+
+That secret encrypts the stored keys and the two-factor secrets, so replacing it breaks both. Rotate it by keeping the old one decryptable instead: set `BETTER_AUTH_SECRETS="2:<new>,1:<old>"`, where the first entry encrypts and the rest only decrypt (see Better Auth's [secret rotation](https://better-auth.com/docs/reference/security#secret-rotation)).

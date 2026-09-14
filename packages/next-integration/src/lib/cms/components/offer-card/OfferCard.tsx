@@ -21,7 +21,7 @@ export function OfferCard({
   return (
     <Link
       href={hrefOf(link)}
-      className="block border border-navy/12 bg-white text-navy transition-all duration-300 hover:-translate-y-1 hover:shadow-card"
+      className="block border border-navy/12 bg-white text-navy transition-[translate,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-card"
     >
       <OfferCardMedia image={image} badge={badge} />
       <div className="p-[26px] pb-7">

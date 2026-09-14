@@ -10,7 +10,7 @@ import { Combobox, type ComboboxOption } from '#ui/form/combobox'
 import { Field } from '#ui/form/field'
 import { useToast } from '#ui/toast'
 
-import styles from '../styles.module.css'
+import layout from '../settings-layout.module.css'
 import { messages } from './preferences-section.lang.js'
 
 let cachedTimeZoneOptions: ComboboxOption<string>[] | undefined
@@ -64,11 +64,11 @@ export function PreferencesSection() {
   )
 
   return (
-    <div className={styles['subsection']}>
-      <Field label={intl.formatMessage(messages.language)}>
+    <div className={layout['subsection']}>
+      <Field label={intl.formatMessage(messages.language)} labelPosition="top">
         <LanguageSwitcher onLocaleChange={handleLocaleChange} />
       </Field>
-      <Field label={intl.formatMessage(messages.timezone)}>
+      <Field label={intl.formatMessage(messages.timezone)} labelPosition="top">
         <Combobox
           options={timeZoneOptions}
           value={timeZone}

@@ -16,9 +16,17 @@ export function useTreeData<
   descriptor: TreeDescriptor<TOps, TRow, TNode>,
   rootId?: string,
   fetchPolicy: WatchQueryFetchPolicy = 'cache-and-network',
+  skip = false,
 ) {
-  const { queryVars, loading, rows, subscribeToMore, refetch, allNodes } =
-    useTreeRows(descriptor, rootId, fetchPolicy)
+  const {
+    queryVars,
+    loading,
+    error,
+    rows,
+    subscribeToMore,
+    refetch,
+    allNodes,
+  } = useTreeRows(descriptor, rootId, fetchPolicy, skip)
 
   const dataSource = useMemo(
     () => (rows === undefined ? null : descriptor.createDataSource(allNodes)),
@@ -28,6 +36,7 @@ export function useTreeData<
   return {
     queryVars,
     loading,
+    error,
     rows,
     subscribeToMore,
     refetch,

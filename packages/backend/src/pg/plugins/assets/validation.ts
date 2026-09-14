@@ -3,7 +3,6 @@ import { ErrorCode } from '@rblocks/core/errors'
 import { SafeError } from 'postgraphile/grafast'
 
 import type {
-  AssetCategory,
   AssetUploadPartInput,
   CreateAssetUploadInput,
 } from '#gql-types.js'
@@ -13,18 +12,6 @@ import { isStorageConfigured, maxBytesForMime } from '#lib/storage/index.js'
 import type { AssetUploadInfo } from './sql.js'
 
 export const MAX_MULTIPART_PARTS = 10000
-
-export interface ValidatedUploadInput {
-  parentId: string | null
-  slug: string
-  name: string | null
-  filename: string
-  contentType: string
-  category: AssetCategory
-  extension: string
-  sizeBytes: number
-  orderIndex: string
-}
 
 export function assertStorageConfigured() {
   if (!isStorageConfigured()) {

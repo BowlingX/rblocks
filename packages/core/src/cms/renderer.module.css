@@ -10,6 +10,13 @@
     }
   }
 
+  .errorMessage {
+    display: block;
+    margin-block-start: var(--blocks-spacing-xs);
+    font-family: var(--blocks-font-mono);
+    overflow-wrap: anywhere;
+  }
+
   .slot {
     display: contents;
 

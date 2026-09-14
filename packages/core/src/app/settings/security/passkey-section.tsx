@@ -6,33 +6,60 @@ import { cx } from 'cva'
 import { Trash2 } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
+import { toAuthError } from '#app/auth/auth-error-messages.js'
 import { useAuthClient } from '#app/auth/client.jsx'
+import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
+import { useActionToast } from '#errors/use-action-toast.js'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
+import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
 import { IconButton } from '#ui/icon-button'
 import { truncate } from '#ui/shared/truncate.js'
-import { useToast } from '#ui/toast'
+import { Text } from '#ui/text'
 
-import styles from '../styles.module.css'
+import list from '../settings-item-list.module.css'
+import layout from '../settings-layout.module.css'
 import { messages } from './passkey-section.lang.js'
 import { PasskeyWizard } from './passkey-wizard.js'
+import { useSecondFactorLock } from './use-second-factor-lock.js'
 
-interface PasskeyItemProps {
+interface PasskeyRef {
   id: string
   name: string | null | undefined
-  createdAt: Date | string
-  onDelete: (id: string) => void
 }
 
-function PasskeyItem({ id, name, createdAt, onDelete }: PasskeyItemProps) {
+const REMOVE_COPY: ConfirmCopy = {
+  title: messages.confirmRemoveTitle,
+  description: messages.confirmRemoveDescription,
+  action: messages.remove,
+  destructive: true,
+}
+
+interface PasskeyItemProps extends PasskeyRef {
+  createdAt: Date | string
+  /** The site requires a factor and this passkey is the last one. */
+  locked: boolean
+  onDelete: (passkey: PasskeyRef) => void
+}
+
+function PasskeyItem({
+  id,
+  name,
+  createdAt,
+  locked,
+  onDelete,
+}: PasskeyItemProps) {
   const intl = useIntl()
-  const handleDelete = useCallback(() => onDelete(id), [id, onDelete])
+  const handleDelete = useCallback(
+    () => onDelete({ id, name }),
+    [id, name, onDelete],
+  )
   return (
-    <li className={styles['item']}>
-      <span className={cx(styles['itemLabel'], truncate())}>
+    <li className={list['item']}>
+      <span className={cx(list['itemLabel'], truncate())}>
         {name || intl.formatMessage(messages.unnamedPasskey)}
       </span>
-      <span className={styles['itemMeta']}>
+      <span className={list['itemMeta']}>
         {intl.formatMessage(messages.addedDate, {
           date: intl.formatDate(new Date(createdAt), { dateStyle: 'medium' }),
         })}
@@ -40,6 +67,7 @@ function PasskeyItem({ id, name, createdAt, onDelete }: PasskeyItemProps) {
       <IconButton
         variant="ghost"
         size="sm"
+        disabled={locked}
         aria-label={intl
           .formatMessage(messages.removePasskey, { name: name || '' })
           .trim()}
@@ -54,8 +82,9 @@ function PasskeyItem({ id, name, createdAt, onDelete }: PasskeyItemProps) {
 export function PasskeySection() {
   const intl = useIntl()
   const authClient = useAuthClient()
-  const toast = useToast()
   const [wizardOpen, setWizardOpen] = useState(false)
+  const { passkeySignInEnabled } = usePublicLoginOptions()
+  const { lastFactor } = useSecondFactorLock()
   const {
     data: passkeys,
     error: listError,
@@ -64,64 +93,69 @@ export function PasskeySection() {
 
   const openWizard = useCallback(() => setWizardOpen(true), [])
 
-  const handleDelete = useCallback(
-    (id: string) => {
-      const remove = async () => {
+  const run = useActionToast(messages.removeFailed)
+  const removeConfirmed = useCallback(
+    ({ id }: PasskeyRef) =>
+      run(async () => {
         const { error } = await authClient.passkey.deletePasskey({ id })
-        if (error) {
-          toast.add({
-            title: intl.formatMessage(messages.removeFailed),
-            type: 'error',
-          })
-          return
-        }
-        toast.add({
-          title: intl.formatMessage(messages.removed),
-          type: 'success',
-        })
+        if (error) throw toAuthError(intl, error)
         refetch()
-      }
-      void remove()
-    },
-    [authClient, intl, refetch, toast],
+      }, intl.formatMessage(messages.removed)),
+    [run, authClient, intl, refetch],
+  )
+  const removeConfirm = useConfirmAction(
+    REMOVE_COPY,
+    removeConfirmed,
+    ({ name }) => ({
+      name: name || intl.formatMessage(messages.unnamedPasskey),
+    }),
   )
 
   return (
-    <div className={styles['subsection']}>
-      <h4 className={styles['subsectionTitle']}>
+    <div className={layout['subsection']}>
+      <Text variant="heading3" className={layout['subsectionTitle']}>
         <FormattedMessage defaultMessage="Passkeys" />
-      </h4>
+      </Text>
+      {passkeySignInEnabled ? null : (
+        <Alert variant="info">
+          {intl.formatMessage(messages.signInDisabled)}
+        </Alert>
+      )}
       {listError ? (
         <Alert variant="destructive">
           {intl.formatMessage(messages.loadFailed)}
         </Alert>
       ) : passkeys?.length ? (
-        <ul className={styles['itemList']}>
+        <ul className={list['itemList']}>
           {passkeys.map((passkey) => (
             <PasskeyItem
               key={passkey.id}
               id={passkey.id}
               name={passkey.name}
               createdAt={passkey.createdAt}
-              onDelete={handleDelete}
+              locked={lastFactor}
+              onDelete={removeConfirm.request}
             />
           ))}
         </ul>
       ) : (
-        <p className={styles['emptyText']}>
+        <Text variant="secondary" size="sm" render={<p />}>
           <FormattedMessage defaultMessage="No passkeys yet. Passkeys let you sign in without a password." />
-        </p>
+        </Text>
       )}
-      <div>
-        <Button variant="primary" size="sm" onClick={openWizard}>
-          <FormattedMessage defaultMessage="Add passkey" />
-        </Button>
-      </div>
+      {passkeySignInEnabled ? (
+        <div>
+          <Button variant="primary" size="sm" onClick={openWizard}>
+            <FormattedMessage defaultMessage="Add passkey" />
+          </Button>
+        </div>
+      ) : null}
       <PasskeyWizard
         open={wizardOpen}
         onOpenChange={setWizardOpen}
         onAdded={refetch}
       />
+      <Dialog.Confirm {...removeConfirm.dialog} />
     </div>
   )
 }

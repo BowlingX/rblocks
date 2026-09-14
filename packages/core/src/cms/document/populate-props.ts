@@ -3,6 +3,7 @@ import type { z } from 'zod'
 
 import { getFieldMeta } from '#schema/meta'
 import { type ConversionContext, processPendingFragments, toYjs } from '#yjs'
+import { yjsFieldHandler } from '#yjs/field-handlers.js'
 
 export function populatePropsFromSchema(
   propsMap: Y.Map<unknown>,
@@ -17,10 +18,11 @@ export function populatePropsFromSchema(
     const meta = getFieldMeta(fieldSchema)
     processedKeys.add(key)
 
-    if (meta?.yjs && key in intentionalProps) {
+    const yjs = yjsFieldHandler(meta)
+    if (yjs && key in intentionalProps) {
       propsMap.set(key, toYjs(intentionalProps[key], ctx))
-    } else if (meta?.yjs) {
-      propsMap.set(key, meta.yjs.init())
+    } else if (yjs) {
+      propsMap.set(key, yjs.init())
     } else if (key in parsedProps) {
       propsMap.set(key, toYjs(parsedProps[key], ctx))
     }

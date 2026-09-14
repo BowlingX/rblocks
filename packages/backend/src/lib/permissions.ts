@@ -15,8 +15,11 @@ import {
 const content = ['read', 'write', 'read_published'] as const
 const asset = ['read', 'write'] as const
 
+const userAdmin = [...defaultStatements.user, 'manage'] as const
+
 const statement = {
   ...defaultStatements,
+  user: userAdmin,
   content,
   asset,
   document: ['publish'],
@@ -46,6 +49,7 @@ export const publisher = ac.newRole({
 
 export const admin = ac.newRole({
   ...adminAc.statements,
+  user: userAdmin,
   content,
   asset,
   document: ['publish'],
@@ -63,6 +67,17 @@ export type RoleName = keyof typeof roles
 
 export const DEFAULT_ROLE: RoleName = 'user'
 
+export interface BannableUser {
+  banned?: boolean | null
+  banExpires?: Date | string | null
+}
+
+/** Mirrors `app_private.user_is_banned`: set, and either permanent or not yet expired. */
+export function banInForce({ banned, banExpires }: BannableUser) {
+  if (!banned) return false
+  return !banExpires || new Date(banExpires) > new Date()
+}
+
 export function isRoleName(name: string): name is RoleName {
   return Object.hasOwn(roles, name)
 }
@@ -76,6 +91,7 @@ const APP_PERMISSIONS: readonly Permission[] = [
   'audit_read',
   'asset_read',
   'asset_write',
+  'user_manage',
 ]
 
 export const CONTENT_READ_PERMISSIONS: readonly Permission[] = [

@@ -1,12 +1,6 @@
 'use client'
 
-import {
-  type ComponentProps,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
+import { type ComponentProps, useCallback, useMemo, useState } from 'react'
 
 import { RefreshCw } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -40,11 +34,7 @@ export function RefreshButton({
 }: RefreshButtonProps) {
   const intl = useIntl()
   const [spinning, setSpinning] = useState(false)
-
-  useEffect(() => {
-    if (loading) setSpinning(true)
-  }, [loading])
-
+  const handleAnimationStart = useCallback(() => setSpinning(true), [])
   const handleAnimationIteration = useCallback(() => {
     if (!loading) setSpinning(false)
   }, [loading])
@@ -76,7 +66,8 @@ export function RefreshButton({
         <>
           <RefreshCw
             className={styles['icon']}
-            data-spinning={spinning || undefined}
+            data-spinning={loading || spinning || undefined}
+            onAnimationStart={handleAnimationStart}
             onAnimationIteration={handleAnimationIteration}
           />
           {showStale && <span className={styles['dot']} />}

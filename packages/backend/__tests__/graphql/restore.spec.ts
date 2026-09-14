@@ -70,6 +70,7 @@ const OrphanedDocuments = graphql(`
         lastKnownName
         lastKnownSlugPath
         tree
+        nodeType
         wasPublished
         sourceKind
       }
@@ -148,6 +149,7 @@ describe('restore GraphQL surface', () => {
     expect(match?.nodeId).toBe(nodeId)
     expect(match?.lastKnownName).toBe('GQL Restore')
     expect(match?.tree).toBe('document')
+    expect(match?.nodeType).toBe('document')
     expect(match?.sourceKind).toBe('add')
 
     const restored = await runAuthenticatedGraphQLQuery(

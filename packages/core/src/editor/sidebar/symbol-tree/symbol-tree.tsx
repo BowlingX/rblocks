@@ -2,10 +2,13 @@
 
 import { memo, useCallback } from 'react'
 
-import { Component, Folder } from 'lucide-react'
 import { FormattedMessage } from 'react-intl'
 
-import { type SymbolTreeNode, useSymbolTree } from '#cms/symbol-tree'
+import {
+  getSymbolNodeIcon,
+  type SymbolTreeNode,
+  useSymbolTree,
+} from '#cms/symbol-tree'
 import {
   folderOnlyNesting,
   TreeBrowserScreen,
@@ -17,9 +20,6 @@ import {
 } from '#ui/dnd-constants'
 
 import { useEditorStore } from '../../editor-store-context.js'
-
-const getNodeIcon = (node: SymbolTreeNode) =>
-  node.nodeType === 'folder' ? <Folder /> : <Component />
 
 const getNodeDragData = (node: SymbolTreeNode): Record<string, string> =>
   node.nodeType === 'symbol' && node.documentId
@@ -62,7 +62,7 @@ export const SymbolTree = memo(function SymbolTree({
       tree={tree}
       stateKey="symbols"
       canBeChildOf={folderOnlyNesting}
-      getNodeIcon={getNodeIcon}
+      getNodeIcon={getSymbolNodeIcon}
       dragMoveType={DRAG_TYPE_SYMBOL_MOVE}
       acceptDrag={acceptSymbolMoveDrag}
       getNodeDragData={getNodeDragData}

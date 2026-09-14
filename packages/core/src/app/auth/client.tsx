@@ -23,6 +23,7 @@ const userFieldsSchema = {
   user: {
     locale: { type: 'string', required: false },
     timezone: { type: 'string', required: false },
+    role: { type: 'string', required: false },
   },
 } as const
 
@@ -30,6 +31,21 @@ type AuthClientOptions = Omit<
   NonNullable<Parameters<typeof createAuthClient>[0]>,
   'plugins'
 >
+
+type FetchImpl = NonNullable<
+  NonNullable<AuthClientOptions['fetchOptions']>['customFetchImpl']
+>
+
+function resolveNetworkErrors(fetchImpl?: FetchImpl): FetchImpl {
+  return async (input, init) => {
+    try {
+      return await (fetchImpl ?? globalThis.fetch)(input, init)
+    } catch (error) {
+      if (init?.signal?.aborted) throw error
+      return Response.json({ code: 'NETWORK_ERROR' }, { status: 503 })
+    }
+  }
+}
 
 type AppAuthClient = ReturnType<
   typeof createAuthClient<{
@@ -50,6 +66,12 @@ const createAppAuthClient = (authClientOptions: AuthClientOptions = {}) =>
       refetchWhenOffline: false,
     },
     ...authClientOptions,
+    fetchOptions: {
+      ...authClientOptions.fetchOptions,
+      customFetchImpl: resolveNetworkErrors(
+        authClientOptions.fetchOptions?.customFetchImpl,
+      ),
+    },
     plugins: [
       passkeyClient(),
       twoFactorClient(),
@@ -65,6 +87,10 @@ type SessionWithPermissions = Omit<SessionResult, 'data'> & {
   data:
     | (NonNullable<SessionResult['data']> & {
         permissions: Permission[]
+        /** Enforcement blocks this account until it enrols a second factor. */
+        secondFactorRequired?: boolean
+        /** The site requires this account to keep a second factor. */
+        secondFactorEnforced?: boolean
       })
     | null
 }

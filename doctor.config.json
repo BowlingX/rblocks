@@ -1,0 +1,39 @@
+{
+  "ignore": {
+    "rules": ["react-doctor/effect-needs-cleanup"],
+    "overrides": [
+      {
+        "files": ["dist/**"],
+        "rules": [
+          "react-doctor/artifact-env-leak",
+          "react-doctor/artifact-secret-leak"
+        ]
+      },
+      {
+        "files": [
+          "src/emails/preview/**",
+          "templates/**/src/app/**/{page,layout,not-found}.tsx",
+          "templates/**/next.config.ts",
+          "templates/**/serwist.config.mts"
+        ],
+        "rules": ["import/no-default-export"]
+      },
+      {
+        "files": [
+          "**/*.stories.tsx",
+          "**/*.spec.tsx",
+          "**/*.fixtures.tsx",
+          "**/*.story-fixtures.tsx",
+          "**/__tests__/**",
+          "**/__fixtures__/**",
+          "**/.storybook/**"
+        ],
+        "rules": ["react-doctor/no-array-index-as-key"]
+      },
+      {
+        "files": ["src/pages/**"],
+        "rules": ["react-doctor/only-export-components"]
+      }
+    ]
+  }
+}

@@ -89,12 +89,14 @@ interface TokenResponse {
 }
 
 let sessionHeaders: Headers
+let sessionEmail: string
 
 beforeAll(async () => {
   const user = await createTestUser(
     `${uniqueId('mcp')}@example.com`,
     'test-password-123',
   )
+  sessionEmail = user.email
   sessionHeaders = (await loginTestUser(user.id)).headers
 })
 
@@ -619,6 +621,24 @@ describe('authorization server metadata', () => {
     )
     expect(response.headers.get('access-control-allow-origin')).toBe('*')
   })
+
+  test('serves an OpenID configuration so apps can sign users in', async () => {
+    const response = await getTestApp().request(
+      '/api/auth/.well-known/openid-configuration',
+    )
+    expect(response.status).toBe(200)
+    const metadata = (await response.json()) as Record<string, unknown>
+
+    expect(metadata['scopes_supported']).toEqual(
+      expect.arrayContaining(['openid', 'profile', 'email']),
+    )
+    expect(metadata['userinfo_endpoint']).toMatch(
+      /\/api\/auth\/oauth2\/userinfo$/u,
+    )
+    expect(metadata['claims_supported']).toEqual(
+      expect.arrayContaining(['sub', 'email', 'name']),
+    )
+  })
 })
 
 describe('OAuth endpoint CORS', () => {
@@ -683,7 +703,7 @@ describe('scope vocabulary', () => {
   test('every permission is delegable by a user with that permission', () => {
     expect(USER_GRANTABLE_SCOPES).toContain(CONTENT_READ_SCOPE)
     expect(USER_GRANTABLE_SCOPES).toContain(CONTENT_WRITE_SCOPE)
-    expect(USER_GRANTABLE_SCOPES).toHaveLength(8)
+    expect(USER_GRANTABLE_SCOPES).toHaveLength(9)
   })
 
   test('offline_access is not part of the permission vocabulary', () => {
@@ -696,5 +716,133 @@ describe('scope vocabulary', () => {
     expect(MACHINE_SCOPES.toSorted()).toEqual(
       ['content:read_published', 'publish:read'].toSorted(),
     )
+  })
+})
+
+describe('admin-created app clients', () => {
+  const APP_REDIRECT = 'https://app.example.com/callback'
+
+  async function createApp(overrides: Record<string, unknown> = {}) {
+    const { createAuthorizationCodeClient } =
+      await import('#lib/oauth-clients/create-client.js')
+    const { authPool } = await import('#pg/pool.js')
+    return createAuthorizationCodeClient(authPool, {
+      clientId: uniqueId('app'),
+      redirectUris: [APP_REDIRECT],
+      scopes: ['openid', 'profile', 'email'],
+      ...overrides,
+    })
+  }
+
+  async function appExchange(
+    clientId: string,
+    clientSecret: string | null,
+    code: string,
+    verifier: string,
+  ) {
+    const body = new URLSearchParams({
+      grant_type: 'authorization_code',
+      client_id: clientId,
+      code,
+      code_verifier: verifier,
+      redirect_uri: APP_REDIRECT,
+    })
+    if (clientSecret) body.set('client_secret', clientSecret)
+    return getTestApp().request('/api/auth/oauth2/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body,
+    })
+  }
+
+  test('signs a user in and answers userinfo without granting any permission', async () => {
+    const { clientId, clientSecret } = await createApp()
+    const { verifier, challenge } = pkcePair()
+    const authorized = await authorize(
+      clientId,
+      challenge,
+      'openid profile email',
+      APP_REDIRECT,
+    )
+    expect(authorized.status).toBe(302)
+    const query = new URL(
+      authorized.headers.get('location')!,
+    ).searchParams.toString()
+    const granted = await consent(query, 'openid profile email')
+    const code = new URL(granted.url).searchParams.get('code')!
+
+    const token = await appExchange(clientId, clientSecret, code, verifier)
+    expect(token.status).toBe(200)
+    const issued = (await token.json()) as { access_token: string }
+
+    const userInfo = await getTestApp().request('/api/auth/oauth2/userinfo', {
+      headers: { authorization: `Bearer ${issued.access_token}` },
+    })
+    expect(userInfo.status).toBe(200)
+    expect(await userInfo.json()).toMatchObject({ email: sessionEmail })
+
+    const { permissionsForScopeString } =
+      await import('@rblocks/core/auth-actions')
+    expect(permissionsForScopeString('openid profile email')).toEqual([])
+  })
+
+  test('refuses a redirect URI the client was not created with', async () => {
+    const { clientId } = await createApp()
+    const { challenge } = pkcePair()
+    const authorized = await authorize(
+      clientId,
+      challenge,
+      'openid',
+      'https://evil.example.com/callback',
+    )
+    expect(authorized.status).toBe(302)
+    expect(authorized.headers.get('location')).toContain('error')
+  })
+
+  test('requires PKCE', async () => {
+    const { clientId } = await createApp()
+    const query = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: APP_REDIRECT,
+      response_type: 'code',
+      scope: 'openid',
+      state: 'state-123',
+    })
+    const authorized = await getTestApp().request(
+      `/api/auth/oauth2/authorize?${query}`,
+      { headers: sessionHeaders },
+    )
+    const location = authorized.headers.get('location') ?? ''
+    expect(location.toLowerCase()).toContain('pkce')
+  })
+
+  test('skipConsent hands back a code without asking', async () => {
+    const { clientId } = await createApp({ skipConsent: true })
+    const { challenge } = pkcePair()
+    const authorized = await authorize(
+      clientId,
+      challenge,
+      'openid',
+      APP_REDIRECT,
+    )
+    expect(authorized.status).toBe(302)
+    const location = new URL(authorized.headers.get('location')!)
+    expect(location.origin + location.pathname).toBe(APP_REDIRECT)
+    expect(location.searchParams.get('code')).toBeTruthy()
+  })
+
+  test('cannot mint a machine token', async () => {
+    const { clientId, clientSecret } = await createApp()
+    const response = await getTestApp().request('/api/auth/oauth2/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'client_credentials',
+        client_id: clientId,
+        client_secret: clientSecret!,
+        scope: 'openid',
+      }),
+    })
+    expect(response.status).not.toBe(200)
   })
 })

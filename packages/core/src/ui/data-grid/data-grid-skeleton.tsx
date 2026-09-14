@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useMemo } from 'react'
 
+import { EdgeFade } from './edge-fade.js'
 import { SELECT_COLUMN_ID } from './select-column.js'
 import styles from './styles.module.css'
 
@@ -55,6 +56,7 @@ export function DataGridSkeleton({
     <div className={styles['skeleton']} style={containerStyle} aria-hidden>
       {rowKeys.map((rowKey, rowIndex) => (
         <div key={rowKey} className={styles['skeletonRow']} style={rowStyle}>
+          <EdgeFade edge="start" as="div" />
           {columnIds.map((columnId, columnIndex) => (
             <div key={columnId} className={styles['skeletonCell']}>
               {columnId !== SELECT_COLUMN_ID && (
@@ -65,6 +67,7 @@ export function DataGridSkeleton({
               )}
             </div>
           ))}
+          <EdgeFade edge="end" as="div" />
         </div>
       ))}
     </div>

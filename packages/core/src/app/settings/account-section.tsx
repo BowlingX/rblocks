@@ -1,0 +1,91 @@
+'use client'
+
+import { cx } from 'cva'
+import { useIntl } from 'react-intl'
+
+import type { PublicProvider } from '#app/auth/sso/use-public-login-options.js'
+
+import {
+  externalAccounts,
+  hasCredentialAccount,
+  useLinkedAccounts,
+} from '#app/auth/use-linked-accounts.js'
+import { Alert } from '#ui/alert'
+import { Text } from '#ui/text'
+
+import styles from './account-section.module.css'
+import { ChangeEmailForm } from './account/change-email-form.js'
+import { ChangePasswordForm } from './account/change-password-form.js'
+import { LinkedAccountsSection } from './account/linked-accounts-section.js'
+import { messages as linkedMessages } from './account/linked-accounts.lang.js'
+import { SetPasswordForm } from './account/set-password-form.js'
+import { SecurityReminder } from './security-reminder.js'
+import layout from './settings-layout.module.css'
+
+interface AccountSectionProps {
+  passwordSignInEnabled: boolean
+  passkeySignInEnabled: boolean
+  /** Null while the passkey list is still loading */
+  passkeyCount: number | null
+  providers: readonly PublicProvider[]
+  onGoToSecurity: () => void
+}
+
+/** Email, password and the identity providers connected to the account. */
+export function AccountSection({
+  passwordSignInEnabled,
+  passkeySignInEnabled,
+  passkeyCount,
+  providers,
+  onGoToSecurity,
+}: AccountSectionProps) {
+  const intl = useIntl()
+  const { accounts, failed } = useLinkedAccounts()
+  const withPassword = accounts !== null && hasCredentialAccount(accounts)
+
+  return (
+    <>
+      {accounts === null ? null : (
+        <SecurityReminder
+          passkeyCount={passkeyCount}
+          passkeySignInEnabled={passkeySignInEnabled}
+          hasProvider={externalAccounts(accounts).length > 0}
+          onGoToSecurity={onGoToSecurity}
+        />
+      )}
+      {passwordSignInEnabled ? null : (
+        <Alert variant="info" layout="banner">
+          {intl.formatMessage(linkedMessages.passwordSignInOff)}
+        </Alert>
+      )}
+      <div className={cx(layout['tabContent'], layout['sections'])}>
+        {passwordSignInEnabled ? (
+          <>
+            <ChangeEmailForm />
+            {accounts === null ? null : withPassword ? (
+              <ChangePasswordForm />
+            ) : (
+              <SetPasswordForm />
+            )}
+          </>
+        ) : null}
+        {providers.length > 0 ? (
+          <section
+            className={styles['section']}
+            aria-label={intl.formatMessage(linkedMessages.title)}
+          >
+            <Text variant="heading3" className={styles['sectionTitle']}>
+              {intl.formatMessage(linkedMessages.title)}
+            </Text>
+            <LinkedAccountsSection
+              providers={providers}
+              passwordSignInEnabled={passwordSignInEnabled}
+              accounts={accounts}
+              failed={failed}
+            />
+          </section>
+        ) : null}
+      </div>
+    </>
+  )
+}

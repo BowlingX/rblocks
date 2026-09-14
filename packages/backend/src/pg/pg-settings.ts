@@ -15,6 +15,7 @@ import { OAUTH_RESOURCE_IDENTIFIERS } from '../lib/oauth-resources.js'
 import { MACHINE_PERMISSIONS } from '../lib/oauth-scopes.js'
 import {
   appPermissionsForRole,
+  banInForce,
   DEFAULT_ROLE,
   grantedPermissions,
 } from '../lib/permissions.js'
@@ -24,6 +25,9 @@ import { currentUserIdentity } from './user-role.js'
 export const SERVICE_ROLE = 'service'
 
 export const INVALID_BEARER_MESSAGE = 'Invalid or expired access token'
+
+export const SECOND_FACTOR_REQUIRED_MESSAGE =
+  'This account must enrol a second factor before its access tokens can be used'
 
 export type BasePgSettings = AppPgSettings | null | undefined
 
@@ -65,8 +69,9 @@ export async function sessionPgSettings(
   const session = await authInstance.api.getSession({ headers })
   if (!session) return null
   // better-auth checks `banned` only at session creation, so a live cookie
-  // would otherwise outlive the ban.
-  if (session.user.banned) return null
+  // would otherwise outlive the ban; an expired temporary ban must not keep
+  // rejecting it either.
+  if (banInForce(session.user)) return null
   return {
     ...base,
     role: config.DB_ROLE_USER,
@@ -126,6 +131,7 @@ export async function resolveBearerIdentity(claims: JWTPayload, pool: Pool) {
     role: identity.role,
     email: identity.email,
     name: identity.name,
+    secondFactorPending: identity.secondFactorPending,
     permissions: grantedPermissions(
       readClaim(claims, 'scope') ?? '',
       appPermissionsForRole(identity.role),
@@ -168,6 +174,10 @@ export async function bearerPgSettings(
   if (!pool) throw new UnauthenticatedError(INVALID_BEARER_MESSAGE)
   const identity = await resolveBearerIdentity(claims, pool)
   if (!identity) throw new UnauthenticatedError(INVALID_BEARER_MESSAGE)
+  // Named rather than silently unprivileged, so a connector can say why it stopped.
+  if (identity.secondFactorPending) {
+    throw new UnauthenticatedError(SECOND_FACTOR_REQUIRED_MESSAGE)
+  }
 
   return {
     ...base,

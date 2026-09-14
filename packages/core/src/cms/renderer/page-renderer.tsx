@@ -11,6 +11,7 @@ import type { ComponentRegistry } from './types.js'
 import {
   RendererContext,
   type RegisterEditorApi,
+  type RegisterRenderError,
   type RendererContextValue,
 } from './context.js'
 import { useChildren } from './hooks.js'
@@ -26,6 +27,8 @@ export interface PageRendererProps<TRegistry extends SchemaRegistry> {
   editorMode?: boolean
   /** Supplied by the editor canvas so components can expose their editor api. */
   registerEditorApi?: RegisterEditorApi
+  /** Supplied by the editor canvas so a node that failed to render can offer its error details. */
+  registerRenderError?: RegisterRenderError
 }
 
 export function PageRenderer<TRegistry extends SchemaRegistry>({
@@ -35,6 +38,7 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
   emptyPlaceholder,
   editorMode,
   registerEditorApi,
+  registerRenderError,
 }: PageRendererProps<TRegistry>) {
   const contextValue = useMemo(
     () =>
@@ -45,8 +49,16 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
         symbolPath: [doc.documentId],
         editorMode,
         registerEditorApi,
+        registerRenderError,
       }) as unknown as RendererContextValue<SchemaRegistry>,
-    [doc, registry, externalDataStore, editorMode, registerEditorApi],
+    [
+      doc,
+      registry,
+      externalDataStore,
+      editorMode,
+      registerEditorApi,
+      registerRenderError,
+    ],
   )
 
   useEffect(() => {

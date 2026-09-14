@@ -4,10 +4,10 @@ import type {
   AssetDeliveryConfig,
   AssetKind,
   ImageDeliveryConfigInput,
-} from '#cms/assets'
+} from '#cms/assets/delivery-config.js'
 import type { ExternalRefetchMode, ZodExternalField } from '#schema'
 
-import { serializeImageDeliveryConfig } from '#cms/assets'
+import { serializeImageDeliveryConfig } from '#cms/assets/delivery-config.js'
 import { assetImageOptionsSchema } from '#cms/assets/image-options-schema.js'
 import { registerCmsMeta } from '#schema'
 import { uuidSchema } from '#utils/uuid'

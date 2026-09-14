@@ -4,59 +4,78 @@ import { useCallback, useState } from 'react'
 
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import { useAuthClient, useSession } from '#app/auth/client.jsx'
-import { PasswordConfirmForm } from '#app/auth/password-confirm-form.jsx'
+import { useSession } from '#app/auth/client.jsx'
+import {
+  hasCredentialAccount,
+  useLinkedAccounts,
+} from '#app/auth/use-linked-accounts.js'
 import { Button } from '#ui/button'
-import { Dialog } from '#ui/dialog'
-import { framelessPanels } from '#ui/panel'
+import { Text } from '#ui/text'
 import { useToast } from '#ui/toast'
 
-import styles from '../styles.module.css'
+import layout from '../settings-layout.module.css'
+import { TwoFactorDisableDialog } from './two-factor-disable-dialog.js'
 import { messages } from './two-factor-section.lang.js'
 import { TwoFactorWizard } from './two-factor-wizard.js'
+import { useSecondFactorLock } from './use-second-factor-lock.js'
 
-export function TwoFactorSection() {
+/** Closes the dialog and reports the outcome of switching the factor off. */
+function useDisableOutcome(refetch: () => void, close: (open: false) => void) {
   const intl = useIntl()
-  const authClient = useAuthClient()
-  const { data: session, refetch } = useSession()
   const toast = useToast()
-  const [wizardOpen, setWizardOpen] = useState(false)
-  const [disableOpen, setDisableOpen] = useState(false)
 
-  const enabled = Boolean(session?.user.twoFactorEnabled)
-
-  const handleEnabled = useCallback(() => refetch(), [refetch])
-
-  const disable = useCallback(
-    (password: string) => authClient.twoFactor.disable({ password }),
-    [authClient],
-  )
-
-  const handleDisabled = useCallback(() => {
-    setDisableOpen(false)
+  const onDisabled = useCallback(() => {
+    close(false)
     refetch()
     toast.add({ title: intl.formatMessage(messages.twoFactorDisabled) })
-  }, [intl, refetch, toast])
+  }, [close, intl, refetch, toast])
 
+  const onFailed = useCallback(() => {
+    close(false)
+    toast.add({
+      title: intl.formatMessage(messages.disableFailed),
+      type: 'error',
+    })
+  }, [close, intl, toast])
+
+  return { onDisabled, onFailed }
+}
+
+export function TwoFactorSection() {
+  const { data: session, refetch } = useSession()
+  const [wizardOpen, setWizardOpen] = useState(false)
+  const [disableOpen, setDisableOpen] = useState(false)
+  const { accounts } = useLinkedAccounts()
+  const { lastFactor } = useSecondFactorLock()
+
+  const enabled = Boolean(session?.user.twoFactorEnabled)
+  const withPassword = accounts === null ? null : hasCredentialAccount(accounts)
+
+  const handleEnabled = useCallback(() => refetch(), [refetch])
+  const { onDisabled, onFailed } = useDisableOutcome(refetch, setDisableOpen)
   const openDisable = useCallback(() => setDisableOpen(true), [])
-  const closeDisable = useCallback(() => setDisableOpen(false), [])
   const openWizard = useCallback(() => setWizardOpen(true), [])
 
   return (
-    <div className={styles['subsection']}>
-      <h4 className={styles['subsectionTitle']}>
+    <div className={layout['subsection']}>
+      <Text variant="heading3" className={layout['subsectionTitle']}>
         <FormattedMessage defaultMessage="Two-factor authentication" />
-      </h4>
-      <p className={styles['emptyText']}>
+      </Text>
+      <Text variant="secondary" size="sm" render={<p />}>
         {enabled ? (
           <FormattedMessage defaultMessage="Two-factor authentication is enabled. Signing in with your password requires a code from your authenticator app." />
         ) : (
           <FormattedMessage defaultMessage="Add an extra layer of security by requiring a one-time code from an authenticator app when signing in with your password." />
         )}
-      </p>
+      </Text>
       <div>
         {enabled ? (
-          <Button variant="danger" size="sm" onClick={openDisable}>
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={withPassword === null || lastFactor}
+            onClick={openDisable}
+          >
             <FormattedMessage defaultMessage="Disable" />
           </Button>
         ) : (
@@ -68,25 +87,16 @@ export function TwoFactorSection() {
       <TwoFactorWizard
         open={wizardOpen}
         onOpenChange={setWizardOpen}
+        withPassword={withPassword}
         onEnabled={handleEnabled}
       />
-      <Dialog.Root open={disableOpen} onOpenChange={setDisableOpen}>
-        <Dialog.Window
-          size="sm"
-          aria-label={intl.formatMessage(messages.disableTwoFactor)}
-          className={framelessPanels}
-        >
-          <PasswordConfirmForm
-            title={intl.formatMessage(messages.disableTwoFactor)}
-            label={intl.formatMessage(messages.disable)}
-            submittingLabel={intl.formatMessage(messages.disabling)}
-            submitVariant="danger"
-            onCancel={closeDisable}
-            action={disable}
-            onSuccess={handleDisabled}
-          />
-        </Dialog.Window>
-      </Dialog.Root>
+      <TwoFactorDisableDialog
+        open={disableOpen}
+        onOpenChange={setDisableOpen}
+        withPassword={withPassword}
+        onDisabled={onDisabled}
+        onFailed={onFailed}
+      />
     </div>
   )
 }

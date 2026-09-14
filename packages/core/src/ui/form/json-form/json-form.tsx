@@ -19,6 +19,7 @@ import { messages } from './json-form.lang.js'
 import { ErrorsProvider, useErrors } from './theme/errors-context.js'
 import { FormNavigationProvider } from './theme/form-navigation-context.js'
 import { Form, type FormInstance } from './theme/form.js'
+import { useInheritedFormContext } from './theme/inherited-form-context.js'
 import { NestedFormBoundary } from './theme/nested-form-boundary.js'
 import { useExtraErrorsFocus } from './theme/use-extra-errors-focus.js'
 
@@ -26,19 +27,19 @@ export {
   type CustomControlProps,
   CustomControlProvider,
   type CustomControls,
-  defineCustomControls,
   useCustomControlContext,
 } from './theme/custom-control-context.js'
+export { defineCustomControls } from './theme/define-custom-controls.js'
 export {
   type ExternalDataContextValue,
-  ExternalDataProvider,
   useExternalDataContext,
 } from './theme/external-data-context.js'
+export { ExternalDataProvider } from './theme/external-data-provider.js'
 export {
   useYjsFormContext,
   type YjsFormContextValue,
-  YjsFormProvider,
 } from './theme/yjs-form-context.js'
+export { YjsFormProvider } from './theme/yjs-form-provider.js'
 
 interface JsonFormProps<T = unknown> extends Omit<
   FormProps<T, RJSFSchema, FormContextType>,
@@ -140,14 +141,16 @@ function JsonFormInner<T>({
   const setFieldValue = useCallback((path: FieldPathList, value: unknown) => {
     formRef.current?.setFieldValue(path, value as T)
   }, [])
+  const inherited = useInheritedFormContext()
   const mergedFormContext = useMemo(() => {
     return {
+      ...inherited,
       ...formContext,
       setFieldValue,
       ...(plain && { plainRoot: true }),
       ...(titlePrefix != null && { rootHeaderPrefix: titlePrefix }),
     }
-  }, [formContext, plain, titlePrefix, setFieldValue])
+  }, [inherited, formContext, plain, titlePrefix, setFieldValue])
 
   const handleSubmit = useCallback<NonNullable<typeof onSubmit>>(
     (data, event) => {

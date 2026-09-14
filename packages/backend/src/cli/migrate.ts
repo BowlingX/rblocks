@@ -1,5 +1,4 @@
 import { parseCliArgs } from '@rblocks/cli-kit'
-import { current, migrate } from 'graphile-migrate'
 
 import { PROG } from './lib/prog.js'
 
@@ -47,6 +46,7 @@ export async function run(argv: string[]) {
       ':DB_ROLE_CLIENT_PASSWORD': requiredEnv('DB_ROLE_CLIENT_PASSWORD'),
     },
   }
+  const { current, migrate } = await import('graphile-migrate')
   if (parseMigrateArgs(argv).current) {
     await current(settings)
     return

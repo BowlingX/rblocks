@@ -14,13 +14,12 @@ import type {
   SubscriptionDocumentVariantChangedForDocumentArgs,
 } from '#gql-types.js'
 
+import { UnauthenticatedError } from '#lib/graphql-errors.js'
+import { CONTENT_READ_PERMISSIONS } from '#lib/permissions.js'
+
 import type { AppPgSettings, TypedFieldArgs } from '../types.js'
 
-import { UnauthenticatedError } from '../../lib/graphql-errors.js'
-import {
-  claimHasPermission,
-  CONTENT_READ_PERMISSIONS,
-} from '../../lib/permissions.js'
+import { settingsHavePermission } from '../claims.js'
 import { subscriptionsTypeDefs } from './subscriptions.typedefs.js'
 
 type Payload = { id: string; event: string }
@@ -29,9 +28,7 @@ function assertPermission(
   settings: AppPgSettings | null,
   permission: Permission | readonly Permission[],
 ) {
-  const permissions = typeof permission === 'string' ? [permission] : permission
-  const claim = settings?.['jwt.claims.permissions']
-  if (!permissions.some((p) => claimHasPermission(claim, p))) {
+  if (!settingsHavePermission(settings, permission)) {
     throw new UnauthenticatedError()
   }
 }

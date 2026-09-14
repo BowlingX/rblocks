@@ -12,10 +12,6 @@ interface UseControlledTreeSyncOptions {
   controlledEditingId?: string | null
   editingId: string | null
   expandedIds: Set<string>
-  setSelectedId: (id: string | null) => void
-  setHoveredId: (id: string | null) => void
-  setExpanded: (ids: string[]) => void
-  setEditingId: (id: string | null) => void
   onEditingIdChange?: (nodeId: string | null) => void
   onExpandedChange?: (expandedIds: Set<string>) => void
 }
@@ -36,36 +32,32 @@ export function useControlledTreeSync({
   controlledEditingId,
   editingId,
   expandedIds,
-  setSelectedId,
-  setHoveredId,
-  setExpanded,
-  setEditingId,
   onEditingIdChange,
   onExpandedChange,
 }: UseControlledTreeSyncOptions) {
   useEffect(() => {
     if (controlledSelectedId !== undefined) {
-      setSelectedId(controlledSelectedId)
+      store.getState().setSelectedId(controlledSelectedId)
     }
-  }, [controlledSelectedId, setSelectedId])
+  }, [controlledSelectedId, store])
 
   useEffect(() => {
     if (controlledHoveredId !== undefined) {
-      setHoveredId(controlledHoveredId)
+      store.getState().setHoveredId(controlledHoveredId)
     }
-  }, [controlledHoveredId, setHoveredId])
+  }, [controlledHoveredId, store])
 
   useEffect(() => {
     if (controlledExpandedIds !== undefined) {
-      setExpanded(Array.from(controlledExpandedIds))
+      store.getState().setExpanded(Array.from(controlledExpandedIds))
     }
-  }, [controlledExpandedIds, setExpanded])
+  }, [controlledExpandedIds, store])
 
   useEffect(() => {
     if (controlledEditingId !== undefined) {
-      setEditingId(controlledEditingId)
+      store.getState().setEditingId(controlledEditingId)
     }
-  }, [controlledEditingId, setEditingId])
+  }, [controlledEditingId, store])
 
   const previousEditingIdRef = useRef(editingId)
   useEffect(() => {

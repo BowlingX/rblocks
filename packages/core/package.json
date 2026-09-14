@@ -55,15 +55,30 @@
       "development": "./src/*.css",
       "default": "./dist/*.css"
     },
-    "./*.js": {
+    "./internal/*.js": {
       "development": "./src/*.ts",
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
     },
-    "./*.jsx": {
+    "./internal/*.jsx": {
       "development": "./src/*.tsx",
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
+    },
+    "./cms/assets/image-options.js": {
+      "development": "./src/cms/assets/image-options.ts",
+      "types": "./dist/cms/assets/image-options.d.ts",
+      "import": "./dist/cms/assets/image-options.js"
+    },
+    "./cms/assets/thumbhash-placeholder.js": {
+      "development": "./src/cms/assets/thumbhash-placeholder.ts",
+      "types": "./dist/cms/assets/thumbhash-placeholder.d.ts",
+      "import": "./dist/cms/assets/thumbhash-placeholder.js"
+    },
+    "./cms/renderer/use-slot-child-count.js": {
+      "development": "./src/cms/renderer/use-slot-child-count.ts",
+      "types": "./dist/cms/renderer/use-slot-child-count.d.ts",
+      "import": "./dist/cms/renderer/use-slot-child-count.js"
     },
     "./*": {
       "development": "./src/*/index.ts",
@@ -91,13 +106,25 @@
     "exports": {
       "./style.css": "./dist/style.css",
       "./*.css": "./dist/*.css",
-      "./*.js": {
+      "./internal/*.js": {
         "types": "./dist/*.d.ts",
         "import": "./dist/*.js"
       },
-      "./*.jsx": {
+      "./internal/*.jsx": {
         "types": "./dist/*.d.ts",
         "import": "./dist/*.js"
+      },
+      "./cms/assets/image-options.js": {
+        "types": "./dist/cms/assets/image-options.d.ts",
+        "import": "./dist/cms/assets/image-options.js"
+      },
+      "./cms/assets/thumbhash-placeholder.js": {
+        "types": "./dist/cms/assets/thumbhash-placeholder.d.ts",
+        "import": "./dist/cms/assets/thumbhash-placeholder.js"
+      },
+      "./cms/renderer/use-slot-child-count.js": {
+        "types": "./dist/cms/renderer/use-slot-child-count.d.ts",
+        "import": "./dist/cms/renderer/use-slot-child-count.js"
       },
       "./*": {
         "types": "./dist/*/index.d.ts",
@@ -165,6 +192,7 @@
     "graphql": "^16.13.2",
     "graphql-ws": "^6.0.8",
     "lucide-react": "^1.42.0",
+    "nanostores": "^1.5.2",
     "react-aria-components": "^1.18.0",
     "react-intl": "^10.1.14",
     "react-qr-code": "^2.2.0",
@@ -184,6 +212,7 @@
     "@graphql-codegen/cli": "^6.2.1",
     "@graphql-codegen/client-preset": "^5.2.4",
     "@graphql-codegen/typescript-msw": "^4.0.1",
+    "@rblocks/fixtures": "workspace:*",
     "@storybook/addon-a11y": "^10.6.0",
     "@storybook/addon-docs": "^10.6.0",
     "@storybook/addon-vitest": "^10.6.0",

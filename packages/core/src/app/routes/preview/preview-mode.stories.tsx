@@ -583,3 +583,43 @@ export const SourceSwitch = meta.story({
     await switchSource(canvasElement, 'Draft', 'Draft banner')
   },
 })
+
+let productSchemaUnavailable = true
+const flakyComponentRegistry: ComponentRegistry<typeof productRegistry> = {
+  ...productComponentRegistry,
+  product: {
+    component: ProductComponent,
+    get schema() {
+      if (productSchemaUnavailable) {
+        productSchemaUnavailable = false
+        throw new Error('product schema unavailable')
+      }
+      return productSchema
+    },
+  },
+}
+const flakyWorkspaceConfig: WorkspaceConfigValue = {
+  ...reloadWorkspaceConfig,
+  componentRegistry: flakyComponentRegistry,
+}
+
+/** Retry after a failed render prepares again, even when the refetched snapshot is unchanged. */
+export const RetryAfterRenderError = meta.story({
+  beforeEach({ msw }) {
+    productSchemaUnavailable = true
+    msw.use(sourceSnapshotHandler)
+  },
+  render: () => (
+    <StoryHarness
+      entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}`}
+      config={flakyWorkspaceConfig}
+    >
+      <PreviewOverlay />
+    </StoryHarness>
+  ),
+  play: async () => {
+    const body = within(document.body)
+    await userEvent.click(await body.findByRole('button', { name: 'Retry' }))
+    await waitForFrameText('Draft banner', '7 EUR')
+  },
+})

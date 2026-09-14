@@ -5,7 +5,7 @@ import { defineComponent, defineResolverInput, field } from '#schema'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import { JsonForm } from '../json-form.js'
-import { ExternalDataProvider } from '../theme/external-data-context.js'
+import { ExternalDataProvider } from '../theme/external-data-provider.js'
 
 const meta = preview.meta({
   title: 'UI/Form/JSONForm/External Fields',

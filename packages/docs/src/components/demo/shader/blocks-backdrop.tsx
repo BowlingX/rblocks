@@ -57,6 +57,7 @@ export function BlocksBackdrop({
     if (!canvas) return
     const runtime = createBackdropRuntime(canvas, () => frameRef.current)
     if (!runtime) {
+      // oxlint-disable-next-line react-doctor/no-initialize-state -- WebGL support is only known after creating the runtime on the mounted canvas
       setFailed(true)
       return
     }

@@ -15,8 +15,8 @@ import type { AssetFieldValue } from '../asset/types.js'
 import { carryAssetEdits } from '../asset/helpers.js'
 import { AssetChipActions } from './asset-chip-actions.js'
 import { AssetChipTrigger } from './asset-chip-trigger.js'
-import { markerFromGalleryItem } from './asset-picker-shared.js'
 import styles from './asset-picker.module.css'
+import { markerFromGalleryItem } from './gallery-item-marker.js'
 import { useAssetImageEdit } from './use-asset-image-edit.js'
 
 interface AssetPickerOptions extends Record<string, unknown> {

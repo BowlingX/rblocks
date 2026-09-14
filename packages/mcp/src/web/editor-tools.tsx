@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react'
 
-import type { DocumentNavigationContextValue } from '@rblocks/core/editor/document-navigation.js'
+import type { DocumentNavigationContextValue } from '@rblocks/core/internal/editor/document-navigation.jsx'
 import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
 import { useApolloClient } from '@apollo/client/react'

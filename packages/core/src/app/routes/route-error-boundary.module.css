@@ -1,0 +1,21 @@
+@layer blocks.components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--blocks-spacing-md);
+    padding: var(--blocks-spacing-lg);
+    color: var(--blocks-foreground);
+  }
+
+  .fullscreen {
+    position: fixed;
+    inset: 0;
+    overflow: auto;
+    background-color: var(--blocks-muted);
+  }
+
+  .details {
+    width: min(100%, 48rem);
+  }
+}

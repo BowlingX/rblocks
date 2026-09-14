@@ -14,7 +14,7 @@ export interface AuthActionResult<T> {
   error: AuthActionError | null
 }
 
-interface SubmitOptions<T> {
+export interface SubmitOptions<T> {
   onSuccess?: (data: T) => void
   toErrorSchema: (error: AuthActionError) => ErrorSchema<unknown>
 }

@@ -23,11 +23,7 @@ import type {
   ValidateRichTextToolbar,
 } from '../types.js'
 
-import {
-  proseMirrorNodeSchema,
-  yjsRichTextHandler,
-  type ImageField,
-} from '../prosemirror.js'
+import { proseMirrorNodeSchema, type ImageField } from '../prosemirror.js'
 import { colorField } from './color.js'
 import { enumField } from './enum.js'
 import { externalField } from './external.js'
@@ -111,7 +107,7 @@ export const field = {
       {
         ...rest,
         widget: 'richtext' as const,
-        yjs: yjsRichTextHandler,
+        yjs: 'xmlFragment' as const,
         assets: assets && {
           ...assets,
           image: serializeImageDeliveryConfig(assets.image),

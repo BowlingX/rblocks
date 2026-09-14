@@ -1,8 +1,6 @@
 @layer blocks.components {
   .path {
-    color: var(--blocks-muted-foreground);
-    font-family: var(--blocks-font-mono);
-    font-size: var(--blocks-font-size-xs);
+    max-inline-size: 100%;
   }
 
   .nameCell {

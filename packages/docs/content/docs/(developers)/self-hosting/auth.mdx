@@ -1,6 +1,145 @@
 ---
 title: Authentication & Permissions
-description: User authentication, OAuth clients, and permission scopes.
+description: Users, roles, invitations, external identity providers, login settings and OAuth clients.
 ---
 
-_This page is not written yet._
+rblocks has no self-registration. Every account starts as an invitation from an admin (or from the `create-user` CLI), and people sign in with a password, a passkey or an external identity provider. Admins manage all of this in the editor under **Administration** in the top bar; the same operations are available through GraphQL (permission `user_manage`, OAuth scope `user:manage`) and a few of them through the [CLI](/self-hosting/cli).
+
+## Users and roles
+
+Three roles exist: `user`, `publisher` and `admin`. The [permission matrix](/architecture/database/auth#permissions-and-roles) lists what each role may do; only admins manage users, identity providers, OAuth clients and login settings.
+
+The **Users** tab lists every account with its status:
+
+| Status           | Meaning                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| `invited`        | The invitation link is still valid and the person has not signed in yet.                               |
+| `invite_expired` | The link lapsed (default seven days, `INVITE_TTL_HOURS`). Resend the invitation to issue a fresh link. |
+| `active`         | The account can sign in.                                                                               |
+| `banned`         | Sign-in is refused, open sessions were ended and delegated tokens revoked; unban restores the account. |
+
+Row actions cover changing the role, banning, ending all sessions, resending or revoking an invitation and deleting the account. Two guards apply everywhere: you cannot act on your own account, and the last active admin cannot be demoted, banned or deleted.
+
+### Invitations
+
+An invitation creates the account without a password and emails a link. With password sign-in enabled the link opens a **Set your password** screen; with password sign-in switched off it points at the login page, where the person continues with an identity provider. The invited email must match what the provider reports, and the provider has to mark it as verified.
+
+## Identity providers
+
+The **Identity providers** tab registers OpenID Connect providers. Google is a preset (issuer `https://accounts.google.com`); any other OIDC provider works with its issuer URL, client id and client secret. Endpoints are read from the issuer's discovery document when the provider is saved, so a provider on a private network must be listed in `TRUSTED_ORIGINS`; public hosts need nothing.
+
+Register this callback URL at the provider (it is shown in the provider dialog):
+
+```text
+<AUTH_ISSUER>/sso/callback/<providerId>
+```
+
+With the default compose stack that is `http://localhost:9005/api/auth/sso/callback/google`.
+
+Provider sign-in never creates accounts. The identity is matched against existing users by the linked account and then by email; anyone else is refused with `NO_MATCHING_ACCOUNT`. Two optional settings narrow this further:
+
+- **Allowed email domains** refuses identities whose email domain is not listed.
+- **Role mapping** reads a claim of the ID token (for example `groups`) and maps its values to roles; the highest matching role wins and the optional default applies when nothing matches. Accounts keep their role when no mapping is configured. The last active admin is never demoted by a mapping.
+
+The same registrations can be made from the shell with [`rblocks identity-provider`](/self-hosting/cli#rblocks-identity-provider), which is how a deployment configures SSO before anyone signs in:
+
+```sh
+printf '%s' "$OKTA_SECRET" | docker compose run --rm -T backend \
+  identity-provider create --provider-id okta --display-name Okta \
+  --issuer https://example.okta.com --client-id 0oa1b2c3 --client-secret-stdin
+```
+
+Users connect and disconnect providers themselves under **Settings › Linked accounts**; the only remaining sign-in method cannot be disconnected.
+
+## Confirming a sensitive action
+
+Adding a passkey, disconnecting a provider, setting a password and turning two-factor authentication on or off all need a session that was started recently. When it is older than a day the server answers `SESSION_NOT_FRESH` and the editor asks the person to confirm who they are, then retries the action on its own.
+
+The prompt offers whatever the account can actually produce: its password, one of its registered passkeys, or a fresh sign-in with a provider it has already connected. The provider round trip runs in a pop-up so the editor stays open, so pop-ups must not be blocked for the app's own address. Do not serve the editor with a `Cross-Origin-Opener-Policy: same-origin` header either, since it cuts the pop-up off from the page that opened it.
+
+An account that signs in only through a provider can add a password under **Settings › Account** while password sign-in is enabled, which the server refuses outright when the switch is off.
+
+## Login settings
+
+The **Login settings** tab holds three switches.
+
+**Allow email and password sign-in.** Switching it off hides the credentials form on the login page and refuses password sign-in, password reset and password changes on the server; passkeys and identity providers keep working, and the account settings hide the email and password forms.
+
+**Allow passkeys.** Switching it off refuses passkey registration and sign-in on the server and hides the passkey button on the login page; existing passkeys are kept and come back when the switch is turned on again.
+
+**Require a second factor.** When on, every account that has a password must set up an authenticator app or, while passkeys are allowed, a passkey before it can use the editor: the session carries no permissions until then and the editor shows a setup screen instead of the workspace. Accounts that only sign in through an identity provider are exempt, since the provider owns multi-factor authentication for them, though they may still enrol an authenticator app themselves. The switch can only be turned on by an admin who already has a factor themselves (`SECOND_FACTOR_SELF_REQUIRED` otherwise), and passkeys cannot be switched off while they are that admin's only factor.
+
+The switch can only be turned off when at least one provider is enabled and at least one active admin has connected an account through an enabled provider. The same rule protects those prerequisites afterwards: disabling or deleting the last such provider, or demoting or banning the last such admin, is refused with `ADMIN_LOCKOUT`.
+
+Should you still lock yourself out, the CLI changes any of the three settings without the editor's checks:
+
+```sh
+docker compose run --rm -T backend auth-settings --password-sign-in on --second-factor off
+```
+
+## OAuth clients
+
+The **OAuth clients** tab lists three kinds of client:
+
+| Kind              | Origin                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `machine`         | `client_credentials` clients that act for themselves, for example your app's service client. |
+| `app`             | Authorization-code clients that sign people in.                                              |
+| `self_registered` | Dynamically registered [MCP connectors](/mcp-connectors).                                    |
+
+Admins create the first two kinds, in the editor or with the CLI. Secrets are shown exactly once, at creation or on rotation ([`rblocks oauth-client rotate-secret`](/self-hosting/cli#rblocks-oauth-client-rotate-secret) rotates one from the shell). Disabling a client refuses its tokens; deleting it also revokes consents, so a connector has to register again. Every client can be edited afterwards, which never touches its secret.
+
+### Machine clients
+
+A machine client authenticates with its own id and secret and no user is involved, so its token carries whatever the client was created with. Choose from the read scopes; `user:manage` is not offered.
+
+```sh
+docker compose run --rm -T backend create-oauth-client \
+  --client-id deploy-hook --scopes publish:read,content:read_published
+```
+
+### Application clients
+
+An application client runs the authorization-code flow: a person signs in at rblocks, approves the request and the app receives a token that acts on their behalf. PKCE with `S256` is mandatory and the client can never exceed the permissions of the person who consented.
+
+Creating one asks for:
+
+- **Redirect URIs.** Where the flow returns to. They are matched exactly, apart from the port of a loopback URI, and none of them may carry a fragment or credentials.
+- **Application.** `Web` requires `https` on a non-loopback host. `Native or desktop` allows `http://localhost`, `http://127.0.0.1`, `http://[::1]` or a reverse-domain private-use scheme such as `com.example.app:/callback`, and refuses `file:`, `javascript:` and `data:`.
+- **Client secret.** On issues one and the client authenticates with it. Off makes a public client that authenticates with PKCE alone, which is what a single-page or mobile app needs; a public client has no secret to rotate.
+- **Scopes.** The identity scopes below, any permission scope, and `offline_access` for a refresh token.
+- **Consent.** Skipping the consent screen signs people in without asking what the app may read. Only do that for apps you run yourself.
+
+```sh
+docker compose run --rm -T backend create-oauth-client \
+  --kind app --client-id intranet --name Intranet \
+  --redirect-uri https://intranet.example.com/callback
+```
+
+Add `--application-type native`, `--public` or `--skip-consent` for the cases above; `--scopes` defaults to `openid,profile,email`.
+
+### Sign in with rblocks
+
+With an application client in place, rblocks is an OpenID Connect provider for your other apps. Point the app's OIDC library at the discovery document:
+
+```text
+<AUTH_ISSUER>/.well-known/openid-configuration
+```
+
+With the default compose stack that is `http://localhost:9005/api/auth/.well-known/openid-configuration`.
+
+Three scopes describe the identity, and each one adds claims:
+
+| Scope     | Claims                                         |
+| --------- | ---------------------------------------------- |
+| `openid`  | `sub`, the stable user id                      |
+| `profile` | `name`, `given_name`, `family_name`, `picture` |
+| `email`   | `email`, `email_verified`                      |
+
+The claims are served at `<AUTH_ISSUER>/oauth2/userinfo` against the access token, not inside the ID token, so read them there once the code is exchanged.
+
+Identity scopes convey no authority: a token holding nothing but `openid profile email` is refused by the GraphQL API. Ask for permission scopes as well if the app should also read or write content.
+
+## Audit
+
+Every administrative change (invitations, role changes, bans, provider and client edits, login-settings updates) is written to `audit_log` as an `admin` entry with the acting user and the target.

@@ -72,21 +72,7 @@ create unique index document_tree_folder_name_unique_per_parent
   nulls not distinct
   where node_type = 'folder';
 
-create or replace function app_private.enforce_document_tree_parent_shape() returns trigger as $$
-declare
-  parent_node_type text;
-begin
-  if new.node_type = 'folder' and new.parent_id is not null then
-    select node_type into parent_node_type
-    from app_public.document_tree where id = new.parent_id;
-
-    if parent_node_type is distinct from 'folder' then
-      raise exception 'Folders can only live inside folders or at the root';
-    end if;
-  end if;
-  return new;
-end;
-$$ language plpgsql;
+--!include functions/document-tree-guards.sql
 
 drop trigger if exists enforce_document_tree_parent_shape on app_public.document_tree;
 create trigger enforce_document_tree_parent_shape

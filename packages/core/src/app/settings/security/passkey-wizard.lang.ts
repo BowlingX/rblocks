@@ -11,9 +11,6 @@ export const messages = defineMessages({
     defaultMessage:
       'The passkey could not be created. Your browser may have cancelled the request.',
   },
-  timedOutOrCancelled: {
-    defaultMessage: 'The request timed out or was cancelled. Please try again.',
-  },
   alreadyRegistered: {
     defaultMessage:
       'This device is already registered with a passkey for this account.',

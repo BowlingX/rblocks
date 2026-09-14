@@ -1,10 +1,10 @@
 import { AppBridge } from '@modelcontextprotocol/ext-apps/app-bridge'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { storyDocument } from '@rblocks/core/editor/stories/dnd.story-fixtures.jsx'
 
 import type { DisplayMode, HostContext } from '#app/bridge/host-types.js'
 import type { RenderTarget } from '#tools/render/target.js'
 
+import { storyDocument } from './story-document.jsx'
 import { componentTarget } from './targets.js'
 
 type ToolResult = Awaited<ReturnType<NonNullable<AppBridge['oncalltool']>>>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useExternalDataContext } from '#ui/form/json-form/theme/external-data-context.jsx'
+import { useExternalDataContext } from '#ui/form/json-form/theme/external-data-context.js'
 import { RefreshButton } from '#ui/refresh-button'
 
 export function NodeStaleIndicator() {

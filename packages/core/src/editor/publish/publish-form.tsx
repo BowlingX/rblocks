@@ -33,11 +33,9 @@ interface PublishFormProps {
   latestFailed: FailedPublish | null
   onSubmitNow: (comment: string | null, opIds: string[]) => Promise<boolean>
   onClose: () => void
-  /** When provided, `delete` rows gain an inline "Restore" action. */
+  /** When provided, `delete` rows gain a "Restore" row action. */
   onRestoreDelete?: (op: PublishOp) => void
-  /** Row id of the delete op currently being restored, if any. */
-  restoringOpId?: string | null
-  /** Error surfaced when an inline restore fails. */
+  /** Error surfaced when a restore fails. */
   restoreError?: string | null
   /** Show the ops list without selection, comment or submit (viewer lacks the publish permission). */
   readOnly?: boolean
@@ -59,7 +57,6 @@ export function PublishForm(props: PublishFormProps) {
     onSubmitNow,
     onClose,
     onRestoreDelete,
-    restoringOpId,
     restoreError,
     readOnly = false,
   } = props
@@ -110,7 +107,6 @@ export function PublishForm(props: PublishFormProps) {
               selection={selection}
               onSelectionChange={onSelectionChange}
               onRestoreDelete={onRestoreDelete}
-              restoringOpId={restoringOpId}
             />
           ) : null}
           <FormAlerts error={error} restoreError={restoreError} />
@@ -129,7 +125,6 @@ interface OpsSectionProps {
   selection?: RowSelectionState
   onSelectionChange?: (selection: RowSelectionState) => void
   onRestoreDelete?: (op: PublishOp) => void
-  restoringOpId?: string | null
 }
 
 function OpsSection({
@@ -140,7 +135,6 @@ function OpsSection({
   selection,
   onSelectionChange,
   onRestoreDelete,
-  restoringOpId,
 }: OpsSectionProps) {
   const intl = useIntl()
   return (
@@ -151,7 +145,6 @@ function OpsSection({
         selection={selection}
         onSelectionChange={onSelectionChange}
         onRestoreDelete={onRestoreDelete}
-        restoringOpId={restoringOpId}
       />
       {readOnly ? null : (
         <Field name="comment" label={intl.formatMessage(messages.commentLabel)}>

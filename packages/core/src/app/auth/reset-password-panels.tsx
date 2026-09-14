@@ -22,7 +22,7 @@ export function ResetPasswordDonePanel() {
         <Panel.Header title={intl.formatMessage(messages.resetPasswordTitle)} />
         <Panel.Body className={styles['fields']}>
           <Alert variant="success">
-            <FormattedMessage defaultMessage="Your password has been changed and you’ve been signed out on all devices. Sign in with your new password." />
+            {intl.formatMessage(messages.resetDone)}
           </Alert>
         </Panel.Body>
         <Panel.Footer>
@@ -42,18 +42,24 @@ export function ResetPasswordDonePanel() {
 type ResetPasswordInvalidPanelProps = Pick<
   ComponentProps<typeof ForgotPasswordForm>,
   'submitting' | 'sent' | 'extraErrors' | 'onValuesChange' | 'onFormSubmit'
->
+> & {
+  /** An invitation link: resends are up to an administrator, so no reset form. */
+  invite?: boolean
+}
 
-export function ResetPasswordInvalidPanel(
-  props: ResetPasswordInvalidPanelProps,
-) {
+export function ResetPasswordInvalidPanel({
+  invite = false,
+  ...props
+}: ResetPasswordInvalidPanelProps) {
   return (
     <AnonymousLayout>
       <div className={styles['screenStack']}>
         <Alert variant="destructive">
-          <FormattedMessage defaultMessage="This reset link is invalid or has expired. Please request a new one." />
+          <FormattedMessage
+            {...(invite ? messages.inviteInvalid : messages.resetInvalid)}
+          />
         </Alert>
-        <ForgotPasswordForm {...props} />
+        {invite ? null : <ForgotPasswordForm {...props} />}
         <Button
           variant="ghost"
           size="sm"

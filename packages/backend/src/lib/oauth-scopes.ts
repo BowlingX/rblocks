@@ -2,6 +2,10 @@ import type { Permission } from '@rblocks/core/cms/static'
 
 import {
   ALL_OAUTH_SCOPES,
+  APP_CLIENT_SCOPES as SHARED_APP_CLIENT_SCOPES,
+  IDENTITY_SCOPES,
+  type IdentityScope,
+  MACHINE_CLIENT_SCOPES as SHARED_MACHINE_CLIENT_SCOPES,
   type OAuthScope,
   OFFLINE_ACCESS_SCOPE,
   scopeForPermission,
@@ -9,10 +13,13 @@ import {
 } from '@rblocks/core/auth-actions'
 
 export type { OAuthScope }
-export { OFFLINE_ACCESS_SCOPE }
+export { IDENTITY_SCOPES, OFFLINE_ACCESS_SCOPE }
 
-/** A permission scope, or the one scope that names a duration instead. */
-export type ProviderScope = OAuthScope | typeof OFFLINE_ACCESS_SCOPE
+/** A permission scope, or one of the scopes that name a duration or an identity instead. */
+export type ProviderScope =
+  | OAuthScope
+  | typeof OFFLINE_ACCESS_SCOPE
+  | IdentityScope
 
 export const PUBLISH_READ_SCOPE = scopeForPermission('publish_read')
 export const CONTENT_READ_PUBLISHED_SCOPE = scopeForPermission(
@@ -22,6 +29,7 @@ export const CONTENT_READ_SCOPE = scopeForPermission('content_read')
 export const CONTENT_WRITE_SCOPE = scopeForPermission('content_write')
 export const ASSET_READ_SCOPE = scopeForPermission('asset_read')
 export const ASSET_WRITE_SCOPE = scopeForPermission('asset_write')
+export const USER_MANAGE_SCOPE = scopeForPermission('user_manage')
 
 // Fixed rather than derived from a role: no user sits behind a machine token.
 export const MACHINE_PERMISSIONS: readonly Permission[] = [
@@ -37,11 +45,23 @@ export const USER_GRANTABLE_SCOPES: OAuthScope[] = [...ALL_OAUTH_SCOPES]
 
 export const OAUTH_SCOPES: OAuthScope[] = [...ALL_OAUTH_SCOPES]
 
+export const MACHINE_CLIENT_SCOPES: OAuthScope[] = [
+  ...SHARED_MACHINE_CLIENT_SCOPES,
+]
+
+/** Scopes an authorization-code client may hold, identity included. */
+export const APP_CLIENT_SCOPES: string[] = [...SHARED_APP_CLIENT_SCOPES]
+
+// `openid` is what turns the provider into an OIDC server: without it the
+// plugin serves neither the discovery document nor userinfo.
 export const OAUTH_PROVIDER_SCOPES: ProviderScope[] = [
   ...OAUTH_SCOPES,
+  ...IDENTITY_SCOPES,
   OFFLINE_ACCESS_SCOPE,
 ]
 
+// Identity scopes stay out: a self-registered connector has no business
+// learning who signed in.
 export const CLIENT_REGISTRATION_ALLOWED_SCOPES: ProviderScope[] = [
   ...USER_GRANTABLE_SCOPES,
   OFFLINE_ACCESS_SCOPE,
@@ -55,3 +75,23 @@ export const CLIENT_REGISTRATION_DEFAULT_SCOPES: ProviderScope[] = [
   ASSET_WRITE_SCOPE,
   OFFLINE_ACCESS_SCOPE,
 ]
+
+export class ScopeError extends Error {}
+
+export function assertValidScopes(
+  scopes: string[],
+  allowedScopes: readonly string[] = MACHINE_CLIENT_SCOPES,
+) {
+  if (scopes.length === 0) {
+    throw new ScopeError(
+      `At least one scope is required. Allowed scopes: ${allowedScopes.join(', ')}`,
+    )
+  }
+  const allowed = new Set<string>(allowedScopes)
+  const invalid = scopes.filter((scope) => !allowed.has(scope))
+  if (invalid.length > 0) {
+    throw new ScopeError(
+      `Invalid scopes: ${invalid.join(', ')}. Allowed scopes: ${allowedScopes.join(', ')}`,
+    )
+  }
+}

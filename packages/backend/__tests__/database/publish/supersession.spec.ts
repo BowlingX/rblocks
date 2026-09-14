@@ -4,7 +4,11 @@ import { describe, expect, test } from 'vitest'
 
 import { permissionsForRole } from '#lib/permissions.js'
 
-import { currentDraftId, withPublisher } from '../../helpers/publish.js'
+import {
+  currentDraftId,
+  sweepPublishOps,
+  withPublisher,
+} from '../../helpers/publish.js'
 import {
   addTreeFolder,
   addTreeNode,
@@ -304,15 +308,11 @@ describe('publish queue supersession', () => {
         await reorder(client, node.id, 'aV')
         const publishId = await currentDraftId(client)
 
-        await client.query(`select app_private.cleanup_publish_ops($1)`, [
-          publishId,
-        ])
+        await sweepPublishOps(client, publishId)
         const opsAfter1 = await listOps(client, publishId)
         const updates1 = opsAfter1.map((o) => `${o.operation}:${o.status}`)
 
-        await client.query(`select app_private.cleanup_publish_ops($1)`, [
-          publishId,
-        ])
+        await sweepPublishOps(client, publishId)
         const opsAfter2 = await listOps(client, publishId)
         const updates2 = opsAfter2.map((o) => `${o.operation}:${o.status}`)
 

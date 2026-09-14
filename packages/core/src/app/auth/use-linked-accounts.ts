@@ -1,0 +1,36 @@
+'use client'
+
+import { useAuthClient } from '#app/auth/client.jsx'
+
+import type { AccountRow } from './reauthenticate-client.js'
+
+export type { AccountRow }
+
+const CREDENTIAL_PROVIDER = 'credential'
+
+export function hasCredentialAccount(accounts: readonly AccountRow[]) {
+  return accounts.some((account) => account.providerId === CREDENTIAL_PROVIDER)
+}
+
+export function externalAccounts(accounts: readonly AccountRow[]) {
+  return accounts.filter(
+    (account) => account.providerId !== CREDENTIAL_PROVIDER,
+  )
+}
+
+/**
+ * The signed-in user's accounts, from one shared atom: every caller reads the same
+ * request, and linking or unlinking refetches it for all of them.
+ */
+export function useLinkedAccounts() {
+  const authClient = useAuthClient()
+  const { data, error, isPending, refetch } = authClient.useListAccounts()
+  const failed = Boolean(error)
+  return {
+    // Null is "not known yet": reporting a failed load as an empty list would
+    // tell every caller the account has no password.
+    accounts: failed || isPending ? null : (data ?? []),
+    failed,
+    reload: refetch,
+  }
+}

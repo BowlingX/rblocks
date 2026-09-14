@@ -65,7 +65,7 @@ export const cleanupSymbolReferences: Task<'cleanupSymbolReferences'> = async (
   const failures: string[] = []
   for (const variantId of await findEmbeddingVariantIds(helpers, symbolId)) {
     try {
-      // oxlint-disable-next-line no-await-in-loop
+      // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop
       await stripSymbolFromVariant(variantId, symbolId, actor)
     } catch (err) {
       helpers.logger.error(

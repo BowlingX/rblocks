@@ -11,6 +11,7 @@ import { PublishFlow } from '#cms/publish'
 import { SymbolTreeLiveCache } from '#cms/symbol-tree'
 
 import { LoginScreen } from './login-screen.js'
+import { SecondFactorSetupScreen } from './second-factor-setup-screen.js'
 
 export const AppLayout = () => {
   const { data } = useSession()
@@ -18,6 +19,9 @@ export const AppLayout = () => {
 
   if (!data?.session) {
     return <LoginScreen />
+  }
+  if (data.secondFactorRequired) {
+    return <SecondFactorSetupScreen />
   }
 
   return (

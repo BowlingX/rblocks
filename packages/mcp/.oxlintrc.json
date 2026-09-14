@@ -1,4 +1,5 @@
 {
-  "extends": ["../../.oxlintrc.json"],
+  "extends": ["../../.oxlintrc.json", "../../.oxlintrc.react.json"],
+  "settings": { "react-doctor": { "portedRuleMode": "curated" } },
   "ignorePatterns": ["dist", "src/gql/**"]
 }

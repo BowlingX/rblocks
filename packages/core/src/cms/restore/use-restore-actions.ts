@@ -4,9 +4,10 @@ import { useCallback } from 'react'
 
 import { useMutation } from '@apollo/client/react'
 
-import type { PublishTreeKind } from '#gql/graphql.js'
+import type { TreeKind } from '#gql/graphql.js'
 
 import {
+  RestoreDeletedAssetNodeMutation,
   RestoreDeletedSymbolNodeMutation,
   RestoreDeletedTemplateNodeMutation,
   RestoreDeletedTreeNodeMutation,
@@ -14,19 +15,26 @@ import {
 } from './operations.js'
 
 interface RestoreDeletedInput {
-  tree: PublishTreeKind
+  tree: TreeKind
   nodeId: string
   targetParentId?: string | null
   newSlug?: string | null
   restoreToRoot?: boolean
+  newName?: string | null
 }
 
-const REFETCH_AFTER_RESTORE = ['OrphanedDocuments', 'DraftPublish']
+const REFETCH_AFTER_RESTORE: Record<TreeKind, string[]> = {
+  document: ['OrphanedDocuments', 'DraftPublish'],
+  symbol: ['OrphanedDocuments', 'DraftPublish'],
+  template: ['OrphanedDocuments'],
+  asset: ['OrphanedDocuments', 'AssetFolderNodes', 'AssetSearchNodes'],
+}
 
 export function useRestoreActions() {
   const [restoreTree] = useMutation(RestoreDeletedTreeNodeMutation)
   const [restoreSymbol] = useMutation(RestoreDeletedSymbolNodeMutation)
   const [restoreTemplate] = useMutation(RestoreDeletedTemplateNodeMutation)
+  const [restoreAsset] = useMutation(RestoreDeletedAssetNodeMutation)
   const [restoreContent, { loading: restoringContent }] = useMutation(
     RestoreDocumentContentMutation,
   )
@@ -38,30 +46,27 @@ export function useRestoreActions() {
       targetParentId,
       newSlug,
       restoreToRoot,
+      newName,
     }: RestoreDeletedInput) => {
-      const variables = {
-        nodeId,
-        targetParentId: targetParentId ?? null,
-        newSlug: newSlug ?? null,
-        restoreToRoot,
+      const options = {
+        variables: {
+          nodeId,
+          targetParentId: targetParentId ?? null,
+          newSlug: newSlug ?? null,
+          restoreToRoot,
+          newName: newName ?? null,
+        },
+        refetchQueries: REFETCH_AFTER_RESTORE[tree],
       }
-      const options = { variables, refetchQueries: REFETCH_AFTER_RESTORE }
-      if (tree === 'symbol') {
-        await restoreSymbol(options)
-      } else if (tree === 'template') {
-        await restoreTemplate({
-          variables: {
-            nodeId,
-            targetParentId: targetParentId ?? null,
-            newSlug: newSlug ?? null,
-          },
-          refetchQueries: REFETCH_AFTER_RESTORE,
-        })
-      } else {
-        await restoreTree(options)
-      }
+      const restore = {
+        document: restoreTree,
+        symbol: restoreSymbol,
+        template: restoreTemplate,
+        asset: restoreAsset,
+      }[tree]
+      await restore(options)
     },
-    [restoreSymbol, restoreTemplate, restoreTree],
+    [restoreAsset, restoreSymbol, restoreTemplate, restoreTree],
   )
 
   const restoreContentVersion = useCallback(

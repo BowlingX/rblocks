@@ -1,0 +1,5 @@
+@layer blocks.components {
+  .hiddenInput {
+    display: none;
+  }
+}

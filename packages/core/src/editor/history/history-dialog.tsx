@@ -17,12 +17,21 @@ import {
   type VariantRestoreConflict,
   type VariantRestoreResult,
   VariantRestoreConflictDialog,
+  restoreConfirmCopy,
 } from '#editor/restore'
 import { ErrorCode } from '#errors'
 import { useErrorMessage } from '#errors/use-error-message.js'
+import { useFailureToast } from '#errors/use-failure-toast.js'
+import { Dialog, useConfirmAction } from '#ui/dialog'
+import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
 
 import { HistoryDialogView } from './history-dialog-view.js'
 import { messages } from './history-dialog.lang.js'
+
+const CONFIRM_COPY = restoreConfirmCopy(
+  messages.confirmRestoreTitle,
+  messages.confirmRestoreDescription,
+)
 
 interface HistoryDialogProps {
   documentId: string | null
@@ -41,7 +50,7 @@ export function HistoryDialog({
   const { variants } = useDocumentVariants(documentId, null)
   const { restoreContentVersion } = useRestoreActions()
   const resolveError = useErrorMessage()
-  const [restoringId, setRestoringId] = useState<string | null>(null)
+  const failRestore = useFailureToast(messages.restoreFailed)
   const [conflict, setConflict] = useState<VariantRestoreConflict | null>(null)
 
   useEffect(() => {
@@ -67,24 +76,24 @@ export function HistoryDialog({
     [variants],
   )
 
-  const onRestore = useCallback(
-    (row: HistoryEntryRow) => {
-      void (async () => {
-        setRestoringId(row.rowId)
-        try {
-          await restoreContentVersion(row.rowId)
-          onOpenChange(false)
-        } catch (error) {
-          if (hasGraphQLErrorCode(error, ErrorCode.RestoreVariantMissing)) {
-            setConflict({ historyId: row.rowId, message: resolveError(error) })
-          }
-        } finally {
-          setRestoringId(null)
+  const restoreConfirmed = useCallback(
+    async (row: HistoryEntryRow) => {
+      try {
+        await restoreContentVersion(row.rowId)
+        return () => onOpenChange(false)
+      } catch (error) {
+        if (hasGraphQLErrorCode(error, ErrorCode.RestoreVariantMissing)) {
+          const message = resolveError(error)
+          return () => setConflict({ historyId: row.rowId, message })
         }
-      })()
+        failRestore(error)
+      }
     },
-    [restoreContentVersion, onOpenChange, resolveError],
+    [restoreContentVersion, onOpenChange, resolveError, failRestore],
   )
+  const confirm = useConfirmAction(CONFIRM_COPY, restoreConfirmed, (row) => ({
+    date: intl.formatDate(row.createdAt, DATETIME_DISPLAY_FORMAT),
+  }))
 
   const onResolveVariant = useCallback(
     async (variantId: string): Promise<VariantRestoreResult> => {
@@ -112,9 +121,9 @@ export function HistoryDialog({
       loadingMore={loadingMore}
       hasNextPage={hasNextPage}
       onLoadMore={loadMore}
-      restoringId={restoringId}
-      onRestore={onRestore}
+      onRestore={confirm.request}
     >
+      <Dialog.Confirm {...confirm.dialog} />
       <VariantRestoreConflictDialog
         conflict={conflict}
         variantOptions={variantOptions}

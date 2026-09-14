@@ -6,6 +6,8 @@ import {
   Serwist,
 } from 'serwist'
 
+import { REAUTH_CALLBACK_SEGMENT } from '#auth-actions'
+
 export const EDITOR_SHELL_CACHE = 'rblocks-editor-shell'
 export const EDITOR_STATIC_CACHE = 'rblocks-editor-static'
 
@@ -19,6 +21,16 @@ export interface EditorServiceWorkerConfig {
   staticAssetPattern: RegExp
   /** Precache manifest injected by the host build (`self.__SW_MANIFEST`). */
   precacheEntries?: (PrecacheEntry | string)[]
+}
+
+/**
+ * The shell answers every editor route, apart from the re-authentication
+ * popup: that one is its own page, and caching it under the shell key would
+ * hand the editor a window that closes itself.
+ */
+export function isEditorShellPath(editorPath: string, pathname: string) {
+  if (pathname === `${editorPath}/${REAUTH_CALLBACK_SEGMENT}`) return false
+  return pathname === editorPath || pathname.startsWith(`${editorPath}/`)
 }
 
 export function installEditorServiceWorker({
@@ -36,8 +48,7 @@ export function installEditorServiceWorker({
         matcher: ({ request, url, sameOrigin }) =>
           sameOrigin &&
           request.mode === 'navigate' &&
-          (url.pathname === editorPath ||
-            url.pathname.startsWith(`${editorPath}/`)),
+          isEditorShellPath(editorPath, url.pathname),
         handler: new NetworkFirst({
           cacheName: EDITOR_SHELL_CACHE,
           networkTimeoutSeconds: 4,

@@ -1,4 +1,4 @@
-import { constantTimeEqual } from '@rblocks/core/cms/cache-invalidation/constant-time-equal.js'
+import { constantTimeEqual } from '@rblocks/core/internal/cms/cache-invalidation/constant-time-equal.js'
 import { createHmac, randomBytes } from 'node:crypto'
 
 import { MCP_APP_VERIFY_PATH } from './app-options.js'

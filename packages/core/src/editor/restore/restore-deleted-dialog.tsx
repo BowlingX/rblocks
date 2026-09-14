@@ -2,7 +2,10 @@
 
 import { useCallback, useRef, useState } from 'react'
 
-import { useDocumentTreeData } from '#cms/document-tree'
+import { useIntl } from 'react-intl'
+
+import type { TreeKind } from '#gql/graphql.js'
+
 import {
   type OrphanedDocumentRow,
   useOrphanedDocuments,
@@ -11,6 +14,8 @@ import {
 import { hasGraphQLErrorCode } from '#cms/tree-core'
 import { ErrorCode } from '#errors'
 import { useErrorMessage } from '#errors/use-error-message.js'
+import { useFailureToast } from '#errors/use-failure-toast.js'
+import { Dialog, useConfirmAction } from '#ui/dialog'
 
 import type {
   RestoreConflict,
@@ -20,19 +25,37 @@ import type {
 } from './restore-conflict.types.js'
 
 import { RestoreConflictDialog } from './restore-conflict-dialog.js'
+import { messages as conflictMessages } from './restore-conflict-dialog.lang.js'
 import { RestoreDeletedDialogView } from './restore-deleted-dialog-view.js'
+import { messages } from './restore-deleted-dialog.lang.js'
+import { orphanLabel } from './restore-deleted-format.js'
+import { restoreConfirmCopy } from './restore-row-action.js'
+import { useRestoreLocationSource } from './use-restore-location-source.js'
 
 interface RestoreDeletedDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Trees whose deleted items the dialog lists. */
+  trees: TreeKind[]
 }
 
-function classifyConflict(error: unknown): RestoreConflictKind {
+function classifyConflict(error: unknown): RestoreConflictKind | 'error' {
   if (hasGraphQLErrorCode(error, ErrorCode.RestoreParentMissing))
     return 'parent'
   if (hasGraphQLErrorCode(error, ErrorCode.SlugConflict)) return 'slug'
+  if (hasGraphQLErrorCode(error, ErrorCode.FolderNameConflict)) return 'name'
   return 'error'
 }
+
+interface RestoreFailure {
+  kind: RestoreConflictKind | 'error'
+  error: unknown
+}
+
+const CONFIRM_COPY = restoreConfirmCopy(
+  messages.confirmRestoreTitle,
+  messages.confirmRestoreDescription,
+)
 
 function toMutationVars(
   tree: NonNullable<OrphanedDocumentRow['tree']>,
@@ -47,61 +70,75 @@ function toMutationVars(
       : (options.targetParentId ?? null),
     newSlug: options.newSlug ?? null,
     restoreToRoot: options.restoreToRoot,
+    newName: options.newName ?? null,
   }
 }
 
 export function RestoreDeletedDialog({
   open,
   onOpenChange,
+  trees,
 }: RestoreDeletedDialogProps) {
   const { rows, loading, loadingMore, hasNextPage, loadMore } =
-    useOrphanedDocuments(!open)
-  const { dataSource } = useDocumentTreeData(undefined, 'cache-first', !open)
+    useOrphanedDocuments(trees, !open)
+  const intl = useIntl()
   const { restoreDeletedNode } = useRestoreActions()
   const resolveError = useErrorMessage()
-  const [restoringId, setRestoringId] = useState<string | null>(null)
+  const failRestore = useFailureToast(conflictMessages.errorTitle)
   const [conflict, setConflict] = useState<RestoreConflict | null>(null)
+  const { location, locationError } = useRestoreLocationSource(conflict)
   const resolutionRef = useRef<ResolveOptions>({})
 
-  const resolveCore = useCallback(
+  const runRestore = useCallback(
     async (
       row: OrphanedDocumentRow,
       options: ResolveOptions,
-    ): Promise<RestoreOutcome> => {
+    ): Promise<RestoreFailure | null> => {
       const { tree, nodeId } = row
-      if (!tree || !nodeId) return { status: 'resolved' }
-      setRestoringId(nodeId)
+      if (!tree || !nodeId) return null
       try {
         await restoreDeletedNode(toMutationVars(tree, nodeId, options))
         setConflict(null)
-        return { status: 'resolved' }
+        return null
       } catch (error) {
-        const kind = classifyConflict(error)
-        const message = resolveError(error)
-        setConflict({ row, kind, message })
-        return { status: 'conflict', kind, message }
-      } finally {
-        setRestoringId(null)
+        return { kind: classifyConflict(error), error }
       }
     },
-    [restoreDeletedNode, resolveError],
+    [restoreDeletedNode],
   )
 
-  const onRestore = useCallback(
-    (row: OrphanedDocumentRow) => {
+  const restoreConfirmed = useCallback(
+    async (row: OrphanedDocumentRow) => {
       resolutionRef.current = {}
-      void resolveCore(row, resolutionRef.current)
+      const failure = await runRestore(row, resolutionRef.current)
+      if (!failure) return
+      if (failure.kind === 'error') {
+        failRestore(failure.error)
+        return
+      }
+      const kind = failure.kind
+      const message = resolveError(failure.error)
+      return () => setConflict({ row, kind, message })
     },
-    [resolveCore],
+    [runRestore, failRestore, resolveError],
   )
+  const confirm = useConfirmAction(CONFIRM_COPY, restoreConfirmed, (row) => ({
+    name: orphanLabel(row, intl.formatMessage(messages.untitled)),
+  }))
 
   const onResolve = useCallback(
-    (partial: ResolveOptions): Promise<RestoreOutcome> => {
-      if (!conflict) return Promise.resolve({ status: 'resolved' })
+    async (partial: ResolveOptions): Promise<RestoreOutcome> => {
+      if (!conflict) return { status: 'resolved' }
       resolutionRef.current = { ...resolutionRef.current, ...partial }
-      return resolveCore(conflict.row, resolutionRef.current)
+      const failure = await runRestore(conflict.row, resolutionRef.current)
+      if (!failure) return { status: 'resolved' }
+      const message = resolveError(failure.error)
+      if (failure.kind !== 'error' && failure.kind !== conflict.kind) {
+        setConflict({ row: conflict.row, kind: failure.kind, message })
+      }
+      return { status: 'failed', message }
     },
-    [conflict, resolveCore],
+    [conflict, runRestore, resolveError],
   )
 
   const onCancel = useCallback(() => {
@@ -118,12 +155,13 @@ export function RestoreDeletedDialog({
       loadingMore={loadingMore}
       hasNextPage={hasNextPage}
       onLoadMore={loadMore}
-      restoringId={restoringId}
-      onRestore={onRestore}
+      onRestore={confirm.request}
     >
+      <Dialog.Confirm {...confirm.dialog} />
       <RestoreConflictDialog
         conflict={conflict}
-        dataSource={dataSource}
+        location={location}
+        locationError={locationError}
         onResolve={onResolve}
         onCancel={onCancel}
       />

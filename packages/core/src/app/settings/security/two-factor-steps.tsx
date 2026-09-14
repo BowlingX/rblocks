@@ -1,15 +1,19 @@
 'use client'
 
+import { useCallback } from 'react'
+
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
+import { CopyField, CopyTextButton } from '#ui/copy-button'
 import { Dialog } from '#ui/dialog'
 import { Field } from '#ui/form/field'
 import { OtpInput } from '#ui/form/otp-field'
 
-import styles from '../styles.module.css'
+import layout from '../settings-layout.module.css'
 import { TotpQrCode } from './totp-qr-code.js'
 import { messages } from './two-factor-steps.lang.js'
+import styles from './two-factor-steps.module.css'
 
 function totpSecret(totpURI: string) {
   return URL.parse(totpURI)?.searchParams.get('secret')
@@ -27,17 +31,20 @@ export function ScanStep({ totpURI, onNext, onCancel }: ScanStepProps) {
     <>
       <Dialog.Body>
         <div className={styles['wizardBody']}>
-          <p className={styles['emptyText']}>
+          <p className={layout['emptyText']}>
             <FormattedMessage defaultMessage="Scan this QR code with your preferred authenticator app (e.g. 1Password, Google Authenticator)." />
           </p>
           <div className={styles['qrWrapper']}>
             <TotpQrCode value={totpURI} />
           </div>
           {secret && (
-            <p className={styles['emptyText']}>
-              <FormattedMessage defaultMessage="Can’t scan? Enter this secret manually:" />{' '}
-              <code className={styles['secret']}>{secret}</code>
-            </p>
+            <CopyField
+              labelPosition="top"
+              label={
+                <FormattedMessage defaultMessage="Can’t scan? Enter this secret manually:" />
+              }
+              value={secret}
+            />
           )}
         </div>
       </Dialog.Body>
@@ -75,7 +82,7 @@ export function VerifyStep({
     <>
       <Dialog.Body>
         <div className={styles['wizardBody']}>
-          <p className={styles['emptyText']}>
+          <p className={layout['emptyText']}>
             <FormattedMessage defaultMessage="Enter the six-digit code from your authenticator app to confirm the setup." />
           </p>
           <Field
@@ -109,16 +116,16 @@ export function VerifyStep({
 
 interface DoneStepProps {
   backupCodes: string[]
-  onCopy: () => void
   onClose: () => void
 }
 
-export function DoneStep({ backupCodes, onCopy, onClose }: DoneStepProps) {
+export function DoneStep({ backupCodes, onClose }: DoneStepProps) {
+  const codes = useCallback(() => backupCodes.join('\n'), [backupCodes])
   return (
     <>
       <Dialog.Body>
         <div className={styles['wizardBody']}>
-          <p className={styles['emptyText']}>
+          <p className={layout['emptyText']}>
             <FormattedMessage defaultMessage="Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app." />
           </p>
           <ul className={styles['backupCodes']}>
@@ -129,9 +136,9 @@ export function DoneStep({ backupCodes, onCopy, onClose }: DoneStepProps) {
             ))}
           </ul>
           <div>
-            <Button type="button" variant="ghost" size="sm" onClick={onCopy}>
+            <CopyTextButton variant="ghost" size="sm" value={codes}>
               <FormattedMessage defaultMessage="Copy codes" />
-            </Button>
+            </CopyTextButton>
           </div>
         </div>
       </Dialog.Body>

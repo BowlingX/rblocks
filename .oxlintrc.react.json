@@ -1,0 +1,32 @@
+{
+  "jsPlugins": [
+    { "name": "react-doctor", "specifier": "oxlint-plugin-react-doctor" }
+  ],
+  "rules": {
+    "react-doctor/no-loading-flag-reset-outside-finally": "error",
+    "react-doctor/no-fetch-response-used-without-status-check": "error",
+    "react-doctor/react-router-require-root-error-boundary": "error",
+    "react-doctor/no-adjust-state-on-prop-change": "error",
+    "react-doctor/no-ref-current-in-render": "error",
+    "react-doctor/js-set-map-lookups": "error",
+    "react-doctor/js-hoist-intl": "error",
+    "react-doctor/no-pass-data-to-parent": "error",
+    "react-doctor/rendering-hydration-no-flicker": "error",
+    "react-doctor/no-impure-state-updater": "error",
+    "react-doctor/no-side-effect-in-state-updater-function": "error",
+    "react-doctor/rendering-conditional-render": "error",
+    "react-doctor/no-derived-state": "error",
+    "react-doctor/no-unguarded-numeric-input-parse": "error",
+    "react-doctor/no-pass-live-state-to-parent": "error",
+    "react-doctor/no-giant-component": "error",
+    "react-doctor/no-high-complexity-react-function": "error",
+    "react-doctor/only-export-components": "error",
+    "react-doctor/react-router-no-router-in-render": "error",
+    "react-doctor/no-flush-sync": "error",
+    "react-doctor/no-uncontrolled-input": "error",
+    "react-doctor/no-set-state-after-await-in-effect": "error",
+    "react-doctor/tanstack-virtual-measure-element-requires-data-index": "error",
+    "react-doctor/no-initialize-state": "error",
+    "react-doctor/no-prop-callback-in-render": "error"
+  }
+}

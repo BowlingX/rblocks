@@ -34,7 +34,10 @@ import {
   useEditorInstanceId,
   useEditorStoreApi,
 } from '@rblocks/core/editor'
-import { useRegisterEditorApi } from '@rblocks/core/editor/canvas-controls'
+import {
+  useRegisterEditorApi,
+  useRegisterRenderError,
+} from '@rblocks/core/editor/canvas-controls'
 import { useCanvasControls } from '@rblocks/core/ui/canvas'
 import { makeYDoc } from '@rblocks/core/yjs'
 import { createPortal } from 'react-dom'
@@ -74,12 +77,14 @@ function ExampleRenderer<T extends SchemaRegistry>({
   registry,
 }: ExampleRendererProps<T>) {
   const registerEditorApi = useRegisterEditorApi()
+  const registerRenderError = useRegisterRenderError()
   return (
     <PageRenderer
       doc={doc}
       registry={registry}
       editorMode
       registerEditorApi={registerEditorApi}
+      registerRenderError={registerRenderError}
     />
   )
 }
@@ -185,6 +190,7 @@ export function CanvasExample<T extends SchemaRegistry>({
       registry: deriveSchemaRegistry(registry),
     })
     const firstType = Object.keys(registry)[0] as keyof T & string
+    // oxlint-disable-next-line react-doctor/no-prop-callback-in-render -- runs once in the lazy state initializer to seed the new document
     if (seed) seed(pageDoc)
     else pageDoc.addNode('root', firstType)
     pageDoc.undoManager.clear()

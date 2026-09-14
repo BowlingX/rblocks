@@ -8,9 +8,10 @@ import { makePgService } from 'postgraphile/adaptors/pg'
 import { defaultMaskError } from 'postgraphile/grafserv'
 import { PostGraphileAmberPreset } from 'postgraphile/presets/amber'
 
+import type { AppAuthInstance } from '../lib/auth.js'
+
 import { config } from '../config.js'
 import { resolveAllowedOrigin } from '../lib/allowed-host.js'
-import { auth } from '../lib/auth.js'
 import {
   FORBIDDEN_CODE,
   FORBIDDEN_MESSAGE,
@@ -25,6 +26,7 @@ import {
   INVALID_BEARER_MESSAGE,
   sessionPgSettings,
 } from './pg-settings.js'
+import { AdminPlugin } from './plugins/admin/index.js'
 import { AssetDeliveryPlugin } from './plugins/assets/delivery.js'
 import { AssetExifPlugin } from './plugins/assets/exif.js'
 import { AssetsPlugin } from './plugins/assets/index.js'
@@ -36,8 +38,6 @@ import { SubscriptionsPlugin } from './plugins/subscriptions.js'
 import { TsvectorCodecPlugin } from './plugins/tsvector-codec.js'
 import 'postgraphile/grafserv/hono/v4'
 import 'postgraphile/grafserv/node'
-
-import { pool } from './pool.js'
 
 interface PgLikeError {
   code?: string
@@ -107,8 +107,6 @@ function maskError(error: GraphQLError) {
   return defaultMaskError(error)
 }
 
-type AuthApi = (typeof auth)['api']
-
 function getHeaders(requestContext: Partial<Grafast.RequestContext>) {
   const honoHeaders = requestContext.honov4?.ctx?.req.raw.headers
   if (honoHeaders) return honoHeaders
@@ -133,9 +131,12 @@ function getRequestOrigin(
   return resolveAllowedOrigin(headers, rawUrl ?? undefined)
 }
 
-export function createPreset<
-  A extends { api: Pick<AuthApi, 'getSession' | 'getJwks'> },
->(pgPool: Pool, authInstance: A): GraphileConfig.Preset {
+export function createPreset(
+  pgPool: Pool,
+  authInstance: AppAuthInstance,
+  authDbPool: Pool,
+): GraphileConfig.Preset {
+  const admin = { auth: authInstance, authPool: authDbPool }
   return {
     extends: [PostGraphileAmberPreset, PgSimplifyInflectionPreset],
     plugins: [
@@ -148,6 +149,7 @@ export function createPreset<
       AssetDeliveryPlugin,
       AssetResolveDeliveryPlugin,
       AssetExifPlugin,
+      AdminPlugin,
     ],
     pgServices: [
       makePgService({
@@ -168,21 +170,17 @@ export function createPreset<
       explain: config.GRAPHILE_ENV === 'development',
       async context(requestContext, args) {
         const headers = getHeaders(requestContext)
-        if (!headers) {
-          return { pgSettings: args.contextValue?.pgSettings }
-        }
+        if (!headers) return admin
         const requestOrigin = getRequestOrigin(requestContext, headers)
         const basePg = args.contextValue?.pgSettings
         const settings =
           (await sessionPgSettings(headers, authInstance, basePg)) ??
           (await bearerPgSettings(headers, authInstance, basePg, pgPool))
-        if (settings) return { pgSettings: settings, requestOrigin }
+        if (settings) return { pgSettings: settings, requestOrigin, ...admin }
 
         if (hasSessionCookie(headers)) throw new UnauthenticatedError()
-        return { pgSettings: anonPgSettings(basePg), requestOrigin }
+        return { pgSettings: anonPgSettings(basePg), requestOrigin, ...admin }
       },
     },
   }
 }
-
-export const preset = createPreset(pool, auth)

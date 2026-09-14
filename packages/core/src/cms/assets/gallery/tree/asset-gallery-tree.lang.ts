@@ -6,4 +6,9 @@ export const messages = defineMessages({
   emptyFolders: { defaultMessage: 'Could not load folders.' },
   renameFolder: { defaultMessage: 'Rename' },
   deleteFolder: { defaultMessage: 'Delete' },
+  confirmDeleteTitle: { defaultMessage: 'Delete folder {name}?' },
+  confirmDeleteDescription: {
+    defaultMessage:
+      'Its subfolders are removed and assets no longer referenced elsewhere are deleted.',
+  },
 })

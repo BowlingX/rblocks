@@ -5,11 +5,26 @@
   "4aG21d": {
     "defaultMessage": "Hi {userName},"
   },
+  "AsK+BI": {
+    "defaultMessage": "If you were not expecting this invitation, you can safely ignore this email."
+  },
+  "AypQLV": {
+    "defaultMessage": "An administrator created an account for you. Sign in with your organisation account to get started."
+  },
   "QTtE06": {
     "defaultMessage": "Confirm your email change to {newEmail}"
   },
+  "S8t8vu": {
+    "defaultMessage": "Set up your account"
+  },
+  "SQJto2": {
+    "defaultMessage": "Sign in"
+  },
   "UCzEkw": {
     "defaultMessage": "If you didn’t request a password reset, you can safely ignore this email — your password stays unchanged."
+  },
+  "UdEBq8": {
+    "defaultMessage": "An administrator created an account for you. Click the button below to choose a password. This link expires in {days, plural, one {# day} other {# days}}."
   },
   "XZGh6y": {
     "defaultMessage": "If you didn’t request this, you can safely ignore this email."
@@ -22,6 +37,9 @@
   },
   "bzob3U": {
     "defaultMessage": "Click the button below to verify this email address for your account."
+  },
+  "fCfvNb": {
+    "defaultMessage": "You have been invited to {appName}"
   },
   "h0iLxp": {
     "defaultMessage": "Approve changing your email to {newEmail}"

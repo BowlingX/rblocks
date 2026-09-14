@@ -15,7 +15,7 @@ type SlideshowEditorApi = {
   previousSlide(): void
 }
 
-export const slideshowSchema = defineComponent({
+const slideshowSchema = defineComponent({
   type: 'slideshow',
   displayLabel: 'Slideshow',
   defaultValues: () => ({ autoplay: true, interval: 4 }),
@@ -51,11 +51,7 @@ const SLIDES = [
   { title: 'Reef', gradient: 'from-emerald-400 to-cyan-500' },
 ]
 
-export function Slideshow({
-  autoplay,
-  interval,
-  editorApiRef,
-}: SlideshowProps) {
+function Slideshow({ autoplay, interval, editorApiRef }: SlideshowProps) {
   const [index, setIndex] = useState(0)
 
   const nextSlide = useCallback(
@@ -109,4 +105,8 @@ export function Slideshow({
       </div>
     </section>
   )
+}
+
+export const slideshowRegistry = {
+  slideshow: { schema: slideshowSchema, component: Slideshow },
 }

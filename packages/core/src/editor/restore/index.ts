@@ -1,9 +1,12 @@
-export { RestoreActionButton } from './restore-action-button.js'
 export {
   type RestoreConflict,
   RestoreConflictDialog,
 } from './restore-conflict-dialog.js'
 export { RestoreDeletedDialog } from './restore-deleted-dialog.js'
+export {
+  restoreActionsColumn,
+  restoreConfirmCopy,
+} from './restore-row-action.js'
 export { RestoreGridDialog } from './restore-grid-dialog.js'
 export {
   type VariantRestoreConflict,

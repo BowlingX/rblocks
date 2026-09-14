@@ -11,6 +11,7 @@ import {
   throwFolderCreateError,
   useNextOrderIndex,
 } from '#cms/tree-core'
+import { slugifyOrRandom } from '#editor/create-node/slugify.js'
 
 import {
   AddAssetFolderMutation,
@@ -28,7 +29,6 @@ function readRows(data: unknown): AssetTreeRow[] {
 
 interface CreateAssetFolderInput {
   name: string
-  slug: string
   parentId?: string | null
 }
 
@@ -51,7 +51,7 @@ export function useCreateAssetFolder() {
       const result = await addFolderMutation({
         variables: {
           parentId,
-          slug: input.slug,
+          slug: slugifyOrRandom(input.name),
           name: input.name,
           orderIndex: nextOrderIndex(parentId),
         },

@@ -8,6 +8,7 @@ const ASSET_READ_SCOPE = scopeForPermission('asset_read')
 
 export const CONTENT_WRITE_SCOPE = scopeForPermission('content_write')
 export const ASSET_WRITE_SCOPE = scopeForPermission('asset_write')
+export const USER_MANAGE_SCOPE = scopeForPermission('user_manage')
 
 /**
  * The endpoint gate (AND). Read scopes only, so a token without the write ones still connects;
@@ -27,5 +28,6 @@ export const MCP_SUPPORTED_SCOPES: readonly string[] = [
   CONTENT_WRITE_SCOPE,
   ASSET_READ_SCOPE,
   ASSET_WRITE_SCOPE,
+  USER_MANAGE_SCOPE,
   OFFLINE_ACCESS_SCOPE,
 ]

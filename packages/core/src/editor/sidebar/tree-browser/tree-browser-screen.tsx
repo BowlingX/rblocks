@@ -4,8 +4,11 @@ import { type ReactNode, useCallback } from 'react'
 
 import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
+import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
+
 import { type NestingPolicy } from './nesting-policy.js'
 import { TreeBrowserPanel } from './tree-browser-panel.js'
+import { messages } from './tree-browser.lang.js'
 import { TreeNodeActions } from './tree-node-actions.js'
 import {
   type TreeController,
@@ -13,6 +16,13 @@ import {
 } from './use-tree-browser-view.js'
 import { useTreeHistory } from './use-tree-history.js'
 import { useTreeNodeLabel } from './use-tree-node-label.js'
+
+const DELETE_COPY: ConfirmCopy = {
+  title: messages.confirmDeleteTitle,
+  description: messages.confirmDeleteDescription,
+  action: messages.deleteNode,
+  destructive: true,
+}
 
 interface TreeBrowserScreenProps<
   TNode extends TreeNode & {
@@ -65,20 +75,27 @@ export function TreeBrowserScreen<
 
   const { openHistory, dialog } = useTreeHistory(tree.dataSource)
   const nodeLabel = useTreeNodeLabel()
+  const { dataSource } = tree
+  const deleteConfirm = useConfirmAction(
+    DELETE_COPY,
+    handleDelete,
+    (nodeId) => {
+      const node = dataSource?.getNode(nodeId)
+      return { name: node ? nodeLabel(node) : undefined }
+    },
+  )
+  const { request: requestDelete } = deleteConfirm
 
   const renderNodeActions = useCallback(
-    (nodeId: string) => {
-      const node = tree.dataSource?.getNode(nodeId)
-      return (
-        <TreeNodeActions
-          nodeId={nodeId}
-          node={node}
-          onDelete={handleDelete}
-          onHistory={withHistory ? openHistory : undefined}
-        />
-      )
-    },
-    [tree.dataSource, handleDelete, withHistory, openHistory],
+    (nodeId: string) => (
+      <TreeNodeActions
+        nodeId={nodeId}
+        node={dataSource?.getNode(nodeId)}
+        onDelete={requestDelete}
+        onHistory={withHistory ? openHistory : undefined}
+      />
+    ),
+    [dataSource, requestDelete, withHistory, openHistory],
   )
 
   return (
@@ -94,7 +111,12 @@ export function TreeBrowserScreen<
       onDragEnd={onDragEnd}
       renderNodeActions={renderNodeActions}
       emptyMessage={emptyMessage}
-      extraChildren={withHistory ? dialog : undefined}
+      extraChildren={
+        <>
+          {withHistory ? dialog : null}
+          <Dialog.Confirm {...deleteConfirm.dialog} />
+        </>
+      }
     />
   )
 }

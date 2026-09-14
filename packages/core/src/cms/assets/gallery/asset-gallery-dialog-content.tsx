@@ -10,6 +10,7 @@ import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import type { RowSelectionState } from '#ui/data-grid'
 
 import { Button } from '#ui/button'
+import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
 import { useToast } from '#ui/toast'
 
 import type {
@@ -20,17 +21,29 @@ import type { AssetGalleryUpload } from './gallery-upload-row.js'
 
 import { AssetUploadConfigQuery } from '../upload/operations.js'
 import { AssetGalleryBrowser } from './asset-gallery-browser.js'
+import styles from './asset-gallery-dialog-content.module.css'
 import { messages } from './asset-gallery-dialog.lang.js'
 import { AssetGalleryUploadScope } from './asset-gallery-upload-scope.js'
 import { AssetEditDialog } from './edit/asset-edit-dialog.js'
 import { makeIsSelectable } from './gallery-selection.js'
 import { DEFAULT_GALLERY_SORT } from './gallery-state.js'
-import styles from './styles.module.css'
+import { itemLabel } from './grid/rows.js'
 import { useAssetGalleryItems } from './use-asset-gallery-items.js'
 import { useAssetGalleryRefresh } from './use-asset-gallery-refresh.js'
 import { useAssetGalleryState } from './use-asset-gallery-state.js'
 import { useDeleteAssetNode } from './use-delete-asset-node.js'
 import { useMoveAssetToFolder } from './use-move-asset-to-folder.js'
+
+const DELETE_COPY: ConfirmCopy = {
+  title: messages.confirmDeleteTitle,
+  description: messages.confirmDeleteDescription,
+  action: messages.deleteAsset,
+  destructive: true,
+}
+
+const deleteValues = (item: AssetGalleryItemFragment) => ({
+  name: itemLabel(item),
+})
 
 export interface AssetGalleryDialogContentProps {
   subscribeToChanges?: boolean
@@ -121,9 +134,14 @@ export function AssetGalleryDialogContent({
     setEditOpen(true)
   }, [])
 
-  const handleDeleteAsset = useCallback(
+  const deleteConfirmed = useCallback(
     (item: AssetGalleryItemFragment) => deleteAsset(item.rowId),
     [deleteAsset],
+  )
+  const deleteConfirm = useConfirmAction(
+    DELETE_COPY,
+    deleteConfirmed,
+    deleteValues,
   )
 
   const pickerMaxSelectable = picker?.maxSelectable
@@ -216,7 +234,7 @@ export function AssetGalleryDialogContent({
         onLoadMore={loadMore}
         onDropAsset={moveAsset}
         onEditAsset={picker ? undefined : openEdit}
-        onDeleteAsset={effectiveReadOnly ? undefined : handleDeleteAsset}
+        onDeleteAsset={effectiveReadOnly ? undefined : deleteConfirm.request}
         onActivateAsset={activateAsset}
         selection={selection}
         readOnly={effectiveReadOnly}
@@ -254,7 +272,7 @@ export function AssetGalleryDialogContent({
       activateAsset,
       selection,
       effectiveReadOnly,
-      handleDeleteAsset,
+      deleteConfirm.request,
       intl,
     ],
   )
@@ -308,6 +326,7 @@ export function AssetGalleryDialogContent({
         onOpenChange={setEditOpen}
         readOnly={effectiveReadOnly}
       />
+      <Dialog.Confirm {...deleteConfirm.dialog} />
     </>
   )
 }

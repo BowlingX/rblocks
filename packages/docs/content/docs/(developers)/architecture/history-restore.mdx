@@ -14,15 +14,16 @@ Applying a publish overwrites the published mirror, but nothing is lost silently
 | `deleted_subtree_snapshot` (published subtree incl. baseline published data; feeds the `deletedNode` field) | `publish_operation`                  | When a `delete` op applies                                       |
 | Audit record with op counts, tree-change buckets, and before/after content diffs                            | `audit_log` + `audit_publish_detail` | Once per finished publish (`PUBLISH_APPLIED` / `PUBLISH_FAILED`) |
 
-The roads back are all `security definer` functions requiring `content_write`, except `orphaned_documents()`, which needs only `content_read`:
+The roads back are all `security definer` functions requiring `content_write` (`asset_write` for assets), except `orphaned_documents()`, which needs only `content_read` (`asset_read` for asset rows):
 
-| You need                                       | Function                                                       | Source of truth                                            |
-| ---------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------- |
-| A previously published content version         | `restore_document_content(historyId, variantId?)`              | A `'publish'` history row                                  |
-| To undo an applied move / rename / metadata op | `revert_publish_operation` / `revert_symbol_publish_operation` | The op's `before_tree_state`                               |
-| A deleted page or symbol node back             | `restore_deleted_tree_node` / `restore_deleted_symbol_node`    | Recorded publish ops (delete state or folded add payload)  |
-| A deleted template node back                   | `restore_deleted_template_node`                                | The `TEMPLATE_DELETED` audit row (templates never publish) |
-| To find a deleted document at all              | `orphaned_documents()`                                         | Publish ops + the audit log                                |
+| You need                                       | Function                                                       | Source of truth                                           |
+| ---------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- |
+| A previously published content version         | `restore_document_content(historyId, variantId?)`              | A `'publish'` history row                                 |
+| To undo an applied move / rename / metadata op | `revert_publish_operation` / `revert_symbol_publish_operation` | The op's `before_tree_state`                              |
+| A deleted page or symbol node or folder back   | `restore_deleted_tree_node` / `restore_deleted_symbol_node`    | Recorded publish ops (delete state or folded add payload) |
+| A deleted template node or folder back         | `restore_deleted_template_node`                                | `TEMPLATE_DELETED` audit rows (templates never publish)   |
+| A deleted asset node or folder back            | `restore_deleted_asset_node`                                   | `ASSET_DELETED` audit rows (assets never publish)         |
+| To find a deleted item at all                  | `orphaned_documents(trees?)`                                   | Publish ops + the audit log                               |
 
 ## Publish history rows
 
@@ -62,24 +63,25 @@ Ops whose `before_tree_state` was never captured, and other op kinds, raise an e
 
 ## Restoring deleted nodes
 
-`restore_deleted_tree_node(nodeId, targetParentId?, newSlug?, restoreToRoot?)` and its symbol counterpart rebuild a deleted node and its subtree from recorded publish ops.
+`restore_deleted_tree_node(nodeId, targetParentId?, newSlug?, restoreToRoot?, newName?)` and its symbol, template and asset counterparts rebuild a deleted node and its subtree. All four share one engine, `restore_deleted_node_impl`, which derives the table and the required permission (`asset_write` for assets) from the tree kind; the source of the restore manifest and the publish-queue handling differ per tree.
 
-The restore manifest is assembled parents-first: per node, the most recent `delete` op's `expected_prior_state`, else the (skipped) `add` op's payload. Both carry the node's final shape, because the add+delete cancel path folds intervening edits onto that payload. Rows are re-created with their **original ids** and surviving soft-deleted documents are un-deleted.
+The manifest (`restore_manifest`) is assembled parents-first from `restore_sources(tree)`: for pages and symbols the newest add/delete publish op per node (a delete's `expected_prior_state`, else the skipped `add` op's payload, onto which the add+delete cancel path folds the final state); for templates and assets the newest `*_DELETED` audit row per node. The closure follows recorded `parent_id`s down from the requested node, but only into nodes that were deleted together with it (same deletion timestamp): a cascade-deleted folder restores as a unit, while a child trashed on its own earlier stays in the trash. A trail guard stops parent cycles left behind by restore + move + delete sequences. Rows are re-created with their **original ids**; the trees' re-link triggers clear the soft-delete marker of the surviving documents and assets.
 
-- `targetParentId` re-homes the root when its original parent no longer exists, `newSlug` resolves slug collisions, `restoreToRoot` re-homes at the top level.
+Which op is "newest" is decided structurally, not by timestamps: the newest publish wins, and within one publish a delete op is the truth unless a restore skipped it, in which case the add op carries the final state.
+
+- `targetParentId` re-homes the root when its original parent no longer exists, `newSlug` resolves slug collisions, `newName` resolves folder-name collisions (page folders have no slug), `restoreToRoot` re-homes at the top level. A missing parent raises a `foreign_key_violation` that the client maps to a location picker.
 - Symbol restores explicitly re-queue `publish_content` for the baseline variant: publishing the deletion cleared the symbol's published data, and symbol inserts do not auto-queue content (see [Publish flow](/architecture/publish-flow)).
-- Any still-pending `delete` op for a restored node is marked `skipped` (`superseded by restore`) so the draft cannot re-delete it.
+- Any still-pending `delete` op for a restored page or symbol node is marked `skipped` (`superseded by restore`) so the draft cannot re-delete it. Template and asset restores never touch the draft publish.
+- Asset leaves are re-linked only while the asset is still `ready`; assets the retention worker has already purged are skipped when their folder is restored.
 - Fallback for document pages with no recorded op: the surviving `published_tree` mirror row.
 
 The publish queue UI exposes this per `delete` op: a pending deletion can be restored directly from the ops grid before it is ever submitted.
 
-`restore_deleted_template_node(nodeId, targetParentId?, newSlug?)` works differently: templates never publish, so it rebuilds the node from the most recent `TEMPLATE_DELETED` audit entry instead.
-
 ## Orphaned documents
 
-`orphaned_documents()` lists soft-deleted documents together with their last-known identity (name, slug path, tree, deleting user, original parent) for the restore UI. Document and symbol orphans are reconstructed from publish operations; template orphans come from the deletion audit log. The returned `nodeId` is the original tree-node id: exactly the handle the `restore_deleted_*_node` functions take.
+`orphaned_documents(trees?)` lists every restorable item together with its last-known identity (name, slug path, tree, deleting user, original parent, `nodeType`) for the trash UI: soft-deleted documents and assets plus deleted folders of all four trees. Page and symbol rows are reconstructed from publish operations; template and asset rows come from the deletion audit log. Restored items drop out of the list, and `trees` limits it to the given trees (the asset gallery shows only asset rows). A document soft-deleted outside a user session has no recorded op; it is still listed, without a `nodeId`, so it cannot be restored from the trash. The returned `nodeId` is the original tree-node id: exactly the handle the `restore_deleted_*_node` functions take. Folder rows carry no `documentId`; page folders also carry no slug path.
 
-Soft deletion itself removes no history rows; only a hard delete cascades them away (`on delete cascade`). Soft-deleted orphans keep their publish history, subject to the same [retention pruning](#retention) as every document.
+Soft deletion itself removes no history rows; only a hard delete cascades them away (`on delete cascade`). Soft-deleted orphans keep their publish history, subject to the same [retention pruning](#retention) as every document. Asset rows stay listed until the [retention purge](/architecture/database/assets#soft-delete-restore-and-retention-purge) removes the asset.
 
 ## The audit record
 

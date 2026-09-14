@@ -1,0 +1,7 @@
+@layer blocks.components {
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--blocks-spacing-sm);
+  }
+}

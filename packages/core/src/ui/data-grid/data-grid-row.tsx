@@ -7,6 +7,7 @@ import { cx } from 'cva'
 import type { Row, RowData } from './table-features.js'
 
 import { DataGridCell } from './data-grid-cell.js'
+import { EdgeFade } from './edge-fade.js'
 import { isRowEffectivelySelected } from './parent-selection.js'
 import styles from './styles.module.css'
 
@@ -47,9 +48,11 @@ export function DataGridRow<TData extends RowData>({
       aria-selected={row.getCanSelect() ? isSelected : undefined}
       data-selected={isSelected || undefined}
     >
+      <EdgeFade edge="start" />
       {row.getAllCells().map((cell) => (
         <DataGridCell key={cell.id} cell={cell} />
       ))}
+      <EdgeFade edge="end" />
     </tr>
   )
 }

@@ -1,9 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
-
 import { useCreateTemplateFolder } from '#cms/template-tree'
-import { slugify } from '#editor/create-node'
 import {
   CreateFolderFormBase,
   type CreateNodeFormProps,
@@ -15,24 +12,14 @@ export interface CreateTemplateFolderResult {
   templateTreeRowId: string
 }
 
-export function CreateTemplateFolderForm({
-  parentId,
-  onCreated,
-  onCancel,
-}: CreateNodeFormProps<CreateTemplateFolderResult>) {
-  const createFolder = useCreateTemplateFolder()
-  const handleCreate = useCallback(
-    (input: { name: string; parentId: string | null }) =>
-      createFolder({ ...input, slug: slugify(input.name) }),
-    [createFolder],
-  )
-
+export function CreateTemplateFolderForm(
+  props: CreateNodeFormProps<CreateTemplateFolderResult>,
+) {
+  const onCreate = useCreateTemplateFolder()
   return (
     <CreateFolderFormBase<CreateTemplateFolderResult>
-      parentId={parentId}
-      onCreated={onCreated}
-      onCancel={onCancel}
-      onCreate={handleCreate}
+      {...props}
+      onCreate={onCreate}
       messages={messages}
     />
   )

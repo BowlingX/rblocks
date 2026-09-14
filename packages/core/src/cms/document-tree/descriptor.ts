@@ -1,6 +1,16 @@
 import type { DocumentTreeRowFragment as DocumentTreeRow } from '#gql/graphql.js'
 
-import { findNode, type TreeDescriptor, type TreeRows } from '#cms/tree-core'
+import {
+  deleteVariables,
+  findNode,
+  moveVariables,
+  type OptimisticRowFields,
+  renameVariables,
+  reorderVariables,
+  type TreeDescriptor,
+  treeRowBase,
+  type TreeRows,
+} from '#cms/tree-core'
 import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
 
 import {
@@ -39,39 +49,18 @@ function maskRow<T extends DocumentTreeRow>(row: T) {
     : Extract<DocumentTreeRowRef, { __typename?: 'PageNode' }>
 }
 
-function buildOptimisticRow(fields: {
-  rowId: string
-  parentId: string | null
-  slug: string
-  slugPath: string | null
-  orderIndex: string
-  sortPath: string
-  name: string
-  nodeType: string
-  type: string | null
-  documentId: string | null
-}) {
+function buildOptimisticRow(fields: OptimisticRowFields) {
   if (fields.nodeType === 'folder') {
     return maskRow({
       __typename: 'DocumentFolder',
-      rowId: fields.rowId,
-      parentId: fields.parentId,
-      slug: fields.slug,
-      orderIndex: fields.orderIndex,
-      sortPath: fields.sortPath,
-      name: fields.name,
+      ...treeRowBase(fields),
       nodeType: 'folder',
     })
   }
   return maskRow({
     __typename: 'PageNode',
-    rowId: fields.rowId,
-    parentId: fields.parentId,
-    slug: fields.slug,
+    ...treeRowBase(fields),
     slugPath: fields.slugPath,
-    orderIndex: fields.orderIndex,
-    sortPath: fields.sortPath,
-    name: fields.name,
     type: fields.type,
     documentId: fields.documentId,
     nodeType: 'document',
@@ -149,29 +138,22 @@ export const documentTreeDescriptor: TreeDescriptor<
   }),
   readAddedRow: (data) =>
     (data?.addTreeNode?.result ?? null) as unknown as DocumentTreeRow | null,
-  buildMoveVariables: (nodeId, newParentId, newOrderIndex) => ({
-    nodeId,
-    newParentId,
-    newOrderIndex,
-  }),
+  buildMoveVariables: moveVariables,
   buildMoveOptimistic: (fields) => ({
     moveTreeNode: {
       __typename: 'MoveTreeNodePayload',
       result: buildOptimisticRow(fields),
     },
   }),
-  buildReorderVariables: (nodeId, newOrderIndex) => ({
-    nodeId,
-    newOrderIndex,
-  }),
-  buildDeleteVariables: (nodeId) => ({ nodeId }),
+  buildReorderVariables: reorderVariables,
+  buildDeleteVariables: deleteVariables,
   buildDeleteOptimistic: (nodeId) => ({
     deleteTreeNode: {
       __typename: 'DeleteTreeNodePayload',
       result: nodeId,
     },
   }),
-  buildRenameVariables: (nodeId, name) => ({ rowId: nodeId, name }),
+  buildRenameVariables: renameVariables,
   buildRenameOptimistic: (row, name) => ({
     renameTreeNodeName: {
       __typename: 'RenameTreeNodeNamePayload',

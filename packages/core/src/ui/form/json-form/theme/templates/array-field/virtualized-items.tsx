@@ -103,7 +103,7 @@ export function VirtualizedSortableItems({
           const id = itemIds[index] ?? ''
           return (
             <VirtualizedRow
-              key={id || index}
+              key={id}
               index={index}
               start={start}
               isFirst={index === 0}

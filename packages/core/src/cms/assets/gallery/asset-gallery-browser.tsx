@@ -11,10 +11,10 @@ import type {
 } from './gallery-state.js'
 import type { AssetGalleryUpload } from './gallery-upload-row.js'
 
+import styles from './asset-gallery-browser.module.css'
 import { AssetGalleryToolbar } from './asset-gallery-toolbar.js'
 import { GalleryGridSection } from './gallery-grid-section.js'
 import { hasActiveUploads } from './gallery-upload-row.js'
-import styles from './styles.module.css'
 import { AssetGalleryTree } from './tree/asset-gallery-tree.js'
 
 export interface AssetGalleryBrowserProps {

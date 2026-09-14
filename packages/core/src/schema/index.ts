@@ -52,7 +52,6 @@ export {
   PROSEMIRROR_NODE_SCHEMA_ID,
   proseMirrorMarkSchema,
   proseMirrorNodeSchema,
-  yjsRichTextHandler,
 } from './prosemirror.js'
 export { cms, registerCmsMeta } from './registry.js'
 export type {
@@ -131,4 +130,5 @@ export type {
   TextFieldMeta,
   UnionFieldMeta,
   YjsFieldHandler,
+  YjsFieldType,
 } from './types.js'

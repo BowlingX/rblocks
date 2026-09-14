@@ -50,7 +50,7 @@
     padding-inline-end: 2rem;
   }
 
-  /* Wrapper for adornments and clearable inputs */
+  /* fallow-ignore-next-line css-duplicate-block -- shares a wrapper layout with the color picker by coincidence; consolidating would couple two unrelated components */
   .inputWrapper {
     position: relative;
     display: flex;
@@ -58,10 +58,10 @@
     width: 100%;
   }
 
-  /* Start adornment element (e.g., search icon) */
-  .startAdornment {
+  /* Adornments: icons sitting inside the field at either edge */
+  .startAdornment,
+  .endAdornment {
     position: absolute;
-    inset-inline-start: 0.625rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -74,32 +74,30 @@
     }
   }
 
-  /* End adornment element (e.g., validation icon) */
-  .endAdornment {
-    position: absolute;
-    inset-inline-end: 0.625rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--blocks-muted-foreground);
-    pointer-events: none;
+  .startAdornment {
+    inset-inline-start: 0.625rem;
+  }
 
-    & > svg {
-      width: 1rem;
-      height: 1rem;
-    }
+  .endAdornment {
+    inset-inline-end: 0.625rem;
   }
 }
 
 @layer blocks.modifiers {
-  .clearButton {
+  .clearButton,
+  .endAction {
     position: absolute;
     inset-inline-end: 0.375rem;
   }
 
+  .endAction {
+    display: flex;
+    align-items: center;
+  }
+
   /* When there's both a clear button and an end adornment, position clear button before it */
   /* fallow-ignore-next-line css-selector-complexity -- extra room only when both the clear button and an adornment are present */
-  .inputWrapper:has(.clearButton):has(.endAdornment) {
+  .inputWrapper:has(.clearButton):has(.endAdornment, .endAction) {
     .clearButton {
       inset-inline-end: 2rem;
     }

@@ -1,0 +1,257 @@
+'use client'
+
+import { useMemo } from 'react'
+
+import {
+  Ban,
+  KeyRound,
+  LogOut,
+  Mail,
+  MailX,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react'
+import { type IntlShape, useIntl } from 'react-intl'
+
+import type { ManagedUserRowFragment } from '#gql/graphql.js'
+import type { CellContext, RowAction, SortingState } from '#ui/data-grid'
+
+import { Badge } from '#ui/badge'
+import {
+  DataGrid,
+  createActionsColumn,
+  createDataGridColumns,
+  createUserColumn,
+} from '#ui/data-grid'
+
+import layout from '../admin-layout.module.css'
+import { BadgeList } from '../badge-list.js'
+import { DateCell } from '../date-cell.js'
+import {
+  isPendingInvite,
+  roleMessages,
+  statusMessages,
+  statusVariants,
+} from './user-status.js'
+import { messages } from './users.lang.js'
+
+export interface UserRowHandlers {
+  onChangeRole: (user: ManagedUserRowFragment) => void
+  onBan: (user: ManagedUserRowFragment) => void
+  onUnban: (user: ManagedUserRowFragment) => void
+  onRevokeSessions: (user: ManagedUserRowFragment) => void
+  onResendInvite: (user: ManagedUserRowFragment) => void
+  onRevokeInvite: (user: ManagedUserRowFragment) => void
+  onDelete: (user: ManagedUserRowFragment) => void
+}
+
+export interface UsersGridProps {
+  users: readonly ManagedUserRowFragment[]
+  handlers: UserRowHandlers
+  /** The signed-in admin; their own row offers no self-targeting actions. */
+  currentUserId: string | null
+  loading: boolean
+  loadingMore: boolean
+  hasNextPage: boolean
+  onLoadMore: () => void
+  sorting: SortingState
+  onSortingChange: (sorting: SortingState) => void
+}
+
+type Cell = CellContext<ManagedUserRowFragment, unknown>
+
+const ESTIMATE_ROW_SIZE = 56
+
+function RoleCell({ row }: Cell) {
+  const intl = useIntl()
+  const { role } = row.original
+  if (!role) return null
+  return (
+    <Badge variant={role === 'admin' ? 'info' : 'neutral'}>
+      {intl.formatMessage(roleMessages[role])}
+    </Badge>
+  )
+}
+
+function StatusCell({ row }: Cell) {
+  const intl = useIntl()
+  const { status, banReason } = row.original
+  if (!status) return null
+  return (
+    <Badge
+      variant={statusVariants[status]}
+      solid={status === 'banned'}
+      title={banReason ?? undefined}
+    >
+      {intl.formatMessage(statusMessages[status])}
+    </Badge>
+  )
+}
+
+function ProvidersCell({ row }: Cell) {
+  const intl = useIntl()
+  const { linkedProviderIds, hasPassword } = row.original
+  const values = useMemo(() => {
+    const providers = (linkedProviderIds ?? []).filter(
+      (id): id is string => id !== null,
+    )
+    return hasPassword
+      ? [intl.formatMessage(messages.password), ...providers]
+      : providers
+  }, [linkedProviderIds, hasPassword, intl])
+  return <BadgeList values={values} />
+}
+
+function rowActions(
+  user: ManagedUserRowFragment,
+  self: boolean,
+  handlers: UserRowHandlers,
+  intl: IntlShape,
+): RowAction[] {
+  if (self) return []
+  const changeRole: RowAction = {
+    id: 'role',
+    label: intl.formatMessage(messages.actionChangeRole),
+    icon: <ShieldCheck />,
+    onSelect: () => handlers.onChangeRole(user),
+  }
+  if (isPendingInvite(user)) {
+    return [
+      changeRole,
+      {
+        id: 'resend',
+        label: intl.formatMessage(messages.actionResendInvite),
+        icon: <Mail />,
+        onSelect: () => handlers.onResendInvite(user),
+      },
+      {
+        id: 'revoke-invite',
+        label: intl.formatMessage(messages.actionRevokeInvite),
+        icon: <MailX />,
+        tone: 'destructive',
+        onSelect: () => handlers.onRevokeInvite(user),
+      },
+    ]
+  }
+  return [
+    changeRole,
+    {
+      id: 'sessions',
+      label: intl.formatMessage(messages.actionRevokeSessions),
+      icon: <LogOut />,
+      onSelect: () => handlers.onRevokeSessions(user),
+    },
+    user.banned
+      ? {
+          id: 'unban',
+          label: intl.formatMessage(messages.actionUnban),
+          icon: <KeyRound />,
+          onSelect: () => handlers.onUnban(user),
+        }
+      : {
+          id: 'ban',
+          label: intl.formatMessage(messages.actionBan),
+          icon: <Ban />,
+          tone: 'destructive',
+          onSelect: () => handlers.onBan(user),
+        },
+    {
+      id: 'delete',
+      label: intl.formatMessage(messages.actionDelete),
+      icon: <Trash2 />,
+      tone: 'destructive',
+      onSelect: () => handlers.onDelete(user),
+    },
+  ]
+}
+
+const rowId = (user: ManagedUserRowFragment) => user.rowId
+
+export function UsersGrid({
+  users,
+  currentUserId,
+  loading,
+  loadingMore,
+  hasNextPage,
+  onLoadMore,
+  sorting,
+  onSortingChange,
+  handlers,
+}: UsersGridProps) {
+  const intl = useIntl()
+
+  const columns = useMemo(
+    () =>
+      createDataGridColumns<ManagedUserRowFragment>([
+        createUserColumn<ManagedUserRowFragment>({
+          id: 'name',
+          header: intl.formatMessage(messages.colUser),
+          size: 280,
+          user: (user) => user,
+          secondary: (user) => user.email,
+          accessorFn: (user) => user.name,
+        }),
+        {
+          id: 'role',
+          accessorFn: (user) => user.role,
+          header: intl.formatMessage(messages.colRole),
+          size: 120,
+          cell: RoleCell,
+        },
+        {
+          id: 'status',
+          accessorFn: (user) => user.status,
+          header: intl.formatMessage(messages.colStatus),
+          size: 130,
+          cell: StatusCell,
+        },
+        {
+          id: 'providers',
+          enableSorting: false,
+          header: intl.formatMessage(messages.colProviders),
+          size: 180,
+          cell: ProvidersCell,
+        },
+        {
+          id: 'last_seen_at',
+          accessorFn: (user) => user.lastSeenAt,
+          sortDescFirst: true,
+          header: intl.formatMessage(messages.colLastSeen),
+          size: 140,
+          cell: DateCell,
+        },
+        {
+          id: 'created_at',
+          accessorFn: (user) => user.createdAt,
+          sortDescFirst: true,
+          header: intl.formatMessage(messages.colCreated),
+          size: 140,
+          cell: DateCell,
+        },
+        createActionsColumn<ManagedUserRowFragment>((user) =>
+          rowActions(user, user.rowId === currentUserId, handlers, intl),
+        ),
+      ]),
+    [intl, currentUserId, handlers],
+  )
+
+  return (
+    <div className={layout['grid']}>
+      <DataGrid.Root<ManagedUserRowFragment>
+        aria-label={intl.formatMessage(messages.gridLabel)}
+        columns={columns}
+        data={users as ManagedUserRowFragment[]}
+        getRowId={rowId}
+        manualSorting
+        sorting={sorting}
+        onSortingChange={onSortingChange}
+        isLoading={loading}
+        isLoadingMore={loadingMore}
+        hasNextPage={hasNextPage}
+        onLoadMore={onLoadMore}
+        estimateRowSize={ESTIMATE_ROW_SIZE}
+        emptyState={intl.formatMessage(messages.empty)}
+      />
+    </div>
+  )
+}

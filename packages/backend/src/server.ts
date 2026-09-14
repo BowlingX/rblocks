@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:https'
+import { setTimeout as delay } from 'node:timers/promises'
 import { WebSocketServer } from 'ws'
 
 import { createApp } from './app.js'
@@ -92,7 +93,24 @@ const signals = import.meta.hot
 
 for (const signal of signals) process.on(signal, onShutdownSignal)
 
+/**
+ * vite-node awaits this listener before re-running the entry, so a teardown that
+ * never settles leaves the process alive with nothing listening. Waiting for a
+ * pool to drain or a socket to close is exactly that risk, so the reload goes
+ * ahead regardless and the port is already free by then.
+ */
+const HMR_TEARDOWN_TIMEOUT = 5_000
+
 import.meta.hot?.on('vite:beforeFullReload', async () => {
   for (const signal of signals) process.off(signal, onShutdownSignal)
-  await shutdown()
+  const settled = shutdown().then(
+    () => true,
+    (error: unknown) => {
+      console.error(error)
+      return true
+    },
+  )
+  if (!(await Promise.race([settled, delay(HMR_TEARDOWN_TIMEOUT, false)]))) {
+    console.warn('Shutdown did not finish in time, reloading anyway')
+  }
 })

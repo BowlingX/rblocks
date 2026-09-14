@@ -442,12 +442,9 @@ export const NestedDialogs = meta.story({
   play: async ({ canvasElement }) => {
     const body = await awaitGallery(canvasElement)
 
-    await userEvent.click(
-      body.getAllByRole('button', { name: 'Edit asset' })[0]!,
-    )
-    await waitFor(() =>
-      expect(body.getByText('Edit asset')).toBeInTheDocument(),
-    )
+    await userEvent.click(body.getAllByRole('button', { name: 'Actions' })[0]!)
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Edit' }))
+    await body.findByRole('dialog', { name: 'Edit asset' })
   },
 })
 

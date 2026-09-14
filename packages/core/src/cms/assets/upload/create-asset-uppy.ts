@@ -7,7 +7,10 @@ import Uppy, { RestrictionError } from '@uppy/core'
 import ThumbnailGenerator from '@uppy/thumbnail-generator'
 import { generateKeyBetween } from 'fractional-indexing'
 
-import type { AssetUploadConfigQuery as AssetUploadConfigResult } from '#gql/graphql.js'
+import type {
+  AssetUploadConfigQuery as AssetUploadConfigResult,
+  CreateAssetUploadInput,
+} from '#gql/graphql.js'
 
 import { assetCategoryForMime } from '#cms/assets'
 import { hasGraphQLErrorCode } from '#cms/tree-core/has-graphql-error-code.js'
@@ -58,16 +61,6 @@ function splitExtension(slug: string) {
   const dot = slug.lastIndexOf('.')
   if (dot <= 0) return [slug, '']
   return [slug.slice(0, dot), slug.slice(dot)]
-}
-
-interface AssetUploadInput {
-  parentId: string | null
-  slug: string
-  name: string
-  filename: string
-  contentType: string
-  sizeBytes: string
-  orderIndex: string
 }
 
 function uploadInputFor(
@@ -139,7 +132,7 @@ export function createAssetUppy({
 
   async function createAsset<TResult>(
     file: AssetUppyFile,
-    mutate: (input: AssetUploadInput) => Promise<TResult>,
+    mutate: (input: CreateAssetUploadInput) => Promise<TResult>,
   ) {
     const fileName = file.name ?? 'file'
     const orderIndex = nextOrderIndex()

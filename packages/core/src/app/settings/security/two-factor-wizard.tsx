@@ -1,53 +1,58 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import { useAuthClient } from '#app/auth/client.jsx'
 import { PasswordConfirmForm } from '#app/auth/password-confirm-form.jsx'
+import { Alert } from '#ui/alert'
+import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { useOtpVerify } from '#ui/form/otp-field'
 import { framelessPanels } from '#ui/panel'
+import { Spinner } from '#ui/spinner'
 import { useToast } from '#ui/toast'
 
 import { DoneStep, ScanStep, VerifyStep } from './two-factor-steps.js'
 import { messages } from './two-factor-wizard.lang.js'
-
-interface TotpSetupData {
-  totpURI: string
-  backupCodes: string[]
-}
-
-type TwoFactorStep =
-  | { id: 'password' }
-  | ({ id: 'scan' } & TotpSetupData)
-  | ({ id: 'verify' } & TotpSetupData)
-  | { id: 'done'; backupCodes: string[] }
+import {
+  type TotpSetupData,
+  type TwoFactorStep,
+  useTotpEnrollment,
+} from './use-totp-enrollment.js'
 
 const STEP_TITLES: Record<TwoFactorStep['id'], MessageDescriptor> = {
+  loading: messages.enableTwoFactor,
   password: messages.enableTwoFactor,
+  starting: messages.enableTwoFactor,
   scan: messages.scanTitle,
   verify: messages.verifyTitle,
   done: messages.doneTitle,
+  error: messages.enableTwoFactor,
 }
 
 interface TwoFactorWizardProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Whether the account has a password; null while that is still loading */
+  withPassword: boolean | null
   onEnabled?: () => void
 }
 
 export function TwoFactorWizard({
   open,
   onOpenChange,
+  withPassword,
   onEnabled,
 }: TwoFactorWizardProps) {
   const intl = useIntl()
   const authClient = useAuthClient()
   const toast = useToast()
-  const [step, setStep] = useState<TwoFactorStep>({ id: 'password' })
+
+  const { step, enrolled, retry, goToVerify, goToScan, finish } =
+    useTotpEnrollment(open, withPassword)
 
   const verifyCode = useCallback(
     async (code: string) => {
@@ -58,27 +63,19 @@ export function TwoFactorWizard({
         type: 'success',
       })
       onEnabled?.()
-      setStep((current) =>
-        current.id === 'verify'
-          ? { id: 'done', backupCodes: current.backupCodes }
-          : current,
-      )
+      finish()
       return null
     },
-    [authClient, intl, onEnabled, toast],
+    [authClient, finish, intl, onEnabled, toast],
   )
   const totp = useOtpVerify(verifyCode)
   const resetTotp = totp.reset
 
   useIsoLayoutEffect(() => {
-    if (!open) return
-    setStep({ id: 'password' })
-    resetTotp()
+    if (open) resetTotp()
   }, [open, resetTotp])
 
-  const close = useCallback(() => {
-    onOpenChange(false)
-  }, [onOpenChange])
+  const close = useCallback(() => onOpenChange(false), [onOpenChange])
 
   const enable = useCallback(
     async (password: string) => {
@@ -97,39 +94,6 @@ export function TwoFactorWizard({
     [authClient, intl],
   )
 
-  const handleEnabled = useCallback((data: TotpSetupData) => {
-    setStep({ id: 'scan', ...data })
-  }, [])
-
-  const copyBackupCodes = useCallback(() => {
-    if (step.id !== 'done') return
-    const codes = step.backupCodes.join('\n')
-    const run = async () => {
-      try {
-        await navigator.clipboard.writeText(codes)
-        toast.add({ title: intl.formatMessage(messages.backupCodesCopied) })
-      } catch {
-        toast.add({
-          title: intl.formatMessage(messages.copyFailed),
-          type: 'error',
-        })
-      }
-    }
-    void run()
-  }, [intl, step, toast])
-
-  const goToVerify = useCallback(() => {
-    setStep((current) =>
-      current.id === 'scan' ? { ...current, id: 'verify' } : current,
-    )
-  }, [])
-
-  const goToScan = useCallback(() => {
-    setStep((current) =>
-      current.id === 'verify' ? { ...current, id: 'scan' } : current,
-    )
-  }, [])
-
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Window
@@ -140,6 +104,28 @@ export function TwoFactorWizard({
         {step.id !== 'password' && (
           <Dialog.Header title={intl.formatMessage(STEP_TITLES[step.id])} />
         )}
+        {(step.id === 'loading' || step.id === 'starting') && (
+          <Dialog.Body>
+            <Spinner />
+          </Dialog.Body>
+        )}
+        {step.id === 'error' && (
+          <>
+            <Dialog.Body>
+              <Alert variant="destructive">
+                {intl.formatMessage(messages.enableFailed)}
+              </Alert>
+            </Dialog.Body>
+            <Dialog.Footer>
+              <Button type="button" variant="ghost" size="sm" onClick={close}>
+                {intl.formatMessage(messages.cancel)}
+              </Button>
+              <Button type="button" variant="primary" size="sm" onClick={retry}>
+                {intl.formatMessage(messages.tryAgain)}
+              </Button>
+            </Dialog.Footer>
+          </>
+        )}
         {step.id === 'password' && (
           <PasswordConfirmForm<TotpSetupData>
             title={intl.formatMessage(messages.enableTwoFactor)}
@@ -147,7 +133,7 @@ export function TwoFactorWizard({
             submittingLabel={intl.formatMessage(messages.checking)}
             onCancel={close}
             action={enable}
-            onSuccess={handleEnabled}
+            onSuccess={enrolled}
           />
         )}
         {step.id === 'scan' && (
@@ -168,11 +154,7 @@ export function TwoFactorWizard({
           />
         )}
         {step.id === 'done' && (
-          <DoneStep
-            backupCodes={step.backupCodes}
-            onCopy={copyBackupCodes}
-            onClose={close}
-          />
+          <DoneStep backupCodes={step.backupCodes} onClose={close} />
         )}
       </Dialog.Window>
     </Dialog.Root>

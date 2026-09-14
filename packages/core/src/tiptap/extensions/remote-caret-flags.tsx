@@ -78,17 +78,9 @@ export const RemoteCaretFlags = memo(function RemoteCaretFlags({
   const provider = useOptionalHocuspocusProvider()
   const awareness = provider?.awareness as AwarenessStatesSource | null
   const [flags, setFlags] = useState<CaretFlag[]>(NO_FLAGS)
-  const [container, setContainer] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!editor || editor.isDestroyed || !awareness) return
-
-    const ownerDocument = editor.view.dom.ownerDocument
-    setContainer(
-      portalContainer && portalContainer.ownerDocument === ownerDocument
-        ? portalContainer
-        : ownerDocument.body,
-    )
 
     const update = () => {
       const next = computeFlags(editor, awareness)
@@ -99,16 +91,18 @@ export const RemoteCaretFlags = memo(function RemoteCaretFlags({
     editor.on('transaction', update)
     return () => {
       editor.off('transaction', update)
-      setContainer(null)
       setFlags(NO_FLAGS)
     }
-  }, [editor, awareness, portalContainer])
+  }, [editor, awareness])
 
-  if (!container) return null
+  if (flags.length === 0 || !editor || editor.isDestroyed) return null
 
+  const ownerDocument = editor.view.dom.ownerDocument
+  const container =
+    portalContainer?.ownerDocument === ownerDocument
+      ? portalContainer
+      : ownerDocument.body
   const isEditorDocument = container.ownerDocument !== globalThis.document
-
-  if (flags.length === 0) return null
 
   return createPortal(
     <div className={styles['flagLayer']}>

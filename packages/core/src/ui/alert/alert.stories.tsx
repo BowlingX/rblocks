@@ -71,3 +71,16 @@ export const WithTitle = meta.story({
     children: 'Check your inbox to complete the change.',
   },
 })
+
+/**
+ * Full-width strip for the top of a panel; only the bottom edge is drawn.
+ */
+export const Banner = meta.story({
+  parameters: { layout: 'fullscreen' },
+  args: {
+    variant: 'warning',
+    layout: 'banner',
+    title: 'Password sign-in cannot be switched off yet',
+    children: 'Enable at least one identity provider.',
+  },
+})

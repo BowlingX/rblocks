@@ -1,0 +1,86 @@
+import { defineMessages } from 'react-intl'
+
+export const messages = defineMessages({
+  searchPlaceholder: { defaultMessage: 'Search users…' },
+  searchLabel: { defaultMessage: 'Search users by name or email' },
+  userCount: {
+    defaultMessage: '{count, plural, one {# user} other {# users}}',
+  },
+  gridLabel: { defaultMessage: 'Users' },
+  empty: { defaultMessage: 'No users match' },
+  colUser: { defaultMessage: 'User' },
+  colRole: { defaultMessage: 'Role' },
+  colStatus: { defaultMessage: 'Status' },
+  colProviders: { defaultMessage: 'Sign-in' },
+  colLastSeen: { defaultMessage: 'Last seen' },
+  colCreated: { defaultMessage: 'Created' },
+  password: { defaultMessage: 'Password' },
+  roleUser: { defaultMessage: 'User' },
+  rolePublisher: { defaultMessage: 'Publisher' },
+  roleAdmin: { defaultMessage: 'Admin' },
+  statusActive: { defaultMessage: 'Active' },
+  statusInvited: { defaultMessage: 'Invited' },
+  statusInviteExpired: { defaultMessage: 'Invite expired' },
+  statusBanned: { defaultMessage: 'Banned' },
+  invite: { defaultMessage: 'Invite user' },
+  inviteTitle: { defaultMessage: 'Invite a user' },
+  inviteSubmit: { defaultMessage: 'Send invitation' },
+  inviteSending: { defaultMessage: 'Sending…' },
+  inviteSent: { defaultMessage: 'Invitation sent to {email}' },
+  emailLabel: { defaultMessage: 'Email address' },
+  nameLabel: { defaultMessage: 'Name' },
+  nameDescription: {
+    defaultMessage: 'Defaults to the part of the email before the @.',
+  },
+  roleLabel: { defaultMessage: 'Role' },
+  actionChangeRole: { defaultMessage: 'Change role' },
+  actionBan: { defaultMessage: 'Ban' },
+  actionUnban: { defaultMessage: 'Lift ban' },
+  actionRevokeSessions: { defaultMessage: 'Sign out everywhere' },
+  actionResendInvite: { defaultMessage: 'Resend invitation' },
+  actionRevokeInvite: { defaultMessage: 'Revoke invitation' },
+  actionDelete: { defaultMessage: 'Delete' },
+  changeRoleTitle: { defaultMessage: 'Change role of {name}' },
+  changeRoleSubmit: { defaultMessage: 'Change role' },
+  banTitle: { defaultMessage: 'Ban {name}' },
+  banReasonLabel: { defaultMessage: 'Reason' },
+  banReasonDescription: {
+    defaultMessage: 'Shown to other administrators only.',
+  },
+  banExpiresLabel: { defaultMessage: 'Lift automatically on' },
+  banExpiresDescription: { defaultMessage: 'Leave empty for a permanent ban.' },
+  banSubmit: { defaultMessage: 'Ban user' },
+  confirmUnbanTitle: { defaultMessage: 'Lift the ban on {name}?' },
+  confirmUnbanDescription: {
+    defaultMessage: 'They can sign in again right away.',
+  },
+  confirmRevokeSessionsTitle: { defaultMessage: 'Sign {name} out everywhere?' },
+  confirmRevokeSessionsDescription: {
+    defaultMessage:
+      'Every open session and connected application token stops working.',
+  },
+  confirmResendTitle: { defaultMessage: 'Resend the invitation to {email}?' },
+  confirmResendDescription: {
+    defaultMessage: 'The previous link stops working.',
+  },
+  confirmRevokeInviteTitle: {
+    defaultMessage: 'Revoke the invitation for {email}?',
+  },
+  confirmRevokeInviteDescription: {
+    defaultMessage:
+      'The account is removed; you can invite the address again later.',
+  },
+  confirmDeleteTitle: { defaultMessage: 'Delete {name}?' },
+  confirmDeleteDescription: {
+    defaultMessage:
+      'The account, its sessions and passkeys are removed permanently. Content they created stays.',
+  },
+  roleChanged: { defaultMessage: 'Role of {name} changed to {role}' },
+  userBanned: { defaultMessage: '{name} banned' },
+  userUnbanned: { defaultMessage: 'Ban on {name} lifted' },
+  sessionsRevoked: { defaultMessage: '{name} signed out everywhere' },
+  inviteResent: { defaultMessage: 'Invitation resent to {email}' },
+  inviteRevoked: { defaultMessage: 'Invitation for {email} revoked' },
+  userDeleted: { defaultMessage: '{name} deleted' },
+  failed: { defaultMessage: 'The change could not be applied' },
+})

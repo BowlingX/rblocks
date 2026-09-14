@@ -2,24 +2,29 @@ import { findInvalidTrustedProxies } from '@better-auth/core/utils/ip'
 import { parseEnv } from '@henriquecarv/znv'
 import { z } from 'zod'
 
+/** http(s) with any host: `z.httpUrl()` demands a public domain, which rules out localhost. */
+const httpUrl = z.url({ protocol: /^https?$/u })
+const postgresUrl = z.url({ protocol: /^postgres(ql)?$/u })
+const redisUrl = z.url({ protocol: /^rediss?$/u })
+
 export const config = parseEnv(process.env, {
   TRUSTED_ORIGINS: z.array(z.string()),
   ALLOWED_HOSTS: z.array(z.string()),
-  DATABASE_URL: z.string(),
-  OWNER_DATABASE_URL: z.string(),
+  DATABASE_URL: postgresUrl,
+  OWNER_DATABASE_URL: postgresUrl,
   PG_POOL_MAX: z.coerce.number().int().positive().default(8),
   PG_AUTH_POOL_MAX: z.coerce.number().int().positive().default(3),
   WORKER_MAX_POOL_SIZE: z.coerce.number().int().positive().default(4),
-  REDIS_URL: z.string().optional(),
+  REDIS_URL: redisUrl.optional(),
   GRAPHILE_ENV: z.enum(['development', 'production']).default('production'),
   DB_ROLE_USER: z.string(),
   DB_ROLE_ANON: z.string(),
-  AUTH_ISSUER: z.string(),
-  AUTH_AUDIENCE: z.string(),
+  AUTH_ISSUER: httpUrl,
+  AUTH_AUDIENCE: httpUrl,
   /** URL of the app hosting the editor SPA, the OAuth login and consent screens live there. */
-  APP_URL: z.string(),
+  APP_URL: httpUrl,
   /** Extra RFC 8707 resources tokens may be audience-bound to, e.g. an MCP endpoint. */
-  MCP_RESOURCES: z.array(z.string()).default([]),
+  MCP_RESOURCES: z.array(httpUrl).default([]),
   /** Derive the request origin from `x-forwarded-*`. Only enable behind a proxy that overwrites them. */
   TRUSTED_PROXY_HEADERS: z.boolean().default(false),
   /** Accept Client ID Metadata Documents, so a client_id URL identifies a client by domain ownership. */
@@ -50,22 +55,16 @@ export const config = parseEnv(process.env, {
   EMAIL_FROM: z.string().default('Blocks <no-reply@localhost>'),
   PASSKEY_RP_ID: z.string().optional(),
   PASSKEY_ORIGINS: z.array(z.string()).optional(),
-  S3_ENDPOINT: z.string().optional(),
+  S3_ENDPOINT: httpUrl.optional(),
   S3_REGION: z.string().default('auto'),
   S3_BUCKET: z.string().optional(),
   S3_ACCESS_KEY_ID: z.string().optional(),
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   S3_FORCE_PATH_STYLE: z.boolean().default(true),
-  S3_PUBLIC_URL: z.string().optional(),
-  IMGPROXY_URL: z.string().optional(),
-  IMGPROXY_KEY: z
-    .string()
-    .regex(/^[0-9a-f]+$/u)
-    .optional(),
-  IMGPROXY_SALT: z
-    .string()
-    .regex(/^[0-9a-f]+$/u)
-    .optional(),
+  S3_PUBLIC_URL: httpUrl.optional(),
+  IMGPROXY_URL: httpUrl.optional(),
+  IMGPROXY_KEY: z.hex().optional(),
+  IMGPROXY_SALT: z.hex().optional(),
   ASSET_THUMBNAIL_SIZE: z.coerce.number().int().positive().default(640),
   ASSET_PREVIEW_SIZE: z.coerce.number().int().positive().default(1600),
   ASSET_UPLOAD_URL_TTL_SECONDS: z.coerce.number().int().positive().default(900),
@@ -98,6 +97,8 @@ export const config = parseEnv(process.env, {
   ASSET_MAX_PENDING_PER_USER: z.coerce.number().int().positive().default(20),
   ASSET_TRASH_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   OAUTH_CLIENT_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+  /** How long an invitation link stays valid. */
+  INVITE_TTL_HOURS: z.coerce.number().int().positive().default(168),
   /** Grace after a session expires before its row is swept. */
   SESSION_RETENTION_DAYS: z.coerce.number().int().positive().default(1),
   /** Grace after an OAuth token expires or is revoked before its row is swept. */

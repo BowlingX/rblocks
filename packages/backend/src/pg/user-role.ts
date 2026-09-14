@@ -6,17 +6,23 @@ export interface UserIdentity {
   role: RoleName
   email: string
   name: string
+  /** Enforcement blocks this user until they enrol a second factor. */
+  secondFactorPending: boolean
 }
 
-// Null when the user no longer exists or is banned.
+// Null when the user no longer exists or a ban is in force; an expired
+// temporary ban must not keep rejecting tokens.
 export async function currentUserIdentity(pool: Pool, userId: string) {
   const { rows } = await pool.query<{
     role: string | null
     email: string | null
     name: string | null
     banned: boolean
+    second_factor_pending: boolean
   }>(
-    `select role, email, name, coalesce(banned, false) as banned
+    `select role, email, name,
+            app_private.user_is_banned(banned, "banExpires") as banned,
+            app_private.second_factor_pending(id) as second_factor_pending
        from app_auth."user"
       where id = $1`,
     [userId],
@@ -27,6 +33,7 @@ export async function currentUserIdentity(pool: Pool, userId: string) {
     role: row.role && isRoleName(row.role) ? row.role : DEFAULT_ROLE,
     email: row.email ?? '',
     name: row.name ?? '',
+    secondFactorPending: row.second_factor_pending,
   }
 }
 

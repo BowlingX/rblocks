@@ -11,6 +11,10 @@ export const errorMessages: Record<ErrorCode | 'generic', MessageDescriptor> =
     SLUG_CONFLICT: {
       defaultMessage: 'An item with this slug already exists at this level.',
     },
+    INVALID_SLUG: {
+      defaultMessage:
+        'Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit.',
+    },
     FOLDER_NAME_CONFLICT: {
       defaultMessage: 'A folder with this name already exists at this level.',
     },
@@ -53,6 +57,23 @@ export const errorMessages: Record<ErrorCode | 'generic', MessageDescriptor> =
     },
     STORAGE_NOT_CONFIGURED: {
       defaultMessage: 'File storage is not configured on this server.',
+    },
+    ADMIN_LOCKOUT: {
+      defaultMessage:
+        'Password sign-in is switched off, so at least one admin must keep a working identity provider.',
+    },
+    SELF_ADMIN_ACTION: {
+      defaultMessage: 'You cannot apply this action to your own account.',
+    },
+    LAST_ADMIN: { defaultMessage: 'At least one active admin must remain.' },
+    NOT_INVITED: { defaultMessage: 'Only pending invitations can be revoked.' },
+    USER_EXISTS: {
+      defaultMessage: 'A user with this email address already exists.',
+    },
+    INVALID_INPUT: { defaultMessage: 'Some fields have invalid values.' },
+    SECOND_FACTOR_SELF_REQUIRED: {
+      defaultMessage:
+        'Set up an authenticator app or passkey for your own account before requiring one.',
     },
     generic: { defaultMessage: 'Something went wrong. Please try again.' },
   })

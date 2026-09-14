@@ -1,20 +1,10 @@
 'use client'
 
-import { File, Film, Image } from 'lucide-react'
-
 import type { AssetGalleryAssetFragment as AssetGalleryAssetData } from '#gql/graphql.js'
 
 import { thumbhashPlaceholderStyle } from '../../thumbhash-placeholder.js'
-import { assetThumbhash } from '../asset-media.js'
+import { assetCategoryIcon, assetThumbhash } from '../asset-media.js'
 import styles from './styles.module.css'
-
-export function assetCategoryIcon(
-  category: AssetGalleryAssetData['category'] | null | undefined,
-) {
-  if (category === 'image') return Image
-  if (category === 'video') return Film
-  return File
-}
 
 export interface AssetThumbnailCellProps {
   /** Unmasked gallery asset. Renders the generic file icon when null. */

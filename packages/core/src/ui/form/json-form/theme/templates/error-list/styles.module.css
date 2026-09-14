@@ -3,6 +3,12 @@
  */
 
 @layer blocks.components {
+  .rootErrors {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
+  }
+
   .triggerIcon {
     width: 1rem;
     height: 1rem;

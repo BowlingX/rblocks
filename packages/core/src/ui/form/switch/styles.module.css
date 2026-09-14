@@ -20,58 +20,19 @@
     height: 1.25rem;
     padding: 2px;
     border-radius: var(--blocks-radius-full);
-    background-color: var(--blocks-input);
-    cursor: pointer;
+    --control-surface: var(--blocks-input);
+    background-color: var(--control-surface);
     transition: background-color var(--blocks-transition-fast);
 
     &:dir(rtl) {
       --_switch-dir: -1;
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--blocks-ring);
-      outline-offset: 2px;
-    }
-
     &[data-checked] {
       background-color: var(--blocks-primary);
     }
 
-    &[data-disabled] {
-      cursor: not-allowed;
-    }
-
-    &[data-readonly] {
-      cursor: default;
-    }
-
-    &:not([data-disabled]):not([data-readonly]) {
-      @media (hover: hover) {
-        &:hover {
-          background-color: color-mix(
-            in oklch,
-            var(--blocks-input),
-            black var(--blocks-hover-mix)
-          );
-        }
-
-        &[data-checked]:hover {
-          background-color: color-mix(
-            in oklch,
-            var(--blocks-primary),
-            white var(--blocks-hover-mix)
-          );
-        }
-      }
-
-      &:active {
-        background-color: color-mix(
-          in oklch,
-          var(--blocks-input),
-          black var(--blocks-active-mix)
-        );
-      }
-
+    &:not([data-disabled], [data-readonly]) {
       &[data-checked]:active {
         background-color: color-mix(
           in oklch,
@@ -102,10 +63,12 @@
       transform: translateX(calc(1rem * var(--_switch-dir)));
     }
 
+    /* fallow-ignore-next-line css-selector-complexity -- the thumb is styled from the root's state; a custom property would split one animation across two mechanisms */
     :not([data-disabled]):active > & {
       width: calc(1.25rem);
     }
 
+    /* fallow-ignore-next-line css-selector-complexity -- same root-state drive as above */
     :not([data-disabled])[data-checked]:active > & {
       transform: translateX(calc((1rem - 4px) * var(--_switch-dir)));
     }

@@ -2,5 +2,7 @@ export {
   ErrorListTemplate,
   ErrorsPopoverContent,
   ErrorsPopoverTrigger,
-  propertyToFieldId,
+  RootErrors,
+  useRootErrors,
 } from './error-list-template.js'
+export { propertyToFieldId } from './error-path.js'

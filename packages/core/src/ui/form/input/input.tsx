@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useCallback, useRef } from 'react'
+import { type ReactNode, useCallback, useMemo, useRef } from 'react'
 
 import { Input as BaseInput } from '@base-ui/react/input'
 import { cx } from 'cva'
@@ -10,6 +10,7 @@ import { useIntl } from 'react-intl'
 import { fieldSurface, fieldText } from '#ui/form/field-surface.js'
 import { setNativeInputValue } from '#ui/form/set-native-input-value.js'
 import { IconButton } from '#ui/icon-button'
+import { mergeRefs } from '#utils/merge-refs.js'
 
 import { messages } from './input.lang.js'
 import styles from './styles.module.css'
@@ -19,6 +20,8 @@ export interface InputProps extends BaseInput.Props {
   startAdornment?: ReactNode
   /** Element to display after the input (e.g., validation icon) */
   endAdornment?: ReactNode
+  /** Interactive control at the trailing edge, aligned like the clear button (e.g. copy, reveal) */
+  endAction?: ReactNode
   /** Show a clear button when the input has a value */
   clearable?: boolean
   /** Callback when clear button is clicked */
@@ -27,19 +30,32 @@ export interface InputProps extends BaseInput.Props {
   wrapperClassName?: string
 }
 
+function AdornmentSlot({
+  className,
+  children,
+}: {
+  className: string | undefined
+  children: ReactNode
+}) {
+  return children ? <div className={className}>{children}</div> : null
+}
+
 export function Input({
   className,
   wrapperClassName,
   startAdornment,
   endAdornment,
+  endAction,
   clearable,
   onClear,
   value,
   defaultValue,
+  ref,
   ...rest
 }: InputProps) {
   const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
+  const mergedRef = useMemo(() => mergeRefs(inputRef, ref), [ref])
 
   const handleClear = useCallback(() => {
     if (inputRef.current) {
@@ -53,41 +69,36 @@ export function Input({
 
   const hasValue = value === undefined ? Boolean(defaultValue) : Boolean(value)
   const showClear = clearable && hasValue
+  const hasEndAdornment = Boolean(endAdornment || endAction || showClear)
+  const input = (
+    <BaseInput
+      ref={mergedRef}
+      className={cx(
+        fieldSurface(),
+        fieldText(),
+        styles['input'],
+        startAdornment && styles['inputWithStartAdornment'],
+        hasEndAdornment && styles['inputWithEndAdornment'],
+        className,
+      )}
+      value={value}
+      defaultValue={defaultValue}
+      {...rest}
+    />
+  )
 
-  if (!startAdornment && !endAdornment && !clearable) {
-    return (
-      <BaseInput
-        className={cx(fieldSurface(), fieldText(), styles['input'], className)}
-        value={value}
-        defaultValue={defaultValue}
-        {...rest}
-      />
-    )
-  }
+  if (!startAdornment && !hasEndAdornment && !clearable) return input
 
   return (
     <div
       className={cx(styles['inputWrapper'], wrapperClassName)}
       data-has-start-adornment={startAdornment ? '' : undefined}
-      data-has-end-adornment={endAdornment || showClear ? '' : undefined}
+      data-has-end-adornment={hasEndAdornment ? '' : undefined}
     >
-      {startAdornment && (
-        <div className={styles['startAdornment']}>{startAdornment}</div>
-      )}
-      <BaseInput
-        ref={inputRef}
-        className={cx(
-          fieldSurface(),
-          fieldText(),
-          styles['input'],
-          startAdornment && styles['inputWithStartAdornment'],
-          (endAdornment || showClear) && styles['inputWithEndAdornment'],
-          className,
-        )}
-        value={value}
-        defaultValue={defaultValue}
-        {...rest}
-      />
+      <AdornmentSlot className={styles['startAdornment']}>
+        {startAdornment}
+      </AdornmentSlot>
+      {input}
       {showClear && (
         <IconButton
           className={styles['clearButton']}
@@ -100,9 +111,10 @@ export function Input({
           <X />
         </IconButton>
       )}
-      {endAdornment && (
-        <div className={styles['endAdornment']}>{endAdornment}</div>
-      )}
+      <AdornmentSlot className={styles['endAdornment']}>
+        {endAdornment}
+      </AdornmentSlot>
+      <AdornmentSlot className={styles['endAction']}>{endAction}</AdornmentSlot>
     </div>
   )
 }

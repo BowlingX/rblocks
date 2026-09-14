@@ -1,6 +1,6 @@
 import type { PgClient } from 'postgraphile/@dataplan/pg'
 
-import type { AssetCategory, AssetErrorReason } from '#gql-types.js'
+import type { AssetCategory, AssetErrorReason, AssetState } from '#gql-types.js'
 
 export interface AssetRow {
   id: string
@@ -26,7 +26,7 @@ export interface AssetPreviewRow {
   id: string
   name: string | null
   category: AssetCategory
-  state: string
+  state: AssetState
   content_type: string | null
   width: number | null
   height: number | null

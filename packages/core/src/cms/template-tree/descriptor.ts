@@ -1,6 +1,15 @@
 import type { TemplateTreeRowFragment as TemplateTreeRow } from '#gql/graphql.js'
 
-import { type TreeDescriptor } from '#cms/tree-core'
+import {
+  deleteVariables,
+  moveVariables,
+  type OptimisticRowFields,
+  renameVariables,
+  reorderVariables,
+  rowSlugPath,
+  type TreeDescriptor,
+  treeRowBase,
+} from '#cms/tree-core'
 import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
 
 import {
@@ -39,39 +48,19 @@ function maskRow<T extends TemplateTreeRow>(row: T) {
     : Extract<TemplateTreeRowRef, { __typename?: 'Template' }>
 }
 
-function buildOptimisticRow(fields: {
-  rowId: string
-  parentId: string | null
-  slug: string
-  slugPath: string | null
-  orderIndex: string
-  sortPath: string
-  name: string
-  nodeType: string
-  documentId: string | null
-}) {
+function buildOptimisticRow(fields: OptimisticRowFields) {
   if (fields.nodeType === 'folder') {
     return maskRow({
       __typename: 'TemplateFolder',
-      rowId: fields.rowId,
-      parentId: fields.parentId,
-      slug: fields.slug,
-      slugPath: fields.slugPath ?? fields.slug,
-      orderIndex: fields.orderIndex,
-      sortPath: fields.sortPath,
-      name: fields.name,
+      ...treeRowBase(fields),
+      slugPath: rowSlugPath(fields),
       nodeType: 'folder',
     })
   }
   return maskRow({
     __typename: 'Template',
-    rowId: fields.rowId,
-    parentId: fields.parentId,
-    slug: fields.slug,
-    slugPath: fields.slugPath ?? fields.slug,
-    orderIndex: fields.orderIndex,
-    sortPath: fields.sortPath,
-    name: fields.name,
+    ...treeRowBase(fields),
+    slugPath: rowSlugPath(fields),
     nodeType: 'template',
     documentId: fields.documentId,
   })
@@ -128,29 +117,22 @@ export const templateTreeDescriptor: TreeDescriptor<
   readAddedRow: (data) =>
     (data?.addTemplateNode?.result ??
       null) as unknown as TemplateTreeRow | null,
-  buildMoveVariables: (nodeId, newParentId, newOrderIndex) => ({
-    nodeId,
-    newParentId,
-    newOrderIndex,
-  }),
+  buildMoveVariables: moveVariables,
   buildMoveOptimistic: (fields) => ({
     moveTemplateNode: {
       __typename: 'MoveTemplateNodePayload',
       result: buildOptimisticRow(fields),
     },
   }),
-  buildReorderVariables: (nodeId, newOrderIndex) => ({
-    nodeId,
-    newOrderIndex,
-  }),
-  buildDeleteVariables: (nodeId) => ({ nodeId }),
+  buildReorderVariables: reorderVariables,
+  buildDeleteVariables: deleteVariables,
   buildDeleteOptimistic: (nodeId) => ({
     deleteTemplateNode: {
       __typename: 'DeleteTemplateNodePayload',
       result: nodeId,
     },
   }),
-  buildRenameVariables: (nodeId, name) => ({ rowId: nodeId, name }),
+  buildRenameVariables: renameVariables,
   buildRenameOptimistic: (row, name) => ({
     renameTemplateNodeName: {
       __typename: 'RenameTemplateNodeNamePayload',

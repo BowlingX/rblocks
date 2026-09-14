@@ -109,3 +109,45 @@ export const DiscriminatedUnionValidation = meta.story({
     })
   },
 })
+
+const nameSchema = defineComponent({
+  type: 'root-error',
+  props: field.object({ name: field.string({ label: 'Name' }) }),
+})
+
+const nameForm = componentSchemaToFormSchemaProps(nameSchema)
+
+/** Errors without a field path render as an alert inside the form. */
+const rootErrorArgs = {
+  schema: nameForm.jsonSchema,
+  uiSchema: nameForm.uiSchema,
+  validator: nameForm.validator,
+  formData: { name: 'Acme' },
+  extraErrors: { __errors: ['The server rejected this form.'] },
+}
+
+export const RootExtraError = meta.story({
+  args: rootErrorArgs,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByText('The server rejected this form.'),
+    ).toBeVisible()
+  },
+})
+
+/** With `rootErrorsPlacement: 'above'` the alert sits above the panel, e.g. inside dialogs. */
+export const RootExtraErrorAbove = meta.story({
+  args: {
+    ...rootErrorArgs,
+    formContext: { rootErrorsPlacement: 'above' },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const alert = await canvas.findByText('The server rejected this form.')
+    const heading = canvas.getByText('Properties')
+    await expect(
+      alert.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  },
+})

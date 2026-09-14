@@ -1,6 +1,15 @@
 import type { SymbolTreeRowFragment as SymbolTreeRow } from '#gql/graphql.js'
 
-import { type TreeDescriptor } from '#cms/tree-core'
+import {
+  deleteVariables,
+  moveVariables,
+  type OptimisticRowFields,
+  renameVariables,
+  reorderVariables,
+  rowSlugPath,
+  type TreeDescriptor,
+  treeRowBase,
+} from '#cms/tree-core'
 import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
 
 import {
@@ -39,39 +48,19 @@ function maskRow<T extends SymbolTreeRow>(row: T) {
     : Extract<SymbolTreeRowRef, { __typename?: 'Symbol' }>
 }
 
-function buildOptimisticRow(fields: {
-  rowId: string
-  parentId: string | null
-  slug: string
-  slugPath: string | null
-  orderIndex: string
-  sortPath: string
-  name: string
-  nodeType: string
-  documentId: string | null
-}) {
+function buildOptimisticRow(fields: OptimisticRowFields) {
   if (fields.nodeType === 'folder') {
     return maskRow({
       __typename: 'SymbolFolder',
-      rowId: fields.rowId,
-      parentId: fields.parentId,
-      slug: fields.slug,
-      slugPath: fields.slugPath ?? fields.slug,
-      orderIndex: fields.orderIndex,
-      sortPath: fields.sortPath,
-      name: fields.name,
+      ...treeRowBase(fields),
+      slugPath: rowSlugPath(fields),
       nodeType: 'folder',
     })
   }
   return maskRow({
     __typename: 'Symbol',
-    rowId: fields.rowId,
-    parentId: fields.parentId,
-    slug: fields.slug,
-    slugPath: fields.slugPath ?? fields.slug,
-    orderIndex: fields.orderIndex,
-    sortPath: fields.sortPath,
-    name: fields.name,
+    ...treeRowBase(fields),
+    slugPath: rowSlugPath(fields),
     nodeType: 'symbol',
     documentId: fields.documentId,
   })
@@ -127,29 +116,22 @@ export const symbolTreeDescriptor: TreeDescriptor<
   }),
   readAddedRow: (data) =>
     (data?.addSymbolNode?.result ?? null) as unknown as SymbolTreeRow | null,
-  buildMoveVariables: (nodeId, newParentId, newOrderIndex) => ({
-    nodeId,
-    newParentId,
-    newOrderIndex,
-  }),
+  buildMoveVariables: moveVariables,
   buildMoveOptimistic: (fields) => ({
     moveSymbolNode: {
       __typename: 'MoveSymbolNodePayload',
       result: buildOptimisticRow(fields),
     },
   }),
-  buildReorderVariables: (nodeId, newOrderIndex) => ({
-    nodeId,
-    newOrderIndex,
-  }),
-  buildDeleteVariables: (nodeId) => ({ nodeId }),
+  buildReorderVariables: reorderVariables,
+  buildDeleteVariables: deleteVariables,
   buildDeleteOptimistic: (nodeId) => ({
     deleteSymbolNode: {
       __typename: 'DeleteSymbolNodePayload',
       result: nodeId,
     },
   }),
-  buildRenameVariables: (nodeId, name) => ({ rowId: nodeId, name }),
+  buildRenameVariables: renameVariables,
   buildRenameOptimistic: (row, name) => ({
     renameSymbolNodeName: {
       __typename: 'RenameSymbolNodeNamePayload',

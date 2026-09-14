@@ -16,14 +16,16 @@ export function useTreeRows<
   descriptor: TreeDescriptor<TOps, TRow, TNode>,
   rootId?: string,
   fetchPolicy: WatchQueryFetchPolicy = 'cache-and-network',
+  skip = false,
 ) {
   const queryVars = useMemo(() => ({ rootId: rootId ?? null }), [rootId])
 
-  const { data, loading, subscribeToMore, refetch } = useQuery(
+  const { data, loading, error, subscribeToMore, refetch } = useQuery(
     descriptor.operations.fetchSubtree,
     {
       variables: queryVars,
       fetchPolicy,
+      skip,
     },
   )
 
@@ -34,5 +36,5 @@ export function useTreeRows<
 
   const allNodes = useMemo<TRow[]>(() => rows ?? [], [rows])
 
-  return { queryVars, loading, rows, subscribeToMore, refetch, allNodes }
+  return { queryVars, loading, error, rows, subscribeToMore, refetch, allNodes }
 }

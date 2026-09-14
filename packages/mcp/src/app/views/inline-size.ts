@@ -1,4 +1,4 @@
-import type { Size } from '@rblocks/core/ui/shared/use-container-size.js'
+import type { Size } from '@rblocks/core/internal/ui/shared/use-container-size.js'
 
 import { clamp } from '@rblocks/core/ui/canvas'
 import { VIEWPORT_WIDTHS } from '@rblocks/core/ui/viewport-presets'

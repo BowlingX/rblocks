@@ -4,11 +4,10 @@ import type { ReactNode } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import { Text } from '#ui/text'
+import { ListToolbar } from '#ui/list-toolbar'
 
 import { messages } from './asset-gallery-toolbar.lang.js'
 import { AssetSearchInput } from './asset-search-input.js'
-import styles from './styles.module.css'
 
 interface AssetGalleryToolbarProps {
   search: string
@@ -30,21 +29,19 @@ export function AssetGalleryToolbar({
 }: AssetGalleryToolbarProps) {
   const intl = useIntl()
   return (
-    <div className={styles['toolbar']}>
-      <div className={styles['toolbarSearch']}>
+    <ListToolbar
+      search={
         <AssetSearchInput value={search} onValueChange={onSearchChange} />
-      </div>
-      {totalCount === null ? null : (
-        <Text variant="secondary" size="sm">
-          {intl.formatMessage(
-            isSearching ? messages.searchResultCount : messages.assetCount,
-            { count: totalCount },
-          )}
-        </Text>
-      )}
-      {actions ? (
-        <div className={styles['toolbarActions']}>{actions}</div>
-      ) : null}
-    </div>
+      }
+      summary={
+        totalCount === null
+          ? null
+          : intl.formatMessage(
+              isSearching ? messages.searchResultCount : messages.assetCount,
+              { count: totalCount },
+            )
+      }
+      actions={actions}
+    />
   )
 }

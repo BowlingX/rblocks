@@ -1,5 +1,3 @@
-import type { StaticDocument } from '@rblocks/core/cms/static'
-
 import { z } from 'zod'
 
 import { SeedDefaultSlotsSchema } from '#edit/seed-default-slots.js'
@@ -80,18 +78,19 @@ export const RenderTargetSchema = z.discriminatedUnion('kind', [
 
 export type RenderTarget = z.infer<typeof RenderTargetSchema>
 
-export interface SnapshotResult {
-  document: StaticDocument
-  deleted: boolean
-}
+export const SnapshotSchema = z.object({
+  document: StaticDocumentSchema,
+  deleted: z
+    .boolean()
+    .describe(
+      'The document is no longer in any tree; the preview shows retained content.',
+    ),
+})
+
+export type SnapshotResult = z.infer<typeof SnapshotSchema>
 
 export const RefreshRenderSchema = z.object({
-  render: z
-    .object({
-      target: DocumentTargetSchema,
-      document: StaticDocumentSchema,
-      deleted: z.boolean(),
-    })
+  render: SnapshotSchema.extend({ target: DocumentTargetSchema })
     .nullable()
     .describe('Null once the row is gone; the app keeps the target it holds.'),
 })

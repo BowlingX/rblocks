@@ -1,14 +1,37 @@
+import type { PoolClient } from 'pg'
+
 import { Pool } from 'pg'
 
 import { config } from '../config.js'
 
-export const pool = new Pool({
-  connectionString: config.DATABASE_URL,
-  max: config.PG_POOL_MAX,
-})
+/** Connections handed out by each pool, so a straggler can be closed on shutdown. */
+const live = new WeakMap<Pool, Set<PoolClient>>()
 
-export const authPool = new Pool({
-  connectionString: config.DATABASE_URL,
-  options: '-c search_path=app_auth',
-  max: config.PG_AUTH_POOL_MAX,
-})
+function tracked(instance: Pool) {
+  const clients = new Set<PoolClient>()
+  live.set(instance, clients)
+  instance.on('connect', (client) => {
+    clients.add(client)
+    client.once('end', () => clients.delete(client))
+  })
+  return instance
+}
+
+export const pool = tracked(
+  new Pool({
+    connectionString: config.DATABASE_URL,
+    max: config.PG_POOL_MAX,
+  }),
+)
+
+export const authPool = tracked(
+  new Pool({
+    connectionString: config.DATABASE_URL,
+    options: '-c search_path=app_auth',
+    max: config.PG_AUTH_POOL_MAX,
+  }),
+)
+
+export function liveClients(instance: Pool) {
+  return live.get(instance) ?? new Set<PoolClient>()
+}

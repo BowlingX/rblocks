@@ -11,6 +11,7 @@ import {
   throwFolderCreateError,
   useNextOrderIndex,
 } from '#cms/tree-core'
+import { slugifyOrRandom } from '#editor/create-node/slugify.js'
 
 import {
   AddTemplateFolderMutation,
@@ -28,7 +29,6 @@ function readRows(data: unknown): TemplateTreeRow[] {
 
 interface CreateTemplateFolderInput {
   name: string
-  slug: string
   parentId?: string | null
 }
 
@@ -53,7 +53,7 @@ export function useCreateTemplateFolder() {
       const result = await addFolderMutation({
         variables: {
           parentId,
-          slug: input.slug,
+          slug: slugifyOrRandom(input.name),
           name: input.name,
           orderIndex: nextOrderIndex(parentId),
         },

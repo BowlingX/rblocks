@@ -2,10 +2,10 @@ import type { EditorApiMethods } from '#schema'
 
 export type EditorApiHandles = Map<string, Set<EditorApiMethods>>
 
-export function registerApiHandle(
-  handles: EditorApiHandles,
+export function registerApiHandle<T>(
+  handles: Map<string, Set<T>>,
   nodeId: string,
-  handle: EditorApiMethods,
+  handle: T,
 ) {
   let entry = handles.get(nodeId)
   if (!entry) {

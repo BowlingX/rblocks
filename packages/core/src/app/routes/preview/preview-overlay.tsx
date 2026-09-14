@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { createPortal } from 'react-dom'
 import { FormattedMessage } from 'react-intl'
@@ -28,14 +28,13 @@ import { usePreviewTarget } from './use-preview-target.js'
 
 // The frame binds Escape itself (incl. inside its iframe); this covers the
 // frame-less states so Escape always leaves the preview.
-function useEscapeWhile(enabled: boolean, onEscape: () => void) {
+function useEscape(onEscape: () => void) {
   const onEscapeRef = useRef(onEscape)
   useEffect(() => {
     onEscapeRef.current = onEscape
   })
 
   useEffect(() => {
-    if (!enabled) return
     const controller = new AbortController()
     window.addEventListener(
       'keydown',
@@ -46,7 +45,7 @@ function useEscapeWhile(enabled: boolean, onEscape: () => void) {
       { signal: controller.signal },
     )
     return () => controller.abort()
-  }, [enabled])
+  }, [])
 }
 
 function useReload(refetch: () => Promise<void>) {
@@ -76,7 +75,7 @@ function PreviewStateView({
   onRetry: () => void
   onExit: () => void
 }) {
-  useEscapeWhile(true, onExit)
+  useEscape(onExit)
   if (state === 'error') return <PreviewErrorState onRetry={onRetry} />
   if (state === 'no-live') return <PreviewNoLiveState />
   return <PreviewNotFoundState />
@@ -90,7 +89,7 @@ interface DocumentContentProps {
   document: StaticDocument | null
   revealKey: string
   onReadyChange: (ready: boolean) => void
-  onErrorChange: (failed: boolean) => void
+  onError: () => void
 }
 
 // Keyed by identity so a source/variant/date switch never shows the previous tree.
@@ -98,7 +97,7 @@ function DocumentContent({
   document,
   revealKey,
   onReadyChange,
-  onErrorChange,
+  onError,
 }: DocumentContentProps) {
   const config = useWorkspaceConfig()
   if (!document) return null
@@ -117,7 +116,7 @@ function DocumentContent({
       resolve={config.resolve}
       resolveDocumentHref={config.resolveDocumentHref}
       onReadyChange={onReadyChange}
-      onErrorChange={onErrorChange}
+      onError={onError}
     />
   )
 }
@@ -138,14 +137,22 @@ function DocumentFrame({
   onClose,
 }: DocumentFrameProps) {
   const [rendererReady, setRendererReady] = useState(false)
-  const [renderFailed, setRenderFailed] = useState(false)
+  const [failedDocument, setFailedDocument] = useState<StaticDocument | null>(
+    null,
+  )
+  const renderFailed = document !== null && failedDocument === document
+  const handleRenderError = useCallback(
+    () => setFailedDocument(document),
+    [document],
+  )
+  const retry = useCallback(() => {
+    setFailedDocument(null)
+    onRetry()
+  }, [onRetry])
 
-  useEffect(() => {
-    setRenderFailed(false)
-  }, [document])
-  useEscapeWhile(renderFailed, onClose)
-
-  if (renderFailed) return <PreviewErrorState onRetry={onRetry} />
+  if (renderFailed) {
+    return <PreviewStateView state="error" onRetry={retry} onExit={onClose} />
+  }
 
   return (
     <Preview.Frame
@@ -158,7 +165,7 @@ function DocumentFrame({
         document={document}
         revealKey={revealKey}
         onReadyChange={setRendererReady}
-        onErrorChange={setRenderFailed}
+        onError={handleRenderError}
       />
     </Preview.Frame>
   )

@@ -77,26 +77,31 @@ export function useColorValue({
     containerElRef.current = el
   }, [])
 
-  const [resolvedCssColor, setResolvedCssColor] = useState<string | null>(null)
+  const [resolvedCss, setResolvedCss] = useState<{
+    value: string
+    color: string | null
+  } | null>(null)
+  const resolvedCssColor =
+    isCssVariable && resolvedCss?.value === rawValue ? resolvedCss.color : null
 
   useEffect(() => {
-    if (!isCssVariable) {
-      setResolvedCssColor(null)
-      return
-    }
-    if (!containerElRef.current) return
-    setResolvedCssColor(resolveCssVariable(containerElRef.current, rawValue))
+    if (!isCssVariable || !containerElRef.current) return
+    const color = resolveCssVariable(containerElRef.current, rawValue)
+    setResolvedCss((previous) =>
+      previous?.value === rawValue && previous.color === color
+        ? previous
+        : { value: rawValue, color },
+    )
   }, [isCssVariable, rawValue])
 
   const displayColor = isCssVariable ? resolvedCssColor : rawValue || null
 
   const displayHex = useMemo(() => {
-    if (!isCssVariable) return rawValue || ''
     if (!resolvedCssColor) return rawValue || ''
     const parsed = tryParseColor(resolvedCssColor)
     if (parsed) return colorToString(parsed, format)
     return resolvedCssColor
-  }, [isCssVariable, resolvedCssColor, rawValue, format])
+  }, [resolvedCssColor, rawValue, format])
 
   const [pickerColor, setPickerColor] = useState<Color>(() => {
     const initial = controlledValue ?? defaultValue
@@ -107,13 +112,13 @@ export function useColorValue({
   const lastOutputRef = useRef(controlledValue ?? defaultValue ?? '')
 
   useEffect(() => {
-    if (isCssVariable && resolvedCssColor) {
+    if (resolvedCssColor) {
       const parsed = tryParseColor(resolvedCssColor)
       if (parsed) {
         setPickerColor(parsed.toFormat('hsb'))
       }
     }
-  }, [isCssVariable, resolvedCssColor])
+  }, [resolvedCssColor])
 
   useEffect(() => {
     if (
@@ -189,7 +194,7 @@ export function useColorValue({
       if (CSS_VAR_RE.test(presetValue) && containerElRef.current) {
         const resolved = resolveCssVariable(containerElRef.current, presetValue)
         if (resolved) {
-          setResolvedCssColor(resolved)
+          setResolvedCss({ value: presetValue, color: resolved })
           const parsed = tryParseColor(resolved)
           if (parsed) {
             setPickerColor(parsed.toFormat('hsb'))
@@ -206,7 +211,6 @@ export function useColorValue({
     if (!isControlled) {
       setInternalValue('')
       setPickerColor(DEFAULT_HSB)
-      setResolvedCssColor(null)
     }
     onChange?.('')
   }, [isControlled, onChange])

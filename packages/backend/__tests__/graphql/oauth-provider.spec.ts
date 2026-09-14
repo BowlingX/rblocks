@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
 import { graphql } from '#gql/gql.js'
-import { OAUTH_SCOPES, PUBLISH_READ_SCOPE } from '#lib/auth.js'
+import { MACHINE_CLIENT_SCOPES, PUBLISH_READ_SCOPE } from '#lib/auth.js'
 
 import {
   bearerHeaders,
@@ -42,7 +42,9 @@ const CurrentUserNameQuery = graphql(`
 
 describe('oauth client_credentials grant', () => {
   test('issues a JWT access token with configured iss/aud/scope', async () => {
-    const client = await createTestOAuthClient({ scopes: OAUTH_SCOPES })
+    const client = await createTestOAuthClient({
+      scopes: MACHINE_CLIENT_SCOPES,
+    })
     const response = await fetchClientCredentialsToken(getTestApp(), client)
 
     expect(response.token_type.toLowerCase()).toBe('bearer')

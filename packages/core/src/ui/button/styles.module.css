@@ -91,9 +91,9 @@
     }
   }
 
-  .ghost {
+  .ghost,
+  .muted {
     background-color: transparent;
-    color: var(--blocks-secondary-foreground);
 
     @media (hover: hover) {
       &:not([data-disabled]):hover {
@@ -106,6 +106,10 @@
       background-color: var(--blocks-accent-active);
       color: var(--blocks-accent-foreground);
     }
+  }
+
+  .ghost {
+    color: var(--blocks-secondary-foreground);
   }
 
   .danger {
@@ -132,37 +136,6 @@
   }
 
   .muted {
-    background-color: transparent;
     color: var(--blocks-muted-foreground);
-
-    @media (hover: hover) {
-      &:not([data-disabled]):hover {
-        background-color: var(--blocks-accent);
-        color: var(--blocks-accent-foreground);
-      }
-    }
-
-    &:active:not([data-disabled]) {
-      background-color: var(--blocks-accent-active);
-      color: var(--blocks-accent-foreground);
-    }
-  }
-
-  /* fallow-ignore-next-line css-duplicate-block -- icon-centering flex box matches the tabs icon by coincidence; the svg sizes differ and coupling the components isn't worth four declarations */
-  .icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-
-    & > svg {
-      width: 1rem;
-      height: 1rem;
-    }
-  }
-
-  .sm .icon > svg {
-    width: 0.875rem;
-    height: 0.875rem;
   }
 }

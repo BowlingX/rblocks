@@ -2,11 +2,13 @@
 
 import { type ChangeEvent, useCallback } from 'react'
 
+import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import { Field } from '#ui/form/field'
 import { Input } from '#ui/form/input'
 import { Switch } from '#ui/form/switch'
+import { flushDivider } from '#ui/shared/flush-divider.js'
 import { Text } from '#ui/text'
 
 import { messages } from './image-edit-dialog.lang.js'
@@ -36,7 +38,7 @@ export function ImageEditDetails({
   const handleClearAlt = useCallback(() => onAltChange(''), [onAltChange])
 
   return (
-    <div className={styles['details']}>
+    <div className={cx(styles['details'], flushDivider({ side: 'start' }))}>
       <Text variant="heading3">
         {intl.formatMessage(messages.detailsLabel)}
       </Text>

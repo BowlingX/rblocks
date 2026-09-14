@@ -9,6 +9,11 @@ export const messages = defineMessages({
       'Could not load the upload configuration. Please try again.',
   },
   pickerCancel: { defaultMessage: 'Cancel' },
+  deleteAsset: { defaultMessage: 'Delete' },
+  confirmDeleteTitle: { defaultMessage: 'Delete {name}?' },
+  confirmDeleteDescription: {
+    defaultMessage: 'The asset is removed from the library.',
+  },
   pickerSelected: {
     defaultMessage:
       '{count, plural, =0 {No assets selected} one {# asset selected} other {# assets selected}}',

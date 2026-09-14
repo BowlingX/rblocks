@@ -18,6 +18,9 @@ export interface FormContextType {
   /** rendered before the root object's title (e.g. a back button) */
   rootHeaderPrefix?: ReactNode
 
+  /** where errors without a field land: inside the root panel body (default) or above the panel */
+  rootErrorsPlacement?: 'inside' | 'above'
+
   /** pushes a canonical value into the form's internal state via RJSF's public setFieldValue */
   setFieldValue?: (path: FieldPathList, value: unknown) => void
 }

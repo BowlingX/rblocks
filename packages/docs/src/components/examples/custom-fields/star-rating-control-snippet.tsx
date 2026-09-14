@@ -30,11 +30,7 @@ function StarButton({
   )
 }
 
-export function StarRating({
-  id,
-  value,
-  onChange,
-}: CustomControlProps<number>) {
+function StarRating({ id, value, onChange }: CustomControlProps<number>) {
   const current = value ?? 0
   return (
     <div role="radiogroup" aria-label="Rating">

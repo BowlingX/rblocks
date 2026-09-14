@@ -1,40 +1,69 @@
 'use client'
 
+import { useCallback, useState } from 'react'
+
+import { cx } from 'cva'
+import { CircleUser, Settings2, ShieldCheck } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { ChangeEmailForm } from './account/change-email-form.js'
-import { ChangePasswordForm } from './account/change-password-form.js'
+import { useAuthClient } from '#app/auth/client.jsx'
+import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
+import { Tabs } from '#ui/layout/tabs'
+
+import { AccountSection } from './account-section.js'
 import { PreferencesSection } from './preferences/preferences-section.js'
 import { PasskeySection } from './security/passkey-section.js'
+import { SecondFactorNotice } from './security/second-factor-notice.js'
 import { TwoFactorSection } from './security/two-factor-section.js'
 import { messages } from './settings-dialog-content.lang.js'
-import styles from './styles.module.css'
+import layout from './settings-layout.module.css'
+
+const SECURITY_TAB = 'security'
 
 export function SettingsDialogContent() {
   const intl = useIntl()
+  const authClient = useAuthClient()
+  const { ready, passwordSignInEnabled, passkeySignInEnabled, providers } =
+    usePublicLoginOptions()
+  const { data: passkeys } = authClient.useListPasskeys()
+  const [tab, setTab] = useState('account')
+  const goToSecurity = useCallback(() => setTab(SECURITY_TAB), [])
+  if (!ready) return null
   return (
-    <div className={styles['sections']}>
-      <ChangeEmailForm />
-      <ChangePasswordForm />
-      <section
-        className={styles['section']}
-        aria-label={intl.formatMessage(messages.preferences)}
+    <Tabs.Root orientation="vertical" value={tab} onValueChange={setTab}>
+      <Tabs.Item
+        value="account"
+        label={intl.formatMessage(messages.account)}
+        icon={<CircleUser />}
       >
-        <h3 className={styles['sectionTitle']}>
-          {intl.formatMessage(messages.preferences)}
-        </h3>
-        <PreferencesSection />
-      </section>
-      <section
-        className={styles['section']}
-        aria-label={intl.formatMessage(messages.security)}
+        <AccountSection
+          passwordSignInEnabled={passwordSignInEnabled}
+          passkeySignInEnabled={passkeySignInEnabled}
+          passkeyCount={passkeys?.length ?? null}
+          providers={providers}
+          onGoToSecurity={goToSecurity}
+        />
+      </Tabs.Item>
+      <Tabs.Item
+        value={SECURITY_TAB}
+        label={intl.formatMessage(messages.security)}
+        icon={<ShieldCheck />}
       >
-        <h3 className={styles['sectionTitle']}>
-          {intl.formatMessage(messages.security)}
-        </h3>
-        <PasskeySection />
-        <TwoFactorSection />
-      </section>
-    </div>
+        <SecondFactorNotice />
+        <div className={cx(layout['tabContent'], layout['sections'])}>
+          <PasskeySection />
+          <TwoFactorSection />
+        </div>
+      </Tabs.Item>
+      <Tabs.Item
+        value="preferences"
+        label={intl.formatMessage(messages.preferences)}
+        icon={<Settings2 />}
+      >
+        <div className={layout['tabContent']}>
+          <PreferencesSection />
+        </div>
+      </Tabs.Item>
+    </Tabs.Root>
   )
 }

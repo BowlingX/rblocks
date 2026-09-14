@@ -24,6 +24,8 @@ description: 'The app_auth schema: better-auth tables, OAuth provider storage, a
 
 `session`, `account`, `twoFactor`, and `passkey` cascade-delete with their user.
 
+`@better-auth/sso` adds `ssoProvider` (`24-auth-sso.sql`): one row per external OpenID Connect provider with its `oidcConfig` (JSON text that includes the client secret) plus rblocks' own columns `displayName`, `enabled`, `allowedDomains`, `roleMapping` and `createdBy`. `userId` stays null; providers belong to the workspace, not to a user.
+
 ## OAuth provider tables
 
 better-auth's `jwt()` and `@better-auth/oauth-provider` plugins add:
@@ -66,6 +68,7 @@ Enum `app_public.permission` (`fixtures/functions/authentication.sql`) names eac
 | `publish_read`               | Select on `publish` and `publish_operation`         |  ✓   |     ✓     |   ✓   |
 | `document_publish`           | Submitting publishes; variant reorder and delete    |  —   |     ✓     |   ✓   |
 | `audit_read`                 | Select on `audit_log` and its detail tables         |  —   |     —     |   ✓   |
+| `user_manage`                | User, identity-provider and OAuth-client admin      |  —   |     —     |   ✓   |
 
 ### Roles and token ceilings
 
@@ -83,6 +86,12 @@ RLS consumes the claims through a few helpers:
 - `app_private.require_permission`: the boolean form of `assert_permission`, for gating a view or query predicate (it raises instead of filtering to empty).
 
 Session introspection functions, also executable as anon: `is_authenticated()`, `current_user_id()` / `_email()` / `_name()` / `_role()`, `current_user_permissions()`, `current_client_id()`.
+
+## Administration surface
+
+Admin reads live in `app_public` as owner-owned views gated by `app_private.require_permission('user_manage')`, so `DB_ROLE_USER` never touches `app_auth` directly: `managed_user` (derived `status`, `has_password`, `linked_provider_ids`; searched by `search_managed_users` over a GIN index), `managed_session`, `identity_provider` (never exposes `oidcConfig`) and `managed_oauth_client` (derived `kind`). Writes are `security definer` functions (`set_user_role`, `ban_user`, `delete_user`, `set_identity_provider_enabled`, `delete_oauth_client`, …) that audit into `audit_admin_detail`; the TypeScript-side mutations (`inviteUser`, `createIdentityProvider`, `createMachineClient`, `rotateClientSecret`) run through the auth pool.
+
+`app_private.auth_settings` is a single row holding `password_sign_in_enabled`. `app_private.password_sign_in_blockers()` reports why it cannot be switched off, and triggers on `auth_settings`, `ssoProvider`, `account` and `user` refuse any change that would leave no admin with a working provider while it is off (`ADMIN_LOCKOUT`). Anonymous callers read `login_options()` and `public_identity_providers()` for the login page.
 
 ## Crossing the schema boundary
 

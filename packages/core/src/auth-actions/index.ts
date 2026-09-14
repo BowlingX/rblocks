@@ -7,10 +7,32 @@ export const AUTH_ACTION_PARAM = 'auth-action'
 export const EMAIL_CHANGE_CONFIRMED = 'email-change-confirmed'
 export const EMAIL_CHANGE_COMPLETED = 'email-change-completed'
 export const PASSWORD_RESET = 'password-reset'
+export const INVITE = 'invite'
+export const SSO_ERROR = 'sso-error'
+export const SSO_LINKED = 'sso-linked'
+export const SSO_REAUTHENTICATED = 'sso-reauthenticated'
+
+/** `error` codes an identity-provider sign-in can come back with, beyond better-auth's own. */
+export const SsoSignInError = {
+  ProviderDisabled: 'PROVIDER_DISABLED',
+  NoMatchingAccount: 'NO_MATCHING_ACCOUNT',
+  EmailDomainNotAllowed: 'EMAIL_DOMAIN_NOT_ALLOWED',
+  UserBanned: 'USER_BANNED',
+  IdentityMismatch: 'SSO_IDENTITY_MISMATCH',
+  EmailNotVerified: 'EMAIL_NOT_VERIFIED',
+  PasswordSignInDisabled: 'PASSWORD_SIGN_IN_DISABLED',
+} as const
 
 export const EMAIL_CHANGED_PATH = '/auth/email-changed'
 export const RESET_PASSWORD_PATH = '/auth/reset-password'
 export const OAUTH_AUTHORIZE_PATH = '/auth/authorize'
+
+/**
+ * Real path segment under the editor, not one of the hash routes above: the
+ * re-authentication popup lands on its own route so the host answers it
+ * without booting the editor.
+ */
+export const REAUTH_CALLBACK_SEGMENT = 'reauth'
 
 // Their presence in the real query string is what the redirect gate keys on.
 export const OAUTH_SIGNATURE_PARAM = 'sig'
@@ -18,6 +40,10 @@ export const OAUTH_CLIENT_ID_PARAM = 'client_id'
 
 export {
   ALL_OAUTH_SCOPES,
+  APP_CLIENT_SCOPES,
+  IDENTITY_SCOPES,
+  type IdentityScope,
+  MACHINE_CLIENT_SCOPES,
   type OAuthScope,
   OFFLINE_ACCESS_SCOPE,
   PERMISSION_BY_SCOPE,
@@ -27,6 +53,16 @@ export {
   scopeForPermission,
   scopesForPermissions,
 } from './scopes.js'
+
+export { ROLE_NAMES, type RoleName } from './roles.js'
+
+export {
+  type ApplicationType,
+  RedirectUriError,
+  validateRedirectUri,
+  validateRedirectUriShape,
+  validateRedirectUris,
+} from './redirect-uris.js'
 
 export const UNAUTHENTICATED_CODE = 'UNAUTHENTICATED'
 export const UNAUTHENTICATED_MESSAGE = 'Authentication required'

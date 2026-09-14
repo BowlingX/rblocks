@@ -1,3 +1,5 @@
+import { uniq } from 'es-toolkit'
+
 import type { Permission } from '#gql/graphql.js'
 
 // Wire spelling of a permission; kept explicit since the reverse mapping is
@@ -11,6 +13,7 @@ export const SCOPE_BY_PERMISSION = {
   audit_read: 'audit:read',
   asset_read: 'asset:read',
   asset_write: 'asset:write',
+  user_manage: 'user:manage',
 } as const satisfies Record<Permission, string>
 
 export type OAuthScope = (typeof SCOPE_BY_PERMISSION)[Permission]
@@ -22,6 +25,16 @@ export type OAuthScope = (typeof SCOPE_BY_PERMISSION)[Permission]
  */
 export const OFFLINE_ACCESS_SCOPE = 'offline_access'
 
+/**
+ * OpenID Connect scopes: `openid` asks for the sign-in itself, `profile` and
+ * `email` for claims about the person. Like `offline_access` they name an
+ * identity rather than an authority, so `permissionsForScopeString` drops
+ * them and a token holding only these can read nothing.
+ */
+export const IDENTITY_SCOPES = ['openid', 'profile', 'email'] as const
+
+export type IdentityScope = (typeof IDENTITY_SCOPES)[number]
+
 export const PERMISSION_BY_SCOPE = Object.fromEntries(
   Object.entries(SCOPE_BY_PERMISSION).map(([permission, scope]) => [
     scope,
@@ -31,6 +44,17 @@ export const PERMISSION_BY_SCOPE = Object.fromEntries(
 
 export const ALL_OAUTH_SCOPES: readonly OAuthScope[] =
   Object.values(SCOPE_BY_PERMISSION)
+
+/** Scopes a client_credentials client may hold; user administration stays with signed-in admins. */
+export const MACHINE_CLIENT_SCOPES: readonly OAuthScope[] =
+  ALL_OAUTH_SCOPES.filter((scope) => scope !== SCOPE_BY_PERMISSION.user_manage)
+
+/** Scopes an authorization-code client may hold: the machine set plus identity and refresh. */
+export const APP_CLIENT_SCOPES: readonly string[] = [
+  ...MACHINE_CLIENT_SCOPES,
+  ...IDENTITY_SCOPES,
+  OFFLINE_ACCESS_SCOPE,
+]
 
 export function scopeForPermission(permission: Permission): OAuthScope {
   return SCOPE_BY_PERMISSION[permission]
@@ -48,12 +72,10 @@ export function scopesForPermissions(
 
 /** Permissions named by a space-separated scope string; unknown scopes are dropped. */
 export function permissionsForScopeString(scope: string): Permission[] {
-  const permissions: Permission[] = []
-  for (const token of scope.split(' ').filter(Boolean)) {
-    const permission = permissionForScope(token)
-    if (permission && !permissions.includes(permission)) {
-      permissions.push(permission)
-    }
-  }
-  return permissions
+  return uniq(
+    scope
+      .split(' ')
+      .map((token) => permissionForScope(token))
+      .filter((permission): permission is Permission => permission !== null),
+  )
 }

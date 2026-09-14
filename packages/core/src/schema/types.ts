@@ -32,11 +32,12 @@ export interface ColorPreset<Value extends string = ColorLikeValue> {
 
 export type ExtractPresetValue<T> = T extends ColorPreset<infer V> ? V : never
 
+/** Names the Y.js structure a field is stored as; the editor's Y.js layer owns the construction. */
+export type YjsFieldType = 'xmlFragment'
+
 export interface YjsFieldHandler<TYjsType = unknown> {
   /** Create the Y.js structure for this field */
   init: () => TYjsType
-  /** Check if a Y.js value matches this field type */
-  isMatch: (value: unknown) => value is TYjsType
 }
 
 /** `label` maps to `title` within a JSONSchema. */
@@ -53,14 +54,16 @@ export interface BaseFieldMeta extends JsonSchemaAnnotations {
   /** Where the label is placed relative to the control. Defaults to `'side'`. */
   labelPosition?: 'side' | 'top'
   readonly?: boolean
-  /** @internal Y.js-specific initialization and handling; usually left untouched when building fields. */
-  yjs?: YjsFieldHandler
+  /** @internal Y.js-backed field; the editor's Y.js layer builds the structure. */
+  yjs?: YjsFieldType
 }
 
 export interface TextFieldMeta extends BaseFieldMeta {
-  widget?: 'text' | 'password'
+  widget?: 'text' | 'password' | 'hidden' | 'copy'
   /** Autocomplete hint forwarded to the input element (e.g. `new-password`) */
   autocomplete?: AutoFill
+  /** For password fields: a value is already stored, so the input starts as a "replace" affordance. */
+  secretIsSet?: boolean
 }
 
 export interface NumberFieldMeta extends BaseFieldMeta {

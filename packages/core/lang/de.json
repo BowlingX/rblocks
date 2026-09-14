@@ -2,14 +2,32 @@
   "+0zv6g": {
     "defaultMessage": "Bild"
   },
+  "+13aED": {
+    "defaultMessage": "Identitätsanbieter hinzufügen"
+  },
   "+1phjc": {
     "defaultMessage": "Feldpfad"
   },
   "+2H/H5": {
     "defaultMessage": "Die Live-Version bestimmt die gerenderte Variante"
   },
+  "+4oSSz": {
+    "defaultMessage": "Wird generiert, wenn leer."
+  },
+  "+5UVwY": {
+    "defaultMessage": "Web-Anwendungen brauchen https-Redirect-URIs; native Anwendungen dürfen localhost oder ein eigenes Schema verwenden."
+  },
+  "+A1TVo": {
+    "defaultMessage": "Dein Identitätsanbieter hat diese E-Mail-Adresse nicht bestätigt, daher kann sie hier nicht zur Anmeldung verwendet werden."
+  },
   "+D7NsB": {
     "defaultMessage": "{count} von {max} ausgewählt"
+  },
+  "+FjlKA": {
+    "defaultMessage": "Richte zuerst eine Authenticator-App oder einen Passkey für dein eigenes Konto ein."
+  },
+  "+IpcY+": {
+    "defaultMessage": "Anmeldeeinstellungen"
   },
   "+JFCwp": {
     "defaultMessage": "Bildtransformation"
@@ -29,17 +47,29 @@
   "+bGYBe": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung aktiviert"
   },
+  "+goFsL": {
+    "defaultMessage": "Anbieter hinzufügen"
+  },
   "+j5xqF": {
     "defaultMessage": "Gelöschte Einträge"
   },
+  "+qwSR9": {
+    "defaultMessage": "Die Anmeldung mit Passkeys ist für diese Website deaktiviert. Vorhandene Passkeys bleiben erhalten, können aber derzeit weder verwendet noch hinzugefügt werden."
+  },
   "+tUDPN": {
     "defaultMessage": "Mit Passkey anmelden"
+  },
+  "+vVZ/G": {
+    "defaultMessage": "Verbinden"
   },
   "/0KH+2": {
     "defaultMessage": "Das Dokument konnte nicht erstellt werden. Bitte versuche es erneut."
   },
   "/3P9Mk": {
     "defaultMessage": "Gib den sechsstelligen Code aus deiner Authenticator-App ein."
+  },
+  "/4GN+O": {
+    "defaultMessage": "Benutzer einladen"
   },
   "/GCoTA": {
     "defaultMessage": "Leeren"
@@ -49,6 +79,9 @@
   },
   "/TJQCc": {
     "defaultMessage": "{count, plural, =0 {Assets hinzufügen} one {# Asset hinzufügen} other {# Assets hinzufügen}}"
+  },
+  "/bRQvf": {
+    "defaultMessage": "Unterordner werden entfernt und Assets, die nirgendwo sonst referenziert sind, werden gelöscht."
   },
   "/bfzrI": {
     "defaultMessage": "Tablet"
@@ -62,6 +95,9 @@
   "0+dZ+x": {
     "defaultMessage": "Dieses Dokument wurde auf eine frühere Version zurückgesetzt."
   },
+  "03kp9U": {
+    "defaultMessage": "Die Anmeldung über diesen Anbieter konnte nicht gestartet werden."
+  },
   "08d23j": {
     "defaultMessage": "Textformatierung"
   },
@@ -74,14 +110,38 @@
   "0FAFIn": {
     "defaultMessage": "{name} über einen Agenten"
   },
+  "0FjfTq": {
+    "defaultMessage": "Einige Felder enthalten ungültige Werte."
+  },
   "0Sa7vU": {
     "defaultMessage": "{name} ziehen"
+  },
+  "0ZpgIo": {
+    "defaultMessage": "Konten mit Passwort müssen eine Authenticator-App oder einen Passkey einrichten, bevor sie den Editor nutzen können. Konten, die sich nur über einen Identitätsanbieter anmelden, sind ausgenommen."
+  },
+  "0buwFJ": {
+    "defaultMessage": "Das ausstehende Löschen wird rückgängig gemacht."
+  },
+  "0dgxWM": {
+    "defaultMessage": "Du meldest dich über einen Identitätsanbieter an. Lege ein Passwort fest, damit du dich auch mit deiner E-Mail-Adresse anmelden kannst."
   },
   "0oes+1": {
     "defaultMessage": "Das Dokument konnte nicht geladen werden."
   },
   "0t8z1W": {
     "defaultMessage": "Assets hinzufügen"
+  },
+  "0x4E7Y": {
+    "defaultMessage": "Verbinde Google oder einen beliebigen OpenID-Connect-Anbieter, damit sich Personen mit ihrem Organisationskonto anmelden können."
+  },
+  "1+bBHI": {
+    "defaultMessage": "Aus für Anwendungen, die kein Geheimnis sicher aufbewahren können, etwa Single-Page- oder Mobile-Apps. Sie authentifizieren sich allein mit PKCE."
+  },
+  "13zTdt": {
+    "defaultMessage": "Anbieter-ID"
+  },
+  "159pCl": {
+    "defaultMessage": "Issuer-URL"
   },
   "1DX5CO": {
     "defaultMessage": "Mindestens 8 Zeichen."
@@ -92,11 +152,23 @@
   "1Ia8qN": {
     "defaultMessage": "Wird verarbeitet"
   },
+  "1Sy3OT": {
+    "defaultMessage": "Die Person kann sich sofort wieder anmelden."
+  },
   "1WRNbs": {
     "defaultMessage": "Schreibe etwas, tippe '/' für Befehle…"
   },
+  "1ZgrhW": {
+    "defaultMessage": "Rolle"
+  },
   "1d8d7T": {
     "defaultMessage": "Angeforderter Zugriff"
+  },
+  "1f3pJG": {
+    "defaultMessage": "Rolle von {name} zu {role} geändert"
+  },
+  "1tDwIL": {
+    "defaultMessage": "Konto verbunden"
   },
   "2E9pdT": {
     "defaultMessage": "Wähle einen Speicherort."
@@ -107,8 +179,14 @@
   "2FVKCi": {
     "defaultMessage": "Neue E-Mail-Adresse"
   },
+  "2GFjIN": {
+    "defaultMessage": "Passwort eingeben"
+  },
   "2HVTEO": {
     "defaultMessage": "Anwendung autorisieren"
+  },
+  "2Iv+vz": {
+    "defaultMessage": "Richte zuerst eine Authenticator-App oder einen Passkey für dein eigenes Konto ein, bevor du einen zweiten Faktor verlangst."
   },
   "2NX/Oz": {
     "defaultMessage": "Daten sind veraltet - Aktualisierung erforderlich"
@@ -122,14 +200,32 @@
   "2en0jY": {
     "defaultMessage": "Farbwähler"
   },
-  "2gva1W": {
-    "defaultMessage": "Asset löschen"
+  "2iqhQS": {
+    "defaultMessage": "Zustimmungsseite überspringen"
+  },
+  "2lSvG5": {
+    "defaultMessage": "Beim Anbieter zu registrierende Callback-URL"
+  },
+  "2vS6+U": {
+    "defaultMessage": "Konto konnte nicht verbunden werden"
+  },
+  "2xzKzs": {
+    "defaultMessage": "Erlaubte E-Mail-Domains"
+  },
+  "38x6oD": {
+    "defaultMessage": "Rollenzuordnung"
+  },
+  "3FQ5/k": {
+    "defaultMessage": "Passkeys erlauben"
   },
   "3HepmQ": {
     "defaultMessage": "Symbol"
   },
   "3JxaKs": {
     "defaultMessage": "Vorlage"
+  },
+  "3Jz+T7": {
+    "defaultMessage": "Slugs dürfen nur Kleinbuchstaben, Ziffern und . _ ~ - enthalten und müssen mit einem Buchstaben oder einer Ziffer beginnen und enden."
   },
   "3OGyhq": {
     "defaultMessage": "Sitzung abgelaufen"
@@ -143,6 +239,9 @@
   "3a5wL8": {
     "defaultMessage": "Aktiv"
   },
+  "3jML4Z": {
+    "defaultMessage": "Tippen und Enter drücken…"
+  },
   "3kbIhS": {
     "defaultMessage": "Ohne Titel"
   },
@@ -151,6 +250,9 @@
   },
   "3xkLyH": {
     "defaultMessage": "Dateigröße"
+  },
+  "3y80YG": {
+    "defaultMessage": "{count, plural, one {# Benutzer} other {# Benutzer}}"
   },
   "4/aFfy": {
     "defaultMessage": "Baum"
@@ -167,11 +269,20 @@
   "47FYwb": {
     "defaultMessage": "Abbrechen"
   },
+  "48L8de": {
+    "defaultMessage": "Über diesen Anbieter verknüpfte Konten verlieren diese Anmeldemethode."
+  },
+  "4A7Ocm": {
+    "defaultMessage": "Anmeldung mit E-Mail und Passwort erlauben"
+  },
   "4BjjZV": {
     "defaultMessage": "Anmeldung mit Passkey fehlgeschlagen. Bitte versuche es erneut."
   },
   "4PQ9vQ": {
     "defaultMessage": "(leer)"
+  },
+  "4ZQaan": {
+    "defaultMessage": "Einladung für {email} widerrufen"
   },
   "4aal2m": {
     "defaultMessage": "Detail"
@@ -179,8 +290,14 @@
   "4asPu+": {
     "defaultMessage": "Ihre Inhalte erstellen und ändern"
   },
+  "4bPJi8": {
+    "defaultMessage": "Die Anmeldung mit Passkey ist deaktiviert."
+  },
   "4fHiNl": {
     "defaultMessage": "Duplizieren"
+  },
+  "4gXpPi": {
+    "defaultMessage": "Einladung an {email} gesendet"
   },
   "4kN+pz": {
     "defaultMessage": "Bilddetails"
@@ -208,6 +325,9 @@
   },
   "53Qtq9": {
     "defaultMessage": "Dieser Backup-Code hat nicht funktioniert. Bitte versuche es erneut."
+  },
+  "53SVUR": {
+    "defaultMessage": "Sperre von {name} aufgehoben"
   },
   "577R2r": {
     "defaultMessage": "Ungültiger Wert"
@@ -239,6 +359,9 @@
   "5j/gIz": {
     "defaultMessage": "Nummerierte Liste"
   },
+  "5m9miq": {
+    "defaultMessage": "Es wandert mit seinen Unterelementen in den Papierkorb und kann von dort wiederhergestellt werden."
+  },
   "5sg7KC": {
     "defaultMessage": "Passwort"
   },
@@ -248,14 +371,29 @@
   "62nsdy": {
     "defaultMessage": "Erneut versuchen"
   },
+  "6636EL": {
+    "defaultMessage": "Die Anmeldung über deinen Identitätsanbieter ist fehlgeschlagen. Bitte versuche es erneut."
+  },
   "69NTbn": {
     "defaultMessage": "Neuen Slug wählen"
+  },
+  "6Czto9": {
+    "defaultMessage": "Bei der Anmeldung wird kein Code aus deiner Authenticator-App mehr abgefragt."
   },
   "6LGOui": {
     "defaultMessage": "Auf 100 % zoomen"
   },
+  "6Sj2lN": {
+    "defaultMessage": "Claim"
+  },
   "6YEa4Y": {
     "defaultMessage": "Was ist in dieser Veröffentlichung enthalten?"
+  },
+  "6Z4lsZ": {
+    "defaultMessage": "Benutzer nach Name oder E-Mail suchen"
+  },
+  "6xQg6j": {
+    "defaultMessage": "Benutzer sperren"
   },
   "7/ZrH1": {
     "defaultMessage": "Sprache aktualisiert"
@@ -293,6 +431,9 @@
   "7tSUe8": {
     "defaultMessage": "Zurück zur Anmeldung"
   },
+  "83nTSd": {
+    "defaultMessage": "Einladung senden"
+  },
   "8BaLs0": {
     "defaultMessage": "Alle Zeilen auswählen"
   },
@@ -311,8 +452,14 @@
   "8b7JuR": {
     "defaultMessage": "Inspektor"
   },
+  "8hkiCY": {
+    "defaultMessage": "{name} möchte Sie anmelden. Die Anwendung kann:"
+  },
   "8kRuVQ": {
     "defaultMessage": "Tags hinzufügen…"
+  },
+  "8tbL0B": {
+    "defaultMessage": "Weiter mit {name}"
   },
   "8typ4g": {
     "defaultMessage": "Codeblock"
@@ -334,6 +481,12 @@
   },
   "9B4ofi": {
     "defaultMessage": "Der Ordner konnte nicht erstellt werden. Bitte versuche es erneut."
+  },
+  "9EZXpi": {
+    "defaultMessage": "Rolle ändern"
+  },
+  "9McOXP": {
+    "defaultMessage": "Ihren Namen und Ihr Bild lesen"
   },
   "9PougJ": {
     "defaultMessage": "Arbeitsbereich wird geladen"
@@ -377,9 +530,6 @@
   "AaCOZ8": {
     "defaultMessage": "Asset wählen"
   },
-  "Aafhz5": {
-    "defaultMessage": "Du bist schon eine Weile angemeldet. Bitte bestätige dein Passwort, um mit dieser sicherheitsrelevanten Aktion fortzufahren."
-  },
   "Ac+ezE": {
     "defaultMessage": "Wird eingereiht…"
   },
@@ -391,6 +541,12 @@
   },
   "AjgdE8": {
     "defaultMessage": "Download erzwingen"
+  },
+  "AkCxS/": {
+    "defaultMessage": "Grund"
+  },
+  "Akimig": {
+    "defaultMessage": "Client erstellen"
   },
   "AnykoJ": {
     "defaultMessage": "Bis {date}"
@@ -404,20 +560,35 @@
   "B0q94I": {
     "defaultMessage": "Hilfetext"
   },
+  "B6CB37": {
+    "defaultMessage": "Web"
+  },
+  "B7p2EC": {
+    "defaultMessage": "Client-Secret"
+  },
   "B8MRsI": {
     "defaultMessage": "{count, plural, one {# Eintrag} other {# Einträge}}"
   },
   "B8ZKI1": {
     "defaultMessage": "Anwendung neu laden"
   },
+  "BI+2D1": {
+    "defaultMessage": "Diese Aktion kann nicht auf dein eigenes Konto angewendet werden."
+  },
   "BOTqvW": {
     "defaultMessage": "Erhöhe die Sicherheit, indem bei der Anmeldung mit Passwort zusätzlich ein Einmalcode aus einer Authenticator-App erforderlich ist."
+  },
+  "BTTexs": {
+    "defaultMessage": "Die Einstellungen konnten nicht gespeichert werden"
   },
   "BakoFg": {
     "defaultMessage": "Auswahlwerkzeug"
   },
   "BbZEgN": {
     "defaultMessage": "Das Passwort konnte nicht geändert werden. Bitte versuche es erneut."
+  },
+  "BoITRK": {
+    "defaultMessage": "Wie möchtest du dich bestätigen?"
   },
   "Bp65dS": {
     "defaultMessage": "Sperrt den Zuschnitt auf dieses Verhältnis."
@@ -443,17 +614,32 @@
   "CK0y5g": {
     "defaultMessage": "automatisch generiert"
   },
+  "CMN1Jp": {
+    "defaultMessage": "Du kannst dich damit nicht mehr anmelden."
+  },
+  "CNbLI0": {
+    "defaultMessage": "Die Anmeldung mit Passwort ist ausgeschaltet. Du meldest dich über einen Identitätsanbieter oder einen Passkey an, daher lassen sich E-Mail-Adresse und Passwort hier nicht ändern."
+  },
   "CW0Ho3": {
     "defaultMessage": "Dokument wird geladen…"
   },
   "CWCylI": {
     "defaultMessage": "Falls ein Konto mit dieser Adresse existiert, haben wir dir einen Link zum Zurücksetzen deines Passworts geschickt."
   },
+  "CYCKhR": {
+    "defaultMessage": "Einladung erneut an {email} gesendet"
+  },
   "CZW+Da": {
     "defaultMessage": "E-Mail-Adresse oder Passwort ist falsch."
   },
+  "Ccylp7": {
+    "defaultMessage": "Deine Anmeldemethoden konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut."
+  },
   "ChATeO": {
     "defaultMessage": "E-Mail-Adresse ändern"
+  },
+  "Ck5euH": {
+    "defaultMessage": "Passkey hinzufügen"
   },
   "Cn839n": {
     "defaultMessage": "Wird geändert…"
@@ -463,6 +649,9 @@
   },
   "CxfKLC": {
     "defaultMessage": "Seiten"
+  },
+  "D/IcaV": {
+    "defaultMessage": "Du kannst es später wieder verbinden."
   },
   "D3idYv": {
     "defaultMessage": "Einstellungen"
@@ -479,6 +668,9 @@
   "Dddouo": {
     "defaultMessage": "Danke für die Bestätigung. Wir haben jetzt einen Verifizierungslink an deine neue Adresse gesendet — die Änderung wird abgeschlossen, sobald du sie dort bestätigst."
   },
+  "Di9aNL": {
+    "defaultMessage": "Einladung zurückziehen"
+  },
   "DkQ5Q8": {
     "defaultMessage": "Link zum Zurücksetzen senden"
   },
@@ -491,11 +683,23 @@
   "Dza45S": {
     "defaultMessage": "{fileName} wurde bereits hinzugefügt."
   },
+  "E/8dWs": {
+    "defaultMessage": "Passkey {name} entfernen?"
+  },
   "E48Kyi": {
     "defaultMessage": "Keine passenden Komponenten"
   },
+  "EAVuwy": {
+    "defaultMessage": "Dieser Einladungslink ist ungültig oder abgelaufen. Bitte lass dir von einem Administrator eine neue Einladung schicken."
+  },
+  "EB+Myq": {
+    "defaultMessage": "{name} sperren"
+  },
   "ECzNTO": {
     "defaultMessage": "Ausstehende Vorgänge"
+  },
+  "EJzpC9": {
+    "defaultMessage": "Einladung erneut senden"
   },
   "ENpn6O": {
     "defaultMessage": "Fokuspunkt vertikal"
@@ -515,6 +719,9 @@
   "EuKk9L": {
     "defaultMessage": "Dieses Dokument hat kein Metadaten-Schema."
   },
+  "EwRIOm": {
+    "defaultMessage": "Benutzer"
+  },
   "F1xUPr": {
     "defaultMessage": "Passkey {name} entfernen"
   },
@@ -529,6 +736,12 @@
   },
   "FPni1F": {
     "defaultMessage": "Vorlage erstellen"
+  },
+  "FR9BkY": {
+    "defaultMessage": "Benutzer einladen"
+  },
+  "FSQoGu": {
+    "defaultMessage": "Aktiviere mindestens einen Identitätsanbieter."
   },
   "FazwRl": {
     "defaultMessage": "Erneut versuchen"
@@ -545,6 +758,9 @@
   "G18mTN": {
     "defaultMessage": "Mit dieser E-Mail-Adresse existiert bereits ein Konto."
   },
+  "G1AsaX": {
+    "defaultMessage": "Zu dieser Identität passt kein Konto. Bitte eine Administratorin oder einen Administrator um eine Einladung."
+  },
   "GMu0Br": {
     "defaultMessage": "Symbol trennen"
   },
@@ -560,6 +776,9 @@
   "GgXBPh": {
     "defaultMessage": "Alternativtext"
   },
+  "GlRxTV": {
+    "defaultMessage": "Zustimmung"
+  },
   "Gts8j+": {
     "defaultMessage": "Noch keine veröffentlichten Versionen."
   },
@@ -572,11 +791,20 @@
   "H6FcyX": {
     "defaultMessage": "Erstellen Sie ein neues Dokument oder wählen Sie eines auf der Registerkarte „Dokumente“ aus."
   },
+  "H6g42R": {
+    "defaultMessage": "Automatisch aufheben am"
+  },
   "H84yg5": {
     "defaultMessage": "Zuschnittbreite"
   },
   "HAlOn1": {
     "defaultMessage": "Name"
+  },
+  "HO922/": {
+    "defaultMessage": "Details kopieren"
+  },
+  "HQjenJ": {
+    "defaultMessage": "Administration…"
   },
   "HWhnps": {
     "defaultMessage": "Symbole"
@@ -590,6 +818,9 @@
   "HuEUEK": {
     "defaultMessage": "Assets nach Name, Alternativtext oder Tags durchsuchen"
   },
+  "Hvp+/6": {
+    "defaultMessage": "Ersetzen"
+  },
   "I7jgKq": {
     "defaultMessage": "Neues Symbol"
   },
@@ -602,8 +833,17 @@
   "IJY3Nd": {
     "defaultMessage": "Farben suchen…"
   },
+  "IPhZlo": {
+    "defaultMessage": "Mit {name} bestätigen"
+  },
   "IZFEUg": {
     "defaultMessage": "Fertig"
+  },
+  "IbW1Dd": {
+    "defaultMessage": "Sperre aufheben"
+  },
+  "IcxZZm": {
+    "defaultMessage": "Die Änderung konnte nicht übernommen werden"
   },
   "IfyZ6W": {
     "defaultMessage": "Dieses Passwort ist zu kurz."
@@ -614,8 +854,20 @@
   "IoDlcd": {
     "defaultMessage": "Slug"
   },
+  "IvjoDS": {
+    "defaultMessage": "Verbunden"
+  },
+  "J1MOf/": {
+    "defaultMessage": "Erlaubte Domains"
+  },
   "J6ywQ3": {
     "defaultMessage": "Kamera"
+  },
+  "J7Dkc0": {
+    "defaultMessage": "Ändere die Eigenschaften, um es erneut zu versuchen, oder wähle es aus, um die Fehlerdetails zu kopieren."
+  },
+  "J8de3O": {
+    "defaultMessage": "Willkommen! Wähle ein Passwort, um die Einrichtung deines Kontos abzuschließen."
   },
   "J9E+D7": {
     "defaultMessage": "Knoten-Aktionen"
@@ -626,17 +878,32 @@
   "JJNc3c": {
     "defaultMessage": "Vorheriges"
   },
+  "JJx7Yp": {
+    "defaultMessage": "Diese Identität gehört zu einem anderen Konto, du bist jetzt also mit diesem Konto angemeldet. Melde dich erneut an, um fortzufahren."
+  },
   "JKh7o+": {
     "defaultMessage": "Ein Ordner mit diesem Namen existiert bereits auf dieser Ebene."
   },
   "JN6MSK": {
     "defaultMessage": "Neues Passwort festlegen"
   },
+  "JXdbo8": {
+    "defaultMessage": "Fertig"
+  },
+  "Jby93H": {
+    "defaultMessage": "Wenn ausgeschaltet, melden sich Personen nur über einen Identitätsanbieter oder einen Passkey an; Passwort-Zurücksetzungen werden abgelehnt."
+  },
   "JcxKqA": {
     "defaultMessage": "Das Symbol konnte nicht verschoben werden. Bitte versuche es erneut."
   },
+  "JeROGO": {
+    "defaultMessage": "Beliebige Domain"
+  },
   "JkS37H": {
     "defaultMessage": "Rückgängig"
+  },
+  "JkUmve": {
+    "defaultMessage": "Mit einem Passkey bestätigen"
   },
   "Jn8RtE": {
     "defaultMessage": "{count, plural, =0 {Keine Assets ausgewählt} one {# Asset ausgewählt} other {# Assets ausgewählt}}"
@@ -644,8 +911,14 @@
   "JnxkKM": {
     "defaultMessage": "Link hinzufügen"
   },
+  "JqiqNj": {
+    "defaultMessage": "Etwas ist schiefgelaufen"
+  },
   "Ju1qdH": {
     "defaultMessage": "Aktive Mitbearbeiter"
+  },
+  "JwBgLJ": {
+    "defaultMessage": "{name} wiederherstellen?"
   },
   "JybpsB": {
     "defaultMessage": "Authenticator-Code verwenden"
@@ -674,8 +947,14 @@
   "KRxbPe": {
     "defaultMessage": "Keine passenden Einträge"
   },
+  "KXFNZx": {
+    "defaultMessage": "Zweiten Faktor verlangen"
+  },
   "Kau+zp": {
     "defaultMessage": "Ebenen"
+  },
+  "Kdc67U": {
+    "defaultMessage": "Publisher"
   },
   "KeviPm": {
     "defaultMessage": "Formularfehler"
@@ -710,11 +989,23 @@
   "Lanilk": {
     "defaultMessage": "Eine Veröffentlichung konnte nicht angewendet werden und wurde nicht erneut versucht. Nimm eine Änderung vor, um einen neuen Entwurf zu beginnen."
   },
+  "LiUej0": {
+    "defaultMessage": "Wohin der Anbieter nach der Anmeldung zurückleitet. Exakt abgeglichen, außer beim Port einer Loopback-URI."
+  },
+  "M+zamI": {
+    "defaultMessage": "Nativ oder Desktop"
+  },
   "M77Nuo": {
     "defaultMessage": "Ungültige Anmeldedaten"
   },
+  "MC0w4u": {
+    "defaultMessage": "Bestätigen, wer Sie sind"
+  },
   "MED5Mq": {
     "defaultMessage": "Medien hochladen und ändern"
+  },
+  "MNvPZ9": {
+    "defaultMessage": "Secret von {name} rotieren?"
   },
   "MY9bC6": {
     "defaultMessage": "Durch das Veröffentlichen würde eine doppelte URL auf der Live-Website entstehen."
@@ -740,14 +1031,20 @@
   "N2IrpM": {
     "defaultMessage": "Bestätigen"
   },
+  "N4yLkb": {
+    "defaultMessage": "Aus Vorlage"
+  },
   "N7ZHMN": {
     "defaultMessage": "Noch keine Tags. Tippe, um einen hinzuzufügen."
   },
-  "N97nmG": {
-    "defaultMessage": "Backup-Codes kopiert"
-  },
   "NDV5Mq": {
     "defaultMessage": "Optionen"
+  },
+  "NGj3nU": {
+    "defaultMessage": "Einladung erneut an {email} senden?"
+  },
+  "NGrOMT": {
+    "defaultMessage": "Wird auf der Anmeldeschaltfläche angezeigt."
   },
   "NHv+H6": {
     "defaultMessage": "Assets…"
@@ -763,6 +1060,15 @@
   },
   "NNgJWB": {
     "defaultMessage": "Einstellungen…"
+  },
+  "NO8wur": {
+    "defaultMessage": "{name} gelöscht"
+  },
+  "NrN4XZ": {
+    "defaultMessage": "Registriert von"
+  },
+  "NyGy9P": {
+    "defaultMessage": "Client speichern"
   },
   "O/7OKm": {
     "defaultMessage": "Das Aufheben der Veröffentlichung konnte nicht eingereiht werden. Bitte versuche es erneut."
@@ -782,11 +1088,20 @@
   "OK5+Fh": {
     "defaultMessage": "Variante"
   },
+  "ONmuR8": {
+    "defaultMessage": "Du hast dich als jemand anderes angemeldet"
+  },
+  "OR35RA": {
+    "defaultMessage": "Nur offene Einladungen können zurückgezogen werden."
+  },
   "ORGv1Q": {
     "defaultMessage": "Erstellt"
   },
   "OVmnFd": {
     "defaultMessage": "Mobile Vorschau"
+  },
+  "OXwmiu": {
+    "defaultMessage": "Rolle von {name} ändern"
   },
   "Okl/Cr": {
     "defaultMessage": "Dieser Link ist ungültig oder abgelaufen. Bitte fordere die E-Mail-Änderung erneut an."
@@ -803,8 +1118,17 @@
   "PCSt5T": {
     "defaultMessage": "Präferenzen"
   },
+  "PENbzT": {
+    "defaultMessage": "Diese Website verlangt einen zweiten Faktor, daher lässt sich der letzte nicht entfernen. Fügen Sie zuerst einen weiteren hinzu, um ihn zu ersetzen."
+  },
   "PFgpja": {
     "defaultMessage": "Parallele Bearbeitungen"
+  },
+  "PGhMds": {
+    "defaultMessage": "Jede offene Sitzung und jedes verbundene Anwendungs-Token wird ungültig."
+  },
+  "PO83gc": {
+    "defaultMessage": "Zuletzt gesehen"
   },
   "POJ46N": {
     "defaultMessage": "Wird wiederhergestellt…"
@@ -827,11 +1151,23 @@
   "PiZbK/": {
     "defaultMessage": "Dateityp"
   },
+  "PuU15u": {
+    "defaultMessage": "Nicht verbunden"
+  },
   "Py189G": {
     "defaultMessage": "Sicherheit"
   },
   "PypmE/": {
     "defaultMessage": "Dieser Link ist ungültig oder abgelaufen."
+  },
+  "Q2TFRd": {
+    "defaultMessage": "Das Passwort konnte nicht festgelegt werden. Bitte versuche es erneut."
+  },
+  "Q2gteC": {
+    "defaultMessage": "Leer lassen, um die aktuelle Rolle zu behalten."
+  },
+  "QBETcE": {
+    "defaultMessage": "{name} überall abgemeldet"
   },
   "QG6+rR": {
     "defaultMessage": "Extern"
@@ -872,11 +1208,17 @@
   "RDKpQX": {
     "defaultMessage": "Knoten ziehen"
   },
+  "RFgPQT": {
+    "defaultMessage": "oder weiter mit"
+  },
   "RKRuF7": {
     "defaultMessage": "Tippe, um zu suchen"
   },
   "RWVkTy": {
     "defaultMessage": "Optionen anzeigen"
+  },
+  "RWjyYK": {
+    "defaultMessage": "Client-Secret für {name}"
   },
   "RWoRpT": {
     "defaultMessage": "Das eingegebene Passwort ist falsch."
@@ -886,6 +1228,9 @@
   },
   "Rdlh9D": {
     "defaultMessage": "Fehler"
+  },
+  "RgPRnt": {
+    "defaultMessage": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
   },
   "Rw7iI7": {
     "defaultMessage": "Deaktivieren"
@@ -901,6 +1246,9 @@
   },
   "S8VmMn": {
     "defaultMessage": "Symbol erstellen"
+  },
+  "SKYydV": {
+    "defaultMessage": "Ein Benutzer mit dieser E-Mail-Adresse existiert bereits."
   },
   "SOGttA": {
     "defaultMessage": "Übergeordneten Knoten auswählen"
@@ -926,8 +1274,14 @@
   "Si6ru5": {
     "defaultMessage": "Übergibt den Zugriff an eine Anwendung auf Ihrem Gerät. Fahren Sie nur fort, wenn Sie diese Anfrage selbst gestartet haben."
   },
+  "SiJcGL": {
+    "defaultMessage": "Claim-Wert"
+  },
   "Sjo1P4": {
     "defaultMessage": "Benutzerdefiniert"
+  },
+  "SmNT4O": {
+    "defaultMessage": "Passwort festgelegt"
   },
   "Sprtdj": {
     "defaultMessage": "Bitte wähle ein Dokument aus."
@@ -935,11 +1289,23 @@
   "Srz+uU": {
     "defaultMessage": "Editor-Werkzeugleiste"
   },
+  "Sw7+1d": {
+    "defaultMessage": "Endpunkte werden aus dem Discovery-Dokument des Issuers gelesen."
+  },
+  "T+zomi": {
+    "defaultMessage": "{provider} trennen?"
+  },
+  "T0E3QA": {
+    "defaultMessage": "{label} konnte nicht dargestellt werden"
+  },
   "T0bwmY": {
     "defaultMessage": "Backup-Code verwenden"
   },
   "T4VxQN": {
     "defaultMessage": "Wird geladen…"
+  },
+  "T8q6Ge": {
+    "defaultMessage": "Wenn aus, können Passkeys weder registriert noch zur Anmeldung verwendet werden; vorhandene bleiben erhalten."
   },
   "TD9a2z": {
     "defaultMessage": "Horizontal spiegeln"
@@ -950,6 +1316,12 @@
   "TJo5E6": {
     "defaultMessage": "Vorschau"
   },
+  "TOYL0a": {
+    "defaultMessage": "Kleinbuchstaben, Ziffern und Bindestriche. Teil der Callback-URL und daher später nicht änderbar."
+  },
+  "TQtRFj": {
+    "defaultMessage": "Du kannst dich gerade nicht bestätigen"
+  },
   "TREF5U": {
     "defaultMessage": "Kameradetails"
   },
@@ -959,8 +1331,14 @@
   "Talyd0": {
     "defaultMessage": "Verlinken mit"
   },
+  "TeV+dw": {
+    "defaultMessage": "{name} gespeichert"
+  },
   "Tegb8d": {
     "defaultMessage": "Zum Editor"
+  },
+  "TfT4Hq": {
+    "defaultMessage": "Ordner {name} löschen?"
   },
   "ThZMaA": {
     "defaultMessage": "Abmessungen"
@@ -977,11 +1355,17 @@
   "TqSTI0": {
     "defaultMessage": "Aktivieren"
   },
+  "TwyMau": {
+    "defaultMessage": "Konto"
+  },
   "U6t0OS": {
     "defaultMessage": "Dokumentnavigation"
   },
   "U7pvDb": {
     "defaultMessage": "Die Änderungen konnten nicht veröffentlicht werden. Bitte versuche es erneut."
+  },
+  "UJMv63": {
+    "defaultMessage": "Einladung für {email} zurückziehen?"
   },
   "ULsJTk": {
     "defaultMessage": "Veröffentlicht von"
@@ -995,6 +1379,12 @@
   "UdLgQh": {
     "defaultMessage": "Dieser Upload ist nicht in einem Zustand, der diese Aktion erlaubt."
   },
+  "UlHd1h": {
+    "defaultMessage": "Nur für Anwendungen, die Sie selbst betreiben: Personen werden angemeldet, ohne gefragt zu werden, was die Anwendung lesen darf."
+  },
+  "Us5fkZ": {
+    "defaultMessage": "Es öffnet sich ein Fenster, in dem du dich erneut mit {name} anmeldest. Diese Seite bleibt geöffnet."
+  },
   "Us7LYd": {
     "defaultMessage": "Beschreibe das Asset für Screenreader"
   },
@@ -1004,6 +1394,9 @@
   "V/JHlm": {
     "defaultMessage": "Passwort vergessen?"
   },
+  "V52jNn": {
+    "defaultMessage": "Aktiviert"
+  },
   "VBfMnq": {
     "defaultMessage": "{name} möchte in Ihrem Namen handeln. Die Anwendung kann dann:"
   },
@@ -1012,6 +1405,9 @@
   },
   "VCHJad": {
     "defaultMessage": "Neuer Ordner"
+  },
+  "VODzRK": {
+    "defaultMessage": "Dies ist deine einzige Anmeldemöglichkeit und kann nicht entfernt werden."
   },
   "VS+3fh": {
     "defaultMessage": "Tablet-Vorschau"
@@ -1024,6 +1420,12 @@
   },
   "Vo93gC": {
     "defaultMessage": "Asset bearbeiten"
+  },
+  "VpLpBt": {
+    "defaultMessage": "Bitte bestätige, dass du es bist, um fortzufahren."
+  },
+  "Vr7HOt": {
+    "defaultMessage": "Authenticator-App einrichten"
   },
   "VwHYGO": {
     "defaultMessage": "Nach rechts drehen"
@@ -1043,6 +1445,9 @@
   "WAkbIF": {
     "defaultMessage": "Zuschnittbereich"
   },
+  "WFdOHZ": {
+    "defaultMessage": "Redirect-URIs"
+  },
   "WKCp0D": {
     "defaultMessage": "Asset"
   },
@@ -1055,11 +1460,20 @@
   "WV86p5": {
     "defaultMessage": "Vorlage auswählen…"
   },
+  "WXI74H": {
+    "defaultMessage": "Öffentlicher Client: Er braucht kein Geheimnis."
+  },
   "WvWTsM": {
     "defaultMessage": "Verlauf…"
   },
   "X4ka0r": {
     "defaultMessage": "Die E-Mail zum Zurücksetzen konnte nicht gesendet werden. Bitte versuche es erneut."
+  },
+  "XB3qk9": {
+    "defaultMessage": "Die Passwort-Anmeldung kann noch nicht ausgeschaltet werden"
+  },
+  "XHVdjt": {
+    "defaultMessage": "Deine E-Mail-Domain ist für diese Anmeldemethode nicht zugelassen."
   },
   "XHYdTL": {
     "defaultMessage": "Zu viele laufende Uploads — schließe zuerst einige ab oder brich sie ab."
@@ -1079,6 +1493,9 @@
   "XmmG72": {
     "defaultMessage": "Optionen konnten nicht geladen werden"
   },
+  "XtUrMc": {
+    "defaultMessage": "Sperren"
+  },
   "XuOjHZ": {
     "defaultMessage": "Belichtung"
   },
@@ -1090,6 +1507,9 @@
   },
   "YD4qZU": {
     "defaultMessage": "Der ursprüngliche Speicherort existiert nicht mehr – wähle aus, wohin dieses Element wiederhergestellt werden soll."
+  },
+  "YDMrKK": {
+    "defaultMessage": "Benutzer"
   },
   "YKsO5C": {
     "defaultMessage": "Die Live-Version bestimmt die gerenderte Variante: {variant}"
@@ -1121,17 +1541,38 @@
   "Z8NQih": {
     "defaultMessage": "Die Symbolbibliothek konnte nicht geladen werden."
   },
+  "ZHMC9T": {
+    "defaultMessage": "Der Passkey konnte nicht überprüft werden. Bitte versuche es erneut."
+  },
+  "ZN00al": {
+    "defaultMessage": "Das Konto konnte nicht getrennt werden."
+  },
   "ZQJoRa": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung ist aktiviert. Für die Anmeldung mit Passwort ist ein Code aus deiner Authenticator-App erforderlich."
   },
   "ZWE86l": {
     "defaultMessage": "Das simulierte Datum bestimmt die gerenderte Variante: {variant}"
   },
+  "ZZEAxV": {
+    "defaultMessage": "Diese Anmeldemethode ist nicht verfügbar."
+  },
+  "ZmIH8d": {
+    "defaultMessage": "Überall abmelden"
+  },
   "Zmrie7": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung"
   },
+  "a/Y/S1": {
+    "defaultMessage": "Anbieter speichern"
+  },
   "a5msuh": {
     "defaultMessage": "Ja"
+  },
+  "aAxvB2": {
+    "defaultMessage": "Nur Konten mit diesen E-Mail-Domains dürfen sich anmelden. Leer erlaubt jede Domain."
+  },
+  "aCFQ7D": {
+    "defaultMessage": "Maschine"
   },
   "aCP8AA": {
     "defaultMessage": "Simuliertes Datum"
@@ -1148,6 +1589,9 @@
   "aJ/bsX": {
     "defaultMessage": "Zum Sortieren ziehen"
   },
+  "aK9E+b": {
+    "defaultMessage": "Das Konto, seine Sitzungen und Passkeys werden dauerhaft entfernt. Erstellte Inhalte bleiben erhalten."
+  },
   "aPMmc8": {
     "defaultMessage": "Wird bestätigt…"
   },
@@ -1162,6 +1606,9 @@
   },
   "agOXPD": {
     "defaultMessage": "Größe"
+  },
+  "akuiOs": {
+    "defaultMessage": "Keine passenden Benutzer"
   },
   "ap1iCP": {
     "defaultMessage": "Unbenannter Ordner"
@@ -1193,14 +1640,29 @@
   "bfa6lq": {
     "defaultMessage": "Der Ordner konnte nicht angelegt werden. Bitte versuche es erneut."
   },
+  "bqbIjU": {
+    "defaultMessage": "Anmeldeeinstellungen gespeichert"
+  },
   "branxe": {
     "defaultMessage": "Ihr Konto hat nicht die Berechtigung, dies zu gewähren."
+  },
+  "brfiKZ": {
+    "defaultMessage": "Geheimnis verbergen"
   },
   "buCyWO": {
     "defaultMessage": "Gib diesem Passkey einen Namen, damit du ihn später wiedererkennst. Dein Browser fordert dich anschließend auf, mit deinem Authenticator zu bestätigen."
   },
+  "bvrOBB": {
+    "defaultMessage": "Passkey verwenden"
+  },
   "byP6IC": {
     "defaultMessage": "Ausgewählt"
+  },
+  "c+sm1o": {
+    "defaultMessage": "Die Anmeldung mit Passwort ist ausgeschaltet. Fahre mit einem Identitätsanbieter oder einem Passkey fort."
+  },
+  "c2NzTB": {
+    "defaultMessage": "Der Entwurf wird durch die Version vom {date} ersetzt."
   },
   "c39xBf": {
     "defaultMessage": "Querformat (4:3)"
@@ -1214,6 +1676,12 @@
   "cNotgo": {
     "defaultMessage": "Gib eine http(s)-Adresse, einen mailto:- oder tel:-Link oder einen Pfad an, der mit „/“ beginnt."
   },
+  "cP+euz": {
+    "defaultMessage": "Diese Ansicht funktioniert nicht mehr. Lade die Seite neu, um fortzufahren."
+  },
+  "cQyKR1": {
+    "defaultMessage": "Endpunkte"
+  },
   "cSpGb7": {
     "defaultMessage": "An Inhalt anpassen"
   },
@@ -1223,17 +1691,26 @@
   "catxSO": {
     "defaultMessage": "Asset entfernen"
   },
+  "cbO4Of": {
+    "defaultMessage": "Diese Identität gehört zu einem anderen Konto. Melde dich ab und versuche es erneut."
+  },
   "cbcf2z": {
     "defaultMessage": "Viewport-Höhe anpassen"
   },
   "cl4pKG": {
     "defaultMessage": "Popup umschalten"
   },
+  "cmfttW": {
+    "defaultMessage": "Client-Secret ausstellen"
+  },
   "cr1jN8": {
     "defaultMessage": "Link entfernen"
   },
   "cuGhlV": {
     "defaultMessage": "Diese Vorlage ist nicht mehr verfügbar – zurück zum Start."
+  },
+  "cuk+MM": {
+    "defaultMessage": "Keine OAuth-Clients"
   },
   "cvBprO": {
     "defaultMessage": "Melde dich mit deiner neuen Adresse an."
@@ -1243,6 +1720,9 @@
   },
   "d1uESJ": {
     "defaultMessage": "Assets"
+  },
+  "d2sELM": {
+    "defaultMessage": "Passwort festlegen"
   },
   "d8X+n5": {
     "defaultMessage": "Asset ändern"
@@ -1259,6 +1739,9 @@
   "dOQCL8": {
     "defaultMessage": "Anzeigename"
   },
+  "dPH6n+": {
+    "defaultMessage": "{name} deaktiviert"
+  },
   "dQvZ+J": {
     "defaultMessage": "Vorlage verwenden"
   },
@@ -1268,6 +1751,9 @@
   "dgPRmw": {
     "defaultMessage": "Die benutzerdefinierten Metadaten dieses Assets sind zu groß."
   },
+  "dhTx9z": {
+    "defaultMessage": "Maschinen-Clients erlauben Skripten und Diensten den API-Zugriff, Anwendungs-Clients melden Personen mit ihrem rblocks-Konto an, und Konnektoren registrieren sich selbst, wenn jemand sie verbindet."
+  },
   "doTRpC": {
     "defaultMessage": "Passkey konnte nicht entfernt werden"
   },
@@ -1276,6 +1762,12 @@
   },
   "dsDfPU": {
     "defaultMessage": "Die Vorlage konnte nicht gelöscht werden. Bitte versuche es erneut."
+  },
+  "e0OKB8": {
+    "defaultMessage": "Für dieses Konto gibt es keine Möglichkeit mehr, deine Identität zu bestätigen. Melde dich erneut an, um fortzufahren."
+  },
+  "e5x8FT": {
+    "defaultMessage": "Art"
   },
   "e9nmYn": {
     "defaultMessage": "Auf diesem Gerät ist bereits ein Passkey für dieses Konto registriert."
@@ -1289,6 +1781,9 @@
   "eJfYup": {
     "defaultMessage": "E-Mail-Adresse"
   },
+  "eMmmeJ": {
+    "defaultMessage": "Der vorherige Link funktioniert nicht mehr."
+  },
   "eOL7ZU": {
     "defaultMessage": "Linke Zuschnittkante"
   },
@@ -1300,6 +1795,18 @@
   },
   "ejqA8E": {
     "defaultMessage": "Veröffentlichungsverlauf"
+  },
+  "eqFqRj": {
+    "defaultMessage": "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuche es erneut."
+  },
+  "f+sh2j": {
+    "defaultMessage": "Administration"
+  },
+  "f/kA8c": {
+    "defaultMessage": "Rolle, wenn nichts zutrifft"
+  },
+  "f0iXlo": {
+    "defaultMessage": "Passwort festlegen"
   },
   "f1gRVw": {
     "defaultMessage": "auf oberste Ebene verschoben"
@@ -1325,6 +1832,9 @@
   "fTHhSB": {
     "defaultMessage": "Neues Passwort"
   },
+  "fTh/ao": {
+    "defaultMessage": "{count, plural, one {# Regel} other {# Regeln}} für {claim}"
+  },
   "fdCS5/": {
     "defaultMessage": "Neu laden"
   },
@@ -1340,6 +1850,9 @@
   "fsB/4p": {
     "defaultMessage": "Gespeichert"
   },
+  "g/hfuE": {
+    "defaultMessage": "Fehlerdetails kopieren"
+  },
   "g2V+es": {
     "defaultMessage": "Kursiv"
   },
@@ -1349,11 +1862,23 @@
   "g99np2": {
     "defaultMessage": "Ohne „#“ und Leerzeichen."
   },
+  "g9o/2L": {
+    "defaultMessage": "{name} löschen?"
+  },
+  "gEixIH": {
+    "defaultMessage": "Das aktuelle Secret wird sofort ungültig; das neue erhältst du einmalig."
+  },
+  "gPrWBC": {
+    "defaultMessage": "Dein Passwort ist der einzige Weg in dieses Konto. Füge eine Authenticator-App oder einen Passkey hinzu, um es zu schützen."
+  },
   "gZbloJ": {
     "defaultMessage": "Dein aktuelles Passwort ist falsch."
   },
   "gjKB4B": {
     "defaultMessage": "Wir haben einen Verifizierungslink an <strong>{newEmail}</strong> gesendet. Die Änderung wird wirksam, sobald du sie dort bestätigst."
+  },
+  "gnHI9Q": {
+    "defaultMessage": "Ein Geheimnis ist gespeichert"
   },
   "gyrIEl": {
     "defaultMessage": "Datei"
@@ -1361,14 +1886,23 @@
   "h/HeZb": {
     "defaultMessage": "Wähle ein neues Passwort"
   },
+  "h2WJzs": {
+    "defaultMessage": "Manuelle Rollen"
+  },
   "h5P++h": {
     "defaultMessage": "Varianten"
+  },
+  "h7ERZi": {
+    "defaultMessage": "Diese Website verlangt für Konten mit Passwort einen zweiten Faktor. Richte einen ein, um fortzufahren."
   },
   "h9aBq7": {
     "defaultMessage": "Passwort geändert"
   },
   "hGotRF": {
     "defaultMessage": "{name} über {client}"
+  },
+  "hJZwTS": {
+    "defaultMessage": "E-Mail-Adresse"
   },
   "hLAkBx": {
     "defaultMessage": "Viewport-Breite anpassen"
@@ -1394,8 +1928,17 @@
   "hyw/Cv": {
     "defaultMessage": "Diesem Gerät vertrauen"
   },
+  "hzIXh+": {
+    "defaultMessage": "Anmeldung"
+  },
+  "iCun/Y": {
+    "defaultMessage": "Stacktrace"
+  },
   "iFsDVR": {
     "defaultMessage": "Wird geladen"
+  },
+  "iHN12u": {
+    "defaultMessage": "Admin"
   },
   "iMPZ/6": {
     "defaultMessage": "Oberste Ebene"
@@ -1415,8 +1958,14 @@
   "ihE5mp": {
     "defaultMessage": "Leere Arbeitsfläche — lege eine Komponente ab, um zu beginnen"
   },
+  "ik3tBf": {
+    "defaultMessage": "Konto getrennt"
+  },
   "ip0XCG": {
     "defaultMessage": "Gib den sechsstelligen Code aus deiner Authenticator-App ein, um die Einrichtung zu bestätigen."
+  },
+  "j+KI9g": {
+    "defaultMessage": "Enter drücken zum Hinzufügen"
   },
   "jAavL/": {
     "defaultMessage": "App öffnen"
@@ -1424,11 +1973,17 @@
   "jCeQCs": {
     "defaultMessage": "Wiederherstellung fehlgeschlagen"
   },
+  "jGx4ox": {
+    "defaultMessage": "Leer lassen für eine dauerhafte Sperre."
+  },
   "jHJmjf": {
     "defaultMessage": "Keine Ergebnisse"
   },
   "jPCOAf": {
     "defaultMessage": "Präferenzen konnten nicht gespeichert werden"
+  },
+  "jUGUcQ": {
+    "defaultMessage": "Benutzer, Rollen und Anmeldeeinstellungen verwalten"
   },
   "jUqYir": {
     "defaultMessage": "Hinzugefügt am {date}"
@@ -1439,20 +1994,35 @@
   "jWDuFc": {
     "defaultMessage": "Linksbündig"
   },
+  "jjKqbm": {
+    "defaultMessage": "Einladung abgelaufen"
+  },
   "jlcfS6": {
     "defaultMessage": "Bitte wähle ein Asset aus."
   },
   "jm/spn": {
     "defaultMessage": "Zurücksetzen"
   },
+  "joDyyj": {
+    "defaultMessage": "Scopes"
+  },
+  "jp9i9N": {
+    "defaultMessage": "Kopiere das Secret jetzt. Es wird nur einmal angezeigt und kann später nicht wiederhergestellt werden."
+  },
   "jvo0vs": {
     "defaultMessage": "Speichern"
+  },
+  "jwhET3": {
+    "defaultMessage": "Anwendung"
   },
   "k/m1jM": {
     "defaultMessage": "Kommentar (optional)"
   },
   "k0I9qa": {
     "defaultMessage": "Leere Gliederung — lege eine Komponente ab, um sie hinzuzufügen"
+  },
+  "kAAlGL": {
+    "defaultMessage": "Regeln"
   },
   "kBJUtE": {
     "defaultMessage": "Video"
@@ -1469,11 +2039,20 @@
   "kO3T8e": {
     "defaultMessage": "Deine E-Mail-Adresse ist zugleich dein Login. Bevor die Änderung wirksam wird, senden wir einen Bestätigungslink an deine aktuelle Adresse."
   },
+  "kYC75T": {
+    "defaultMessage": "Ihre E-Mail-Adresse lesen"
+  },
   "kfby99": {
     "defaultMessage": "Dieses Passwort ist zu lang."
   },
+  "kpbabF": {
+    "defaultMessage": "Client-Typ"
+  },
   "kqso8P": {
     "defaultMessage": "Varianten werden geladen…"
+  },
+  "kugSOf": {
+    "defaultMessage": "Nur für andere Administratoren sichtbar."
   },
   "l/OqLB": {
     "defaultMessage": "{count, plural, one {# Asset} other {# Assets}}"
@@ -1483,6 +2062,9 @@
   },
   "l63K3T": {
     "defaultMessage": "Symbol bearbeiten"
+  },
+  "l79PQh": {
+    "defaultMessage": "Sperre von {name} aufheben?"
   },
   "l95YvM": {
     "defaultMessage": "Keine Einträge"
@@ -1499,14 +2081,23 @@
   "lRpHBD": {
     "defaultMessage": "Folge der Aufforderung deines Browsers, um den Passkey zu erstellen…"
   },
+  "lWQWxE": {
+    "defaultMessage": "Willkommen! Melde dich mit einem der Anbieter unten an, um die Einrichtung deines Kontos abzuschließen."
+  },
   "lZ6BPr": {
     "defaultMessage": "Diese Autorisierung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
+  },
+  "lecEn1": {
+    "defaultMessage": "Warten auf {name}…"
   },
   "leiRV9": {
     "defaultMessage": "Das Speichern der Asset-Metadaten ist fehlgeschlagen."
   },
   "lhYegh": {
     "defaultMessage": "Ordner hinzufügen"
+  },
+  "lnDyln": {
+    "defaultMessage": "Die Passwort-Anmeldung ist ausgeschaltet, daher muss mindestens ein Admin einen funktionierenden Identitätsanbieter behalten."
   },
   "lziheh": {
     "defaultMessage": "Der Ordner konnte nicht umbenannt werden. Bitte versuche es erneut."
@@ -1529,14 +2120,32 @@
   "mLvo/E": {
     "defaultMessage": "Dieses Dokument hat noch keinen Inhalt."
   },
+  "mndpkb": {
+    "defaultMessage": "Anbieter gespeichert"
+  },
+  "n/Jdjy": {
+    "defaultMessage": "Zur Sicherheit"
+  },
   "nAC6CH": {
     "defaultMessage": "{path} (fehlt)"
   },
   "nMwGMj": {
     "defaultMessage": "Aufgenommen"
   },
+  "nVnMq+": {
+    "defaultMessage": "Das Asset wird aus der Bibliothek entfernt."
+  },
   "nawoot": {
     "defaultMessage": "Dieses Symbol ist nicht mehr verfügbar – zurück zum Dokument."
+  },
+  "ncrjHU": {
+    "defaultMessage": "Konto absichern"
+  },
+  "njqGJJ": {
+    "defaultMessage": "Verknüpfte Konten"
+  },
+  "ntfspd": {
+    "defaultMessage": "Wird festgelegt…"
   },
   "o1ZNnE": {
     "defaultMessage": "Der Ordner konnte nicht umsortiert werden. Bitte versuche es erneut."
@@ -1549,6 +2158,9 @@
   },
   "oJm2bE": {
     "defaultMessage": "Nichts ausstehend. Deine Änderungen erscheinen hier."
+  },
+  "oKcr+C": {
+    "defaultMessage": "Gib den Claim an, den die Rollenregeln auslesen."
   },
   "oLAGfo": {
     "defaultMessage": "Die Vorlage konnte nicht hinzugefügt werden. Bitte versuche es erneut."
@@ -1589,6 +2201,9 @@
   "owsFpi": {
     "defaultMessage": "Der Dateiinhalt stimmt nicht mit dem Dateityp überein."
   },
+  "oy6Pwn": {
+    "defaultMessage": "Dieses Konto ist gesperrt."
+  },
   "p+kmJg": {
     "defaultMessage": "Passwort zurücksetzen"
   },
@@ -1597,6 +2212,9 @@
   },
   "p4N05H": {
     "defaultMessage": "Hochladen"
+  },
+  "p556q3": {
+    "defaultMessage": "Kopiert"
   },
   "pHczqv": {
     "defaultMessage": "In Variante wiederherstellen"
@@ -1619,17 +2237,26 @@
   "phXGea": {
     "defaultMessage": "Nichts ausgewählt."
   },
+  "pnUXSD": {
+    "defaultMessage": "Die Zwei-Faktor-Authentifizierung konnte nicht deaktiviert werden."
+  },
   "q0+99k": {
     "defaultMessage": "Auswählen…"
   },
   "q5Xl0M": {
     "defaultMessage": "Verifizieren"
   },
+  "qCCVIj": {
+    "defaultMessage": "Das Element kehrt an seinen vorherigen Ort zurück."
+  },
   "qENDOK": {
     "defaultMessage": "Ein Slug ist erforderlich."
   },
   "qFhOiV": {
     "defaultMessage": "Vollbild umschalten"
+  },
+  "qJje/s": {
+    "defaultMessage": "Eingeladen"
   },
   "qK912r": {
     "defaultMessage": "Ordner erstellen"
@@ -1639,6 +2266,15 @@
   },
   "qSdVCW": {
     "defaultMessage": "Das simulierte Datum bestimmt die gerenderte Variante"
+  },
+  "qTRyT6": {
+    "defaultMessage": "Du bist schon eine Weile angemeldet. Bitte bestätige, dass du es bist, um mit dieser sicherheitsrelevanten Aktion fortzufahren."
+  },
+  "qW1+7M": {
+    "defaultMessage": "Secret rotieren"
+  },
+  "qj1uhz": {
+    "defaultMessage": "Trennen"
   },
   "qj71j1": {
     "defaultMessage": "Query"
@@ -1655,11 +2291,20 @@
   "r2F7hB": {
     "defaultMessage": "Wird deaktiviert…"
   },
+  "rB0uxL": {
+    "defaultMessage": "Standard ist der Teil der E-Mail vor dem @."
+  },
   "rOS9Ns": {
     "defaultMessage": "Der Passkey konnte nicht erstellt werden. Möglicherweise hat dein Browser die Anfrage abgebrochen."
   },
   "rOZptg": {
     "defaultMessage": "Arbeitsbereich"
+  },
+  "rPYcgQ": {
+    "defaultMessage": "PKCE verwenden"
+  },
+  "rQ9OEQ": {
+    "defaultMessage": "Tokens und Einwilligungen werden widerrufen. Konnektoren müssen sich neu registrieren."
   },
   "rQUSqe": {
     "defaultMessage": "Wird erstellt…"
@@ -1673,11 +2318,20 @@
   "rvirM2": {
     "defaultMessage": "Speicherort"
   },
+  "rvz7Q7": {
+    "defaultMessage": "Leer lassen, um das gespeicherte Secret zu behalten."
+  },
   "rxehLG": {
     "defaultMessage": "Die Verarbeitung auf dem Server ist fehlgeschlagen."
   },
   "rzbYbE": {
     "defaultMessage": "Ziel"
+  },
+  "s3IOQQ": {
+    "defaultMessage": "{name} bearbeiten"
+  },
+  "s3ZZz/": {
+    "defaultMessage": "{name} aktiviert"
   },
   "s4yZXg": {
     "defaultMessage": "Anmeldung läuft…"
@@ -1685,14 +2339,26 @@
   "s88ium": {
     "defaultMessage": "{count, plural, one {# Ergebnis} other {# Ergebnisse}}"
   },
+  "s8T4jo": {
+    "defaultMessage": "Deine Anmeldemethoden konnten nicht geprüft werden"
+  },
   "sFMK25": {
     "defaultMessage": "Wird hinzugefügt…"
   },
   "sYryBa": {
     "defaultMessage": "Bestätigungs-E-Mail gesendet"
   },
+  "sZ/iV8": {
+    "defaultMessage": "Das Konto wird entfernt; die Adresse kann später erneut eingeladen werden."
+  },
+  "scfgdM": {
+    "defaultMessage": "Erneut anmelden"
+  },
   "sq+2Tt": {
     "defaultMessage": "Link bearbeiten"
+  },
+  "swP8pH": {
+    "defaultMessage": "Anmeldemethoden"
   },
   "syEQFE": {
     "defaultMessage": "Veröffentlichen"
@@ -1702,6 +2368,9 @@
   },
   "t10blv": {
     "defaultMessage": "Die E-Mail-Änderung konnte nicht angefordert werden. Bitte versuche es erneut."
+  },
+  "tAN7zl": {
+    "defaultMessage": "Benutzer suchen…"
   },
   "tActYl": {
     "defaultMessage": "Die Varianten konnten nicht geladen werden. Bitte versuche es erneut."
@@ -1718,6 +2387,9 @@
   "tOhfn5": {
     "defaultMessage": "Upload abbrechen"
   },
+  "tQwrzU": {
+    "defaultMessage": "Diese Version wiederherstellen?"
+  },
   "tYTYvX": {
     "defaultMessage": "Fokuspunkt horizontal"
   },
@@ -1727,8 +2399,17 @@
   "tokV53": {
     "defaultMessage": "{px} px ({percent} %)"
   },
+  "tpwxn3": {
+    "defaultMessage": "Es sind keine Anmeldemethoden verfügbar. Bitte wende dich an die Administration."
+  },
   "tsx/60": {
     "defaultMessage": "Das Asset konnte nicht gelöscht werden. Bitte versuche es erneut."
+  },
+  "tthToS": {
+    "defaultMessage": "Deaktiviert"
+  },
+  "tyeu66": {
+    "defaultMessage": "Warten auf deinen Authenticator…"
   },
   "tzMNF3": {
     "defaultMessage": "Status"
@@ -1739,17 +2420,29 @@
   "u2dnDo": {
     "defaultMessage": "Slot: „{name}“"
   },
+  "uAPm+d": {
+    "defaultMessage": "Client-ID"
+  },
+  "uDcCXN": {
+    "defaultMessage": "Issuer"
+  },
   "uH62QS": {
     "defaultMessage": "Ich habe diese Codes gespeichert"
   },
   "uMbKNQ": {
     "defaultMessage": "Brennweite"
   },
+  "uNCrB5": {
+    "defaultMessage": "z. B. groups"
+  },
   "uXKvtQ": {
     "defaultMessage": "Blocksatz"
   },
   "uhCZsS": {
     "defaultMessage": "Ziehe aus dem Komponenten-Panel oder dem Baum"
+  },
+  "ukTDby": {
+    "defaultMessage": "Deine verknüpften Konten konnten nicht geladen werden."
   },
   "uln7eT": {
     "defaultMessage": "Verkleinern"
@@ -1760,11 +2453,20 @@
   "uvOOhc": {
     "defaultMessage": "Kein Dokument geöffnet."
   },
+  "uyII6T": {
+    "defaultMessage": "Discovery-Dokument"
+  },
   "vBlT6y": {
     "defaultMessage": "Dokumente"
   },
-  "vLV/ZO": {
-    "defaultMessage": "Das Wiederherstellen eines Symbols, dessen übergeordnetes Element entfernt wurde, wird noch nicht unterstützt."
+  "vK9YCU": {
+    "defaultMessage": "Willkommen! Melde dich an, um loszulegen."
+  },
+  "vPe5fe": {
+    "defaultMessage": "Mindestens ein aktiver Admin muss bestehen bleiben."
+  },
+  "vRem4J": {
+    "defaultMessage": "Keine Identitätsanbieter"
   },
   "vXCeIi": {
     "defaultMessage": "Fehlgeschlagen"
@@ -1772,11 +2474,14 @@
   "vXkuOR": {
     "defaultMessage": "Fehlermeldung"
   },
+  "vYoRlQ": {
+    "defaultMessage": "Selbst registriert"
+  },
   "vf+RDs": {
     "defaultMessage": "eindeutiger-slug"
   },
-  "vnZRop": {
-    "defaultMessage": "Bitte bestätige dein Passwort, um fortzufahren."
+  "vhZkNO": {
+    "defaultMessage": "Anders bestätigen"
   },
   "voBl9K": {
     "defaultMessage": "Slug umbenannt"
@@ -1790,8 +2495,14 @@
   "w/ArXE": {
     "defaultMessage": "Passwort bestätigen"
   },
+  "w4vB66": {
+    "defaultMessage": "Mindestens ein Admin muss ein Konto über einen aktivierten Anbieter verbinden."
+  },
   "w7tf2z": {
     "defaultMessage": "Veröffentlicht"
+  },
+  "wEQDC6": {
+    "defaultMessage": "Bearbeiten"
   },
   "wFmAFC": {
     "defaultMessage": "Seite"
@@ -1804,6 +2515,9 @@
   },
   "wS3NwB": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung deaktiviert"
+  },
+  "wUlCgz": {
+    "defaultMessage": "Geheimnis anzeigen"
   },
   "wWFMPS": {
     "defaultMessage": "„{value}“ hinzufügen"
@@ -1829,6 +2543,9 @@
   "wn3VHq": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung aktivieren"
   },
+  "x+n3Id": {
+    "defaultMessage": "OAuth-Clients"
+  },
   "x8GwKg": {
     "defaultMessage": "Gib den Code aus deiner App ein"
   },
@@ -1841,8 +2558,23 @@
   "xLigG0": {
     "defaultMessage": "Auswahl"
   },
+  "xXbJso": {
+    "defaultMessage": "Abmelden"
+  },
   "xZV/vP": {
     "defaultMessage": "Ab {date}"
+  },
+  "xZwRyY": {
+    "defaultMessage": "{name} überall abmelden?"
+  },
+  "xeS9wb": {
+    "defaultMessage": "Bestätige, dass du es bist"
+  },
+  "xerM7K": {
+    "defaultMessage": "Gesperrt"
+  },
+  "xmArJw": {
+    "defaultMessage": "Identitätsanbieter"
   },
   "xo6xYn": {
     "defaultMessage": "Das Passwort konnte nicht zurückgesetzt werden. Bitte versuche es erneut."
@@ -1886,14 +2618,23 @@
   "yuQ593": {
     "defaultMessage": "Kontomenü"
   },
+  "z/Jy5w": {
+    "defaultMessage": "Dein Browser fragt dich, ob du mit dem registrierten Authenticator bestätigen möchtest."
+  },
   "z4qMx5": {
     "defaultMessage": "In neuem Tab öffnen"
+  },
+  "zIpZCC": {
+    "defaultMessage": "{name} gesperrt"
   },
   "zN6gSb": {
     "defaultMessage": "Kopfleiste"
   },
   "zWK+mf": {
     "defaultMessage": "Veröffentlichung der Variante aufheben"
+  },
+  "zlcGrW": {
+    "defaultMessage": "Neues Secret für {name} ausgestellt"
   },
   "zpPXXn": {
     "defaultMessage": "Die Vorlage konnte nicht verschoben werden. Bitte versuche es erneut."
@@ -1903,5 +2644,20 @@
   },
   "zz6ObK": {
     "defaultMessage": "Wiederherstellen"
+  },
+  "ukQpDs": {
+    "defaultMessage": "Ordner"
+  },
+  "/AY03y": {
+    "defaultMessage": "Eindeutiger Ordnername"
+  },
+  "IXuOcz": {
+    "defaultMessage": "Neuer Name"
+  },
+  "OQE++n": {
+    "defaultMessage": "Gib einen Namen ein."
+  },
+  "mwuTT3": {
+    "defaultMessage": "Neuen Namen wählen"
   }
 }

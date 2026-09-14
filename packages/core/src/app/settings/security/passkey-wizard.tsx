@@ -7,9 +7,8 @@ import type { IChangeEvent } from '@rjsf/core'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl'
 
-import { authMessageFor } from '#app/auth/auth-error-messages.js'
 import { useAuthClient } from '#app/auth/client.jsx'
-import { isPasskeyCancelled } from '#app/auth/passkey-errors.js'
+import { passkeyErrorMessage } from '#app/auth/passkey-error-message.js'
 import { withFreshSession } from '#app/auth/reauth/with-fresh-session.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
@@ -22,8 +21,9 @@ import { framelessPanels } from '#ui/panel'
 import { Spinner } from '#ui/spinner'
 import { useToast } from '#ui/toast'
 
-import styles from '../styles.module.css'
+import layout from '../settings-layout.module.css'
 import { messages } from './passkey-wizard.lang.js'
+import styles from './passkey-wizard.module.css'
 
 function createPasskeyNameDefinition(intl: IntlShape) {
   return defineComponent({
@@ -61,20 +61,7 @@ function registrationError(
       variant: 'warning',
     }
   }
-  if (isPasskeyCancelled(code)) {
-    return {
-      message: intl.formatMessage(messages.timedOutOrCancelled),
-      variant: 'warning',
-    }
-  }
-  const shared = authMessageFor(code)
-  if (shared) {
-    return { message: intl.formatMessage(shared), variant: 'warning' }
-  }
-  return {
-    message: intl.formatMessage(messages.createFailed),
-    variant: 'destructive',
-  }
+  return passkeyErrorMessage(intl, code, messages.createFailed)
 }
 
 interface PasskeyWizardProps {
@@ -167,7 +154,7 @@ export function PasskeyWizard({
             <Dialog.Body>
               <div className={styles['wizardSpinner']}>
                 <Spinner />
-                <p className={styles['emptyText']}>
+                <p className={layout['emptyText']}>
                   <FormattedMessage defaultMessage="Follow your browser’s prompt to create the passkey…" />
                 </p>
               </div>

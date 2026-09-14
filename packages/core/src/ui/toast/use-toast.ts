@@ -1,3 +1,3 @@
 'use client'
 
-export { useToast } from './toast-provider.js'
+export { useOptionalToast, useToast } from './toast-provider.js'

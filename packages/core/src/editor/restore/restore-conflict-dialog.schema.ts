@@ -1,5 +1,7 @@
 import type { IntlShape } from 'react-intl'
 
+import { SLUG_PATTERN } from '#cms/tree-core'
+import { errorMessages } from '#errors/error-messages.js'
 import {
   type PropsOf,
   createCustomField,
@@ -22,7 +24,10 @@ export function buildSlugConflictDefinition(intl: IntlShape) {
           label: intl.formatMessage(messages.slugLabel),
           placeholder: intl.formatMessage(messages.slugPlaceholder),
         })
-        .min(1, { message: intl.formatMessage(messages.slugRequired) }),
+        .min(1, { message: intl.formatMessage(messages.slugRequired) })
+        .regex(SLUG_PATTERN, {
+          message: intl.formatMessage(errorMessages.INVALID_SLUG),
+        }),
     }),
   })
 }
@@ -33,6 +38,28 @@ export function buildSlugConflictSchemaProps(intl: IntlShape) {
 
 export type SlugConflictFormData = PropsOf<
   ReturnType<typeof buildSlugConflictDefinition>
+>
+
+export function buildNameConflictDefinition(intl: IntlShape) {
+  return defineComponent({
+    type: 'restoreNameConflict',
+    props: field.object({
+      name: field
+        .string({
+          label: intl.formatMessage(messages.nameLabel),
+          placeholder: intl.formatMessage(messages.namePlaceholder),
+        })
+        .min(1, { message: intl.formatMessage(messages.nameRequired) }),
+    }),
+  })
+}
+
+export function buildNameConflictSchemaProps(intl: IntlShape) {
+  return componentSchemaToFormSchemaProps(buildNameConflictDefinition(intl))
+}
+
+export type NameConflictFormData = PropsOf<
+  ReturnType<typeof buildNameConflictDefinition>
 >
 
 export function buildParentConflictDefinition(intl: IntlShape) {

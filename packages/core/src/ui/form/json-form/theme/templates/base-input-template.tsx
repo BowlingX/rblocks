@@ -10,10 +10,20 @@ import {
   getInputProps,
   getSchemaType,
 } from '@rjsf/utils'
+import { uniq } from 'es-toolkit'
 
 import { Input } from '#ui/form/input'
 import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
 import { NumberField } from '#ui/form/number-field'
+import { SecretInput } from '#ui/form/secret-input'
+
+function datalistExamples(schema: StrictRJSFSchema) {
+  if (!Array.isArray(schema.examples)) return null
+  const examples = schema.examples as string[]
+  return uniq(
+    schema.default ? [...examples, schema.default as string] : examples,
+  )
+}
 
 /**
  * Template behind the `<input>`-based widgets of the core theme, which differ
@@ -115,9 +125,14 @@ export function BaseInputTemplate<
     )
   }
 
+  const isSecret = inputProps.type === 'password'
+  const examples = datalistExamples(schema)
+  const TextInput = isSecret ? SecretInput : Input
+  const secretProps = isSecret ? { isSet: Boolean(options['secretIsSet']) } : {}
+
   return (
     <>
-      <Input
+      <TextInput
         id={id}
         name={id}
         placeholder={placeholder}
@@ -129,6 +144,7 @@ export function BaseInputTemplate<
         clearable={clearable && !readonly}
         onClear={_onClear}
         list={schema.examples ? examplesId(id) : undefined}
+        {...secretProps}
         {...inputProps}
         value={value || value === 0 ? value : ''}
         onChange={onChangeOverride || _onChange}
@@ -136,21 +152,13 @@ export function BaseInputTemplate<
         onFocus={_onFocus}
       />
       {children}
-      {Array.isArray(schema.examples) ? (
+      {examples ? (
         <datalist id={examplesId(id)}>
-          {(schema.examples as string[])
-            .concat(
-              schema.default && !schema.examples.includes(schema.default)
-                ? ([schema.default] as string[])
-                : [],
-            )
-            .map((example) => {
-              return (
-                <option key={example} value={example}>
-                  {example}
-                </option>
-              )
-            })}
+          {examples.map((example) => (
+            <option key={example} value={example}>
+              {example}
+            </option>
+          ))}
         </datalist>
       ) : null}
     </>

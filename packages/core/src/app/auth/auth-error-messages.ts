@@ -1,4 +1,8 @@
-import { type MessageDescriptor, defineMessages } from 'react-intl'
+import {
+  type IntlShape,
+  type MessageDescriptor,
+  defineMessages,
+} from 'react-intl'
 
 const authErrorMessages: Record<string, MessageDescriptor> = defineMessages({
   INVALID_PASSWORD: {
@@ -18,10 +22,31 @@ const authErrorMessages: Record<string, MessageDescriptor> = defineMessages({
   PASSWORD_TOO_LONG: { defaultMessage: 'This password is too long.' },
   INVALID_TOKEN: { defaultMessage: 'This link is invalid or has expired.' },
   SESSION_NOT_FRESH: {
-    defaultMessage: 'Please confirm your password to continue.',
+    defaultMessage: 'Please confirm it’s you to continue.',
+  },
+  PASSKEY_SIGN_IN_DISABLED: {
+    defaultMessage: 'Passkey sign-in is switched off.',
+  },
+  NETWORK_ERROR: {
+    defaultMessage:
+      'The server could not be reached. Check your connection and try again.',
   },
 })
 
 export function authMessageFor(code: string | undefined) {
   return code ? authErrorMessages[code] : undefined
+}
+
+interface AuthClientError {
+  code?: string
+  message?: string
+  statusText?: string
+}
+
+/** Turns a better-auth `{ error }` result into a throwable carrying the user-facing message. */
+export function toAuthError(intl: IntlShape, error: AuthClientError) {
+  const known = authMessageFor(error.code)
+  return new Error(
+    known ? intl.formatMessage(known) : error.message || error.statusText || '',
+  )
 }

@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from 'react'
 
+import { Root as PreviewRoot } from '@rblocks/core/internal/ui/preview/preview-context.jsx'
+import { Frame as PreviewFrame } from '@rblocks/core/internal/ui/preview/preview-frame.jsx'
+import { MenuViewportSelection } from '@rblocks/core/internal/ui/preview/preview-menu-viewport-selection.jsx'
 import { Button } from '@rblocks/core/ui/button'
 import { Topbar } from '@rblocks/core/ui/layout/topbar'
-import { Root as PreviewRoot } from '@rblocks/core/ui/preview/preview-context.jsx'
-import { Frame as PreviewFrame } from '@rblocks/core/ui/preview/preview-frame.jsx'
-import { MenuViewportSelection } from '@rblocks/core/ui/preview/preview-menu-viewport-selection.jsx'
 import { FormattedMessage } from 'react-intl'
 
 import type { PreviewState } from '../snapshot/use-preview.js'
@@ -61,7 +61,7 @@ export function FullscreenView({ preview, onExit }: FullscreenViewProps) {
                 <DocumentContent
                   document={document}
                   onReadyChange={setReady}
-                  onErrorChange={preview.onRenderError}
+                  onError={preview.onRenderError}
                 />
               </PreviewFrame>
             )}

@@ -1,25 +1,31 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { slugify } from './slugify.js'
+
+function resolveInitial<T>(initial: T | (() => T)) {
+  return typeof initial === 'function' ? (initial as () => T)() : initial
+}
 
 export function useNodeFormData<T extends { name: string; slug: string }>(
   initial: T | (() => T),
 ) {
-  const [formData, setFormData] = useState<T>(initial)
-  const slugOverriddenRef = useRef(false)
+  const [state, setState] = useState(() => ({
+    formData: resolveInitial(initial),
+    slugOverridden: false,
+  }))
 
   const applyChange = useCallback((patch: Partial<T>) => {
-    setFormData((prev) => {
+    setState(({ formData: prev, slugOverridden }) => {
       const next = { ...prev, ...patch }
-      if (next.slug !== prev.slug && next.slug !== slugify(prev.name)) {
-        slugOverriddenRef.current = true
+      const overridden =
+        slugOverridden ||
+        (next.slug !== prev.slug && next.slug !== slugify(prev.name))
+      return {
+        formData: overridden ? next : { ...next, slug: slugify(next.name) },
+        slugOverridden: overridden,
       }
-      if (!slugOverriddenRef.current) {
-        next.slug = slugify(next.name)
-      }
-      return next
     })
   }, [])
 
-  return { formData, applyChange }
+  return { formData: state.formData, applyChange }
 }

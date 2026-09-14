@@ -1,14 +1,16 @@
 'use client'
 
-import { ComponentProps, type ReactNode, lazy, useMemo } from 'react'
+import { ComponentProps, type ReactNode, Suspense, lazy, useMemo } from 'react'
 
 import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
+import type { LoadMessages } from '#app/intl'
+import type { ServiceWorkerOptions } from '#app/pwa/service-worker-manager.jsx'
 import type { ComponentRegistry, ResolveAction } from '#cms'
-import type { DocumentTypeRegistry } from '#schema'
 
 import '#style.css'
+import type { DocumentTypeRegistry } from '#schema'
 import type { CustomControls } from '#ui/form/json-form'
 
 import { ApolloClientProvider } from '#app/apollo'
@@ -16,8 +18,7 @@ import { AuthClientProvider } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { EditorExtensionsProvider } from '#app/editor-extensions.jsx'
-import { LanguageProvider, type LoadMessages } from '#app/intl'
-import { ServiceWorkerManager, type ServiceWorkerOptions } from '#app/pwa'
+import { LanguageProvider } from '#app/intl/session-language-provider.jsx'
 import {
   type RegistryInput,
   resolveRegistryInput,
@@ -29,17 +30,24 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
-import { composeResolveAction, deriveSchemaRegistry } from '#cms'
 import { AssetProxyBaseProvider } from '#cms/assets/proxy-context.jsx'
+import { composeResolveAction } from '#cms/external-data/compose-resolve-action.js'
+import { deriveSchemaRegistry } from '#cms/renderer/derive-schema-registry.js'
 import {
   ASSET_RESOLVER_NAME,
   createEditorAssetPreview,
   createEditorAssetResolver,
 } from '#fields'
 import { createAssetPreviewsFetch } from '#fields/asset/preview-fetch.js'
-import { CollaborationUrlProvider } from '#sync'
+import { CollaborationUrlProvider } from '#sync/collaboration-url.jsx'
 import { ThemeProvider } from '#ui/theme'
 import { Toast, Toaster } from '#ui/toast'
+
+const ServiceWorkerManager = lazy(() =>
+  import('#app/pwa/service-worker-manager.jsx').then((m) => ({
+    default: m.ServiceWorkerManager,
+  })),
+)
 
 const Provider = lazy(() =>
   import('#app/routes.jsx').then((m) => ({ default: m.Provider })),
@@ -197,7 +205,9 @@ export const Main = ({
                   </EditorExtensionsProvider>
                   <Toaster />
                   {serviceWorker ? (
-                    <ServiceWorkerManager {...serviceWorker} />
+                    <Suspense fallback={null}>
+                      <ServiceWorkerManager {...serviceWorker} />
+                    </Suspense>
                   ) : null}
                   <ReauthDialog />
                   <SessionExpired />

@@ -3,6 +3,7 @@
 import type { ComponentProps } from 'react'
 import { lazy, useMemo } from 'react'
 
+import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
@@ -12,7 +13,7 @@ import { Dialog } from '#ui/dialog'
 import type { AssetGalleryPickerConfig } from './gallery-selection.js'
 
 import { messages } from './asset-gallery-dialog.lang.js'
-import styles from './styles.module.css'
+import styles from './asset-gallery-dialog.module.css'
 
 const AssetGalleryDialogContent = lazy(() =>
   import('#cms/assets/gallery/asset-gallery-dialog-content.jsx').then((m) => ({
@@ -77,7 +78,10 @@ export function AssetGalleryDialog({
       onOpenChange={onOpenChange}
       title={intl.formatMessage(picker ? messages.pickerTitle : messages.title)}
       size="xl"
-      bodyClassName={styles['body']}
+      bodyClassName={cx(
+        styles['body'],
+        picker?.mode === 'multi' && styles['pickerBody'],
+      )}
       finalFocus={finalFocus}
     >
       <AssetGalleryDialogContent

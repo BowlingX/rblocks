@@ -1,6 +1,6 @@
 'use client'
 
-import { type MouseEvent, useCallback, use } from 'react'
+import { use, useMemo } from 'react'
 
 import { Pencil, Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -8,15 +8,14 @@ import { useIntl } from 'react-intl'
 import type { AssetGalleryItemFragment as AssetGalleryItemData } from '#gql/graphql.js'
 
 import { useFragment } from '#gql/fragment-masking.js'
+import { DataGrid, type RowAction } from '#ui/data-grid'
 import { formatBytes } from '#ui/format-bytes'
-import { IconButton } from '#ui/icon-button'
 
 import { AssetGalleryAssetFragment } from '../operations.js'
 import { AssetGridActionsContext } from './asset-grid-actions.js'
 import { messages } from './asset-grid.lang.js'
 import { AssetThumbnailCell } from './asset-thumbnail-cell.js'
-
-export const itemLabel = (item: AssetGalleryItemData) => item.name || item.slug
+import { itemLabel } from './rows.js'
 
 interface AssetCellProps {
   item: AssetGalleryItemData
@@ -64,40 +63,31 @@ export function CreatedCell({ item }: AssetCellProps) {
 export function ActionsCell({ item }: AssetCellProps) {
   const intl = useIntl()
   const { onEdit, onDelete } = use(AssetGridActionsContext)
-
-  const handleEdit = useCallback(
-    (event: MouseEvent) => {
-      event.stopPropagation()
-      onEdit?.(item)
-    },
-    [onEdit, item],
+  const actions = useMemo<RowAction[]>(
+    () => [
+      ...(onEdit
+        ? [
+            {
+              id: 'edit',
+              label: intl.formatMessage(messages.edit),
+              icon: <Pencil />,
+              onSelect: () => onEdit(item),
+            },
+          ]
+        : []),
+      ...(onDelete
+        ? [
+            {
+              id: 'delete',
+              label: intl.formatMessage(messages.delete),
+              icon: <Trash2 />,
+              tone: 'destructive' as const,
+              onSelect: () => onDelete(item),
+            },
+          ]
+        : []),
+    ],
+    [intl, item, onEdit, onDelete],
   )
-  const handleDelete = useCallback(
-    (event: MouseEvent) => {
-      event.stopPropagation()
-      onDelete?.(item)
-    },
-    [onDelete, item],
-  )
-
-  return (
-    <>
-      {onEdit ? (
-        <IconButton
-          aria-label={intl.formatMessage(messages.edit)}
-          onClick={handleEdit}
-        >
-          <Pencil />
-        </IconButton>
-      ) : null}
-      {onDelete ? (
-        <IconButton
-          aria-label={intl.formatMessage(messages.delete)}
-          onClick={handleDelete}
-        >
-          <Trash2 />
-        </IconButton>
-      ) : null}
-    </>
-  )
+  return <DataGrid.RowActions actions={actions} />
 }

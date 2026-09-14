@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
+import { addAssetNode } from '../helpers/asset-tree.js'
 import { becomeUser, withRootDb } from '../helpers/utils.js'
 
 interface SearchAssetSeed {
@@ -53,19 +54,6 @@ async function assetMatches(
     [assetId, term],
   )
   return rows[0]!.matched
-}
-
-async function addAssetNode(
-  client: PoolClient,
-  slug: string,
-  assetId: string,
-  name: string,
-): Promise<string> {
-  const { rows } = await client.query<{ id: string }>(
-    `select id from app_public.add_asset_node(null, $1, 'asset', $2, 'a0', $3)`,
-    [slug, assetId, name],
-  )
-  return rows[0]!.id
 }
 
 describe('asset.search_text trigger', () => {
@@ -137,12 +125,11 @@ describe('asset_tree search sync', () => {
 
       expect(await assetMatches(client, assetId, 'banner')).toBe(false)
 
-      const nodeId = await addAssetNode(
-        client,
-        'brochure.png',
+      const nodeId = await addAssetNode(client, {
+        slug: 'brochure.png',
         assetId,
-        'Hero Banner',
-      )
+        name: 'Hero Banner',
+      })
       expect(await assetMatches(client, assetId, 'hero banner')).toBe(true)
       expect(await assetMatches(client, assetId, 'brochure')).toBe(true)
       expect(await searchTextOf(client, assetId)).toMatch(/'banner':\d+A/u)
@@ -172,13 +159,16 @@ describe('asset_tree search sync', () => {
       const assetId = await seedSearchAsset(client)
       await becomeUser(client)
 
-      await addAssetNode(client, 'winter-ref.png', assetId, 'Winter Catalog')
-      const secondId = await addAssetNode(
-        client,
-        'alpine-ref.png',
+      await addAssetNode(client, {
+        slug: 'winter-ref.png',
         assetId,
-        'Alpine Poster',
-      )
+        name: 'Winter Catalog',
+      })
+      const secondId = await addAssetNode(client, {
+        slug: 'alpine-ref.png',
+        assetId,
+        name: 'Alpine Poster',
+      })
 
       expect(await assetMatches(client, assetId, 'winter')).toBe(true)
       expect(await assetMatches(client, assetId, 'alpine')).toBe(true)

@@ -1,9 +1,19 @@
+import { useState } from 'react'
+
+import { RouterProvider, createMemoryRouter } from 'react-router'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
 import { messages } from '../app.lang.js'
-import { Empty, Failed, Loading, Standalone, Waiting } from './states.js'
+import {
+  Empty,
+  Failed,
+  Loading,
+  RouteFailed,
+  Standalone,
+  Waiting,
+} from './states.js'
 
 const retry = fn()
 
@@ -64,5 +74,31 @@ export const FailedToRender = meta.story({
       'The preview failed to render.',
     )
     expect(canvas.queryByRole('button')).toBeNull()
+  },
+})
+
+function BrokenView(): never {
+  throw new Error('The inline canvas view crashed')
+}
+
+function CrashedRouter() {
+  const [router] = useState(() =>
+    createMemoryRouter([
+      { path: '/', Component: BrokenView, ErrorBoundary: RouteFailed },
+    ]),
+  )
+  return <RouterProvider router={router} />
+}
+
+/** A view that threw while rendering; its stack trace can be copied. */
+export const RouteCrashed = meta.story({
+  parameters: { layout: 'padded' },
+  render: () => <CrashedRouter />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'The preview failed to render.',
+    )
+    expect(canvas.getByRole('button', { name: 'Copy details' })).toBeVisible()
   },
 })

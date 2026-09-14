@@ -96,6 +96,19 @@ export function addTreeFolder(
   )
 }
 
+export async function addTypedTreeFolder(
+  client: PoolClient,
+  addNodeFn: 'add_symbol_node' | 'add_template_node',
+  slug: string,
+  parentId: string | null = null,
+) {
+  const { rows } = await client.query<{ id: string }>(
+    `select id from app_public.${addNodeFn}($1, $2, 'folder', null, 'a0', $2)`,
+    [parentId, slug],
+  )
+  return rows[0]!.id
+}
+
 export interface MoveScenario {
   a: TreeNodeRow
   b: TreeNodeRow

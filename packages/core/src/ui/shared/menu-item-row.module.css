@@ -1,0 +1,16 @@
+/* Row layout shared by menu items and the menubar's submenu trigger. */
+
+@layer blocks.components {
+  .row {
+    outline: 0;
+    cursor: default;
+    user-select: none;
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-lg);
+    display: flex;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blocks-spacing-lg);
+  }
+}

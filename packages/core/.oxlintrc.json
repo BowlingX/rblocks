@@ -1,5 +1,6 @@
 {
-  "extends": ["../../.oxlintrc.json"],
+  "extends": ["../../.oxlintrc.json", "../../.oxlintrc.react.json"],
+  "settings": { "react-doctor": { "portedRuleMode": "curated" } },
   "ignorePatterns": ["src/gql/**", "src/cms/static/__mocks__/**"],
   "overrides": [
     {
@@ -54,6 +55,33 @@
       "files": ["src/cms/static/**/*.spec.ts", "src/cms/static/**/*.spec.tsx"],
       "rules": {
         "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": ["src/app/main.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "#cms",
+                "message": "The CMS barrel pulls the live renderer and editor deps into the editor's initial bundle; deep-import the module you need (e.g. #cms/renderer/derive-schema-registry.js).",
+                "allowTypeImports": true
+              },
+              {
+                "name": "#sync",
+                "message": "The sync barrel pulls hocuspocus into the editor's initial bundle; deep-import the module you need (e.g. #sync/collaboration-url.jsx).",
+                "allowTypeImports": true
+              },
+              {
+                "name": "#app/intl",
+                "message": "The intl barrel pulls the language switcher and its select UI into the editor's initial bundle; deep-import the module you need (e.g. #app/intl/session-language-provider.jsx).",
+                "allowTypeImports": true
+              }
+            ]
+          }
+        ]
       }
     }
   ]

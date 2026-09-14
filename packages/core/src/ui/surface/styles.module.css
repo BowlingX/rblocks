@@ -1,3 +1,19 @@
+@layer blocks.modifiers {
+  /* In a dialog the popup scrolls, so its footer stays on the bottom edge.
+     Content passing underneath needs an opaque colour, not the translucent
+     input background. */
+  [role='dialog'] .footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background-color: color-mix(
+      in srgb,
+      var(--blocks-input) var(--blocks-input-mix),
+      var(--blocks-card)
+    );
+  }
+}
+
 @layer blocks.components {
   .body {
     padding-block: var(--blocks-spacing-lg);

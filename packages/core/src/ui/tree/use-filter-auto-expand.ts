@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
 
+import type { TreeStoreApi } from './tree-store.js'
+
 interface UseFilterAutoExpandOptions {
+  store: TreeStoreApi
   filterExpandedIds: Set<string>
   expandedIds: Set<string>
-  expandAncestors: (ids: string[]) => void
 }
 
 /**
@@ -11,9 +13,9 @@ interface UseFilterAutoExpandOptions {
  * the filter does not fight user-driven expansion, avoiding re-expand loops.
  */
 export function useFilterAutoExpand({
+  store,
   filterExpandedIds,
   expandedIds,
-  expandAncestors,
 }: UseFilterAutoExpandOptions) {
   const filterExpandedIdsRef = useRef<Set<string>>(new Set())
 
@@ -27,10 +29,10 @@ export function useFilterAutoExpand({
         for (const id of needsExpansion) {
           filterExpandedIdsRef.current.add(id)
         }
-        expandAncestors(needsExpansion)
+        store.getState().expandAncestors(needsExpansion)
       }
     } else {
       filterExpandedIdsRef.current.clear()
     }
-  }, [filterExpandedIds, expandedIds, expandAncestors])
+  }, [store, filterExpandedIds, expandedIds])
 }

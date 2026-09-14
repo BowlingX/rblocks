@@ -1,0 +1,9 @@
+@layer blocks.components {
+  .wizardSpinner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--blocks-spacing-md);
+    padding: var(--blocks-spacing-lg) 0;
+  }
+}

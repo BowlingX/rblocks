@@ -21,5 +21,6 @@ export function EditorExtensionsProvider({
 }
 
 export function EditorExtensions() {
-  return use(EditorExtensionsContext)
+  const extensions = use(EditorExtensionsContext)
+  return <>{extensions}</>
 }

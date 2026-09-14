@@ -1,21 +1,22 @@
-/* Prose styles for richtext content */
-.paragraph {
-  margin: 0 0 1em 0;
-  line-height: 1.6;
-  color: #374151;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-}
+@layer blocks.components {
+  /* Prose styles for richtext content */
+  .paragraph {
+    margin: 0 0 1em 0;
+    line-height: 1.6;
+    color: #374151;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
 
-.paragraph:last-child {
-  margin-bottom: 0;
-  color: red;
-}
+  .paragraph:last-child {
+    margin-bottom: 0;
+  }
 
-.heading {
-  margin: 0 0 0.5em 0;
-  font-weight: 600;
-  color: #111827;
-  white-space: pre-wrap;
-  word-wrap: break-word;
+  .heading {
+    margin: 0 0 0.5em 0;
+    font-weight: 600;
+    color: #111827;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
 }

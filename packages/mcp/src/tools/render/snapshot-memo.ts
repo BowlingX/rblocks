@@ -1,6 +1,6 @@
 import type { StaticDocument } from '@rblocks/core/cms/static'
 
-import { LRUMap } from '@rblocks/core/utils/lru-map.js'
+import { LRUMap } from '@rblocks/core/internal/utils/lru-map.js'
 import { createHash } from 'node:crypto'
 
 const TTL_MS = 60_000

@@ -1,0 +1,17 @@
+@layer blocks.components {
+  .browser {
+    display: flex;
+    flex: 1;
+    gap: var(--blocks-spacing-lg);
+    min-height: 0;
+  }
+
+  .main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-md);
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+}

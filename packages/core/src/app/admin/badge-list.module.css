@@ -1,0 +1,9 @@
+@layer blocks.components {
+  .badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: var(--blocks-spacing-xs);
+    min-width: 0;
+  }
+}

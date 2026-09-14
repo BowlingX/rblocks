@@ -31,5 +31,11 @@ export function useJsonFormState<T>(
     setFormKey((current) => current + 1)
   }, [initialData])
 
-  return { formData, handleChange, reset, formKey }
+  /** Writes values the user did not type, e.g. from a template picker. */
+  const setValues = useCallback((values: T) => {
+    dirtyRef.current = true
+    setFormData(values)
+  }, [])
+
+  return { formData, handleChange, setValues, reset, formKey }
 }

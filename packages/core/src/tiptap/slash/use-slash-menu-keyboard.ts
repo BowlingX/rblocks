@@ -28,6 +28,11 @@ export function useSlashMenuKeyboard({
   onDismiss,
 }: UseSlashMenuKeyboardParams) {
   const [highlightIndex, setHighlightIndex] = useState(0)
+  const [session, setSession] = useState({ sessionFrom, query })
+  if (session.sessionFrom !== sessionFrom || session.query !== query) {
+    setSession({ sessionFrom, query })
+    setHighlightIndex(0)
+  }
   const activeIndex = Math.min(highlightIndex, Math.max(filtered.length - 1, 0))
 
   const handleKeyDown = useCallback<SlashKeyHandler>(
@@ -62,10 +67,6 @@ export function useSlashMenuKeyboard({
   useEffect(() => {
     handlerRef.current = handleKeyDown
   }, [handlerRef, handleKeyDown])
-
-  useEffect(() => {
-    setHighlightIndex(0)
-  }, [sessionFrom, query])
 
   useEffect(() => {
     if (!active || query === null) return

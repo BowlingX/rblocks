@@ -26,7 +26,8 @@ import {
   validateAppOptions,
 } from './tools/render/app-options.js'
 
-export interface McpRouteHandlerOptions<
+/** What the MCP server exposes and where it is reachable, shared by both mounts. */
+export interface McpServerOptions<
   TRegistry extends SchemaRegistry = SchemaRegistry,
   TDocumentTypes extends DocumentTypeRegistry = DocumentTypeRegistry,
 > {
@@ -43,15 +44,22 @@ export interface McpRouteHandlerOptions<
   graphqlEndpoint: string
   /** Websocket URL of the collaboration endpoint, e.g. `ws://localhost:9005/api/collaboration`. */
   collabUrl: string
-  /** Must be an exact member of the authorization server's `resources`. */
+  /** Canonical public URL of the MCP endpoint; must be an exact member of the authorization server's `resources`. */
   resource: string
+  /** Replaces `DEFAULT_SERVER_INFO` whole; spread `BLOCKS_MCP_ICONS` to keep the branding. */
+  serverInfo?: Implementation
+  /** Hostnames without ports. Defaults to the hostname of `resource`. */
+  allowedHosts?: string[]
+}
+
+export interface McpRouteHandlerOptions<
+  TRegistry extends SchemaRegistry = SchemaRegistry,
+  TDocumentTypes extends DocumentTypeRegistry = DocumentTypeRegistry,
+> extends McpServerOptions<TRegistry, TDocumentTypes> {
   issuer: string
   jwksUrl: string
   /** Enforced on every request. Keep to the minimum a read-only client needs. */
   requiredScopes: string[]
-  serverInfo?: Implementation
-  /** Hostnames without ports. Defaults to the hostname of `resource`. */
-  allowedHosts?: string[]
   verifier?: OAuthTokenVerifier
   /** Overrides global `fetch` for the GraphQL-backed tools. Tests only. */
   fetchFn?: typeof fetch

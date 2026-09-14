@@ -643,3 +643,64 @@ export const TemplateChildOrdersQuery = graphql(`
     }
   }
 `)
+
+export const ManagedUserSummaryFragment = graphql(`
+  fragment ManagedUserSummary on ManagedUser {
+    rowId
+    name
+    email
+    role
+    status
+    createdAt
+    lastSeenAt
+  }
+`)
+
+export const ListUsersQuery = graphql(`
+  query McpListUsers(
+    $query: String
+    $role: UserRole
+    $status: ManagedUserStatus
+    $first: Int
+    $after: Cursor
+  ) {
+    searchManagedUsers(
+      pQuery: $query
+      pRole: $role
+      pStatus: $status
+      pSort: created_at
+      pDesc: true
+      first: $first
+      after: $after
+    ) {
+      nodes {
+        ...ManagedUserSummary
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      totalCount
+    }
+  }
+`)
+
+export const InviteUserMutation = graphql(`
+  mutation McpInviteUser($input: InvitationInput!) {
+    inviteUser(input: $input) {
+      user {
+        ...ManagedUserSummary
+      }
+    }
+  }
+`)
+
+export const SetUserRoleMutation = graphql(`
+  mutation McpSetUserRole($userId: String!, $role: UserRole!) {
+    setUserRole(input: { pUserId: $userId, pRole: $role }) {
+      result {
+        ...ManagedUserSummary
+      }
+    }
+  }
+`)

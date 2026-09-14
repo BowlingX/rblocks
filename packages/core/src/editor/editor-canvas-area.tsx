@@ -14,6 +14,7 @@ import { EditorCanvas, useEditorCanvasContext } from '#editor/canvas'
 
 import { CanvasContextMenu } from './canvas-context-menu.js'
 import { useRegisterEditorApi } from './canvas-controls/use-register-editor-api.js'
+import { useRegisterRenderError } from './canvas-controls/use-register-render-error.js'
 import { getChromeInsetsFor } from './canvas/chrome-insets.js'
 import { useDocumentNavigation } from './document-navigation.js'
 import { EditorDragWrapper } from './drag/editor-drag-wrapper.js'
@@ -45,6 +46,7 @@ export function EditorCanvasArea({
   const navigation = useDocumentNavigation()
   const frameList = useEditorFrameList()
   const registerEditorApi = useRegisterEditorApi()
+  const registerRenderError = useRegisterRenderError()
   const { canvasRef } = useEditorCanvasContext()
   const chromePadding = useCallback(
     () => getChromeInsetsFor(canvasRef.current?.canvasElement ?? null),
@@ -94,6 +96,7 @@ export function EditorCanvasArea({
                   emptyPlaceholder={<EmptyCanvasPlaceholder />}
                   editorMode
                   registerEditorApi={registerEditorApi}
+                  registerRenderError={registerRenderError}
                 />
               </EditorIframe>
             ))}

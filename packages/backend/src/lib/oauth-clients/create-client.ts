@@ -1,22 +1,42 @@
 import type { Pool } from 'pg'
 
-import { randomBytes } from 'node:crypto'
+import { validateRedirectUris } from '@rblocks/core/auth-actions'
 
+import type { Queryable } from '../pg-actor.js'
+import type { AppClientSpec, MachineClientSpec } from './schema.js'
+
+import { generateClientId, generateClientSecret } from '../oauth-ids.js'
 import { OAUTH_RESOURCES } from '../oauth-resources.js'
-import { OAUTH_SCOPES } from '../oauth-scopes.js'
+import {
+  APP_CLIENT_SCOPES,
+  assertValidScopes,
+  IDENTITY_SCOPES,
+  MACHINE_CLIENT_SCOPES,
+} from '../oauth-scopes.js'
 import { hashClientSecret } from '../oauth-secret.js'
+import { withActor } from '../pg-actor.js'
 
-export interface CreateOAuthClientInput {
-  clientId?: string
-  name?: string
-  scopes?: string[]
-  redirectUris?: string[]
+/** The validated client spec, plus what provisioning adds on top of it. */
+export type CreateOAuthClientInput = Omit<MachineClientSpec, 'kind'> & {
+  redirectUris?: string[] | null
+  /** Provisioning supplies its own secret so a repeated run does not rotate it. */
+  clientSecret?: string
   replace?: boolean
+  /** Whom the audit trigger records. Null for the ops CLI, which has no account. */
+  actorUserId?: string | null
 }
 
-export interface CreateOAuthClientResult {
+export type CreateAppClientInput = Omit<AppClientSpec, 'kind'> & {
+  /** Provisioning supplies its own secret so a repeated run does not rotate it. */
+  clientSecret?: string
+  /** Whom the audit trigger records. Null for the ops CLI, which has no account. */
+  actorUserId?: string | null
+}
+
+export interface CreateAppClientResult {
   clientId: string
-  clientSecret: string
+  /** Null for a public client, which has no secret to show. */
+  clientSecret: string | null
   created: boolean
 }
 
@@ -26,71 +46,151 @@ const ON_CONFLICT_REPLACE = `do update set
         "redirectUris" = excluded."redirectUris",
         scopes = excluded.scopes,
         "clientCredentialsScopes" = excluded."clientCredentialsScopes",
+        "grantTypes" = excluded."grantTypes",
+        "tokenEndpointAuthMethod" = excluded."tokenEndpointAuthMethod",
+        "applicationType" = excluded."applicationType",
+        "requirePKCE" = excluded."requirePKCE",
+        "skipConsent" = excluded."skipConsent",
         "updatedAt" = now()`
 
 /** 1.7 stamps nothing that separates a provisioned client from a self-registered one. */
 export const PROVISIONED_METADATA = { provisioned: true } as const
 
-export function generateClientId() {
-  return randomBytes(16).toString('base64url')
+interface ClientRow {
+  clientId: string
+  hashedSecret: string | null
+  name: string
+  redirectUris: string[]
+  grantTypes: string[]
+  tokenEndpointAuthMethod: string | null
+  scopes: string[]
+  clientCredentialsScopes: string[]
+  applicationType: string | null
+  requirePkce: boolean | null
+  skipConsent: boolean | null
 }
 
-export function assertValidScopes(scopes: string[]) {
-  if (scopes.length === 0) {
-    throw new Error(
-      `At least one scope is required. Allowed scopes: ${OAUTH_SCOPES.join(', ')}`,
+function insertClient(
+  pool: Pool,
+  row: ClientRow,
+  options: { replace?: boolean; actorUserId?: string | null } = {},
+) {
+  return withActor(pool, options.actorUserId, async (client) => {
+    const { rows } = await client.query<{ created: boolean }>(
+      `insert into app_auth."oauthClient"
+       (id, "clientId", "clientSecret", disabled, name,
+        "redirectUris", "grantTypes", "tokenEndpointAuthMethod",
+        "responseTypes", scopes, "clientCredentialsScopes",
+        "applicationType", "requirePKCE", "skipConsent", metadata,
+        "createdAt", "updatedAt")
+     values
+       ($1, $1, $2, false, $3,
+        $4::jsonb, $5::jsonb, $6,
+        '["code"]'::jsonb, $7::jsonb, $8::jsonb,
+        $9, $10, $11, $12::jsonb,
+        now(), now())
+     on conflict ("clientId") ${options.replace ? ON_CONFLICT_REPLACE : 'do nothing'}
+     returning (xmax = 0) as created`,
+      [
+        row.clientId,
+        row.hashedSecret,
+        row.name,
+        JSON.stringify(row.redirectUris),
+        JSON.stringify(row.grantTypes),
+        row.tokenEndpointAuthMethod,
+        JSON.stringify(row.scopes),
+        JSON.stringify(row.clientCredentialsScopes),
+        row.applicationType,
+        row.requirePkce,
+        row.skipConsent,
+        JSON.stringify(PROVISIONED_METADATA),
+      ],
     )
-  }
-  const allowed = new Set<string>(OAUTH_SCOPES)
-  const invalid = scopes.filter((scope) => !allowed.has(scope))
-  if (invalid.length > 0) {
-    throw new Error(
-      `Invalid scopes: ${invalid.join(', ')}. Allowed scopes: ${OAUTH_SCOPES.join(', ')}`,
-    )
-  }
+
+    await linkConfiguredResources(client, row.clientId)
+
+    return rows[0]?.created ?? false
+  })
 }
 
 export async function createClientCredentialsClient(
   pool: Pool,
   input: CreateOAuthClientInput = {},
 ) {
-  const scopes = input.scopes ?? OAUTH_SCOPES
+  const scopes = [...(input.scopes ?? MACHINE_CLIENT_SCOPES)]
   assertValidScopes(scopes)
   const clientId = input.clientId ?? generateClientId()
-  const clientSecret = randomBytes(32).toString('base64url')
-  const hashedSecret = await hashClientSecret(clientSecret)
+  const clientSecret = input.clientSecret ?? generateClientSecret()
 
-  const { rows } = await pool.query<{ created: boolean }>(
-    `insert into app_auth."oauthClient"
-       (id, "clientId", "clientSecret", disabled, name,
-        "redirectUris", "grantTypes", "tokenEndpointAuthMethod",
-        "responseTypes", scopes, "clientCredentialsScopes", metadata,
-        "createdAt", "updatedAt")
-     values
-       ($1, $1, $2, false, $3,
-        $4::jsonb, '["client_credentials"]'::jsonb, 'client_secret_post',
-        '["code"]'::jsonb, $5::jsonb, $5::jsonb, $6::jsonb,
-        now(), now())
-     on conflict ("clientId") ${input.replace ? ON_CONFLICT_REPLACE : 'do nothing'}
-     returning (xmax = 0) as created`,
-    [
+  const created = await insertClient(
+    pool,
+    {
       clientId,
-      hashedSecret,
-      input.name ?? clientId,
-      JSON.stringify(input.redirectUris ?? []),
-      JSON.stringify(scopes),
-      JSON.stringify(PROVISIONED_METADATA),
-    ],
+      hashedSecret: await hashClientSecret(clientSecret),
+      name: input.name ?? clientId,
+      redirectUris: input.redirectUris ?? [],
+      grantTypes: ['client_credentials'],
+      tokenEndpointAuthMethod: 'client_secret_post',
+      scopes,
+      // A machine token needs this second list; the delegated one stays in step.
+      clientCredentialsScopes: scopes,
+      applicationType: null,
+      requirePkce: null,
+      skipConsent: null,
+    },
+    { replace: input.replace, actorUserId: input.actorUserId },
   )
 
-  await linkConfiguredResources(pool, clientId)
+  return { clientId, clientSecret, created }
+}
 
-  return { clientId, clientSecret, created: rows[0]?.created ?? false }
+/**
+ * An interactive client: it signs users in through the authorization-code
+ * flow. PKCE is always required, and the empty `clientCredentialsScopes`
+ * keeps it from minting machine tokens.
+ */
+export async function createAuthorizationCodeClient(
+  pool: Pool,
+  input: CreateAppClientInput,
+): Promise<CreateAppClientResult> {
+  const applicationType = input.applicationType ?? 'web'
+  const scopes = [...(input.scopes ?? IDENTITY_SCOPES)]
+  assertValidScopes(scopes, APP_CLIENT_SCOPES)
+  validateRedirectUris(input.redirectUris, applicationType)
+
+  const confidential = input.confidential ?? true
+  const clientId = input.clientId ?? generateClientId()
+  const clientSecret = confidential
+    ? (input.clientSecret ?? generateClientSecret())
+    : null
+
+  const created = await insertClient(
+    pool,
+    {
+      clientId,
+      hashedSecret: clientSecret ? await hashClientSecret(clientSecret) : null,
+      name: input.name ?? clientId,
+      redirectUris: [...input.redirectUris],
+      grantTypes: ['authorization_code', 'refresh_token'],
+      tokenEndpointAuthMethod: confidential ? 'client_secret_post' : 'none',
+      scopes,
+      clientCredentialsScopes: [],
+      applicationType,
+      requirePkce: true,
+      skipConsent: input.skipConsent ?? false,
+    },
+    { actorUserId: input.actorUserId },
+  )
+
+  return { clientId, clientSecret, created }
 }
 
 // The CLI never runs the plugin init that seeds oauthResource, and seedMode is
 // insertOnly, so this must write the rows the provider would have written.
-export async function linkConfiguredResources(pool: Pool, clientId: string) {
+export async function linkConfiguredResources(
+  pool: Queryable,
+  clientId: string,
+) {
   const identifiers = OAUTH_RESOURCES.map((resource) => resource.identifier)
   const names = OAUTH_RESOURCES.map((resource) => resource.name)
 

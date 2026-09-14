@@ -21,7 +21,6 @@ const meta = preview.meta({
     loadingMore: false,
     hasNextPage: false,
     onLoadMore: fn(),
-    restoringId: null,
     onRestore: fn(),
   },
 })
@@ -56,7 +55,7 @@ export const WithVersions = meta.story({
       'Deleted variant',
     ),
   },
-  play: async ({ args }) => {
+  play: async ({ args, canvasElement }) => {
     const grid = within(
       await screen.findByRole('table', { name: 'Publish history' }),
     )
@@ -66,15 +65,23 @@ export const WithVersions = meta.story({
     expect(grid.getByText('system-user-id')).toBeInTheDocument()
     expect(grid.getAllByText('Current').length).toBeGreaterThanOrEqual(1)
 
-    const restoreButtons = grid.getAllByRole('button', { name: 'Restore' })
-    expect(restoreButtons.length).toBeGreaterThanOrEqual(2)
+    const publishedRows = grid
+      .getAllByText('Published')
+      .map((cell) => cell.closest('tr')!)
+    const actionButtons = grid.getAllByRole('button', { name: 'Actions' })
+    expect(actionButtons).toHaveLength(publishedRows.length)
     expect(
-      restoreButtons.some((button) => button.hasAttribute('disabled')),
-    ).toBe(true)
-    const enabled = restoreButtons.find(
-      (button) => !button.hasAttribute('disabled'),
+      within(grid.getByText('Unpublished').closest('tr')!).queryByRole(
+        'button',
+        { name: 'Actions' },
+      ),
+    ).toBeNull()
+
+    await userEvent.click(actionButtons[0]!)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: 'Restore' }),
     )
-    await userEvent.click(enabled!)
     await waitFor(() => expect(args.onRestore).toHaveBeenCalled())
     const [restored] = args.onRestore.mock.calls[0]!
     expect(restored.action).toBe('publish')

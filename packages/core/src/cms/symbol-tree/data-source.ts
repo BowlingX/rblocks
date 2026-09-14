@@ -1,9 +1,12 @@
-import type { SymbolTreeRowFragment as SymbolTreeRow } from '#gql/graphql.js'
+import type {
+  SymbolTreeNodeType,
+  SymbolTreeRowFragment as SymbolTreeRow,
+} from '#gql/graphql.js'
 import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
 
 import { createTreeDataSource } from '#cms/tree-core'
 
-export type SymbolTreeNodeKind = 'symbol' | 'folder'
+export type SymbolTreeNodeKind = SymbolTreeNodeType
 
 export interface SymbolTreeNode extends TreeNode {
   slug: string | null

@@ -1,6 +1,8 @@
-import { parseCliArgs } from '@rblocks/cli-kit'
+import { parseCliArgs, status } from '@rblocks/cli-kit'
 
-import { resetJwks } from '../lib/jwks/reset-jwks.js'
+import { resetJwks } from '#lib/jwks/reset-jwks.js'
+
+import { withAuthPool } from './lib/db.js'
 import { PROG } from './lib/prog.js'
 
 export const help = `Usage: ${PROG} reset-jwks
@@ -15,11 +17,8 @@ Requires the full backend environment (database configuration).
 
 export async function run(argv: string[]) {
   parseCliArgs({ args: argv, options: {} })
-  const { authPool } = await import('#pg/pool.js')
-  try {
+  await withAuthPool(async (authPool) => {
     const removed = await resetJwks(authPool)
-    console.log(`Removed ${removed} JWT signing key(s)`)
-  } finally {
-    await authPool.end()
-  }
+    status(`Removed ${removed} JWT signing key(s)`)
+  })
 }

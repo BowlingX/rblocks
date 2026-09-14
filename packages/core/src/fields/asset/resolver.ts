@@ -1,7 +1,7 @@
 import type { ExternalPreview, ExternalResolver } from '#cms'
-import type { AssetDeliveryConfig } from '#cms/assets'
+import type { AssetDeliveryConfig } from '#cms/assets/delivery-config.js'
 
-import { assetDownloadUrl, imageProxySources } from '#cms/assets'
+import { assetDownloadUrl, imageProxySources } from '#cms/assets/proxy-url.js'
 
 import type { AssetDeliveryRaw, AssetFieldValue } from './types.js'
 

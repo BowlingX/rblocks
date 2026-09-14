@@ -27,7 +27,7 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
   const intl = useIntl()
 
   return (
-    <div className={styles['tabPanel']}>
+    <>
       <div className={styles['imageFrame']}>
         {asset.previewUrl ? (
           // oxlint-disable-next-line next/no-img-element
@@ -53,7 +53,7 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
               size="sm"
               nativeButton={false}
               render={
-                // oxlint-disable-next-line jsx_a11y/anchor-has-content, jsx_a11y/control-has-associated-label
+                // oxlint-disable-next-line jsx_a11y/anchor-has-content, jsx_a11y/control-has-associated-label, react-doctor/anchor-has-content
                 <a
                   href={asset.downloadUrl}
                   download={asset.originalFilename}
@@ -68,6 +68,6 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
         )}
       </div>
       <AssetFacts asset={asset} />
-    </div>
+    </>
   )
 }

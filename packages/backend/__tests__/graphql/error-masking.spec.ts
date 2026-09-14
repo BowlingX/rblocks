@@ -122,6 +122,27 @@ describe('error masking', () => {
     expect(error?.message).not.toMatch(/An error occurred \(logged with hash/iu)
   })
 
+  test('invalid slug format surfaces as INVALID_SLUG code with user-facing message', async () => {
+    const documentId = crypto.randomUUID()
+    await runAuthenticatedGraphQLQuery(CreateDocumentMutation, authHeaders, {
+      rowId: documentId,
+      data: Buffer.from('x').toString('base64'),
+    })
+    const result = await runAuthenticatedGraphQLQuery(
+      AddDocumentMutation,
+      authHeaders,
+      { slug: 'Bad Slug', documentId },
+    )
+
+    expect(result.data?.addTreeNode).toBeNull()
+    const error = (result.errors as MaskedGraphQLError[])[0]
+    expect(error?.extensions?.code).toBe(ErrorCode.InvalidSlug)
+    expect(error?.message).toBe(
+      'Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit.',
+    )
+    expect(error?.message).not.toMatch(/An error occurred \(logged with hash/iu)
+  })
+
   test('unknown query errors still fall back to the default hashed mask', async () => {
     const result = await runAuthenticatedGraphQLQuery(
       FetchSubtreeQuery,

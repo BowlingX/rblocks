@@ -1,7 +1,7 @@
 import type { WorkspaceTarget } from '@rblocks/core/app'
 import type { useDocumentSyncStore } from '@rblocks/core/editor'
-import type { DocumentNavigationContextValue } from '@rblocks/core/editor/document-navigation.js'
-import type { EditorStore } from '@rblocks/core/editor/store.js'
+import type { DocumentNavigationContextValue } from '@rblocks/core/internal/editor/document-navigation.jsx'
+import type { EditorStore } from '@rblocks/core/internal/editor/store.js'
 
 import { treeKindOf } from '#tools/tree-kind.js'
 

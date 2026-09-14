@@ -192,9 +192,9 @@ export function useTree<
   )
 
   const deleteNode = useCallback(
-    (nodeId: string) => {
+    async (nodeId: string) => {
       if (pending.ids.has(nodeId)) return
-      deleteMutation({
+      await deleteMutation({
         variables: descriptor.buildDeleteVariables(nodeId),
         optimisticResponse: descriptor.buildDeleteOptimistic(nodeId),
         update(cache) {

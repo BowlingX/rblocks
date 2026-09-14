@@ -14,10 +14,8 @@ import { useShallow } from 'zustand/react/shallow'
 import { InfiniteCanvas } from '#ui/canvas'
 import { useCanvasKeyBindings } from '#ui/canvas/hooks'
 
-import {
-  isEditorInstanceActive,
-  useEditorInstanceId,
-} from '../editor-instance-context.js'
+import { useEditorInstanceId } from '../editor-instance-context.js'
+import { isEditorInstanceActive } from '../editor-instance-registry.js'
 import { useEditorStore } from '../editor-store-context.js'
 import { useUndoManager } from '../undo-context.js'
 import { isCanvasOverlayElement } from '../utils.js'

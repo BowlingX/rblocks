@@ -4,18 +4,9 @@ import { useCallback } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
-import { useIntl } from 'react-intl'
-
 import { useAuthClient } from '#app/auth/client.jsx'
-import { useAuthErrorMessage } from '#app/auth/use-auth-error-message.js'
-import { useAuthForm } from '#app/auth/use-auth-form.js'
 import { FormActions } from '#app/ui/form-actions'
-import {
-  JsonForm,
-  fieldErrorSchema,
-  useJsonFormState,
-} from '#ui/form/json-form'
-import { useToast } from '#ui/toast'
+import { JsonForm, fieldErrorSchema } from '#ui/form/json-form'
 
 import { messages } from './change-password-form.lang.js'
 import {
@@ -23,6 +14,7 @@ import {
   useChangePasswordSchemaProps,
 } from './change-password-schema.js'
 import { RequestPasswordResetButton } from './request-password-reset-button.js'
+import { useAccountForm } from './use-account-form.js'
 
 const INITIAL_DATA: ChangePasswordFormData = {
   currentPassword: '',
@@ -31,15 +23,19 @@ const INITIAL_DATA: ChangePasswordFormData = {
 }
 
 export function ChangePasswordForm() {
-  const intl = useIntl()
   const authClient = useAuthClient()
-  const resolveAuthError = useAuthErrorMessage()
-  const toast = useToast()
-  const { extraErrors, submitting, clearExtraErrors, submit } = useAuthForm()
-  const { formData, handleChange, reset, formKey } = useJsonFormState(
-    INITIAL_DATA,
-    clearExtraErrors,
-  )
+  const {
+    intl,
+    resolveAuthError,
+    toast,
+    extraErrors,
+    submitting,
+    submit,
+    formData,
+    handleChange,
+    reset,
+    formKey,
+  } = useAccountForm(INITIAL_DATA)
   const schemaProps = useChangePasswordSchemaProps()
 
   const handleSubmit = useCallback(

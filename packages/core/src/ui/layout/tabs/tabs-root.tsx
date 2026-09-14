@@ -5,6 +5,8 @@ import { Children, type ReactNode, isValidElement, useMemo } from 'react'
 import { Tabs as BaseTabs } from '@base-ui/react/tabs'
 import { cx } from 'cva'
 
+import { iconBox } from '#ui/shared/icon-box.js'
+
 import styles from './styles.module.css'
 import { Item, type TabsItemProps } from './tabs-item.js'
 
@@ -34,7 +36,11 @@ function TabTrigger({ tab, iconOnly }: TabTriggerProps) {
       className={styles['tab']}
       aria-label={ariaLabelOf(tab.label, iconOnly)}
     >
-      {tab.icon && <span className={styles['icon']}>{tab.icon}</span>}
+      {tab.icon && (
+        <span className={iconBox({ size: iconOnly ? 'md' : 'sm' })}>
+          {tab.icon}
+        </span>
+      )}
       {!iconOnly && <span className={styles['label']}>{tab.label}</span>}
     </BaseTabs.Tab>
   )
@@ -51,6 +57,8 @@ export interface TabsRootProps {
   orientation?: Orientation
   /** Hide the label text in the tab trigger (icon-only). Useful for narrow vertical strips. */
   iconOnly?: boolean
+  /** Pads each panel, for tabs that hold forms rather than their own scroll surface. */
+  padded?: boolean
   /** Additional class name */
   className?: string
   /** Tabs.Item children */
@@ -68,6 +76,7 @@ export function Root({
   onValueChange,
   orientation = 'horizontal',
   iconOnly = false,
+  padded = false,
   className,
   children,
 }: TabsRootProps) {
@@ -116,7 +125,9 @@ export function Root({
           <BaseTabs.Panel
             key={tab.value}
             value={tab.value}
-            className={styles['panel']}
+            className={cx(styles['panel'], padded && styles['panelPadded'])}
+            // Panels here always hold focusable content, so they need no tab stop of their own.
+            tabIndex={-1}
           >
             {tab.content}
           </BaseTabs.Panel>

@@ -49,5 +49,3 @@ export function Chip({
     </span>
   )
 }
-
-export { styles as chipStyles }

@@ -1,0 +1,5 @@
+@layer blocks.modifiers {
+  .value {
+    font-family: var(--blocks-font-mono);
+  }
+}

@@ -17,6 +17,7 @@ import {
   type CellContext,
   DataGrid,
   type SortingState,
+  createCustomActionsColumn,
   createDataGridColumns,
 } from '#ui/data-grid'
 import { DRAG_TYPE_ASSET_MOVE, useLabelDragImage } from '#ui/dnd-constants'
@@ -26,13 +27,12 @@ import type { AssetGallerySortState } from '../gallery-state.js'
 import type { GalleryUploadRow } from '../gallery-upload-row.js'
 
 import * as AssetCells from './asset-cells.js'
-import { itemLabel } from './asset-cells.js'
 import {
   type AssetGridActions,
   AssetGridActionsContext,
 } from './asset-grid-actions.js'
 import { messages } from './asset-grid.lang.js'
-import { type AssetGridRow, gridRowId, isUploadRow } from './rows.js'
+import { type AssetGridRow, gridRowId, isUploadRow, itemLabel } from './rows.js'
 import { initialSkeletonRows, loadMoreSkeletonRows } from './skeleton-rows.js'
 import { galleryFromSortingState, sortingStateFromGallery } from './sorting.js'
 import styles from './styles.module.css'
@@ -208,18 +208,7 @@ export function AssetGrid({
           size: 140,
           cell: CreatedCell,
         },
-        ...(showActions
-          ? createDataGridColumns<AssetGridRow>([
-              {
-                id: 'actions',
-                header: intl.formatMessage(messages.colActions),
-                enableSorting: false,
-                enableResizing: false,
-                size: 90,
-                cell: ActionsCell,
-              },
-            ])
-          : []),
+        ...(showActions ? [createCustomActionsColumn(ActionsCell)] : []),
       ]),
     [intl, showActions],
   )

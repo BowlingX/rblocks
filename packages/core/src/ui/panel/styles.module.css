@@ -54,6 +54,35 @@
 }
 
 @layer blocks.modifiers {
+  /* A panel framing a dialog leaves clipping to the popup, so its header can
+     stick to the top edge while the dialog scrolls. */
+  [role='dialog'] .root {
+    overflow: visible;
+  }
+
+  [role='dialog'] .headerWrapper {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--blocks-card);
+    container-type: scroll-state;
+
+    > .header {
+      @container scroll-state(stuck: top) {
+        box-shadow: 0 1px 0 var(--blocks-border);
+      }
+    }
+  }
+
+  /* A panel inside a body scrolls within it and stays under the frame's header. */
+  .body .root {
+    overflow: clip;
+  }
+
+  .body .headerWrapper {
+    z-index: 1;
+  }
+
   .header {
     color: var(--blocks-card-foreground);
     background-color: var(--blocks-card);

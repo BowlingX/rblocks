@@ -109,6 +109,7 @@ function SyntheticInputControlInner<V extends string = string>({
 
   return (
     <>
+      {/* oxlint-disable-next-line react-doctor/no-uncontrolled-input -- normalizedDefaultValue is undefined whenever value is set */}
       <input
         onBlur={onInputBlur}
         onChange={onInputChange}

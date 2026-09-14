@@ -35,13 +35,7 @@
     "packages/core/.storybook/styles.css:./#preamble.css"
   ],
   "unlisted_dependencies": [],
-  "duplicate_exports": [
-    "editor|packages/core/src/tiptap/editor-reset.module.css|packages/core/src/ui/form/json-form/theme/fields/richtext-field/richtext-field.module.css",
-    "panel|packages/core/src/ui/accordion/styles.module.css|packages/core/src/ui/panel/styles.module.css|packages/core/src/ui/shared/collapsible-base.module.css",
-    "root|packages/core/src/ui/panel/styles.module.css|packages/core/src/ui/shared/collapsible-base.module.css",
-    "trigger|packages/core/src/ui/accordion/styles.module.css|packages/core/src/ui/shared/collapsible-base.module.css",
-    "triggerIcon|packages/core/src/ui/accordion/styles.module.css|packages/core/src/ui/shared/collapsible-base.module.css"
-  ],
+  "duplicate_exports": [],
   "type_only_dependencies": [],
   "test_only_dependencies": [],
   "dev_dependencies_in_production": [],

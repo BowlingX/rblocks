@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { useIntl } from 'react-intl'
 
+import { AdminDialog } from '#app/admin'
 import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
 import { WorkspaceBreadcrumb } from '#app/breadcrumb'
 import {
@@ -32,6 +33,8 @@ export const AppShellTopbar = () => {
   const { can } = useCurrentUserPermissions()
   const [galleryOpen, setGalleryOpen] = useState(false)
   const openGallery = useCallback(() => setGalleryOpen(true), [])
+  const [adminOpen, setAdminOpen] = useState(false)
+  const openAdmin = useCallback(() => setAdminOpen(true), [])
   const isPreview = useIsPreviewRoute()
   const openPreview = useOpenPreview()
   const handlePlay = useCallback(() => {
@@ -50,9 +53,9 @@ export const AppShellTopbar = () => {
             disabled: !can('asset_read'),
           },
           {
-            label: intl.formatMessage(messages.settings),
-            onClick: noop,
-            disabled: true,
+            label: intl.formatMessage(messages.administration),
+            onClick: openAdmin,
+            disabled: !can('user_manage'),
           },
           {
             label: intl.formatMessage(messages.keyboardShortcuts),
@@ -67,7 +70,7 @@ export const AppShellTopbar = () => {
         ],
       },
     ],
-    [intl, can, openGallery],
+    [intl, can, openGallery, openAdmin],
   )
 
   return (
@@ -111,6 +114,7 @@ export const AppShellTopbar = () => {
         onOpenChange={setGalleryOpen}
         readOnly={!can('asset_write')}
       />
+      <AdminDialog open={adminOpen} onOpenChange={setAdminOpen} />
     </>
   )
 }

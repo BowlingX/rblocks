@@ -19,6 +19,8 @@ interface UserBadgeProps {
   user?: UserProfileLike | null
   /** Shown when the user can't be resolved (e.g. a raw id). */
   fallbackLabel?: string | null
+  /** Muted second line under the name, e.g. the email address. */
+  secondary?: string | null
   /** Avatar size. */
   size?: ComponentProps<typeof Avatar>['size']
   className?: string
@@ -28,15 +30,25 @@ interface UserBadgeProps {
 export function UserBadge({
   user,
   fallbackLabel,
-  size = 'sm',
+  secondary,
+  size,
   className,
 }: UserBadgeProps) {
   const label = user?.name ?? fallbackLabel ?? ''
   if (!label) return null
   return (
     <span className={cx(inlineRow(), className)}>
-      <Avatar src={user?.image ?? undefined} alt={label} size={size} />
-      <span className={styles['name']}>{label}</span>
+      <Avatar
+        src={user?.image ?? undefined}
+        alt={label}
+        size={size ?? (secondary ? 'md' : 'sm')}
+      />
+      <span className={styles['text']}>
+        <span className={styles['name']}>{label}</span>
+        {secondary ? (
+          <span className={styles['secondary']}>{secondary}</span>
+        ) : null}
+      </span>
     </span>
   )
 }

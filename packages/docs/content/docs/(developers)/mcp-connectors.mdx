@@ -25,8 +25,11 @@ Every connection includes read access; write tools need the matching scope, and 
 | `content:read` + `asset:read` | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `find_assets`, `describe_asset_metadata`¹ |
 | `content:write`               | `create_document`, `edit_document`, `create_variant`, `update_variant`, `manage_tree` for pages, symbols and templates                      |
 | `asset:write`                 | `upload_asset`, `finish_asset_upload`, `update_asset`, `manage_tree` for assets                                                             |
+| `user:manage`                 | `list_users`, `invite_user`, `set_user_role` (admins only; the scope is withheld from everyone else)                                        |
 
 ¹ When the workspace defines an [asset metadata schema](/schema/assets).
+
+A connector registers itself, so it never learns who is behind the connection: the identity scopes `openid`, `profile` and `email` are refused at registration. An application that should sign people in needs an [app client](/self-hosting/auth#sign-in-with-rblocks) created by an admin.
 
 Changes follow the editor's [publish flow](/architecture/publish-flow); MCP tools currently do not support any publishing.
 

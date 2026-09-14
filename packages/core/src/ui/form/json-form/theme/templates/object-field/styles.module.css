@@ -8,6 +8,17 @@
     }
   }
 
+  .errorsInPanel {
+    margin-block-end: var(--blocks-spacing-md);
+  }
+
+  /* Sits above the surface, on a dialog's backdrop; the popup lets it overflow. */
+  .errorsAbove {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: calc(100% + var(--blocks-spacing-sm));
+  }
+
   .nested {
     display: flex;
     flex-direction: column;

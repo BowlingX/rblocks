@@ -98,5 +98,7 @@ create index "twoFactor_userId_idx" on app_auth."twoFactor" ("userId");
 create index "passkey_userId_idx" on app_auth."passkey" ("userId");
 create index "passkey_credentialID_idx" on app_auth."passkey" ("credentialID");
 
+--!include functions/auth-actor.sql
+
 grant select, insert, update, delete on all tables in schema app_auth to ":DB_ROLE_CLIENT";
 alter default privileges in schema app_auth grant select, insert, update, delete on tables to ":DB_ROLE_CLIENT";

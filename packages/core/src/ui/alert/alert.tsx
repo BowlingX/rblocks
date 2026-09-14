@@ -16,8 +16,12 @@ const alert = cva({
       warning: styles['variantWarning'],
       destructive: styles['variantDestructive'],
     },
+    layout: {
+      inline: undefined,
+      banner: styles['banner'],
+    },
   },
-  defaultVariants: { variant: 'info' },
+  defaultVariants: { variant: 'info', layout: 'inline' },
 })
 
 type AlertVariants = VariantProps<typeof alert>
@@ -41,6 +45,7 @@ export interface AlertProps
  */
 export function Alert({
   variant = 'info',
+  layout,
   title,
   className,
   children,
@@ -51,7 +56,7 @@ export function Alert({
   return (
     <div
       role={assertive ? 'alert' : 'status'}
-      className={alert({ variant, class: className })}
+      className={alert({ variant, layout, class: className })}
       {...rest}
     >
       <IconComponent className={styles['icon']} aria-hidden="true" />

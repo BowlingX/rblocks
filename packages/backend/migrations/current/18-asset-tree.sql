@@ -62,61 +62,12 @@ create policy asset_tree_delete on app_public.asset_tree
 
 grant select, insert, update, delete on app_public.asset_tree to ":DB_ROLE_USER";
 
-create or replace function app_private.enforce_asset_tree_parent_shape() returns trigger as $$
-declare
-  parent_node_type text;
-begin
-  if new.parent_id is not null then
-    select node_type into parent_node_type
-    from app_public.asset_tree where id = new.parent_id;
-
-    if parent_node_type is distinct from 'folder' then
-      raise exception 'Assets and folders can only live inside folders or at the root';
-    end if;
-  end if;
-  return new;
-end;
-$$ language plpgsql;
+--!include functions/asset-tree-guards.sql
 
 drop trigger if exists enforce_asset_tree_parent_shape on app_public.asset_tree;
 create trigger enforce_asset_tree_parent_shape
   before insert or update of parent_id on app_public.asset_tree
   for each row execute function app_private.enforce_asset_tree_parent_shape();
-
-create or replace function app_private.mark_asset_orphan_on_tree_delete()
-returns trigger security definer language plpgsql as $$
-begin
-  if OLD.asset_id is null then
-    return OLD;
-  end if;
-
-  if exists (select 1 from app_public.asset_tree where asset_id = OLD.asset_id) then
-    return OLD;
-  end if;
-
-  update app_public.asset
-  set deleted_at = now(), updated_at = now()
-  where id = OLD.asset_id and deleted_at is null;
-
-  return OLD;
-end;
-$$;
-
-comment on function app_private.mark_asset_orphan_on_tree_delete() is 'Soft-deletes an asset once its last tree node is removed. The retention worker purges soft-deleted assets together with their storage objects.';
-
-create or replace function app_private.clear_asset_orphan_on_tree_link()
-returns trigger security definer language plpgsql as $$
-begin
-  if NEW.asset_id is not null then
-    update app_public.asset
-    set deleted_at = null, updated_at = now()
-    where id = NEW.asset_id and deleted_at is not null;
-  end if;
-  return NEW;
-end;
-$$;
-
-comment on function app_private.clear_asset_orphan_on_tree_link() is 'Clears the soft-delete marker when an asset is linked back into the tree before the purge window elapses.';
 
 drop trigger if exists _500_mark_asset_orphan on app_public.asset_tree;
 drop trigger if exists _500_clear_asset_orphan on app_public.asset_tree;
@@ -126,6 +77,11 @@ create trigger _500_mark_asset_orphan
 create trigger _500_clear_asset_orphan
   after insert on app_public.asset_tree
   for each row execute function app_private.clear_asset_orphan_on_tree_link();
+
+drop trigger if exists audit_asset_tree on app_public.asset_tree;
+create trigger audit_asset_tree
+  after insert or delete or update of parent_id, slug, name, order_index on app_public.asset_tree
+  for each row execute function app_private.audit_tree_trigger('asset');
 
 drop trigger if exists _900_graphql_insert on app_public.asset_tree;
 drop trigger if exists _900_graphql_update on app_public.asset_tree;

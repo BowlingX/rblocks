@@ -19,6 +19,7 @@ import type { GraphQLFormattedError } from 'graphql'
 
 export const ErrorCode = {
   SlugConflict: 'SLUG_CONFLICT',
+  InvalidSlug: 'INVALID_SLUG',
   FolderNameConflict: 'FOLDER_NAME_CONFLICT',
   InvalidTreeParent: 'INVALID_TREE_PARENT',
   PublishedUrlConflict: 'PUBLISHED_URL_CONFLICT',
@@ -32,6 +33,13 @@ export const ErrorCode = {
   AssetMetadataTooLarge: 'ASSET_METADATA_TOO_LARGE',
   StorageNotConfigured: 'STORAGE_NOT_CONFIGURED',
   TooManyIds: 'TOO_MANY_IDS',
+  AdminLockout: 'ADMIN_LOCKOUT',
+  SelfAdminAction: 'SELF_ADMIN_ACTION',
+  LastAdmin: 'LAST_ADMIN',
+  NotInvited: 'NOT_INVITED',
+  UserExists: 'USER_EXISTS',
+  InvalidInput: 'INVALID_INPUT',
+  SecondFactorSelfRequired: 'SECOND_FACTOR_SELF_REQUIRED',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
@@ -42,6 +50,8 @@ interface PgErrorMapping {
   sqlstate: string
   /** When provided, must also match the `constraint` on the original PG error. */
   constraint?: string
+  /** When provided, the original PG error's `constraint` must end with it. */
+  constraintSuffix?: string
   /** When provided, must also match a substring of the original PG message. */
   messageIncludes?: string
   code: ErrorCode
@@ -102,6 +112,13 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     message: 'A template with this slug already exists at this level.',
   },
   {
+    sqlstate: '23514',
+    constraintSuffix: '_slug_format',
+    code: ErrorCode.InvalidSlug,
+    message:
+      'Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit.',
+  },
+  {
     sqlstate: 'P0001',
     messageIncludes: 'can only live inside folders or at the root',
     code: ErrorCode.InvalidTreeParent,
@@ -137,6 +154,33 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     message: 'Too many ids for one lookup — request them in smaller batches.',
   },
   {
+    sqlstate: 'BL005',
+    code: ErrorCode.AdminLockout,
+    message:
+      'Password sign-in is switched off, so at least one admin must keep a working identity provider.',
+  },
+  {
+    sqlstate: 'BL006',
+    code: ErrorCode.SecondFactorSelfRequired,
+    message:
+      'Set up an authenticator app or passkey for your own account before requiring one.',
+  },
+  {
+    sqlstate: 'BL007',
+    code: ErrorCode.SelfAdminAction,
+    message: 'You cannot apply this action to your own account.',
+  },
+  {
+    sqlstate: 'BL008',
+    code: ErrorCode.LastAdmin,
+    message: 'At least one active admin must remain.',
+  },
+  {
+    sqlstate: 'BL009',
+    code: ErrorCode.NotInvited,
+    message: 'Only pending invitations can be revoked.',
+  },
+  {
     sqlstate: '23514',
     constraint: 'asset_custom_metadata_size',
     code: ErrorCode.AssetMetadataTooLarge,
@@ -165,6 +209,8 @@ export function findKnownPgError(
   for (const entry of KNOWN_PG_ERRORS) {
     if (entry.sqlstate !== sqlstate) continue
     if (entry.constraint && entry.constraint !== constraint) continue
+    if (entry.constraintSuffix && !constraint?.endsWith(entry.constraintSuffix))
+      continue
     if (entry.messageIncludes && !message?.includes(entry.messageIncludes))
       continue
     return entry

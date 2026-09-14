@@ -6,7 +6,7 @@ import preview from '#.storybook/preview'
 
 import type { RowSelectionState, SortingState } from './index.js'
 
-import { createDataGridColumns } from './data-grid.js'
+import { createDataGridColumns } from './data-grid-columns.js'
 import { ExpandToggle } from './expand-toggle.js'
 import * as DataGrid from './namespace.js'
 
@@ -281,6 +281,11 @@ export const Sorting = meta.story({
 
     await userEvent.click(nameButton)
     expect(columnHeader).toHaveAttribute('aria-sort', 'descending')
+
+    // The whole header cell sorts, not just its label.
+    const cell = columnHeader!.getBoundingClientRect()
+    const button = nameButton.getBoundingClientRect()
+    expect(button.width).toBeGreaterThanOrEqual(cell.width - 2)
   },
 })
 

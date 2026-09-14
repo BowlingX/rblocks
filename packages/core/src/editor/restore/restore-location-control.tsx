@@ -1,46 +1,15 @@
 'use client'
 
-import { type ReactNode, createContext, use, useCallback } from 'react'
+import { useCallback } from 'react'
 
-import type { DocumentTreeNode } from '#cms/document-tree'
 import type { CustomControlProps } from '#ui/form/json-form'
-import type { TreeDataSource } from '#ui/tree'
 
-import { useDocumentNodeIcon } from '#cms/document-tree'
 import { defineCustomControls } from '#ui/form/json-form'
 import { TreeSelect } from '#ui/form/tree-select'
 
+import { useRestoreLocation } from './restore-location-context.js'
+
 export const ROOT_OPTION_ID = '__restore_root__'
-
-interface RestoreLocationContextValue {
-  source: TreeDataSource<DocumentTreeNode>
-  getNodeLabel: (node: DocumentTreeNode) => string
-}
-
-const RestoreLocationContext =
-  createContext<RestoreLocationContextValue | null>(null)
-
-export function RestoreLocationProvider({
-  value,
-  children,
-}: {
-  value: RestoreLocationContextValue
-  children: ReactNode
-}) {
-  return (
-    <RestoreLocationContext value={value}>{children}</RestoreLocationContext>
-  )
-}
-
-function useRestoreLocation() {
-  const ctx = use(RestoreLocationContext)
-  if (!ctx) {
-    throw new Error(
-      'restoreLocation control must be rendered within a RestoreLocationProvider',
-    )
-  }
-  return ctx
-}
 
 function LocationControl({
   value,
@@ -50,8 +19,8 @@ function LocationControl({
   readOnly,
   placeholder,
 }: CustomControlProps<string>) {
-  const { source, getNodeLabel } = useRestoreLocation()
-  const getNodeIcon = useDocumentNodeIcon()
+  const { source, getNodeLabel, getNodeIcon, isNodeSelectable } =
+    useRestoreLocation()
   const handleValueChange = useCallback(
     (next: string | null) => onChange(next ?? ''),
     [onChange],
@@ -62,6 +31,7 @@ function LocationControl({
       dataSource={source}
       getNodeLabel={getNodeLabel}
       getNodeIcon={getNodeIcon}
+      isNodeSelectable={isNodeSelectable}
       value={value || null}
       onValueChange={handleValueChange}
       placeholder={placeholder}

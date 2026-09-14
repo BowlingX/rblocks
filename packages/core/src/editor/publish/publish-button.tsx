@@ -8,6 +8,7 @@ import { FormattedMessage, useIntl } from 'react-intl'
 import { usePublishFlow } from '#cms/publish'
 import { Badge } from '#ui/badge'
 import { Button, type ButtonProps } from '#ui/button'
+import { Dialog } from '#ui/dialog'
 import { Popover } from '#ui/popover'
 import { Spinner } from '#ui/spinner'
 
@@ -51,7 +52,7 @@ export function PublishButton({
     clearError,
   })
 
-  const { onRestoreDelete, restoringOpId, restoreError } = useRestoreDeleteOp()
+  const { onRestoreDelete, restoreError, confirmDialog } = useRestoreDeleteOp()
 
   const popupProps = useMemo(
     () => ({
@@ -84,10 +85,10 @@ export function PublishButton({
         onSubmitNow={submitNow}
         onClose={close}
         onRestoreDelete={onRestoreDelete}
-        restoringOpId={restoringOpId}
         restoreError={restoreError}
         readOnly={readOnly}
       />
+      <Dialog.Confirm {...confirmDialog} />
     </Popover>
   )
 }

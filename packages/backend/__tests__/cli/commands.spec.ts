@@ -1,45 +1,8 @@
 import { UsageError } from '@rblocks/cli-kit'
 import { describe, expect, test } from 'vitest'
 
-import { resolveScopes } from '#cli/create-oauth-client.js'
-import { requiredIdentity, resolveRole } from '#cli/create-user.js'
+import { parseAuthSettingsArgs } from '#cli/auth-settings.js'
 import { parseMigrateArgs } from '#cli/migrate.js'
-import { OAUTH_SCOPES, PUBLISH_READ_SCOPE } from '#lib/oauth-scopes.js'
-
-describe('resolveRole', () => {
-  test('defaults to the default role', () => {
-    expect(resolveRole()).toBe('user')
-  })
-
-  test('accepts configured roles', () => {
-    expect(resolveRole('publisher')).toBe('publisher')
-    expect(resolveRole('admin')).toBe('admin')
-  })
-
-  test('rejects unknown roles with the valid names', () => {
-    expect(() => resolveRole('superadmin')).toThrow(UsageError)
-    expect(() => resolveRole('superadmin')).toThrow('user, publisher, admin')
-  })
-})
-
-describe('requiredIdentity', () => {
-  test('resolves identity with name defaulting to the email local part', () => {
-    expect(
-      requiredIdentity({
-        email: 'jane@example.com',
-        role: 'publisher',
-        passwordStdin: true,
-        existsOk: false,
-      }),
-    ).toEqual({ email: 'jane@example.com', role: 'publisher', name: 'jane' })
-  })
-
-  test('lists every missing input at once', () => {
-    expect(() =>
-      requiredIdentity({ passwordStdin: false, existsOk: false }),
-    ).toThrow(/--email.*--password-stdin \(or --password\)/u)
-  })
-})
 
 describe('parseMigrateArgs', () => {
   test('applies committed migrations only by default', () => {
@@ -52,19 +15,26 @@ describe('parseMigrateArgs', () => {
   })
 })
 
-describe('resolveScopes', () => {
-  test('defaults to all configured scopes', () => {
-    expect(resolveScopes()).toEqual(OAUTH_SCOPES)
+describe('parseAuthSettingsArgs', () => {
+  test('reads the switch and the output format', () => {
+    expect(parseAuthSettingsArgs([])).toEqual({ patch: {}, json: false })
+    expect(
+      parseAuthSettingsArgs([
+        '--password-sign-in',
+        'off',
+        '--second-factor',
+        'on',
+        '--json',
+      ]),
+    ).toEqual({
+      patch: { passwordSignInEnabled: false, secondFactorRequired: true },
+      json: true,
+    })
   })
 
-  test('parses a comma-separated list with whitespace', () => {
-    expect(resolveScopes(` ${PUBLISH_READ_SCOPE} , `)).toEqual([
-      PUBLISH_READ_SCOPE,
-    ])
-  })
-
-  test('rejects unknown scopes as a usage error', () => {
-    expect(() => resolveScopes('bogus:scope')).toThrow(UsageError)
-    expect(() => resolveScopes('bogus:scope')).toThrow('bogus:scope')
+  test('rejects values other than on and off', () => {
+    expect(() =>
+      parseAuthSettingsArgs(['--password-sign-in', 'maybe']),
+    ).toThrow(UsageError)
   })
 })

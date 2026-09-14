@@ -180,13 +180,15 @@ export function useDataGrid<TData extends RowData>(
   const hasFluidColumn = leafColumns.some(
     (column) => column.id === fluidColumnId,
   )
-  const gridTemplate = `${leafColumns
+  const columnTracks = `${leafColumns
     .map((column) =>
       column.id === fluidColumnId
         ? 'minmax(0, 1fr)'
         : `var(--col-${column.id}-size)`,
     )
     .join(' ')}${hasFluidColumn ? '' : ' minmax(0, 1fr)'}`
+  // Zero-width tracks at both ends carry the edge fades.
+  const gridTemplate = `0px ${columnTracks} 0px`
 
   return {
     table,

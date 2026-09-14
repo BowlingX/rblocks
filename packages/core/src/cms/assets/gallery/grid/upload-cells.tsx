@@ -13,9 +13,9 @@ import { Text } from '#ui/text'
 
 import type { GalleryUploadRow } from '../gallery-upload-row.js'
 
+import { assetCategoryIcon } from '../asset-media.js'
 import { AssetGridActionsContext } from './asset-grid-actions.js'
 import { messages as gridMessages } from './asset-grid.lang.js'
-import { assetCategoryIcon } from './asset-thumbnail-cell.js'
 import styles from './styles.module.css'
 import { messages } from './upload-cells.lang.js'
 

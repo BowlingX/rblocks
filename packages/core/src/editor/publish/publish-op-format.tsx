@@ -21,16 +21,17 @@ export function opLabel(op: PublishOp, intl: IntlShape) {
   return intl.formatMessage(OPERATION_MESSAGES[op.operation])
 }
 
-function formatDate(s: string | null | undefined) {
-  return s ? new Date(s).toLocaleDateString() : '…'
+function formatDate(s: string | null | undefined, intl: IntlShape) {
+  return s ? intl.formatDate(s, { dateStyle: 'medium' }) : '…'
 }
 
 function formatScheduleHint(
   startAt: string | null | undefined,
   endAt: string | null | undefined,
+  intl: IntlShape,
 ) {
   if (!startAt && !endAt) return null
-  return `${formatDate(startAt)} – ${formatDate(endAt)}`
+  return `${formatDate(startAt, intl)} – ${formatDate(endAt, intl)}`
 }
 
 function nodeLabel(
@@ -52,10 +53,10 @@ export function sourceLabel(op: PublishOp, intl: IntlShape) {
     : `${op.tree}: ${op.targetId.slice(0, 8)}…`
 }
 
-export function variantSuffix(op: PublishOp) {
+export function variantSuffix(op: PublishOp, intl: IntlShape) {
   const variant = 'variant' in op ? op.variant : null
   if (!variant) return null
-  const hint = formatScheduleHint(variant.startAt, variant.endAt)
+  const hint = formatScheduleHint(variant.startAt, variant.endAt, intl)
   return hint
     ? `· ${variant.displayName} (${hint})`
     : `· ${variant.displayName}`

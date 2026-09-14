@@ -47,9 +47,15 @@
   .content {
     display: flex;
     flex-direction: column;
+    max-height: inherit;
     border-radius: calc(var(--blocks-radius-md) - 1px);
-    overflow: clip;
+    overflow: clip auto;
     isolation: isolate;
+  }
+
+  /** Lets a form's error banner sit on the backdrop above the surface. */
+  .overflowVisible {
+    overflow: visible;
   }
 
   .bare {
@@ -65,7 +71,17 @@
   }
 
   .headerWrapper {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--blocks-card);
     border-bottom: 1px solid var(--blocks-border);
+  }
+
+  .description {
+    margin: 0;
+    color: var(--blocks-muted-foreground);
+    font-size: var(--blocks-font-size-sm);
   }
 
   .header {

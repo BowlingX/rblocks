@@ -15,6 +15,7 @@
     "packages/docs/content/**/*.mdx",
     "packages/docs/src/components/examples/**",
     "packages/docs/src/types/schema.ts",
+    "packages/backend/__tests__/cli/help-probe.ts",
     "packages/backend/vitest.global-setup.ts",
     "packages/backend/vite-database-env.ts",
     "packages/backend/nft-prune.ts",
@@ -80,5 +81,30 @@
       }
     ]
   },
-  "rules": {}
+  "rules": {},
+  "boundaries": {
+    "zones": [
+      {
+        "name": "static",
+        "patterns": ["packages/core/src/cms/static/**"]
+      },
+      {
+        "name": "editor",
+        "patterns": [
+          "packages/core/src/app/**",
+          "packages/core/src/editor/**",
+          "packages/core/src/sync/**"
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "from": "static",
+        "allow": []
+      }
+    ],
+    "coverage": {
+      "requireAllFiles": false
+    }
+  }
 }

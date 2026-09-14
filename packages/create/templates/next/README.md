@@ -31,6 +31,10 @@ After changing `POSTGRES_PASSWORD`, `DB_OWNER_PASSWORD` or `DB_CLIENT_PASSWORD` 
 
 Go to http://localhost:3000/rblocks/editor and sign in with the admin email and password you chose during setup. Password reset and verification mails land in Mailcrab at http://localhost:1080.
 
+## Sign in with Google or another identity provider
+
+Under **Administration › Identity providers** in the editor, add a provider with its client id and secret and register the callback URL `${BLOCKS_AUTH_ISSUER}/sso/callback/<providerId>` (for example `http://localhost:9005/api/auth/sso/callback/google`) at the provider. Accounts are still invite-only; the provider only signs in people who already exist.
+
 ## Your first page
 
 In the editor, create a page document with the slug `index`; it becomes the homepage (`/`). Every other slug maps to `/<slug>`. Add a Hello World component, publish the page, and open http://localhost:3000.

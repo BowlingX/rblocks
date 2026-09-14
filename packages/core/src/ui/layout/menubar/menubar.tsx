@@ -8,6 +8,7 @@ import { cx } from 'cva'
 
 import { Menu } from '#ui/menu'
 import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
+import { menuItemRow } from '#ui/shared/menu-item-row.js'
 
 import styles from './styles.module.css'
 
@@ -47,7 +48,11 @@ function MenuItemContent({ item }: { item: MenubarMenuItem }) {
     return (
       <Menu.SubmenuRoot>
         <BaseMenu.SubmenuTrigger
-          className={cx(menuItemHighlight(), styles['submenuTrigger'])}
+          className={cx(
+            menuItemRow(),
+            menuItemHighlight(),
+            styles['submenuTrigger'],
+          )}
         >
           <span>{item.label}</span>
           <span className={styles['submenuArrow']}>›</span>

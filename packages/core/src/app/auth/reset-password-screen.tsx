@@ -2,11 +2,13 @@
 
 import { useCallback, useState } from 'react'
 
-import { useSearchParams } from 'react-router'
+import { FormattedMessage } from 'react-intl'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
 import { AnonymousLayout } from '#app/layouts/anonymous-layout'
+import { Alert } from '#ui/alert'
 import { fieldErrorSchema } from '#ui/form/json-form'
 
 import { ForgotPasswordFormValues } from './forgot-password-form.js'
@@ -19,6 +21,7 @@ import {
   ResetPasswordInvalidPanel,
 } from './reset-password-panels.js'
 import { messages } from './reset-password-screen.lang.js'
+import styles from './styles.module.css'
 import { useAuthErrorMessage } from './use-auth-error-message.js'
 import { type AuthActionResult, useAuthForm } from './use-auth-form.js'
 
@@ -36,6 +39,8 @@ interface ResetPasswordScreenProps {
   onRequestReset: (email: string) => Promise<AuthActionResult<unknown>>
   /** Fires after a successful reset, e.g. to scrub the token from the URL */
   onResetComplete?: () => void
+  /** The link came from an invitation: the user sets a first password */
+  invite?: boolean
 }
 
 function isLinkInvalid(
@@ -52,6 +57,7 @@ export function ResetPasswordScreen({
   onResetPassword,
   onRequestReset,
   onResetComplete,
+  invite = false,
 }: ResetPasswordScreenProps) {
   const resolveAuthError = useAuthErrorMessage()
   const [done, setDone] = useState(false)
@@ -70,7 +76,8 @@ export function ResetPasswordScreen({
         },
         {
           onSuccess: () => {
-            setDone(true)
+            // An invitation continues straight to the login screen.
+            if (!invite) setDone(true)
             onResetComplete?.()
           },
           toErrorSchema: (resetError) =>
@@ -81,7 +88,7 @@ export function ResetPasswordScreen({
         },
       )
     },
-    [onResetComplete, onResetPassword, resolveAuthError, submit, token],
+    [invite, onResetComplete, onResetPassword, resolveAuthError, submit, token],
   )
 
   const handleRequestSubmit = useCallback(
@@ -102,6 +109,7 @@ export function ResetPasswordScreen({
   if (isLinkInvalid(token, error, tokenRejected)) {
     return (
       <ResetPasswordInvalidPanel
+        invite={invite}
         submitting={submitting}
         sent={resetLinkSent}
         extraErrors={extraErrors}
@@ -113,12 +121,20 @@ export function ResetPasswordScreen({
 
   return (
     <AnonymousLayout>
-      <ResetPasswordForm
-        submitting={submitting}
-        extraErrors={extraErrors}
-        onValuesChange={clearExtraErrors}
-        onFormSubmit={handleResetSubmit}
-      />
+      <div className={styles['screenStack']}>
+        {invite ? (
+          <Alert variant="info">
+            <FormattedMessage {...messages.inviteWelcome} />
+          </Alert>
+        ) : null}
+        <ResetPasswordForm
+          invite={invite}
+          submitting={submitting}
+          extraErrors={extraErrors}
+          onValuesChange={clearExtraErrors}
+          onFormSubmit={handleResetSubmit}
+        />
+      </div>
     </AnonymousLayout>
   )
 }
@@ -127,6 +143,7 @@ export function ResetPasswordRoute() {
   const authClient = useAuthClient()
   const { refetch } = useSession()
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
 
   const onResetPassword = useCallback(
     (newPassword: string, token: string) =>
@@ -143,15 +160,21 @@ export function ResetPasswordRoute() {
     [authClient],
   )
 
+  // react-doctor-disable-next-line react-doctor/url-prefilled-privileged-action -- only selects invite copy and the post-reset redirect; the reset itself requires the emailed token
+  const invite = searchParams.get('invite') === '1'
   const onResetComplete = useCallback(() => {
-    setSearchParams({}, { replace: true })
     refetch()
-  }, [refetch, setSearchParams])
+    // A finished invitation lands on the login screen, which welcomes it;
+    // a reset only drops the token from the URL.
+    if (invite) navigate('/', { replace: true, state: { invite: true } })
+    else setSearchParams({}, { replace: true })
+  }, [invite, navigate, refetch, setSearchParams])
 
   return (
     <ResetPasswordScreen
       token={searchParams.get('token')}
       error={searchParams.get('error')}
+      invite={invite}
       onResetPassword={onResetPassword}
       onRequestReset={onRequestReset}
       onResetComplete={onResetComplete}

@@ -1,3 +1,5 @@
+import type { ResultOf } from '@graphql-typed-document-node/core'
+
 import { z } from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
@@ -132,11 +134,9 @@ function metadataWrite(current: CurrentAsset, input: UpdateAssetInput) {
   }
 }
 
-interface WrittenMetadata {
-  altText?: string | null
-  tags?: readonly (string | null)[] | null
-  customMetadata?: unknown
-}
+type WrittenMetadata = NonNullable<
+  ResultOf<typeof UpdateAssetMetadataMutation>['updateAssetMetadata']
+>['result']
 
 function writtenResult(
   input: UpdateAssetInput,

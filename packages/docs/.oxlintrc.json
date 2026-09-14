@@ -1,6 +1,11 @@
 {
-  "extends": ["../../.oxlintrc.json", "../../.oxlintrc.tailwind.json"],
+  "extends": [
+    "../../.oxlintrc.json",
+    "../../.oxlintrc.react.json",
+    "../../.oxlintrc.tailwind.json"
+  ],
   "settings": {
+    "react-doctor": { "portedRuleMode": "curated" },
     "tailwindcss": {
       "timeout": 120000,
       "entryPoint": "./src/app/global.css"

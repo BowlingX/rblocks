@@ -1,11 +1,12 @@
 import { postgraphile } from 'postgraphile'
 
-import { preset } from './graphile-config.js'
+import { auth } from '../lib/auth.js'
+import { createPreset } from './graphile-config.js'
 import { authPool, pool } from './pool.js'
+import { releasePgl } from './release.js'
 
-export const pgl = postgraphile(preset)
+export const pgl = postgraphile(createPreset(pool, auth, authPool))
 
-export async function releaseDatabase() {
-  await pgl.release()
-  await Promise.all([pool.end(), authPool.end()])
+export function releaseDatabase() {
+  return releasePgl(pgl, [pool, authPool])
 }
