@@ -16,4 +16,8 @@ export const messages = defineMessages({
   publishedNo: { defaultMessage: 'No' },
   empty: { defaultMessage: 'No deleted items to restore.' },
   untitled: { defaultMessage: 'Untitled' },
+  confirmRestoreTitle: { defaultMessage: 'Restore {name}?' },
+  confirmRestoreDescription: {
+    defaultMessage: 'The item returns to its previous location.',
+  },
 })

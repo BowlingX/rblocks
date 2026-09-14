@@ -211,6 +211,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "/bRQvf": [
+    {
+      "type": 0,
+      "value": "Its subfolders are removed and assets no longer referenced elsewhere are deleted."
+    }
+  ],
   "/bfzrI": [
     {
       "type": 0,
@@ -293,6 +299,12 @@
     {
       "type": 0,
       "value": "Accounts with a password must set up an authenticator app or a passkey before they can use the editor. Accounts that only sign in through an identity provider are exempt."
+    }
+  ],
+  "0buwFJ": [
+    {
+      "type": 0,
+      "value": "The pending delete is undone."
     }
   ],
   "0dgxWM": [
@@ -461,12 +473,6 @@
     {
       "type": 0,
       "value": "Color picker"
-    }
-  ],
-  "2gva1W": [
-    {
-      "type": 0,
-      "value": "Delete asset"
     }
   ],
   "2iqhQS": [
@@ -831,6 +837,12 @@
     {
       "type": 0,
       "value": "Ordered list"
+    }
+  ],
+  "5m9miq": [
+    {
+      "type": 0,
+      "value": "It moves to the trash together with its children and can be restored from there."
     }
   ],
   "5sg7KC": [
@@ -1383,6 +1395,12 @@
       "value": "auto-generated"
     }
   ],
+  "CMN1Jp": [
+    {
+      "type": 0,
+      "value": "You can no longer sign in with it."
+    }
+  ],
   "CNbLI0": [
     {
       "type": 0,
@@ -1453,6 +1471,12 @@
       "value": "Pages"
     }
   ],
+  "D/IcaV": [
+    {
+      "type": 0,
+      "value": "You can connect it again later."
+    }
+  ],
   "D3idYv": [
     {
       "type": 0,
@@ -1519,6 +1543,20 @@
     {
       "type": 0,
       "value": " was already added."
+    }
+  ],
+  "E/8dWs": [
+    {
+      "type": 0,
+      "value": "Remove passkey "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "?"
     }
   ],
   "E48Kyi": [
@@ -2027,6 +2065,20 @@
     {
       "type": 0,
       "value": "Active collaborators"
+    }
+  ],
+  "JwBgLJ": [
+    {
+      "type": 0,
+      "value": "Restore "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "?"
     }
   ],
   "JybpsB": [
@@ -2825,6 +2877,20 @@
       "value": "Endpoints are read from the issuer’s discovery document."
     }
   ],
+  "T+zomi": [
+    {
+      "type": 0,
+      "value": "Disconnect "
+    },
+    {
+      "type": 1,
+      "value": "provider"
+    },
+    {
+      "type": 0,
+      "value": "?"
+    }
+  ],
   "T0E3QA": [
     {
       "type": 1,
@@ -2915,6 +2981,20 @@
     {
       "type": 0,
       "value": "Go to the editor"
+    }
+  ],
+  "TfT4Hq": [
+    {
+      "type": 0,
+      "value": "Delete folder "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "?"
     }
   ],
   "ThZMaA": [
@@ -3625,6 +3705,20 @@
     {
       "type": 0,
       "value": "Password sign-in is switched off. Continue with an identity provider or a passkey."
+    }
+  ],
+  "c2NzTB": [
+    {
+      "type": 0,
+      "value": "The draft is replaced with the version from "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    },
+    {
+      "type": 0,
+      "value": "."
     }
   ],
   "c39xBf": [
@@ -4693,6 +4787,12 @@
       "value": "Captured"
     }
   ],
+  "nVnMq+": [
+    {
+      "type": 0,
+      "value": "The asset is removed from the library."
+    }
+  ],
   "nawoot": [
     {
       "type": 0,
@@ -4913,6 +5013,12 @@
     {
       "type": 0,
       "value": "Verify"
+    }
+  ],
+  "qCCVIj": [
+    {
+      "type": 0,
+      "value": "The item returns to its previous location."
     }
   ],
   "qENDOK": [
@@ -5223,6 +5329,12 @@
     {
       "type": 0,
       "value": "Cancel upload"
+    }
+  ],
+  "tQwrzU": [
+    {
+      "type": 0,
+      "value": "Restore this version?"
     }
   ],
   "tYTYvX": [

@@ -27,7 +27,9 @@ export const Default = meta.story({
     await userEvent.click(canvas.getByRole('button', { name: 'Connect' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Disconnect' }))
     await expect(args.onConnect).toHaveBeenCalledWith('okta')
-    await expect(args.onDisconnect).toHaveBeenCalledWith('acc-1')
+    await expect(args.onDisconnect).toHaveBeenCalledWith(
+      expect.objectContaining({ accountId: 'acc-1' }),
+    )
   },
 })
 

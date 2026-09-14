@@ -207,6 +207,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "/bRQvf": [
+    {
+      "type": 0,
+      "value": "Unterordner werden entfernt und Assets, die nirgendwo sonst referenziert sind, werden gelöscht."
+    }
+  ],
   "/bfzrI": [
     {
       "type": 0,
@@ -289,6 +295,12 @@
     {
       "type": 0,
       "value": "Konten mit Passwort müssen eine Authenticator-App oder einen Passkey einrichten, bevor sie den Editor nutzen können. Konten, die sich nur über einen Identitätsanbieter anmelden, sind ausgenommen."
+    }
+  ],
+  "0buwFJ": [
+    {
+      "type": 0,
+      "value": "Das ausstehende Löschen wird rückgängig gemacht."
     }
   ],
   "0dgxWM": [
@@ -461,12 +473,6 @@
     {
       "type": 0,
       "value": "Farbwähler"
-    }
-  ],
-  "2gva1W": [
-    {
-      "type": 0,
-      "value": "Asset löschen"
     }
   ],
   "2iqhQS": [
@@ -835,6 +841,12 @@
     {
       "type": 0,
       "value": "Nummerierte Liste"
+    }
+  ],
+  "5m9miq": [
+    {
+      "type": 0,
+      "value": "Es wandert mit seinen Unterelementen in den Papierkorb und kann von dort wiederhergestellt werden."
     }
   ],
   "5sg7KC": [
@@ -1387,6 +1399,12 @@
       "value": "automatisch generiert"
     }
   ],
+  "CMN1Jp": [
+    {
+      "type": 0,
+      "value": "Du kannst dich damit nicht mehr anmelden."
+    }
+  ],
   "CNbLI0": [
     {
       "type": 0,
@@ -1461,6 +1479,12 @@
       "value": "Seiten"
     }
   ],
+  "D/IcaV": [
+    {
+      "type": 0,
+      "value": "Du kannst es später wieder verbinden."
+    }
+  ],
   "D3idYv": [
     {
       "type": 0,
@@ -1527,6 +1551,20 @@
     {
       "type": 0,
       "value": " wurde bereits hinzugefügt."
+    }
+  ],
+  "E/8dWs": [
+    {
+      "type": 0,
+      "value": "Passkey "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " entfernen?"
     }
   ],
   "E48Kyi": [
@@ -2043,6 +2081,16 @@
     {
       "type": 0,
       "value": "Aktive Mitbearbeiter"
+    }
+  ],
+  "JwBgLJ": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " wiederherstellen?"
     }
   ],
   "JybpsB": [
@@ -2845,6 +2893,16 @@
       "value": "Endpunkte werden aus dem Discovery-Dokument des Issuers gelesen."
     }
   ],
+  "T+zomi": [
+    {
+      "type": 1,
+      "value": "provider"
+    },
+    {
+      "type": 0,
+      "value": " trennen?"
+    }
+  ],
   "T0E3QA": [
     {
       "type": 1,
@@ -2935,6 +2993,20 @@
     {
       "type": 0,
       "value": "Zum Editor"
+    }
+  ],
+  "TfT4Hq": [
+    {
+      "type": 0,
+      "value": "Ordner "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " löschen?"
     }
   ],
   "ThZMaA": [
@@ -3641,6 +3713,20 @@
     {
       "type": 0,
       "value": "Die Anmeldung mit Passwort ist ausgeschaltet. Fahre mit einem Identitätsanbieter oder einem Passkey fort."
+    }
+  ],
+  "c2NzTB": [
+    {
+      "type": 0,
+      "value": "Der Entwurf wird durch die Version vom "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    },
+    {
+      "type": 0,
+      "value": " ersetzt."
     }
   ],
   "c39xBf": [
@@ -4705,6 +4791,12 @@
       "value": "Aufgenommen"
     }
   ],
+  "nVnMq+": [
+    {
+      "type": 0,
+      "value": "Das Asset wird aus der Bibliothek entfernt."
+    }
+  ],
   "nawoot": [
     {
       "type": 0,
@@ -4925,6 +5017,12 @@
     {
       "type": 0,
       "value": "Verifizieren"
+    }
+  ],
+  "qCCVIj": [
+    {
+      "type": 0,
+      "value": "Das Element kehrt an seinen vorherigen Ort zurück."
     }
   ],
   "qENDOK": [
@@ -5235,6 +5333,12 @@
     {
       "type": 0,
       "value": "Upload abbrechen"
+    }
+  ],
+  "tQwrzU": [
+    {
+      "type": 0,
+      "value": "Diese Version wiederherstellen?"
     }
   ],
   "tYTYvX": [

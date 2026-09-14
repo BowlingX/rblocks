@@ -18,6 +18,7 @@ export type {
   ExpandedState,
   HeaderContext,
   Row,
+  RowData,
   RowSelectionState,
   SortingState,
   Table,

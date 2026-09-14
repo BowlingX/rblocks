@@ -80,6 +80,9 @@
   "/TJQCc": {
     "defaultMessage": "Add {count, plural, =0 {assets} one {# asset} other {# assets}}"
   },
+  "/bRQvf": {
+    "defaultMessage": "Its subfolders are removed and assets no longer referenced elsewhere are deleted."
+  },
   "/bfzrI": {
     "defaultMessage": "Tablet"
   },
@@ -115,6 +118,9 @@
   },
   "0ZpgIo": {
     "defaultMessage": "Accounts with a password must set up an authenticator app or a passkey before they can use the editor. Accounts that only sign in through an identity provider are exempt."
+  },
+  "0buwFJ": {
+    "defaultMessage": "The pending delete is undone."
   },
   "0dgxWM": {
     "defaultMessage": "You sign in with an identity provider. Add a password so you can also sign in with your email address."
@@ -193,9 +199,6 @@
   },
   "2en0jY": {
     "defaultMessage": "Color picker"
-  },
-  "2gva1W": {
-    "defaultMessage": "Delete asset"
   },
   "2iqhQS": {
     "defaultMessage": "Skip the consent screen"
@@ -355,6 +358,9 @@
   },
   "5j/gIz": {
     "defaultMessage": "Ordered list"
+  },
+  "5m9miq": {
+    "defaultMessage": "It moves to the trash together with its children and can be restored from there."
   },
   "5sg7KC": {
     "defaultMessage": "Password"
@@ -608,6 +614,9 @@
   "CK0y5g": {
     "defaultMessage": "auto-generated"
   },
+  "CMN1Jp": {
+    "defaultMessage": "You can no longer sign in with it."
+  },
   "CNbLI0": {
     "defaultMessage": "Password sign-in is switched off. You sign in through an identity provider or a passkey, so email address and password cannot be changed here."
   },
@@ -641,6 +650,9 @@
   "CxfKLC": {
     "defaultMessage": "Pages"
   },
+  "D/IcaV": {
+    "defaultMessage": "You can connect it again later."
+  },
   "D3idYv": {
     "defaultMessage": "Settings"
   },
@@ -670,6 +682,9 @@
   },
   "Dza45S": {
     "defaultMessage": "{fileName} was already added."
+  },
+  "E/8dWs": {
+    "defaultMessage": "Remove passkey {name}?"
   },
   "E48Kyi": {
     "defaultMessage": "No matching components"
@@ -901,6 +916,9 @@
   },
   "Ju1qdH": {
     "defaultMessage": "Active collaborators"
+  },
+  "JwBgLJ": {
+    "defaultMessage": "Restore {name}?"
   },
   "JybpsB": {
     "defaultMessage": "Use authenticator code"
@@ -1274,6 +1292,9 @@
   "Sw7+1d": {
     "defaultMessage": "Endpoints are read from the issuer’s discovery document."
   },
+  "T+zomi": {
+    "defaultMessage": "Disconnect {provider}?"
+  },
   "T0E3QA": {
     "defaultMessage": "{label} could not be rendered"
   },
@@ -1315,6 +1336,9 @@
   },
   "Tegb8d": {
     "defaultMessage": "Go to the editor"
+  },
+  "TfT4Hq": {
+    "defaultMessage": "Delete folder {name}?"
   },
   "ThZMaA": {
     "defaultMessage": "Dimensions"
@@ -1636,6 +1660,9 @@
   },
   "c+sm1o": {
     "defaultMessage": "Password sign-in is switched off. Continue with an identity provider or a passkey."
+  },
+  "c2NzTB": {
+    "defaultMessage": "The draft is replaced with the version from {date}."
   },
   "c39xBf": {
     "defaultMessage": "Landscape (4:3)"
@@ -2105,6 +2132,9 @@
   "nMwGMj": {
     "defaultMessage": "Captured"
   },
+  "nVnMq+": {
+    "defaultMessage": "The asset is removed from the library."
+  },
   "nawoot": {
     "defaultMessage": "This symbol is no longer available — returning to the document."
   },
@@ -2215,6 +2245,9 @@
   },
   "q5Xl0M": {
     "defaultMessage": "Verify"
+  },
+  "qCCVIj": {
+    "defaultMessage": "The item returns to its previous location."
   },
   "qENDOK": {
     "defaultMessage": "A slug is required."
@@ -2353,6 +2386,9 @@
   },
   "tOhfn5": {
     "defaultMessage": "Cancel upload"
+  },
+  "tQwrzU": {
+    "defaultMessage": "Restore this version?"
   },
   "tYTYvX": {
     "defaultMessage": "Focus point horizontal"

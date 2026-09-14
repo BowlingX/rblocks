@@ -8,6 +8,8 @@ export interface DialogSubject<T> {
   open: boolean
   show: (item: T) => void
   close: () => void
+  /** Closes; `after` runs once the close transition finished, so a dialog it opens nests correctly. */
+  closeThen: (after: () => void) => void
   onOpenChange: (open: boolean) => void
   onOpenChangeComplete: (open: boolean) => void
 }
@@ -21,14 +23,22 @@ export function useDialogSubject<T>(): DialogSubject<T> {
   const [subject, setSubject] = useState<T | null>(null)
   const [open, setOpen] = useState(false)
   const openRef = useRef(false)
+  const afterCloseRef = useRef<(() => void) | null>(null)
 
   const show = useCallback((item: T) => {
     openRef.current = true
+    afterCloseRef.current = null
     setSubject(item)
     setOpen(true)
   }, [])
+  const closeThen = useCallback((after: () => void) => {
+    openRef.current = false
+    afterCloseRef.current = after
+    setOpen(false)
+  }, [])
   const close = useCallback(() => {
     openRef.current = false
+    afterCloseRef.current = null
     setOpen(false)
   }, [])
   const onOpenChange = useCallback(
@@ -38,11 +48,23 @@ export function useDialogSubject<T>(): DialogSubject<T> {
     [close],
   )
   const onOpenChangeComplete = useCallback((next: boolean) => {
-    if (!next && !openRef.current) setSubject(null)
+    if (next || openRef.current) return
+    setSubject(null)
+    const after = afterCloseRef.current
+    afterCloseRef.current = null
+    after?.()
   }, [])
 
   return useMemo(
-    () => ({ subject, open, show, close, onOpenChange, onOpenChangeComplete }),
-    [subject, open, show, close, onOpenChange, onOpenChangeComplete],
+    () => ({
+      subject,
+      open,
+      show,
+      close,
+      closeThen,
+      onOpenChange,
+      onOpenChangeComplete,
+    }),
+    [subject, open, show, close, closeThen, onOpenChange, onOpenChangeComplete],
   )
 }

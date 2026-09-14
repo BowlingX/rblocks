@@ -1,5 +1,6 @@
 'use client'
 
+import { History, Trash2 } from 'lucide-react'
 import { FormattedMessage } from 'react-intl'
 
 import { Menu } from '#ui/menu'
@@ -32,12 +33,16 @@ export function TreeNodeActions({
     <NodeActionsMenu>
       {showHistory && (
         // oxlint-disable-next-line react-perf/jsx-no-new-function-as-prop
-        <Menu.Item onClick={() => onHistory?.(nodeId)}>
+        <Menu.Item icon={<History />} onClick={() => onHistory?.(nodeId)}>
           <FormattedMessage defaultMessage="History…" />
         </Menu.Item>
       )}
-      {/* oxlint-disable-next-line react-perf/jsx-no-new-function-as-prop */}
-      <Menu.Item onClick={() => onDelete(nodeId)}>
+      <Menu.Item
+        icon={<Trash2 />}
+        tone="destructive"
+        // oxlint-disable-next-line react-perf/jsx-no-new-function-as-prop
+        onClick={() => onDelete(nodeId)}
+      >
         <FormattedMessage defaultMessage="Delete" />
       </Menu.Item>
     </NodeActionsMenu>

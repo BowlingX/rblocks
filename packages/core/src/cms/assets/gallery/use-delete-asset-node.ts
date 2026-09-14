@@ -18,8 +18,8 @@ export function useDeleteAssetNode(activeQuery: ActiveGalleryQuery) {
   const [deleteMutation] = useMutation(DeleteAssetNodeMutation)
 
   return useCallback(
-    (nodeRowId: string) => {
-      void deleteMutation({
+    async (nodeRowId: string) => {
+      await deleteMutation({
         variables: { nodeId: nodeRowId },
         refetchQueries: [activeQuery],
         onError() {

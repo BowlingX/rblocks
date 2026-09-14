@@ -1,18 +1,17 @@
 'use client'
 
-import { createContext, useCallback, use, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { FileEdit } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { PublishOp } from '#cms/publish'
 
-import { RestoreActionButton } from '#editor/restore'
+import { restoreActionsColumn } from '#editor/restore'
 import {
   type CellContext,
   DataGrid,
   type RowSelectionState,
-  createCustomActionsColumn,
   createDataGridColumns,
   createUserColumn,
 } from '#ui/data-grid'
@@ -27,26 +26,7 @@ import { messages } from './publish-ops-grid.lang.js'
 import styles from './publish-ops-grid.module.css'
 
 const getRowId = (op: PublishOp) => op.rowId
-
-interface PublishOpActions {
-  onRestoreDelete: (op: PublishOp) => void
-  restoringOpId: string | null
-}
-
-const PublishOpActionsContext = createContext<PublishOpActions | null>(null)
-
-function ActionsCell({ row }: CellContext<PublishOp, unknown>) {
-  const ctx = use(PublishOpActionsContext)
-  const op = row.original
-  const onRestoreDelete = ctx?.onRestoreDelete
-  const handleClick = useCallback(
-    () => onRestoreDelete?.(op),
-    [onRestoreDelete, op],
-  )
-  if (op.operation !== 'delete' || !onRestoreDelete) return null
-  const busy = ctx?.restoringOpId === op.rowId
-  return <RestoreActionButton busy={busy} onClick={handleClick} />
-}
+const isDeleteOp = (op: PublishOp) => op.operation === 'delete'
 
 function OperationCell({ row }: CellContext<PublishOp, unknown>) {
   const intl = useIntl()
@@ -89,10 +69,8 @@ interface PublishOpsGridProps {
   /** When provided together with `onSelectionChange`, rows are selectable via a checkbox column. */
   selection?: RowSelectionState
   onSelectionChange?: (selection: RowSelectionState) => void
-  /** When provided, `delete` rows gain an inline "Restore" action that un-deletes the node. */
+  /** When provided, `delete` rows gain a "Restore" row action that un-deletes the node. */
   onRestoreDelete?: (op: PublishOp) => void
-  /** Row id of the delete op currently being restored, if any. */
-  restoringOpId?: string | null
 }
 
 export function PublishOpsGrid({
@@ -101,7 +79,6 @@ export function PublishOpsGrid({
   selection,
   onSelectionChange,
   onRestoreDelete,
-  restoringOpId = null,
 }: PublishOpsGridProps) {
   const intl = useIntl()
 
@@ -141,18 +118,13 @@ export function PublishOpsGrid({
           user: (op) => op.createdByUser,
         }),
         ...(onRestoreDelete
-          ? [createCustomActionsColumn(ActionsCell, 110)]
+          ? [restoreActionsColumn(intl, isDeleteOp, onRestoreDelete)]
           : []),
       ]),
     [intl, onRestoreDelete],
   )
 
-  const actions = useMemo<PublishOpActions | null>(
-    () => (onRestoreDelete ? { onRestoreDelete, restoringOpId } : null),
-    [onRestoreDelete, restoringOpId],
-  )
-
-  const grid = (
+  return (
     <DataGrid.Root<PublishOp>
       aria-label={intl.formatMessage(messages.gridLabel)}
       className={styles['grid']}
@@ -166,13 +138,5 @@ export function PublishOpsGrid({
       emptyState={intl.formatMessage(messages.empty)}
       estimateRowSize={36}
     />
-  )
-
-  if (!actions) return grid
-
-  return (
-    <PublishOpActionsContext.Provider value={actions}>
-      {grid}
-    </PublishOpActionsContext.Provider>
   )
 }

@@ -208,7 +208,7 @@ export function AssetGrid({
           size: 140,
           cell: CreatedCell,
         },
-        ...(showActions ? [createCustomActionsColumn(ActionsCell, 90)] : []),
+        ...(showActions ? [createCustomActionsColumn(ActionsCell)] : []),
       ]),
     [intl, showActions],
   )

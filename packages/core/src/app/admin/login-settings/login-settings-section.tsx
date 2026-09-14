@@ -17,6 +17,7 @@ import type {
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
+import { useActionToast } from '#errors/use-action-toast.js'
 import { useFragment } from '#gql/fragment-masking.js'
 import { type PropsOf, defineComponent, field } from '#schema'
 import { Alert } from '#ui/alert'
@@ -28,7 +29,6 @@ import {
   AuthSettingsRowFragment as SettingsFragment,
   UpdateAuthSettingsMutation,
 } from '../operations.js'
-import { useActionToast } from '../use-action-toast.js'
 import styles from './login-settings-section.module.css'
 import { messages } from './login-settings.lang.js'
 

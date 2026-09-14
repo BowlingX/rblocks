@@ -6,6 +6,7 @@ import { cx } from 'cva'
 import { Folder, Images } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
 import { acceptAssetMoveDrag, DRAG_TYPE_ASSET_MOVE } from '#ui/dnd-constants'
 import { flushDivider } from '#ui/shared/flush-divider.js'
 import { Text } from '#ui/text'
@@ -41,6 +42,13 @@ export interface AssetGalleryTreeProps {
 }
 
 const canRenameFolder = (node: GalleryTreeNode) => node.nodeType === 'folder'
+
+const DELETE_COPY: ConfirmCopy = {
+  title: messages.confirmDeleteTitle,
+  description: messages.confirmDeleteDescription,
+  action: messages.deleteFolder,
+  destructive: true,
+}
 
 export function AssetGalleryTree({
   selectedFolderId,
@@ -87,6 +95,19 @@ export function AssetGalleryTree({
 
   const startRename = useCallback((nodeId: string) => setEditingId(nodeId), [])
 
+  const { deleteNode } = tree
+  const deleteConfirmed = useCallback(
+    async (nodeId: string) => {
+      await deleteNode(nodeId)
+    },
+    [deleteNode],
+  )
+  const deleteConfirm = useConfirmAction(
+    DELETE_COPY,
+    deleteConfirmed,
+    (nodeId) => ({ name: dataSource?.getNode(nodeId)?.name }),
+  )
+
   const renderNodeActions = useCallback(
     (nodeId: string) => {
       if (nodeId === GALLERY_ROOT_ID) return null
@@ -94,11 +115,11 @@ export function AssetGalleryTree({
         <AssetFolderActions
           nodeId={nodeId}
           onRename={startRename}
-          onDelete={tree.deleteNode}
+          onDelete={deleteConfirm.request}
         />
       )
     },
-    [startRename, tree.deleteNode],
+    [startRename, deleteConfirm.request],
   )
 
   const { expandNode } = tree
@@ -155,6 +176,7 @@ export function AssetGalleryTree({
           </Text>
         )
       )}
+      <Dialog.Confirm {...deleteConfirm.dialog} />
     </section>
   )
 }

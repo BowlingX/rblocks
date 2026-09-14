@@ -7,12 +7,13 @@ import { useIntl } from 'react-intl'
 
 import type { IdentityProviderRowFragment } from '#gql/graphql.js'
 
+import { useActionToast } from '#errors/use-action-toast.js'
+
 import {
   AdminIdentityProvidersQuery,
   DeleteIdentityProviderMutation,
   SetIdentityProviderEnabledMutation,
 } from '../operations.js'
-import { useActionToast } from '../use-action-toast.js'
 import { messages } from './providers.lang.js'
 
 export const PROVIDER_REFETCH = [{ query: AdminIdentityProvidersQuery }]

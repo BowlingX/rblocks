@@ -4,10 +4,10 @@ import { useCallback, useMemo } from 'react'
 
 import type { ManagedUserRowFragment } from '#gql/graphql.js'
 
-import type { ConfirmCopy } from '../use-kind-confirm.js'
+import { type ConfirmCopy, useKindConfirm } from '#ui/dialog'
+
 import type { useUserActions } from './use-user-actions.js'
 
-import { useKindConfirm } from '../use-kind-confirm.js'
 import { messages } from './users.lang.js'
 
 type UserActions = ReturnType<typeof useUserActions>

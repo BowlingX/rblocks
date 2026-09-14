@@ -11,17 +11,19 @@ import type { OauthClientRowFragment } from '#gql/graphql.js'
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { useFragment } from '#gql/fragment-masking.js'
 import { Button } from '#ui/button'
-import { Dialog, useDialogSubject } from '#ui/dialog'
+import {
+  type ConfirmCopy,
+  Dialog,
+  useDialogSubject,
+  useKindConfirm,
+} from '#ui/dialog'
 import { ListToolbar } from '#ui/list-toolbar'
-
-import type { ConfirmCopy } from '../use-kind-confirm.js'
 
 import layout from '../admin-layout.module.css'
 import {
   AdminOauthClientsQuery,
   OauthClientRowFragment as ClientFragment,
 } from '../operations.js'
-import { useKindConfirm } from '../use-kind-confirm.js'
 import { ClientSecretDialog } from './client-secret-dialog.js'
 import { ClientsGrid } from './clients-grid.js'
 import { messages } from './clients.lang.js'

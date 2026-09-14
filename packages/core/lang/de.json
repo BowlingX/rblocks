@@ -80,6 +80,9 @@
   "/TJQCc": {
     "defaultMessage": "{count, plural, =0 {Assets hinzufügen} one {# Asset hinzufügen} other {# Assets hinzufügen}}"
   },
+  "/bRQvf": {
+    "defaultMessage": "Unterordner werden entfernt und Assets, die nirgendwo sonst referenziert sind, werden gelöscht."
+  },
   "/bfzrI": {
     "defaultMessage": "Tablet"
   },
@@ -115,6 +118,9 @@
   },
   "0ZpgIo": {
     "defaultMessage": "Konten mit Passwort müssen eine Authenticator-App oder einen Passkey einrichten, bevor sie den Editor nutzen können. Konten, die sich nur über einen Identitätsanbieter anmelden, sind ausgenommen."
+  },
+  "0buwFJ": {
+    "defaultMessage": "Das ausstehende Löschen wird rückgängig gemacht."
   },
   "0dgxWM": {
     "defaultMessage": "Du meldest dich über einen Identitätsanbieter an. Lege ein Passwort fest, damit du dich auch mit deiner E-Mail-Adresse anmelden kannst."
@@ -193,9 +199,6 @@
   },
   "2en0jY": {
     "defaultMessage": "Farbwähler"
-  },
-  "2gva1W": {
-    "defaultMessage": "Asset löschen"
   },
   "2iqhQS": {
     "defaultMessage": "Zustimmungsseite überspringen"
@@ -355,6 +358,9 @@
   },
   "5j/gIz": {
     "defaultMessage": "Nummerierte Liste"
+  },
+  "5m9miq": {
+    "defaultMessage": "Es wandert mit seinen Unterelementen in den Papierkorb und kann von dort wiederhergestellt werden."
   },
   "5sg7KC": {
     "defaultMessage": "Passwort"
@@ -608,6 +614,9 @@
   "CK0y5g": {
     "defaultMessage": "automatisch generiert"
   },
+  "CMN1Jp": {
+    "defaultMessage": "Du kannst dich damit nicht mehr anmelden."
+  },
   "CNbLI0": {
     "defaultMessage": "Die Anmeldung mit Passwort ist ausgeschaltet. Du meldest dich über einen Identitätsanbieter oder einen Passkey an, daher lassen sich E-Mail-Adresse und Passwort hier nicht ändern."
   },
@@ -641,6 +650,9 @@
   "CxfKLC": {
     "defaultMessage": "Seiten"
   },
+  "D/IcaV": {
+    "defaultMessage": "Du kannst es später wieder verbinden."
+  },
   "D3idYv": {
     "defaultMessage": "Einstellungen"
   },
@@ -670,6 +682,9 @@
   },
   "Dza45S": {
     "defaultMessage": "{fileName} wurde bereits hinzugefügt."
+  },
+  "E/8dWs": {
+    "defaultMessage": "Passkey {name} entfernen?"
   },
   "E48Kyi": {
     "defaultMessage": "Keine passenden Komponenten"
@@ -901,6 +916,9 @@
   },
   "Ju1qdH": {
     "defaultMessage": "Aktive Mitbearbeiter"
+  },
+  "JwBgLJ": {
+    "defaultMessage": "{name} wiederherstellen?"
   },
   "JybpsB": {
     "defaultMessage": "Authenticator-Code verwenden"
@@ -1274,6 +1292,9 @@
   "Sw7+1d": {
     "defaultMessage": "Endpunkte werden aus dem Discovery-Dokument des Issuers gelesen."
   },
+  "T+zomi": {
+    "defaultMessage": "{provider} trennen?"
+  },
   "T0E3QA": {
     "defaultMessage": "{label} konnte nicht dargestellt werden"
   },
@@ -1315,6 +1336,9 @@
   },
   "Tegb8d": {
     "defaultMessage": "Zum Editor"
+  },
+  "TfT4Hq": {
+    "defaultMessage": "Ordner {name} löschen?"
   },
   "ThZMaA": {
     "defaultMessage": "Abmessungen"
@@ -1636,6 +1660,9 @@
   },
   "c+sm1o": {
     "defaultMessage": "Die Anmeldung mit Passwort ist ausgeschaltet. Fahre mit einem Identitätsanbieter oder einem Passkey fort."
+  },
+  "c2NzTB": {
+    "defaultMessage": "Der Entwurf wird durch die Version vom {date} ersetzt."
   },
   "c39xBf": {
     "defaultMessage": "Querformat (4:3)"
@@ -2105,6 +2132,9 @@
   "nMwGMj": {
     "defaultMessage": "Aufgenommen"
   },
+  "nVnMq+": {
+    "defaultMessage": "Das Asset wird aus der Bibliothek entfernt."
+  },
   "nawoot": {
     "defaultMessage": "Dieses Symbol ist nicht mehr verfügbar – zurück zum Dokument."
   },
@@ -2215,6 +2245,9 @@
   },
   "q5Xl0M": {
     "defaultMessage": "Verifizieren"
+  },
+  "qCCVIj": {
+    "defaultMessage": "Das Element kehrt an seinen vorherigen Ort zurück."
   },
   "qENDOK": {
     "defaultMessage": "Ein Slug ist erforderlich."
@@ -2353,6 +2386,9 @@
   },
   "tOhfn5": {
     "defaultMessage": "Upload abbrechen"
+  },
+  "tQwrzU": {
+    "defaultMessage": "Diese Version wiederherstellen?"
   },
   "tYTYvX": {
     "defaultMessage": "Fokuspunkt horizontal"

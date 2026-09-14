@@ -7,6 +7,7 @@ import { useIntl } from 'react-intl'
 
 import type { OauthClientRowFragment } from '#gql/graphql.js'
 
+import { useActionToast } from '#errors/use-action-toast.js'
 import { useDialogSubject } from '#ui/dialog'
 
 import type { IssuedSecret } from './client-secret-dialog.js'
@@ -17,7 +18,6 @@ import {
   RotateClientSecretMutation,
   SetOauthClientDisabledMutation,
 } from '../operations.js'
-import { useActionToast } from '../use-action-toast.js'
 import { messages } from './clients.lang.js'
 
 export const CLIENT_REFETCH = [{ query: AdminOauthClientsQuery }]

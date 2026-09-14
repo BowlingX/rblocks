@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, type ReactNode, useCallback, use, useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 import { useIntl } from 'react-intl'
 
@@ -10,13 +10,12 @@ import type {
   HistoryGroupRow,
 } from '#cms/restore'
 
-import { RestoreActionButton, RestoreGridDialog } from '#editor/restore'
+import { RestoreGridDialog, restoreActionsColumn } from '#editor/restore'
 import { Badge } from '#ui/badge'
 import {
   type CellContext,
   DataGrid,
   ExpandToggle,
-  createCustomActionsColumn,
   createDataGridColumns,
   createUserColumn,
 } from '#ui/data-grid'
@@ -25,13 +24,6 @@ import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
 
 import { messages } from './history-dialog.lang.js'
 import styles from './history-dialog.module.css'
-
-interface HistoryRowContextValue {
-  restoringId: string | null
-  onRestore: (row: HistoryEntryRow) => void
-}
-
-const HistoryRowContext = createContext<HistoryRowContextValue | null>(null)
 
 const getRowId = (row: HistoryGridRow) =>
   row.kind === 'group' ? row.id : `entry:${row.rowId}`
@@ -80,25 +72,8 @@ function ActionCell({ row }: CellContext<HistoryGridRow, unknown>) {
   )
 }
 
-function RestoreEntryAction({ entry }: { entry: HistoryEntryRow }) {
-  const ctx = use(HistoryRowContext)
-  const restorable = entry.action === 'publish'
-  const handleClick = useCallback(() => {
-    if (restorable) ctx?.onRestore(entry)
-  }, [ctx, entry, restorable])
-  return (
-    <RestoreActionButton
-      busy={ctx?.restoringId === entry.rowId}
-      disabled={!restorable}
-      onClick={handleClick}
-    />
-  )
-}
-
-function RestoreActionCell({ row }: CellContext<HistoryGridRow, unknown>) {
-  const data = row.original
-  return data.kind === 'entry' ? <RestoreEntryAction entry={data} /> : null
-}
+const isRestorable = (row: HistoryGridRow): row is HistoryEntryRow =>
+  row.kind === 'entry' && row.action === 'publish'
 
 export interface HistoryDialogViewProps {
   open: boolean
@@ -108,7 +83,6 @@ export interface HistoryDialogViewProps {
   loadingMore: boolean
   hasNextPage: boolean
   onLoadMore: () => void
-  restoringId: string | null
   onRestore: (row: HistoryEntryRow) => void
   children?: ReactNode
 }
@@ -121,16 +95,10 @@ export function HistoryDialogView({
   loadingMore,
   hasNextPage,
   onLoadMore,
-  restoringId,
   onRestore,
   children,
 }: HistoryDialogViewProps) {
   const intl = useIntl()
-
-  const ctxValue = useMemo<HistoryRowContextValue>(
-    () => ({ restoringId, onRestore }),
-    [restoringId, onRestore],
-  )
 
   const columns = useMemo(
     () =>
@@ -161,9 +129,9 @@ export function HistoryDialogView({
           size: 120,
           cell: ActionCell,
         },
-        createCustomActionsColumn(RestoreActionCell, 120),
+        restoreActionsColumn(intl, isRestorable, onRestore),
       ]),
-    [intl],
+    [intl, onRestore],
   )
 
   return (
@@ -173,24 +141,22 @@ export function HistoryDialogView({
       title={intl.formatMessage(messages.title)}
       windowClassName={styles['window']}
     >
-      <HistoryRowContext.Provider value={ctxValue}>
-        <DataGrid.Root<HistoryGridRow>
-          aria-label={intl.formatMessage(messages.gridLabel)}
-          className={styles['grid']}
-          columns={columns}
-          data={groups}
-          getRowId={getRowId}
-          getSubRows={getSubRows}
-          defaultExpanded={true}
-          enableSorting={false}
-          isLoading={loading}
-          onLoadMore={onLoadMore}
-          hasNextPage={hasNextPage}
-          isLoadingMore={loadingMore}
-          emptyState={intl.formatMessage(messages.empty)}
-          estimateRowSize={44}
-        />
-      </HistoryRowContext.Provider>
+      <DataGrid.Root<HistoryGridRow>
+        aria-label={intl.formatMessage(messages.gridLabel)}
+        className={styles['grid']}
+        columns={columns}
+        data={groups}
+        getRowId={getRowId}
+        getSubRows={getSubRows}
+        defaultExpanded={true}
+        enableSorting={false}
+        isLoading={loading}
+        onLoadMore={onLoadMore}
+        hasNextPage={hasNextPage}
+        isLoadingMore={loadingMore}
+        emptyState={intl.formatMessage(messages.empty)}
+        estimateRowSize={44}
+      />
       {children}
     </RestoreGridDialog>
   )

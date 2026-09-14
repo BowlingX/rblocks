@@ -23,14 +23,13 @@ function ActionsColumnLabel() {
 /** A fixed trailing column pinned to the inline end; `cell` renders the row's own action controls. */
 export function createCustomActionsColumn<TData extends RowData>(
   cell: (context: CellContext<TData, unknown>) => ReactNode,
-  width: number,
 ): ColumnDef<TData, unknown> {
   return {
     id: ACTIONS_COLUMN_ID,
     header: ActionsColumnLabel,
-    size: width,
-    minSize: width,
-    maxSize: width,
+    size: ACTIONS_COLUMN_WIDTH,
+    minSize: ACTIONS_COLUMN_WIDTH,
+    maxSize: ACTIONS_COLUMN_WIDTH,
     enableResizing: false,
     enableSorting: false,
     cell,
@@ -41,8 +40,7 @@ export function createCustomActionsColumn<TData extends RowData>(
 export function createActionsColumn<TData extends RowData>(
   actions: (row: TData) => readonly RowAction[],
 ) {
-  return createCustomActionsColumn<TData>(
-    ({ row }) => <RowActions actions={actions(row.original)} />,
-    ACTIONS_COLUMN_WIDTH,
-  )
+  return createCustomActionsColumn<TData>(({ row }) => (
+    <RowActions actions={actions(row.original)} />
+  ))
 }

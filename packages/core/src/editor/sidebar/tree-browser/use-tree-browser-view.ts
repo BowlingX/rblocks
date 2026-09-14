@@ -14,7 +14,7 @@ export interface TreeController<TNode extends TreeNode> {
   isPending: (nodeId: string) => boolean
   handleDrop: (event: TreeDropEvent) => void
   setNodeName: (nodeId: string, name: string) => unknown
-  deleteNode: (nodeId: string) => void
+  deleteNode: (nodeId: string) => Promise<void>
 }
 
 export interface TreeBrowserView<TNode extends TreeNode> {
@@ -30,7 +30,7 @@ export interface TreeBrowserView<TNode extends TreeNode> {
   handleDrop: (event: TreeDropEvent) => void
   handleSelect: (id: string | null) => void
   handleRename: (nodeId: string, newLabel: string) => void
-  handleDelete: (nodeId: string) => void
+  handleDelete: (nodeId: string) => Promise<void>
 }
 
 function effectiveParentType<TNode extends TreeNode & { nodeType: string }>(
@@ -112,9 +112,10 @@ export function useTreeBrowserView<
     void treeRef.current.setNodeName(nodeId, trimmed)
   }, [])
 
-  const handleDelete = useCallback((nodeId: string) => {
-    void treeRef.current.deleteNode(nodeId)
-  }, [])
+  const handleDelete = useCallback(
+    (nodeId: string) => treeRef.current.deleteNode(nodeId),
+    [],
+  )
 
   return {
     tree,

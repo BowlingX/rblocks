@@ -23,7 +23,7 @@ interface LinkedAccountItemProps {
   row: LinkedAccountRow
   busy: boolean
   onConnect: (providerId: string) => void
-  onDisconnect: (accountId: string) => void
+  onDisconnect: (row: LinkedAccountRow) => void
 }
 
 function LinkedAccountItem({
@@ -34,9 +34,9 @@ function LinkedAccountItem({
 }: LinkedAccountItemProps) {
   const intl = useIntl()
   const handleClick = useCallback(() => {
-    if (row.accountId) onDisconnect(row.accountId)
+    if (row.accountId) onDisconnect(row)
     else onConnect(row.providerId)
-  }, [row.accountId, row.providerId, onConnect, onDisconnect])
+  }, [row, onConnect, onDisconnect])
   const linked = row.accountId !== null
   const locked = linked && !row.canDisconnect
   return (
@@ -68,7 +68,7 @@ export interface LinkedAccountsListProps {
   rows: readonly LinkedAccountRow[]
   busy?: boolean
   onConnect: (providerId: string) => void
-  onDisconnect: (accountId: string) => void
+  onDisconnect: (row: LinkedAccountRow) => void
 }
 
 /** Every enabled identity provider with its connect or disconnect action. */

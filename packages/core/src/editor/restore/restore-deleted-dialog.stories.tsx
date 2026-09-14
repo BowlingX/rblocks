@@ -1,11 +1,19 @@
-import { expect, fn, screen, userEvent, waitFor } from 'storybook/test'
+import { useCallback, useState } from 'react'
+
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
 
 import preview from '#.storybook/preview'
+import { Dialog, useConfirmAction } from '#ui/dialog'
 
-import { RestoreConflictDialog } from './restore-conflict-dialog.js'
+import {
+  type RestoreConflict,
+  RestoreConflictDialog,
+} from './restore-conflict-dialog.js'
 import { RestoreDeletedDialogView } from './restore-deleted-dialog-view.js'
+import { messages } from './restore-deleted-dialog.lang.js'
+import { restoreConfirmCopy } from './restore-row-action.js'
 
 const orphan = (
   overrides: Partial<OrphanedDocumentRow>,
@@ -36,7 +44,6 @@ const meta = preview.meta({
     loadingMore: false,
     hasNextPage: false,
     onLoadMore: fn(),
-    restoringId: null,
     onRestore: fn(),
   },
 })
@@ -54,19 +61,22 @@ export const WithItems = meta.story({
     ],
   },
   play: async ({ args }) => {
-    const restoreButtons = await screen.findAllByRole('button', {
-      name: 'Restore',
+    const actionButtons = await screen.findAllByRole('button', {
+      name: 'Actions',
     })
-    expect(restoreButtons.length).toBeGreaterThanOrEqual(2)
+    expect(actionButtons.length).toBeGreaterThanOrEqual(2)
 
     const scroller = screen.getByRole('table').parentElement as HTMLElement
     expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
     const visible = scroller.getBoundingClientRect()
-    const button = restoreButtons[0]!.getBoundingClientRect()
+    const button = actionButtons[0]!.getBoundingClientRect()
     expect(button.left).toBeGreaterThanOrEqual(visible.left)
     expect(button.right).toBeLessThanOrEqual(visible.right)
 
-    await userEvent.click(restoreButtons[0]!)
+    await userEvent.click(actionButtons[0]!)
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Restore' }),
+    )
     await waitFor(() => expect(args.onRestore).toHaveBeenCalled())
     const [restoredRow] = args.onRestore.mock.calls[0]!
     expect(restoredRow.lastKnownName).toBe('Winter Campaign')
@@ -142,5 +152,81 @@ export const WithNestedConflict = meta.story({
     expect(
       await screen.findByPlaceholderText('unique-slug'),
     ).toBeInTheDocument()
+  },
+})
+
+const CONFIRM_COPY = restoreConfirmCopy(
+  messages.confirmRestoreTitle,
+  messages.confirmRestoreDescription,
+)
+
+function ConfirmThenConflictHost() {
+  const [conflict, setConflict] = useState<RestoreConflict | null>(null)
+  const restore = useCallback(
+    async (row: OrphanedDocumentRow) => () =>
+      setConflict({
+        row,
+        kind: 'slug',
+        message: 'The original slug is taken.',
+      }),
+    [],
+  )
+  const confirm = useConfirmAction(CONFIRM_COPY, restore, (row) => ({
+    name: row.lastKnownName,
+  }))
+  const cancelConflict = useCallback(() => setConflict(null), [])
+  return (
+    <RestoreDeletedDialogView
+      open
+      onOpenChange={fn()}
+      rows={[orphan({ lastKnownName: 'Winter Campaign' })]}
+      loading={false}
+      loadingMore={false}
+      hasNextPage={false}
+      onLoadMore={fn()}
+      onRestore={confirm.request}
+    >
+      <Dialog.Confirm {...confirm.dialog} />
+      <RestoreConflictDialog
+        conflict={conflict}
+        dataSource={null}
+        onResolve={async () => ({ status: 'resolved' })}
+        onCancel={cancelConflict}
+      />
+    </RestoreDeletedDialogView>
+  )
+}
+
+/** The confirm's follow-up opens the conflict dialog only after the confirm closed, so it stays nested in the grid dialog. */
+export const ConfirmThenConflict = meta.story({
+  render: () => <ConfirmThenConflictHost />,
+  play: async () => {
+    const [actions] = await screen.findAllByRole('button', { name: 'Actions' })
+    await userEvent.click(actions!)
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Restore' }),
+    )
+    const confirm = await screen.findByRole('alertdialog', {
+      name: 'Restore Winter Campaign?',
+    })
+    await userEvent.click(
+      within(confirm).getByRole('button', { name: 'Restore' }),
+    )
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    const slugField = await screen.findByPlaceholderText('unique-slug')
+    const gridDialog = screen.getByRole('dialog', {
+      name: 'Restore deleted items',
+      hidden: true,
+    })
+    await waitFor(() =>
+      expect(gridDialog).toHaveAttribute('data-nested-dialog-open'),
+    )
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(slugField).not.toBeInTheDocument())
+    expect(gridDialog).toBeInTheDocument()
+    await waitFor(() =>
+      expect(gridDialog).not.toHaveAttribute('data-nested-dialog-open'),
+    )
   },
 })

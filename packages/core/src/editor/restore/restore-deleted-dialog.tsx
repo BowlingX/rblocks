@@ -2,6 +2,8 @@
 
 import { useCallback, useRef, useState } from 'react'
 
+import { useIntl } from 'react-intl'
+
 import { useDocumentTreeData } from '#cms/document-tree'
 import {
   type OrphanedDocumentRow,
@@ -12,6 +14,7 @@ import { hasGraphQLErrorCode } from '#cms/tree-core'
 import { ErrorCode } from '#errors'
 import { useErrorMessage } from '#errors/use-error-message.js'
 import { useFailureToast } from '#errors/use-failure-toast.js'
+import { Dialog, useConfirmAction } from '#ui/dialog'
 
 import type {
   RestoreConflict,
@@ -21,8 +24,11 @@ import type {
 } from './restore-conflict.types.js'
 
 import { RestoreConflictDialog } from './restore-conflict-dialog.js'
-import { messages } from './restore-conflict-dialog.lang.js'
+import { messages as conflictMessages } from './restore-conflict-dialog.lang.js'
 import { RestoreDeletedDialogView } from './restore-deleted-dialog-view.js'
+import { messages } from './restore-deleted-dialog.lang.js'
+import { orphanLabel } from './restore-deleted-format.js'
+import { restoreConfirmCopy } from './restore-row-action.js'
 
 interface RestoreDeletedDialogProps {
   open: boolean
@@ -40,6 +46,11 @@ interface RestoreFailure {
   kind: RestoreConflictKind | 'error'
   error: unknown
 }
+
+const CONFIRM_COPY = restoreConfirmCopy(
+  messages.confirmRestoreTitle,
+  messages.confirmRestoreDescription,
+)
 
 function toMutationVars(
   tree: NonNullable<OrphanedDocumentRow['tree']>,
@@ -64,10 +75,10 @@ export function RestoreDeletedDialog({
   const { rows, loading, loadingMore, hasNextPage, loadMore } =
     useOrphanedDocuments(!open)
   const { dataSource } = useDocumentTreeData(undefined, 'cache-first', !open)
+  const intl = useIntl()
   const { restoreDeletedNode } = useRestoreActions()
   const resolveError = useErrorMessage()
-  const failRestore = useFailureToast(messages.errorTitle)
-  const [restoringId, setRestoringId] = useState<string | null>(null)
+  const failRestore = useFailureToast(conflictMessages.errorTitle)
   const [conflict, setConflict] = useState<RestoreConflict | null>(null)
   const resolutionRef = useRef<ResolveOptions>({})
 
@@ -78,39 +89,35 @@ export function RestoreDeletedDialog({
     ): Promise<RestoreFailure | null> => {
       const { tree, nodeId } = row
       if (!tree || !nodeId) return null
-      setRestoringId(nodeId)
       try {
         await restoreDeletedNode(toMutationVars(tree, nodeId, options))
         setConflict(null)
         return null
       } catch (error) {
         return { kind: classifyConflict(error), error }
-      } finally {
-        setRestoringId(null)
       }
     },
     [restoreDeletedNode],
   )
 
-  const onRestore = useCallback(
-    (row: OrphanedDocumentRow) => {
+  const restoreConfirmed = useCallback(
+    async (row: OrphanedDocumentRow) => {
       resolutionRef.current = {}
-      void (async () => {
-        const failure = await runRestore(row, resolutionRef.current)
-        if (!failure) return
-        if (failure.kind === 'error') {
-          failRestore(failure.error)
-        } else {
-          setConflict({
-            row,
-            kind: failure.kind,
-            message: resolveError(failure.error),
-          })
-        }
-      })()
+      const failure = await runRestore(row, resolutionRef.current)
+      if (!failure) return
+      if (failure.kind === 'error') {
+        failRestore(failure.error)
+        return
+      }
+      const kind = failure.kind
+      const message = resolveError(failure.error)
+      return () => setConflict({ row, kind, message })
     },
     [runRestore, failRestore, resolveError],
   )
+  const confirm = useConfirmAction(CONFIRM_COPY, restoreConfirmed, (row) => ({
+    name: orphanLabel(row, intl.formatMessage(messages.untitled)),
+  }))
 
   const onResolve = useCallback(
     async (partial: ResolveOptions): Promise<RestoreOutcome> => {
@@ -141,9 +148,9 @@ export function RestoreDeletedDialog({
       loadingMore={loadingMore}
       hasNextPage={hasNextPage}
       onLoadMore={loadMore}
-      restoringId={restoringId}
-      onRestore={onRestore}
+      onRestore={confirm.request}
     >
+      <Dialog.Confirm {...confirm.dialog} />
       <RestoreConflictDialog
         conflict={conflict}
         dataSource={dataSource}

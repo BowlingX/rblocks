@@ -327,6 +327,12 @@ export const DeleteFolder = meta.story({
       within(row).getByRole('button', { name: 'Node actions' }),
     )
     await userEvent.click(await body.findByRole('menuitem', { name: 'Delete' }))
+    const confirm = await body.findByRole('alertdialog', {
+      name: 'Delete folder Products?',
+    })
+    await userEvent.click(
+      within(confirm).getByRole('button', { name: 'Delete' }),
+    )
     await waitFor(() =>
       expect(deleteSpy).toHaveBeenCalledWith({ nodeId: 'folder-products' }),
     )
@@ -362,6 +368,12 @@ export const DeleteSelectedFolder = meta.story({
       within(row).getByRole('button', { name: 'Node actions' }),
     )
     await userEvent.click(await body.findByRole('menuitem', { name: 'Delete' }))
+    const confirm = await body.findByRole('alertdialog', {
+      name: 'Delete folder Products?',
+    })
+    await userEvent.click(
+      within(confirm).getByRole('button', { name: 'Delete' }),
+    )
     await waitFor(() =>
       expect(canvas.queryByText('Products')).not.toBeInTheDocument(),
     )

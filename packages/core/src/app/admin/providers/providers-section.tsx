@@ -11,17 +11,14 @@ import type { IdentityProviderRowFragment } from '#gql/graphql.js'
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { useFragment } from '#gql/fragment-masking.js'
 import { Button } from '#ui/button'
-import { Dialog } from '#ui/dialog'
+import { type ConfirmCopy, Dialog, useKindConfirm } from '#ui/dialog'
 import { ListToolbar } from '#ui/list-toolbar'
-
-import type { ConfirmCopy } from '../use-kind-confirm.js'
 
 import layout from '../admin-layout.module.css'
 import {
   AdminIdentityProvidersQuery,
   IdentityProviderRowFragment as ProviderFragment,
 } from '../operations.js'
-import { useKindConfirm } from '../use-kind-confirm.js'
 import { ProviderFormDialog } from './provider-form-dialog.js'
 import { ProvidersGrid } from './providers-grid.js'
 import { messages } from './providers.lang.js'

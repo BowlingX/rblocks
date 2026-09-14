@@ -11,6 +11,10 @@ export const messages = defineMessages({
   },
   loadFailed: { defaultMessage: 'Could not load your linked accounts.' },
   disconnected: { defaultMessage: 'Account disconnected' },
+  confirmDisconnectTitle: { defaultMessage: 'Disconnect {provider}?' },
+  confirmDisconnectDescription: {
+    defaultMessage: 'You can connect it again later.',
+  },
   disconnectFailed: { defaultMessage: 'Could not disconnect the account.' },
   connectFailed: {
     defaultMessage: 'Could not start the sign-in with this provider.',

@@ -13,4 +13,8 @@ export const messages = defineMessages({
   deletedVariant: { defaultMessage: 'Deleted variant' },
   restoreFailed: { defaultMessage: 'Couldn’t restore' },
   empty: { defaultMessage: 'No published versions yet.' },
+  confirmRestoreTitle: { defaultMessage: 'Restore this version?' },
+  confirmRestoreDescription: {
+    defaultMessage: 'The draft is replaced with the version from {date}.',
+  },
 })

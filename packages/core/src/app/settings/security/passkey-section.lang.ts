@@ -8,6 +8,11 @@ export const messages = defineMessages({
   unnamedPasskey: { defaultMessage: 'Unnamed passkey' },
   addedDate: { defaultMessage: 'Added {date}' },
   removePasskey: { defaultMessage: 'Remove passkey {name}' },
+  remove: { defaultMessage: 'Remove' },
+  confirmRemoveTitle: { defaultMessage: 'Remove passkey {name}?' },
+  confirmRemoveDescription: {
+    defaultMessage: 'You can no longer sign in with it.',
+  },
   removeFailed: { defaultMessage: 'Could not remove passkey' },
   removed: { defaultMessage: 'Passkey removed' },
   loadFailed: { defaultMessage: 'Could not load passkeys. Please try again.' },

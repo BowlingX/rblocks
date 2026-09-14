@@ -6,14 +6,16 @@ import { cx } from 'cva'
 import { Trash2 } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
+import { toAuthError } from '#app/auth/auth-error-messages.js'
 import { useAuthClient } from '#app/auth/client.jsx'
 import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
+import { useActionToast } from '#errors/use-action-toast.js'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
+import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
 import { IconButton } from '#ui/icon-button'
 import { truncate } from '#ui/shared/truncate.js'
 import { Text } from '#ui/text'
-import { useToast } from '#ui/toast'
 
 import list from '../settings-item-list.module.css'
 import layout from '../settings-layout.module.css'
@@ -21,13 +23,23 @@ import { messages } from './passkey-section.lang.js'
 import { PasskeyWizard } from './passkey-wizard.js'
 import { useSecondFactorLock } from './use-second-factor-lock.js'
 
-interface PasskeyItemProps {
+interface PasskeyRef {
   id: string
   name: string | null | undefined
+}
+
+const REMOVE_COPY: ConfirmCopy = {
+  title: messages.confirmRemoveTitle,
+  description: messages.confirmRemoveDescription,
+  action: messages.remove,
+  destructive: true,
+}
+
+interface PasskeyItemProps extends PasskeyRef {
   createdAt: Date | string
   /** The site requires a factor and this passkey is the last one. */
   locked: boolean
-  onDelete: (id: string) => void
+  onDelete: (passkey: PasskeyRef) => void
 }
 
 function PasskeyItem({
@@ -38,7 +50,10 @@ function PasskeyItem({
   onDelete,
 }: PasskeyItemProps) {
   const intl = useIntl()
-  const handleDelete = useCallback(() => onDelete(id), [id, onDelete])
+  const handleDelete = useCallback(
+    () => onDelete({ id, name }),
+    [id, name, onDelete],
+  )
   return (
     <li className={list['item']}>
       <span className={cx(list['itemLabel'], truncate())}>
@@ -67,7 +82,6 @@ function PasskeyItem({
 export function PasskeySection() {
   const intl = useIntl()
   const authClient = useAuthClient()
-  const toast = useToast()
   const [wizardOpen, setWizardOpen] = useState(false)
   const { passkeySignInEnabled } = usePublicLoginOptions()
   const { lastFactor } = useSecondFactorLock()
@@ -79,26 +93,22 @@ export function PasskeySection() {
 
   const openWizard = useCallback(() => setWizardOpen(true), [])
 
-  const handleDelete = useCallback(
-    (id: string) => {
-      const remove = async () => {
+  const run = useActionToast(messages.removeFailed)
+  const removeConfirmed = useCallback(
+    ({ id }: PasskeyRef) =>
+      run(async () => {
         const { error } = await authClient.passkey.deletePasskey({ id })
-        if (error) {
-          toast.add({
-            title: intl.formatMessage(messages.removeFailed),
-            type: 'error',
-          })
-          return
-        }
-        toast.add({
-          title: intl.formatMessage(messages.removed),
-          type: 'success',
-        })
+        if (error) throw toAuthError(intl, error)
         refetch()
-      }
-      void remove()
-    },
-    [authClient, intl, refetch, toast],
+      }, intl.formatMessage(messages.removed)),
+    [run, authClient, intl, refetch],
+  )
+  const removeConfirm = useConfirmAction(
+    REMOVE_COPY,
+    removeConfirmed,
+    ({ name }) => ({
+      name: name || intl.formatMessage(messages.unnamedPasskey),
+    }),
   )
 
   return (
@@ -124,7 +134,7 @@ export function PasskeySection() {
               name={passkey.name}
               createdAt={passkey.createdAt}
               locked={lastFactor}
-              onDelete={handleDelete}
+              onDelete={removeConfirm.request}
             />
           ))}
         </ul>
@@ -145,6 +155,7 @@ export function PasskeySection() {
         onOpenChange={setWizardOpen}
         onAdded={refetch}
       />
+      <Dialog.Confirm {...removeConfirm.dialog} />
     </div>
   )
 }

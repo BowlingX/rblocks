@@ -9,6 +9,8 @@ import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { ManagedUserRowFragment, UserRole } from '#gql/graphql.js'
 
+import { useActionToast } from '#errors/use-action-toast.js'
+
 import {
   AdminUsersQuery,
   BanUserMutation,
@@ -19,7 +21,6 @@ import {
   SetUserRoleMutation,
   UnbanUserMutation,
 } from '../operations.js'
-import { useActionToast } from '../use-action-toast.js'
 import { roleMessages } from './user-status.js'
 import { messages } from './users.lang.js'
 
