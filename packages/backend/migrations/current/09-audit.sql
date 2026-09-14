@@ -1,12 +1,13 @@
 -- Audit log model:
 --   * Documents + symbols are audited at PUBLISH-APPLY time (one row per
 --     applied publish, with diff summary), not on draft edits.
---   * Templates are audited on direct edits since they don't have a publish
---     flow.
+--   * Templates and asset tree nodes are audited on direct edits since they
+--     don't have a publish flow.
 
 create type app_public.audit_action as enum (
   'PUBLISH_APPLIED', 'PUBLISH_FAILED',
   'TEMPLATE_CREATED', 'TEMPLATE_UPDATED', 'TEMPLATE_MOVED', 'TEMPLATE_DELETED',
+  'ASSET_CREATED', 'ASSET_UPDATED', 'ASSET_MOVED', 'ASSET_DELETED',
   'USER_INVITED', 'INVITE_RESENT', 'INVITE_REVOKED', 'USER_ROLE_CHANGED',
   'USER_BANNED', 'USER_UNBANNED', 'USER_SESSIONS_REVOKED', 'USER_DELETED',
   'IDENTITY_PROVIDER_CREATED', 'IDENTITY_PROVIDER_UPDATED', 'IDENTITY_PROVIDER_DELETED',
@@ -15,7 +16,7 @@ create type app_public.audit_action as enum (
 );
 
 create type app_public.audit_entity_type as enum (
-  'publish', 'template', 'admin'
+  'publish', 'template', 'asset', 'admin'
 );
 
 create table app_public.audit_log (
@@ -27,15 +28,18 @@ create table app_public.audit_log (
   created_at  timestamptz not null default now()
 );
 
-comment on table app_public.audit_log is E'@interface mode:relational type:entity_type\n@type publish references:app_public.audit_publish_detail\n@type template references:app_public.audit_template_detail\n@type admin references:app_public.audit_admin_detail\n@behavior -insert -update -delete\nAudit trail for content management and administration operations. Documents and symbols are audited at publish time; templates are audited on direct edits; user, identity-provider, OAuth-client and login-settings changes are audited as `admin` rows.';
+comment on table app_public.audit_log is E'@interface mode:relational type:entity_type\n@type publish references:app_public.audit_publish_detail\n@type template references:app_public.audit_template_detail\n@type asset references:app_public.audit_asset_detail\n@type admin references:app_public.audit_admin_detail\n@behavior -insert -update -delete\nAudit trail for content management and administration operations. Documents and symbols are audited at publish time; templates and asset tree nodes are audited on direct edits; user, identity-provider, OAuth-client and login-settings changes are audited as `admin` rows.';
 comment on column app_public.audit_log.action is 'The action that was performed.';
 comment on column app_public.audit_log.entity_type is 'The type of entity that was affected.';
-comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`).';
+comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`).';
 comment on column app_public.audit_log.user_id is 'The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session.';
 
 create index audit_log_entity_idx on app_public.audit_log(entity_type, entity_id);
 create index audit_log_user_idx on app_public.audit_log(user_id);
 create index audit_log_created_idx on app_public.audit_log(created_at desc);
+create index audit_log_deleted_entity_idx
+  on app_public.audit_log (entity_type, entity_id, created_at desc, id desc)
+  where action in ('TEMPLATE_DELETED', 'ASSET_DELETED');
 
 
 create table app_public.audit_publish_detail (
@@ -78,15 +82,37 @@ create table app_public.audit_template_detail (
   old_slug      text,
   old_slug_path text,
   old_parent_id uuid,
-  name          text
+  name          text,
+  order_index   text
 );
 
-comment on table app_public.audit_template_detail is E'@behavior -insert -update -delete\nDetail data for template direct-edit audit entries.';
+comment on table app_public.audit_template_detail is E'@behavior -insert -update -delete\nDetail data for template direct-edit audit entries. Deletion rows are the source for `restoreDeletedTemplateNode`.';
+comment on column app_public.audit_template_detail.order_index is 'Sibling order of the node at the time of the action.';
+
+
+create table app_public.audit_asset_detail (
+  audit_id      uuid primary key references app_public.audit_log(id) on delete cascade,
+  slug          text,
+  slug_path     text,
+  parent_id     uuid,
+  node_type     text,
+  asset_id      uuid,
+  old_slug      text,
+  old_slug_path text,
+  old_parent_id uuid,
+  name          text,
+  order_index   text
+);
+
+comment on table app_public.audit_asset_detail is E'@behavior -insert -update -delete\nDetail data for asset tree direct-edit audit entries. Deletion rows are the source for `restoreDeletedAssetNode`.';
+comment on column app_public.audit_asset_detail.asset_id is 'The linked asset. Null for folder nodes.';
+comment on column app_public.audit_asset_detail.order_index is 'Sibling order of the node at the time of the action.';
 
 
 alter table app_public.audit_log enable row level security;
 alter table app_public.audit_publish_detail enable row level security;
 alter table app_public.audit_template_detail enable row level security;
+alter table app_public.audit_asset_detail enable row level security;
 
 create policy audit_log_admin_select on app_public.audit_log
   for select using ((select app_public.has_permission('audit_read')));
@@ -97,13 +123,17 @@ create policy audit_publish_detail_admin_select on app_public.audit_publish_deta
 create policy audit_template_detail_admin_select on app_public.audit_template_detail
   for select using ((select app_public.has_permission('audit_read')));
 
+create policy audit_asset_detail_admin_select on app_public.audit_asset_detail
+  for select using ((select app_public.has_permission('audit_read')));
+
 grant select on app_public.audit_log to ":DB_ROLE_USER";
 grant select on app_public.audit_publish_detail to ":DB_ROLE_USER";
 grant select on app_public.audit_template_detail to ":DB_ROLE_USER";
+grant select on app_public.audit_asset_detail to ":DB_ROLE_USER";
 
 
---!include functions/audit-template.sql
+--!include functions/audit-tree.sql
 
 create trigger audit_template_tree
   after insert or update or delete on app_public.template_tree
-  for each row execute function app_private.audit_template_trigger();
+  for each row execute function app_private.audit_tree_trigger('template');

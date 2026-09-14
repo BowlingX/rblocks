@@ -10,14 +10,17 @@ export interface TreeSelectSource<TNode extends TreeNode> {
 }
 
 /** Typed context that hands a tree to a `TreeSelect` form control rendered deep inside a form. */
-export function createTreeSelectSource<TNode extends TreeNode>(name: string) {
-  const Context = createContext<TreeSelectSource<TNode> | null>(null)
+export function createTreeSelectSource<
+  TNode extends TreeNode,
+  TValue extends TreeSelectSource<TNode> = TreeSelectSource<TNode>,
+>(name: string) {
+  const Context = createContext<TValue | null>(null)
 
   function Provider({
     value,
     children,
   }: {
-    value: TreeSelectSource<TNode>
+    value: TValue
     children: ReactNode
   }) {
     return createElement(Context, { value }, children)

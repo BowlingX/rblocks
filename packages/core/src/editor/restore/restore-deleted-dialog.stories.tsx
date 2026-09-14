@@ -29,6 +29,7 @@ const orphan = (
   wasPublished: true,
   sourceKind: 'delete',
   sourceOpId: crypto.randomUUID(),
+  nodeType: 'document',
   ...overrides,
 })
 
@@ -120,6 +121,51 @@ export const WithNestedItems = meta.story({
   },
 })
 
+export const WithDeletedFolder = meta.story({
+  args: {
+    rows: [
+      orphan({
+        nodeId: 'folder',
+        documentId: null,
+        nodeType: 'folder',
+        lastKnownName: 'Campaigns',
+        lastKnownSlugPath: null,
+        wasPublished: false,
+      }),
+      orphan({
+        nodeId: 'child',
+        parentNodeId: 'folder',
+        lastKnownName: 'Spring',
+        lastKnownSlugPath: 'spring',
+      }),
+      orphan({
+        nodeId: 'asset',
+        documentId: null,
+        tree: 'asset',
+        nodeType: 'asset',
+        lastKnownName: 'hero.png',
+        lastKnownSlugPath: 'images/hero.png',
+        wasPublished: false,
+      }),
+    ],
+  },
+  play: async ({ args }) => {
+    const folderRow = (await screen.findByText('Campaigns')).closest('tr')!
+    expect(within(folderRow).getByText('Folder')).toBeInTheDocument()
+    const assetRow = (await screen.findByText('hero.png')).closest('tr')!
+    expect(within(assetRow).getByText('Asset')).toBeInTheDocument()
+
+    await userEvent.click(
+      within(folderRow).getByRole('button', { name: 'Actions' }),
+    )
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Restore' }),
+    )
+    await waitFor(() => expect(args.onRestore).toHaveBeenCalled())
+    expect(args.onRestore.mock.calls[0]![0].nodeId).toBe('folder')
+  },
+})
+
 export const Empty = meta.story({
   args: { rows: [] },
   play: async () => {
@@ -141,7 +187,7 @@ export const WithNestedConflict = meta.story({
           kind: 'slug',
           message: 'The original slug is taken.',
         }}
-        dataSource={null}
+        location={null}
         onResolve={async () => ({ status: 'resolved' })}
         onCancel={fn()}
       />
@@ -189,7 +235,7 @@ function ConfirmThenConflictHost() {
       <Dialog.Confirm {...confirm.dialog} />
       <RestoreConflictDialog
         conflict={conflict}
-        dataSource={null}
+        location={null}
         onResolve={async () => ({ status: 'resolved' })}
         onCancel={cancelConflict}
       />

@@ -12,6 +12,8 @@ export const messages = defineMessages({
   kindDocument: { defaultMessage: 'Page' },
   kindSymbol: { defaultMessage: 'Symbol' },
   kindTemplate: { defaultMessage: 'Template' },
+  kindAsset: { defaultMessage: 'Asset' },
+  kindFolder: { defaultMessage: 'Folder' },
   publishedYes: { defaultMessage: 'Yes' },
   publishedNo: { defaultMessage: 'No' },
   empty: { defaultMessage: 'No deleted items to restore.' },

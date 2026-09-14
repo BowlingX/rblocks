@@ -688,6 +688,10 @@ export type AssetUploadPartInput = {
 };
 
 export type AuditAction =
+  | 'ASSET_CREATED'
+  | 'ASSET_DELETED'
+  | 'ASSET_MOVED'
+  | 'ASSET_UPDATED'
   | 'AUTH_SETTINGS_UPDATED'
   | 'IDENTITY_PROVIDER_CREATED'
   | 'IDENTITY_PROVIDER_DELETED'
@@ -719,7 +723,7 @@ export type AuditAdminDetail = AuditLog & Node & {
   createdAt: Scalars['Datetime']['output'];
   /** Action-specific summary such as the previous and new role. Null when the action carries no extra data. */
   detail?: Maybe<Scalars['JSON']['output']>;
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -793,6 +797,88 @@ export type AuditAdminDetailOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
+/** Detail data for asset tree direct-edit audit entries. Deletion rows are the source for `restoreDeletedAssetNode`. */
+export type AuditAssetDetail = AuditLog & Node & {
+  __typename?: 'AuditAssetDetail';
+  /** The action that was performed. */
+  action: AuditAction;
+  /** The linked asset. Null for folder nodes. */
+  assetId?: Maybe<Scalars['UUID']['output']>;
+  createdAt: Scalars['Datetime']['output'];
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  entityId: Scalars['UUID']['output'];
+  /** The type of entity that was affected. */
+  entityType: AuditEntityType;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  nodeType?: Maybe<Scalars['String']['output']>;
+  oldParentId?: Maybe<Scalars['UUID']['output']>;
+  oldSlug?: Maybe<Scalars['String']['output']>;
+  oldSlugPath?: Maybe<Scalars['String']['output']>;
+  /** Sibling order of the node at the time of the action. */
+  orderIndex?: Maybe<Scalars['String']['output']>;
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  rowId: Scalars['UUID']['output'];
+  slug?: Maybe<Scalars['String']['output']>;
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
+  userId?: Maybe<Scalars['String']['output']>;
+};
+
+/**
+ * A condition to be used against `AuditAssetDetail` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type AuditAssetDetailCondition = {
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `entityId` field. */
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `entityType` field. */
+  entityType?: InputMaybe<AuditEntityType>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `userId` field. */
+  userId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `AuditAssetDetail` values. */
+export type AuditAssetDetailConnection = {
+  __typename?: 'AuditAssetDetailConnection';
+  /** A list of edges which contains the `AuditAssetDetail` and cursor to aid in pagination. */
+  edges: Array<Maybe<AuditAssetDetailEdge>>;
+  /** A list of `AuditAssetDetail` objects. */
+  nodes: Array<Maybe<AuditAssetDetail>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `AuditAssetDetail` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `AuditAssetDetail` edge in the connection. */
+export type AuditAssetDetailEdge = {
+  __typename?: 'AuditAssetDetailEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `AuditAssetDetail` at the end of the edge. */
+  node?: Maybe<AuditAssetDetail>;
+};
+
+/** Methods to use when ordering `AuditAssetDetail`. */
+export type AuditAssetDetailOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'ENTITY_ID_ASC'
+  | 'ENTITY_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
+
 /**
  * Per-document content + metadata diff captured at publish-apply time.
  * The before-fields hold the previously-published values (null on a
@@ -809,15 +895,16 @@ export type AuditContentDiff = {
 
 export type AuditEntityType =
   | 'admin'
+  | 'asset'
   | 'publish'
   | 'template';
 
-/** Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates are audited on direct edits; user, identity-provider, OAuth-client and login-settings changes are audited as `admin` rows. */
+/** Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates and asset tree nodes are audited on direct edits; user, identity-provider, OAuth-client and login-settings changes are audited as `admin` rows. */
 export type AuditLog = {
   /** The action that was performed. */
   action: AuditAction;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -897,7 +984,7 @@ export type AuditPublishDetail = AuditLog & Node & {
   /** All editors who contributed to this publish. */
   contributors: Array<Maybe<Scalars['String']['output']>>;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -977,14 +1064,14 @@ export type AuditPublishDetailOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
-/** Detail data for template direct-edit audit entries. */
+/** Detail data for template direct-edit audit entries. Deletion rows are the source for `restoreDeletedTemplateNode`. */
 export type AuditTemplateDetail = AuditLog & Node & {
   __typename?: 'AuditTemplateDetail';
   /** The action that was performed. */
   action: AuditAction;
   createdAt: Scalars['Datetime']['output'];
   documentId?: Maybe<Scalars['UUID']['output']>;
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -995,6 +1082,8 @@ export type AuditTemplateDetail = AuditLog & Node & {
   oldParentId?: Maybe<Scalars['UUID']['output']>;
   oldSlug?: Maybe<Scalars['String']['output']>;
   oldSlugPath?: Maybe<Scalars['String']['output']>;
+  /** Sibling order of the node at the time of the action. */
+  orderIndex?: Maybe<Scalars['String']['output']>;
   parentId?: Maybe<Scalars['UUID']['output']>;
   rowId: Scalars['UUID']['output'];
   slug?: Maybe<Scalars['String']['output']>;
@@ -3041,11 +3130,13 @@ export type Mutation = {
   reorderTreeNode?: Maybe<ReorderTreeNodePayload>;
   /** Replaces the pending invitation link and emails it again. Requires the `user_manage` permission. */
   resendInvite?: Maybe<InviteUserPayload>;
-  /** Restores a deleted symbol node and its subtree, relinking the surviving document. */
+  /** Restores a deleted asset node or folder and its subtree from the deletion audit log; re-linking clears the assets' soft-delete marker. Assets already purged by the retention worker are skipped. Requires `asset_write`. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`. */
+  restoreDeletedAssetNode?: Maybe<RestoreDeletedAssetNodePayload>;
+  /** Restores a deleted symbol node or folder and its subtree, relinking the surviving documents. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`. */
   restoreDeletedSymbolNode?: Maybe<RestoreDeletedSymbolNodePayload>;
-  /** Restores a deleted template node, relinking the surviving document. */
+  /** Restores a deleted template node or folder and its subtree from the deletion audit log, relinking the surviving documents. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`. */
   restoreDeletedTemplateNode?: Maybe<RestoreDeletedTemplateNodePayload>;
-  /** Restores a deleted page node and its subtree, re-creating the rows with their original ids and relinking the surviving documents. Pass `targetParentId` to re-home when the original parent is gone, `newSlug` on a slug collision, or `restoreToRoot` to re-home at the top level. */
+  /** Restores a deleted page node or folder and its subtree, re-creating the rows with their original ids; relinking clears the documents' soft-delete marker. Pass `targetParentId` to re-home when the original parent is gone, `newSlug` on a slug collision, `newName` on a folder-name collision, or `restoreToRoot` to re-home at the top level. */
   restoreDeletedTreeNode?: Maybe<RestoreDeletedTreeNodePayload>;
   /** Restores a document variant's content to a previously published version. When the history entry's original variant was deleted, `pVariantId` selects which existing variant to restore into. */
   restoreDocumentContent?: Maybe<RestoreDocumentContentPayload>;
@@ -3396,6 +3487,12 @@ export type MutationResendInviteArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationRestoreDeletedAssetNodeArgs = {
+  input: RestoreDeletedAssetNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationRestoreDeletedSymbolNodeArgs = {
   input: RestoreDeletedSymbolNodeInput;
 };
@@ -3606,14 +3703,18 @@ export type OrphanedDocument = {
   deletedBy?: Maybe<Scalars['String']['output']>;
   /** The user who deleted this document. */
   deletedByUser?: Maybe<UserProfile>;
+  /** The soft-deleted document. Null for folders and assets. */
   documentId?: Maybe<Scalars['UUID']['output']>;
   lastKnownName?: Maybe<Scalars['String']['output']>;
+  /** Null for page folders, which never carry a slug. */
   lastKnownSlugPath?: Maybe<Scalars['String']['output']>;
   nodeId?: Maybe<Scalars['UUID']['output']>;
+  /** `folder`, or the tree's leaf kind (`document`, `symbol`, `template`, `asset`). Restoring a folder re-creates its whole deleted subtree. */
+  nodeType?: Maybe<Scalars['String']['output']>;
   parentNodeId?: Maybe<Scalars['UUID']['output']>;
   sourceKind?: Maybe<Scalars['String']['output']>;
   sourceOpId?: Maybe<Scalars['UUID']['output']>;
-  tree?: Maybe<PublishTreeKind>;
+  tree?: Maybe<TreeKind>;
   wasPublished?: Maybe<Scalars['Boolean']['output']>;
 };
 
@@ -3644,14 +3745,18 @@ export type OrphanedDocumentInput = {
   baselineVariantId?: InputMaybe<Scalars['UUID']['input']>;
   deletedAt?: InputMaybe<Scalars['Datetime']['input']>;
   deletedBy?: InputMaybe<Scalars['String']['input']>;
+  /** The soft-deleted document. Null for folders and assets. */
   documentId?: InputMaybe<Scalars['UUID']['input']>;
   lastKnownName?: InputMaybe<Scalars['String']['input']>;
+  /** Null for page folders, which never carry a slug. */
   lastKnownSlugPath?: InputMaybe<Scalars['String']['input']>;
   nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  /** `folder`, or the tree's leaf kind (`document`, `symbol`, `template`, `asset`). Restoring a folder re-creates its whole deleted subtree. */
+  nodeType?: InputMaybe<Scalars['String']['input']>;
   parentNodeId?: InputMaybe<Scalars['UUID']['input']>;
   sourceKind?: InputMaybe<Scalars['String']['input']>;
   sourceOpId?: InputMaybe<Scalars['UUID']['input']>;
-  tree?: InputMaybe<PublishTreeKind>;
+  tree?: InputMaybe<TreeKind>;
   wasPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -4315,8 +4420,7 @@ export type PublishStatus =
 
 export type PublishTreeKind =
   | 'document'
-  | 'symbol'
-  | 'template';
+  | 'symbol';
 
 /** The live (published) tree structure. URL resolution reads from here. */
 export type PublishedTree = Node & {
@@ -4515,6 +4619,12 @@ export type Query = Node & {
   auditAdminDetailById?: Maybe<AuditAdminDetail>;
   /** Reads and enables pagination through a set of `AuditAdminDetail`. */
   auditAdminDetails?: Maybe<AuditAdminDetailConnection>;
+  /** Get a single `AuditAssetDetail`. */
+  auditAssetDetail?: Maybe<AuditAssetDetail>;
+  /** Reads a single `AuditAssetDetail` using its globally unique `ID`. */
+  auditAssetDetailById?: Maybe<AuditAssetDetail>;
+  /** Reads and enables pagination through a set of `AuditAssetDetail`. */
+  auditAssetDetails?: Maybe<AuditAssetDetailConnection>;
   /** Reads and enables pagination through a set of `AuditLog`. */
   auditLogs?: Maybe<AuditLogConnection>;
   /** Get a single `AuditPublishDetail`. */
@@ -4627,7 +4737,7 @@ export type Query = Node & {
   node?: Maybe<Node>;
   /** The user who deleted this document. */
   orphanedDocumentDeletedByUser?: Maybe<UserProfile>;
-  /** Documents no longer referenced by any tree node, with their last-known identity. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Document/symbol orphans come from publish operations; template orphans (which never publish) from the deletion audit log. */
+  /** Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees. */
   orphanedDocuments?: Maybe<OrphanedDocumentConnection>;
   /** Reads a single `PageNode` using its globally unique `ID`. */
   pageNodeById?: Maybe<PageNode>;
@@ -4865,6 +4975,30 @@ export type QueryAuditAdminDetailsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<AuditAdminDetailOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditAssetDetailArgs = {
+  auditId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditAssetDetailByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditAssetDetailsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AuditAssetDetailCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AuditAssetDetailOrderBy>>;
 };
 
 
@@ -5229,6 +5363,7 @@ export type QueryOrphanedDocumentsArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
+  pTrees?: InputMaybe<Array<InputMaybe<TreeKind>>>;
 };
 
 
@@ -5998,6 +6133,41 @@ export type ReorderTreeNodePayloadDocumentTreeEdgeArgs = {
   orderBy?: Array<DocumentTreeOrderBy>;
 };
 
+/** All input for the `restoreDeletedAssetNode` mutation. */
+export type RestoreDeletedAssetNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName?: InputMaybe<Scalars['String']['input']>;
+  pNewSlug?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pRestoreToRoot?: InputMaybe<Scalars['Boolean']['input']>;
+  pTargetParentId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `restoreDeletedAssetNode` mutation. */
+export type RestoreDeletedAssetNodePayload = {
+  __typename?: 'RestoreDeletedAssetNodePayload';
+  /** An edge for our `AssetTree`. May be used by Relay 1. */
+  assetTreeEdge?: Maybe<AssetTreeEdge>;
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<AssetTree>;
+};
+
+
+/** The output of our `restoreDeletedAssetNode` mutation. */
+export type RestoreDeletedAssetNodePayloadAssetTreeEdgeArgs = {
+  orderBy?: Array<AssetTreeOrderBy>;
+};
+
 /** All input for the `restoreDeletedSymbolNode` mutation. */
 export type RestoreDeletedSymbolNodeInput = {
   /**
@@ -6005,6 +6175,7 @@ export type RestoreDeletedSymbolNodeInput = {
    * payload verbatim. May be used to track mutations by the client.
    */
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName?: InputMaybe<Scalars['String']['input']>;
   pNewSlug?: InputMaybe<Scalars['String']['input']>;
   pNodeId?: InputMaybe<Scalars['UUID']['input']>;
   pRestoreToRoot?: InputMaybe<Scalars['Boolean']['input']>;
@@ -6039,8 +6210,10 @@ export type RestoreDeletedTemplateNodeInput = {
    * payload verbatim. May be used to track mutations by the client.
    */
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName?: InputMaybe<Scalars['String']['input']>;
   pNewSlug?: InputMaybe<Scalars['String']['input']>;
   pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pRestoreToRoot?: InputMaybe<Scalars['Boolean']['input']>;
   pTargetParentId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -6072,6 +6245,7 @@ export type RestoreDeletedTreeNodeInput = {
    * payload verbatim. May be used to track mutations by the client.
    */
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName?: InputMaybe<Scalars['String']['input']>;
   pNewSlug?: InputMaybe<Scalars['String']['input']>;
   pNodeId?: InputMaybe<Scalars['UUID']['input']>;
   pRestoreToRoot?: InputMaybe<Scalars['Boolean']['input']>;
@@ -6930,6 +7104,13 @@ export type TemplateTreeOrderBy =
   | 'SLUG_PATH_DESC'
   | 'SORT_PATH_ASC'
   | 'SORT_PATH_DESC';
+
+/** Every content tree, including the asset tree, which never publishes. `publish_tree_kind` is the subset that does. */
+export type TreeKind =
+  | 'asset'
+  | 'document'
+  | 'symbol'
+  | 'template';
 
 /** All input for the `unbanUser` mutation. */
 export type UnbanUserInput = {

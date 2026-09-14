@@ -1,51 +1,61 @@
 import { expect, fn, screen, userEvent, waitFor } from 'storybook/test'
 
-import type { DocumentTreeNode } from '#cms/document-tree'
 import type { OrphanedDocumentRow } from '#cms/restore'
+import type { TreeKind } from '#gql/graphql.js'
 import type { TreeDataSource } from '#ui/tree'
 
 import preview from '#.storybook/preview'
 
 import type { RestoreOutcome } from './restore-conflict.types.js'
+import type {
+  RestoreLocationNode,
+  RestoreLocationSource,
+} from './restore-location-context.js'
 
 import {
   type RestoreConflict,
   type RestoreConflictKind,
   RestoreConflictDialog,
 } from './restore-conflict-dialog.js'
+import { isFolder } from './restore-deleted-format.js'
 
 function node(
   id: string,
   name: string,
   parentId: string | null,
-  nodeType: 'folder' | 'document',
-): DocumentTreeNode {
+  nodeType: string,
+): RestoreLocationNode {
   return {
     id,
     parentId,
     hasChildren: nodeType === 'folder',
     slug: id,
-    slugPath: parentId ? `${parentId}/${id}` : id,
-    orderIndex: 'a0',
-    sortPath: id,
     name,
-    type: null,
-    documentId: nodeType === 'document' ? crypto.randomUUID() : null,
     nodeType,
   }
 }
 
-const NODES = [
-  node('pages', 'Pages', null, 'folder'),
-  node('home', 'Home', 'pages', 'document'),
-  node('about', 'About', 'pages', 'document'),
-]
+function treeOf(
+  nodes: RestoreLocationNode[],
+): TreeDataSource<RestoreLocationNode> {
+  return {
+    getChildren: (parentId) =>
+      nodes.filter((n) => (n.parentId ?? 'root') === parentId).map((n) => n.id),
+    getParent: (id) => nodes.find((n) => n.id === id)?.parentId ?? null,
+    getNode: (id) => nodes.find((n) => n.id === id) ?? null,
+  }
+}
 
-const dataSource: TreeDataSource<DocumentTreeNode> = {
-  getChildren: (parentId) =>
-    NODES.filter((n) => (n.parentId ?? 'root') === parentId).map((n) => n.id),
-  getParent: (id) => NODES.find((n) => n.id === id)?.parentId ?? null,
-  getNode: (id) => NODES.find((n) => n.id === id) ?? null,
+function locationOf(foldersOnly: boolean): RestoreLocationSource {
+  return {
+    dataSource: treeOf([
+      node('section', 'Section', null, 'folder'),
+      node('home', 'Home', 'section', 'document'),
+      node('about', 'About', 'section', 'document'),
+    ]),
+    getNodeIcon: () => null,
+    isNodeSelectable: foldersOnly ? isFolder : () => true,
+  }
 }
 
 function orphan(overrides: Partial<OrphanedDocumentRow>): OrphanedDocumentRow {
@@ -58,6 +68,7 @@ function orphan(overrides: Partial<OrphanedDocumentRow>): OrphanedDocumentRow {
     lastKnownName: 'Winter Campaign',
     lastKnownSlugPath: 'pages/winter-campaign',
     tree: 'document',
+    nodeType: 'document',
     wasPublished: true,
     sourceKind: 'delete',
     sourceOpId: crypto.randomUUID(),
@@ -83,7 +94,7 @@ const meta = preview.meta({
   component: RestoreConflictDialog,
   parameters: { layout: 'centered' },
   args: {
-    dataSource,
+    location: locationOf(false),
     onResolve: fn(resolved),
     onCancel: fn(),
   },
@@ -113,6 +124,47 @@ export const RestoreToTopLevel = meta.story({
   },
 })
 
+async function pickFolderOnly(args: { onResolve: ReturnType<typeof fn> }) {
+  await userEvent.click(await screen.findByText('Location'))
+  await userEvent.click(await screen.findByRole('treeitem', { name: 'Home' }))
+  expect(screen.getByRole('treeitem', { name: 'Home' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('treeitem', { name: 'Section' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
+  await waitFor(() =>
+    expect(args.onResolve).toHaveBeenCalledWith({ targetParentId: 'section' }),
+  )
+}
+
+function foldersOnlyStory(tree: TreeKind, nodeType: string = tree) {
+  return meta.story({
+    args: {
+      conflict: conflict('parent', { tree, nodeType, documentId: null }),
+      location: locationOf(true),
+    },
+    play: ({ args }) => pickFolderOnly(args),
+  })
+}
+
+/** Only folders are valid parents for symbols, templates, assets and page folders, so leaf rows ignore activation. */
+export const SymbolParentMissing = foldersOnlyStory('symbol')
+export const TemplateParentMissing = foldersOnlyStory('template')
+export const AssetParentMissing = foldersOnlyStory('asset')
+export const FolderTargetsOnlyFolders = foldersOnlyStory('document', 'folder')
+
+export const LocationLoadFailed = meta.story({
+  args: {
+    conflict: conflict('parent'),
+    location: null,
+    locationError: new Error('Failed to fetch'),
+  },
+  play: async () => {
+    expect(await screen.findByText('Couldn’t restore')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Restore' }),
+    ).not.toBeInTheDocument()
+  },
+})
+
 export const SlugConflict = meta.story({
   args: { conflict: conflict('slug') },
   play: async ({ args }) => {
@@ -121,6 +173,26 @@ export const SlugConflict = meta.story({
     await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
     await waitFor(() =>
       expect(args.onResolve).toHaveBeenCalledWith({ newSlug: 'new-slug' }),
+    )
+  },
+})
+
+export const FolderNameConflict = meta.story({
+  args: {
+    conflict: {
+      row: orphan({ nodeType: 'folder', documentId: null }),
+      kind: 'name',
+      message: 'A folder with this name already exists at this level.',
+    },
+  },
+  play: async ({ args }) => {
+    const input = await screen.findByPlaceholderText('Unique folder name')
+    await userEvent.type(input, 'Blog (restored)')
+    await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
+    await waitFor(() =>
+      expect(args.onResolve).toHaveBeenCalledWith({
+        newName: 'Blog (restored)',
+      }),
     )
   },
 })
@@ -151,18 +223,6 @@ export const SlugConflictRepeated = meta.story({
       expect(args.onResolve).toHaveBeenCalledWith({ newSlug: 'another-slug' }),
     )
     expect(await screen.findByText(/also taken/iu)).toBeInTheDocument()
-  },
-})
-
-export const SymbolDeferred = meta.story({
-  args: { conflict: conflict('parent', { tree: 'symbol' }) },
-  play: async () => {
-    await waitFor(() =>
-      expect(screen.getByText(/isn’t supported yet/u)).toBeInTheDocument(),
-    )
-    expect(
-      screen.queryByRole('button', { name: 'Restore' }),
-    ).not.toBeInTheDocument()
   },
 })
 

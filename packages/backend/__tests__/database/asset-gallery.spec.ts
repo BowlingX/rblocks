@@ -4,6 +4,7 @@ import { assetCategoryForMime } from '@rblocks/core/cms/assets'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
+import { addAssetFolder, addAssetNode } from '../helpers/asset-tree.js'
 import {
   becomeOwner,
   becomeUser,
@@ -38,41 +39,6 @@ async function seedGalleryAsset(
     ],
   )
   return id
-}
-
-async function addFolder(
-  client: PoolClient,
-  slug: string,
-  options: { parentId?: string | null; orderIndex?: string } = {},
-): Promise<string> {
-  const { rows } = await client.query<{ id: string }>(
-    `select id from app_public.add_asset_node($1, $2, 'folder', null, $3)`,
-    [options.parentId ?? null, slug, options.orderIndex ?? 'a0'],
-  )
-  return rows[0]!.id
-}
-
-async function addAssetNode(
-  client: PoolClient,
-  options: {
-    parentId?: string | null
-    slug: string
-    assetId: string
-    name?: string
-    orderIndex?: string
-  },
-): Promise<string> {
-  const { rows } = await client.query<{ id: string }>(
-    `select id from app_public.add_asset_node($1, $2, 'asset', $3, $4, $5)`,
-    [
-      options.parentId ?? null,
-      options.slug,
-      options.assetId,
-      options.orderIndex ?? 'a0',
-      options.name ?? '',
-    ],
-  )
-  return rows[0]!.id
 }
 
 async function galleryIds(
@@ -132,8 +98,8 @@ describe('asset_folder_nodes / asset_search_nodes', () => {
       const deletedAsset = await seedGalleryAsset(client)
       await becomeUser(client)
 
-      const folderId = await addFolder(client, 'gallery-folder')
-      const subId = await addFolder(client, 'gallery-sub', {
+      const folderId = await addAssetFolder(client, 'gallery-folder')
+      const subId = await addAssetFolder(client, 'gallery-sub', {
         parentId: folderId,
       })
       const rootNode = await addAssetNode(client, {
@@ -240,7 +206,7 @@ describe('asset_folder_nodes / asset_search_nodes', () => {
       })
       await becomeUser(client)
 
-      const folderId = await addFolder(client, 'gallery-sorting')
+      const folderId = await addAssetFolder(client, 'gallery-sorting')
       const named = await addAssetNode(client, {
         parentId: folderId,
         slug: 'zulu.pdf',
@@ -320,8 +286,8 @@ describe('asset_folder_nodes / asset_search_nodes', () => {
       const meadowAsset = await seedGalleryAsset(client)
       await becomeUser(client)
 
-      const folderOne = await addFolder(client, 'search-one')
-      const folderTwo = await addFolder(client, 'search-two', {
+      const folderOne = await addAssetFolder(client, 'search-one')
+      const folderTwo = await addAssetFolder(client, 'search-two', {
         orderIndex: 'a1',
       })
       const bannerNode = await addAssetNode(client, {
@@ -361,7 +327,7 @@ describe('asset_folder_nodes / asset_search_nodes', () => {
     withRootDb(async (client) => {
       const assetId = await seedGalleryAsset(client)
       await becomeUser(client)
-      const folderId = await addFolder(client, 'gallery-hidden')
+      const folderId = await addAssetFolder(client, 'gallery-hidden')
       await addAssetNode(client, {
         parentId: folderId,
         slug: 'hidden.png',
@@ -406,8 +372,8 @@ describe('asset_subtree_nodes', () => {
       const pendingAsset = await seedGalleryAsset(client)
       await becomeUser(client)
 
-      const folderId = await addFolder(client, 'subtree-folder')
-      const subId = await addFolder(client, 'subtree-sub', {
+      const folderId = await addAssetFolder(client, 'subtree-folder')
+      const subId = await addAssetFolder(client, 'subtree-sub', {
         parentId: folderId,
         orderIndex: 'a2',
       })
@@ -476,8 +442,8 @@ describe('asset_subtree_nodes', () => {
       })
       await becomeUser(client)
 
-      const folderId = await addFolder(client, 'subtree-categories')
-      const subId = await addFolder(client, 'subtree-categories-sub', {
+      const folderId = await addAssetFolder(client, 'subtree-categories')
+      const subId = await addAssetFolder(client, 'subtree-categories-sub', {
         parentId: folderId,
         orderIndex: 'a1',
       })
@@ -510,7 +476,7 @@ describe('asset_subtree_nodes', () => {
     withRootDb(async (client) => {
       const assetId = await seedGalleryAsset(client)
       await becomeUser(client)
-      const folderId = await addFolder(client, 'subtree-hidden')
+      const folderId = await addAssetFolder(client, 'subtree-hidden')
       await addAssetNode(client, {
         parentId: folderId,
         slug: 'hidden.png',
@@ -533,14 +499,18 @@ describe('asset_folder_subtree', () => {
       const assetId = await seedGalleryAsset(client)
       await becomeUser(client)
 
-      const rootA = await addFolder(client, 'ftree-a', { orderIndex: 'a0' })
-      const child = await addFolder(client, 'ftree-a-child', {
+      const rootA = await addAssetFolder(client, 'ftree-a', {
+        orderIndex: 'a0',
+      })
+      const child = await addAssetFolder(client, 'ftree-a-child', {
         parentId: rootA,
       })
-      const grand = await addFolder(client, 'ftree-a-grand', {
+      const grand = await addAssetFolder(client, 'ftree-a-grand', {
         parentId: child,
       })
-      const rootB = await addFolder(client, 'ftree-b', { orderIndex: 'a5' })
+      const rootB = await addAssetFolder(client, 'ftree-b', {
+        orderIndex: 'a5',
+      })
       await addAssetNode(client, {
         parentId: rootA,
         slug: 'inside.png',

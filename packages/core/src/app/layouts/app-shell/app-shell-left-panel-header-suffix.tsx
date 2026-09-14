@@ -4,6 +4,8 @@ import { useCallback, useRef } from 'react'
 
 import { useNavigate } from 'react-router'
 
+import type { TreeKind } from '#gql/graphql.js'
+
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
 import { TrashButton } from '#editor/restore'
@@ -23,6 +25,8 @@ import {
 
 import { useLeftPanel } from './left-panel-context.js'
 import styles from './styles.module.css'
+
+const CONTENT_TREES: TreeKind[] = ['document', 'symbol', 'template']
 
 export function AppShellLeftPanelHeaderSuffix() {
   const { activeTab } = useLeftPanel()
@@ -55,7 +59,7 @@ export function AppShellLeftPanelHeaderSuffix() {
   if (activeTab === 'pages') {
     return (
       <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
-        <TrashButton />
+        <TrashButton trees={CONTENT_TREES} />
         <CreateFolderPopover anchor={anchorRef} />
         <CreateDocumentPopover
           anchor={anchorRef}
@@ -68,7 +72,7 @@ export function AppShellLeftPanelHeaderSuffix() {
   if (activeTab === 'symbols') {
     return (
       <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
-        <TrashButton />
+        <TrashButton trees={CONTENT_TREES} />
         <CreateSymbolFolderPopover anchor={anchorRef} />
         <CreateSymbolPopover
           anchor={anchorRef}
@@ -81,7 +85,7 @@ export function AppShellLeftPanelHeaderSuffix() {
   if (activeTab === 'templates') {
     return (
       <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
-        <TrashButton />
+        <TrashButton trees={CONTENT_TREES} />
         <CreateTemplateFolderPopover anchor={anchorRef} />
         <CreateTemplatePopover
           anchor={anchorRef}

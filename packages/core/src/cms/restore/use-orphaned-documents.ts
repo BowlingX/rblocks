@@ -4,6 +4,8 @@ import { useCallback } from 'react'
 
 import { useQuery } from '@apollo/client/react'
 
+import type { TreeKind } from '#gql/graphql.js'
+
 import { useFragment } from '#gql/fragment-masking.js'
 
 import {
@@ -15,9 +17,9 @@ import { useConnectionPagination } from './use-connection-pagination.js'
 
 const PAGE_SIZE = 30
 
-export function useOrphanedDocuments(skip = false) {
+export function useOrphanedDocuments(trees: TreeKind[], skip = false) {
   const { data, loading, fetchMore } = useQuery(OrphanedDocumentsQuery, {
-    variables: { first: PAGE_SIZE },
+    variables: { first: PAGE_SIZE, trees },
     fetchPolicy: 'cache-and-network',
     skip,
   })
@@ -27,8 +29,9 @@ export function useOrphanedDocuments(skip = false) {
   const rows = useFragment(OrphanedDocumentRowFragment, nodeRefs)
 
   const fetchMoreAfter = useCallback(
-    (after: string) => fetchMore({ variables: { first: PAGE_SIZE, after } }),
-    [fetchMore],
+    (after: string) =>
+      fetchMore({ variables: { first: PAGE_SIZE, after, trees } }),
+    [fetchMore, trees],
   )
   const pagination = useConnectionPagination(connection, fetchMoreAfter)
 

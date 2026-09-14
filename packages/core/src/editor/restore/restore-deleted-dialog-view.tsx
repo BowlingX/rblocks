@@ -2,6 +2,7 @@
 
 import { type ReactNode, useMemo } from 'react'
 
+import { Folder } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
@@ -20,7 +21,7 @@ import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
 import { type OrphanedTreeRow, buildOrphanTree } from './build-orphan-tree.js'
 import { messages } from './restore-deleted-dialog.lang.js'
 import styles from './restore-deleted-dialog.module.css'
-import { orphanLabel } from './restore-deleted-format.js'
+import { isFolder, orphanLabel } from './restore-deleted-format.js'
 import { RestoreGridDialog } from './restore-grid-dialog.js'
 import { restoreActionsColumn } from './restore-row-action.js'
 
@@ -28,11 +29,24 @@ const getRowId = (row: OrphanedTreeRow) => row.nodeId ?? row.documentId ?? ''
 const getSubRows = (row: OrphanedTreeRow) => row.subRows
 const canRestore = (row: OrphanedTreeRow) => Boolean(row.nodeId && row.tree)
 
+const KIND_MESSAGES = {
+  document: messages.kindDocument,
+  symbol: messages.kindSymbol,
+  template: messages.kindTemplate,
+  asset: messages.kindAsset,
+}
+
+function kindMessage(row: OrphanedDocumentRow) {
+  if (isFolder(row)) return messages.kindFolder
+  return KIND_MESSAGES[row.tree ?? 'document']
+}
+
 function NameCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
   const intl = useIntl()
   return (
     <div className={styles['nameCell']}>
       <ExpandToggle row={row} />
+      {isFolder(row.original) && <Folder size={16} aria-hidden />}
       <span className={truncate()}>
         {orphanLabel(row.original, intl.formatMessage(messages.untitled))}
       </span>
@@ -52,15 +66,7 @@ function PathCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
 
 function KindCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
   const intl = useIntl()
-  return (
-    <span>
-      {row.original.tree === 'symbol'
-        ? intl.formatMessage(messages.kindSymbol)
-        : row.original.tree === 'template'
-          ? intl.formatMessage(messages.kindTemplate)
-          : intl.formatMessage(messages.kindDocument)}
-    </span>
-  )
+  return <span>{intl.formatMessage(kindMessage(row.original))}</span>
 }
 
 function PublishedCell({ row }: CellContext<OrphanedTreeRow, unknown>) {

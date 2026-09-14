@@ -13,6 +13,7 @@ export const OrphanedDocumentRowFragment = graphql(`
     wasPublished
     sourceKind
     sourceOpId
+    nodeType
     deletedByUser {
       name
       image
@@ -21,8 +22,8 @@ export const OrphanedDocumentRowFragment = graphql(`
 `)
 
 export const OrphanedDocumentsQuery = graphql(`
-  query OrphanedDocuments($first: Int!, $after: Cursor) {
-    orphanedDocuments(first: $first, after: $after) {
+  query OrphanedDocuments($first: Int!, $after: Cursor, $trees: [TreeKind!]) {
+    orphanedDocuments(first: $first, after: $after, pTrees: $trees) {
       nodes {
         ...OrphanedDocumentRow
       }
@@ -84,6 +85,7 @@ export const RestoreDeletedTreeNodeMutation = graphql(`
     $targetParentId: UUID
     $newSlug: String
     $restoreToRoot: Boolean
+    $newName: String
   ) {
     restoreDeletedTreeNode(
       input: {
@@ -91,6 +93,7 @@ export const RestoreDeletedTreeNodeMutation = graphql(`
         pTargetParentId: $targetParentId
         pNewSlug: $newSlug
         pRestoreToRoot: $restoreToRoot
+        pNewName: $newName
       }
     ) {
       result {
@@ -106,6 +109,7 @@ export const RestoreDeletedSymbolNodeMutation = graphql(`
     $targetParentId: UUID
     $newSlug: String
     $restoreToRoot: Boolean
+    $newName: String
   ) {
     restoreDeletedSymbolNode(
       input: {
@@ -113,6 +117,7 @@ export const RestoreDeletedSymbolNodeMutation = graphql(`
         pTargetParentId: $targetParentId
         pNewSlug: $newSlug
         pRestoreToRoot: $restoreToRoot
+        pNewName: $newName
       }
     ) {
       result {
@@ -132,12 +137,45 @@ export const RestoreDeletedTemplateNodeMutation = graphql(`
     $nodeId: UUID!
     $targetParentId: UUID
     $newSlug: String
+    $restoreToRoot: Boolean
+    $newName: String
   ) {
     restoreDeletedTemplateNode(
       input: {
         pNodeId: $nodeId
         pTargetParentId: $targetParentId
         pNewSlug: $newSlug
+        pRestoreToRoot: $restoreToRoot
+        pNewName: $newName
+      }
+    ) {
+      result {
+        rowId
+        parentId
+        slug
+        slugPath
+        name
+        nodeType
+      }
+    }
+  }
+`)
+
+export const RestoreDeletedAssetNodeMutation = graphql(`
+  mutation RestoreDeletedAssetNode(
+    $nodeId: UUID!
+    $targetParentId: UUID
+    $newSlug: String
+    $restoreToRoot: Boolean
+    $newName: String
+  ) {
+    restoreDeletedAssetNode(
+      input: {
+        pNodeId: $nodeId
+        pTargetParentId: $targetParentId
+        pNewSlug: $newSlug
+        pRestoreToRoot: $restoreToRoot
+        pNewName: $newName
       }
     ) {
       result {

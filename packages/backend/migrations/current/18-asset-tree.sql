@@ -78,6 +78,11 @@ create trigger _500_clear_asset_orphan
   after insert on app_public.asset_tree
   for each row execute function app_private.clear_asset_orphan_on_tree_link();
 
+drop trigger if exists audit_asset_tree on app_public.asset_tree;
+create trigger audit_asset_tree
+  after insert or delete or update of parent_id, slug, name, order_index on app_public.asset_tree
+  for each row execute function app_private.audit_tree_trigger('asset');
+
 drop trigger if exists _900_graphql_insert on app_public.asset_tree;
 drop trigger if exists _900_graphql_update on app_public.asset_tree;
 drop trigger if exists _900_graphql_delete on app_public.asset_tree;

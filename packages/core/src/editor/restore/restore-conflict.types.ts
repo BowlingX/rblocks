@@ -1,6 +1,6 @@
 import type { OrphanedDocumentRow } from '#cms/restore'
 
-export type RestoreConflictKind = 'parent' | 'slug'
+export type RestoreConflictKind = 'parent' | 'slug' | 'name'
 
 export interface RestoreConflict {
   row: OrphanedDocumentRow
@@ -13,6 +13,7 @@ export interface ResolveOptions {
   targetParentId?: string
   restoreToRoot?: boolean
   newSlug?: string
+  newName?: string
 }
 
 export type RestoreOutcome =

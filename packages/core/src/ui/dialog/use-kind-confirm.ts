@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
@@ -18,7 +18,18 @@ type ConfirmValues = Record<string, string | null | undefined>
 /** A follow-up runs once the confirm dialog finished closing, so a dialog it opens nests correctly. */
 export type ConfirmFollowUp = void | (() => void)
 
-/** A confirm dialog for one action; `request(item)` opens it, `run(item)` executes once confirmed. */
+interface ConfirmSubject<T> {
+  item: T
+  copy: ConfirmCopy
+  values: ConfirmValues | undefined
+}
+
+/**
+ * A confirm dialog for one action; `request(item)` opens it, `run(item)`
+ * executes once confirmed. Copy and values are resolved when the dialog opens,
+ * so the popup keeps its text while it animates out after the action removed
+ * the item from the cache.
+ */
 export function useConfirmAction<T>(
   copy: ConfirmCopy | ((item: T) => ConfirmCopy),
   run: (item: T) => Promise<ConfirmFollowUp>,
@@ -33,34 +44,51 @@ export function useConfirmAction<T>(
     closeThen,
     onOpenChange,
     onOpenChangeComplete,
-  } = useDialogSubject<T>()
+  } = useDialogSubject<ConfirmSubject<T>>()
+
+  const resolveRef = useRef({ copy, values })
+  useEffect(() => {
+    resolveRef.current = { copy, values }
+  }, [copy, values])
+
+  const request = useCallback(
+    (item: T) => {
+      const { copy: resolveCopy, values: resolveValues } = resolveRef.current
+      show({
+        item,
+        copy:
+          typeof resolveCopy === 'function' ? resolveCopy(item) : resolveCopy,
+        values: resolveValues?.(item),
+      })
+    },
+    [show],
+  )
 
   const onConfirm = useCallback(async () => {
     if (subject === null) return
-    const followUp = await run(subject)
+    const followUp = await run(subject.item)
     if (followUp) closeThen(followUp)
     else close()
   }, [subject, run, close, closeThen])
 
-  const current =
-    subject === null ? null : typeof copy === 'function' ? copy(subject) : copy
-  const itemValues = subject === null ? undefined : values?.(subject)
   const dialog = {
     open,
     onOpenChange,
     onOpenChangeComplete,
     onConfirm,
-    title: current ? intl.formatMessage(current.title, itemValues) : '',
-    description: current?.description
-      ? intl.formatMessage(current.description, itemValues)
+    title: subject
+      ? intl.formatMessage(subject.copy.title, subject.values)
+      : '',
+    description: subject?.copy.description
+      ? intl.formatMessage(subject.copy.description, subject.values)
       : null,
-    confirmLabel: current ? intl.formatMessage(current.action) : undefined,
-    variant: current?.destructive
+    confirmLabel: subject ? intl.formatMessage(subject.copy.action) : undefined,
+    variant: subject?.copy.destructive
       ? ('destructive' as const)
       : ('default' as const),
   }
 
-  return { request: show, dialog }
+  return { request, dialog }
 }
 
 interface KindSubject<K, T> {

@@ -6,13 +6,15 @@ import type { IChangeEvent } from '@rjsf/core'
 
 import { useIntl } from 'react-intl'
 
-import type { DocumentTreeNode } from '#cms/document-tree'
-import type { TreeDataSource } from '#ui/tree'
-
 import { CustomControlProvider, useJsonFormState } from '#ui/form/json-form'
 import { withRootOption } from '#ui/tree'
 
 import type { ResolveFn } from './restore-conflict.types.js'
+import type {
+  RestoreLocationNode,
+  RestoreLocationSource,
+  RestoreLocationValue,
+} from './restore-location-context.js'
 
 import { ConflictFormShell } from './conflict-form-shell.js'
 import { messages } from './restore-conflict-dialog.lang.js'
@@ -28,14 +30,14 @@ const INITIAL: ParentConflictFormData = { targetParent: '' }
 
 interface ParentConflictFormProps {
   message: string
-  dataSource: TreeDataSource<DocumentTreeNode>
+  location: RestoreLocationSource
   onResolve: ResolveFn
   onCancel: () => void
 }
 
 export function ParentConflictForm({
   message,
-  dataSource,
+  location,
   onResolve,
   onCancel,
 }: ParentConflictFormProps) {
@@ -49,37 +51,35 @@ export function ParentConflictForm({
   const { formData, handleChange } = useJsonFormState(INITIAL, clearExtraErrors)
 
   const getNodeLabel = useCallback(
-    (node: DocumentTreeNode) =>
+    (node: RestoreLocationNode) =>
       node.name.trim() || node.slug || intl.formatMessage(messages.untitled),
     [intl],
   )
 
-  const location = useMemo(() => {
-    const rootNode: DocumentTreeNode = {
+  const value = useMemo<RestoreLocationValue>(() => {
+    const rootNode: RestoreLocationNode = {
       id: ROOT_OPTION_ID,
       parentId: null,
       hasChildren: false,
       slug: null,
-      slugPath: null,
-      orderIndex: '',
-      sortPath: '',
       name: intl.formatMessage(messages.rootOption),
-      type: null,
-      documentId: null,
       nodeType: 'folder',
     }
-    return { source: withRootOption(dataSource, rootNode), getNodeLabel }
-  }, [dataSource, getNodeLabel, intl])
+    return {
+      source: withRootOption(location.dataSource, rootNode),
+      getNodeLabel,
+      getNodeIcon: location.getNodeIcon,
+      isNodeSelectable: location.isNodeSelectable,
+    }
+  }, [location, getNodeLabel, intl])
 
   const wrap = useCallback(
     (form: ReactNode) => (
       <CustomControlProvider controls={restoreControls}>
-        <RestoreLocationProvider value={location}>
-          {form}
-        </RestoreLocationProvider>
+        <RestoreLocationProvider value={value}>{form}</RestoreLocationProvider>
       </CustomControlProvider>
     ),
-    [location],
+    [value],
   )
 
   const handleSubmit = useCallback(

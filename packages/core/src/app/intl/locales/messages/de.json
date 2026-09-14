@@ -155,6 +155,12 @@
       "value": "Benutzer einladen"
     }
   ],
+  "/AY03y": [
+    {
+      "type": 0,
+      "value": "Eindeutiger Ordnername"
+    }
+  ],
   "/GCoTA": [
     {
       "type": 0,
@@ -1887,6 +1893,12 @@
       "value": " bestätigen"
     }
   ],
+  "IXuOcz": [
+    {
+      "type": 0,
+      "value": "Neuer Name"
+    }
+  ],
   "IZFEUg": [
     {
       "type": 0,
@@ -2453,6 +2465,12 @@
     {
       "type": 0,
       "value": "Du hast dich als jemand anderes angemeldet"
+    }
+  ],
+  "OQE++n": [
+    {
+      "type": 0,
+      "value": "Gib einen Namen ein."
     }
   ],
   "OR35RA": [
@@ -4769,6 +4787,12 @@
       "value": "Anbieter gespeichert"
     }
   ],
+  "mwuTT3": [
+    {
+      "type": 0,
+      "value": "Neuen Namen wählen"
+    }
+  ],
   "n/Jdjy": [
     {
       "type": 0,
@@ -5463,6 +5487,12 @@
       "value": "Ziehe aus dem Komponenten-Panel oder dem Baum"
     }
   ],
+  "ukQpDs": [
+    {
+      "type": 0,
+      "value": "Ordner"
+    }
+  ],
   "ukTDby": [
     {
       "type": 0,
@@ -5503,12 +5533,6 @@
     {
       "type": 0,
       "value": "Willkommen! Melde dich an, um loszulegen."
-    }
-  ],
-  "vLV/ZO": [
-    {
-      "type": 0,
-      "value": "Das Wiederherstellen eines Symbols, dessen übergeordnetes Element entfernt wurde, wird noch nicht unterstützt."
     }
   ],
   "vPe5fe": [

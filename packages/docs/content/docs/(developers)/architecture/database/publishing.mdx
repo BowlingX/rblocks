@@ -11,6 +11,7 @@ erDiagram
   publish |o..o| audit_publish_detail : "publish_id, no FK"
   audit_log ||--o| audit_publish_detail : "detail (PK = FK)"
   audit_log ||--o| audit_template_detail : "detail (PK = FK)"
+  audit_log ||--o| audit_asset_detail : "detail (PK = FK)"
   document_tree |o..o| published_tree : "same id, no FK"
 ```
 
@@ -43,7 +44,7 @@ One operation within a publish. `operation` is `publish_op_kind` with **seven** 
 
 | Column                 | Notes                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tree`                 | `publish_tree_kind`: `document`, `symbol`, `template`. `template` is never queued as an op (templates have no publish flow); it exists as the tree tag for template orphans in `orphaned_documents()`.                                                                                                                                                                                 |
+| `tree`                 | `publish_tree_kind`: `document` or `symbol`, the trees that publish. `tree_kind` is the wider enum (adding `template` and `asset`) used by the restore surface.                                                                                                                                                                                                                        |
 | `target_id`            | No FK. Tree ops: the `DocumentTree` or `SymbolTree` row id. `publish_content` / `unpublish`: the `DocumentVariant` row id. The target may no longer exist at apply time; apply functions skip instead of failing (`publish_content` / `unpublish` are marked skipped; `move` / `rename_slug` / `update_metadata` no-op). The exception is `add`, which fails if the draft row is gone. |
 | `payload`              | Op-specific input. Hidden from GraphQL; consumers use the typed per-variant fields (e.g. `PublishOperationRenameSlug.newSlug`).                                                                                                                                                                                                                                                        |
 | `expected_prior_state` | Queue-time optimistic-concurrency snapshot, hidden.                                                                                                                                                                                                                                                                                                                                    |
@@ -100,6 +101,6 @@ Durability guarantees:
 - A partial unique index on `publish_id` guards against double writes on worker retry, and `write_publish_audit` is itself idempotent: if a row already exists for the publish, it is reused, not duplicated.
 - The PK `audit_id` cascades from `audit_log`, so a detail row never outlives its log row.
 
-### `audit_template_detail`
+### `audit_template_detail` and `audit_asset_detail`
 
-New and old `slug` / `slug_path` / `parent_id`, plus `node_type`, `document_id`, and `name`. Written by the `audit_template_tree` trigger on every `template_tree` insert, update, and delete. It is the data source for `restore_deleted_template_node` ([History & restore](/architecture/history-restore)).
+New and old `slug` / `slug_path` / `parent_id`, plus `node_type`, `name`, `order_index` and the linked `document_id` (templates) or `asset_id` (assets). Written by the shared `audit_tree_trigger` on every `template_tree` / `asset_tree` insert, update, and delete. The deletion rows are the data source for `restore_deleted_template_node` and `restore_deleted_asset_node` ([History & restore](/architecture/history-restore)).

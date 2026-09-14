@@ -690,6 +690,10 @@ export type AssetUploadPartInput = {
 };
 
 export type AuditAction =
+  | 'ASSET_CREATED'
+  | 'ASSET_DELETED'
+  | 'ASSET_MOVED'
+  | 'ASSET_UPDATED'
   | 'AUTH_SETTINGS_UPDATED'
   | 'IDENTITY_PROVIDER_CREATED'
   | 'IDENTITY_PROVIDER_DELETED'
@@ -721,7 +725,7 @@ export type AuditAdminDetail = AuditLog & Node & {
   createdAt: Scalars['Datetime']['output'];
   /** Action-specific summary such as the previous and new role. Null when the action carries no extra data. */
   detail?: Maybe<Scalars['JSON']['output']>;
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -734,7 +738,7 @@ export type AuditAdminDetail = AuditLog & Node & {
   targetProviderId?: Maybe<Scalars['String']['output']>;
   /** The affected user. Null for client, provider and settings actions. */
   targetUserId?: Maybe<Scalars['String']['output']>;
-  /** The user who performed the action. Null for system actions. */
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
   userId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -795,6 +799,88 @@ export type AuditAdminDetailOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
+/** Detail data for asset tree direct-edit audit entries. Deletion rows are the source for `restoreDeletedAssetNode`. */
+export type AuditAssetDetail = AuditLog & Node & {
+  __typename?: 'AuditAssetDetail';
+  /** The action that was performed. */
+  action: AuditAction;
+  /** The linked asset. Null for folder nodes. */
+  assetId?: Maybe<Scalars['UUID']['output']>;
+  createdAt: Scalars['Datetime']['output'];
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  entityId: Scalars['UUID']['output'];
+  /** The type of entity that was affected. */
+  entityType: AuditEntityType;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  nodeType?: Maybe<Scalars['String']['output']>;
+  oldParentId?: Maybe<Scalars['UUID']['output']>;
+  oldSlug?: Maybe<Scalars['String']['output']>;
+  oldSlugPath?: Maybe<Scalars['String']['output']>;
+  /** Sibling order of the node at the time of the action. */
+  orderIndex?: Maybe<Scalars['String']['output']>;
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  rowId: Scalars['UUID']['output'];
+  slug?: Maybe<Scalars['String']['output']>;
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
+  userId?: Maybe<Scalars['String']['output']>;
+};
+
+/**
+ * A condition to be used against `AuditAssetDetail` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type AuditAssetDetailCondition = {
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `entityId` field. */
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `entityType` field. */
+  entityType?: InputMaybe<AuditEntityType>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `userId` field. */
+  userId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `AuditAssetDetail` values. */
+export type AuditAssetDetailConnection = {
+  __typename?: 'AuditAssetDetailConnection';
+  /** A list of edges which contains the `AuditAssetDetail` and cursor to aid in pagination. */
+  edges: Array<Maybe<AuditAssetDetailEdge>>;
+  /** A list of `AuditAssetDetail` objects. */
+  nodes: Array<Maybe<AuditAssetDetail>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `AuditAssetDetail` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `AuditAssetDetail` edge in the connection. */
+export type AuditAssetDetailEdge = {
+  __typename?: 'AuditAssetDetailEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `AuditAssetDetail` at the end of the edge. */
+  node?: Maybe<AuditAssetDetail>;
+};
+
+/** Methods to use when ordering `AuditAssetDetail`. */
+export type AuditAssetDetailOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'ENTITY_ID_ASC'
+  | 'ENTITY_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
+
 /**
  * Per-document content + metadata diff captured at publish-apply time.
  * The before-fields hold the previously-published values (null on a
@@ -811,22 +897,23 @@ export type AuditContentDiff = {
 
 export type AuditEntityType =
   | 'admin'
+  | 'asset'
   | 'publish'
   | 'template';
 
-/** Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates are audited on direct edits; user, identity-provider, OAuth-client and login-settings changes are audited as `admin` rows. */
+/** Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates and asset tree nodes are audited on direct edits; user, identity-provider, OAuth-client and login-settings changes are audited as `admin` rows. */
 export type AuditLog = {
   /** The action that was performed. */
   action: AuditAction;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   rowId: Scalars['UUID']['output'];
-  /** The user who performed the action. Null for system actions. */
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
   userId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -899,7 +986,7 @@ export type AuditPublishDetail = AuditLog & Node & {
   /** All editors who contributed to this publish. */
   contributors: Array<Maybe<Scalars['String']['output']>>;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -914,7 +1001,7 @@ export type AuditPublishDetail = AuditLog & Node & {
   treeChangesDetail?: Maybe<AuditTreeChanges>;
   /** The user who performed this action. */
   user?: Maybe<UserProfile>;
-  /** The user who performed the action. Null for system actions. */
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
   userId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -979,14 +1066,14 @@ export type AuditPublishDetailOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
-/** Detail data for template direct-edit audit entries. */
+/** Detail data for template direct-edit audit entries. Deletion rows are the source for `restoreDeletedTemplateNode`. */
 export type AuditTemplateDetail = AuditLog & Node & {
   __typename?: 'AuditTemplateDetail';
   /** The action that was performed. */
   action: AuditAction;
   createdAt: Scalars['Datetime']['output'];
   documentId?: Maybe<Scalars['UUID']['output']>;
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -997,13 +1084,15 @@ export type AuditTemplateDetail = AuditLog & Node & {
   oldParentId?: Maybe<Scalars['UUID']['output']>;
   oldSlug?: Maybe<Scalars['String']['output']>;
   oldSlugPath?: Maybe<Scalars['String']['output']>;
+  /** Sibling order of the node at the time of the action. */
+  orderIndex?: Maybe<Scalars['String']['output']>;
   parentId?: Maybe<Scalars['UUID']['output']>;
   rowId: Scalars['UUID']['output'];
   slug?: Maybe<Scalars['String']['output']>;
   slugPath?: Maybe<Scalars['String']['output']>;
   /** The user who performed this action. */
   user?: Maybe<UserProfile>;
-  /** The user who performed the action. Null for system actions. */
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
   userId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1081,10 +1170,16 @@ export type AuditTreeChanges = {
 /** Site-wide login settings. */
 export type AuthSetting = {
   __typename?: 'AuthSetting';
+  /** Whether the reader has a second factor themselves, and may therefore switch the requirement on. */
+  canRequireSecondFactor?: Maybe<Scalars['Boolean']['output']>;
+  /** Whether passkeys can be registered and used to sign in. */
+  passkeySignInEnabled?: Maybe<Scalars['Boolean']['output']>;
   /** Empty when password sign-in may be switched off; otherwise the reasons it must stay on. */
   passwordSignInBlockers?: Maybe<Array<Maybe<PasswordSignInBlocker>>>;
   /** Whether email and password sign-in (and password resets) are accepted. Passkeys and identity providers are unaffected. */
   passwordSignInEnabled?: Maybe<Scalars['Boolean']['output']>;
+  /** Whether accounts with a password must enrol an authenticator app or passkey before they can use the editor. Accounts that sign in through an identity provider only are exempt. */
+  secondFactorRequired?: Maybe<Scalars['Boolean']['output']>;
   updatedAt?: Maybe<Scalars['Datetime']['output']>;
 };
 
@@ -2185,7 +2280,7 @@ export type IdentityProvider = Node & {
   /** OAuth client id registered at the provider. */
   clientId?: Maybe<Scalars['String']['output']>;
   createdAt?: Maybe<Scalars['Datetime']['output']>;
-  /** Admin who created the provider. Null when that user was deleted. */
+  /** Admin who created the provider. Null when the ops CLI created it or when that user was deleted. */
   createdBy?: Maybe<Scalars['String']['output']>;
   /** OpenID discovery document URL. Null when endpoints were configured by hand. */
   discoveryEndpoint?: Maybe<Scalars['String']['output']>;
@@ -2252,7 +2347,7 @@ export type IdentityProviderConfigInput = {
   enabled?: InputMaybe<Scalars['Boolean']['input']>;
   issuer: Scalars['String']['input'];
   pkce?: InputMaybe<Scalars['Boolean']['input']>;
-  /** Stable slug that becomes part of the callback URL; 2 to 63 lowercase letters, digits and dashes. */
+  /** Stable slug that becomes part of the callback URL; 2 to 63 lowercase letters, digits and dashes. Ignored on update; "credential" is reserved. */
   providerId: Scalars['String']['input'];
   roleMapping?: InputMaybe<Scalars['JSON']['input']>;
   scopes?: InputMaybe<Array<Scalars['String']['input']>>;
@@ -2418,25 +2513,15 @@ export type InviteUserPayload = {
 /** What the sign-in screen may offer. */
 export type LoginOption = {
   __typename?: 'LoginOption';
+  passkeySignInEnabled?: Maybe<Scalars['Boolean']['output']>;
   passwordSignInEnabled?: Maybe<Scalars['Boolean']['output']>;
-};
-
-export type MachineClientInput = {
-  clientId?: InputMaybe<Scalars['String']['input']>;
-  name?: InputMaybe<Scalars['String']['input']>;
-  scopes?: InputMaybe<Array<Scalars['String']['input']>>;
-};
-
-/** The secret is returned exactly once and never stored in clear. */
-export type MachineClientSecretPayload = {
-  __typename?: 'MachineClientSecretPayload';
-  client?: Maybe<ManagedOauthClient>;
-  clientSecret: Scalars['String']['output'];
 };
 
 /** An OAuth client as seen by an administrator. Secrets are never readable. Requires the `user_manage` permission (raises otherwise). */
 export type ManagedOauthClient = Node & {
   __typename?: 'ManagedOauthClient';
+  /** Whether the client redirects to a `web` or a `native` target. Null for clients that never redirect. */
+  applicationType?: Maybe<Scalars['String']['output']>;
   clientId: Scalars['String']['output'];
   /** When the client was registered. */
   createdAt?: Maybe<Scalars['Datetime']['output']>;
@@ -2458,6 +2543,8 @@ export type ManagedOauthClient = Node & {
   redirectUris?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Scopes the client may request; delegated grants are further limited by the consenting user's role. */
   scopes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Whether the client is trusted to sign people in without showing the consent screen. */
+  skipConsent?: Maybe<Scalars['Boolean']['output']>;
   /** How the client authenticates at the token endpoint; `none` for public clients. */
   tokenEndpointAuthMethod?: Maybe<Scalars['String']['output']>;
   updatedAt?: Maybe<Scalars['Datetime']['output']>;
@@ -2470,6 +2557,8 @@ export type ManagedOauthClient = Node & {
  * tested for equality and combined with a logical ‘and.’
  */
 export type ManagedOauthClientCondition = {
+  /** Checks for equality with the object’s `applicationType` field. */
+  applicationType?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `clientId` field. */
   clientId?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `createdAt` field. */
@@ -2484,6 +2573,8 @@ export type ManagedOauthClientCondition = {
   name?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `ownerUserId` field. */
   ownerUserId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `skipConsent` field. */
+  skipConsent?: InputMaybe<Scalars['Boolean']['input']>;
   /** Checks for equality with the object’s `tokenEndpointAuthMethod` field. */
   tokenEndpointAuthMethod?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `updatedAt` field. */
@@ -2516,6 +2607,8 @@ export type ManagedOauthClientEdge = {
 
 /** Methods to use when ordering `ManagedOauthClient`. */
 export type ManagedOauthClientOrderBy =
+  | 'APPLICATION_TYPE_ASC'
+  | 'APPLICATION_TYPE_DESC'
   | 'CLIENT_ID_ASC'
   | 'CLIENT_ID_DESC'
   | 'CREATED_AT_ASC'
@@ -2533,6 +2626,8 @@ export type ManagedOauthClientOrderBy =
   | 'OWNER_USER_ID_DESC'
   | 'PRIMARY_KEY_ASC'
   | 'PRIMARY_KEY_DESC'
+  | 'SKIP_CONSENT_ASC'
+  | 'SKIP_CONSENT_DESC'
   | 'TOKEN_ENDPOINT_AUTH_METHOD_ASC'
   | 'TOKEN_ENDPOINT_AUTH_METHOD_DESC'
   | 'UPDATED_AT_ASC'
@@ -2962,8 +3057,8 @@ export type Mutation = {
   createDocumentWithContent?: Maybe<CreateDocumentWithContentPayload>;
   /** Registers an OpenID Connect provider; endpoints are read from the issuer's discovery document. Requires the `user_manage` permission. */
   createIdentityProvider?: Maybe<IdentityProviderPayload>;
-  /** Creates a client_credentials client. Requires the `user_manage` permission. */
-  createMachineClient?: Maybe<MachineClientSecretPayload>;
+  /** Creates a machine or app OAuth client. Requires the `user_manage` permission. */
+  createOauthClient?: Maybe<OauthClientSecretPayload>;
   /** Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; compute it from the target parent's existing children, since the `a0` default collides with every other symbol created without one. */
   createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
   /** Returns the caller's open draft publish, creating one if none exists. */
@@ -3037,11 +3132,13 @@ export type Mutation = {
   reorderTreeNode?: Maybe<ReorderTreeNodePayload>;
   /** Replaces the pending invitation link and emails it again. Requires the `user_manage` permission. */
   resendInvite?: Maybe<InviteUserPayload>;
-  /** Restores a deleted symbol node and its subtree, relinking the surviving document. */
+  /** Restores a deleted asset node or folder and its subtree from the deletion audit log; re-linking clears the assets' soft-delete marker. Assets already purged by the retention worker are skipped. Requires `asset_write`. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`. */
+  restoreDeletedAssetNode?: Maybe<RestoreDeletedAssetNodePayload>;
+  /** Restores a deleted symbol node or folder and its subtree, relinking the surviving documents. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`. */
   restoreDeletedSymbolNode?: Maybe<RestoreDeletedSymbolNodePayload>;
-  /** Restores a deleted template node, relinking the surviving document. */
+  /** Restores a deleted template node or folder and its subtree from the deletion audit log, relinking the surviving documents. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`. */
   restoreDeletedTemplateNode?: Maybe<RestoreDeletedTemplateNodePayload>;
-  /** Restores a deleted page node and its subtree, re-creating the rows with their original ids and relinking the surviving documents. Pass `targetParentId` to re-home when the original parent is gone, `newSlug` on a slug collision, or `restoreToRoot` to re-home at the top level. */
+  /** Restores a deleted page node or folder and its subtree, re-creating the rows with their original ids; relinking clears the documents' soft-delete marker. Pass `targetParentId` to re-home when the original parent is gone, `newSlug` on a slug collision, `newName` on a folder-name collision, or `restoreToRoot` to re-home at the top level. */
   restoreDeletedTreeNode?: Maybe<RestoreDeletedTreeNodePayload>;
   /** Restores a document variant's content to a previously published version. When the history entry's original variant was deleted, `pVariantId` selects which existing variant to restore into. */
   restoreDocumentContent?: Maybe<RestoreDocumentContentPayload>;
@@ -3059,7 +3156,7 @@ export type Mutation = {
   /** Ends every session of a user and revokes their delegated tokens; returns the number of sessions ended. Requires the `user_manage` permission. */
   revokeUserSessions?: Maybe<RevokeUserSessionsPayload>;
   /** Replaces a client's secret. Requires the `user_manage` permission. */
-  rotateClientSecret?: Maybe<MachineClientSecretPayload>;
+  rotateClientSecret?: Maybe<OauthClientSecretPayload>;
   /** Enables or disables sign-in through a provider. Disabling is refused when password sign-in is off and this was the last provider an admin can use. Requires the `user_manage` permission. */
   setIdentityProviderEnabled?: Maybe<SetIdentityProviderEnabledPayload>;
   /** Disables or re-enables a client; disabling also revokes its outstanding tokens. Requires the `user_manage` permission. */
@@ -3074,7 +3171,7 @@ export type Mutation = {
   unbanUser?: Maybe<UnbanUserPayload>;
   /** Replaces the user-editable metadata of an asset: alt text (null clears it), tags and custom fields. */
   updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
-  /** Switches email and password sign-in on or off. Switching it off is refused while `passwordSignInBlockers` is not empty. Requires the `user_manage` permission. */
+  /** Saves the login settings. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission. */
   updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
   /** Updates a single `Document` using a unique key and a patch. */
   updateDocument?: Maybe<UpdateDocumentPayload>;
@@ -3084,6 +3181,8 @@ export type Mutation = {
   updateDocumentVariantSettings?: Maybe<UpdateDocumentVariantSettingsPayload>;
   /** Rewrites a provider's configuration. Requires the `user_manage` permission. */
   updateIdentityProvider?: Maybe<IdentityProviderPayload>;
+  /** Changes an existing client's name, scopes, redirect URIs or consent handling. Requires the `user_manage` permission. */
+  updateOauthClient?: Maybe<OauthClientPayload>;
 };
 
 
@@ -3174,8 +3273,8 @@ export type MutationCreateIdentityProviderArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationCreateMachineClientArgs = {
-  input: MachineClientInput;
+export type MutationCreateOauthClientArgs = {
+  input: OauthClientInput;
 };
 
 
@@ -3390,6 +3489,12 @@ export type MutationResendInviteArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationRestoreDeletedAssetNodeArgs = {
+  input: RestoreDeletedAssetNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationRestoreDeletedSymbolNodeArgs = {
   input: RestoreDeletedSymbolNodeInput;
 };
@@ -3523,10 +3628,37 @@ export type MutationUpdateIdentityProviderArgs = {
   input: IdentityProviderConfigInput;
 };
 
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpdateOauthClientArgs = {
+  clientId: Scalars['String']['input'];
+  input: OauthClientUpdateInput;
+};
+
 /** An object with a globally unique `ID`. */
 export type Node = {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
+};
+
+/**
+ * A `machine` client holds `client_credentials` and needs no redirect URI;
+ * an `app` client signs users in through the authorization-code flow and
+ * needs at least one. `self_registered` cannot be created here.
+ */
+export type OauthClientInput = {
+  /** App clients only. `web` requires https; `native` allows loopback and private-use schemes. */
+  applicationType?: InputMaybe<Scalars['String']['input']>;
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  /** App clients only. A confidential client gets a secret; a public one authenticates with PKCE alone. */
+  confidential?: InputMaybe<Scalars['Boolean']['input']>;
+  kind: OauthClientKind;
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** App clients only. Matched exactly at sign-in, apart from the port of a loopback URI. */
+  redirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
+  scopes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** App clients only. Skips the consent screen; for first-party apps. */
+  skipConsent?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 /**
@@ -3539,11 +3671,31 @@ export type OauthClientKind =
   | 'machine'
   | 'self_registered';
 
+export type OauthClientPayload = {
+  __typename?: 'OauthClientPayload';
+  client?: Maybe<ManagedOauthClient>;
+};
+
 /** Public profile of an OAuth client. `name` is chosen by the client at registration and is not verified. */
 export type OauthClientProfile = {
   __typename?: 'OauthClientProfile';
   clientId?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
+};
+
+/** The secret is returned exactly once and never stored in clear; it is null for a public client. */
+export type OauthClientSecretPayload = {
+  __typename?: 'OauthClientSecretPayload';
+  client?: Maybe<ManagedOauthClient>;
+  clientSecret?: Maybe<Scalars['String']['output']>;
+};
+
+/** Fields of an existing client an admin may change. The secret is untouched. */
+export type OauthClientUpdateInput = {
+  name?: InputMaybe<Scalars['String']['input']>;
+  redirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
+  scopes?: InputMaybe<Array<Scalars['String']['input']>>;
+  skipConsent?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 export type OrphanedDocument = {
@@ -3553,14 +3705,18 @@ export type OrphanedDocument = {
   deletedBy?: Maybe<Scalars['String']['output']>;
   /** The user who deleted this document. */
   deletedByUser?: Maybe<UserProfile>;
+  /** The soft-deleted document. Null for folders and assets. */
   documentId?: Maybe<Scalars['UUID']['output']>;
   lastKnownName?: Maybe<Scalars['String']['output']>;
+  /** Null for page folders, which never carry a slug. */
   lastKnownSlugPath?: Maybe<Scalars['String']['output']>;
   nodeId?: Maybe<Scalars['UUID']['output']>;
+  /** `folder`, or the tree's leaf kind (`document`, `symbol`, `template`, `asset`). Restoring a folder re-creates its whole deleted subtree. */
+  nodeType?: Maybe<Scalars['String']['output']>;
   parentNodeId?: Maybe<Scalars['UUID']['output']>;
   sourceKind?: Maybe<Scalars['String']['output']>;
   sourceOpId?: Maybe<Scalars['UUID']['output']>;
-  tree?: Maybe<PublishTreeKind>;
+  tree?: Maybe<TreeKind>;
   wasPublished?: Maybe<Scalars['Boolean']['output']>;
 };
 
@@ -3591,14 +3747,18 @@ export type OrphanedDocumentInput = {
   baselineVariantId?: InputMaybe<Scalars['UUID']['input']>;
   deletedAt?: InputMaybe<Scalars['Datetime']['input']>;
   deletedBy?: InputMaybe<Scalars['String']['input']>;
+  /** The soft-deleted document. Null for folders and assets. */
   documentId?: InputMaybe<Scalars['UUID']['input']>;
   lastKnownName?: InputMaybe<Scalars['String']['input']>;
+  /** Null for page folders, which never carry a slug. */
   lastKnownSlugPath?: InputMaybe<Scalars['String']['input']>;
   nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  /** `folder`, or the tree's leaf kind (`document`, `symbol`, `template`, `asset`). Restoring a folder re-creates its whole deleted subtree. */
+  nodeType?: InputMaybe<Scalars['String']['input']>;
   parentNodeId?: InputMaybe<Scalars['UUID']['input']>;
   sourceKind?: InputMaybe<Scalars['String']['input']>;
   sourceOpId?: InputMaybe<Scalars['UUID']['input']>;
-  tree?: InputMaybe<PublishTreeKind>;
+  tree?: InputMaybe<TreeKind>;
   wasPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -4262,8 +4422,7 @@ export type PublishStatus =
 
 export type PublishTreeKind =
   | 'document'
-  | 'symbol'
-  | 'template';
+  | 'symbol';
 
 /** The live (published) tree structure. URL resolution reads from here. */
 export type PublishedTree = Node & {
@@ -4462,6 +4621,12 @@ export type Query = Node & {
   auditAdminDetailById?: Maybe<AuditAdminDetail>;
   /** Reads and enables pagination through a set of `AuditAdminDetail`. */
   auditAdminDetails?: Maybe<AuditAdminDetailConnection>;
+  /** Get a single `AuditAssetDetail`. */
+  auditAssetDetail?: Maybe<AuditAssetDetail>;
+  /** Reads a single `AuditAssetDetail` using its globally unique `ID`. */
+  auditAssetDetailById?: Maybe<AuditAssetDetail>;
+  /** Reads and enables pagination through a set of `AuditAssetDetail`. */
+  auditAssetDetails?: Maybe<AuditAssetDetailConnection>;
   /** Reads and enables pagination through a set of `AuditLog`. */
   auditLogs?: Maybe<AuditLogConnection>;
   /** Get a single `AuditPublishDetail`. */
@@ -4574,7 +4739,7 @@ export type Query = Node & {
   node?: Maybe<Node>;
   /** The user who deleted this document. */
   orphanedDocumentDeletedByUser?: Maybe<UserProfile>;
-  /** Documents no longer referenced by any tree node, with their last-known identity. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Document/symbol orphans come from publish operations; template orphans (which never publish) from the deletion audit log. */
+  /** Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees. */
   orphanedDocuments?: Maybe<OrphanedDocumentConnection>;
   /** Reads a single `PageNode` using its globally unique `ID`. */
   pageNodeById?: Maybe<PageNode>;
@@ -4812,6 +4977,30 @@ export type QueryAuditAdminDetailsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<AuditAdminDetailOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditAssetDetailArgs = {
+  auditId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditAssetDetailByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditAssetDetailsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AuditAssetDetailCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AuditAssetDetailOrderBy>>;
 };
 
 
@@ -5176,6 +5365,7 @@ export type QueryOrphanedDocumentsArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
+  pTrees?: InputMaybe<Array<InputMaybe<TreeKind>>>;
 };
 
 
@@ -5945,6 +6135,41 @@ export type ReorderTreeNodePayloadDocumentTreeEdgeArgs = {
   orderBy?: Array<DocumentTreeOrderBy>;
 };
 
+/** All input for the `restoreDeletedAssetNode` mutation. */
+export type RestoreDeletedAssetNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName?: InputMaybe<Scalars['String']['input']>;
+  pNewSlug?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pRestoreToRoot?: InputMaybe<Scalars['Boolean']['input']>;
+  pTargetParentId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `restoreDeletedAssetNode` mutation. */
+export type RestoreDeletedAssetNodePayload = {
+  __typename?: 'RestoreDeletedAssetNodePayload';
+  /** An edge for our `AssetTree`. May be used by Relay 1. */
+  assetTreeEdge?: Maybe<AssetTreeEdge>;
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<AssetTree>;
+};
+
+
+/** The output of our `restoreDeletedAssetNode` mutation. */
+export type RestoreDeletedAssetNodePayloadAssetTreeEdgeArgs = {
+  orderBy?: Array<AssetTreeOrderBy>;
+};
+
 /** All input for the `restoreDeletedSymbolNode` mutation. */
 export type RestoreDeletedSymbolNodeInput = {
   /**
@@ -5952,6 +6177,7 @@ export type RestoreDeletedSymbolNodeInput = {
    * payload verbatim. May be used to track mutations by the client.
    */
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName?: InputMaybe<Scalars['String']['input']>;
   pNewSlug?: InputMaybe<Scalars['String']['input']>;
   pNodeId?: InputMaybe<Scalars['UUID']['input']>;
   pRestoreToRoot?: InputMaybe<Scalars['Boolean']['input']>;
@@ -5986,8 +6212,10 @@ export type RestoreDeletedTemplateNodeInput = {
    * payload verbatim. May be used to track mutations by the client.
    */
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName?: InputMaybe<Scalars['String']['input']>;
   pNewSlug?: InputMaybe<Scalars['String']['input']>;
   pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pRestoreToRoot?: InputMaybe<Scalars['Boolean']['input']>;
   pTargetParentId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -6019,6 +6247,7 @@ export type RestoreDeletedTreeNodeInput = {
    * payload verbatim. May be used to track mutations by the client.
    */
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName?: InputMaybe<Scalars['String']['input']>;
   pNewSlug?: InputMaybe<Scalars['String']['input']>;
   pNodeId?: InputMaybe<Scalars['UUID']['input']>;
   pRestoreToRoot?: InputMaybe<Scalars['Boolean']['input']>;
@@ -6878,6 +7107,13 @@ export type TemplateTreeOrderBy =
   | 'SORT_PATH_ASC'
   | 'SORT_PATH_DESC';
 
+/** Every content tree, including the asset tree, which never publishes. `publish_tree_kind` is the subset that does. */
+export type TreeKind =
+  | 'asset'
+  | 'document'
+  | 'symbol'
+  | 'template';
+
 /** All input for the `unbanUser` mutation. */
 export type UnbanUserInput = {
   /**
@@ -6950,7 +7186,9 @@ export type UpdateAuthSettingsInput = {
    * payload verbatim. May be used to track mutations by the client.
    */
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pPasskeySignInEnabled?: InputMaybe<Scalars['Boolean']['input']>;
   pPasswordSignInEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  pSecondFactorRequired?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 /** The output of our `updateAuthSettings` mutation. */

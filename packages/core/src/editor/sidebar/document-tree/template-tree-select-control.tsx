@@ -2,11 +2,9 @@
 
 import { useCallback, useMemo } from 'react'
 
-import { Folder, LayoutTemplate } from 'lucide-react'
-
 import {
   createTemplateTreeDataSource,
-  type TemplateTreeNode,
+  getTemplateNodeIcon,
   templateTreeDescriptor,
 } from '#cms/template-tree'
 import { useTreeData } from '#cms/tree-core'
@@ -17,9 +15,6 @@ import {
   defineCustomControls,
 } from '#ui/form/json-form'
 import { TreeSelect } from '#ui/form/tree-select'
-
-const getNodeIcon = (node: TemplateTreeNode) =>
-  node.nodeType === 'folder' ? <Folder /> : <LayoutTemplate />
 
 function TemplateTreeSelectControl({
   value,
@@ -69,7 +64,7 @@ function TemplateTreeSelectControl({
       id={id}
       dataSource={resolvedDataSource}
       getNodeLabel={getNodeLabel}
-      getNodeIcon={getNodeIcon}
+      getNodeIcon={getTemplateNodeIcon}
       value={selectedRowId}
       onValueChange={handleValueChange}
       placeholder={placeholder}

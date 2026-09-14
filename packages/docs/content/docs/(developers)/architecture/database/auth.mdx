@@ -24,7 +24,7 @@ description: 'The app_auth schema: better-auth tables, OAuth provider storage, a
 
 `session`, `account`, `twoFactor`, and `passkey` cascade-delete with their user.
 
-`@better-auth/sso` adds `ssoProvider` (`23-auth-sso.sql`): one row per external OpenID Connect provider with its `oidcConfig` (JSON text that includes the client secret) plus rblocks' own columns `displayName`, `enabled`, `allowedDomains`, `roleMapping` and `createdBy`. `userId` stays null; providers belong to the workspace, not to a user.
+`@better-auth/sso` adds `ssoProvider` (`24-auth-sso.sql`): one row per external OpenID Connect provider with its `oidcConfig` (JSON text that includes the client secret) plus rblocks' own columns `displayName`, `enabled`, `allowedDomains`, `roleMapping` and `createdBy`. `userId` stays null; providers belong to the workspace, not to a user.
 
 ## OAuth provider tables
 

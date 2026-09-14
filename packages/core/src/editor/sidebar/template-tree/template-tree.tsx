@@ -2,10 +2,9 @@
 
 import { memo } from 'react'
 
-import { Folder, LayoutTemplate } from 'lucide-react'
 import { FormattedMessage } from 'react-intl'
 
-import { type TemplateTreeNode, useTemplateTree } from '#cms/template-tree'
+import { getTemplateNodeIcon, useTemplateTree } from '#cms/template-tree'
 import {
   folderOnlyNesting,
   TreeBrowserScreen,
@@ -14,9 +13,6 @@ import {
   acceptTemplateMoveDrag,
   DRAG_TYPE_TEMPLATE_MOVE,
 } from '#ui/dnd-constants'
-
-const getNodeIcon = (node: TemplateTreeNode) =>
-  node.nodeType === 'folder' ? <Folder /> : <LayoutTemplate />
 
 interface TemplateTreeProps {
   /** Currently-selected template-tree row ID (UUID), if any. */
@@ -37,7 +33,7 @@ export const TemplateTree = memo(function TemplateTree({
       tree={tree}
       stateKey="templates"
       canBeChildOf={folderOnlyNesting}
-      getNodeIcon={getNodeIcon}
+      getNodeIcon={getTemplateNodeIcon}
       dragMoveType={DRAG_TYPE_TEMPLATE_MOVE}
       acceptDrag={acceptTemplateMoveDrag}
       emptyMessage={

@@ -18,7 +18,7 @@ Four columns: `id` (uuidv7), `deleted_at`, `created_at`, `updated_at`. Everythin
 
 `deleted_at` is the soft-delete marker. Orphan triggers on all three document-bearing trees maintain it: after a node delete, if no row in `document_tree`, `symbol_tree`, or `template_tree` references the document, `deleted_at` is set; inserting a referencing node clears it again. A partial index covers `where deleted_at is not null`.
 
-Content is retained and restorable. `orphaned_documents()` lists soft-deleted documents with their last-known identity, and [history &amp; restore](/architecture/history-restore) covers the restore flows.
+Content is retained and restorable. `orphaned_documents(trees?)` lists soft-deleted documents (together with deleted folders and assets) with their last-known identity, and [history &amp; restore](/architecture/history-restore) covers the restore flows.
 
 Column grants restrict direct writes (insert only `id, created_at`; update only `updated_at`); real mutations go through functions such as `create_document_with_content`.
 

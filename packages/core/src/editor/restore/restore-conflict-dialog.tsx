@@ -4,18 +4,18 @@ import { type ReactNode } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import type { DocumentTreeNode } from '#cms/document-tree'
-import type { TreeDataSource } from '#ui/tree'
-
+import { useErrorMessage } from '#errors/use-error-message.js'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { Text } from '#ui/text'
 
 import type { RestoreConflict, ResolveFn } from './restore-conflict.types.js'
+import type { RestoreLocationSource } from './restore-location-context.js'
 
 import { ConflictDialogShell } from './conflict-dialog-shell.js'
 import styles from './conflict-form-shell.module.css'
+import { NameConflictForm } from './name-conflict-form.js'
 import { ParentConflictForm } from './parent-conflict-form.js'
 import { messages } from './restore-conflict-dialog.lang.js'
 import { SlugConflictForm } from './slug-conflict-form.js'
@@ -27,8 +27,10 @@ export type {
 
 interface RestoreConflictDialogProps {
   conflict: RestoreConflict | null
-  /** Document tree for the location picker (read from the cache by the container). */
-  dataSource: TreeDataSource<DocumentTreeNode> | null
+  /** Tree of the conflicting row for the location picker; null while it loads. */
+  location: RestoreLocationSource | null
+  /** Why the tree could not be loaded, if it failed. */
+  locationError?: unknown
   onResolve: ResolveFn
   onCancel: () => void
 }
@@ -58,31 +60,32 @@ function Notice({
 
 function ParentContent({
   conflict,
-  dataSource,
+  location,
+  locationError,
   onResolve,
   onCancel,
 }: {
   conflict: RestoreConflict
-  dataSource: TreeDataSource<DocumentTreeNode> | null
+  location: RestoreLocationSource | null
+  locationError: unknown
   onResolve: ResolveFn
   onCancel: () => void
 }) {
   const intl = useIntl()
+  const resolveError = useErrorMessage()
 
-  if (conflict.row.tree === 'symbol') {
+  if (locationError) {
     return (
       <Notice
         title={intl.formatMessage(messages.errorTitle)}
         body={
-          <Alert variant="warning">
-            {intl.formatMessage(messages.symbolUnsupported)}
-          </Alert>
+          <Alert variant="destructive">{resolveError(locationError)}</Alert>
         }
         onCancel={onCancel}
       />
     )
   }
-  if (!dataSource) {
+  if (!location) {
     return (
       <Notice
         title={intl.formatMessage(messages.parentTitle)}
@@ -94,7 +97,7 @@ function ParentContent({
   return (
     <ParentConflictForm
       message={conflict.message}
-      dataSource={dataSource}
+      location={location}
       onResolve={onResolve}
       onCancel={onCancel}
     />
@@ -103,12 +106,14 @@ function ParentContent({
 
 function ConflictContent({
   conflict,
-  dataSource,
+  location,
+  locationError,
   onResolve,
   onCancel,
 }: {
   conflict: RestoreConflict
-  dataSource: TreeDataSource<DocumentTreeNode> | null
+  location: RestoreLocationSource | null
+  locationError: unknown
   onResolve: ResolveFn
   onCancel: () => void
 }) {
@@ -121,19 +126,36 @@ function ConflictContent({
       />
     )
   }
+  if (conflict.kind === 'name') {
+    return (
+      <NameConflictForm
+        message={conflict.message}
+        onResolve={onResolve}
+        onCancel={onCancel}
+      />
+    )
+  }
   return (
     <ParentContent
       conflict={conflict}
-      dataSource={dataSource}
+      location={location}
+      locationError={locationError}
       onResolve={onResolve}
       onCancel={onCancel}
     />
   )
 }
 
+const TITLE_BY_KIND = {
+  parent: messages.parentTitle,
+  slug: messages.slugTitle,
+  name: messages.nameTitle,
+}
+
 export function RestoreConflictDialog({
   conflict,
-  dataSource,
+  location,
+  locationError,
   onResolve,
   onCancel,
 }: RestoreConflictDialogProps) {
@@ -142,16 +164,15 @@ export function RestoreConflictDialog({
   return (
     <ConflictDialogShell
       open={conflict !== null}
-      ariaLabel={intl.formatMessage(
-        conflict?.kind === 'slug' ? messages.slugTitle : messages.parentTitle,
-      )}
+      ariaLabel={intl.formatMessage(TITLE_BY_KIND[conflict?.kind ?? 'parent'])}
       onCancel={onCancel}
     >
       {conflict && (
         <ConflictContent
           key={`${conflict.row.nodeId}:${conflict.kind}`}
           conflict={conflict}
-          dataSource={dataSource}
+          location={location}
+          locationError={locationError}
           onResolve={onResolve}
           onCancel={onCancel}
         />

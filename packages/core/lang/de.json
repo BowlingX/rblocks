@@ -2462,9 +2462,6 @@
   "vK9YCU": {
     "defaultMessage": "Willkommen! Melde dich an, um loszulegen."
   },
-  "vLV/ZO": {
-    "defaultMessage": "Das Wiederherstellen eines Symbols, dessen übergeordnetes Element entfernt wurde, wird noch nicht unterstützt."
-  },
   "vPe5fe": {
     "defaultMessage": "Mindestens ein aktiver Admin muss bestehen bleiben."
   },
@@ -2647,5 +2644,20 @@
   },
   "zz6ObK": {
     "defaultMessage": "Wiederherstellen"
+  },
+  "ukQpDs": {
+    "defaultMessage": "Ordner"
+  },
+  "/AY03y": {
+    "defaultMessage": "Eindeutiger Ordnername"
+  },
+  "IXuOcz": {
+    "defaultMessage": "Neuer Name"
+  },
+  "OQE++n": {
+    "defaultMessage": "Gib einen Namen ein."
+  },
+  "mwuTT3": {
+    "defaultMessage": "Neuen Namen wählen"
   }
 }

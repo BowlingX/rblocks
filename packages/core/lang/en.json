@@ -71,6 +71,9 @@
   "/4GN+O": {
     "defaultMessage": "Invite user"
   },
+  "/AY03y": {
+    "defaultMessage": "Unique folder name"
+  },
   "/GCoTA": {
     "defaultMessage": "Clear"
   },
@@ -836,6 +839,9 @@
   "IPhZlo": {
     "defaultMessage": "Confirm with {name}"
   },
+  "IXuOcz": {
+    "defaultMessage": "New name"
+  },
   "IZFEUg": {
     "defaultMessage": "Ready"
   },
@@ -1090,6 +1096,9 @@
   },
   "ONmuR8": {
     "defaultMessage": "You signed in as someone else"
+  },
+  "OQE++n": {
+    "defaultMessage": "Enter a name."
   },
   "OR35RA": {
     "defaultMessage": "Only pending invitations can be revoked."
@@ -2123,6 +2132,9 @@
   "mndpkb": {
     "defaultMessage": "Provider saved"
   },
+  "mwuTT3": {
+    "defaultMessage": "Choose a new name"
+  },
   "n/Jdjy": {
     "defaultMessage": "Go to Security"
   },
@@ -2441,6 +2453,9 @@
   "uhCZsS": {
     "defaultMessage": "Drag from the Components panel or the Tree"
   },
+  "ukQpDs": {
+    "defaultMessage": "Folder"
+  },
   "ukTDby": {
     "defaultMessage": "Could not load your linked accounts."
   },
@@ -2461,9 +2476,6 @@
   },
   "vK9YCU": {
     "defaultMessage": "Welcome! Sign in to get started."
-  },
-  "vLV/ZO": {
-    "defaultMessage": "Restoring a symbol whose parent was removed isn’t supported yet."
   },
   "vPe5fe": {
     "defaultMessage": "At least one active admin must remain."

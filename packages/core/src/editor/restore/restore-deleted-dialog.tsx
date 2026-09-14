@@ -4,7 +4,8 @@ import { useCallback, useRef, useState } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import { useDocumentTreeData } from '#cms/document-tree'
+import type { TreeKind } from '#gql/graphql.js'
+
 import {
   type OrphanedDocumentRow,
   useOrphanedDocuments,
@@ -29,16 +30,20 @@ import { RestoreDeletedDialogView } from './restore-deleted-dialog-view.js'
 import { messages } from './restore-deleted-dialog.lang.js'
 import { orphanLabel } from './restore-deleted-format.js'
 import { restoreConfirmCopy } from './restore-row-action.js'
+import { useRestoreLocationSource } from './use-restore-location-source.js'
 
 interface RestoreDeletedDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Trees whose deleted items the dialog lists. */
+  trees: TreeKind[]
 }
 
 function classifyConflict(error: unknown): RestoreConflictKind | 'error' {
   if (hasGraphQLErrorCode(error, ErrorCode.RestoreParentMissing))
     return 'parent'
   if (hasGraphQLErrorCode(error, ErrorCode.SlugConflict)) return 'slug'
+  if (hasGraphQLErrorCode(error, ErrorCode.FolderNameConflict)) return 'name'
   return 'error'
 }
 
@@ -65,21 +70,23 @@ function toMutationVars(
       : (options.targetParentId ?? null),
     newSlug: options.newSlug ?? null,
     restoreToRoot: options.restoreToRoot,
+    newName: options.newName ?? null,
   }
 }
 
 export function RestoreDeletedDialog({
   open,
   onOpenChange,
+  trees,
 }: RestoreDeletedDialogProps) {
   const { rows, loading, loadingMore, hasNextPage, loadMore } =
-    useOrphanedDocuments(!open)
-  const { dataSource } = useDocumentTreeData(undefined, 'cache-first', !open)
+    useOrphanedDocuments(trees, !open)
   const intl = useIntl()
   const { restoreDeletedNode } = useRestoreActions()
   const resolveError = useErrorMessage()
   const failRestore = useFailureToast(conflictMessages.errorTitle)
   const [conflict, setConflict] = useState<RestoreConflict | null>(null)
+  const { location, locationError } = useRestoreLocationSource(conflict)
   const resolutionRef = useRef<ResolveOptions>({})
 
   const runRestore = useCallback(
@@ -153,7 +160,8 @@ export function RestoreDeletedDialog({
       <Dialog.Confirm {...confirm.dialog} />
       <RestoreConflictDialog
         conflict={conflict}
-        dataSource={dataSource}
+        location={location}
+        locationError={locationError}
         onResolve={onResolve}
         onCancel={onCancel}
       />

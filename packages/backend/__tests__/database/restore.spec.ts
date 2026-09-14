@@ -3,13 +3,16 @@ import type { PoolClient } from 'pg'
 import { describe, expect, test } from 'vitest'
 
 import { currentDraftId, withPublisher } from '../helpers/publish.js'
+import { orphanRows } from '../helpers/restore.js'
 import {
   addTreeFolder,
   addTreeNode,
+  addTypedTreeFolder,
   createDocumentWithContent,
+  moveTreeNode,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
-import { withUser } from '../helpers/utils.js'
+import { withOwner, withUser } from '../helpers/utils.js'
 
 interface OpRow {
   operation: string
@@ -22,17 +25,25 @@ interface MadeNode {
   nodeId: string
 }
 
+interface LeafOptions {
+  name?: string
+  parentId?: string | null
+  orderIndex?: string
+}
+
 async function makeNode(
   client: PoolClient,
   sql: string,
   slug: string,
-  name: string,
+  { name = '', parentId = null, orderIndex = 'a0' }: LeafOptions = {},
 ): Promise<MadeNode> {
   const documentId = await createDocumentWithContent(client, slug)
   const { rows } = await client.query<{ id: string }>(sql, [
     slug,
     documentId,
     name,
+    parentId,
+    orderIndex,
   ])
   return { documentId, nodeId: rows[0]!.id }
 }
@@ -40,26 +51,37 @@ async function makeNode(
 const makePage = (client: PoolClient, slug: string, name = '') =>
   makeNode(
     client,
-    `select id from app_public.add_tree_node(null, $1, $2, 'a0', $3, null, 'document')`,
+    `select id from app_public.add_tree_node($4, $1, $2, $5, $3, null, 'document')`,
     slug,
-    name,
+    { name },
   )
 
-const makeSymbol = (client: PoolClient, slug: string, name = '') =>
+const makeSymbol = (client: PoolClient, slug: string, options?: LeafOptions) =>
   makeNode(
     client,
-    `select id from app_public.add_symbol_node(null, $1, 'symbol', $2, 'a0', $3)`,
+    `select id from app_public.add_symbol_node($4, $1, 'symbol', $2, $5, $3)`,
     slug,
-    name,
+    options,
   )
 
-const makeTemplate = (client: PoolClient, slug: string, name = '') =>
+const makeTemplate = (
+  client: PoolClient,
+  slug: string,
+  options?: LeafOptions,
+) =>
   makeNode(
     client,
-    `select id from app_public.add_template_node(null, $1, 'template', $2, 'a0', $3)`,
+    `select id from app_public.add_template_node($4, $1, 'template', $2, $5, $3)`,
     slug,
-    name,
+    options,
   )
+
+async function draftCount(client: PoolClient) {
+  const { rows } = await client.query<{ count: number }>(
+    `select count(*)::int as count from app_public.publish where status = 'draft'`,
+  )
+  return rows[0]!.count
+}
 
 async function deleteTreeNode(client: PoolClient, nodeId: string) {
   await client.query(`select app_public.delete_tree_node($1)`, [nodeId])
@@ -230,11 +252,9 @@ describe('orphan tracking', () => {
 
   test('orphaned_documents surfaces a deleted symbol (node_type "symbol" must not break the document_tree_node_type cast)', () =>
     withUser(async (client) => {
-      const { documentId, nodeId } = await makeSymbol(
-        client,
-        'gone-sym',
-        'Gone Symbol',
-      )
+      const { documentId, nodeId } = await makeSymbol(client, 'gone-sym', {
+        name: 'Gone Symbol',
+      })
 
       await client.query(`select app_public.delete_symbol_node($1)`, [nodeId])
 
@@ -250,11 +270,9 @@ describe('orphan tracking', () => {
 
   test('orphaned_documents surfaces a deleted template (from the audit log) and it restores without ever becoming publishable', () =>
     withPublisher(async (client) => {
-      const { documentId, nodeId } = await makeTemplate(
-        client,
-        'gone-tpl',
-        'Gone Template',
-      )
+      const { documentId, nodeId } = await makeTemplate(client, 'gone-tpl', {
+        name: 'Gone Template',
+      })
 
       await client.query(`select app_public.delete_template_node($1)`, [nodeId])
 
@@ -311,7 +329,7 @@ describe('add → mutate → delete (never published) folds final state onto ski
 
   test('symbol tree: skipped add payload reflects post-rename state', () =>
     withPublisher(async (client) => {
-      const { nodeId } = await makeSymbol(client, 'sym-v1', 'Sym V1')
+      const { nodeId } = await makeSymbol(client, 'sym-v1', { name: 'Sym V1' })
 
       await client.query(
         `update app_public.symbol_tree set name = 'Sym V2' where id = $1`,
@@ -410,7 +428,9 @@ describe('restore deleted tree items (never published)', () => {
 
   test('symbol: re-creates the symbol node and clears the orphan marker', () =>
     withPublisher(async (client) => {
-      const { documentId, nodeId } = await makeSymbol(client, 'sym', 'Sym')
+      const { documentId, nodeId } = await makeSymbol(client, 'sym', {
+        name: 'Sym',
+      })
 
       await client.query(`select app_public.delete_symbol_node($1)`, [nodeId])
       expect(await treeRow(client, 'symbol_tree', nodeId)).toBeNull()
@@ -426,7 +446,9 @@ describe('restore deleted tree items (never published)', () => {
 
   test('template: re-creates the node from its deletion audit entry', () =>
     withPublisher(async (client) => {
-      const { documentId, nodeId } = await makeTemplate(client, 'tmpl', 'Tmpl')
+      const { documentId, nodeId } = await makeTemplate(client, 'tmpl', {
+        name: 'Tmpl',
+      })
 
       await client.query(`select app_public.delete_template_node($1)`, [nodeId])
       expect(await treeRow(client, 'template_tree', nodeId)).toBeNull()
@@ -669,5 +691,398 @@ describe('restore into a variant when the original was deleted', () => {
           otherBaseline!.id,
         ]),
       ).rejects.toThrow(/does not belong/u)
+    }))
+})
+
+describe('restore with a missing parent (symbols and templates)', () => {
+  const missingParent = { code: '23503' }
+
+  test('symbol: errors when the original parent folder is gone', () =>
+    withPublisher(async (client) => {
+      const folder = await addTypedTreeFolder(
+        client,
+        'add_symbol_node',
+        'sym-section',
+      )
+      const { nodeId } = await makeSymbol(client, 'sym-child', {
+        parentId: folder,
+      })
+      await client.query(`select app_public.delete_symbol_node($1)`, [nodeId])
+      await client.query(`select app_public.delete_symbol_node($1)`, [folder])
+
+      await expect(
+        client.query(`select app_public.restore_deleted_symbol_node($1)`, [
+          nodeId,
+        ]),
+      ).rejects.toMatchObject(missingParent)
+    }))
+
+  test('symbol: restore_to_root re-homes the orphan at the top level', () =>
+    withPublisher(async (client) => {
+      const folder = await addTypedTreeFolder(
+        client,
+        'add_symbol_node',
+        'sym-section',
+      )
+      const { nodeId } = await makeSymbol(client, 'sym-child', {
+        parentId: folder,
+      })
+      await client.query(`select app_public.delete_symbol_node($1)`, [folder])
+
+      const { rows } = await client.query<{ parent_id: string | null }>(
+        `select parent_id from app_public.restore_deleted_symbol_node($1, null, null, true)`,
+        [nodeId],
+      )
+      expect(rows[0]!.parent_id).toBeNull()
+    }))
+
+  test('template: errors with the mapped foreign-key code when the parent is gone', () =>
+    withPublisher(async (client) => {
+      const folder = await addTypedTreeFolder(
+        client,
+        'add_template_node',
+        'tpl-section',
+      )
+      const { nodeId } = await makeTemplate(client, 'tpl-child', {
+        parentId: folder,
+      })
+      await client.query(`select app_public.delete_template_node($1)`, [nodeId])
+      await client.query(`select app_public.delete_template_node($1)`, [folder])
+
+      await expect(
+        client.query(`select app_public.restore_deleted_template_node($1)`, [
+          nodeId,
+        ]),
+      ).rejects.toMatchObject({
+        ...missingParent,
+        message: expect.stringMatching(
+          /no longer exists; pass a target parent/u,
+        ),
+      })
+    }))
+
+  test('template: restore_to_root and target parent re-home the orphan', () =>
+    withPublisher(async (client) => {
+      const folder = await addTypedTreeFolder(
+        client,
+        'add_template_node',
+        'tpl-section',
+      )
+      const first = await makeTemplate(client, 'tpl-a', { parentId: folder })
+      const second = await makeTemplate(client, 'tpl-b', { parentId: folder })
+      await client.query(`select app_public.delete_template_node($1)`, [folder])
+      const target = await addTypedTreeFolder(
+        client,
+        'add_template_node',
+        'tpl-target',
+      )
+
+      const { rows: atRoot } = await client.query<{ parent_id: string | null }>(
+        `select parent_id from app_public.restore_deleted_template_node($1, null, null, true)`,
+        [first.nodeId],
+      )
+      expect(atRoot[0]!.parent_id).toBeNull()
+
+      const { rows: inTarget } = await client.query<{
+        parent_id: string | null
+        slug_path: string
+      }>(
+        `select parent_id, slug_path from app_public.restore_deleted_template_node($1, $2)`,
+        [second.nodeId, target],
+      )
+      expect(inTarget[0]!.parent_id).toBe(target)
+      expect(inTarget[0]!.slug_path).toBe('tpl-target/tpl-b')
+    }))
+})
+
+describe('folder subtree restore', () => {
+  test('template: restores a deleted folder subtree as a unit without touching the publish queue', () =>
+    withPublisher(async (client) => {
+      const folder = await addTypedTreeFolder(
+        client,
+        'add_template_node',
+        'tpl-root',
+      )
+      const sub = await addTypedTreeFolder(
+        client,
+        'add_template_node',
+        'tpl-sub',
+        folder,
+      )
+      const first = await makeTemplate(client, 'tpl-1', {
+        parentId: sub,
+        orderIndex: 'a0',
+      })
+      const second = await makeTemplate(client, 'tpl-2', {
+        parentId: sub,
+        orderIndex: 'a1',
+      })
+      const drafts = await draftCount(client)
+
+      await client.query(`select app_public.delete_template_node($1)`, [folder])
+      expect(await getDeletedAt(client, first.documentId)).not.toBeNull()
+
+      await client.query(
+        `select app_public.restore_deleted_template_node($1)`,
+        [folder],
+      )
+
+      const ids = [folder, sub, first.nodeId, second.nodeId]
+      const { rows } = await client.query<{ id: string; order_index: string }>(
+        `select id, order_index from app_public.template_tree where id = any($1::uuid[])`,
+        [ids],
+      )
+      expect(rows).toHaveLength(4)
+      expect(rows.find((r) => r.id === second.nodeId)?.order_index).toBe('a1')
+      expect(await getDeletedAt(client, first.documentId)).toBeNull()
+      expect(await getDeletedAt(client, second.documentId)).toBeNull()
+
+      const { rows: ops } = await client.query(
+        `select id from app_public.publish_operation where target_id = any($1::uuid[])`,
+        [ids],
+      )
+      expect(ops).toHaveLength(0)
+      expect(await draftCount(client)).toBe(drafts)
+    }))
+
+  test('template: leaves a child deleted on its own earlier in the trash', () =>
+    withPublisher(async (client) => {
+      const folder = await addTypedTreeFolder(
+        client,
+        'add_template_node',
+        'tpl-keep',
+      )
+      const earlier = await makeTemplate(client, 'tpl-earlier', {
+        parentId: folder,
+      })
+      const together = await makeTemplate(client, 'tpl-together', {
+        parentId: folder,
+      })
+
+      await client.query(`select app_public.delete_template_node($1)`, [
+        earlier.nodeId,
+      ])
+      await withOwner(client, async () => {
+        await client.query(
+          `update app_public.audit_log set created_at = created_at - interval '1 day'
+           where entity_id = $1 and action = 'TEMPLATE_DELETED'`,
+          [earlier.nodeId],
+        )
+      })
+      await client.query(`select app_public.delete_template_node($1)`, [folder])
+
+      await client.query(
+        `select app_public.restore_deleted_template_node($1)`,
+        [folder],
+      )
+      expect(
+        await treeRow(client, 'template_tree', together.nodeId),
+      ).not.toBeNull()
+      expect(await treeRow(client, 'template_tree', earlier.nodeId)).toBeNull()
+      expect(await getDeletedAt(client, earlier.documentId)).not.toBeNull()
+      expect(await orphanRows(client, [earlier.nodeId])).toHaveLength(1)
+    }))
+
+  test('document: leaves a page deleted on its own earlier in the trash', () =>
+    withPublisher(async (client) => {
+      const folder = await addTreeFolder(client, null, 'Keep')
+      const earlier = await addTreeNode(client, folder.id, 'earlier')
+      const together = await addTreeNode(client, folder.id, 'together')
+
+      await deleteTreeNode(client, earlier.id)
+      await withOwner(client, async () => {
+        await client.query(
+          `update app_public.publish_operation
+           set updated_at = updated_at - interval '1 day', created_at = created_at - interval '1 day'
+           where target_id = $1`,
+          [earlier.id],
+        )
+      })
+      await deleteTreeNode(client, folder.id)
+
+      await client.query(`select app_public.restore_deleted_tree_node($1)`, [
+        folder.id,
+      ])
+      expect(await treeRow(client, 'document_tree', together.id)).not.toBeNull()
+      expect(await treeRow(client, 'document_tree', earlier.id)).toBeNull()
+    }))
+
+  test('document: a folder-name collision at the original level is reported', () =>
+    withPublisher(async (client) => {
+      const folder = await addTreeFolder(client, null, 'Blog')
+      await deleteTreeNode(client, folder.id)
+      await addTreeFolder(client, null, 'Blog')
+
+      await expect(
+        client.query(`select app_public.restore_deleted_tree_node($1)`, [
+          folder.id,
+        ]),
+      ).rejects.toMatchObject({
+        code: '23505',
+        constraint: 'document_tree_folder_name_unique_per_parent',
+      })
+    }))
+
+  test('document: new_name resolves a folder-name collision', () =>
+    withPublisher(async (client) => {
+      const folder = await addTreeFolder(client, null, 'Blog')
+      const child = await addTreeNode(client, folder.id, 'post')
+      await deleteTreeNode(client, folder.id)
+      await addTreeFolder(client, null, 'Blog')
+
+      const { rows } = await client.query<{ name: string }>(
+        `select name from app_public.restore_deleted_tree_node($1, null, null, false, 'Blog (restored)')`,
+        [folder.id],
+      )
+      expect(rows[0]!.name).toBe('Blog (restored)')
+      expect(await treeRow(client, 'document_tree', child.id)).not.toBeNull()
+    }))
+
+  test('symbol: restores a deleted folder subtree as a unit', () =>
+    withPublisher(async (client) => {
+      const folder = await addTypedTreeFolder(
+        client,
+        'add_symbol_node',
+        'sym-root',
+      )
+      const first = await makeSymbol(client, 'sym-1', { parentId: folder })
+      const second = await makeSymbol(client, 'sym-2', { parentId: folder })
+
+      await client.query(`select app_public.delete_symbol_node($1)`, [folder])
+      await client.query(`select app_public.restore_deleted_symbol_node($1)`, [
+        folder,
+      ])
+
+      for (const id of [folder, first.nodeId, second.nodeId]) {
+        expect(await treeRow(client, 'symbol_tree', id)).not.toBeNull()
+        const ops = await nodeOps(client, id)
+        expect(ops.find((o) => o.operation === 'add')?.status).toBe('pending')
+      }
+      expect(await getDeletedAt(client, first.documentId)).toBeNull()
+    }))
+})
+
+describe('orphaned_documents lists deleted folders', () => {
+  test('document folder appears as a folder row with its pages nested under it, and vanishes once restored', () =>
+    withPublisher(async (client) => {
+      const folder = await addTreeFolder(client, null, 'Section')
+      const child = await addTreeNode(client, folder.id, 'child')
+      await deleteTreeNode(client, folder.id)
+
+      const rows = await orphanRows(client, [folder.id, child.id])
+      const folderRow = rows.find((r) => r.node_id === folder.id)
+      const childRow = rows.find((r) => r.node_id === child.id)
+      expect(folderRow).toMatchObject({
+        node_type: 'folder',
+        document_id: null,
+        tree: 'document',
+        last_known_name: 'Section',
+        last_known_slug_path: null,
+        source_kind: 'add',
+      })
+      expect(folderRow!.deleted_at).not.toBeNull()
+      expect(childRow).toMatchObject({
+        node_type: 'document',
+        parent_node_id: folder.id,
+      })
+
+      await client.query(`select app_public.restore_deleted_tree_node($1)`, [
+        folder.id,
+      ])
+      expect(await orphanRows(client, [folder.id, child.id])).toHaveLength(0)
+    }))
+
+  test('published document folder carries was_published and restores', () =>
+    withPublisher(async (client) => {
+      const folder = await addTreeFolder(client, null, 'Live Section')
+      await addTreeNode(client, folder.id, 'live-child')
+      await applyPendingTreeOps(client)
+
+      await deleteTreeNode(client, folder.id)
+      await applyPendingTreeOps(client)
+
+      const [row] = await orphanRows(client, [folder.id])
+      expect(row).toMatchObject({
+        node_type: 'folder',
+        was_published: true,
+        source_kind: 'delete',
+      })
+
+      await client.query(`select app_public.restore_deleted_tree_node($1)`, [
+        folder.id,
+      ])
+      expect(await treeRow(client, 'document_tree', folder.id)).not.toBeNull()
+    }))
+
+  test('symbol and template folders are listed with their slug path', () =>
+    withPublisher(async (client) => {
+      const symbolFolder = await addTypedTreeFolder(
+        client,
+        'add_symbol_node',
+        'sym-f',
+      )
+      const templateRoot = await addTypedTreeFolder(
+        client,
+        'add_template_node',
+        'tpl-f',
+      )
+      const templateFolder = await addTypedTreeFolder(
+        client,
+        'add_template_node',
+        'tpl-g',
+        templateRoot,
+      )
+      await client.query(`select app_public.delete_symbol_node($1)`, [
+        symbolFolder,
+      ])
+      await client.query(`select app_public.delete_template_node($1)`, [
+        templateFolder,
+      ])
+
+      const rows = await orphanRows(client, [symbolFolder, templateFolder])
+      expect(rows.find((r) => r.node_id === symbolFolder)).toMatchObject({
+        tree: 'symbol',
+        node_type: 'folder',
+        last_known_slug_path: 'sym-f',
+      })
+      expect(rows.find((r) => r.node_id === templateFolder)).toMatchObject({
+        tree: 'template',
+        node_type: 'folder',
+        last_known_slug_path: 'tpl-f/tpl-g',
+        parent_node_id: templateRoot,
+        source_kind: 'delete',
+        deleted_by: 'pub-user',
+      })
+    }))
+
+  test('re-deleting a restored folder lists its latest parent', () =>
+    withPublisher(async (client) => {
+      const folder = await addTreeFolder(client, null, 'Moving')
+      await applyPendingTreeOps(client)
+      await deleteTreeNode(client, folder.id)
+      await client.query(`select app_public.restore_deleted_tree_node($1)`, [
+        folder.id,
+      ])
+      const target = await addTreeFolder(client, null, 'Target')
+      await moveTreeNode(client, folder.id, target.id)
+      await deleteTreeNode(client, folder.id)
+
+      const [row] = await orphanRows(client, [folder.id])
+      expect(row?.parent_node_id).toBe(target.id)
+    }))
+
+  test('the trees filter limits the listing', () =>
+    withPublisher(async (client) => {
+      const page = await makePage(client, 'filtered-page')
+      const symbol = await makeSymbol(client, 'filtered-symbol')
+      await deleteTreeNode(client, page.nodeId)
+      await client.query(`select app_public.delete_symbol_node($1)`, [
+        symbol.nodeId,
+      ])
+      const ids = [page.nodeId, symbol.nodeId]
+
+      expect(await orphanRows(client, ids)).toHaveLength(2)
+      const symbolsOnly = await orphanRows(client, ids, ['symbol'])
+      expect(symbolsOnly.map((r) => r.node_id)).toEqual([symbol.nodeId])
     }))
 })

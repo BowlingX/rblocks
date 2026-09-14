@@ -292,6 +292,16 @@ async function openTestTxn(): Promise<TestClient> {
   }
 }
 
+/** Runs `fn` as the database owner, then returns to the default test user. */
+export async function withOwner<T>(client: PoolClient, fn: () => Promise<T>) {
+  await becomeOwner(client)
+  try {
+    return await fn()
+  } finally {
+    await becomeUser(client)
+  }
+}
+
 export async function withRootDb<T>(
   fn: (client: PoolClient) => Promise<T>,
 ): Promise<T> {

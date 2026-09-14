@@ -1,65 +1,63 @@
-create or replace function app_public.orphaned_documents()
-returns setof app_public.orphaned_document
+drop function if exists app_public.orphaned_documents();
+
+create or replace function app_public.orphaned_documents(
+  p_trees app_public.tree_kind[] default null
+) returns setof app_public.orphaned_document
 language sql stable security definer as $$
+  with sources as (
+    select * from app_private.deleted_node_sources(p_trees)
+  )
   select * from (
-    select d.id, d.deleted_at, app_private.baseline_variant_id(d.id),
-           op.target_id,
-           coalesce(op.expected_prior_state->>'name', op.payload->>'name'),
-           coalesce((app_public.publish_operation_deleted_node(op)).slug_path, op.payload->>'slug'),
-           op.tree,
-           op.deleted_subtree_snapshot is not null,
-           op.operation::text,
-           op.id,
-           op.created_by,
-           coalesce(op.expected_prior_state->>'parent_id', op.payload->>'parent_id')::uuid
-    from app_public.document d
-    left join lateral (
-      select *
-      from app_public.publish_operation po
-      where (
-        (po.operation = 'delete' and po.expected_prior_state->>'document_id' = d.id::text)
-        or (po.operation = 'add' and po.payload->>'document_id' = d.id::text)
+    (
+    select distinct on (s.tree, coalesce(d.id, a.id, s.target_id))
+      d.id as document_id,
+      coalesce(d.deleted_at, a.deleted_at, s.deleted_at) as deleted_at,
+      app_private.baseline_variant_id(d.id) as baseline_variant_id,
+      s.target_id as node_id,
+      coalesce(nullif(s.src->>'name', ''), a.original_filename) as last_known_name,
+      s.slug_path as last_known_slug_path,
+      s.tree,
+      s.was_published,
+      s.operation as source_kind,
+      s.op_id as source_op_id,
+      s.created_by as deleted_by,
+      nullif(s.src->>'parent_id', '')::uuid as parent_node_id,
+      coalesce(s.src->>'node_type', s.tree::text) as node_type
+    from sources s
+    left join app_public.document d
+      on s.tree <> 'asset' and d.id = nullif(s.src->>'document_id', '')::uuid
+    left join app_public.asset a
+      on s.tree = 'asset' and a.id = nullif(s.src->>'asset_id', '')::uuid
+    where (
+        s.src->>'node_type' = 'folder'
+        or d.deleted_at is not null
+        or (a.deleted_at is not null and a.state = 'ready')
       )
-      order by (po.operation = 'delete') desc, po.created_at desc
-      limit 1
-    ) op on true
-    where d.deleted_at is not null
-      and app_public.has_permission('content_read')
-      and not exists (
-        select 1
-        from app_public.audit_log l
-        join app_public.audit_template_detail atd on atd.audit_id = l.id
-        where l.action = 'TEMPLATE_DELETED' and atd.document_id = d.id
+      and (
+        (s.tree = 'asset' and (select app_public.has_permission('asset_read')))
+        or (s.tree <> 'asset' and (select app_public.has_permission('content_read')))
       )
+    order by s.tree, coalesce(d.id, a.id, s.target_id), s.deleted_at desc, s.op_id desc
+    )
 
     union all
 
+    -- Soft-deleted with no recorded op (deleted outside a user session):
+    -- listed for visibility, but there is no node to restore.
     select d.id, d.deleted_at, app_private.baseline_variant_id(d.id),
-           tpl.entity_id,
-           tpl.name,
-           tpl.slug_path,
-           'template'::app_public.publish_tree_kind,
-           false,
-           'delete',
-           tpl.audit_id,
-           tpl.user_id,
-           tpl.parent_id
+      null, null, null, null, false, null, null, null, null, 'document'
     from app_public.document d
-    join lateral (
-      select l.id as audit_id, l.entity_id, l.user_id,
-             atd.name, atd.slug_path, atd.parent_id
-      from app_public.audit_log l
-      join app_public.audit_template_detail atd on atd.audit_id = l.id
-      where l.action = 'TEMPLATE_DELETED' and atd.document_id = d.id
-      order by l.created_at desc
-      limit 1
-    ) tpl on true
     where d.deleted_at is not null
-      and app_public.has_permission('content_read')
+      and (p_trees is null or 'document' = any(p_trees))
+      and (select app_public.has_permission('content_read'))
+      and not exists (
+        select 1 from sources s
+        where s.tree <> 'asset' and s.src->>'document_id' = d.id::text
+      )
   ) orphans
-  order by 6 nulls last, 1;
+  order by deleted_at desc nulls last, last_known_slug_path nulls last, node_id;
 $$;
 
-comment on function app_public.orphaned_documents() is 'Documents no longer referenced by any tree node, with their last-known identity. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Document/symbol orphans come from publish operations; template orphans (which never publish) from the deletion audit log.';
+comment on function app_public.orphaned_documents(app_public.tree_kind[]) is 'Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees.';
 
-grant execute on function app_public.orphaned_documents() to ":DB_ROLE_USER";
+grant execute on function app_public.orphaned_documents(app_public.tree_kind[]) to ":DB_ROLE_USER";

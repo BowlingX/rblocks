@@ -10,7 +10,7 @@ create type app_public.publish_op_kind as enum (
   'add', 'move', 'rename_slug', 'update_metadata', 'delete', 'publish_content', 'unpublish'
 );
 
-create type app_public.publish_tree_kind as enum ('document', 'symbol', 'template');
+create type app_public.publish_tree_kind as enum ('document', 'symbol');
 
 
 create table app_public.publish (
@@ -92,6 +92,9 @@ create index publish_operation_publish_idx
   on app_public.publish_operation (publish_id, status);
 create index publish_operation_target_idx
   on app_public.publish_operation (tree, target_id, status);
+create index publish_operation_restore_source_idx
+  on app_public.publish_operation (tree, target_id, publish_id desc, id desc)
+  where operation in ('add', 'delete');
 
 
 alter table app_public.publish enable row level security;

@@ -1,4 +1,6 @@
 export * from './operations.js'
+export { symbolTreeDescriptor } from './descriptor.js'
+export { getSymbolNodeIcon } from './node-icon.js'
 export { useCreateSymbol } from './use-create-symbol.js'
 export { useCreateSymbolFolder } from './use-create-symbol-folder.js'
 export { useSymbolTree } from './use-symbol-tree.js'

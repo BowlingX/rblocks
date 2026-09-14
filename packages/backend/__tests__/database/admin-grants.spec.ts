@@ -79,7 +79,7 @@ interface RoutineRow {
 
 /**
  * `granted` separates a deliberate grant from the execute Postgres hands to
- * public on every new routine, which `29-private-execute.sql` sweeps away.
+ * public on every new routine, which `30-private-execute.sql` sweeps away.
  */
 const ROUTINES = `select
      p.proname as name,

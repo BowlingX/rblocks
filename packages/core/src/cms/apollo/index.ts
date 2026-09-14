@@ -41,7 +41,11 @@ export function createCmsCache() {
       DocumentTree: ['DocumentFolder', 'PageNode'],
       SymbolTree: ['SymbolFolder', 'Symbol'],
       TemplateTree: ['TemplateFolder', 'Template'],
-      AuditLog: ['AuditPublishDetail', 'AuditTemplateDetail'],
+      AuditLog: [
+        'AuditPublishDetail',
+        'AuditTemplateDetail',
+        'AuditAssetDetail',
+      ],
       PublishOperation: [...PUBLISH_OP_VARIANTS],
       Asset: ['ImageAsset', 'VideoAsset', 'FileAsset'],
       AssetTree: ['AssetFolder', 'AssetNode'],
@@ -72,7 +76,10 @@ export function createCmsCache() {
       Publish: publishTypePolicy,
       Query: {
         fields: {
-          orphanedDocuments: { keyArgs: [], merge: mergeNodesConnection },
+          orphanedDocuments: {
+            keyArgs: ['pTrees'],
+            merge: mergeNodesConnection,
+          },
           assetFolderNodes: {
             keyArgs: ['pParentId', 'pSort', 'pDesc', 'pCategory'],
             merge: mergeNodesConnection,

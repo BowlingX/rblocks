@@ -155,6 +155,12 @@
       "value": "Invite user"
     }
   ],
+  "/AY03y": [
+    {
+      "type": 0,
+      "value": "Unique folder name"
+    }
+  ],
   "/GCoTA": [
     {
       "type": 0,
@@ -1871,6 +1877,12 @@
       "value": "name"
     }
   ],
+  "IXuOcz": [
+    {
+      "type": 0,
+      "value": "New name"
+    }
+  ],
   "IZFEUg": [
     {
       "type": 0,
@@ -2441,6 +2453,12 @@
     {
       "type": 0,
       "value": "You signed in as someone else"
+    }
+  ],
+  "OQE++n": [
+    {
+      "type": 0,
+      "value": "Enter a name."
     }
   ],
   "OR35RA": [
@@ -4765,6 +4783,12 @@
       "value": "Provider saved"
     }
   ],
+  "mwuTT3": [
+    {
+      "type": 0,
+      "value": "Choose a new name"
+    }
+  ],
   "n/Jdjy": [
     {
       "type": 0,
@@ -5459,6 +5483,12 @@
       "value": "Drag from the Components panel or the Tree"
     }
   ],
+  "ukQpDs": [
+    {
+      "type": 0,
+      "value": "Folder"
+    }
+  ],
   "ukTDby": [
     {
       "type": 0,
@@ -5499,12 +5529,6 @@
     {
       "type": 0,
       "value": "Welcome! Sign in to get started."
-    }
-  ],
-  "vLV/ZO": [
-    {
-      "type": 0,
-      "value": "Restoring a symbol whose parent was removed isn’t supported yet."
     }
   ],
   "vPe5fe": [

@@ -85,6 +85,7 @@ erDiagram
   publish |o..o| audit_publish_detail : "publish_id, no FK"
   audit_log ||--o| audit_publish_detail : "cascade"
   audit_log ||--o| audit_template_detail : "cascade"
+  audit_log ||--o| audit_asset_detail : "cascade"
 
   asset |o--o{ asset_tree : "cascade"
   asset ||--o| asset_upload : "cascade"

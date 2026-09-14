@@ -40,6 +40,28 @@ export type SlugConflictFormData = PropsOf<
   ReturnType<typeof buildSlugConflictDefinition>
 >
 
+export function buildNameConflictDefinition(intl: IntlShape) {
+  return defineComponent({
+    type: 'restoreNameConflict',
+    props: field.object({
+      name: field
+        .string({
+          label: intl.formatMessage(messages.nameLabel),
+          placeholder: intl.formatMessage(messages.namePlaceholder),
+        })
+        .min(1, { message: intl.formatMessage(messages.nameRequired) }),
+    }),
+  })
+}
+
+export function buildNameConflictSchemaProps(intl: IntlShape) {
+  return componentSchemaToFormSchemaProps(buildNameConflictDefinition(intl))
+}
+
+export type NameConflictFormData = PropsOf<
+  ReturnType<typeof buildNameConflictDefinition>
+>
+
 export function buildParentConflictDefinition(intl: IntlShape) {
   return defineComponent({
     type: 'restoreParentConflict',
