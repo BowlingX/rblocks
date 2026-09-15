@@ -77,11 +77,46 @@ function ActionCell({ row }: Cell) {
   )
 }
 
+interface TargetProps {
+  event: AuditEventRowFragment
+  label: string
+}
+
+function TargetName({ event, label }: TargetProps) {
+  const intl = useIntl()
+  const href = targetHref(event)
+  return (
+    <span className={inlineRow()} title={label}>
+      {treeNodeOf(event)?.nodeType === 'folder' ? (
+        <Folder
+          className={styles['kindIcon']}
+          aria-label={intl.formatMessage(messages.folder)}
+        />
+      ) : null}
+      <span className={truncate()}>
+        {href ? <a href={href}>{label}</a> : label}
+      </span>
+    </span>
+  )
+}
+
+function TargetDetail({ event, label }: TargetProps) {
+  const detail = targetDetailOf(event)
+  if (!detail || detail === label) return null
+  return (
+    <Text
+      variant={treeNodeOf(event) ? 'mono-secondary' : 'secondary'}
+      size="sm"
+      truncate
+    >
+      {detail}
+    </Text>
+  )
+}
+
 function TargetCell({ row }: Cell) {
   const intl = useIntl()
   const event = row.original
-  const label = event.name ?? event.targetId
-  if (!label) return null
   if (event.targetKind === 'publish' && !event.name) {
     return (
       <Text variant="secondary" size="sm">
@@ -89,31 +124,12 @@ function TargetCell({ row }: Cell) {
       </Text>
     )
   }
-  const href = targetHref(event)
-  const node = treeNodeOf(event)
-  const detail = targetDetailOf(event)
+  const label = event.name ?? event.targetId
+  if (!label) return null
   return (
     <span className={styles['target']}>
-      <span className={inlineRow()} title={label}>
-        {node?.nodeType === 'folder' ? (
-          <Folder
-            className={styles['kindIcon']}
-            aria-label={intl.formatMessage(messages.folder)}
-          />
-        ) : null}
-        <span className={truncate()}>
-          {href ? <a href={href}>{label}</a> : label}
-        </span>
-      </span>
-      {detail && detail !== label ? (
-        <Text
-          variant={node ? 'mono-secondary' : 'secondary'}
-          size="sm"
-          truncate
-        >
-          {detail}
-        </Text>
-      ) : null}
+      <TargetName event={event} label={label} />
+      <TargetDetail event={event} label={label} />
     </span>
   )
 }
