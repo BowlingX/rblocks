@@ -2,7 +2,7 @@
   .root {
     flex-direction: column;
     gap: var(--blocks-spacing-sm);
-    padding: var(--blocks-spacing-xl) var(--blocks-spacing-md);
+    padding: calc(2 * var(--blocks-spacing-lg)) var(--blocks-spacing-md);
   }
 
   .title {

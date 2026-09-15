@@ -6,7 +6,10 @@ import {
   sessionHandler,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
 
-import { adminHandlers } from '../__fixtures__/admin-story-mocks.js'
+import {
+  SAMPLE_PUBLISH_DETAIL,
+  adminHandlers,
+} from '../__fixtures__/admin-story-mocks.js'
 import {
   adminSectionDecorators,
   rowActionsButton,
@@ -97,6 +100,31 @@ export const PublishDiff = meta.story({
       },
       { timeout: 10_000 },
     )
+  },
+})
+
+/** A publish of tree edits only has nothing to diff. */
+export const PublishWithoutDiffs = meta.story({
+  beforeEach({ msw }) {
+    msw.use(
+      ...adminHandlers({
+        publishDetail: () => ({
+          ...SAMPLE_PUBLISH_DETAIL,
+          contentDiffsList: [],
+        }),
+      }),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const cell = await canvas.findByText('Autumn campaign')
+    await userEvent.click(rowActionsButton(cell.closest('tr')!))
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: 'Show changes' }),
+    )
+    const dialog = await body.findByRole('dialog', { name: 'Publish changes' })
+    await within(dialog).findByText('This publish carried no content changes.')
   },
 })
 

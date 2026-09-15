@@ -82,6 +82,13 @@ function TargetCell({ row }: Cell) {
   const event = row.original
   const label = event.name ?? event.targetId
   if (!label) return null
+  if (event.targetKind === 'publish' && !event.name) {
+    return (
+      <Text variant="secondary" size="sm">
+        {intl.formatMessage(messages.detailNoComment)}
+      </Text>
+    )
+  }
   const href = targetHref(event)
   const node = treeNodeOf(event)
   const detail = targetDetailOf(event)

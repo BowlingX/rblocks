@@ -105,6 +105,9 @@ create index publish_operation_author_idx
 create index publish_operation_target_text_idx
   on app_public.publish_operation ((target_id::text))
   where status <> 'failed';
+create index publish_operation_deleted_document_idx
+  on app_public.publish_operation ((expected_prior_state->>'document_id'), publish_id desc, id desc)
+  where operation = 'delete';
 create index publish_operation_restore_source_idx
   on app_public.publish_operation (tree, target_id, publish_id desc, id desc)
   where operation in ('add', 'delete');

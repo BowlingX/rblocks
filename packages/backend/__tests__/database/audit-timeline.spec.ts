@@ -362,6 +362,15 @@ describe('audit timeline', () => {
           target_id: nodeId,
           document_id: symbolId,
         })
+
+        const published = await readEvents(
+          client,
+          `target_kind = 'symbol' and action = 'published' and document_id = $1`,
+          [symbolId],
+        )
+        expect(published.map((e) => [e.name, e.node_id])).toEqual([
+          ['Header', nodeId],
+        ])
       }))
 
     test('a page created in the draft is an event before it is published', () =>

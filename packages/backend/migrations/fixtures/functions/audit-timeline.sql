@@ -184,9 +184,12 @@ left join lateral (
          s.op_target_id, null, null, s.id, null, null, null, null, jsonb_build_object('draft', true)
   where s.source = 'cancel'
   union all
-  select apd.audit_id, s.op_target_id::text, coalesce(nullif(n.name, ''), n.slug), n.slug_path, n.node_type,
+  select apd.audit_id, s.op_target_id::text,
+         coalesce(nullif(n.name, ''), n.slug, nullif(dn.state->>'name', ''), dn.state->>'slug'),
+         coalesce(n.slug_path, dn.state->>'slug_path', dn.state->>'slug'),
+         coalesce(n.node_type, dn.state->>'node_type'),
          coalesce(v.document_id, h.document_id, n.document_id),
-         n.id, s.op_target_id, null, s.id, h.id, null, null, null,
+         coalesce(n.id, dn.target_id), s.op_target_id, null, s.id, h.id, null, null, null,
          jsonb_build_object('draftedAt', s.drafted_at)
   from (select 1) x
   left join app_public.audit_publish_detail apd on apd.publish_id = s.publish_id
@@ -204,6 +207,14 @@ left join lateral (
     where h.publish_id = s.publish_id and h.variant_id = s.op_target_id
     order by h.created_at desc, h.id desc limit 1
   ) h on true
+  -- A deleted node keeps its last state in the trash.
+  left join lateral (
+    select po.target_id, coalesce(po.deleted_subtree_snapshot->0->'tree_row', po.expected_prior_state) as state
+    from app_public.publish_operation po
+    where n.id is null and po.operation = 'delete' and po.status = 'applied'
+      and po.expected_prior_state->>'document_id' = v.document_id::text
+    order by po.publish_id desc, po.id desc limit 1
+  ) dn on true
   where s.source = 'content'
 ) d on true
 -- Arm predicates live here, pushed down by the planner, so the union stays a
