@@ -2,9 +2,10 @@ import type { Hono } from 'hono'
 
 import { isUuid } from '@rblocks/core/utils/uuid'
 
+import type { WithAppPgClient } from '#pg/with-app-pg-client.js'
+
 import { getStorage, isStorageConfigured } from '#lib/storage/index.js'
 import { servicePgSettings } from '#pg/pg-settings.js'
-import { withAppPgClient } from '#pg/with-app-pg-client.js'
 
 interface AssetDownloadInfo {
   storage_key: string
@@ -40,6 +41,7 @@ function resolveRange(
 }
 
 async function fetchDownloadInfo(
+  withAppPgClient: WithAppPgClient,
   id: string,
 ): Promise<AssetDownloadInfo | null> {
   const { rows } = await withAppPgClient(servicePgSettings(), (client) =>
@@ -105,13 +107,16 @@ function streamResponse(
   return new Response(body, { status: 200, headers })
 }
 
-export function registerAssetDownloadRoute(app: Hono) {
+export function registerAssetDownloadRoute(
+  app: Hono,
+  withAppPgClient: WithAppPgClient,
+) {
   app.get('/api/assets/:id/download', async (c) => {
     const id = c.req.param('id')
     if (!isUuid(id)) return c.text('Bad Request', 400)
     if (!isStorageConfigured()) return c.text('Not Found', 404)
 
-    const info = await fetchDownloadInfo(id)
+    const info = await fetchDownloadInfo(withAppPgClient, id)
     if (!info) return c.text('Not Found', 404)
 
     const notModified = notModifiedResponse(c.req.header('if-none-match'), info)

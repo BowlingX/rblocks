@@ -2,11 +2,12 @@ import type { Task } from 'graphile-worker'
 
 import { createPageDocument } from '@rblocks/core/cms'
 
+import type { Collaboration } from '#hocuspocus/instance.js'
+
 import {
   type CollabActor,
   collabContextFromActor,
 } from '#hocuspocus/context.js'
-import { hocuspocus } from '#hocuspocus/instance.js'
 
 type Helpers = Parameters<Task<'cleanupSymbolReferences'>>[1]
 
@@ -31,6 +32,7 @@ async function findEmbeddingVariantIds(helpers: Helpers, symbolId: string) {
 }
 
 async function stripSymbolFromVariant(
+  hocuspocus: Collaboration,
   variantId: string,
   symbolId: string,
   actor: CollabActor,
@@ -54,30 +56,31 @@ async function stripSymbolFromVariant(
  * pages. Skips if the symbol was restored before the job ran, and never touches
  * variants whose own document is in Trash.
  */
-export const cleanupSymbolReferences: Task<'cleanupSymbolReferences'> = async (
-  payload,
-  helpers,
-) => {
-  const { symbolId, actor } = payload
+export function createCleanupSymbolReferences(
+  hocuspocus: Collaboration,
+): Task<'cleanupSymbolReferences'> {
+  return async (payload, helpers) => {
+    const { symbolId, actor } = payload
 
-  if (!(await symbolStillDeleted(helpers, symbolId))) return
+    if (!(await symbolStillDeleted(helpers, symbolId))) return
 
-  const failures: string[] = []
-  for (const variantId of await findEmbeddingVariantIds(helpers, symbolId)) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop
-      await stripSymbolFromVariant(variantId, symbolId, actor)
-    } catch (err) {
-      helpers.logger.error(
-        `cleanupSymbolReferences: failed to strip symbol ${symbolId} from variant ${variantId}: ${String(err)}`,
-      )
-      failures.push(variantId)
+    const failures: string[] = []
+    for (const variantId of await findEmbeddingVariantIds(helpers, symbolId)) {
+      try {
+        // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop
+        await stripSymbolFromVariant(hocuspocus, variantId, symbolId, actor)
+      } catch (err) {
+        helpers.logger.error(
+          `cleanupSymbolReferences: failed to strip symbol ${symbolId} from variant ${variantId}: ${String(err)}`,
+        )
+        failures.push(variantId)
+      }
     }
-  }
 
-  if (failures.length > 0) {
-    throw new Error(
-      `cleanupSymbolReferences: ${failures.length} variant(s) failed for symbol ${symbolId}`,
-    )
+    if (failures.length > 0) {
+      throw new Error(
+        `cleanupSymbolReferences: ${failures.length} variant(s) failed for symbol ${symbolId}`,
+      )
+    }
   }
 }

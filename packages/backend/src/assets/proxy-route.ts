@@ -4,14 +4,12 @@ import { parseImgproxyOptions } from '@rblocks/core/cms/assets'
 import { type AuthzErrorKind, classifyAuthzPgError } from '@rblocks/core/errors'
 import { isUuid } from '@rblocks/core/utils/uuid'
 
-import type { auth } from '#lib/auth.js'
+import type { AuthApi } from '#lib/auth.js'
+import type { WithAppPgClient } from '#pg/with-app-pg-client.js'
 
 import { buildImgproxyUrl, isImgproxyConfigured } from '#lib/assets/imgproxy.js'
 import { isStorageConfigured } from '#lib/storage/index.js'
 import { sessionPgSettings } from '#pg/pg-settings.js'
-import { withAppPgClient } from '#pg/with-app-pg-client.js'
-
-type AuthApi = (typeof auth)['api']
 
 interface ProxyAuth {
   api: Pick<AuthApi, 'getSession'>
@@ -28,6 +26,7 @@ const PROXY_CACHE_CONTROL = 'private, max-age=3600'
 
 async function fetchRenderInfo(
   proxyAuth: ProxyAuth,
+  withAppPgClient: WithAppPgClient,
   headers: Headers,
   id: string,
 ): Promise<RenderLookup> {
@@ -83,7 +82,11 @@ async function relayImgproxy(
   return new Response(upstream.body, { status: 200, headers })
 }
 
-export function registerAssetProxyRoute(app: Hono, proxyAuth: ProxyAuth) {
+export function registerAssetProxyRoute(
+  app: Hono,
+  proxyAuth: ProxyAuth,
+  withAppPgClient: WithAppPgClient,
+) {
   const handleProxy = async (c: Context) => {
     const id = c.req.param('id') ?? ''
     if (!isUuid(id)) return c.text('Bad Request', 400)
@@ -93,7 +96,12 @@ export function registerAssetProxyRoute(app: Hono, proxyAuth: ProxyAuth) {
       return c.text('Not Found', 404)
     }
 
-    const lookup = await fetchRenderInfo(proxyAuth, c.req.raw.headers, id)
+    const lookup = await fetchRenderInfo(
+      proxyAuth,
+      withAppPgClient,
+      c.req.raw.headers,
+      id,
+    )
     if (lookup === 'unauthenticated') return c.text('Unauthorized', 401)
     if (lookup === 'forbidden') return c.text('Forbidden', 403)
     if (lookup === 'not_found') return c.text('Not Found', 404)

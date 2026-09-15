@@ -3,11 +3,12 @@ import type { Task } from 'graphile-worker'
 import { createPageDocument, restorePageContent } from '@rblocks/core/cms'
 import * as Y from 'yjs'
 
+import type { Collaboration } from '#hocuspocus/instance.js'
+
 import {
   type CollabActor,
   collabContextFromActor,
 } from '#hocuspocus/context.js'
-import { hocuspocus } from '#hocuspocus/instance.js'
 
 type Helpers = Parameters<Task<'forceReloadRoom'>>[1]
 
@@ -22,6 +23,7 @@ async function findDeletedSymbolIds(helpers: Helpers, symbolIds: string[]) {
 }
 
 async function applyRestoredContent(
+  hocuspocus: Collaboration,
   variantId: string,
   data: Buffer,
   actor: CollabActor,
@@ -52,21 +54,24 @@ async function applyRestoredContent(
   }
 }
 
-export const forceReloadRoom: Task<'forceReloadRoom'> = async (
-  payload,
-  helpers,
-) => {
-  const { variantId, documentId, historyId, actor } = payload
+export function createForceReloadRoom(
+  hocuspocus: Collaboration,
+): Task<'forceReloadRoom'> {
+  return async (payload, helpers) => {
+    const { variantId, documentId, historyId, actor } = payload
 
-  const { rows } = await helpers.query<{ data: Buffer | null }>(
-    'select data from app_public.document_publish_history where id = $1',
-    [historyId],
-  )
-  const data = rows[0]?.data
-  if (data) await applyRestoredContent(variantId, data, actor, helpers)
+    const { rows } = await helpers.query<{ data: Buffer | null }>(
+      'select data from app_public.document_publish_history where id = $1',
+      [historyId],
+    )
+    const data = rows[0]?.data
+    if (data) {
+      await applyRestoredContent(hocuspocus, variantId, data, actor, helpers)
+    }
 
-  await helpers.query('select pg_notify($1, $2)', [
-    `content_restored:doc:${documentId}`,
-    JSON.stringify({ event: 'restored', id: variantId }),
-  ])
+    await helpers.query('select pg_notify($1, $2)', [
+      `content_restored:doc:${documentId}`,
+      JSON.stringify({ event: 'restored', id: variantId }),
+    ])
+  }
 }

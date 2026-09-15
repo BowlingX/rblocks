@@ -94,7 +94,7 @@ describe('collaboration bearer auth', () => {
   }, 30_000)
 
   afterEach(async () => {
-    await resetCollaboration()
+    await resetCollaboration(server.hocuspocus)
   })
 
   test('a delegated bearer token opens a room and its write persists', async () => {
@@ -115,8 +115,14 @@ describe('collaboration bearer auth', () => {
     expect(await docValue(client.doc, 'structure', 'marker')).toBe('seeded')
 
     client.doc.getMap('structure').set('bearer', 'wrote')
-    await untilServerDocValue(variantId, 'structure', 'bearer', 'wrote')
-    await resetCollaboration()
+    await untilServerDocValue(
+      server.hocuspocus,
+      variantId,
+      'structure',
+      'bearer',
+      'wrote',
+    )
+    await resetCollaboration(server.hocuspocus)
 
     expect(markerOf(await readVariantData(variantId), 'bearer')).toBe('wrote')
   })
@@ -150,10 +156,18 @@ describe('collaboration bearer auth', () => {
     })
     await providerEvent(sentinel.provider, 'synced')
     sentinel.doc.getMap('structure').set('sentinel', 'landed')
-    await untilServerDocValue(variantId, 'structure', 'sentinel', 'landed')
+    await untilServerDocValue(
+      server.hocuspocus,
+      variantId,
+      'structure',
+      'sentinel',
+      'landed',
+    )
 
-    expect(serverDocValue(variantId, 'structure', 'reader')).toBeUndefined()
-    await resetCollaboration()
+    expect(
+      serverDocValue(server.hocuspocus, variantId, 'structure', 'reader'),
+    ).toBeUndefined()
+    await resetCollaboration(server.hocuspocus)
 
     expect(markerOf(await readVariantData(variantId), 'reader')).toBeUndefined()
     expect(markerOf(await readVariantData(variantId), 'sentinel')).toBe(

@@ -1,4 +1,4 @@
-import type { PoolClient } from 'pg'
+import type { Pool, PoolClient } from 'pg'
 
 import { Database } from '@hocuspocus/extension-database'
 
@@ -9,14 +9,15 @@ import { serializeFromBinary } from '#lib/serialize.js'
 
 import type { CollabContext } from './context.js'
 
-import { pool } from '../pg/pool.js'
-
 interface UserTxn extends AsyncDisposable {
   client: PoolClient
   commit(): Promise<void>
 }
 
-async function openUserTxn(context: CollabContext): Promise<UserTxn> {
+async function openUserTxn(
+  pool: Pool,
+  context: CollabContext,
+): Promise<UserTxn> {
   const client = await pool.connect()
   try {
     await client.query('begin')
@@ -61,20 +62,22 @@ async function openUserTxn(context: CollabContext): Promise<UserTxn> {
 }
 
 async function withUser<T>(
+  pool: Pool,
   context: CollabContext,
   callback: (client: PoolClient) => Promise<T>,
 ) {
-  await using txn = await openUserTxn(context)
+  await using txn = await openUserTxn(pool, context)
   const result = await callback(txn.client)
   await txn.commit()
   return result
 }
 
 async function fetchDocumentState(
+  pool: Pool,
   variantId: string,
   context: CollabContext,
 ): Promise<Buffer> {
-  const result = await withUser(context, async (client) => {
+  const result = await withUser(pool, context, async (client) => {
     return await client.query(
       `select data from app_public.document_variant where id = $1`,
       [variantId],
@@ -118,13 +121,14 @@ function trySerialize(
 }
 
 export async function storeDocumentState(
+  pool: Pool,
   variantId: string,
   state: Buffer,
   context: CollabContext,
 ): Promise<void> {
   const snapshot = trySerialize(state, variantId)
 
-  const result = await withUser(context, (client) => {
+  const result = await withUser(pool, context, (client) => {
     if (snapshot) {
       return client.query(
         `update app_public.document_variant
@@ -169,10 +173,17 @@ export async function storeDocumentState(
   }
 }
 
-export const databaseExtension = new Database({
-  fetch: ({ documentName, context }) =>
-    fetchDocumentState(documentName, context),
-  store: async ({ documentName, state, lastContext }) => {
-    await storeDocumentState(documentName, Buffer.from(state), lastContext)
-  },
-})
+export function createDatabaseExtension(pool: Pool) {
+  return new Database({
+    fetch: ({ documentName, context }) =>
+      fetchDocumentState(pool, documentName, context),
+    store: async ({ documentName, state, lastContext }) => {
+      await storeDocumentState(
+        pool,
+        documentName,
+        Buffer.from(state),
+        lastContext,
+      )
+    },
+  })
+}

@@ -1,6 +1,5 @@
 import { serve, upgradeWebSocket } from '@hono/node-server'
 import { Hono } from 'hono'
-import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:https'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -8,25 +7,43 @@ import { WebSocketServer } from 'ws'
 
 import { createApp } from './app.js'
 import { config } from './config.js'
-import { destroyCollaboration } from './hocuspocus/instance.js'
+import {
+  createCollaboration,
+  destroyCollaboration,
+} from './hocuspocus/instance.js'
 import { registerCollaborationRoute } from './hocuspocus/route.js'
 import { shutdownExiftool } from './lib/assets/metadata/exiftool.js'
-import { auth } from './lib/auth.js'
-import { pgl, releaseDatabase } from './pg/pgl.js'
+import { createAuth } from './lib/auth.js'
+import { closeListener } from './lib/close-listener.js'
+import { createPgl, releaseDatabase } from './pg/pgl.js'
+import { authPool, pool } from './pg/pool.js'
 import { RBLOCKS_VERSION } from './version.js'
 import { startWorker } from './worker/run.js'
 import { registerWorkerAddJob, releaseWorkerUtils } from './worker/utils.js'
 
+const resources = new AsyncDisposableStack()
+const auth = createAuth(authPool)
+await auth.$context
+const pgl = resources.adopt(createPgl(auth), releaseDatabase)
+const hocuspocus = resources.adopt(
+  createCollaboration(pool),
+  destroyCollaboration,
+)
+
 const app = new Hono()
 const wss = new WebSocketServer({ noServer: true })
 
-registerCollaborationRoute(app, upgradeWebSocket)
+registerCollaborationRoute(app, upgradeWebSocket, { auth, pool, hocuspocus })
 
-const { ready } = createApp(app, pgl, auth, upgradeWebSocket)
-
+const { ready } = createApp(app, { pgl, auth, pool, upgradeWebSocket })
 await ready
 
-const runner = await startWorker(config.OWNER_DATABASE_URL)
+resources.defer(shutdownExiftool)
+resources.defer(releaseWorkerUtils)
+const runner = resources.adopt(
+  await startWorker(config.OWNER_DATABASE_URL, hocuspocus),
+  (worker) => worker.stop(),
+)
 registerWorkerAddJob(runner.addJob)
 
 async function httpsOptions() {
@@ -42,29 +59,20 @@ async function httpsOptions() {
 const https = await httpsOptions()
 const options = { fetch: app.fetch, port: 9005, websocket: { server: wss } }
 
-const server = serve(https ? { ...options, ...https } : options, (info) => {
-  const scheme = https ? 'https' : 'http'
-  console.log(
-    `rblocks ${RBLOCKS_VERSION} listening on ${scheme}://[${info.address}]:${info.port}`,
-  )
-})
+resources.adopt(
+  serve(https ? { ...options, ...https } : options, (info) => {
+    const scheme = https ? 'https' : 'http'
+    console.log(
+      `rblocks ${RBLOCKS_VERSION} listening on ${scheme}://[${info.address}]:${info.port}`,
+    )
+  }),
+  (listener) => closeListener(listener, wss),
+)
 
 let shutdownPromise: Promise<void> | undefined
 
 function shutdown() {
-  shutdownPromise ??= (async () => {
-    const closed = once(server, 'close')
-    server.close()
-    await destroyCollaboration()
-    await runner.stop()
-    await releaseWorkerUtils()
-    await shutdownExiftool()
-    for (const client of wss.clients) client.terminate()
-    if ('closeAllConnections' in server) server.closeAllConnections()
-    await closed
-    await releaseDatabase()
-  })()
-  return shutdownPromise
+  return (shutdownPromise ??= resources.disposeAsync())
 }
 
 const shutdownSignals = [

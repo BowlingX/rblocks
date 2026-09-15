@@ -1,10 +1,10 @@
-import type { auth } from '../auth.js'
+import type { Auth } from '../auth.js'
 import type { RoleName } from '../permissions.js'
 
-type BaseContext = Awaited<(typeof auth)['$context']>
+type BaseContext = Awaited<Auth['$context']>
 
 export interface AppAuth {
-  api: Pick<(typeof auth)['api'], 'createUser'>
+  api: Pick<Auth['api'], 'createUser'>
   $context: Promise<{
     internalAdapter: Pick<
       BaseContext['internalAdapter'],

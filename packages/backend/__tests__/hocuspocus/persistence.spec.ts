@@ -139,7 +139,7 @@ describe('storeDocumentState', () => {
     )
 
     await expect(
-      storeDocumentState(variantId, binary, context),
+      storeDocumentState(getDbPool(), variantId, binary, context),
     ).rejects.toThrow(/not found/u)
   })
 
@@ -161,7 +161,7 @@ describe('storeDocumentState', () => {
     // when applyUpdate hits malformed varints.
     const garbage = Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff])
 
-    await storeDocumentState(variantId, garbage, context)
+    await storeDocumentState(getDbPool(), variantId, garbage, context)
 
     const { rows: after } = await owner.client.query<{
       data: Buffer

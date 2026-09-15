@@ -1,6 +1,6 @@
 import type { Pool } from 'pg'
 
-import type { auth } from '../lib/auth.js'
+import type { AuthApi } from '../lib/auth.js'
 import type { CollabContext } from './context.js'
 
 import { DEFAULT_ROLE } from '../lib/permissions.js'
@@ -8,8 +8,6 @@ import {
   resolveBearerIdentity,
   verifiedBearerClaims,
 } from '../pg/pg-settings.js'
-
-type AuthApi = (typeof auth)['api']
 
 export interface CollabAuthDeps {
   auth: { api: Pick<AuthApi, 'getSession' | 'getJwks'> }

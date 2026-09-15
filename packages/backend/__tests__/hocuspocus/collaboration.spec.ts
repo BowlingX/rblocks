@@ -59,7 +59,7 @@ describe('collaboration rooms', () => {
   }, 30_000)
 
   afterEach(async () => {
-    await resetCollaboration()
+    await resetCollaboration(server.hocuspocus)
   })
 
   test('refuses a room whose name is not an existing document variant instead of syncing it empty', async () => {
@@ -85,7 +85,7 @@ describe('collaboration rooms', () => {
     ])
 
     expect(outcome).toBe('refused')
-    await untilDocumentsCount(0)
+    await untilDocumentsCount(server.hocuspocus, 0)
   })
 
   test('serves a freshly created symbol room with its seeded content', async () => {
@@ -122,7 +122,7 @@ describe('collaboration rooms', () => {
     docIds.push(docId)
 
     const gate = blockableUnload()
-    using _extension = withCollabExtension(gate.extension)
+    using _extension = withCollabExtension(server.hocuspocus, gate.extension)
     try {
       await using a = await openCollabClient({
         port: server.port,

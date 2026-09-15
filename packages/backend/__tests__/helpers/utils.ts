@@ -1,62 +1,31 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
+import type { PoolClient } from 'pg'
 
-import { Hono } from 'hono'
 import { randomUUID } from 'node:crypto'
-import { Pool, type PoolClient } from 'pg'
-import { postgraphile } from 'postgraphile'
 import { print } from 'postgraphile/graphql'
-import { afterAll, beforeAll, expect } from 'vitest'
+import { beforeAll, expect } from 'vitest'
 
-import { createApp } from '#app.js'
 import { config } from '#config.js'
 import { permissionsForRole } from '#lib/permissions.js'
-import { createPreset } from '#pg/graphile-config.js'
 
 import {
   bearerHeaders,
   createTestOAuthClient,
   fetchClientCredentialsToken,
 } from './oauth.js'
-import { releasePostgraphile, settle } from './teardown.js'
-import { createTestAuth, getCtx, peekCtx, setCtx } from './test-context.js'
+import { createTestRuntime, getCtx, setCtx } from './test-context.js'
 
 const DB_ROLE_ANON = config.DB_ROLE_ANON
 const DB_ROLE_USER = config.DB_ROLE_USER
 
 export function setup() {
   beforeAll(async () => {
-    const pool = getDbPool()
-    const authPool = new Pool({
-      connectionString: config.DATABASE_URL,
-      options: '-c search_path=app_auth',
-      max: 3,
-    })
-    const auth = createTestAuth(authPool)
-    const preset = createPreset(pool, auth, authPool)
-    const pgl = postgraphile(preset)
-
-    const app = new Hono()
-    const { ready } = createApp(app, pgl, auth)
-    await ready
-
-    const { test: testHelpers } = await auth.$context
-    setCtx({ pool, authPool, auth, testHelpers, app, pgl })
-  })
-
-  afterAll(async () => {
-    const current = peekCtx()
-    if (!current) return
-    try {
-      await releasePostgraphile(current.pgl)
-    } finally {
+    await using stack = new AsyncDisposableStack()
+    setCtx(await createTestRuntime(stack, { pool: getDbPool() }))
+    const owned = stack.move()
+    return async () => {
       setCtx(null)
-      const { pool: singletonPool, authPool: singletonAuthPool } =
-        await import('#pg/pool.js')
-      await Promise.all([
-        settle('auth pool end', () => current.authPool.end()),
-        settle('singleton app pool end', () => singletonPool.end()),
-        settle('singleton auth pool end', () => singletonAuthPool.end()),
-      ])
+      await owned.disposeAsync()
     }
   })
 }

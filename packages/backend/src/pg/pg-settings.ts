@@ -4,7 +4,7 @@ import type { Pool } from 'pg'
 
 import { verifyJwsAccessToken } from 'better-auth/oauth2'
 
-import type { auth } from '../lib/auth.js'
+import type { AuthApi } from '../lib/auth.js'
 import type { RoleName } from '../lib/permissions.js'
 import type { AppPgSettings } from './types.js'
 
@@ -30,8 +30,6 @@ export const SECOND_FACTOR_REQUIRED_MESSAGE =
   'This account must enrol a second factor before its access tokens can be used'
 
 export type BasePgSettings = AppPgSettings | null | undefined
-
-type AuthApi = (typeof auth)['api']
 
 function extractBearerToken(headers: Headers) {
   const value = headers.get('authorization')

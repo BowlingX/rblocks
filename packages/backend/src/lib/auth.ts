@@ -21,7 +21,6 @@ import {
   withAuthAction,
 } from '../emails/auth-action.js'
 import { enqueueSendEmail } from '../emails/enqueue.js'
-import { authPool } from '../pg/pool.js'
 import { type AppUser, userAdditionalFields } from './auth-fields.js'
 import { createBeforeHook, createDatabaseHooks } from './auth-hooks.js'
 import { secondFactorState } from './auth-settings.js'
@@ -243,12 +242,13 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
   })
 }
 
-export const auth = createAuth(authPool)
+export type Auth = ReturnType<typeof createAuth>
+export type AuthApi = Auth['api']
 
-type AuthContext = Awaited<(typeof auth)['$context']>
+type AuthContext = Awaited<Auth['$context']>
 
 /** The slice of the auth instance that request handlers and GraphQL plugins need. */
 export interface AppAuthInstance {
-  api: Pick<(typeof auth)['api'], 'getSession' | 'getJwks' | 'createUser'>
+  api: Pick<AuthApi, 'getSession' | 'getJwks' | 'createUser'>
   $context: Promise<Pick<AuthContext, 'internalAdapter'>>
 }

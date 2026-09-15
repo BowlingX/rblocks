@@ -1,6 +1,7 @@
 import type { HttpBindings } from '@hono/node-server'
 import type { Hono } from 'hono'
 import type { UpgradeWebSocket } from 'hono/ws'
+import type { Pool } from 'pg'
 import type { PostGraphileInstance } from 'postgraphile'
 
 import {
@@ -8,17 +9,16 @@ import {
   oauthProviderOpenIdConfigMetadata,
 } from '@better-auth/oauth-provider'
 import { cors } from 'hono/cors'
+import { makePgAdaptorWithPgClient } from 'postgraphile/adaptors/pg'
 import { grafserv } from 'postgraphile/grafserv/hono/v4'
 
-import type { auth } from './lib/auth.js'
+import type { Auth, AuthApi } from './lib/auth.js'
 
 import { registerAssetDownloadRoute } from './assets/download-route.js'
 import { registerAssetProxyRoute } from './assets/proxy-route.js'
 import { config } from './config.js'
 import { withClientIp } from './lib/client-ip.js'
 import { RBLOCKS_VERSION } from './version.js'
-
-type AuthApi = (typeof auth)['api']
 
 // Token-authenticated endpoints of the OAuth flow: no cookie is ever read, so
 // the Origin carries no authority and browser MCP clients from origins we
@@ -37,16 +37,21 @@ const peerAddress = (env: unknown) =>
   (env as Partial<HttpBindings> | undefined)?.incoming?.socket.remoteAddress
 
 interface AuthInstance {
-  handler: (typeof auth)['handler']
+  handler: Auth['handler']
   api: Pick<AuthApi, 'getSession'> &
     Partial<Pick<AuthApi, 'getOAuthServerConfig' | 'getOpenIdConfig'>>
 }
 
+export interface AppDeps {
+  pgl: PostGraphileInstance
+  auth: AuthInstance
+  pool: Pool
+  upgradeWebSocket?: UpgradeWebSocket
+}
+
 export function createApp(
   app: Hono,
-  pgl: PostGraphileInstance,
-  auth: AuthInstance,
-  upgradeWebSocket?: UpgradeWebSocket,
+  { pgl, auth, pool, upgradeWebSocket }: AppDeps,
 ) {
   app.get('/healthz', (c) => c.json({ status: 'ok', version: RBLOCKS_VERSION }))
 
@@ -88,8 +93,9 @@ export function createApp(
     ),
   )
 
-  registerAssetDownloadRoute(app)
-  registerAssetProxyRoute(app, auth)
+  const withAppPgClient = makePgAdaptorWithPgClient(pool)
+  registerAssetDownloadRoute(app, withAppPgClient)
+  registerAssetProxyRoute(app, auth, withAppPgClient)
 
   const serv = pgl.createServ((servConfig) => {
     if (!upgradeWebSocket) {

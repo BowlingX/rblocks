@@ -1,11 +1,13 @@
 import { run, type Runner, WorkerPreset } from 'graphile-worker'
 
+import type { Collaboration } from '../hocuspocus/instance.js'
+
 import { config } from '../config.js'
 import { applyPublish } from './tasks/apply-publish.js'
 import { classifyAsset } from './tasks/classify-asset.js'
-import { cleanupSymbolReferences } from './tasks/cleanup-symbol-references.js'
+import { createCleanupSymbolReferences } from './tasks/cleanup-symbol-references.js'
 import { deleteAssetObjects } from './tasks/delete-asset-objects.js'
-import { forceReloadRoom } from './tasks/force-reload-room.js'
+import { createForceReloadRoom } from './tasks/force-reload-room.js'
 import { processAsset } from './tasks/process-asset.js'
 import { pruneAuditLog } from './tasks/prune-audit-log.js'
 import { pruneDocumentPublishHistory } from './tasks/prune-document-publish-history.js'
@@ -19,7 +21,10 @@ import { reapAssetUploads } from './tasks/reap-asset-uploads.js'
 import { reapStuckPublishes } from './tasks/reap-stuck-publishes.js'
 import { sendEmail } from './tasks/send-email.js'
 
-export async function startWorker(connectionString: string): Promise<Runner> {
+export async function startWorker(
+  connectionString: string,
+  hocuspocus: Collaboration,
+): Promise<Runner> {
   const runner = await run({
     noHandleSignals: true,
     preset: {
@@ -36,9 +41,9 @@ export async function startWorker(connectionString: string): Promise<Runner> {
     taskList: {
       applyPublish,
       classifyAsset,
-      cleanupSymbolReferences,
+      cleanupSymbolReferences: createCleanupSymbolReferences(hocuspocus),
       deleteAssetObjects,
-      forceReloadRoom,
+      forceReloadRoom: createForceReloadRoom(hocuspocus),
       processAsset,
       pruneAuditLog,
       pruneDocumentPublishHistory,

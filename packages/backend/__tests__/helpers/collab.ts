@@ -9,7 +9,7 @@ import { expect } from 'vitest'
 import { WebSocket as NodeWebSocket } from 'ws'
 import * as Y from 'yjs'
 
-import { hocuspocus } from '#hocuspocus/instance.js'
+import type { Collaboration } from '#hocuspocus/instance.js'
 
 import { createDocumentWithContent } from './tree.js'
 import { becomeUser, openTestClient } from './utils.js'
@@ -110,7 +110,10 @@ export function docValue<T = unknown>(
   })
 }
 
-export function withCollabExtension(extension: Extension): Disposable {
+export function withCollabExtension(
+  hocuspocus: Collaboration,
+  extension: Extension,
+): Disposable {
   hocuspocus.configuration.extensions.push(extension)
   return {
     [Symbol.dispose]() {
@@ -138,15 +141,18 @@ export function blockableUnload() {
   return { extension, entered, release }
 }
 
-export async function untilDocumentsCount(expected: number) {
+export async function untilDocumentsCount(
+  hocuspocus: Collaboration,
+  expected: number,
+) {
   await expect
     .poll(() => hocuspocus.getDocumentsCount(), { timeout: EVENT_DEADLINE_MS })
     .toBe(expected)
 }
 
-export async function resetCollaboration() {
+export async function resetCollaboration(hocuspocus: Collaboration) {
   hocuspocus.closeConnections()
-  await untilDocumentsCount(0)
+  await untilDocumentsCount(hocuspocus, 0)
 }
 
 /**
@@ -155,19 +161,25 @@ export async function resetCollaboration() {
  * persistence without this races the update across the wire.
  */
 export async function untilServerDocValue(
+  hocuspocus: Collaboration,
   room: string,
   mapName: string,
   key: string,
   expected: unknown,
 ) {
   await expect
-    .poll(() => serverDocValue(room, mapName, key), {
+    .poll(() => serverDocValue(hocuspocus, room, mapName, key), {
       timeout: EVENT_DEADLINE_MS,
     })
     .toBe(expected)
 }
 
-export function serverDocValue(room: string, mapName: string, key: string) {
+export function serverDocValue(
+  hocuspocus: Collaboration,
+  room: string,
+  mapName: string,
+  key: string,
+) {
   return hocuspocus.documents.get(room)?.getMap(mapName).get(key)
 }
 

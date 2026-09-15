@@ -22,6 +22,7 @@ import {
   loginTestUser,
   setup,
   uniqueId,
+  getAuthPool,
 } from '../helpers/utils.js'
 
 setup()
@@ -725,8 +726,7 @@ describe('admin-created app clients', () => {
   async function createApp(overrides: Record<string, unknown> = {}) {
     const { createAuthorizationCodeClient } =
       await import('#lib/oauth-clients/create-client.js')
-    const { authPool } = await import('#pg/pool.js')
-    return createAuthorizationCodeClient(authPool, {
+    return createAuthorizationCodeClient(getAuthPool(), {
       clientId: uniqueId('app'),
       redirectUris: [APP_REDIRECT],
       scopes: ['openid', 'profile', 'email'],

@@ -1,20 +1,17 @@
 import type { AddressInfo } from 'node:net'
 
-import { serve, type ServerType, upgradeWebSocket } from '@hono/node-server'
+import { serve, upgradeWebSocket } from '@hono/node-server'
 import { createClient } from 'graphql-ws'
-import { Hono } from 'hono'
+import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { postgraphile } from 'postgraphile'
 import { expect } from 'vitest'
 import { WebSocket as NodeWebSocket, WebSocketServer } from 'ws'
 
-import { createApp } from '#app.js'
-import { config } from '#config.js'
-import { registerCollaborationRoute } from '#hocuspocus/route.js'
-import { createAuth } from '#lib/auth.js'
-import { createPreset } from '#pg/graphile-config.js'
+import type { Collaboration } from '#hocuspocus/instance.js'
 
-import { releasePostgraphile, settle } from './teardown.js'
+import { closeListener } from '#lib/close-listener.js'
+
+import { createTestRuntime } from './test-context.js'
 import { openOwnerClient } from './utils.js'
 
 export interface SubscriptionMessage<T = unknown> {
@@ -66,59 +63,28 @@ export async function triggerUntilMessage<T>(
 
 export interface WsTestServer extends AsyncDisposable {
   port: number
+  hocuspocus: Collaboration
 }
 
 export async function startWsServer(): Promise<WsTestServer> {
-  const { Pool } = await import('pg')
-  const pool = new Pool({ connectionString: config.DATABASE_URL, max: 5 })
-  const authPool = new Pool({
-    connectionString: config.DATABASE_URL,
-    options: '-c search_path=app_auth',
-    max: 3,
+  await using stack = new AsyncDisposableStack()
+  const { app, hocuspocus } = await createTestRuntime(stack, {
+    upgradeWebSocket,
   })
-  const auth = createAuth(authPool)
-  const preset = createPreset(pool, auth, authPool)
-  const pgl = postgraphile(preset)
-
-  const app = new Hono()
-  const wss = new WebSocketServer({ noServer: true })
-  registerCollaborationRoute(app, upgradeWebSocket)
-  const { ready } = createApp(app, pgl, auth, upgradeWebSocket)
-  await ready
-
-  let server: ServerType | null = null
-  const port = await new Promise<number>((resolve, reject) => {
-    server = serve(
-      { fetch: app.fetch, port: 0, websocket: { server: wss } },
-      (info) => {
-        resolve((info as AddressInfo).port)
-      },
-    )
-    server.on('error', reject)
-  })
+  const wss = stack.adopt(new WebSocketServer({ noServer: true }), (sockets) =>
+    sockets.close(),
+  )
+  const server = stack.adopt(
+    serve({ fetch: app.fetch, port: 0, websocket: { server: wss } }),
+    (listener) => closeListener(listener, wss),
+  )
+  await once(server, 'listening')
+  const owned = stack.move()
 
   return {
-    port,
-    async [Symbol.asyncDispose]() {
-      try {
-        await releasePostgraphile(pgl)
-      } finally {
-        wss.close()
-        try {
-          await settle(
-            'ws server close',
-            () =>
-              new Promise<void>((resolve) => server!.close(() => resolve())),
-            2000,
-          )
-        } finally {
-          await Promise.all([
-            settle('app pool end', () => pool.end()),
-            settle('auth pool end', () => authPool.end()),
-          ])
-        }
-      }
-    },
+    port: (server.address() as AddressInfo).port,
+    hocuspocus,
+    [Symbol.asyncDispose]: () => owned.disposeAsync(),
   }
 }
 
