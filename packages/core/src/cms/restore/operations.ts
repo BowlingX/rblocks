@@ -79,6 +79,23 @@ export const DocumentPublishHistoryQuery = graphql(`
   }
 `)
 
+export const DocumentPublishHistoryDiffQuery = graphql(`
+  query DocumentPublishHistoryDiff($historyId: UUID!) {
+    documentPublishHistory(rowId: $historyId) {
+      rowId
+      createdAt
+      content
+      metadata
+      previous {
+        rowId
+        createdAt
+        content
+        metadata
+      }
+    }
+  }
+`)
+
 export const RestoreDeletedTreeNodeMutation = graphql(`
   mutation RestoreDeletedTreeNode(
     $nodeId: UUID!

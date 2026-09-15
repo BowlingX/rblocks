@@ -143,6 +143,16 @@
       "value": "Verbinden"
     }
   ],
+  "+zTyt1": [
+    {
+      "type": 0,
+      "value": "Änderungen seit der Version vom "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    }
+  ],
   "/0KH+2": [
     {
       "type": 0,
@@ -553,6 +563,12 @@
       "value": "Konto konnte nicht verbunden werden"
     }
   ],
+  "2xb7Bg": [
+    {
+      "type": 0,
+      "value": "Diese Version ist nicht mehr verfügbar."
+    }
+  ],
   "2xzKzs": [
     {
       "type": 0,
@@ -737,6 +753,12 @@
     {
       "type": 0,
       "value": "Über diesen Anbieter verknüpfte Konten verlieren diese Anmeldemethode."
+    }
+  ],
+  "493J7R": [
+    {
+      "type": 0,
+      "value": "Vergleichen"
     }
   ],
   "4A7Ocm": [
@@ -4005,6 +4027,12 @@
       "value": "Querformat (4:3)"
     }
   ],
+  "c82t0Y": [
+    {
+      "type": 0,
+      "value": "Erste veröffentlichte Version"
+    }
+  ],
   "cFPphZ": [
     {
       "type": 0,
@@ -5437,6 +5465,12 @@
     {
       "type": 0,
       "value": "Vertikal spiegeln"
+    }
+  ],
+  "qydgRW": [
+    {
+      "type": 0,
+      "value": "Änderungen der Version"
     }
   ],
   "r0FgVC": [

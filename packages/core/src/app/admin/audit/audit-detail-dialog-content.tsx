@@ -5,16 +5,19 @@ import { useState } from 'react'
 import { useQuery } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
+import {
+  DiffDialogFrame,
+  type DiffLayout,
+  DocumentDiff,
+} from '#cms/content-diff'
 import { EmptyState } from '#ui/empty-state'
 import { LazyFallback } from '#ui/surface'
 
-import type { DiffLayout, PublishDetail } from './publish-detail-types.js'
+import type { PublishDetail } from './publish-detail-types.js'
 
 import { AuditPublishDetailQuery } from '../operations.js'
 import { messages } from './audit.lang.js'
-import styles from './audit.module.css'
-import { DocumentDiff } from './document-diff.js'
-import { DetailToolbar } from './publish-detail-toolbar.js'
+import { DetailToolbar, SummaryPopover } from './publish-detail-toolbar.js'
 import { usePublishedDocumentNames } from './use-published-document-names.js'
 
 export interface AuditDetailDialogContentProps {
@@ -39,27 +42,26 @@ function PublishDiff({ detail, names, documentId }: PublishDiffProps) {
     diffs[0] ??
     null
   return (
-    <>
-      <DetailToolbar
-        detail={detail}
-        names={names}
-        documentId={current?.documentId ?? null}
-        onDocumentChange={setChosen}
-        layout={layout}
-        onLayoutChange={setLayout}
-      />
-      <div className={styles['diffs']}>
-        {current ? (
-          <DocumentDiff
-            key={current.documentId}
-            diff={current}
-            layout={layout}
-          />
-        ) : (
-          <EmptyState title={intl.formatMessage(messages.detailNoDiffs)} />
-        )}
-      </div>
-    </>
+    <DiffDialogFrame
+      toolbarLabel={intl.formatMessage(messages.detailToolbar)}
+      toolbar={
+        <DetailToolbar
+          detail={detail}
+          names={names}
+          documentId={current?.documentId ?? null}
+          onDocumentChange={setChosen}
+          layout={layout}
+          onLayoutChange={setLayout}
+        />
+      }
+      toolbarEnd={<SummaryPopover detail={detail} />}
+    >
+      {current ? (
+        <DocumentDiff key={current.documentId} diff={current} layout={layout} />
+      ) : (
+        <EmptyState title={intl.formatMessage(messages.detailNoDiffs)} />
+      )}
+    </DiffDialogFrame>
   )
 }
 

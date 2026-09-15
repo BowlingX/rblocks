@@ -398,6 +398,11 @@ type DocumentPublishHistory implements Node {
 
   """The user who performed this publish."""
   publishedByUser: UserProfile
+
+  """
+  The publish entry of the same variant right before this one, for comparing versions. Null for the first published version.
+  """
+  previous: DocumentPublishHistory
   rowId: UUID!
   documentId: UUID!
 

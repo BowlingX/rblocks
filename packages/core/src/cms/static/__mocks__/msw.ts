@@ -2648,6 +2648,8 @@ export type DocumentPublishHistory = Node & {
   id: Scalars['ID']['output'];
   /** Metadata snapshot (name, type, custom fields) at the moment of publish. */
   metadata?: Maybe<Scalars['JSON']['output']>;
+  /** The publish entry of the same variant right before this one, for comparing versions. Null for the first published version. */
+  previous?: Maybe<DocumentPublishHistory>;
   /** The publish (if any) that produced this history row. Null for unpublish entries. */
   publishId?: Maybe<Scalars['UUID']['output']>;
   publishedBy: Scalars['String']['output'];
@@ -9672,6 +9674,13 @@ export type DocumentPublishHistoryQueryVariables = Exact<{
 
 export type DocumentPublishHistoryQuery = { __typename?: 'Query', document?: { __typename?: 'Document', rowId: string, documentPublishHistories: { __typename?: 'DocumentPublishHistoryConnection', totalCount: number, nodes: Array<{ __typename?: 'DocumentPublishHistory', rowId: string, variantId?: string | null, publishId?: string | null, action: PublishHistoryAction, publishedBy: string, createdAt: string, publishedByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null } | null>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } } | null };
 
+export type DocumentPublishHistoryDiffQueryVariables = Exact<{
+  historyId: Scalars['UUID']['input'];
+}>;
+
+
+export type DocumentPublishHistoryDiffQuery = { __typename?: 'Query', documentPublishHistory?: { __typename?: 'DocumentPublishHistory', rowId: string, createdAt: string, content?: unknown | null, metadata?: unknown | null, previous?: { __typename?: 'DocumentPublishHistory', rowId: string, createdAt: string, content?: unknown | null, metadata?: unknown | null } | null } | null };
+
 export type RestoreDeletedTreeNodeMutationVariables = Exact<{
   nodeId: Scalars['UUID']['input'];
   targetParentId?: InputMaybe<Scalars['UUID']['input']>;
@@ -11566,6 +11575,28 @@ export const mockOrphanedDocumentsQueryBlocks = (resolver: GraphQLResponseResolv
 export const mockDocumentPublishHistoryQueryBlocks = (resolver: GraphQLResponseResolver<DocumentPublishHistoryQuery, DocumentPublishHistoryQueryVariables>, options?: RequestHandlerOptions) =>
   blocks.query<DocumentPublishHistoryQuery, DocumentPublishHistoryQueryVariables>(
     'DocumentPublishHistory',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockDocumentPublishHistoryDiffQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { historyId } = variables;
+ *     return HttpResponse.json({
+ *       data: { documentPublishHistory }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockDocumentPublishHistoryDiffQueryBlocks = (resolver: GraphQLResponseResolver<DocumentPublishHistoryDiffQuery, DocumentPublishHistoryDiffQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<DocumentPublishHistoryDiffQuery, DocumentPublishHistoryDiffQueryVariables>(
+    'DocumentPublishHistoryDiff',
     resolver,
     options
   )

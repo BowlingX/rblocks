@@ -217,3 +217,5 @@ create policy publish_history_select on app_public.document_publish_history
   for select using ((select app_public.has_permission('content_read')));
 
 grant select on app_public.document_publish_history to ":DB_ROLE_USER";
+
+--!include functions/document-history.sql

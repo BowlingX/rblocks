@@ -9,20 +9,28 @@ import { DiffView } from '#ui/diff-view'
 import { framelessPanels } from '#ui/panel'
 import { Text } from '#ui/text'
 
-import type { ContentDiff, DiffLayout } from './publish-detail-types.js'
+import { messages } from './content-diff.lang.js'
+import styles from './content-diff.module.css'
 
-import { messages } from './audit.lang.js'
-import styles from './audit.module.css'
+export type DiffLayout = 'split' | 'unified'
+
+export interface ContentDiffInput {
+  before?: unknown
+  after?: unknown
+  beforeMetadata?: unknown
+  afterMetadata?: unknown
+}
 
 function stringify(value: unknown) {
   return value == null ? '' : JSON.stringify(value, null, 2)
 }
 
+/** Content and metadata of one document version against another, as collapsible JSON diffs. */
 export function DocumentDiff({
   diff,
   layout,
 }: {
-  diff: ContentDiff
+  diff: ContentDiffInput
   layout: DiffLayout
 }) {
   const intl = useIntl()
@@ -30,13 +38,13 @@ export function DocumentDiff({
     () => [
       {
         key: 'content',
-        title: messages.detailContent,
+        title: messages.content,
         before: stringify(diff.before),
         after: stringify(diff.after),
       },
       {
         key: 'metadata',
-        title: messages.detailMetadata,
+        title: messages.metadata,
         before: stringify(diff.beforeMetadata),
         after: stringify(diff.afterMetadata),
       },
@@ -53,7 +61,7 @@ export function DocumentDiff({
         >
           {section.before === section.after ? (
             <Text variant="secondary" size="sm" className={styles['unchanged']}>
-              {intl.formatMessage(messages.detailUnchanged)}
+              {intl.formatMessage(messages.unchanged)}
             </Text>
           ) : (
             <DiffView

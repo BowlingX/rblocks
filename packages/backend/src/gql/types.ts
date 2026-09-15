@@ -2647,6 +2647,8 @@ export type DocumentPublishHistory = Node & {
   id: Scalars['ID']['output'];
   /** Metadata snapshot (name, type, custom fields) at the moment of publish. */
   metadata?: Maybe<Scalars['JSON']['output']>;
+  /** The publish entry of the same variant right before this one, for comparing versions. Null for the first published version. */
+  previous?: Maybe<DocumentPublishHistory>;
   /** The publish (if any) that produced this history row. Null for unpublish entries. */
   publishId?: Maybe<Scalars['UUID']['output']>;
   publishedBy: Scalars['String']['output'];

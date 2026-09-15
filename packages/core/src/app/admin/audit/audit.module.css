@@ -11,16 +11,6 @@
     flex-direction: column;
     min-width: 0;
   }
-
-  .toolbarEnd {
-    margin-inline-start: auto;
-  }
-
-  .diffs {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-  }
 }
 
 @layer blocks.modifiers {
@@ -42,28 +32,7 @@
     flex: none;
   }
 
-  .detailBody {
-    flex: 1;
-    min-height: 0;
-    padding: 0;
-    gap: 0;
-  }
-
-  .toolbar {
-    border-radius: 0;
-    border-inline: none;
-    border-top: none;
-  }
-
   .document {
     width: 16rem;
-  }
-
-  .panelBody {
-    padding: 0;
-  }
-
-  .unchanged {
-    padding: var(--blocks-spacing-sm);
   }
 }

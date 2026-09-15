@@ -4,10 +4,10 @@ import { lazy } from 'react'
 
 import { useIntl } from 'react-intl'
 
+import { diffDialogBodyClassName } from '#cms/content-diff'
 import { Dialog } from '#ui/dialog'
 
 import { messages } from './audit.lang.js'
-import styles from './audit.module.css'
 
 const AuditDetailDialogContent = lazy(() =>
   import('#app/admin/audit/audit-detail-dialog-content.jsx').then((m) => ({
@@ -42,7 +42,7 @@ export function AuditDetailDialog({
       onOpenChange={onOpenChange}
       title={intl.formatMessage(messages.detailTitle)}
       size="xl"
-      bodyClassName={styles['detailBody']}
+      bodyClassName={diffDialogBodyClassName}
     >
       {subject ? (
         <AuditDetailDialogContent

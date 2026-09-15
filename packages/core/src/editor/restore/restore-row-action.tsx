@@ -15,7 +15,11 @@ import { messages } from './restore-conflict-dialog.lang.js'
 
 const RESTORE_ICON = <RotateCcw />
 
-function restoreRowAction(intl: IntlShape, onSelect: () => void): RowAction {
+/** The row action that restores, for grids that offer more than restoring. */
+export function restoreRowAction(
+  intl: IntlShape,
+  onSelect: () => void,
+): RowAction {
   return {
     id: 'restore',
     label: intl.formatMessage(messages.restore),

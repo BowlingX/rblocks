@@ -2,6 +2,7 @@
 
 import { type ReactNode, useMemo } from 'react'
 
+import { FileDiff } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type {
@@ -10,12 +11,13 @@ import type {
   HistoryGroupRow,
 } from '#cms/restore'
 
-import { RestoreGridDialog, restoreActionsColumn } from '#editor/restore'
+import { RestoreGridDialog, restoreRowAction } from '#editor/restore'
 import { Badge } from '#ui/badge'
 import {
   type CellContext,
   DataGrid,
   ExpandToggle,
+  createActionsColumn,
   createDataGridColumns,
   createUserColumn,
 } from '#ui/data-grid'
@@ -72,8 +74,10 @@ function ActionCell({ row }: CellContext<HistoryGridRow, unknown>) {
   )
 }
 
-const isRestorable = (row: HistoryGridRow): row is HistoryEntryRow =>
+const isPublished = (row: HistoryGridRow): row is HistoryEntryRow =>
   row.kind === 'entry' && row.action === 'publish'
+
+const COMPARE_ICON = <FileDiff />
 
 export interface HistoryDialogViewProps {
   open: boolean
@@ -84,6 +88,7 @@ export interface HistoryDialogViewProps {
   hasNextPage: boolean
   onLoadMore: () => void
   onRestore: (row: HistoryEntryRow) => void
+  onCompare: (row: HistoryEntryRow) => void
   children?: ReactNode
 }
 
@@ -96,6 +101,7 @@ export function HistoryDialogView({
   hasNextPage,
   onLoadMore,
   onRestore,
+  onCompare,
   children,
 }: HistoryDialogViewProps) {
   const intl = useIntl()
@@ -129,9 +135,21 @@ export function HistoryDialogView({
           size: 120,
           cell: ActionCell,
         },
-        restoreActionsColumn(intl, isRestorable, onRestore),
+        createActionsColumn<HistoryGridRow>((row) =>
+          isPublished(row)
+            ? [
+                {
+                  id: 'compare',
+                  label: intl.formatMessage(messages.compare),
+                  icon: COMPARE_ICON,
+                  onSelect: () => onCompare(row),
+                },
+                restoreRowAction(intl, () => onRestore(row)),
+              ]
+            : [],
+        ),
       ]),
-    [intl, onRestore],
+    [intl, onRestore, onCompare],
   )
 
   return (

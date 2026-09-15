@@ -65,16 +65,11 @@ export const messages = defineMessages({
       '{added} added, {moved} moved, {renamed} renamed, {updated} updated, {deleted} deleted',
   },
   detailDocument: { defaultMessage: 'Document' },
-  detailContent: { defaultMessage: 'Content' },
-  detailMetadata: { defaultMessage: 'Metadata' },
-  detailUnchanged: { defaultMessage: 'Unchanged' },
   detailNoDiffs: { defaultMessage: 'This publish carried no content changes.' },
   detailUnavailable: {
     defaultMessage: 'The details of this publish are no longer available.',
   },
   detailToolbar: { defaultMessage: 'Diff tools' },
   detailSummary: { defaultMessage: 'Publish summary' },
-  layoutSplit: { defaultMessage: 'Side by side' },
-  layoutUnified: { defaultMessage: 'Unified' },
   untitled: { defaultMessage: 'Untitled' },
 })

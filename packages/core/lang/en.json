@@ -65,6 +65,9 @@
   "+vVZ/G": {
     "defaultMessage": "Connect"
   },
+  "+zTyt1": {
+    "defaultMessage": "Changes since the version from {date}"
+  },
   "/0KH+2": {
     "defaultMessage": "Could not create the document. Please try again."
   },
@@ -221,6 +224,9 @@
   "2vS6+U": {
     "defaultMessage": "Could not connect the account"
   },
+  "2xb7Bg": {
+    "defaultMessage": "This version is no longer available."
+  },
   "2xzKzs": {
     "defaultMessage": "Allowed email domains"
   },
@@ -286,6 +292,9 @@
   },
   "48L8de": {
     "defaultMessage": "Accounts linked through this provider lose that sign-in method."
+  },
+  "493J7R": {
+    "defaultMessage": "Compare"
   },
   "4A7Ocm": {
     "defaultMessage": "Allow email and password sign-in"
@@ -1757,6 +1766,9 @@
   "c39xBf": {
     "defaultMessage": "Landscape (4:3)"
   },
+  "c82t0Y": {
+    "defaultMessage": "First published version"
+  },
   "cFPphZ": {
     "defaultMessage": "Signed out everywhere"
   },
@@ -2410,6 +2422,9 @@
   },
   "qyKNtc": {
     "defaultMessage": "Flip vertically"
+  },
+  "qydgRW": {
+    "defaultMessage": "Version changes"
   },
   "r0FgVC": {
     "defaultMessage": "Create document"

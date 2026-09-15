@@ -143,6 +143,16 @@
       "value": "Connect"
     }
   ],
+  "+zTyt1": [
+    {
+      "type": 0,
+      "value": "Changes since the version from "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    }
+  ],
   "/0KH+2": [
     {
       "type": 0,
@@ -553,6 +563,12 @@
       "value": "Could not connect the account"
     }
   ],
+  "2xb7Bg": [
+    {
+      "type": 0,
+      "value": "This version is no longer available."
+    }
+  ],
   "2xzKzs": [
     {
       "type": 0,
@@ -737,6 +753,12 @@
     {
       "type": 0,
       "value": "Accounts linked through this provider lose that sign-in method."
+    }
+  ],
+  "493J7R": [
+    {
+      "type": 0,
+      "value": "Compare"
     }
   ],
   "4A7Ocm": [
@@ -3997,6 +4019,12 @@
       "value": "Landscape (4:3)"
     }
   ],
+  "c82t0Y": [
+    {
+      "type": 0,
+      "value": "First published version"
+    }
+  ],
   "cFPphZ": [
     {
       "type": 0,
@@ -5433,6 +5461,12 @@
     {
       "type": 0,
       "value": "Flip vertically"
+    }
+  ],
+  "qydgRW": [
+    {
+      "type": 0,
+      "value": "Version changes"
     }
   ],
   "r0FgVC": [

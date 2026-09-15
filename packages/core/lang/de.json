@@ -2785,5 +2785,20 @@
   },
   "y95rdE": {
     "defaultMessage": "Zusammenfassung der Veröffentlichung"
+  },
+  "+zTyt1": {
+    "defaultMessage": "Änderungen seit der Version vom {date}"
+  },
+  "2xb7Bg": {
+    "defaultMessage": "Diese Version ist nicht mehr verfügbar."
+  },
+  "493J7R": {
+    "defaultMessage": "Vergleichen"
+  },
+  "c82t0Y": {
+    "defaultMessage": "Erste veröffentlichte Version"
+  },
+  "qydgRW": {
+    "defaultMessage": "Änderungen der Version"
   }
 }
