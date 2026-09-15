@@ -90,9 +90,7 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
     ],
   )
 
-  return (
-    <ErrorsContext.Provider value={value}>{children}</ErrorsContext.Provider>
-  )
+  return <ErrorsContext value={value}>{children}</ErrorsContext>
 }
 
 export function useErrors() {

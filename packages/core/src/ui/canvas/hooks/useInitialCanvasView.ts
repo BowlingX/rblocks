@@ -1,8 +1,6 @@
 'use client'
 
-import { type RefObject, useRef } from 'react'
-
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import { type RefObject, useRef, useLayoutEffect } from 'react'
 
 import {
   type Transform,
@@ -37,7 +35,7 @@ export function useInitialCanvasView({
 }: UseInitialCanvasViewOptions) {
   const placedRef = useRef(false)
 
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current
     const content = contentRef.current
     if (placedRef.current || !canvas || !content) return

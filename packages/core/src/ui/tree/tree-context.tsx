@@ -165,8 +165,8 @@ export function TreeProvider<TNode extends TreeNode>({
   )
 
   return (
-    <TreeContext.Provider value={value as unknown as TreeContextValue}>
+    <TreeContext value={value as unknown as TreeContextValue}>
       {children}
-    </TreeContext.Provider>
+    </TreeContext>
   )
 }

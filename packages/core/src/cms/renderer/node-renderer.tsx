@@ -113,7 +113,7 @@ function useProcessedProps(
 }
 
 // TODO: Think about this again in the future if we want to allow refetching from within components in editor mode
-// It should be no problem technically, but it should not be called within effect, as this might cause unecessary fetches
+// It should be no problem technically, but it should not be called within effect, as this might cause unnecessary fetches
 // Should be made clear in the documentation
 function useRefetchField(
   externalDataStore: RendererContextValue<SchemaRegistry>['externalDataStore'],
@@ -264,9 +264,9 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
       data-type={NODE_TYPE_SYMBOL_REF}
       style={symbolRefStyle}
     >
-      <RendererContext.Provider value={contextValue}>
+      <RendererContext value={contextValue}>
         <SymbolContentRenderer />
-      </RendererContext.Provider>
+      </RendererContext>
     </div>
   )
 })

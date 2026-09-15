@@ -7,12 +7,12 @@ import {
   useMemo,
   useRef,
   useState,
+  useLayoutEffect,
 } from 'react'
 
 import { Field as BaseUiField } from '@base-ui/react/field'
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
 
 import { fieldSurface } from '#ui/form/field-surface.js'
@@ -82,7 +82,7 @@ function SegmentIndicator({
 
   // Calculate position synchronously on layout to prevent flash
   // activeValue is included to trigger recalculation when selection changes
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     const newPosition = calculatePosition()
     setPosition(newPosition)
   }, [calculatePosition, activeValue])

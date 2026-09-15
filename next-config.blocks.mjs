@@ -16,6 +16,7 @@ const devImportLoader = {
 
 export function withBlocksCore(config = {}) {
   return {
+    agentRules: false,
     ...config,
     experimental: {
       ...config.experimental,

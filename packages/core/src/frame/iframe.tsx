@@ -1,9 +1,8 @@
 'use client'
 
 import type React from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
 import { createPortal } from 'react-dom'
 
@@ -46,7 +45,7 @@ function inheritParentLang(target: Document) {
 function useMirrorColorScheme(mountNode: HTMLElement | null) {
   const scheme = useResolvedColorScheme()
 
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     const root = mountNode?.ownerDocument.documentElement
     if (!root) return
     applyColorScheme(root, scheme === 'dark')

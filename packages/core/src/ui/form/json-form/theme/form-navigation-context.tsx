@@ -162,11 +162,7 @@ export function FormNavigationProvider({
     [navigateToField, registerContainer],
   )
 
-  return (
-    <FormNavigationContext.Provider value={value}>
-      {children}
-    </FormNavigationContext.Provider>
-  )
+  return <FormNavigationContext value={value}>{children}</FormNavigationContext>
 }
 
 export function useFormNavigation() {

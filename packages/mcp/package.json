@@ -138,8 +138,8 @@
     "@storybook/addon-vitest": "^10.6.0",
     "@storybook/react-vite": "^10.6.0",
     "@swc/plugin-formatjs": "9.14.1",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/browser": "^5.0.0",
     "@vitest/browser-playwright": "^5.0.0",
@@ -148,7 +148,8 @@
     "msw": "^2.15.0",
     "msw-storybook-addon": "^3.0.0",
     "playwright": "^1.61.0",
-    "react": "^19.2.7",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "storybook": "10.6.0",
     "typescript": "^7.0.2",
     "vite": "^8.2.2",
@@ -156,7 +157,8 @@
   },
   "peerDependencies": {
     "@apollo/client": "^4",
-    "react": "^19"
+    "react": "^19.3",
+    "react-dom": "^19.3"
   },
   "engines": {
     "node": ">=22"

@@ -50,8 +50,3 @@ export function parseAuthorizeRequest(search: string) {
     oauthQuery: search.startsWith('?') ? search.slice(1) : search,
   }
 }
-
-export function readAuthorizeRequest() {
-  if (typeof window === 'undefined') return null
-  return parseAuthorizeRequest(window.location.search)
-}

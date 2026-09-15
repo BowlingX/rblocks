@@ -13,7 +13,7 @@ import { messages } from './authorize-app-route.lang.js'
 import { AuthorizeAppScreen } from './authorize-app-screen.js'
 import {
   type AuthorizeRequest,
-  readAuthorizeRequest,
+  parseAuthorizeRequest,
 } from './authorize-request.js'
 import { resolveScopeGrants } from './granted-scopes.js'
 import { InvalidAuthorizeRequest } from './invalid-authorize-request.js'
@@ -46,7 +46,9 @@ function AuthorizeConsent({ request }: { request: AuthorizeRequest }) {
 
 export function AuthorizeAppRoute() {
   const intl = useIntl()
-  const [request] = useState(readAuthorizeRequest)
+  const [request] = useState(() =>
+    parseAuthorizeRequest(window.location.search),
+  )
 
   if (!request) {
     return (

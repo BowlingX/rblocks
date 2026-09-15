@@ -1,6 +1,6 @@
 'use client'
 
-import { type RefObject, useEffect, useRef } from 'react'
+import { type RefObject, useEffect, useEffectEvent } from 'react'
 
 import { isEditingText } from '#utils/is-editing-text.js'
 
@@ -27,46 +27,28 @@ function isCycleShortcut(e: KeyboardEvent) {
 export function usePreviewShortcuts(options: UsePreviewShortcutsOptions) {
   const { frameRef, frameEpoch } = options
 
-  const optionsRef = useRef(options)
-  useEffect(() => {
-    optionsRef.current = options
+  const onKeydown = useEffectEvent((win: Window, e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      if (options.fullscreen) {
+        options.onExitFullscreen()
+      } else if (!isEditingText(win.document)) {
+        options.onEscape?.()
+      }
+    } else if (isCycleShortcut(e) && !isEditingText(win.document)) {
+      e.preventDefault()
+      if (e.key === '.') {
+        options.onNextDevice()
+      } else {
+        options.onPreviousDevice()
+      }
+    }
   })
 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-
-    const handleEscape = (win: Window) => {
-      const { fullscreen, onExitFullscreen, onEscape } = optionsRef.current
-      if (fullscreen) {
-        onExitFullscreen()
-        return
-      }
-      if (!isEditingText(win.document)) onEscape?.()
-    }
-
-    const cycleDevice = (e: KeyboardEvent) => {
-      const { onNextDevice, onPreviousDevice } = optionsRef.current
-      e.preventDefault()
-      if (e.key === '.') {
-        onNextDevice()
-      } else {
-        onPreviousDevice()
-      }
-    }
-
     const bind = (win: Window) => {
-      win.addEventListener(
-        'keydown',
-        (e) => {
-          if (e.key === 'Escape') {
-            handleEscape(win)
-          } else if (isCycleShortcut(e) && !isEditingText(win.document)) {
-            cycleDevice(e)
-          }
-        },
-        { signal },
-      )
+      win.addEventListener('keydown', (e) => onKeydown(win, e), { signal })
     }
 
     bind(window)

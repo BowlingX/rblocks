@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentProps, forwardRef } from 'react'
+import type { ComponentProps } from 'react'
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
 import { ChevronDown, X } from 'lucide-react'
@@ -16,13 +16,9 @@ import {
 import { IconButton } from '#ui/icon-button'
 
 /** The bordered field wrapper; also the anchor for the popup positioner. */
-export const Field = forwardRef<HTMLDivElement, ComponentProps<'div'>>(
-  function Field({ className, ...props }, ref) {
-    return (
-      <div ref={ref} className={fieldRoot({ class: className })} {...props} />
-    )
-  },
-)
+export function Field({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={fieldRoot({ class: className })} {...props} />
+}
 
 interface InputProps extends ComponentProps<typeof BaseCombobox.Input> {
   /** Apply the single-value layout (fills the field), instead of the chips input. */
@@ -30,18 +26,14 @@ interface InputProps extends ComponentProps<typeof BaseCombobox.Input> {
 }
 
 /** The combobox input. */
-export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { className, single, ...props },
-  ref,
-) {
+export function Input({ className, single, ...props }: InputProps) {
   return (
     <BaseCombobox.Input
-      ref={ref}
       className={fieldInput({ single, class: className })}
       {...props}
     />
   )
-})
+}
 
 /** Wrapping area for selected chips plus the input (multi-select). */
 export function Chips({

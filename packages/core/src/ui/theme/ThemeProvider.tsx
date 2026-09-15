@@ -6,13 +6,12 @@ import {
   useCallback,
   use,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
+  useLayoutEffect,
 } from 'react'
 
 import { DirectionProvider } from '@base-ui/react/direction-provider'
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
 
 import { withReactViewTransition } from '#utils/view-transition.js'
@@ -136,37 +135,28 @@ export function ThemeProvider({
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
     null,
   )
-  const portalRef = useRef<HTMLDivElement | null>(null)
 
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     const container = document.createElement('div')
-    container.className = rootClassName
+    document.body.append(container)
+    setPortalContainer(container)
+    return () => container.remove()
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!portalContainer) return
+    portalContainer.className = rootClassName
     if (direction) {
-      container.dir = direction
+      portalContainer.dir = direction
+    } else {
+      portalContainer.removeAttribute('dir')
     }
     if (dataColorScheme) {
-      container.dataset['colorScheme'] = dataColorScheme
+      portalContainer.dataset['colorScheme'] = dataColorScheme
+    } else {
+      delete portalContainer.dataset['colorScheme']
     }
-    document.body.append(container)
-    portalRef.current = container
-    setPortalContainer(container)
-
-    return () => {
-      container.remove()
-      portalRef.current = null
-    }
-  }, [direction])
-
-  useIsoLayoutEffect(() => {
-    if (portalRef.current) {
-      portalRef.current.className = rootClassName
-      if (dataColorScheme) {
-        portalRef.current.dataset['colorScheme'] = dataColorScheme
-      } else {
-        delete portalRef.current.dataset['colorScheme']
-      }
-    }
-  }, [rootClassName, dataColorScheme])
+  }, [portalContainer, rootClassName, direction, dataColorScheme])
 
   const content = (
     <div
@@ -180,7 +170,7 @@ export function ThemeProvider({
   )
 
   return (
-    <ThemeContext.Provider
+    <ThemeContext
       value={useMemo(
         () => ({ theme, colorScheme, portalContainer, setTheme }),
         [theme, colorScheme, portalContainer, setTheme],
@@ -191,6 +181,6 @@ export function ThemeProvider({
       ) : (
         content
       )}
-    </ThemeContext.Provider>
+    </ThemeContext>
   )
 }

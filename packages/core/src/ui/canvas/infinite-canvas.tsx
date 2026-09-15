@@ -9,9 +9,9 @@ import {
   useImperativeHandle,
   useMemo,
   useRef,
+  useLayoutEffect,
 } from 'react'
 
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
 
 import type { ViewportPadding } from './geometry.js'
@@ -128,7 +128,7 @@ function InfiniteCanvas({
   )
 
   const viewportPaddingRef = useRef(viewportPadding)
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     viewportPaddingRef.current = viewportPadding
   }, [viewportPadding])
 
@@ -171,7 +171,7 @@ function InfiniteCanvas({
     reducedMotion,
   })
 
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     cancelAnimationRef.current = cancelAnimation
   }, [cancelAnimation])
 
@@ -257,7 +257,7 @@ function InfiniteCanvas({
   )
 
   return (
-    <CanvasContext.Provider value={controls}>
+    <CanvasContext value={controls}>
       <div
         ref={canvasRef}
         data-testid="infinite-canvas-root"
@@ -283,7 +283,7 @@ function InfiniteCanvas({
           </div>
         </div>
       </div>
-    </CanvasContext.Provider>
+    </CanvasContext>
   )
 }
 

@@ -50,11 +50,7 @@ function Wrapper({
     }),
     [provider],
   )
-  return (
-    <HocuspocusContext.Provider value={value}>
-      {children}
-    </HocuspocusContext.Provider>
-  )
+  return <HocuspocusContext value={value}>{children}</HocuspocusContext>
 }
 
 function renderBridge(provider: FakeProvider) {

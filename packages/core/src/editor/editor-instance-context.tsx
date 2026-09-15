@@ -20,13 +20,13 @@ export function EditorInstanceProvider({ children }: { children: ReactNode }) {
   }, [parent, instanceId])
 
   return (
-    <EditorInstanceContext.Provider value={instanceId}>
+    <EditorInstanceContext value={instanceId}>
       <EditorStoreProvider>
         <RichTextEditingProvider>
           <EditorFramesProvider>{children}</EditorFramesProvider>
         </RichTextEditingProvider>
       </EditorStoreProvider>
-    </EditorInstanceContext.Provider>
+    </EditorInstanceContext>
   )
 }
 

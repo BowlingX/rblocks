@@ -72,5 +72,5 @@ export function UndoManagerProvider({
     [undo, redo, canUndo, canRedo],
   )
 
-  return <UndoContext.Provider value={value}>{children}</UndoContext.Provider>
+  return <UndoContext value={value}>{children}</UndoContext>
 }

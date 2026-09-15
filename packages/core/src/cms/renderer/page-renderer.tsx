@@ -70,12 +70,12 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
   const rootChildren = useChildren(doc, 'root')
 
   return (
-    <RendererContext.Provider value={contextValue}>
+    <RendererContext value={contextValue}>
       {rootChildren.length === 0
         ? emptyPlaceholder && <ThemeProvider>{emptyPlaceholder}</ThemeProvider>
         : rootChildren.map((nodeId) => (
             <NodeRenderer key={nodeId} nodeId={nodeId} />
           ))}
-    </RendererContext.Provider>
+    </RendererContext>
   )
 }

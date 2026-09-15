@@ -72,9 +72,12 @@ export function LLMCopyButton({
 }
 
 export function ViewOptions({
+  pageUrl,
   markdownUrl,
   githubUrl,
 }: {
+  pageUrl: string
+
   /**
    * A URL to the raw Markdown/MDX content of page
    */
@@ -86,8 +89,6 @@ export function ViewOptions({
   githubUrl: string
 }) {
   const items = useMemo(() => {
-    const pageUrl =
-      typeof window === 'undefined' ? 'loading' : window.location.href
     const q = `Read ${pageUrl}, I want to ask questions about it.`
 
     return [
@@ -220,7 +221,7 @@ export function ViewOptions({
         })}`,
       },
     ]
-  }, [githubUrl, markdownUrl])
+  }, [pageUrl, githubUrl, markdownUrl])
 
   return (
     <Popover>

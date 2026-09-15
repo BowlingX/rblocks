@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { createPortal } from 'react-dom'
 import { FormattedMessage } from 'react-intl'
@@ -29,18 +29,14 @@ import { usePreviewTarget } from './use-preview-target.js'
 // The frame binds Escape itself (incl. inside its iframe); this covers the
 // frame-less states so Escape always leaves the preview.
 function useEscape(onEscape: () => void) {
-  const onEscapeRef = useRef(onEscape)
-  useEffect(() => {
-    onEscapeRef.current = onEscape
-  })
-
+  const escape = useEffectEvent(onEscape)
   useEffect(() => {
     const controller = new AbortController()
     window.addEventListener(
       'keydown',
       (event) => {
         if (event.key !== 'Escape' || isEditingText()) return
-        onEscapeRef.current()
+        escape()
       },
       { signal: controller.signal },
     )

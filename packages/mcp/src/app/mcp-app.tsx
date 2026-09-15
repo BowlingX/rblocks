@@ -1,6 +1,6 @@
 'use client'
 
-import { type PropsWithChildren, useMemo } from 'react'
+import { type PropsWithChildren, Suspense, use, useMemo } from 'react'
 
 import {
   LanguageProviderBase,
@@ -8,6 +8,7 @@ import {
   appLocaleOf,
 } from '@rblocks/core/app/intl'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
+import { browser } from 'react-dom'
 import { RouterProvider } from 'react-router/dom'
 
 import { MCP_APP_VERIFY_PATH } from '#tools/render/app-options.js'
@@ -49,12 +50,7 @@ function HostAdapted({
   )
 }
 
-/**
- * The MCP Apps preview page: mount it on a route of the host app, and pass
- * its URL as `app.url` to `createMcpEndpoints`. Renders documents and
- * components the MCP host asks for, using the site's own registry and resolvers.
- */
-export function McpApp({
+function BrowserApp({
   loadMessages,
   verifyUrl = MCP_APP_VERIFY_PATH,
   transport,
@@ -63,6 +59,7 @@ export function McpApp({
   resolve,
   resolveDocumentHref,
 }: McpAppProps) {
+  use(browser())
   const router = useMemo(() => createAppRouter(), [])
   const config = useMemo<McpAppConfig>(
     () => ({
@@ -80,5 +77,13 @@ export function McpApp({
         </HostAdapted>
       </HostProvider>
     </AppConfigProvider>
+  )
+}
+
+export function McpApp(props: McpAppProps) {
+  return (
+    <Suspense fallback={null}>
+      <BrowserApp {...props} />
+    </Suspense>
   )
 }

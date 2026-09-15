@@ -34,11 +34,7 @@ function createHarness(clientID = 1) {
   const provider = { awareness } as unknown as HocuspocusProvider
 
   const wrapper = ({ children }: PropsWithChildren) =>
-    createElement(
-      HocuspocusRoomContext.Provider,
-      { value: { provider } },
-      children,
-    )
+    createElement(HocuspocusRoomContext, { value: { provider } }, children)
 
   const setRemoteState = (
     clientId: number,
