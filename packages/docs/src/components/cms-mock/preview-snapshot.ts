@@ -1,11 +1,11 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-import type { StaticDocument } from '@rblocks/core/internal/cms/static/types.js'
+import type { StaticDocument } from '@rblocks/core/cms/static'
 
 import {
   collectSymbolRefs,
   inlineSymbols,
   serializeDocument,
-} from '@rblocks/core/internal/cms/static/serialize.js'
+} from '@rblocks/core/cms/static/serialize.js'
 
 type DemoDocument = PageDocument<SchemaRegistry>
 

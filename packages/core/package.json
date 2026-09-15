@@ -75,6 +75,11 @@
       "types": "./dist/cms/static/serialize.d.ts",
       "import": "./dist/cms/static/serialize.js"
     },
+    "./app/auth/sso/reauth-popup-callback.js": {
+      "development": "./src/app/auth/sso/reauth-popup-callback.tsx",
+      "types": "./dist/app/auth/sso/reauth-popup-callback.d.ts",
+      "import": "./dist/app/auth/sso/reauth-popup-callback.js"
+    },
     "./cms/assets/image-options.js": {
       "development": "./src/cms/assets/image-options.ts",
       "types": "./dist/cms/assets/image-options.d.ts",
@@ -131,6 +136,10 @@
       "./cms/static/serialize.js": {
         "types": "./dist/cms/static/serialize.d.ts",
         "import": "./dist/cms/static/serialize.js"
+      },
+      "./app/auth/sso/reauth-popup-callback.js": {
+        "types": "./dist/app/auth/sso/reauth-popup-callback.d.ts",
+        "import": "./dist/app/auth/sso/reauth-popup-callback.js"
       },
       "./cms/assets/image-options.js": {
         "types": "./dist/cms/assets/image-options.d.ts",
