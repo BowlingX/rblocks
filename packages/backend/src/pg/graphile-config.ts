@@ -31,6 +31,7 @@ import { AssetDeliveryPlugin } from './plugins/assets/delivery.js'
 import { AssetExifPlugin } from './plugins/assets/exif.js'
 import { AssetsPlugin } from './plugins/assets/index.js'
 import { AssetResolveDeliveryPlugin } from './plugins/assets/resolve-delivery.js'
+import { AuditEventInterfacePlugin } from './plugins/audit-event-interface.js'
 import { AuditPublishDetailPlugin } from './plugins/audit-publish-detail.js'
 import { PublishOperationExtensionPlugin } from './plugins/publish-operation-extension.js'
 import { ResolveDocumentPlugin } from './plugins/resolve-document.js'
@@ -143,6 +144,7 @@ export function createPreset(
       TsvectorCodecPlugin,
       ResolveDocumentPlugin,
       AuditPublishDetailPlugin,
+      AuditEventInterfacePlugin,
       SubscriptionsPlugin,
       PublishOperationExtensionPlugin,
       AssetsPlugin,

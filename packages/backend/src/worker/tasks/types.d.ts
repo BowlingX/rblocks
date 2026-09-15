@@ -36,6 +36,7 @@ interface PurgeExpiredClientAssertionsPayload {}
 interface PurgeExpiredSessionsPayload {}
 interface PurgeExpiredVerificationsPayload {}
 interface PurgeExpiredOauthTokensPayload {}
+interface PruneAuditLogPayload {}
 
 declare namespace GraphileWorker {
   interface Tasks {
@@ -55,5 +56,6 @@ declare namespace GraphileWorker {
     purgeExpiredSessions: PurgeExpiredSessionsPayload
     purgeExpiredVerifications: PurgeExpiredVerificationsPayload
     purgeExpiredOauthTokens: PurgeExpiredOauthTokensPayload
+    pruneAuditLog: PruneAuditLogPayload
   }
 }

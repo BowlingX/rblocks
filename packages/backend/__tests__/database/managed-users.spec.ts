@@ -132,14 +132,19 @@ describe('set_user_role', () => {
       const audit = await readAdminAudit<{
         action: string
         target_user_id: string
-        detail: { previousRole: string; role: string }
+        detail: Record<string, string>
         user_id: string
       }>(client, () => becomeAdmin(client))
       expect(audit).toEqual([
         expect.objectContaining({
           action: 'USER_ROLE_CHANGED',
           target_user_id: 'active',
-          detail: { previousRole: 'user', role: 'publisher' },
+          detail: {
+            previousRole: 'user',
+            role: 'publisher',
+            name: 'active',
+            email: 'active@test.com',
+          },
           user_id: ADMIN_ID,
         }),
       ])
@@ -249,7 +254,7 @@ describe('revoke_invite and delete_user', () => {
         expect.objectContaining({
           action: 'USER_DELETED',
           target_user_id: 'active',
-          detail: { email: 'active@test.com' },
+          detail: { name: 'active', email: 'active@test.com' },
         }),
       ])
     }))

@@ -119,11 +119,17 @@ comment on table app_private.asset_upload is 'In-flight upload bookkeeping (decl
 create index asset_upload_expires_at_idx on app_private.asset_upload (expires_at);
 
 --!include functions/asset-touch.sql
+--!include functions/audit-asset.sql
 
 drop trigger if exists _100_touch on app_public.asset;
 create trigger _100_touch
   before update on app_public.asset
   for each row execute function app_private.tg__asset_touch();
+
+drop trigger if exists _800_audit on app_public.asset;
+create trigger _800_audit
+  after update of state, alt_text, tags, custom_metadata on app_public.asset
+  for each row execute function app_private.audit_asset_trigger();
 
 drop trigger if exists _900_graphql_insert on app_public.asset;
 drop trigger if exists _900_graphql_update on app_public.asset;

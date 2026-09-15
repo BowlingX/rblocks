@@ -161,6 +161,7 @@
     "@graphql-typed-document-node/core": "^3.2.0",
     "@hocuspocus/provider": "^4.4.0",
     "@hocuspocus/provider-react": "^4.4.0",
+    "@pierre/diffs": "1.4.2",
     "@rjsf/core": "^6.8.0",
     "@rjsf/utils": "^6.8.0",
     "@rjsf/validator-ajv8": "^6.8.0",

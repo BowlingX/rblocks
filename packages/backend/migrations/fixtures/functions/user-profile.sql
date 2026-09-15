@@ -68,6 +68,14 @@ begin atomic
   where up.id = al.user_id;
 end;
 
+create or replace function app_public.audit_asset_detail_user(d app_public.audit_asset_detail)
+returns app_public.user_profile stable
+begin atomic
+  select up.* from app_public.user_profile up
+  join app_public.audit_log al on al.id = d.audit_id
+  where up.id = al.user_id;
+end;
+
 create or replace function app_public.publish_created_by_user(p app_public.publish)
 returns app_public.user_profile stable
 begin atomic
@@ -119,6 +127,7 @@ comment on function app_public.template_tree_updated_by_user(app_public.template
 comment on function app_public.published_tree_published_by_user(app_public.published_tree) is 'The user who last published this node.';
 comment on function app_public.audit_publish_detail_user(app_public.audit_publish_detail) is 'The user who performed this action.';
 comment on function app_public.audit_template_detail_user(app_public.audit_template_detail) is 'The user who performed this action.';
+comment on function app_public.audit_asset_detail_user(app_public.audit_asset_detail) is 'The user who performed this action. Null for system actions.';
 comment on function app_public.publish_created_by_user(app_public.publish) is 'The user who created this publish.';
 comment on function app_public.publish_submitted_by_user(app_public.publish) is 'The user who submitted this publish.';
 comment on function app_public.publish_operation_created_by_user(app_public.publish_operation) is 'The user who created this operation.';
@@ -137,6 +146,7 @@ grant execute on function app_public.template_tree_updated_by_user(app_public.te
 grant execute on function app_public.published_tree_published_by_user(app_public.published_tree) to ":DB_ROLE_USER";
 grant execute on function app_public.audit_publish_detail_user(app_public.audit_publish_detail) to ":DB_ROLE_USER";
 grant execute on function app_public.audit_template_detail_user(app_public.audit_template_detail) to ":DB_ROLE_USER";
+grant execute on function app_public.audit_asset_detail_user(app_public.audit_asset_detail) to ":DB_ROLE_USER";
 grant execute on function app_public.publish_created_by_user(app_public.publish) to ":DB_ROLE_USER";
 grant execute on function app_public.publish_submitted_by_user(app_public.publish) to ":DB_ROLE_USER";
 grant execute on function app_public.publish_operation_created_by_user(app_public.publish_operation) to ":DB_ROLE_USER";

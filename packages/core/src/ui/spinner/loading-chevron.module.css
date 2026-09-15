@@ -1,0 +1,15 @@
+@layer blocks.components {
+  .root {
+    display: block;
+    overflow: visible;
+    --blocks-loading-chevron-shape-ring: path(
+      'M3 12 C3 16.97 7.03 21 12 21 C16.97 21 21 16.97 21 12 C21 7.03 16.97 3 12 3'
+    );
+  }
+
+  /* Both shapes share one segment structure, so `d` interpolates. */
+  .path {
+    transform-origin: 12px 12px;
+    transform-box: view-box;
+  }
+}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { useQuery } from '@apollo/client/react'
 
@@ -9,7 +9,7 @@ import type {
   AssetSearchNodesQuery as AssetSearchNodesResult,
 } from '#gql/graphql.js'
 
-import { useConnectionPagination } from '#cms/restore/use-connection-pagination.js'
+import { useFetchMorePagination } from '#cms/restore/use-connection-pagination.js'
 import { useFragment } from '#gql/fragment-masking.js'
 
 import type { ActiveGalleryQuery } from './gallery-state.js'
@@ -85,12 +85,11 @@ export function useAssetGalleryItems(state: AssetGalleryViewState) {
   const items = useFragment(AssetGalleryItemFragment, nodeRefs)
 
   const { fetchMore, refetch } = active
-  const fetchMoreAfter = useCallback(
-    (after: string) =>
-      fetchMore({ variables: { ...activeQuery.variables, after } }),
-    [fetchMore, activeQuery],
+  const pagination = useFetchMorePagination(
+    connection,
+    fetchMore,
+    activeQuery.variables,
   )
-  const pagination = useConnectionPagination(connection, fetchMoreAfter)
 
   return {
     items,

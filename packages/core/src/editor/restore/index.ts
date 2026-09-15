@@ -6,6 +6,7 @@ export { RestoreDeletedDialog } from './restore-deleted-dialog.js'
 export {
   restoreActionsColumn,
   restoreConfirmCopy,
+  restoreRowAction,
 } from './restore-row-action.js'
 export { RestoreGridDialog } from './restore-grid-dialog.js'
 export {

@@ -1,0 +1,38 @@
+@layer blocks.components {
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+  }
+
+  .target {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+}
+
+@layer blocks.modifiers {
+  .filter {
+    width: 11rem;
+  }
+
+  .date {
+    width: 10.5rem;
+  }
+
+  .summary {
+    margin-inline-start: auto;
+  }
+
+  .kindIcon {
+    width: 0.875em;
+    height: 0.875em;
+    flex: none;
+  }
+
+  .document {
+    width: 16rem;
+  }
+}

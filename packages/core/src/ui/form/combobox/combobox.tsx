@@ -14,6 +14,7 @@ import { cx } from 'cva'
 import { Plus } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import { fieldIcon } from '#ui/form/field-trigger.js'
 import {
   listboxGroupLabel,
   listboxIcon,
@@ -27,8 +28,13 @@ import {
   flattenOptions,
   isOptionGroup,
 } from '#ui/form/options.js'
-import { popupPositioner, popupSurface } from '#ui/form/popup-surface.js'
+import {
+  popupList,
+  popupPositioner,
+  popupSurface,
+} from '#ui/form/popup-surface.js'
 import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
+import { LoadingChevron } from '#ui/spinner'
 import { usePortalContainer } from '#ui/theme'
 
 import { messages } from './combobox.lang.js'
@@ -94,8 +100,10 @@ interface ComboboxProps<
   Value = ExtractComboboxValue<TOption>,
 > extends CommonComboboxProps<Value, Multiple> {
   options: readonly TOption[]
-  /** Status message (e.g. loading indicator, search hint). Rendered via Combobox.Status. */
+  /** Status message (e.g. a search hint). Rendered via Combobox.Status. */
   statusMessage?: ReactNode
+  /** Options are being refreshed: the trigger chevron turns into a spinner and the current items stay in place, muted. */
+  loading?: boolean
   /** Message shown when no options match. Defaults to the `noResults` UI string. Set to `null` to hide. */
   emptyMessage?: ReactNode
   /** Offers an "Add …" entry for input that matches no option, committing the typed text as a new value. String values only; ignores option groups. */
@@ -119,6 +127,7 @@ export function Combobox<
   clearable,
   onClear,
   statusMessage,
+  loading = false,
   emptyMessage,
   inputProps,
   className,
@@ -286,7 +295,9 @@ export function Combobox<
             onClick={handleClearClick}
           />
         )}
-        <Trigger label={intl.formatMessage(messages.togglePopup)} />
+        <Trigger label={intl.formatMessage(messages.togglePopup)}>
+          <LoadingChevron loading={loading} className={fieldIcon()} />
+        </Trigger>
       </Field>
       <BaseCombobox.Portal container={portalContainer}>
         <BaseCombobox.Positioner
@@ -296,7 +307,7 @@ export function Combobox<
           anchor={chipsRef}
         >
           <BaseCombobox.Popup
-            className={popupSurface({ class: styles['popup'] })}
+            className={popupSurface({ list: true, class: styles['popup'] })}
           >
             <BaseCombobox.Status className={styles['status']}>
               {statusMessage}
@@ -307,8 +318,10 @@ export function Combobox<
               </BaseCombobox.Empty>
             )}
             <BaseCombobox.List
-              className={styles['list']}
+              className={popupList({ class: styles['list'] })}
               aria-label={intl.formatMessage(messages.options)}
+              aria-busy={loading || undefined}
+              data-loading={loading || undefined}
             >
               {!creatableItems && hasGroups
                 ? (group: BaseUIGroup<Value>) => (

@@ -6,10 +6,13 @@ import styles from './popup-surface.module.css'
  * Shared chrome for floating popups (border, elevation, enter/exit animation).
  * Compose per-popup sizing via the `class` arg: `popupSurface({ class: styles.popup })`.
  */
-export const popupSurface = cva({ base: styles['surface'] })
+export const popupSurface = cva({
+  base: styles['surface'],
+  variants: { list: { true: styles['list'] } },
+})
 
-/**
- * Positioner wrapper for list-style popups. TreeSelect keeps its own — its
- * popup holds a search input and a selectable tree, so it must stay selectable.
- */
+/** The scrolling item list inside a `popupSurface({ list: true })` popup. */
+export const popupList = cva({ base: styles['items'] })
+
+/** Positioner wrapper for list-style popups. */
 export const popupPositioner = cva({ base: styles['positioner'] })

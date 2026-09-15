@@ -53,3 +53,9 @@ create trigger _900_audit_secret
   after update of "clientSecret" on app_auth."oauthClient"
   for each row when (new."clientSecret" is distinct from old."clientSecret")
   execute function app_private.tg__audit_client_secret();
+
+
+drop trigger if exists _900_audit_consent on app_auth."oauthConsent";
+create trigger _900_audit_consent
+  after insert or update of scopes or delete on app_auth."oauthConsent"
+  for each row execute function app_private.tg__audit_oauth_consent();

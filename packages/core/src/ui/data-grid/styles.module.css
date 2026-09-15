@@ -312,25 +312,6 @@
     min-width: 0;
     padding-inline: var(--blocks-spacing-sm);
   }
-
-  .skeletonBar {
-    height: 0.7em;
-    border-radius: var(--blocks-radius-full);
-    background: linear-gradient(
-      90deg,
-      var(--blocks-muted),
-      var(--blocks-accent),
-      var(--blocks-muted)
-    );
-    background-size: 200% 100%;
-    animation: blocks-data-grid-shimmer 1.2s ease-in-out infinite;
-  }
-
-  @keyframes blocks-data-grid-shimmer {
-    to {
-      background-position: -200% 0;
-    }
-  }
 }
 
 @layer blocks.modifiers {

@@ -14,6 +14,7 @@ const API_REACHABLE = [
   'add_document_node_with_id_impl',
   'add_tree_node_impl',
   'add_tree_node_with_id_impl',
+  'admin_audit_target_kind',
   'append_to_current_publish',
   'apply_publish_content',
   'apply_tree_op',
@@ -25,6 +26,9 @@ const API_REACHABLE = [
   'asset_delivery',
   'asset_previews',
   'audit_admin',
+  'audit_event_action',
+  'audit_event_detail_of',
+  'audit_log_target_kind',
   'baseline_variant_id',
   'begin_asset_upload',
   'can_read_content',
@@ -53,6 +57,8 @@ const API_REACHABLE = [
   'password_sign_in_blockers',
   'prefix_conjunction',
   'prefix_search_query',
+  'publish_op_event_action',
+  'publish_tree_target_kind',
   'recompute_published_subtree',
   'rename_document_node_slug_impl',
   'rename_tree_node_slug_impl',
@@ -79,7 +85,7 @@ interface RoutineRow {
 
 /**
  * `granted` separates a deliberate grant from the execute Postgres hands to
- * public on every new routine, which `30-private-execute.sql` sweeps away.
+ * public on every new routine, which `31-private-execute.sql` sweeps away.
  */
 const ROUTINES = `select
      p.proname as name,

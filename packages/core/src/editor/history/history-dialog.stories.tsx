@@ -22,6 +22,7 @@ const meta = preview.meta({
     hasNextPage: false,
     onLoadMore: fn(),
     onRestore: fn(),
+    onCompare: fn(),
   },
 })
 
@@ -79,6 +80,11 @@ export const WithVersions = meta.story({
 
     await userEvent.click(actionButtons[0]!)
     const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: 'Compare' }),
+    )
+    await waitFor(() => expect(args.onCompare).toHaveBeenCalled())
+    await userEvent.click(actionButtons[0]!)
     await userEvent.click(
       await body.findByRole('menuitem', { name: 'Restore' }),
     )

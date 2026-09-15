@@ -1,0 +1,34 @@
+import { describe, expect, test } from 'vitest'
+
+import { becomePublisher, submitAndApplyDraft } from '../helpers/publish.js'
+import { addTreeNode, primeDefaultVariantCache } from '../helpers/tree.js'
+import { becomeOwner, becomeUser, withRootDb } from '../helpers/utils.js'
+
+describe('document publish history', () => {
+  test('previous points at the publish entry before this one of the same variant', () =>
+    withRootDb(async (client) => {
+      await becomeUser(client)
+      const node = await addTreeNode(client, null, 'versioned')
+      const documentId = node.document_id!
+      await primeDefaultVariantCache(client, documentId, { hash: 'v1' })
+      await becomeOwner(client)
+      await becomePublisher(client)
+      await submitAndApplyDraft(client)
+      await primeDefaultVariantCache(client, documentId, { hash: 'v2' })
+      await submitAndApplyDraft(client)
+
+      const { rows } = await client.query<{
+        id: string
+        previous_id: string | null
+      }>(
+        `select h.id, (app_public.document_publish_history_previous(h)).id as previous_id
+         from app_public.document_publish_history h
+         where h.document_id = $1 and h.action = 'publish'
+         order by h.created_at desc, h.id desc`,
+        [documentId],
+      )
+      expect(rows).toHaveLength(2)
+      expect(rows[0]!.previous_id).toBe(rows[1]!.id)
+      expect(rows[1]!.previous_id).toBeNull()
+    }))
+})

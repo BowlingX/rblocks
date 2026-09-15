@@ -7,7 +7,7 @@ import { applyPublish } from '#worker/tasks/apply-publish.js'
 import { becomeOwner, becomeUser, openTestClient, withRootDb } from './utils.js'
 import { buildPoolHelpers } from './worker-helpers.js'
 
-function becomePublisher(client: PoolClient) {
+export function becomePublisher(client: PoolClient) {
   return becomeUser(
     client,
     'pub-user',
@@ -24,6 +24,44 @@ export async function withPublisher<T>(
     await becomePublisher(client)
     return fn(client)
   })
+}
+
+/**
+ * Applies the current draft synchronously in the test session, the way the
+ * worker would: tree ops, then content, then the publish is finished and,
+ * when asked, audited. Returns the publish id and the audit row id.
+ */
+export async function submitAndApplyDraft(
+  client: PoolClient,
+  options: { audit?: boolean } = {},
+) {
+  const publishId = await currentDraftId(client)
+  await client.query(`select app_public.submit_publish($1)`, [publishId])
+  await client.query(`select app_private.start_applying_publish($1)`, [
+    publishId,
+  ])
+  await client.query(
+    `select app_private.apply_tree_op(id) from app_private.list_pending_publish_ops($1)
+     where operation not in ('publish_content', 'unpublish')`,
+    [publishId],
+  )
+  await client.query(
+    `select app_private.apply_publish_content(id) from app_private.list_pending_publish_ops($1)
+     where operation = 'publish_content'`,
+    [publishId],
+  )
+  await client.query(
+    `select app_private.apply_unpublish(id) from app_private.list_pending_publish_ops($1)
+     where operation = 'unpublish'`,
+    [publishId],
+  )
+  await client.query(`select app_private.finish_publish($1)`, [publishId])
+  if (!options.audit) return { publishId, auditId: null }
+  const { rows } = await client.query<{ audit_id: string }>(
+    `select app_private.write_publish_audit($1, 'PUBLISH_APPLIED') as audit_id`,
+    [publishId],
+  )
+  return { publishId, auditId: rows[0]!.audit_id }
 }
 
 /** Production reaches the sweep only from a security-definer caller, so a test has to as well. */

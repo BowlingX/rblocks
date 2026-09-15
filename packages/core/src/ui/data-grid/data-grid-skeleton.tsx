@@ -2,6 +2,8 @@
 
 import { type CSSProperties, useMemo } from 'react'
 
+import { skeletonBar } from '#ui/shared/skeleton.js'
+
 import { EdgeFade } from './edge-fade.js'
 import { SELECT_COLUMN_ID } from './select-column.js'
 import styles from './styles.module.css'
@@ -61,7 +63,7 @@ export function DataGridSkeleton({
             <div key={columnId} className={styles['skeletonCell']}>
               {columnId !== SELECT_COLUMN_ID && (
                 <span
-                  className={styles['skeletonBar']}
+                  className={skeletonBar()}
                   style={skeletonBarStyle(rowIndex, columnIndex)}
                 />
               )}

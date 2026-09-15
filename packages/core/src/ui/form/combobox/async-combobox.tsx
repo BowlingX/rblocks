@@ -2,9 +2,7 @@
 
 import { type ChangeEvent, type ReactNode, useCallback, useMemo } from 'react'
 
-import { useIntl } from 'react-intl'
-
-import { Spinner } from '#ui/spinner'
+import { type IntlShape, useIntl } from 'react-intl'
 
 import {
   Combobox,
@@ -26,10 +24,27 @@ interface AsyncComboboxProps<
   search: AsyncSearchFn<Value>
   /** Async function to resolve initial values into display options. */
   resolve?: AsyncResolveFn<Value>
-  /** Debounce delay in ms for search requests */
+  /** Quiet time in ms after the last keystroke before a request is sent. */
   debounce?: number
   /** Minimum characters before search is triggered */
   minChars?: number
+}
+
+/** The popup's status row, only while there are no items to show. */
+function statusMessageFor(
+  intl: IntlShape,
+  state: {
+    hasItems: boolean
+    loading: boolean
+    failed: boolean
+    hasSearched: boolean
+  },
+): ReactNode {
+  if (state.hasItems) return null
+  if (state.loading) return intl.formatMessage(messages.searching)
+  if (state.failed) return intl.formatMessage(messages.loadOptionsFailed)
+  if (state.hasSearched) return null
+  return intl.formatMessage(messages.startTypingToSearch)
 }
 
 export function AsyncCombobox<
@@ -48,7 +63,7 @@ export function AsyncCombobox<
   readOnly,
   clearable,
   onClear,
-  debounce = 300,
+  debounce = 150,
   className,
   minChars = 0,
   inputProps,
@@ -73,16 +88,12 @@ export function AsyncCombobox<
   const loading = isPending || isSearching
   const hasItems = mergedOptions.length > 0
 
-  const statusMessage: ReactNode = loading ? (
-    <>
-      <Spinner size="sm" />
-      <span>{intl.formatMessage(messages.searching)}</span>
-    </>
-  ) : searchFailed || resolveFailed ? (
-    intl.formatMessage(messages.loadOptionsFailed)
-  ) : !hasSearched && !hasItems ? (
-    intl.formatMessage(messages.startTypingToSearch)
-  ) : null
+  const statusMessage = statusMessageFor(intl, {
+    hasItems,
+    loading,
+    failed: searchFailed || resolveFailed,
+    hasSearched,
+  })
 
   const handleInputOnChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) =>
@@ -112,6 +123,7 @@ export function AsyncCombobox<
       clearable={clearable}
       onClear={onClear}
       statusMessage={statusMessage}
+      loading={loading}
       inputProps={mergedInputProps}
       className={className}
     />

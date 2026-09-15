@@ -92,6 +92,22 @@ create index publish_operation_publish_idx
   on app_public.publish_operation (publish_id, status);
 create index publish_operation_target_idx
   on app_public.publish_operation (tree, target_id, status);
+-- Audit timeline: tree ops in draft order, content ops in apply order.
+create index publish_operation_applied_idx
+  on app_public.publish_operation (applied_at desc, id desc)
+  where status = 'applied';
+create index publish_operation_drafted_idx
+  on app_public.publish_operation (created_at desc, id desc)
+  where status <> 'failed';
+create index publish_operation_author_idx
+  on app_public.publish_operation (created_by, created_at desc, id desc)
+  where status <> 'failed';
+create index publish_operation_target_text_idx
+  on app_public.publish_operation ((target_id::text))
+  where status <> 'failed';
+create index publish_operation_deleted_document_idx
+  on app_public.publish_operation ((expected_prior_state->>'document_id'), publish_id desc, id desc)
+  where operation = 'delete';
 create index publish_operation_restore_source_idx
   on app_public.publish_operation (tree, target_id, publish_id desc, id desc)
   where operation in ('add', 'delete');

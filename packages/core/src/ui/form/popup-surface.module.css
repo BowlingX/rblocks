@@ -19,6 +19,24 @@
     }
   }
 
+  /** List popups cap their height; the list inside flexes so a status row shares it. */
+  .list {
+    display: flex;
+    flex-direction: column;
+    max-height: min(20rem, var(--available-height));
+  }
+
+  /** The scrolling item list inside a list popup. */
+  .items {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-block: var(--blocks-spacing-xs);
+    overflow-y: auto;
+    scroll-padding-block: 1.5rem;
+    scrollbar-width: thin;
+  }
+
   /** Positioner wrapper for list-style popups. */
   .positioner {
     outline: none;

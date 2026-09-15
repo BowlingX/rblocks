@@ -189,17 +189,19 @@ create or replace function app_private.delete_user_row(p_user_id text, p_action 
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
   v_email text;
+  v_name text;
 begin
   perform app_private.assert_not_self(p_user_id);
   perform app_private.assert_admin_stays(p_user_id);
 
   perform app_private.consume_invite_tokens(p_user_id);
-  delete from app_auth."user" where id = p_user_id returning email into v_email;
+  delete from app_auth."user" where id = p_user_id returning email, name into v_email, v_name;
   if not found then
     return false;
   end if;
 
-  perform app_private.audit_admin(p_action, p_user_id, null, null, jsonb_build_object('email', v_email));
+  perform app_private.audit_admin(p_action, p_user_id, null, null,
+    jsonb_strip_nulls(jsonb_build_object('email', v_email, 'name', v_name)));
   return true;
 end;
 $$;

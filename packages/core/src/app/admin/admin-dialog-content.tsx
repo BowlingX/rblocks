@@ -1,11 +1,13 @@
 'use client'
 
-import { AppWindow, KeyRound, LogIn, Users } from 'lucide-react'
+import { AppWindow, KeyRound, LogIn, ScrollText, Users } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
 import { Tabs } from '#ui/layout/tabs'
 
 import { messages } from './admin-dialog.lang.js'
+import { AuditSection } from './audit/audit-section.js'
 import { ClientsSection } from './clients/clients-section.js'
 import { LoginSettingsSection } from './login-settings/login-settings-section.js'
 import { ProvidersSection } from './providers/providers-section.js'
@@ -13,6 +15,7 @@ import { UsersSection } from './users/users-section.js'
 
 export function AdminDialogContent() {
   const intl = useIntl()
+  const { can } = useCurrentUserPermissions()
   return (
     <Tabs.Root orientation="vertical" defaultValue="users">
       <Tabs.Item
@@ -43,6 +46,15 @@ export function AdminDialogContent() {
       >
         <LoginSettingsSection />
       </Tabs.Item>
+      {can('audit_read') ? (
+        <Tabs.Item
+          value="audit"
+          label={intl.formatMessage(messages.tabAudit)}
+          icon={<ScrollText />}
+        >
+          <AuditSection />
+        </Tabs.Item>
+      ) : null}
     </Tabs.Root>
   )
 }

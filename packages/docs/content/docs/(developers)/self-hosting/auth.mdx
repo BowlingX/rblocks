@@ -142,4 +142,4 @@ Identity scopes convey no authority: a token holding nothing but `openid profile
 
 ## Audit
 
-Every administrative change (invitations, role changes, bans, provider and client edits, login-settings updates) is written to `audit_log` as an `admin` entry with the acting user and the target.
+Every administrative change (invitations, role changes, bans, provider and client edits, consents, login-settings updates) is written to `audit_log` as an `admin` entry with the acting user and the target. Administrators read it in the **Audit log** tab of the Administration dialog, agents through the MCP `list_audit_log` tool ([MCP connectors](/mcp-connectors)); see [History & restore](/architecture/history-restore#the-unified-timeline) for the timeline and its retention.

@@ -41,13 +41,13 @@ export function useAsyncSearch<Value>(
         return
       }
 
-      setIsSearching(true)
       setFailed(false)
 
       debounceRef.current = setTimeout(() => {
         abortRef.current?.abort()
         const controller = new AbortController()
         abortRef.current = controller
+        setIsSearching(true)
 
         startTransition(async () => {
           try {

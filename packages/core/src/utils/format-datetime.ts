@@ -14,6 +14,13 @@ export function parseDateTimeLocal(raw: string) {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
+/** Parse a `<input type="date">` value as local midnight, null when empty or unparseable. */
+export function parseDateInput(raw: string) {
+  if (!raw) return null
+  const d = parse(raw, DATE_INPUT_FORMAT, new Date())
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
 /**
  * Format an ISO 8601 UTC string (as returned by GraphQL `Datetime` scalar)
  * for display in the user's browser timezone + locale.

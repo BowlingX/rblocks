@@ -12,6 +12,25 @@ create or replace view app_private.tree_deletion_audit as
   where l.entity_type = 'asset' and l.action = 'ASSET_DELETED';
 
 
+-- Deletion rows of nodes still absent from their tree are what the trash
+-- restores from, so they survive the retention window.
+create or replace function app_private.prune_audit_log(p_days int) returns int
+language sql volatile as $$
+  with pruned as (
+    delete from app_public.audit_log l
+    where l.created_at < now() - make_interval(days => p_days)
+      and l.id not in (
+        select a.audit_id from app_private.tree_deletion_audit a
+        where not exists (select 1 from app_public.template_tree t where a.tree = 'template' and t.id = a.entity_id)
+          and not exists (select 1 from app_public.asset_tree t where a.tree = 'asset' and t.id = a.entity_id)
+      )
+    returning 1
+  )
+  select count(*)::int from pruned
+$$;
+
+comment on function app_private.prune_audit_log(int) is 'Worker-only: deletes audit rows older than the given number of days, keeping the deletion rows the trash still restores from. Returns the number of rows removed.';
+
 create or replace function app_private.restore_sources(
   p_tree app_public.tree_kind
 ) returns table (
