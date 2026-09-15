@@ -3,12 +3,12 @@ import { beforeAll, describe, expect, test } from 'vitest'
 
 import { graphql } from '#gql/gql.js'
 
+import { openOwnerClient } from '../helpers/pg-session.js'
 import { seedAssetRow } from '../helpers/storage.js'
 import {
   createTestUser,
   firstAssetNode,
   loginTestUser,
-  openOwnerClient,
   runAuthenticatedGraphQLQuery,
   setup,
 } from '../helpers/utils.js'

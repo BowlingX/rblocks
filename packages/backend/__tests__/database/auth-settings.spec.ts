@@ -18,7 +18,7 @@ import {
   becomeOwner,
   becomeUser,
   withRootDb,
-} from '../helpers/utils.js'
+} from '../helpers/pg-session.js'
 
 async function readSettings(client: PoolClient) {
   const { rows } = await client.query<{

@@ -3,8 +3,9 @@ import { beforeAll, describe, expect, test } from 'vitest'
 
 import { getStorage } from '#lib/storage/index.js'
 
+import { openOwnerClient } from '../helpers/pg-session.js'
 import { seedAssetRow, uploadFixture } from '../helpers/storage.js'
-import { getTestApp, openOwnerClient, setup } from '../helpers/utils.js'
+import { getTestApp, setup } from '../helpers/utils.js'
 
 setup()
 

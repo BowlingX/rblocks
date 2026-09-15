@@ -5,12 +5,8 @@ import { purgeExpiredOauthTokens } from '#worker/tasks/purge-expired-oauth-token
 import { purgeExpiredSessions } from '#worker/tasks/purge-expired-sessions.js'
 import { purgeExpiredVerifications } from '#worker/tasks/purge-expired-verifications.js'
 
-import {
-  createTestUser,
-  openOwnerClient,
-  setup,
-  uniqueId,
-} from '../helpers/utils.js'
+import { openOwnerClient } from '../helpers/pg-session.js'
+import { createTestUser, setup, uniqueId } from '../helpers/utils.js'
 import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 setup()

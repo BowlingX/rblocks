@@ -2,11 +2,11 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
+import { becomeUser, withRootDb } from '../helpers/pg-session.js'
 import {
   createDocumentWithContent,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
-import { becomeUser, withRootDb } from '../helpers/utils.js'
 
 async function createSymbol(
   client: PoolClient,

@@ -1,312 +1,32 @@
-import { ALLOWED_ASSET_MIME_TYPES } from '@rblocks/core/cms/assets'
-import {
-  loadOneWithPgClient,
-  sideEffectWithPgClient,
-  type PgClient,
-} from 'postgraphile/@dataplan/pg'
-import { access, constant, sideEffect, type Step } from 'postgraphile/grafast'
+import { access, type Step } from 'postgraphile/grafast'
 import { extendSchema } from 'postgraphile/utils'
 
-import type {
-  CreateAssetUploadInput,
-  MutationAbortAssetUploadArgs,
-  MutationCompleteAssetMultipartUploadArgs,
-  MutationCreateAssetUploadArgs,
-  MutationFinalizeAssetUploadArgs,
-  MutationRetryAssetProcessingArgs,
-  MutationSignAssetPartArgs,
-  QueryAssetUploadPartsArgs,
-} from '#gql-types.js'
-import type { TypedFieldArgs } from '#pg/types.js'
-
-import { config } from '#config.js'
-import {
-  getStorage,
-  maxBytesForMime,
-  storageUploadContentType,
-} from '#lib/storage/index.js'
-
 import { assetsTypeDefs } from './assets.typedefs.js'
-import {
-  beginAssetUpload,
-  expireAssetUpload,
-  failAssetUpload,
-  getAssetUploadInfo,
-  markAssetUploaded,
-  retryAssetProcessing,
-  setAssetMultipartId,
-  type AssetRow,
-} from './sql.js'
-import {
-  assertParts,
-  assertPartNumber,
-  assertPendingMultipart,
-  assertStorageConfigured,
-  tooLargeError,
-  uploadStateError,
-  validateUploadInput,
-} from './validation.js'
-
-function toBeginParams(rawInput: CreateAssetUploadInput) {
-  const input = validateUploadInput(rawInput)
-  return {
-    ...input,
-    ttlSeconds: config.ASSET_PENDING_TTL_HOURS * 3600,
-    maxPending: config.ASSET_MAX_PENDING_PER_USER,
-  }
-}
+import { uploadMutationPlans, uploadQueryPlans } from './upload-plans.js'
 
 export const AssetsPlugin = extendSchema((build) => {
   const assetResource = build.input.pgRegistry.pgResources['asset']
   if (!assetResource) throw new Error('pgResource missing for asset')
   const executor = assetResource.executor
 
-  function assetFromResult($result: Step<{ assetId: string | null }>) {
-    return assetResource!.get({ id: access($result, 'assetId') })
-  }
-
-  function beginUploadPlan<T>(
-    fieldArgs: TypedFieldArgs<MutationCreateAssetUploadArgs>,
-    complete: (
-      client: PgClient,
-      row: AssetRow,
-      params: ReturnType<typeof toBeginParams>,
-    ) => Promise<T>,
-  ) {
-    return sideEffectWithPgClient(
-      executor,
-      fieldArgs.getRaw('input'),
-      async (client, input) => {
-        assertStorageConfigured()
-        const params = toBeginParams(input)
-        const row = await beginAssetUpload(client, params)
-        return complete(client, row, params)
-      },
-    )
+  const assetPayload = {
+    plans: {
+      asset: ($result: Step<{ assetId: string | null }>) =>
+        assetResource.get({ id: access($result, 'assetId') }),
+    },
   }
 
   return {
     typeDefs: assetsTypeDefs,
     objects: {
-      Query: {
-        plans: {
-          assetUploadConfig() {
-            return constant({
-              acceptedMimeTypes: ALLOWED_ASSET_MIME_TYPES,
-              maxBytesImage: config.ASSET_MAX_BYTES_IMAGE,
-              maxBytesVideo: config.ASSET_MAX_BYTES_VIDEO,
-              maxBytesOther: config.ASSET_MAX_BYTES_OTHER,
-              maxBytesSvg: config.ASSET_MAX_BYTES_SVG,
-            })
-          },
-          assetUploadParts(
-            _$root: Step,
-            fieldArgs: TypedFieldArgs<QueryAssetUploadPartsArgs>,
-          ) {
-            return loadOneWithPgClient(
-              executor,
-              [fieldArgs.getRaw('assetId'), fieldArgs.getRaw('uploadId')],
-              (client, batch) =>
-                Promise.all(
-                  batch.map(async ([assetId, uploadId]) => {
-                    assertStorageConfigured()
-                    const info = await getAssetUploadInfo(client, assetId)
-                    assertPendingMultipart(info, uploadId)
-                    return getStorage().listParts(info.storage_key, uploadId)
-                  }),
-                ),
-            )
-          },
-        },
-      },
-      Mutation: {
-        plans: {
-          createAssetUpload(
-            _$root: Step,
-            fieldArgs: TypedFieldArgs<MutationCreateAssetUploadArgs>,
-          ) {
-            return beginUploadPlan(fieldArgs, async (_client, row, params) => {
-              const presigned = await getStorage().presignUpload(
-                row.storage_key,
-                storageUploadContentType(params.contentType),
-              )
-              return {
-                assetId: row.id,
-                method: presigned.method,
-                url: presigned.url,
-                headers: presigned.headers,
-                expiresAt: presigned.expiresAt.toISOString(),
-              }
-            })
-          },
-          createAssetMultipartUpload(
-            _$root: Step,
-            fieldArgs: TypedFieldArgs<MutationCreateAssetUploadArgs>,
-          ) {
-            return beginUploadPlan(fieldArgs, async (client, row, params) => {
-              const { uploadId } = await getStorage().createMultipartUpload(
-                row.storage_key,
-                storageUploadContentType(params.contentType),
-              )
-              try {
-                await setAssetMultipartId(client, row.id, uploadId)
-              } catch (error) {
-                await getStorage()
-                  .abortMultipartUpload(row.storage_key, uploadId)
-                  .catch(() => {})
-                throw error
-              }
-              return { assetId: row.id, uploadId, key: row.id }
-            })
-          },
-          signAssetPart(
-            _$root: Step,
-            fieldArgs: TypedFieldArgs<MutationSignAssetPartArgs>,
-          ) {
-            return sideEffectWithPgClient(
-              executor,
-              [
-                fieldArgs.getRaw('assetId'),
-                fieldArgs.getRaw('uploadId'),
-                fieldArgs.getRaw('partNumber'),
-              ],
-              async (client, [assetId, uploadId, partNumber]) => {
-                assertStorageConfigured()
-                assertPartNumber(partNumber)
-                const info = await getAssetUploadInfo(client, assetId)
-                assertPendingMultipart(info, uploadId)
-                const presigned = await getStorage().presignUploadPart(
-                  info.storage_key,
-                  uploadId,
-                  partNumber,
-                )
-                return {
-                  url: presigned.url,
-                  expiresAt: presigned.expiresAt.toISOString(),
-                }
-              },
-            )
-          },
-          completeAssetMultipartUpload(
-            _$root: Step,
-            fieldArgs: TypedFieldArgs<MutationCompleteAssetMultipartUploadArgs>,
-          ) {
-            return sideEffectWithPgClient(
-              executor,
-              [
-                fieldArgs.getRaw('assetId'),
-                fieldArgs.getRaw('uploadId'),
-                fieldArgs.getRaw('parts'),
-              ],
-              async (client, [assetId, uploadId, parts]) => {
-                assertStorageConfigured()
-                assertParts(parts)
-                const info = await getAssetUploadInfo(client, assetId)
-                assertPendingMultipart(info, uploadId)
-                await getStorage().completeMultipartUpload(
-                  info.storage_key,
-                  uploadId,
-                  parts.map((part) => ({
-                    partNumber: part.partNumber,
-                    etag: part.etag,
-                  })),
-                )
-                return { assetId }
-              },
-            )
-          },
-          abortAssetUpload(
-            _$root: Step,
-            fieldArgs: TypedFieldArgs<MutationAbortAssetUploadArgs>,
-          ) {
-            return sideEffectWithPgClient(
-              executor,
-              fieldArgs.getRaw('assetId'),
-              async (client, assetId) => {
-                assertStorageConfigured()
-                const info = await getAssetUploadInfo(client, assetId)
-                if (!info || info.state !== 'pending') throw uploadStateError()
-                if (info.multipart_upload_id) {
-                  await getStorage().abortMultipartUpload(
-                    info.storage_key,
-                    info.multipart_upload_id,
-                  )
-                }
-                const row = await expireAssetUpload(client, assetId)
-                return { assetId: row?.id ?? null }
-              },
-            )
-          },
-          finalizeAssetUpload(
-            _$root: Step,
-            fieldArgs: TypedFieldArgs<MutationFinalizeAssetUploadArgs>,
-          ) {
-            // The callback runs inside one wrapped transaction: throwing from
-            // it would roll back the fail-transition and its cleanup job, so
-            // the too-large outcome is returned as data and raised only after
-            // the transaction committed.
-            const $result = sideEffectWithPgClient(
-              executor,
-              fieldArgs.getRaw('assetId'),
-              async (client, assetId) => {
-                assertStorageConfigured()
-                const info = await getAssetUploadInfo(client, assetId)
-                if (!info) throw uploadStateError()
-                if (info.state !== 'pending') {
-                  const row = await markAssetUploaded(
-                    client,
-                    assetId,
-                    null,
-                    null,
-                  )
-                  return { assetId: row.id, tooLargeMaxBytes: null }
-                }
-                const stat = await getStorage().head(info.storage_key)
-                if (!stat || stat.size <= 0) throw uploadStateError()
-                const maxBytes = maxBytesForMime(info.content_type)
-                if (maxBytes != null && stat.size > maxBytes) {
-                  await failAssetUpload(client, assetId, 'too_large', true)
-                  return { assetId, tooLargeMaxBytes: maxBytes }
-                }
-                const row = await markAssetUploaded(
-                  client,
-                  assetId,
-                  stat.size,
-                  stat.etag,
-                )
-                return { assetId: row.id, tooLargeMaxBytes: null }
-              },
-            )
-            return sideEffect($result, (result) => {
-              if (result.tooLargeMaxBytes != null) {
-                throw tooLargeError(result.tooLargeMaxBytes)
-              }
-              return result
-            })
-          },
-          retryAssetProcessing(
-            _$root: Step,
-            fieldArgs: TypedFieldArgs<MutationRetryAssetProcessingArgs>,
-          ) {
-            return sideEffectWithPgClient(
-              executor,
-              fieldArgs.getRaw('assetId'),
-              async (client, assetId) => {
-                const row = await retryAssetProcessing(client, assetId)
-                return { assetId: row.id }
-              },
-            )
-          },
-        },
-      },
-      CreateAssetUploadPayload: { plans: { asset: assetFromResult } },
-      CreateAssetMultipartUploadPayload: { plans: { asset: assetFromResult } },
-      CompleteAssetMultipartUploadPayload: {
-        plans: { asset: assetFromResult },
-      },
-      AbortAssetUploadPayload: { plans: { asset: assetFromResult } },
-      FinalizeAssetUploadPayload: { plans: { asset: assetFromResult } },
-      RetryAssetProcessingPayload: { plans: { asset: assetFromResult } },
+      Query: { plans: uploadQueryPlans(executor) },
+      Mutation: { plans: uploadMutationPlans(executor) },
+      CreateAssetUploadPayload: assetPayload,
+      CreateAssetMultipartUploadPayload: assetPayload,
+      CompleteAssetMultipartUploadPayload: assetPayload,
+      AbortAssetUploadPayload: assetPayload,
+      FinalizeAssetUploadPayload: assetPayload,
+      RetryAssetProcessingPayload: assetPayload,
     },
   }
 }, 'AssetsPlugin')

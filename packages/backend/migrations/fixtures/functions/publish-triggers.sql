@@ -20,7 +20,7 @@ begin
         'document_id', NEW.document_id
       )
     );
-    -- New document nodes need their content published too — queue against
+    -- New document nodes need their content published too; queue against
     -- the baseline variant (target_id semantics: publish_content target = variant.id).
     if NEW.node_type = 'document' and NEW.document_id is not null then
       v_baseline_variant_id := app_private.baseline_variant_id(NEW.document_id);
@@ -148,20 +148,15 @@ begin
         'name', NEW.name
       )
     );
-    -- Unlike document_tree, symbols deliberately do NOT auto-queue a
-    -- publish_content here: a symbol's content snapshot (current_content) is
-    -- populated only when its Hocuspocus room syncs, which for the
-    -- createSymbolFromNode flow lands after this insert. The publish_content op
-    -- is queued by that sync (content_hash null->hash), so it never exists
-    -- before its content is ready — avoiding apply_publish_content's
-    -- "never synced" failure.
+    -- Symbols queue publish_content from the room sync (content_hash null->hash),
+    -- not here: current_content is empty until then and apply would fail "never synced".
     return NEW;
   end if;
 
   if TG_OP = 'DELETE' then
     -- `document_id` enables Rule C in append_to_current_publish (cascade-skip
     -- the matching publish_content op, which has a different target_id).
-    -- `name` carries through for publish_operation_deleted_node fallback —
+    -- `name` carries through for publish_operation_deleted_node fallback;
     -- symbol delete doesn't snapshot published_tree (no mirror row exists).
     -- `order_index` lets the add+delete cancel path fold the final shape onto
     -- the skipped add op for restore (symbols have no `type` column).
@@ -278,17 +273,9 @@ create trigger publish_carry_on_failure
   for each row execute function app_private.publish_carry_on_failure_trigger();
 
 
--- Deleting a variant leaves its publish_content / unpublish ops dangling
--- (target_id = variant.id, but there's no FK to enforce the cleanup). Skip
--- them proactively rather than waiting for the apply-time null-variant check
--- in apply_publish_content / apply_unpublish. Mirrors cascade_published_delete
--- and Rule C in append_to_current_publish. Fires for both the editor path
--- (delete_document_variant) and the document -> document_variant FK cascade.
---
--- A variant's ops carry the variant's tree kind (tree_kind_for_document), so a
--- symbol variant's ops are tagged 'symbol'. Listing both enum values (rather
--- than dropping the predicate) covers either kind while still letting the
--- planner use publish_operation_target_idx (tree, target_id, status).
+-- No FK links publish_content / unpublish ops to a variant, so skip them here
+-- instead of at apply time (mirrors cascade_published_delete and Rule C).
+-- Both tree kinds are listed to keep publish_operation_target_idx usable.
 create or replace function app_private.variant_delete_skip_publish_ops_trigger() returns trigger
 security definer language plpgsql as $$
 begin

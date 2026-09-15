@@ -20,6 +20,13 @@ export const AdminPlugin = extendSchema((build) => {
     throw new Error('pgResource missing for the admin views')
   }
   const withAdmin = createWithAdmin(managedUser.executor)
+  const clientPayload = {
+    plans: {
+      client($payload: Step<{ clientId: string }>) {
+        return managedClient.get({ client_id: access($payload, 'clientId') })
+      },
+    },
+  }
 
   return {
     typeDefs: adminTypeDefs,
@@ -48,24 +55,8 @@ export const AdminPlugin = extendSchema((build) => {
           },
         },
       },
-      OauthClientSecretPayload: {
-        plans: {
-          client($payload: Step<{ clientId: string }>) {
-            return managedClient.get({
-              client_id: access($payload, 'clientId'),
-            })
-          },
-        },
-      },
-      OauthClientPayload: {
-        plans: {
-          client($payload: Step<{ clientId: string }>) {
-            return managedClient.get({
-              client_id: access($payload, 'clientId'),
-            })
-          },
-        },
-      },
+      OauthClientSecretPayload: clientPayload,
+      OauthClientPayload: clientPayload,
       Mutation: {
         plans: {
           ...userMutations(withAdmin),

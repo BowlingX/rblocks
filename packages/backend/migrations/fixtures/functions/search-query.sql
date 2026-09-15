@@ -1,7 +1,7 @@
 -- Why every caller of prefix_search_query reads through an owner-owned view or runs
 -- SECURITY DEFINER: `tsvector @@ tsquery` is not leakproof, and neither is enum
 -- comparison, so under the caller's row-level security Postgres refuses to evaluate
--- either before the policy check — which is exactly what using one as an index
+-- either before the policy check, which is exactly what using one as an index
 -- condition means. Left under RLS, every search scans and detoasts the whole table.
 create or replace function app_private.search_normalize(p_term text) returns text as $$
   select regexp_replace(coalesce(p_term, ''), '[^[:alnum:]]+', ' ', 'g')

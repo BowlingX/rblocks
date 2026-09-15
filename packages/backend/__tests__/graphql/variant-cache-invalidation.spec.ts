@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { graphql } from '#gql/gql.js'
 
+import { openTestClient } from '../helpers/pg-session.js'
 import {
   baselineVariantId,
   createPublishTestContext,
@@ -11,7 +12,6 @@ import {
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
 import {
-  openTestClient,
   runGraphQLQuery,
   serviceBearerHeaders,
   setup,

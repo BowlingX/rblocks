@@ -3,8 +3,8 @@ import type { PoolClient } from 'pg'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
+import { becomeUser, withRootDb } from '../helpers/pg-session.js'
 import { createDocumentWithContent } from '../helpers/tree.js'
-import { becomeUser, withRootDb } from '../helpers/utils.js'
 
 interface PageSeed {
   slug: string

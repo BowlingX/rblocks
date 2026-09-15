@@ -3,19 +3,21 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { graphql } from '#gql/gql.js'
 
 import {
+  becomeUser,
+  openOwnerClient,
+  withRootDb,
+} from '../helpers/pg-session.js'
+import {
   ensureTestBucket,
   fixtureBytes,
   seedAssetRow,
 } from '../helpers/storage.js'
 import {
-  becomeUser,
   createTestUser,
   loginTestUser,
-  openOwnerClient,
   runAnonymousGraphQLQuery,
   runAuthenticatedGraphQLQuery,
   runGraphQLQuery,
-  withRootDb,
 } from '../helpers/utils.js'
 import { setup } from '../helpers/utils.js'
 

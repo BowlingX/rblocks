@@ -4,7 +4,11 @@ import { afterAll, describe, expect, test } from 'vitest'
 
 import { pruneAuditLog } from '#worker/tasks/prune-audit-log.js'
 
-import { becomeOwner, becomeUser, openTestClient } from '../helpers/utils.js'
+import {
+  becomeOwner,
+  becomeUser,
+  openTestClient,
+} from '../helpers/pg-session.js'
 import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 const auditIds: string[] = []

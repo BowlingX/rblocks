@@ -1,8 +1,10 @@
-import { createPageDocument, NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
+import type { StaticDocument } from '@rblocks/core/cms/static'
+
 import {
-  serializeDocument,
-  type StaticDocument,
-} from '@rblocks/core/cms/static'
+  createPageDocument,
+  NODE_TYPE_SYMBOL_REF,
+} from '@rblocks/core/cms/document.js'
+import { serializeDocument } from '@rblocks/core/cms/static/serialize.js'
 import { makeYDoc } from '@rblocks/core/yjs'
 import * as Y from 'yjs'
 

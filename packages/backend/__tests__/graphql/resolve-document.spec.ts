@@ -7,14 +7,14 @@ import { graphql } from '#gql/gql.js'
 import { contentHash } from '#lib/canonical-json.js'
 import { serializeFromBinary } from '#lib/serialize.js'
 
+import { openOwnerClient } from '../helpers/pg-session.js'
+import { sanitize } from '../helpers/sanitize.js'
 import {
   createTestUser,
   loginTestUser,
-  openOwnerClient,
   runAnonymousGraphQLQuery,
   runAuthenticatedGraphQLQuery,
   runGraphQLQuery,
-  sanitize,
   serviceBearerHeaders,
   setUserRole,
   setup,

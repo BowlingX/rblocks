@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 
 import { config } from '#config.js'
 
-import { withRootDb } from '../helpers/utils.js'
+import { withRootDb } from '../helpers/pg-session.js'
 
 /**
  * Every `app_private` routine an API session may call. Adding a name here means

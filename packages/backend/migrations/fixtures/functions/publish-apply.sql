@@ -146,7 +146,7 @@ declare
   v_sort_path text collate "C";
   v_slug_path text;
 begin
-  -- Symbol-tree adds carry no URL/path semantics — the live "published"
+  -- Symbol-tree adds carry no URL/path semantics; the live "published"
   -- shape of a symbol is its variant's `published_data`, not a row in
   -- `published_tree` (which is page-only per `published_tree_shape_check`).
   -- Treat the symbol-tree mutation as a no-op for the publish-tree mirror;
@@ -406,8 +406,8 @@ create or replace function app_private.cascade_published_delete(
 ) returns void as $$
 begin
   -- Two separate UPDATEs (rather than one with an OR predicate) so each
-  -- can use publish_operation_target_idx (tree, target_id, status) cleanly
-  -- — the OR-form would force a seq-scan for the publish_content branch
+  -- can use publish_operation_target_idx (tree, target_id, status) cleanly;
+  -- the OR-form would force a seq-scan for the publish_content branch
   -- because it doesn't filter on tree.
   update app_public.publish_operation po
   set status = 'skipped',
@@ -735,7 +735,7 @@ begin
     if v_variant is null then
       -- Target deleted by another publish. Skip rather than fail so the
       -- carry-on-failure trigger doesn't keep re-materialising the op into
-      -- new drafts forever — a skipped op is the terminal state.
+      -- new drafts forever; a skipped op is the terminal state.
       update app_public.publish_operation
       set status = 'skipped',
           error_reason = 'superseded: target deleted by another publish',

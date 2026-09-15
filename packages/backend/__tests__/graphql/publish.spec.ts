@@ -2,10 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { graphql } from '#gql/gql.js'
 
+import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   createTestUser,
   loginTestUser,
-  openOwnerClient,
   runAnonymousGraphQLQuery,
   runAuthenticatedGraphQLQuery,
   setUserRole,

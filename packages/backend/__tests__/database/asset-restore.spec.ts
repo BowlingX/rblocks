@@ -4,9 +4,9 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
 import { addAssetFolder, addAssetNode } from '../helpers/asset-tree.js'
+import { withOwner, withUser } from '../helpers/pg-session.js'
 import { orphanRows } from '../helpers/restore.js'
 import { seedAssetRow } from '../helpers/storage.js'
-import { withOwner, withUser } from '../helpers/utils.js'
 
 async function seedAsset(client: PoolClient, state = 'ready') {
   const id = randomUUID()

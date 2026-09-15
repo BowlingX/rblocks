@@ -1,15 +1,7 @@
--- Generic trigger function: emits pg_notify on INSERT/UPDATE/DELETE so the
--- PostGraphile subscription plugin can fan it out to GraphQL clients.
---
--- Trigger args (TG_ARGV):
---   [0] event name     ('create' | 'update' | 'delete')
---   [1] topic template (e.g. 'document_tree:all', 'document_tree:doc:$1')
---   [2] (optional) column on NEW/OLD whose value replaces '$1' in the template
---
--- Payload is intentionally minimal — just {event, id}. The subscription plan
--- on the server does a PK lookup to materialise the row with the fields the
--- client asks for. This avoids Postgres' 8KB NOTIFY limit (large jsonb
--- before-state snapshots can exceed it) and keeps notification cost flat.
+-- TG_ARGV: [0] event ('create'|'update'|'delete'), [1] topic template,
+-- [2] optional column whose value replaces '$1' in the template.
+-- The payload is only {event, id}; the subscription plan re-reads the row, so
+-- NOTIFY stays under its 8KB limit.
 
 create or replace function app_private.tg__graphql_subscription()
 returns trigger language plpgsql as $$

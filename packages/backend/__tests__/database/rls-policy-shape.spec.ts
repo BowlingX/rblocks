@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { withRootDb } from '../helpers/utils.js'
+import { withRootDb } from '../helpers/pg-session.js'
 
 interface PolicyRow {
   table_name: string

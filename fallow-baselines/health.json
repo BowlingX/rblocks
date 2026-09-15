@@ -5,11 +5,6 @@
         "count": 1
       }
     },
-    "packages/backend/__tests__/helpers/utils.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/backend/nft-prune.ts": {
       "crap_moderate": {
         "count": 1
@@ -199,7 +194,7 @@
       }
     },
     "packages/core/src/ui/canvas/infinite-canvas.tsx": {
-      "complexity_critical": {
+      "complexity_high": {
         "count": 1
       }
     },
@@ -229,7 +224,7 @@
       }
     },
     "packages/core/src/ui/form/combobox/async-combobox.tsx": {
-      "complexity_high": {
+      "complexity_moderate": {
         "count": 1
       }
     },
@@ -245,11 +240,6 @@
     },
     "packages/core/src/ui/form/json-form/json-form.tsx": {
       "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/form/json-form/theme/templates/array-field/array-field-template.tsx": {
-      "complexity_high": {
         "count": 1
       }
     },
@@ -317,7 +307,7 @@
       }
     },
     "packages/core/src/ui/tree/tree-item.tsx": {
-      "complexity_high": {
+      "complexity_moderate": {
         "count": 1
       }
     },
@@ -328,9 +318,6 @@
     },
     "packages/core/src/ui/tree/tree.tsx": {
       "complexity_critical": {
-        "count": 1
-      },
-      "crap_critical": {
         "count": 1
       }
     },
@@ -388,29 +375,31 @@
   "target_keys": [
     "packages/backend/src/cli/lib/prog.ts:high impact",
     "packages/core/src/ui/form/combobox/combobox.tsx:complexity",
-    "packages/core/src/cms/assets/image-options.ts:high impact",
     "packages/core/src/cms/tree-core/compute-drop-target.ts:high impact",
     "packages/mcp/src/app/bridge/tool-result-target.ts:high impact",
-    "packages/core/src/cms/renderer/use-slot-child-count.ts:high impact",
+    "packages/core/src/editor/publish/publish-op-format.tsx:high impact",
     "packages/core/src/ui/form/color-picker/color-picker.tsx:complexity",
+    "packages/core/src/cms/renderer/use-slot-child-count.ts:high impact",
     "packages/core/src/cms/assets/gallery/asset-gallery-dialog-content.tsx:complexity",
     "packages/core/src/fields/controls/asset-edit-value.ts:high impact",
+    "packages/core/src/fields/asset/helpers.ts:high impact",
     "packages/core/src/cms/document-variants/resolve-active-variant.ts:high impact",
     "packages/core/src/cms/assets/upload/upload-status.ts:high impact",
-    "packages/core/src/tiptap/toolbar/live-editor.ts:high impact",
     "packages/core/src/ui/preview/use-animated-preview-actions.ts:high impact",
+    "packages/core/src/cms/assets/image-options.ts:high impact",
+    "packages/core/src/tiptap/toolbar/live-editor.ts:high impact",
+    "packages/core/src/utils/use-hydrated/index.ts:high impact",
+    "packages/core/src/ui/form/json-form/theme/templates/object-field/stringify-preview.ts:high impact",
     "packages/core/src/tiptap/json.ts:high impact",
-    "packages/core/src/ui/form/json-form/theme/templates/array-field/array-field-template.tsx:complexity",
     "packages/core/src/tiptap/extensions/collaboration-sync.ts:high impact",
-    "packages/core/src/ui/tree/tree.tsx:complexity",
+    "packages/core/src/ui/canvas/infinite-canvas.tsx:complexity",
     "packages/next/src/routing.ts:high impact",
-    "packages/core/src/fields/asset/helpers.ts:high impact",
+    "packages/core/src/ui/tree/tree.tsx:complexity",
     "packages/core/src/cms/wildcard-paths.ts:high impact",
     "packages/create/src/package-manager.ts:high impact",
     "packages/core/src/app/admin/providers/role-mapping.ts:high impact",
     "packages/core/src/ui/form/json-form/theme/templates/base-input-template.tsx:complexity",
     "packages/core/src/yjs/ytree.ts:complexity",
-    "packages/core/src/ui/form/json-form/theme/templates/field-template.tsx:complexity",
-    "packages/core/src/ui/canvas/infinite-canvas.tsx:complexity"
+    "packages/core/src/ui/form/json-form/theme/templates/field-template.tsx:complexity"
   ]
 }

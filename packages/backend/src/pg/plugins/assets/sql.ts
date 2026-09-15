@@ -35,32 +35,34 @@ export interface AssetPreviewRow {
   custom_metadata: unknown
 }
 
-export async function assetDeliveryRows(
+async function rowsForIds<T>(
   client: PgClient,
   ids: readonly string[],
+  text: string,
 ) {
   if (ids.length === 0) return []
-  const { rows } = await client.query<AssetDeliveryRow>({
-    text: `select id, category, state, content_type, storage_key,
-                  width, height, thumbhash, alt_text, custom_metadata
-           from app_private.asset_delivery($1::uuid[])`,
-    values: [ids],
-  })
+  const { rows } = await client.query<T>({ text, values: [ids] })
   return rows
 }
 
-export async function assetPreviewRows(
-  client: PgClient,
-  ids: readonly string[],
-) {
-  if (ids.length === 0) return []
-  const { rows } = await client.query<AssetPreviewRow>({
-    text: `select id, name, category, state, content_type, width, height,
-                  thumbhash, alt_text, custom_metadata
-           from app_private.asset_previews($1::uuid[])`,
-    values: [ids],
-  })
-  return rows
+export function assetDeliveryRows(client: PgClient, ids: readonly string[]) {
+  return rowsForIds<AssetDeliveryRow>(
+    client,
+    ids,
+    `select id, category, state, content_type, storage_key,
+            width, height, thumbhash, alt_text, custom_metadata
+     from app_private.asset_delivery($1::uuid[])`,
+  )
+}
+
+export function assetPreviewRows(client: PgClient, ids: readonly string[]) {
+  return rowsForIds<AssetPreviewRow>(
+    client,
+    ids,
+    `select id, name, category, state, content_type, width, height,
+            thumbhash, alt_text, custom_metadata
+     from app_private.asset_previews($1::uuid[])`,
+  )
 }
 
 export interface AssetUploadInfo {
@@ -85,14 +87,24 @@ export interface BeginAssetUploadParams {
   maxPending: number
 }
 
-export async function beginAssetUpload(
+const ASSET_COLUMNS = 'id, state, storage_key, content_type'
+
+async function assetRow(client: PgClient, call: string, values: unknown[]) {
+  const { rows } = await client.query<AssetRow>({
+    text: `select ${ASSET_COLUMNS} from app_private.${call}`,
+    values,
+  })
+  return rows[0]!
+}
+
+export function beginAssetUpload(
   client: PgClient,
   params: BeginAssetUploadParams,
 ) {
-  const { rows } = await client.query<AssetRow>({
-    text: `select id, state, storage_key, content_type
-           from app_private.begin_asset_upload($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-    values: [
+  return assetRow(
+    client,
+    'begin_asset_upload($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
+    [
       params.parentId,
       params.slug,
       params.name,
@@ -105,8 +117,7 @@ export async function beginAssetUpload(
       params.ttlSeconds,
       params.maxPending,
     ],
-  })
-  return rows[0]!
+  )
 }
 
 export async function getAssetUploadInfo(client: PgClient, assetId: string) {
@@ -129,37 +140,35 @@ export async function setAssetMultipartId(
   })
 }
 
-export async function markAssetUploaded(
+export function markAssetUploaded(
   client: PgClient,
   assetId: string,
   sizeBytes: number | null,
   etag: string | null,
 ) {
-  const { rows } = await client.query<AssetRow>({
-    text: `select id, state, storage_key, content_type
-           from app_private.mark_asset_uploaded($1, $2, $3)`,
-    values: [assetId, sizeBytes, etag],
-  })
-  return rows[0]!
+  return assetRow(client, 'mark_asset_uploaded($1, $2, $3)', [
+    assetId,
+    sizeBytes,
+    etag,
+  ])
 }
 
-export async function failAssetUpload(
+export function failAssetUpload(
   client: PgClient,
   assetId: string,
   reason: AssetErrorReason,
   deleteObject: boolean,
 ) {
-  const { rows } = await client.query<AssetRow>({
-    text: `select id, state, storage_key, content_type
-           from app_private.fail_asset_upload($1, $2, $3)`,
-    values: [assetId, reason, deleteObject],
-  })
-  return rows[0]!
+  return assetRow(client, 'fail_asset_upload($1, $2, $3)', [
+    assetId,
+    reason,
+    deleteObject,
+  ])
 }
 
 export async function expireAssetUpload(client: PgClient, assetId: string) {
   const { rows } = await client.query<AssetRow>({
-    text: `select id, state, storage_key, content_type
+    text: `select ${ASSET_COLUMNS}
            from app_private.expire_asset_upload($1) as asset
            where asset.id is not null`,
     values: [assetId],
@@ -167,11 +176,6 @@ export async function expireAssetUpload(client: PgClient, assetId: string) {
   return rows[0] ?? null
 }
 
-export async function retryAssetProcessing(client: PgClient, assetId: string) {
-  const { rows } = await client.query<AssetRow>({
-    text: `select id, state, storage_key, content_type
-           from app_private.retry_asset_processing($1)`,
-    values: [assetId],
-  })
-  return rows[0]!
+export function retryAssetProcessing(client: PgClient, assetId: string) {
+  return assetRow(client, 'retry_asset_processing($1)', [assetId])
 }

@@ -11,8 +11,8 @@ import * as Y from 'yjs'
 
 import type { Collaboration } from '#hocuspocus/instance.js'
 
+import { becomeUser, openTestClient } from './pg-session.js'
 import { createDocumentWithContent } from './tree.js'
-import { becomeUser, openTestClient } from './utils.js'
 import { type NodeWebSocketCtor, wrapWithHeaders } from './ws.js'
 
 const EVENT_DEADLINE_MS = 10_000

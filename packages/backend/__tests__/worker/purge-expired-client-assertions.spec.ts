@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest'
 
 import { purgeExpiredClientAssertions } from '#worker/tasks/purge-expired-client-assertions.js'
 
-import { openOwnerClient, setup, uniqueId } from '../helpers/utils.js'
+import { openOwnerClient } from '../helpers/pg-session.js'
+import { setup, uniqueId } from '../helpers/utils.js'
 import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 setup()

@@ -6,7 +6,11 @@ import {
   seedProvider,
   seedUser,
 } from '../helpers/admin.js'
-import { becomeAnonymous, becomeUser, withRootDb } from '../helpers/utils.js'
+import {
+  becomeAnonymous,
+  becomeUser,
+  withRootDb,
+} from '../helpers/pg-session.js'
 
 const CONFIG = {
   issuer: 'https://login.example.com',

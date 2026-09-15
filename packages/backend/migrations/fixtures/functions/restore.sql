@@ -175,13 +175,8 @@ begin
         v_table, v_id, v_parent, v_slug, v_ref, v_order, v_node_type, v_name,
         p_ref_column => v_ref_column, p_permission => v_permission
       );
-      -- Symbols don't auto-queue publish_content on insert (their fresh-create
-      -- content syncs separately, see symbol_tree_publish_op_trigger), so a
-      -- restore must re-queue it explicitly: apply_op_delete cleared the
-      -- symbol's published_data when the deletion was published, and the
-      -- re-insert alone won't republish it. `current_content` is intact (delete
-      -- never clears it), so apply_publish_content won't hit its "never synced"
-      -- guard. Document leaves get this from their tree add trigger instead.
+      -- Symbol inserts queue no publish_content (see symbol_tree_publish_op_trigger)
+      -- and the published delete cleared published_data, so re-queue it here.
       if p_tree = 'symbol' and v_ref is not null then
         perform app_private.append_to_current_publish(
           'symbol', 'publish_content',

@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg'
 
 import { expect } from 'vitest'
 
-import { becomeOwner, becomeUser } from './utils.js'
+import { becomeOwner, becomeUser } from './pg-session.js'
 
 export const ADMIN_ID = 'admin-user-1'
 const ADMIN_EMAIL = 'admin@test.com'

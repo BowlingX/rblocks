@@ -10,8 +10,7 @@
     "packages/core/src/editor/stories/drag-and-drop.stories.tsx:339-346|packages/core/src/editor/stories/drag-and-drop.stories.tsx:372-379",
     "packages/core/src/ui/form/json-form/stories/richtext-widget.stories.tsx:177-182|packages/core/src/ui/form/json-form/stories/richtext-widget.stories.tsx:29-36",
     "packages/core/src/tiptap/slash/slash-menu.stories.tsx:259-283|packages/core/src/tiptap/slash/slash-menu.stories.tsx:291-318",
-    "packages/core/src/ui/toggle-group/toggle-group.stories.tsx:35-69|packages/core/src/ui/toggle-group/toggle-group.stories.tsx:92-135",
-    "packages/core/src/cms/document-variants/add-variant-form.stories.tsx:102-107|packages/core/src/cms/document-variants/add-variant-form.stories.tsx:77-82"
+    "packages/core/src/ui/toggle-group/toggle-group.stories.tsx:35-69|packages/core/src/ui/toggle-group/toggle-group.stories.tsx:92-135"
   ],
   "clone_fingerprints": [
     "dup:e09ecc0f:2",
@@ -24,21 +23,19 @@
     "dup:8f1abf8b:2",
     "dup:50067782:2",
     "dup:1723f877:2",
-    "dup:cc7529d2:2",
-    "dup:55013e9e:2"
+    "dup:cc7529d2:2"
   ],
   "normalized_clone_fingerprints": [
-    "dup:c77b3abb6f87acd9-3:2",
-    "dup:c77b3abb6f87acd9-10:2",
-    "dup:c77b3abb6f87acd9-7:2",
-    "dup:c77b3abb6f87acd9-8:2",
-    "dup:c77b3abb6f87acd9-4:3",
-    "dup:c77b3abb6f87acd9-2:2",
-    "dup:c77b3abb6f87acd9-1:2",
-    "dup:c77b3abb6f87acd9-11:2",
+    "dup:c77b3abb6f87acd9-r3:2",
+    "dup:c77b3abb6f87acd9-r9:2",
+    "dup:c77b3abb6f87acd9-r7:2",
+    "dup:c77b3abb6f87acd9-r8:2",
+    "dup:c77b3abb6f87acd9-r4:3",
+    "dup:c77b3abb6f87acd9-r2:2",
+    "dup:c77b3abb6f87acd9-r1:2",
+    "dup:c77b3abb6f87acd9-r10:2",
     "dup:65b6714f:2",
-    "dup:c77b3abb6f87acd9-5:2",
-    "dup:c77b3abb6f87acd9-6:2",
-    "dup:c77b3abb6f87acd9-9:2"
+    "dup:c77b3abb6f87acd9-r5:2",
+    "dup:c77b3abb6f87acd9-r6:2"
   ]
 }

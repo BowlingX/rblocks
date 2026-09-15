@@ -47,12 +47,9 @@ create policy published_tree_select on app_public.published_tree
 
 grant select on app_public.published_tree to ":DB_ROLE_USER";
 
--- document_tree's SELECT policy lives here because it references published_tree
--- (created above). Editors (`content_read`) see the full draft tree; the
--- published-only service (`content_read_published` — cache-invalidation +
--- renderer) may read a draft node ONLY once it has a published_tree mirror, so
--- UNPUBLISHED drafts stay hidden from it while hydration of applied publishes
--- still resolves the touched (now-published) nodes.
+-- Lives here because it references published_tree. content_read_published
+-- (renderer, cache invalidation) may only see draft nodes that already have a
+-- published mirror.
 create policy document_tree_select on app_public.document_tree
   for select using (
     (select app_public.has_permission('content_read'))

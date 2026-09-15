@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { pruneDocumentPublishHistory } from '#worker/tasks/prune-document-publish-history.js'
 
-import { becomeOwner, openTestClient } from '../helpers/utils.js'
+import { becomeOwner, openTestClient } from '../helpers/pg-session.js'
 import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 async function makeDoc(client: import('pg').PoolClient): Promise<string> {

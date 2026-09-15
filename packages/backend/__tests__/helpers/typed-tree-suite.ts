@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
-import { withAnonymous, withUser } from './utils.js'
+import { withAnonymous, withUser } from './pg-session.js'
 
 export interface TypedTreeSuiteConfig {
   /** Lowercase, singular: `symbol` or `template`. */

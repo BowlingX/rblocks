@@ -2,8 +2,6 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
-import { withPublisher } from '../helpers/publish.js'
-import { createDocumentWithContent } from '../helpers/tree.js'
 import {
   becomeAnonymous,
   becomeUser,
@@ -12,7 +10,9 @@ import {
   withAnonymous,
   withRootDb,
   withUser,
-} from '../helpers/utils.js'
+} from '../helpers/pg-session.js'
+import { withPublisher } from '../helpers/publish.js'
+import { createDocumentWithContent } from '../helpers/tree.js'
 
 async function listVariants(client: PoolClient, documentId: string) {
   const { rows } = await client.query(

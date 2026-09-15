@@ -1,6 +1,9 @@
 import type { Task } from 'graphile-worker'
 
-import { createPageDocument, restorePageContent } from '@rblocks/core/cms'
+import {
+  createPageDocument,
+  restorePageContent,
+} from '@rblocks/core/cms/document.js'
 import * as Y from 'yjs'
 
 import type { Collaboration } from '#hocuspocus/instance.js'

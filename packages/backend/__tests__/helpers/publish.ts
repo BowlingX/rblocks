@@ -4,7 +4,12 @@ import { config } from '#config.js'
 import { permissionsForRole } from '#lib/permissions.js'
 import { applyPublish } from '#worker/tasks/apply-publish.js'
 
-import { becomeOwner, becomeUser, openTestClient, withRootDb } from './utils.js'
+import {
+  becomeOwner,
+  becomeUser,
+  openTestClient,
+  withRootDb,
+} from './pg-session.js'
 import { buildPoolHelpers } from './worker-helpers.js'
 
 export function becomePublisher(client: PoolClient) {

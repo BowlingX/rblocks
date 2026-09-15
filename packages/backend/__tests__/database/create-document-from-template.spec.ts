@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest'
 
+import { withAnonymous, withUser } from '../helpers/pg-session.js'
 import {
   createDocumentWithContent,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
-import { withAnonymous, withUser } from '../helpers/utils.js'
 
 async function freshId(client: Parameters<typeof primeDefaultVariantCache>[0]) {
   return (await client.query<{ id: string }>(`select uuidv7() as id`)).rows[0]!

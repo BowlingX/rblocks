@@ -50,20 +50,9 @@ create table app_public.publish_operation (
   target_id                 uuid not null,
   payload                   jsonb not null default '{}',
   expected_prior_state      jsonb,
-  -- Pre-apply snapshot of the live published_* state, captured by
-  -- start_applying_publish. Used by the worker to build the audit content
-  -- diff in a retry-safe way (the in-memory capture would drift if the worker
-  -- restarted mid-apply).
   before_published_content  jsonb,
   before_published_metadata jsonb,
-  -- Pre-apply snapshot of the published_tree row for move/rename_slug/
-  -- update_metadata ops. Lets a future undo path restore the actual prior
-  -- parent/order/slug/name/type (the queue-time expected_prior_state is an
-  -- optimistic-check artefact, not a reliable pre-apply view).
   before_tree_state         jsonb,
-  -- For `delete` ops: serialised snapshot of the entire removed subtree.
-  -- Lets a future undo path re-create the row + descendants + each
-  -- wrapped document's published_data/metadata/data.
   deleted_subtree_snapshot  jsonb,
   status                    app_public.publish_op_status not null default 'pending',
   applied_at                timestamptz,
@@ -116,11 +105,8 @@ create index publish_operation_restore_source_idx
 alter table app_public.publish enable row level security;
 alter table app_public.publish_operation enable row level security;
 
--- Publishes (drafts + applied + their ops) are visible to anyone holding the
--- `publish_read` permission: every authenticated app role — content writers
--- contribute ops to the shared draft and need to see it — plus OAuth bearer
--- clients granted the `publish:read` scope (hydrating publish events for cache
--- invalidation). Submitting stays gated on `document_publish`.
+-- Every app role holds publish_read (writers contribute ops to the shared draft);
+-- publish:read bearer clients hydrate publish events. Submitting is gated on document_publish.
 create policy publish_select on app_public.publish
   for select
   using ((select app_public.has_permission('publish_read')));

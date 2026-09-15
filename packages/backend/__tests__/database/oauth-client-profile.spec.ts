@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
-import { becomeOwner, becomeUser, withRootDb } from '../helpers/utils.js'
+import { becomeOwner, becomeUser, withRootDb } from '../helpers/pg-session.js'
 
 async function seedClient(
   client: PoolClient,

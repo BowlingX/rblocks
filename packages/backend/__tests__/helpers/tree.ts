@@ -74,12 +74,17 @@ export async function addTreeNode(
   parentId: string | null,
   slug: string,
   orderIndex?: string,
+  documentId?: string,
 ): Promise<TreeNodeRow> {
-  const documentId = await createDocument(client)
   return querySingle<TreeNodeRow>(
     client,
     `select * from app_public.add_tree_node($1, $2, $3, $4, '', null, 'document')`,
-    [parentId, slug, documentId, orderIndex ?? 'a0'],
+    [
+      parentId,
+      slug,
+      documentId ?? (await createDocument(client)),
+      orderIndex ?? 'a0',
+    ],
   )
 }
 

@@ -1,8 +1,5 @@
--- Audit log model:
---   * Documents + symbols are audited at PUBLISH-APPLY time (one row per
---     applied publish, with diff summary), not on draft edits.
---   * Templates and asset tree nodes are audited on direct edits since they
---     don't have a publish flow.
+-- Documents and symbols are audited when a publish applies; templates and
+-- asset nodes have no publish flow, so they are audited on direct edits.
 
 create type app_public.audit_action as enum (
   'PUBLISH_APPLIED', 'PUBLISH_FAILED',
@@ -65,12 +62,12 @@ create table app_public.audit_publish_detail (
 comment on table app_public.audit_publish_detail is E'@behavior -insert -update -delete\nOne row per applied publish. Summarises which docs were affected, who contributed, and a diff for content publishes.';
 comment on column app_public.audit_publish_detail.comment is 'The publish comment at the time it was applied.';
 comment on column app_public.audit_publish_detail.contributors is 'All editors who contributed to this publish.';
--- Hide the raw jsonb columns from GraphQL — consumers should use the typed
+-- Hide the raw jsonb columns from GraphQL; consumers should use the typed
 -- treeChangesDetail / contentDiffsList fields surfaced by AuditPublishDetailPlugin.
 comment on column app_public.audit_publish_detail.tree_changes is E'@behavior -attribute:select\nPer-op summary of tree ops. Read via `AuditPublishDetail.treeChangesDetail` (typed).';
 comment on column app_public.audit_publish_detail.content_diffs is E'@behavior -attribute:select\nPer publish_content op. Read via `AuditPublishDetail.contentDiffsList` (typed).';
 
--- Exactly one audit row per publish — guards against double-writes on worker retry.
+-- Exactly one audit row per publish; guards against double-writes on worker retry.
 create unique index audit_publish_detail_one_per_publish
   on app_public.audit_publish_detail (publish_id)
   where publish_id is not null;

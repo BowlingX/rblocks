@@ -5,7 +5,7 @@ import {
   resolveDeliveryWidths,
   width,
 } from '@rblocks/core/cms/assets'
-import { loadOneWithPgClient } from 'postgraphile/@dataplan/pg'
+import { loadOneWithPgClient, type PgClient } from 'postgraphile/@dataplan/pg'
 import { access, context, type Step } from 'postgraphile/grafast'
 import { extendSchema } from 'postgraphile/utils'
 
@@ -127,19 +127,38 @@ function toDeliveryRow(
   }
 }
 
-function toPreviewRow(row: AssetPreviewRow): AssetPreviewOut {
+function toPreviewRow({
+  category,
+  content_type,
+  alt_text,
+  custom_metadata,
+  ...row
+}: AssetPreviewRow): AssetPreviewOut {
   return {
-    id: row.id,
-    name: row.name,
-    kind: row.category,
-    state: row.state,
-    mimeType: row.content_type,
-    width: row.width,
-    height: row.height,
-    thumbhash: row.thumbhash,
-    altText: row.alt_text,
-    customMetadata: row.custom_metadata,
+    ...row,
+    kind: category,
+    mimeType: content_type,
+    altText: alt_text,
+    customMetadata: custom_metadata,
   }
+}
+
+async function deliveryRowsFor(
+  client: PgClient,
+  requests: readonly (AssetDeliveryRequest | null | undefined)[],
+  image: ImageDeliveryInput | null | undefined,
+  origin: string | null | undefined,
+) {
+  const { widths, base } = parseDeliveryInput(image)
+  const variants = deliveryVariants(requests)
+  const rows = await assetDeliveryRows(client, [
+    ...new Set(variants.map((variant) => variant.id)),
+  ])
+  const byId = new Map(rows.map((row) => [row.id, row]))
+  return variants.flatMap((variant) => {
+    const row = byId.get(variant.id)
+    return row ? [toDeliveryRow(row, variant, widths, base, origin)] : []
+  })
 }
 
 function accessor(key: string) {
@@ -202,20 +221,9 @@ export const AssetResolveDeliveryPlugin = extendSchema((build) => {
               ],
               (client, batch) =>
                 Promise.all(
-                  batch.map(async ([requests, image, origin]) => {
-                    const { widths, base } = parseDeliveryInput(image)
-                    const variants = deliveryVariants(requests ?? [])
-                    const rows = await assetDeliveryRows(client, [
-                      ...new Set(variants.map((variant) => variant.id)),
-                    ])
-                    const byId = new Map(rows.map((row) => [row.id, row]))
-                    return variants.flatMap((variant) => {
-                      const row = byId.get(variant.id)
-                      return row
-                        ? [toDeliveryRow(row, variant, widths, base, origin)]
-                        : []
-                    })
-                  }),
+                  batch.map(([requests, image, origin]) =>
+                    deliveryRowsFor(client, requests ?? [], image, origin),
+                  ),
                 ),
             )
           },
@@ -228,10 +236,11 @@ export const AssetResolveDeliveryPlugin = extendSchema((build) => {
               fieldArgs.getRaw('ids'),
               (client, batch) =>
                 Promise.all(
-                  batch.map(async (ids) => {
-                    const rows = await assetPreviewRows(client, ids ?? [])
-                    return rows.map((row) => toPreviewRow(row))
-                  }),
+                  batch.map(async (ids) =>
+                    (await assetPreviewRows(client, ids ?? [])).map((row) =>
+                      toPreviewRow(row),
+                    ),
+                  ),
                 ),
             )
           },

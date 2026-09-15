@@ -8,7 +8,7 @@ import {
   seedSession,
   seedUser,
 } from '../helpers/admin.js'
-import { becomeUser, withRootDb } from '../helpers/utils.js'
+import { becomeUser, withRootDb } from '../helpers/pg-session.js'
 
 async function seedFixture(client: import('pg').PoolClient) {
   await seedUser(client, 'invited', { inviteExpiresAt: '2999-01-01' })

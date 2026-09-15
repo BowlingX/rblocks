@@ -1,0 +1,124 @@
+import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
+import type { Pool } from 'pg'
+
+import { cimd } from '@better-auth/cimd'
+import { oauthProvider } from '@better-auth/oauth-provider'
+import { passkey } from '@better-auth/passkey'
+import {
+  admin as adminPlugin,
+  customSession,
+  jwt,
+  openAPI,
+  twoFactor,
+} from 'better-auth/plugins'
+
+import { config } from '../config.js'
+import { type AppUser, userAdditionalFields } from './auth-fields.js'
+import { secondFactorState } from './auth-settings.js'
+import {
+  OAUTH_RESOURCE_IDENTIFIERS,
+  OAUTH_RESOURCES,
+} from './oauth-resources.js'
+import {
+  CLIENT_REGISTRATION_ALLOWED_SCOPES,
+  CLIENT_REGISTRATION_DEFAULT_SCOPES,
+  OAUTH_PROVIDER_SCOPES,
+} from './oauth-scopes.js'
+import {
+  ac,
+  appPermissionsForRole,
+  DEFAULT_ROLE,
+  roles,
+} from './permissions.js'
+import { reauthenticate } from './reauthenticate.js'
+import { setPassword } from './set-password.js'
+import { createSsoPlugin } from './sso/plugin.js'
+
+function canManageUsers(role: unknown) {
+  return appPermissionsForRole(
+    typeof role === 'string' ? role : DEFAULT_ROLE,
+  ).includes('user_manage')
+}
+
+function oauthProviderPlugin() {
+  return oauthProvider({
+    // The signed authorization query is appended as a real query string;
+    // `AuthRedirectGate` in the app bridges it to the SPA's hash route.
+    loginPage: config.APP_URL,
+    consentPage: config.APP_URL,
+    scopes: OAUTH_PROVIDER_SCOPES,
+    resources: OAUTH_RESOURCES,
+    // Config owns these rows; a hand-edited one needs a restart.
+    cachedResources: new Set(OAUTH_RESOURCE_IDENTIFIERS),
+    clientRegistrationDefaultResources: OAUTH_RESOURCE_IDENTIFIERS,
+    accessTokenExpiresIn: 300,
+    m2mAccessTokenExpiresIn: 300,
+    // Pinned because the consent screen states this window; every refresh
+    // opens a fresh one, so it bounds inactivity, not an active grant's lifetime.
+    refreshTokenExpiresIn: 2_592_000,
+    grantTypes: ['client_credentials', 'authorization_code', 'refresh_token'],
+    allowDynamicClientRegistration: true,
+    allowUnauthenticatedClientRegistration: true,
+    // Upper bound only, intersected with the consenting user's own
+    // permissions. Write is included because the MCP endpoint requires it.
+    clientRegistrationDefaultScopes: CLIENT_REGISTRATION_DEFAULT_SCOPES,
+    clientRegistrationAllowedScopes: CLIENT_REGISTRATION_ALLOWED_SCOPES,
+    // Registration stays open for MCP; everything else is admin work.
+    clientPrivileges: ({ user, action }) =>
+      action === 'create' || canManageUsers(user?.['role']),
+  })
+}
+
+export function createAuthPlugins(
+  pool: Pool,
+  clientMetadataFetch: ClientMetadataResourceFetch,
+) {
+  return [
+    openAPI(),
+    twoFactor({ allowPasswordless: true }),
+    reauthenticate(),
+    setPassword(),
+    passkey({
+      rpID: config.PASSKEY_RP_ID,
+      origin: (config.PASSKEY_ORIGINS as string[] | undefined) ?? null,
+    }),
+    adminPlugin({
+      ac,
+      roles,
+      defaultRole: DEFAULT_ROLE,
+    }),
+    jwt({
+      jwt: {
+        issuer: config.AUTH_ISSUER,
+        audience: config.AUTH_AUDIENCE,
+      },
+      disableSettingJwtHeader: true,
+    }),
+    oauthProviderPlugin(),
+    createSsoPlugin(pool),
+    ...(config.CIMD_ENABLED
+      ? [
+          cimd({
+            fetchClientMetadataResource: clientMetadataFetch,
+            metadataProfile: 'mcp-2026-07-28',
+          }),
+        ]
+      : []),
+    customSession(
+      async ({ user, session }) => {
+        const appUser = user as AppUser
+        const { enforced, pending } = await secondFactorState(pool, appUser.id)
+        return {
+          user: appUser,
+          session,
+          permissions: pending
+            ? []
+            : appPermissionsForRole(appUser.role ?? DEFAULT_ROLE),
+          secondFactorRequired: pending,
+          secondFactorEnforced: enforced,
+        }
+      },
+      { user: { additionalFields: userAdditionalFields } },
+    ),
+  ] as const
+}

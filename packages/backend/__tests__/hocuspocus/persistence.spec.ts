@@ -6,14 +6,13 @@ import type { CollabContext } from '#hocuspocus/context.js'
 import { storeDocumentState } from '#hocuspocus/persistence.js'
 import { contentHash } from '#lib/canonical-json.js'
 
-import { createDocumentWithContent } from '../helpers/tree.js'
 import {
   becomeUser,
-  createTestUser,
   openOwnerClient,
   openTestClient,
-  setup,
-} from '../helpers/utils.js'
+} from '../helpers/pg-session.js'
+import { createDocumentWithContent } from '../helpers/tree.js'
+import { createTestUser, setup } from '../helpers/utils.js'
 
 setup()
 

@@ -34,7 +34,7 @@ import { AssetResolveDeliveryPlugin } from './plugins/assets/resolve-delivery.js
 import { AuditEventInterfacePlugin } from './plugins/audit-event-interface.js'
 import { AuditPublishDetailPlugin } from './plugins/audit-publish-detail.js'
 import { PublishOperationExtensionPlugin } from './plugins/publish-operation-extension.js'
-import { ResolveDocumentPlugin } from './plugins/resolve-document.js'
+import { ResolveDocumentPlugin } from './plugins/resolve-document/index.js'
 import { SubscriptionsPlugin } from './plugins/subscriptions.js'
 import { TsvectorCodecPlugin } from './plugins/tsvector-codec.js'
 import 'postgraphile/grafserv/hono/v4'

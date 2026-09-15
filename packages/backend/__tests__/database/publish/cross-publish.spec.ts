@@ -2,9 +2,9 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
+import { becomeOwner, becomeUser } from '../../helpers/pg-session.js'
 import { currentDraftId, withPublisher } from '../../helpers/publish.js'
 import { addTreeNode } from '../../helpers/tree.js'
-import { becomeOwner, becomeUser } from '../../helpers/utils.js'
 
 interface OpRow {
   id: string
