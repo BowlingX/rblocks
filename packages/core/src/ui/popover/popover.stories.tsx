@@ -1,7 +1,9 @@
+import { Ellipsis } from 'lucide-react'
 import { expect, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { Button } from '#ui/button'
+import { IconButton } from '#ui/icon-button'
 import { Panel } from '#ui/panel'
 
 import { Popover } from './popover.js'
@@ -23,6 +25,27 @@ export const Default = meta.story({
     title: 'Settings',
     description: 'Configure your preferences',
     children: <p>Popover content goes here.</p>,
+  },
+})
+
+/** An icon-only trigger names itself through a tooltip on hover and focus. */
+export const TriggerTooltip = meta.story({
+  args: {
+    renderTrigger: <IconButton aria-label="More" />,
+    triggerContent: <Ellipsis />,
+    tooltip: 'More',
+    title: 'More options',
+    children: <p>Popover content goes here.</p>,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.hover(canvas.getByRole('button', { name: 'More' }))
+    await body.findByText('More', {}, { timeout: 3000 })
+    await userEvent.click(canvas.getByRole('button', { name: 'More' }))
+    await expect(await body.findByRole('dialog')).toHaveTextContent(
+      'Popover content goes here.',
+    )
   },
 })
 

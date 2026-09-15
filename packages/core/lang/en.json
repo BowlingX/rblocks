@@ -1283,9 +1283,6 @@
   "RKRuF7": {
     "defaultMessage": "Start typing to search"
   },
-  "RQ4EKT": {
-    "defaultMessage": "Layout"
-  },
   "RWVkTy": {
     "defaultMessage": "Show options"
   },
@@ -2060,6 +2057,9 @@
   "iO050q": {
     "defaultMessage": "Uncategorized"
   },
+  "iUWb8L": {
+    "defaultMessage": "Diff tools"
+  },
   "iXNbPf": {
     "defaultMessage": "Rename"
   },
@@ -2734,6 +2734,9 @@
   },
   "y3ckvk": {
     "defaultMessage": "Rotate left"
+  },
+  "y95rdE": {
+    "defaultMessage": "Publish summary"
   },
   "yKtHhI": {
     "defaultMessage": "Your password has been changed and you’ve been signed out on all devices. Sign in with your new password."

@@ -16,13 +16,16 @@ begin
   values (v_audit_id, p_action, 'admin', v_audit_id, coalesce(p_actor_user_id, app_private.actor_user_id()));
 
   insert into app_public.audit_admin_detail (audit_id, target_user_id, target_client_id, target_provider_id, detail)
-  values (v_audit_id, p_target_user_id, p_target_client_id, p_target_provider_id, p_detail);
+  values (v_audit_id, p_target_user_id, p_target_client_id, p_target_provider_id,
+    coalesce(p_detail, '{}'::jsonb) || coalesce((
+      select jsonb_strip_nulls(jsonb_build_object('name', u.name, 'email', u.email))
+      from app_auth."user" u where u.id = p_target_user_id), '{}'::jsonb));
 
   return v_audit_id;
 end;
 $$;
 
-comment on function app_private.audit_admin(app_public.audit_action, text, text, text, jsonb, text) is 'Writes one administration audit row attributed to `p_actor_user_id`, else to the current session, else to no user when the actor is not a user account, as for the ops CLI. Callers gate the action themselves.';
+comment on function app_private.audit_admin(app_public.audit_action, text, text, text, jsonb, text) is 'Writes one administration audit row attributed to `p_actor_user_id`, else to the current session, else to no user when the actor is not a user account, as for the ops CLI. The target user''s name and email are kept in the detail, so the row stays readable after the user is gone. Callers gate the action themselves.';
 
 grant execute on function app_private.audit_admin(app_public.audit_action, text, text, text, jsonb, text) to ":DB_ROLE_USER";
 

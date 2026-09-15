@@ -85,6 +85,13 @@ export function isDraftEvent(event: AuditEventRowFragment) {
   return (event.summary as { draft?: unknown } | null)?.draft === true
 }
 
+/** Second line under the target name: a node's slug path, or the affected user's email. */
+export function targetDetailOf(event: AuditEventRowFragment) {
+  const node = treeNodeOf(event)
+  if (node) return node.slugPath ?? null
+  return (event.summary as { email?: string } | null)?.email ?? null
+}
+
 export function publishIdOf(event: AuditEventRowFragment) {
   return 'publishId' in event ? (event.publishId ?? null) : null
 }

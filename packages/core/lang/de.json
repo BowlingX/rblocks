@@ -1283,9 +1283,6 @@
   "RKRuF7": {
     "defaultMessage": "Tippe, um zu suchen"
   },
-  "RQ4EKT": {
-    "defaultMessage": "Darstellung"
-  },
   "RWVkTy": {
     "defaultMessage": "Optionen anzeigen"
   },
@@ -2782,5 +2779,11 @@
   },
   "zz6ObK": {
     "defaultMessage": "Wiederherstellen"
+  },
+  "iUWb8L": {
+    "defaultMessage": "Diff-Werkzeuge"
+  },
+  "y95rdE": {
+    "defaultMessage": "Zusammenfassung der Veröffentlichung"
   }
 }

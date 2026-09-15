@@ -931,7 +931,7 @@ export type AuditAssetEvent = AuditEvent & Node & {
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -976,7 +976,7 @@ export type AuditAuthSettingsEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1031,7 +1031,7 @@ export type AuditEvent = {
   occurredAt?: Maybe<Scalars['Datetime']['output']>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
   targetId?: Maybe<Scalars['String']['output']>;
@@ -1120,7 +1120,7 @@ export type AuditIdentityProviderEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1236,7 +1236,7 @@ export type AuditOauthClientEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1299,7 +1299,7 @@ export type AuditPageEvent = AuditEvent & Node & {
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1444,7 +1444,7 @@ export type AuditPublishEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1503,7 +1503,7 @@ export type AuditSymbolEvent = AuditEvent & Node & {
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1661,7 +1661,7 @@ export type AuditTemplateEvent = AuditEvent & Node & {
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1724,7 +1724,7 @@ export type AuditUserEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1862,7 +1862,7 @@ export type AuditVariantEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -8480,7 +8480,7 @@ export type AuditPublishDetailQueryVariables = Exact<{
 }>;
 
 
-export type AuditPublishDetailQuery = { __typename?: 'Query', auditPublishDetail?: { __typename?: 'AuditPublishDetail', rowId: string, comment?: string | null, opCount: number, appliedCount: number, failedCount: number, skippedCount: number, affectedDocs: Array<string | null>, contributorProfiles: { __typename?: 'UserProfileConnection', nodes: Array<{ __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null> }, treeChangesDetail?: { __typename?: 'AuditTreeChanges', add: Array<{ __typename?: 'AuditTreeChange', targetId: string }>, move: Array<{ __typename?: 'AuditTreeChange', targetId: string }>, renameSlug: Array<{ __typename?: 'AuditTreeChange', targetId: string, newSlug?: string | null }>, updateMetadata: Array<{ __typename?: 'AuditTreeChange', targetId: string }>, delete: Array<{ __typename?: 'AuditTreeChange', targetId: string }> } | null, contentDiffsList: Array<{ __typename?: 'AuditContentDiff', documentId: string, before?: unknown | null, after?: unknown | null, beforeMetadata?: unknown | null, afterMetadata?: unknown | null }> } | null };
+export type AuditPublishDetailQuery = { __typename?: 'Query', auditPublishDetail?: { __typename?: 'AuditPublishDetail', rowId: string, comment?: string | null, opCount: number, appliedCount: number, failedCount: number, skippedCount: number, affectedDocs: Array<string | null>, treeChangesDetail?: { __typename?: 'AuditTreeChanges', add: Array<{ __typename?: 'AuditTreeChange', targetId: string }>, move: Array<{ __typename?: 'AuditTreeChange', targetId: string }>, renameSlug: Array<{ __typename?: 'AuditTreeChange', targetId: string, newSlug?: string | null }>, updateMetadata: Array<{ __typename?: 'AuditTreeChange', targetId: string }>, delete: Array<{ __typename?: 'AuditTreeChange', targetId: string }> } | null, contentDiffsList: Array<{ __typename?: 'AuditContentDiff', documentId: string, before?: unknown | null, after?: unknown | null, beforeMetadata?: unknown | null, afterMetadata?: unknown | null }> } | null };
 
 export type PublicLoginOptionsQueryVariables = Exact<{ [key: string]: never; }>;
 

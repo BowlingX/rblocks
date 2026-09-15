@@ -12,10 +12,14 @@
     min-width: 0;
   }
 
-  .detail {
-    display: flex;
-    flex-direction: column;
-    gap: var(--blocks-spacing-md);
+  .toolbarEnd {
+    margin-inline-start: auto;
+  }
+
+  .diffs {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
   }
 }
 
@@ -38,10 +42,28 @@
     flex: none;
   }
 
-  .diff {
-    max-height: 50vh;
-    overflow: auto;
-    border: 1px solid var(--blocks-border);
-    border-radius: var(--blocks-radius-sm);
+  .detailBody {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+    gap: 0;
+  }
+
+  .toolbar {
+    border-radius: 0;
+    border-inline: none;
+    border-top: none;
+  }
+
+  .document {
+    width: 16rem;
+  }
+
+  .panelBody {
+    padding: 0;
+  }
+
+  .unchanged {
+    padding: var(--blocks-spacing-sm);
   }
 }

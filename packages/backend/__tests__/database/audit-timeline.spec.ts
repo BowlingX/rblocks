@@ -508,7 +508,42 @@ describe('audit timeline', () => {
         actor_user_id: ADMIN_ID,
         name: 'Member',
         target_user_id: 'member',
-        summary: { previousRole: 'user', role: 'publisher' },
+        summary: {
+          previousRole: 'user',
+          role: 'publisher',
+          email: 'member@test.com',
+        },
       })
+    }))
+
+  test('user events keep the email once the user row is gone', () =>
+    withRootDb(async (client) => {
+      await becomeOwner(client)
+      await client.query(
+        `insert into app_auth."user" (id, name, email, "emailVerified", role, "createdAt", "updatedAt")
+         values ('leaver', 'Leaver', 'leaver@test.com', true, 'user', now(), now())`,
+      )
+      await becomeAdmin(client)
+      await client.query(
+        `select app_public.set_user_role('leaver', 'publisher')`,
+      )
+      await client.query(`select app_public.delete_user('leaver')`)
+      const events = await readEvents(
+        client,
+        `target_kind = 'user' and target_id = 'leaver' order by action`,
+      )
+      expect(events.map((e) => [e.action, e.name, e.summary])).toEqual([
+        ['deleted', 'Leaver', { name: 'Leaver', email: 'leaver@test.com' }],
+        [
+          'role_changed',
+          'Leaver',
+          {
+            name: 'Leaver',
+            email: 'leaver@test.com',
+            previousRole: 'user',
+            role: 'publisher',
+          },
+        ],
+      ])
     }))
 })

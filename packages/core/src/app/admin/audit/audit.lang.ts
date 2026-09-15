@@ -72,7 +72,8 @@ export const messages = defineMessages({
   detailUnavailable: {
     defaultMessage: 'The details of this publish are no longer available.',
   },
-  detailLayout: { defaultMessage: 'Layout' },
+  detailToolbar: { defaultMessage: 'Diff tools' },
+  detailSummary: { defaultMessage: 'Publish summary' },
   layoutSplit: { defaultMessage: 'Side by side' },
   layoutUnified: { defaultMessage: 'Unified' },
   untitled: { defaultMessage: 'Untitled' },

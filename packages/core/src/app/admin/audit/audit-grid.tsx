@@ -27,6 +27,7 @@ import {
   hasPublishDetail,
   isDraftEvent,
   targetHref,
+  targetDetailOf,
   treeNodeOf,
 } from './audit-event-format.js'
 import { KindLabel } from './audit-kind-icon.js'
@@ -83,6 +84,7 @@ function TargetCell({ row }: Cell) {
   if (!label) return null
   const href = targetHref(event)
   const node = treeNodeOf(event)
+  const detail = targetDetailOf(event)
   return (
     <span className={styles['target']}>
       <span className={inlineRow()} title={label}>
@@ -96,9 +98,13 @@ function TargetCell({ row }: Cell) {
           {href ? <a href={href}>{label}</a> : label}
         </span>
       </span>
-      {node?.slugPath && node.slugPath !== label ? (
-        <Text variant="mono-secondary" size="sm" truncate>
-          {node.slugPath}
+      {detail && detail !== label ? (
+        <Text
+          variant={node ? 'mono-secondary' : 'secondary'}
+          size="sm"
+          truncate
+        >
+          {detail}
         </Text>
       ) : null}
     </span>

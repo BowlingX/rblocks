@@ -140,11 +140,13 @@ left join lateral (
   select s.id, coalesce(d.target_client_id, d.target_user_id, d.target_provider_id),
          case
            when d.target_client_id is not null then coalesce(c.name, d.target_client_id)
-           when d.target_user_id is not null then coalesce(u.name, d.detail->>'email', d.target_user_id)
+           when d.target_user_id is not null then coalesce(u.name, d.detail->>'name', d.detail->>'email', d.target_user_id)
            when d.target_provider_id is not null then coalesce(p."displayName", d.target_provider_id)
          end,
          null, null, null, null, null, null, null, null,
-         d.target_user_id, d.target_client_id, d.target_provider_id, coalesce(d.detail, '{}'::jsonb)
+         d.target_user_id, d.target_client_id, d.target_provider_id,
+         coalesce(d.detail, '{}'::jsonb)
+           || jsonb_strip_nulls(jsonb_build_object('email', coalesce(u.email, d.detail->>'email')))
   from app_public.audit_admin_detail d
   left join app_auth."user" u on u.id = d.target_user_id
   left join app_auth."oauthClient" c on c."clientId" = d.target_client_id
@@ -233,7 +235,7 @@ comment on column app_public.audit_event.history_id is 'The `DocumentPublishHist
 comment on column app_public.audit_event.target_user_id is 'The affected user; for consent events the consenting user.';
 comment on column app_public.audit_event.target_client_id is 'The affected OAuth client.';
 comment on column app_public.audit_event.target_provider_id is 'The affected identity provider.';
-comment on column app_public.audit_event.summary is 'Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet.';
+comment on column app_public.audit_event.summary is 'Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user''s `email` (kept after the user is gone), or `draft` for tree edits not applied yet.';
 
 create or replace function app_public.audit_event_actor(e app_public.audit_event)
 returns app_public.user_profile stable

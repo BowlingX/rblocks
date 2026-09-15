@@ -448,13 +448,6 @@ export const AuditPublishDetailQuery = graphql(`
       failedCount
       skippedCount
       affectedDocs
-      contributorProfiles {
-        nodes {
-          rowId
-          name
-          image
-        }
-      }
       treeChangesDetail {
         add {
           targetId

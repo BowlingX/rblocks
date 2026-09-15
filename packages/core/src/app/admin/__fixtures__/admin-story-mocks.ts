@@ -332,7 +332,11 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     name: 'Linus Invited',
     auditId: 'audit-role',
     targetUserId: 'user-linus',
-    summary: { previousRole: 'user', role: 'publisher' },
+    summary: {
+      previousRole: 'user',
+      role: 'publisher',
+      email: 'linus@example.com',
+    },
     actor: ADA,
   },
   {
@@ -360,17 +364,6 @@ export const SAMPLE_PUBLISH_DETAIL: StoryPublishDetail = {
   failedCount: 0,
   skippedCount: 0,
   affectedDocs: ['doc-about', 'doc-header'],
-  contributorProfiles: {
-    __typename: 'UserProfileConnection',
-    nodes: [
-      {
-        __typename: 'UserProfile',
-        rowId: 'user-grace',
-        name: 'Grace Editor',
-        image: null,
-      },
-    ],
-  },
   treeChangesDetail: {
     __typename: 'AuditTreeChanges',
     add: [],

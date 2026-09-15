@@ -7,6 +7,7 @@ import { useIntl } from 'react-intl'
 import { Dialog } from '#ui/dialog'
 
 import { messages } from './audit.lang.js'
+import styles from './audit.module.css'
 
 const AuditDetailDialogContent = lazy(() =>
   import('#app/admin/audit/audit-detail-dialog-content.jsx').then((m) => ({
@@ -41,6 +42,7 @@ export function AuditDetailDialog({
       onOpenChange={onOpenChange}
       title={intl.formatMessage(messages.detailTitle)}
       size="xl"
+      bodyClassName={styles['detailBody']}
     >
       {subject ? (
         <AuditDetailDialogContent

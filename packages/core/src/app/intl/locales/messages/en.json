@@ -2937,12 +2937,6 @@
       "value": "Start typing to search"
     }
   ],
-  "RQ4EKT": [
-    {
-      "type": 0,
-      "value": "Layout"
-    }
-  ],
   "RWVkTy": [
     {
       "type": 0,
@@ -4683,6 +4677,12 @@
       "value": "Uncategorized"
     }
   ],
+  "iUWb8L": [
+    {
+      "type": 0,
+      "value": "Diff tools"
+    }
+  ],
   "iXNbPf": [
     {
       "type": 0,
@@ -6159,6 +6159,12 @@
     {
       "type": 0,
       "value": "Rotate left"
+    }
+  ],
+  "y95rdE": [
+    {
+      "type": 0,
+      "value": "Publish summary"
     }
   ],
   "yKtHhI": [

@@ -76,7 +76,13 @@ export const PublishDiff = meta.story({
       await body.findByRole('menuitem', { name: 'Show changes' }),
     )
     const dialog = await body.findByRole('dialog', { name: 'Publish changes' })
-    await within(dialog).findByText('Autumn campaign')
+    await userEvent.click(
+      await within(dialog).findByRole('button', { name: 'Publish summary' }),
+    )
+    await within(
+      await body.findByRole('dialog', { name: 'Autumn campaign' }),
+    ).findByText(/3 operations/u)
+    await userEvent.keyboard('{Escape}')
     await waitFor(() =>
       expect(
         within(dialog).getByRole('combobox', { name: 'Document' }),

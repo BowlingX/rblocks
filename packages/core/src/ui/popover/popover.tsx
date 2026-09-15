@@ -2,10 +2,12 @@ import type * as React from 'react'
 import { type PropsWithChildren, type ReactNode, memo, useState } from 'react'
 
 import { Popover as BasePopover } from '@base-ui/react/popover'
+import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import { cx } from 'cva'
 
 import { popupSurface } from '#ui/form/popup-surface.js'
 import { usePortalContainer } from '#ui/theme'
+import { TooltipPopup, tooltipTriggerClassName } from '#ui/tooltip'
 
 import { PopupElementProvider } from './form-popover.js'
 import {
@@ -43,7 +45,43 @@ type WithRenderTrigger = BaseProps & {
   renderTrigger: React.ComponentProps<typeof BasePopover.Trigger>['render']
   /** Content to render inside the custom trigger element */
   triggerContent?: ReactNode
+  /** Tooltip shown on the custom trigger, e.g. the name of an icon-only button */
+  tooltip?: ReactNode
   trigger?: never
+}
+
+type TooltipRender = React.ComponentProps<typeof BaseTooltip.Trigger>['render']
+
+function CustomTrigger({
+  renderTrigger,
+  triggerContent,
+  triggerProps,
+  tooltip,
+}: Pick<WithRenderTrigger, 'renderTrigger' | 'triggerContent' | 'tooltip'> &
+  Pick<BaseProps, 'triggerProps'>) {
+  if (!tooltip) {
+    return (
+      <BasePopover.Trigger render={renderTrigger} {...triggerProps}>
+        {triggerContent}
+      </BasePopover.Trigger>
+    )
+  }
+  return (
+    <BaseTooltip.Root>
+      <BasePopover.Trigger
+        render={
+          <BaseTooltip.Trigger
+            render={renderTrigger as TooltipRender}
+            className={tooltipTriggerClassName}
+          />
+        }
+        {...triggerProps}
+      >
+        {triggerContent}
+      </BasePopover.Trigger>
+      <TooltipPopup>{tooltip}</TooltipPopup>
+    </BaseTooltip.Root>
+  )
 }
 
 export type PopoverProps = WithTrigger | WithRenderTrigger
@@ -65,9 +103,12 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
   return (
     <BasePopover.Root {...rest}>
       {'renderTrigger' in props && props.renderTrigger ? (
-        <BasePopover.Trigger render={props.renderTrigger} {...triggerProps}>
-          {props.triggerContent}
-        </BasePopover.Trigger>
+        <CustomTrigger
+          renderTrigger={props.renderTrigger}
+          triggerContent={props.triggerContent}
+          triggerProps={triggerProps}
+          tooltip={props.tooltip}
+        />
       ) : (
         <BasePopover.Trigger
           {...triggerProps}
