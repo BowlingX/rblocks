@@ -2,9 +2,9 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
+import { becomeUser, withRootDb } from '../../helpers/pg-session.js'
 import { currentDraftId, withPublisher } from '../../helpers/publish.js'
 import { addTreeNode } from '../../helpers/tree.js'
-import { becomeUser, withRootDb } from '../../helpers/utils.js'
 
 async function pendingOpIds(
   client: PoolClient,

@@ -8,11 +8,11 @@ import { config } from '#config.js'
 import { permissionsForRole } from '#lib/permissions.js'
 import { applyPublish } from '#worker/tasks/apply-publish.js'
 
+import { becomeOwner, openTestClient } from '../helpers/pg-session.js'
 import {
   createDocumentWithContent,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
-import { becomeOwner, openTestClient } from '../helpers/utils.js'
 import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 const TEST_USER_ID = 'apply-publish-user'

@@ -4,8 +4,9 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { getStorage } from '#lib/storage/index.js'
 import { reapAssetUploads } from '#worker/tasks/reap-asset-uploads.js'
 
+import { openOwnerClient } from '../helpers/pg-session.js'
 import { ensureTestBucket, seedAssetRow } from '../helpers/storage.js'
-import { openOwnerClient, setup } from '../helpers/utils.js'
+import { setup } from '../helpers/utils.js'
 import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 setup()

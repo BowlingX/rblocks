@@ -3,18 +3,18 @@ import type { PoolClient } from 'pg'
 import { describe, expect, test } from 'vitest'
 
 import { ADMIN_ID, becomeAdmin, expectPgError } from '../helpers/admin.js'
+import {
+  becomeAnonymous,
+  becomeOwner,
+  becomeUser,
+  withRootDb,
+} from '../helpers/pg-session.js'
 import { becomePublisher, submitAndApplyDraft } from '../helpers/publish.js'
 import {
   addTreeNode,
   createDocumentWithContent,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
-import {
-  becomeAnonymous,
-  becomeOwner,
-  becomeUser,
-  withRootDb,
-} from '../helpers/utils.js'
 
 interface EventRow extends Record<string, unknown> {
   id: string

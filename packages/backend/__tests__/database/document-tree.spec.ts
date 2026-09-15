@@ -5,6 +5,12 @@ import { describe, expect, test } from 'vitest'
 import { config } from '#config.js'
 
 import {
+  becomeOwner,
+  withAnonymous,
+  withRootDb,
+  withUser,
+} from '../helpers/pg-session.js'
+import {
   addTreeFolder,
   addTreeNode,
   createDocumentWithContent,
@@ -12,12 +18,6 @@ import {
   moveTreeNode,
   setupTwoRootsWithChild,
 } from '../helpers/tree.js'
-import {
-  becomeOwner,
-  withAnonymous,
-  withRootDb,
-  withUser,
-} from '../helpers/utils.js'
 
 async function dropToContentRead(client: PoolClient) {
   await client.query(

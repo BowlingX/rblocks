@@ -27,24 +27,24 @@ function throwInvalidInput(error: z.ZodError): never {
   })
 }
 
+function parse<S extends z.ZodType>(schema: S, input: unknown) {
+  const parsed = schema.safeParse(input)
+  if (!parsed.success) throwInvalidInput(parsed.error)
+  return parsed.data
+}
+
 export function validateIdentityProviderInput(
   input: IdentityProviderConfigInput,
 ) {
-  const parsed = identityProviderSchema.safeParse(input)
-  if (!parsed.success) throwInvalidInput(parsed.error)
-  return parsed.data
+  return parse(identityProviderSchema, input)
 }
 
 export function validateOauthClientInput(input: OauthClientInput) {
-  const parsed = oauthClientSchema.safeParse(input)
-  if (!parsed.success) throwInvalidInput(parsed.error)
-  return parsed.data
+  return parse(oauthClientSchema, input)
 }
 
 export function validateOauthClientUpdate(input: OauthClientUpdateInput) {
-  const parsed = clientUpdateSchema.safeParse(input)
-  if (!parsed.success) throwInvalidInput(parsed.error)
-  return parsed.data
+  return parse(clientUpdateSchema, input)
 }
 
 const inviteSchema = z
@@ -60,7 +60,5 @@ const inviteSchema = z
   }))
 
 export function validateInviteInput(input: InvitationInput) {
-  const parsed = inviteSchema.safeParse(input)
-  if (!parsed.success) throwInvalidInput(parsed.error)
-  return parsed.data
+  return parse(inviteSchema, input)
 }

@@ -2,13 +2,13 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
+import { becomeUser, withRootDb } from '../../helpers/pg-session.js'
 import { currentDraftId, withPublisher } from '../../helpers/publish.js'
 import {
   addTreeFolder,
   addTreeNode,
   createDocumentWithContent,
 } from '../../helpers/tree.js'
-import { becomeUser, withRootDb } from '../../helpers/utils.js'
 
 async function listOps(client: PoolClient, publishId: string) {
   const { rows } = await client.query(

@@ -87,6 +87,66 @@ function makePayloadPlans<R extends PgResource<string, PgCodecWithAttributes>>(
   }
 }
 
+const subscriptionPlans = {
+  documentTreeChanged: {
+    subscribePlan: subscribe('document_tree:all', 'content_read'),
+    plan: passthroughPlan,
+  },
+  symbolTreeChanged: {
+    subscribePlan: subscribe('symbol_tree:all', 'content_read'),
+    plan: passthroughPlan,
+  },
+  templateTreeChanged: {
+    subscribePlan: subscribe('template_tree:all', 'content_read'),
+    plan: passthroughPlan,
+  },
+  publishChanged: {
+    subscribePlan: subscribe('publish:all', 'publish_read'),
+    plan: passthroughPlan,
+  },
+  publishOperationChanged: {
+    subscribePlan: subscribe('publish_operation:all', 'publish_read'),
+    plan: passthroughPlan,
+  },
+  documentVariantChanged: {
+    subscribePlan: subscribe('document_variant:all', CONTENT_READ_PERMISSIONS),
+    plan: passthroughPlan,
+  },
+  documentVariantChangedForDocument: {
+    subscribePlan:
+      subscribeForArg<SubscriptionDocumentVariantChangedForDocumentArgs>(
+        'document_variant:doc:$1',
+        'documentId',
+        CONTENT_READ_PERMISSIONS,
+      ),
+    plan: passthroughPlan,
+  },
+  documentContentRestored: {
+    subscribePlan: subscribeForArg<SubscriptionDocumentContentRestoredArgs>(
+      'content_restored:doc:$1',
+      'documentId',
+      'content_read',
+    ),
+    plan: passthroughPlan,
+  },
+  assetChanged: {
+    subscribePlan: subscribe('asset:all', 'asset_read'),
+    plan: passthroughPlan,
+  },
+  assetChangedById: {
+    subscribePlan: subscribeForArg<SubscriptionAssetChangedByIdArgs>(
+      'asset:id:$1',
+      'assetId',
+      'asset_read',
+    ),
+    plan: passthroughPlan,
+  },
+  assetTreeChanged: {
+    subscribePlan: subscribe('asset_tree:all', 'asset_read'),
+    plan: passthroughPlan,
+  },
+}
+
 // SQL trigger `app_private.tg__graphql_subscription` fires pg_notify with
 // `{event, id}`; this plugin listens, resolves the row via the resource's
 // PK selector, and lets per-row RLS apply on the resolved fields.
@@ -104,71 +164,7 @@ export const SubscriptionsPlugin = extendSchema((build) => {
   return {
     typeDefs: subscriptionsTypeDefs,
     objects: {
-      Subscription: {
-        plans: {
-          documentTreeChanged: {
-            subscribePlan: subscribe('document_tree:all', 'content_read'),
-            plan: passthroughPlan,
-          },
-          symbolTreeChanged: {
-            subscribePlan: subscribe('symbol_tree:all', 'content_read'),
-            plan: passthroughPlan,
-          },
-          templateTreeChanged: {
-            subscribePlan: subscribe('template_tree:all', 'content_read'),
-            plan: passthroughPlan,
-          },
-          publishChanged: {
-            subscribePlan: subscribe('publish:all', 'publish_read'),
-            plan: passthroughPlan,
-          },
-          publishOperationChanged: {
-            subscribePlan: subscribe('publish_operation:all', 'publish_read'),
-            plan: passthroughPlan,
-          },
-          documentVariantChanged: {
-            subscribePlan: subscribe(
-              'document_variant:all',
-              CONTENT_READ_PERMISSIONS,
-            ),
-            plan: passthroughPlan,
-          },
-          documentVariantChangedForDocument: {
-            subscribePlan:
-              subscribeForArg<SubscriptionDocumentVariantChangedForDocumentArgs>(
-                'document_variant:doc:$1',
-                'documentId',
-                CONTENT_READ_PERMISSIONS,
-              ),
-            plan: passthroughPlan,
-          },
-          documentContentRestored: {
-            subscribePlan:
-              subscribeForArg<SubscriptionDocumentContentRestoredArgs>(
-                'content_restored:doc:$1',
-                'documentId',
-                'content_read',
-              ),
-            plan: passthroughPlan,
-          },
-          assetChanged: {
-            subscribePlan: subscribe('asset:all', 'asset_read'),
-            plan: passthroughPlan,
-          },
-          assetChangedById: {
-            subscribePlan: subscribeForArg<SubscriptionAssetChangedByIdArgs>(
-              'asset:id:$1',
-              'assetId',
-              'asset_read',
-            ),
-            plan: passthroughPlan,
-          },
-          assetTreeChanged: {
-            subscribePlan: subscribe('asset_tree:all', 'asset_read'),
-            plan: passthroughPlan,
-          },
-        },
-      },
+      Subscription: { plans: subscriptionPlans },
       DocumentTreeChangedPayload: {
         plans: makePayloadPlans(documentTree, 'row'),
       },

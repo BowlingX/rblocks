@@ -109,7 +109,7 @@ comment on function app_public.current_user_permissions() is 'Returns the effect
 grant execute on function app_public.current_user_permissions() to ":DB_ROLE_USER";
 grant execute on function app_public.current_user_permissions() to ":DB_ROLE_ANON";
 
--- RLS policies must call this wrapped in a scalar subquery — `using ((select
+-- RLS policies must call this wrapped in a scalar subquery; `using ((select
 -- app_public.has_permission('x')))`. It inlines to a GUC parse plus an enum_range
 -- scan, and unwrapped the planner re-evaluates that for every row of every scan.
 -- The subquery makes it a one-time InitPlan, which is exact here because the

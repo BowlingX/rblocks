@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
+import { becomeUser, withRootDb, withUser } from '../helpers/pg-session.js'
 import {
   currentDraftId,
   unpublishVariantSync,
@@ -12,7 +13,6 @@ import {
   createDocumentWithContent,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
-import { becomeUser, withRootDb, withUser } from '../helpers/utils.js'
 
 interface SeededDoc {
   id: string

@@ -11,8 +11,8 @@ import type { Collaboration } from '#hocuspocus/instance.js'
 
 import { closeListener } from '#lib/close-listener.js'
 
+import { openOwnerClient } from './pg-session.js'
 import { createTestRuntime } from './test-context.js'
-import { openOwnerClient } from './utils.js'
 
 export interface SubscriptionMessage<T = unknown> {
   id?: string

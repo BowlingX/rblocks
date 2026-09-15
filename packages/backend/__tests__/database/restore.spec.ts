@@ -2,12 +2,27 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
+import { withOwner, withUser } from '../helpers/pg-session.js'
 import {
   currentDraftId,
   submitAndApplyDraft,
   withPublisher,
 } from '../helpers/publish.js'
-import { orphanRows } from '../helpers/restore.js'
+import {
+  applyPendingTreeOps,
+  deleteTreeNode,
+  draftCount,
+  getDeletedAt,
+  makePage,
+  makeSymbol,
+  makeTemplate,
+  nodeOps,
+  orphanRows,
+  orphanWithMissingParent,
+  publishedData,
+  publishedRow,
+  treeRow,
+} from '../helpers/restore.js'
 import {
   addTreeFolder,
   addTreeNode,
@@ -16,154 +31,6 @@ import {
   moveTreeNode,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
-import { withOwner, withUser } from '../helpers/utils.js'
-
-interface OpRow {
-  operation: string
-  status: string
-  payload: Record<string, unknown>
-}
-
-interface MadeNode {
-  documentId: string
-  nodeId: string
-}
-
-interface LeafOptions {
-  name?: string
-  parentId?: string | null
-  orderIndex?: string
-}
-
-async function makeNode(
-  client: PoolClient,
-  sql: string,
-  slug: string,
-  { name = '', parentId = null, orderIndex = 'a0' }: LeafOptions = {},
-): Promise<MadeNode> {
-  const documentId = await createDocumentWithContent(client, slug)
-  const { rows } = await client.query<{ id: string }>(sql, [
-    slug,
-    documentId,
-    name,
-    parentId,
-    orderIndex,
-  ])
-  return { documentId, nodeId: rows[0]!.id }
-}
-
-const makePage = (client: PoolClient, slug: string, name = '') =>
-  makeNode(
-    client,
-    `select id from app_public.add_tree_node($4, $1, $2, $5, $3, null, 'document')`,
-    slug,
-    { name },
-  )
-
-const makeSymbol = (client: PoolClient, slug: string, options?: LeafOptions) =>
-  makeNode(
-    client,
-    `select id from app_public.add_symbol_node($4, $1, 'symbol', $2, $5, $3)`,
-    slug,
-    options,
-  )
-
-const makeTemplate = (
-  client: PoolClient,
-  slug: string,
-  options?: LeafOptions,
-) =>
-  makeNode(
-    client,
-    `select id from app_public.add_template_node($4, $1, 'template', $2, $5, $3)`,
-    slug,
-    options,
-  )
-
-async function draftCount(client: PoolClient) {
-  const { rows } = await client.query<{ count: number }>(
-    `select count(*)::int as count from app_public.publish where status = 'draft'`,
-  )
-  return rows[0]!.count
-}
-
-async function deleteTreeNode(client: PoolClient, nodeId: string) {
-  await client.query(`select app_public.delete_tree_node($1)`, [nodeId])
-}
-
-async function orphanWithMissingParent(client: PoolClient) {
-  const folder = await addTreeFolder(client, null, 'Section')
-  const child = await addTreeNode(client, folder.id, 'child')
-  await deleteTreeNode(client, child.id)
-  await deleteTreeNode(client, folder.id)
-  return child
-}
-
-async function getDeletedAt(client: PoolClient, documentId: string) {
-  const { rows } = await client.query<{ deleted_at: string | null }>(
-    `select deleted_at from app_public.document where id = $1`,
-    [documentId],
-  )
-  return rows[0]?.deleted_at ?? null
-}
-
-async function addNodeForDocument(
-  client: PoolClient,
-  documentId: string,
-  slug: string,
-) {
-  const { rows } = await client.query<{ id: string; document_id: string }>(
-    `select * from app_public.add_tree_node(null, $1, $2, 'a0', '', null, 'document')`,
-    [slug, documentId],
-  )
-  return rows[0]!
-}
-
-async function nodeOps(client: PoolClient, nodeId: string): Promise<OpRow[]> {
-  const publishId = await currentDraftId(client)
-  const { rows } = await client.query<OpRow>(
-    `select operation, status, payload
-     from app_public.publish_operation
-     where publish_id = $1 and target_id = $2
-     order by created_at`,
-    [publishId, nodeId],
-  )
-  return rows
-}
-
-async function treeRow(client: PoolClient, table: string, id: string) {
-  const { rows } = await client.query(
-    `select id, slug, name, document_id, node_type, parent_id from app_public.${table} where id = $1`,
-    [id],
-  )
-  return rows[0] ?? null
-}
-
-async function applyPendingTreeOps(client: PoolClient) {
-  const publishId = await currentDraftId(client)
-  await client.query(
-    `select app_private.apply_tree_op(id)
-     from app_private.list_pending_publish_ops($1)
-     where operation <> 'publish_content'`,
-    [publishId],
-  )
-}
-
-async function publishedRow(client: PoolClient, id: string) {
-  const { rows } = await client.query(
-    `select id from app_public.published_tree where id = $1`,
-    [id],
-  )
-  return rows[0] ?? null
-}
-
-async function publishedData(client: PoolClient, variantId: string) {
-  const { rows } = await client.query<{ published_data: unknown }>(
-    `select published_data from app_public.document_variant where id = $1`,
-    [variantId],
-  )
-  return rows[0]?.published_data ?? null
-}
 
 describe('orphan tracking', () => {
   test('marks the wrapped document as orphaned when its tree node is deleted', () =>
@@ -184,7 +51,7 @@ describe('orphan tracking', () => {
       await deleteTreeNode(client, node.id)
       expect(await getDeletedAt(client, documentId)).not.toBeNull()
 
-      await addNodeForDocument(client, documentId, 'relinked')
+      await addTreeNode(client, null, 'relinked', 'a0', documentId)
 
       expect(await getDeletedAt(client, documentId)).toBeNull()
     }))
@@ -193,7 +60,13 @@ describe('orphan tracking', () => {
     withUser(async (client) => {
       const first = await addTreeNode(client, null, 'first-ref')
       const documentId = first.document_id!
-      const second = await addNodeForDocument(client, documentId, 'second-ref')
+      const second = await addTreeNode(
+        client,
+        null,
+        'second-ref',
+        'a0',
+        documentId,
+      )
 
       await deleteTreeNode(client, first.id)
       expect(await getDeletedAt(client, documentId)).toBeNull()

@@ -12,6 +12,7 @@ export default mergeConfig(
       pool: 'forks',
       maxWorkers: Math.min(8, Math.max(1, availableParallelism() - 1)),
       include: ['__tests__/**/*.spec.ts'],
+      fsModuleCache: true,
       testTimeout: 30_000,
       teardownTimeout: 30_000,
       coverage: {

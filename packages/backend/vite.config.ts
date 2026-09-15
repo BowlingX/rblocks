@@ -8,9 +8,18 @@ import { defineConfig } from 'vite'
 
 import { nodeExternals } from '../../vite-config.blocks.ts'
 
-const mediainfoDir = dirname(
-  createRequire(import.meta.url).resolve('mediainfo.js/package.json'),
-)
+const resolvePackage = createRequire(import.meta.url).resolve
+
+const mediainfoDir = dirname(resolvePackage('mediainfo.js/package.json'))
+
+/** vite-node can only externalize what Node itself could import; these ship an ESM `module` entry it cannot, so resolve them the way Node does. */
+const nodeEntryAliases = {
+  'mediainfo.js': join(mediainfoDir, 'dist/esm/index.js'),
+  '@aws-sdk/client-s3': resolvePackage('@aws-sdk/client-s3'),
+  '@aws-sdk/s3-request-presigner': resolvePackage(
+    '@aws-sdk/s3-request-presigner',
+  ),
+}
 
 function dotenvReload(): Plugin {
   return {
@@ -56,11 +65,7 @@ export default defineConfig({
     }),
     dotenvReload(),
   ],
-  resolve: {
-    alias: {
-      'mediainfo.js': join(mediainfoDir, 'dist/esm/index.js'),
-    },
-  },
+  resolve: { alias: nodeEntryAliases },
   build: {
     lib: {
       entry: { server: 'src/server-entry.ts', cli: 'src/cli-entry.ts' },

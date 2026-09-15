@@ -2,12 +2,12 @@ import { beforeAll, describe, expect, test } from 'vitest'
 
 import { graphql } from '#gql/gql.js'
 
+import { sanitize } from '../helpers/sanitize.js'
 import {
   createTestUser,
   loginTestUser,
   runAnonymousGraphQLQuery,
   runAuthenticatedGraphQLQuery,
-  sanitize,
   setup,
 } from '../helpers/utils.js'
 

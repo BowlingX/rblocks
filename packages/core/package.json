@@ -65,6 +65,16 @@
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
     },
+    "./cms/document.js": {
+      "development": "./src/cms/document.ts",
+      "types": "./dist/cms/document.d.ts",
+      "import": "./dist/cms/document.js"
+    },
+    "./cms/static/serialize.js": {
+      "development": "./src/cms/static/serialize.ts",
+      "types": "./dist/cms/static/serialize.d.ts",
+      "import": "./dist/cms/static/serialize.js"
+    },
     "./cms/assets/image-options.js": {
       "development": "./src/cms/assets/image-options.ts",
       "types": "./dist/cms/assets/image-options.d.ts",
@@ -113,6 +123,14 @@
       "./internal/*.jsx": {
         "types": "./dist/*.d.ts",
         "import": "./dist/*.js"
+      },
+      "./cms/document.js": {
+        "types": "./dist/cms/document.d.ts",
+        "import": "./dist/cms/document.js"
+      },
+      "./cms/static/serialize.js": {
+        "types": "./dist/cms/static/serialize.d.ts",
+        "import": "./dist/cms/static/serialize.js"
       },
       "./cms/assets/image-options.js": {
         "types": "./dist/cms/assets/image-options.d.ts",

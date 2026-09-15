@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
 import { addAssetNode } from '../helpers/asset-tree.js'
-import { becomeUser, withRootDb } from '../helpers/utils.js'
+import { becomeUser, withRootDb } from '../helpers/pg-session.js'
 
 interface SearchAssetSeed {
   filename?: string

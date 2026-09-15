@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'vitest'
 
 import {
+  becomeUser,
+  withAnonymous,
+  withRootDb,
+  withUser,
+} from '../helpers/pg-session.js'
+import {
   addTreeNode,
   createDocumentWithContent,
   primeDefaultVariantCache,
   readAuditEntries,
 } from '../helpers/tree.js'
-import {
-  becomeUser,
-  withAnonymous,
-  withRootDb,
-  withUser,
-} from '../helpers/utils.js'
 
 async function seedReadyDoc(
   client: import('pg').PoolClient,

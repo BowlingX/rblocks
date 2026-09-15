@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, test } from 'vitest'
 
+import { openOwnerClient } from '../helpers/pg-session.js'
 import { seedAssetRow, uploadFixture } from '../helpers/storage.js'
 import {
   createTestUser,
   getTestApp,
   loginTestUser,
-  openOwnerClient,
   setup,
 } from '../helpers/utils.js'
 

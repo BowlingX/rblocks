@@ -3,10 +3,10 @@ import { beforeAll, describe, expect, test, vi } from 'vitest'
 import { config } from '#config.js'
 import { graphql } from '#gql/gql.js'
 
+import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   createTestUser,
   loginTestUser,
-  openOwnerClient,
   runAuthenticatedGraphQLQuery,
   setup,
 } from '../helpers/utils.js'

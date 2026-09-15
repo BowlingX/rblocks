@@ -1,10 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
+import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   createTestUser,
   loginTestUser,
-  openOwnerClient,
   serviceBearerHeaders,
   setUserRole,
   setup,

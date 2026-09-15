@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
+import { becomeUser } from '../../helpers/pg-session.js'
 import {
   currentDraftId,
   simulateFailedPublish,
@@ -12,7 +13,6 @@ import {
   addTreeNode,
   createDocumentWithContent,
 } from '../../helpers/tree.js'
-import { becomeUser } from '../../helpers/utils.js'
 
 async function applyCurrentDraft(client: PoolClient): Promise<void> {
   const publishId = await currentDraftId(client)

@@ -14,12 +14,8 @@ import {
   untilDocumentsCount,
   withCollabExtension,
 } from '../helpers/collab.js'
-import {
-  createTestUser,
-  loginTestUser,
-  openOwnerClient,
-  setup,
-} from '../helpers/utils.js'
+import { openOwnerClient } from '../helpers/pg-session.js'
+import { createTestUser, loginTestUser, setup } from '../helpers/utils.js'
 import { startWsServer, type WsTestServer } from '../helpers/ws.js'
 
 setup()

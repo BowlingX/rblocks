@@ -31,9 +31,7 @@
   "unused_svelte_events": [],
   "unused_server_actions": [],
   "unused_load_data_keys": [],
-  "unresolved_imports": [
-    "packages/core/.storybook/styles.css:./#preamble.css"
-  ],
+  "unresolved_imports": [],
   "unlisted_dependencies": [],
   "duplicate_exports": [],
   "type_only_dependencies": [],

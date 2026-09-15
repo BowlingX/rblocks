@@ -2,8 +2,12 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test, vi } from 'vitest'
 
+import {
+  becomeOwner,
+  becomeUser,
+  openOwnerClient,
+} from '../helpers/pg-session.js'
 import { addTreeFolder } from '../helpers/tree.js'
-import { becomeOwner, becomeUser, openOwnerClient } from '../helpers/utils.js'
 
 interface Notification {
   channel: string

@@ -1,6 +1,6 @@
 import type { Task } from 'graphile-worker'
 
-import { createPageDocument } from '@rblocks/core/cms'
+import { createPageDocument } from '@rblocks/core/cms/document.js'
 
 import type { Collaboration } from '#hocuspocus/instance.js'
 

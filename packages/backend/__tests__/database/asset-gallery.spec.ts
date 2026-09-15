@@ -10,7 +10,7 @@ import {
   becomeUser,
   withAnonymous,
   withRootDb,
-} from '../helpers/utils.js'
+} from '../helpers/pg-session.js'
 
 interface GalleryAssetSeed {
   contentType?: string

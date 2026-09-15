@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { becomeAdmin, readAdminAudit, seedUser } from '../helpers/admin.js'
-import { becomeUser, withRootDb } from '../helpers/utils.js'
+import { becomeUser, withRootDb } from '../helpers/pg-session.js'
 
 async function seedClient(
   client: import('pg').PoolClient,

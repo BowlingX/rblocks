@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 
+import { becomeOwner, becomeUser, withRootDb } from '../helpers/pg-session.js'
 import { becomePublisher, submitAndApplyDraft } from '../helpers/publish.js'
 import { addTreeNode, primeDefaultVariantCache } from '../helpers/tree.js'
-import { becomeOwner, becomeUser, withRootDb } from '../helpers/utils.js'
 
 describe('document publish history', () => {
   test('previous points at the publish entry before this one of the same variant', () =>

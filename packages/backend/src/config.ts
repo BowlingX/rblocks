@@ -47,6 +47,7 @@ export const config = parseEnv(process.env, {
     .positive()
     .default(365),
   APP_NAME: z.string().default('rblocks'),
+  PORT: z.coerce.number().int().positive().default(9005),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SMTP_SECURE: z.boolean().default(false),

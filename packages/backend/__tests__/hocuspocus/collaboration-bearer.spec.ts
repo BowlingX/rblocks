@@ -25,11 +25,11 @@ import {
   fetchClientCredentialsToken,
   fetchDelegatedToken,
 } from '../helpers/oauth.js'
+import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   createTestUser,
   getTestApp,
   loginTestUser,
-  openOwnerClient,
   setup,
   setUserRole,
 } from '../helpers/utils.js'

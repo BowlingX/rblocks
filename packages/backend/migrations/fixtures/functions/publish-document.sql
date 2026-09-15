@@ -36,7 +36,7 @@ begin
 
   -- apply_publish_content swallows exceptions to set op.status='failed' (so
   -- the batch worker can keep processing other ops). For this synchronous
-  -- single-op path that's wrong — verify the op landed and abort the whole
+  -- single-op path that's wrong; verify the op landed and abort the whole
   -- transaction otherwise so we don't mutate published_tree + audit on a
   -- failed apply.
   perform app_private.apply_publish_content(op_id);

@@ -5,12 +5,13 @@ import { getClassifier } from '#lib/assets/classification/index.js'
 import { getStorage } from '#lib/storage/index.js'
 import { processAsset } from '#worker/tasks/process-asset.js'
 
+import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   ensureTestBucket,
   seedAssetRow,
   uploadFixture,
 } from '../helpers/storage.js'
-import { openOwnerClient, setup } from '../helpers/utils.js'
+import { setup } from '../helpers/utils.js'
 import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 vi.mock('#lib/assets/classification/index.js', async (importOriginal) => ({

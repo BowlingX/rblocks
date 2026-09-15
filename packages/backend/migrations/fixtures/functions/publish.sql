@@ -24,24 +24,12 @@ $$ language plpgsql volatile security definer;
 grant execute on function app_private.get_or_create_current_publish() to ":DB_ROLE_USER";
 
 
--- Supersession rules (see docs/architecture):
---   A. delete subsumes everything for a target — prior non-delete ops marked
---      skipped; if a pending add existed, the delete itself is also dropped
---      (the add+delete pair cancels).
---   B. add subsumes subsequent move/rename_slug/update_metadata on the same
---      target — apply_op_add reads live document_tree state at apply time,
---      so any later mutation is already reflected. Skip the mutation rather
---      than queue an op whose expected_prior_state would compare against a
---      never-published transient editor state.
---   C. delete on a document_tree row whose node_type='document' also skips
---      the matching publish_content op (which has the document.id as
---      target_id, not the tree row id — Rule A doesn't catch it).
---
--- Trigger time is the natural place; rules also re-run in cleanup_publish_ops
--- as a safety net at submit/schedule time.
+-- Supersession rules A-C (delete subsumes, add subsumes later mutations, a tree
+-- delete skips the matching publish_content) are specified in docs/architecture.
+-- They run here at trigger time and again in cleanup_publish_ops at submit.
 -- Resolves which tree (`document` or `symbol`) a document belongs to by
 -- looking it up in the two tree tables. Returns null if neither tree has a
--- row for the document — used by publish-op callers to decide which tree
+-- row for the document; used by publish-op callers to decide which tree
 -- to tag a publish_content / unpublish op with.
 create or replace function app_private.tree_kind_for_document(
   p_document_id uuid
@@ -146,7 +134,7 @@ begin
   end if;
 
   -- Rule B: when appending a mutation on a target with a pending add in the
-  -- same publish, queue it as skipped — apply_op_add already publishes the
+  -- same publish, queue it as skipped; apply_op_add already publishes the
   -- live final state, so the mutation is redundant AND its
   -- expected_prior_state would compare against a transient never-published
   -- state. We still record the row (so an audit / debug user can see what
@@ -230,7 +218,7 @@ begin
     );
 
   -- Rule B: any pending move/rename_slug/update_metadata on a target that
-  -- also has a pending add — skip the mutation (apply_op_add reads live
+  -- also has a pending add; skip the mutation (apply_op_add reads live
   -- state and publishes the final shape).
   update app_public.publish_operation po
   set status = 'skipped',
@@ -309,7 +297,7 @@ begin
   if v_document_id is null then
     raise exception 'document_variant % does not exist', p_variant_id;
   end if;
-  -- Orphan documents (not in either tree — typically test fixtures) default
+  -- Orphan documents (not in either tree, typically test fixtures) default
   -- to `'document'`; real workflows always go through add_tree_node /
   -- add_symbol_node first.
   v_tree := coalesce(

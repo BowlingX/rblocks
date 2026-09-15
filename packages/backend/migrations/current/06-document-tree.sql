@@ -81,7 +81,7 @@ create trigger enforce_document_tree_parent_shape
 
 alter table app_public.document_tree enable row level security;
 
--- NOTE: `document_tree_select` is created in 12-published-tree.sql — its policy
+-- NOTE: `document_tree_select` is created in 12-published-tree.sql; its policy
 -- references `published_tree`, which doesn't exist yet at this point.
 create policy document_tree_insert on app_public.document_tree
   for insert with check ((select app_public.has_permission('content_write')));

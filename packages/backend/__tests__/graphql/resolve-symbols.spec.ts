@@ -9,11 +9,11 @@ import { contentHash } from '#lib/canonical-json.js'
 import { serializeFromBinary } from '#lib/serialize.js'
 
 import { baselineVariantId } from '../helpers/publish.js'
+import { sanitize } from '../helpers/sanitize.js'
 import {
   createTestUser,
   loginTestUser,
   runAuthenticatedGraphQLQuery,
-  sanitize,
   serviceBearerHeaders,
   setUserRole,
   setup,

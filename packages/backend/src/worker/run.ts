@@ -1,25 +1,96 @@
-import { run, type Runner, WorkerPreset } from 'graphile-worker'
+import { run, type Runner, type Task, WorkerPreset } from 'graphile-worker'
 
 import type { Collaboration } from '../hocuspocus/instance.js'
 
 import { config } from '../config.js'
-import { applyPublish } from './tasks/apply-publish.js'
-import { classifyAsset } from './tasks/classify-asset.js'
-import { createCleanupSymbolReferences } from './tasks/cleanup-symbol-references.js'
-import { deleteAssetObjects } from './tasks/delete-asset-objects.js'
-import { createForceReloadRoom } from './tasks/force-reload-room.js'
-import { processAsset } from './tasks/process-asset.js'
-import { pruneAuditLog } from './tasks/prune-audit-log.js'
-import { pruneDocumentPublishHistory } from './tasks/prune-document-publish-history.js'
-import { purgeDeletedAssets } from './tasks/purge-deleted-assets.js'
-import { purgeExpiredClientAssertions } from './tasks/purge-expired-client-assertions.js'
-import { purgeExpiredOauthTokens } from './tasks/purge-expired-oauth-tokens.js'
-import { purgeExpiredSessions } from './tasks/purge-expired-sessions.js'
-import { purgeExpiredVerifications } from './tasks/purge-expired-verifications.js'
-import { purgeStaleOauthClients } from './tasks/purge-stale-oauth-clients.js'
-import { reapAssetUploads } from './tasks/reap-asset-uploads.js'
-import { reapStuckPublishes } from './tasks/reap-stuck-publishes.js'
-import { sendEmail } from './tasks/send-email.js'
+
+/** Defers a task module (and its dependencies) to the first job that needs it. */
+function lazyTask<T extends keyof GraphileWorker.Tasks>(
+  load: () => Promise<Task<T>>,
+): Task<T> {
+  let loaded: Promise<Task<T>> | undefined
+  return (payload, helpers) =>
+    (loaded ??= load().catch((error: unknown) => {
+      loaded = undefined
+      throw error
+    })).then((task) => task(payload, helpers))
+}
+
+const tasks = {
+  applyPublish: lazyTask(() =>
+    import('./tasks/apply-publish.js').then((m) => m.applyPublish),
+  ),
+  classifyAsset: lazyTask(() =>
+    import('./tasks/classify-asset.js').then((m) => m.classifyAsset),
+  ),
+  deleteAssetObjects: lazyTask(() =>
+    import('./tasks/delete-asset-objects.js').then((m) => m.deleteAssetObjects),
+  ),
+  processAsset: lazyTask(() =>
+    import('./tasks/process-asset.js').then((m) => m.processAsset),
+  ),
+  pruneAuditLog: lazyTask(() =>
+    import('./tasks/prune-audit-log.js').then((m) => m.pruneAuditLog),
+  ),
+  pruneDocumentPublishHistory: lazyTask(() =>
+    import('./tasks/prune-document-publish-history.js').then(
+      (m) => m.pruneDocumentPublishHistory,
+    ),
+  ),
+  purgeDeletedAssets: lazyTask(() =>
+    import('./tasks/purge-deleted-assets.js').then((m) => m.purgeDeletedAssets),
+  ),
+  purgeExpiredClientAssertions: lazyTask(() =>
+    import('./tasks/purge-expired-client-assertions.js').then(
+      (m) => m.purgeExpiredClientAssertions,
+    ),
+  ),
+  purgeExpiredOauthTokens: lazyTask(() =>
+    import('./tasks/purge-expired-oauth-tokens.js').then(
+      (m) => m.purgeExpiredOauthTokens,
+    ),
+  ),
+  purgeExpiredSessions: lazyTask(() =>
+    import('./tasks/purge-expired-sessions.js').then(
+      (m) => m.purgeExpiredSessions,
+    ),
+  ),
+  purgeExpiredVerifications: lazyTask(() =>
+    import('./tasks/purge-expired-verifications.js').then(
+      (m) => m.purgeExpiredVerifications,
+    ),
+  ),
+  purgeStaleOauthClients: lazyTask(() =>
+    import('./tasks/purge-stale-oauth-clients.js').then(
+      (m) => m.purgeStaleOauthClients,
+    ),
+  ),
+  reapAssetUploads: lazyTask(() =>
+    import('./tasks/reap-asset-uploads.js').then((m) => m.reapAssetUploads),
+  ),
+  reapStuckPublishes: lazyTask(() =>
+    import('./tasks/reap-stuck-publishes.js').then((m) => m.reapStuckPublishes),
+  ),
+  sendEmail: lazyTask(() =>
+    import('./tasks/send-email.js').then((m) => m.sendEmail),
+  ),
+}
+
+function lazyTaskList(hocuspocus: Collaboration) {
+  return {
+    ...tasks,
+    cleanupSymbolReferences: lazyTask(() =>
+      import('./tasks/cleanup-symbol-references.js').then((m) =>
+        m.createCleanupSymbolReferences(hocuspocus),
+      ),
+    ),
+    forceReloadRoom: lazyTask(() =>
+      import('./tasks/force-reload-room.js').then((m) =>
+        m.createForceReloadRoom(hocuspocus),
+      ),
+    ),
+  }
+}
 
 export async function startWorker(
   connectionString: string,
@@ -38,25 +109,7 @@ export async function startWorker(
         failJobBatchDelay: 250,
       },
     },
-    taskList: {
-      applyPublish,
-      classifyAsset,
-      cleanupSymbolReferences: createCleanupSymbolReferences(hocuspocus),
-      deleteAssetObjects,
-      forceReloadRoom: createForceReloadRoom(hocuspocus),
-      processAsset,
-      pruneAuditLog,
-      pruneDocumentPublishHistory,
-      purgeDeletedAssets,
-      purgeExpiredClientAssertions,
-      purgeExpiredOauthTokens,
-      purgeExpiredSessions,
-      purgeExpiredVerifications,
-      purgeStaleOauthClients,
-      reapAssetUploads,
-      reapStuckPublishes,
-      sendEmail,
-    },
+    taskList: lazyTaskList(hocuspocus),
     crontab: [
       '*/5 * * * * reapStuckPublishes',
       '0 3 * * * pruneDocumentPublishHistory',

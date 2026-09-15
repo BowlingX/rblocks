@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
+import { withAnonymous, withRootDb, withUser } from '../helpers/pg-session.js'
 import { createDocumentWithContent } from '../helpers/tree.js'
-import { withAnonymous, withRootDb, withUser } from '../helpers/utils.js'
 
 describe('app_public.document', () => {
   test('authenticated user can create a document + its baseline variant', () =>

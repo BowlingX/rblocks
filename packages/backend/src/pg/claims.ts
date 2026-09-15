@@ -3,12 +3,10 @@ import type { Permission } from '@rblocks/core/cms/static'
 import { FORBIDDEN_CODE, FORBIDDEN_MESSAGE } from '@rblocks/core/auth-actions'
 import { SafeError } from 'postgraphile/grafast'
 
-import type { AppPgSettings } from './types.js'
-
 import { claimHasPermission } from '../lib/permissions.js'
 
 export function settingsHavePermission(
-  settings: AppPgSettings | null | undefined,
+  settings: Record<string, string | undefined> | null | undefined,
   permission: Permission | readonly Permission[],
 ) {
   const permissions = typeof permission === 'string' ? [permission] : permission

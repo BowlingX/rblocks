@@ -27,14 +27,7 @@ async function contextFromSession(headers: Headers, deps: CollabAuthDeps) {
   }
 }
 
-/**
- * Resolves the identity behind a collaboration connection. Reads headers
- * directly (not Hocuspocus's post-upgrade channel) so the pre-upgrade gate
- * sees the same `Authorization: Bearer` headless clients send; browsers use
- * the session cookie instead. A presented bearer is authoritative — it never
- * falls back to a cookie — and a bearer that fails verification throws
- * rather than resolving to null.
- */
+/** Resolves the collab identity from the pre-upgrade headers; a presented bearer is authoritative and throws when verification fails. */
 export async function resolveCollabContext(
   headers: Headers,
   deps: CollabAuthDeps,

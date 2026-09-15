@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
+import { becomeUser, withRootDb } from '../helpers/pg-session.js'
 import { defineTypedTreeSuite } from '../helpers/typed-tree-suite.js'
-import { becomeUser, withRootDb } from '../helpers/utils.js'
 
 describe('symbol_tree', () => {
   defineTypedTreeSuite({

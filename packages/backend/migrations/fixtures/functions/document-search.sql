@@ -1,7 +1,7 @@
 -- Matching is a UNION of two index-driven branches, not `dt.search_text @@ q or
 -- dv.search_text @@ q`: an OR spanning two tables can use neither table's GIN index.
 -- SECURITY DEFINER for the reason in search-query.sql. The policies this replaces
--- gate on `content_read`, re-asserted below — which drops the incidental reach a
+-- gate on `content_read`, re-asserted below, which drops the incidental reach a
 -- `content_read_published` token had into draft content via changed variants.
 create or replace function app_public.find_documents(
   p_query text,

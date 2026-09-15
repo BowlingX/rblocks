@@ -4,12 +4,8 @@ import { describe, expect, test } from 'vitest'
 import { purgeStaleOauthClients } from '#worker/tasks/purge-stale-oauth-clients.js'
 
 import { OAUTH_REDIRECT_URI } from '../helpers/oauth.js'
-import {
-  createTestUser,
-  openOwnerClient,
-  setup,
-  uniqueId,
-} from '../helpers/utils.js'
+import { openOwnerClient } from '../helpers/pg-session.js'
+import { createTestUser, setup, uniqueId } from '../helpers/utils.js'
 import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 setup()

@@ -57,7 +57,11 @@ async function httpsOptions() {
 }
 
 const https = await httpsOptions()
-const options = { fetch: app.fetch, port: 9005, websocket: { server: wss } }
+const options = {
+  fetch: app.fetch,
+  port: config.PORT,
+  websocket: { server: wss },
+}
 
 resources.adopt(
   serve(https ? { ...options, ...https } : options, (info) => {
