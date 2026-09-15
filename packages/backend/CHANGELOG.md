@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0] - 2026-09-15
+
+### 🚀 Features
+
+- Audit trail with unified timeline, admin UI, retention and MCP tool
+- User management, identity providers, asset trash and destructive-action confirms (#151)
+
+### 🐛 Bug Fixes
+
+- Fixed cleanup logic / stale tests
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped react to `^19.3`
+- Refactored backend; reduced startup time, adjusted what modules are externalized, reduced core import impacts, fallow hygiene (#154)
 ## [0.2.2] - 2026-09-10
 
 ### 🐛 Bug Fixes
