@@ -33,7 +33,7 @@ export function createScopedStoreContext<S>(
       }
     }, [parent, store])
 
-    return <Context.Provider value={store}>{children}</Context.Provider>
+    return <Context value={store}>{children}</Context>
   }
 
   function useStoreApi() {

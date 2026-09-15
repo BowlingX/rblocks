@@ -1,8 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useLayoutEffect,
+} from 'react'
 
 import { useAuthClient } from '#app/auth/client.jsx'
 import { withFreshSession } from '#app/auth/reauth/with-fresh-session.js'
@@ -32,7 +36,7 @@ export function useTotpEnrollment(open: boolean, withPassword: boolean | null) {
   const [step, setStep] = useState<TwoFactorStep>({ id: 'loading' })
   const started = useRef(false)
 
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
     setStep({ id: 'loading' })
     started.current = false

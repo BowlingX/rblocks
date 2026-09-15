@@ -49,11 +49,7 @@ function StaticRoot({
     ref,
     props: mergeProps<'div'>(rest, {
       className: cx(baseStyles['root'], styles['root'], className),
-      children: (
-        <PanelContext.Provider value={contextValue}>
-          {children}
-        </PanelContext.Provider>
-      ),
+      children: <PanelContext value={contextValue}>{children}</PanelContext>,
     }),
   })
 }
@@ -86,9 +82,7 @@ function CollapsibleRoot({
       render={render}
       {...(rest as CollapsibleRootProps)}
     >
-      <PanelContext.Provider value={contextValue}>
-        {children}
-      </PanelContext.Provider>
+      <PanelContext value={contextValue}>{children}</PanelContext>
     </Collapsible.Root>
   )
 }

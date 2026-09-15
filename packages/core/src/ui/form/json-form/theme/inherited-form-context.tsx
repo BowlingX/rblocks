@@ -14,11 +14,7 @@ export function FormContextProvider({
   value: FormContextType
   children: ReactNode
 }) {
-  return (
-    <InheritedFormContext.Provider value={value}>
-      {children}
-    </InheritedFormContext.Provider>
-  )
+  return <InheritedFormContext value={value}>{children}</InheritedFormContext>
 }
 
 export function useInheritedFormContext() {

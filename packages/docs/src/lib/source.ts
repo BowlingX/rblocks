@@ -2,7 +2,7 @@ import { type InferPageType, loader } from 'fumadocs-core/source'
 import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons'
 import { docs } from 'fumadocs-mdx:collections/server'
 
-import { basePath } from './site'
+import { basePath, siteUrl } from './site'
 
 // See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader({
@@ -29,6 +29,10 @@ export function pageSlugsFromMarkdown(slugs: string[]) {
   const pageSlugs = replaceLast(slugs, last.slice(0, -MARKDOWN_EXT.length))
   const isRoot = pageSlugs.length === 1 && pageSlugs[0] === ROOT_MARKDOWN_SLUG
   return isRoot ? [] : pageSlugs
+}
+
+export function getPageUrl(page: InferPageType<typeof source>) {
+  return `${siteUrl}${page.url}`
 }
 
 export function getMarkdownUrl(page: InferPageType<typeof source>) {

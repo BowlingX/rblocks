@@ -11,11 +11,7 @@ export function FieldRawErrorsProvider({
   value: string[]
   children: ReactNode
 }) {
-  return (
-    <FieldRawErrorsContext.Provider value={value}>
-      {children}
-    </FieldRawErrorsContext.Provider>
-  )
+  return <FieldRawErrorsContext value={value}>{children}</FieldRawErrorsContext>
 }
 
 export function useFieldRawErrors() {

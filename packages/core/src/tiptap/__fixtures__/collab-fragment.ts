@@ -32,11 +32,7 @@ export function fakeAwareness<TState>(states: Map<number, TState>) {
 export function roomWrapper(awareness: unknown) {
   const provider = { awareness } as unknown as HocuspocusProvider
   return ({ children }: PropsWithChildren) =>
-    createElement(
-      HocuspocusRoomContext.Provider,
-      { value: { provider } },
-      children,
-    )
+    createElement(HocuspocusRoomContext, { value: { provider } }, children)
 }
 
 type AssetNodeAttrValues = Record<string, string | Record<string, unknown>>

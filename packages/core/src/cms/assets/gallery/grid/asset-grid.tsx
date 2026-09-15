@@ -276,7 +276,7 @@ export function AssetGrid({
   )
 
   return (
-    <AssetGridActionsContext.Provider value={actions}>
+    <AssetGridActionsContext value={actions}>
       <DataGrid.Root<AssetGridRow>
         aria-label={ariaLabel}
         columns={columns}
@@ -299,6 +299,6 @@ export function AssetGrid({
         emptyState={emptyState ?? intl.formatMessage(messages.empty)}
         getRowProps={getRowProps}
       />
-    </AssetGridActionsContext.Provider>
+    </AssetGridActionsContext>
   )
 }

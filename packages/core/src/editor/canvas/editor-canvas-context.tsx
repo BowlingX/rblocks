@@ -38,8 +38,8 @@ export function EditorCanvasProvider({ children }: { children: ReactNode }) {
   useEffect(() => registerActiveEditorCanvasStore(bundle), [bundle])
 
   return (
-    <EditorCanvasContext.Provider value={bundle}>
+    <EditorCanvasContext value={bundle}>
       <EditorInstanceProvider>{children}</EditorInstanceProvider>
-    </EditorCanvasContext.Provider>
+    </EditorCanvasContext>
   )
 }

@@ -18,11 +18,6 @@ import {
 import { ssoErrorMessage } from './sso/sso-error-message.js'
 import { messages as ssoMessages } from './sso/sso.lang.js'
 
-function readAuthRedirect() {
-  if (typeof window === 'undefined') return null
-  return resolveAuthRedirect(window.location.search)
-}
-
 function stripRealSearch() {
   if (!window.location.search) return
   const { pathname, hash } = window.location
@@ -64,7 +59,7 @@ function useRedirectAnnouncement(redirect: AuthRedirect | null) {
 }
 
 export function AuthRedirectGate() {
-  const [redirect] = useState(readAuthRedirect)
+  const [redirect] = useState(() => resolveAuthRedirect(window.location.search))
   const [pendingTarget, setPendingTarget] = useState(() =>
     redirect ? targetFor(redirect) : null,
   )

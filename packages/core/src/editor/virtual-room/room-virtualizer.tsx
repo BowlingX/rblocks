@@ -62,8 +62,6 @@ export function RoomVirtualizer({
   )
 
   return (
-    <HocuspocusRoomContext.Provider value={context}>
-      {children}
-    </HocuspocusRoomContext.Provider>
+    <HocuspocusRoomContext value={context}>{children}</HocuspocusRoomContext>
   )
 }

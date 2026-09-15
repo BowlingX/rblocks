@@ -12,7 +12,7 @@ import { notFound } from 'next/navigation'
 
 import { LLMCopyButton, ViewOptions } from '@/components/ai/page-actions'
 import { gitConfig } from '@/lib/layout.shared'
-import { getMarkdownUrl, getPageImage, source } from '@/lib/source'
+import { getMarkdownUrl, getPageImage, getPageUrl, source } from '@/lib/source'
 import { getMDXComponents } from '@/mdx-components'
 
 const tocStyle: Partial<DocsPageProps['tableOfContent']> = { style: 'clerk' }
@@ -38,6 +38,7 @@ export default async function Page(props: PageProps<'/[[...slug]]'>) {
       <div className="flex flex-row items-center gap-2 border-b pb-6">
         <LLMCopyButton markdownUrl={markdownUrl} />
         <ViewOptions
+          pageUrl={getPageUrl(page)}
           markdownUrl={markdownUrl}
           githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/packages/docs/content/docs/${page.path}`}
         />

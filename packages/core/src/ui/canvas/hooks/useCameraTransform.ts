@@ -1,8 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
-
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import { useCallback, useEffect, useRef, useLayoutEffect } from 'react'
 
 import type { Transform } from '../geometry.js'
 
@@ -113,7 +111,7 @@ export function useCameraTransform({
   const dragModeRef = useRef(false)
 
   const onScaleChangeRef = useRef(onScaleChange)
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     onScaleChangeRef.current = onScaleChange
   }, [onScaleChange])
 

@@ -1,9 +1,8 @@
 'use client'
 
 import type { ComponentProps, ReactNode } from 'react'
-import { Suspense, useState } from 'react'
+import { Suspense, useState, useLayoutEffect } from 'react'
 
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
@@ -47,7 +46,7 @@ export function LazyWindow({
   const intl = useIntl()
   const [hasOpened, setHasOpened] = useState(false)
 
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (open) setHasOpened(true)
   }, [open])
 

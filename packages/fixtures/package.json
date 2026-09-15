@@ -24,6 +24,6 @@
   },
   "peerDependencies": {
     "@rblocks/core": "workspace:*",
-    "react": "^19.2.7"
+    "react": "^19.3.0"
   }
 }

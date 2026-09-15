@@ -12,8 +12,6 @@ import {
 
 import type { App } from '@modelcontextprotocol/ext-apps'
 
-import { useHydrated } from '@rblocks/core/utils/use-hydrated'
-
 import type {
   DisplayMode,
   HostContext,
@@ -68,11 +66,6 @@ export function useHostLink() {
 
 export function useHostSignals() {
   return use(HostSignalsContext)
-}
-
-/** Decided after hydration, so server and client render the same first frame. */
-function useStandalone() {
-  return useHydrated() ? window.parent === window : null
 }
 
 /** Runs once the handshake is done; the bridge stays hidden until the app origin accepts the nonce. */
@@ -174,12 +167,10 @@ export function HostProvider({
   transport,
   children,
 }: PropsWithChildren<HostProviderProps>) {
-  const standalone = useStandalone()
   if (transport) {
     return <ConnectedHost transport={transport}>{children}</ConnectedHost>
   }
-  if (standalone === null) return null
-  if (standalone) {
+  if (window.parent === window) {
     return <HostLinkContext value={STANDALONE_LINK}>{children}</HostLinkContext>
   }
   return <ConnectedHost>{children}</ConnectedHost>

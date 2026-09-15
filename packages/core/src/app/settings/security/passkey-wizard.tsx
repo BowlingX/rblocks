@@ -1,10 +1,9 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useState, useLayoutEffect } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl'
 
 import { useAuthClient } from '#app/auth/client.jsx'
@@ -83,7 +82,7 @@ export function PasskeyWizard({
     useJsonFormState(INITIAL_DATA)
   const passkeyNameSchemaProps = useFormSchemaProps(createPasskeyNameDefinition)
 
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
     setStep({ id: 'name' })
     reset()

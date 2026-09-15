@@ -16,9 +16,9 @@ export function Provider({
     () => toastManager ?? BaseToast.createToastManager(),
   )
   return (
-    <ToastManagerContext.Provider value={manager}>
+    <ToastManagerContext value={manager}>
       <BaseToast.Provider toastManager={manager} {...rest} />
-    </ToastManagerContext.Provider>
+    </ToastManagerContext>
   )
 }
 

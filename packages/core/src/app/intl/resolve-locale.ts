@@ -16,7 +16,6 @@ function readStoredLocale() {
 }
 
 export function resolveInitialLocale() {
-  if (typeof window === 'undefined') return DEFAULT_LOCALE
   const stored = readStoredLocale()
   if (stored && isAppLocale(stored)) return stored
   for (const candidate of window.navigator.languages) {

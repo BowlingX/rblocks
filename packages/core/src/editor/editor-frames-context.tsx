@@ -42,11 +42,7 @@ export function EditorFramesProvider({ children }: { children: ReactNode }) {
     () => ({ primary: `${id}page-1`, secondary: `${id}page-2` }),
     [id],
   )
-  return (
-    <EditorFramesContext.Provider value={frames}>
-      {children}
-    </EditorFramesContext.Provider>
-  )
+  return <EditorFramesContext value={frames}>{children}</EditorFramesContext>
 }
 
 export function useEditorFrames() {

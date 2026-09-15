@@ -131,9 +131,5 @@ export const AuthClientProvider = ({
     () => createAppAuthClient(authClientOptions),
     [authClientOptions],
   )
-  return (
-    <AuthClientContext.Provider value={authClient}>
-      {children}
-    </AuthClientContext.Provider>
-  )
+  return <AuthClientContext value={authClient}>{children}</AuthClientContext>
 }

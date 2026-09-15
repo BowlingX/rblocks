@@ -40,11 +40,7 @@ function createHarness(clientID = 1) {
       createElement(
         ThemeProvider,
         null,
-        createElement(
-          HocuspocusRoomContext.Provider,
-          { value: { provider } },
-          children,
-        ),
+        createElement(HocuspocusRoomContext, { value: { provider } }, children),
       ),
     )
 

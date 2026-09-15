@@ -12,10 +12,9 @@ import {
   useState,
 } from 'react'
 
+import { browser } from 'react-dom'
 import { IntlProvider, type ResolvedIntlConfig } from 'react-intl'
 import { z } from 'zod'
-
-import { useHydrated } from '#utils/use-hydrated'
 
 import {
   type AppLocale,
@@ -86,7 +85,7 @@ const onIntlError: ComponentProps<typeof IntlProvider>['onError'] = (error) => {
 }
 
 type LocaleContentProps = PropsWithChildren<{
-  locale?: AppLocale
+  locale: AppLocale
   loadMessages?: LoadMessages
   staticModule?: LocaleModule
   userTimezone?: string | null
@@ -110,7 +109,7 @@ const LocaleContent = ({
 }: LocaleContentProps) => {
   const { module, consumerMessages } = staticModule
     ? { module: staticModule, consumerMessages: undefined }
-    : use(loadActiveLanguage(locale ?? DEFAULT_LOCALE, loadMessages))
+    : use(loadActiveLanguage(locale, loadMessages))
 
   const timeZone = userTimezone ?? getSystemTimeZone()
 
@@ -137,7 +136,7 @@ const LocaleContent = ({
   )
 
   return (
-    <LanguageContext.Provider value={value}>
+    <LanguageContext value={value}>
       <IntlProvider
         locale={module.locale}
         defaultLocale="en"
@@ -148,7 +147,7 @@ const LocaleContent = ({
       >
         {children}
       </IntlProvider>
-    </LanguageContext.Provider>
+    </LanguageContext>
   )
 }
 
@@ -164,22 +163,27 @@ type BaseProps = PropsWithChildren<{
   fallback?: ReactNode
 }>
 
-export const LanguageProviderBase = ({
+function requestedLocale(
+  locale: AppLocale | null | undefined,
+  userLocale: string | null | undefined,
+) {
+  if (locale) return locale
+  if (userLocale && isAppLocale(userLocale)) return userLocale
+  return resolveInitialLocale()
+}
+
+const LocaleSelection = ({
   children,
   loadMessages,
   locale,
   userLocale,
   userTimezone,
   staticModule,
-  fallback = null,
-}: BaseProps) => {
-  const hydrated = useHydrated()
-  const initialLocale = useMemo(
-    () => (hydrated ? resolveInitialLocale() : null),
-    [hydrated],
+}: Omit<BaseProps, 'fallback'>) => {
+  use(browser())
+  const [requested, setChosenLocale] = useState(() =>
+    requestedLocale(locale, userLocale),
   )
-  const [chosenLocale, setChosenLocale] = useState<AppLocale | null>(null)
-  const requested = chosenLocale ?? initialLocale
 
   useEffect(() => {
     if (!userLocale || !isAppLocale(userLocale)) return
@@ -197,19 +201,24 @@ export const LanguageProviderBase = ({
     startTransition(() => setChosenLocale(next))
   }, [])
 
-  if (!staticModule && !requested) return fallback
-
   return (
-    <Suspense fallback={fallback}>
-      <LocaleContent
-        locale={requested ?? undefined}
-        loadMessages={loadMessages}
-        staticModule={staticModule}
-        userTimezone={userTimezone}
-        setLocale={setLocale}
-      >
-        {children}
-      </LocaleContent>
-    </Suspense>
+    <LocaleContent
+      locale={requested}
+      loadMessages={loadMessages}
+      staticModule={staticModule}
+      userTimezone={userTimezone}
+      setLocale={setLocale}
+    >
+      {children}
+    </LocaleContent>
   )
 }
+
+export const LanguageProviderBase = ({
+  fallback = null,
+  ...props
+}: BaseProps) => (
+  <Suspense fallback={fallback}>
+    <LocaleSelection {...props} />
+  </Suspense>
+)

@@ -1,13 +1,23 @@
 'use client'
 
-import { type RefCallback, use, useCallback, useId, useMemo } from 'react'
+import {
+  type RefCallback,
+  Suspense,
+  use,
+  useCallback,
+  useId,
+  useMemo,
+} from 'react'
 
-import { useHydrated } from '@rblocks/core/utils/use-hydrated'
 import { useTheme } from 'next-themes'
+import { browser } from 'react-dom'
 
 export function Mermaid({ chart }: { chart: string }) {
-  if (!useHydrated()) return
-  return <MermaidContent chart={chart} />
+  return (
+    <Suspense fallback={null}>
+      <MermaidContent chart={chart} />
+    </Suspense>
+  )
 }
 
 const cache = new Map<string, Promise<unknown>>()
@@ -22,6 +32,7 @@ function cachePromise<T>(key: string, setPromise: () => Promise<T>) {
 }
 
 function MermaidContent({ chart }: { chart: string }) {
+  use(browser())
   const id = useId()
   const { resolvedTheme } = useTheme()
   const { default: mermaid } = use(

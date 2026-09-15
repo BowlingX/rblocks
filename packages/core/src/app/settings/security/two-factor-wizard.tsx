@@ -1,8 +1,7 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useLayoutEffect } from 'react'
 
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import { useAuthClient } from '#app/auth/client.jsx'
@@ -71,7 +70,7 @@ export function TwoFactorWizard({
   const totp = useOtpVerify(verifyCode)
   const resetTotp = totp.reset
 
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (open) resetTotp()
   }, [open, resetTotp])
 

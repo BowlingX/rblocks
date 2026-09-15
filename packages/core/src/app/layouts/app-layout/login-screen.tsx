@@ -31,7 +31,7 @@ type AuthForm = ReturnType<typeof useAuthForm>
 type Step = 'credentials' | 'two-factor' | 'forgot-password'
 
 async function conditionalMediationAvailable() {
-  if (typeof window === 'undefined' || !window.PublicKeyCredential) return false
+  if (!window.PublicKeyCredential) return false
   try {
     return (
       (await PublicKeyCredential.isConditionalMediationAvailable?.()) ?? false

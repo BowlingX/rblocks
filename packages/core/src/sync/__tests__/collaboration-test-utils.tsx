@@ -76,11 +76,7 @@ export function SocketWrapper({
   children,
 }: PropsWithChildren<{ socket: HocuspocusProviderWebsocket }>) {
   const value = useMemo(() => ({ websocketProvider: socket }), [socket])
-  return (
-    <HocuspocusContext.Provider value={value}>
-      {children}
-    </HocuspocusContext.Provider>
-  )
+  return <HocuspocusContext value={value}>{children}</HocuspocusContext>
 }
 
 export function RoomWrapper({
@@ -88,9 +84,5 @@ export function RoomWrapper({
   children,
 }: PropsWithChildren<{ provider: HocuspocusProvider }>) {
   const value = useMemo(() => ({ provider }), [provider])
-  return (
-    <HocuspocusRoomContext.Provider value={value}>
-      {children}
-    </HocuspocusRoomContext.Provider>
-  )
+  return <HocuspocusRoomContext value={value}>{children}</HocuspocusRoomContext>
 }

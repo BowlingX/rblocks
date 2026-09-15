@@ -1,10 +1,9 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useState, useLayoutEffect } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { useIntl } from 'react-intl'
 
 import { useCreateSymbol } from '#cms/symbol-tree'
@@ -37,7 +36,7 @@ export function CreateSymbolDialog() {
   const { extraErrors, submitting, clearExtraErrors, submit } =
     useCreateNodeForm()
 
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
     setFormData(INITIAL_DATA)
     clearExtraErrors()

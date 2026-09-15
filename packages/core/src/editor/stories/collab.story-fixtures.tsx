@@ -52,8 +52,8 @@ export function CollabEditorStory({
     }
   }, [awareness])
   return (
-    <HocuspocusRoomContext.Provider value={context}>
+    <HocuspocusRoomContext value={context}>
       <Editor registry={registry} doc={doc} />
-    </HocuspocusRoomContext.Provider>
+    </HocuspocusRoomContext>
   )
 }
