@@ -73,6 +73,7 @@ export const ADMIN_SESSION: StorySession = {
     'asset_read',
     'asset_write',
     'user_manage',
+    'audit_read',
   ],
 }
 

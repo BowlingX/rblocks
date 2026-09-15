@@ -12,6 +12,7 @@ export {
   createCustomActionsColumn,
 } from './actions-column.js'
 export type { RowAction } from './row-actions.js'
+export { sortVariables } from './sort-variables.js'
 export type {
   CellContext,
   ColumnDef,

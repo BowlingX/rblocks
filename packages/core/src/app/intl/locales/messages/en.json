@@ -41,6 +41,12 @@
       "value": "Your identity provider has not verified this email address, so it cannot be used to sign in here."
     }
   ],
+  "+CwN9C": [
+    {
+      "type": 0,
+      "value": "System"
+    }
+  ],
   "+D7NsB": [
     {
       "type": 1,
@@ -373,6 +379,12 @@
       "value": "Processing"
     }
   ],
+  "1LCG0F": [
+    {
+      "type": 0,
+      "value": "Access revoked"
+    }
+  ],
   "1Sy3OT": [
     {
       "type": 0,
@@ -469,6 +481,48 @@
       "value": "Could not rename the symbol. Please try again."
     }
   ],
+  "2cdpA2": [
+    {
+      "type": 1,
+      "value": "added"
+    },
+    {
+      "type": 0,
+      "value": " added, "
+    },
+    {
+      "type": 1,
+      "value": "moved"
+    },
+    {
+      "type": 0,
+      "value": " moved, "
+    },
+    {
+      "type": 1,
+      "value": "renamed"
+    },
+    {
+      "type": 0,
+      "value": " renamed, "
+    },
+    {
+      "type": 1,
+      "value": "updated"
+    },
+    {
+      "type": 0,
+      "value": " updated, "
+    },
+    {
+      "type": 1,
+      "value": "deleted"
+    },
+    {
+      "type": 0,
+      "value": " deleted"
+    }
+  ],
   "2cgMTs": [
     {
       "type": 0,
@@ -503,6 +557,40 @@
     {
       "type": 0,
       "value": "Allowed email domains"
+    }
+  ],
+  "3+ejuI": [
+    {
+      "type": 1,
+      "value": "applied"
+    },
+    {
+      "type": 0,
+      "value": " applied, "
+    },
+    {
+      "type": 1,
+      "value": "failed"
+    },
+    {
+      "type": 0,
+      "value": " failed, "
+    },
+    {
+      "type": 1,
+      "value": "skipped"
+    },
+    {
+      "type": 0,
+      "value": " skipped of "
+    },
+    {
+      "type": 1,
+      "value": "total"
+    },
+    {
+      "type": 0,
+      "value": " operations"
     }
   ],
   "38x6oD": [
@@ -667,6 +755,12 @@
     {
       "type": 0,
       "value": "(empty)"
+    }
+  ],
+  "4Vxx6+": [
+    {
+      "type": 0,
+      "value": "Invitation resent"
     }
   ],
   "4ZQaan": [
@@ -911,6 +1005,12 @@
       "value": "Search users by name or email"
     }
   ],
+  "6kdJPp": [
+    {
+      "type": 0,
+      "value": "Unchanged"
+    }
+  ],
   "6xQg6j": [
     {
       "type": 0,
@@ -983,6 +1083,12 @@
       "value": "Timezone"
     }
   ],
+  "7oTP/p": [
+    {
+      "type": 0,
+      "value": "Filter by user"
+    }
+  ],
   "7tSUe8": [
     {
       "type": 0,
@@ -1023,6 +1129,12 @@
     {
       "type": 0,
       "value": "Image editor"
+    }
+  ],
+  "8Q504V": [
+    {
+      "type": 0,
+      "value": "Metadata"
     }
   ],
   "8b7JuR": [
@@ -1133,6 +1245,12 @@
     {
       "type": 0,
       "value": "New tab"
+    }
+  ],
+  "9j3hXO": [
+    {
+      "type": 0,
+      "value": "To"
     }
   ],
   "9mePq4": [
@@ -1413,6 +1531,12 @@
       "value": "Password sign-in is switched off. You sign in through an identity provider or a passkey, so email address and password cannot be changed here."
     }
   ],
+  "CO0if1": [
+    {
+      "type": 0,
+      "value": "Side by side"
+    }
+  ],
   "CW0Ho3": [
     {
       "type": 0,
@@ -1593,6 +1717,12 @@
       "value": "Pending operations"
     }
   ],
+  "ED9RG5": [
+    {
+      "type": 0,
+      "value": "Audit log"
+    }
+  ],
   "EJzpC9": [
     {
       "type": 0,
@@ -1627,6 +1757,12 @@
     {
       "type": 0,
       "value": "Clear selection"
+    }
+  ],
+  "EnxHjQ": [
+    {
+      "type": 0,
+      "value": "Access granted"
     }
   ],
   "EuKk9L": [
@@ -1679,6 +1815,12 @@
     {
       "type": 0,
       "value": "Invite a user"
+    }
+  ],
+  "FS/sQ5": [
+    {
+      "type": 0,
+      "value": "Ban lifted"
     }
   ],
   "FSQoGu": [
@@ -1823,6 +1965,38 @@
     {
       "type": 0,
       "value": "Desktop preview"
+    }
+  ],
+  "HhJ8RP": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " event"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " events"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "HjVq6B": [
@@ -2067,6 +2241,12 @@
       "value": "Add link"
     }
   ],
+  "Jq3FDz": [
+    {
+      "type": 0,
+      "value": "Content"
+    }
+  ],
   "JqiqNj": [
     {
       "type": 0,
@@ -2237,6 +2417,18 @@
       "value": "Where the provider sends people back after sign-in. Matched exactly, apart from the port of a loopback URI."
     }
   ],
+  "LwdDVa": [
+    {
+      "type": 0,
+      "value": "Uploaded"
+    }
+  ],
+  "LzD3TV": [
+    {
+      "type": 0,
+      "value": "Unified"
+    }
+  ],
   "M+zamI": [
     {
       "type": 0,
@@ -2303,6 +2495,12 @@
     {
       "type": 0,
       "value": "e.g. MacBook Touch ID"
+    }
+  ],
+  "MhrFgy": [
+    {
+      "type": 0,
+      "value": "Publish applied"
     }
   ],
   "MqPUO/": [
@@ -2657,6 +2855,12 @@
       "value": "Could not load the document tree."
     }
   ],
+  "QinKCt": [
+    {
+      "type": 0,
+      "value": "Filter by action"
+    }
+  ],
   "Qlfpsz": [
     {
       "type": 0,
@@ -2683,6 +2887,12 @@
     {
       "type": 1,
       "value": "position"
+    }
+  ],
+  "QqSmEm": [
+    {
+      "type": 0,
+      "value": "Show changes"
     }
   ],
   "QwnGVY": [
@@ -2725,6 +2935,12 @@
     {
       "type": 0,
       "value": "Start typing to search"
+    }
+  ],
+  "RQ4EKT": [
+    {
+      "type": 0,
+      "value": "Layout"
     }
   ],
   "RWVkTy": [
@@ -2877,6 +3093,12 @@
       "value": "Password set"
     }
   ],
+  "SpBqjJ": [
+    {
+      "type": 0,
+      "value": "Invitation revoked"
+    }
+  ],
   "Sprtdj": [
     {
       "type": 0,
@@ -2947,6 +3169,12 @@
     {
       "type": 0,
       "value": "Dismiss"
+    }
+  ],
+  "TFJD82": [
+    {
+      "type": 0,
+      "value": "Anyone"
     }
   ],
   "TJo5E6": [
@@ -3381,6 +3609,12 @@
       "value": "Exposure"
     }
   ],
+  "XxItNZ": [
+    {
+      "type": 0,
+      "value": "Publish failed"
+    }
+  ],
   "Y09kHk": [
     {
       "type": 0,
@@ -3391,6 +3625,12 @@
     {
       "type": 0,
       "value": "Replaces the alternative text of the asset in this place only."
+    }
+  ],
+  "YBgSW9": [
+    {
+      "type": 0,
+      "value": "This publish carried no content changes."
     }
   ],
   "YD4qZU": [
@@ -3445,6 +3685,12 @@
       "value": "Deleted by"
     }
   ],
+  "Yg0L8+": [
+    {
+      "type": 0,
+      "value": "Renamed"
+    }
+  ],
   "YtxGgO": [
     {
       "type": 0,
@@ -3477,6 +3723,12 @@
     {
       "type": 0,
       "value": "The passkey could not be verified. Please try again."
+    }
+  ],
+  "ZJ8AM5": [
+    {
+      "type": 0,
+      "value": "OAuth client"
     }
   ],
   "ZN00al": [
@@ -3517,6 +3769,12 @@
     {
       "type": 0,
       "value": "Two-factor authentication"
+    }
+  ],
+  "ZtFkds": [
+    {
+      "type": 0,
+      "value": "Identity provider"
     }
   ],
   "a/Y/S1": [
@@ -3745,6 +4003,12 @@
       "value": "Landscape (4:3)"
     }
   ],
+  "cFPphZ": [
+    {
+      "type": 0,
+      "value": "Signed out everywhere"
+    }
+  ],
   "cJfcft": [
     {
       "type": 0,
@@ -3881,6 +4145,12 @@
     {
       "type": 0,
       "value": "An item with this slug already exists at this level."
+    }
+  ],
+  "dM+p3/": [
+    {
+      "type": 0,
+      "value": "From"
     }
   ],
   "dOQCL8": [
@@ -4193,10 +4463,22 @@
       "value": "The current secret stops working immediately; you get the new one once."
     }
   ],
+  "gPDpKu": [
+    {
+      "type": 0,
+      "value": "Secret rotated"
+    }
+  ],
   "gPrWBC": [
     {
       "type": 0,
       "value": "Your password is the only way into this account. Add an authenticator app or a passkey to protect it."
+    }
+  ],
+  "gSEz1Z": [
+    {
+      "type": 0,
+      "value": "No publish comment"
     }
   ],
   "gZbloJ": [
@@ -4247,6 +4529,12 @@
     {
       "type": 0,
       "value": "Manual roles"
+    }
+  ],
+  "h2rKQf": [
+    {
+      "type": 0,
+      "value": "No activity matches"
     }
   ],
   "h5P++h": [
@@ -4447,6 +4735,12 @@
     {
       "type": 0,
       "value": "No results"
+    }
+  ],
+  "jK9a9x": [
+    {
+      "type": 0,
+      "value": "All actions"
     }
   ],
   "jPCOAf": [
@@ -4777,6 +5071,12 @@
       "value": "This document has no content yet."
     }
   ],
+  "miQtaX": [
+    {
+      "type": 0,
+      "value": "Not published yet"
+    }
+  ],
   "mndpkb": [
     {
       "type": 0,
@@ -4851,6 +5151,12 @@
     {
       "type": 0,
       "value": "The preview failed to load"
+    }
+  ],
+  "o8KenS": [
+    {
+      "type": 0,
+      "value": "Who"
     }
   ],
   "oDoI6l": [
@@ -4929,6 +5235,12 @@
     {
       "type": 0,
       "value": "The request timed out or was cancelled. Please try again."
+    }
+  ],
+  "orEaKq": [
+    {
+      "type": 0,
+      "value": "All types"
     }
   ],
   "oryT0q": [
@@ -5037,6 +5349,12 @@
     {
       "type": 0,
       "value": "Verify"
+    }
+  ],
+  "q8qRRU": [
+    {
+      "type": 0,
+      "value": "The details of this publish are no longer available."
     }
   ],
   "qCCVIj": [
@@ -5199,6 +5517,12 @@
     {
       "type": 0,
       "value": "Target"
+    }
+  ],
+  "s34eJf": [
+    {
+      "type": 0,
+      "value": "Role changed"
     }
   ],
   "s3IOQQ": [
@@ -5441,6 +5765,12 @@
       "value": "\""
     }
   ],
+  "uAOtqE": [
+    {
+      "type": 0,
+      "value": "Filter by type"
+    }
+  ],
   "uAPm+d": [
     {
       "type": 0,
@@ -5619,6 +5949,12 @@
     {
       "type": 0,
       "value": "Page"
+    }
+  ],
+  "wGJHI3": [
+    {
+      "type": 0,
+      "value": "Loading changes…"
     }
   ],
   "wL7VAE": [

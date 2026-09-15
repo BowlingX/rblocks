@@ -86,4 +86,4 @@ The document-bearing trees also expose variant accessors on their nodes: `docume
 
 Edits to `document_tree` and `symbol_tree` do not go live directly: AFTER-triggers translate them into operations on the global draft publish, and the live structure (`published_tree`) is only written by the apply pipeline; see [Publish flow](/architecture/publish-flow).
 
-Template edits skip publishing entirely and are audited on each direct edit (`TEMPLATE_CREATED/UPDATED/MOVED/DELETED`); asset tree edits take effect immediately.
+Template edits skip publishing entirely and are audited on each direct edit (`TEMPLATE_CREATED/UPDATED/MOVED/RENAMED/DELETED`); asset tree edits take effect immediately.

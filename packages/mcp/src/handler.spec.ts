@@ -28,6 +28,7 @@ import {
   MCP_REQUIRED_SCOPES,
   MCP_SUPPORTED_SCOPES,
   USER_MANAGE_SCOPE,
+  AUDIT_READ_SCOPE,
 } from './scopes.js'
 import { MCP_APP_VERIFY_PATH } from './tools/render/app-options.js'
 import { UI_EXTENSION_ID } from './tools/render/ui-meta.js'
@@ -56,7 +57,7 @@ const ADMIN = 'admin-token'
 const verifier = stubVerifier({
   [VALID]: [...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE, ASSET_WRITE_SCOPE],
   [NARROW]: ['content:read_published'],
-  [ADMIN]: [...MCP_REQUIRED_SCOPES, USER_MANAGE_SCOPE],
+  [ADMIN]: [...MCP_REQUIRED_SCOPES, USER_MANAGE_SCOPE, AUDIT_READ_SCOPE],
 })
 
 const APP = {
@@ -314,6 +315,20 @@ describe('createMcpRouteHandler tools', () => {
       (tool) => tool.name,
     )
     expect(editorTools).not.toContain('list_users')
+    await editor.close()
+  })
+
+  it('adds the audit log only for an audit:read token', async () => {
+    const admin = await connect(ADMIN)
+    const adminTools = (await admin.listTools()).tools.map((tool) => tool.name)
+    expect(adminTools).toContain('list_audit_log')
+    await admin.close()
+
+    const editor = await connect(VALID)
+    const editorTools = (await editor.listTools()).tools.map(
+      (tool) => tool.name,
+    )
+    expect(editorTools).not.toContain('list_audit_log')
     await editor.close()
   })
 

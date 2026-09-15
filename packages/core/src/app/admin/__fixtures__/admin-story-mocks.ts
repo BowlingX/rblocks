@@ -2,18 +2,24 @@ import { ApolloClient, HttpLink } from '@apollo/client'
 import { HttpResponse } from 'msw'
 
 import type {
+  AdminAuditEventsQuery,
+  AdminAuditEventsQueryVariables,
   AdminAuthSettingsQuery,
   AdminIdentityProvidersQuery,
   AdminOauthClientsQuery,
   AdminUsersQuery,
+  AuditPublishDetailQuery,
 } from '#cms/static/__mocks__/msw.js'
 
 import { createCmsCache } from '#cms/apollo'
 import {
+  mockAdminAuditEventsQueryBlocks,
   mockAdminAuthSettingsQueryBlocks,
   mockAdminIdentityProvidersQueryBlocks,
   mockAdminOauthClientsQueryBlocks,
+  mockAdminUserOptionsQueryBlocks,
   mockAdminUsersQueryBlocks,
+  mockAuditPublishDetailQueryBlocks,
 } from '#cms/static/__mocks__/msw.js'
 
 export type StoryUser = NonNullable<
@@ -27,6 +33,12 @@ export type StoryClient = NonNullable<
 >
 export type StorySettings = NonNullable<
   AdminAuthSettingsQuery['currentAuthSettings']
+>
+export type StoryAuditEvent = NonNullable<
+  NonNullable<AdminAuditEventsQuery['auditEvents']>['nodes'][number]
+>
+export type StoryPublishDetail = NonNullable<
+  AuditPublishDetailQuery['auditPublishDetail']
 >
 
 export function createAdminStoryClient() {
@@ -185,12 +197,245 @@ export const SAMPLE_SETTINGS: StorySettings = {
   passkeySignInEnabled: true,
 }
 
+const GRACE = {
+  __typename: 'UserProfile' as const,
+  rowId: 'user-grace',
+  name: 'Grace Editor',
+  image: null,
+}
+
+const ADA = {
+  __typename: 'UserProfile' as const,
+  rowId: 'user-admin',
+  name: 'Ada Admin',
+  image: null,
+}
+
+export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
+  {
+    __typename: 'AuditPublishEvent',
+    id: 'node:audit-publish',
+    rowId: 'audit-publish',
+    occurredAt: '2026-09-01T10:00:05Z',
+    targetKind: 'publish',
+    action: 'publish_applied',
+    auditAction: 'PUBLISH_APPLIED',
+    targetId: 'publish-1',
+    name: 'Autumn campaign',
+    auditId: 'audit-publish',
+    publishId: 'publish-1',
+    summary: { opCount: 3, appliedCount: 3, failedCount: 0, skippedCount: 0 },
+    actor: GRACE,
+  },
+  {
+    __typename: 'AuditPageEvent',
+    id: 'node:op-about-published',
+    rowId: 'op-about-published',
+    occurredAt: '2026-09-01T10:00:00Z',
+    targetKind: 'page',
+    action: 'published',
+    auditAction: null,
+    targetId: 'node-about',
+    name: 'About us',
+    auditId: 'audit-publish',
+    documentId: 'doc-about',
+    nodeId: 'node-about',
+    slugPath: 'company/about-us',
+    nodeType: 'document',
+    publishId: 'publish-1',
+    summary: null,
+    actor: GRACE,
+  },
+  {
+    __typename: 'AuditSymbolEvent',
+    id: 'node:op-header-renamed',
+    rowId: 'op-header-renamed',
+    occurredAt: '2026-09-01T09:59:00Z',
+    targetKind: 'symbol',
+    action: 'renamed',
+    auditAction: null,
+    targetId: 'node-header',
+    name: 'Header',
+    auditId: 'audit-publish',
+    documentId: 'doc-header',
+    nodeId: 'node-header',
+    slugPath: 'site-header',
+    nodeType: 'symbol',
+    publishId: 'publish-1',
+    summary: { newSlug: 'site-header', previousSlug: 'header' },
+    actor: GRACE,
+  },
+  {
+    __typename: 'AuditPageEvent',
+    id: 'node:op-pricing-created',
+    rowId: 'op-pricing-created',
+    occurredAt: '2026-08-31T09:00:00Z',
+    targetKind: 'page',
+    action: 'created',
+    auditAction: null,
+    targetId: 'node-pricing',
+    name: 'Pricing',
+    auditId: null,
+    documentId: 'doc-pricing',
+    nodeId: 'node-pricing',
+    slugPath: 'pricing',
+    nodeType: 'document',
+    publishId: 'publish-draft',
+    summary: { draft: true },
+    actor: GRACE,
+  },
+  {
+    __typename: 'AuditAssetEvent',
+    id: 'node:audit-asset-folder',
+    rowId: 'audit-asset-folder',
+    occurredAt: '2026-08-30T15:25:00Z',
+    targetKind: 'asset',
+    action: 'created',
+    auditAction: 'ASSET_CREATED',
+    targetId: 'node-campaign',
+    name: 'Campaign',
+    auditId: 'audit-asset-folder',
+    assetId: null,
+    nodeId: 'node-campaign',
+    slugPath: 'campaign',
+    nodeType: 'folder',
+    summary: null,
+    actor: ADA,
+  },
+  {
+    __typename: 'AuditAssetEvent',
+    id: 'node:audit-asset',
+    rowId: 'audit-asset',
+    occurredAt: '2026-08-30T15:20:00Z',
+    targetKind: 'asset',
+    action: 'uploaded',
+    auditAction: 'ASSET_UPLOADED',
+    targetId: 'asset-hero',
+    name: 'hero.png',
+    auditId: 'audit-asset',
+    assetId: 'asset-hero',
+    nodeId: null,
+    slugPath: 'campaign/hero.png',
+    nodeType: 'asset',
+    summary: null,
+    actor: ADA,
+  },
+  {
+    __typename: 'AuditUserEvent',
+    id: 'node:audit-role',
+    rowId: 'audit-role',
+    occurredAt: '2026-08-29T08:00:00Z',
+    targetKind: 'user',
+    action: 'role_changed',
+    auditAction: 'USER_ROLE_CHANGED',
+    targetId: 'user-linus',
+    name: 'Linus Invited',
+    auditId: 'audit-role',
+    targetUserId: 'user-linus',
+    summary: { previousRole: 'user', role: 'publisher' },
+    actor: ADA,
+  },
+  {
+    __typename: 'AuditAuthSettingsEvent',
+    id: 'node:audit-settings',
+    rowId: 'audit-settings',
+    occurredAt: '2026-08-28T08:00:00Z',
+    targetKind: 'auth_settings',
+    action: 'updated',
+    auditAction: 'AUTH_SETTINGS_UPDATED',
+    targetId: null,
+    name: null,
+    auditId: 'audit-settings',
+    summary: { passwordSignInEnabled: false },
+    actor: null,
+  },
+]
+
+export const SAMPLE_PUBLISH_DETAIL: StoryPublishDetail = {
+  __typename: 'AuditPublishDetail',
+  rowId: 'audit-publish',
+  comment: 'Autumn campaign',
+  opCount: 3,
+  appliedCount: 3,
+  failedCount: 0,
+  skippedCount: 0,
+  affectedDocs: ['doc-about', 'doc-header'],
+  contributorProfiles: {
+    __typename: 'UserProfileConnection',
+    nodes: [
+      {
+        __typename: 'UserProfile',
+        rowId: 'user-grace',
+        name: 'Grace Editor',
+        image: null,
+      },
+    ],
+  },
+  treeChangesDetail: {
+    __typename: 'AuditTreeChanges',
+    add: [],
+    move: [],
+    renameSlug: [
+      {
+        __typename: 'AuditTreeChange',
+        targetId: 'node-header',
+        newSlug: 'site-header',
+      },
+    ],
+    updateMetadata: [],
+    delete: [],
+  },
+  contentDiffsList: [
+    {
+      __typename: 'AuditContentDiff',
+      documentId: 'doc-about',
+      before: { root: [{ type: 'heading', text: 'About' }] },
+      after: {
+        root: [
+          { type: 'heading', text: 'About us' },
+          { type: 'paragraph', text: 'We build things.' },
+        ],
+      },
+      beforeMetadata: { name: 'About', type: 'page' },
+      afterMetadata: { name: 'About us', type: 'page' },
+    },
+    {
+      __typename: 'AuditContentDiff',
+      documentId: 'doc-header',
+      before: null,
+      after: { root: [{ type: 'nav', items: ['Home', 'About'] }] },
+      beforeMetadata: null,
+      afterMetadata: { name: 'Header', type: 'symbol' },
+    },
+  ],
+}
+
+function matchesAuditFilters(
+  event: StoryAuditEvent,
+  variables: AdminAuditEventsQueryVariables,
+) {
+  const publishId = 'publishId' in event ? event.publishId : null
+  const pairs: [unknown, unknown][] = [
+    [event.targetKind, variables.targetKind],
+    [event.action, variables.action],
+    [event.actor?.rowId, variables.actorUserId],
+    [publishId, variables.publishId],
+  ]
+  return pairs.every(
+    ([value, expected]) => expected == null || value === expected,
+  )
+}
+
 export function adminHandlers(
   data: {
     users?: () => StoryUser[]
     providers?: () => StoryProvider[]
     clients?: () => StoryClient[]
     settings?: () => StorySettings
+    auditEvents?: (
+      variables: AdminAuditEventsQueryVariables,
+    ) => StoryAuditEvent[]
+    publishDetail?: () => StoryPublishDetail | null
   } = {},
 ) {
   return [
@@ -234,6 +479,55 @@ export function adminHandlers(
     mockAdminAuthSettingsQueryBlocks(() =>
       HttpResponse.json({
         data: { currentAuthSettings: data.settings?.() ?? SAMPLE_SETTINGS },
+      }),
+    ),
+    mockAdminUserOptionsQueryBlocks(({ variables }) => {
+      const query = (variables.query ?? '').toLowerCase()
+      const nodes = SAMPLE_USERS.filter((user) =>
+        `${user.name} ${user.email}`.toLowerCase().includes(query),
+      ).map((user) => ({
+        __typename: 'ManagedUser' as const,
+        rowId: user.rowId,
+        name: user.name,
+        email: user.email,
+      }))
+      return HttpResponse.json({
+        data: {
+          searchManagedUsers: {
+            __typename: 'ManagedUserConnection' as const,
+            nodes,
+          },
+        },
+      })
+    }),
+    mockAdminAuditEventsQueryBlocks(({ variables }) => {
+      const nodes =
+        data.auditEvents?.(variables) ??
+        SAMPLE_AUDIT_EVENTS.filter((event) =>
+          matchesAuditFilters(event, variables),
+        )
+      return HttpResponse.json({
+        data: {
+          auditEvents: {
+            __typename: 'AuditEventConnection' as const,
+            nodes,
+            pageInfo: {
+              __typename: 'PageInfo' as const,
+              hasNextPage: false,
+              endCursor: null,
+            },
+            totalCount: nodes.length,
+          },
+        },
+      })
+    }),
+    mockAuditPublishDetailQueryBlocks(() =>
+      HttpResponse.json({
+        data: {
+          auditPublishDetail: data.publishDetail
+            ? data.publishDetail()
+            : SAMPLE_PUBLISH_DETAIL,
+        },
       }),
     ),
   ]

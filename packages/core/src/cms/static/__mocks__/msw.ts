@@ -691,8 +691,11 @@ export type AssetUploadPartInput = {
 export type AuditAction =
   | 'ASSET_CREATED'
   | 'ASSET_DELETED'
+  | 'ASSET_METADATA_UPDATED'
   | 'ASSET_MOVED'
+  | 'ASSET_RENAMED'
   | 'ASSET_UPDATED'
+  | 'ASSET_UPLOADED'
   | 'AUTH_SETTINGS_UPDATED'
   | 'IDENTITY_PROVIDER_CREATED'
   | 'IDENTITY_PROVIDER_DELETED'
@@ -703,18 +706,24 @@ export type AuditAction =
   | 'OAUTH_CLIENT_DELETED'
   | 'OAUTH_CLIENT_SECRET_ROTATED'
   | 'OAUTH_CLIENT_UPDATED'
+  | 'OAUTH_CONSENT_GRANTED'
+  | 'OAUTH_CONSENT_REVOKED'
   | 'PUBLISH_APPLIED'
   | 'PUBLISH_FAILED'
   | 'TEMPLATE_CREATED'
   | 'TEMPLATE_DELETED'
   | 'TEMPLATE_MOVED'
+  | 'TEMPLATE_RENAMED'
   | 'TEMPLATE_UPDATED'
   | 'USER_BANNED'
   | 'USER_DELETED'
   | 'USER_INVITED'
   | 'USER_ROLE_CHANGED'
   | 'USER_SESSIONS_REVOKED'
-  | 'USER_UNBANNED';
+  | 'USER_UNBANNED'
+  | 'VARIANT_CREATED'
+  | 'VARIANT_DELETED'
+  | 'VARIANT_UPDATED';
 
 /** Detail data for administration audit entries. Targets are plain ids so the row outlives the deleted user, client or provider. */
 export type AuditAdminDetail = AuditLog & Node & {
@@ -724,7 +733,7 @@ export type AuditAdminDetail = AuditLog & Node & {
   createdAt: Scalars['Datetime']['output'];
   /** Action-specific summary such as the previous and new role. Null when the action carries no extra data. */
   detail?: Maybe<Scalars['JSON']['output']>;
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -737,6 +746,8 @@ export type AuditAdminDetail = AuditLog & Node & {
   targetProviderId?: Maybe<Scalars['String']['output']>;
   /** The affected user. Null for client, provider and settings actions. */
   targetUserId?: Maybe<Scalars['String']['output']>;
+  /** The user who performed this action. Null for the ops CLI. */
+  user?: Maybe<UserProfile>;
   /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
   userId?: Maybe<Scalars['String']['output']>;
 };
@@ -806,7 +817,7 @@ export type AuditAssetDetail = AuditLog & Node & {
   /** The linked asset. Null for folder nodes. */
   assetId?: Maybe<Scalars['UUID']['output']>;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -823,6 +834,8 @@ export type AuditAssetDetail = AuditLog & Node & {
   rowId: Scalars['UUID']['output'];
   slug?: Maybe<Scalars['String']['output']>;
   slugPath?: Maybe<Scalars['String']['output']>;
+  /** The user who performed this action. Null for system actions. */
+  user?: Maybe<UserProfile>;
   /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
   userId?: Maybe<Scalars['String']['output']>;
 };
@@ -880,6 +893,104 @@ export type AuditAssetDetailOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+export type AuditAssetEvent = AuditEvent & Node & {
+  __typename?: 'AuditAssetEvent';
+  action?: Maybe<AuditEventAction>;
+  /** The user who performed the action. Null for system actions. */
+  actor?: Maybe<UserProfile>;
+  /** Who performed the action. Null for system actions and the ops CLI. */
+  actorUserId?: Maybe<Scalars['String']['output']>;
+  /** The asset of an asset event. Null for folders and once the asset was purged. */
+  asset?: Maybe<Asset>;
+  /** The affected asset. Null for folders. */
+  assetId?: Maybe<Scalars['UUID']['output']>;
+  /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
+  assetNode?: Maybe<AssetTree>;
+  /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
+  auditAction?: Maybe<AuditAction>;
+  /** The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  auditId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** The affected tree node. Null for content-only events on documents whose node is gone, and for asset upload and metadata events. */
+  nodeId?: Maybe<Scalars['UUID']['output']>;
+  /** `folder` or the tree's leaf kind (`document`, `symbol`, `template`, `asset`). */
+  nodeType?: Maybe<Scalars['String']['output']>;
+  /** When the change took effect. */
+  occurredAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The live page tree node of a page event. Null once the node was deleted. */
+  pageNode?: Maybe<DocumentTree>;
+  /** The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned. */
+  publishDetail?: Maybe<AuditPublishDetail>;
+  /** The applied publish operation behind a page or symbol event. Null for other events. */
+  publishOperation?: Maybe<PublishOperation>;
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
+  rowId: Scalars['UUID']['output'];
+  /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  summary?: Maybe<Scalars['JSON']['output']>;
+  /** The live symbol tree node of a symbol event. Null once the node was deleted. */
+  symbolNode?: Maybe<SymbolTree>;
+  /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
+  targetId?: Maybe<Scalars['String']['output']>;
+  targetKind?: Maybe<AuditTargetKind>;
+  /** The affected user of a user or consent event. Null once the user was deleted. */
+  targetUser?: Maybe<UserProfile>;
+  /** The live template tree node of a template event. Null once the node was deleted. */
+  templateNode?: Maybe<TemplateTree>;
+  /** The variant of a variant or content event. Null once the variant was deleted. */
+  variant?: Maybe<DocumentVariant>;
+};
+
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+export type AuditAuthSettingsEvent = AuditEvent & Node & {
+  __typename?: 'AuditAuthSettingsEvent';
+  action?: Maybe<AuditEventAction>;
+  /** The user who performed the action. Null for system actions. */
+  actor?: Maybe<UserProfile>;
+  /** Who performed the action. Null for system actions and the ops CLI. */
+  actorUserId?: Maybe<Scalars['String']['output']>;
+  /** The asset of an asset event. Null for folders and once the asset was purged. */
+  asset?: Maybe<Asset>;
+  /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
+  assetNode?: Maybe<AssetTree>;
+  /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
+  auditAction?: Maybe<AuditAction>;
+  /** The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  auditId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** When the change took effect. */
+  occurredAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The live page tree node of a page event. Null once the node was deleted. */
+  pageNode?: Maybe<DocumentTree>;
+  /** The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned. */
+  publishDetail?: Maybe<AuditPublishDetail>;
+  /** The applied publish operation behind a page or symbol event. Null for other events. */
+  publishOperation?: Maybe<PublishOperation>;
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
+  rowId: Scalars['UUID']['output'];
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  summary?: Maybe<Scalars['JSON']['output']>;
+  /** The live symbol tree node of a symbol event. Null once the node was deleted. */
+  symbolNode?: Maybe<SymbolTree>;
+  /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
+  targetId?: Maybe<Scalars['String']['output']>;
+  targetKind?: Maybe<AuditTargetKind>;
+  /** The affected user of a user or consent event. Null once the user was deleted. */
+  targetUser?: Maybe<UserProfile>;
+  /** The live template tree node of a template event. Null once the node was deleted. */
+  templateNode?: Maybe<TemplateTree>;
+  /** The variant of a variant or content event. Null once the variant was deleted. */
+  variant?: Maybe<DocumentVariant>;
+};
+
 /**
  * Per-document content + metadata diff captured at publish-apply time.
  * The before-fields hold the previously-published values (null on a
@@ -898,14 +1009,140 @@ export type AuditEntityType =
   | 'admin'
   | 'asset'
   | 'publish'
-  | 'template';
+  | 'template'
+  | 'variant';
 
-/** Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates and asset tree nodes are audited on direct edits; user, identity-provider, OAuth-client and login-settings changes are audited as `admin` rows. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+export type AuditEvent = {
+  action?: Maybe<AuditEventAction>;
+  /** The user who performed the action. Null for system actions. */
+  actor?: Maybe<UserProfile>;
+  /** Who performed the action. Null for system actions and the ops CLI. */
+  actorUserId?: Maybe<Scalars['String']['output']>;
+  /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
+  auditAction?: Maybe<AuditAction>;
+  /** The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  auditId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** When the change took effect. */
+  occurredAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
+  rowId: Scalars['UUID']['output'];
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  summary?: Maybe<Scalars['JSON']['output']>;
+  /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
+  targetId?: Maybe<Scalars['String']['output']>;
+  targetKind?: Maybe<AuditTargetKind>;
+};
+
+/** What happened, normalised across target kinds so one filter covers the whole timeline. */
+export type AuditEventAction =
+  | 'banned'
+  | 'consent_granted'
+  | 'consent_revoked'
+  | 'created'
+  | 'deleted'
+  | 'invite_resent'
+  | 'invite_revoked'
+  | 'invited'
+  | 'moved'
+  | 'publish_applied'
+  | 'publish_failed'
+  | 'published'
+  | 'renamed'
+  | 'role_changed'
+  | 'secret_rotated'
+  | 'sessions_revoked'
+  | 'unbanned'
+  | 'unpublished'
+  | 'updated'
+  | 'uploaded';
+
+/** A connection to a list of `AuditEvent` values. */
+export type AuditEventConnection = {
+  __typename?: 'AuditEventConnection';
+  /** A list of edges which contains the `AuditEvent` and cursor to aid in pagination. */
+  edges: Array<Maybe<AuditEventEdge>>;
+  /** A list of `AuditEvent` objects. */
+  nodes: Array<Maybe<AuditEvent>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `AuditEvent` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `AuditEvent` edge in the connection. */
+export type AuditEventEdge = {
+  __typename?: 'AuditEventEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `AuditEvent` at the end of the edge. */
+  node?: Maybe<AuditEvent>;
+};
+
+/** Sort field for the audit timeline. `actor` orders by the acting user's name, system actions last. */
+export type AuditEventSort =
+  | 'action'
+  | 'actor'
+  | 'occurred_at'
+  | 'target_kind';
+
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+export type AuditIdentityProviderEvent = AuditEvent & Node & {
+  __typename?: 'AuditIdentityProviderEvent';
+  action?: Maybe<AuditEventAction>;
+  /** The user who performed the action. Null for system actions. */
+  actor?: Maybe<UserProfile>;
+  /** Who performed the action. Null for system actions and the ops CLI. */
+  actorUserId?: Maybe<Scalars['String']['output']>;
+  /** The asset of an asset event. Null for folders and once the asset was purged. */
+  asset?: Maybe<Asset>;
+  /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
+  assetNode?: Maybe<AssetTree>;
+  /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
+  auditAction?: Maybe<AuditAction>;
+  /** The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  auditId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** When the change took effect. */
+  occurredAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The live page tree node of a page event. Null once the node was deleted. */
+  pageNode?: Maybe<DocumentTree>;
+  /** The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned. */
+  publishDetail?: Maybe<AuditPublishDetail>;
+  /** The applied publish operation behind a page or symbol event. Null for other events. */
+  publishOperation?: Maybe<PublishOperation>;
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
+  rowId: Scalars['UUID']['output'];
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  summary?: Maybe<Scalars['JSON']['output']>;
+  /** The live symbol tree node of a symbol event. Null once the node was deleted. */
+  symbolNode?: Maybe<SymbolTree>;
+  /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
+  targetId?: Maybe<Scalars['String']['output']>;
+  targetKind?: Maybe<AuditTargetKind>;
+  /** The affected identity provider. */
+  targetProviderId?: Maybe<Scalars['String']['output']>;
+  /** The affected user of a user or consent event. Null once the user was deleted. */
+  targetUser?: Maybe<UserProfile>;
+  /** The live template tree node of a template event. Null once the node was deleted. */
+  templateNode?: Maybe<TemplateTree>;
+  /** The variant of a variant or content event. Null once the variant was deleted. */
+  variant?: Maybe<DocumentVariant>;
+};
+
+/** Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates, asset tree nodes, asset uploads and variant settings are audited on direct edits; user, identity-provider, OAuth-client, OAuth-consent and login-settings changes are audited as `admin` rows. `auditEvents` flattens all of it into one timeline. */
 export type AuditLog = {
   /** The action that was performed. */
   action: AuditAction;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -969,6 +1206,116 @@ export type AuditLogOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+export type AuditOauthClientEvent = AuditEvent & Node & {
+  __typename?: 'AuditOauthClientEvent';
+  action?: Maybe<AuditEventAction>;
+  /** The user who performed the action. Null for system actions. */
+  actor?: Maybe<UserProfile>;
+  /** Who performed the action. Null for system actions and the ops CLI. */
+  actorUserId?: Maybe<Scalars['String']['output']>;
+  /** The asset of an asset event. Null for folders and once the asset was purged. */
+  asset?: Maybe<Asset>;
+  /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
+  assetNode?: Maybe<AssetTree>;
+  /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
+  auditAction?: Maybe<AuditAction>;
+  /** The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  auditId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** When the change took effect. */
+  occurredAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The live page tree node of a page event. Null once the node was deleted. */
+  pageNode?: Maybe<DocumentTree>;
+  /** The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned. */
+  publishDetail?: Maybe<AuditPublishDetail>;
+  /** The applied publish operation behind a page or symbol event. Null for other events. */
+  publishOperation?: Maybe<PublishOperation>;
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
+  rowId: Scalars['UUID']['output'];
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  summary?: Maybe<Scalars['JSON']['output']>;
+  /** The live symbol tree node of a symbol event. Null once the node was deleted. */
+  symbolNode?: Maybe<SymbolTree>;
+  /** The affected OAuth client. */
+  targetClientId?: Maybe<Scalars['String']['output']>;
+  /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
+  targetId?: Maybe<Scalars['String']['output']>;
+  targetKind?: Maybe<AuditTargetKind>;
+  /** The affected user of a user or consent event. Null once the user was deleted. */
+  targetUser?: Maybe<UserProfile>;
+  /** The affected user; for consent events the consenting user. */
+  targetUserId?: Maybe<Scalars['String']['output']>;
+  /** The live template tree node of a template event. Null once the node was deleted. */
+  templateNode?: Maybe<TemplateTree>;
+  /** The variant of a variant or content event. Null once the variant was deleted. */
+  variant?: Maybe<DocumentVariant>;
+};
+
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+export type AuditPageEvent = AuditEvent & Node & {
+  __typename?: 'AuditPageEvent';
+  action?: Maybe<AuditEventAction>;
+  /** The user who performed the action. Null for system actions. */
+  actor?: Maybe<UserProfile>;
+  /** Who performed the action. Null for system actions and the ops CLI. */
+  actorUserId?: Maybe<Scalars['String']['output']>;
+  /** The asset of an asset event. Null for folders and once the asset was purged. */
+  asset?: Maybe<Asset>;
+  /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
+  assetNode?: Maybe<AssetTree>;
+  /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
+  auditAction?: Maybe<AuditAction>;
+  /** The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  auditId?: Maybe<Scalars['UUID']['output']>;
+  /** The affected document. Null once nothing is known. */
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  /** The `DocumentPublishHistory` row written by a content event. Null for tree events and once the row was pruned. */
+  historyId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** The affected tree node. Null for content-only events on documents whose node is gone, and for asset upload and metadata events. */
+  nodeId?: Maybe<Scalars['UUID']['output']>;
+  /** `folder` or the tree's leaf kind (`document`, `symbol`, `template`, `asset`). */
+  nodeType?: Maybe<Scalars['String']['output']>;
+  /** When the change took effect. */
+  occurredAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The live page tree node of a page event. Null once the node was deleted. */
+  pageNode?: Maybe<DocumentTree>;
+  /** The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned. */
+  publishDetail?: Maybe<AuditPublishDetail>;
+  /** The publish this event belongs to. */
+  publishId?: Maybe<Scalars['UUID']['output']>;
+  /** The applied publish operation behind a page or symbol event. Null for other events. */
+  publishOperation?: Maybe<PublishOperation>;
+  /** The publish operation behind a page or symbol event. */
+  publishOperationId?: Maybe<Scalars['UUID']['output']>;
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
+  rowId: Scalars['UUID']['output'];
+  /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  summary?: Maybe<Scalars['JSON']['output']>;
+  /** The live symbol tree node of a symbol event. Null once the node was deleted. */
+  symbolNode?: Maybe<SymbolTree>;
+  /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
+  targetId?: Maybe<Scalars['String']['output']>;
+  targetKind?: Maybe<AuditTargetKind>;
+  /** The affected user of a user or consent event. Null once the user was deleted. */
+  targetUser?: Maybe<UserProfile>;
+  /** The live template tree node of a template event. Null once the node was deleted. */
+  templateNode?: Maybe<TemplateTree>;
+  /** The variant of a variant or content event. Null once the variant was deleted. */
+  variant?: Maybe<DocumentVariant>;
+  /** The affected variant: the changed variant for variant events, the published or unpublished variant for content events. Null for tree events. */
+  variantId?: Maybe<Scalars['UUID']['output']>;
+};
+
 /** One row per applied publish. Summarises which docs were affected, who contributed, and a diff for content publishes. */
 export type AuditPublishDetail = AuditLog & Node & {
   __typename?: 'AuditPublishDetail';
@@ -985,7 +1332,7 @@ export type AuditPublishDetail = AuditLog & Node & {
   /** All editors who contributed to this publish. */
   contributors: Array<Maybe<Scalars['String']['output']>>;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -1065,6 +1412,130 @@ export type AuditPublishDetailOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+export type AuditPublishEvent = AuditEvent & Node & {
+  __typename?: 'AuditPublishEvent';
+  action?: Maybe<AuditEventAction>;
+  /** The user who performed the action. Null for system actions. */
+  actor?: Maybe<UserProfile>;
+  /** Who performed the action. Null for system actions and the ops CLI. */
+  actorUserId?: Maybe<Scalars['String']['output']>;
+  /** The asset of an asset event. Null for folders and once the asset was purged. */
+  asset?: Maybe<Asset>;
+  /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
+  assetNode?: Maybe<AssetTree>;
+  /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
+  auditAction?: Maybe<AuditAction>;
+  /** The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  auditId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** When the change took effect. */
+  occurredAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The live page tree node of a page event. Null once the node was deleted. */
+  pageNode?: Maybe<DocumentTree>;
+  /** The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned. */
+  publishDetail?: Maybe<AuditPublishDetail>;
+  /** The publish this event belongs to. */
+  publishId?: Maybe<Scalars['UUID']['output']>;
+  /** The applied publish operation behind a page or symbol event. Null for other events. */
+  publishOperation?: Maybe<PublishOperation>;
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
+  rowId: Scalars['UUID']['output'];
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  summary?: Maybe<Scalars['JSON']['output']>;
+  /** The live symbol tree node of a symbol event. Null once the node was deleted. */
+  symbolNode?: Maybe<SymbolTree>;
+  /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
+  targetId?: Maybe<Scalars['String']['output']>;
+  targetKind?: Maybe<AuditTargetKind>;
+  /** The affected user of a user or consent event. Null once the user was deleted. */
+  targetUser?: Maybe<UserProfile>;
+  /** The live template tree node of a template event. Null once the node was deleted. */
+  templateNode?: Maybe<TemplateTree>;
+  /** The variant of a variant or content event. Null once the variant was deleted. */
+  variant?: Maybe<DocumentVariant>;
+};
+
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+export type AuditSymbolEvent = AuditEvent & Node & {
+  __typename?: 'AuditSymbolEvent';
+  action?: Maybe<AuditEventAction>;
+  /** The user who performed the action. Null for system actions. */
+  actor?: Maybe<UserProfile>;
+  /** Who performed the action. Null for system actions and the ops CLI. */
+  actorUserId?: Maybe<Scalars['String']['output']>;
+  /** The asset of an asset event. Null for folders and once the asset was purged. */
+  asset?: Maybe<Asset>;
+  /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
+  assetNode?: Maybe<AssetTree>;
+  /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
+  auditAction?: Maybe<AuditAction>;
+  /** The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  auditId?: Maybe<Scalars['UUID']['output']>;
+  /** The affected document. Null once nothing is known. */
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  /** The `DocumentPublishHistory` row written by a content event. Null for tree events and once the row was pruned. */
+  historyId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** The affected tree node. Null for content-only events on documents whose node is gone, and for asset upload and metadata events. */
+  nodeId?: Maybe<Scalars['UUID']['output']>;
+  /** `folder` or the tree's leaf kind (`document`, `symbol`, `template`, `asset`). */
+  nodeType?: Maybe<Scalars['String']['output']>;
+  /** When the change took effect. */
+  occurredAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The live page tree node of a page event. Null once the node was deleted. */
+  pageNode?: Maybe<DocumentTree>;
+  /** The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned. */
+  publishDetail?: Maybe<AuditPublishDetail>;
+  /** The publish this event belongs to. */
+  publishId?: Maybe<Scalars['UUID']['output']>;
+  /** The applied publish operation behind a page or symbol event. Null for other events. */
+  publishOperation?: Maybe<PublishOperation>;
+  /** The publish operation behind a page or symbol event. */
+  publishOperationId?: Maybe<Scalars['UUID']['output']>;
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
+  rowId: Scalars['UUID']['output'];
+  /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  summary?: Maybe<Scalars['JSON']['output']>;
+  /** The live symbol tree node of a symbol event. Null once the node was deleted. */
+  symbolNode?: Maybe<SymbolTree>;
+  /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
+  targetId?: Maybe<Scalars['String']['output']>;
+  targetKind?: Maybe<AuditTargetKind>;
+  /** The affected user of a user or consent event. Null once the user was deleted. */
+  targetUser?: Maybe<UserProfile>;
+  /** The live template tree node of a template event. Null once the node was deleted. */
+  templateNode?: Maybe<TemplateTree>;
+  /** The variant of a variant or content event. Null once the variant was deleted. */
+  variant?: Maybe<DocumentVariant>;
+  /** The affected variant: the changed variant for variant events, the published or unpublished variant for content events. Null for tree events. */
+  variantId?: Maybe<Scalars['UUID']['output']>;
+};
+
+/**
+ * What an audit event happened to. `page` and `symbol` events are derived from
+ * applied publish operations, the rest from `AuditLog` rows.
+ */
+export type AuditTargetKind =
+  | 'asset'
+  | 'auth_settings'
+  | 'identity_provider'
+  | 'oauth_client'
+  | 'page'
+  | 'publish'
+  | 'symbol'
+  | 'template'
+  | 'user'
+  | 'variant';
+
 /** Detail data for template direct-edit audit entries. Deletion rows are the source for `restoreDeletedTemplateNode`. */
 export type AuditTemplateDetail = AuditLog & Node & {
   __typename?: 'AuditTemplateDetail';
@@ -1072,7 +1543,7 @@ export type AuditTemplateDetail = AuditLog & Node & {
   action: AuditAction;
   createdAt: Scalars['Datetime']['output'];
   documentId?: Maybe<Scalars['UUID']['output']>;
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -1102,6 +1573,8 @@ export type AuditTemplateDetail = AuditLog & Node & {
 export type AuditTemplateDetailCondition = {
   /** Checks for equality with the object’s `createdAt` field. */
   createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `documentId` field. */
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `entityId` field. */
   entityId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `entityType` field. */
@@ -1138,6 +1611,8 @@ export type AuditTemplateDetailEdge = {
 export type AuditTemplateDetailOrderBy =
   | 'CREATED_AT_ASC'
   | 'CREATED_AT_DESC'
+  | 'DOCUMENT_ID_ASC'
+  | 'DOCUMENT_ID_DESC'
   | 'ENTITY_ID_ASC'
   | 'ENTITY_ID_DESC'
   | 'NATURAL'
@@ -1147,6 +1622,59 @@ export type AuditTemplateDetailOrderBy =
   | 'ROW_ID_DESC'
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
+
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+export type AuditTemplateEvent = AuditEvent & Node & {
+  __typename?: 'AuditTemplateEvent';
+  action?: Maybe<AuditEventAction>;
+  /** The user who performed the action. Null for system actions. */
+  actor?: Maybe<UserProfile>;
+  /** Who performed the action. Null for system actions and the ops CLI. */
+  actorUserId?: Maybe<Scalars['String']['output']>;
+  /** The asset of an asset event. Null for folders and once the asset was purged. */
+  asset?: Maybe<Asset>;
+  /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
+  assetNode?: Maybe<AssetTree>;
+  /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
+  auditAction?: Maybe<AuditAction>;
+  /** The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  auditId?: Maybe<Scalars['UUID']['output']>;
+  /** The affected document. Null once nothing is known. */
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** The affected tree node. Null for content-only events on documents whose node is gone, and for asset upload and metadata events. */
+  nodeId?: Maybe<Scalars['UUID']['output']>;
+  /** `folder` or the tree's leaf kind (`document`, `symbol`, `template`, `asset`). */
+  nodeType?: Maybe<Scalars['String']['output']>;
+  /** When the change took effect. */
+  occurredAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The live page tree node of a page event. Null once the node was deleted. */
+  pageNode?: Maybe<DocumentTree>;
+  /** The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned. */
+  publishDetail?: Maybe<AuditPublishDetail>;
+  /** The applied publish operation behind a page or symbol event. Null for other events. */
+  publishOperation?: Maybe<PublishOperation>;
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
+  rowId: Scalars['UUID']['output'];
+  /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  summary?: Maybe<Scalars['JSON']['output']>;
+  /** The live symbol tree node of a symbol event. Null once the node was deleted. */
+  symbolNode?: Maybe<SymbolTree>;
+  /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
+  targetId?: Maybe<Scalars['String']['output']>;
+  targetKind?: Maybe<AuditTargetKind>;
+  /** The affected user of a user or consent event. Null once the user was deleted. */
+  targetUser?: Maybe<UserProfile>;
+  /** The live template tree node of a template event. Null once the node was deleted. */
+  templateNode?: Maybe<TemplateTree>;
+  /** The variant of a variant or content event. Null once the variant was deleted. */
+  variant?: Maybe<DocumentVariant>;
+};
 
 /** A single tree-shape change captured in a publish (rename, move, etc). */
 export type AuditTreeChange = {
@@ -1164,6 +1692,191 @@ export type AuditTreeChanges = {
   move: Array<AuditTreeChange>;
   renameSlug: Array<AuditTreeChange>;
   updateMetadata: Array<AuditTreeChange>;
+};
+
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+export type AuditUserEvent = AuditEvent & Node & {
+  __typename?: 'AuditUserEvent';
+  action?: Maybe<AuditEventAction>;
+  /** The user who performed the action. Null for system actions. */
+  actor?: Maybe<UserProfile>;
+  /** Who performed the action. Null for system actions and the ops CLI. */
+  actorUserId?: Maybe<Scalars['String']['output']>;
+  /** The asset of an asset event. Null for folders and once the asset was purged. */
+  asset?: Maybe<Asset>;
+  /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
+  assetNode?: Maybe<AssetTree>;
+  /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
+  auditAction?: Maybe<AuditAction>;
+  /** The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  auditId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** When the change took effect. */
+  occurredAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The live page tree node of a page event. Null once the node was deleted. */
+  pageNode?: Maybe<DocumentTree>;
+  /** The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned. */
+  publishDetail?: Maybe<AuditPublishDetail>;
+  /** The applied publish operation behind a page or symbol event. Null for other events. */
+  publishOperation?: Maybe<PublishOperation>;
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
+  rowId: Scalars['UUID']['output'];
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  summary?: Maybe<Scalars['JSON']['output']>;
+  /** The live symbol tree node of a symbol event. Null once the node was deleted. */
+  symbolNode?: Maybe<SymbolTree>;
+  /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
+  targetId?: Maybe<Scalars['String']['output']>;
+  targetKind?: Maybe<AuditTargetKind>;
+  /** The affected user of a user or consent event. Null once the user was deleted. */
+  targetUser?: Maybe<UserProfile>;
+  /** The affected user; for consent events the consenting user. */
+  targetUserId?: Maybe<Scalars['String']['output']>;
+  /** The live template tree node of a template event. Null once the node was deleted. */
+  templateNode?: Maybe<TemplateTree>;
+  /** The variant of a variant or content event. Null once the variant was deleted. */
+  variant?: Maybe<DocumentVariant>;
+};
+
+/** Detail data for variant settings audit entries: the name, schedule window and order of the variant after the action, plus the previous values for updates. */
+export type AuditVariantDetail = AuditLog & Node & {
+  __typename?: 'AuditVariantDetail';
+  /** The action that was performed. */
+  action: AuditAction;
+  createdAt: Scalars['Datetime']['output'];
+  displayName: Scalars['String']['output'];
+  /** The document the variant belongs to. Kept as a plain id so the row outlives the document. */
+  documentId: Scalars['UUID']['output'];
+  endAt?: Maybe<Scalars['Datetime']['output']>;
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  entityId: Scalars['UUID']['output'];
+  /** The type of entity that was affected. */
+  entityType: AuditEntityType;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Previous display name. Null unless the action changed it. */
+  oldDisplayName?: Maybe<Scalars['String']['output']>;
+  /** Previous window end. Null unless the action changed it. */
+  oldEndAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Previous sibling order. Null unless the action changed it. */
+  oldOrderIndex?: Maybe<Scalars['String']['output']>;
+  /** Previous window start. Null unless the action changed it. */
+  oldStartAt?: Maybe<Scalars['Datetime']['output']>;
+  orderIndex: Scalars['String']['output'];
+  rowId: Scalars['UUID']['output'];
+  startAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
+  userId?: Maybe<Scalars['String']['output']>;
+  variantId: Scalars['UUID']['output'];
+};
+
+/**
+ * A condition to be used against `AuditVariantDetail` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type AuditVariantDetailCondition = {
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `documentId` field. */
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `entityId` field. */
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `entityType` field. */
+  entityType?: InputMaybe<AuditEntityType>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `userId` field. */
+  userId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `AuditVariantDetail` values. */
+export type AuditVariantDetailConnection = {
+  __typename?: 'AuditVariantDetailConnection';
+  /** A list of edges which contains the `AuditVariantDetail` and cursor to aid in pagination. */
+  edges: Array<Maybe<AuditVariantDetailEdge>>;
+  /** A list of `AuditVariantDetail` objects. */
+  nodes: Array<Maybe<AuditVariantDetail>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `AuditVariantDetail` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `AuditVariantDetail` edge in the connection. */
+export type AuditVariantDetailEdge = {
+  __typename?: 'AuditVariantDetailEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `AuditVariantDetail` at the end of the edge. */
+  node?: Maybe<AuditVariantDetail>;
+};
+
+/** Methods to use when ordering `AuditVariantDetail`. */
+export type AuditVariantDetailOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'DOCUMENT_ID_ASC'
+  | 'DOCUMENT_ID_DESC'
+  | 'ENTITY_ID_ASC'
+  | 'ENTITY_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
+
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+export type AuditVariantEvent = AuditEvent & Node & {
+  __typename?: 'AuditVariantEvent';
+  action?: Maybe<AuditEventAction>;
+  /** The user who performed the action. Null for system actions. */
+  actor?: Maybe<UserProfile>;
+  /** Who performed the action. Null for system actions and the ops CLI. */
+  actorUserId?: Maybe<Scalars['String']['output']>;
+  /** The asset of an asset event. Null for folders and once the asset was purged. */
+  asset?: Maybe<Asset>;
+  /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
+  assetNode?: Maybe<AssetTree>;
+  /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
+  auditAction?: Maybe<AuditAction>;
+  /** The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  auditId?: Maybe<Scalars['UUID']['output']>;
+  /** The affected document. Null once nothing is known. */
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** When the change took effect. */
+  occurredAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The live page tree node of a page event. Null once the node was deleted. */
+  pageNode?: Maybe<DocumentTree>;
+  /** The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned. */
+  publishDetail?: Maybe<AuditPublishDetail>;
+  /** The applied publish operation behind a page or symbol event. Null for other events. */
+  publishOperation?: Maybe<PublishOperation>;
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
+  rowId: Scalars['UUID']['output'];
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, or `draft` for tree edits not applied yet. */
+  summary?: Maybe<Scalars['JSON']['output']>;
+  /** The live symbol tree node of a symbol event. Null once the node was deleted. */
+  symbolNode?: Maybe<SymbolTree>;
+  /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
+  targetId?: Maybe<Scalars['String']['output']>;
+  targetKind?: Maybe<AuditTargetKind>;
+  /** The affected user of a user or consent event. Null once the user was deleted. */
+  targetUser?: Maybe<UserProfile>;
+  /** The live template tree node of a template event. Null once the node was deleted. */
+  templateNode?: Maybe<TemplateTree>;
+  /** The variant of a variant or content event. Null once the variant was deleted. */
+  variant?: Maybe<DocumentVariant>;
+  /** The affected variant: the changed variant for variant events, the published or unpublished variant for content events. Null for tree events. */
+  variantId?: Maybe<Scalars['UUID']['output']>;
 };
 
 /** Site-wide login settings. */
@@ -4626,20 +5339,48 @@ export type Query = Node & {
   auditAssetDetailById?: Maybe<AuditAssetDetail>;
   /** Reads and enables pagination through a set of `AuditAssetDetail`. */
   auditAssetDetails?: Maybe<AuditAssetDetailConnection>;
+  /** Reads a single `AuditAssetEvent` using its globally unique `ID`. */
+  auditAssetEventById?: Maybe<AuditAssetEvent>;
+  /** Reads a single `AuditAuthSettingsEvent` using its globally unique `ID`. */
+  auditAuthSettingsEventById?: Maybe<AuditAuthSettingsEvent>;
+  /** The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the event id. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise). */
+  auditEvents?: Maybe<AuditEventConnection>;
+  /** Reads a single `AuditIdentityProviderEvent` using its globally unique `ID`. */
+  auditIdentityProviderEventById?: Maybe<AuditIdentityProviderEvent>;
   /** Reads and enables pagination through a set of `AuditLog`. */
   auditLogs?: Maybe<AuditLogConnection>;
+  /** Reads a single `AuditOauthClientEvent` using its globally unique `ID`. */
+  auditOauthClientEventById?: Maybe<AuditOauthClientEvent>;
+  /** Reads a single `AuditPageEvent` using its globally unique `ID`. */
+  auditPageEventById?: Maybe<AuditPageEvent>;
   /** Get a single `AuditPublishDetail`. */
   auditPublishDetail?: Maybe<AuditPublishDetail>;
   /** Reads a single `AuditPublishDetail` using its globally unique `ID`. */
   auditPublishDetailById?: Maybe<AuditPublishDetail>;
   /** Reads and enables pagination through a set of `AuditPublishDetail`. */
   auditPublishDetails?: Maybe<AuditPublishDetailConnection>;
+  /** Reads a single `AuditPublishEvent` using its globally unique `ID`. */
+  auditPublishEventById?: Maybe<AuditPublishEvent>;
+  /** Reads a single `AuditSymbolEvent` using its globally unique `ID`. */
+  auditSymbolEventById?: Maybe<AuditSymbolEvent>;
   /** Get a single `AuditTemplateDetail`. */
   auditTemplateDetail?: Maybe<AuditTemplateDetail>;
   /** Reads a single `AuditTemplateDetail` using its globally unique `ID`. */
   auditTemplateDetailById?: Maybe<AuditTemplateDetail>;
   /** Reads and enables pagination through a set of `AuditTemplateDetail`. */
   auditTemplateDetails?: Maybe<AuditTemplateDetailConnection>;
+  /** Reads a single `AuditTemplateEvent` using its globally unique `ID`. */
+  auditTemplateEventById?: Maybe<AuditTemplateEvent>;
+  /** Reads a single `AuditUserEvent` using its globally unique `ID`. */
+  auditUserEventById?: Maybe<AuditUserEvent>;
+  /** Get a single `AuditVariantDetail`. */
+  auditVariantDetail?: Maybe<AuditVariantDetail>;
+  /** Reads a single `AuditVariantDetail` using its globally unique `ID`. */
+  auditVariantDetailById?: Maybe<AuditVariantDetail>;
+  /** Reads and enables pagination through a set of `AuditVariantDetail`. */
+  auditVariantDetails?: Maybe<AuditVariantDetailConnection>;
+  /** Reads a single `AuditVariantEvent` using its globally unique `ID`. */
+  auditVariantEventById?: Maybe<AuditVariantEvent>;
   /** The site login settings. Requires the `user_manage` permission (raises otherwise). */
   currentAuthSettings?: Maybe<AuthSetting>;
   /** The OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token. */
@@ -5004,6 +5745,42 @@ export type QueryAuditAssetDetailsArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryAuditAssetEventByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditAuthSettingsEventByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditEventsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pAction?: InputMaybe<AuditEventAction>;
+  pActorUserId?: InputMaybe<Scalars['String']['input']>;
+  pDesc?: InputMaybe<Scalars['Boolean']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+  pFrom?: InputMaybe<Scalars['Datetime']['input']>;
+  pPublishId?: InputMaybe<Scalars['UUID']['input']>;
+  pSort?: InputMaybe<AuditEventSort>;
+  pTargetId?: InputMaybe<Scalars['String']['input']>;
+  pTargetKind?: InputMaybe<AuditTargetKind>;
+  pTo?: InputMaybe<Scalars['Datetime']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditIdentityProviderEventByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryAuditLogsArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -5012,6 +5789,18 @@ export type QueryAuditLogsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<AuditLogOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditOauthClientEventByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditPageEventByIdArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -5040,6 +5829,18 @@ export type QueryAuditPublishDetailsArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryAuditPublishEventByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditSymbolEventByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryAuditTemplateDetailArgs = {
   auditId: Scalars['UUID']['input'];
 };
@@ -5060,6 +5861,48 @@ export type QueryAuditTemplateDetailsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<AuditTemplateDetailOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditTemplateEventByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditUserEventByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditVariantDetailArgs = {
+  auditId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditVariantDetailByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditVariantDetailsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AuditVariantDetailCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AuditVariantDetailOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditVariantEventByIdArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -7564,6 +8407,81 @@ export type UpdateAuthSettingsMutationVariables = Exact<{
 
 export type UpdateAuthSettingsMutation = { __typename?: 'Mutation', updateAuthSettings?: { __typename?: 'UpdateAuthSettingsPayload', result?: { __typename?: 'AuthSetting', passwordSignInEnabled?: boolean | null, passwordSignInBlockers?: Array<PasswordSignInBlocker | null> | null, secondFactorRequired?: boolean | null, canRequireSecondFactor?: boolean | null, passkeySignInEnabled?: boolean | null } | null } | null };
 
+type AuditEventRow_AuditAssetEvent_Fragment = { __typename: 'AuditAssetEvent', assetId?: string | null, nodeId?: string | null, slugPath?: string | null, nodeType?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+
+type AuditEventRow_AuditAuthSettingsEvent_Fragment = { __typename: 'AuditAuthSettingsEvent', id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+
+type AuditEventRow_AuditIdentityProviderEvent_Fragment = { __typename: 'AuditIdentityProviderEvent', targetProviderId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+
+type AuditEventRow_AuditOauthClientEvent_Fragment = { __typename: 'AuditOauthClientEvent', targetClientId?: string | null, targetUserId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+
+type AuditEventRow_AuditPageEvent_Fragment = { __typename: 'AuditPageEvent', documentId?: string | null, nodeId?: string | null, slugPath?: string | null, nodeType?: string | null, publishId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+
+type AuditEventRow_AuditPublishEvent_Fragment = { __typename: 'AuditPublishEvent', publishId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+
+type AuditEventRow_AuditSymbolEvent_Fragment = { __typename: 'AuditSymbolEvent', documentId?: string | null, nodeId?: string | null, slugPath?: string | null, nodeType?: string | null, publishId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+
+type AuditEventRow_AuditTemplateEvent_Fragment = { __typename: 'AuditTemplateEvent', documentId?: string | null, nodeId?: string | null, slugPath?: string | null, nodeType?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+
+type AuditEventRow_AuditUserEvent_Fragment = { __typename: 'AuditUserEvent', targetUserId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+
+type AuditEventRow_AuditVariantEvent_Fragment = { __typename: 'AuditVariantEvent', documentId?: string | null, variantId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string } | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null };
+
+export type AuditEventRowFragment =
+  | AuditEventRow_AuditAssetEvent_Fragment
+  | AuditEventRow_AuditAuthSettingsEvent_Fragment
+  | AuditEventRow_AuditIdentityProviderEvent_Fragment
+  | AuditEventRow_AuditOauthClientEvent_Fragment
+  | AuditEventRow_AuditPageEvent_Fragment
+  | AuditEventRow_AuditPublishEvent_Fragment
+  | AuditEventRow_AuditSymbolEvent_Fragment
+  | AuditEventRow_AuditTemplateEvent_Fragment
+  | AuditEventRow_AuditUserEvent_Fragment
+  | AuditEventRow_AuditVariantEvent_Fragment
+;
+
+export type AdminAuditEventsQueryVariables = Exact<{
+  actorUserId?: InputMaybe<Scalars['String']['input']>;
+  targetKind?: InputMaybe<AuditTargetKind>;
+  action?: InputMaybe<AuditEventAction>;
+  publishId?: InputMaybe<Scalars['UUID']['input']>;
+  from?: InputMaybe<Scalars['Datetime']['input']>;
+  to?: InputMaybe<Scalars['Datetime']['input']>;
+  sort?: InputMaybe<AuditEventSort>;
+  desc?: InputMaybe<Scalars['Boolean']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+}>;
+
+
+export type AdminAuditEventsQuery = { __typename?: 'Query', auditEvents?: { __typename?: 'AuditEventConnection', totalCount: number, nodes: Array<
+      | { __typename: 'AuditAssetEvent', assetId?: string | null, nodeId?: string | null, slugPath?: string | null, nodeType?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null }
+      | { __typename: 'AuditAuthSettingsEvent', id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null }
+      | { __typename: 'AuditIdentityProviderEvent', targetProviderId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null }
+      | { __typename: 'AuditOauthClientEvent', targetClientId?: string | null, targetUserId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null }
+      | { __typename: 'AuditPageEvent', documentId?: string | null, nodeId?: string | null, slugPath?: string | null, nodeType?: string | null, publishId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null }
+      | { __typename: 'AuditPublishEvent', publishId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null }
+      | { __typename: 'AuditSymbolEvent', documentId?: string | null, nodeId?: string | null, slugPath?: string | null, nodeType?: string | null, publishId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null }
+      | { __typename: 'AuditTemplateEvent', documentId?: string | null, nodeId?: string | null, slugPath?: string | null, nodeType?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null }
+      | { __typename: 'AuditUserEvent', targetUserId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null }
+      | { __typename: 'AuditVariantEvent', documentId?: string | null, variantId?: string | null, id: string, rowId: string, occurredAt?: string | null, targetKind?: AuditTargetKind | null, action?: AuditEventAction | null, auditAction?: AuditAction | null, targetId?: string | null, name?: string | null, auditId?: string | null, summary?: unknown | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string } | null, actor?: { __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null }
+     | null>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } | null };
+
+export type AdminUserOptionsQueryVariables = Exact<{
+  query?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type AdminUserOptionsQuery = { __typename?: 'Query', searchManagedUsers?: { __typename?: 'ManagedUserConnection', nodes: Array<{ __typename?: 'ManagedUser', rowId: string, name?: string | null, email?: string | null } | null> } | null };
+
+export type AuditPublishDetailQueryVariables = Exact<{
+  auditId: Scalars['UUID']['input'];
+}>;
+
+
+export type AuditPublishDetailQuery = { __typename?: 'Query', auditPublishDetail?: { __typename?: 'AuditPublishDetail', rowId: string, comment?: string | null, opCount: number, appliedCount: number, failedCount: number, skippedCount: number, affectedDocs: Array<string | null>, contributorProfiles: { __typename?: 'UserProfileConnection', nodes: Array<{ __typename?: 'UserProfile', rowId?: string | null, name?: string | null, image?: string | null } | null> }, treeChangesDetail?: { __typename?: 'AuditTreeChanges', add: Array<{ __typename?: 'AuditTreeChange', targetId: string }>, move: Array<{ __typename?: 'AuditTreeChange', targetId: string }>, renameSlug: Array<{ __typename?: 'AuditTreeChange', targetId: string, newSlug?: string | null }>, updateMetadata: Array<{ __typename?: 'AuditTreeChange', targetId: string }>, delete: Array<{ __typename?: 'AuditTreeChange', targetId: string }> } | null, contentDiffsList: Array<{ __typename?: 'AuditContentDiff', documentId: string, before?: unknown | null, after?: unknown | null, beforeMetadata?: unknown | null, afterMetadata?: unknown | null }> } | null };
+
 export type PublicLoginOptionsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -9589,6 +10507,72 @@ export const mockAdminAuthSettingsQueryBlocks = (resolver: GraphQLResponseResolv
 export const mockUpdateAuthSettingsMutationBlocks = (resolver: GraphQLResponseResolver<UpdateAuthSettingsMutation, UpdateAuthSettingsMutationVariables>, options?: RequestHandlerOptions) =>
   blocks.mutation<UpdateAuthSettingsMutation, UpdateAuthSettingsMutationVariables>(
     'UpdateAuthSettings',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAdminAuditEventsQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { actorUserId, targetKind, action, publishId, from, to, sort, desc, first, after } = variables;
+ *     return HttpResponse.json({
+ *       data: { auditEvents }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAdminAuditEventsQueryBlocks = (resolver: GraphQLResponseResolver<AdminAuditEventsQuery, AdminAuditEventsQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<AdminAuditEventsQuery, AdminAuditEventsQueryVariables>(
+    'AdminAuditEvents',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAdminUserOptionsQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { query, first } = variables;
+ *     return HttpResponse.json({
+ *       data: { searchManagedUsers }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAdminUserOptionsQueryBlocks = (resolver: GraphQLResponseResolver<AdminUserOptionsQuery, AdminUserOptionsQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<AdminUserOptionsQuery, AdminUserOptionsQueryVariables>(
+    'AdminUserOptions',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAuditPublishDetailQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { auditId } = variables;
+ *     return HttpResponse.json({
+ *       data: { auditPublishDetail }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAuditPublishDetailQueryBlocks = (resolver: GraphQLResponseResolver<AuditPublishDetailQuery, AuditPublishDetailQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<AuditPublishDetailQuery, AuditPublishDetailQueryVariables>(
+    'AuditPublishDetail',
     resolver,
     options
   )

@@ -15,6 +15,7 @@ begin
     when 'DELETE' then '_DELETED'
     else case
       when OLD.parent_id is distinct from NEW.parent_id then '_MOVED'
+      when OLD.slug is distinct from NEW.slug then '_RENAMED'
       else '_UPDATED'
     end
   end)::app_public.audit_action;

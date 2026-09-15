@@ -16,6 +16,19 @@ interface NodesConnection {
   nodes?: unknown[]
 }
 
+const CURSOR_ARGS = new Set(['first', 'after', 'last', 'before'])
+
+/** Pages of a cursor connection merge per filter set; every argument but the cursor ones keys the cache. */
+const cursorConnection = {
+  keyArgs: (args: Record<string, unknown> | null) =>
+    JSON.stringify(
+      Object.entries(args ?? {})
+        .filter(([name]) => !CURSOR_ARGS.has(name))
+        .toSorted(([a], [b]) => a.localeCompare(b)),
+    ),
+  merge: mergeNodesConnection,
+}
+
 function mergeNodesConnection(
   existing: NodesConnection | undefined,
   incoming: NodesConnection,
@@ -45,8 +58,22 @@ export function createCmsCache() {
         'AuditPublishDetail',
         'AuditTemplateDetail',
         'AuditAssetDetail',
+        'AuditAdminDetail',
+        'AuditVariantDetail',
       ],
       PublishOperation: [...PUBLISH_OP_VARIANTS],
+      AuditEvent: [
+        'AuditPageEvent',
+        'AuditSymbolEvent',
+        'AuditVariantEvent',
+        'AuditTemplateEvent',
+        'AuditAssetEvent',
+        'AuditPublishEvent',
+        'AuditUserEvent',
+        'AuditOauthClientEvent',
+        'AuditIdentityProviderEvent',
+        'AuditAuthSettingsEvent',
+      ],
       Asset: ['ImageAsset', 'VideoAsset', 'FileAsset'],
       AssetTree: ['AssetFolder', 'AssetNode'],
     },
@@ -76,22 +103,11 @@ export function createCmsCache() {
       Publish: publishTypePolicy,
       Query: {
         fields: {
-          orphanedDocuments: {
-            keyArgs: ['pTrees'],
-            merge: mergeNodesConnection,
-          },
-          assetFolderNodes: {
-            keyArgs: ['pParentId', 'pSort', 'pDesc', 'pCategory'],
-            merge: mergeNodesConnection,
-          },
-          assetSearchNodes: {
-            keyArgs: ['pSearch', 'pSort', 'pDesc', 'pCategory'],
-            merge: mergeNodesConnection,
-          },
-          searchManagedUsers: {
-            keyArgs: ['pQuery', 'pRole', 'pStatus', 'pSort', 'pDesc'],
-            merge: mergeNodesConnection,
-          },
+          orphanedDocuments: cursorConnection,
+          assetFolderNodes: cursorConnection,
+          assetSearchNodes: cursorConnection,
+          searchManagedUsers: cursorConnection,
+          auditEvents: cursorConnection,
         },
       },
       ...Object.fromEntries(

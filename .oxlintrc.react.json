@@ -16,6 +16,7 @@
     "react-doctor/no-side-effect-in-state-updater-function": "error",
     "react-doctor/rendering-conditional-render": "error",
     "react-doctor/no-derived-state": "error",
+    "react-doctor/no-derived-useState": "error",
     "react-doctor/no-unguarded-numeric-input-parse": "error",
     "react-doctor/no-pass-live-state-to-parent": "error",
     "react-doctor/no-giant-component": "error",

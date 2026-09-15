@@ -41,6 +41,12 @@
       "value": "Dein Identitätsanbieter hat diese E-Mail-Adresse nicht bestätigt, daher kann sie hier nicht zur Anmeldung verwendet werden."
     }
   ],
+  "+CwN9C": [
+    {
+      "type": 0,
+      "value": "System"
+    }
+  ],
   "+D7NsB": [
     {
       "type": 1,
@@ -369,6 +375,12 @@
       "value": "Wird verarbeitet"
     }
   ],
+  "1LCG0F": [
+    {
+      "type": 0,
+      "value": "Zugriff entzogen"
+    }
+  ],
   "1Sy3OT": [
     {
       "type": 0,
@@ -469,6 +481,48 @@
       "value": "Das Symbol konnte nicht umbenannt werden. Bitte versuche es erneut."
     }
   ],
+  "2cdpA2": [
+    {
+      "type": 1,
+      "value": "added"
+    },
+    {
+      "type": 0,
+      "value": " hinzugefügt, "
+    },
+    {
+      "type": 1,
+      "value": "moved"
+    },
+    {
+      "type": 0,
+      "value": " verschoben, "
+    },
+    {
+      "type": 1,
+      "value": "renamed"
+    },
+    {
+      "type": 0,
+      "value": " umbenannt, "
+    },
+    {
+      "type": 1,
+      "value": "updated"
+    },
+    {
+      "type": 0,
+      "value": " aktualisiert, "
+    },
+    {
+      "type": 1,
+      "value": "deleted"
+    },
+    {
+      "type": 0,
+      "value": " gelöscht"
+    }
+  ],
   "2cgMTs": [
     {
       "type": 0,
@@ -503,6 +557,40 @@
     {
       "type": 0,
       "value": "Erlaubte E-Mail-Domains"
+    }
+  ],
+  "3+ejuI": [
+    {
+      "type": 1,
+      "value": "applied"
+    },
+    {
+      "type": 0,
+      "value": " angewendet, "
+    },
+    {
+      "type": 1,
+      "value": "failed"
+    },
+    {
+      "type": 0,
+      "value": " fehlgeschlagen, "
+    },
+    {
+      "type": 1,
+      "value": "skipped"
+    },
+    {
+      "type": 0,
+      "value": " übersprungen von "
+    },
+    {
+      "type": 1,
+      "value": "total"
+    },
+    {
+      "type": 0,
+      "value": " Operationen"
     }
   ],
   "38x6oD": [
@@ -667,6 +755,12 @@
     {
       "type": 0,
       "value": "(leer)"
+    }
+  ],
+  "4Vxx6+": [
+    {
+      "type": 0,
+      "value": "Einladung erneut gesendet"
     }
   ],
   "4ZQaan": [
@@ -915,6 +1009,12 @@
       "value": "Benutzer nach Name oder E-Mail suchen"
     }
   ],
+  "6kdJPp": [
+    {
+      "type": 0,
+      "value": "Unverändert"
+    }
+  ],
   "6xQg6j": [
     {
       "type": 0,
@@ -987,6 +1087,12 @@
       "value": "Zeitzone"
     }
   ],
+  "7oTP/p": [
+    {
+      "type": 0,
+      "value": "Nach Person filtern"
+    }
+  ],
   "7tSUe8": [
     {
       "type": 0,
@@ -1027,6 +1133,12 @@
     {
       "type": 0,
       "value": "Bildeditor"
+    }
+  ],
+  "8Q504V": [
+    {
+      "type": 0,
+      "value": "Metadaten"
     }
   ],
   "8b7JuR": [
@@ -1137,6 +1249,12 @@
     {
       "type": 0,
       "value": "Neuer Tab"
+    }
+  ],
+  "9j3hXO": [
+    {
+      "type": 0,
+      "value": "Bis"
     }
   ],
   "9mePq4": [
@@ -1417,6 +1535,12 @@
       "value": "Die Anmeldung mit Passwort ist ausgeschaltet. Du meldest dich über einen Identitätsanbieter oder einen Passkey an, daher lassen sich E-Mail-Adresse und Passwort hier nicht ändern."
     }
   ],
+  "CO0if1": [
+    {
+      "type": 0,
+      "value": "Nebeneinander"
+    }
+  ],
   "CW0Ho3": [
     {
       "type": 0,
@@ -1601,6 +1725,12 @@
       "value": "Ausstehende Vorgänge"
     }
   ],
+  "ED9RG5": [
+    {
+      "type": 0,
+      "value": "Audit-Protokoll"
+    }
+  ],
   "EJzpC9": [
     {
       "type": 0,
@@ -1635,6 +1765,12 @@
     {
       "type": 0,
       "value": "Auswahl aufheben"
+    }
+  ],
+  "EnxHjQ": [
+    {
+      "type": 0,
+      "value": "Zugriff gewährt"
     }
   ],
   "EuKk9L": [
@@ -1691,6 +1827,12 @@
     {
       "type": 0,
       "value": "Benutzer einladen"
+    }
+  ],
+  "FS/sQ5": [
+    {
+      "type": 0,
+      "value": "Sperre aufgehoben"
     }
   ],
   "FSQoGu": [
@@ -1835,6 +1977,38 @@
     {
       "type": 0,
       "value": "Desktop-Vorschau"
+    }
+  ],
+  "HhJ8RP": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Ereignis"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Ereignisse"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "HjVq6B": [
@@ -2083,6 +2257,12 @@
       "value": "Link hinzufügen"
     }
   ],
+  "Jq3FDz": [
+    {
+      "type": 0,
+      "value": "Inhalt"
+    }
+  ],
   "JqiqNj": [
     {
       "type": 0,
@@ -2249,6 +2429,18 @@
       "value": "Wohin der Anbieter nach der Anmeldung zurückleitet. Exakt abgeglichen, außer beim Port einer Loopback-URI."
     }
   ],
+  "LwdDVa": [
+    {
+      "type": 0,
+      "value": "Hochgeladen"
+    }
+  ],
+  "LzD3TV": [
+    {
+      "type": 0,
+      "value": "Zusammengeführt"
+    }
+  ],
   "M+zamI": [
     {
       "type": 0,
@@ -2315,6 +2507,12 @@
     {
       "type": 0,
       "value": "z. B. MacBook Touch ID"
+    }
+  ],
+  "MhrFgy": [
+    {
+      "type": 0,
+      "value": "Veröffentlichung angewendet"
     }
   ],
   "MqPUO/": [
@@ -2673,6 +2871,12 @@
       "value": "Der Dokumentenbaum konnte nicht geladen werden."
     }
   ],
+  "QinKCt": [
+    {
+      "type": 0,
+      "value": "Nach Aktion filtern"
+    }
+  ],
   "Qlfpsz": [
     {
       "type": 0,
@@ -2699,6 +2903,12 @@
     {
       "type": 1,
       "value": "position"
+    }
+  ],
+  "QqSmEm": [
+    {
+      "type": 0,
+      "value": "Änderungen anzeigen"
     }
   ],
   "QwnGVY": [
@@ -2741,6 +2951,12 @@
     {
       "type": 0,
       "value": "Tippe, um zu suchen"
+    }
+  ],
+  "RQ4EKT": [
+    {
+      "type": 0,
+      "value": "Darstellung"
     }
   ],
   "RWVkTy": [
@@ -2893,6 +3109,12 @@
       "value": "Passwort festgelegt"
     }
   ],
+  "SpBqjJ": [
+    {
+      "type": 0,
+      "value": "Einladung zurückgezogen"
+    }
+  ],
   "Sprtdj": [
     {
       "type": 0,
@@ -2959,6 +3181,12 @@
     {
       "type": 0,
       "value": "Schließen"
+    }
+  ],
+  "TFJD82": [
+    {
+      "type": 0,
+      "value": "Alle Personen"
     }
   ],
   "TJo5E6": [
@@ -3393,6 +3621,12 @@
       "value": "Belichtung"
     }
   ],
+  "XxItNZ": [
+    {
+      "type": 0,
+      "value": "Veröffentlichung fehlgeschlagen"
+    }
+  ],
   "Y09kHk": [
     {
       "type": 0,
@@ -3403,6 +3637,12 @@
     {
       "type": 0,
       "value": "Ersetzt den Alternativtext des Assets nur an dieser Stelle."
+    }
+  ],
+  "YBgSW9": [
+    {
+      "type": 0,
+      "value": "Diese Veröffentlichung enthielt keine Inhaltsänderungen."
     }
   ],
   "YD4qZU": [
@@ -3457,6 +3697,12 @@
       "value": "Gelöscht von"
     }
   ],
+  "Yg0L8+": [
+    {
+      "type": 0,
+      "value": "Umbenannt"
+    }
+  ],
   "YtxGgO": [
     {
       "type": 0,
@@ -3489,6 +3735,12 @@
     {
       "type": 0,
       "value": "Der Passkey konnte nicht überprüft werden. Bitte versuche es erneut."
+    }
+  ],
+  "ZJ8AM5": [
+    {
+      "type": 0,
+      "value": "OAuth-Client"
     }
   ],
   "ZN00al": [
@@ -3529,6 +3781,12 @@
     {
       "type": 0,
       "value": "Zwei-Faktor-Authentifizierung"
+    }
+  ],
+  "ZtFkds": [
+    {
+      "type": 0,
+      "value": "Identitätsanbieter"
     }
   ],
   "a/Y/S1": [
@@ -3753,6 +4011,12 @@
       "value": "Querformat (4:3)"
     }
   ],
+  "cFPphZ": [
+    {
+      "type": 0,
+      "value": "Überall abgemeldet"
+    }
+  ],
   "cJfcft": [
     {
       "type": 0,
@@ -3889,6 +4153,12 @@
     {
       "type": 0,
       "value": "Auf dieser Ebene existiert bereits ein Element mit diesem Slug."
+    }
+  ],
+  "dM+p3/": [
+    {
+      "type": 0,
+      "value": "Von"
     }
   ],
   "dOQCL8": [
@@ -4197,10 +4467,22 @@
       "value": "Das aktuelle Secret wird sofort ungültig; das neue erhältst du einmalig."
     }
   ],
+  "gPDpKu": [
+    {
+      "type": 0,
+      "value": "Secret rotiert"
+    }
+  ],
   "gPrWBC": [
     {
       "type": 0,
       "value": "Dein Passwort ist der einzige Weg in dieses Konto. Füge eine Authenticator-App oder einen Passkey hinzu, um es zu schützen."
+    }
+  ],
+  "gSEz1Z": [
+    {
+      "type": 0,
+      "value": "Kein Veröffentlichungskommentar"
     }
   ],
   "gZbloJ": [
@@ -4251,6 +4533,12 @@
     {
       "type": 0,
       "value": "Manuelle Rollen"
+    }
+  ],
+  "h2rKQf": [
+    {
+      "type": 0,
+      "value": "Keine passenden Aktivitäten"
     }
   ],
   "h5P++h": [
@@ -4451,6 +4739,12 @@
     {
       "type": 0,
       "value": "Keine Ergebnisse"
+    }
+  ],
+  "jK9a9x": [
+    {
+      "type": 0,
+      "value": "Alle Aktionen"
     }
   ],
   "jPCOAf": [
@@ -4781,6 +5075,12 @@
       "value": "Dieses Dokument hat noch keinen Inhalt."
     }
   ],
+  "miQtaX": [
+    {
+      "type": 0,
+      "value": "Noch nicht veröffentlicht"
+    }
+  ],
   "mndpkb": [
     {
       "type": 0,
@@ -4855,6 +5155,12 @@
     {
       "type": 0,
       "value": "Die Vorschau konnte nicht geladen werden"
+    }
+  ],
+  "o8KenS": [
+    {
+      "type": 0,
+      "value": "Wer"
     }
   ],
   "oDoI6l": [
@@ -4933,6 +5239,12 @@
     {
       "type": 0,
       "value": "Die Anfrage hat das Zeitlimit überschritten oder wurde abgebrochen. Bitte versuche es erneut."
+    }
+  ],
+  "orEaKq": [
+    {
+      "type": 0,
+      "value": "Alle Typen"
     }
   ],
   "oryT0q": [
@@ -5041,6 +5353,12 @@
     {
       "type": 0,
       "value": "Verifizieren"
+    }
+  ],
+  "q8qRRU": [
+    {
+      "type": 0,
+      "value": "Die Details dieser Veröffentlichung sind nicht mehr verfügbar."
     }
   ],
   "qCCVIj": [
@@ -5203,6 +5521,12 @@
     {
       "type": 0,
       "value": "Ziel"
+    }
+  ],
+  "s34eJf": [
+    {
+      "type": 0,
+      "value": "Rolle geändert"
     }
   ],
   "s3IOQQ": [
@@ -5445,6 +5769,12 @@
       "value": "“"
     }
   ],
+  "uAOtqE": [
+    {
+      "type": 0,
+      "value": "Nach Typ filtern"
+    }
+  ],
   "uAPm+d": [
     {
       "type": 0,
@@ -5623,6 +5953,12 @@
     {
       "type": 0,
       "value": "Seite"
+    }
+  ],
+  "wGJHI3": [
+    {
+      "type": 0,
+      "value": "Änderungen werden geladen…"
     }
   ],
   "wL7VAE": [

@@ -6,17 +6,20 @@
 
 create type app_public.audit_action as enum (
   'PUBLISH_APPLIED', 'PUBLISH_FAILED',
-  'TEMPLATE_CREATED', 'TEMPLATE_UPDATED', 'TEMPLATE_MOVED', 'TEMPLATE_DELETED',
-  'ASSET_CREATED', 'ASSET_UPDATED', 'ASSET_MOVED', 'ASSET_DELETED',
+  'TEMPLATE_CREATED', 'TEMPLATE_UPDATED', 'TEMPLATE_MOVED', 'TEMPLATE_RENAMED', 'TEMPLATE_DELETED',
+  'ASSET_CREATED', 'ASSET_UPDATED', 'ASSET_MOVED', 'ASSET_RENAMED', 'ASSET_DELETED',
   'USER_INVITED', 'INVITE_RESENT', 'INVITE_REVOKED', 'USER_ROLE_CHANGED',
   'USER_BANNED', 'USER_UNBANNED', 'USER_SESSIONS_REVOKED', 'USER_DELETED',
   'IDENTITY_PROVIDER_CREATED', 'IDENTITY_PROVIDER_UPDATED', 'IDENTITY_PROVIDER_DELETED',
   'OAUTH_CLIENT_CREATED', 'OAUTH_CLIENT_SECRET_ROTATED', 'OAUTH_CLIENT_UPDATED', 'OAUTH_CLIENT_DELETED',
-  'AUTH_SETTINGS_UPDATED'
+  'AUTH_SETTINGS_UPDATED',
+  'ASSET_UPLOADED', 'ASSET_METADATA_UPDATED',
+  'OAUTH_CONSENT_GRANTED', 'OAUTH_CONSENT_REVOKED',
+  'VARIANT_CREATED', 'VARIANT_UPDATED', 'VARIANT_DELETED'
 );
 
 create type app_public.audit_entity_type as enum (
-  'publish', 'template', 'asset', 'admin'
+  'publish', 'template', 'asset', 'admin', 'variant'
 );
 
 create table app_public.audit_log (
@@ -28,15 +31,16 @@ create table app_public.audit_log (
   created_at  timestamptz not null default now()
 );
 
-comment on table app_public.audit_log is E'@interface mode:relational type:entity_type\n@type publish references:app_public.audit_publish_detail\n@type template references:app_public.audit_template_detail\n@type asset references:app_public.audit_asset_detail\n@type admin references:app_public.audit_admin_detail\n@behavior -insert -update -delete\nAudit trail for content management and administration operations. Documents and symbols are audited at publish time; templates and asset tree nodes are audited on direct edits; user, identity-provider, OAuth-client and login-settings changes are audited as `admin` rows.';
+comment on table app_public.audit_log is E'@interface mode:relational type:entity_type\n@type publish references:app_public.audit_publish_detail\n@type template references:app_public.audit_template_detail\n@type asset references:app_public.audit_asset_detail\n@type admin references:app_public.audit_admin_detail\n@type variant references:app_public.audit_variant_detail\n@behavior -insert -update -delete\nAudit trail for content management and administration operations. Documents and symbols are audited at publish time; templates, asset tree nodes, asset uploads and variant settings are audited on direct edits; user, identity-provider, OAuth-client, OAuth-consent and login-settings changes are audited as `admin` rows. `auditEvents` flattens all of it into one timeline.';
 comment on column app_public.audit_log.action is 'The action that was performed.';
 comment on column app_public.audit_log.entity_type is 'The type of entity that was affected.';
-comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset rows: the `AssetTree` row id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`).';
+comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`).';
 comment on column app_public.audit_log.user_id is 'The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session.';
 
 create index audit_log_entity_idx on app_public.audit_log(entity_type, entity_id);
-create index audit_log_user_idx on app_public.audit_log(user_id);
-create index audit_log_created_idx on app_public.audit_log(created_at desc);
+create index audit_log_user_idx on app_public.audit_log(user_id, created_at desc, id desc);
+create index audit_log_entity_text_idx on app_public.audit_log((entity_id::text));
+create index audit_log_created_idx on app_public.audit_log(created_at desc, id desc);
 create index audit_log_deleted_entity_idx
   on app_public.audit_log (entity_type, entity_id, created_at desc, id desc)
   where action in ('TEMPLATE_DELETED', 'ASSET_DELETED');
@@ -89,6 +93,8 @@ create table app_public.audit_template_detail (
 comment on table app_public.audit_template_detail is E'@behavior -insert -update -delete\nDetail data for template direct-edit audit entries. Deletion rows are the source for `restoreDeletedTemplateNode`.';
 comment on column app_public.audit_template_detail.order_index is 'Sibling order of the node at the time of the action.';
 
+create index audit_template_detail_document_idx on app_public.audit_template_detail (document_id);
+
 
 create table app_public.audit_asset_detail (
   audit_id      uuid primary key references app_public.audit_log(id) on delete cascade,
@@ -109,10 +115,35 @@ comment on column app_public.audit_asset_detail.asset_id is 'The linked asset. N
 comment on column app_public.audit_asset_detail.order_index is 'Sibling order of the node at the time of the action.';
 
 
+create table app_public.audit_variant_detail (
+  audit_id         uuid primary key references app_public.audit_log(id) on delete cascade,
+  document_id      uuid not null,
+  variant_id       uuid not null,
+  display_name     text not null,
+  start_at         timestamptz,
+  end_at           timestamptz,
+  order_index      text not null,
+  old_display_name text,
+  old_start_at     timestamptz,
+  old_end_at       timestamptz,
+  old_order_index  text
+);
+
+comment on table app_public.audit_variant_detail is E'@behavior -insert -update -delete\nDetail data for variant settings audit entries: the name, schedule window and order of the variant after the action, plus the previous values for updates.';
+comment on column app_public.audit_variant_detail.document_id is 'The document the variant belongs to. Kept as a plain id so the row outlives the document.';
+comment on column app_public.audit_variant_detail.old_display_name is 'Previous display name. Null unless the action changed it.';
+comment on column app_public.audit_variant_detail.old_start_at is 'Previous window start. Null unless the action changed it.';
+comment on column app_public.audit_variant_detail.old_end_at is 'Previous window end. Null unless the action changed it.';
+comment on column app_public.audit_variant_detail.old_order_index is 'Previous sibling order. Null unless the action changed it.';
+
+create index audit_variant_detail_document_idx on app_public.audit_variant_detail (document_id);
+
+
 alter table app_public.audit_log enable row level security;
 alter table app_public.audit_publish_detail enable row level security;
 alter table app_public.audit_template_detail enable row level security;
 alter table app_public.audit_asset_detail enable row level security;
+alter table app_public.audit_variant_detail enable row level security;
 
 create policy audit_log_admin_select on app_public.audit_log
   for select using ((select app_public.has_permission('audit_read')));
@@ -126,10 +157,14 @@ create policy audit_template_detail_admin_select on app_public.audit_template_de
 create policy audit_asset_detail_admin_select on app_public.audit_asset_detail
   for select using ((select app_public.has_permission('audit_read')));
 
+create policy audit_variant_detail_admin_select on app_public.audit_variant_detail
+  for select using ((select app_public.has_permission('audit_read')));
+
 grant select on app_public.audit_log to ":DB_ROLE_USER";
 grant select on app_public.audit_publish_detail to ":DB_ROLE_USER";
 grant select on app_public.audit_template_detail to ":DB_ROLE_USER";
 grant select on app_public.audit_asset_detail to ":DB_ROLE_USER";
+grant select on app_public.audit_variant_detail to ":DB_ROLE_USER";
 
 
 --!include functions/audit-tree.sql
@@ -137,3 +172,20 @@ grant select on app_public.audit_asset_detail to ":DB_ROLE_USER";
 create trigger audit_template_tree
   after insert or update or delete on app_public.template_tree
   for each row execute function app_private.audit_tree_trigger('template');
+
+
+--!include functions/audit-variant.sql
+
+create trigger audit_document_variant
+  after insert or delete on app_public.document_variant
+  for each row execute function app_private.audit_variant_trigger();
+
+create trigger audit_document_variant_update
+  after update of display_name, start_at, end_at, order_index on app_public.document_variant
+  for each row when (
+    OLD.display_name is distinct from NEW.display_name
+    or OLD.start_at is distinct from NEW.start_at
+    or OLD.end_at is distinct from NEW.end_at
+    or OLD.order_index is distinct from NEW.order_index
+  )
+  execute function app_private.audit_variant_trigger();

@@ -1,0 +1,39 @@
+@layer blocks.components {
+  .skeleton {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: var(--blocks-spacing-sm) 0;
+    border: 1px solid var(--blocks-border);
+    border-radius: var(--blocks-radius-sm);
+    background: var(--blocks-muted);
+  }
+
+  .skeleton[data-layout='split'] {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .skeletonColumn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-xs);
+    min-width: 0;
+    padding-inline: var(--blocks-spacing-sm);
+  }
+
+  .skeletonColumn + .skeletonColumn {
+    border-inline-start: 1px solid var(--blocks-border);
+  }
+
+  .skeletonLine {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+    height: 1.4em;
+  }
+
+  .skeletonGutter {
+    flex: none;
+    width: 1.5em;
+  }
+}

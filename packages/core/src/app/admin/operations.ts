@@ -320,3 +320,166 @@ export const UpdateAuthSettingsMutation = graphql(`
     }
   }
 `)
+
+export const AuditEventRowFragment = graphql(`
+  fragment AuditEventRow on AuditEvent {
+    __typename
+    id
+    rowId
+    occurredAt
+    targetKind
+    action
+    auditAction
+    targetId
+    name
+    auditId
+    summary
+    actor {
+      rowId
+      name
+      image
+    }
+    ... on AuditPageEvent {
+      documentId
+      nodeId
+      slugPath
+      nodeType
+      publishId
+    }
+    ... on AuditSymbolEvent {
+      documentId
+      nodeId
+      slugPath
+      nodeType
+      publishId
+    }
+    ... on AuditVariantEvent {
+      documentId
+      variantId
+      variant {
+        rowId
+        displayName
+      }
+    }
+    ... on AuditTemplateEvent {
+      documentId
+      nodeId
+      slugPath
+      nodeType
+    }
+    ... on AuditAssetEvent {
+      assetId
+      nodeId
+      slugPath
+      nodeType
+    }
+    ... on AuditPublishEvent {
+      publishId
+    }
+    ... on AuditUserEvent {
+      targetUserId
+    }
+    ... on AuditOauthClientEvent {
+      targetClientId
+      targetUserId
+    }
+    ... on AuditIdentityProviderEvent {
+      targetProviderId
+    }
+  }
+`)
+
+export const AdminAuditEventsQuery = graphql(`
+  query AdminAuditEvents(
+    $actorUserId: String
+    $targetKind: AuditTargetKind
+    $action: AuditEventAction
+    $publishId: UUID
+    $from: Datetime
+    $to: Datetime
+    $sort: AuditEventSort
+    $desc: Boolean
+    $first: Int
+    $after: Cursor
+  ) {
+    auditEvents(
+      pActorUserId: $actorUserId
+      pTargetKind: $targetKind
+      pAction: $action
+      pPublishId: $publishId
+      pFrom: $from
+      pTo: $to
+      pSort: $sort
+      pDesc: $desc
+      first: $first
+      after: $after
+    ) {
+      nodes {
+        ...AuditEventRow
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      totalCount
+    }
+  }
+`)
+
+export const AdminUserOptionsQuery = graphql(`
+  query AdminUserOptions($query: String, $first: Int) {
+    searchManagedUsers(pQuery: $query, pSort: name, first: $first) {
+      nodes {
+        rowId
+        name
+        email
+      }
+    }
+  }
+`)
+
+export const AuditPublishDetailQuery = graphql(`
+  query AuditPublishDetail($auditId: UUID!) {
+    auditPublishDetail(auditId: $auditId) {
+      rowId
+      comment
+      opCount
+      appliedCount
+      failedCount
+      skippedCount
+      affectedDocs
+      contributorProfiles {
+        nodes {
+          rowId
+          name
+          image
+        }
+      }
+      treeChangesDetail {
+        add {
+          targetId
+        }
+        move {
+          targetId
+        }
+        renameSlug {
+          targetId
+          newSlug
+        }
+        updateMetadata {
+          targetId
+        }
+        delete {
+          targetId
+        }
+      }
+      contentDiffsList {
+        documentId
+        before
+        after
+        beforeMetadata
+        afterMetadata
+      }
+    }
+  }
+`)

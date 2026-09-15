@@ -20,6 +20,9 @@
   "+A1TVo": {
     "defaultMessage": "Your identity provider has not verified this email address, so it cannot be used to sign in here."
   },
+  "+CwN9C": {
+    "defaultMessage": "System"
+  },
   "+D7NsB": {
     "defaultMessage": "{count} of {max} selected"
   },
@@ -155,6 +158,9 @@
   "1Ia8qN": {
     "defaultMessage": "Processing"
   },
+  "1LCG0F": {
+    "defaultMessage": "Access revoked"
+  },
   "1Sy3OT": {
     "defaultMessage": "They can sign in again right away."
   },
@@ -197,6 +203,9 @@
   "2XkSLC": {
     "defaultMessage": "Could not rename the symbol. Please try again."
   },
+  "2cdpA2": {
+    "defaultMessage": "{added} added, {moved} moved, {renamed} renamed, {updated} updated, {deleted} deleted"
+  },
   "2cgMTs": {
     "defaultMessage": "Automatic focus point"
   },
@@ -214,6 +223,9 @@
   },
   "2xzKzs": {
     "defaultMessage": "Allowed email domains"
+  },
+  "3+ejuI": {
+    "defaultMessage": "{applied} applied, {failed} failed, {skipped} skipped of {total} operations"
   },
   "38x6oD": {
     "defaultMessage": "Role mapping"
@@ -283,6 +295,9 @@
   },
   "4PQ9vQ": {
     "defaultMessage": "(empty)"
+  },
+  "4Vxx6+": {
+    "defaultMessage": "Invitation resent"
   },
   "4ZQaan": {
     "defaultMessage": "Invitation for {email} revoked"
@@ -395,6 +410,9 @@
   "6Z4lsZ": {
     "defaultMessage": "Search users by name or email"
   },
+  "6kdJPp": {
+    "defaultMessage": "Unchanged"
+  },
   "6xQg6j": {
     "defaultMessage": "Ban user"
   },
@@ -431,6 +449,9 @@
   "7nUCu9": {
     "defaultMessage": "Timezone"
   },
+  "7oTP/p": {
+    "defaultMessage": "Filter by user"
+  },
   "7tSUe8": {
     "defaultMessage": "Back to login"
   },
@@ -451,6 +472,9 @@
   },
   "8Mjdsb": {
     "defaultMessage": "Image editor"
+  },
+  "8Q504V": {
+    "defaultMessage": "Metadata"
   },
   "8b7JuR": {
     "defaultMessage": "Inspector"
@@ -502,6 +526,9 @@
   },
   "9a2ShG": {
     "defaultMessage": "New tab"
+  },
+  "9j3hXO": {
+    "defaultMessage": "To"
   },
   "9mePq4": {
     "defaultMessage": "Loading new document…"
@@ -623,6 +650,9 @@
   "CNbLI0": {
     "defaultMessage": "Password sign-in is switched off. You sign in through an identity provider or a passkey, so email address and password cannot be changed here."
   },
+  "CO0if1": {
+    "defaultMessage": "Side by side"
+  },
   "CW0Ho3": {
     "defaultMessage": "Loading document…"
   },
@@ -701,6 +731,9 @@
   "ECzNTO": {
     "defaultMessage": "Pending operations"
   },
+  "ED9RG5": {
+    "defaultMessage": "Audit log"
+  },
   "EJzpC9": {
     "defaultMessage": "Resend invitation"
   },
@@ -718,6 +751,9 @@
   },
   "EYIw2M": {
     "defaultMessage": "Clear selection"
+  },
+  "EnxHjQ": {
+    "defaultMessage": "Access granted"
   },
   "EuKk9L": {
     "defaultMessage": "This document has no metadata schema."
@@ -742,6 +778,9 @@
   },
   "FR9BkY": {
     "defaultMessage": "Invite a user"
+  },
+  "FS/sQ5": {
+    "defaultMessage": "Ban lifted"
   },
   "FSQoGu": {
     "defaultMessage": "Enable at least one identity provider."
@@ -814,6 +853,9 @@
   },
   "HaRPzJ": {
     "defaultMessage": "Desktop preview"
+  },
+  "HhJ8RP": {
+    "defaultMessage": "{count, plural, one {# event} other {# events}}"
   },
   "HjVq6B": {
     "defaultMessage": "Publish queued"
@@ -917,6 +959,9 @@
   "JnxkKM": {
     "defaultMessage": "Add link"
   },
+  "Jq3FDz": {
+    "defaultMessage": "Content"
+  },
   "JqiqNj": {
     "defaultMessage": "Something went wrong"
   },
@@ -998,6 +1043,12 @@
   "LiUej0": {
     "defaultMessage": "Where the provider sends people back after sign-in. Matched exactly, apart from the port of a loopback URI."
   },
+  "LwdDVa": {
+    "defaultMessage": "Uploaded"
+  },
+  "LzD3TV": {
+    "defaultMessage": "Unified"
+  },
   "M+zamI": {
     "defaultMessage": "Native or desktop"
   },
@@ -1027,6 +1078,9 @@
   },
   "Mgc+TB": {
     "defaultMessage": "e.g. MacBook Touch ID"
+  },
+  "MhrFgy": {
+    "defaultMessage": "Publish applied"
   },
   "MqPUO/": {
     "defaultMessage": "Viewport height"
@@ -1190,6 +1244,9 @@
   "QgDZLG": {
     "defaultMessage": "Could not load the document tree."
   },
+  "QinKCt": {
+    "defaultMessage": "Filter by action"
+  },
   "Qlfpsz": {
     "defaultMessage": "New slug"
   },
@@ -1201,6 +1258,9 @@
   },
   "QpnPOl": {
     "defaultMessage": "Option {position}"
+  },
+  "QqSmEm": {
+    "defaultMessage": "Show changes"
   },
   "QwnGVY": {
     "defaultMessage": "Authorize"
@@ -1222,6 +1282,9 @@
   },
   "RKRuF7": {
     "defaultMessage": "Start typing to search"
+  },
+  "RQ4EKT": {
+    "defaultMessage": "Layout"
   },
   "RWVkTy": {
     "defaultMessage": "Show options"
@@ -1292,6 +1355,9 @@
   "SmNT4O": {
     "defaultMessage": "Password set"
   },
+  "SpBqjJ": {
+    "defaultMessage": "Invitation revoked"
+  },
   "Sprtdj": {
     "defaultMessage": "Please select a document."
   },
@@ -1321,6 +1387,9 @@
   },
   "TDaF6J": {
     "defaultMessage": "Dismiss"
+  },
+  "TFJD82": {
+    "defaultMessage": "Anyone"
   },
   "TJo5E6": {
     "defaultMessage": "Preview"
@@ -1508,11 +1577,17 @@
   "XuOjHZ": {
     "defaultMessage": "Exposure"
   },
+  "XxItNZ": {
+    "defaultMessage": "Publish failed"
+  },
   "Y09kHk": {
     "defaultMessage": "Your session has expired or was signed out on the server. Please reload the application and sign in again."
   },
   "Y9yfjW": {
     "defaultMessage": "Replaces the alternative text of the asset in this place only."
+  },
+  "YBgSW9": {
+    "defaultMessage": "This publish carried no content changes."
   },
   "YD4qZU": {
     "defaultMessage": "The original location no longer exists — choose where to restore this item."
@@ -1538,6 +1613,9 @@
   "YcZ6AO": {
     "defaultMessage": "Deleted by"
   },
+  "Yg0L8+": {
+    "defaultMessage": "Renamed"
+  },
   "YtxGgO": {
     "defaultMessage": "Connecting…"
   },
@@ -1552,6 +1630,9 @@
   },
   "ZHMC9T": {
     "defaultMessage": "The passkey could not be verified. Please try again."
+  },
+  "ZJ8AM5": {
+    "defaultMessage": "OAuth client"
   },
   "ZN00al": {
     "defaultMessage": "Could not disconnect the account."
@@ -1570,6 +1651,9 @@
   },
   "Zmrie7": {
     "defaultMessage": "Two-factor authentication"
+  },
+  "ZtFkds": {
+    "defaultMessage": "Identity provider"
   },
   "a/Y/S1": {
     "defaultMessage": "Save provider"
@@ -1676,6 +1760,9 @@
   "c39xBf": {
     "defaultMessage": "Landscape (4:3)"
   },
+  "cFPphZ": {
+    "defaultMessage": "Signed out everywhere"
+  },
   "cJfcft": {
     "defaultMessage": "Portrait (4:5)"
   },
@@ -1744,6 +1831,9 @@
   },
   "dG6wgp": {
     "defaultMessage": "An item with this slug already exists at this level."
+  },
+  "dM+p3/": {
+    "defaultMessage": "From"
   },
   "dOQCL8": {
     "defaultMessage": "Display name"
@@ -1877,8 +1967,14 @@
   "gEixIH": {
     "defaultMessage": "The current secret stops working immediately; you get the new one once."
   },
+  "gPDpKu": {
+    "defaultMessage": "Secret rotated"
+  },
   "gPrWBC": {
     "defaultMessage": "Your password is the only way into this account. Add an authenticator app or a passkey to protect it."
+  },
+  "gSEz1Z": {
+    "defaultMessage": "No publish comment"
   },
   "gZbloJ": {
     "defaultMessage": "Your current password is incorrect."
@@ -1897,6 +1993,9 @@
   },
   "h2WJzs": {
     "defaultMessage": "Manual roles"
+  },
+  "h2rKQf": {
+    "defaultMessage": "No activity matches"
   },
   "h5P++h": {
     "defaultMessage": "Variants"
@@ -1987,6 +2086,9 @@
   },
   "jHJmjf": {
     "defaultMessage": "No results"
+  },
+  "jK9a9x": {
+    "defaultMessage": "All actions"
   },
   "jPCOAf": {
     "defaultMessage": "Could not save preferences"
@@ -2129,6 +2231,9 @@
   "mLvo/E": {
     "defaultMessage": "This document has no content yet."
   },
+  "miQtaX": {
+    "defaultMessage": "Not published yet"
+  },
   "mndpkb": {
     "defaultMessage": "Provider saved"
   },
@@ -2164,6 +2269,9 @@
   },
   "o4liFE": {
     "defaultMessage": "The preview failed to load"
+  },
+  "o8KenS": {
+    "defaultMessage": "Who"
   },
   "oDoI6l": {
     "defaultMessage": "Nothing to preview"
@@ -2203,6 +2311,9 @@
   },
   "olCGAB": {
     "defaultMessage": "The request timed out or was cancelled. Please try again."
+  },
+  "orEaKq": {
+    "defaultMessage": "All types"
   },
   "oryT0q": {
     "defaultMessage": "Publish documents"
@@ -2257,6 +2368,9 @@
   },
   "q5Xl0M": {
     "defaultMessage": "Verify"
+  },
+  "q8qRRU": {
+    "defaultMessage": "The details of this publish are no longer available."
   },
   "qCCVIj": {
     "defaultMessage": "The item returns to its previous location."
@@ -2338,6 +2452,9 @@
   },
   "rzbYbE": {
     "defaultMessage": "Target"
+  },
+  "s34eJf": {
+    "defaultMessage": "Role changed"
   },
   "s3IOQQ": {
     "defaultMessage": "Edit {name}"
@@ -2432,6 +2549,9 @@
   "u2dnDo": {
     "defaultMessage": "Slot: \"{name}\""
   },
+  "uAOtqE": {
+    "defaultMessage": "Filter by type"
+  },
   "uAPm+d": {
     "defaultMessage": "Client id"
   },
@@ -2521,6 +2641,9 @@
   },
   "wFmAFC": {
     "defaultMessage": "Page"
+  },
+  "wGJHI3": {
+    "defaultMessage": "Loading changes…"
   },
   "wL7VAE": {
     "defaultMessage": "Actions"

@@ -20,18 +20,14 @@
  */
 
 @layer blocks.components {
-  /* List */
-  .list {
-    position: relative;
-    padding-block: var(--blocks-spacing-xs);
-    overflow-y: auto;
-    max-height: min(250px, var(--available-height));
-    scroll-padding-block: 1.5rem;
-    scrollbar-width: thin;
-  }
-
   .list:empty {
     display: none;
+  }
+
+  /* A refresh keeps the previous items in place instead of swapping in a status row. */
+  .list[data-loading] {
+    opacity: 0.6;
+    pointer-events: none;
   }
 
   .itemIndicator {
@@ -43,6 +39,7 @@
 
   .empty,
   .status {
+    flex: none;
     padding-block: calc(
       (var(--blocks-spacing-sm) + var(--blocks-spacing-xs) / 2) - 1px
     );

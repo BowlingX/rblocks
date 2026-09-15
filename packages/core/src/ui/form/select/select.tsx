@@ -32,7 +32,11 @@ import {
   findOptionByValue,
   findOptionsByValues,
 } from '#ui/form/options.js'
-import { popupPositioner, popupSurface } from '#ui/form/popup-surface.js'
+import {
+  popupList,
+  popupPositioner,
+  popupSurface,
+} from '#ui/form/popup-surface.js'
 import { IconButton } from '#ui/icon-button'
 import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 import { usePortalContainer } from '#ui/theme'
@@ -224,14 +228,14 @@ export function Select<
           className={cx(popupPositioner(), positionerProps?.className)}
         >
           <BaseSelect.Popup
-            className={popupSurface({ class: styles['popup'] })}
+            className={popupSurface({ list: true, class: styles['popup'] })}
           >
             <BaseSelect.ScrollUpArrow
               className={cx(styles['scrollArrow'], styles['scrollUpArrow'])}
             >
               <ChevronUp className={listboxIcon()} />
             </BaseSelect.ScrollUpArrow>
-            <BaseSelect.List className={styles['list']}>
+            <BaseSelect.List className={popupList({ class: styles['list'] })}>
               {(options as readonly Options<Value>[]).map((option) => {
                 if ('groupLabel' in option) {
                   return (

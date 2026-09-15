@@ -86,6 +86,8 @@ erDiagram
   audit_log ||--o| audit_publish_detail : "cascade"
   audit_log ||--o| audit_template_detail : "cascade"
   audit_log ||--o| audit_asset_detail : "cascade"
+  audit_log ||--o| audit_variant_detail : "cascade"
+  audit_log ||--o| audit_admin_detail : "cascade"
 
   asset |o--o{ asset_tree : "cascade"
   asset ||--o| asset_upload : "cascade"
@@ -108,7 +110,7 @@ Reading notes:
 | ------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------- |
 | Content            | `document`, `document_variant`, `document_publish_history`                      | [Content](/architecture/database/content)       |
 | Trees              | `document_tree`, `symbol_tree`, `template_tree`, `asset_tree`, `published_tree` | [Trees](/architecture/database/trees)           |
-| Publishing & audit | `publish`, `publish_operation`, `audit_log` + detail tables                     | [Publishing](/architecture/database/publishing) |
+| Publishing & audit | `publish`, `publish_operation`, `audit_log` + detail tables, `audit_event` view | [Publishing](/architecture/database/publishing) |
 | Assets             | `asset`, `asset_tree`, `app_private.asset_upload`                               | [Assets](/architecture/database/assets)         |
 | Auth & users       | `app_auth.*` plus the `user_profile` / `oauth_client_profile` views             | [Auth](/architecture/database/auth)             |
 

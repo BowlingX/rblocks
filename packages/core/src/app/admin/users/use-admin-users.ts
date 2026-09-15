@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { useQuery } from '@apollo/client/react'
 
@@ -8,8 +8,9 @@ import type { ManagedUserSort } from '#gql/graphql.js'
 import type { SortingState } from '#ui/data-grid'
 
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
-import { useConnectionPagination } from '#cms/restore/use-connection-pagination.js'
+import { useFetchMorePagination } from '#cms/restore/use-connection-pagination.js'
 import { useFragment } from '#gql/fragment-masking.js'
+import { sortVariables } from '#ui/data-grid'
 
 import { AdminUsersQuery, ManagedUserRowFragment } from '../operations.js'
 
@@ -23,25 +24,20 @@ const SORT_IDS: readonly ManagedUserSort[] = [
   'last_seen_at',
 ]
 
-function isSortId(id: string): id is ManagedUserSort {
-  return (SORT_IDS as readonly string[]).includes(id)
-}
-
 export function useAdminUsers() {
   const [query, setQuery] = useState('')
   const [sorting, setSorting] = useState<SortingState>([
     { id: 'created_at', desc: true },
   ])
 
-  const variables = useMemo(() => {
-    const [first] = sorting
-    return {
+  const variables = useMemo(
+    () => ({
       query: query || null,
-      sort: first && isSortId(first.id) ? first.id : ('created_at' as const),
-      desc: first ? first.desc : true,
+      ...sortVariables(sorting, SORT_IDS, 'created_at'),
       first: PAGE_SIZE,
-    }
-  }, [query, sorting])
+    }),
+    [query, sorting],
+  )
 
   const refetchQueries = useMemo(
     () => [{ query: AdminUsersQuery, variables }],
@@ -57,11 +53,7 @@ export function useAdminUsers() {
     useCompactNodes(connection?.nodes),
   )
 
-  const fetchMoreAfter = useCallback(
-    (after: string) => fetchMore({ variables: { ...variables, after } }),
-    [fetchMore, variables],
-  )
-  const pagination = useConnectionPagination(connection, fetchMoreAfter)
+  const pagination = useFetchMorePagination(connection, fetchMore, variables)
 
   return {
     users,

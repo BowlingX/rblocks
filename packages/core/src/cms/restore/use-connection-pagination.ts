@@ -32,3 +32,18 @@ export function useConnectionPagination(
     loadMore,
   }
 }
+
+/** {@link useConnectionPagination} for queries whose next page is the same variables plus `after`. */
+export function useFetchMorePagination<TVariables extends object>(
+  connection: CursorConnection | null | undefined,
+  fetchMore: (options: {
+    variables: TVariables & { after: string }
+  }) => Promise<unknown>,
+  variables: TVariables,
+) {
+  const fetchMoreAfter = useCallback(
+    (after: string) => fetchMore({ variables: { ...variables, after } }),
+    [fetchMore, variables],
+  )
+  return useConnectionPagination(connection, fetchMoreAfter)
+}

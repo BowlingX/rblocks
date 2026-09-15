@@ -221,7 +221,7 @@ function TreeSelectControl<TNode extends TreeNode>({
         >
           <Popover.Popup
             aria-label={placeholderText}
-            className={popupSurface({ class: styles['popup'] })}
+            className={popupSurface({ list: true, class: styles['popup'] })}
           >
             {/* A fresh Field.Root: a surrounding base-ui Field's label must not
                 rename the portaled search input and row checkboxes. */}

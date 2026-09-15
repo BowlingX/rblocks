@@ -56,14 +56,6 @@
     color: var(--blocks-foreground);
   }
 
-  .list {
-    position: relative;
-    padding-block: var(--blocks-spacing-xs);
-    overflow-y: auto;
-    max-height: var(--available-height);
-    scroll-padding-block: 1.5rem;
-  }
-
   .itemIndicator {
     grid-column-start: 1;
   }

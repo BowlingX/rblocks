@@ -7,6 +7,7 @@ import { cleanupSymbolReferences } from './tasks/cleanup-symbol-references.js'
 import { deleteAssetObjects } from './tasks/delete-asset-objects.js'
 import { forceReloadRoom } from './tasks/force-reload-room.js'
 import { processAsset } from './tasks/process-asset.js'
+import { pruneAuditLog } from './tasks/prune-audit-log.js'
 import { pruneDocumentPublishHistory } from './tasks/prune-document-publish-history.js'
 import { purgeDeletedAssets } from './tasks/purge-deleted-assets.js'
 import { purgeExpiredClientAssertions } from './tasks/purge-expired-client-assertions.js'
@@ -39,6 +40,7 @@ export async function startWorker(connectionString: string): Promise<Runner> {
       deleteAssetObjects,
       forceReloadRoom,
       processAsset,
+      pruneAuditLog,
       pruneDocumentPublishHistory,
       purgeDeletedAssets,
       purgeExpiredClientAssertions,
@@ -53,6 +55,7 @@ export async function startWorker(connectionString: string): Promise<Runner> {
     crontab: [
       '*/5 * * * * reapStuckPublishes',
       '0 3 * * * pruneDocumentPublishHistory',
+      '15 3 * * * pruneAuditLog',
       '*/15 * * * * reapAssetUploads',
       '30 3 * * * purgeDeletedAssets',
       '0 4 * * * purgeStaleOauthClients',

@@ -2,7 +2,11 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
-import { currentDraftId, withPublisher } from '../helpers/publish.js'
+import {
+  currentDraftId,
+  submitAndApplyDraft,
+  withPublisher,
+} from '../helpers/publish.js'
 import { orphanRows } from '../helpers/restore.js'
 import {
   addTreeFolder,
@@ -159,27 +163,6 @@ async function publishedData(client: PoolClient, variantId: string) {
     [variantId],
   )
   return rows[0]?.published_data ?? null
-}
-
-async function submitAndApplyDraft(client: PoolClient) {
-  const publishId = await currentDraftId(client)
-  await client.query(`select app_public.submit_publish($1)`, [publishId])
-  await client.query(`select app_private.start_applying_publish($1)`, [
-    publishId,
-  ])
-  await client.query(
-    `select app_private.apply_tree_op(id)
-     from app_private.list_pending_publish_ops($1)
-     where operation <> 'publish_content'`,
-    [publishId],
-  )
-  await client.query(
-    `select app_private.apply_publish_content(id)
-     from app_private.list_pending_publish_ops($1)
-     where operation = 'publish_content'`,
-    [publishId],
-  )
-  await client.query(`select app_private.finish_publish($1)`, [publishId])
 }
 
 describe('orphan tracking', () => {

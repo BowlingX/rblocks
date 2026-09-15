@@ -97,6 +97,8 @@ export const config = parseEnv(process.env, {
   ASSET_MAX_PENDING_PER_USER: z.coerce.number().int().positive().default(20),
   ASSET_TRASH_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   OAUTH_CLIENT_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+  /** Audit rows older than this are pruned, except deletion rows the trash still restores from. */
+  AUDIT_LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(365),
   /** How long an invitation link stays valid. */
   INVITE_TTL_HOURS: z.coerce.number().int().positive().default(168),
   /** Grace after a session expires before its row is swept. */

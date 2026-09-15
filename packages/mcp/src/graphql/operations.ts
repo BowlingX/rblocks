@@ -704,3 +704,104 @@ export const SetUserRoleMutation = graphql(`
     }
   }
 `)
+
+export const AuditEventSummaryFragment = graphql(`
+  fragment AuditEventSummary on AuditEvent {
+    __typename
+    rowId
+    occurredAt
+    targetKind
+    action
+    auditAction
+    targetId
+    name
+    auditId
+    summary
+    actor {
+      rowId
+      name
+    }
+    ... on AuditPageEvent {
+      documentId
+      nodeId
+      slugPath
+      nodeType
+      variantId
+      publishId
+    }
+    ... on AuditSymbolEvent {
+      documentId
+      nodeId
+      slugPath
+      nodeType
+      variantId
+      publishId
+    }
+    ... on AuditVariantEvent {
+      documentId
+      variantId
+    }
+    ... on AuditTemplateEvent {
+      documentId
+      nodeId
+      slugPath
+      nodeType
+    }
+    ... on AuditAssetEvent {
+      assetId
+      nodeId
+      slugPath
+      nodeType
+    }
+    ... on AuditPublishEvent {
+      publishId
+    }
+    ... on AuditUserEvent {
+      targetUserId
+    }
+    ... on AuditOauthClientEvent {
+      targetClientId
+      targetUserId
+    }
+    ... on AuditIdentityProviderEvent {
+      targetProviderId
+    }
+  }
+`)
+
+export const ListAuditLogQuery = graphql(`
+  query McpListAuditLog(
+    $actorUserId: String
+    $targetKind: AuditTargetKind
+    $action: AuditEventAction
+    $targetId: String
+    $documentId: UUID
+    $publishId: UUID
+    $from: Datetime
+    $to: Datetime
+    $first: Int
+    $after: Cursor
+  ) {
+    auditEvents(
+      pActorUserId: $actorUserId
+      pTargetKind: $targetKind
+      pAction: $action
+      pTargetId: $targetId
+      pDocumentId: $documentId
+      pPublishId: $publishId
+      pFrom: $from
+      pTo: $to
+      first: $first
+      after: $after
+    ) {
+      nodes {
+        ...AuditEventSummary
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      totalCount
+    }
+  }
+`)

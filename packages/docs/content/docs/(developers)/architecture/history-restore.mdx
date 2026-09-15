@@ -96,3 +96,16 @@ Every finished publish writes one `audit_log` row (`PUBLISH_APPLIED` or `PUBLISH
 A unique index on `publish_id` guarantees exactly one detail row per publish, making the write idempotent under worker retries.
 
 The detail table deliberately has **no foreign key** on `publish_id`: audit records outlive deleted publish rows. Reading the audit tables requires `audit_read` (held by the `admin` role); `publish_read` is not enough.
+
+### The unified timeline
+
+`audit_log` records publishes as a whole, but administrators want to know what happened to a single page. The `audit_event` view flattens every source into one timeline row per event, and the `audit_events(...)` function (GraphQL `auditEvents`) filters it by actor, target kind, action, target, document or publish id and time window, sorted by time, actor name, kind or action (newest first by default):
+
+- publish, template, asset, variant and administration events map 1:1 to `audit_log` rows;
+- page and symbol events are derived from **publish operations**: tree edits (created, moved, renamed, updated, deleted) appear when the editor queued them and carry a `draft` marker until the publish applies them, so a page created and never published, or deleted again before publishing, is still on record; content events (published, unpublished) appear when the publish applied them and link back to the publish's audit record so the UI can open the content diff for that document. A create cancelled by a delete in the same draft keeps its skipped `add` op, onto which the delete folds the final state, the deleting user and the time.
+
+Nothing is duplicated: pages and symbols keep their history in `publish_operation` and `document_publish_history`, and the view joins it at read time. In GraphQL `AuditEvent` is an interface keyed on the target kind: `AuditPageEvent`, `AuditSymbolEvent`, `AuditVariantEvent`, `AuditTemplateEvent`, `AuditAssetEvent`, `AuditPublishEvent`, `AuditUserEvent`, `AuditOauthClientEvent`, `AuditIdentityProviderEvent` and `AuditAuthSettingsEvent` each expose the ids of their kind (node, document, variant, asset, publish, user, client, provider) plus the live relation where it still exists (`pageNode`, `assetNode`, `asset`, `variant`, `publishOperation`, `publishDetail`, `targetUser`). The `actor` is common to all. The Administration dialog's **Audit log** tab and the MCP `list_audit_log` tool read the same function.
+
+### Audit retention
+
+The `pruneAuditLog` worker task runs daily at 03:15 and deletes `audit_log` rows (and their detail rows) older than `AUDIT_LOG_RETENTION_DAYS` (default 365). `TEMPLATE_DELETED` and `ASSET_DELETED` rows whose node is still absent from its tree are kept regardless of age, because the trash restores from them. Publish operations are never pruned, so page and symbol events outlive the audit row of their publish; their `auditId` then reads as null.

@@ -114,14 +114,11 @@ begin
     end if;
 
     if v_has_prior_add then
-      -- add+delete cancels: don't insert the delete itself. But fold the final
-      -- pre-delete state (captured by the delete trigger) onto the now-skipped
-      -- add op's payload, so a restore reflects intervening update_metadata /
-      -- move / rename_slug instead of the stale create-time payload. The add
-      -- payload is never read by apply_op_add (it re-reads the live row) and is
-      -- hidden from GraphQL, so this only feeds the restore path.
+      -- add+delete cancels; the deleted state, deleter and time live on the
+      -- skipped add's payload for restore and the audit timeline.
       update app_public.publish_operation
-      set payload = payload || coalesce(p_expected_prior_state, '{}'::jsonb),
+      set payload = payload || coalesce(p_expected_prior_state, '{}'::jsonb)
+            || jsonb_build_object('deleted_by', app_public.current_user_id(), 'deleted_at', now()),
           updated_at = now()
       where publish_id = v_publish_id and tree = p_tree
         and target_id = p_target_id and operation = 'add';

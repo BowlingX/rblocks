@@ -21,12 +21,14 @@ import {
   ASSET_WRITE_SCOPE,
   CONTENT_WRITE_SCOPE,
   USER_MANAGE_SCOPE,
+  AUDIT_READ_SCOPE,
 } from './scopes.js'
 import { registerAssetMetadataTool } from './tools/assets/describe-metadata.js'
 import { registerAssetTools } from './tools/assets/find-assets.js'
 import { registerFinishUploadTool } from './tools/assets/finish-upload.js'
 import { registerUpdateAssetTool } from './tools/assets/update-asset.js'
 import { registerUploadAssetTool } from './tools/assets/upload-asset.js'
+import { registerAuditTools } from './tools/audit/register.js'
 import { registerComponentTools } from './tools/components.js'
 import { registerContentReadTools } from './tools/content-read.js'
 import { registerCreateDocumentTool } from './tools/create-document.js'
@@ -143,6 +145,7 @@ function registerWriteTools(
     registerManageTreeTool(tools, { gql, scopes })
   }
   if (scopes.includes(USER_MANAGE_SCOPE)) registerUserTools(tools, gql)
+  if (scopes.includes(AUDIT_READ_SCOPE)) registerAuditTools(tools, gql)
   if (!scopes.includes(CONTENT_WRITE_SCOPE)) return
 
   registerCreateDocumentTool(tools, gql, options.documentTypes)

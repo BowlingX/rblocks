@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useMemo } from 'react'
 
 import { useQuery } from '@apollo/client/react'
 
@@ -13,13 +13,14 @@ import {
   OrphanedDocumentsQuery,
 } from './operations.js'
 import { useCompactNodes } from './use-compact-nodes.js'
-import { useConnectionPagination } from './use-connection-pagination.js'
+import { useFetchMorePagination } from './use-connection-pagination.js'
 
 const PAGE_SIZE = 30
 
 export function useOrphanedDocuments(trees: TreeKind[], skip = false) {
+  const variables = useMemo(() => ({ first: PAGE_SIZE, trees }), [trees])
   const { data, loading, fetchMore } = useQuery(OrphanedDocumentsQuery, {
-    variables: { first: PAGE_SIZE, trees },
+    variables,
     fetchPolicy: 'cache-and-network',
     skip,
   })
@@ -28,12 +29,7 @@ export function useOrphanedDocuments(trees: TreeKind[], skip = false) {
   const nodeRefs = useCompactNodes(connection?.nodes)
   const rows = useFragment(OrphanedDocumentRowFragment, nodeRefs)
 
-  const fetchMoreAfter = useCallback(
-    (after: string) =>
-      fetchMore({ variables: { first: PAGE_SIZE, after, trees } }),
-    [fetchMore, trees],
-  )
-  const pagination = useConnectionPagination(connection, fetchMoreAfter)
+  const pagination = useFetchMorePagination(connection, fetchMore, variables)
 
   return { rows, loading, ...pagination }
 }
