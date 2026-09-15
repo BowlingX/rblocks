@@ -66,165 +66,213 @@ language sql immutable parallel safe as $$
   end::app_public.audit_target_kind
 $$;
 
--- Each arm is one plain table with only the sort and filter columns, so a page
--- merges the per-arm indexes; the lateral resolves the rest for returned rows.
-create or replace view app_public.audit_event as
-select s.id, s.occurred_at, s.target_kind, s.action, s.audit_action, s.actor_user_id,
-       d.audit_id, d.target_id, d.name, d.slug_path, d.node_type, d.document_id, d.node_id,
-       d.variant_id, d.asset_id, s.publish_id, d.publish_operation_id, d.history_id,
-       d.target_user_id, d.target_client_id, d.target_provider_id, d.summary
+create or replace function app_private.audit_log_target_kind(p_entity_type app_public.audit_entity_type, p_action app_public.audit_action)
+returns app_public.audit_target_kind
+language sql immutable parallel safe as $$
+  select case p_entity_type
+    when 'admin' then app_private.admin_audit_target_kind(p_action)
+    when 'template' then 'template'::app_public.audit_target_kind
+    when 'asset' then 'asset'::app_public.audit_target_kind
+    when 'variant' then 'variant'::app_public.audit_target_kind
+    when 'publish' then 'publish'::app_public.audit_target_kind
+  end
+$$;
+
+create or replace function app_private.publish_tree_target_kind(p app_public.publish_tree_kind)
+returns app_public.audit_target_kind
+language sql immutable parallel safe as $$
+  select case p when 'document' then 'page' else 'symbol' end::app_public.audit_target_kind
+$$;
+
+-- Only the sort and filter columns of every source, one plain table per arm
+-- with the arm predicates outside the union, so a page merges the per-arm
+-- indexes; `row_id` keys the detail lookup.
+create or replace view app_private.audit_event_core as
+select s.source, s.row_id, s.id, s.occurred_at, s.target_kind, s.action, s.audit_action,
+       s.actor_user_id, s.publish_id, s.entity_id, s.op_target_id, s.document_ref
 from (
-  select 'log'::text as source,
-         case l.entity_type
-           when 'admin' then app_private.admin_audit_target_kind(l.action)
-           else l.entity_type::text::app_public.audit_target_kind
-         end as target_kind,
-         l.id, l.created_at as occurred_at, l.user_id as actor_user_id,
-         l.action as audit_action, app_private.audit_event_action(l.action) as action,
-         l.entity_id, case when l.entity_type = 'publish' then l.entity_id end as publish_id,
-         null::app_public.publish_op_kind as operation, null::app_public.publish_op_status as status,
-         null::uuid as op_target_id, null::jsonb as payload, null::jsonb as before_tree_state,
-         null::jsonb as deleted_subtree_snapshot, null::jsonb as expected_prior_state,
-         null::timestamptz as drafted_at, false as draft
+  select 'log'::text as source, l.id as row_id, l.id, l.created_at as occurred_at,
+         app_private.audit_log_target_kind(l.entity_type, l.action) as target_kind,
+         app_private.audit_event_action(l.action) as action, l.action as audit_action, l.user_id as actor_user_id,
+         case when l.entity_type = 'publish' then l.entity_id end as publish_id,
+         l.entity_id, null::uuid as op_target_id, null::uuid as document_ref,
+         null::app_public.publish_op_kind as operation, null::app_public.publish_op_status as status, false as cancelled
   from app_public.audit_log l
   union all
-  select 'tree', case po.tree when 'document' then 'page' else 'symbol' end::app_public.audit_target_kind,
-         po.id, po.created_at, po.created_by, null, app_private.publish_op_event_action(po.operation),
-         null, po.publish_id, po.operation, po.status, po.target_id, po.payload, po.before_tree_state,
-         po.deleted_subtree_snapshot, po.expected_prior_state, null, po.status <> 'applied'
+  select 'tree', po.id, po.id, po.created_at, app_private.publish_tree_target_kind(po.tree),
+         app_private.publish_op_event_action(po.operation), null, po.created_by, po.publish_id, null, po.target_id,
+         nullif(coalesce(po.payload->>'document_id', po.before_tree_state->>'document_id', po.expected_prior_state->>'document_id'), '')::uuid,
+         po.operation, po.status, po.payload ? 'deleted_at'
   from app_public.publish_operation po
   union all
-  select 'cancel', case po.tree when 'document' then 'page' else 'symbol' end::app_public.audit_target_kind,
-         md5(po.id::text || ':deleted')::uuid, (po.payload->>'deleted_at')::timestamptz,
-         nullif(po.payload->>'deleted_by', ''), null, 'deleted',
-         null, po.publish_id, po.operation, po.status, po.target_id, po.payload, null, null, null, null, true
+  select 'cancel', po.id, md5(po.id::text || ':deleted')::uuid, (po.payload->>'deleted_at')::timestamptz,
+         app_private.publish_tree_target_kind(po.tree), 'deleted', null, nullif(po.payload->>'deleted_by', ''), po.publish_id,
+         null, po.target_id, nullif(po.payload->>'document_id', '')::uuid,
+         po.operation, po.status, po.payload ? 'deleted_at'
   from app_public.publish_operation po
   union all
-  select 'content', case po.tree when 'document' then 'page' else 'symbol' end::app_public.audit_target_kind,
-         po.id, po.applied_at, po.created_by, null, app_private.publish_op_event_action(po.operation),
-         null, po.publish_id, po.operation, po.status, po.target_id, null, null, null, null, po.created_at, false
+  select 'content', po.id, po.id, po.applied_at, app_private.publish_tree_target_kind(po.tree),
+         app_private.publish_op_event_action(po.operation), null, po.created_by, po.publish_id, null, po.target_id, null,
+         po.operation, po.status, false
   from app_public.publish_operation po
 ) s
-left join lateral (
-  select s.id as audit_id, s.entity_id::text as target_id,
-         coalesce(nullif(d.name, ''), d.slug) as name, d.slug_path, d.node_type, d.document_id,
-         s.entity_id as node_id, null::uuid as variant_id, null::uuid as asset_id,
-         null::uuid as publish_operation_id, null::uuid as history_id,
-         null::text as target_user_id, null::text as target_client_id, null::text as target_provider_id,
-         jsonb_strip_nulls(jsonb_build_object('previousSlugPath', d.old_slug_path, 'parentId', d.parent_id)) as summary
-  from app_public.audit_template_detail d
-  where s.source = 'log' and s.target_kind = 'template' and d.audit_id = s.id
-  union all
-  select s.id, s.entity_id::text, coalesce(nullif(d.name, ''), d.slug), d.slug_path, d.node_type, null,
-         case when s.audit_action in ('ASSET_UPLOADED', 'ASSET_METADATA_UPDATED') then null else s.entity_id end,
-         null, d.asset_id, null, null, null, null, null,
-         jsonb_strip_nulls(jsonb_build_object('previousSlugPath', d.old_slug_path, 'parentId', d.parent_id))
-  from app_public.audit_asset_detail d
-  where s.source = 'log' and s.target_kind = 'asset' and d.audit_id = s.id
-  union all
-  select s.id, s.entity_id::text, d.display_name, null, null, d.document_id, null, s.entity_id, null, null, null, null, null, null,
-         jsonb_strip_nulls(jsonb_build_object(
-           'startAt', d.start_at, 'endAt', d.end_at, 'orderIndex', d.order_index,
-           'previousDisplayName', d.old_display_name, 'previousStartAt', d.old_start_at,
-           'previousEndAt', d.old_end_at, 'previousOrderIndex', d.old_order_index))
-  from app_public.audit_variant_detail d
-  where s.source = 'log' and s.target_kind = 'variant' and d.audit_id = s.id
-  union all
-  select s.id, s.entity_id::text, nullif(d.comment, ''), null, null, null, null, null, null, null, null, null, null, null,
-         jsonb_build_object(
-           'opCount', d.op_count, 'appliedCount', d.applied_count, 'failedCount', d.failed_count,
-           'skippedCount', d.skipped_count, 'affectedDocCount', cardinality(d.affected_docs), 'contributors', d.contributors)
-  from app_public.audit_publish_detail d
-  where s.source = 'log' and s.target_kind = 'publish' and d.audit_id = s.id
-  union all
-  select s.id, coalesce(d.target_client_id, d.target_user_id, d.target_provider_id),
-         case
-           when d.target_client_id is not null then coalesce(c.name, d.target_client_id)
-           when d.target_user_id is not null then coalesce(u.name, d.detail->>'name', d.detail->>'email', d.target_user_id)
-           when d.target_provider_id is not null then coalesce(p."displayName", d.target_provider_id)
-         end,
-         null, null, null, null, null, null, null, null,
-         d.target_user_id, d.target_client_id, d.target_provider_id,
-         coalesce(d.detail, '{}'::jsonb)
-           || jsonb_strip_nulls(jsonb_build_object('email', coalesce(u.email, d.detail->>'email')))
-  from app_public.audit_admin_detail d
-  left join app_auth."user" u on u.id = d.target_user_id
-  left join app_auth."oauthClient" c on c."clientId" = d.target_client_id
-  left join app_auth."ssoProvider" p on p."providerId" = d.target_provider_id
-  where s.source = 'log' and s.target_kind in ('user', 'oauth_client', 'identity_provider', 'auth_settings') and d.audit_id = s.id
-  union all
-  -- Tree ops: the live node first, then the op's own snapshots of a deleted one.
-  select apd.audit_id, s.op_target_id::text,
-         coalesce(nullif(n.name, ''), nullif(s.payload->>'name', ''), nullif(s.before_tree_state->>'name', ''),
-                  nullif(s.deleted_subtree_snapshot->0->'tree_row'->>'name', ''), nullif(s.expected_prior_state->>'name', ''),
-                  n.slug, s.payload->>'slug', s.expected_prior_state->>'slug'),
-         coalesce(n.slug_path, s.deleted_subtree_snapshot->0->'tree_row'->>'slug_path', s.payload->>'slug', s.expected_prior_state->>'slug'),
-         coalesce(n.node_type, s.payload->>'node_type', s.before_tree_state->>'node_type',
-                  s.deleted_subtree_snapshot->0->'tree_row'->>'node_type', s.expected_prior_state->>'node_type'),
-         coalesce(n.document_id, nullif(s.payload->>'document_id', '')::uuid, nullif(s.before_tree_state->>'document_id', '')::uuid,
-                  nullif(s.expected_prior_state->>'document_id', '')::uuid),
-         s.op_target_id, null, null, s.id, null, null, null, null,
-         jsonb_strip_nulls(jsonb_build_object(
-           'newSlug', s.payload->>'new_slug', 'previousSlug', s.expected_prior_state->>'slug',
-           'newParentId', s.payload->>'new_parent_id', 'previousParentId', s.expected_prior_state->>'parent_id',
-           'draft', case when s.draft then true end))
-  from (select 1) x
-  left join app_public.audit_publish_detail apd on apd.publish_id = s.publish_id
-  left join lateral (
-    select t.name, t.slug, t.slug_path, t.node_type::text as node_type, t.document_id
-    from app_public.document_tree t where s.target_kind = 'page' and t.id = s.op_target_id
-    union all
-    select t.name, t.slug, t.slug_path, t.node_type::text, t.document_id
-    from app_public.symbol_tree t where s.target_kind = 'symbol' and t.id = s.op_target_id
-  ) n on true
-  where s.source = 'tree'
-  union all
-  select null, s.op_target_id::text, coalesce(nullif(s.payload->>'name', ''), s.payload->>'slug'), s.payload->>'slug',
-         s.payload->>'node_type', nullif(s.payload->>'document_id', '')::uuid,
-         s.op_target_id, null, null, s.id, null, null, null, null, jsonb_build_object('draft', true)
-  where s.source = 'cancel'
-  union all
-  select apd.audit_id, s.op_target_id::text,
-         coalesce(nullif(n.name, ''), n.slug, nullif(dn.state->>'name', ''), dn.state->>'slug'),
-         coalesce(n.slug_path, dn.state->>'slug_path', dn.state->>'slug'),
-         coalesce(n.node_type, dn.state->>'node_type'),
-         coalesce(v.document_id, h.document_id, n.document_id),
-         coalesce(n.id, dn.target_id), s.op_target_id, null, s.id, h.id, null, null, null,
-         jsonb_build_object('draftedAt', s.drafted_at)
-  from (select 1) x
-  left join app_public.audit_publish_detail apd on apd.publish_id = s.publish_id
-  left join app_public.document_variant v on v.id = s.op_target_id
-  left join lateral (
-    select t.id, t.name, t.slug, t.slug_path, t.node_type::text as node_type, t.document_id
-    from app_public.document_tree t where s.target_kind = 'page' and t.document_id = v.document_id
-    union all
-    select t.id, t.name, t.slug, t.slug_path, t.node_type::text, t.document_id
-    from app_public.symbol_tree t where s.target_kind = 'symbol' and t.document_id = v.document_id
-    order by 1 limit 1
-  ) n on true
-  left join lateral (
-    select h.id, h.document_id from app_public.document_publish_history h
-    where h.publish_id = s.publish_id and h.variant_id = s.op_target_id
-    order by h.created_at desc, h.id desc limit 1
-  ) h on true
-  -- A deleted node keeps its last state in the trash.
-  left join lateral (
-    select po.target_id, coalesce(po.deleted_subtree_snapshot->0->'tree_row', po.expected_prior_state) as state
-    from app_public.publish_operation po
-    where n.id is null and po.operation = 'delete' and po.status = 'applied'
-      and po.expected_prior_state->>'document_id' = v.document_id::text
-    order by po.publish_id desc, po.id desc limit 1
-  ) dn on true
-  where s.source = 'content'
-) d on true
--- Arm predicates live here, pushed down by the planner, so the union stays a
--- merge of plain index scans.
-where app_private.require_permission('audit_read')
-  and (s.source <> 'tree' or (
+where (s.source <> 'tree' or (
     s.operation not in ('publish_content', 'unpublish') and s.status <> 'failed'
-    and (s.status <> 'skipped' or (s.operation = 'add' and s.payload ? 'deleted_at'))))
-  and (s.source <> 'cancel' or (s.operation = 'add' and s.status = 'skipped' and s.payload ? 'deleted_at'))
+    and (s.status <> 'skipped' or (s.operation = 'add' and s.cancelled))))
+  and (s.source <> 'cancel' or (s.operation = 'add' and s.status = 'skipped' and s.cancelled))
   and (s.source <> 'content' or (s.operation in ('publish_content', 'unpublish') and s.status = 'applied'));
+
+comment on view app_private.audit_event_core is 'The audit timeline before name resolution: `audit_log` rows plus page and symbol events from publish operations, with `row_id` keying the source row.';
+
+create type app_private.audit_event_detail as (
+  audit_id uuid, target_id text, name text, slug_path text, node_type text, document_id uuid, node_id uuid,
+  variant_id uuid, asset_id uuid, publish_operation_id uuid, history_id uuid,
+  target_user_id text, target_client_id text, target_provider_id text, summary jsonb
+);
+
+-- One small lookup per event kind, so a call costs a few index probes. Called
+-- from the select list of `audit_events` and so only for the rows a page returns.
+create or replace function app_private.audit_event_detail_of(p_source text, p_target_kind app_public.audit_target_kind, p_row_id uuid)
+returns app_private.audit_event_detail
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare
+  r app_private.audit_event_detail;
+  po app_public.publish_operation;
+begin
+  if p_source = 'log' then
+    if p_target_kind = 'template' then
+      select l.id as audit_id, l.entity_id::text as target_id,
+             coalesce(nullif(d.name, ''), d.slug) as name, d.slug_path, d.node_type, d.document_id,
+             l.entity_id as node_id, null::uuid as variant_id, null::uuid as asset_id,
+             null::uuid as publish_operation_id, null::uuid as history_id,
+             null::text as target_user_id, null::text as target_client_id, null::text as target_provider_id,
+             jsonb_strip_nulls(jsonb_build_object('previousSlugPath', d.old_slug_path, 'parentId', d.parent_id)) as summary
+      into r
+      from app_public.audit_log l join app_public.audit_template_detail d on d.audit_id = l.id
+      where l.id = p_row_id;
+    elsif p_target_kind = 'asset' then
+      select l.id, l.entity_id::text, coalesce(nullif(d.name, ''), d.slug), d.slug_path, d.node_type, null,
+             case when l.action in ('ASSET_UPLOADED', 'ASSET_METADATA_UPDATED') then null else l.entity_id end,
+             null, d.asset_id, null, null, null, null, null,
+             jsonb_strip_nulls(jsonb_build_object('previousSlugPath', d.old_slug_path, 'parentId', d.parent_id))
+      into r
+      from app_public.audit_log l join app_public.audit_asset_detail d on d.audit_id = l.id
+      where l.id = p_row_id;
+    elsif p_target_kind = 'variant' then
+      select l.id, l.entity_id::text, d.display_name, null, null, d.document_id, null, l.entity_id, null, null, null, null, null, null,
+             jsonb_strip_nulls(jsonb_build_object(
+               'startAt', d.start_at, 'endAt', d.end_at, 'orderIndex', d.order_index,
+               'previousDisplayName', d.old_display_name, 'previousStartAt', d.old_start_at,
+               'previousEndAt', d.old_end_at, 'previousOrderIndex', d.old_order_index))
+      into r
+      from app_public.audit_log l join app_public.audit_variant_detail d on d.audit_id = l.id
+      where l.id = p_row_id;
+    elsif p_target_kind = 'publish' then
+      select l.id, l.entity_id::text, nullif(d.comment, ''), null, null, null, null, null, null, null, null, null, null, null,
+             jsonb_build_object(
+               'opCount', d.op_count, 'appliedCount', d.applied_count, 'failedCount', d.failed_count,
+               'skippedCount', d.skipped_count, 'affectedDocCount', cardinality(d.affected_docs), 'contributors', d.contributors)
+      into r
+      from app_public.audit_log l join app_public.audit_publish_detail d on d.audit_id = l.id
+      where l.id = p_row_id;
+    else
+      select l.id, coalesce(d.target_client_id, d.target_user_id, d.target_provider_id),
+             case
+               when d.target_client_id is not null then coalesce(c.name, d.target_client_id)
+               when d.target_user_id is not null then coalesce(u.name, d.detail->>'name', d.detail->>'email', d.target_user_id)
+               when d.target_provider_id is not null then coalesce(p."displayName", d.target_provider_id)
+             end,
+             null, null, null, null, null, null, null, null,
+             d.target_user_id, d.target_client_id, d.target_provider_id,
+             coalesce(d.detail, '{}'::jsonb)
+               || jsonb_strip_nulls(jsonb_build_object('email', coalesce(u.email, d.detail->>'email')))
+      into r
+      from app_public.audit_log l join app_public.audit_admin_detail d on d.audit_id = l.id
+      left join app_auth."user" u on u.id = d.target_user_id
+      left join app_auth."oauthClient" c on c."clientId" = d.target_client_id
+      left join app_auth."ssoProvider" p on p."providerId" = d.target_provider_id
+      where l.id = p_row_id;
+    end if;
+    return r;
+  end if;
+
+  select * into po from app_public.publish_operation where id = p_row_id;
+  if p_source = 'tree' then
+    select apd.audit_id, po.target_id::text,
+           coalesce(nullif(n.name, ''), nullif(po.payload->>'name', ''), nullif(po.before_tree_state->>'name', ''),
+                    nullif(po.deleted_subtree_snapshot->0->'tree_row'->>'name', ''), nullif(po.expected_prior_state->>'name', ''),
+                    n.slug, po.payload->>'slug', po.expected_prior_state->>'slug'),
+           coalesce(n.slug_path, po.deleted_subtree_snapshot->0->'tree_row'->>'slug_path', po.payload->>'slug', po.expected_prior_state->>'slug'),
+           coalesce(n.node_type, po.payload->>'node_type', po.before_tree_state->>'node_type',
+                    po.deleted_subtree_snapshot->0->'tree_row'->>'node_type', po.expected_prior_state->>'node_type'),
+           coalesce(n.document_id, nullif(po.payload->>'document_id', '')::uuid, nullif(po.before_tree_state->>'document_id', '')::uuid,
+                    nullif(po.expected_prior_state->>'document_id', '')::uuid),
+           po.target_id, null, null, po.id, null, null, null, null,
+           jsonb_strip_nulls(jsonb_build_object(
+             'newSlug', po.payload->>'new_slug', 'previousSlug', po.expected_prior_state->>'slug',
+             'newParentId', po.payload->>'new_parent_id', 'previousParentId', po.expected_prior_state->>'parent_id',
+             'draft', case when (po.status <> 'applied') then true end))
+    into r
+    from (select 1) x
+    left join app_public.audit_publish_detail apd on apd.publish_id = po.publish_id
+    left join lateral (
+      select t.name, t.slug, t.slug_path, t.node_type::text as node_type, t.document_id
+      from app_public.document_tree t where p_target_kind = 'page' and t.id = po.target_id
+      union all
+      select t.name, t.slug, t.slug_path, t.node_type::text, t.document_id
+      from app_public.symbol_tree t where p_target_kind = 'symbol' and t.id = po.target_id
+    ) n on true;
+  elsif p_source = 'cancel' then
+    select null, po.target_id::text, coalesce(nullif(po.payload->>'name', ''), po.payload->>'slug'), po.payload->>'slug',
+           po.payload->>'node_type', nullif(po.payload->>'document_id', '')::uuid,
+           po.target_id, null, null, po.id, null, null, null, null, jsonb_build_object('draft', true)
+    into r;
+  else
+    select apd.audit_id, po.target_id::text,
+           coalesce(nullif(n.name, ''), n.slug, nullif(dn.state->>'name', ''), dn.state->>'slug'),
+           coalesce(n.slug_path, dn.state->>'slug_path', dn.state->>'slug'),
+           coalesce(n.node_type, dn.state->>'node_type'),
+           coalesce(v.document_id, h.document_id, n.document_id),
+           coalesce(n.id, dn.target_id), po.target_id, null, po.id, h.id, null, null, null,
+           jsonb_build_object('draftedAt', po.created_at)
+    into r
+    from (select 1) x
+    left join app_public.audit_publish_detail apd on apd.publish_id = po.publish_id
+    left join app_public.document_variant v on v.id = po.target_id
+    left join lateral (
+      select t.id, t.name, t.slug, t.slug_path, t.node_type::text as node_type, t.document_id
+      from app_public.document_tree t where p_target_kind = 'page' and t.document_id = v.document_id
+      union all
+      select t.id, t.name, t.slug, t.slug_path, t.node_type::text, t.document_id
+      from app_public.symbol_tree t where p_target_kind = 'symbol' and t.document_id = v.document_id
+      order by 1 limit 1
+    ) n on true
+    left join lateral (
+      select h.id, h.document_id from app_public.document_publish_history h
+      where h.publish_id = po.publish_id and h.variant_id = po.target_id
+      order by h.created_at desc, h.id desc limit 1
+    ) h on true
+    -- A deleted node keeps its last state in the trash.
+    left join lateral (
+      select del.target_id, coalesce(del.deleted_subtree_snapshot->0->'tree_row', del.expected_prior_state) as state
+      from app_public.publish_operation del
+      where n.id is null and del.operation = 'delete' and del.status = 'applied'
+        and del.expected_prior_state->>'document_id' = v.document_id::text
+      order by del.publish_id desc, del.id desc limit 1
+    ) dn on true;
+  end if;
+  return r;
+end;
+$$;
+
+create or replace view app_public.audit_event as
+select c.id, c.occurred_at, c.target_kind, c.action, c.audit_action, c.actor_user_id,
+       d.audit_id, d.target_id, d.name, d.slug_path, d.node_type, d.document_id, d.node_id,
+       d.variant_id, d.asset_id, c.publish_id, d.publish_operation_id, d.history_id,
+       d.target_user_id, d.target_client_id, d.target_provider_id, d.summary
+from app_private.audit_event_core c
+cross join lateral app_private.audit_event_detail_of(c.source, c.target_kind, c.row_id) d
+where app_private.require_permission('audit_read');
 
 comment on view app_public.audit_event is E'@interface mode:single type:target_kind\n@type page name:AuditPageEvent attributes:document_id,node_id,slug_path,node_type,variant_id,publish_id,publish_operation_id,history_id\n@type symbol name:AuditSymbolEvent attributes:document_id,node_id,slug_path,node_type,variant_id,publish_id,publish_operation_id,history_id\n@type variant name:AuditVariantEvent attributes:document_id,variant_id\n@type template name:AuditTemplateEvent attributes:document_id,node_id,slug_path,node_type\n@type asset name:AuditAssetEvent attributes:asset_id,node_id,slug_path,node_type\n@type publish name:AuditPublishEvent attributes:publish_id\n@type user name:AuditUserEvent attributes:target_user_id\n@type oauth_client name:AuditOauthClientEvent attributes:target_client_id,target_user_id\n@type identity_provider name:AuditIdentityProviderEvent attributes:target_provider_id\n@type auth_settings name:AuditAuthSettingsEvent\n@primaryKey id\n@behavior -insert -update -delete -query:resource:list -query:resource:connection -query:resource:single\nOne entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.';
 comment on column app_public.audit_event.id is 'The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.';
@@ -321,7 +369,11 @@ comment on function app_public.audit_event_publish_detail(app_public.audit_event
 comment on function app_public.audit_event_target_user(app_public.audit_event) is 'The affected user of a user or consent event. Null once the user was deleted.';
 
 -- Plain SQL (no security definer, no search_path) so the planner inlines it;
--- the default sort then merges the per-arm indexes, the others sort everything.
+
+-- Plain SQL (no security definer, no search_path) so the planner inlines it.
+-- Filters and sorting touch only core columns; the detail lookup sits in the
+-- select list of the ordered subquery, which Postgres evaluates after the
+-- sort and limit, so a page resolves names for its own rows only.
 create or replace function app_public.audit_events(
   p_actor_user_id text default null,
   p_target_kind app_public.audit_target_kind default null,
@@ -335,36 +387,61 @@ create or replace function app_public.audit_events(
   p_desc boolean default true
 ) returns setof app_public.audit_event
 language sql stable as $$
-  select e.*
-  from app_public.audit_event e
-  left join app_public.user_profile actor on p_sort = 'actor' and actor.id = e.actor_user_id
-  where app_private.require_permission('audit_read')
-    and (p_actor_user_id is null or e.actor_user_id = p_actor_user_id)
-    and (p_target_kind is null or e.target_kind = p_target_kind)
-    and (p_action is null or e.action = p_action)
-    and (p_target_id is null or e.target_id = p_target_id)
-    and (p_document_id is null or e.document_id = p_document_id)
-    and (p_publish_id is null or e.publish_id = p_publish_id)
-    and (p_from is null or e.occurred_at >= p_from)
-    and (p_to is null or e.occurred_at < p_to)
-  order by
-    case when p_sort = 'actor' and not p_desc then actor.name end asc nulls last,
-    case when p_sort = 'actor' and p_desc then actor.name end desc nulls last,
-    case when p_sort = 'target_kind' and not p_desc then e.target_kind end asc,
-    case when p_sort = 'target_kind' and p_desc then e.target_kind end desc,
-    case when p_sort = 'action' and not p_desc then e.action end asc,
-    case when p_sort = 'action' and p_desc then e.action end desc,
-    case when p_desc then e.occurred_at end desc,
-    case when not p_desc then e.occurred_at end asc,
-    e.id desc
+  select x.id, x.occurred_at, x.target_kind, x.action, x.audit_action, x.actor_user_id,
+         (x.d).audit_id, (x.d).target_id, (x.d).name, (x.d).slug_path, (x.d).node_type, (x.d).document_id, (x.d).node_id,
+         (x.d).variant_id, (x.d).asset_id, x.publish_id, (x.d).publish_operation_id, (x.d).history_id,
+         (x.d).target_user_id, (x.d).target_client_id, (x.d).target_provider_id, (x.d).summary
+  from (
+    select c.id, c.occurred_at, c.target_kind, c.action, c.audit_action, c.actor_user_id, c.publish_id,
+           app_private.audit_event_detail_of(c.source, c.target_kind, c.row_id) as d
+    from app_private.audit_event_core c
+    left join app_public.user_profile actor on p_sort = 'actor' and actor.id = c.actor_user_id
+    where app_private.require_permission('audit_read')
+      and (p_actor_user_id is null or c.actor_user_id = p_actor_user_id)
+      and (p_target_kind is null or c.target_kind = p_target_kind)
+      and (p_action is null or c.action = p_action)
+      and (p_publish_id is null or c.publish_id = p_publish_id)
+      and (p_from is null or c.occurred_at >= p_from)
+      and (p_to is null or c.occurred_at < p_to)
+      and (p_target_id is null
+        or c.op_target_id::text = p_target_id
+        or (c.source = 'log' and c.target_kind in ('template', 'asset', 'variant', 'publish') and c.entity_id::text = p_target_id)
+        or (c.source = 'log' and c.target_kind in ('user', 'oauth_client', 'identity_provider') and exists (
+          select 1 from app_public.audit_admin_detail ad
+          where ad.audit_id = c.id and p_target_id in (ad.target_user_id, ad.target_client_id, ad.target_provider_id))))
+      and (p_document_id is null
+        or c.document_ref = p_document_id
+        or c.op_target_id in (select v.id from app_public.document_variant v where v.document_id = p_document_id)
+        or c.op_target_id in (select t.id from app_public.document_tree t where t.document_id = p_document_id
+                              union all select t.id from app_public.symbol_tree t where t.document_id = p_document_id)
+        or (c.source = 'log' and c.target_kind in ('template', 'variant') and exists (
+          select 1 from app_public.audit_template_detail d where d.audit_id = c.id and d.document_id = p_document_id
+          union all select 1 from app_public.audit_variant_detail d where d.audit_id = c.id and d.document_id = p_document_id)))
+    order by
+      case when p_sort = 'actor' and not p_desc then actor.name end asc nulls last,
+      case when p_sort = 'actor' and p_desc then actor.name end desc nulls last,
+      case when p_sort = 'target_kind' and not p_desc then c.target_kind end asc,
+      case when p_sort = 'target_kind' and p_desc then c.target_kind end desc,
+      case when p_sort = 'action' and not p_desc then c.action end asc,
+      case when p_sort = 'action' and p_desc then c.action end desc,
+      case when p_desc then c.occurred_at end desc,
+      case when not p_desc then c.occurred_at end asc,
+      case when p_desc then c.id end desc,
+      case when not p_desc then c.id end asc
+  ) x
 $$;
 
-comment on function app_public.audit_events(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz, app_public.audit_event_sort, boolean) is 'The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the event id. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise).';
+comment on function app_public.audit_events(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz, app_public.audit_event_sort, boolean) is 'The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the event id in the same direction. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise).';
 
 -- Function privileges inside a view are checked as the caller.
 grant execute on function app_private.audit_event_action(app_public.audit_action) to ":DB_ROLE_USER";
 grant execute on function app_private.admin_audit_target_kind(app_public.audit_action) to ":DB_ROLE_USER";
 grant execute on function app_private.publish_op_event_action(app_public.publish_op_kind) to ":DB_ROLE_USER";
+grant execute on function app_private.audit_log_target_kind(app_public.audit_entity_type, app_public.audit_action) to ":DB_ROLE_USER";
+grant execute on function app_private.publish_tree_target_kind(app_public.publish_tree_kind) to ":DB_ROLE_USER";
+grant execute on function app_private.audit_event_detail_of(text, app_public.audit_target_kind, uuid) to ":DB_ROLE_USER";
+grant select on app_private.audit_event_core to ":DB_ROLE_USER";
+
 grant execute on function app_public.audit_event_actor(app_public.audit_event) to ":DB_ROLE_USER";
 grant execute on function app_public.audit_event_page_node(app_public.audit_event) to ":DB_ROLE_USER";
 grant execute on function app_public.audit_event_symbol_node(app_public.audit_event) to ":DB_ROLE_USER";

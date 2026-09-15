@@ -22,3 +22,21 @@ comment on type app_public.audit_event_sort is 'Sort field for the audit timelin
 --!include functions/audit-timeline.sql
 
 grant select on app_public.audit_event to ":DB_ROLE_USER";
+
+-- Per-arm orders for the type and action sorts, merged across the timeline's sources.
+create index audit_log_action_idx
+  on app_public.audit_log ((app_private.audit_event_action(action)), created_at, id);
+create index audit_log_target_kind_idx
+  on app_public.audit_log ((app_private.audit_log_target_kind(entity_type, action)), created_at, id);
+create index publish_operation_drafted_action_idx
+  on app_public.publish_operation ((app_private.publish_op_event_action(operation)), created_at, id)
+  where status <> 'failed';
+create index publish_operation_drafted_kind_idx
+  on app_public.publish_operation ((app_private.publish_tree_target_kind(tree)), created_at, id)
+  where status <> 'failed';
+create index publish_operation_applied_action_idx
+  on app_public.publish_operation ((app_private.publish_op_event_action(operation)), applied_at, id)
+  where status = 'applied';
+create index publish_operation_applied_kind_idx
+  on app_public.publish_operation ((app_private.publish_tree_target_kind(tree)), applied_at, id)
+  where status = 'applied';

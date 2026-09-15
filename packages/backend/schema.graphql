@@ -5997,7 +5997,7 @@ type Query implements Node {
   resolveActiveOrDraftVariant(pDocumentId: UUID, pAt: Datetime, pVariantId: UUID): DocumentVariant
 
   """
-  The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the event id. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise).
+  The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the event id in the same direction. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise).
   """
   auditEvents(
     pActorUserId: String

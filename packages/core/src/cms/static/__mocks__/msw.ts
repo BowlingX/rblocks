@@ -5343,7 +5343,7 @@ export type Query = Node & {
   auditAssetEventById?: Maybe<AuditAssetEvent>;
   /** Reads a single `AuditAuthSettingsEvent` using its globally unique `ID`. */
   auditAuthSettingsEventById?: Maybe<AuditAuthSettingsEvent>;
-  /** The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the event id. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise). */
+  /** The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the event id in the same direction. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise). */
   auditEvents?: Maybe<AuditEventConnection>;
   /** Reads a single `AuditIdentityProviderEvent` using its globally unique `ID`. */
   auditIdentityProviderEventById?: Maybe<AuditIdentityProviderEvent>;
