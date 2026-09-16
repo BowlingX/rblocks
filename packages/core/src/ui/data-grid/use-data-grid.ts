@@ -78,6 +78,9 @@ export function useDataGrid<TData extends RowData>(
     defaultExpanded,
     onExpandedChange,
     enableColumnResizing = true,
+    columnSizing,
+    defaultColumnSizing,
+    onColumnSizingChange,
     fluidColumnId,
     onLoadMore,
     hasNextPage = false,
@@ -115,7 +118,12 @@ export function useDataGrid<TData extends RowData>(
       defaultExpanded ?? {},
       onExpandedChange,
     )
-  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({})
+  const [columnSizingState, handleColumnSizingChange] =
+    useControllableTableState<ColumnSizingState>(
+      columnSizing,
+      defaultColumnSizing ?? {},
+      onColumnSizingChange,
+    )
 
   const hasSelectColumn = columns.some(
     (column) => column.id === SELECT_COLUMN_ID,
@@ -135,7 +143,7 @@ export function useDataGrid<TData extends RowData>(
       rowSelection: selectionState,
       sorting: sortingState,
       expanded: expandedState,
-      columnSizing,
+      columnSizing: columnSizingState,
     },
     getRowId,
     enableRowSelection,
@@ -151,7 +159,7 @@ export function useDataGrid<TData extends RowData>(
     onRowSelectionChange: handleSelectionChange,
     onSortingChange: handleSortingChange,
     onExpandedChange: handleExpandedChange,
-    onColumnSizingChange: setColumnSizing,
+    onColumnSizingChange: handleColumnSizingChange,
   })
 
   useEffect(() => {
@@ -200,7 +208,7 @@ export function useDataGrid<TData extends RowData>(
     table,
     rows,
     rowVirtualizer,
-    columnSizeVars: getColumnSizeVars(table, columnSizing, fluidColumnId),
+    columnSizeVars: getColumnSizeVars(table, columnSizingState, fluidColumnId),
     gridTemplate,
     leafColumnIds,
     handleScrollRef,

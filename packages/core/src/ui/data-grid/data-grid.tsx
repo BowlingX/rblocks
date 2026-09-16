@@ -9,6 +9,7 @@ import { scrollFade } from '#ui/shared/scroll-fade.js'
 
 import type { DataGridColumn } from './data-grid-columns.js'
 import type {
+  ColumnSizingState,
   ExpandedState,
   RowData,
   RowSelectionState,
@@ -68,6 +69,12 @@ export interface DataGridProps<TData extends RowData> {
   onExpandedChange?: (expanded: ExpandedState) => void
   /** Allows columns to be resized by dragging their right edge. On by default. */
   enableColumnResizing?: boolean
+  /** Controlled column widths keyed by column id. When provided, sizing is controlled. */
+  columnSizing?: ColumnSizingState
+  /** Initial column widths for uncontrolled usage. Ignored when `columnSizing` is set. */
+  defaultColumnSizing?: ColumnSizingState
+  /** Called with the next resolved widths after a drag, keyboard step or auto-fit. */
+  onColumnSizingChange?: (sizing: ColumnSizingState) => void
   /** Column that absorbs the remaining width, never narrower than its `minSize`. Replaces the trailing filler track until the column is resized or auto-fitted, which fixes its width. */
   fluidColumnId?: string
   /** Called when the user scrolls within `loadMoreThreshold` rows of the end, while `hasNextPage` is true and `isLoadingMore` is false. Should be referentially stable. */

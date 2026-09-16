@@ -10,6 +10,10 @@ import type { AssetGalleryItemFragment as AssetGalleryItemData } from '#gql/grap
 import { useFragment } from '#gql/fragment-masking.js'
 import { DataGrid, type RowAction } from '#ui/data-grid'
 import { formatBytes } from '#ui/format-bytes'
+import {
+  DATE_COMPACT_FORMAT,
+  DATETIME_DISPLAY_FORMAT,
+} from '#utils/format-datetime.js'
 
 import { AssetGalleryAssetFragment } from '../operations.js'
 import { AssetGridActionsContext } from './asset-grid-actions.js'
@@ -56,7 +60,9 @@ export function CreatedCell({ item }: AssetCellProps) {
   const asset = useFragment(AssetGalleryAssetFragment, item.asset)
   if (!asset) return null
   return (
-    <span>{intl.formatDate(asset.createdAt, { dateStyle: 'medium' })}</span>
+    <span title={intl.formatDate(asset.createdAt, DATETIME_DISPLAY_FORMAT)}>
+      {intl.formatDate(asset.createdAt, DATE_COMPACT_FORMAT)}
+    </span>
   )
 }
 

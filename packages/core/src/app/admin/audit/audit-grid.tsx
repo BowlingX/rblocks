@@ -20,7 +20,7 @@ import { truncate } from '#ui/shared/truncate.js'
 import { Text } from '#ui/text'
 
 import layout from '../admin-layout.module.css'
-import { DateTimeCell } from '../date-cell.js'
+import { createDateColumn } from '../date-column.js'
 import {
   actionMessages,
   actionVariant,
@@ -167,18 +167,16 @@ export function AuditGrid({
   const columns = useMemo(
     () =>
       createDataGridColumns<AuditEventRowFragment>([
-        {
+        createDateColumn<AuditEventRowFragment>({
           id: 'occurred_at',
           accessorFn: (event) => event.occurredAt,
           sortDescFirst: true,
           header: intl.formatMessage(messages.colWhen),
-          size: 170,
-          cell: DateTimeCell,
-        },
+          withTime: true,
+        }),
         createUserColumn<AuditEventRowFragment>({
           id: 'actor',
           header: intl.formatMessage(messages.colActor),
-          size: 200,
           user: (event) => event.actor ?? null,
           fallbackLabel: () => intl.formatMessage(messages.system),
           accessorFn: (event) => event.actor?.name,

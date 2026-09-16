@@ -181,7 +181,7 @@ export function AssetGrid({
           accessorFn: manualSortAccessor,
           sortDescFirst: false,
           header: intl.formatMessage(messages.colName),
-          size: 220,
+          minSize: 180,
           cell: NameCell,
         },
         {
@@ -205,7 +205,7 @@ export function AssetGrid({
           accessorFn: manualSortAccessor,
           sortDescFirst: true,
           header: intl.formatMessage(messages.colCreated),
-          size: 140,
+          size: 110,
           cell: CreatedCell,
         },
         ...(showActions ? [createCustomActionsColumn(ActionsCell)] : []),
@@ -283,6 +283,7 @@ export function AssetGrid({
         data={data}
         getRowId={gridRowId}
         {...selectionProps}
+        fluidColumnId="name"
         manualSorting
         sorting={sorting}
         onSortingChange={handleSortingChange}

@@ -92,7 +92,7 @@ export function ProvidersGrid({
         {
           accessorKey: 'issuer',
           header: intl.formatMessage(messages.colIssuer),
-          size: 220,
+          minSize: 180,
         },
         {
           id: 'enabled',
@@ -149,6 +149,7 @@ export function ProvidersGrid({
         columns={columns}
         data={providers as IdentityProviderRowFragment[]}
         getRowId={rowId}
+        fluidColumnId="issuer"
         isLoading={loading}
         emptyState={
           <EmptyState

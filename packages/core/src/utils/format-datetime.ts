@@ -42,6 +42,15 @@ export const DATETIME_DISPLAY_FORMAT = {
   timeStyle: 'short',
 } as const
 
+/** Compact date for grid cells, e.g. 9/15/26; pair with a full-format title. */
+export const DATE_COMPACT_FORMAT = { dateStyle: 'short' } as const
+
+/** Compact datetime for grid cells, e.g. 9/15/26, 12:48 PM; pair with a full-format title. */
+export const DATETIME_COMPACT_FORMAT = {
+  dateStyle: 'short',
+  timeStyle: 'short',
+} as const
+
 /** ISO 8601 → `<input type="datetime-local">` value (local time). */
 export function isoToDateTimeLocalInput(iso: string | null | undefined) {
   const d = safeParseISO(iso)

@@ -1,10 +1,21 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 
-import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
-import type { RowSelectionState, SortingState } from './index.js'
+import type {
+  ColumnSizingState,
+  RowSelectionState,
+  SortingState,
+} from './index.js'
 
 import { createDataGridColumns } from './data-grid-columns.js'
 import { ExpandToggle } from './expand-toggle.js'
@@ -523,6 +534,100 @@ export const Resizing = meta.story({
 
     await waitFor(() =>
       expect(headerCell.getBoundingClientRect().width).toBeLessThan(startWidth),
+    )
+  },
+})
+
+const onColumnSizingChange = fn()
+
+/**
+ * Controlled column widths: the grid reports every drag, keyboard step and
+ * auto-fit through `onColumnSizingChange`, so consumers can persist them.
+ */
+export const ControlledSizing = meta.story({
+  render: function Render() {
+    const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({
+      email: 160,
+    })
+    const handleChange = useCallback((sizing: ColumnSizingState) => {
+      onColumnSizingChange(sizing)
+      setColumnSizing(sizing)
+    }, [])
+    return (
+      <GridFrame>
+        <DataGrid.Root<DemoRow>
+          aria-label="People"
+          columns={columns}
+          data={makeRows(50)}
+          getRowId={getRowId}
+          columnSizing={columnSizing}
+          onColumnSizingChange={handleChange}
+        />
+      </GridFrame>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    onColumnSizingChange.mockClear()
+    const canvas = within(canvasElement)
+    const emailButton = await canvas.findByRole('button', { name: /email/iu })
+    const headerCell = emailButton.closest('th') as HTMLElement
+    expect(headerCell.getBoundingClientRect().width).toBe(160)
+
+    const handle = within(headerCell).getByRole('button', {
+      name: /resize column/iu,
+    })
+    handle.focus()
+    await userEvent.keyboard('{ArrowRight}')
+
+    await waitFor(() =>
+      expect(onColumnSizingChange).toHaveBeenLastCalledWith({ email: 168 }),
+    )
+    expect(headerCell.getBoundingClientRect().width).toBe(168)
+  },
+})
+
+const fluidColumns = createDataGridColumns<DemoRow>([
+  { accessorKey: 'name', header: 'Name', size: 140 },
+  { accessorKey: 'email', header: 'Email', minSize: 120 },
+  { accessorKey: 'role', header: 'Role', size: 100 },
+])
+
+/**
+ * One column absorbs the leftover width. Dragging its handle starts from the
+ * rendered width rather than the declared size, so nothing jumps.
+ */
+export const FluidColumn = meta.story({
+  render: () => (
+    <GridFrame>
+      <DataGrid.Root<DemoRow>
+        aria-label="People"
+        columns={fluidColumns}
+        data={makeRows(20)}
+        getRowId={getRowId}
+        fluidColumnId="email"
+      />
+    </GridFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const emailButton = await canvas.findByRole('button', { name: /email/iu })
+    const headerCell = emailButton.closest('th') as HTMLElement
+    const startWidth = headerCell.getBoundingClientRect().width
+    expect(startWidth).toBeGreaterThan(200)
+
+    const handle = within(headerCell).getByRole('button', {
+      name: /resize column/iu,
+    })
+    const startX = handle.getBoundingClientRect().left
+    fireEvent.mouseDown(handle, { clientX: startX })
+    fireEvent.mouseMove(document, { clientX: startX + 40 })
+    fireEvent.mouseUp(document, { clientX: startX + 40 })
+
+    await waitFor(() =>
+      expect(headerCell.getBoundingClientRect().width).toBeCloseTo(
+        startWidth + 40,
+        0,
+      ),
     )
   },
 })

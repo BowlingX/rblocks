@@ -10,7 +10,7 @@
 
 @layer blocks.modifiers {
   .window {
-    width: min(46rem, 92vw);
+    width: min(64rem, 92vw);
   }
 
   .grid {

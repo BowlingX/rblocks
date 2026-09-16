@@ -26,7 +26,7 @@ import {
 
 import layout from '../admin-layout.module.css'
 import { BadgeList } from '../badge-list.js'
-import { DateCell } from '../date-cell.js'
+import { createDateColumn } from '../date-column.js'
 import {
   isPendingInvite,
   roleMessages,
@@ -186,7 +186,7 @@ export function UsersGrid({
         createUserColumn<ManagedUserRowFragment>({
           id: 'name',
           header: intl.formatMessage(messages.colUser),
-          size: 280,
+          minSize: 200,
           user: (user) => user,
           secondary: (user) => user.email,
           accessorFn: (user) => user.name,
@@ -212,22 +212,18 @@ export function UsersGrid({
           size: 180,
           cell: ProvidersCell,
         },
-        {
+        createDateColumn<ManagedUserRowFragment>({
           id: 'last_seen_at',
           accessorFn: (user) => user.lastSeenAt,
           sortDescFirst: true,
           header: intl.formatMessage(messages.colLastSeen),
-          size: 140,
-          cell: DateCell,
-        },
-        {
+        }),
+        createDateColumn<ManagedUserRowFragment>({
           id: 'created_at',
           accessorFn: (user) => user.createdAt,
           sortDescFirst: true,
           header: intl.formatMessage(messages.colCreated),
-          size: 140,
-          cell: DateCell,
-        },
+        }),
         createActionsColumn<ManagedUserRowFragment>((user) =>
           rowActions(user, user.rowId === currentUserId, handlers, intl),
         ),
@@ -242,6 +238,7 @@ export function UsersGrid({
         columns={columns}
         data={users as ManagedUserRowFragment[]}
         getRowId={rowId}
+        fluidColumnId="name"
         manualSorting
         sorting={sorting}
         onSortingChange={onSortingChange}
