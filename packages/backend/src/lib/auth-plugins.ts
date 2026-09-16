@@ -33,6 +33,7 @@ import {
 import { reauthenticate } from './reauthenticate.js'
 import { setPassword } from './set-password.js'
 import { createSsoPlugin } from './sso/plugin.js'
+import { invitePasskeyRegistration } from './users/invite-passkey.js'
 
 function canManageUsers(role: unknown) {
   return appPermissionsForRole(
@@ -81,6 +82,7 @@ export function createAuthPlugins(
     passkey({
       rpID: config.PASSKEY_RP_ID,
       origin: (config.PASSKEY_ORIGINS as string[] | undefined) ?? null,
+      registration: invitePasskeyRegistration,
     }),
     adminPlugin({
       ac,

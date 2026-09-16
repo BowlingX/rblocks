@@ -24,6 +24,9 @@ const authErrorMessages: Record<string, MessageDescriptor> = defineMessages({
   SESSION_NOT_FRESH: {
     defaultMessage: 'Please confirm it’s you to continue.',
   },
+  PASSKEY_NOT_FOUND: {
+    defaultMessage: 'This passkey isn’t registered for any account.',
+  },
   PASSKEY_SIGN_IN_DISABLED: {
     defaultMessage: 'Passkey sign-in is switched off.',
   },

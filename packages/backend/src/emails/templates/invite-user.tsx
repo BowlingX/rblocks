@@ -10,7 +10,6 @@ export function InviteUser({
   userName,
   appName,
   url,
-  mode,
   expiresInDays,
 }: InviteUserProps) {
   const intl = useIntl()
@@ -23,11 +22,9 @@ export function InviteUser({
       preview={heading}
       heading={heading}
       userName={userName}
-      buttonLabel={
-        mode === 'password'
-          ? intl.formatMessage({ defaultMessage: 'Set up your account' })
-          : intl.formatMessage({ defaultMessage: 'Sign in' })
-      }
+      buttonLabel={intl.formatMessage({
+        defaultMessage: 'Set up your account',
+      })}
       url={url}
       footerText={intl.formatMessage({
         defaultMessage:
@@ -35,18 +32,13 @@ export function InviteUser({
       })}
     >
       <Text style={styles.text}>
-        {mode === 'password'
-          ? intl.formatMessage(
-              {
-                defaultMessage:
-                  'An administrator created an account for you. Click the button below to choose a password. This link expires in {days, plural, one {# day} other {# days}}.',
-              },
-              { days: expiresInDays },
-            )
-          : intl.formatMessage({
-              defaultMessage:
-                'An administrator created an account for you. Sign in with your organisation account to get started.',
-            })}
+        {intl.formatMessage(
+          {
+            defaultMessage:
+              'An administrator created an account for you. Click the button below to choose how you sign in. This link expires in {days, plural, one {# day} other {# days}}.',
+          },
+          { days: expiresInDays },
+        )}
       </Text>
     </EmailShell>
   )

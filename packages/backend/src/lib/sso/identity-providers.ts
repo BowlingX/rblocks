@@ -5,12 +5,14 @@ import { randomUUID } from 'node:crypto'
 import type { RoleMapping } from './config.js'
 import type { IdentityProviderSpec } from './schema.js'
 
+import { withActor } from '../pg-actor.js'
 import { buildOidcConfig, clientOidcSettings } from './oidc-config.js'
 
 type OidcConfig = Record<string, unknown>
 
 /** The stored row, whose `cfg` still holds the client secret. */
 export interface ProviderRow {
+  id: string
   providerId: string
   displayName: string
   issuer: string
@@ -37,7 +39,7 @@ const ON_CONFLICT_REPLACE = `do update set
        enabled = excluded.enabled,
        "updatedAt" = now()`
 
-const PROVIDER_COLUMNS = `"providerId", "displayName", issuer, enabled,
+const PROVIDER_COLUMNS = `id, "providerId", "displayName", issuer, enabled,
     "allowedDomains", "roleMapping", "oidcConfig"::jsonb as cfg`
 
 /** Everything but the client secret, which is never handed back out. */
@@ -74,7 +76,7 @@ export async function readProviderRow(pool: Pool, providerId: string) {
   return rows[0] ?? null
 }
 
-/** Mirrors `app_private.upsert_identity_provider`: an unchanged issuer keeps its discovered endpoints, an omitted secret the stored one. */
+/** An unchanged issuer keeps its discovered endpoints, an omitted secret the stored one. */
 async function providerConfig(
   input: IdentityProviderSpec,
   stored: OidcConfig | null,
@@ -90,38 +92,45 @@ async function providerConfig(
 }
 
 /**
- * Writes the row the editor writes through `app_private.upsert_identity_provider`,
- * which asserts a session permission the CLI has no session for. The lockout guard
- * and the audit trigger on the table apply either way.
+ * The one write path for providers: the editor, the CLI and the fixtures. `actorUserId` is
+ * whom the audit trigger records; null for the ops CLI, which has no account.
  */
 export async function upsertIdentityProvider(
   pool: Pool,
   input: IdentityProviderSpec,
   stored: ProviderRow | null,
-  { replace = true } = {},
+  {
+    replace = true,
+    actorUserId = null,
+  }: { replace?: boolean; actorUserId?: string | null } = {},
 ) {
   const domains = input.allowedDomains ?? []
-  const { rows } = await pool.query<ProviderRow & { created: boolean }>(
-    `insert into app_auth."ssoProvider"
-       (id, "providerId", "displayName", issuer, domain, "oidcConfig", "allowedDomains", "roleMapping", enabled)
-     values ($9, $1, $2, $3, $4, $5, to_jsonb($6::text[]), $7, $8)
-     on conflict ("providerId") ${replace ? ON_CONFLICT_REPLACE : 'do nothing'}
-     returning (xmax = 0) as created, ${PROVIDER_COLUMNS}`,
-    [
-      input.providerId,
-      input.displayName,
-      input.issuer,
-      domains[0] ?? URL.parse(input.issuer)?.hostname ?? input.providerId,
-      await providerConfig(input, stored?.cfg ?? null),
-      domains,
-      input.roleMapping ? JSON.stringify(input.roleMapping) : null,
-      input.enabled ?? true,
-      randomUUID(),
-    ],
+  const config = await providerConfig(input, stored?.cfg ?? null)
+  const { rows } = await withActor(pool, actorUserId, (client) =>
+    client.query<ProviderRow & { created: boolean }>(
+      `insert into app_auth."ssoProvider"
+         (id, "providerId", "displayName", issuer, domain, "oidcConfig", "allowedDomains", "roleMapping", enabled, "createdBy")
+       values ($9, $1, $2, $3, $4, $5, to_jsonb($6::text[]), $7, $8, $10)
+       on conflict ("providerId") ${replace ? ON_CONFLICT_REPLACE : 'do nothing'}
+       returning (xmax = 0) as created, ${PROVIDER_COLUMNS}`,
+      [
+        input.providerId,
+        input.displayName,
+        input.issuer,
+        domains[0] ?? URL.parse(input.issuer)?.hostname ?? input.providerId,
+        config,
+        domains,
+        input.roleMapping ? JSON.stringify(input.roleMapping) : null,
+        input.enabled ?? true,
+        randomUUID(),
+        actorUserId,
+      ],
+    ),
   )
   const row = rows[0]
-  // Null only when a concurrent write won the id and `replace` refused to overwrite it.
+  // Null only when the id is taken and `replace` refused to overwrite it.
   return {
+    id: row?.id,
     provider: row ? toProvider(row) : null,
     created: row?.created ?? false,
   }

@@ -2,6 +2,7 @@
 
 import { type ReactNode, useCallback } from 'react'
 
+import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
@@ -41,8 +42,6 @@ function ProviderButton({ provider, disabled, onSignIn }: ProviderButtonProps) {
 export interface ProviderSignInButtonsProps {
   providers: readonly PublicProvider[]
   disabled?: boolean
-  /** Short line above the buttons, e.g. "or continue with" */
-  label?: ReactNode
   onSignIn: (providerId: string) => void
 }
 
@@ -50,20 +49,10 @@ export interface ProviderSignInButtonsProps {
 export function ProviderSignInButtons({
   providers,
   disabled = false,
-  label,
   onSignIn,
 }: ProviderSignInButtonsProps) {
   return (
     <div className={styles['providerList']}>
-      {label ? (
-        <Text
-          variant="secondary"
-          size="sm"
-          className={styles['providersLabel']}
-        >
-          {label}
-        </Text>
-      ) : null}
       {providers.map((provider) => (
         <ProviderButton
           key={provider.providerId}
@@ -72,6 +61,57 @@ export function ProviderSignInButtons({
           onSignIn={onSignIn}
         />
       ))}
+    </div>
+  )
+}
+
+export interface ProviderSignInProps {
+  /** Enabled identity providers, rendered as "Continue with …" buttons */
+  providers?: readonly PublicProvider[]
+  onProviderSignIn?: (providerId: string) => void
+}
+
+export interface ProviderSignInSectionProps extends ProviderSignInProps {
+  submitting: boolean
+  /** Separates the actions from a form above them */
+  labelled?: boolean
+  /** Further sign-in actions listed above the providers, e.g. setting up a passkey */
+  children?: ReactNode
+}
+
+/** Sign-in actions inside an auth card; renders nothing without providers or other actions. */
+export function ProviderSignIn({
+  providers,
+  onProviderSignIn,
+  submitting,
+  labelled = false,
+  children,
+}: ProviderSignInSectionProps) {
+  const intl = useIntl()
+  const providerButtons =
+    onProviderSignIn && providers?.length ? (
+      <ProviderSignInButtons
+        providers={providers}
+        disabled={submitting}
+        onSignIn={onProviderSignIn}
+      />
+    ) : null
+  if (!providerButtons && !children) return null
+  return (
+    <div
+      className={cx(styles['providerList'], labelled && styles['providers'])}
+    >
+      {labelled ? (
+        <Text
+          variant="secondary"
+          size="sm"
+          className={styles['providersLabel']}
+        >
+          {intl.formatMessage(messages.or)}
+        </Text>
+      ) : null}
+      {children}
+      {providerButtons}
     </div>
   )
 }

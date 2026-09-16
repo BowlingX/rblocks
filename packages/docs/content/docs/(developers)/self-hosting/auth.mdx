@@ -22,7 +22,7 @@ Row actions cover changing the role, banning, ending all sessions, resending or 
 
 ### Invitations
 
-An invitation creates the account without a password and emails a link. With password sign-in enabled the link opens a **Set your password** screen; with password sign-in switched off it points at the login page, where the person continues with an identity provider. The invited email must match what the provider reports, and the provider has to mark it as verified.
+An invitation creates the account without a password and emails a link. The link opens a setup screen that offers whatever login settings allow: choosing a password, setting up a passkey, or continuing with an identity provider. For a provider, the invited email must match what the provider reports, and the provider has to mark it as verified. The first of these that succeeds spends the invitation, so the link cannot be used again.
 
 ## Identity providers
 
@@ -39,7 +39,7 @@ With the default compose stack that is `http://localhost:9005/api/auth/sso/callb
 Provider sign-in never creates accounts. The identity is matched against existing users by the linked account and then by email; anyone else is refused with `NO_MATCHING_ACCOUNT`. Two optional settings narrow this further:
 
 - **Allowed email domains** refuses identities whose email domain is not listed.
-- **Role mapping** reads a claim of the ID token (for example `groups`) and maps its values to roles; the highest matching role wins and the optional default applies when nothing matches. Accounts keep their role when no mapping is configured. The last active admin is never demoted by a mapping.
+- **Role mapping** reads a claim of the ID token (for example `groups`) and maps its values to roles; the highest matching role wins and the optional default applies when nothing matches. Accounts keep their role when no mapping is configured. The last active admin is never demoted by a mapping. The mapped role is saved to the account on every provider sign-in, so a password sign-in afterwards keeps it until the next provider sign-in or an admin changes it.
 
 The same registrations can be made from the shell with [`rblocks identity-provider`](/self-hosting/cli#rblocks-identity-provider), which is how a deployment configures SSO before anyone signs in:
 

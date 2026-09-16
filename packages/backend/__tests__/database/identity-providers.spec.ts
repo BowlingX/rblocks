@@ -1,63 +1,11 @@
 import { describe, expect, test } from 'vitest'
 
-import {
-  asOwner,
-  becomeAdmin,
-  seedProvider,
-  seedUser,
-} from '../helpers/admin.js'
+import { becomeAdmin, seedProvider, seedUser } from '../helpers/admin.js'
 import {
   becomeAnonymous,
   becomeUser,
   withRootDb,
 } from '../helpers/pg-session.js'
-
-const CONFIG = {
-  issuer: 'https://login.example.com',
-  clientId: 'cms',
-  clientSecret: 'hunter2',
-  pkce: true,
-  scopes: ['openid', 'email', 'profile'],
-  discoveryEndpoint:
-    'https://login.example.com/.well-known/openid-configuration',
-}
-
-function upsert(
-  client: import('pg').PoolClient,
-  config: Record<string, unknown>,
-  overrides: { enabled?: boolean; domains?: string[] } = {},
-) {
-  return client.query<{
-    provider_id: string
-    client_id: string
-    has_client_secret: boolean
-    scopes: string[]
-    pkce: boolean
-    enabled: boolean
-    allowed_domains: string[]
-  }>(
-    `select * from app_private.upsert_identity_provider('p1', 'login', 'Login', $1, $2::jsonb, $3, null, $4)`,
-    [
-      CONFIG.issuer,
-      JSON.stringify(config),
-      overrides.domains ?? ['example.com'],
-      overrides.enabled ?? true,
-    ],
-  )
-}
-
-async function storedSecret(client: import('pg').PoolClient) {
-  return asOwner(
-    client,
-    async () => {
-      const { rows } = await client.query<{ secret: string | null }>(
-        `select ("oidcConfig"::jsonb)->>'clientSecret' as secret from app_auth."ssoProvider" where id = 'p1'`,
-      )
-      return rows[0]?.secret ?? null
-    },
-    () => becomeAdmin(client),
-  )
-}
 
 describe('identity_provider', () => {
   test('is hidden without user_manage', () =>
@@ -70,13 +18,19 @@ describe('identity_provider', () => {
 
   test('exposes the client id but never the secret', () =>
     withRootDb(async (client) => {
+      await seedProvider(client, 'login', {
+        secret: 'hunter2',
+        allowedDomains: ['example.com'],
+      })
       await becomeAdmin(client)
-      const { rows } = await upsert(client, CONFIG)
+      const { rows } = await client.query(
+        `select * from app_public.identity_provider where provider_id = 'login'`,
+      )
       expect(rows[0]).toMatchObject({
         provider_id: 'login',
-        client_id: 'cms',
+        client_id: 'login-client',
         has_client_secret: true,
-        scopes: ['openid', 'email', 'profile'],
+        scopes: ['openid', 'email'],
         pkce: true,
         allowed_domains: ['example.com'],
       })
@@ -89,19 +43,6 @@ describe('identity_provider', () => {
       expect(columns.rows.map((row) => row.column_name)).not.toContain(
         'oidc_config',
       )
-    }))
-
-  test('an update without a secret keeps the stored one', () =>
-    withRootDb(async (client) => {
-      await becomeAdmin(client)
-      await upsert(client, CONFIG)
-
-      const { clientSecret, ...withoutSecret } = CONFIG
-      await upsert(client, { ...withoutSecret, clientId: 'cms-2' })
-      expect(await storedSecret(client)).toBe(clientSecret)
-
-      await upsert(client, { ...CONFIG, clientSecret: 'rotated' })
-      expect(await storedSecret(client)).toBe('rotated')
     }))
 
   test('public list shows enabled providers to anonymous callers', () =>

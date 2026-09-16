@@ -32,6 +32,12 @@ export async function requestSsoStartUrl(
   return error || !data?.url ? null : data.url
 }
 
+interface ProviderSignInOptions {
+  successAction?: string
+  /** Where the provider sends the browser back to; defaults to the current page */
+  returnTo?: string
+}
+
 /**
  * Starts the redirect dance with an identity provider. Resolves false when
  * the server refuses; otherwise the browser leaves the page.
@@ -39,13 +45,15 @@ export async function requestSsoStartUrl(
 export async function startProviderSignIn(
   authClient: SsoClient,
   providerId: string,
-  successAction?: string,
+  {
+    successAction,
+    returnTo = window.location.href,
+  }: ProviderSignInOptions = {},
 ) {
-  const here = window.location.href
   const url = await requestSsoStartUrl(authClient, {
     providerId,
-    callbackURL: withAction(here, successAction),
-    errorCallbackURL: withAction(here, successAction ?? SSO_ERROR),
+    callbackURL: withAction(returnTo, successAction),
+    errorCallbackURL: withAction(returnTo, successAction ?? SSO_ERROR),
   })
   if (!url) return false
   window.location.assign(url)

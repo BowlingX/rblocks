@@ -1,3 +1,4 @@
+import { AUTH_ACTION_PARAM, INVITE } from '@rblocks/core/auth-actions'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
 import { updateAuthSettings } from '#lib/auth-settings.js'
@@ -6,6 +7,7 @@ import {
   createTestUser,
   getAuthPool,
   getTestApp,
+  getTestAuth,
   setup,
   setUserRole,
   uniqueId,
@@ -82,6 +84,26 @@ describe('password sign-in switched off', () => {
       redirectTo: 'http://localhost:3000',
     })
     expect(reset.status).toBe(403)
+  })
+
+  test('an invitation link still reaches the invite screen with its token', async () => {
+    const token = uniqueId('invite')
+    const { internalAdapter } = await getTestAuth().$context
+    await internalAdapter.createVerificationValue({
+      identifier: `reset-password:${token}`,
+      value: uniqueId('invitee'),
+      expiresAt: new Date(Date.now() + 3_600_000),
+    })
+    const callbackURL = encodeURIComponent(
+      `http://localhost:3000/rblocks/editor?${AUTH_ACTION_PARAM}=${INVITE}`,
+    )
+    const response = await getTestApp().request(
+      `/api/auth/reset-password/${token}?callbackURL=${callbackURL}`,
+    )
+    expect(response.status).toBe(302)
+    const location = new URL(response.headers.get('location')!)
+    expect(location.searchParams.get(AUTH_ACTION_PARAM)).toBe(INVITE)
+    expect(location.searchParams.get('token')).toBe(token)
   })
 
   test('still answers session and provider requests', async () => {

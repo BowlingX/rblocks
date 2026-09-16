@@ -5,6 +5,7 @@ import type { Pool } from 'pg'
 import { BASE_ERROR_CODES } from '@better-auth/core/error'
 import {
   AUTH_ACTION_PARAM,
+  INVITE,
   SSO_ERROR,
   SsoSignInError,
 } from '@rblocks/core/auth-actions'
@@ -31,10 +32,14 @@ const PASSWORD_PATHS = new Set([
   SET_PASSWORD_PATH,
 ])
 
-/** Registration and authentication; listing and deleting passkeys stay available. */
-const PASSKEY_PATHS = new Set([
+const PASSKEY_REGISTRATION_PATHS = new Set([
   '/passkey/generate-register-options',
   '/passkey/verify-registration',
+])
+
+/** Registration and authentication; listing and deleting passkeys stay available. */
+const PASSKEY_PATHS = new Set([
+  ...PASSKEY_REGISTRATION_PATHS,
   '/passkey/generate-authenticate-options',
   '/passkey/verify-authentication',
 ])
@@ -67,6 +72,12 @@ const SSO_PATH_PREFIX = '/sso/'
 const SSO_PUBLIC_PATH_PREFIX = '/sso/callback/'
 const ADMIN_PATH_PREFIX = '/admin/'
 
+function isInvitation(callbackURL: unknown) {
+  if (typeof callbackURL !== 'string') return false
+  const target = URL.parse(callbackURL, config.APP_URL)
+  return target?.searchParams.get(AUTH_ACTION_PARAM) === INVITE
+}
+
 /** A mailed reset link lands on the login page with the reason instead of a JSON error. */
 function passwordSignInDisabledRedirect() {
   const target = new URL(config.APP_URL)
@@ -75,10 +86,18 @@ function passwordSignInDisabledRedirect() {
   return new APIError('FOUND', undefined, { Location: target.toString() })
 }
 
-async function assertPasswordSignInEnabled(pool: Pool, path: string) {
+async function assertPasswordSignInEnabled(
+  pool: Pool,
+  path: string,
+  callbackURL: unknown,
+) {
   const { passwordSignInEnabled } = await readAuthSettings(pool)
   if (passwordSignInEnabled) return
-  if (path === RESET_LINK_PATH) throw passwordSignInDisabledRedirect()
+  // An invitation link also offers passkeys and providers, so it still reaches the invite screen.
+  if (path === RESET_LINK_PATH) {
+    if (isInvitation(callbackURL)) return
+    throw passwordSignInDisabledRedirect()
+  }
   throw new APIError('FORBIDDEN', {
     code: PASSWORD_SIGN_IN_DISABLED,
     message:
@@ -108,9 +127,22 @@ async function assertFreshWhenPasswordless(ctx: GenericEndpointContext) {
     session.user.id,
   )
   if (credential?.password) return
+  assertSessionFresh(ctx, session.session)
+}
+
+/** Passkey registration also accepts an invitation instead of a session, so a signed-in caller keeps needing a fresh one. */
+async function assertFreshWhenSignedIn(ctx: GenericEndpointContext) {
+  const session = await getSessionFromCtx(ctx)
+  if (session?.session) assertSessionFresh(ctx, session.session)
+}
+
+function assertSessionFresh(
+  ctx: GenericEndpointContext,
+  session: { createdAt: Date | string },
+) {
   const { freshAge } = ctx.context.sessionConfig
   if (freshAge === 0) return
-  const createdAt = new Date(session.session.createdAt).getTime()
+  const createdAt = new Date(session.createdAt).getTime()
   if (Date.now() - createdAt >= freshAge * 1000) {
     throw APIError.from('FORBIDDEN', BASE_ERROR_CODES.SESSION_NOT_FRESH)
   }
@@ -155,8 +187,11 @@ function isHiddenRoute(path: string, overHttp: boolean) {
 export function createBeforeHook(pool: Pool) {
   return createAuthMiddleware(async (ctx) => {
     const path = ctx.path
-    if (PASSWORD_PATHS.has(path)) await assertPasswordSignInEnabled(pool, path)
+    if (PASSWORD_PATHS.has(path)) {
+      await assertPasswordSignInEnabled(pool, path, ctx.query?.['callbackURL'])
+    }
     if (PASSKEY_PATHS.has(path)) await assertPasskeySignInEnabled(pool)
+    if (PASSKEY_REGISTRATION_PATHS.has(path)) await assertFreshWhenSignedIn(ctx)
     if (path === SSO_SIGN_IN_PATH) await assertSsoSignInAllowed(pool, ctx.body)
     if (managesTwoFactor(path)) await assertFreshWhenPasswordless(ctx)
     if (isHiddenRoute(path, Boolean(ctx.request))) {
@@ -178,7 +213,23 @@ async function assertSameUser(ctx: GenericEndpointContext, userId: string) {
   })
 }
 
-export function createDatabaseHooks(): BetterAuthOptions['databaseHooks'] {
+async function afterAccountCreated(
+  pool: Pool,
+  account: { providerId: string; userId: string },
+  ctx: GenericEndpointContext | null,
+) {
+  await pool.query('select app_private.consume_invite_tokens($1)', [
+    account.userId,
+  ])
+  if (account.providerId !== CREDENTIAL_PROVIDER || !ctx) return
+  await ctx.context.internalAdapter.updateUser(account.userId, {
+    emailVerified: true,
+  })
+}
+
+export function createDatabaseHooks(
+  pool: Pool,
+): BetterAuthOptions['databaseHooks'] {
   return {
     session: {
       create: {
@@ -194,12 +245,7 @@ export function createDatabaseHooks(): BetterAuthOptions['databaseHooks'] {
           if (account.providerId === CREDENTIAL_PROVIDER || !ctx) return
           await assertSameUser(ctx, account.userId)
         },
-        after: async (account, ctx) => {
-          if (account.providerId !== CREDENTIAL_PROVIDER || !ctx) return
-          await ctx.context.internalAdapter.updateUser(account.userId, {
-            emailVerified: true,
-          })
-        },
+        after: (account, ctx) => afterAccountCreated(pool, account, ctx),
       },
     },
   }

@@ -10,11 +10,6 @@ import { messages } from './copy-button.lang.js'
 
 const COPIED_MS = 1500
 
-/**
- * Click handler that writes `value` to the clipboard and reports failure as a
- * toast. A function value is resolved on click. `copied` stays true briefly so
- * callers can confirm inline.
- */
 export function useCopyToClipboard(value: string | (() => string)) {
   const intl = useIntl()
   const toast = useOptionalToast()

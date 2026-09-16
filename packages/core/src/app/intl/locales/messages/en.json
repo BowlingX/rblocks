@@ -395,6 +395,12 @@
       "value": "Access revoked"
     }
   ],
+  "1ShCG3": [
+    {
+      "type": 0,
+      "value": "Welcome! Choose how you want to sign in to finish setting up your account."
+    }
+  ],
   "1Sy3OT": [
     {
       "type": 0,
@@ -1617,6 +1623,12 @@
       "value": "Queued"
     }
   ],
+  "Cv8/kZ": [
+    {
+      "type": 0,
+      "value": "Sets the role from an ID token claim on every sign-in through this provider. Best used as the only sign-in method."
+    }
+  ],
   "CxfKLC": [
     {
       "type": 0,
@@ -2139,12 +2151,6 @@
       "value": "Change its properties to try again, or select it to copy the error details."
     }
   ],
-  "J8de3O": [
-    {
-      "type": 0,
-      "value": "Welcome! Choose a password to finish setting up your account."
-    }
-  ],
   "J9E+D7": [
     {
       "type": 0,
@@ -2525,6 +2531,12 @@
       "value": "Publish applied"
     }
   ],
+  "MiPycr": [
+    {
+      "type": 0,
+      "value": "This passkey isn’t registered for any account."
+    }
+  ],
   "MqPUO/": [
     {
       "type": 0,
@@ -2625,6 +2637,12 @@
     {
       "type": 0,
       "value": "Registered by"
+    }
+  ],
+  "Ntjkqd": [
+    {
+      "type": 0,
+      "value": "or"
     }
   ],
   "NyGy9P": [
@@ -2731,6 +2749,20 @@
     {
       "type": 0,
       "value": "Authorizing…"
+    }
+  ],
+  "PAMzPO": [
+    {
+      "type": 0,
+      "value": "You are signed in as "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    },
+    {
+      "type": 0,
+      "value": ". Sign out to accept this invitation."
     }
   ],
   "PCSt5T": [
@@ -2947,12 +2979,6 @@
       "value": "Drag node"
     }
   ],
-  "RFgPQT": [
-    {
-      "type": 0,
-      "value": "or continue with"
-    }
-  ],
   "RKRuF7": [
     {
       "type": 0,
@@ -3017,6 +3043,12 @@
       "value": "Updated metadata"
     }
   ],
+  "S3Jskc": [
+    {
+      "type": 0,
+      "value": "Set up a passkey"
+    }
+  ],
   "S8/4ZI": [
     {
       "type": 0,
@@ -3027,6 +3059,12 @@
     {
       "type": 0,
       "value": "Create symbol"
+    }
+  ],
+  "S8t8vu": [
+    {
+      "type": 0,
+      "value": "Set up your account"
     }
   ],
   "SKYydV": [
@@ -4279,6 +4317,12 @@
     {
       "type": 0,
       "value": "Crop left edge"
+    }
+  ],
+  "eOyFok": [
+    {
+      "type": 0,
+      "value": "Back to the app"
     }
   ],
   "eWEURO": [

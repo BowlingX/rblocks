@@ -18,8 +18,6 @@ export interface InviteUserProps {
   userName: string
   appName: string
   url: string
-  /** `sso` when password sign-in is off and the link only leads to the sign-in screen. */
-  mode: 'password' | 'sso'
   expiresInDays: number
 }
 

@@ -39,12 +39,6 @@
       "value": "If you were not expecting this invitation, you can safely ignore this email."
     }
   ],
-  "AypQLV": [
-    {
-      "type": 0,
-      "value": "An administrator created an account for you. Sign in with your organisation account to get started."
-    }
-  ],
   "QTtE06": [
     {
       "type": 0,
@@ -61,22 +55,22 @@
       "value": "Set up your account"
     }
   ],
-  "SQJto2": [
-    {
-      "type": 0,
-      "value": "Sign in"
-    }
-  ],
   "UCzEkw": [
     {
       "type": 0,
       "value": "If you didn’t request a password reset, you can safely ignore this email — your password stays unchanged."
     }
   ],
-  "UdEBq8": [
+  "XZGh6y": [
     {
       "type": 0,
-      "value": "An administrator created an account for you. Click the button below to choose a password. This link expires in "
+      "value": "If you didn’t request this, you can safely ignore this email."
+    }
+  ],
+  "Xt1w8R": [
+    {
+      "type": 0,
+      "value": "An administrator created an account for you. Click the button below to choose how you sign in. This link expires in "
     },
     {
       "type": 6,
@@ -111,12 +105,6 @@
     {
       "type": 0,
       "value": "."
-    }
-  ],
-  "XZGh6y": [
-    {
-      "type": 0,
-      "value": "If you didn’t request this, you can safely ignore this email."
     }
   ],
   "Yy/yDL": [

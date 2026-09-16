@@ -76,7 +76,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
     trustedOrigins: config.TRUSTED_ORIGINS as string[],
     rateLimit: { enabled: config.AUTH_RATE_LIMIT },
     hooks: { before: createBeforeHook(pool) },
-    databaseHooks: createDatabaseHooks(),
+    databaseHooks: createDatabaseHooks(pool),
     advanced: {
       trustedProxyHeaders: config.TRUSTED_PROXY_HEADERS,
       cookiePrefix: COOKIE_PREFIX,

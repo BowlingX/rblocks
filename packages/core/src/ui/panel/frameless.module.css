@@ -1,10 +1,11 @@
 @layer blocks.modifiers {
   .framelessPanels [data-cmp='Panel'] {
     border: none;
+  }
 
-    & ~ [data-cmp='Panel'] {
-      border-radius: 0;
-      border-top: 1px solid var(--blocks-border);
-    }
+  .framelessPanels [data-cmp='Panel'] ~ [data-cmp='Panel'],
+  .framelessPanels :has([data-cmp='Panel']) ~ [data-cmp='Panel'] {
+    border-radius: 0;
+    border-top: 1px solid var(--blocks-border);
   }
 }

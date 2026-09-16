@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { type IntlShape, useIntl } from 'react-intl'
 import { useLocation } from 'react-router'
@@ -12,13 +12,13 @@ import {
   ForgotPasswordFormValues,
 } from '#app/auth/forgot-password-form.jsx'
 import { LoginForm, LoginFormValues } from '#app/auth/login-form.jsx'
-import { PASSKEY_CANCEL_CODES } from '#app/auth/passkey-errors.js'
 import { ssoErrorMessage } from '#app/auth/sso/sso-error-message.js'
-import { startProviderSignIn } from '#app/auth/sso/start-provider-sign-in.js'
+import { useProviderSignIn } from '#app/auth/sso/use-provider-sign-in.js'
 import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
 import authStyles from '#app/auth/styles.module.css'
 import { TwoFactorLoginForm } from '#app/auth/two-factor-login-form'
 import { useAuthForm } from '#app/auth/use-auth-form.js'
+import { usePasskeySignIn } from '#app/auth/use-passkey-sign-in.js'
 import { AnonymousLayout } from '#app/layouts/anonymous-layout'
 import { Alert } from '#ui/alert'
 import { fieldErrorSchema } from '#ui/form/json-form'
@@ -30,22 +30,8 @@ type LoginOptions = ReturnType<typeof usePublicLoginOptions>
 type AuthForm = ReturnType<typeof useAuthForm>
 type Step = 'credentials' | 'two-factor' | 'forgot-password'
 
-async function conditionalMediationAvailable() {
-  if (!window.PublicKeyCredential) return false
-  try {
-    return (
-      (await PublicKeyCredential.isConditionalMediationAvailable?.()) ?? false
-    )
-  } catch {
-    return false
-  }
-}
-
 const credentialsErrorSchema = (intl: IntlShape) =>
   fieldErrorSchema(intl.formatMessage(messages.invalidCredentials), 'password')
-
-const passkeyErrorSchema = (intl: IntlShape) =>
-  fieldErrorSchema(intl.formatMessage(messages.passkeyFailed), 'password')
 
 const resetRequestErrorSchema = (intl: IntlShape) =>
   fieldErrorSchema(intl.formatMessage(messages.resetRequestFailed), 'email')
@@ -53,30 +39,6 @@ const resetRequestErrorSchema = (intl: IntlShape) =>
 interface LoginLocationState {
   ssoError?: string | null
   invite?: boolean
-}
-
-function useSsoError(routed: string | null | undefined) {
-  const intl = useIntl()
-  const [providerError, setProviderError] = useState<string | null>(null)
-  const message =
-    providerError ??
-    (routed === undefined ? null : ssoErrorMessage(intl, routed))
-  return { message, setProviderError }
-}
-
-/** Offers browser-mediated passkey autofill once, and only while passkeys are allowed. */
-function usePasskeyAutoFill(authClient: AuthClient, enabled: boolean) {
-  const started = useRef(false)
-  useEffect(() => {
-    if (!enabled || started.current) return
-    started.current = true
-    const startAutoFill = async () => {
-      if (await conditionalMediationAvailable()) {
-        void authClient.signIn.passkey({ autoFill: true })
-      }
-    }
-    void startAutoFill()
-  }, [authClient, enabled])
 }
 
 const wantsSecondFactor = (data: unknown) =>
@@ -104,22 +66,16 @@ function useCredentialsSignIn(
     [authClient, intl, submit, onSecondFactor],
   )
 
-  const onPasskeySignIn = useCallback(() => {
-    void submit(
-      async () => {
-        const result = await authClient.signIn.passkey()
-        const cancelled =
-          result?.error &&
-          'code' in result.error &&
-          PASSKEY_CANCEL_CODES.has(result.error.code)
-        if (!result || cancelled) return { data: null, error: null }
-        return result
-      },
-      { toErrorSchema: () => passkeyErrorSchema(intl) },
-    )
-  }, [authClient, intl, submit])
+  return { onFormSubmit }
+}
 
-  return { onFormSubmit, onPasskeySignIn }
+function useSsoErrorMessage(
+  routed: string | null | undefined,
+  providerError: string | null,
+) {
+  const intl = useIntl()
+  if (providerError) return providerError
+  return routed === undefined ? null : ssoErrorMessage(intl, routed)
 }
 
 function useSecondFactorVerification(authClient: AuthClient) {
@@ -187,38 +143,23 @@ function usePasswordReset(
 interface CredentialsStepProps {
   form: AuthForm
   loginOptions: LoginOptions
-  passkeys: boolean
   onFormSubmit: (values: LoginFormValues) => void
-  onPasskeySignIn: () => void
+  /** Absent while passkeys are off */
+  onPasskeySignIn: (() => void) | undefined
   onForgotPassword: () => void
 }
 
 function CredentialsStep({
   form,
   loginOptions,
-  passkeys,
   onFormSubmit,
   onPasskeySignIn,
   onForgotPassword,
 }: CredentialsStepProps) {
   const intl = useIntl()
-  const authClient = useAuthClient()
   const routedState = useLocation().state as LoginLocationState | null
-  const { message: ssoError, setProviderError } = useSsoError(
-    routedState?.ssoError,
-  )
-
-  const onProviderSignIn = useCallback(
-    (providerId: string) => {
-      const start = async () => {
-        if (!(await startProviderSignIn(authClient, providerId))) {
-          setProviderError(ssoErrorMessage(intl, null))
-        }
-      }
-      void start()
-    },
-    [authClient, intl, setProviderError],
-  )
+  const { onProviderSignIn, error: providerError } = useProviderSignIn()
+  const ssoError = useSsoErrorMessage(routedState?.ssoError, providerError)
 
   if (!loginOptions.ready) return null
 
@@ -239,7 +180,7 @@ function CredentialsStep({
         extraErrors={form.extraErrors}
         onValuesChange={form.clearExtraErrors}
         onFormSubmit={onFormSubmit}
-        onPasskeySignIn={passkeys ? onPasskeySignIn : undefined}
+        onPasskeySignIn={onPasskeySignIn}
         onForgotPassword={onForgotPassword}
         passwordSignIn={loginOptions.passwordSignInEnabled}
         providers={loginOptions.providers}
@@ -256,8 +197,9 @@ export const LoginScreen = () => {
   const form = useAuthForm()
   const { clearExtraErrors } = form
 
-  const passkeys = loginOptions.ready && loginOptions.passkeySignInEnabled
-  usePasskeyAutoFill(authClient, passkeys)
+  const onPasskeySignIn = usePasskeySignIn(
+    loginOptions.ready && loginOptions.passkeySignInEnabled,
+  )
 
   const showSecondFactor = useCallback(() => setStep('two-factor'), [])
   const showPasswordReset = useCallback(() => setStep('forgot-password'), [])
@@ -276,9 +218,8 @@ export const LoginScreen = () => {
         <CredentialsStep
           form={form}
           loginOptions={loginOptions}
-          passkeys={passkeys}
           onFormSubmit={credentials.onFormSubmit}
-          onPasskeySignIn={credentials.onPasskeySignIn}
+          onPasskeySignIn={onPasskeySignIn}
           onForgotPassword={passwordReset.onForgotPassword}
         />
       )}

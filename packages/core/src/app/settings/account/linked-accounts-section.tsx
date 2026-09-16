@@ -65,11 +65,9 @@ export function LinkedAccountsSection({
         setBusy(true)
         let redirecting = false
         try {
-          redirecting = await startProviderSignIn(
-            authClient,
-            providerId,
-            SSO_LINKED,
-          )
+          redirecting = await startProviderSignIn(authClient, providerId, {
+            successAction: SSO_LINKED,
+          })
           if (!redirecting) {
             toast.add({
               title: intl.formatMessage(messages.connectFailed),

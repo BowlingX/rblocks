@@ -50,6 +50,10 @@ export const messages = defineMessages({
       'Only accounts with these email domains may sign in. Empty allows any domain.',
   },
   roleMappingLabel: { defaultMessage: 'Role mapping' },
+  roleMappingDescription: {
+    defaultMessage:
+      'Sets the role from an ID token claim on every sign-in through this provider. Best used as the only sign-in method.',
+  },
   claimLabel: { defaultMessage: 'Claim' },
   claimPlaceholder: { defaultMessage: 'e.g. groups' },
   rulesLabel: { defaultMessage: 'Rules' },

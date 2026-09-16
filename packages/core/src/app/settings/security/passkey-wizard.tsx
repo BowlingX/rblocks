@@ -67,12 +67,15 @@ interface PasskeyWizardProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onAdded?: () => void
+  /** Registers with this invitation token instead of the session and signs the invited user in */
+  invitation?: string
 }
 
 export function PasskeyWizard({
   open,
   onOpenChange,
   onAdded,
+  invitation,
 }: PasskeyWizardProps) {
   const intl = useIntl()
   const authClient = useAuthClient()
@@ -95,9 +98,16 @@ export function PasskeyWizard({
   const register = useCallback(
     async (name: string | undefined) => {
       setStep({ id: 'registering' })
-      const result = await withFreshSession(() =>
-        authClient.passkey.addPasskey({ name: name?.trim() || undefined }),
-      )
+      const passkeyName = name?.trim() || undefined
+      const result = invitation
+        ? await authClient.passkey.addPasskey({
+            name: passkeyName,
+            context: invitation,
+            createSession: true,
+          })
+        : await withFreshSession(() =>
+            authClient.passkey.addPasskey({ name: passkeyName }),
+          )
       if (result?.error) {
         const { code } = result.error as { code?: string }
         setStep({ id: 'error', ...registrationError(intl, code) })
@@ -110,7 +120,7 @@ export function PasskeyWizard({
       onAdded?.()
       close()
     },
-    [authClient, close, intl, onAdded, toast],
+    [authClient, close, intl, invitation, onAdded, toast],
   )
 
   const handleSubmit = useCallback(

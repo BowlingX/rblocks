@@ -259,9 +259,13 @@ export interface ImageFieldMeta extends BaseFieldMeta {
   maxSize?: number
 }
 
+export type ObjectDescriptionVariant = 'info' | 'warning'
+
 export interface ObjectFieldMeta extends BaseFieldMeta {
   /** `collapsed` starts the group closed; `plain` drops the collapsible entirely. */
   widget?: 'object' | 'collapsed' | 'plain'
+  /** Shows the description as an alert of this variant: a banner across a collapsible group, inline for `plain`. */
+  descriptionVariant?: ObjectDescriptionVariant
 }
 
 export interface ArrayFieldMeta<

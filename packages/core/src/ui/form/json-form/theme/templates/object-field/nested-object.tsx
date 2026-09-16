@@ -10,6 +10,9 @@ import {
   getUiOptions,
 } from '@rjsf/utils'
 
+import type { ObjectDescriptionVariant } from '#schema/types.js'
+
+import { Alert } from '#ui/alert'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 import type { ObjectFieldTemplate } from './object-field.js'
@@ -36,6 +39,71 @@ type NestedObjectProps<
   | 'description'
 >
 
+const DESCRIPTION_VARIANTS = {
+  info: true,
+  warning: true,
+} satisfies Record<ObjectDescriptionVariant, true>
+
+function isDescriptionVariant(
+  value: unknown,
+): value is ObjectDescriptionVariant {
+  return typeof value === 'string' && Object.hasOwn(DESCRIPTION_VARIANTS, value)
+}
+
+type ObjectDescriptionProps<
+  T,
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
+> = Pick<
+  NestedObjectProps<T, S, F>,
+  'schema' | 'uiSchema' | 'fieldPathId' | 'registry'
+> & {
+  description: NonNullable<NestedObjectProps<T, S, F>['description']>
+}
+
+/** A `descriptionVariant` banner spans the collapsible group; a plain object gets an inline alert. */
+function ObjectDescription<
+  T,
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
+>({
+  description,
+  schema,
+  uiSchema,
+  fieldPathId,
+  registry,
+}: ObjectDescriptionProps<T, S, F>) {
+  const uiOptions = getUiOptions<T, S, F>(uiSchema)
+  const { descriptionVariant, plain } = uiOptions
+  if (isDescriptionVariant(descriptionVariant)) {
+    return (
+      <Alert
+        id={descriptionId(fieldPathId)}
+        variant={descriptionVariant}
+        layout={plain ? 'inline' : 'banner'}
+        className={plain ? undefined : styles['descriptionBanner']}
+      >
+        {description}
+      </Alert>
+    )
+  }
+  const DescriptionFieldTemplate = getTemplate<
+    'DescriptionFieldTemplate',
+    T,
+    S,
+    F
+  >('DescriptionFieldTemplate', registry, uiOptions)
+  return (
+    <DescriptionFieldTemplate
+      id={descriptionId(fieldPathId)}
+      description={description}
+      schema={schema}
+      uiSchema={uiSchema}
+      registry={registry}
+    />
+  )
+}
+
 /**
  * Component for rendering nested objects (depth 1).
  * Renders fields directly inside a collapsible container.
@@ -56,14 +124,6 @@ function NestedObjectComponent<
   registry,
   onAddProperty,
 }: NestedObjectProps<T, S, F>) {
-  const uiOptions = getUiOptions<T, S, F>(uiSchema)
-  const DescriptionFieldTemplate = getTemplate<
-    'DescriptionFieldTemplate',
-    T,
-    S,
-    F
-  >('DescriptionFieldTemplate', registry, uiOptions)
-
   const {
     ButtonTemplates: { AddButton },
   } = registry.templates
@@ -73,11 +133,11 @@ function NestedObjectComponent<
   return (
     <div className={styles['nested']}>
       {description && (
-        <DescriptionFieldTemplate
-          id={descriptionId(fieldPathId)}
+        <ObjectDescription<T, S, F>
           description={description}
           schema={schema}
           uiSchema={uiSchema}
+          fieldPathId={fieldPathId}
           registry={registry}
         />
       )}

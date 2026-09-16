@@ -17,6 +17,11 @@ import { framelessPanels, Panel } from '#ui/panel'
 import { newPasswordField } from './new-password-field.js'
 import { messages } from './reset-password-form.lang.js'
 import { messages as screenMessages } from './reset-password-screen.lang.js'
+import { SetUpPasskeyButton } from './set-up-passkey-button.js'
+import {
+  ProviderSignIn,
+  type ProviderSignInProps,
+} from './sso/provider-sign-in-buttons.js'
 import styles from './styles.module.css'
 
 const createResetPasswordDefinition = (intl: IntlShape) =>
@@ -33,7 +38,7 @@ export type ResetPasswordFormValues = PropsOf<
 
 const INITIAL_DATA: ResetPasswordFormValues = { newPassword: '' }
 
-interface ResetPasswordFormProps {
+interface ResetPasswordFormProps extends ProviderSignInProps {
   /** The link came from an invitation: the user sets a first password */
   invite?: boolean
   submitting?: boolean
@@ -41,6 +46,8 @@ interface ResetPasswordFormProps {
   /** Fires on any value change, e.g. to clear server-side errors */
   onValuesChange?: () => void
   onFormSubmit: (values: ResetPasswordFormValues) => void | Promise<unknown>
+  /** Offers registering a passkey instead of choosing a password */
+  onSetUpPasskey?: () => void
 }
 
 export const ResetPasswordForm = ({
@@ -49,6 +56,9 @@ export const ResetPasswordForm = ({
   extraErrors,
   onValuesChange,
   onFormSubmit,
+  providers,
+  onProviderSignIn,
+  onSetUpPasskey,
 }: ResetPasswordFormProps) => {
   const intl = useIntl()
   const title = intl.formatMessage(
@@ -81,6 +91,16 @@ export const ResetPasswordForm = ({
       onChange={handleChange}
       onSubmit={handleSubmit}
     >
+      <ProviderSignIn
+        providers={providers}
+        onProviderSignIn={onProviderSignIn}
+        submitting={submitting}
+        labelled
+      >
+        {onSetUpPasskey ? (
+          <SetUpPasskeyButton disabled={submitting} onClick={onSetUpPasskey} />
+        ) : null}
+      </ProviderSignIn>
       <Panel.Footer>
         <Button type="submit" variant="primary" disabled={submitting}>
           {submitting ? (

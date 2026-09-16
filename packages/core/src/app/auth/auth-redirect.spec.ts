@@ -20,6 +20,15 @@ describe('auth redirect targets', () => {
     })
   })
 
+  it('shows a spent or expired invitation as an invalid invitation link', () => {
+    const redirect = resolveAuthRedirect(
+      '?auth-action=invite&error=INVALID_TOKEN',
+    )
+    expect(targetFor(redirect!)).toEqual({
+      to: '/auth/reset-password?error=INVALID_TOKEN&invite=1',
+    })
+  })
+
   it('sends a tokenless invitation to the login screen with a welcome flag', () => {
     const redirect = resolveAuthRedirect('?auth-action=invite')
     expect(targetFor(redirect!)).toEqual({

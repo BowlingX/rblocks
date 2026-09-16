@@ -1,5 +1,6 @@
 @layer blocks.modifiers {
   .value {
+    text-overflow: ellipsis;
     font-family: var(--blocks-font-mono);
   }
 }

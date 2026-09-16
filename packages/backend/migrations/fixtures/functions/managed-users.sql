@@ -93,6 +93,8 @@ $$;
 
 comment on function app_private.set_user_role(text, app_public.user_role) is 'Writes a role in the same transaction that checks an active admin remains. Callers own the permission check.';
 
+grant execute on function app_private.set_user_role(text, app_public.user_role) to ":DB_ROLE_CLIENT";
+
 create or replace function app_public.set_user_role(p_user_id text, p_role app_public.user_role) returns app_public.managed_user
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin

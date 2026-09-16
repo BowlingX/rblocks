@@ -31,10 +31,13 @@ export function createProviderDefinition(
           readonly: editing,
         })
         .regex(PROVIDER_ID_RE),
-      issuer: field.httpUrl({
-        label: intl.formatMessage(messages.issuerLabel),
-        description: intl.formatMessage(messages.issuerDescription),
-      }),
+      issuer: field.url(
+        {
+          label: intl.formatMessage(messages.issuerLabel),
+          description: intl.formatMessage(messages.issuerDescription),
+        },
+        { protocol: /^https?$/u },
+      ),
       clientId: field
         .string({
           label: intl.formatMessage(messages.clientIdLabel),
@@ -98,6 +101,8 @@ export function createProviderDefinition(
           },
           {
             label: intl.formatMessage(messages.roleMappingLabel),
+            description: intl.formatMessage(messages.roleMappingDescription),
+            descriptionVariant: 'info',
             widget: 'collapsed',
           },
         )
