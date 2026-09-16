@@ -57,11 +57,7 @@ function NameCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
 function PathCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
   const path = row.original.lastKnownSlugPath
   if (!path) return null
-  return (
-    <Badge className={styles['path']} title={path}>
-      <span className={truncate()}>{path}</span>
-    </Badge>
-  )
+  return <Badge title={path}>{path}</Badge>
 }
 
 function KindCell({ row }: CellContext<OrphanedTreeRow, unknown>) {

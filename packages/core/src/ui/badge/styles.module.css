@@ -2,9 +2,9 @@
   .root {
     --badge-accent: var(--blocks-muted-foreground);
 
-    display: inline-flex;
-    align-items: center;
-    gap: var(--blocks-spacing-xs);
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: middle;
     padding: 0 var(--blocks-spacing-sm);
     border: 1px solid color-mix(in oklch, var(--badge-accent) 35%, transparent);
     border-radius: var(--blocks-radius-sm);
@@ -17,7 +17,12 @@
     font-size: var(--blocks-font-size-xs);
     font-weight: 500;
     line-height: var(--blocks-line-height-tight);
-    white-space: nowrap;
+
+    & > svg {
+      display: inline-block;
+      vertical-align: -0.125em;
+      margin-inline-end: var(--blocks-spacing-xs);
+    }
   }
 
   .variantNeutral {
@@ -41,7 +46,7 @@
   }
 
   .shapePill {
-    justify-content: center;
+    text-align: center;
     min-width: 1.125rem;
     padding-inline: var(--blocks-spacing-xs);
     border-radius: var(--blocks-radius-full);

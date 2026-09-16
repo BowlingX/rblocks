@@ -2,12 +2,14 @@
 
 import type { ComponentProps } from 'react'
 
-import { cva, type VariantProps } from 'cva'
+import { cva, cx, type VariantProps } from 'cva'
+
+import { truncate } from '#ui/shared/truncate.js'
 
 import styles from './styles.module.css'
 
 const badge = cva({
-  base: styles['root'],
+  base: cx(truncate(), styles['root']),
   variants: {
     variant: {
       neutral: styles['variantNeutral'],

@@ -1,15 +1,11 @@
 'use client'
 
-import {
-  type CSSProperties,
-  type HTMLAttributes,
-  type ReactNode,
-  memo,
-  useMemo,
-} from 'react'
+import { type HTMLAttributes, type ReactNode, memo } from 'react'
 
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
+
+import { scrollFade } from '#ui/shared/scroll-fade.js'
 
 import type { DataGridColumn } from './data-grid-columns.js'
 import type {
@@ -20,11 +16,10 @@ import type {
   TableOptions,
 } from './table-features.js'
 
+import { DataGridBody } from './data-grid-body.js'
 import { DataGridHeader } from './data-grid-header.js'
-import { DataGridRow } from './data-grid-row.js'
 import { DataGridSkeleton } from './data-grid-skeleton.js'
 import { messages } from './data-grid.lang.js'
-import { scrollFadeClass } from './sticky-columns.js'
 import styles from './styles.module.css'
 import { useDataGrid } from './use-data-grid.js'
 
@@ -73,7 +68,7 @@ export interface DataGridProps<TData extends RowData> {
   onExpandedChange?: (expanded: ExpandedState) => void
   /** Allows columns to be resized by dragging their right edge. On by default. */
   enableColumnResizing?: boolean
-  /** Column that absorbs the remaining width instead of taking its fixed `size`. Replaces the trailing filler track. */
+  /** Column that absorbs the remaining width, never narrower than its `minSize`. Replaces the trailing filler track until the column is resized or auto-fitted, which fixes its width. */
   fluidColumnId?: string
   /** Called when the user scrolls within `loadMoreThreshold` rows of the end, while `hasNextPage` is true and `isLoadingMore` is false. Should be referentially stable. */
   onLoadMore?: () => void
@@ -135,23 +130,21 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
     handleScrollRef,
     estimateRowSize,
     enableColumnResizing,
+    isResizing,
   } = useDataGrid(props)
 
-  const totalSize = rowVirtualizer.getTotalSize()
   const showInitialLoading = isLoading && rows.length === 0
   const showEmpty = !isLoading && rows.length === 0
   const showRows = !showInitialLoading && !showEmpty
 
-  const bodyStyle = useMemo<CSSProperties>(
-    () => ({ height: totalSize }),
-    [totalSize],
-  )
-  const fadeClass = useMemo(() => scrollFadeClass(stickyHeader), [stickyHeader])
-
   return (
     <div
       ref={handleScrollRef}
-      className={cx(styles['scroller'], fadeClass, className)}
+      className={cx(
+        styles['scroller'],
+        scrollFade({ blockStart: !stickyHeader, blockEnd: true }),
+        className,
+      )}
     >
       <table
         className={styles['table']}
@@ -167,22 +160,15 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
           enableColumnResizing={enableColumnResizing}
         />
         {showRows && (
-          <tbody className={styles['body']} style={bodyStyle}>
-            {rowVirtualizer.getVirtualItems().map((virtualItem) => {
-              const row = rows[virtualItem.index]
-              if (!row) return null
-              return (
-                <DataGridRow
-                  key={row.id}
-                  row={row}
-                  gridTemplate={gridTemplate}
-                  rowHeight={estimateRowSize}
-                  offsetY={virtualItem.start}
-                  rowProps={getRowProps?.(row.original)}
-                />
-              )
-            })}
-          </tbody>
+          <DataGridBody
+            rows={rows}
+            virtualItems={rowVirtualizer.getVirtualItems()}
+            totalSize={rowVirtualizer.getTotalSize()}
+            gridTemplate={gridTemplate}
+            rowHeight={estimateRowSize}
+            isResizing={isResizing}
+            getRowProps={getRowProps}
+          />
         )}
       </table>
 

@@ -16,11 +16,18 @@ import type {
   Table,
 } from './table-features.js'
 
+import { ACTIONS_COLUMN_ID } from './actions-column.js'
 import { getColumnSizeVars } from './column-size-vars.js'
+import { DefaultCell } from './default-cell.js'
 import { syncParentSelection } from './parent-selection.js'
 import { SELECT_COLUMN_ID, createSelectColumn } from './select-column.js'
 import { dataGridFeatures } from './table-features.js'
 import { useInfiniteScroll } from './use-infinite-scroll.js'
+
+const DEFAULT_COLUMN = { cell: DefaultCell }
+const INITIAL_STATE = {
+  columnPinning: { start: [SELECT_COLUMN_ID], end: [ACTIONS_COLUMN_ID] },
+}
 
 function useControllableTableState<T>(
   controlled: T | undefined,
@@ -122,6 +129,8 @@ export function useDataGrid<TData extends RowData>(
     features: dataGridFeatures,
     data,
     columns: resolvedColumns,
+    defaultColumn: DEFAULT_COLUMN,
+    initialState: INITIAL_STATE,
     state: {
       rowSelection: selectionState,
       sorting: sortingState,
@@ -150,13 +159,17 @@ export function useDataGrid<TData extends RowData>(
   }, [table])
 
   const rows = table.getRowModel().rows
+  const getItemKey = useCallback(
+    (index: number) => rows[index]?.id ?? index,
+    [rows],
+  )
 
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => estimateRowSize,
     overscan,
-    getItemKey: (index) => rows[index]?.id ?? index,
+    getItemKey,
   })
 
   useInfiniteScroll({
@@ -176,29 +189,23 @@ export function useDataGrid<TData extends RowData>(
     [rowVirtualizer],
   )
 
-  const leafColumns = table.getAllLeafColumns()
-  const hasFluidColumn = leafColumns.some(
-    (column) => column.id === fluidColumnId,
-  )
-  const columnTracks = `${leafColumns
-    .map((column) =>
-      column.id === fluidColumnId
-        ? 'minmax(0, 1fr)'
-        : `var(--col-${column.id}-size)`,
-    )
-    .join(' ')}${hasFluidColumn ? '' : ' minmax(0, 1fr)'}`
+  const leafColumnIds = table.getLeafHeaders().map(({ column }) => column.id)
+  const columnTracks = leafColumnIds
+    .map((id) => `var(--col-${id}-size)`)
+    .join(' ')
   // Zero-width tracks at both ends carry the edge fades.
-  const gridTemplate = `0px ${columnTracks} 0px`
+  const gridTemplate = `0px ${columnTracks} var(--filler-size) 0px`
 
   return {
     table,
     rows,
     rowVirtualizer,
-    columnSizeVars: getColumnSizeVars(table),
+    columnSizeVars: getColumnSizeVars(table, columnSizing, fluidColumnId),
     gridTemplate,
-    leafColumnIds: leafColumns.map((column) => column.id),
+    leafColumnIds,
     handleScrollRef,
     estimateRowSize,
     enableColumnResizing,
+    isResizing: table.state.columnResizing.isResizingColumn !== false,
   }
 }

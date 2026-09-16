@@ -201,7 +201,7 @@ export function AuditGrid({
           id: 'target',
           enableSorting: false,
           header: intl.formatMessage(messages.colTarget),
-          size: 360,
+          minSize: 200,
           cell: TargetCell,
         },
         createActionsColumn<AuditEventRowFragment>((event) =>
@@ -218,6 +218,7 @@ export function AuditGrid({
         columns={columns}
         data={events as AuditEventRowFragment[]}
         getRowId={rowId}
+        fluidColumnId="target"
         manualSorting
         sorting={sorting}
         onSortingChange={onSortingChange}

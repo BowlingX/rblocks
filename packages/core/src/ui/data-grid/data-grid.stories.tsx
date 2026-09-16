@@ -518,6 +518,12 @@ export const Resizing = meta.story({
         startWidth + 20,
       ),
     )
+
+    fireEvent.doubleClick(handle)
+
+    await waitFor(() =>
+      expect(headerCell.getBoundingClientRect().width).toBeLessThan(startWidth),
+    )
   },
 })
 

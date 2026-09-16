@@ -1,8 +1,4 @@
 @layer blocks.components {
-  .path {
-    max-inline-size: 100%;
-  }
-
   .nameCell {
     display: flex;
     align-items: center;

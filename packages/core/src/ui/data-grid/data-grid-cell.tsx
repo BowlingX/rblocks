@@ -5,7 +5,7 @@ import { cx } from 'cva'
 
 import type { Cell, RowData } from './table-features.js'
 
-import { stickyCellClass } from './sticky-columns.js'
+import { pinnedCellStyle } from './pinned-cell.js'
 import styles from './styles.module.css'
 
 interface DataGridCellProps<TData extends RowData> {
@@ -15,9 +15,15 @@ interface DataGridCellProps<TData extends RowData> {
 export function DataGridCell<TData extends RowData>({
   cell,
 }: DataGridCellProps<TData>) {
+  const { column } = cell
+  const pinned = pinnedCellStyle(column)
   return (
-    <td className={cx(styles['cell'], stickyCellClass(cell.column.id))}>
-      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+    <td
+      className={cx(styles['cell'], pinned && styles['pinnedCell'])}
+      style={pinned ?? undefined}
+      data-column-id={column.id}
+    >
+      {flexRender(column.columnDef.cell, cell.getContext())}
     </td>
   )
 }
