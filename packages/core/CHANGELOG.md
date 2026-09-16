@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.1] - 2026-09-16
+
+### 🐛 Bug Fixes
+
+- Cleanup data-grid, aligned grid width's, fixed rerender on resizing columns, adjusted link popover collision handling
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped `super-release`
 ## [0.2.0] - 2026-09-15
 
 ### 🚀 Features
