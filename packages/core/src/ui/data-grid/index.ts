@@ -16,6 +16,7 @@ export { sortVariables } from './sort-variables.js'
 export type {
   CellContext,
   ColumnDef,
+  ColumnSizingState,
   ExpandedState,
   HeaderContext,
   Row,

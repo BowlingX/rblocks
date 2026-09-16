@@ -11,8 +11,10 @@ interface UserColumnOptions<TData extends RowData> {
   id: string
   /** Column header label. */
   header: string
-  /** Fixed column width; omit for a flexible column. */
+  /** Column width. Defaults to 200. */
   size?: number
+  /** Narrowest width when the column is the grid's fluid column. */
+  minSize?: number
   /** Resolves the user profile to render for a row. */
   user: (row: TData) => ComponentProps<typeof UserBadge>['user']
   /** Resolves a fallback label (e.g. a raw id) when the profile is unresolved. */
@@ -27,7 +29,8 @@ interface UserColumnOptions<TData extends RowData> {
 export function createUserColumn<TData extends RowData>({
   id,
   header,
-  size,
+  size = 200,
+  minSize,
   user,
   fallbackLabel,
   secondary,
@@ -37,6 +40,7 @@ export function createUserColumn<TData extends RowData>({
     id,
     header,
     size,
+    minSize,
     ...(accessorFn ? { accessorFn } : {}),
     enableSorting: accessorFn !== undefined,
     cell: ({ row }: CellContext<TData, unknown>) => (

@@ -15,7 +15,9 @@ export function BadgeList({ values }: { values: readonly string[] }) {
       {shown.map((value) => (
         <Badge key={value}>{value}</Badge>
       ))}
-      {rest.length > 0 ? <Badge>+{rest.length}</Badge> : null}
+      {rest.length > 0 ? (
+        <Badge className={styles['count']}>+{rest.length}</Badge>
+      ) : null}
     </span>
   )
 }

@@ -49,7 +49,7 @@ export function DataGridRow<TData extends RowData>({
       data-selected={isSelected || undefined}
     >
       <EdgeFade edge="start" />
-      {row.getAllCells().map((cell) => (
+      {row.getVisibleCells().map((cell) => (
         <DataGridCell key={cell.id} cell={cell} />
       ))}
       <EdgeFade edge="end" />

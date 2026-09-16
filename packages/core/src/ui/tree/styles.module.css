@@ -227,6 +227,5 @@
 @layer blocks.modifiers {
   .expandButton {
     margin-inline-end: var(--blocks-spacing-xs);
-    flex-shrink: 0;
   }
 }

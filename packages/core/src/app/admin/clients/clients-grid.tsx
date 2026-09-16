@@ -20,7 +20,7 @@ import { EmptyState } from '#ui/empty-state'
 import layout from '../admin-layout.module.css'
 import { BadgeList } from '../badge-list.js'
 import { EnabledCell, IdCell } from '../cells.js'
-import { DateCell } from '../date-cell.js'
+import { createDateColumn } from '../date-column.js'
 import { messages } from './clients.lang.js'
 
 type Kind = NonNullable<OauthClientRowFragment['kind']>
@@ -90,13 +90,13 @@ export function ClientsGrid({
         {
           accessorKey: 'name',
           header: intl.formatMessage(messages.colName),
-          size: 180,
+          size: 160,
         },
         {
           id: 'clientId',
           accessorFn: (client) => client.clientId,
           header: intl.formatMessage(messages.colClientId),
-          size: 220,
+          size: 180,
           cell: IdCell,
         },
         {
@@ -110,7 +110,7 @@ export function ClientsGrid({
           id: 'scopes',
           enableSorting: false,
           header: intl.formatMessage(messages.colScopes),
-          size: 220,
+          size: 180,
           cell: ScopesCell,
         },
         {
@@ -130,17 +130,15 @@ export function ClientsGrid({
           id: 'redirectUris',
           accessorFn: (client) => client.redirectUris,
           header: intl.formatMessage(messages.colRedirects),
-          size: 220,
+          minSize: 160,
           enableSorting: false,
           cell: RedirectsCell,
         },
-        {
+        createDateColumn<OauthClientRowFragment>({
           id: 'createdAt',
           accessorFn: (client) => client.createdAt,
           header: intl.formatMessage(messages.colCreated),
-          size: 130,
-          cell: DateCell,
-        },
+        }),
         createActionsColumn<OauthClientRowFragment>((client) => [
           ...(client.kind === 'self_registered'
             ? []
@@ -189,6 +187,7 @@ export function ClientsGrid({
         columns={columns}
         data={clients as OauthClientRowFragment[]}
         getRowId={rowId}
+        fluidColumnId="redirectUris"
         isLoading={loading}
         emptyState={
           <EmptyState

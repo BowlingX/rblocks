@@ -16,7 +16,10 @@ import {
   createUserColumn,
 } from '#ui/data-grid'
 import { truncate } from '#ui/shared/truncate.js'
-import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
+import {
+  DATETIME_COMPACT_FORMAT,
+  DATETIME_DISPLAY_FORMAT,
+} from '#utils/format-datetime.js'
 
 import { type OrphanedTreeRow, buildOrphanTree } from './build-orphan-tree.js'
 import { messages } from './restore-deleted-dialog.lang.js'
@@ -57,11 +60,7 @@ function NameCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
 function PathCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
   const path = row.original.lastKnownSlugPath
   if (!path) return null
-  return (
-    <Badge className={styles['path']} title={path}>
-      <span className={truncate()}>{path}</span>
-    </Badge>
-  )
+  return <Badge title={path}>{path}</Badge>
 }
 
 function KindCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
@@ -84,7 +83,11 @@ function DeletedCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
   const intl = useIntl()
   const { deletedAt } = row.original
   if (!deletedAt) return <span />
-  return <span>{intl.formatDate(deletedAt, DATETIME_DISPLAY_FORMAT)}</span>
+  return (
+    <span title={intl.formatDate(deletedAt, DATETIME_DISPLAY_FORMAT)}>
+      {intl.formatDate(deletedAt, DATETIME_COMPACT_FORMAT)}
+    </span>
+  )
 }
 
 export interface RestoreDeletedDialogViewProps {
@@ -120,11 +123,13 @@ export function RestoreDeletedDialogView({
         {
           id: 'name',
           header: intl.formatMessage(messages.colName),
+          minSize: 160,
           cell: NameCell,
         },
         {
           id: 'path',
           header: intl.formatMessage(messages.colPath),
+          size: 160,
           enableSorting: false,
           cell: PathCell,
         },
@@ -143,7 +148,7 @@ export function RestoreDeletedDialogView({
         {
           id: 'deleted',
           header: intl.formatMessage(messages.colDeleted),
-          size: 170,
+          size: 150,
           cell: DeletedCell,
         },
         createUserColumn<OrphanedTreeRow>({
@@ -171,6 +176,7 @@ export function RestoreDeletedDialogView({
         data={treeRows}
         getRowId={getRowId}
         getSubRows={getSubRows}
+        fluidColumnId="name"
         defaultExpanded={true}
         isLoading={loading}
         onLoadMore={onLoadMore}

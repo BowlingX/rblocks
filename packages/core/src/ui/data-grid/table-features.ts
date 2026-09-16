@@ -1,6 +1,7 @@
 import {
   type Cell as TanstackCell,
   type CellContext as TanstackCellContext,
+  type Column as TanstackColumn,
   type ColumnDef as TanstackColumnDef,
   type Header as TanstackHeader,
   type HeaderContext as TanstackHeaderContext,
@@ -9,8 +10,10 @@ import {
   type RowData,
   type Table as TanstackTable,
   type TableOptions as TanstackTableOptions,
+  columnPinningFeature,
   columnResizingFeature,
   columnSizingFeature,
+  columnVisibilityFeature,
   createExpandedRowModel,
   createSortedRowModel,
   rowExpandingFeature,
@@ -28,6 +31,8 @@ export const dataGridFeatures = tableFeatures({
   rowExpandingFeature,
   columnSizingFeature,
   columnResizingFeature,
+  columnPinningFeature,
+  columnVisibilityFeature,
   sortedRowModel: createSortedRowModel(),
   expandedRowModel: createExpandedRowModel(),
   sortFns: {
@@ -52,6 +57,11 @@ export type HeaderContext<
   TValue = unknown,
 > = TanstackHeaderContext<DataGridFeatures, TData, TValue>
 export type Row<TData extends RowData> = TanstackRow<DataGridFeatures, TData>
+export type Column<TData extends RowData, TValue = unknown> = TanstackColumn<
+  DataGridFeatures,
+  TData,
+  TValue
+>
 export type Table<TData extends RowData> = TanstackTable<
   DataGridFeatures,
   TData

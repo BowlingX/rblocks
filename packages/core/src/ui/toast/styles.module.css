@@ -189,7 +189,6 @@
   }
 
   .close {
-    flex-shrink: 0;
     color: var(--blocks-muted-foreground);
   }
 }

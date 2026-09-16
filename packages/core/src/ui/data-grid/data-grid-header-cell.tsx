@@ -1,27 +1,29 @@
 'use client'
 
-import { type KeyboardEvent, useCallback } from 'react'
-
 import { flexRender } from '@tanstack/react-table'
 import { cx } from 'cva'
 import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react'
-import { useIntl } from 'react-intl'
 
 import type { Header, RowData } from './table-features.js'
 
-import { messages } from './data-grid.lang.js'
-import { stickyCellClass } from './sticky-columns.js'
+import { pinnedCellStyle } from './pinned-cell.js'
+import { ResizeHandle } from './resize-handle.js'
 import styles from './styles.module.css'
 
-const RESIZE_STEP = 8
-const MIN_COLUMN_SIZE = 20
+type SortDirection = false | 'asc' | 'desc'
+
+const ARIA_SORT = {
+  asc: 'ascending',
+  desc: 'descending',
+  false: 'none',
+} as const
 
 interface DataGridHeaderCellProps<TData extends RowData> {
   header: Header<TData, unknown>
   enableColumnResizing: boolean
 }
 
-function SortIcon({ direction }: { direction: false | 'asc' | 'desc' }) {
+function SortIcon({ direction }: { direction: SortDirection }) {
   if (direction === 'asc') return <ChevronUp className={styles['sortIcon']} />
   if (direction === 'desc')
     return <ChevronDown className={styles['sortIcon']} />
@@ -36,36 +38,10 @@ export function DataGridHeaderCell<TData extends RowData>({
   header,
   enableColumnResizing,
 }: DataGridHeaderCellProps<TData>) {
-  const intl = useIntl()
   const { column } = header
   const canSort = column.getCanSort()
   const sortDirection = column.getIsSorted()
-  const canResize = enableColumnResizing && column.getCanResize()
-
-  const handleResetSize = useCallback(() => column.resetSize(), [column])
-
-  const handleResizeKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-      event.preventDefault()
-      const delta = event.key === 'ArrowLeft' ? -RESIZE_STEP : RESIZE_STEP
-      const min = column.columnDef.minSize ?? MIN_COLUMN_SIZE
-      const nextSize = Math.max(min, column.getSize() + delta)
-      header.getContext().table.setColumnSizing((old) => ({
-        ...old,
-        [column.id]: nextSize,
-      }))
-    },
-    [column, header],
-  )
-
-  const ariaSort = canSort
-    ? sortDirection === 'asc'
-      ? 'ascending'
-      : sortDirection === 'desc'
-        ? 'descending'
-        : 'none'
-    : undefined
+  const pinned = pinnedCellStyle(column)
 
   const content = header.isPlaceholder
     ? null
@@ -74,8 +50,10 @@ export function DataGridHeaderCell<TData extends RowData>({
   return (
     <th
       scope="col"
-      className={cx(styles['headerCell'], stickyCellClass(column.id))}
-      aria-sort={ariaSort}
+      className={cx(styles['headerCell'], pinned && styles['pinnedCell'])}
+      style={pinned ?? undefined}
+      data-column-id={column.id}
+      aria-sort={canSort ? ARIA_SORT[`${sortDirection}`] : undefined}
     >
       {canSort ? (
         <button
@@ -89,17 +67,8 @@ export function DataGridHeaderCell<TData extends RowData>({
       ) : (
         <span className={styles['headerLabel']}>{content}</span>
       )}
-      {canResize && (
-        <button
-          type="button"
-          className={styles['resizeHandle']}
-          aria-label={intl.formatMessage(messages.resizeColumn)}
-          data-resizing={column.getIsResizing() || undefined}
-          onMouseDown={header.getResizeHandler()}
-          onTouchStart={header.getResizeHandler()}
-          onDoubleClick={handleResetSize}
-          onKeyDown={handleResizeKeyDown}
-        />
+      {enableColumnResizing && column.getCanResize() && (
+        <ResizeHandle header={header} />
       )}
     </th>
   )

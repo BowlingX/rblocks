@@ -38,6 +38,7 @@ const POSITIONER_PROPS = {
   side: 'bottom',
   align: 'center',
   sideOffset: 8,
+  collisionAvoidance: { fallbackAxisSide: 'none' },
 } as const
 
 export interface LinkPopoverProps {

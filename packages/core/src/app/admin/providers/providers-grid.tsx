@@ -42,7 +42,9 @@ function DomainsCell({ row }: Cell) {
       ),
     [allowedDomains],
   )
-  if (domains.length === 0) return <>{intl.formatMessage(messages.anyDomain)}</>
+  if (domains.length === 0) {
+    return <span>{intl.formatMessage(messages.anyDomain)}</span>
+  }
   return <BadgeList values={domains} />
 }
 
@@ -50,14 +52,14 @@ function MappingCell({ row }: Cell) {
   const intl = useIntl()
   const mapping = roleMappingFromJson(row.original.roleMapping)
   return (
-    <>
+    <span>
       {mapping.claim
         ? intl.formatMessage(messages.mappingSummary, {
             count: mapping.rules?.length ?? 0,
             claim: mapping.claim,
           })
         : intl.formatMessage(messages.noMapping)}
-    </>
+    </span>
   )
 }
 
@@ -90,7 +92,7 @@ export function ProvidersGrid({
         {
           accessorKey: 'issuer',
           header: intl.formatMessage(messages.colIssuer),
-          size: 220,
+          minSize: 180,
         },
         {
           id: 'enabled',
@@ -147,6 +149,7 @@ export function ProvidersGrid({
         columns={columns}
         data={providers as IdentityProviderRowFragment[]}
         getRowId={rowId}
+        fluidColumnId="issuer"
         isLoading={loading}
         emptyState={
           <EmptyState

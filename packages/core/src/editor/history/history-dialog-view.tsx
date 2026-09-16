@@ -22,7 +22,11 @@ import {
   createUserColumn,
 } from '#ui/data-grid'
 import { inlineRow } from '#ui/shared/inline-row.js'
-import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
+import { truncate } from '#ui/shared/truncate.js'
+import {
+  DATETIME_COMPACT_FORMAT,
+  DATETIME_DISPLAY_FORMAT,
+} from '#utils/format-datetime.js'
 
 import { messages } from './history-dialog.lang.js'
 import styles from './history-dialog.module.css'
@@ -47,7 +51,12 @@ function WhenCell({ row }: CellContext<HistoryGridRow, unknown>) {
   return (
     <span className={inlineRow()}>
       <ExpandToggle row={row} />
-      <span>{intl.formatDate(data.createdAt, DATETIME_DISPLAY_FORMAT)}</span>
+      <span
+        className={truncate()}
+        title={intl.formatDate(data.createdAt, DATETIME_DISPLAY_FORMAT)}
+      >
+        {intl.formatDate(data.createdAt, DATETIME_COMPACT_FORMAT)}
+      </span>
     </span>
   )
 }
@@ -112,7 +121,7 @@ export function HistoryDialogView({
         {
           id: 'when',
           header: intl.formatMessage(messages.colWhen),
-          size: 200,
+          minSize: 160,
           cell: WhenCell,
         },
         {
@@ -124,6 +133,7 @@ export function HistoryDialogView({
         createUserColumn<HistoryGridRow>({
           id: 'by',
           header: intl.formatMessage(messages.colBy),
+          size: 150,
           user: (row) =>
             row.kind === 'entry' ? row.publishedByUser : undefined,
           fallbackLabel: (row) =>
@@ -166,6 +176,7 @@ export function HistoryDialogView({
         data={groups}
         getRowId={getRowId}
         getSubRows={getSubRows}
+        fluidColumnId="when"
         defaultExpanded={true}
         enableSorting={false}
         isLoading={loading}

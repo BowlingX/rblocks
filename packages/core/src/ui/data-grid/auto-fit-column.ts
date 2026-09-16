@@ -1,0 +1,19 @@
+import type { Column, RowData } from './table-features.js'
+
+/** Width of the column's widest rendered cell, measured under a `max-content` track. */
+export function measureColumnContentWidth<TData extends RowData>(
+  tableElement: HTMLTableElement,
+  column: Column<TData>,
+) {
+  const property = `--col-${column.id}-size`
+  const previous = tableElement.style.getPropertyValue(property)
+  tableElement.style.setProperty(property, 'max-content')
+  let width = 0
+  for (const cell of tableElement.querySelectorAll(
+    `[data-column-id="${CSS.escape(column.id)}"]`,
+  )) {
+    width = Math.max(width, cell.getBoundingClientRect().width)
+  }
+  tableElement.style.setProperty(property, previous)
+  return Math.ceil(width)
+}

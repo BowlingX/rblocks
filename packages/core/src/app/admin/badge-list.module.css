@@ -5,5 +5,15 @@
     flex-wrap: nowrap;
     gap: var(--blocks-spacing-xs);
     min-width: 0;
+
+    & > * {
+      min-width: 0;
+    }
+  }
+}
+
+@layer blocks.modifiers {
+  .count {
+    flex: none;
   }
 }

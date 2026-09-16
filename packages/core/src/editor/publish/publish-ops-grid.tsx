@@ -95,6 +95,7 @@ export function PublishOpsGrid({
         {
           id: 'target',
           header: intl.formatMessage(messages.colTarget),
+          minSize: 150,
           enableSorting: false,
           cell: TargetCell,
         },
@@ -131,6 +132,7 @@ export function PublishOpsGrid({
       columns={columns}
       data={ops}
       getRowId={getRowId}
+      fluidColumnId="target"
       enableRowSelection={onSelectionChange != null}
       rowSelection={selection}
       onRowSelectionChange={onSelectionChange}

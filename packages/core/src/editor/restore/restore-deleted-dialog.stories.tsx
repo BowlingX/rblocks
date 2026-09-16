@@ -67,7 +67,9 @@ export const WithItems = meta.story({
     })
     expect(actionButtons.length).toBeGreaterThanOrEqual(2)
 
+    // Narrow the scroller so the grid overflows and the pinned actions column has to stay in view.
     const scroller = screen.getByRole('table').parentElement as HTMLElement
+    scroller.style.width = '40rem'
     expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
     const visible = scroller.getBoundingClientRect()
     const button = actionButtons[0]!.getBoundingClientRect()

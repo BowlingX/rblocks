@@ -163,7 +163,7 @@
 
   /* Pinned to a scroll edge, so the content sliding underneath dissolves
      while the row keeps its background and separator. The inset steps aside
-     for a pinned column, whose width the grid publishes per column id. */
+     for the pinned columns, whose total width the grid publishes per edge. */
   .edgeFade {
     position: sticky;
     width: 0;
@@ -182,7 +182,7 @@
   }
 
   .edgeFadeStart {
-    inset-inline-start: var(--col-__select-size, 0px);
+    inset-inline-start: var(--pinned-start-size);
 
     &::after {
       inset-inline-start: 0;
@@ -191,7 +191,7 @@
   }
 
   .edgeFadeEnd {
-    inset-inline-end: var(--col-__actions-size, 0px);
+    inset-inline-end: var(--pinned-end-size);
 
     &::after {
       inset-inline-end: 0;
@@ -228,33 +228,21 @@
     height: 100%;
     padding-inline: var(--blocks-spacing-sm);
     overflow: hidden;
-  }
-
-  /* fallow-ignore-next-line css-duplicate-block -- repeats the shared truncate block; consumer-rendered cell spans are only reachable via a descendant selector, which composition cannot express */
-  .cell > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  /* fallow-ignore-next-line css-dead-surface -- consumed via the sticky column map in sticky-columns.ts */
-  .stickyCell {
+  /* Consumer-rendered cell content is only reachable by a descendant selector. */
+  .cell > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pinnedCell {
     position: sticky;
     z-index: 1;
     overflow: visible;
     background-color: var(--row-surface);
-  }
-
-  /* fallow-ignore-next-line css-dead-surface -- consumed via the sticky column map in sticky-columns.ts */
-  .stickyStart {
-    inset-inline-start: 0;
-    padding-inline: 0;
-  }
-
-  /* fallow-ignore-next-line css-dead-surface -- consumed via the sticky column map in sticky-columns.ts */
-  .stickyEnd {
-    inset-inline-end: 0;
   }
 
   .selectControl {
@@ -266,7 +254,7 @@
     cursor: pointer;
   }
 
-  .headerRow .stickyCell {
+  .headerRow .pinnedCell {
     z-index: 3;
   }
 
@@ -311,11 +299,5 @@
     align-items: center;
     min-width: 0;
     padding-inline: var(--blocks-spacing-sm);
-  }
-}
-
-@layer blocks.modifiers {
-  .expandToggle {
-    flex-shrink: 0;
   }
 }
