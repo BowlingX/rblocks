@@ -378,6 +378,28 @@ describe('componentSchemaToFormSchemaProps', () => {
       )
     })
 
+    it('emits descriptionVariant into ui:options for object fields', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          notice: field.object(
+            { name: field.string({ label: 'Name' }) },
+            { description: 'Read this first', descriptionVariant: 'info' },
+          ),
+          plain: field.object({ name: field.string({ label: 'Name' }) }),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['notice']?.['ui:options']).toEqual(
+        expect.objectContaining({ descriptionVariant: 'info' }),
+      )
+      expect(
+        uiSchema['plain']?.['ui:options']?.['descriptionVariant'],
+      ).toBeUndefined()
+    })
+
     it('emits unit into ui:options for number fields', () => {
       const schema = defineComponent({
         type: 'test',

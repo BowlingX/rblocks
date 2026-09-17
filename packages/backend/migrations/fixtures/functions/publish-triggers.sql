@@ -90,7 +90,6 @@ begin
 end;
 $$;
 
-drop trigger if exists document_tree_publish_op on app_public.document_tree;
 create trigger document_tree_publish_op
   after insert or update or delete on app_public.document_tree
   for each row execute function app_private.document_tree_publish_op_trigger();
@@ -122,7 +121,6 @@ begin
 end;
 $$;
 
-drop trigger if exists document_variant_data_publish_op on app_public.document_variant;
 create trigger document_variant_data_publish_op
   after update of content_hash on app_public.document_variant
   for each row execute function app_private.document_variant_data_publish_op_trigger();
@@ -209,7 +207,6 @@ begin
 end;
 $$;
 
-drop trigger if exists symbol_tree_publish_op on app_public.symbol_tree;
 create trigger symbol_tree_publish_op
   after insert or update or delete on app_public.symbol_tree
   for each row execute function app_private.symbol_tree_publish_op_trigger();
@@ -267,7 +264,6 @@ begin
 end;
 $$;
 
-drop trigger if exists publish_carry_on_failure on app_public.publish;
 create trigger publish_carry_on_failure
   after update of status on app_public.publish
   for each row execute function app_private.publish_carry_on_failure_trigger();
@@ -295,7 +291,6 @@ begin
 end;
 $$;
 
-drop trigger if exists _500_skip_publish_ops_on_variant_delete on app_public.document_variant;
 create trigger _500_skip_publish_ops_on_variant_delete
   after delete on app_public.document_variant
   for each row execute function app_private.variant_delete_skip_publish_ops_trigger();

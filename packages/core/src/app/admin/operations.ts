@@ -345,6 +345,7 @@ export const AuditEventRowFragment = graphql(`
       slugPath
       nodeType
       publishId
+      variantId
     }
     ... on AuditSymbolEvent {
       documentId
@@ -352,14 +353,11 @@ export const AuditEventRowFragment = graphql(`
       slugPath
       nodeType
       publishId
+      variantId
     }
     ... on AuditVariantEvent {
       documentId
       variantId
-      variant {
-        rowId
-        displayName
-      }
     }
     ... on AuditTemplateEvent {
       documentId
@@ -448,6 +446,13 @@ export const AuditPublishDetailQuery = graphql(`
       failedCount
       skippedCount
       affectedDocs
+      contributorProfiles {
+        nodes {
+          rowId
+          name
+          image
+        }
+      }
       treeChangesDetail {
         add {
           targetId
@@ -468,6 +473,8 @@ export const AuditPublishDetailQuery = graphql(`
       }
       contentDiffsList {
         documentId
+        variantId
+        variantName
         before
         after
         beforeMetadata

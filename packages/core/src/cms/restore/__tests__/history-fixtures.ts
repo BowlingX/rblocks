@@ -10,6 +10,7 @@ export const historyEntry = (
   action: 'publish',
   publishedBy: 'jane@example.com',
   publishedByUser: { __typename: 'UserProfile', name: 'Jane Doe', image: null },
+  createdByUser: { __typename: 'UserProfile', name: 'Sam Editor', image: null },
   createdAt: new Date('2026-06-10T09:00:00Z').toISOString(),
   ...overrides,
 })

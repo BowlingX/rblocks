@@ -51,7 +51,7 @@ export function ObjectFieldTemplate<
   ...rest
 }: ObjectFieldTemplateProps<T, S, F>) {
   const intl = useIntl()
-  const depth = getDepth(fieldPathId.$id)
+  const depth = getDepth(fieldPathId)
   const renderFlat = useRenderObjectFlat()
   const schemaProperties = schema.properties || EMPTY_SCHEMA_PROPERTIES
 

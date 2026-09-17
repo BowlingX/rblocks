@@ -11,11 +11,14 @@ import {
   installFakeOidcIssuer,
 } from '../helpers/fake-oidc.js'
 import {
+  createInvitee,
+  createInviteToken,
   createTestUser,
   getAuthPool,
   getTestApp,
   getTestAuth,
   loginTestUser,
+  resetPasswordWithToken,
   setup,
   setUserRole,
   uniqueId,
@@ -103,6 +106,22 @@ describe('sign-in through an identity provider', () => {
     expect(await accountRows(user.id)).toEqual([
       { providerId, accountId: 'ada-1' },
     ])
+  })
+
+  test('linking an identity voids a pending invitation link', async () => {
+    const providerId = await seedProvider(uniqueId('okta'))
+    const email = `${uniqueId('invitee')}@example.com`
+    const user = await createInvitee(email)
+    const token = await createInviteToken(user.id)
+
+    const signIn = await signInWithSso(
+      getTestApp(),
+      providerId,
+      issuer.issueCode({ sub: 'invitee-1', email }),
+    )
+    expect(signIn.location).toBe(SSO_CALLBACK_URL)
+
+    expect((await resetPasswordWithToken(token)).status).toBe(400)
   })
 
   test('rejects identities that match no user', async () => {

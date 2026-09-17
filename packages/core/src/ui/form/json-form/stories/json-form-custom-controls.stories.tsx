@@ -58,10 +58,10 @@ function CountryPicker({
   placeholder,
 }: CustomControlProps<string | null>) {
   return (
-    <AsyncCombobox
+    <AsyncCombobox<string>
       id={id}
       search={searchCountries}
-      resolve={(vals) => resolveCountries(vals)}
+      resolve={resolveCountries}
       value={value}
       onValueChange={onChange}
       placeholder={placeholder ?? 'Search countries…'}
@@ -69,7 +69,6 @@ function CountryPicker({
       readOnly={readOnly}
       clearable
       onClear={() => onChange(null)}
-      minChars={1}
       inputProps={{ onFocus, onBlur }}
     />
   )
@@ -96,7 +95,6 @@ function CountryMultiPicker({
       disabled={disabled}
       readOnly={readOnly}
       multiple
-      minChars={1}
       inputProps={{ onFocus, onBlur }}
     />
   )

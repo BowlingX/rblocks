@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto'
 import { print } from 'postgraphile/graphql'
 import { beforeAll, expect } from 'vitest'
 
+import { RESET_PASSWORD_PREFIX } from '#lib/users/invite-passkey.js'
+
 import {
   bearerHeaders,
   createTestOAuthClient,
@@ -47,6 +49,38 @@ export function authedPost(headers: Headers, path: string, body: unknown) {
       ...Object.fromEntries(headers.entries()),
     },
     body: JSON.stringify(body),
+  })
+}
+
+/** An invited user: an account without any way to sign in yet. */
+export async function createInvitee(
+  email = `${uniqueId('invitee')}@example.com`,
+) {
+  const { user } = await getCtx().auth.api.createUser({
+    body: { email, name: 'Invitee' },
+  })
+  return user
+}
+
+/** A reset-password token as invitation links carry it; negative `expiresInMs` makes it expired. */
+export async function createInviteToken(
+  userId: string,
+  expiresInMs = 3_600_000,
+) {
+  const token = uniqueId('invite')
+  const { internalAdapter } = await getCtx().auth.$context
+  await internalAdapter.createVerificationValue({
+    identifier: `${RESET_PASSWORD_PREFIX}${token}`,
+    value: userId,
+    expiresAt: new Date(Date.now() + expiresInMs),
+  })
+  return token
+}
+
+export function resetPasswordWithToken(token: string) {
+  return authedPost(new Headers(), '/api/auth/reset-password', {
+    token,
+    newPassword: 'chosen-password-123',
   })
 }
 

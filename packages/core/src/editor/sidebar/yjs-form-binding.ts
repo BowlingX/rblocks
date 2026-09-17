@@ -5,15 +5,14 @@ import type { IChangeEvent } from '@rjsf/core'
 import { get, set } from 'es-toolkit/compat'
 
 /**
- * RJSF IDs follow the pattern: "root_fieldName_nestedField_0_arrayItemField".
- * For union/anyOf changes, IDs contain a double underscore before the discriminator
- * (e.g. "root_blocks_0__anyof_select"), which we truncate at the empty segment.
+ * RJSF IDs follow the pattern: "<idPrefix>_fieldName_nestedField_0_arrayItemField",
+ * where the form's prefix has no underscores. For union/anyOf changes, IDs contain a
+ * double underscore before the discriminator (e.g. "root_blocks_0__anyof_select"),
+ * which we truncate at the empty segment.
  */
 function rjsfIdToPath(id: string | undefined) {
   if (!id) return []
-  const withoutRoot = id.replace(/^root_?/u, '')
-  if (!withoutRoot) return []
-  const segments = withoutRoot.split('_')
+  const segments = id.split('_').slice(1)
   const emptyIndex = segments.indexOf('')
   return emptyIndex === -1 ? segments : segments.slice(0, emptyIndex)
 }

@@ -71,8 +71,8 @@ const API_REACHABLE = [
   'search_vector',
   'set_asset_multipart_id',
   'start_applying_publish',
-  'upsert_identity_provider',
   'upsert_published_tree_for_document',
+  'user_has_sign_in_method',
   'user_is_banned',
   'write_publish_audit',
 ]

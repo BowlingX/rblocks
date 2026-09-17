@@ -65,6 +65,25 @@ export async function primeDefaultVariantCache(
   )
 }
 
+export async function createSyncedVariant(
+  client: PoolClient,
+  documentId: string,
+  displayName: string,
+) {
+  const { rows } = await client.query<{ id: string }>(
+    `select id from app_public.create_document_variant($1, $2)`,
+    [documentId, displayName],
+  )
+  const variantId = rows[0]!.id
+  await client.query(
+    `update app_public.document_variant
+     set current_content = '{"root":[]}', current_metadata = '{}', content_hash = $2
+     where id = $1`,
+    [variantId, `hash-${variantId}`],
+  )
+  return variantId
+}
+
 async function createDocument(client: PoolClient): Promise<string> {
   return createDocumentWithContent(client)
 }

@@ -2,7 +2,7 @@ import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
   continueWith: { defaultMessage: 'Continue with {name}' },
-  orContinueWith: { defaultMessage: 'or continue with' },
+  or: { defaultMessage: 'or' },
   signInFailed: {
     defaultMessage:
       'Sign-in with your identity provider failed. Please try again.',

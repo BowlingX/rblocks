@@ -1,0 +1,260 @@
+import { useState } from 'react'
+
+import { expect, userEvent, within } from 'storybook/test'
+
+import preview from '#.storybook/preview'
+import { FormDialog } from '#app/admin/form-dialog.jsx'
+import { FormActions } from '#app/ui/form-actions'
+import { ConflictDialogShell } from '#editor/restore/conflict-dialog-shell.jsx'
+import { ConflictFormShell } from '#editor/restore/conflict-form-shell.jsx'
+import { defineComponent, field } from '#schema'
+import { Alert } from '#ui/alert'
+import { Button } from '#ui/button'
+import { CopyField } from '#ui/copy-button'
+import { Dialog } from '#ui/dialog'
+import { JsonForm, fieldErrorsSchema } from '#ui/form/json-form'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
+import { Text } from '#ui/text'
+
+const iframe = (height: number) => ({
+  docs: { story: { inline: false, iframeHeight: `${height}px` } },
+})
+
+/** One open example per dialog pattern. */
+const meta = preview.meta({
+  title: 'Guidelines/Dialogs',
+  tags: ['!autodocs'],
+  parameters: { layout: 'fullscreen', ...iframe(360) },
+})
+
+/** Confirms one action. */
+export const Confirm = meta.story({
+  render: function Render() {
+    const [open, setOpen] = useState(true)
+    return (
+      <Dialog.Confirm
+        open={open}
+        onOpenChange={setOpen}
+        title='Delete "Summer campaign"?'
+        description="The folder and its 12 assets are removed for everyone."
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={() => setOpen(false)}
+      />
+    )
+  },
+})
+
+const inviteForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'guidelineInvite',
+    props: field.object({
+      email: field.string({ label: 'Email' }),
+      name: field.string({ label: 'Name' }).optional(),
+    }),
+  }),
+)
+
+const serverErrors = fieldErrorsSchema([
+  {
+    path: '',
+    message: 'Invitations are paused while the mail server is down.',
+  },
+  { path: 'email', message: 'A user with this email already exists.' },
+])
+
+/** Form dialog after a rejected submit. */
+export const Form = meta.story({
+  parameters: iframe(520),
+  render: function Render() {
+    const [open, setOpen] = useState(true)
+    const close = () => setOpen(false)
+    return (
+      <FormDialog open={open} onClose={close} label="Invite user">
+        <JsonForm
+          title="Invite user"
+          aria-label="Invite user"
+          schema={inviteForm.jsonSchema}
+          uiSchema={inviteForm.uiSchema}
+          validator={inviteForm.validator}
+          formData={{ email: 'ada@example.com', name: 'Ada' }}
+          extraErrors={serverErrors}
+          onSubmit={close}
+        >
+          <FormActions
+            panel
+            label="Send invite"
+            submittingLabel="Sending…"
+            onCancel={close}
+          />
+        </JsonForm>
+      </FormDialog>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(
+      await body.findByRole('button', { name: 'Send invite' }),
+    )
+    await expect(
+      await body.findByText('A user with this email already exists.'),
+    ).toBeVisible()
+  },
+})
+
+const slugForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'guidelineSlugConflict',
+    props: field.object({ slug: field.string({ label: 'Slug' }) }),
+  }),
+)
+
+/** Form dialog with context above the form. */
+export const FormWithContext = meta.story({
+  parameters: iframe(420),
+  render: function Render() {
+    const [open, setOpen] = useState(true)
+    const cancel = () => setOpen(false)
+    return (
+      <ConflictDialogShell
+        open={open}
+        ariaLabel="Resolve slug conflict"
+        onCancel={cancel}
+      >
+        <ConflictFormShell
+          title="Choose a new slug"
+          message='Another page already uses "/pricing". Pick a different slug to restore this page.'
+          schemaProps={slugForm}
+          formData={{ slug: 'pricing' }}
+          submitting={false}
+          onChange={() => {}}
+          onSubmit={cancel}
+          onCancel={cancel}
+        />
+      </ConflictDialogShell>
+    )
+  },
+})
+
+/** Shows a value only once. */
+export const RevealOnce = meta.story({
+  render: () => (
+    <Dialog.Root defaultOpen>
+      <Dialog.Window size="md">
+        <Dialog.Header title="Client secret for Nightly export" />
+        <Dialog.Banner variant="warning">
+          Copy the secret now. It is shown only once and cannot be recovered
+          later.
+        </Dialog.Banner>
+        <Dialog.Body gap="md">
+          <CopyField label="Client secret" value="sk_3f9a2c7e51b84d06" />
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Dialog.Close
+            render={
+              <Button variant="primary" size="sm">
+                Done
+              </Button>
+            }
+          />
+        </Dialog.Footer>
+      </Dialog.Window>
+    </Dialog.Root>
+  ),
+})
+
+/** Blocks until the user acts. */
+export const Blocking = meta.story({
+  render: () => (
+    <Dialog.Root open disablePointerDismissal>
+      <Dialog.Window size="sm">
+        <Dialog.Header title="Session expired" />
+        <Dialog.Banner variant="warning">
+          Your changes are saved. Reload to sign in again.
+        </Dialog.Banner>
+        <Dialog.Body>
+          <Text variant="secondary" size="sm">
+            Other open tabs need a reload as well.
+          </Text>
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Button variant="primary" size="sm">
+            Reload application
+          </Button>
+        </Dialog.Footer>
+      </Dialog.Window>
+    </Dialog.Root>
+  ),
+})
+
+/** Wizard step that failed. */
+export const StepFailure = meta.story({
+  render: () => (
+    <Dialog.Root defaultOpen>
+      <Dialog.Window size="sm">
+        <Dialog.Header title="Add a passkey" />
+        <Dialog.Body>
+          <Alert variant="destructive" title="Passkey not saved">
+            The browser cancelled the request. Try again or use another device.
+          </Alert>
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Dialog.Close
+            render={
+              <Button variant="ghost" size="sm">
+                Cancel
+              </Button>
+            }
+          />
+          <Button variant="primary" size="sm">
+            Try again
+          </Button>
+        </Dialog.Footer>
+      </Dialog.Window>
+    </Dialog.Root>
+  ),
+})
+
+const versions = ['12 May, 14:02', '11 May, 09:40', '2 May, 17:15']
+
+/** Read-only list. */
+export const Browse = meta.story({
+  render: () => (
+    <Dialog.Root defaultOpen>
+      <Dialog.Window size="md">
+        <Dialog.Header title="Version history" />
+        <Dialog.Body gap="sm">
+          {versions.map((version) => (
+            <Text key={version} size="sm">
+              Published {version}
+            </Text>
+          ))}
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Dialog.Close
+            render={
+              <Button variant="ghost" size="sm">
+                Close
+              </Button>
+            }
+          />
+        </Dialog.Footer>
+      </Dialog.Window>
+    </Dialog.Root>
+  ),
+})
+
+/** Hosts a whole feature. */
+export const LargeWindow = meta.story({
+  parameters: iframe(420),
+  render: function Render() {
+    const [open, setOpen] = useState(true)
+    return (
+      <Dialog.LazyWindow open={open} onOpenChange={setOpen} title="Settings">
+        <Text size="sm">
+          Feature windows load their content lazily and close from the header.
+        </Text>
+      </Dialog.LazyWindow>
+    )
+  },
+})

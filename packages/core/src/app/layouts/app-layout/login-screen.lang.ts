@@ -7,9 +7,6 @@ export const messages = defineMessages({
     defaultMessage:
       'Welcome! Sign in with one of the providers below to finish setting up your account.',
   },
-  passkeyFailed: {
-    defaultMessage: 'Passkey sign-in failed. Please try again.',
-  },
   totpFailed: { defaultMessage: 'That code didn’t work. Please try again.' },
   backupCodeFailed: {
     defaultMessage: 'That backup code didn’t work. Please try again.',

@@ -37,7 +37,8 @@ import { useColorValue } from './use-color-value.js'
 
 type Format = 'hex' | 'rgb' | 'hsl'
 
-const itemToStringLabel = <T extends ColorPreset>(item: T) => item.label
+const getPresetValue = (preset: ColorPreset) => preset.value
+const getPresetLabel = (preset: ColorPreset) => preset.label
 
 const stopPointerDown: NonNullable<
   ComponentProps<typeof IconButton>['onPointerDown']
@@ -65,7 +66,22 @@ function useMatchedPreset<TPreset extends ColorPreset>(
     return swatch ? parseColor(swatch).toFormat('hsb') : null
   }, [matchedPreset?.swatch])
 
-  return { matchedPreset, swatchPickerColor }
+  return {
+    matchedPreset,
+    selectedValue: matchedPreset?.value ?? null,
+    swatchPickerColor,
+  }
+}
+
+function usePresetItems(presets: readonly ColorPreset[]) {
+  return useMemo(
+    () =>
+      Combobox.createItems<ColorPreset, string>(presets, {
+        getValue: getPresetValue,
+        getLabel: getPresetLabel,
+      }),
+    [presets],
+  )
 }
 
 function ColorPickerPresets<TPreset extends ColorPreset>({
@@ -185,7 +201,7 @@ export function ColorPicker<
 
   const showClear = clearable && !!rawValue && !disabled && !readOnly
 
-  const { matchedPreset, swatchPickerColor } = useMatchedPreset(
+  const { matchedPreset, selectedValue, swatchPickerColor } = useMatchedPreset(
     rawValue,
     presets,
   )
@@ -194,24 +210,25 @@ export function ColorPicker<
   const effectiveDisplayColor = matchedPreset?.swatch ?? displayColor
   const displayLabel = matchedPreset?.label ?? (rawValue || null)
 
+  const items = usePresetItems(presets)
+
   const handlePresetChange = useCallback(
-    (preset: TPreset | null) => {
-      if (preset) {
-        handlePresetSelect(preset.value)
+    (presetValue: string | null) => {
+      if (presetValue) {
+        handlePresetSelect(presetValue)
       }
     },
     [handlePresetSelect],
   )
 
   return (
-    <Combobox.Root<TPreset>
-      value={matchedPreset}
+    <Combobox.Root<string, false, ColorPreset>
+      value={selectedValue}
       onValueChange={handlePresetChange}
       onOpenChange={onOpenChange}
       disabled={disabled}
       readOnly={readOnly}
-      items={presets as TPreset[]}
-      itemToStringLabel={itemToStringLabel}
+      items={items}
     >
       <div className={styles['root']} data-clearable={showClear || undefined}>
         <span ref={containerRef} className={styles['portalAnchor']} />

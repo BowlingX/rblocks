@@ -17,28 +17,40 @@ import type { PublishDetail } from './publish-detail-types.js'
 
 import { AuditPublishDetailQuery } from '../operations.js'
 import { messages } from './audit.lang.js'
-import { DetailToolbar, SummaryPopover } from './publish-detail-toolbar.js'
+import {
+  ContributorAvatars,
+  DetailToolbar,
+  SummaryPopover,
+} from './publish-detail-toolbar.js'
 import { usePublishedDocumentNames } from './use-published-document-names.js'
 
 export interface AuditDetailDialogContentProps {
   auditId: string
   publishId: string | null
   documentId: string | null
+  variantId: string | null
 }
 
 interface PublishDiffProps {
   detail: PublishDetail
   names: ReadonlyMap<string, string>
   documentId: string | null
+  variantId: string | null
 }
 
-function PublishDiff({ detail, names, documentId }: PublishDiffProps) {
+function PublishDiff({
+  detail,
+  names,
+  documentId,
+  variantId,
+}: PublishDiffProps) {
   const intl = useIntl()
   const [chosen, setChosen] = useState<string | null>(null)
   const [layout, setLayout] = useState<DiffLayout>('split')
   const diffs = detail.contentDiffsList
   const current =
-    diffs.find((diff) => diff.documentId === (chosen ?? documentId)) ??
+    diffs.find((diff) => diff.variantId === (chosen ?? variantId)) ??
+    diffs.find((diff) => diff.documentId === documentId) ??
     diffs[0] ??
     null
   return (
@@ -48,16 +60,21 @@ function PublishDiff({ detail, names, documentId }: PublishDiffProps) {
         <DetailToolbar
           detail={detail}
           names={names}
-          documentId={current?.documentId ?? null}
-          onDocumentChange={setChosen}
+          selected={current?.variantId ?? null}
+          onSelect={setChosen}
           layout={layout}
           onLayoutChange={setLayout}
         />
       }
-      toolbarEnd={<SummaryPopover detail={detail} />}
+      toolbarEnd={
+        <>
+          <ContributorAvatars detail={detail} />
+          <SummaryPopover detail={detail} />
+        </>
+      }
     >
       {current ? (
-        <DocumentDiff key={current.documentId} diff={current} layout={layout} />
+        <DocumentDiff key={current.variantId} diff={current} layout={layout} />
       ) : (
         <EmptyState title={intl.formatMessage(messages.detailNoDiffs)} />
       )}
@@ -69,6 +86,7 @@ export function AuditDetailDialogContent({
   auditId,
   publishId,
   documentId,
+  variantId,
 }: AuditDetailDialogContentProps) {
   const intl = useIntl()
   const { data, loading } = useQuery(AuditPublishDetailQuery, {
@@ -81,5 +99,12 @@ export function AuditDetailDialogContent({
   if (!detail) {
     return <EmptyState title={intl.formatMessage(messages.detailUnavailable)} />
   }
-  return <PublishDiff detail={detail} names={names} documentId={documentId} />
+  return (
+    <PublishDiff
+      detail={detail}
+      names={names}
+      documentId={documentId}
+      variantId={variantId}
+    />
+  )
 }

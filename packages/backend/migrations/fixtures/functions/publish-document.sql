@@ -29,9 +29,11 @@ begin
   returning id into publish_id;
 
   insert into app_public.publish_operation
-    (publish_id, tree, operation, target_id, status, created_by)
+    (publish_id, tree, operation, target_id, status, created_by,
+     before_published_content, before_published_metadata)
   values
-    (publish_id, 'document', 'publish_content', v_variant_id, 'pending', user_id)
+    (publish_id, 'document', 'publish_content', v_variant_id, 'pending', user_id,
+     v_before, v_before_metadata)
   returning id into op_id;
 
   -- apply_publish_content swallows exceptions to set op.status='failed' (so
@@ -51,20 +53,7 @@ begin
 
   update app_public.publish set status = 'applied', applied_at = now() where id = publish_id;
 
-  perform app_private.write_publish_audit(
-    publish_id, 'PUBLISH_APPLIED', 1, 1, 0, 0,
-    array[p_document_id]::uuid[],
-    null,
-    (select jsonb_build_array(jsonb_build_object(
-      'documentId', p_document_id,
-      'before', v_before,
-      'after', v.published_data,
-      'beforeMetadata', v_before_metadata,
-      'afterMetadata', v.published_metadata
-    ))
-    from app_public.document_variant v
-    where v.id = v_variant_id)
-  );
+  perform app_private.write_publish_audit(publish_id);
 
   select * into strict doc from app_public.document where id = p_document_id;
   return doc;

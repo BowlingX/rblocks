@@ -74,7 +74,6 @@ create unique index document_tree_folder_name_unique_per_parent
 
 --!include functions/document-tree-guards.sql
 
-drop trigger if exists enforce_document_tree_parent_shape on app_public.document_tree;
 create trigger enforce_document_tree_parent_shape
   before insert or update of parent_id, node_type on app_public.document_tree
   for each row execute function app_private.enforce_document_tree_parent_shape();
@@ -98,8 +97,6 @@ grant select, insert, update, delete on app_public.document_tree to ":DB_ROLE_US
 --!include functions/document-tree.sql
 --!include functions/document-orphan.sql
 
-drop trigger if exists _500_mark_document_orphan on app_public.document_tree;
-drop trigger if exists _500_clear_document_orphan on app_public.document_tree;
 create trigger _500_mark_document_orphan
   after delete on app_public.document_tree
   for each row execute function app_private.mark_document_orphan_on_tree_delete();
@@ -107,9 +104,6 @@ create trigger _500_clear_document_orphan
   after insert on app_public.document_tree
   for each row execute function app_private.clear_document_orphan_on_tree_link();
 
-drop trigger if exists _900_graphql_insert on app_public.document_tree;
-drop trigger if exists _900_graphql_update on app_public.document_tree;
-drop trigger if exists _900_graphql_delete on app_public.document_tree;
 create trigger _900_graphql_insert
   after insert on app_public.document_tree
   for each row execute function app_private.tg__graphql_subscription('create', 'document_tree:all');

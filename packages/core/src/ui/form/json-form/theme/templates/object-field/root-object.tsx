@@ -58,6 +58,8 @@ interface RootObjectProps<
 
 const EMPTY_ERRORS: RJSFValidationError[] = []
 
+const COLLAPSED_PANEL = { collapsible: true, defaultOpen: false } as const
+
 function RootFields({
   rootErrors,
   properties,
@@ -150,6 +152,9 @@ interface RootShellProps<
   registry: Registry<T, S, F>
   rootErrors: RJSFValidationError[]
   properties: ObjectFieldTemplatePropertyType[]
+  collapsed?: boolean
+  /** Rendered after the fields inside the root panel body */
+  bodyEnd?: ReactNode
 }
 
 function PlainRootShell<
@@ -191,10 +196,13 @@ function PanelRootShell<
   registry,
   rootErrors,
   properties,
+  collapsed = false,
+  bodyEnd,
 }: RootShellProps<T, S, F>) {
-  const showBody = rootErrors.length > 0 || properties.length > 0
+  const showBody =
+    rootErrors.length > 0 || properties.length > 0 || bodyEnd != null
   return (
-    <Panel.Root>
+    <Panel.Root {...(collapsed && COLLAPSED_PANEL)}>
       <Panel.Header
         title={title}
         prefix={prefix}
@@ -212,6 +220,7 @@ function PanelRootShell<
             properties={properties}
             className={styles['errorsInPanel']}
           />
+          {bodyEnd}
         </Panel.Body>
       )}
     </Panel.Root>
@@ -250,6 +259,8 @@ function RootObjectComponent<
       plainRoot,
       rootHeaderPrefix,
       rootErrorsPlacement = 'inside',
+      rootCollapsed,
+      rootChildren,
     } = {},
   } = registry
   const { primitiveProperties, collapsibleProperties, arrayProperties } =
@@ -267,6 +278,8 @@ function RootObjectComponent<
     registry,
     rootErrors: errorsAbove ? EMPTY_ERRORS : rootErrors,
     properties: primitiveProperties,
+    collapsed: rootCollapsed,
+    bodyEnd: rootChildren,
   }
   const rootRef = useRef<HTMLDivElement>(null)
 

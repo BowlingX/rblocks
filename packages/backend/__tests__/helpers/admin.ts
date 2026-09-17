@@ -26,7 +26,7 @@ export async function becomeAdmin(client: PoolClient, userId = ADMIN_ID) {
   await becomeUser(client, userId, email, 'Admin', 'admin')
 }
 
-export async function asOwner<T>(
+async function asOwner<T>(
   client: PoolClient,
   body: () => Promise<T>,
   restore: () => Promise<void>,

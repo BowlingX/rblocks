@@ -47,6 +47,10 @@ export const DocumentPublishHistoryRowFragment = graphql(`
       name
       image
     }
+    createdByUser {
+      name
+      image
+    }
     createdAt
   }
 `)

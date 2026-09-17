@@ -7,10 +7,11 @@ import { inviteUser, resendInvite } from '#lib/users/invite-user.js'
 import { releaseWorkerUtils } from '#worker/utils.js'
 
 import {
+  createInviteToken,
   createTestUser,
   getAuthPool,
-  getTestApp,
   getTestAuth,
+  resetPasswordWithToken,
   setup,
   setUserRole,
   uniqueId,
@@ -25,7 +26,7 @@ afterAll(async () => {
 interface InviteJob {
   template: string
   to: string
-  props: { url: string; mode: string; userName: string }
+  props: { url: string; userName: string }
 }
 
 async function inviteJobsFor(email: string) {
@@ -66,7 +67,7 @@ describe('inviteUser', () => {
     const [job] = await inviteJobsFor(email)
     expect(job).toMatchObject({
       template: 'inviteUser',
-      props: { mode: 'password', userName: 'Invitee' },
+      props: { userName: 'Invitee' },
     })
     const link = new URL(job!.props.url)
     expect(link.pathname).toMatch(
@@ -86,11 +87,7 @@ describe('inviteUser', () => {
     const [job] = await inviteJobsFor(email)
     const token = tokenFrom(job!.props.url)
 
-    const reset = await getTestApp().request('/api/auth/reset-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, newPassword: 'chosen-password-123' }),
-    })
+    const reset = await resetPasswordWithToken(token)
     expect(reset.status).toBe(200)
 
     const session = await getTestAuth().api.signInEmail({
@@ -102,6 +99,22 @@ describe('inviteUser', () => {
       [userId],
     )
     expect(rows[0]?.emailVerified).toBe(true)
+  })
+
+  test('a password set through any other link voids the invitation', async () => {
+    const email = `${uniqueId('invitee')}@example.com`
+    const { userId } = await inviteUser(getTestAuth(), getAuthPool(), {
+      email,
+      name: 'Invitee',
+      role: 'user',
+    })
+    const [job] = await inviteJobsFor(email)
+    const resetToken = await createInviteToken(userId)
+
+    expect((await resetPasswordWithToken(resetToken)).status).toBe(200)
+    expect(
+      (await resetPasswordWithToken(tokenFrom(job!.props.url))).status,
+    ).toBe(400)
   })
 
   test('refuses an existing email', async () => {
@@ -137,7 +150,7 @@ describe('inviteUser', () => {
     )
   })
 
-  test('sends a sign-in link instead while password sign-in is off', async () => {
+  test('still sends a set-up link while password sign-in is off', async () => {
     const providerId = uniqueId('idp')
     await getAuthPool().query(
       `insert into "ssoProvider" (id, issuer, "oidcConfig", "providerId", domain, "displayName")
@@ -160,12 +173,11 @@ describe('inviteUser', () => {
         role: 'user',
       })
       const [job] = await inviteJobsFor(email)
-      expect(job?.props.mode).toBe('sso')
       const { rows } = await getAuthPool().query(
-        `select 1 from "verification" where value = $1`,
-        [userId],
+        `select 1 from "verification" where identifier = $1 and value = $2`,
+        [`reset-password:${tokenFrom(job!.props.url)}`, userId],
       )
-      expect(rows).toHaveLength(0)
+      expect(rows).toHaveLength(1)
     } finally {
       await updateAuthSettings(getAuthPool(), { passwordSignInEnabled: true })
     }

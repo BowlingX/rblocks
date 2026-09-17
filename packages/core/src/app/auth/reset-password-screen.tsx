@@ -1,31 +1,36 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { type ComponentProps, useCallback, useState } from 'react'
 
-import { FormattedMessage } from 'react-intl'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
-import { AnonymousLayout } from '#app/layouts/anonymous-layout'
-import { Alert } from '#ui/alert'
+import { PasskeyWizard } from '#app/settings/security/passkey-wizard.jsx'
 import { fieldErrorSchema } from '#ui/form/json-form'
 
 import { ForgotPasswordFormValues } from './forgot-password-form.js'
+import { ResetPasswordFormValues } from './reset-password-form.js'
 import {
-  ResetPasswordForm,
-  ResetPasswordFormValues,
-} from './reset-password-form.js'
-import {
+  InviteSignedInPanel,
   ResetPasswordDonePanel,
+  ResetPasswordFormPanel,
   ResetPasswordInvalidPanel,
 } from './reset-password-panels.js'
 import { messages } from './reset-password-screen.lang.js'
-import styles from './styles.module.css'
+import { useProviderSignIn } from './sso/use-provider-sign-in.js'
+import { usePublicLoginOptions } from './sso/use-public-login-options.js'
 import { useAuthErrorMessage } from './use-auth-error-message.js'
 import { type AuthActionResult, useAuthForm } from './use-auth-form.js'
 
-interface ResetPasswordScreenProps {
+interface ResetPasswordScreenProps extends Pick<
+  ComponentProps<typeof ResetPasswordFormPanel>,
+  | 'passwordSignIn'
+  | 'providers'
+  | 'onProviderSignIn'
+  | 'onSetUpPasskey'
+  | 'providerError'
+> {
   /** Reset token from the email link; missing or rejected tokens show the re-request form */
   token: string | null
   /** Error code forwarded by better-auth's redirect (e.g. `INVALID_TOKEN`) */
@@ -39,7 +44,7 @@ interface ResetPasswordScreenProps {
   onRequestReset: (email: string) => Promise<AuthActionResult<unknown>>
   /** Fires after a successful reset, e.g. to scrub the token from the URL */
   onResetComplete?: () => void
-  /** The link came from an invitation: the user sets a first password */
+  /** The link came from an invitation: the screen sets up the account */
   invite?: boolean
 }
 
@@ -51,19 +56,25 @@ function isLinkInvalid(
   return Boolean(error) || !token || tokenRejected
 }
 
-export function ResetPasswordScreen({
+interface ResetSubmitOptions extends Pick<
+  ResetPasswordScreenProps,
+  'token' | 'onResetPassword' | 'onResetComplete'
+> {
+  invite: boolean
+  submit: ReturnType<typeof useAuthForm>['submit']
+}
+
+/** Sets the new password; a rejected token flips the screen to the invalid-link panel. */
+function useResetSubmit({
   token,
-  error,
+  invite,
+  submit,
   onResetPassword,
-  onRequestReset,
   onResetComplete,
-  invite = false,
-}: ResetPasswordScreenProps) {
+}: ResetSubmitOptions) {
   const resolveAuthError = useAuthErrorMessage()
   const [done, setDone] = useState(false)
   const [tokenRejected, setTokenRejected] = useState(false)
-  const [resetLinkSent, setResetLinkSent] = useState(false)
-  const { extraErrors, submitting, clearExtraErrors, submit } = useAuthForm()
 
   const handleResetSubmit = useCallback(
     ({ newPassword }: ResetPasswordFormValues) => {
@@ -90,6 +101,29 @@ export function ResetPasswordScreen({
     },
     [invite, onResetComplete, onResetPassword, resolveAuthError, submit, token],
   )
+
+  return { done, tokenRejected, handleResetSubmit }
+}
+
+export function ResetPasswordScreen({
+  token,
+  error,
+  onResetPassword,
+  onRequestReset,
+  onResetComplete,
+  invite = false,
+  ...inviteMethods
+}: ResetPasswordScreenProps) {
+  const resolveAuthError = useAuthErrorMessage()
+  const [resetLinkSent, setResetLinkSent] = useState(false)
+  const { extraErrors, submitting, clearExtraErrors, submit } = useAuthForm()
+  const { done, tokenRejected, handleResetSubmit } = useResetSubmit({
+    token,
+    invite,
+    submit,
+    onResetPassword,
+    onResetComplete,
+  })
 
   const handleRequestSubmit = useCallback(
     ({ email }: ForgotPasswordFormValues) =>
@@ -120,22 +154,64 @@ export function ResetPasswordScreen({
   }
 
   return (
-    <AnonymousLayout>
-      <div className={styles['screenStack']}>
-        {invite ? (
-          <Alert variant="info">
-            <FormattedMessage {...messages.inviteWelcome} />
-          </Alert>
-        ) : null}
-        <ResetPasswordForm
-          invite={invite}
-          submitting={submitting}
-          extraErrors={extraErrors}
-          onValuesChange={clearExtraErrors}
-          onFormSubmit={handleResetSubmit}
+    <ResetPasswordFormPanel
+      invite={invite}
+      submitting={submitting}
+      extraErrors={extraErrors}
+      onValuesChange={clearExtraErrors}
+      onFormSubmit={handleResetSubmit}
+      {...inviteMethods}
+    />
+  )
+}
+
+type SharedScreenProps = Pick<
+  ResetPasswordScreenProps,
+  'token' | 'error' | 'onResetPassword' | 'onRequestReset' | 'onResetComplete'
+>
+
+/** An invitation: the setup methods the login settings allow, or a sign-out prompt inside someone else's session. */
+function InviteSetup(props: SharedScreenProps) {
+  const authClient = useAuthClient()
+  const { data: session, isInitialPending } = useSession()
+  const loginOptions = usePublicLoginOptions()
+  const { onProviderSignIn, error: providerError } =
+    useProviderSignIn(authCallbackUrl)
+  const [passkeyOpen, setPasskeyOpen] = useState(false)
+  const openPasskeySetup = useCallback(() => setPasskeyOpen(true), [])
+  const signOut = useCallback(() => {
+    void authClient.signOut()
+  }, [authClient])
+
+  if (!loginOptions.ready || isInitialPending) return null
+  if (session && props.token && !props.error) {
+    return (
+      <InviteSignedInPanel email={session.user.email} onSignOut={signOut} />
+    )
+  }
+
+  return (
+    <>
+      <ResetPasswordScreen
+        {...props}
+        invite
+        passwordSignIn={loginOptions.passwordSignInEnabled}
+        providers={loginOptions.providers}
+        onProviderSignIn={onProviderSignIn}
+        onSetUpPasskey={
+          loginOptions.passkeySignInEnabled ? openPasskeySetup : undefined
+        }
+        providerError={providerError}
+      />
+      {loginOptions.passkeySignInEnabled && props.token ? (
+        <PasskeyWizard
+          open={passkeyOpen}
+          onOpenChange={setPasskeyOpen}
+          onAdded={props.onResetComplete}
+          invitation={props.token}
         />
-      </div>
-    </AnonymousLayout>
+      ) : null}
+    </>
   )
 }
 
@@ -146,8 +222,8 @@ export function ResetPasswordRoute() {
   const navigate = useNavigate()
 
   const onResetPassword = useCallback(
-    (newPassword: string, token: string) =>
-      authClient.resetPassword({ newPassword, token }),
+    (newPassword: string, resetToken: string) =>
+      authClient.resetPassword({ newPassword, token: resetToken }),
     [authClient],
   )
 
@@ -170,14 +246,16 @@ export function ResetPasswordRoute() {
     else setSearchParams({}, { replace: true })
   }, [invite, navigate, refetch, setSearchParams])
 
-  return (
-    <ResetPasswordScreen
-      token={searchParams.get('token')}
-      error={searchParams.get('error')}
-      invite={invite}
-      onResetPassword={onResetPassword}
-      onRequestReset={onRequestReset}
-      onResetComplete={onResetComplete}
-    />
+  const screenProps: SharedScreenProps = {
+    token: searchParams.get('token'),
+    error: searchParams.get('error'),
+    onResetPassword,
+    onRequestReset,
+    onResetComplete,
+  }
+  return invite ? (
+    <InviteSetup {...screenProps} />
+  ) : (
+    <ResetPasswordScreen {...screenProps} />
   )
 }

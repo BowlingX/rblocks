@@ -164,6 +164,9 @@
   "1LCG0F": {
     "defaultMessage": "Access revoked"
   },
+  "1ShCG3": {
+    "defaultMessage": "Welcome! Choose how you want to sign in to finish setting up your account."
+  },
   "1Sy3OT": {
     "defaultMessage": "They can sign in again right away."
   },
@@ -689,6 +692,9 @@
   "Cnm0QA": {
     "defaultMessage": "Queued"
   },
+  "Cv8/kZ": {
+    "defaultMessage": "Sets the role from an ID token claim on every sign-in through this provider. Best used as the only sign-in method."
+  },
   "CxfKLC": {
     "defaultMessage": "Pages"
   },
@@ -923,9 +929,6 @@
   "J7Dkc0": {
     "defaultMessage": "Change its properties to try again, or select it to copy the error details."
   },
-  "J8de3O": {
-    "defaultMessage": "Welcome! Choose a password to finish setting up your account."
-  },
   "J9E+D7": {
     "defaultMessage": "Node actions"
   },
@@ -1082,6 +1085,9 @@
   "McnLsx": {
     "defaultMessage": "When"
   },
+  "MfCh3G": {
+    "defaultMessage": "Please reload the application and sign in again."
+  },
   "Mfgs+g": {
     "defaultMessage": "TOTP QR code"
   },
@@ -1090,6 +1096,9 @@
   },
   "MhrFgy": {
     "defaultMessage": "Publish applied"
+  },
+  "MiPycr": {
+    "defaultMessage": "This passkey isn’t registered for any account."
   },
   "MqPUO/": {
     "defaultMessage": "Viewport height"
@@ -1135,6 +1144,9 @@
   },
   "NrN4XZ": {
     "defaultMessage": "Registered by"
+  },
+  "Ntjkqd": {
+    "defaultMessage": "or"
   },
   "NyGy9P": {
     "defaultMessage": "Save client"
@@ -1186,6 +1198,9 @@
   },
   "P8aU1j": {
     "defaultMessage": "Authorizing…"
+  },
+  "PAMzPO": {
+    "defaultMessage": "You are signed in as {email}. Sign out to accept this invitation."
   },
   "PCSt5T": {
     "defaultMessage": "Preferences"
@@ -1286,9 +1301,6 @@
   "RDKpQX": {
     "defaultMessage": "Drag node"
   },
-  "RFgPQT": {
-    "defaultMessage": "or continue with"
-  },
   "RKRuF7": {
     "defaultMessage": "Start typing to search"
   },
@@ -1319,11 +1331,17 @@
   "S0GZhw": {
     "defaultMessage": "Updated metadata"
   },
+  "S3Jskc": {
+    "defaultMessage": "Set up a passkey"
+  },
   "S8/4ZI": {
     "defaultMessage": "More actions"
   },
   "S8VmMn": {
     "defaultMessage": "Create symbol"
+  },
+  "S8t8vu": {
+    "defaultMessage": "Set up your account"
   },
   "SKYydV": {
     "defaultMessage": "A user with this email address already exists."
@@ -1333,9 +1351,6 @@
   },
   "SPEUj3": {
     "defaultMessage": "A symbol with slug \"{slug}\" already exists at this level."
-  },
-  "SRR0mD": {
-    "defaultMessage": "Display name is required."
   },
   "SZFgR1": {
     "defaultMessage": "Please enter a backup code."
@@ -1586,9 +1601,6 @@
   "XxItNZ": {
     "defaultMessage": "Publish failed"
   },
-  "Y09kHk": {
-    "defaultMessage": "Your session has expired or was signed out on the server. Please reload the application and sign in again."
-  },
   "Y9yfjW": {
     "defaultMessage": "Replaces the alternative text of the asset in this place only."
   },
@@ -1639,6 +1651,9 @@
   },
   "ZJ8AM5": {
     "defaultMessage": "OAuth client"
+  },
+  "ZLmyG9": {
+    "defaultMessage": "Contributors"
   },
   "ZN00al": {
     "defaultMessage": "Could not disconnect the account."
@@ -1693,6 +1708,9 @@
   },
   "aPMmc8": {
     "defaultMessage": "Confirming…"
+  },
+  "aSlnYN": {
+    "defaultMessage": "{name} · {variant}"
   },
   "aTgjTE": {
     "defaultMessage": "Add passkey"
@@ -1894,6 +1912,9 @@
   },
   "eOL7ZU": {
     "defaultMessage": "Crop left edge"
+  },
+  "eOyFok": {
+    "defaultMessage": "Back to the app"
   },
   "eWEURO": {
     "defaultMessage": "Select documents…"
@@ -2312,6 +2333,9 @@
   "oUWADl": {
     "defaultMessage": "No"
   },
+  "oalP/n": {
+    "defaultMessage": "Your session has expired or was signed out on the server."
+  },
   "obFEg1": {
     "defaultMessage": "Aperture"
   },
@@ -2347,6 +2371,9 @@
   },
   "p4N05H": {
     "defaultMessage": "Upload"
+  },
+  "p4mBmL": {
+    "defaultMessage": "Created by"
   },
   "p556q3": {
     "defaultMessage": "Copied"

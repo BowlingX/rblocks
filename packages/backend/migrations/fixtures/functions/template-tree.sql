@@ -1,6 +1,3 @@
-drop function if exists app_public.add_template_node(uuid, text, text, uuid, text, jsonb);
-drop function if exists app_public.add_template_node(uuid, text, app_public.template_tree_node_type, uuid, text, jsonb);
-
 create or replace function app_public.add_template_node(
   p_parent_id uuid,
   p_slug text,

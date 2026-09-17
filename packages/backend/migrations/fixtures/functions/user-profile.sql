@@ -10,6 +10,12 @@ begin atomic
   select up.* from app_public.user_profile up where up.id = h.published_by;
 end;
 
+create or replace function app_public.document_publish_history_created_by_user(h app_public.document_publish_history)
+returns app_public.user_profile stable
+begin atomic
+  select up.* from app_public.user_profile up where up.id = h.created_by;
+end;
+
 create or replace function app_public.document_tree_created_by_user(n app_public.document_tree)
 returns app_public.user_profile stable
 begin atomic
@@ -117,7 +123,8 @@ begin atomic
 end;
 
 comment on function app_public.document_variant_published_by_user(app_public.document_variant) is 'The user who published this variant.';
-comment on function app_public.document_publish_history_published_by_user(app_public.document_publish_history) is 'The user who performed this publish.';
+comment on function app_public.document_publish_history_published_by_user(app_public.document_publish_history) is 'The user who submitted the publish that produced this entry.';
+comment on function app_public.document_publish_history_created_by_user(app_public.document_publish_history) is 'The user who made the change this entry published or unpublished.';
 comment on function app_public.document_tree_created_by_user(app_public.document_tree) is 'The user who created this node.';
 comment on function app_public.document_tree_updated_by_user(app_public.document_tree) is 'The user who last modified this node.';
 comment on function app_public.symbol_tree_created_by_user(app_public.symbol_tree) is 'The user who created this node.';
@@ -137,6 +144,7 @@ comment on function app_public.orphaned_document_deleted_by_user(app_public.orph
 
 grant execute on function app_public.document_variant_published_by_user(app_public.document_variant) to ":DB_ROLE_USER";
 grant execute on function app_public.document_publish_history_published_by_user(app_public.document_publish_history) to ":DB_ROLE_USER";
+grant execute on function app_public.document_publish_history_created_by_user(app_public.document_publish_history) to ":DB_ROLE_USER";
 grant execute on function app_public.document_tree_created_by_user(app_public.document_tree) to ":DB_ROLE_USER";
 grant execute on function app_public.document_tree_updated_by_user(app_public.document_tree) to ":DB_ROLE_USER";
 grant execute on function app_public.symbol_tree_created_by_user(app_public.symbol_tree) to ":DB_ROLE_USER";

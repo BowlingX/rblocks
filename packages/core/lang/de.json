@@ -161,6 +161,9 @@
   "1LCG0F": {
     "defaultMessage": "Zugriff entzogen"
   },
+  "1ShCG3": {
+    "defaultMessage": "Willkommen! Wähle aus, wie du dich anmelden möchtest, um die Einrichtung deines Kontos abzuschließen."
+  },
   "1Sy3OT": {
     "defaultMessage": "Die Person kann sich sofort wieder anmelden."
   },
@@ -680,6 +683,9 @@
   "Cnm0QA": {
     "defaultMessage": "In Warteschlange"
   },
+  "Cv8/kZ": {
+    "defaultMessage": "Setzt die Rolle bei jeder Anmeldung über diesen Anbieter anhand eines Claims im ID-Token. Am besten als einzige Anmeldemethode verwenden."
+  },
   "CxfKLC": {
     "defaultMessage": "Seiten"
   },
@@ -914,9 +920,6 @@
   "J7Dkc0": {
     "defaultMessage": "Ändere die Eigenschaften, um es erneut zu versuchen, oder wähle es aus, um die Fehlerdetails zu kopieren."
   },
-  "J8de3O": {
-    "defaultMessage": "Willkommen! Wähle ein Passwort, um die Einrichtung deines Kontos abzuschließen."
-  },
   "J9E+D7": {
     "defaultMessage": "Knoten-Aktionen"
   },
@@ -1082,6 +1085,9 @@
   "MhrFgy": {
     "defaultMessage": "Veröffentlichung angewendet"
   },
+  "MiPycr": {
+    "defaultMessage": "Dieser Passkey ist bei keinem Konto registriert."
+  },
   "MqPUO/": {
     "defaultMessage": "Viewport-Höhe"
   },
@@ -1126,6 +1132,9 @@
   },
   "NrN4XZ": {
     "defaultMessage": "Registriert von"
+  },
+  "Ntjkqd": {
+    "defaultMessage": "oder"
   },
   "NyGy9P": {
     "defaultMessage": "Client speichern"
@@ -1177,6 +1186,9 @@
   },
   "P8aU1j": {
     "defaultMessage": "Wird autorisiert…"
+  },
+  "PAMzPO": {
+    "defaultMessage": "Du bist als {email} angemeldet. Melde dich ab, um diese Einladung anzunehmen."
   },
   "PCSt5T": {
     "defaultMessage": "Präferenzen"
@@ -1277,9 +1289,6 @@
   "RDKpQX": {
     "defaultMessage": "Knoten ziehen"
   },
-  "RFgPQT": {
-    "defaultMessage": "oder weiter mit"
-  },
   "RKRuF7": {
     "defaultMessage": "Tippe, um zu suchen"
   },
@@ -1310,11 +1319,17 @@
   "S0GZhw": {
     "defaultMessage": "Metadaten aktualisiert"
   },
+  "S3Jskc": {
+    "defaultMessage": "Passkey einrichten"
+  },
   "S8/4ZI": {
     "defaultMessage": "Weitere Aktionen"
   },
   "S8VmMn": {
     "defaultMessage": "Symbol erstellen"
+  },
+  "S8t8vu": {
+    "defaultMessage": "Konto einrichten"
   },
   "SKYydV": {
     "defaultMessage": "Ein Benutzer mit dieser E-Mail-Adresse existiert bereits."
@@ -1324,9 +1339,6 @@
   },
   "SPEUj3": {
     "defaultMessage": "Ein Symbol mit dem Slug „{slug}“ existiert bereits auf dieser Ebene."
-  },
-  "SRR0mD": {
-    "defaultMessage": "Anzeigename ist erforderlich."
   },
   "SZFgR1": {
     "defaultMessage": "Bitte gib einen Backup-Code ein."
@@ -1577,8 +1589,11 @@
   "XxItNZ": {
     "defaultMessage": "Veröffentlichung fehlgeschlagen"
   },
-  "Y09kHk": {
-    "defaultMessage": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet. Bitte lade die Anwendung neu und melde dich erneut an."
+  "MfCh3G": {
+    "defaultMessage": "Bitte lade die Anwendung neu und melde dich erneut an."
+  },
+  "oalP/n": {
+    "defaultMessage": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet."
   },
   "Y9yfjW": {
     "defaultMessage": "Ersetzt den Alternativtext des Assets nur an dieser Stelle."
@@ -1630,6 +1645,9 @@
   },
   "ZJ8AM5": {
     "defaultMessage": "OAuth-Client"
+  },
+  "ZLmyG9": {
+    "defaultMessage": "Mitwirkende"
   },
   "ZN00al": {
     "defaultMessage": "Das Konto konnte nicht getrennt werden."
@@ -1684,6 +1702,9 @@
   },
   "aPMmc8": {
     "defaultMessage": "Wird bestätigt…"
+  },
+  "aSlnYN": {
+    "defaultMessage": "{name} · {variant}"
   },
   "aTgjTE": {
     "defaultMessage": "Passkey hinzufügen"
@@ -1882,6 +1903,9 @@
   },
   "eOL7ZU": {
     "defaultMessage": "Linke Zuschnittkante"
+  },
+  "eOyFok": {
+    "defaultMessage": "Zurück zur App"
   },
   "eWEURO": {
     "defaultMessage": "Dokumente auswählen…"
@@ -2332,6 +2356,9 @@
   },
   "p4N05H": {
     "defaultMessage": "Hochladen"
+  },
+  "p4mBmL": {
+    "defaultMessage": "Erstellt von"
   },
   "p556q3": {
     "defaultMessage": "Kopiert"

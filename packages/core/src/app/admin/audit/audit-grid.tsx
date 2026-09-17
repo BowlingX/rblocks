@@ -28,6 +28,7 @@ import {
   isDraftEvent,
   targetHref,
   targetDetailOf,
+  targetLabelOf,
   treeNodeOf,
 } from './audit-event-format.js'
 import { KindLabel } from './audit-kind-icon.js'
@@ -124,8 +125,9 @@ function TargetCell({ row }: Cell) {
       </Text>
     )
   }
-  const label = event.name ?? event.targetId
-  if (!label) return null
+  const name = event.name ?? event.targetId
+  if (!name) return null
+  const label = targetLabelOf(event, name, intl)
   return (
     <span className={styles['target']}>
       <TargetName event={event} label={label} />

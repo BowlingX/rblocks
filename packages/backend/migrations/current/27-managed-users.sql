@@ -6,8 +6,9 @@ create type app_public.managed_user_status as enum (
   'active', 'invited', 'invite_expired', 'banned'
 );
 
-comment on type app_public.managed_user_status is 'Lifecycle of a managed user: `invited` while the invitation link is valid, `invite_expired` once it lapsed without a sign-in, `banned` while a ban is in force, otherwise `active`.';
+comment on type app_public.managed_user_status is 'Lifecycle of a managed user: `invited` while the invitation link is valid, `invite_expired` once it lapsed before a password, provider or passkey was set up, `banned` while a ban is in force, otherwise `active`.';
 
+--!include functions/sign-in-methods.sql
 
 create view app_public.managed_user as
   select
@@ -23,7 +24,7 @@ create view app_public.managed_user as
     u."createdAt" as created_at,
     case
       when app_private.user_is_banned(u.banned, u."banExpires") then 'banned'
-      when not exists (select 1 from app_auth."account" a where a."userId" = u.id) then
+      when not app_private.user_has_sign_in_method(u.id) then
         -- An invitation without a link (password sign-in off) never expires on its own.
         case when inv.expires_at is null or inv.expires_at > now() then 'invited' else 'invite_expired' end
       else 'active'
@@ -51,7 +52,7 @@ comment on column app_public.managed_user.role is E'@behavior +attribute:filterB
 comment on column app_public.managed_user.banned is 'True while a ban is in force.';
 comment on column app_public.managed_user.ban_reason is 'Reason recorded with the ban. Null when not banned or none was given.';
 comment on column app_public.managed_user.ban_expires is 'When a temporary ban ends. Null for permanent bans and unbanned users.';
-comment on column app_public.managed_user.status is E'@behavior +attribute:filterBy +attribute:orderBy\nLifecycle status derived from bans, linked accounts and open invitation links.';
+comment on column app_public.managed_user.status is E'@behavior +attribute:filterBy +attribute:orderBy\nLifecycle status derived from bans, linked accounts, passkeys and open invitation links.';
 comment on column app_public.managed_user.invite_expires_at is 'When the newest invitation link stops working. Null once the user has signed in or was never invited by link.';
 comment on column app_public.managed_user.last_seen_at is E'@behavior +attribute:orderBy\nLast session activity. Null when the user never signed in or every session has been purged.';
 comment on column app_public.managed_user.has_password is 'Whether the user can sign in with a password.';
@@ -94,8 +95,15 @@ comment on column app_public.managed_session.impersonated_by is 'Admin who opene
 grant select on app_public.managed_session to ":DB_ROLE_USER";
 
 
-drop trigger if exists _900_audit_role on app_auth."user";
 create trigger _900_audit_role
   after update of role on app_auth."user"
   for each row when (old.role is distinct from new.role)
   execute function app_private.tg__audit_user_role();
+
+create trigger _200_consume_invite_tokens
+  after insert on app_auth."account"
+  for each row execute function app_private.tg__consume_invite_tokens();
+
+create trigger _200_consume_invite_tokens
+  after insert on app_auth."passkey"
+  for each row execute function app_private.tg__consume_invite_tokens();

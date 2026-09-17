@@ -58,7 +58,7 @@ export async function buildOidcConfig(
   }
 }
 
-/** The client-side settings alone; `upsert_identity_provider` keeps the stored endpoints of an unchanged issuer. */
+/** The client-side settings alone, for an unchanged issuer whose stored endpoints stay. */
 export function clientOidcSettings(input: OidcConfigInput) {
   return { issuer: input.issuer, ...clientSettings(input) }
 }

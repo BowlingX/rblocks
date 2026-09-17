@@ -14,7 +14,9 @@ import { prefersReducedMotion } from '#utils/reduced-motion.js'
 
 import styles from './loading-chevron.module.css'
 
-/** Shortest time the ring stays, so a fast answer still shows it. */
+/** Loading shorter than this (e.g. a cache hit) never shows the ring. */
+const SHOW_DELAY_MS = 150
+/** Shortest time the ring stays once shown, so it never flickers. */
 const MIN_LOADING_MS = 350
 const MORPH_MS = 220
 const SPIN_MS = 700
@@ -28,15 +30,17 @@ const SPIN_FRAMES = [
 ]
 
 function useHeldLoading(loading: boolean) {
-  const [held, setHeld] = useState(loading)
-  const startedAt = useRef(0)
+  const [held, setHeld] = useState(false)
+  const shownAt = useRef(0)
   useEffect(() => {
     if (loading) {
-      startedAt.current = Date.now()
-      setHeld(true)
-      return
+      const timer = setTimeout(() => {
+        shownAt.current = Date.now()
+        setHeld(true)
+      }, SHOW_DELAY_MS)
+      return () => clearTimeout(timer)
     }
-    const remaining = MIN_LOADING_MS - (Date.now() - startedAt.current)
+    const remaining = MIN_LOADING_MS - (Date.now() - shownAt.current)
     if (remaining <= 0) {
       setHeld(false)
       return
@@ -76,21 +80,17 @@ class Rotation {
     this.spin.play()
   }
 
-  /** Eases the ring upright (finishing a first turn, else the shorter way), then bends it back. */
+  /** Eases the ring onwards to upright, always in the spin direction, then bends it back. */
   stop() {
     if (this.spin?.playState !== 'running') return
     const spun = Math.max(0, Number(this.spin.currentTime ?? 0) - MORPH_MS)
     this.spin.cancel()
     const angle = ((spun % SPIN_MS) / SPIN_MS) * 360
-    const backwards = spun >= SPIN_MS && angle <= 180
-    const settleMs = ((backwards ? angle : 360 - angle) / 360) * SPIN_MS * 1.5
+    const settleMs = ((360 - angle) / 360) * SPIN_MS * 1.5
     const bendDelayMs = Math.max(0, settleMs - MORPH_MS / 2)
     this.path.style.transition = `d ${MORPH_MS}ms ease-in-out ${bendDelayMs}ms`
     const settle = this.path.animate(
-      [
-        { transform: `rotate(${angle}deg)` },
-        { transform: `rotate(${backwards ? 0 : 360}deg)` },
-      ],
+      [{ transform: `rotate(${angle}deg)` }, { transform: 'rotate(360deg)' }],
       { duration: settleMs, easing: 'ease-out', fill: 'forwards' },
     )
     this.settle = settle

@@ -10,17 +10,17 @@ import { type IntlShape, FormattedMessage, useIntl } from 'react-intl'
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { type PropsOf, defineComponent, field } from '#schema'
-import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 import { framelessPanels, Panel } from '#ui/panel'
 
-import type { PublicProvider } from './sso/use-public-login-options.js'
-
 import { messages } from './login-form.lang.js'
-import { ProviderSignInButtons } from './sso/provider-sign-in-buttons.js'
-import { messages as ssoMessages } from './sso/sso.lang.js'
-import ssoStyles from './sso/styles.module.css'
+import { SignInMethodsCard } from './sign-in-methods-card.js'
+import {
+  ProviderSignIn,
+  type ProviderSignInProps,
+  type ProviderSignInSectionProps,
+} from './sso/provider-sign-in-buttons.js'
 import styles from './styles.module.css'
 
 const createLoginDefinition = (intl: IntlShape) =>
@@ -51,12 +51,6 @@ const INITIAL_DATA: LoginFormValues = {
   rememberMe: true,
 }
 
-interface ProviderSignInProps {
-  /** Enabled identity providers, rendered as "Continue with …" buttons */
-  providers?: readonly PublicProvider[]
-  onProviderSignIn?: (providerId: string) => void
-}
-
 interface LoginFormProps extends ProviderSignInProps {
   submitting?: boolean
   extraErrors?: ErrorSchema<unknown>
@@ -71,40 +65,19 @@ interface LoginFormProps extends ProviderSignInProps {
   passwordSignIn?: boolean
 }
 
-interface ProviderBlockProps extends ProviderSignInProps {
-  submitting: boolean
-  /** Separates the providers from a credentials form above them */
-  labelled?: boolean
+interface PasskeyButtonProps {
+  onPasskeySignIn: () => void
+  className?: string
 }
 
-function ProviderSignIn({
-  providers,
-  onProviderSignIn,
-  submitting,
-  labelled = false,
-}: ProviderBlockProps) {
-  const intl = useIntl()
-  if (!providers?.length || !onProviderSignIn) return null
+function PasskeyButton({ onPasskeySignIn, className }: PasskeyButtonProps) {
   return (
-    <div
-      className={cx(
-        ssoStyles['providerList'],
-        labelled && ssoStyles['providers'],
-      )}
+    <Button
+      type="button"
+      variant="ghost"
+      className={className}
+      onClick={onPasskeySignIn}
     >
-      <ProviderSignInButtons
-        providers={providers}
-        disabled={submitting}
-        label={labelled ? intl.formatMessage(ssoMessages.orContinueWith) : null}
-        onSignIn={onProviderSignIn}
-      />
-    </div>
-  )
-}
-
-function PasskeyButton({ onPasskeySignIn }: { onPasskeySignIn: () => void }) {
-  return (
-    <Button type="button" variant="ghost" onClick={onPasskeySignIn}>
       <FormattedMessage defaultMessage="Sign in with passkey" />
     </Button>
   )
@@ -112,27 +85,19 @@ function PasskeyButton({ onPasskeySignIn }: { onPasskeySignIn: () => void }) {
 
 function ProviderOnlyLogin({
   onPasskeySignIn,
-  ...providerProps
-}: ProviderBlockProps & { onPasskeySignIn?: () => void }) {
+  ...section
+}: ProviderSignInSectionProps & { onPasskeySignIn?: () => void }) {
   const intl = useIntl()
-  const noMethods = !providerProps.providers?.length && !onPasskeySignIn
   return (
-    <Panel.Root className={styles['card']}>
-      <Panel.Header title={intl.formatMessage(messages.loginTitle)} />
-      <Panel.Body className={styles['fields']}>
-        <ProviderSignIn {...providerProps} />
-        {noMethods ? (
-          <Alert variant="info">
-            {intl.formatMessage(ssoMessages.noSignInMethods)}
-          </Alert>
-        ) : null}
-      </Panel.Body>
-      {onPasskeySignIn ? (
-        <Panel.Footer>
+    <SignInMethodsCard
+      title={intl.formatMessage(messages.loginTitle)}
+      footer={
+        onPasskeySignIn ? (
           <PasskeyButton onPasskeySignIn={onPasskeySignIn} />
-        </Panel.Footer>
-      ) : null}
-    </Panel.Root>
+        ) : null
+      }
+      {...section}
+    />
   )
 }
 
@@ -194,7 +159,12 @@ export const LoginForm = ({
         labelled
       />
       <Panel.Footer>
-        {onPasskeySignIn && <PasskeyButton onPasskeySignIn={onPasskeySignIn} />}
+        {onPasskeySignIn && (
+          <PasskeyButton
+            onPasskeySignIn={onPasskeySignIn}
+            className={styles['leadingAction']}
+          />
+        )}
         <Button type="submit" variant="primary" disabled={submitting}>
           {submitting ? (
             <FormattedMessage defaultMessage="Signing in…" />

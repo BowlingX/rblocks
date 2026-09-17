@@ -65,6 +65,8 @@ export const messages = defineMessages({
       '{added} added, {moved} moved, {renamed} renamed, {updated} updated, {deleted} deleted',
   },
   detailDocument: { defaultMessage: 'Document' },
+  detailContributors: { defaultMessage: 'Contributors' },
+  nameWithVariant: { defaultMessage: '{name} · {variant}' },
   detailNoDiffs: { defaultMessage: 'This publish carried no content changes.' },
   detailUnavailable: {
     defaultMessage: 'The details of this publish are no longer available.',

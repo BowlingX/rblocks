@@ -4,7 +4,12 @@ export const messages = defineMessages({
   resetPasswordTitle: { defaultMessage: 'Reset your password' },
   inviteWelcome: {
     defaultMessage:
-      'Welcome! Choose a password to finish setting up your account.',
+      'Welcome! Choose how you want to sign in to finish setting up your account.',
+  },
+  setUpAccountTitle: { defaultMessage: 'Set up your account' },
+  inviteSignedIn: {
+    defaultMessage:
+      'You are signed in as {email}. Sign out to accept this invitation.',
   },
   resetInvalid: {
     defaultMessage:

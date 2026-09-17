@@ -70,15 +70,12 @@ grant select, insert, update, delete on app_public.template_tree to ":DB_ROLE_US
 
 --!include functions/template-tree-guards.sql
 
-drop trigger if exists enforce_template_tree_parent_shape on app_public.template_tree;
 create trigger enforce_template_tree_parent_shape
   before insert or update of parent_id on app_public.template_tree
   for each row execute function app_private.enforce_template_tree_parent_shape();
 
 --!include functions/template-tree.sql
 
-drop trigger if exists _500_mark_document_orphan on app_public.template_tree;
-drop trigger if exists _500_clear_document_orphan on app_public.template_tree;
 create trigger _500_mark_document_orphan
   after delete on app_public.template_tree
   for each row execute function app_private.mark_document_orphan_on_tree_delete();
@@ -86,9 +83,6 @@ create trigger _500_clear_document_orphan
   after insert on app_public.template_tree
   for each row execute function app_private.clear_document_orphan_on_tree_link();
 
-drop trigger if exists _900_graphql_insert on app_public.template_tree;
-drop trigger if exists _900_graphql_update on app_public.template_tree;
-drop trigger if exists _900_graphql_delete on app_public.template_tree;
 create trigger _900_graphql_insert
   after insert on app_public.template_tree
   for each row execute function app_private.tg__graphql_subscription('create', 'template_tree:all');

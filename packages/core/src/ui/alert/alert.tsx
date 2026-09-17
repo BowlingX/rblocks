@@ -37,6 +37,8 @@ export interface AlertProps
   extends Omit<ComponentProps<'div'>, 'title'>, AlertVariants {
   /** Optional bold heading rendered above the message */
   title?: ReactNode
+  /** Announce the message as a live region. Turn off for static text announced another way, e.g. a dialog description. */
+  live?: boolean
 }
 
 /**
@@ -47,15 +49,17 @@ export function Alert({
   variant = 'info',
   layout,
   title,
+  live = true,
   className,
   children,
   ...rest
 }: AlertProps) {
   const IconComponent = VARIANT_ICONS[variant]
   const assertive = variant === 'destructive' || variant === 'warning'
+  const liveRole = assertive ? 'alert' : 'status'
   return (
     <div
-      role={assertive ? 'alert' : 'status'}
+      role={live ? liveRole : undefined}
       className={alert({ variant, layout, class: className })}
       {...rest}
     >

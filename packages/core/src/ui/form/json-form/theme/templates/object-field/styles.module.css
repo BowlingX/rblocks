@@ -25,6 +25,11 @@
     gap: var(--blocks-spacing-lg);
   }
 
+  .descriptionBanner {
+    margin-block-start: calc(-1 * var(--blocks-spacing-lg));
+    margin-inline: calc(-1 * var(--blocks-spacing-sm));
+  }
+
   .fields {
     display: flex;
     flex-direction: column;

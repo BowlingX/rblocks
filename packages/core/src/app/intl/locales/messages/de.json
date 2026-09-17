@@ -391,6 +391,12 @@
       "value": "Zugriff entzogen"
     }
   ],
+  "1ShCG3": [
+    {
+      "type": 0,
+      "value": "Willkommen! Wähle aus, wie du dich anmelden möchtest, um die Einrichtung deines Kontos abzuschließen."
+    }
+  ],
   "1Sy3OT": [
     {
       "type": 0,
@@ -1625,6 +1631,12 @@
       "value": "In Warteschlange"
     }
   ],
+  "Cv8/kZ": [
+    {
+      "type": 0,
+      "value": "Setzt die Rolle bei jeder Anmeldung über diesen Anbieter anhand eines Claims im ID-Token. Am besten als einzige Anmeldemethode verwenden."
+    }
+  ],
   "CxfKLC": [
     {
       "type": 0,
@@ -2155,12 +2167,6 @@
       "value": "Ändere die Eigenschaften, um es erneut zu versuchen, oder wähle es aus, um die Fehlerdetails zu kopieren."
     }
   ],
-  "J8de3O": [
-    {
-      "type": 0,
-      "value": "Willkommen! Wähle ein Passwort, um die Einrichtung deines Kontos abzuschließen."
-    }
-  ],
   "J9E+D7": [
     {
       "type": 0,
@@ -2519,6 +2525,12 @@
       "value": "Wann"
     }
   ],
+  "MfCh3G": [
+    {
+      "type": 0,
+      "value": "Bitte lade die Anwendung neu und melde dich erneut an."
+    }
+  ],
   "Mfgs+g": [
     {
       "type": 0,
@@ -2535,6 +2547,12 @@
     {
       "type": 0,
       "value": "Veröffentlichung angewendet"
+    }
+  ],
+  "MiPycr": [
+    {
+      "type": 0,
+      "value": "Dieser Passkey ist bei keinem Konto registriert."
     }
   ],
   "MqPUO/": [
@@ -2637,6 +2655,12 @@
     {
       "type": 0,
       "value": "Registriert von"
+    }
+  ],
+  "Ntjkqd": [
+    {
+      "type": 0,
+      "value": "oder"
     }
   ],
   "NyGy9P": [
@@ -2747,6 +2771,20 @@
     {
       "type": 0,
       "value": "Wird autorisiert…"
+    }
+  ],
+  "PAMzPO": [
+    {
+      "type": 0,
+      "value": "Du bist als "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    },
+    {
+      "type": 0,
+      "value": " angemeldet. Melde dich ab, um diese Einladung anzunehmen."
     }
   ],
   "PCSt5T": [
@@ -2963,12 +3001,6 @@
       "value": "Knoten ziehen"
     }
   ],
-  "RFgPQT": [
-    {
-      "type": 0,
-      "value": "oder weiter mit"
-    }
-  ],
   "RKRuF7": [
     {
       "type": 0,
@@ -3033,6 +3065,12 @@
       "value": "Metadaten aktualisiert"
     }
   ],
+  "S3Jskc": [
+    {
+      "type": 0,
+      "value": "Passkey einrichten"
+    }
+  ],
   "S8/4ZI": [
     {
       "type": 0,
@@ -3043,6 +3081,12 @@
     {
       "type": 0,
       "value": "Symbol erstellen"
+    }
+  ],
+  "S8t8vu": [
+    {
+      "type": 0,
+      "value": "Konto einrichten"
     }
   ],
   "SKYydV": [
@@ -3069,12 +3113,6 @@
     {
       "type": 0,
       "value": "“ existiert bereits auf dieser Ebene."
-    }
-  ],
-  "SRR0mD": [
-    {
-      "type": 0,
-      "value": "Anzeigename ist erforderlich."
     }
   ],
   "SZFgR1": [
@@ -3643,12 +3681,6 @@
       "value": "Veröffentlichung fehlgeschlagen"
     }
   ],
-  "Y09kHk": [
-    {
-      "type": 0,
-      "value": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet. Bitte lade die Anwendung neu und melde dich erneut an."
-    }
-  ],
   "Y9yfjW": [
     {
       "type": 0,
@@ -3757,6 +3789,12 @@
     {
       "type": 0,
       "value": "OAuth-Client"
+    }
+  ],
+  "ZLmyG9": [
+    {
+      "type": 0,
+      "value": "Mitwirkende"
     }
   ],
   "ZN00al": [
@@ -3869,6 +3907,20 @@
     {
       "type": 0,
       "value": "Wird bestätigt…"
+    }
+  ],
+  "aSlnYN": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " · "
+    },
+    {
+      "type": 1,
+      "value": "variant"
     }
   ],
   "aTgjTE": [
@@ -4287,6 +4339,12 @@
     {
       "type": 0,
       "value": "Linke Zuschnittkante"
+    }
+  ],
+  "eOyFok": [
+    {
+      "type": 0,
+      "value": "Zurück zur App"
     }
   ],
   "eWEURO": [
@@ -5245,6 +5303,12 @@
       "value": "Nein"
     }
   ],
+  "oalP/n": [
+    {
+      "type": 0,
+      "value": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet."
+    }
+  ],
   "obFEg1": [
     {
       "type": 0,
@@ -5315,6 +5379,12 @@
     {
       "type": 0,
       "value": "Hochladen"
+    }
+  ],
+  "p4mBmL": [
+    {
+      "type": 0,
+      "value": "Erstellt von"
     }
   ],
   "p556q3": [

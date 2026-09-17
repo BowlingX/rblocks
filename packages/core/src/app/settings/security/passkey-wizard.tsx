@@ -6,6 +6,7 @@ import type { IChangeEvent } from '@rjsf/core'
 
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl'
 
+import { authErrorCode } from '#app/auth/auth-error-messages.js'
 import { useAuthClient } from '#app/auth/client.jsx'
 import { passkeyErrorMessage } from '#app/auth/passkey-error-message.js'
 import { withFreshSession } from '#app/auth/reauth/with-fresh-session.js'
@@ -67,12 +68,15 @@ interface PasskeyWizardProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onAdded?: () => void
+  /** Registers with this invitation token instead of the session and signs the invited user in */
+  invitation?: string
 }
 
 export function PasskeyWizard({
   open,
   onOpenChange,
   onAdded,
+  invitation,
 }: PasskeyWizardProps) {
   const intl = useIntl()
   const authClient = useAuthClient()
@@ -96,11 +100,17 @@ export function PasskeyWizard({
     async (name: string | undefined) => {
       setStep({ id: 'registering' })
       const result = await withFreshSession(() =>
-        authClient.passkey.addPasskey({ name: name?.trim() || undefined }),
+        authClient.passkey.addPasskey({
+          name: name?.trim() || undefined,
+          context: invitation,
+          createSession: Boolean(invitation),
+        }),
       )
       if (result?.error) {
-        const { code } = result.error as { code?: string }
-        setStep({ id: 'error', ...registrationError(intl, code) })
+        setStep({
+          id: 'error',
+          ...registrationError(intl, authErrorCode(result)),
+        })
         return
       }
       toast.add({
@@ -110,7 +120,7 @@ export function PasskeyWizard({
       onAdded?.()
       close()
     },
-    [authClient, close, intl, onAdded, toast],
+    [authClient, close, intl, invitation, onAdded, toast],
   )
 
   const handleSubmit = useCallback(

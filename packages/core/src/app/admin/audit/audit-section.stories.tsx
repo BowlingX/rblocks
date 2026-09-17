@@ -38,12 +38,12 @@ export const List = meta.story({
     await expect(canvas.getByText('Role changed')).toBeInTheDocument()
     await expect(canvas.getByText('System')).toBeInTheDocument()
     await expect(
-      canvas.getByRole('link', { name: 'About us' }),
+      canvas.getByRole('link', { name: 'About us · Default' }),
     ).toHaveAttribute('href', '#/documents/node-about')
-    await expect(canvas.getByText('company/about-us')).toBeInTheDocument()
+    await expect(canvas.getAllByText('company/about-us')).toHaveLength(2)
     await expect(canvas.getByLabelText('Folder')).toBeInTheDocument()
     await expect(canvas.getByText('Draft')).toBeInTheDocument()
-    await expect(canvas.getByText('8 events')).toBeInTheDocument()
+    await expect(canvas.getByText('9 events')).toBeInTheDocument()
   },
 })
 
@@ -57,9 +57,9 @@ export const FilterByKind = meta.story({
       canvas.getByRole('combobox', { name: 'Filter by type' }),
     )
     await userEvent.click(await body.findByRole('option', { name: 'Page' }))
-    await canvas.findByText('2 events')
+    await canvas.findByText('3 events')
     await expect(canvas.queryByText('Autumn campaign')).not.toBeInTheDocument()
-    await expect(canvas.getByText('About us')).toBeInTheDocument()
+    await expect(canvas.getByText('About us · Autumn')).toBeInTheDocument()
     await expect(canvas.getByText('Pricing')).toBeInTheDocument()
     await expect(
       canvas.getByRole('combobox', { name: 'Filter by action' }),
@@ -67,12 +67,12 @@ export const FilterByKind = meta.story({
   },
 })
 
-/** "Show changes" on a page event opens the publish with that document's diff selected. */
+/** "Show changes" on a page event opens the publish with that variant's diff selected and lists its contributors. */
 export const PublishDiff = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
-    const cell = await canvas.findByText('About us')
+    const cell = await canvas.findByText('About us · Autumn')
     const button = rowActionsButton(cell.closest('tr')!)
     await userEvent.click(button)
     await userEvent.click(
@@ -84,18 +84,27 @@ export const PublishDiff = meta.story({
     )
     await within(
       await body.findByRole('dialog', { name: 'Autumn campaign' }),
-    ).findByText(/3 operations/u)
+    ).findByText(/4 operations/u)
     await userEvent.keyboard('{Escape}')
     await waitFor(() =>
       expect(
         within(dialog).getByRole('combobox', { name: 'Document' }),
-      ).toHaveTextContent('About us'),
+      ).toHaveTextContent('About us · Autumn'),
     )
+    const contributors = within(dialog).getByRole('list', {
+      name: 'Contributors',
+    })
+    await expect(
+      within(contributors).getByLabelText('Grace Editor'),
+    ).toBeInTheDocument()
+    await expect(
+      within(contributors).getByLabelText('Ada Admin'),
+    ).toBeInTheDocument()
     await waitFor(
       () => {
         const host = dialog.querySelector('diffs-container')
         expect(host?.shadowRoot?.textContent ?? '').toContain(
-          'We build things.',
+          'Autumn is our busiest season.',
         )
       },
       { timeout: 10_000 },
@@ -103,7 +112,7 @@ export const PublishDiff = meta.story({
   },
 })
 
-/** A publish of tree edits only has nothing to diff. */
+/** A publish of tree edits only has nothing to diff: no document picker and a disabled layout switch. */
 export const PublishWithoutDiffs = meta.story({
   beforeEach({ msw }) {
     msw.use(
@@ -125,6 +134,12 @@ export const PublishWithoutDiffs = meta.story({
     )
     const dialog = await body.findByRole('dialog', { name: 'Publish changes' })
     await within(dialog).findByText('This publish carried no content changes.')
+    await expect(
+      within(dialog).queryByRole('combobox', { name: 'Document' }),
+    ).not.toBeInTheDocument()
+    await expect(
+      within(dialog).getByRole('button', { name: 'Side by side' }),
+    ).toBeDisabled()
   },
 })
 

@@ -51,7 +51,7 @@ function passwordResetTarget(redirect: AuthRedirect) {
 
 export function targetFor(redirect: AuthRedirect): AuthRedirectTarget | null {
   if (redirect.oauth) return { to: OAUTH_AUTHORIZE_PATH }
-  if (redirect.action === INVITE && !redirect.token) {
+  if (redirect.action === INVITE && !redirect.token && !redirect.error) {
     return { to: '/', state: { invite: true } }
   }
   if (redirect.action === PASSWORD_RESET || redirect.action === INVITE) {

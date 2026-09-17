@@ -11,7 +11,7 @@ import { enqueueSendEmail } from '#emails/enqueue.js'
 import type { AppAuthInstance } from '../auth.js'
 import type { RoleName } from '../permissions.js'
 
-import { readAuthSettings } from '../auth-settings.js'
+import { RESET_PASSWORD_PREFIX } from './invite-passkey.js'
 
 export interface InviteUserInput {
   email: string
@@ -56,7 +56,7 @@ async function issueInviteLink(auth: AppAuthInstance, userId: string) {
   const token = randomBytes(24).toString('base64url')
   const { internalAdapter } = await auth.$context
   await internalAdapter.createVerificationValue({
-    identifier: `reset-password:${token}`,
+    identifier: `${RESET_PASSWORD_PREFIX}${token}`,
     value: userId,
     expiresAt: inviteExpiry(),
   })
@@ -73,13 +73,6 @@ async function sendInvite(
   user: InvitedUser,
 ) {
   await pool.query('select app_private.consume_invite_tokens($1)', [user.id])
-  const { passwordSignInEnabled } = await readAuthSettings(pool)
-  const url = passwordSignInEnabled
-    ? await issueInviteLink(auth, user.id)
-    : withAuthAction(
-        `${config.APP_URL}?callbackURL=${encodeURIComponent(config.APP_URL)}`,
-        INVITE,
-      )
   await enqueueSendEmail({
     to: user.email,
     userId: user.id,
@@ -87,8 +80,7 @@ async function sendInvite(
     props: {
       userName: user.name,
       appName: config.APP_NAME,
-      url,
-      mode: passwordSignInEnabled ? 'password' : 'sso',
+      url: await issueInviteLink(auth, user.id),
       expiresInDays: Math.ceil(config.INVITE_TTL_HOURS / HOURS_PER_DAY),
     },
   })
@@ -125,11 +117,11 @@ export async function resendInvite(
   const { internalAdapter } = await auth.$context
   const user = await internalAdapter.findUserById(userId)
   if (!user) throw new Error('User not found')
-  const { rowCount } = await pool.query(
-    'select 1 from app_auth."account" where "userId" = $1 limit 1',
+  const { rows } = await pool.query<{ signedUp: boolean }>(
+    'select app_private.user_has_sign_in_method($1) as "signedUp"',
     [user.id],
   )
-  if (rowCount) throw notInvited()
+  if (rows[0]?.signedUp) throw notInvited()
   await sendInvite(auth, pool, user)
   return { userId: user.id }
 }

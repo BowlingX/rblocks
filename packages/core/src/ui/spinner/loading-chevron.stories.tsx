@@ -39,14 +39,21 @@ function Toggle() {
   )
 }
 
-/** Flipping the state morphs in place; the ring stays for its minimum time and a full turn even when loading ends at once. */
+/** Loading that ends at once never shows the ring; once shown it stays for its minimum time and finishes its turn. */
 export const Morph = meta.story({
   render: () => <Toggle />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const button = canvas.getByRole('button')
     const icon = () => canvasElement.querySelector('svg')!
+
     await userEvent.dblClick(button)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await expect(icon()).not.toHaveAttribute('data-loading')
+
+    await userEvent.click(button)
+    await waitFor(() => expect(icon()).toHaveAttribute('data-loading'))
+    await userEvent.click(button)
     await expect(icon()).toHaveAttribute('data-loading')
     await waitFor(() => expect(icon()).not.toHaveAttribute('data-loading'), {
       timeout: 2000,

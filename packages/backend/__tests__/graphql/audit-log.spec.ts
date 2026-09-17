@@ -156,18 +156,9 @@ describe('audit_log GraphQL', () => {
       afterMetadata: { name: 'Audit Test' },
     })
 
-    const treeChanges = (
-      publishEntry as {
-        treeChangesDetail: {
-          add: unknown[]
-          renameSlug: unknown[]
-        } | null
-      }
-    ).treeChangesDetail
-    // tree_changes column is NULL for publish_document (no tree ops). The
-    // plugin's lambda returns the empty shape for null input.
-    expect(treeChanges?.add ?? []).toEqual([])
-    expect(treeChanges?.renameSlug ?? []).toEqual([])
+    expect(publishEntry).toMatchObject({
+      treeChangesDetail: { add: [], renameSlug: [] },
+    })
   })
 
   test('regular user gets empty audit logs', async () => {

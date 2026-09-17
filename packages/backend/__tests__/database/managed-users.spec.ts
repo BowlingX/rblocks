@@ -5,6 +5,7 @@ import {
   becomeAdmin,
   expectPgError,
   readAdminAudit,
+  seedPasskey,
   seedSession,
   seedUser,
 } from '../helpers/admin.js'
@@ -75,6 +76,20 @@ describe('managed_user', () => {
       })
       expect(byId['blocked']).toMatchObject({ status: 'banned', banned: true })
       expect(byId['lapsed']).toMatchObject({ status: 'active', banned: false })
+    }))
+
+  test('a passkey ends the invitation', () =>
+    withRootDb(async (client) => {
+      await seedUser(client, 'passkey-only', { inviteExpiresAt: '2999-01-01' })
+      await seedPasskey(client, 'passkey-only')
+      await becomeAdmin(client)
+      const { rows } = await client.query<{
+        status: string
+        invite_expires_at: string | null
+      }>(
+        `select status, invite_expires_at from app_public.managed_user where id = 'passkey-only'`,
+      )
+      expect(rows[0]).toEqual({ status: 'active', invite_expires_at: null })
     }))
 
   test('search narrows by text, role and status and sorts', () =>
@@ -148,6 +163,22 @@ describe('set_user_role', () => {
           user_id: ADMIN_ID,
         }),
       ])
+    }))
+
+  test('the backend client role can apply an SSO role mapping', () =>
+    withRootDb(async (client) => {
+      await seedFixture(client)
+      await client.query(`select set_config('role', $1, true)`, [
+        'rblocks_backend_client',
+      ])
+      await client.query(
+        `select app_private.set_user_role('active', 'publisher')`,
+      )
+
+      const { rows } = await client.query<{ role: string }>(
+        `select role from app_auth."user" where id = 'active'`,
+      )
+      expect(rows[0]?.role).toBe('publisher')
     }))
 })
 

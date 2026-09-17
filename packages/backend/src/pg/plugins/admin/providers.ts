@@ -1,6 +1,4 @@
-import type { PgClient } from 'postgraphile/@dataplan/pg'
-
-import { randomUUID } from 'node:crypto'
+import { ErrorCode } from '@rblocks/core/errors'
 import { lambda, SafeError, type Step } from 'postgraphile/grafast'
 
 import type {
@@ -10,53 +8,31 @@ import type {
 import type { IdentityProviderSpec } from '#lib/sso/schema.js'
 import type { TypedFieldArgs } from '#pg/types.js'
 
-import { buildOidcConfig, clientOidcSettings } from '#lib/sso/oidc-config.js'
+import {
+  type ProviderRow,
+  readProviderRow,
+  upsertIdentityProvider,
+} from '#lib/sso/identity-providers.js'
 
-import type { WithAdmin } from './context.js'
+import type { AdminServices, WithAdmin } from './context.js'
 
 import { validateIdentityProviderInput } from './validation.js'
 
-interface StoredProvider {
-  issuer: string
-  discoveryEndpoint: string | null
-}
-
-async function upsertProvider(
-  client: PgClient,
-  id: string,
+async function saveProvider(
+  { authPool, actorUserId }: AdminServices,
   input: IdentityProviderSpec,
-  stored: StoredProvider | null,
+  stored: ProviderRow | null,
 ) {
-  const sameIssuer =
-    stored?.issuer === input.issuer &&
-    (input.discoveryEndpoint ?? null) === stored.discoveryEndpoint
-  const oidcConfig = sameIssuer
-    ? clientOidcSettings(input)
-    : await buildOidcConfig(input)
-  await client.query({
-    text: 'select app_private.upsert_identity_provider($1, $2, $3, $4, $5::jsonb, $6::text[], $7::jsonb, $8)',
-    values: [
-      id,
-      input.providerId,
-      input.displayName,
-      oidcConfig.issuer,
-      JSON.stringify(oidcConfig),
-      input.allowedDomains ?? null,
-      input.roleMapping ? JSON.stringify(input.roleMapping) : null,
-      input.enabled ?? true,
-    ],
+  const { id } = await upsertIdentityProvider(authPool, input, stored, {
+    replace: stored !== null,
+    actorUserId,
   })
+  if (!id) {
+    throw new SafeError('An identity provider with this id already exists.', {
+      code: ErrorCode.SlugConflict,
+    })
+  }
   return { id }
-}
-
-async function requireProvider(client: PgClient, id: string) {
-  const { rows } = await client.query<StoredProvider>({
-    text: 'select issuer, discovery_endpoint as "discoveryEndpoint" from app_public.identity_provider where id = $1',
-    values: [id],
-  })
-  const stored = rows[0]
-  if (!stored) throw new SafeError('Identity provider not found')
-  return stored
 }
 
 export function providerMutations(withAdmin: WithAdmin) {
@@ -65,13 +41,8 @@ export function providerMutations(withAdmin: WithAdmin) {
       _$root: Step,
       fieldArgs: TypedFieldArgs<MutationCreateIdentityProviderArgs>,
     ) {
-      return withAdmin(fieldArgs.getRaw('input'), (client, raw) =>
-        upsertProvider(
-          client,
-          randomUUID(),
-          validateIdentityProviderInput(raw),
-          null,
-        ),
+      return withAdmin(fieldArgs.getRaw('input'), (_client, raw, services) =>
+        saveProvider(services, validateIdentityProviderInput(raw), null),
       )
     },
     updateIdentityProvider(
@@ -83,13 +54,17 @@ export function providerMutations(withAdmin: WithAdmin) {
           [fieldArgs.getRaw('id'), fieldArgs.getRaw('input')],
           ([id, input]) => ({ id, input }),
         ),
-        async (client, { id, input }) =>
-          upsertProvider(
-            client,
-            id,
-            validateIdentityProviderInput(input),
-            await requireProvider(client, id),
-          ),
+        async (_client, { id, input }, services) => {
+          const spec = validateIdentityProviderInput(input)
+          const stored = await readProviderRow(
+            services.authPool,
+            spec.providerId,
+          )
+          if (stored?.id !== id) {
+            throw new SafeError('Identity provider not found')
+          }
+          return saveProvider(services, spec, stored)
+        },
       )
     },
   }

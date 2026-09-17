@@ -66,7 +66,6 @@ comment on type app_public.login_options is 'What the sign-in screen may offer.'
 --!include functions/auth-settings.sql
 
 
-drop trigger if exists _900_audit on app_private.auth_settings;
 create trigger _900_audit
   after update on app_private.auth_settings
   for each row when (

@@ -1,13 +1,5 @@
 -- Schema for better-auth's `jwt()` and `@better-auth/oauth-provider` plugins
 
-drop table if exists app_auth."oauthClientAssertion" cascade;
-drop table if exists app_auth."oauthClientResource" cascade;
-drop table if exists app_auth."oauthResource" cascade;
-drop table if exists app_auth."oauthConsent" cascade;
-drop table if exists app_auth."oauthAccessToken" cascade;
-drop table if exists app_auth."oauthRefreshToken" cascade;
-drop table if exists app_auth."oauthClient" cascade;
-drop table if exists app_auth."jwks" cascade;
 
 create table app_auth."jwks"
 (

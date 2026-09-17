@@ -3,7 +3,6 @@ import type { PoolClient } from 'pg'
 
 import type { PublishTreeKind } from '#gql-types.js'
 
-import { writePublishAudit } from '#lib/publish-audit.js'
 import { compactYjsBinary } from '#lib/serialize.js'
 
 type Helpers = Parameters<Task<'applyPublish'>>[1]
@@ -76,7 +75,9 @@ export const applyPublish: Task<'applyPublish'> = async (payload, helpers) => {
     try {
       await client.query(`select app_private.finish_publish($1)`, [publishId])
       await compactHistoryBinaries(client, publishId, helpers)
-      await writePublishAudit(client, publishId)
+      await client.query(`select app_private.write_publish_audit($1)`, [
+        publishId,
+      ])
       await client.query('commit')
     } catch (e) {
       await client.query('rollback')

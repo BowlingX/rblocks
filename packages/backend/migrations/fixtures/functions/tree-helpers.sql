@@ -304,13 +304,6 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-drop function if exists app_private.add_tree_node_impl(regclass, uuid, text, uuid, text, text, jsonb);
-drop function if exists app_private.add_tree_node_impl(regclass, uuid, text, uuid, text, text, text);
-drop function if exists app_private.add_tree_node_with_id_impl(regclass, uuid, uuid, text, uuid, text, text, text);
-drop function if exists app_private.move_tree_node_impl(regclass, uuid, uuid, text);
-drop function if exists app_private.reorder_tree_node_impl(regclass, uuid, text);
-drop function if exists app_private.rename_tree_node_slug_impl(regclass, uuid, text);
-drop function if exists app_private.delete_tree_node_impl(regclass, uuid);
 grant execute on function app_private.add_tree_node_impl(regclass, uuid, text, uuid, text, text, text, text, app_public.permission) to ":DB_ROLE_USER";
 grant execute on function app_private.add_tree_node_with_id_impl(regclass, uuid, uuid, text, uuid, text, text, text, text, app_public.permission) to ":DB_ROLE_USER";
 grant execute on function app_private.move_tree_node_impl(regclass, uuid, uuid, text, app_public.permission) to ":DB_ROLE_USER";

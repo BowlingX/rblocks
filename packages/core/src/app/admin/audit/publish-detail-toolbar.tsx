@@ -3,17 +3,19 @@
 import { useMemo } from 'react'
 
 import { Ellipsis } from 'lucide-react'
-import { useIntl } from 'react-intl'
+import { type IntlShape, useIntl } from 'react-intl'
 
 import { type DiffLayout, DiffLayoutToggle } from '#cms/content-diff'
+import { AvatarStack } from '#ui/avatar-stack'
 import { Select } from '#ui/form/select'
 import { IconButton } from '#ui/icon-button'
 import { Popover } from '#ui/popover'
 import { Text } from '#ui/text'
 import { Toolbar } from '#ui/toolbar'
 
-import type { PublishDetail } from './publish-detail-types.js'
+import type { ContentDiff, PublishDetail } from './publish-detail-types.js'
 
+import { withVariantName } from './audit-event-format.js'
 import { messages } from './audit.lang.js'
 import styles from './audit.module.css'
 
@@ -61,11 +63,42 @@ export function SummaryPopover({ detail }: { detail: PublishDetail }) {
   )
 }
 
+export function ContributorAvatars({ detail }: { detail: PublishDetail }) {
+  const intl = useIntl()
+  const contributors = detail.contributorProfiles.nodes
+  const items = useMemo(
+    () =>
+      contributors.flatMap((user) =>
+        user?.rowId && user.name
+          ? [{ id: user.rowId, name: user.name, src: user.image ?? undefined }]
+          : [],
+      ),
+    [contributors],
+  )
+  return (
+    <AvatarStack
+      items={items}
+      label={intl.formatMessage(messages.detailContributors)}
+    />
+  )
+}
+
+function diffLabel(
+  diff: ContentDiff,
+  names: ReadonlyMap<string, string>,
+  intl: IntlShape,
+) {
+  const name =
+    names.get(diff.documentId) ?? intl.formatMessage(messages.untitled)
+  return withVariantName(name, diff.variantName, intl)
+}
+
 export interface DetailToolbarProps {
   detail: PublishDetail
   names: ReadonlyMap<string, string>
-  documentId: string | null
-  onDocumentChange: (documentId: string | null) => void
+  /** Variant of the shown diff. */
+  selected: string | null
+  onSelect: (variantId: string | null) => void
   layout: DiffLayout
   onLayoutChange: (layout: DiffLayout) => void
 }
@@ -73,8 +106,8 @@ export interface DetailToolbarProps {
 export function DetailToolbar({
   detail,
   names,
-  documentId,
-  onDocumentChange,
+  selected,
+  onSelect,
   layout,
   onLayoutChange,
 }: DetailToolbarProps) {
@@ -82,9 +115,8 @@ export function DetailToolbar({
   const documentOptions = useMemo(
     () =>
       detail.contentDiffsList.map((diff) => ({
-        value: diff.documentId,
-        label:
-          names.get(diff.documentId) ?? intl.formatMessage(messages.untitled),
+        value: diff.variantId,
+        label: diffLabel(diff, names, intl),
         description: diff.documentId,
       })),
     [detail.contentDiffsList, names, intl],
@@ -93,17 +125,23 @@ export function DetailToolbar({
     () => ({ 'aria-label': intl.formatMessage(messages.detailDocument) }),
     [intl],
   )
+  const hasDiffs = documentOptions.length > 0
   return (
     <>
-      <Select
-        options={documentOptions}
-        value={documentId}
-        onValueChange={onDocumentChange}
-        disabled={documentOptions.length === 0}
-        triggerProps={documentTrigger}
-        triggerWrapperClassName={styles['document']}
+      {hasDiffs ? (
+        <Select
+          options={documentOptions}
+          value={selected}
+          onValueChange={onSelect}
+          triggerProps={documentTrigger}
+          triggerWrapperClassName={styles['document']}
+        />
+      ) : null}
+      <DiffLayoutToggle
+        value={layout}
+        onChange={onLayoutChange}
+        disabled={!hasDiffs}
       />
-      <DiffLayoutToggle value={layout} onChange={onLayoutChange} />
     </>
   )
 }

@@ -5,15 +5,13 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import preview from '#.storybook/preview'
 import { Field } from '#ui/form/field'
 
+import type { ComboboxOption, ComboboxOptions } from './types.js'
+
 import {
   colorOptions as sharedColorOptions,
   groupedColorOptions,
 } from '../__fixtures__/color-options.js'
-import {
-  Combobox,
-  type ComboboxOption,
-  type ComboboxOptions,
-} from './combobox.js'
+import { Combobox } from './combobox.js'
 
 /**
  * A combobox component with search, single/multi select, groups, and clearable support.
@@ -104,7 +102,7 @@ export const MultiSelect = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string[]>(['red', 'blue'])
     return (
-      <Combobox<ComboboxOption<string>, true>
+      <Combobox<string, true>
         placeholder="Search colors…"
         options={colorOptions}
         value={value}
@@ -131,7 +129,7 @@ export const Clearable = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string | null>('blue')
     return (
-      <Combobox<ComboboxOption<string>>
+      <Combobox<string>
         placeholder="Search colors…"
         options={colorOptions}
         value={value}
@@ -238,14 +236,25 @@ export const NoResults = meta.story({
   },
 })
 
+const expectChips = (canvas: ReturnType<typeof within>, ...present: string[]) =>
+  waitFor(() => {
+    for (const label of ['Red', 'Blue', 'Green']) {
+      if (present.includes(label)) {
+        expect(canvas.getByText(label)).toBeInTheDocument()
+      } else {
+        expect(canvas.queryByText(label)).not.toBeInTheDocument()
+      }
+    }
+  })
+
 /**
- * Multi-select with chip removal via click
+ * Multi-select chip removal: the chip's remove button, then Backspace on an empty input removes the last chip
  */
 export const MultiSelectChipRemoval = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string[]>(['red', 'blue', 'green'])
     return (
-      <Combobox<ComboboxOption<string>, true>
+      <Combobox<string, true>
         placeholder="Search colors…"
         options={colorOptions}
         value={value}
@@ -257,90 +266,43 @@ export const MultiSelectChipRemoval = meta.story({
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-
-    await waitFor(() => {
-      expect(canvas.getByText('Red')).toBeInTheDocument()
-      expect(canvas.getByText('Blue')).toBeInTheDocument()
-      expect(canvas.getByText('Green')).toBeInTheDocument()
-    })
+    await expectChips(canvas, 'Red', 'Blue', 'Green')
 
     const removeButtons = canvas.getAllByRole('button', { name: 'Remove' })
     await userEvent.click(removeButtons[0]!)
+    await expectChips(canvas, 'Blue', 'Green')
 
-    await waitFor(() => {
-      expect(canvas.queryByText('Red')).not.toBeInTheDocument()
-      expect(canvas.getByText('Blue')).toBeInTheDocument()
-      expect(canvas.getByText('Green')).toBeInTheDocument()
-    })
+    await userEvent.click(canvas.getByRole('combobox'))
+    await userEvent.keyboard('{Backspace}')
+    await expectChips(canvas, 'Blue')
+
+    await userEvent.keyboard('{Backspace}')
+    await expectChips(canvas)
   },
 })
 
-/**
- * Multi-select backspace removal — pressing Backspace with an empty input removes the last chip
- */
-export const MultiSelectBackspace = meta.story({
-  render: function Render() {
-    const [value, setValue] = useState<string[]>(['red', 'blue', 'green'])
-    return (
-      <Combobox<ComboboxOption<string>, true>
-        placeholder="Search colors…"
-        options={colorOptions}
-        value={value}
-        onValueChange={setValue}
-        multiple
-        inputProps={inputLabel}
-      />
-    )
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await waitFor(() => {
-      expect(canvas.getByText('Red')).toBeInTheDocument()
-      expect(canvas.getByText('Blue')).toBeInTheDocument()
-      expect(canvas.getByText('Green')).toBeInTheDocument()
-    })
-
-    const input = canvas.getByRole('combobox')
-    await userEvent.click(input)
-    await userEvent.keyboard('{Backspace}')
-
-    await waitFor(() => {
-      expect(canvas.getByText('Red')).toBeInTheDocument()
-      expect(canvas.getByText('Blue')).toBeInTheDocument()
-      expect(canvas.queryByText('Green')).not.toBeInTheDocument()
-    })
-
-    await userEvent.keyboard('{Backspace}')
-
-    await waitFor(() => {
-      expect(canvas.getByText('Red')).toBeInTheDocument()
-      expect(canvas.queryByText('Blue')).not.toBeInTheDocument()
-    })
-  },
-})
+function Tags({ initial }: { initial: string[] }) {
+  const [value, setValue] = useState(initial)
+  return (
+    <Combobox<string, true>
+      placeholder="Add tags…"
+      options={value.map((tag) => ({ value: tag, label: tag }))}
+      value={value}
+      onValueChange={setValue}
+      multiple
+      creatable
+      emptyMessage={null}
+      inputProps={inputLabel}
+    />
+  )
+}
 
 /**
  * Creatable multi-select — typing a value that matches no option offers an
  * "Add …" entry that commits the typed text as a new value (e.g. tag input)
  */
 export const Creatable = meta.story({
-  render: function Render() {
-    const [value, setValue] = useState<string[]>(['red'])
-    const options = value.map((tag) => ({ value: tag, label: tag }))
-    return (
-      <Combobox<ComboboxOption<string>, true>
-        placeholder="Add tags…"
-        options={options}
-        value={value}
-        onValueChange={setValue}
-        multiple
-        creatable
-        emptyMessage={null}
-        inputProps={inputLabel}
-      />
-    )
-  },
+  render: () => <Tags initial={['red']} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
@@ -368,6 +330,33 @@ export const Creatable = meta.story({
 })
 
 /**
+ * Creatable without options or an empty message: the popup stays hidden until typing offers an "Add …" entry, and keeps that entry while it closes
+ */
+export const CreatableEmpty = meta.story({
+  render: () => <Tags initial={[]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    const input = canvas.getByRole('combobox')
+    await userEvent.click(input)
+    await expect(input).toHaveAttribute('aria-expanded', 'true')
+    const popup = body.getByRole('listbox', { hidden: true }).parentElement
+    await expect(popup).toHaveStyle({ display: 'none' })
+
+    await userEvent.type(input, 'sun')
+    await expect(
+      await body.findByRole('option', { name: 'Add "sun"' }),
+    ).toBeVisible()
+
+    await userEvent.click(canvasElement.ownerDocument.body)
+    await expect(input).toHaveValue('')
+    await expect(popup).not.toHaveStyle({ display: 'none' })
+    await expect(popup).toHaveTextContent('Add "sun"')
+  },
+})
+
+/**
  * Combobox inside a Field — the Field label provides the accessible name
  */
 export const WithField = meta.story({
@@ -375,7 +364,7 @@ export const WithField = meta.story({
     const [value, setValue] = useState<string | null>(null)
     return (
       <Field label="Favorite Color">
-        <Combobox<ComboboxOption<string>>
+        <Combobox<string>
           placeholder="Search colors…"
           options={colorOptions}
           value={value}

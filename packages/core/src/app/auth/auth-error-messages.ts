@@ -24,6 +24,9 @@ const authErrorMessages: Record<string, MessageDescriptor> = defineMessages({
   SESSION_NOT_FRESH: {
     defaultMessage: 'Please confirm it’s you to continue.',
   },
+  PASSKEY_NOT_FOUND: {
+    defaultMessage: 'This passkey isn’t registered for any account.',
+  },
   PASSKEY_SIGN_IN_DISABLED: {
     defaultMessage: 'Passkey sign-in is switched off.',
   },
@@ -41,6 +44,11 @@ interface AuthClientError {
   code?: string
   message?: string
   statusText?: string
+}
+
+/** The `code` of a better-auth client result's error; its types leave `code` out although the server always sends one. */
+export function authErrorCode(result: { error?: unknown } | null | undefined) {
+  return (result?.error as AuthClientError | null | undefined)?.code
 }
 
 /** Turns a better-auth `{ error }` result into a throwable carrying the user-facing message. */

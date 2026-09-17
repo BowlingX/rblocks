@@ -15,6 +15,5 @@ InviteUserPreview.PreviewProps = {
   userName: 'Ada Lovelace',
   appName: 'Blocks',
   url: 'https://app.blocks.test/api/auth/reset-password/preview-token',
-  mode: 'password',
   expiresInDays: 7,
 } satisfies InviteUserProps

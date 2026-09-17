@@ -50,7 +50,6 @@ $$ language plpgsql volatile security definer;
 
 comment on function app_private.begin_asset_upload(uuid, text, text, text, text, app_public.asset_category, text, bigint, text, int, int) is 'Registers a pending asset with a server-minted storage key, its upload bookkeeping row and its tree node. Called by the upload mutations before presigning.';
 
-drop function if exists app_private.begin_asset_upload(uuid, text, text, text, text, text, bigint, text, int, int);
 grant execute on function app_private.begin_asset_upload(uuid, text, text, text, text, app_public.asset_category, text, bigint, text, int, int) to ":DB_ROLE_USER";
 
 
@@ -389,7 +388,6 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-drop function if exists app_private.finish_asset_processing(uuid, text, int, int, double precision, jsonb, text, text, boolean, bigint, text);
 comment on function app_private.finish_asset_processing(uuid, text, int, int, double precision, jsonb, text, text, boolean) is 'Worker-only: stores extracted metadata and moves the asset to `ready`. The detected content type replaces the declared one. When p_classify is true the classification job is enqueued atomically with the transition; otherwise classification is marked skipped. Returns null when the asset is no longer `processing`.';
 
 

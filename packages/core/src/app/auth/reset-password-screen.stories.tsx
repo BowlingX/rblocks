@@ -3,6 +3,8 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
+import { SAMPLE_PUBLIC_PROVIDERS } from './__fixtures__/auth-story-mocks.jsx'
+import { InviteSignedInPanel } from './reset-password-panels.js'
 import { ResetPasswordScreen } from './reset-password-screen.js'
 
 /**
@@ -75,7 +77,7 @@ export const InviteSetsPassword = meta.story({
     const canvas = within(canvasElement)
     await expect(
       canvas.getByText(
-        'Welcome! Choose a password to finish setting up your account.',
+        'Welcome! Choose how you want to sign in to finish setting up your account.',
       ),
     ).toBeVisible()
 
@@ -89,5 +91,77 @@ export const InviteSetsPassword = meta.story({
 
     await waitFor(() => expect(args.onResetComplete).toHaveBeenCalled())
     await expect(canvas.queryByText('Reset your password')).toBeNull()
+  },
+})
+
+/** An invitation also offers a passkey and the identity providers instead of a password. */
+export const InviteOffersPasskeyAndProviders = meta.story({
+  args: {
+    token: 'invite-token',
+    invite: true,
+    providers: SAMPLE_PUBLIC_PROVIDERS,
+    onProviderSignIn: fn(),
+    onSetUpPasskey: fn(),
+    onResetPassword: fn(),
+    onRequestReset: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Set up a passkey' }),
+    )
+    await expect(args.onSetUpPasskey).toHaveBeenCalled()
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Continue with Okta' }),
+    )
+    await expect(args.onProviderSignIn).toHaveBeenCalledWith('okta')
+  },
+})
+
+/** With password sign-in off, an invitation offers only a passkey and the identity providers. */
+export const InviteWithoutPassword = meta.story({
+  args: {
+    token: 'invite-token',
+    invite: true,
+    passwordSignIn: false,
+    providers: SAMPLE_PUBLIC_PROVIDERS,
+    onProviderSignIn: fn(),
+    onSetUpPasskey: fn(),
+    onResetPassword: fn(),
+    onRequestReset: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('Set up your account')).toBeVisible()
+    await expect(canvas.queryByLabelText('New password')).toBeNull()
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Set up a passkey' }),
+    )
+    await expect(args.onSetUpPasskey).toHaveBeenCalled()
+  },
+})
+
+const signOut = fn()
+
+/** An invitation opened while someone else is signed in asks to sign out first. */
+export const InviteWhileSignedIn = meta.story({
+  args: { token: null, onResetPassword: fn(), onRequestReset: fn() },
+  beforeEach: () => {
+    signOut.mockClear()
+  },
+  render: () => (
+    <InviteSignedInPanel email="ada@example.com" onSignOut={signOut} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByText(
+        'You are signed in as ada@example.com. Sign out to accept this invitation.',
+      ),
+    ).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Sign out' }))
+    await expect(signOut).toHaveBeenCalled()
   },
 })

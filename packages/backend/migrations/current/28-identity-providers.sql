@@ -46,7 +46,6 @@ comment on type app_public.public_identity_provider is 'An enabled identity prov
 
 --!include functions/identity-providers.sql
 
-drop trigger if exists _900_audit on app_auth."ssoProvider";
 create trigger _900_audit
   after insert or update or delete on app_auth."ssoProvider"
   for each row execute function app_private.tg__audit_identity_provider();

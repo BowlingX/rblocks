@@ -27,4 +27,8 @@
   .belowCardAction {
     align-self: center;
   }
+
+  .leadingAction {
+    margin-inline-end: auto;
+  }
 }

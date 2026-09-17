@@ -39,12 +39,6 @@
       "value": "Falls du diese Einladung nicht erwartet hast, kannst du diese E-Mail ignorieren."
     }
   ],
-  "AypQLV": [
-    {
-      "type": 0,
-      "value": "Ein Administrator hat ein Konto für dich angelegt. Melde dich mit deinem Organisationskonto an, um loszulegen."
-    }
-  ],
   "QTtE06": [
     {
       "type": 0,
@@ -61,22 +55,22 @@
       "value": "Konto einrichten"
     }
   ],
-  "SQJto2": [
-    {
-      "type": 0,
-      "value": "Anmelden"
-    }
-  ],
   "UCzEkw": [
     {
       "type": 0,
       "value": "Falls du kein Zurücksetzen des Passworts angefordert hast, kannst du diese E-Mail ignorieren — dein Passwort bleibt unverändert."
     }
   ],
-  "UdEBq8": [
+  "XZGh6y": [
     {
       "type": 0,
-      "value": "Ein Administrator hat ein Konto für dich angelegt. Klicke auf die Schaltfläche unten, um ein Passwort zu wählen. Dieser Link läuft in "
+      "value": "Falls du dies nicht angefordert hast, kannst du diese E-Mail ignorieren."
+    }
+  ],
+  "Xt1w8R": [
+    {
+      "type": 0,
+      "value": "Ein Administrator hat ein Konto für dich angelegt. Klicke auf die Schaltfläche unten, um festzulegen, wie du dich anmeldest. Dieser Link läuft in "
     },
     {
       "type": 6,
@@ -111,12 +105,6 @@
     {
       "type": 0,
       "value": " ab."
-    }
-  ],
-  "XZGh6y": [
-    {
-      "type": 0,
-      "value": "Falls du dies nicht angefordert hast, kannst du diese E-Mail ignorieren."
     }
   ],
   "Yy/yDL": [

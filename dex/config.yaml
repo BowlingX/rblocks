@@ -1,0 +1,51 @@
+issuer: http://localhost:5557/dex
+
+storage:
+  type: memory
+
+web:
+  http: 0.0.0.0:5556
+
+oauth2:
+  skipApprovalScreen: true
+
+enablePasswordDB: true
+
+staticClients:
+  - id: rblocks-local
+    name: rblocks (local)
+    secret: rblocks-local-secret
+    redirectURIs:
+      - http://localhost:9005/api/auth/sso/callback/dex
+
+staticPasswords:
+  - email: admin@rblocks.test
+    username: admin
+    name: Admin
+    userID: 6f2a1c52-2d0b-4d3e-9a51-0c1f7a3b9e01
+    hash: $2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W
+    groups:
+      - rblocks-admins
+  - email: publisher@rblocks.test
+    username: publisher
+    name: Publisher
+    userID: 6f2a1c52-2d0b-4d3e-9a51-0c1f7a3b9e02
+    hash: $2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W
+    groups:
+      - rblocks-publishers
+  - email: user@rblocks.test
+    username: user
+    name: User
+    userID: 6f2a1c52-2d0b-4d3e-9a51-0c1f7a3b9e03
+    hash: $2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W
+  - email: unverified@rblocks.test
+    username: unverified
+    name: Unverified
+    userID: 6f2a1c52-2d0b-4d3e-9a51-0c1f7a3b9e04
+    hash: $2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W
+    emailVerified: false
+  - email: stranger@example.org
+    username: stranger
+    name: Stranger
+    userID: 6f2a1c52-2d0b-4d3e-9a51-0c1f7a3b9e05
+    hash: $2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W

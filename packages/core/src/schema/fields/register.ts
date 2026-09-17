@@ -18,6 +18,8 @@ export function withMeta<T extends z.ZodType, M extends JsonSchemaAnnotations>(
   return meta ? registerField(schema, meta) : schema
 }
 
-export function formatField<T extends z.ZodType<string>>(create: () => T) {
-  return (meta?: TextFieldMeta) => withMeta(create(), meta)
+export function formatField<T extends z.ZodType<string>, P = never>(
+  create: (params?: P) => T,
+) {
+  return (meta?: TextFieldMeta, params?: P) => withMeta(create(params), meta)
 }

@@ -1,11 +1,18 @@
 import { describe, expect, test } from 'vitest'
 
 import {
+  becomeOwner,
   becomeUser,
   withAnonymous,
   withRootDb,
   withUser,
 } from '../helpers/pg-session.js'
+import {
+  becomePublisher,
+  currentDraftId,
+  simulateFailedPublish,
+  submitAndApplyDraft,
+} from '../helpers/publish.js'
 import {
   addTreeNode,
   createDocumentWithContent,
@@ -113,6 +120,8 @@ describe('audit_log', () => {
         }>
         expect(diffs[0]).toMatchObject({
           documentId: doc.id,
+          variantId: doc.id,
+          variantName: 'Default',
           before: null,
           after: { root: [] },
           beforeMetadata: null,
@@ -120,10 +129,67 @@ describe('audit_log', () => {
         })
       }))
 
-    // Unpublish's audit row is written by the worker's `writePublishAudit`
-    // in `apply-publish.ts` (the synchronous DB path doesn't write its own
-    // audit — `apply_unpublish` only applies the state change). The
-    // worker-level test in __tests__/worker covers the full audit shape.
+    test('a submitted publish records its tree changes', () =>
+      withRootDb(async (client) => {
+        await becomeUser(client)
+        const node = await addTreeNode(client, null, 'about')
+        const documentId = node.document_id!
+        await primeDefaultVariantCache(client, documentId, { hash: 'about' })
+        await becomeOwner(client)
+        await becomePublisher(client)
+        const added = await submitAndApplyDraft(client, { audit: true })
+        await client.query(
+          `select app_public.rename_tree_node_slug($1, 'about-us')`,
+          [node.id],
+        )
+        const renamed = await submitAndApplyDraft(client, { audit: true })
+
+        const rows = await readAuditAsOwner(
+          client,
+          `select publish_id, applied_count, affected_docs, tree_changes, jsonb_array_length(content_diffs) as diffs
+           from app_public.audit_publish_detail
+           where publish_id in ('${added.publishId}', '${renamed.publishId}')
+           order by publish_id`,
+        )
+        expect(rows).toMatchObject([
+          {
+            applied_count: 2,
+            affected_docs: expect.arrayContaining([documentId, node.id]),
+            tree_changes: { add: [{ targetId: node.id, tree: 'document' }] },
+            diffs: 1,
+          },
+          {
+            applied_count: 1,
+            affected_docs: [node.id],
+            tree_changes: {
+              add: [],
+              renameSlug: [
+                { targetId: node.id, tree: 'document', newSlug: 'about-us' },
+              ],
+            },
+            diffs: 0,
+          },
+        ])
+      }))
+
+    test('a failed publish is audited as PUBLISH_FAILED', () =>
+      withRootDb(async (client) => {
+        await becomeUser(client)
+        await addTreeNode(client, null, 'broken')
+        const publishId = await currentDraftId(client)
+        await simulateFailedPublish(client, publishId)
+        await client.query(`select app_private.write_publish_audit($1)`, [
+          publishId,
+        ])
+
+        const rows = await readAuditAsOwner(
+          client,
+          `select al.action, apd.failed_count from app_public.audit_log al
+           join app_public.audit_publish_detail apd on apd.audit_id = al.id
+           where apd.publish_id = '${publishId}'`,
+        )
+        expect(rows).toEqual([{ action: 'PUBLISH_FAILED', failed_count: 2 }])
+      }))
   })
 
   describe('RLS', () => {

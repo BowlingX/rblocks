@@ -21,25 +21,22 @@ export function applyBaseMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
     uiSchema['ui:autocomplete'] = meta.autocomplete
   }
 
-  if ('labelPosition' in meta && meta.labelPosition) {
-    uiSchema['ui:options'] = {
-      ...uiSchema['ui:options'],
-      labelPosition: meta.labelPosition,
-    }
+  const options = uiOptionsOf(meta)
+  if (Object.keys(options).length > 0) {
+    uiSchema['ui:options'] = { ...uiSchema['ui:options'], ...options }
   }
+}
 
-  if ('unit' in meta && meta.unit) {
-    uiSchema['ui:options'] = {
-      ...uiSchema['ui:options'],
-      unit: meta.unit,
-    }
-  }
-
-  if ('secretIsSet' in meta && meta.secretIsSet) {
-    uiSchema['ui:options'] = {
-      ...uiSchema['ui:options'],
-      secretIsSet: true,
-    }
+function uiOptionsOf(meta: CMSFieldMeta) {
+  return {
+    ...('labelPosition' in meta &&
+      meta.labelPosition && { labelPosition: meta.labelPosition }),
+    ...('unit' in meta && meta.unit && { unit: meta.unit }),
+    ...('descriptionVariant' in meta &&
+      meta.descriptionVariant && {
+        descriptionVariant: meta.descriptionVariant,
+      }),
+    ...('secretIsSet' in meta && meta.secretIsSet && { secretIsSet: true }),
   }
 }
 

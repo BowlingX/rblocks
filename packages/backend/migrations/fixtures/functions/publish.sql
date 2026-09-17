@@ -239,8 +239,6 @@ $$ language plpgsql volatile security definer;
 grant execute on function app_private.append_to_current_publish(app_public.publish_tree_kind, app_public.publish_op_kind, uuid, jsonb, jsonb) to ":DB_ROLE_USER";
 
 
-drop function if exists app_public.my_draft_publish();
-
 create or replace function app_public.draft_publish() returns app_public.publish
 stable security definer
 begin atomic
@@ -390,10 +388,6 @@ $$ language plpgsql stable security definer;
 
 grant execute on function app_private.assert_publisher() to ":DB_ROLE_USER";
 
-
--- The signature gained p_op_ids, so the old two-arg overload must be dropped
--- before the replacement (create or replace can't change the argument list).
-drop function if exists app_public.submit_publish(uuid, text);
 
 create or replace function app_public.submit_publish(
   p_publish_id uuid,

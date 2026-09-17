@@ -67,7 +67,7 @@ export function ArrayFieldTemplate<
 
   const intl = useIntl()
   const fieldId = fieldPathId.$id
-  const depth = getDepth(fieldId)
+  const depth = getDepth(fieldPathId)
   const { isOpen, setIsOpen, virtualizerRef } = useArrayFieldNavigation(
     fieldId,
     depth,

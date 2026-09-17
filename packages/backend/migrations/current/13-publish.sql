@@ -62,12 +62,14 @@ create table app_public.publish_operation (
   -- pill doesn't reappear in every draft forever.
   attempt_count             int not null default 0,
   created_by                text references app_auth."user"(id) on delete set null,
+  applied_by                text references app_auth."user"(id) on delete set null,
   created_at                timestamptz not null default now(),
   updated_at                timestamptz not null default now()
 );
 
 comment on table app_public.publish_operation is E'@interface mode:single type:operation\n@type add name:PublishOperationAdd\n@type move name:PublishOperationMove\n@type rename_slug name:PublishOperationRenameSlug\n@type update_metadata name:PublishOperationUpdateMetadata\n@type delete name:PublishOperationDelete\n@type publish_content name:PublishOperationPublishContent\n@type unpublish name:PublishOperationUnpublish\n@behavior -insert -update -delete\nOne operation within a publish.';
 comment on column app_public.publish_operation.target_id is 'For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.';
+comment on column app_public.publish_operation.applied_by is E'@behavior -attribute:select\nThe user who submitted the publish that applied this operation. Null for operations not applied and once the user was deleted.';
 comment on column app_public.publish_operation.payload is E'@behavior -attribute:select\nOp-specific input. Hidden from GraphQL; consumers use typed per-variant fields (e.g. PublishOperationRenameSlug.newSlug).';
 comment on column app_public.publish_operation.expected_prior_state is E'@behavior -attribute:select\nWorker-internal optimistic-concurrency snapshot.';
 comment on column app_public.publish_operation.before_published_content is E'@behavior -attribute:select\nPre-apply audit snapshot, internal.';
@@ -91,6 +93,9 @@ create index publish_operation_drafted_idx
 create index publish_operation_author_idx
   on app_public.publish_operation (created_by, created_at desc, id desc)
   where status <> 'failed';
+create index publish_operation_applier_idx
+  on app_public.publish_operation (applied_by, applied_at desc, id desc)
+  where status = 'applied' and operation in ('publish_content', 'unpublish');
 create index publish_operation_target_text_idx
   on app_public.publish_operation ((target_id::text))
   where status <> 'failed';
@@ -125,8 +130,6 @@ grant select on app_public.publish_operation to ":DB_ROLE_USER";
 
 --!include functions/publish-operation-fields.sql
 
-drop trigger if exists _900_graphql_insert on app_public.publish;
-drop trigger if exists _900_graphql_update on app_public.publish;
 create trigger _900_graphql_insert
   after insert on app_public.publish
   for each row execute function app_private.tg__graphql_subscription('create', 'publish:all');
@@ -134,9 +137,6 @@ create trigger _900_graphql_update
   after update of status on app_public.publish
   for each row execute function app_private.tg__graphql_subscription('update', 'publish:all');
 
-drop trigger if exists _900_graphql_insert on app_public.publish_operation;
-drop trigger if exists _900_graphql_update on app_public.publish_operation;
-drop trigger if exists _900_graphql_delete on app_public.publish_operation;
 create trigger _900_graphql_insert
   after insert on app_public.publish_operation
   for each row execute function app_private.tg__graphql_subscription('create', 'publish_operation:all');

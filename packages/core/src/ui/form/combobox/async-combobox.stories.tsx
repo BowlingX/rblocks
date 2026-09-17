@@ -1,10 +1,11 @@
 import { useState } from 'react'
 
+import { delay } from 'es-toolkit'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
-import type { ComboboxOption, ComboboxOptions } from './combobox.js'
+import type { ComboboxOption } from './types.js'
 
 import { AsyncCombobox } from './async-combobox.js'
 
@@ -26,46 +27,38 @@ const allCountries: ComboboxOption<string>[] = [
   { value: 'se', label: 'Sweden' },
 ]
 
-function simulateSearch(
-  query: string,
-  signal: AbortSignal,
-): Promise<ComboboxOptions<string>[]> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      if (signal.aborted) {
-        reject(new DOMException('Aborted', 'AbortError'))
-        return
-      }
-      const lower = query.toLowerCase()
-      resolve(allCountries.filter((c) => c.label.toLowerCase().includes(lower)))
-    }, 500)
-
-    signal.addEventListener('abort', () => {
-      clearTimeout(timer)
-      reject(new DOMException('Aborted', 'AbortError'))
-    })
-  })
+async function simulateSearch(query: string, signal: AbortSignal, ms = 500) {
+  await delay(ms, { signal })
+  const lower = query.toLowerCase()
+  return allCountries.filter((c) => c.label.toLowerCase().includes(lower))
 }
 
-function simulateResolve(
-  values: string[],
-  signal: AbortSignal,
-): Promise<ComboboxOption<string>[]> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      if (signal.aborted) {
-        reject(new DOMException('Aborted', 'AbortError'))
-        return
-      }
-      resolve(allCountries.filter((c) => values.includes(c.value)))
-    }, 200)
-
-    signal.addEventListener('abort', () => {
-      clearTimeout(timer)
-      reject(new DOMException('Aborted', 'AbortError'))
-    })
-  })
+async function simulateResolve(values: string[], signal: AbortSignal) {
+  await delay(1500, { signal })
+  return allCountries.filter((c) => values.includes(c.value))
 }
+
+const slowSearch = (query: string, signal: AbortSignal) =>
+  simulateSearch(query, signal, 2000)
+
+const search = fn(simulateSearch)
+
+type Queries = ReturnType<typeof within>
+
+const expectOption = (body: Queries, name: string) =>
+  waitFor(
+    () => {
+      expect(body.getByRole('listbox')).not.toHaveAttribute('aria-busy')
+      expect(body.getByRole('option', { name })).toBeInTheDocument()
+    },
+    { timeout: 3000 },
+  )
+
+const expectPristine = (body: Queries) =>
+  waitFor(() => {
+    expect(body.getByText('Start typing to search')).toBeInTheDocument()
+    expect(body.queryByRole('option')).not.toBeInTheDocument()
+  })
 
 /**
  * Async combobox that loads options from an async search function.
@@ -77,23 +70,23 @@ const meta = preview.meta({
   parameters: {
     a11y: { test: 'error' },
   },
+  beforeEach: () => {
+    search.mockClear()
+  },
 })
 
 /**
- * Basic async search — type to search countries
+ * Basic async search; clearing the input or closing the popup drops results
  */
 export const Simple = meta.story({
-  render: () => {
-    const onChange = fn()
-    return (
-      <AsyncCombobox<string>
-        placeholder="Search countries…"
-        search={simulateSearch}
-        onValueChange={onChange}
-        debounce={300}
-      />
-    )
-  },
+  render: () => (
+    <AsyncCombobox<string>
+      placeholder="Search countries…"
+      search={search}
+      onValueChange={fn()}
+      debounce={300}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
@@ -101,20 +94,26 @@ export const Simple = meta.story({
     const input = canvas.getByRole('combobox')
     await userEvent.click(input)
     await userEvent.type(input, 'ger')
+    await expectOption(body, 'Germany')
 
-    await waitFor(
-      () => {
-        expect(
-          body.getByRole('option', { name: 'Germany' }),
-        ).toBeInTheDocument()
-      },
-      { timeout: 3000 },
-    )
+    await userEvent.clear(input)
+    await expectPristine(body)
+
+    await userEvent.type(input, 'ger')
+    await expectOption(body, 'Germany')
+    await userEvent.click(canvasElement.ownerDocument.body)
+    await waitFor(() => {
+      expect(input).toHaveValue('')
+    })
+    await userEvent.click(input)
+    await expectPristine(body)
+
+    expect(search).not.toHaveBeenCalledWith('', expect.anything())
   },
 })
 
 /**
- * Async search with initial value resolved from the resolve function
+ * Initial value resolved via `resolve`: selected at once with a "Loading…" placeholder until the label arrives; clearing drops it from the list
  */
 export const WithInitialValue = meta.story({
   render: function Render() {
@@ -133,18 +132,25 @@ export const WithInitialValue = meta.story({
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    const input = canvas.getByRole('combobox')
 
-    await waitFor(
-      () => {
-        expect(canvas.getByRole('combobox')).toHaveValue('Germany')
-      },
-      { timeout: 3000 },
-    )
+    await expect(input).toHaveValue('')
+    await expect(input).toHaveAttribute('placeholder', 'Loading…')
+    await expect(canvas.getByRole('button', { name: 'Clear' })).toBeVisible()
+
+    await waitFor(() => expect(input).toHaveValue('Germany'), {
+      timeout: 3000,
+    })
+    await expect(input).toHaveAttribute('placeholder', 'Search countries…')
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Clear' }))
+    await userEvent.click(input)
+    await expectPristine(within(canvasElement.ownerDocument.body))
   },
 })
 
 /**
- * Multi-select async search with resolved initial values
+ * Multi-select with initial values: chips show at once ("Loading…" until resolved), and a picked result gets its chip immediately
  */
 export const MultiSelect = meta.story({
   render: function Render() {
@@ -152,7 +158,7 @@ export const MultiSelect = meta.story({
     return (
       <AsyncCombobox<string, true>
         placeholder="Search countries…"
-        search={simulateSearch}
+        search={search}
         resolve={simulateResolve}
         value={value}
         onValueChange={setValue}
@@ -163,6 +169,9 @@ export const MultiSelect = meta.story({
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    await expect(canvas.getAllByText('Loading…')).toHaveLength(2)
 
     await waitFor(
       () => {
@@ -171,6 +180,22 @@ export const MultiSelect = meta.story({
       },
       { timeout: 3000 },
     )
+
+    const input = canvas.getByRole('combobox')
+    await userEvent.click(input)
+    await userEvent.type(input, 'jap')
+    await waitFor(() =>
+      expect(search).toHaveBeenLastCalledWith('jap', expect.anything()),
+    )
+    await search.mock.results.at(-1)?.value
+    await expectOption(body, 'Japan')
+    await userEvent.click(body.getByRole('option', { name: 'Japan' }))
+    await waitFor(() => {
+      expect(body.queryByRole('listbox')).not.toBeInTheDocument()
+    })
+
+    await expect(canvas.getByText('Japan')).toBeInTheDocument()
+    await expect(canvas.queryByText('Loading…')).not.toBeInTheDocument()
   },
 })
 
@@ -178,34 +203,13 @@ export const MultiSelect = meta.story({
  * Shows "Searching…" indicator while loading
  */
 export const LoadingState = meta.story({
-  render: () => {
-    const slowSearch = (query: string, signal: AbortSignal) =>
-      new Promise<ComboboxOptions<string>[]>((resolve, reject) => {
-        const timer = setTimeout(() => {
-          if (signal.aborted) {
-            reject(new DOMException('Aborted', 'AbortError'))
-            return
-          }
-          const lower = query.toLowerCase()
-          resolve(
-            allCountries.filter((c) => c.label.toLowerCase().includes(lower)),
-          )
-        }, 2000)
-
-        signal.addEventListener('abort', () => {
-          clearTimeout(timer)
-          reject(new DOMException('Aborted', 'AbortError'))
-        })
-      })
-
-    return (
-      <AsyncCombobox<string>
-        placeholder="Search countries…"
-        search={slowSearch}
-        debounce={100}
-      />
-    )
-  },
+  render: () => (
+    <AsyncCombobox<string>
+      placeholder="Search countries…"
+      search={slowSearch}
+      debounce={100}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
@@ -220,6 +224,24 @@ export const LoadingState = meta.story({
       },
       { timeout: 3000 },
     )
+  },
+})
+
+/**
+ * `minChars={0}` loads the unfiltered list as soon as the popup opens
+ */
+export const InitialList = meta.story({
+  render: () => (
+    <AsyncCombobox<string>
+      placeholder="Pick a country…"
+      search={simulateSearch}
+      minChars={0}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('combobox'))
+    await expectOption(within(canvasElement.ownerDocument.body), 'Germany')
   },
 })
 

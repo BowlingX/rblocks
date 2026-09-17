@@ -1,5 +1,3 @@
-drop function if exists app_private.audit_admin(app_public.audit_action, text, text, text, jsonb);
-
 create or replace function app_private.audit_admin(
   p_action app_public.audit_action,
   p_target_user_id text default null,

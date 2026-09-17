@@ -1,12 +1,18 @@
-import { type RJSFSchema, type UiSchema, getUiOptions } from '@rjsf/utils'
+import {
+  type FieldPathId,
+  type RJSFSchema,
+  type UiSchema,
+  getUiOptions,
+} from '@rjsf/utils'
 
-/**
- * Calculates nesting depth from fieldPathId
- * root = 0, root_foo = 1, root_foo_bar = 2, etc.
- */
-export function getDepth(fieldPathId: string) {
-  if (fieldPathId === 'root') return 0
-  return fieldPathId.split('_').length - 1
+/** Nesting depth of a field: the root object is 0, its properties 1, and so on. */
+export function getDepth(fieldPathId: FieldPathId) {
+  return fieldPathId.path.length
+}
+
+/** The field's data path as a dotted string, e.g. `items.0.title`. */
+export function fieldPathOf(fieldPathId: FieldPathId) {
+  return fieldPathId.path.join('.')
 }
 
 type PropertyKind = 'external' | 'primitive' | 'collapsible' | 'array'

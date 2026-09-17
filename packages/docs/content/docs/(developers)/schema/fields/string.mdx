@@ -125,13 +125,14 @@ it; array fields do not.
 
 ### Format Variants
 
-String fields with built-in format validation.
+String fields with built-in format validation. The optional second argument takes the parameters of the matching zod format.
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
 
 field.email({ label: 'Email' })
 field.url({ label: 'Website' })
+field.url({ label: 'Issuer URL' }, { protocol: /^https?$/u })
 field.httpUrl({ label: 'HTTP(S) URL' })
 field.uuid({ label: 'ID' })
 field.ipv4({ label: 'IP Address' })

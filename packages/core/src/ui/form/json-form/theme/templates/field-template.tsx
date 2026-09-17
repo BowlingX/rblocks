@@ -13,14 +13,11 @@ import { Field } from '#ui/form/field'
 import { useErrorsOptional } from '#ui/form/json-form/theme/errors-context.jsx'
 import { FieldRawErrorsProvider } from '#ui/form/json-form/theme/field-raw-errors-context.jsx'
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
+import { fieldPathOf } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 
 import styles from './field-template.module.css'
 
 const EMPTY_ERRORS: string[] = []
-
-function idToFieldPath(id: string) {
-  return id.replace(/^root_/u, '').replaceAll('_', '.')
-}
 
 export function FieldTemplate<
   T,
@@ -28,6 +25,7 @@ export function FieldTemplate<
   F extends FormContextType = FormContextType,
 >({
   id,
+  fieldPathId,
   children,
   rawErrors = EMPTY_ERRORS,
   rawDescription,
@@ -107,7 +105,7 @@ export function FieldTemplate<
           onBlur={handleBlur}
           suffix={
             isExternalField ? (
-              <ExternalFieldSuffix fieldPath={idToFieldPath(id)} />
+              <ExternalFieldSuffix fieldPath={fieldPathOf(fieldPathId)} />
             ) : undefined
           }
         >

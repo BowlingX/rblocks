@@ -2,9 +2,9 @@
 
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
+import { Text } from '#ui/text'
 
 import { messages } from './session-expired-dialog.lang.js'
 
@@ -31,13 +31,16 @@ export function SessionExpiredDialog({
         <Dialog.Header
           title={intl.formatMessage(messages.sessionExpiredTitle)}
         />
+        <Dialog.Banner variant="warning">
+          <FormattedMessage defaultMessage="Your session has expired or was signed out on the server." />
+        </Dialog.Banner>
         <Dialog.Body>
-          <Alert variant="warning">
-            <FormattedMessage defaultMessage="Your session has expired or was signed out on the server. Please reload the application and sign in again." />
-          </Alert>
+          <Text variant="secondary" size="sm">
+            <FormattedMessage defaultMessage="Please reload the application and sign in again." />
+          </Text>
         </Dialog.Body>
         <Dialog.Footer>
-          <Button variant="primary" onClick={onReload}>
+          <Button variant="primary" size="sm" onClick={onReload}>
             <FormattedMessage defaultMessage="Reload application" />
           </Button>
         </Dialog.Footer>

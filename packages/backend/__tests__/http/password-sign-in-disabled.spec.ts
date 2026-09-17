@@ -1,8 +1,11 @@
+import { AUTH_ACTION_PARAM, INVITE } from '@rblocks/core/auth-actions'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
 import { updateAuthSettings } from '#lib/auth-settings.js'
 
 import {
+  createInvitee,
+  createInviteToken,
   createTestUser,
   getAuthPool,
   getTestApp,
@@ -19,6 +22,17 @@ async function post(path: string, body: unknown) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
+
+async function openInviteLink(token: string) {
+  const callbackURL = encodeURIComponent(
+    `http://localhost:3000/rblocks/editor?${AUTH_ACTION_PARAM}=${INVITE}`,
+  )
+  const response = await getTestApp().request(
+    `/api/auth/reset-password/${token}?callbackURL=${callbackURL}`,
+  )
+  expect(response.status).toBe(302)
+  return new URL(response.headers.get('location')!).searchParams
 }
 
 async function seedProvider(providerId: string, enabled = true) {
@@ -82,6 +96,20 @@ describe('password sign-in switched off', () => {
       redirectTo: 'http://localhost:3000',
     })
     expect(reset.status).toBe(403)
+  })
+
+  test('an invitation link still reaches the invite screen with its token', async () => {
+    const token = await createInviteToken((await createInvitee()).id)
+    const params = await openInviteLink(token)
+    expect(params.get(AUTH_ACTION_PARAM)).toBe(INVITE)
+    expect(params.get('token')).toBe(token)
+  })
+
+  test('an expired invitation link reaches the invite screen as invalid', async () => {
+    const token = await createInviteToken((await createInvitee()).id, -1000)
+    const params = await openInviteLink(token)
+    expect(params.get(AUTH_ACTION_PARAM)).toBe(INVITE)
+    expect(params.get('error')).toBe('INVALID_TOKEN')
   })
 
   test('still answers session and provider requests', async () => {

@@ -17,6 +17,7 @@ import {
 import { config } from '../config.js'
 import { readAuthSettings } from './auth-settings.js'
 import { SET_PASSWORD_PATH } from './set-password.js'
+import { findInvitee, findLiveResetToken } from './users/invite-passkey.js'
 
 const PASSWORD_SIGN_IN_DISABLED = 'PASSWORD_SIGN_IN_DISABLED'
 const PASSKEY_SIGN_IN_DISABLED = 'PASSKEY_SIGN_IN_DISABLED'
@@ -31,10 +32,14 @@ const PASSWORD_PATHS = new Set([
   SET_PASSWORD_PATH,
 ])
 
-/** Registration and authentication; listing and deleting passkeys stay available. */
-const PASSKEY_PATHS = new Set([
+const PASSKEY_REGISTRATION_PATHS = new Set([
   '/passkey/generate-register-options',
   '/passkey/verify-registration',
+])
+
+/** Registration and authentication; listing and deleting passkeys stay available. */
+const PASSKEY_PATHS = new Set([
+  ...PASSKEY_REGISTRATION_PATHS,
   '/passkey/generate-authenticate-options',
   '/passkey/verify-authentication',
 ])
@@ -75,10 +80,21 @@ function passwordSignInDisabledRedirect() {
   return new APIError('FOUND', undefined, { Location: target.toString() })
 }
 
-async function assertPasswordSignInEnabled(pool: Pool, path: string) {
+async function assertPasswordSignInEnabled(
+  pool: Pool,
+  ctx: GenericEndpointContext,
+) {
   const { passwordSignInEnabled } = await readAuthSettings(pool)
   if (passwordSignInEnabled) return
-  if (path === RESET_LINK_PATH) throw passwordSignInDisabledRedirect()
+  // Dead links keep better-auth's INVALID_TOKEN redirect; invitations offer passkeys and providers.
+  if (ctx.path === RESET_LINK_PATH) {
+    const token = ctx.params?.['token']
+    const resetToken = await findLiveResetToken(ctx.context, token)
+    const invitee =
+      resetToken && (await findInvitee(ctx.context, resetToken.value))
+    if (resetToken && !invitee) throw passwordSignInDisabledRedirect()
+    return
+  }
   throw new APIError('FORBIDDEN', {
     code: PASSWORD_SIGN_IN_DISABLED,
     message:
@@ -108,9 +124,22 @@ async function assertFreshWhenPasswordless(ctx: GenericEndpointContext) {
     session.user.id,
   )
   if (credential?.password) return
+  assertSessionFresh(ctx, session.session)
+}
+
+/** Passkey registration also accepts an invitation instead of a session, so a signed-in caller keeps needing a fresh one. */
+async function assertFreshWhenSignedIn(ctx: GenericEndpointContext) {
+  const session = await getSessionFromCtx(ctx)
+  if (session?.session) assertSessionFresh(ctx, session.session)
+}
+
+function assertSessionFresh(
+  ctx: GenericEndpointContext,
+  session: { createdAt: Date | string },
+) {
   const { freshAge } = ctx.context.sessionConfig
   if (freshAge === 0) return
-  const createdAt = new Date(session.session.createdAt).getTime()
+  const createdAt = new Date(session.createdAt).getTime()
   if (Date.now() - createdAt >= freshAge * 1000) {
     throw APIError.from('FORBIDDEN', BASE_ERROR_CODES.SESSION_NOT_FRESH)
   }
@@ -155,8 +184,11 @@ function isHiddenRoute(path: string, overHttp: boolean) {
 export function createBeforeHook(pool: Pool) {
   return createAuthMiddleware(async (ctx) => {
     const path = ctx.path
-    if (PASSWORD_PATHS.has(path)) await assertPasswordSignInEnabled(pool, path)
+    if (PASSWORD_PATHS.has(path)) {
+      await assertPasswordSignInEnabled(pool, ctx)
+    }
     if (PASSKEY_PATHS.has(path)) await assertPasskeySignInEnabled(pool)
+    if (PASSKEY_REGISTRATION_PATHS.has(path)) await assertFreshWhenSignedIn(ctx)
     if (path === SSO_SIGN_IN_PATH) await assertSsoSignInAllowed(pool, ctx.body)
     if (managesTwoFactor(path)) await assertFreshWhenPasswordless(ctx)
     if (isHiddenRoute(path, Boolean(ctx.request))) {

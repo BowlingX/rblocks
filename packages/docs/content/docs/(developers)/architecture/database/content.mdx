@@ -68,7 +68,8 @@ One row per applied publish or unpublish, written by the apply pipeline (see [pu
 | `content` / `metadata` | The published static content and metadata snapshot (jsonb).                                                                                        |
 | `data`                 | Binary snapshot at publish time, used to restore the variant to this state. Null for unpublish entries.                                            |
 | `action`               | `publish \| unpublish` (enum `publish_history_action`).                                                                                            |
-| `published_by`         | FK → `app_auth."user"`, not null.                                                                                                                  |
+| `created_by`           | FK → `app_auth."user"`, set null. Who made the change: the author of the publish or unpublish operation, or of the symbol delete.                  |
+| `published_by`         | FK → `app_auth."user"`, not null. Who submitted the publish.                                                                                       |
 
 The table is select-only: no insert/update/delete grants exist.
 

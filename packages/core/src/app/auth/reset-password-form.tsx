@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { type ReactNode, useCallback } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 import type { ErrorSchema } from '@rjsf/utils'
@@ -17,6 +17,10 @@ import { framelessPanels, Panel } from '#ui/panel'
 import { newPasswordField } from './new-password-field.js'
 import { messages } from './reset-password-form.lang.js'
 import { messages as screenMessages } from './reset-password-screen.lang.js'
+import {
+  ProviderSignIn,
+  type ProviderSignInProps,
+} from './sso/provider-sign-in-buttons.js'
 import styles from './styles.module.css'
 
 const createResetPasswordDefinition = (intl: IntlShape) =>
@@ -33,14 +37,16 @@ export type ResetPasswordFormValues = PropsOf<
 
 const INITIAL_DATA: ResetPasswordFormValues = { newPassword: '' }
 
-interface ResetPasswordFormProps {
-  /** The link came from an invitation: the user sets a first password */
+interface ResetPasswordFormProps extends ProviderSignInProps {
+  /** The link came from an invitation: the form sets up the account */
   invite?: boolean
   submitting?: boolean
   extraErrors?: ErrorSchema<unknown>
   /** Fires on any value change, e.g. to clear server-side errors */
   onValuesChange?: () => void
   onFormSubmit: (values: ResetPasswordFormValues) => void | Promise<unknown>
+  /** Further sign-in actions offered instead of choosing a password, e.g. setting up a passkey */
+  children?: ReactNode
 }
 
 export const ResetPasswordForm = ({
@@ -49,6 +55,9 @@ export const ResetPasswordForm = ({
   extraErrors,
   onValuesChange,
   onFormSubmit,
+  providers,
+  onProviderSignIn,
+  children,
 }: ResetPasswordFormProps) => {
   const intl = useIntl()
   const title = intl.formatMessage(
@@ -81,6 +90,14 @@ export const ResetPasswordForm = ({
       onChange={handleChange}
       onSubmit={handleSubmit}
     >
+      <ProviderSignIn
+        providers={providers}
+        onProviderSignIn={onProviderSignIn}
+        submitting={submitting}
+        labelled
+      >
+        {children}
+      </ProviderSignIn>
       <Panel.Footer>
         <Button type="submit" variant="primary" disabled={submitting}>
           {submitting ? (

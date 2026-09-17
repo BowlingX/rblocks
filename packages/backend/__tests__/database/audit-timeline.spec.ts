@@ -13,6 +13,7 @@ import { becomePublisher, submitAndApplyDraft } from '../helpers/publish.js'
 import {
   addTreeNode,
   createDocumentWithContent,
+  createSyncedVariant,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
 
@@ -28,6 +29,7 @@ interface EventRow extends Record<string, unknown> {
   slug_path: string | null
   node_type: string | null
   document_id: string | null
+  variant_id: string | null
   node_id: string | null
   actor_user_id: string | null
   audit_id: string | null
@@ -315,19 +317,40 @@ describe('audit timeline', () => {
           target_id: publishId,
         })
         expect(events[1]).toMatchObject({
-          actor_user_id: 'test-user-id-000',
+          actor_user_id: 'pub-user',
           audit_id: auditId,
           document_id: node.document_id,
           node_id: node.id,
           name: 'about',
           slug_path: 'about',
           node_type: 'document',
+          summary: { variantName: 'Default' },
         })
         expect(events[2]).toMatchObject({
           target_id: node.id,
           node_id: node.id,
           audit_action: null,
         })
+      }))
+
+    test('a content event keeps its variant name after the variant is deleted', () =>
+      withRootDb(async (client) => {
+        await becomeUser(client)
+        const node = await addTreeNode(client, null, 'about')
+        const documentId = node.document_id!
+        await primeDefaultVariantCache(client, documentId, { hash: 'about' })
+        const summerId = await createSyncedVariant(client, documentId, 'Summer')
+        const { publishId } = await applyDraftAndAudit(client)
+        await client.query(`select app_public.delete_document_variant($1)`, [
+          summerId,
+        ])
+
+        const events = await readEvents(
+          client,
+          `publish_id = $1 and variant_id = $2`,
+          [publishId, summerId],
+        )
+        expect(events.map((e) => e.summary['variantName'])).toEqual(['Summer'])
       }))
 
     test('deleting a symbol yields a deleted symbol event with its last name', () =>
