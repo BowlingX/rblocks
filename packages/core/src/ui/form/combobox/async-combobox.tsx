@@ -1,6 +1,6 @@
 'use client'
 
-import { type ChangeEvent, type ReactNode, useCallback, useMemo } from 'react'
+import type { ReactNode } from 'react'
 
 import { type IntlShape, useIntl } from 'react-intl'
 
@@ -26,7 +26,7 @@ interface AsyncComboboxProps<
   resolve?: AsyncResolveFn<Value>
   /** Quiet time in ms after the last keystroke before a request is sent. */
   debounce?: number
-  /** Minimum characters before search is triggered */
+  /** Minimum characters before search is triggered. Defaults to 1, so an empty input never searches; 0 also loads the unfiltered list when the popup opens. */
   minChars?: number
 }
 
@@ -65,7 +65,7 @@ export function AsyncCombobox<
   onClear,
   debounce = 150,
   className,
-  minChars = 0,
+  minChars = 1,
   inputProps,
 }: AsyncComboboxProps<Value, Multiple>) {
   const intl = useIntl()
@@ -77,6 +77,8 @@ export function AsyncCombobox<
     hasSearched,
     failed: searchFailed,
     handleInputChange,
+    handleOpenChange,
+    handleOpenChangeComplete,
   } = useAsyncSearch(search, debounce, minChars)
   const { resolved, failed: resolveFailed } = useAsyncResolve(
     resolve,
@@ -95,24 +97,11 @@ export function AsyncCombobox<
     hasSearched,
   })
 
-  const handleInputOnChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) =>
-      handleInputChange(e.currentTarget.value),
-    [handleInputChange],
-  )
-
-  const mergedInputProps = useMemo(
-    () => ({
-      ...inputProps,
-      onChange: handleInputOnChange,
-    }),
-    [inputProps, handleInputOnChange],
-  )
-
   return (
     <Combobox<ComboboxOptions<Value>, Multiple, Value>
       id={id}
       options={mergedOptions}
+      filter={null}
       placeholder={placeholder}
       value={value}
       defaultValue={defaultValue}
@@ -124,7 +113,10 @@ export function AsyncCombobox<
       onClear={onClear}
       statusMessage={statusMessage}
       loading={loading}
-      inputProps={mergedInputProps}
+      inputProps={inputProps}
+      onInputValueChange={handleInputChange}
+      onOpenChange={handleOpenChange}
+      onOpenChangeComplete={handleOpenChangeComplete}
       className={className}
     />
   )

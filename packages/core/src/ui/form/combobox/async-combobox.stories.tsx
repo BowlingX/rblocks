@@ -67,6 +67,22 @@ function simulateResolve(
   })
 }
 
+const search = fn(simulateSearch)
+
+type Queries = ReturnType<typeof within>
+
+const expectOption = (body: Queries, name: string) =>
+  waitFor(
+    () => expect(body.getByRole('option', { name })).toBeInTheDocument(),
+    { timeout: 3000 },
+  )
+
+const expectPristine = (body: Queries) =>
+  waitFor(() => {
+    expect(body.getByText('Start typing to search')).toBeInTheDocument()
+    expect(body.queryByRole('option')).not.toBeInTheDocument()
+  })
+
 /**
  * Async combobox that loads options from an async search function.
  * Supports debouncing, abort signals, and initial value resolution.
@@ -77,23 +93,23 @@ const meta = preview.meta({
   parameters: {
     a11y: { test: 'error' },
   },
+  beforeEach: () => {
+    search.mockClear()
+  },
 })
 
 /**
- * Basic async search — type to search countries
+ * Basic async search; clearing the input or closing the popup drops results
  */
 export const Simple = meta.story({
-  render: () => {
-    const onChange = fn()
-    return (
-      <AsyncCombobox<string>
-        placeholder="Search countries…"
-        search={simulateSearch}
-        onValueChange={onChange}
-        debounce={300}
-      />
-    )
-  },
+  render: () => (
+    <AsyncCombobox<string>
+      placeholder="Search countries…"
+      search={search}
+      onValueChange={fn()}
+      debounce={300}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
@@ -101,20 +117,26 @@ export const Simple = meta.story({
     const input = canvas.getByRole('combobox')
     await userEvent.click(input)
     await userEvent.type(input, 'ger')
+    await expectOption(body, 'Germany')
 
-    await waitFor(
-      () => {
-        expect(
-          body.getByRole('option', { name: 'Germany' }),
-        ).toBeInTheDocument()
-      },
-      { timeout: 3000 },
-    )
+    await userEvent.clear(input)
+    await expectPristine(body)
+
+    await userEvent.type(input, 'ger')
+    await expectOption(body, 'Germany')
+    await userEvent.click(canvasElement.ownerDocument.body)
+    await waitFor(() => {
+      expect(input).toHaveValue('')
+    })
+    await userEvent.click(input)
+    await expectPristine(body)
+
+    expect(search).not.toHaveBeenCalledWith('', expect.anything())
   },
 })
 
 /**
- * Async search with initial value resolved from the resolve function
+ * Initial value resolved via `resolve`; clearing it also drops it from the list
  */
 export const WithInitialValue = meta.story({
   render: function Render() {
@@ -140,6 +162,10 @@ export const WithInitialValue = meta.story({
       },
       { timeout: 3000 },
     )
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Clear' }))
+    await userEvent.click(canvas.getByRole('combobox'))
+    await expectPristine(within(canvasElement.ownerDocument.body))
   },
 })
 
@@ -220,6 +246,24 @@ export const LoadingState = meta.story({
       },
       { timeout: 3000 },
     )
+  },
+})
+
+/**
+ * `minChars={0}` loads the unfiltered list as soon as the popup opens
+ */
+export const InitialList = meta.story({
+  render: () => (
+    <AsyncCombobox<string>
+      placeholder="Pick a country…"
+      search={simulateSearch}
+      minChars={0}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('combobox'))
+    await expectOption(within(canvasElement.ownerDocument.body), 'Germany')
   },
 })
 

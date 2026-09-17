@@ -9,7 +9,10 @@ import {
   type ReactNode,
 } from 'react'
 
-import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
+import {
+  Combobox as BaseCombobox,
+  type ComboboxRootChangeEventDetails,
+} from '@base-ui/react/combobox'
 import { cx } from 'cva'
 import { Plus } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -94,11 +97,19 @@ export interface CommonComboboxProps<
   className?: string
 }
 
+type RootPassThroughProps<Value, Multiple extends boolean | undefined> = Pick<
+  ComponentProps<typeof BaseCombobox.Root<ComboboxOption<Value>, Multiple>>,
+  'filter' | 'onInputValueChange' | 'onOpenChange' | 'onOpenChangeComplete'
+>
+
 interface ComboboxProps<
   TOption extends ComboboxOptions<unknown>,
   Multiple extends boolean | undefined = false,
   Value = ExtractComboboxValue<TOption>,
-> extends CommonComboboxProps<Value, Multiple> {
+>
+  extends
+    CommonComboboxProps<Value, Multiple>,
+    RootPassThroughProps<Value, Multiple> {
   options: readonly TOption[]
   /** Status message (e.g. a search hint). Rendered via Combobox.Status. */
   statusMessage?: ReactNode
@@ -132,6 +143,10 @@ export function Combobox<
   inputProps,
   className,
   creatable,
+  filter,
+  onInputValueChange,
+  onOpenChange,
+  onOpenChangeComplete,
 }: ComboboxProps<TOption, Multiple, Value>) {
   const intl = useIntl()
   const portalContainer = usePortalContainer()
@@ -171,16 +186,15 @@ export function Combobox<
   }, [creatable, query, flatItems, contains])
 
   const handleInputValueChange = useCallback(
-    (nextValue: string) => setQuery(nextValue),
-    [],
+    (nextValue: string, details: ComboboxRootChangeEventDetails) => {
+      if (creatable) setQuery(nextValue)
+      onInputValueChange?.(nextValue, details)
+    },
+    [creatable, onInputValueChange],
   )
 
   const creatableRootProps = creatable
-    ? ({
-        filter: null,
-        inputValue: query,
-        onInputValueChange: handleInputValueChange,
-      } as const)
+    ? ({ inputValue: query } as const)
     : undefined
 
   const hasGroups = useMemo(
@@ -246,6 +260,7 @@ export function Combobox<
     <BaseCombobox.Root<ComboboxOption<Value>, Multiple>
       id={id}
       items={creatableItems ?? groupedItems ?? flatItems}
+      filter={creatable ? null : filter}
       {...creatableRootProps}
       value={
         rootValue as
@@ -258,6 +273,9 @@ export function Combobox<
           | undefined
       }
       onValueChange={handleRootValueChange}
+      onInputValueChange={handleInputValueChange}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={onOpenChangeComplete}
       multiple={multiple as Multiple}
       disabled={disabled}
       readOnly={readOnly}
