@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0] - 2026-09-17
+
+### 🚀 Features
+
+- Setup local idp (dex) fixtures examples, fixed role mapping, added missing passkey signup on invite, improved combobox, added dialog patterns, cleanup
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped `super-release`
 ## [0.2.0] - 2026-09-15
 
 ### 🚀 Features
