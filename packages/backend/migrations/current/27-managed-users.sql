@@ -95,18 +95,15 @@ comment on column app_public.managed_session.impersonated_by is 'Admin who opene
 grant select on app_public.managed_session to ":DB_ROLE_USER";
 
 
-drop trigger if exists _900_audit_role on app_auth."user";
 create trigger _900_audit_role
   after update of role on app_auth."user"
   for each row when (old.role is distinct from new.role)
   execute function app_private.tg__audit_user_role();
 
-drop trigger if exists _200_consume_invite_tokens on app_auth."account";
 create trigger _200_consume_invite_tokens
   after insert on app_auth."account"
   for each row execute function app_private.tg__consume_invite_tokens();
 
-drop trigger if exists _200_consume_invite_tokens on app_auth."passkey";
 create trigger _200_consume_invite_tokens
   after insert on app_auth."passkey"
   for each row execute function app_private.tg__consume_invite_tokens();

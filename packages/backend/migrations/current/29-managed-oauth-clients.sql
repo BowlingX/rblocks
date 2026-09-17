@@ -42,20 +42,17 @@ grant select on app_public.managed_oauth_client to ":DB_ROLE_USER";
 
 --!include functions/managed-oauth-clients.sql
 
-drop trigger if exists _900_audit on app_auth."oauthClient";
 create trigger _900_audit
   after insert on app_auth."oauthClient"
   for each row execute function app_private.tg__audit_oauth_client();
 
 
-drop trigger if exists _900_audit_secret on app_auth."oauthClient";
 create trigger _900_audit_secret
   after update of "clientSecret" on app_auth."oauthClient"
   for each row when (new."clientSecret" is distinct from old."clientSecret")
   execute function app_private.tg__audit_client_secret();
 
 
-drop trigger if exists _900_audit_consent on app_auth."oauthConsent";
 create trigger _900_audit_consent
   after insert or update of scopes or delete on app_auth."oauthConsent"
   for each row execute function app_private.tg__audit_oauth_consent();

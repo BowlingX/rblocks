@@ -1,6 +1,3 @@
-drop function if exists app_public.add_tree_node(uuid, text, uuid, text, text, text);
-drop function if exists app_public.add_tree_node(uuid, text, uuid, text, text, text, text);
-
 create or replace function app_public.add_tree_node(
   p_parent_id uuid,
   p_slug text,

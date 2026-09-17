@@ -24,8 +24,6 @@ comment on function app_private.asset_delivery(uuid[]) is 'Delivery lookup backi
 grant execute on function app_private.asset_delivery(uuid[]) to ":DB_ROLE_USER";
 
 
-drop function if exists app_private.asset_previews(uuid[]);
-
 create or replace function app_private.asset_previews(
   p_ids uuid[]
 ) returns table (

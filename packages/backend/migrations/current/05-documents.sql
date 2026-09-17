@@ -1,7 +1,6 @@
 -- Ahead of every table: the tree search_text generated columns call search_vector.
 --!include functions/search-query.sql
 
-drop table if exists app_public.document cascade;
 
 create type app_public.document_status as enum (
   'draft', 'published', 'changed'
@@ -38,8 +37,6 @@ create type app_public.publish_history_action as enum (
   'publish', 'unpublish'
 );
 
-
-drop table if exists app_public.document_variant cascade;
 
 create table app_public.document_variant (
   id                    uuid primary key not null default uuidv7(),
@@ -126,7 +123,6 @@ grant select,
 
 --!include functions/document-variant-status.sql
 
-drop trigger if exists document_variant_status_auto_update on app_public.document_variant;
 create trigger document_variant_status_auto_update
   before update on app_public.document_variant
   for each row
@@ -139,12 +135,6 @@ create trigger document_variant_status_auto_update
 
 --!include functions/graphql-subscription.sql
 
-drop trigger if exists _900_graphql_variant_all_insert on app_public.document_variant;
-drop trigger if exists _900_graphql_variant_all_update on app_public.document_variant;
-drop trigger if exists _900_graphql_variant_all_delete on app_public.document_variant;
-drop trigger if exists _900_graphql_variant_doc_insert on app_public.document_variant;
-drop trigger if exists _900_graphql_variant_doc_update on app_public.document_variant;
-drop trigger if exists _900_graphql_variant_doc_delete on app_public.document_variant;
 
 -- Narrowed to *settings* columns: Hocuspocus writes `data`/`content_hash` on
 -- every keystroke and would blow up the per-variant cache tag otherwise.
@@ -184,8 +174,6 @@ create type app_public.create_from_template_result as (
 
 --!include functions/document-variants.sql
 
-
-drop table if exists app_public.document_publish_history cascade;
 
 create table app_public.document_publish_history (
   id           uuid primary key not null default uuidv7(),

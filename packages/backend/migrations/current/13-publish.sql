@@ -130,8 +130,6 @@ grant select on app_public.publish_operation to ":DB_ROLE_USER";
 
 --!include functions/publish-operation-fields.sql
 
-drop trigger if exists _900_graphql_insert on app_public.publish;
-drop trigger if exists _900_graphql_update on app_public.publish;
 create trigger _900_graphql_insert
   after insert on app_public.publish
   for each row execute function app_private.tg__graphql_subscription('create', 'publish:all');
@@ -139,9 +137,6 @@ create trigger _900_graphql_update
   after update of status on app_public.publish
   for each row execute function app_private.tg__graphql_subscription('update', 'publish:all');
 
-drop trigger if exists _900_graphql_insert on app_public.publish_operation;
-drop trigger if exists _900_graphql_update on app_public.publish_operation;
-drop trigger if exists _900_graphql_delete on app_public.publish_operation;
 create trigger _900_graphql_insert
   after insert on app_public.publish_operation
   for each row execute function app_private.tg__graphql_subscription('create', 'publish_operation:all');

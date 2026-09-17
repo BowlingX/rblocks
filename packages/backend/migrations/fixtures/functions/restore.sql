@@ -1,15 +1,3 @@
-drop function if exists app_public.restore_deleted_tree_node(uuid, uuid, text);
-drop function if exists app_public.restore_deleted_symbol_node(uuid, uuid, text);
-drop function if exists app_public.restore_deleted_template_node(uuid, uuid, text);
-drop function if exists app_private.restore_deleted_node_impl(uuid, regclass, app_public.publish_tree_kind, uuid, text);
-drop function if exists app_private.restore_deleted_node_impl(uuid, regclass, app_public.publish_tree_kind, uuid, text, boolean);
-drop function if exists app_private.restore_deleted_node_impl(uuid, regclass, app_public.tree_kind, uuid, text, boolean, app_public.permission);
-drop function if exists app_private.restore_deleted_node_impl(uuid, app_public.tree_kind, uuid, text, boolean);
-drop function if exists app_public.restore_deleted_tree_node(uuid, uuid, text, boolean);
-drop function if exists app_public.restore_deleted_symbol_node(uuid, uuid, text, boolean);
-drop function if exists app_public.restore_deleted_template_node(uuid, uuid, text, boolean);
-drop function if exists app_public.restore_deleted_asset_node(uuid, uuid, text, boolean);
-
 -- Asset leaves are re-linked only while the asset is still `ready`; purged or
 -- expired ones drop out of the manifest instead of failing the restore.
 create or replace function app_private.restore_source_available(
@@ -402,8 +390,6 @@ comment on function app_public.revert_symbol_publish_operation(uuid) is 'Reverts
 
 grant execute on function app_public.revert_symbol_publish_operation(uuid) to ":DB_ROLE_USER";
 
-
-drop function if exists app_public.restore_document_content(uuid);
 
 create or replace function app_public.restore_document_content(
   p_history_id uuid,

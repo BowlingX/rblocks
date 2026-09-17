@@ -126,9 +126,6 @@ comment on function app_public.asset_search_nodes(text, app_public.asset_gallery
 
 grant execute on function app_public.asset_search_nodes(text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) to ":DB_ROLE_USER";
 
-drop function if exists app_public.asset_gallery_nodes(uuid, text, app_public.asset_gallery_sort, boolean);
-drop function if exists app_public.asset_gallery_nodes(uuid, text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]);
-
 
 create or replace function app_public.asset_folder_subtree(
   p_root_id uuid default null,

@@ -1,5 +1,3 @@
-drop function if exists app_public.orphaned_documents();
-
 create or replace function app_public.orphaned_documents(
   p_trees app_public.tree_kind[] default null
 ) returns setof app_public.orphaned_document
