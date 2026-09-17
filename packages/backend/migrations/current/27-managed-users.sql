@@ -8,6 +8,7 @@ create type app_public.managed_user_status as enum (
 
 comment on type app_public.managed_user_status is 'Lifecycle of a managed user: `invited` while the invitation link is valid, `invite_expired` once it lapsed before a password, provider or passkey was set up, `banned` while a ban is in force, otherwise `active`.';
 
+--!include functions/sign-in-methods.sql
 
 create view app_public.managed_user as
   select
@@ -23,8 +24,7 @@ create view app_public.managed_user as
     u."createdAt" as created_at,
     case
       when app_private.user_is_banned(u.banned, u."banExpires") then 'banned'
-      when not exists (select 1 from app_auth."account" a where a."userId" = u.id)
-       and not exists (select 1 from app_auth."passkey" p where p."userId" = u.id) then
+      when not app_private.user_has_sign_in_method(u.id) then
         -- An invitation without a link (password sign-in off) never expires on its own.
         case when inv.expires_at is null or inv.expires_at > now() then 'invited' else 'invite_expired' end
       else 'active'
@@ -100,3 +100,13 @@ create trigger _900_audit_role
   after update of role on app_auth."user"
   for each row when (old.role is distinct from new.role)
   execute function app_private.tg__audit_user_role();
+
+drop trigger if exists _200_consume_invite_tokens on app_auth."account";
+create trigger _200_consume_invite_tokens
+  after insert on app_auth."account"
+  for each row execute function app_private.tg__consume_invite_tokens();
+
+drop trigger if exists _200_consume_invite_tokens on app_auth."passkey";
+create trigger _200_consume_invite_tokens
+  after insert on app_auth."passkey"
+  for each row execute function app_private.tg__consume_invite_tokens();

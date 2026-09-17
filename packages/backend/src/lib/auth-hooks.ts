@@ -5,7 +5,6 @@ import type { Pool } from 'pg'
 import { BASE_ERROR_CODES } from '@better-auth/core/error'
 import {
   AUTH_ACTION_PARAM,
-  INVITE,
   SSO_ERROR,
   SsoSignInError,
 } from '@rblocks/core/auth-actions'
@@ -18,6 +17,7 @@ import {
 import { config } from '../config.js'
 import { readAuthSettings } from './auth-settings.js'
 import { SET_PASSWORD_PATH } from './set-password.js'
+import { findInvitee, findLiveResetToken } from './users/invite-passkey.js'
 
 const PASSWORD_SIGN_IN_DISABLED = 'PASSWORD_SIGN_IN_DISABLED'
 const PASSKEY_SIGN_IN_DISABLED = 'PASSKEY_SIGN_IN_DISABLED'
@@ -72,12 +72,6 @@ const SSO_PATH_PREFIX = '/sso/'
 const SSO_PUBLIC_PATH_PREFIX = '/sso/callback/'
 const ADMIN_PATH_PREFIX = '/admin/'
 
-function isInvitation(callbackURL: unknown) {
-  if (typeof callbackURL !== 'string') return false
-  const target = URL.parse(callbackURL, config.APP_URL)
-  return target?.searchParams.get(AUTH_ACTION_PARAM) === INVITE
-}
-
 /** A mailed reset link lands on the login page with the reason instead of a JSON error. */
 function passwordSignInDisabledRedirect() {
   const target = new URL(config.APP_URL)
@@ -88,15 +82,18 @@ function passwordSignInDisabledRedirect() {
 
 async function assertPasswordSignInEnabled(
   pool: Pool,
-  path: string,
-  callbackURL: unknown,
+  ctx: GenericEndpointContext,
 ) {
   const { passwordSignInEnabled } = await readAuthSettings(pool)
   if (passwordSignInEnabled) return
-  // An invitation link also offers passkeys and providers, so it still reaches the invite screen.
-  if (path === RESET_LINK_PATH) {
-    if (isInvitation(callbackURL)) return
-    throw passwordSignInDisabledRedirect()
+  // Dead links keep better-auth's INVALID_TOKEN redirect; invitations offer passkeys and providers.
+  if (ctx.path === RESET_LINK_PATH) {
+    const token = ctx.params?.['token']
+    const resetToken = await findLiveResetToken(ctx.context, token)
+    const invitee =
+      resetToken && (await findInvitee(ctx.context, resetToken.value))
+    if (resetToken && !invitee) throw passwordSignInDisabledRedirect()
+    return
   }
   throw new APIError('FORBIDDEN', {
     code: PASSWORD_SIGN_IN_DISABLED,
@@ -188,7 +185,7 @@ export function createBeforeHook(pool: Pool) {
   return createAuthMiddleware(async (ctx) => {
     const path = ctx.path
     if (PASSWORD_PATHS.has(path)) {
-      await assertPasswordSignInEnabled(pool, path, ctx.query?.['callbackURL'])
+      await assertPasswordSignInEnabled(pool, ctx)
     }
     if (PASSKEY_PATHS.has(path)) await assertPasskeySignInEnabled(pool)
     if (PASSKEY_REGISTRATION_PATHS.has(path)) await assertFreshWhenSignedIn(ctx)
@@ -213,23 +210,7 @@ async function assertSameUser(ctx: GenericEndpointContext, userId: string) {
   })
 }
 
-async function afterAccountCreated(
-  pool: Pool,
-  account: { providerId: string; userId: string },
-  ctx: GenericEndpointContext | null,
-) {
-  await pool.query('select app_private.consume_invite_tokens($1)', [
-    account.userId,
-  ])
-  if (account.providerId !== CREDENTIAL_PROVIDER || !ctx) return
-  await ctx.context.internalAdapter.updateUser(account.userId, {
-    emailVerified: true,
-  })
-}
-
-export function createDatabaseHooks(
-  pool: Pool,
-): BetterAuthOptions['databaseHooks'] {
+export function createDatabaseHooks(): BetterAuthOptions['databaseHooks'] {
   return {
     session: {
       create: {
@@ -245,7 +226,12 @@ export function createDatabaseHooks(
           if (account.providerId === CREDENTIAL_PROVIDER || !ctx) return
           await assertSameUser(ctx, account.userId)
         },
-        after: (account, ctx) => afterAccountCreated(pool, account, ctx),
+        after: async (account, ctx) => {
+          if (account.providerId !== CREDENTIAL_PROVIDER || !ctx) return
+          await ctx.context.internalAdapter.updateUser(account.userId, {
+            emailVerified: true,
+          })
+        },
       },
     },
   }

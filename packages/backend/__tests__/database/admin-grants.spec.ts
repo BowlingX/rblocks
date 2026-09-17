@@ -72,6 +72,7 @@ const API_REACHABLE = [
   'set_asset_multipart_id',
   'start_applying_publish',
   'upsert_published_tree_for_document',
+  'user_has_sign_in_method',
   'user_is_banned',
   'write_publish_audit',
 ]

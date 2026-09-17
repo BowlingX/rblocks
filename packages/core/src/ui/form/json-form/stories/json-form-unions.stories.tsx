@@ -18,6 +18,7 @@ const meta = preview.meta({
   parameters: {
     layout: 'padded',
   },
+  args: { idPrefix: 'root' },
 })
 
 const nullishEnumForm = componentSchemaToFormSchemaProps(

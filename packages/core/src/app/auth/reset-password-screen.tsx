@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { type ComponentProps, useCallback, useState } from 'react'
 
 import { useNavigate, useSearchParams } from 'react-router'
 
@@ -8,8 +8,6 @@ import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
 import { PasskeyWizard } from '#app/settings/security/passkey-wizard.jsx'
 import { fieldErrorSchema } from '#ui/form/json-form'
-
-import type { PublicProvider } from './sso/use-public-login-options.js'
 
 import { ForgotPasswordFormValues } from './forgot-password-form.js'
 import { ResetPasswordFormValues } from './reset-password-form.js'
@@ -24,9 +22,15 @@ import { useProviderSignIn } from './sso/use-provider-sign-in.js'
 import { usePublicLoginOptions } from './sso/use-public-login-options.js'
 import { useAuthErrorMessage } from './use-auth-error-message.js'
 import { type AuthActionResult, useAuthForm } from './use-auth-form.js'
-import { useInvitePasskeySetup } from './use-invite-passkey-setup.js'
 
-interface ResetPasswordScreenProps {
+interface ResetPasswordScreenProps extends Pick<
+  ComponentProps<typeof ResetPasswordFormPanel>,
+  | 'passwordSignIn'
+  | 'providers'
+  | 'onProviderSignIn'
+  | 'onSetUpPasskey'
+  | 'providerError'
+> {
   /** Reset token from the email link; missing or rejected tokens show the re-request form */
   token: string | null
   /** Error code forwarded by better-auth's redirect (e.g. `INVALID_TOKEN`) */
@@ -40,17 +44,8 @@ interface ResetPasswordScreenProps {
   onRequestReset: (email: string) => Promise<AuthActionResult<unknown>>
   /** Fires after a successful reset, e.g. to scrub the token from the URL */
   onResetComplete?: () => void
-  /** The link came from an invitation: the user sets a first password */
+  /** The link came from an invitation: the screen sets up the account */
   invite?: boolean
-  /** Off leaves an invitation with passkeys and identity providers only */
-  passwordSignIn?: boolean
-  /** Identity providers an invited user can sign in with instead of choosing a password */
-  providers?: readonly PublicProvider[]
-  onProviderSignIn?: (providerId: string) => void
-  /** Offers an invited user registering a passkey instead of choosing a password */
-  onSetUpPasskey?: () => void
-  /** Shown when starting a provider sign-in failed */
-  providerError?: string | null
 }
 
 function isLinkInvalid(
@@ -182,7 +177,8 @@ function InviteSetup(props: SharedScreenProps) {
   const loginOptions = usePublicLoginOptions()
   const { onProviderSignIn, error: providerError } =
     useProviderSignIn(authCallbackUrl)
-  const passkeySetup = useInvitePasskeySetup()
+  const [passkeyOpen, setPasskeyOpen] = useState(false)
+  const openPasskeySetup = useCallback(() => setPasskeyOpen(true), [])
   const signOut = useCallback(() => {
     void authClient.signOut()
   }, [authClient])
@@ -203,15 +199,15 @@ function InviteSetup(props: SharedScreenProps) {
         providers={loginOptions.providers}
         onProviderSignIn={onProviderSignIn}
         onSetUpPasskey={
-          loginOptions.passkeySignInEnabled ? passkeySetup.openSetup : undefined
+          loginOptions.passkeySignInEnabled ? openPasskeySetup : undefined
         }
         providerError={providerError}
       />
-      {props.token ? (
+      {loginOptions.passkeySignInEnabled && props.token ? (
         <PasskeyWizard
-          open={passkeySetup.open}
-          onOpenChange={passkeySetup.onOpenChange}
-          onAdded={passkeySetup.onAdded}
+          open={passkeyOpen}
+          onOpenChange={setPasskeyOpen}
+          onAdded={props.onResetComplete}
           invitation={props.token}
         />
       ) : null}

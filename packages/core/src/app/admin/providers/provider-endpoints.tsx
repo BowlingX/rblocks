@@ -28,23 +28,25 @@ export function ProviderEndpoints({
   const discoveryEndpoint = discoveryEndpointOf(issuer)
   if (!discoveryEndpoint && !callbackUrl) return null
   return (
-    <Collapsible
-      title={intl.formatMessage(messages.endpointsTitle)}
-      defaultOpen={false}
-      contentClassName={layout['stack']}
-    >
-      {discoveryEndpoint ? (
-        <CopyField
-          label={intl.formatMessage(messages.discoveryEndpoint)}
-          value={discoveryEndpoint}
-        />
-      ) : null}
-      {callbackUrl ? (
-        <CopyField
-          label={intl.formatMessage(messages.callbackUrl)}
-          value={callbackUrl}
-        />
-      ) : null}
-    </Collapsible>
+    <div className={layout['divided']}>
+      <Collapsible
+        title={intl.formatMessage(messages.endpointsTitle)}
+        defaultOpen={false}
+        contentClassName={layout['stack']}
+      >
+        {discoveryEndpoint ? (
+          <CopyField
+            label={intl.formatMessage(messages.discoveryEndpoint)}
+            value={discoveryEndpoint}
+          />
+        ) : null}
+        {callbackUrl ? (
+          <CopyField
+            label={intl.formatMessage(messages.callbackUrl)}
+            value={callbackUrl}
+          />
+        ) : null}
+      </Collapsible>
+    </div>
   )
 }

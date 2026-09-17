@@ -4,10 +4,11 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { updateAuthSettings } from '#lib/auth-settings.js'
 
 import {
+  createInvitee,
+  createInviteToken,
   createTestUser,
   getAuthPool,
   getTestApp,
-  getTestAuth,
   setup,
   setUserRole,
   uniqueId,
@@ -21,6 +22,17 @@ async function post(path: string, body: unknown) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
+
+async function openInviteLink(token: string) {
+  const callbackURL = encodeURIComponent(
+    `http://localhost:3000/rblocks/editor?${AUTH_ACTION_PARAM}=${INVITE}`,
+  )
+  const response = await getTestApp().request(
+    `/api/auth/reset-password/${token}?callbackURL=${callbackURL}`,
+  )
+  expect(response.status).toBe(302)
+  return new URL(response.headers.get('location')!).searchParams
 }
 
 async function seedProvider(providerId: string, enabled = true) {
@@ -87,23 +99,17 @@ describe('password sign-in switched off', () => {
   })
 
   test('an invitation link still reaches the invite screen with its token', async () => {
-    const token = uniqueId('invite')
-    const { internalAdapter } = await getTestAuth().$context
-    await internalAdapter.createVerificationValue({
-      identifier: `reset-password:${token}`,
-      value: uniqueId('invitee'),
-      expiresAt: new Date(Date.now() + 3_600_000),
-    })
-    const callbackURL = encodeURIComponent(
-      `http://localhost:3000/rblocks/editor?${AUTH_ACTION_PARAM}=${INVITE}`,
-    )
-    const response = await getTestApp().request(
-      `/api/auth/reset-password/${token}?callbackURL=${callbackURL}`,
-    )
-    expect(response.status).toBe(302)
-    const location = new URL(response.headers.get('location')!)
-    expect(location.searchParams.get(AUTH_ACTION_PARAM)).toBe(INVITE)
-    expect(location.searchParams.get('token')).toBe(token)
+    const token = await createInviteToken((await createInvitee()).id)
+    const params = await openInviteLink(token)
+    expect(params.get(AUTH_ACTION_PARAM)).toBe(INVITE)
+    expect(params.get('token')).toBe(token)
+  })
+
+  test('an expired invitation link reaches the invite screen as invalid', async () => {
+    const token = await createInviteToken((await createInvitee()).id, -1000)
+    const params = await openInviteLink(token)
+    expect(params.get(AUTH_ACTION_PARAM)).toBe(INVITE)
+    expect(params.get('error')).toBe('INVALID_TOKEN')
   })
 
   test('still answers session and provider requests', async () => {

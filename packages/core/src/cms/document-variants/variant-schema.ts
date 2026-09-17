@@ -13,7 +13,7 @@ export function variantDisplayNameField(intl: IntlShape) {
       label: intl.formatMessage(messages.displayNameLabel),
       placeholder: intl.formatMessage(messages.displayNamePlaceholder),
     })
-    .min(1, { message: intl.formatMessage(messages.displayNameRequired) })
+    .min(1)
 }
 
 /** Optional schedule window fields, shared across every variant form. */

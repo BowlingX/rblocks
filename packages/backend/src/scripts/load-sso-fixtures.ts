@@ -32,7 +32,6 @@ if (!(await readProviderRow(authPool, providerId))) {
       },
     },
     null,
-    { replace: false },
   )
 }
 

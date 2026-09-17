@@ -7,10 +7,11 @@ import { inviteUser, resendInvite } from '#lib/users/invite-user.js'
 import { releaseWorkerUtils } from '#worker/utils.js'
 
 import {
+  createInviteToken,
   createTestUser,
   getAuthPool,
-  getTestApp,
   getTestAuth,
+  resetPasswordWithToken,
   setup,
   setUserRole,
   uniqueId,
@@ -41,14 +42,6 @@ async function inviteJobsFor(email: string) {
 
 function tokenFrom(url: string) {
   return new URL(url).pathname.split('/').pop()!
-}
-
-function resetPassword(token: string) {
-  return getTestApp().request('/api/auth/reset-password', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token, newPassword: 'chosen-password-123' }),
-  })
 }
 
 describe('inviteUser', () => {
@@ -94,7 +87,7 @@ describe('inviteUser', () => {
     const [job] = await inviteJobsFor(email)
     const token = tokenFrom(job!.props.url)
 
-    const reset = await resetPassword(token)
+    const reset = await resetPasswordWithToken(token)
     expect(reset.status).toBe(200)
 
     const session = await getTestAuth().api.signInEmail({
@@ -116,16 +109,12 @@ describe('inviteUser', () => {
       role: 'user',
     })
     const [job] = await inviteJobsFor(email)
-    const resetToken = uniqueId('reset-token')
-    const { internalAdapter } = await getTestAuth().$context
-    await internalAdapter.createVerificationValue({
-      identifier: `reset-password:${resetToken}`,
-      value: userId,
-      expiresAt: new Date(Date.now() + 3_600_000),
-    })
+    const resetToken = await createInviteToken(userId)
 
-    expect((await resetPassword(resetToken)).status).toBe(200)
-    expect((await resetPassword(tokenFrom(job!.props.url))).status).toBe(400)
+    expect((await resetPasswordWithToken(resetToken)).status).toBe(200)
+    expect(
+      (await resetPasswordWithToken(tokenFrom(job!.props.url))).status,
+    ).toBe(400)
   })
 
   test('refuses an existing email', async () => {

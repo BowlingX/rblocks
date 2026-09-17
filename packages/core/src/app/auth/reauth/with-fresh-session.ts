@@ -1,3 +1,4 @@
+import { authErrorCode } from '../auth-error-messages.js'
 import { requestReauth } from './reauth-store.js'
 
 export const SESSION_NOT_FRESH = 'SESSION_NOT_FRESH'
@@ -8,9 +9,7 @@ export async function withFreshSession<T extends MaybeErrorResult>(
   action: () => Promise<T>,
 ) {
   const result = await action()
-  // better-auth types its fetch errors without `code`, but the server always sends one
-  const code = (result?.error as { code?: string } | undefined)?.code
-  if (code !== SESSION_NOT_FRESH) return result
+  if (authErrorCode(result) !== SESSION_NOT_FRESH) return result
   const confirmed = await requestReauth()
   if (!confirmed) return result
   return action()

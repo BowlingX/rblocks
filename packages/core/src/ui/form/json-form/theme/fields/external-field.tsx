@@ -6,13 +6,12 @@ import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 
 import { RenderObjectFlatContext } from '#ui/form/json-form/theme/templates/object-field/object-field.jsx'
 import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/object-preview.jsx'
-import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
+import {
+  fieldPathOf,
+  getDepth,
+} from '#ui/form/json-form/theme/templates/object-field/utils.js'
 
 import { ExternalFieldSuffix } from './external-field-status.js'
-
-function idToFieldPath(id: string) {
-  return id.replace(/^root_/u, '').replaceAll('_', '.')
-}
 
 export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
   props: FieldProps<T, S>,
@@ -20,9 +19,8 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
   const { schema, uiSchema, formData, registry, fieldPathId, onChange, name } =
     props
 
-  const id = fieldPathId.$id
-  const depth = getDepth(id)
-  const fieldPath = idToFieldPath(id)
+  const depth = getDepth(fieldPathId)
+  const fieldPath = fieldPathOf(fieldPathId)
 
   const SchemaField = registry.fields['SchemaField']!
 
@@ -66,7 +64,7 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
       title={title}
       formData={formData}
       schema={fieldSchema as S}
-      fieldId={id}
+      fieldId={fieldPathId.$id}
       suffix={<ExternalFieldSuffix fieldPath={fieldPath} />}
     >
       {innerContent}

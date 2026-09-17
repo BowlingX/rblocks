@@ -9,7 +9,6 @@ import { useIntl } from 'react-intl'
 
 import { FormActions } from '#app/ui/form-actions'
 import { nextOrderIndex } from '#cms/tree-order'
-import { Collapsible } from '#ui/collapsible'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 import { useToast } from '#ui/toast'
 
@@ -82,26 +81,22 @@ export function AddVariantForm({
   )
 
   return (
-    <Collapsible
+    <JsonForm<DraftVariantFormData>
+      key={formKey}
       title={intl.formatMessage(messages.addVariantTitle)}
-      defaultOpen={false}
+      collapsed
+      schema={schemaProps.jsonSchema}
+      uiSchema={schemaProps.uiSchema}
+      validator={schemaProps.validator}
+      formData={formData}
+      onChange={handleChange}
+      onSubmit={handleSubmit}
     >
-      <JsonForm<DraftVariantFormData>
-        key={formKey}
-        plain
-        schema={schemaProps.jsonSchema}
-        uiSchema={schemaProps.uiSchema}
-        validator={schemaProps.validator}
-        formData={formData}
-        onChange={handleChange}
-        onSubmit={handleSubmit}
-      >
-        <FormActions
-          submitting={saving}
-          label={intl.formatMessage(messages.create)}
-          submittingLabel={intl.formatMessage(messages.adding)}
-        />
-      </JsonForm>
-    </Collapsible>
+      <FormActions
+        submitting={saving}
+        label={intl.formatMessage(messages.create)}
+        submittingLabel={intl.formatMessage(messages.adding)}
+      />
+    </JsonForm>
   )
 }

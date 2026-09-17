@@ -175,6 +175,7 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
               deferStructural={pendingFormData !== null}
             >
               <JsonForm
+                idPrefix="root"
                 formData={formData}
                 schema={currentSelectedTypeProps.jsonSchema}
                 uiSchema={currentSelectedTypeProps.uiSchema}

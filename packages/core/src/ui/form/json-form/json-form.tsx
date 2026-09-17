@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useMemo, useRef } from 'react'
+import { type ReactNode, useCallback, useId, useMemo, useRef } from 'react'
 
 import type { FormProps } from '@rjsf/core'
 
@@ -68,6 +68,8 @@ interface JsonFormProps<T = unknown> extends Omit<
    * Rendered before the root object's title (e.g. a back button).
    */
   titlePrefix?: ReactNode
+  /** Folds the root panel on its header, starting closed; the form's children fold away with it. */
+  collapsed?: boolean
 }
 
 function applyTitle(uiSchema: UiSchema | undefined, title: string | undefined) {
@@ -101,12 +103,15 @@ function JsonFormInner<T>({
   title,
   titlePrefix,
   plain,
+  collapsed,
+  children,
   formContext,
   extraErrors,
   onSubmit,
   onError,
   translateString,
   liveValidate = true,
+  idPrefix,
   ...rest
 }: JsonFormProps<T>) {
   const intl = useIntl()
@@ -131,8 +136,11 @@ function JsonFormInner<T>({
     },
     [intl],
   )
-  const { markSubmitted, idPrefix } = useErrors()
-  useExtraErrorsFocus(extraErrors, idPrefix)
+  const { markSubmitted } = useErrors()
+  const generatedId = useId()
+  const formIdPrefix =
+    idPrefix ?? `form${generatedId.replaceAll(/[^a-z0-9]/giu, '')}`
+  useExtraErrorsFocus(extraErrors, formIdPrefix)
   const mergedUiSchema = useMemo(
     () => applyTitle(uiSchema, title),
     [uiSchema, title],
@@ -149,8 +157,17 @@ function JsonFormInner<T>({
       setFieldValue,
       ...(plain && { plainRoot: true }),
       ...(titlePrefix != null && { rootHeaderPrefix: titlePrefix }),
+      ...(collapsed && { rootCollapsed: true, rootChildren: children }),
     }
-  }, [inherited, formContext, plain, titlePrefix, setFieldValue])
+  }, [
+    inherited,
+    formContext,
+    plain,
+    titlePrefix,
+    collapsed,
+    children,
+    setFieldValue,
+  ])
 
   const handleSubmit = useCallback<NonNullable<typeof onSubmit>>(
     (data, event) => {
@@ -178,6 +195,7 @@ function JsonFormInner<T>({
       formContext={mergedFormContext}
       extraErrors={extraErrors}
       noHtml5Validate
+      idPrefix={formIdPrefix}
       validator={validator ?? ajvValidator}
       liveValidate={liveValidate}
       experimental_defaultFormStateBehavior={DEFAULT_FORM_STATE_BEHAVIOR}
@@ -188,6 +206,8 @@ function JsonFormInner<T>({
       onSubmit={handleSubmit}
       onError={handleError}
       {...rest}
-    />
+    >
+      {collapsed ? undefined : children}
+    </Form>
   )
 }

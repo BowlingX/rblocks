@@ -26,4 +26,8 @@
     flex-direction: column;
     gap: var(--blocks-spacing-lg);
   }
+
+  .divided {
+    border-top: 1px solid var(--blocks-border);
+  }
 }

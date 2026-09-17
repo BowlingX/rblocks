@@ -83,10 +83,13 @@ describe('managed_user', () => {
       await seedUser(client, 'passkey-only', { inviteExpiresAt: '2999-01-01' })
       await seedPasskey(client, 'passkey-only')
       await becomeAdmin(client)
-      const { rows } = await client.query<{ status: string }>(
-        `select status from app_public.managed_user where id = 'passkey-only'`,
+      const { rows } = await client.query<{
+        status: string
+        invite_expires_at: string | null
+      }>(
+        `select status, invite_expires_at from app_public.managed_user where id = 'passkey-only'`,
       )
-      expect(rows[0]?.status).toBe('active')
+      expect(rows[0]).toEqual({ status: 'active', invite_expires_at: null })
     }))
 
   test('search narrows by text, role and status and sorts', () =>

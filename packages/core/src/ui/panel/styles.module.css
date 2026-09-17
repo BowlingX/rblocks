@@ -107,6 +107,10 @@
   .headerSuffix {
     align-self: stretch;
     padding-inline: var(--blocks-spacing-sm);
+
+    &:empty {
+      display: none;
+    }
   }
 
   /* fallow-ignore-next-line css-selector-complexity -- excludes footers inside a portaled popup */

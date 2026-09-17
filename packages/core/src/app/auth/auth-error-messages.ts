@@ -46,6 +46,11 @@ interface AuthClientError {
   statusText?: string
 }
 
+/** The `code` of a better-auth client result's error; its types leave `code` out although the server always sends one. */
+export function authErrorCode(result: { error?: unknown } | null | undefined) {
+  return (result?.error as AuthClientError | null | undefined)?.code
+}
+
 /** Turns a better-auth `{ error }` result into a throwable carrying the user-facing message. */
 export function toAuthError(intl: IntlShape, error: AuthClientError) {
   const known = authMessageFor(error.code)

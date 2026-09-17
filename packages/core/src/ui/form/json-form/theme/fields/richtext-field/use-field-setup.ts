@@ -19,6 +19,7 @@ import editorResetStyles from '#tiptap/editor-reset.module.css'
 import { syncCollaborationUndo, useTiptapExtensions } from '#tiptap/extensions'
 import { editorContentFrom } from '#tiptap/json.js'
 import { useSlashPlaceholder } from '#tiptap/slash'
+import { fieldPathOf } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 
 import styles from './richtext-field.module.css'
 import { useBubbleMenuAppendTo } from './use-bubble-menu-append-to.js'
@@ -29,10 +30,6 @@ import {
   useRichTextMode,
   useStandaloneUpdate,
 } from './use-richtext-mode.js'
-
-function idToFieldPath(id: string) {
-  return id.replace(/^root_/u, '').replaceAll('_', '.')
-}
 
 interface RichTextFieldOptions {
   singleBlock?: SingleBlockConfig
@@ -94,7 +91,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     props
 
   const id = fieldPathId.$id
-  const fieldPath = idToFieldPath(id)
+  const fieldPath = fieldPathOf(fieldPathId)
   const thisFieldTypeId = `${id}_type`
   const labelId = `${thisFieldTypeId}_label`
 

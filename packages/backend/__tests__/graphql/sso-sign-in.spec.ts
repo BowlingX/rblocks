@@ -11,11 +11,14 @@ import {
   installFakeOidcIssuer,
 } from '../helpers/fake-oidc.js'
 import {
+  createInvitee,
+  createInviteToken,
   createTestUser,
   getAuthPool,
   getTestApp,
   getTestAuth,
   loginTestUser,
+  resetPasswordWithToken,
   setup,
   setUserRole,
   uniqueId,
@@ -108,16 +111,8 @@ describe('sign-in through an identity provider', () => {
   test('linking an identity voids a pending invitation link', async () => {
     const providerId = await seedProvider(uniqueId('okta'))
     const email = `${uniqueId('invitee')}@example.com`
-    const { user } = await getTestAuth().api.createUser({
-      body: { email, name: 'Invitee' },
-    })
-    const token = uniqueId('invite-token')
-    const { internalAdapter } = await getTestAuth().$context
-    await internalAdapter.createVerificationValue({
-      identifier: `reset-password:${token}`,
-      value: user.id,
-      expiresAt: new Date(Date.now() + 3_600_000),
-    })
+    const user = await createInvitee(email)
+    const token = await createInviteToken(user.id)
 
     const signIn = await signInWithSso(
       getTestApp(),
@@ -126,12 +121,7 @@ describe('sign-in through an identity provider', () => {
     )
     expect(signIn.location).toBe(SSO_CALLBACK_URL)
 
-    const reset = await getTestApp().request('/api/auth/reset-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, newPassword: 'chosen-password-123' }),
-    })
-    expect(reset.status).toBe(400)
+    expect((await resetPasswordWithToken(token)).status).toBe(400)
   })
 
   test('rejects identities that match no user', async () => {

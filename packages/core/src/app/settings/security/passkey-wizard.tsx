@@ -6,6 +6,7 @@ import type { IChangeEvent } from '@rjsf/core'
 
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl'
 
+import { authErrorCode } from '#app/auth/auth-error-messages.js'
 import { useAuthClient } from '#app/auth/client.jsx'
 import { passkeyErrorMessage } from '#app/auth/passkey-error-message.js'
 import { withFreshSession } from '#app/auth/reauth/with-fresh-session.js'
@@ -98,19 +99,18 @@ export function PasskeyWizard({
   const register = useCallback(
     async (name: string | undefined) => {
       setStep({ id: 'registering' })
-      const passkeyName = name?.trim() || undefined
-      const result = invitation
-        ? await authClient.passkey.addPasskey({
-            name: passkeyName,
-            context: invitation,
-            createSession: true,
-          })
-        : await withFreshSession(() =>
-            authClient.passkey.addPasskey({ name: passkeyName }),
-          )
+      const result = await withFreshSession(() =>
+        authClient.passkey.addPasskey({
+          name: name?.trim() || undefined,
+          context: invitation,
+          createSession: Boolean(invitation),
+        }),
+      )
       if (result?.error) {
-        const { code } = result.error as { code?: string }
-        setStep({ id: 'error', ...registrationError(intl, code) })
+        setStep({
+          id: 'error',
+          ...registrationError(intl, authErrorCode(result)),
+        })
         return
       }
       toast.add({

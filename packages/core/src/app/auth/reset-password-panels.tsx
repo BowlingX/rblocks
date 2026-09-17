@@ -110,9 +110,14 @@ export function ResetPasswordInvalidPanel({
   )
 }
 
-type ResetPasswordFormPanelProps = ComponentProps<typeof ResetPasswordForm> & {
+type ResetPasswordFormPanelProps = Omit<
+  ComponentProps<typeof ResetPasswordForm>,
+  'children'
+> & {
   /** Off leaves an invitation with passkeys and identity providers only */
   passwordSignIn?: boolean
+  /** Offers an invited user registering a passkey instead of choosing a password */
+  onSetUpPasskey?: () => void
   /** Shown when starting a provider sign-in failed */
   providerError?: string | null
 }
@@ -127,6 +132,12 @@ export function ResetPasswordFormPanel({
   ...formProps
 }: ResetPasswordFormPanelProps) {
   const intl = useIntl()
+  const passkeyAction = onSetUpPasskey ? (
+    <SetUpPasskeyButton
+      disabled={formProps.submitting}
+      onClick={onSetUpPasskey}
+    />
+  ) : null
   return (
     <AnonymousLayout>
       <div className={styles['screenStack']}>
@@ -145,19 +156,16 @@ export function ResetPasswordFormPanel({
             onProviderSignIn={formProps.onProviderSignIn}
             submitting={formProps.submitting ?? false}
           >
-            {onSetUpPasskey ? (
-              <SetUpPasskeyButton
-                disabled={formProps.submitting}
-                onClick={onSetUpPasskey}
-              />
-            ) : null}
+            {passkeyAction}
           </SignInMethodsCard>
         ) : (
           <ResetPasswordForm
             invite={invite}
+            providers={providers}
             {...formProps}
-            {...(invite && { providers, onSetUpPasskey })}
-          />
+          >
+            {passkeyAction}
+          </ResetPasswordForm>
         )}
       </div>
     </AnonymousLayout>
