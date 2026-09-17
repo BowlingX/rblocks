@@ -5,6 +5,16 @@ export interface BaseUIGroup<V> {
   items: Option<V, string>[]
 }
 
+export interface CreatableEntry<V> extends Option<V, string> {
+  creatable: true
+}
+
+export function isCreatableEntry<V>(
+  item: Option<V, string>,
+): item is CreatableEntry<V> {
+  return 'creatable' in item && item.creatable === true
+}
+
 /**
  * Convert grouped/flat options into base-ui Combobox group shape, coalescing
  * consecutive ungrouped options under an empty-label group.
@@ -24,12 +34,6 @@ export function toBaseUIGroups<V>(options: readonly Options<V, string>[]) {
     }
   }
   return result
-}
-
-export function valuesToItems<V>(values: V[], flatItems: Option<V, string>[]) {
-  return values
-    .map((v) => flatItems.find((item) => item.value === v))
-    .filter((item): item is Option<V, string> => item != null)
 }
 
 /**

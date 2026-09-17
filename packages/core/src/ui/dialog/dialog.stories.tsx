@@ -61,6 +61,39 @@ export const ControlledOpen = meta.story({
   render: () => <ControlledStory />,
 })
 
+/** `Dialog.Banner` spans the full width above the padded body and doubles as the dialog's accessible description. */
+export const WithBanner = meta.story({
+  render: () => (
+    <Dialog.Root>
+      <Dialog.Trigger render={<Button>Open dialog</Button>} />
+      <Dialog.Window size="md">
+        <Dialog.Header title="API token created" />
+        <Dialog.Banner variant="warning">
+          Copy the token now. It is shown only once.
+        </Dialog.Banner>
+        <Dialog.Body>
+          <Text>tok_3f9a2c7e51b84d06</Text>
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Dialog.Close render={<Button variant="primary">Done</Button>} />
+        </Dialog.Footer>
+      </Dialog.Window>
+    </Dialog.Root>
+  ),
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(within(canvasElement).getByRole('button'))
+
+    const dialog = await body.findByRole('dialog', {
+      name: 'API token created',
+    })
+    await expect(dialog).toHaveAccessibleDescription(
+      'Copy the token now. It is shown only once.',
+    )
+    await expect(within(dialog).queryByRole('alert')).toBeNull()
+  },
+})
+
 export const WithCloseInHeader = meta.story({
   render: () => (
     <Dialog.Root>

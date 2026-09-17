@@ -2,7 +2,6 @@
 
 import { useIntl } from 'react-intl'
 
-import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { CopyField } from '#ui/copy-button'
 import { Dialog, type DialogSubject } from '#ui/dialog'
@@ -36,23 +35,25 @@ export function ClientSecretDialog({
             name: secret?.name ?? '',
           })}
         />
-        <Dialog.Body gap="md">
-          <Dialog.Description>
+        {secret?.clientSecret ? (
+          <Dialog.Banner variant="warning">
             {intl.formatMessage(messages.secretWarning)}
-          </Dialog.Description>
+          </Dialog.Banner>
+        ) : (
+          <Dialog.Banner variant="info">
+            {intl.formatMessage(messages.publicClient)}
+          </Dialog.Banner>
+        )}
+        <Dialog.Body gap="md">
           <CopyField
             label={intl.formatMessage(messages.clientIdField)}
             value={secret?.clientId ?? ''}
           />
-          {secret?.clientSecret ? (
+          {secret?.clientSecret && (
             <CopyField
               label={intl.formatMessage(messages.clientSecretField)}
               value={secret.clientSecret}
             />
-          ) : (
-            <Alert variant="info">
-              {intl.formatMessage(messages.publicClient)}
-            </Alert>
           )}
         </Dialog.Body>
         <Dialog.Footer>

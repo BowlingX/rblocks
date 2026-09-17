@@ -58,7 +58,7 @@ function CountryPicker({
   placeholder,
 }: CustomControlProps<string | null>) {
   return (
-    <AsyncCombobox
+    <AsyncCombobox<string>
       id={id}
       search={searchCountries}
       resolve={resolveCountries}

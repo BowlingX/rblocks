@@ -1,10 +1,18 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+} from 'react'
 
-import type { Option } from '#ui/form/options.js'
-
-import { valuesToItems } from './option-utils.js'
+import {
+  type Option,
+  type Options,
+  findOptionsByValues,
+} from '#ui/form/options.js'
 
 export type AsyncResolveFn<Value> = (
   values: Value[],
@@ -19,34 +27,53 @@ function toValueList<Value>(
   return value == null ? [] : [value as Value]
 }
 
-/**
- * Resolve controlled values into display options for {@link AsyncCombobox} so
- * selected items render even before they appear in search results.
- */
+function withoutLabelled<Value>(
+  values: readonly Value[],
+  labelled: readonly Option<Value, string>[],
+) {
+  const known = new Set(labelled.map((option) => option.value))
+  return values.filter((value) => !known.has(value))
+}
+
+/** Labels the selected values of {@link AsyncCombobox}: picked results are remembered, anything else goes through `resolve`. */
 export function useAsyncResolve<Value>(
   resolve: AsyncResolveFn<Value> | undefined,
   value: Value | Value[] | null | undefined,
   multiple: boolean | undefined,
 ) {
-  const [resolved, setResolved] = useState<Option<Value, string>[]>([])
+  const [labelled, setLabelled] = useState<Option<Value, string>[]>([])
   const [failed, setFailed] = useState(false)
-  const abortRef = useRef<AbortController | null>(null)
-
   const values = useMemo(() => toValueList(value, multiple), [value, multiple])
+  const getLabelled = useEffectEvent(() => labelled)
+
+  const remember = useCallback(
+    (
+      next: Value | Value[] | null,
+      options: readonly Options<Value, string>[],
+    ) => {
+      setLabelled((prev) => {
+        const unlabelled = withoutLabelled(toValueList(next, multiple), prev)
+        const picked = findOptionsByValues(unlabelled, options)
+        return picked.length > 0 ? [...prev, ...picked] : prev
+      })
+    },
+    [multiple],
+  )
 
   // oxlint-disable-next-line react-doctor/no-set-state-after-await-in-effect -- both updates are skipped once the effect's controller aborts
   useEffect(() => {
-    if (values.length === 0 || !resolve) return
+    const unknown = withoutLabelled(values, getLabelled())
+    if (unknown.length === 0 || !resolve) return
 
-    abortRef.current?.abort()
     const controller = new AbortController()
-    abortRef.current = controller
     setFailed(false)
 
     const run = async () => {
       try {
-        const next = await resolve(values, controller.signal)
-        if (!controller.signal.aborted) setResolved([...next])
+        const next = await resolve(unknown, controller.signal)
+        if (!controller.signal.aborted && next.length > 0) {
+          setLabelled((prev) => [...prev, ...next])
+        }
       } catch {
         if (!controller.signal.aborted) setFailed(true)
       }
@@ -56,5 +83,14 @@ export function useAsyncResolve<Value>(
     return () => controller.abort()
   }, [resolve, values])
 
-  return { resolved: valuesToItems(values, resolved), failed }
+  const resolved = useMemo(
+    () => findOptionsByValues(values, labelled),
+    [values, labelled],
+  )
+  return {
+    resolved,
+    pending: resolved.length < values.length,
+    failed,
+    remember,
+  }
 }

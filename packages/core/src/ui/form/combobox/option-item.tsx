@@ -7,7 +7,7 @@ import { Check } from 'lucide-react'
 import { listboxIcon, listboxItem } from '#ui/form/listbox-item.js'
 import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 
-import type { ComboboxOption } from './combobox.js'
+import type { ComboboxOption } from './types.js'
 
 import styles from './styles.module.css'
 
@@ -39,7 +39,7 @@ export function OptionItem<Value>({
         indicatorPosition === 'end' && styles['itemIndicatorEnd'],
         className,
       )}
-      value={item}
+      value={item.value}
       disabled={item.disabled}
     >
       {indicatorPosition === 'start' && indicator}

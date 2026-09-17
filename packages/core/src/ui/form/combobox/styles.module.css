@@ -59,6 +59,14 @@
 @layer blocks.modifiers {
   .popup {
     min-width: var(--anchor-width);
+
+    &[data-instant] {
+      transition: none;
+    }
+
+    &[data-empty][data-hide-when-empty] {
+      display: none;
+    }
   }
 
   .itemWithStartContent {

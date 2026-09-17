@@ -8,6 +8,7 @@ export const messages = defineMessages({
   options: { defaultMessage: 'Options' },
   noResults: { defaultMessage: 'No results' },
   searching: { defaultMessage: 'Searching…' },
+  resolving: { defaultMessage: 'Loading…' },
   startTypingToSearch: { defaultMessage: 'Start typing to search' },
   loadOptionsFailed: { defaultMessage: 'Could not load options' },
 })

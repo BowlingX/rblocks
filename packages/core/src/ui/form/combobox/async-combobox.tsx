@@ -1,14 +1,12 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { type ReactNode, useCallback, useMemo } from 'react'
+
+import type { ComboboxPrimitiveValue } from '@base-ui/react/combobox'
 
 import { type IntlShape, useIntl } from 'react-intl'
 
-import {
-  Combobox,
-  type ComboboxOptions,
-  type CommonComboboxProps,
-} from './combobox.js'
+import { Combobox, type CommonComboboxProps } from './combobox.js'
 import { messages } from './combobox.lang.js'
 import { mergeComboboxOptions } from './option-utils.js'
 import { type AsyncResolveFn, useAsyncResolve } from './use-async-resolve.js'
@@ -17,7 +15,7 @@ import { type AsyncSearchFn, useAsyncSearch } from './use-async-search.js'
 export type { AsyncResolveFn, AsyncSearchFn }
 
 interface AsyncComboboxProps<
-  Value,
+  Value extends ComboboxPrimitiveValue,
   Multiple extends boolean | undefined = false,
 > extends CommonComboboxProps<Value, Multiple> {
   /** Async function to search for options. Receives the query string and an abort signal. */
@@ -48,7 +46,7 @@ function statusMessageFor(
 }
 
 export function AsyncCombobox<
-  Value,
+  Value extends ComboboxPrimitiveValue,
   Multiple extends boolean | undefined = false,
 >({
   id,
@@ -80,13 +78,25 @@ export function AsyncCombobox<
     handleOpenChange,
     handleOpenChangeComplete,
   } = useAsyncSearch(search, debounce, minChars)
-  const { resolved, failed: resolveFailed } = useAsyncResolve(
-    resolve,
-    value,
-    multiple,
-  )
+  const {
+    resolved,
+    pending: resolving,
+    failed: resolveFailed,
+    remember,
+  } = useAsyncResolve(resolve, value, multiple)
 
-  const mergedOptions = mergeComboboxOptions(options, resolved)
+  const mergedOptions = useMemo(
+    () => mergeComboboxOptions(options, resolved),
+    [options, resolved],
+  )
+  const handleValueChange = useCallback(
+    (next: Value | Value[] | null) => {
+      remember(next, options)
+      onValueChange?.(next as never)
+    },
+    [remember, options, onValueChange],
+  )
+  const resolvingLabel = intl.formatMessage(messages.resolving)
   const loading = isPending || isSearching
   const hasItems = mergedOptions.length > 0
 
@@ -98,14 +108,15 @@ export function AsyncCombobox<
   })
 
   return (
-    <Combobox<ComboboxOptions<Value>, Multiple, Value>
+    <Combobox<Value, Multiple>
       id={id}
       options={mergedOptions}
       filter={null}
-      placeholder={placeholder}
+      placeholder={resolving ? resolvingLabel : placeholder}
+      unknownValueLabel={resolvingLabel}
       value={value}
       defaultValue={defaultValue}
-      onValueChange={onValueChange}
+      onValueChange={handleValueChange}
       multiple={multiple}
       disabled={disabled}
       readOnly={readOnly}

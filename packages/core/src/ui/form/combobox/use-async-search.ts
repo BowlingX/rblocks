@@ -75,6 +75,7 @@ export function useAsyncSearch<Value>(
 
   const handleInputChange = useCallback(
     (query: string, { reason }: ComboboxRootChangeEventDetails) => {
+      if (reason === 'input-clear') return
       if (debounceRef.current) clearTimeout(debounceRef.current)
       if (query.trim().length < minChars) {
         reset()

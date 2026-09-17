@@ -123,11 +123,11 @@ export function DoneStep({ backupCodes, onClose }: DoneStepProps) {
   const codes = useCallback(() => backupCodes.join('\n'), [backupCodes])
   return (
     <>
+      <Dialog.Banner variant="warning">
+        <FormattedMessage defaultMessage="Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app." />
+      </Dialog.Banner>
       <Dialog.Body>
         <div className={styles['wizardBody']}>
-          <p className={layout['emptyText']}>
-            <FormattedMessage defaultMessage="Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app." />
-          </p>
           <ul className={styles['backupCodes']}>
             {backupCodes.map((code) => (
               <li key={code}>
