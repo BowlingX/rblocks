@@ -47,7 +47,10 @@ type Queries = ReturnType<typeof within>
 
 const expectOption = (body: Queries, name: string) =>
   waitFor(
-    () => expect(body.getByRole('option', { name })).toBeInTheDocument(),
+    () => {
+      expect(body.getByRole('listbox')).not.toHaveAttribute('aria-busy')
+      expect(body.getByRole('option', { name })).toBeInTheDocument()
+    },
     { timeout: 3000 },
   )
 
@@ -155,7 +158,7 @@ export const MultiSelect = meta.story({
     return (
       <AsyncCombobox<string, true>
         placeholder="Search countries…"
-        search={simulateSearch}
+        search={search}
         resolve={simulateResolve}
         value={value}
         onValueChange={setValue}
@@ -181,6 +184,10 @@ export const MultiSelect = meta.story({
     const input = canvas.getByRole('combobox')
     await userEvent.click(input)
     await userEvent.type(input, 'jap')
+    await waitFor(() =>
+      expect(search).toHaveBeenLastCalledWith('jap', expect.anything()),
+    )
+    await search.mock.results.at(-1)?.value
     await expectOption(body, 'Japan')
     await userEvent.click(body.getByRole('option', { name: 'Japan' }))
     await waitFor(() => {
