@@ -131,6 +131,12 @@ export function HistoryDialogView({
           cell: CurrentBadgeCell,
         },
         createUserColumn<HistoryGridRow>({
+          id: 'createdBy',
+          header: intl.formatMessage(messages.colCreatedBy),
+          size: 150,
+          user: (row) => (row.kind === 'entry' ? row.createdByUser : undefined),
+        }),
+        createUserColumn<HistoryGridRow>({
           id: 'by',
           header: intl.formatMessage(messages.colBy),
           size: 150,

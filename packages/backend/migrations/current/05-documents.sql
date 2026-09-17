@@ -196,6 +196,7 @@ create table app_public.document_publish_history (
   metadata     jsonb,
   data         bytea,
   action       app_public.publish_history_action not null,
+  created_by   text references app_auth."user"(id) on delete set null,
   published_by text not null references app_auth."user"(id),
   created_at   timestamptz not null default now()
 );
@@ -209,6 +210,8 @@ comment on column app_public.document_publish_history.variant_id is E'@behavior 
 comment on column app_public.document_publish_history.publish_id is 'The publish (if any) that produced this history row. Null for unpublish entries.';
 comment on column app_public.document_publish_history.content is 'The static content (root tree + props) that was published in this entry.';
 comment on column app_public.document_publish_history.metadata is 'Metadata snapshot (name, type, custom fields) at the moment of publish.';
+comment on column app_public.document_publish_history.created_by is 'The user who made the change this entry published or unpublished. Null once the user was deleted.';
+comment on column app_public.document_publish_history.published_by is 'The user who submitted the publish that produced this entry.';
 comment on column app_public.document_publish_history.data is 'Binary snapshot of the document at publish time, used to restore it to this state. Null for unpublish entries.';
 
 alter table app_public.document_publish_history enable row level security;

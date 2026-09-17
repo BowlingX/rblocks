@@ -27,7 +27,9 @@ export function DiffDialogFrame({
       >
         {toolbar}
         {toolbarEnd ? (
-          <div className={styles['toolbarEnd']}>{toolbarEnd}</div>
+          <Toolbar.Group className={styles['toolbarEnd']}>
+            {toolbarEnd}
+          </Toolbar.Group>
         ) : null}
       </Toolbar.Root>
       <div className={styles['scroll']}>{children}</div>

@@ -41,6 +41,7 @@ export const WithVersions = meta.story({
           publishId: null,
           publishedBy: 'system-user-id',
           publishedByUser: null,
+          createdByUser: null,
           createdAt: new Date('2026-06-11T08:00:00Z').toISOString(),
         }),
         entry({
@@ -63,6 +64,7 @@ export const WithVersions = meta.story({
     expect(grid.getByText('Default')).toBeInTheDocument()
     expect(grid.getByText('Campaign')).toBeInTheDocument()
     expect(grid.getAllByText('Jane Doe')).not.toHaveLength(0)
+    expect(grid.getAllByText('Sam Editor')).toHaveLength(2)
     expect(grid.getByText('system-user-id')).toBeInTheDocument()
     expect(grid.getAllByText('Current').length).toBeGreaterThanOrEqual(1)
 

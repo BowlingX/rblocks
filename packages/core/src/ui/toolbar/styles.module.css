@@ -30,6 +30,7 @@
   .group {
     display: flex;
     align-items: center;
+    gap: var(--blocks-spacing-sm);
   }
 
   .separator {

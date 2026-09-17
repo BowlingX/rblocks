@@ -112,7 +112,7 @@ from (
   from app_public.publish_operation po
   union all
   select 'content', po.id, po.id, po.applied_at, app_private.publish_tree_target_kind(po.tree),
-         app_private.publish_op_event_action(po.operation), null, po.created_by, po.publish_id, null, po.target_id, null,
+         app_private.publish_op_event_action(po.operation), null, po.applied_by, po.publish_id, null, po.target_id, null,
          po.operation, po.status, false
   from app_public.publish_operation po
 ) s
@@ -234,7 +234,11 @@ begin
            coalesce(n.node_type, dn.state->>'node_type'),
            coalesce(v.document_id, h.document_id, n.document_id),
            coalesce(n.id, dn.target_id), po.target_id, null, po.id, h.id, null, null, null,
-           jsonb_build_object('draftedAt', po.created_at)
+           jsonb_strip_nulls(jsonb_build_object('draftedAt', po.created_at, 'variantName', coalesce(v.display_name, (
+             select vd.display_name
+             from app_public.audit_log l join app_public.audit_variant_detail vd on vd.audit_id = l.id
+             where l.entity_type = 'variant' and l.entity_id = po.target_id
+             order by l.created_at desc, l.id desc limit 1))))
     into r
     from (select 1) x
     left join app_public.audit_publish_detail apd on apd.publish_id = po.publish_id
@@ -278,7 +282,7 @@ comment on view app_public.audit_event is E'@interface mode:single type:target_k
 comment on column app_public.audit_event.id is 'The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.';
 comment on column app_public.audit_event.occurred_at is 'When the change took effect.';
 comment on column app_public.audit_event.audit_action is 'The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.';
-comment on column app_public.audit_event.actor_user_id is 'Who performed the action. Null for system actions and the ops CLI.';
+comment on column app_public.audit_event.actor_user_id is 'Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.';
 comment on column app_public.audit_event.audit_id is 'The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.';
 comment on column app_public.audit_event.target_id is 'Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.';
 comment on column app_public.audit_event.name is 'Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.';
@@ -294,7 +298,7 @@ comment on column app_public.audit_event.history_id is 'The `DocumentPublishHist
 comment on column app_public.audit_event.target_user_id is 'The affected user; for consent events the consenting user.';
 comment on column app_public.audit_event.target_client_id is 'The affected OAuth client.';
 comment on column app_public.audit_event.target_provider_id is 'The affected identity provider.';
-comment on column app_public.audit_event.summary is 'Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user''s `email` (kept after the user is gone), or `draft` for tree edits not applied yet.';
+comment on column app_public.audit_event.summary is 'Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user''s `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.';
 
 create or replace function app_public.audit_event_actor(e app_public.audit_event)
 returns app_public.user_profile stable

@@ -396,7 +396,10 @@ type DocumentPublishHistory implements Node {
   """
   id: ID!
 
-  """The user who performed this publish."""
+  """The user who made the change this entry published or unpublished."""
+  createdByUser: UserProfile
+
+  """The user who submitted the publish that produced this entry."""
   publishedByUser: UserProfile
 
   """
@@ -431,8 +434,15 @@ type DocumentPublishHistory implements Node {
   """
   data: Base64EncodedBinary
   action: PublishHistoryAction!
+
+  """The user who submitted the publish that produced this entry."""
   publishedBy: String!
   createdAt: Datetime!
+
+  """
+  The user who made the change this entry published or unpublished. Null once the user was deleted.
+  """
+  createdBy: String
 
   """
   Reads a single `Document` that is related to this `DocumentPublishHistory`.
@@ -1187,7 +1197,7 @@ type ManagedUser implements Node {
   createdAt: Datetime
 
   """
-  Lifecycle status derived from bans, linked accounts and open invitation links.
+  Lifecycle status derived from bans, linked accounts, passkeys and open invitation links.
   """
   status: ManagedUserStatus
 
@@ -1248,8 +1258,8 @@ enum UserRole {
 
 """
 Lifecycle of a managed user: `invited` while the invitation link is valid,
-`invite_expired` once it lapsed without a sign-in, `banned` while a ban is in
-force, otherwise `active`.
+`invite_expired` once it lapsed before a password, provider or passkey was set
+up, `banned` while a ban is in force, otherwise `active`.
 """
 enum ManagedUserStatus {
   active
@@ -2081,7 +2091,9 @@ interface AuditEvent implements Node {
   """
   auditAction: AuditAction
 
-  """Who performed the action. Null for system actions and the ops CLI."""
+  """
+  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
   actorUserId: String
 
   """
@@ -2100,7 +2112,7 @@ interface AuditEvent implements Node {
   name: String
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
   """
   summary: JSON
 
@@ -5183,12 +5195,20 @@ type AuditTreeChanges {
 }
 
 """
-Per-document content + metadata diff captured at publish-apply time.
+Per-variant content + metadata diff captured at publish-apply time.
 The before-fields hold the previously-published values (null on a
 doc's first publish); the after-fields are what went live.
 """
 type AuditContentDiff {
   documentId: UUID!
+
+  """The published or unpublished variant."""
+  variantId: UUID!
+
+  """
+  Display name of the variant at publish time. Null when the variant was deleted before the audit was written.
+  """
+  variantName: String
   before: JSON
   after: JSON
   beforeMetadata: JSON
@@ -8560,7 +8580,7 @@ type AuditPublishDetail implements Node & AuditLog {
   """Per-op breakdown of tree changes that landed in this publish."""
   treeChangesDetail: AuditTreeChanges
 
-  """Per-document content + metadata diffs that landed in this publish."""
+  """Per-variant content + metadata diffs that landed in this publish."""
   contentDiffsList: [AuditContentDiff!]!
 }
 
@@ -9358,7 +9378,9 @@ type AuditPageEvent implements AuditEvent & Node {
   """
   auditAction: AuditAction
 
-  """Who performed the action. Null for system actions and the ops CLI."""
+  """
+  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
   actorUserId: String
 
   """
@@ -9411,7 +9433,7 @@ type AuditPageEvent implements AuditEvent & Node {
   historyId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
   """
   summary: JSON
 }
@@ -9488,7 +9510,9 @@ type AuditSymbolEvent implements AuditEvent & Node {
   """
   auditAction: AuditAction
 
-  """Who performed the action. Null for system actions and the ops CLI."""
+  """
+  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
   actorUserId: String
 
   """
@@ -9541,7 +9565,7 @@ type AuditSymbolEvent implements AuditEvent & Node {
   historyId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
   """
   summary: JSON
 }
@@ -9618,7 +9642,9 @@ type AuditVariantEvent implements AuditEvent & Node {
   """
   auditAction: AuditAction
 
-  """Who performed the action. Null for system actions and the ops CLI."""
+  """
+  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
   actorUserId: String
 
   """
@@ -9645,7 +9671,7 @@ type AuditVariantEvent implements AuditEvent & Node {
   variantId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
   """
   summary: JSON
 }
@@ -9722,7 +9748,9 @@ type AuditTemplateEvent implements AuditEvent & Node {
   """
   auditAction: AuditAction
 
-  """Who performed the action. Null for system actions and the ops CLI."""
+  """
+  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
   actorUserId: String
 
   """
@@ -9759,7 +9787,7 @@ type AuditTemplateEvent implements AuditEvent & Node {
   nodeId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
   """
   summary: JSON
 }
@@ -9836,7 +9864,9 @@ type AuditAssetEvent implements AuditEvent & Node {
   """
   auditAction: AuditAction
 
-  """Who performed the action. Null for system actions and the ops CLI."""
+  """
+  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
   actorUserId: String
 
   """
@@ -9873,7 +9903,7 @@ type AuditAssetEvent implements AuditEvent & Node {
   assetId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
   """
   summary: JSON
 }
@@ -9950,7 +9980,9 @@ type AuditPublishEvent implements AuditEvent & Node {
   """
   auditAction: AuditAction
 
-  """Who performed the action. Null for system actions and the ops CLI."""
+  """
+  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
   actorUserId: String
 
   """
@@ -9972,7 +10004,7 @@ type AuditPublishEvent implements AuditEvent & Node {
   publishId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
   """
   summary: JSON
 }
@@ -10049,7 +10081,9 @@ type AuditUserEvent implements AuditEvent & Node {
   """
   auditAction: AuditAction
 
-  """Who performed the action. Null for system actions and the ops CLI."""
+  """
+  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
   actorUserId: String
 
   """
@@ -10071,7 +10105,7 @@ type AuditUserEvent implements AuditEvent & Node {
   targetUserId: String
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
   """
   summary: JSON
 }
@@ -10148,7 +10182,9 @@ type AuditOauthClientEvent implements AuditEvent & Node {
   """
   auditAction: AuditAction
 
-  """Who performed the action. Null for system actions and the ops CLI."""
+  """
+  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
   actorUserId: String
 
   """
@@ -10173,7 +10209,7 @@ type AuditOauthClientEvent implements AuditEvent & Node {
   targetClientId: String
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
   """
   summary: JSON
 }
@@ -10250,7 +10286,9 @@ type AuditIdentityProviderEvent implements AuditEvent & Node {
   """
   auditAction: AuditAction
 
-  """Who performed the action. Null for system actions and the ops CLI."""
+  """
+  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
   actorUserId: String
 
   """
@@ -10272,7 +10310,7 @@ type AuditIdentityProviderEvent implements AuditEvent & Node {
   targetProviderId: String
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
   """
   summary: JSON
 }
@@ -10349,7 +10387,9 @@ type AuditAuthSettingsEvent implements AuditEvent & Node {
   """
   auditAction: AuditAction
 
-  """Who performed the action. Null for system actions and the ops CLI."""
+  """
+  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
   actorUserId: String
 
   """
@@ -10368,7 +10408,7 @@ type AuditAuthSettingsEvent implements AuditEvent & Node {
   name: String
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
   """
   summary: JSON
 }

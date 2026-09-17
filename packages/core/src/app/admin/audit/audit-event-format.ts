@@ -100,6 +100,30 @@ export function documentIdOf(event: AuditEventRowFragment) {
   return 'documentId' in event ? (event.documentId ?? null) : null
 }
 
+export function variantIdOf(event: AuditEventRowFragment) {
+  return 'variantId' in event ? (event.variantId ?? null) : null
+}
+
+export function withVariantName(
+  name: string,
+  variant: string | null | undefined,
+  intl: IntlShape,
+) {
+  return variant
+    ? intl.formatMessage(messages.nameWithVariant, { name, variant })
+    : name
+}
+
+/** The target name, suffixed with the variant for content events. */
+export function targetLabelOf(
+  event: AuditEventRowFragment,
+  name: string,
+  intl: IntlShape,
+) {
+  const summary = event.summary as { variantName?: string } | null
+  return withVariantName(name, summary?.variantName, intl)
+}
+
 /** Hash link into the editor for events on a tree node that still exists. Null otherwise. */
 export function targetHref(event: AuditEventRowFragment) {
   const kind = event.targetKind ? WORKSPACE_KINDS[event.targetKind] : undefined

@@ -13,7 +13,7 @@ import {
   AuditDetailDialog,
   type AuditDetailSubject,
 } from './audit-detail-dialog.js'
-import { documentIdOf, publishIdOf } from './audit-event-format.js'
+import { documentIdOf, publishIdOf, variantIdOf } from './audit-event-format.js'
 import { AuditFilters } from './audit-filters.js'
 import { AuditGrid } from './audit-grid.js'
 import { messages } from './audit.lang.js'
@@ -32,6 +32,7 @@ export function AuditSection() {
       auditId: event.auditId,
       publishId: publishIdOf(event),
       documentId: documentIdOf(event),
+      variantId: variantIdOf(event),
     })
     setDetailOpen(true)
   }, [])

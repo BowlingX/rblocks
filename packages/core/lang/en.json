@@ -1652,6 +1652,9 @@
   "ZJ8AM5": {
     "defaultMessage": "OAuth client"
   },
+  "ZLmyG9": {
+    "defaultMessage": "Contributors"
+  },
   "ZN00al": {
     "defaultMessage": "Could not disconnect the account."
   },
@@ -1705,6 +1708,9 @@
   },
   "aPMmc8": {
     "defaultMessage": "Confirming…"
+  },
+  "aSlnYN": {
+    "defaultMessage": "{name} · {variant}"
   },
   "aTgjTE": {
     "defaultMessage": "Add passkey"
@@ -2365,6 +2371,9 @@
   },
   "p4N05H": {
     "defaultMessage": "Upload"
+  },
+  "p4mBmL": {
+    "defaultMessage": "Created by"
   },
   "p556q3": {
     "defaultMessage": "Copied"

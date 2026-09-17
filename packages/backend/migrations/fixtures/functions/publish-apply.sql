@@ -1,3 +1,8 @@
+create or replace function app_private.publish_submitter(p_publish_id uuid)
+returns text as $$
+  select coalesce(submitted_by, created_by) from app_public.publish where id = p_publish_id;
+$$ language sql stable;
+
 create or replace function app_private.compose_published_slug_prefix(
   p_parent_id uuid
 ) returns text as $$
@@ -337,17 +342,12 @@ create or replace function app_private.apply_op_delete(
 declare
   v_document_id uuid := nullif(p_op.expected_prior_state->>'document_id', '')::uuid;
   v_snapshot jsonb;
-  v_publisher text;
 begin
   if p_op.tree = 'symbol' then
     -- Symbols don't have a published_tree mirror, but the symbol's document
     -- variants still carry published_data that's now stale. Clear it so the
     -- public renderer no longer inlines the deleted symbol's content.
     if v_document_id is not null then
-      v_publisher := coalesce(
-        (select created_by from app_public.publish where id = p_op.publish_id),
-        'system'
-      );
       update app_public.document_variant
       set published_data        = null,
           published_metadata    = null,
@@ -360,9 +360,9 @@ begin
         and published_data is not null;
 
       insert into app_public.document_publish_history
-        (document_id, variant_id, publish_id, content, metadata, data, action, published_by)
+        (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
       select v.document_id, v.id, p_op.publish_id,
-             null, null, null, 'unpublish', v_publisher
+             null, null, null, 'unpublish', p_op.created_by, app_private.publish_submitter(p_op.publish_id)
       from app_public.document_variant v
       where v.document_id = v_document_id;
 
@@ -508,7 +508,7 @@ begin
     end case;
 
     update app_public.publish_operation
-    set status = 'applied', applied_at = now(), updated_at = now()
+    set status = 'applied', applied_at = now(), applied_by = app_private.publish_submitter(v_op.publish_id), updated_at = now()
     where id = v_op.id;
   exception when others then
     update app_public.publish_operation
@@ -639,7 +639,7 @@ create or replace function app_private.mark_op_applied(
   p_op_id uuid
 ) returns void as $$
   update app_public.publish_operation
-  set status = 'applied', applied_at = now(), updated_at = now()
+  set status = 'applied', applied_at = now(), applied_by = app_private.publish_submitter(publish_id), updated_at = now()
   where id = p_op_id;
 $$ language sql volatile security definer;
 
@@ -753,10 +753,7 @@ begin
       raise exception 'document_variant % has no current_content (never synced)', v_op.target_id;
     end if;
 
-    v_publisher := coalesce(
-      (select created_by from app_public.publish where id = v_op.publish_id),
-      'system'
-    );
+    v_publisher := app_private.publish_submitter(v_op.publish_id);
 
     -- Freeze the variant's symbol references in the published snapshot.
     -- Per-variant (each variant of a multi-variant document has its own
@@ -772,11 +769,11 @@ begin
     where id = v_variant.id;
 
     insert into app_public.document_publish_history
-      (document_id, variant_id, publish_id, content, metadata, data, action, published_by)
-    values (v_variant.document_id, v_variant.id, v_op.publish_id, v_content, v_metadata, v_data, 'publish', v_publisher);
+      (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
+    values (v_variant.document_id, v_variant.id, v_op.publish_id, v_content, v_metadata, v_data, 'publish', v_op.created_by, v_publisher);
 
     update app_public.publish_operation
-    set status = 'applied', applied_at = now(), updated_at = now()
+    set status = 'applied', applied_at = now(), applied_by = v_publisher, updated_at = now()
     where id = v_op.id;
   exception when others then
     update app_public.publish_operation
@@ -815,10 +812,7 @@ begin
       return;
     end if;
 
-    v_publisher := coalesce(
-      (select created_by from app_public.publish where id = v_op.publish_id),
-      'system'
-    );
+    v_publisher := app_private.publish_submitter(v_op.publish_id);
 
     update app_public.document_variant
     set published_data         = null,
@@ -831,12 +825,12 @@ begin
     where id = v_variant.id;
 
     insert into app_public.document_publish_history
-      (document_id, variant_id, publish_id, content, metadata, data, action, published_by)
+      (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
     values (v_variant.document_id, v_variant.id, v_op.publish_id,
-            null, null, null, 'unpublish', v_publisher);
+            null, null, null, 'unpublish', v_op.created_by, v_publisher);
 
     update app_public.publish_operation
-    set status = 'applied', applied_at = now(), updated_at = now()
+    set status = 'applied', applied_at = now(), applied_by = v_publisher, updated_at = now()
     where id = v_op.id;
   exception when others then
     update app_public.publish_operation
@@ -850,17 +844,8 @@ $$ language plpgsql volatile security definer;
 grant execute on function app_private.apply_unpublish(uuid) to ":DB_ROLE_USER";
 
 
-create or replace function app_private.write_publish_audit(
-  p_publish_id uuid,
-  p_action app_public.audit_action,
-  p_op_count int default 0,
-  p_applied_count int default 0,
-  p_failed_count int default 0,
-  p_skipped_count int default 0,
-  p_affected_docs uuid[] default '{}',
-  p_tree_changes jsonb default null,
-  p_content_diffs jsonb default null
-) returns uuid as $$
+create or replace function app_private.write_publish_audit(p_publish_id uuid)
+returns uuid as $$
 declare
   v_audit_id uuid := uuidv7();
   v_pub app_public.publish;
@@ -876,22 +861,52 @@ begin
   end if;
 
   select * into v_pub from app_public.publish where id = p_publish_id;
+  if v_pub.id is null then
+    return null;
+  end if;
 
   insert into app_public.audit_log (id, action, entity_type, entity_id, user_id)
-  values (v_audit_id, p_action, 'publish', p_publish_id,
-          coalesce(v_pub.submitted_by, v_pub.created_by));
+  values (v_audit_id,
+          case when v_pub.status = 'failed' then 'PUBLISH_FAILED' else 'PUBLISH_APPLIED' end::app_public.audit_action,
+          'publish', p_publish_id, app_private.publish_submitter(p_publish_id));
 
   insert into app_public.audit_publish_detail
     (audit_id, publish_id, comment, contributors,
      op_count, applied_count, failed_count, skipped_count,
      affected_docs, tree_changes, content_diffs)
-  values (v_audit_id, p_publish_id, v_pub.comment, v_pub.contributors,
-          p_op_count, p_applied_count, p_failed_count, p_skipped_count,
-          p_affected_docs, p_tree_changes, p_content_diffs)
+  select v_audit_id, p_publish_id, v_pub.comment, v_pub.contributors,
+         count(*),
+         count(*) filter (where po.status = 'applied'),
+         count(*) filter (where po.status = 'failed'),
+         count(*) filter (where po.status = 'skipped'),
+         coalesce(array_agg(distinct coalesce(v.document_id, po.target_id))
+           filter (where po.status = 'applied' and (op.content or po.tree = 'document')), '{}'),
+         jsonb_build_object(
+           'add',            coalesce(jsonb_agg(op.change order by po.id) filter (where po.status = 'applied' and po.operation = 'add'), '[]'),
+           'move',           coalesce(jsonb_agg(op.change order by po.id) filter (where po.status = 'applied' and po.operation = 'move'), '[]'),
+           'renameSlug',     coalesce(jsonb_agg(op.change order by po.id) filter (where po.status = 'applied' and po.operation = 'rename_slug'), '[]'),
+           'updateMetadata', coalesce(jsonb_agg(op.change order by po.id) filter (where po.status = 'applied' and po.operation = 'update_metadata'), '[]'),
+           'delete',         coalesce(jsonb_agg(op.change order by po.id) filter (where po.status = 'applied' and po.operation = 'delete'), '[]')),
+         coalesce(jsonb_agg(jsonb_build_object(
+           'documentId', coalesce(v.document_id, po.target_id), 'variantId', po.target_id, 'variantName', v.display_name,
+           'before', po.before_published_content, 'after', v.published_data,
+           'beforeMetadata', po.before_published_metadata, 'afterMetadata', v.published_metadata) order by po.id)
+           filter (where po.status = 'applied' and op.content), '[]')
+  from app_public.publish_operation po
+  cross join lateral (
+    select po.operation in ('publish_content', 'unpublish') as content,
+           jsonb_strip_nulls(jsonb_build_object(
+             'targetId', po.target_id, 'tree', po.tree,
+             'newSlug', case when po.operation = 'rename_slug' then po.payload->>'new_slug' end)) as change
+  ) op
+  left join app_public.document_variant v on op.content and v.id = po.target_id
+  where po.publish_id = p_publish_id
   on conflict (publish_id) where publish_id is not null do nothing;
 
   return v_audit_id;
 end;
 $$ language plpgsql volatile security definer;
 
-grant execute on function app_private.write_publish_audit(uuid, app_public.audit_action, int, int, int, int, uuid[], jsonb, jsonb) to ":DB_ROLE_USER";
+comment on function app_private.write_publish_audit(uuid) is 'Writes the audit row of a finished publish from its operations: counts, tree changes and per-variant content diffs.';
+
+grant execute on function app_private.write_publish_audit(uuid) to ":DB_ROLE_USER";

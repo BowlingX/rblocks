@@ -45,9 +45,11 @@ function LayoutItem({
 export function DiffLayoutToggle({
   value,
   onChange,
+  disabled,
 }: {
   value: DiffLayout
   onChange: (layout: DiffLayout) => void
+  disabled?: boolean
 }) {
   const intl = useIntl()
   const groupValue = useMemo(() => [value], [value])
@@ -58,7 +60,11 @@ export function DiffLayoutToggle({
     [onChange],
   )
   return (
-    <ToggleGroup.Root value={groupValue} onValueChange={handleChange}>
+    <ToggleGroup.Root
+      value={groupValue}
+      onValueChange={handleChange}
+      disabled={disabled}
+    >
       <LayoutItem
         value="split"
         icon={<Columns2 />}

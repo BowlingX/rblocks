@@ -63,7 +63,7 @@ export async function submitAndApplyDraft(
   await client.query(`select app_private.finish_publish($1)`, [publishId])
   if (!options.audit) return { publishId, auditId: null }
   const { rows } = await client.query<{ audit_id: string }>(
-    `select app_private.write_publish_audit($1, 'PUBLISH_APPLIED') as audit_id`,
+    `select app_private.write_publish_audit($1) as audit_id`,
     [publishId],
   )
   return { publishId, auditId: rows[0]!.audit_id }

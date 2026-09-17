@@ -3791,6 +3791,12 @@
       "value": "OAuth-Client"
     }
   ],
+  "ZLmyG9": [
+    {
+      "type": 0,
+      "value": "Mitwirkende"
+    }
+  ],
   "ZN00al": [
     {
       "type": 0,
@@ -3901,6 +3907,20 @@
     {
       "type": 0,
       "value": "Wird bestätigt…"
+    }
+  ],
+  "aSlnYN": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " · "
+    },
+    {
+      "type": 1,
+      "value": "variant"
     }
   ],
   "aTgjTE": [
@@ -5359,6 +5379,12 @@
     {
       "type": 0,
       "value": "Hochladen"
+    }
+  ],
+  "p4mBmL": [
+    {
+      "type": 0,
+      "value": "Erstellt von"
     }
   ],
   "p556q3": [

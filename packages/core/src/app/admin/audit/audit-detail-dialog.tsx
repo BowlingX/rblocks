@@ -19,8 +19,10 @@ export interface AuditDetailSubject {
   auditId: string
   /** Names the changed documents from the publish's own page and symbol events. */
   publishId: string | null
-  /** Document to show first; the first changed document otherwise. */
+  /** Document to show first when no variant is given; the first change otherwise. */
   documentId: string | null
+  /** Variant to show first. */
+  variantId: string | null
 }
 
 export interface AuditDetailDialogProps {
@@ -29,7 +31,7 @@ export interface AuditDetailDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-/** What a publish changed: its summary and a per-document diff of the published content. */
+/** What a publish changed: its summary, contributors and a per-variant diff of the published content. */
 export function AuditDetailDialog({
   subject,
   open,
@@ -50,6 +52,7 @@ export function AuditDetailDialog({
           auditId={subject.auditId}
           publishId={subject.publishId}
           documentId={subject.documentId}
+          variantId={subject.variantId}
         />
       ) : null}
     </Dialog.LazyWindow>

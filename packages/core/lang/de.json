@@ -1646,6 +1646,9 @@
   "ZJ8AM5": {
     "defaultMessage": "OAuth-Client"
   },
+  "ZLmyG9": {
+    "defaultMessage": "Mitwirkende"
+  },
   "ZN00al": {
     "defaultMessage": "Das Konto konnte nicht getrennt werden."
   },
@@ -1699,6 +1702,9 @@
   },
   "aPMmc8": {
     "defaultMessage": "Wird bestätigt…"
+  },
+  "aSlnYN": {
+    "defaultMessage": "{name} · {variant}"
   },
   "aTgjTE": {
     "defaultMessage": "Passkey hinzufügen"
@@ -2350,6 +2356,9 @@
   },
   "p4N05H": {
     "defaultMessage": "Hochladen"
+  },
+  "p4mBmL": {
+    "defaultMessage": "Erstellt von"
   },
   "p556q3": {
     "defaultMessage": "Kopiert"

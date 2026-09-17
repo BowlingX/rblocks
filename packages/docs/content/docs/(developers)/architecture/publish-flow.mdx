@@ -100,7 +100,7 @@ After the loop, one transaction:
 
 - runs `finish_publish` (`failed` if any op failed, else `applied`),
 - compacts the Yjs binaries of this publish's history rows,
-- writes the audit: `PUBLISH_APPLIED` or `PUBLISH_FAILED`, with op counts, tree-change summaries, and before/after content diffs built from the captured snapshots.
+- writes the audit with `write_publish_audit`, which the synchronous `publish_document` path shares: `PUBLISH_APPLIED` or `PUBLISH_FAILED`, with op counts, tree-change summaries, and before/after content diffs built from the captured snapshots.
 
 The audit write is idempotent per publish.
 

@@ -5,6 +5,7 @@ export const messages = defineMessages({
   gridLabel: { defaultMessage: 'Publish history' },
   colWhen: { defaultMessage: 'When' },
   colStatus: { defaultMessage: 'Status' },
+  colCreatedBy: { defaultMessage: 'Created by' },
   colBy: { defaultMessage: 'Published by' },
   colAction: { defaultMessage: 'Action' },
   actionPublish: { defaultMessage: 'Published' },

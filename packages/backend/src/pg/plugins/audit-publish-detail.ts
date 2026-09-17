@@ -33,12 +33,20 @@ export const AuditPublishDetailPlugin = extendSchema(
       }
 
       """
-      Per-document content + metadata diff captured at publish-apply time.
+      Per-variant content + metadata diff captured at publish-apply time.
       The before-fields hold the previously-published values (null on a
       doc's first publish); the after-fields are what went live.
       """
       type AuditContentDiff {
         documentId: UUID!
+        """
+        The published or unpublished variant.
+        """
+        variantId: UUID!
+        """
+        Display name of the variant at publish time. Null when the variant was deleted before the audit was written.
+        """
+        variantName: String
         before: JSON
         after: JSON
         beforeMetadata: JSON
@@ -52,7 +60,7 @@ export const AuditPublishDetailPlugin = extendSchema(
         treeChangesDetail: AuditTreeChanges
 
         """
-        Per-document content + metadata diffs that landed in this publish.
+        Per-variant content + metadata diffs that landed in this publish.
         """
         contentDiffsList: [AuditContentDiff!]!
       }

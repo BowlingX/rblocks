@@ -46,6 +46,9 @@ const DocumentHistory = graphql(`
           publishedByUser {
             name
           }
+          createdByUser {
+            name
+          }
         }
       }
     }
@@ -85,7 +88,7 @@ describe('user profile resolution', () => {
     adminHeaders = login.headers
   })
 
-  test('publishedByUser resolves the publisher profile', async () => {
+  test('publishedByUser and createdByUser resolve profiles', async () => {
     const documentId = await createReadyDocument(adminHeaders)
     await runAuthenticatedGraphQLQuery(PublishDocument, adminHeaders, {
       documentId,
@@ -102,6 +105,7 @@ describe('user profile resolution', () => {
     const publishRow = nodes.find((node) => node?.action === 'publish')
     expect(publishRow?.publishedBy).toBe(adminId)
     expect(publishRow?.publishedByUser?.name).toBe('Ada Lovelace')
+    expect(publishRow?.createdByUser?.name).toBe('Ada Lovelace')
   })
 
   test('user_profile is not exposed as a root query field', async () => {
