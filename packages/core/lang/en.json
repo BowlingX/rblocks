@@ -1085,6 +1085,9 @@
   "McnLsx": {
     "defaultMessage": "When"
   },
+  "MfCh3G": {
+    "defaultMessage": "Please reload the application and sign in again."
+  },
   "Mfgs+g": {
     "defaultMessage": "TOTP QR code"
   },
@@ -1597,9 +1600,6 @@
   },
   "XxItNZ": {
     "defaultMessage": "Publish failed"
-  },
-  "Y09kHk": {
-    "defaultMessage": "Your session has expired or was signed out on the server. Please reload the application and sign in again."
   },
   "Y9yfjW": {
     "defaultMessage": "Replaces the alternative text of the asset in this place only."
@@ -2326,6 +2326,9 @@
   },
   "oUWADl": {
     "defaultMessage": "No"
+  },
+  "oalP/n": {
+    "defaultMessage": "Your session has expired or was signed out on the server."
   },
   "obFEg1": {
     "defaultMessage": "Aperture"

@@ -13,6 +13,7 @@
   ],
   "dynamicallyLoaded": [
     "packages/docs/content/**/*.mdx",
+    "packages/core/src/**/*.mdx",
     "packages/docs/src/components/examples/**",
     "packages/docs/src/types/schema.ts",
     "packages/backend/__tests__/cli/help-probe.ts",

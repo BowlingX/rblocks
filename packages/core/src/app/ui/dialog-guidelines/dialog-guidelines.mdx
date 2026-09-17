@@ -1,0 +1,199 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as Patterns from './dialog-patterns.stories'
+
+<Meta of={Patterns} name="Overview" />
+
+# Dialogs
+
+## Patterns
+
+<table>
+  <thead>
+    <tr>
+      <th>Need</th>
+      <th>Pattern</th>
+      <th>Build with</th>
+      <th>Used by</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Confirm one action</td>
+      <td>Confirm</td>
+      <td>
+        <code>Dialog.Confirm</code>, <code>useConfirmAction</code>
+      </td>
+      <td>Deletes, restores</td>
+    </tr>
+    <tr>
+      <td>Create or edit</td>
+      <td>Form</td>
+      <td>
+        <code>FormDialog</code>, <code>JsonForm</code>, <code>FormActions</code>
+      </td>
+      <td>Users, clients, providers</td>
+    </tr>
+    <tr>
+      <td>Explain why a form dialog is shown</td>
+      <td>Form with context</td>
+      <td>
+        <code>ConflictDialogShell</code>, <code>ConflictFormShell</code>
+      </td>
+      <td>Restore conflicts</td>
+    </tr>
+    <tr>
+      <td>Show a value once</td>
+      <td>Reveal once</td>
+      <td>
+        <code>Dialog.Banner</code>
+      </td>
+      <td>Client secrets, backup codes</td>
+    </tr>
+    <tr>
+      <td>Block until the user acts</td>
+      <td>Blocking</td>
+      <td>
+        <code>Dialog.Root</code> without <code>onOpenChange</code>
+      </td>
+      <td>Session expired</td>
+    </tr>
+    <tr>
+      <td>Several steps</td>
+      <td>Wizard</td>
+      <td>
+        One <code>Dialog.Root</code>, one step per state
+      </td>
+      <td>Two-factor, passkeys, re-authentication</td>
+    </tr>
+    <tr>
+      <td>Browse a list</td>
+      <td>Browse</td>
+      <td>Ghost "Close" in the footer</td>
+      <td>History, trash</td>
+    </tr>
+    <tr>
+      <td>Host a feature</td>
+      <td>Large window</td>
+      <td>
+        <code>Dialog.LazyWindow</code>
+      </td>
+      <td>Settings, admin, asset gallery, editors</td>
+    </tr>
+  </tbody>
+</table>
+
+## Anatomy
+
+- **Header**: title and accessible name; no `aria-label` on the window. Close button only in large windows.
+- **Banner**: optional notice for the whole dialog and its accessible description. `warning` to act now, `info` for context.
+- **Body**: content, spaced with `gap`.
+- **Footer**: `size="sm"` buttons. Ghost "Cancel", then one primary action (`danger` if destructive). Single-outcome dialogs have only the primary action.
+
+## Alerts
+
+<table>
+  <thead>
+    <tr>
+      <th>Message</th>
+      <th>Use</th>
+      <th>Where</th>
+      <th>Announced</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>About the whole dialog</td>
+      <td>
+        <code>Dialog.Banner</code>
+      </td>
+      <td>Below the header</td>
+      <td>As description</td>
+    </tr>
+    <tr>
+      <td>Why a form dialog is shown</td>
+      <td>
+        <code>Alert</code> <code>info</code>
+      </td>
+      <td>Above the form</td>
+      <td>
+        <code>role="status"</code>
+      </td>
+    </tr>
+    <tr>
+      <td>Form error</td>
+      <td>
+        <code>extraErrors.__errors</code>
+      </td>
+      <td>Above the form</td>
+      <td>
+        <code>role="alert"</code>
+      </td>
+    </tr>
+    <tr>
+      <td>Field error</td>
+      <td>
+        <code>extraErrors</code>
+      </td>
+      <td>On the field</td>
+      <td>By the form</td>
+    </tr>
+    <tr>
+      <td>Failure to retry</td>
+      <td>
+        <code>Alert</code> <code>destructive</code>
+      </td>
+      <td>Body</td>
+      <td>
+        <code>role="alert"</code>
+      </td>
+    </tr>
+    <tr>
+      <td>Outcome</td>
+      <td>Toast</td>
+      <td>After closing</td>
+      <td>Toast</td>
+    </tr>
+  </tbody>
+</table>
+
+## Behaviour
+
+- While pending, disable the actions and keep the dialog open.
+- Keep the item in `useDialogSubject` so the content survives the close animation.
+- Open follow-up dialogs with `closeThen`.
+- Set `initialFocus` for steps with a single input.
+
+## Examples
+
+### Confirm
+
+<Canvas of={Patterns.Confirm} />
+
+### Form
+
+<Canvas of={Patterns.Form} />
+
+### Form with context
+
+<Canvas of={Patterns.FormWithContext} />
+
+### Reveal once
+
+<Canvas of={Patterns.RevealOnce} />
+
+### Blocking
+
+<Canvas of={Patterns.Blocking} />
+
+### Wizard
+
+<Canvas of={Patterns.StepFailure} />
+
+### Browse
+
+<Canvas of={Patterns.Browse} />
+
+### Large window
+
+<Canvas of={Patterns.LargeWindow} />

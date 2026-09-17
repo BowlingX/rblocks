@@ -2525,6 +2525,12 @@
       "value": "Wann"
     }
   ],
+  "MfCh3G": [
+    {
+      "type": 0,
+      "value": "Bitte lade die Anwendung neu und melde dich erneut an."
+    }
+  ],
   "Mfgs+g": [
     {
       "type": 0,
@@ -3673,12 +3679,6 @@
     {
       "type": 0,
       "value": "Veröffentlichung fehlgeschlagen"
-    }
-  ],
-  "Y09kHk": [
-    {
-      "type": 0,
-      "value": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet. Bitte lade die Anwendung neu und melde dich erneut an."
     }
   ],
   "Y9yfjW": [
@@ -5281,6 +5281,12 @@
     {
       "type": 0,
       "value": "Nein"
+    }
+  ],
+  "oalP/n": [
+    {
+      "type": 0,
+      "value": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet."
     }
   ],
   "obFEg1": [

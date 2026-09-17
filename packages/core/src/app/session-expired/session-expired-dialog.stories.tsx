@@ -24,6 +24,9 @@ export const Expired = meta.story({
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const dialog = await body.findByRole('dialog')
+    await expect(dialog).toHaveAccessibleDescription(
+      'Your session has expired or was signed out on the server.',
+    )
 
     await userEvent.keyboard('{Escape}')
     await expect(dialog).toBeVisible()

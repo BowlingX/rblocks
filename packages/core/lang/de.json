@@ -1589,8 +1589,11 @@
   "XxItNZ": {
     "defaultMessage": "Veröffentlichung fehlgeschlagen"
   },
-  "Y09kHk": {
-    "defaultMessage": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet. Bitte lade die Anwendung neu und melde dich erneut an."
+  "MfCh3G": {
+    "defaultMessage": "Bitte lade die Anwendung neu und melde dich erneut an."
+  },
+  "oalP/n": {
+    "defaultMessage": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet."
   },
   "Y9yfjW": {
     "defaultMessage": "Ersetzt den Alternativtext des Assets nur an dieser Stelle."
