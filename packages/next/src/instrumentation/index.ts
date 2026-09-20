@@ -1,6 +1,3 @@
-// Next loads instrumentation before any route module, so this is the one place
-// that reliably precedes the schemas a registry builds. Must stay the first
-// import; a schema built before it is never compiled.
 import 'zod/compile'
 import type { PathsInput } from '../paths.js'
 
