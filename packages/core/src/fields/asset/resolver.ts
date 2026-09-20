@@ -36,10 +36,11 @@ export interface AssetPreviewEnrichment {
   customMetadata: Record<string, unknown> | null
 }
 
-/** Transport that fetches enrichment for a batch of asset ids in the editor. */
+/** Transport that fetches enrichment for a batch of asset ids in the editor; `refresh` bypasses anything cached. */
 export type FetchAssetPreviews = (
   ids: string[],
   signal?: AbortSignal,
+  refresh?: boolean,
 ) => Promise<Map<string, AssetPreviewEnrichment>>
 
 /** Synchronous lookup of already-known enrichment, for the preview row. */
@@ -238,7 +239,7 @@ export function createEditorAssetResolver(options?: {
     ]
     if (fetchPreviews && ids.length > 0) {
       try {
-        enrichment = await fetchPreviews(ids, context.signal)
+        enrichment = await fetchPreviews(ids, context.signal, context.refresh)
       } catch {
         enrichment = new Map()
       }

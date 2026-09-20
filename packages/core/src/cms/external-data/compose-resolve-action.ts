@@ -21,7 +21,7 @@ export function composeResolveAction(
     const forwardIndices: number[] = []
     const forwardRequests: ResolveRequest[] = []
     const localWork: Array<Promise<void>> = []
-    const context: AdapterContext = { signal: AbortSignal.timeout(30_000) }
+    const signal = AbortSignal.timeout(30_000)
 
     requests.forEach((request, index) => {
       const override = overrides[request.resolver]
@@ -30,6 +30,7 @@ export function composeResolveAction(
         forwardRequests.push(request)
         return
       }
+      const context: AdapterContext = { signal, refresh: request.refresh }
       localWork.push(
         (async () => {
           try {

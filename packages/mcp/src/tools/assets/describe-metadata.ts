@@ -6,7 +6,8 @@ import { jsonResult } from '#tools/result.js'
 
 const DESCRIPTION = [
   'Describe the custom asset metadata fields this project defines, as a JSON',
-  'Schema: Alt text and tags are separate and always available.',
+  'Schema: the keys update_asset accepts under `customMetadata`. Alt text and',
+  'tags are separate and always available.',
 ].join(' ')
 
 const OutputSchema = z.object({

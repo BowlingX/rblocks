@@ -1,4 +1,3 @@
-import 'zod/compile'
 import type { PathsInput } from '../paths.js'
 
 import { resolvePaths } from '../paths.js'

@@ -515,6 +515,25 @@ describe('ExternalDataStore', () => {
       await flush()
       expect(resolver).toHaveBeenCalledTimes(2)
     })
+
+    it('marks only the explicit refresh for the resolver', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'fresh'),
+      )
+      const { doc, store } = setup({ products: resolver })
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'SAME' },
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+      expect(resolver.mock.lastCall?.[1].refresh).toBeUndefined()
+
+      store.refreshNode(nodeId)
+      await flush()
+      expect(resolver.mock.lastCall?.[1].refresh).toBe(true)
+    })
   })
 
   describe('refreshField', () => {
@@ -1875,6 +1894,30 @@ describe('ExternalDataStore', () => {
       const entry = store.getFieldData(nodeId, 'details')
       expect(entry?.status).toBe('resolved')
       expect(entry?.data).toBe('selected:ok')
+    })
+
+    it('keeps select per field when components share a resolver', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'ok'),
+      )
+      const { doc, store } = setup({ products: resolver })
+
+      const plainId = doc.addNode('root', 'product', {
+        name: 'Plain',
+        details: { sku: 'A' },
+      })
+      const selectiveId = doc.addNode('root', 'selective', {
+        details: { sku: 'B' },
+      })
+
+      store.fetchAll([plainId, selectiveId])
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(store.getFieldData(plainId, 'details')?.data).toBe('ok')
+      expect(store.getFieldData(selectiveId, 'details')?.data).toBe(
+        'selected:ok',
+      )
     })
 
     it('marks the item as error when select throws and keeps siblings resolved', async () => {

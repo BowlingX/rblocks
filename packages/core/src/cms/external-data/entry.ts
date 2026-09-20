@@ -39,15 +39,12 @@ export function makeEntry(
   return { status, data, error, input, inputKey: inputCacheKey(input) }
 }
 
-export function appendBatchItem(
-  batches: Batches,
-  descriptor: ExternalFieldDescriptor,
-  item: FetchItem,
-) {
-  let batch = batches.get(descriptor.resolver)
-  if (!batch) {
-    batch = { descriptor, items: [] }
-    batches.set(descriptor.resolver, batch)
+export function appendBatchItem(batches: Batches, item: FetchItem) {
+  const { resolver } = item.descriptor
+  let items = batches.get(resolver)
+  if (!items) {
+    items = []
+    batches.set(resolver, items)
   }
-  batch.items.push(item)
+  items.push(item)
 }

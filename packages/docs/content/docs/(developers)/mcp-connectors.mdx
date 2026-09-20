@@ -18,7 +18,7 @@ with how your components will look.
 
 ## Permissions and tools
 
-rblocks implements the latest protocol version `2026-07-29` of the MCP server spec. `rblocks` permissions are mapped to OAuth scopes
+rblocks implements the latest protocol version `2026-07-28` of the MCP server spec. `rblocks` permissions are mapped to OAuth scopes
 and based on your user's role, you may have access to different tools (see the table below.)
 
 See [here](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/authorization) for more information on how authorization works.
@@ -51,7 +51,7 @@ Tools run as the signed-in user and need a browser with WebMCP support.
 
 <Callout type="info">
   In Chrome enable `chrome://flags/#enable-webmcp-testing`. Besides that, it is
-  supported within ChatGTP natively.
+  supported within ChatGPT natively.
 </Callout>
 
 ## Rendered previews (MCP Apps)
@@ -60,7 +60,7 @@ Tools run as the signed-in user and need a browser with WebMCP support.
 
 <Callout type="info">
   We use **nested iframes** to render components, this is currently only
-  supported by ChatGTP as not all CSP's are properly configurable according to
+  supported by ChatGPT as not all CSP's are properly configurable according to
   the spec within Claude (and potential other clients). See also
   [here](https://github.com/anthropics/claude-ai-mcp/issues/40) for a related
   Claude issue.

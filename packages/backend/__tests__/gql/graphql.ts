@@ -5302,7 +5302,7 @@ export type Query = Node & {
    * Resolves a batch of asset ids to the assets themselves, for the picker
    * and for editor enrichment. Unknown and soft-deleted ids are skipped, so
    * the result may be shorter than `ids` and is not ordered by it; callers
-   * map back by `rowId`.
+   * map back by `rowId`. Empty without the `asset_read` permission.
    */
   assetPreviews: Array<Asset>;
   /** Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission. */

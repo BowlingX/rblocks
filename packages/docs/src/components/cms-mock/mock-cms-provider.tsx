@@ -260,6 +260,16 @@ function idsOf(ids: unknown) {
   )
 }
 
+type Typed<T> = T extends { __typename?: infer TName }
+  ? T & { __typename: NonNullable<TName> }
+  : never
+
+function isTyped<T extends { __typename?: string }>(
+  value: T,
+): value is Typed<T> {
+  return value.__typename !== undefined
+}
+
 const mocks = [
   mockOperation(AssetPreviewsQuery, ({ ids }) => {
     const requested = idsOf(ids)
@@ -267,15 +277,7 @@ const mocks = [
       assetPreviews: allNodes
         .flatMap((node) => (node.asset ? [node.asset] : []))
         .filter((asset) => requested.has(asset.rowId))
-        .map((asset) => ({
-          __typename: asset.__typename,
-          rowId: asset.rowId,
-          category: asset.category,
-          state: asset.state,
-          width: 'width' in asset ? asset.width : null,
-          height: 'height' in asset ? asset.height : null,
-          thumbhash: 'thumbhash' in asset ? asset.thumbhash : null,
-        })),
+        .filter((asset) => isTyped(asset)),
     }
   }),
   mockOperation(ResolveLinkTargetsQuery, ({ ids }) => ({

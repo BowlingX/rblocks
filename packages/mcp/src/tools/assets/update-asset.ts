@@ -154,8 +154,6 @@ function writtenResult(
   }
 }
 
-// Field by field, so setting one key never demands unrelated required ones.
-// A null means delete, so it is the one value no schema has to accept.
 function assertPatchMatchesSchema(
   schema: McpAssetMetadataSchema | undefined,
   patch: Record<string, unknown> | undefined,

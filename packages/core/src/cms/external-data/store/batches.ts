@@ -34,13 +34,12 @@ export function createBatchCollector(deps: {
         fieldPath,
         props,
       } of index.inScopeFieldPaths(nodeId)) {
-        // Before the input walk, so narrowing to one resolver costs nothing.
         if (resolver !== undefined && descriptor.resolver !== resolver) continue
         const input = getInputAtPath(props, path, descriptor.inputSchema)
         if (input == null) continue
         const existing = data.get(nodeId)?.[fieldPath]
         if (shouldSkip(existing, input, descriptor)) continue
-        appendBatchItem(batches, descriptor, { nodeId, path, input })
+        appendBatchItem(batches, { descriptor, nodeId, path, input })
       }
     }
     return batches
@@ -78,13 +77,13 @@ export function createBatchCollector(deps: {
   }
 
   function markBatchesLoading(batches: Batches) {
-    for (const [, batch] of batches) {
-      for (const item of batch.items) {
+    for (const items of batches.values()) {
+      for (const item of items) {
         const fp = pathKey(item.path)
         const existing = data.get(item.nodeId)
         data.set(item.nodeId, {
           ...existing,
-          [fp]: loadingEntry(batch.descriptor, existing?.[fp], item.input),
+          [fp]: loadingEntry(item.descriptor, existing?.[fp], item.input),
         })
       }
     }

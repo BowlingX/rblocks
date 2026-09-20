@@ -17,7 +17,11 @@ import type { OpProblem } from './static-checks.js'
 import { resolvedBagProblems } from './bag-checks.js'
 import { problems } from './check-context.js'
 import { isTouchedIssue, mergedProps } from './merged-props.js'
-import { droppedKeyPaths, patchProblems } from './undeclared-keys.js'
+import {
+  droppedKeyPaths,
+  patchProblems,
+  withUnionNote,
+} from './undeclared-keys.js'
 
 const PATH_HINT = '; array items are addressed by index, as in `items.0.title`'
 
@@ -125,12 +129,11 @@ function creationKeyProblem(
   props: Record<string, unknown>,
   type: string,
 ) {
-  return path.includes('.') && path in props
-    ? notAPath(path)
-    : notAPropOf(path, type)
+  if (!(path in props)) return withUnionNote(notAPropOf(path, type))
+  return path.includes('.') ? notAPath(path) : notAPropOf(path, type)
 }
 
-/** Only for a failed parse, where the drop walk has no output to compare. */
+/** For a failed parse, where the drop walk has no output to compare. */
 function undeclaredPropProblems(
   props: Record<string, unknown>,
   schema: SchemaRegistry[string],
@@ -161,19 +164,16 @@ export function createPropsProblems(
   const messages = [...bag.messages]
   const schema = ctx.schemaRegistry[op.type]
   if (schema) {
-    messages.push(...undeclaredPropProblems(props, schema, op.type))
     const parsed = validateNodeProps(schema, op.type, props)
     if (parsed.success) {
-      // skip already reported path's
-      const reported = new Set(
-        Object.keys(props).filter((key) => !(key in parsed.shape)),
-      )
       for (const dropped of droppedKeyPaths(props, parsed.parsedProps)) {
-        if (reported.has(dropped)) continue
-        messages.push(notAPropOf(dropped, op.type))
+        messages.push(creationKeyProblem(dropped, props, op.type))
       }
     } else {
-      messages.push(parsed.message)
+      messages.push(
+        ...undeclaredPropProblems(props, schema, op.type),
+        parsed.message,
+      )
     }
   }
   return problems(index, op.op, ...messages)

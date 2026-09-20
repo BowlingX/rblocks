@@ -23,6 +23,8 @@ export function defineResolverInput<TData>() {
 
 export interface AdapterContext {
   signal: AbortSignal
+  /** Set for an explicit refresh; a resolver that caches should bypass it. */
+  refresh?: boolean
   concurrency?: number
   ctx?: unknown
 }

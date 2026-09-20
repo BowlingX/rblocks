@@ -199,7 +199,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     refreshNode(nodeId: string) {
       if (disposed) return
       const batches = collector.collectItems([nodeId], true)
-      processUpdates(pipeline.resolveItems(batches))
+      processUpdates(pipeline.resolveItems(batches, true))
     },
 
     /**
@@ -208,17 +208,13 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
      */
     refreshResolver(resolver: string, matches?: (input: unknown) => boolean) {
       if (disposed) return
-      const batch = collector
-        .collectItems(allNodeIds(), true, resolver)
-        .get(resolver)
-      if (!batch) return
+      const collected =
+        collector.collectItems(allNodeIds(), true, resolver).get(resolver) ?? []
       const items = matches
-        ? batch.items.filter((item) => matches(item.input))
-        : batch.items
+        ? collected.filter((item) => matches(item.input))
+        : collected
       if (items.length === 0) return
-      processUpdates(
-        pipeline.resolveItems(new Map([[resolver, { ...batch, items }]])),
-      )
+      processUpdates(pipeline.resolveItems(new Map([[resolver, items]])))
     },
 
     async refreshField(
@@ -237,9 +233,9 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       if (input == null) return undefined
 
       const batches = new Map([
-        [descriptor.resolver, { descriptor, items: [{ nodeId, path, input }] }],
+        [descriptor.resolver, [{ descriptor, nodeId, path, input }]],
       ])
-      await processUpdates(pipeline.resolveItems(batches))
+      await processUpdates(pipeline.resolveItems(batches, true))
       return data.get(nodeId)?.[fieldPath]?.data
     },
 

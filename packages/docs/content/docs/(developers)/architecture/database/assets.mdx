@@ -107,9 +107,10 @@ Delivery lookups live in `app_private`; the storage key never leaves the server:
 | Function                  | Backs                                                              | Access                                                   |
 | ------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
 | `asset_delivery`          | Signed static-render batch query (imgproxy URLs built server-side) | No permission check; gated on ready images by the caller |
-| `asset_previews`          | Asset picker and editor enrichment                                 | Authenticated sessions                                   |
 | `get_asset_render_info`   | Image proxy endpoint                                               | Requires `asset_read`                                    |
 | `get_asset_download_info` | Public download endpoint                                           | Intentionally public                                     |
+
+The asset picker and editor enrichment read through the `assetPreviews` query instead. It selects from `asset` directly, so the `asset_read` row policy applies and a session without it gets an empty list.
 
 ## Permissions
 

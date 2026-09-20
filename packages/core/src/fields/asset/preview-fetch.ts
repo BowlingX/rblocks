@@ -48,21 +48,35 @@ export function createCachedAssetEnrichment(
   }
 }
 
+/**
+ * Asks the network only for assets the session does not hold yet, so editing a
+ * placed image (crop, flip, resize) re-resolves without a request. An explicit
+ * refresh asks for all of them.
+ */
 export function createAssetPreviewsFetch(
   client: ApolloClient,
 ): FetchAssetPreviews {
-  return async (ids, signal) => {
+  const readCached = createCachedAssetEnrichment(client)
+
+  return async (ids, signal, refresh) => {
+    const rows = new Map<string, AssetPreviewEnrichment>()
+    for (const id of refresh ? [] : ids) {
+      const cached = readCached(id)
+      if (cached) rows.set(id, cached)
+    }
+    const missing = ids.filter((id) => !rows.has(id))
+    if (missing.length === 0) return rows
+
     const { data } = await client.query({
       query: AssetFieldPreviewsDoc,
-      variables: { ids },
+      variables: { ids: missing },
       fetchPolicy: 'network-only',
       context: { fetchOptions: { signal } },
     })
-    return new Map(
-      (data?.assetPreviews ?? []).map((row) => {
-        const asset = unmask(AssetFieldEnrichmentDoc, row)
-        return [asset.rowId, toEnrichment(asset)]
-      }),
-    )
+    for (const row of data?.assetPreviews ?? []) {
+      const asset = unmask(AssetFieldEnrichmentDoc, row)
+      rows.set(asset.rowId, toEnrichment(asset))
+    }
+    return rows
   }
 }

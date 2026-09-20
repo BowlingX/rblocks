@@ -113,7 +113,7 @@ export const resolveDeliveryTypeDefs = gql`
     Resolves a batch of asset ids to the assets themselves, for the picker
     and for editor enrichment. Unknown and soft-deleted ids are skipped, so
     the result may be shorter than \`ids\` and is not ordered by it; callers
-    map back by \`rowId\`.
+    map back by \`rowId\`. Empty without the \`asset_read\` permission.
     """
     assetPreviews(ids: [UUID!]!): [Asset!]!
   }

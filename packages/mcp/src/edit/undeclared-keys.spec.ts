@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
-import { droppedKeyPaths } from './undeclared-keys.js'
+import { droppedKeyPaths, patchProblems } from './undeclared-keys.js'
 
 describe('droppedKeyPaths', () => {
   it('reports a key the parse removed, at its full path', () => {
@@ -37,5 +38,23 @@ describe('droppedKeyPaths', () => {
     expect(
       droppedKeyPaths({ when: { y: 2026 } }, { when: new Date() }),
     ).toEqual([])
+  })
+})
+
+describe('patchProblems', () => {
+  it('names the union cause when an earlier option drops a declared key', () => {
+    const block = z.union([
+      z.object({ caption: z.string().optional() }),
+      z.object({ image: z.string() }),
+    ])
+
+    const [message] = patchProblems(
+      { block: { image: 'x' } },
+      () => block,
+      (path) => `"${path}" is undeclared.`,
+    )
+
+    expect(message).toContain('"block.image" is undeclared.')
+    expect(message).toContain('an earlier option matched this value first')
   })
 })

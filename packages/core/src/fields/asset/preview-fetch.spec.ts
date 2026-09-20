@@ -37,6 +37,7 @@ describe('createAssetPreviewsFetch', () => {
     }))
     const fetchPreviews = createAssetPreviewsFetch({
       query,
+      cache: createCmsCache(),
     } as unknown as ApolloClient)
 
     const rows = await fetchPreviews(['a', 'b'])
@@ -126,5 +127,26 @@ describe('createCachedAssetEnrichment', () => {
 
   it('reports nothing for an asset the session has not seen', () => {
     expect(read('unseen')).toBeUndefined()
+  })
+
+  it('fetches only the assets the session does not hold', async () => {
+    const query = vi.fn(async () => ({ data: { assetPreviews: [] } }))
+    const fetchPreviews = createAssetPreviewsFetch({
+      query,
+      cache: cacheWithAsset(),
+    } as unknown as ApolloClient)
+
+    expect((await fetchPreviews(['a'])).get('a')?.altText).toBe('A cat')
+    expect(query).not.toHaveBeenCalled()
+
+    await fetchPreviews(['a', 'unseen'])
+    expect(query).toHaveBeenCalledWith(
+      expect.objectContaining({ variables: { ids: ['unseen'] } }),
+    )
+
+    await fetchPreviews(['a'], undefined, true)
+    expect(query).toHaveBeenLastCalledWith(
+      expect.objectContaining({ variables: { ids: ['a'] } }),
+    )
   })
 })

@@ -483,6 +483,7 @@ export const SymbolDocumentQuery = graphql(`
 export const AssetPreviewsQuery = graphql(`
   query McpAssetPreviews($ids: [UUID!]!) {
     assetPreviews(ids: $ids) {
+      __typename
       rowId
       category
       state

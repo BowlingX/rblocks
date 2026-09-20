@@ -1,8 +1,6 @@
 import { isPlainObject } from 'es-toolkit'
 import { z } from 'zod'
 
-// The trail is joined only where a key is missing, which is nowhere on the
-// common path.
 function walk(
   written: unknown,
   parsed: unknown,
@@ -39,6 +37,14 @@ export function droppedKeyPaths(
   return out
 }
 
+const UNION_NOTE =
+  'If a union option declares it, an earlier option matched this value first and dropped the key.'
+
+/** A plain union keeps only the keys of its first matching option, so a nested drop may be a declared key. */
+export function withUnionNote(message: string) {
+  return `${message} ${UNION_NOTE}`
+}
+
 /**
  * Key by key, so naming one never demands the schema's other required ones.
  * `lookup` is what differs between schema kinds: a flat shape for document meta
@@ -63,7 +69,7 @@ export function patchProblems(
       continue
     }
     for (const dropped of droppedKeyPaths(value, result.data, key)) {
-      messages.push(undeclared(dropped))
+      messages.push(withUnionNote(undeclared(dropped)))
     }
   }
 
