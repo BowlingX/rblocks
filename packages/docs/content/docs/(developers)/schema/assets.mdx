@@ -4,8 +4,7 @@ description: Extend the asset library with a project-wide metadata schema.
 ---
 
 Assets (images, videos, files) live in a shared library. Besides built-in fields like alt text,
-a project can attach its own metadata to every asset: a copyright notice, a license, a photographer
-credit. This is the **asset metadata schema**: one object schema per project.
+a project can define its own metadata schema.
 
 `createAssetField` binds that schema into a typed `asset()` field builder for your components and
 documents:
@@ -20,10 +19,6 @@ export const assetMetadataSchema = field.object({
 
 export const asset = createAssetField(assetMetadataSchema)
 ```
-
-Pass the same schema to the admin app (`<Main assetMetadataSchema={assetMetadataSchema} />`) so the
-asset edit form shows your fields, and use the bound `asset()` builder wherever components or
-documents select assets.
 
 ## Typed metadata in components
 
@@ -61,7 +56,8 @@ export const figureSchema = defineComponent({
 })
 ```
 
-Metadata fields arrive as optional at read time, since stored metadata may predate the schema.
+Metadata fields arrive as optional at read time, since they are loaded asynchronous, and we cannot guarantee that
+an asset might have been removed.
 
 Selecting assets in components (accepted kinds, image delivery and responsive widths, multiple
 selection) is covered by the [asset field](/schema/fields/asset).

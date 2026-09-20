@@ -1,6 +1,6 @@
 ---
 title: MCP Connectors
-description: Connect AI clients to rblocks and enable tools in the editor.
+description: Connect AI clients to rblocks.
 ---
 
 Connect Claude, ChatGPT or another [MCP](https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro)
@@ -18,7 +18,10 @@ with how your components will look.
 
 ## Permissions and tools
 
-Every connection includes read access; write tools need the matching scope, and users cannot grant more than they have. `offline_access` keeps a connection active for up to 30 days without a new login.
+rblocks implements the latest protocol version `2026-07-29` of the MCP server spec. `rblocks` permissions are mapped to OAuth scopes
+and based on your user's role, you may have access to different tools (see the table below.)
+
+See [here](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/authorization) for more information on how authorization works.
 
 | Scope                         | Tools                                                                                                                                       |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,16 +33,12 @@ Every connection includes read access; write tools need the matching scope, and 
 
 ¹ When the workspace defines an [asset metadata schema](/schema/assets).
 
-A connector registers itself, so it never learns who is behind the connection: the identity scopes `openid`, `profile` and `email` are refused at registration. An application that should sign people in needs an [app client](/self-hosting/auth#sign-in-with-rblocks) created by an admin.
-
-Changes follow the editor's [publish flow](/architecture/publish-flow); MCP tools currently do not support any publishing.
-
-`upload_asset` either fetches a `sourceUrl` on the server (up to 100 MB, restrict hosts with `mcp.uploadAllowedHosts`)
-or, given `contentType` and `sizeBytes`, returns a presigned PUT URL to finish with `finish_asset_upload`.
+Changes follow the editor's [publish flow](/architecture/publish-flow).
+MCP tools currently do not support any publishing.
 
 ## In the browser (WebMCP)
 
-[WebMCP](https://developer.chrome.com/docs/ai/webmcp) lets browser agents work with the open editor, including its selection and live document.
+[WebMCP](https://developer.chrome.com/docs/ai/webmcp) lets browser agents work with the open editor (Try it in the [Demo](/demo)), including its selection and live document.
 
 | Tool                                    | Purpose                                                          |
 | --------------------------------------- | ---------------------------------------------------------------- |
@@ -48,8 +47,21 @@ or, given `contentType` and `sizeBytes`, returns a presigned PUT URL to finish w
 | `list_components`, `describe_component` | Discover available components and their schemas.                 |
 | `edit_open_document`                    | Apply edits as one undo step. Requires `content:write`.          |
 
-Tools run as the signed-in user and need a browser with WebMCP support; in Chrome enable `chrome://flags/#enable-webmcp-testing`. Try it in the [Demo](/demo).
+Tools run as the signed-in user and need a browser with WebMCP support.
+
+<Callout type="info">
+  In Chrome enable `chrome://flags/#enable-webmcp-testing`. Besides that, it is
+  supported within ChatGTP natively.
+</Callout>
 
 ## Rendered previews (MCP Apps)
 
 `render_document` and `preview_component` show pages, nodes or components inline in clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps), using your components, styles and resolvers.
+
+<Callout type="info">
+  We use **nested iframes** to render components, this is currently only
+  supported by ChatGTP as not all CSP's are properly configurable according to
+  the spec within Claude (and potential other clients). See also
+  [here](https://github.com/anthropics/claude-ai-mcp/issues/40) for a related
+  Claude issue.
+</Callout>

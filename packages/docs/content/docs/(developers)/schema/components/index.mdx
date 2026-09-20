@@ -7,7 +7,7 @@ import { Callout } from 'fumadocs-ui/components/callout'
 
 Every block starts with `defineComponent`: a unique `type`, `props` built from
 [`field.*()` helpers](/schema), and optional `slots` that let other components nest inside. The
-field metadata drives the generated inspector form; the schema itself validates the content.
+field metadata drives the form (e.g. labels, descriptions); the schema itself validates the content.
 
 ## defineComponent
 
@@ -167,16 +167,11 @@ export function Slider({ slots }: SliderProps) {
 }
 ```
 
-Slot values are typed as `SlotContent`, so the slot name is checked against the
-received `slots` record and unknown names fail to compile. Slot names starting
-with `$` are reserved. The renderer fills the slots; a component never
-constructs slot content itself.
-
 The count is the number of **direct child nodes** of the slot: a placed symbol
-counts as one child even when it renders multiple elements. In the editor the
-count updates live on add and remove; on published pages it is a constant. The
+counts as one child. In the editor the count updates live on add and remove; on published pages it is a constant. The
 hook is client-only, so components calling it must be marked `'use client'`.
 
-Fields themselves are documented in the [field reference](/schema/fields/string), each with its options
-and an interactive preview. The optional `editor` key (toolbar actions, spacing knobs, and
-canvas-only prop overrides) is covered in [Canvas Actions](/schema/canvas-actions).
+### Component API
+
+Components can be additional controlled via canvas actions and expose certain APIs
+through the [Canvas Actions API](/schema/components/canvas-actions).
