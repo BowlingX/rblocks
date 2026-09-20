@@ -45,15 +45,20 @@ export async function fetchAssets(gql: GraphQLClient, ids: string[]) {
   if (wanted.length === 0) return new Map()
   const data = await gql(AssetPreviewsQuery, { ids: wanted })
   const byId = new Map<string, ResolvedAsset>()
-  for (const preview of data.assetPreviews) {
+  for (const asset of data.assetPreviews) {
     // Unknown and soft-deleted ids are absent from the result, so a missing entry means "no such asset".
-    if (preview.state !== 'ready') continue
-    byId.set(preview.id, {
-      id: preview.id,
-      kind: preview.kind,
-      width: preview.width ?? null,
-      height: preview.height ?? null,
-      thumbhash: preview.thumbhash ?? null,
+    if (asset.state !== 'ready') continue
+    const sized =
+      asset.__typename === 'ImageAsset' || asset.__typename === 'VideoAsset'
+        ? asset
+        : null
+    byId.set(asset.rowId, {
+      id: asset.rowId,
+      kind: asset.category,
+      width: sized?.width ?? null,
+      height: sized?.height ?? null,
+      thumbhash:
+        asset.__typename === 'ImageAsset' ? (asset.thumbhash ?? null) : null,
     })
   }
   return byId

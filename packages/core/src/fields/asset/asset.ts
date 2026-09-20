@@ -201,8 +201,7 @@ export interface AssetFieldBuilder<TCustomMetadata> {
 
 /**
  * Binds `asset()` to the workspace's asset-metadata schema so every field's
- * `map` receives a typed `customMetadata` (all fields optional — stored
- * metadata may predate the schema). Pass the same schema to
+ * `map` receives a typed `customMetadata`. Pass the same schema to
  * `<Main assetMetadataSchema={…}>` so the asset edit form matches.
  */
 export function createAssetField<TSchema extends z.ZodObject<z.ZodRawShape>>(

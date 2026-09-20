@@ -116,6 +116,14 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
   const scheduler = createFetchScheduler(flushNodes)
 
+  function allNodeIds() {
+    const ids: string[] = []
+    for (const d of allDocsOf(doc)) {
+      for (const id of d.getAllNodeIds()) ids.push(id)
+    }
+    return ids
+  }
+
   function onNodeValueEvent(nodeId: string) {
     const ext = index.getNodeExternalFields(nodeId)
     if (!ext) return
@@ -181,17 +189,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
     fetchAll(nodeIds?: Iterable<string>) {
       if (disposed) return
-      let ids: Iterable<string>
-      if (nodeIds) {
-        ids = nodeIds
-      } else {
-        const allIds: string[] = []
-        for (const d of allDocsOf(doc)) {
-          for (const id of d.getAllNodeIds()) allIds.push(id)
-        }
-        ids = allIds
-      }
-      const batches = collector.collectItems(ids, false)
+      const batches = collector.collectItems(nodeIds ?? allNodeIds(), false)
       if (batches.size > 0) {
         collector.markBatchesLoading(batches)
         processUpdates(pipeline.resolveItems(batches))
@@ -202,6 +200,25 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       if (disposed) return
       const batches = collector.collectItems([nodeId], true)
       processUpdates(pipeline.resolveItems(batches))
+    },
+
+    /**
+     * Re-resolves one resolver's fields for a record that changed while the
+     * stored input did not, narrowed by `matches` to the placements using it.
+     */
+    refreshResolver(resolver: string, matches?: (input: unknown) => boolean) {
+      if (disposed) return
+      const batch = collector
+        .collectItems(allNodeIds(), true, resolver)
+        .get(resolver)
+      if (!batch) return
+      const items = matches
+        ? batch.items.filter((item) => matches(item.input))
+        : batch.items
+      if (items.length === 0) return
+      processUpdates(
+        pipeline.resolveItems(new Map([[resolver, { ...batch, items }]])),
+      )
     },
 
     async refreshField(

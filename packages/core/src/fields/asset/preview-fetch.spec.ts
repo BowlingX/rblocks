@@ -2,7 +2,13 @@ import type { ApolloClient } from '@apollo/client'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { createAssetPreviewsFetch } from './preview-fetch.js'
+import { assetCacheId, createCmsCache } from '#cms/apollo'
+import { AssetGalleryAssetFragment } from '#cms/assets/gallery/operations.js'
+
+import {
+  createAssetPreviewsFetch,
+  createCachedAssetEnrichment,
+} from './preview-fetch.js'
 
 describe('createAssetPreviewsFetch', () => {
   it('queries previews network-only and maps rows into enrichment by id', async () => {
@@ -10,16 +16,22 @@ describe('createAssetPreviewsFetch', () => {
       data: {
         assetPreviews: [
           {
-            id: 'a',
-            kind: 'image',
-            mimeType: 'image/png',
+            __typename: 'ImageAsset',
+            rowId: 'a',
+            contentType: 'image/png',
             width: 10,
             height: 5,
             thumbhash: 'h',
             altText: 'alt',
             customMetadata: { copyright: 'ACME' },
           },
-          { id: 'b', kind: 'video' },
+          {
+            __typename: 'FileAsset',
+            rowId: 'b',
+            contentType: 'application/pdf',
+            altText: null,
+            customMetadata: null,
+          },
         ],
       },
     }))
@@ -44,12 +56,75 @@ describe('createAssetPreviewsFetch', () => {
       customMetadata: { copyright: 'ACME' },
     })
     expect(rows.get('b')).toEqual({
-      mimeType: null,
+      mimeType: 'application/pdf',
       width: null,
       height: null,
       thumbhash: null,
       altText: null,
       customMetadata: null,
     })
+  })
+})
+
+describe('createCachedAssetEnrichment', () => {
+  // Stored under the id the cache derives, so a key-policy change fails here.
+  function cacheWithAsset() {
+    const cache = createCmsCache()
+    const data = {
+      __typename: 'ImageAsset' as const,
+      rowId: 'a',
+      state: 'ready' as const,
+      classificationStatus: 'completed' as const,
+      category: 'image' as const,
+      contentType: 'image/png',
+      originalFilename: 'cat.png',
+      sizeBytes: '1',
+      altText: 'A cat',
+      tags: [],
+      customMetadata: { copyright: '© me' },
+      exif: null,
+      createdAt: 'now',
+      updatedAt: 'now',
+      thumbnailUrl: null,
+      previewUrl: null,
+      downloadUrl: null,
+      width: 800,
+      height: 600,
+      thumbhash: 'h',
+    }
+    cache.writeFragment({
+      id: cache.identify(data),
+      fragment: AssetGalleryAssetFragment,
+      fragmentName: 'AssetGalleryAsset',
+      data,
+    })
+    return cache
+  }
+
+  // A marker carries an id and a kind, never a GraphQL typename.
+  it('identifies every asset subtype by row id alone', () => {
+    const cache = createCmsCache()
+    for (const __typename of ['ImageAsset', 'VideoAsset', 'FileAsset']) {
+      expect(cache.identify({ __typename, rowId: 'a' })).toBe(assetCacheId('a'))
+    }
+  })
+
+  const read = createCachedAssetEnrichment({
+    cache: cacheWithAsset(),
+  } as unknown as ApolloClient)
+
+  it('reads the concrete asset entity the gallery wrote', () => {
+    expect(read('a')).toEqual({
+      mimeType: 'image/png',
+      width: 800,
+      height: 600,
+      thumbhash: 'h',
+      altText: 'A cat',
+      customMetadata: { copyright: '© me' },
+    })
+  })
+
+  it('reports nothing for an asset the session has not seen', () => {
+    expect(read('unseen')).toBeUndefined()
   })
 })

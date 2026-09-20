@@ -1,8 +1,18 @@
 import { File, Film, Image } from 'lucide-react'
 
-import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
+import type {
+  AssetGalleryAssetFragment,
+  FileAsset,
+  ImageAsset,
+  VideoAsset,
+} from '#gql/graphql.js'
 
-export function assetSize(asset: AssetGalleryAssetFragment) {
+type SizedAsset =
+  | Pick<ImageAsset, '__typename' | 'width' | 'height' | 'thumbhash'>
+  | Pick<VideoAsset, '__typename' | 'width' | 'height'>
+  | Pick<FileAsset, '__typename'>
+
+export function assetSize(asset: SizedAsset) {
   if (asset.__typename !== 'ImageAsset' && asset.__typename !== 'VideoAsset') {
     return null
   }
@@ -10,7 +20,7 @@ export function assetSize(asset: AssetGalleryAssetFragment) {
   return width && height && width > 0 && height > 0 ? { width, height } : null
 }
 
-export function assetThumbhash(asset: AssetGalleryAssetFragment) {
+export function assetThumbhash(asset: SizedAsset) {
   return asset.__typename === 'ImageAsset' ? (asset.thumbhash ?? null) : null
 }
 

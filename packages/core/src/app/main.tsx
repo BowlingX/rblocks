@@ -38,7 +38,10 @@ import {
   createEditorAssetPreview,
   createEditorAssetResolver,
 } from '#fields'
-import { createAssetPreviewsFetch } from '#fields/asset/preview-fetch.js'
+import {
+  createAssetPreviewsFetch,
+  createCachedAssetEnrichment,
+} from '#fields/asset/preview-fetch.js'
 import { CollaborationUrlProvider } from '#sync/collaboration-url.jsx'
 import { ThemeProvider } from '#ui/theme'
 import { Toast, Toaster } from '#ui/toast'
@@ -127,9 +130,10 @@ const Shell = ({
     () => ({
       [ASSET_RESOLVER_NAME]: createEditorAssetPreview({
         proxyBase: assetProxyBasePath,
+        readEnrichment: createCachedAssetEnrichment(apolloClient),
       }),
     }),
-    [assetProxyBasePath],
+    [assetProxyBasePath, apolloClient],
   )
   const workspaceConfig = useMemo<WorkspaceConfigValue>(
     () => ({

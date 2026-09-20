@@ -17,9 +17,20 @@ import {
 const ASSET_ID = '00000000-0000-4000-8000-000000000001'
 const OTHER_ID = '00000000-0000-4000-8000-000000000002'
 
-function previews(...nodes: Record<string, unknown>[]) {
+const TYPENAME: Record<string, string> = {
+  image: 'ImageAsset',
+  video: 'VideoAsset',
+}
+
+/** `assetPreviews` returns the asset, so a row is typed by its subtype. */
+function previews(...nodes: { id: string; kind: string; state: string }[]) {
   return answer(AssetPreviewsQuery, {
-    assetPreviews: nodes as never,
+    assetPreviews: nodes.map((node) => ({
+      __typename: TYPENAME[node.kind] ?? 'FileAsset',
+      rowId: node.id,
+      category: node.kind,
+      state: node.state,
+    })) as never,
   })
 }
 

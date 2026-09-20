@@ -1,3 +1,4 @@
+import 'zod/compile'
 import { emit, reportError } from '@rblocks/cli-kit'
 
 import { dispatch } from '#cli/lib/dispatch.js'

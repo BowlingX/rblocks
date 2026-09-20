@@ -1,6 +1,11 @@
+import type { z } from 'zod'
+
 import type { AssetKind } from '#cms/assets/delivery-config.js'
 import type { AssetImageOptions } from '#cms/assets/image-options.js'
 import type { NormPoint } from '#ui/image-editor/image-transform.js'
+
+/** A workspace's custom asset-metadata schema, as passed to `createAssetField`. */
+export type AssetMetadataSchema = z.ZodObject<z.ZodRawShape>
 
 /**
  * The stored asset reference. `$asset` marks it for schema-less detection
@@ -37,8 +42,10 @@ export interface AssetDeliverySource {
 
 /**
  * Raw asset fields handed to the `map` function. `customMetadata` is typed by
- * the workspace's asset-metadata schema via `createAssetField`; every field
- * stays optional because stored metadata may predate the schema.
+ * the workspace's asset-metadata schema via `createAssetField`, with every
+ * field optional: an asset uploaded and never edited stores `{}`, and nothing
+ * fills a `.default()` at read time. It is `null` while the asset record is
+ * still loading in the editor and when the asset is gone.
  */
 export interface AssetMapSource<TCustomMetadata = Record<string, unknown>> {
   altText: string | null

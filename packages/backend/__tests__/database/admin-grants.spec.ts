@@ -24,7 +24,6 @@ const API_REACHABLE = [
   'assert_permission',
   'assert_publisher',
   'asset_delivery',
-  'asset_previews',
   'audit_admin',
   'audit_event_action',
   'audit_event_detail_of',

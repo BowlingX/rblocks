@@ -1,6 +1,6 @@
 import type { PgClient } from 'postgraphile/@dataplan/pg'
 
-import type { AssetCategory, AssetErrorReason, AssetState } from '#gql-types.js'
+import type { AssetCategory, AssetErrorReason } from '#gql-types.js'
 
 export interface AssetRow {
   id: string
@@ -15,19 +15,6 @@ export interface AssetDeliveryRow {
   state: string
   content_type: string
   storage_key: string
-  width: number | null
-  height: number | null
-  thumbhash: string | null
-  alt_text: string | null
-  custom_metadata: unknown
-}
-
-export interface AssetPreviewRow {
-  id: string
-  name: string | null
-  category: AssetCategory
-  state: AssetState
-  content_type: string | null
   width: number | null
   height: number | null
   thumbhash: string | null
@@ -52,16 +39,6 @@ export function assetDeliveryRows(client: PgClient, ids: readonly string[]) {
     `select id, category, state, content_type, storage_key,
             width, height, thumbhash, alt_text, custom_metadata
      from app_private.asset_delivery($1::uuid[])`,
-  )
-}
-
-export function assetPreviewRows(client: PgClient, ids: readonly string[]) {
-  return rowsForIds<AssetPreviewRow>(
-    client,
-    ids,
-    `select id, name, category, state, content_type, width, height,
-            thumbhash, alt_text, custom_metadata
-     from app_private.asset_previews($1::uuid[])`,
   )
 }
 

@@ -1,5 +1,9 @@
 'use client'
 
+// The browser half of the pair in `instrumentation`: the editor builds its
+// registry client side, and an app imports this before its own schemas. Must
+// stay the first import; a schema built before it is never compiled.
+import 'zod/compile'
 import { Suspense, lazy } from 'react'
 
 import type { SchemaRegistry } from '@rblocks/core/cms'

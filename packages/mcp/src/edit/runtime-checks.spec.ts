@@ -44,6 +44,14 @@ const registry = {
     slots: { children: {} },
     externalFields: [],
   },
+  card: {
+    type: 'card',
+    props: z.object({
+      seo: z.object({ title: z.string().optional() }).optional(),
+      bag: z.record(z.string(), z.unknown()).optional(),
+    }),
+    externalFields: [],
+  },
   list: {
     type: 'list',
     props: z.object({
@@ -67,6 +75,7 @@ function descriptor(type: string, extra: Partial<ComponentDescriptor> = {}) {
 
 const components: ComponentDescriptor[] = [
   descriptor('hero'),
+  descriptor('card'),
   descriptor('slider', {
     slots: [{ name: 'slides', allowedTypes: ['hero'] }],
   }),
@@ -96,6 +105,7 @@ const documentTypeRegistry: DocumentTypeRegistry = {
       ogImageUrl: asset(),
       related: link(),
       summary: field.richtext({ assets: {} }),
+      seo: z.object({ title: z.string().optional() }).optional(),
     }),
     externalFields: [],
   },
@@ -282,6 +292,17 @@ describe('runtimeOpProblems', () => {
       props: { titel: 'typo' },
     })
     expect(problems[0]?.message).toContain('is not a prop of "hero"')
+  })
+
+  it('reports a dot path among creation props exactly once', () => {
+    const doc = makeDoc()
+    const problems = check(doc, {
+      op: 'add_component',
+      parent: 'root',
+      type: 'hero',
+      props: { 'title.text': 'nested' },
+    })
+    expect(problems).toHaveLength(1)
   })
 
   it('refuses a dot path among creation props', () => {
@@ -741,5 +762,57 @@ describe('runtimeOpProblems', () => {
         'plain `image` nodes',
       )
     })
+  })
+})
+
+describe('undeclared keys nested inside a declared value', () => {
+  it('refuses one in a set_props patch, naming the nested path', () => {
+    const doc = makeDoc()
+    const node = doc.addNode('root', 'card', {})
+    const problems = check(doc, {
+      op: 'set_props',
+      node,
+      patch: { seo: { title: 'ok', tilte: 'typo' } },
+    })
+    expect(problems[0]?.message).toContain(
+      '"seo.tilte" is not a prop of "card"',
+    )
+  })
+
+  it('refuses one among creation props', () => {
+    const doc = makeDoc()
+    const problems = check(doc, {
+      op: 'add_component',
+      parent: 'root',
+      type: 'card',
+      props: { seo: { tilte: 'typo' } },
+    })
+    expect(problems[0]?.message).toContain(
+      '"seo.tilte" is not a prop of "card"',
+    )
+  })
+
+  it('refuses one in a set_document_meta patch', () => {
+    const doc = makeDoc('page')
+    const problems = check(doc, {
+      op: 'set_document_meta',
+      patch: { seo: { tilte: 'typo' } },
+    })
+    expect(problems[0]?.message).toContain(
+      '"seo.tilte" is not a metadata field',
+    )
+  })
+
+  // A schema that accepts arbitrary keys keeps them, so there is nothing to report.
+  it('allows any key under a field typed as a record', () => {
+    const doc = makeDoc()
+    const node = doc.addNode('root', 'card', {})
+    expect(
+      check(doc, {
+        op: 'set_props',
+        node,
+        patch: { bag: { anything: 1, nested: { deep: true } } },
+      }),
+    ).toEqual([])
   })
 })

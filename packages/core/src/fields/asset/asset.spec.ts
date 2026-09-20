@@ -275,6 +275,21 @@ describe('asset() field', () => {
     assertType<{ copyright: string | null } | undefined>(props.hero?.data?.meta)
   })
 
+  // Nothing fills a default at read time, so a field the schema marks required
+  // still reads as possibly absent.
+  it('types a defaulted metadata field as optional', () => {
+    const typedAsset = createAssetField(
+      z.object({ license: z.string().default('CC') }),
+    )
+
+    typedAsset({
+      map: ({ customMetadata }) => {
+        assertType<string | undefined>(customMetadata?.license)
+        return {}
+      },
+    })
+  })
+
   it('exposes ExternalField<AssetDelivery> via PropsOf', () => {
     const component = defineComponent({
       type: 'media',

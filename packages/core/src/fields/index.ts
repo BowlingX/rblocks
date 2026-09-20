@@ -27,6 +27,7 @@ export {
   type ZodMultiAssetField,
   type ZodSingleAssetField,
 } from './asset/asset.js'
+export type { AssetMetadataSchema } from './asset/types.js'
 export {
   ASSET_SLOT_KEYS,
   AUTHORED_ASSET_KEYS,

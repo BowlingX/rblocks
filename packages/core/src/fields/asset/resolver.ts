@@ -42,6 +42,28 @@ export type FetchAssetPreviews = (
   signal?: AbortSignal,
 ) => Promise<Map<string, AssetPreviewEnrichment>>
 
+/** Synchronous lookup of already-known enrichment, for the preview row. */
+export type ReadAssetEnrichment = (
+  id: string,
+) => AssetPreviewEnrichment | undefined
+
+/** The marker's snapshot stands in wherever enrichment has no better answer. */
+function withEnrichment(
+  row: AssetDeliveryRaw,
+  enrichment: AssetPreviewEnrichment | undefined,
+): AssetDeliveryRaw {
+  if (!enrichment) return row
+  return {
+    ...row,
+    mimeType: enrichment.mimeType,
+    altText: enrichment.altText,
+    customMetadata: enrichment.customMetadata,
+    width: enrichment.width ?? row.width,
+    height: enrichment.height ?? row.height,
+    thumbhash: enrichment.thumbhash ?? row.thumbhash,
+  }
+}
+
 function missingRaw(marker: AssetFieldValue): AssetDeliveryRaw {
   return {
     id: marker.id,
@@ -166,18 +188,27 @@ function editorRow(
 /**
  * Store preview for the editor: synchronous delivery rows from the marker via
  * the auth-gated proxy route, so images render while the resolver's
- * enrichment fetch is in flight.
+ * enrichment fetch is in flight. `readEnrichment` fills the metadata half from
+ * what is already known.
  */
 export function createEditorAssetPreview(options?: {
   proxyBase?: string
+  readEnrichment?: ReadAssetEnrichment
 }): ExternalPreview {
-  const base = options?.proxyBase
+  const { proxyBase, readEnrichment } = options ?? {}
   return (value, config) => {
     const typed = value as AssetResolverInput['value']
     return shapeLike(
       typed,
       toAssetMarkers(typed).map((marker) =>
-        editorRow(marker, config as AssetDeliveryConfig | undefined, base),
+        withEnrichment(
+          editorRow(
+            marker,
+            config as AssetDeliveryConfig | undefined,
+            proxyBase,
+          ),
+          readEnrichment?.(marker.id),
+        ),
       ),
     )
   }
@@ -213,19 +244,11 @@ export function createEditorAssetResolver(options?: {
       }
     }
 
-    return mapInputs(typed, (marker, config) => {
-      const row = editorRow(marker, config, proxyBase)
-      const preview = enrichment.get(marker.id)
-      if (!preview) return row
-      return {
-        ...row,
-        mimeType: preview.mimeType,
-        altText: preview.altText,
-        customMetadata: preview.customMetadata,
-        width: preview.width ?? row.width,
-        height: preview.height ?? row.height,
-        thumbhash: preview.thumbhash ?? row.thumbhash,
-      }
-    })
+    return mapInputs(typed, (marker, config) =>
+      withEnrichment(
+        editorRow(marker, config, proxyBase),
+        enrichment.get(marker.id),
+      ),
+    )
   }
 }

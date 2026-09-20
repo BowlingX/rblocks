@@ -1,16 +1,27 @@
 import { graphql } from '#gql'
 
-export const AssetFieldPreviewsQuery = graphql(`
-  query AssetFieldPreviews($ids: [UUID!]!) {
-    assetPreviews(ids: $ids) {
-      id
-      kind
-      mimeType
+export const AssetFieldEnrichmentFragment = graphql(`
+  fragment AssetFieldEnrichment on Asset {
+    rowId
+    contentType
+    altText
+    customMetadata
+    ... on ImageAsset {
       width
       height
       thumbhash
-      altText
-      customMetadata
+    }
+    ... on VideoAsset {
+      width
+      height
+    }
+  }
+`)
+
+export const AssetFieldPreviewsQuery = graphql(`
+  query AssetFieldPreviews($ids: [UUID!]!) {
+    assetPreviews(ids: $ids) {
+      ...AssetFieldEnrichment
     }
   }
 `)

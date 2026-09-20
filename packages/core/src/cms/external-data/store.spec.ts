@@ -549,6 +549,66 @@ describe('ExternalDataStore', () => {
       expect(imageResolver).toHaveBeenCalledTimes(2)
       expect(linkResolver).toHaveBeenCalledOnce()
     })
+
+    // A record can change while every stored input stays the same.
+    describe('refreshResolver', () => {
+      function twoCards() {
+        const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
+          inputs.map((i) => ({
+            url: `https://img/${(i as { id: string }).id}`,
+          })),
+        )
+        const linkResolver = vi.fn<ExternalResolver>(async (inputs) =>
+          inputs.map((i) => ({ resolved: (i as { href: string }).href })),
+        )
+        const { doc, store } = setup({
+          images: imageResolver,
+          links: linkResolver,
+        })
+        for (const id of ['img-1', 'img-2']) {
+          doc.addNode('root', 'card', {
+            title: 'Card',
+            image: { id },
+            link: { href: '/home' },
+          })
+        }
+        return { store, imageResolver, linkResolver }
+      }
+
+      it('re-fetches one resolver across nodes, leaving the others alone', async () => {
+        const { store, imageResolver, linkResolver } = twoCards()
+
+        store.fetchAll()
+        await flush()
+        expect(imageResolver).toHaveBeenCalledOnce()
+        expect(linkResolver).toHaveBeenCalledOnce()
+
+        store.refreshResolver('images')
+        await flush()
+
+        expect(imageResolver).toHaveBeenCalledTimes(2)
+        expect(imageResolver.mock.lastCall?.[0]).toHaveLength(2)
+        expect(linkResolver).toHaveBeenCalledOnce()
+
+        store.refreshResolver('blocks:asset')
+        await flush()
+        expect(imageResolver).toHaveBeenCalledTimes(2)
+      })
+
+      it('narrows to the placements the predicate accepts', async () => {
+        const { store, imageResolver } = twoCards()
+        store.fetchAll()
+        await flush()
+
+        store.refreshResolver(
+          'images',
+          (input) => (input as { id: string }).id === 'img-2',
+        )
+        await flush()
+
+        expect(imageResolver.mock.lastCall?.[0]).toEqual([{ id: 'img-2' }])
+      })
+    })
   })
 
   describe('stale detection', () => {

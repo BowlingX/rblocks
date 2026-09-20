@@ -294,4 +294,35 @@ describe('createEditorAssetPreview', () => {
     expect(many).toEqual(resolved[1])
     expect(preview(null, config)).toBeNull()
   })
+
+  // Otherwise `map` runs against a metadata-less row on every placement edit.
+  it('fills altText and customMetadata from what is already known', () => {
+    const preview = createEditorAssetPreview({
+      proxyBase: '/api/assets',
+      readEnrichment: (id) =>
+        id === 'known'
+          ? {
+              mimeType: 'image/png',
+              width: 800,
+              height: 600,
+              thumbhash: 'h',
+              altText: 'A cat',
+              customMetadata: { copyright: '© me' },
+            }
+          : undefined,
+    })
+
+    const [known, unknown] = preview([marker('known'), marker('other')], {
+      image: { widths: [400] },
+    }) as AssetDeliveryRaw[]
+
+    expect(known).toMatchObject({
+      altText: 'A cat',
+      customMetadata: { copyright: '© me' },
+      mimeType: 'image/png',
+      width: 800,
+      height: 600,
+    })
+    expect(unknown).toMatchObject({ altText: null, customMetadata: null })
+  })
 })

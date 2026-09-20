@@ -483,12 +483,18 @@ export const SymbolDocumentQuery = graphql(`
 export const AssetPreviewsQuery = graphql(`
   query McpAssetPreviews($ids: [UUID!]!) {
     assetPreviews(ids: $ids) {
-      id
-      kind
+      rowId
+      category
       state
-      width
-      height
-      thumbhash
+      ... on ImageAsset {
+        width
+        height
+        thumbhash
+      }
+      ... on VideoAsset {
+        width
+        height
+      }
     }
   }
 `)

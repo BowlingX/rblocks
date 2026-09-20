@@ -13,10 +13,7 @@ import { cors } from 'hono/cors'
 
 import { bearerAuth, type BearerAuthEnv } from './auth/bearer-auth.js'
 import { createJwksVerifier } from './auth/verifier.js'
-import {
-  type McpAssetMetadataSchema,
-  projectAssetMetadataSchema,
-} from './registry/asset-metadata.js'
+import { type McpAssetMetadataSchema } from './registry/asset-metadata.js'
 import { projectDocumentTypeRegistry } from './registry/document-types.js'
 import { projectSchemaRegistry } from './registry/project-schema.js'
 import { MCP_SUPPORTED_SCOPES } from './scopes.js'
@@ -76,11 +73,7 @@ function serverFactoryOptions(options: McpRouteHandlerOptions) {
     schemaRegistry: options.schemaRegistry,
     documentTypeRegistry: options.documentTypeRegistry ?? {},
     ...(options.assetMetadataSchema
-      ? {
-          assetMetadataSchema: projectAssetMetadataSchema(
-            options.assetMetadataSchema,
-          ),
-        }
+      ? { assetMetadataSchema: options.assetMetadataSchema }
       : {}),
     ...(options.uploadAllowedHosts
       ? { uploadAllowedHosts: options.uploadAllowedHosts }

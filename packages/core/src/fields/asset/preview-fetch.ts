@@ -1,24 +1,50 @@
 import type { ApolloClient } from '@apollo/client'
 
-import type { AssetFieldPreviewsQuery } from '#gql/graphql.js'
+import type { AssetFieldEnrichmentFragment } from '#gql/graphql.js'
 
-import type { AssetPreviewEnrichment, FetchAssetPreviews } from './resolver.js'
+import { assetCacheId } from '#cms/apollo'
+import { assetSize, assetThumbhash } from '#cms/assets/gallery/asset-media.js'
+import { useFragment as unmask } from '#gql/fragment-masking.js'
 
-import { AssetFieldPreviewsQuery as AssetFieldPreviewsDoc } from './operations.js'
+import type {
+  AssetPreviewEnrichment,
+  FetchAssetPreviews,
+  ReadAssetEnrichment,
+} from './resolver.js'
 
-type PreviewRow = AssetFieldPreviewsQuery['assetPreviews'][number]
+import {
+  AssetFieldEnrichmentFragment as AssetFieldEnrichmentDoc,
+  AssetFieldPreviewsQuery as AssetFieldPreviewsDoc,
+} from './operations.js'
 
-function toEnrichment(row: PreviewRow): AssetPreviewEnrichment {
+function toEnrichment(
+  asset: AssetFieldEnrichmentFragment,
+): AssetPreviewEnrichment {
+  const size = assetSize(asset)
   return {
-    mimeType: row.mimeType ?? null,
-    width: row.width ?? null,
-    height: row.height ?? null,
-    thumbhash: row.thumbhash ?? null,
-    altText: row.altText ?? null,
-    customMetadata: (row.customMetadata ?? null) as Record<
-      string,
-      unknown
-    > | null,
+    width: size?.width ?? null,
+    height: size?.height ?? null,
+    mimeType: asset.contentType,
+    thumbhash: assetThumbhash(asset),
+    altText: asset.altText ?? null,
+    customMetadata: asset.customMetadata as Record<string, unknown> | null,
+  }
+}
+
+/**
+ * Fills a preview row from what the session already knows. Both the gallery and
+ * the metadata mutation write this entity, so it is current.
+ */
+export function createCachedAssetEnrichment(
+  client: ApolloClient,
+): ReadAssetEnrichment {
+  return (id) => {
+    const asset = client.cache.readFragment({
+      id: assetCacheId(id),
+      fragment: AssetFieldEnrichmentDoc,
+      fragmentName: 'AssetFieldEnrichment',
+    })
+    return asset ? toEnrichment(asset) : undefined
   }
 }
 
@@ -33,7 +59,10 @@ export function createAssetPreviewsFetch(
       context: { fetchOptions: { signal } },
     })
     return new Map(
-      (data?.assetPreviews ?? []).map((row) => [row.id, toEnrichment(row)]),
+      (data?.assetPreviews ?? []).map((row) => {
+        const asset = unmask(AssetFieldEnrichmentDoc, row)
+        return [asset.rowId, toEnrichment(asset)]
+      }),
     )
   }
 }

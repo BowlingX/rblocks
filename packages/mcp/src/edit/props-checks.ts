@@ -17,28 +17,12 @@ import type { OpProblem } from './static-checks.js'
 import { resolvedBagProblems } from './bag-checks.js'
 import { problems } from './check-context.js'
 import { isTouchedIssue, mergedProps } from './merged-props.js'
+import { droppedKeyPaths, patchProblems } from './undeclared-keys.js'
 
-function patchSchemaProblems(
-  patch: Record<string, unknown>,
-  schema: SchemaRegistry[string],
-  type: string,
-): string[] {
-  const messages: string[] = []
+const PATH_HINT = '; array items are addressed by index, as in `items.0.title`'
 
-  for (const [path, value] of Object.entries(patch)) {
-    const fieldSchema = getSchemaAtPath(schema.props, path)
-    if (!fieldSchema) {
-      messages.push(
-        `"${path}" is not a prop of "${type}". Call describe_component for the schema; array items are addressed by index, as in \`items.0.title\`.`,
-      )
-      continue
-    }
-    const result = fieldSchema.safeParse(value)
-    if (!result.success) {
-      messages.push(`"${path}": ${z.prettifyError(result.error)}`)
-    }
-  }
-  return messages
+function notAPropOf(path: string, type: string, hint = '') {
+  return `"${path}" is not a prop of "${type}". Call describe_component for the schema${hint}.`
 }
 
 /**
@@ -119,15 +103,34 @@ export function propProblems(
     index,
     op.op,
     ...bag.messages,
-    ...patchSchemaProblems(op.patch, schema, type),
+    ...patchProblems(
+      op.patch,
+      (path) => getSchemaAtPath(schema.props, path) ?? undefined,
+      (path) => notAPropOf(path, type, PATH_HINT),
+    ),
     ...mergedPatchProblems(doc, op, schema),
   )
 }
 
+function notAPath(key: string) {
+  return `"${key}" is a path, and creation props take whole values. Nest it under "${key.split('.')[0]}", or create the component first and address the path with set_props.`
+}
+
 /**
- * `safeParse` strips an undeclared key rather than refusing it, and `populatePropsFromSchema`
- * then writes it into the node verbatim, so a typo reaches storage as a prop nothing reads.
+ * A dotted key at the top level is a path the caller meant as nesting; anywhere
+ * deeper the same string is a genuine-nested key.
  */
+function creationKeyProblem(
+  path: string,
+  props: Record<string, unknown>,
+  type: string,
+) {
+  return path.includes('.') && path in props
+    ? notAPath(path)
+    : notAPropOf(path, type)
+}
+
+/** Only for a failed parse, where the drop walk has no output to compare. */
 function undeclaredPropProblems(
   props: Record<string, unknown>,
   schema: SchemaRegistry[string],
@@ -136,11 +139,7 @@ function undeclaredPropProblems(
   const shape = schema.props.shape as Record<string, z.ZodType>
   return Object.keys(props)
     .filter((key) => !(key in shape))
-    .map((key) =>
-      key.includes('.')
-        ? `"${key}" is a path, and creation props take whole values. Nest it under "${key.split('.')[0]}", or create the component first and address the path with set_props.`
-        : `"${key}" is not a prop of "${type}". Call describe_component for the schema.`,
-    )
+    .map((key) => creationKeyProblem(key, props, type))
 }
 
 /**
@@ -164,7 +163,18 @@ export function createPropsProblems(
   if (schema) {
     messages.push(...undeclaredPropProblems(props, schema, op.type))
     const parsed = validateNodeProps(schema, op.type, props)
-    if (!parsed.success) messages.push(parsed.message)
+    if (parsed.success) {
+      // skip already reported path's
+      const reported = new Set(
+        Object.keys(props).filter((key) => !(key in parsed.shape)),
+      )
+      for (const dropped of droppedKeyPaths(props, parsed.parsedProps)) {
+        if (reported.has(dropped)) continue
+        messages.push(notAPropOf(dropped, op.type))
+      }
+    } else {
+      messages.push(parsed.message)
+    }
   }
   return problems(index, op.op, ...messages)
 }

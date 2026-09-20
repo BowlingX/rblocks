@@ -24,6 +24,7 @@ export function createBatchCollector(deps: {
   function collectBatches(
     nodeIds: Iterable<string>,
     shouldSkip: SkipPredicate,
+    resolver?: string,
   ) {
     const batches: Batches = new Map()
     for (const nodeId of nodeIds) {
@@ -33,6 +34,8 @@ export function createBatchCollector(deps: {
         fieldPath,
         props,
       } of index.inScopeFieldPaths(nodeId)) {
+        // Before the input walk, so narrowing to one resolver costs nothing.
+        if (resolver !== undefined && descriptor.resolver !== resolver) continue
         const input = getInputAtPath(props, path, descriptor.inputSchema)
         if (input == null) continue
         const existing = data.get(nodeId)?.[fieldPath]
@@ -43,15 +46,23 @@ export function createBatchCollector(deps: {
     return batches
   }
 
-  function collectItems(nodeIds: Iterable<string>, skipEqualCheck: boolean) {
-    return collectBatches(nodeIds, (existing, input) => {
-      if (skipEqualCheck) return false
-      if (existing?.status === 'loading') return true
-      return (
-        existing?.status === 'resolved' &&
-        existing.inputKey === inputCacheKey(input)
-      )
-    })
+  function collectItems(
+    nodeIds: Iterable<string>,
+    skipEqualCheck: boolean,
+    resolver?: string,
+  ) {
+    return collectBatches(
+      nodeIds,
+      (existing, input) => {
+        if (skipEqualCheck) return false
+        if (existing?.status === 'loading') return true
+        return (
+          existing?.status === 'resolved' &&
+          existing.inputKey === inputCacheKey(input)
+        )
+      },
+      resolver,
+    )
   }
 
   function collectItemsByMode(nodeIds: string[], mode: ExternalRefetchMode) {

@@ -5,8 +5,14 @@ import {
   resolveDeliveryWidths,
   width,
 } from '@rblocks/core/cms/assets'
-import { loadOneWithPgClient, type PgClient } from 'postgraphile/@dataplan/pg'
+import {
+  listOfCodec,
+  loadOneWithPgClient,
+  type PgClient,
+  TYPES,
+} from 'postgraphile/@dataplan/pg'
 import { access, context, type Step } from 'postgraphile/grafast'
+import { sql } from 'postgraphile/pg-sql2'
 import { extendSchema } from 'postgraphile/utils'
 
 import type {
@@ -18,7 +24,6 @@ import type {
 import type {
   AssetDeliveryRow as AssetDeliveryRowType,
   AssetDeliverySource,
-  AssetPreview,
 } from '#gql-types.js'
 import type { TypedFieldArgs } from '#pg/types.js'
 
@@ -26,17 +31,11 @@ import { isReadyImage, toDownloadUrl } from '#lib/assets/delivery.js'
 import { buildImgproxyUrl, isImgproxyConfigured } from '#lib/assets/imgproxy.js'
 
 import { resolveDeliveryTypeDefs } from './resolve-delivery.typedefs.js'
-import {
-  assetDeliveryRows,
-  assetPreviewRows,
-  type AssetDeliveryRow,
-  type AssetPreviewRow,
-} from './sql.js'
+import { assetDeliveryRows, type AssetDeliveryRow } from './sql.js'
 
 // The rows this resolver returns, as the schema next door declares them.
 type AssetDeliverySourceOut = Omit<AssetDeliverySource, '__typename'>
 type AssetDeliveryOut = Omit<AssetDeliveryRowType, '__typename'>
-type AssetPreviewOut = Omit<AssetPreview, '__typename'>
 
 function buildSources(
   storageKey: string,
@@ -127,22 +126,6 @@ function toDeliveryRow(
   }
 }
 
-function toPreviewRow({
-  category,
-  content_type,
-  alt_text,
-  custom_metadata,
-  ...row
-}: AssetPreviewRow): AssetPreviewOut {
-  return {
-    ...row,
-    kind: category,
-    mimeType: content_type,
-    altText: alt_text,
-    customMetadata: custom_metadata,
-  }
-}
-
 async function deliveryRowsFor(
   client: PgClient,
   requests: readonly (AssetDeliveryRequest | null | undefined)[],
@@ -185,18 +168,7 @@ const sourcePlans = {
   url: accessor('url'),
 }
 
-const previewPlans = {
-  id: accessor('id'),
-  name: accessor('name'),
-  kind: accessor('kind'),
-  state: accessor('state'),
-  mimeType: accessor('mimeType'),
-  width: accessor('width'),
-  height: accessor('height'),
-  thumbhash: accessor('thumbhash'),
-  altText: accessor('altText'),
-  customMetadata: accessor('customMetadata'),
-}
+const UUID_LIST = listOfCodec(TYPES.uuid)
 
 export const AssetResolveDeliveryPlugin = extendSchema((build) => {
   const assetResource = build.input.pgRegistry.pgResources['asset']
@@ -231,24 +203,16 @@ export const AssetResolveDeliveryPlugin = extendSchema((build) => {
             _$root: Step,
             fieldArgs: TypedFieldArgs<QueryAssetPreviewsArgs>,
           ) {
-            return loadOneWithPgClient(
-              executor,
-              fieldArgs.getRaw('ids'),
-              (client, batch) =>
-                Promise.all(
-                  batch.map(async (ids) =>
-                    (await assetPreviewRows(client, ids ?? [])).map((row) =>
-                      toPreviewRow(row),
-                    ),
-                  ),
-                ),
-            )
+            const $assets = assetResource.find()
+            const $ids = $assets.placeholder(fieldArgs.getRaw('ids'), UUID_LIST)
+            $assets.where(sql`${$assets.alias}.id = any(${$ids})`)
+            $assets.where(sql`${$assets.alias}.deleted_at is null`)
+            return $assets.items()
           },
         },
       },
       AssetDeliveryRow: { plans: deliveryPlans },
       AssetDeliverySource: { plans: sourcePlans },
-      AssetPreview: { plans: previewPlans },
     },
   }
 }, 'AssetResolveDeliveryPlugin')

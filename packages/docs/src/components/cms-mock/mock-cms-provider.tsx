@@ -268,8 +268,9 @@ const mocks = [
         .flatMap((node) => (node.asset ? [node.asset] : []))
         .filter((asset) => requested.has(asset.rowId))
         .map((asset) => ({
-          id: asset.rowId,
-          kind: asset.category,
+          __typename: asset.__typename,
+          rowId: asset.rowId,
+          category: asset.category,
           state: asset.state,
           width: 'width' in asset ? asset.width : null,
           height: 'height' in asset ? asset.height : null,

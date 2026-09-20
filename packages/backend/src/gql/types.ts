@@ -516,29 +516,6 @@ export type AssetOrderBy =
   | 'ROW_ID_ASC'
   | 'ROW_ID_DESC';
 
-export type AssetPreview = {
-  __typename?: 'AssetPreview';
-  altText?: Maybe<Scalars['String']['output']>;
-  customMetadata?: Maybe<Scalars['JSON']['output']>;
-  height?: Maybe<Scalars['Int']['output']>;
-  id: Scalars['UUID']['output'];
-  kind: AssetCategory;
-  /** Detected MIME type. Null before processing. */
-  mimeType?: Maybe<Scalars['String']['output']>;
-  /**
-   * Display name of the asset's tree node. Null when the asset is not
-   * placed in the tree.
-   */
-  name?: Maybe<Scalars['String']['output']>;
-  /**
-   * Processing state. Only ready assets carry dimensions and a
-   * thumbhash, and only ready images are delivered.
-   */
-  state: AssetState;
-  thumbhash?: Maybe<Scalars['String']['output']>;
-  width?: Maybe<Scalars['Int']['output']>;
-};
-
 /** Upload lifecycle: `pending` → `uploaded` → `processing` → `ready` or `failed`; `expired` marks reaped stale uploads. */
 export type AssetState =
   | 'expired'
@@ -5320,11 +5297,12 @@ export type Query = Node & {
   /** Reads a single `AssetNode` using its globally unique `ID`. */
   assetNodeById?: Maybe<AssetNode>;
   /**
-   * Resolves a batch of assets to lightweight previews (tree node name plus
-   * layout hints and mutable metadata) for the picker and editor
-   * enrichment. Unknown and soft-deleted ids are skipped.
+   * Resolves a batch of asset ids to the assets themselves, for the picker
+   * and for editor enrichment. Unknown and soft-deleted ids are skipped, so
+   * the result may be shorter than `ids` and is not ordered by it; callers
+   * map back by `rowId`.
    */
-  assetPreviews: Array<AssetPreview>;
+  assetPreviews: Array<Asset>;
   /** Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission. */
   assetSearchNodes?: Maybe<AssetTreeConnection>;
   /** Lists the usable asset nodes anywhere beneath a folder; a null `pRootId` means the whole library. `pCategory` (null = all) restricts to the given media categories. Ordered depth-first, so assets arrive grouped under the folder holding them. Use `assetFolderNodes` for one folder level at a time, or `assetSearchNodes` to match a term. Requires the `asset_read` permission. */

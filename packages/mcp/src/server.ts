@@ -18,6 +18,10 @@ import { agentIdentity } from './collab/identity.js'
 import { createGraphQLClient } from './graphql/client.js'
 import { SERVER_INSTRUCTIONS } from './instructions.js'
 import {
+  projectAssetMetadataSchema,
+  type McpAssetMetadataSchema,
+} from './registry/asset-metadata.js'
+import {
   ASSET_WRITE_SCOPE,
   CONTENT_WRITE_SCOPE,
   USER_MANAGE_SCOPE,
@@ -64,8 +68,8 @@ export interface McpServerFactoryOptions {
   schemaRegistry: SchemaRegistry
   /** The live document-type schemas, needed to validate document metadata. */
   documentTypeRegistry: DocumentTypeRegistry
-  /** Projected custom asset-metadata schema; absent when the app defines none. */
-  assetMetadataSchema?: Record<string, unknown>
+  /** The workspace's custom asset-metadata schema; absent when the app defines none. */
+  assetMetadataSchema?: McpAssetMetadataSchema
   /** Hostnames `upload_asset` may fetch a `sourceUrl` from. Empty means any public host. */
   uploadAllowedHosts?: readonly string[]
   /** Mount of `@rblocks/mcp/app`; enables the MCP Apps preview tools. */
@@ -90,6 +94,7 @@ function registerReadTools(
   gql: GraphQLClient,
   token: string,
   preview: PreviewApp | null,
+  assetMetadata: Record<string, unknown> | null,
 ) {
   registerContentReadTools(tools, {
     gql,
@@ -104,8 +109,8 @@ function registerReadTools(
       }),
   })
   registerAssetTools(tools, gql)
-  if (options.assetMetadataSchema) {
-    registerAssetMetadataTool(tools, options.assetMetadataSchema)
+  if (assetMetadata) {
+    registerAssetMetadataTool(tools, assetMetadata)
   }
   if (preview) {
     registerRenderTools(tools, {
@@ -128,7 +133,7 @@ function registerWriteTools(
   scopes: readonly string[],
 ) {
   if (scopes.includes(ASSET_WRITE_SCOPE)) {
-    registerUpdateAssetTool(tools, gql)
+    registerUpdateAssetTool(tools, gql, options.assetMetadataSchema)
     registerUploadAssetTool(tools, {
       gql,
       ...(options.uploadAllowedHosts
@@ -163,6 +168,9 @@ export function buildMcpServerFactory(
 ): McpServerFactory {
   const serverInfo = options.serverInfo ?? DEFAULT_SERVER_INFO
   const preview = options.app ? preparePreviewApp(options.app) : null
+  const assetMetadata = options.assetMetadataSchema
+    ? projectAssetMetadataSchema(options.assetMetadataSchema)
+    : null
   return (ctx) => {
     const server = new McpServer(serverInfo, {
       instructions: SERVER_INSTRUCTIONS,
@@ -180,7 +188,7 @@ export function buildMcpServerFactory(
         token,
         ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
       })
-      registerReadTools(tools, options, gql, token, preview)
+      registerReadTools(tools, options, gql, token, preview, assetMetadata)
       registerWriteTools(tools, options, gql, token, ctx.authInfo?.scopes ?? [])
     }
     return server

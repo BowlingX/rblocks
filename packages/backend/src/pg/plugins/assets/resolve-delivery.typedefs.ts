@@ -95,30 +95,6 @@ export const resolveDeliveryTypeDefs = gql`
     transform: String
   }
 
-  type AssetPreview {
-    id: UUID!
-    """
-    Display name of the asset's tree node. Null when the asset is not
-    placed in the tree.
-    """
-    name: String
-    kind: AssetCategory!
-    """
-    Processing state. Only ready assets carry dimensions and a
-    thumbhash, and only ready images are delivered.
-    """
-    state: AssetState!
-    """
-    Detected MIME type. Null before processing.
-    """
-    mimeType: String
-    width: Int
-    height: Int
-    thumbhash: String
-    altText: String
-    customMetadata: JSON
-  }
-
   extend type Query {
     """
     Resolves a batch of assets to imgproxy-signed, secret-free delivery
@@ -134,10 +110,11 @@ export const resolveDeliveryTypeDefs = gql`
     ): [AssetDeliveryRow!]!
 
     """
-    Resolves a batch of assets to lightweight previews (tree node name plus
-    layout hints and mutable metadata) for the picker and editor
-    enrichment. Unknown and soft-deleted ids are skipped.
+    Resolves a batch of asset ids to the assets themselves, for the picker
+    and for editor enrichment. Unknown and soft-deleted ids are skipped, so
+    the result may be shorter than \`ids\` and is not ordered by it; callers
+    map back by \`rowId\`.
     """
-    assetPreviews(ids: [UUID!]!): [AssetPreview!]!
+    assetPreviews(ids: [UUID!]!): [Asset!]!
   }
 `

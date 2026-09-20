@@ -3,8 +3,10 @@ import type { ResultOf } from '@graphql-typed-document-node/core'
 import { z } from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
+import type { McpAssetMetadataSchema } from '#registry/asset-metadata.js'
 import type { ToolServer } from '#tools/guard.js'
 
+import { patchProblems } from '#edit/undeclared-keys.js'
 import {
   AssetMetadataQuery,
   UpdateAssetMetadataMutation,
@@ -17,7 +19,8 @@ const DESCRIPTION = [
   'Update alt text, tags and the custom metadata fields this project defines',
   'on an asset. Only the fields named change. `replaceTags` overwrites the',
   'whole list (empty clears it); custom metadata merges key by key and a null',
-  'removes a key. The library display name belongs to the tree entry: set it',
+  'removes a key, and a key this project does not define is refused. The',
+  'library display name belongs to the tree entry: set it',
   "through `name`, which find_assets reports as the entry's `name`.",
 ].join(' ')
 
@@ -151,7 +154,39 @@ function writtenResult(
   }
 }
 
-async function runUpdate(gql: GraphQLClient, input: UpdateAssetInput) {
+// Field by field, so setting one key never demands unrelated required ones.
+// A null means delete, so it is the one value no schema has to accept.
+function assertPatchMatchesSchema(
+  schema: McpAssetMetadataSchema | undefined,
+  patch: Record<string, unknown> | undefined,
+) {
+  if (!schema || !patch) return
+  const shape = schema.shape as Record<string, z.ZodType>
+  // A null means delete, so it never has to satisfy a field.
+  const written = Object.fromEntries(
+    Object.entries(patch).filter(([, value]) => value !== null),
+  )
+  const messages = patchProblems(
+    written,
+    (key) => shape[key],
+    (path) =>
+      `"${path}" is not a field this project defines. Call describe_asset_metadata for the schema.`,
+  )
+
+  if (messages.length > 0) {
+    throw new ToolError(
+      `Custom metadata does not match this project's schema.\n${messages.join('\n')}`,
+    )
+  }
+}
+
+async function runUpdate(
+  gql: GraphQLClient,
+  input: UpdateAssetInput,
+  metadataSchema?: McpAssetMetadataSchema,
+) {
+  assertPatchMatchesSchema(metadataSchema, input.customMetadata)
+
   if (input.name !== undefined && !input.nodeRowId) {
     throw new ToolError(
       'Renaming needs `nodeRowId`, the library entry find_assets reports alongside `assetId`.',
@@ -179,6 +214,7 @@ async function runUpdate(gql: GraphQLClient, input: UpdateAssetInput) {
 export function registerUpdateAssetTool(
   server: ToolServer,
   gql: GraphQLClient,
+  metadataSchema?: McpAssetMetadataSchema,
 ) {
   server.registerTool(
     'update_asset',
@@ -189,6 +225,6 @@ export function registerUpdateAssetTool(
       outputSchema: OutputSchema,
       annotations: { readOnlyHint: false, openWorldHint: false },
     },
-    (input) => runUpdate(gql, input),
+    (input) => runUpdate(gql, input, metadataSchema),
   )
 }

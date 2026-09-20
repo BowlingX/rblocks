@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+
+import { droppedKeyPaths } from './undeclared-keys.js'
+
+describe('droppedKeyPaths', () => {
+  it('reports a key the parse removed, at its full path', () => {
+    expect(
+      droppedKeyPaths(
+        { seo: { title: 'a', tilte: 'b' } },
+        { seo: { title: 'a' } },
+      ),
+    ).toEqual(['seo.tilte'])
+  })
+
+  it('addresses array items by index', () => {
+    expect(
+      droppedKeyPaths(
+        { items: [{ ok: 1 }, { ok: 1, nope: 2 }] },
+        { items: [{ ok: 1 }, { ok: 1 }] },
+      ),
+    ).toEqual(['items.1.nope'])
+  })
+
+  it('reports nothing when the parse kept everything', () => {
+    const value = { a: 1, nested: { b: [{ c: 2 }] } }
+    expect(droppedKeyPaths(value, structuredClone(value))).toEqual([])
+  })
+
+  it('stays quiet when the parsed value is a different shape', () => {
+    expect(droppedKeyPaths({ a: 1 }, 'replaced')).toEqual([])
+    expect(droppedKeyPaths({ a: { b: 1 } }, { a: null })).toEqual([])
+  })
+
+  // A schema that parses into a Date holds none of the written keys, which is
+  // a rewrite rather than a set of undeclared ones.
+  it('stays quiet when the parse produced a class instance', () => {
+    expect(
+      droppedKeyPaths({ when: { y: 2026 } }, { when: new Date() }),
+    ).toEqual([])
+  })
+})

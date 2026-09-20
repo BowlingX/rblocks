@@ -56,8 +56,9 @@ export const figureSchema = defineComponent({
 })
 ```
 
-Metadata fields arrive as optional at read time, since they are loaded asynchronous, and we cannot guarantee that
-an asset might have been removed.
+`customMetadata` is `null` while the editor is still loading, and when the asset
+has been removed. Fields are optional, as they are populated the first time an asset is saved through
+the edit dialog (or via the API at a later time).
 
 Selecting assets in components (accepted kinds, image delivery and responsive widths, multiple
 selection) is covered by the [asset field](/schema/fields/asset).

@@ -43,37 +43,17 @@ const AssetDeliveryBatchQuery = graphql(`
 const AssetPreviewsBatchQuery = graphql(`
   query AssetPreviewsBatch($ids: [UUID!]!) {
     assetPreviews(ids: $ids) {
-      id
-      name
-      kind
-      mimeType
-      width
-      height
-      thumbhash
+      __typename
+      rowId
+      category
+      state
+      contentType
       altText
       customMetadata
-    }
-  }
-`)
-
-const AddAssetNodeMutation = graphql(`
-  mutation AddDeliveryAssetNode(
-    $parentId: UUID
-    $slug: String!
-    $assetId: UUID!
-    $name: String
-  ) {
-    addAssetNode(
-      input: {
-        pParentId: $parentId
-        pSlug: $slug
-        pNodeType: asset
-        pAssetId: $assetId
-        pName: $name
-      }
-    ) {
-      result {
-        rowId
+      ... on ImageAsset {
+        width
+        height
+        thumbhash
       }
     }
   }
@@ -364,14 +344,7 @@ describe('asset delivery + previews batch queries', () => {
     expect(result.data!.assetDelivery.map((r) => r!.id)).toEqual([imageId])
   })
 
-  test('previews carry the tree node name plus layout and mutable metadata', async () => {
-    const node = await runAuthenticatedGraphQLQuery(
-      AddAssetNodeMutation,
-      authHeaders,
-      { slug: 'delivery-photo.png', assetId: imageId, name: 'Delivery Photo' },
-    )
-    expect(node.errors).toBeUndefined()
-
+  test('previews carry layout hints and mutable metadata, skipping deleted ids', async () => {
     const previews = await runAuthenticatedGraphQLQuery(
       AssetPreviewsBatchQuery,
       authHeaders,
@@ -379,15 +352,19 @@ describe('asset delivery + previews batch queries', () => {
     )
     expect(previews.errors).toBeUndefined()
     const rows = previews.data!.assetPreviews
-    expect(rows.map((r) => r!.id)).toEqual([imageId])
+    expect(rows.map((r) => r!.rowId)).toEqual([imageId])
+
     const row = rows[0]!
-    expect(row.name).toBe('Delivery Photo')
-    expect(row.kind).toBe('image')
-    expect(row.mimeType).toBe('image/png')
-    expect(row.width).toBe(4032)
-    expect(row.height).toBe(3024)
-    expect(row.thumbhash).toBe('abc123')
-    expect(row.altText).toBe('A ready photo')
+    expect(row).toMatchObject({
+      __typename: 'ImageAsset',
+      category: 'image',
+      state: 'ready',
+      contentType: 'image/png',
+      altText: 'A ready photo',
+      width: 4032,
+      height: 3024,
+      thumbhash: 'abc123',
+    })
     expect(row.customMetadata).toEqual(customMetadata)
   })
 })

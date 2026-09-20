@@ -142,7 +142,8 @@ type Documents = {
     "\n  mutation RenameTemplateNode($rowId: UUID!, $name: String!) {\n    renameTemplateNodeName(input: { pNodeId: $rowId, pNewName: $name }) {\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": typeof types.RenameTemplateNodeDocument,
     "\n  subscription TemplateTreeChanged {\n    templateTreeChanged {\n      event\n      id\n      row {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": typeof types.TemplateTreeChangedDocument,
     "\n  mutation CreateTemplateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": typeof types.CreateTemplateDocumentDocument,
-    "\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      id\n      kind\n      mimeType\n      width\n      height\n      thumbhash\n      altText\n      customMetadata\n    }\n  }\n": typeof types.AssetFieldPreviewsDocument,
+    "\n  fragment AssetFieldEnrichment on Asset {\n    rowId\n    contentType\n    altText\n    customMetadata\n    ... on ImageAsset {\n      width\n      height\n      thumbhash\n    }\n    ... on VideoAsset {\n      width\n      height\n    }\n  }\n": typeof types.AssetFieldEnrichmentFragmentDoc,
+    "\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      ...AssetFieldEnrichment\n    }\n  }\n": typeof types.AssetFieldPreviewsDocument,
 };
 const documents: Documents = {
     "\n  fragment ManagedUserRow on ManagedUser {\n    id\n    rowId\n    name\n    email\n    image\n    role\n    status\n    banned\n    banReason\n    createdAt\n    lastSeenAt\n    hasPassword\n    linkedProviderIds\n  }\n": types.ManagedUserRowFragmentDoc,
@@ -273,7 +274,8 @@ const documents: Documents = {
     "\n  mutation RenameTemplateNode($rowId: UUID!, $name: String!) {\n    renameTemplateNodeName(input: { pNodeId: $rowId, pNewName: $name }) {\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": types.RenameTemplateNodeDocument,
     "\n  subscription TemplateTreeChanged {\n    templateTreeChanged {\n      event\n      id\n      row {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": types.TemplateTreeChangedDocument,
     "\n  mutation CreateTemplateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": types.CreateTemplateDocumentDocument,
-    "\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      id\n      kind\n      mimeType\n      width\n      height\n      thumbhash\n      altText\n      customMetadata\n    }\n  }\n": types.AssetFieldPreviewsDocument,
+    "\n  fragment AssetFieldEnrichment on Asset {\n    rowId\n    contentType\n    altText\n    customMetadata\n    ... on ImageAsset {\n      width\n      height\n      thumbhash\n    }\n    ... on VideoAsset {\n      width\n      height\n    }\n  }\n": types.AssetFieldEnrichmentFragmentDoc,
+    "\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      ...AssetFieldEnrichment\n    }\n  }\n": types.AssetFieldPreviewsDocument,
 };
 
 /**
@@ -805,7 +807,11 @@ export function graphql(source: "\n  mutation CreateTemplateDocument($rowId: UUI
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      id\n      kind\n      mimeType\n      width\n      height\n      thumbhash\n      altText\n      customMetadata\n    }\n  }\n"): (typeof documents)["\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      id\n      kind\n      mimeType\n      width\n      height\n      thumbhash\n      altText\n      customMetadata\n    }\n  }\n"];
+export function graphql(source: "\n  fragment AssetFieldEnrichment on Asset {\n    rowId\n    contentType\n    altText\n    customMetadata\n    ... on ImageAsset {\n      width\n      height\n      thumbhash\n    }\n    ... on VideoAsset {\n      width\n      height\n    }\n  }\n"): (typeof documents)["\n  fragment AssetFieldEnrichment on Asset {\n    rowId\n    contentType\n    altText\n    customMetadata\n    ... on ImageAsset {\n      width\n      height\n      thumbhash\n    }\n    ... on VideoAsset {\n      width\n      height\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      ...AssetFieldEnrichment\n    }\n  }\n"): (typeof documents)["\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      ...AssetFieldEnrichment\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

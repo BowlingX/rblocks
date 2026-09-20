@@ -6,7 +6,7 @@
     "import/no-unassigned-import": [
       "error",
       {
-        "allow": ["server-only"]
+        "allow": ["server-only", "zod/compile"]
       }
     ]
   },

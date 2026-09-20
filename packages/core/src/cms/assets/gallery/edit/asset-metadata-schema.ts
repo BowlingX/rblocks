@@ -2,6 +2,7 @@ import type { IntlShape } from 'react-intl'
 
 import { z } from 'zod'
 
+import type { AssetMetadataSchema } from '#fields/asset/types.js'
 import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 
 import { field } from '#schema'
@@ -41,7 +42,7 @@ function buildBuiltInShape(intl: IntlShape): Record<string, z.core.$ZodType> {
 
 export function buildAssetMetadataFormSchema(
   intl: IntlShape,
-  userSchema?: z.ZodObject<z.ZodRawShape>,
+  userSchema?: AssetMetadataSchema,
 ): ConvertedSchema {
   const shape: Record<string, z.core.$ZodType> = buildBuiltInShape(intl)
   for (const [key, fieldSchema] of Object.entries(userSchema?.shape ?? {})) {

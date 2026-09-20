@@ -518,29 +518,6 @@ export type AssetOrderBy =
   | 'ROW_ID_ASC'
   | 'ROW_ID_DESC';
 
-export type AssetPreview = {
-  __typename?: 'AssetPreview';
-  altText?: Maybe<Scalars['String']['output']>;
-  customMetadata?: Maybe<Scalars['JSON']['output']>;
-  height?: Maybe<Scalars['Int']['output']>;
-  id: Scalars['UUID']['output'];
-  kind: AssetCategory;
-  /** Detected MIME type. Null before processing. */
-  mimeType?: Maybe<Scalars['String']['output']>;
-  /**
-   * Display name of the asset's tree node. Null when the asset is not
-   * placed in the tree.
-   */
-  name?: Maybe<Scalars['String']['output']>;
-  /**
-   * Processing state. Only ready assets carry dimensions and a
-   * thumbhash, and only ready images are delivered.
-   */
-  state: AssetState;
-  thumbhash?: Maybe<Scalars['String']['output']>;
-  width?: Maybe<Scalars['Int']['output']>;
-};
-
 /** Upload lifecycle: `pending` → `uploaded` → `processing` → `ready` or `failed`; `expired` marks reaped stale uploads. */
 export type AssetState =
   | 'expired'
@@ -900,7 +877,7 @@ export type AuditAssetEvent = AuditEvent & Node & {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
-  /** Who performed the action. Null for system actions and the ops CLI. */
+  /** Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
   /** The asset of an asset event. Null for folders and once the asset was purged. */
   asset?: Maybe<Asset>;
@@ -932,7 +909,7 @@ export type AuditAssetEvent = AuditEvent & Node & {
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -953,7 +930,7 @@ export type AuditAuthSettingsEvent = AuditEvent & Node & {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
-  /** Who performed the action. Null for system actions and the ops CLI. */
+  /** Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
   /** The asset of an asset event. Null for folders and once the asset was purged. */
   asset?: Maybe<Asset>;
@@ -977,7 +954,7 @@ export type AuditAuthSettingsEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -993,7 +970,7 @@ export type AuditAuthSettingsEvent = AuditEvent & Node & {
 };
 
 /**
- * Per-document content + metadata diff captured at publish-apply time.
+ * Per-variant content + metadata diff captured at publish-apply time.
  * The before-fields hold the previously-published values (null on a
  * doc's first publish); the after-fields are what went live.
  */
@@ -1004,6 +981,10 @@ export type AuditContentDiff = {
   before?: Maybe<Scalars['JSON']['output']>;
   beforeMetadata?: Maybe<Scalars['JSON']['output']>;
   documentId: Scalars['UUID']['output'];
+  /** The published or unpublished variant. */
+  variantId: Scalars['UUID']['output'];
+  /** Display name of the variant at publish time. Null when the variant was deleted before the audit was written. */
+  variantName?: Maybe<Scalars['String']['output']>;
 };
 
 export type AuditEntityType =
@@ -1018,7 +999,7 @@ export type AuditEvent = {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
-  /** Who performed the action. Null for system actions and the ops CLI. */
+  /** Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
   /** The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
@@ -1032,7 +1013,7 @@ export type AuditEvent = {
   occurredAt?: Maybe<Scalars['Datetime']['output']>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
   targetId?: Maybe<Scalars['String']['output']>;
@@ -1097,7 +1078,7 @@ export type AuditIdentityProviderEvent = AuditEvent & Node & {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
-  /** Who performed the action. Null for system actions and the ops CLI. */
+  /** Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
   /** The asset of an asset event. Null for folders and once the asset was purged. */
   asset?: Maybe<Asset>;
@@ -1121,7 +1102,7 @@ export type AuditIdentityProviderEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1213,7 +1194,7 @@ export type AuditOauthClientEvent = AuditEvent & Node & {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
-  /** Who performed the action. Null for system actions and the ops CLI. */
+  /** Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
   /** The asset of an asset event. Null for folders and once the asset was purged. */
   asset?: Maybe<Asset>;
@@ -1237,7 +1218,7 @@ export type AuditOauthClientEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1262,7 +1243,7 @@ export type AuditPageEvent = AuditEvent & Node & {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
-  /** Who performed the action. Null for system actions and the ops CLI. */
+  /** Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
   /** The asset of an asset event. Null for folders and once the asset was purged. */
   asset?: Maybe<Asset>;
@@ -1300,7 +1281,7 @@ export type AuditPageEvent = AuditEvent & Node & {
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1326,7 +1307,7 @@ export type AuditPublishDetail = AuditLog & Node & {
   appliedCount: Scalars['Int']['output'];
   /** The publish comment at the time it was applied. */
   comment?: Maybe<Scalars['String']['output']>;
-  /** Per-document content + metadata diffs that landed in this publish. */
+  /** Per-variant content + metadata diffs that landed in this publish. */
   contentDiffsList: Array<AuditContentDiff>;
   /** All users who contributed to this publish. */
   contributorProfiles: UserProfileConnection;
@@ -1419,7 +1400,7 @@ export type AuditPublishEvent = AuditEvent & Node & {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
-  /** Who performed the action. Null for system actions and the ops CLI. */
+  /** Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
   /** The asset of an asset event. Null for folders and once the asset was purged. */
   asset?: Maybe<Asset>;
@@ -1445,7 +1426,7 @@ export type AuditPublishEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1466,7 +1447,7 @@ export type AuditSymbolEvent = AuditEvent & Node & {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
-  /** Who performed the action. Null for system actions and the ops CLI. */
+  /** Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
   /** The asset of an asset event. Null for folders and once the asset was purged. */
   asset?: Maybe<Asset>;
@@ -1504,7 +1485,7 @@ export type AuditSymbolEvent = AuditEvent & Node & {
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1630,7 +1611,7 @@ export type AuditTemplateEvent = AuditEvent & Node & {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
-  /** Who performed the action. Null for system actions and the ops CLI. */
+  /** Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
   /** The asset of an asset event. Null for folders and once the asset was purged. */
   asset?: Maybe<Asset>;
@@ -1662,7 +1643,7 @@ export type AuditTemplateEvent = AuditEvent & Node & {
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1701,7 +1682,7 @@ export type AuditUserEvent = AuditEvent & Node & {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
-  /** Who performed the action. Null for system actions and the ops CLI. */
+  /** Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
   /** The asset of an asset event. Null for folders and once the asset was purged. */
   asset?: Maybe<Asset>;
@@ -1725,7 +1706,7 @@ export type AuditUserEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -1837,7 +1818,7 @@ export type AuditVariantEvent = AuditEvent & Node & {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
-  /** Who performed the action. Null for system actions and the ops CLI. */
+  /** Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
   /** The asset of an asset event. Null for folders and once the asset was purged. */
   asset?: Maybe<Asset>;
@@ -1863,7 +1844,7 @@ export type AuditVariantEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events. */
   rowId: Scalars['UUID']['output'];
-  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), or `draft` for tree edits not applied yet. */
+  /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
   /** The live symbol tree node of a symbol event. Null once the node was deleted. */
   symbolNode?: Maybe<SymbolTree>;
@@ -2640,6 +2621,10 @@ export type DocumentPublishHistory = Node & {
   /** The static content (root tree + props) that was published in this entry. */
   content?: Maybe<Scalars['JSON']['output']>;
   createdAt: Scalars['Datetime']['output'];
+  /** The user who made the change this entry published or unpublished. Null once the user was deleted. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** The user who made the change this entry published or unpublished. */
+  createdByUser?: Maybe<UserProfile>;
   /** Binary snapshot of the document at publish time, used to restore it to this state. Null for unpublish entries. */
   data?: Maybe<Scalars['Base64EncodedBinary']['output']>;
   /** Reads a single `Document` that is related to this `DocumentPublishHistory`. */
@@ -2649,10 +2634,13 @@ export type DocumentPublishHistory = Node & {
   id: Scalars['ID']['output'];
   /** Metadata snapshot (name, type, custom fields) at the moment of publish. */
   metadata?: Maybe<Scalars['JSON']['output']>;
+  /** The publish entry of the same variant right before this one, for comparing versions. Null for the first published version. */
+  previous?: Maybe<DocumentPublishHistory>;
   /** The publish (if any) that produced this history row. Null for unpublish entries. */
   publishId?: Maybe<Scalars['UUID']['output']>;
+  /** The user who submitted the publish that produced this entry. */
   publishedBy: Scalars['String']['output'];
-  /** The user who performed this publish. */
+  /** The user who submitted the publish that produced this entry. */
   publishedByUser?: Maybe<UserProfile>;
   rowId: Scalars['UUID']['output'];
   /** Reads a single `DocumentVariant` that is related to this `DocumentPublishHistory`. */
@@ -3467,7 +3455,7 @@ export type ManagedUser = Node & {
   /** Application role. Null when the stored role is not one of the known roles. */
   role?: Maybe<UserRole>;
   rowId: Scalars['String']['output'];
-  /** Lifecycle status derived from bans, linked accounts and open invitation links. */
+  /** Lifecycle status derived from bans, linked accounts, passkeys and open invitation links. */
   status?: Maybe<ManagedUserStatus>;
 };
 
@@ -3585,8 +3573,8 @@ export type ManagedUserSort =
 
 /**
  * Lifecycle of a managed user: `invited` while the invitation link is valid,
- * `invite_expired` once it lapsed without a sign-in, `banned` while a ban is in
- * force, otherwise `active`.
+ * `invite_expired` once it lapsed before a password, provider or passkey was set
+ * up, `banned` while a ban is in force, otherwise `active`.
  */
 export type ManagedUserStatus =
   | 'active'
@@ -5311,11 +5299,12 @@ export type Query = Node & {
   /** Reads a single `AssetNode` using its globally unique `ID`. */
   assetNodeById?: Maybe<AssetNode>;
   /**
-   * Resolves a batch of assets to lightweight previews (tree node name plus
-   * layout hints and mutable metadata) for the picker and editor
-   * enrichment. Unknown and soft-deleted ids are skipped.
+   * Resolves a batch of asset ids to the assets themselves, for the picker
+   * and for editor enrichment. Unknown and soft-deleted ids are skipped, so
+   * the result may be shorter than `ids` and is not ordered by it; callers
+   * map back by `rowId`.
    */
-  assetPreviews: Array<AssetPreview>;
+  assetPreviews: Array<Asset>;
   /** Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission. */
   assetSearchNodes?: Maybe<AssetTreeConnection>;
   /** Lists the usable asset nodes anywhere beneath a folder; a null `pRootId` means the whole library. `pCategory` (null = all) restricts to the given media categories. Ordered depth-first, so assets arrive grouped under the folder holding them. Use `assetFolderNodes` for one folder level at a time, or `assetSearchNodes` to match a term. Requires the `asset_read` permission. */
@@ -8492,7 +8481,11 @@ export type McpAssetPreviewsQueryVariables = Exact<{
 }>;
 
 
-export type McpAssetPreviewsQuery = { __typename?: 'Query', assetPreviews: Array<{ __typename?: 'AssetPreview', id: string, kind: AssetCategory, state: AssetState, width?: number | null, height?: number | null, thumbhash?: string | null }> };
+export type McpAssetPreviewsQuery = { __typename?: 'Query', assetPreviews: Array<
+    | { __typename?: 'FileAsset', rowId: string, category: AssetCategory, state: AssetState }
+    | { __typename?: 'ImageAsset', width?: number | null, height?: number | null, thumbhash?: string | null, rowId: string, category: AssetCategory, state: AssetState }
+    | { __typename?: 'VideoAsset', width?: number | null, height?: number | null, rowId: string, category: AssetCategory, state: AssetState }
+  > };
 
 export type McpAssetMetadataQueryVariables = Exact<{
   assetId: Scalars['UUID']['input'];
@@ -9021,7 +9014,7 @@ export const McpVariantStampDocument = {"kind":"Document","definitions":[{"kind"
 export const McpResolveSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpResolveSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"symbolTrees"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"condition"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}}]}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"defaultVariant"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}},{"kind":"Field","name":{"kind":"Name","value":"document"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentVariants"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"ListValue","values":[{"kind":"EnumValue","value":"ORDER_INDEX_ASC"},{"kind":"EnumValue","value":"PRIMARY_KEY_ASC"}]}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"100"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"McpVariantRow"}}]}}]}}]}}]}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"McpVariantRow"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentVariant"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"startAt"}},{"kind":"Field","name":{"kind":"Name","value":"endAt"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]} as unknown as DocumentNode<McpResolveSymbolQuery, McpResolveSymbolQueryVariables>;
 export const McpResolveTemplateDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpResolveTemplate"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"templateTrees"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"condition"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}}]}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Template"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"defaultVariant"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}},{"kind":"Field","name":{"kind":"Name","value":"document"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentVariants"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"ListValue","values":[{"kind":"EnumValue","value":"ORDER_INDEX_ASC"},{"kind":"EnumValue","value":"PRIMARY_KEY_ASC"}]}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"100"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"McpVariantRow"}}]}}]}}]}}]}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"McpVariantRow"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentVariant"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"startAt"}},{"kind":"Field","name":{"kind":"Name","value":"endAt"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]} as unknown as DocumentNode<McpResolveTemplateQuery, McpResolveTemplateQueryVariables>;
 export const McpSymbolDocumentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpSymbolDocument"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"symbolTrees"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"condition"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}}]}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]}}]} as unknown as DocumentNode<McpSymbolDocumentQuery, McpSymbolDocumentQueryVariables>;
-export const McpAssetPreviewsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpAssetPreviews"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"ids"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assetPreviews"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"ids"},"value":{"kind":"Variable","name":{"kind":"Name","value":"ids"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"thumbhash"}}]}}]}}]} as unknown as DocumentNode<McpAssetPreviewsQuery, McpAssetPreviewsQueryVariables>;
+export const McpAssetPreviewsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpAssetPreviews"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"ids"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assetPreviews"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"ids"},"value":{"kind":"Variable","name":{"kind":"Name","value":"ids"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"category"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ImageAsset"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"thumbhash"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"VideoAsset"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}}]}}]}}]} as unknown as DocumentNode<McpAssetPreviewsQuery, McpAssetPreviewsQueryVariables>;
 export const McpAssetMetadataDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpAssetMetadata"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assets"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"condition"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}}}]}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"altText"}},{"kind":"Field","name":{"kind":"Name","value":"tags"}},{"kind":"Field","name":{"kind":"Name","value":"customMetadata"}}]}}]}}]}}]} as unknown as DocumentNode<McpAssetMetadataQuery, McpAssetMetadataQueryVariables>;
 export const McpUpdateAssetMetadataDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpUpdateAssetMetadata"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"altText"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"tags"}},"type":{"kind":"ListType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"customMetadata"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateAssetMetadata"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pAssetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pAltText"},"value":{"kind":"Variable","name":{"kind":"Name","value":"altText"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pTags"},"value":{"kind":"Variable","name":{"kind":"Name","value":"tags"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pCustomMetadata"},"value":{"kind":"Variable","name":{"kind":"Name","value":"customMetadata"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"altText"}},{"kind":"Field","name":{"kind":"Name","value":"tags"}},{"kind":"Field","name":{"kind":"Name","value":"customMetadata"}}]}}]}}]}}]} as unknown as DocumentNode<McpUpdateAssetMetadataMutation, McpUpdateAssetMetadataMutationVariables>;
 export const McpHighestVariantOrderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpHighestVariantOrder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentVariants"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"condition"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"documentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}},{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"ListValue","values":[{"kind":"EnumValue","value":"ORDER_INDEX_DESC"}]}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}}]}}]}}]}}]} as unknown as DocumentNode<McpHighestVariantOrderQuery, McpHighestVariantOrderQueryVariables>;
