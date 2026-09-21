@@ -11,9 +11,9 @@ import type { ManagedUserRowFragment, UserRole } from '#gql/graphql.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { type PropsOf, defineComponent, field } from '#schema'
+import { FormDialog } from '#ui/form/form-dialog'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 
-import { FormDialog } from '../form-dialog.js'
 import { roleField } from './user-status.js'
 import { messages } from './users.lang.js'
 

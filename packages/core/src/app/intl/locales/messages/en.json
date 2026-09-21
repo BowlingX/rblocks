@@ -443,10 +443,22 @@
       "value": "role"
     }
   ],
+  "1iEPTM": [
+    {
+      "type": 0,
+      "value": "General"
+    }
+  ],
   "1tDwIL": [
     {
       "type": 0,
       "value": "Account connected"
+    }
+  ],
+  "1xtyiy": [
+    {
+      "type": 0,
+      "value": "These settings apply to this place only. The asset itself stays unchanged."
     }
   ],
   "2E9pdT": [
@@ -613,6 +625,18 @@
     {
       "type": 0,
       "value": " operations"
+    }
+  ],
+  "36hnGt": [
+    {
+      "type": 0,
+      "value": "Loading form"
+    }
+  ],
+  "383yYZ": [
+    {
+      "type": 0,
+      "value": "Show watermark"
     }
   ],
   "38x6oD": [
@@ -1875,6 +1899,12 @@
       "value": "Insert block"
     }
   ],
+  "FpeYfR": [
+    {
+      "type": 0,
+      "value": "Show caption"
+    }
+  ],
   "G/0FQ6": [
     {
       "type": 0,
@@ -2347,6 +2377,12 @@
     {
       "type": 0,
       "value": "Deleted"
+    }
+  ],
+  "KR6ZL3": [
+    {
+      "type": 0,
+      "value": "Bottom left"
     }
   ],
   "KRxbPe": [
@@ -3333,6 +3369,12 @@
       "value": "Account"
     }
   ],
+  "U6qGuO": [
+    {
+      "type": 0,
+      "value": "Position"
+    }
+  ],
   "U6t0OS": [
     {
       "type": 0,
@@ -3343,6 +3385,12 @@
     {
       "type": 0,
       "value": "Could not publish the changes. Please try again."
+    }
+  ],
+  "UBZpAW": [
+    {
+      "type": 0,
+      "value": "Top left"
     }
   ],
   "UJMv63": [
@@ -3435,12 +3483,6 @@
     {
       "type": 0,
       "value": " wants to act on your behalf. It will be able to:"
-    }
-  ],
-  "VC9Ivy": [
-    {
-      "type": 0,
-      "value": "Renaming the asset failed."
     }
   ],
   "VCHJad": [
@@ -3591,10 +3633,28 @@
       "value": "Public client: it needs no secret."
     }
   ],
+  "Wcr1kq": [
+    {
+      "type": 0,
+      "value": "Top right"
+    }
+  ],
   "WvWTsM": [
     {
       "type": 0,
       "value": "History…"
+    }
+  ],
+  "X/9XdX": [
+    {
+      "type": 0,
+      "value": "Top"
+    }
+  ],
+  "X0Lje2": [
+    {
+      "type": 0,
+      "value": "This asset is no longer in the library"
     }
   ],
   "X4ka0r": [
@@ -3667,12 +3727,6 @@
     {
       "type": 0,
       "value": "Publish failed"
-    }
-  ],
-  "Y9yfjW": [
-    {
-      "type": 0,
-      "value": "Replaces the alternative text of the asset in this place only."
     }
   ],
   "YBgSW9": [
@@ -3767,6 +3821,12 @@
       "value": "Could not load the symbol library."
     }
   ],
+  "ZAPrXD": [
+    {
+      "type": 0,
+      "value": "Watermark"
+    }
+  ],
   "ZHMC9T": [
     {
       "type": 0,
@@ -3789,6 +3849,12 @@
     {
       "type": 0,
       "value": "Could not disconnect the account."
+    }
+  ],
+  "ZOYrk7": [
+    {
+      "type": 0,
+      "value": "Bottom right"
     }
   ],
   "ZQJoRa": [
@@ -4537,10 +4603,22 @@
       "value": "?"
     }
   ],
+  "gAnLDP": [
+    {
+      "type": 0,
+      "value": "Right"
+    }
+  ],
   "gEixIH": [
     {
       "type": 0,
       "value": "The current secret stops working immediately; you get the new one once."
+    }
+  ],
+  "gFsbd3": [
+    {
+      "type": 0,
+      "value": "Caption of the asset"
     }
   ],
   "gPDpKu": [
@@ -4633,6 +4711,12 @@
     {
       "type": 0,
       "value": "Password changed"
+    }
+  ],
+  "hFAjsX": [
+    {
+      "type": 0,
+      "value": "Bottom"
     }
   ],
   "hGotRF": [
@@ -5063,6 +5147,12 @@
     {
       "type": 0,
       "value": "Strikethrough"
+    }
+  ],
+  "lJEnpw": [
+    {
+      "type": 0,
+      "value": "Left"
     }
   ],
   "lRpHBD": [
@@ -5723,6 +5813,12 @@
       "value": "Edit link"
     }
   ],
+  "sq1btl": [
+    {
+      "type": 0,
+      "value": "Caption"
+    }
+  ],
   "swP8pH": [
     {
       "type": 0,
@@ -5939,6 +6035,12 @@
     {
       "type": 0,
       "value": "Reload preview"
+    }
+  ],
+  "uqBy7y": [
+    {
+      "type": 0,
+      "value": "Enter a name"
     }
   ],
   "uvOOhc": [
@@ -6271,6 +6373,12 @@
       "value": "Publish summary"
     }
   ],
+  "yI5QLG": [
+    {
+      "type": 0,
+      "value": "Add a caption"
+    }
+  ],
   "yKtHhI": [
     {
       "type": 0,
@@ -6379,6 +6487,12 @@
     {
       "type": 0,
       "value": "The connection lapses after 30 days without use."
+    }
+  ],
+  "zwnGms": [
+    {
+      "type": 0,
+      "value": "The overridable asset details are misconfigured"
     }
   ],
   "zz6ObK": [

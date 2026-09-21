@@ -284,6 +284,67 @@ describe('asset delivery + previews batch queries', () => {
     expect(new Set(rows.map((r) => r!.src)).size).toBe(3)
   })
 
+  test('a placement moves the watermark inside the allowed positions only', async () => {
+    const markedId = randomUUID()
+    await using owner = await openOwnerClient()
+    await seedAssetRow(owner.client, {
+      id: markedId,
+      state: 'ready',
+      storageKey: `test/${markedId}.png`,
+      contentType: 'image/png',
+      sizeBytes: 100,
+      watermark: true,
+      watermarkPosition: 'sw',
+    })
+
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      {
+        requests: [
+          { id: markedId },
+          { id: markedId, transform: 'wmp:se' },
+          { id: markedId, transform: 'wmp:n' },
+          { id: imageId, transform: 'wmp:se' },
+        ],
+      },
+    )
+    expect(result.errors).toBeUndefined()
+    const rows = result.data!.assetDelivery
+    expect(rows[1]!.src).not.toBe(rows[0]!.src)
+    expect(rows[2]!.src).toBe(rows[0]!.src)
+    expect(rows[3]!.src).toBe(signedDeliveryUrl(imageKey, 1920))
+  })
+
+  test('a placement switches the watermark either way', async () => {
+    const markedId = randomUUID()
+    await using owner = await openOwnerClient()
+    await seedAssetRow(owner.client, {
+      id: markedId,
+      state: 'ready',
+      storageKey: `test/${markedId}.png`,
+      contentType: 'image/png',
+      sizeBytes: 100,
+      watermark: true,
+    })
+
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      {
+        requests: [
+          { id: markedId, transform: 'wmp:off' },
+          { id: imageId, transform: 'wmp:on:se' },
+          { id: imageId },
+        ],
+      },
+    )
+    expect(result.errors).toBeUndefined()
+    const rows = result.data!.assetDelivery
+    expect(rows[0]!.src).toBe(signedDeliveryUrl(`test/${markedId}.png`, 1920))
+    expect(rows[1]!.src).not.toBe(rows[2]!.src)
+  })
+
   test('the per-value edit is applied after the shared transform', async () => {
     const result = await runAuthenticatedGraphQLQuery(
       AssetDeliveryBatchQuery,

@@ -36,16 +36,14 @@ Each selected asset is stored as a marker object:
 {
   "$asset": true,
   "id": "<asset id>",
-  "kind": "image",
-  "width": 1600,
-  "height": 1200,
-  "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI"
+  "kind": "image"
 }
 ```
 
-`width`, `height`, and `thumbhash` are snapshots from selection time, so the
-value can render layout-stable, with a blurry placeholder, before any request
-resolves.
+The marker is a reference only. Dimensions, the blurry placeholder and the
+metadata live on the asset and arrive with the
+[resolved value](#resolved-value), see
+[reading content headlessly](/schema/assets#reading-content-headlessly).
 
 An editor can also frame the asset for this one placement, which adds up to
 three more keys:
@@ -55,9 +53,6 @@ three more keys:
   "$asset": true,
   "id": "<asset id>",
   "kind": "image",
-  "width": 1600,
-  "height": 1200,
-  "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI",
   "alt": "Sunrise over the harbour",
   "priority": true,
   "image": { "crop": { "x": 0, "y": 0.1, "width": 1, "height": 0.6 } }
@@ -71,7 +66,9 @@ editor, and applies to images only. All three are per placement: the same asset
 used twice can be framed differently at each, and neither the library record
 nor the other placement changes. Set `imageEdit: false` to drop the crop
 affordance where framing makes no sense, e.g. an asset used only as a link
-target.
+target. `caption` and `metadata` are stored the same way when the field opts in
+with `caption: true` or `overridable`, see
+[per-placement overrides](/schema/assets#per-placement-overrides).
 
   </Accordion>
 </Accordions>

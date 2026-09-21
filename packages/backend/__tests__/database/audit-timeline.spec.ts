@@ -191,6 +191,31 @@ describe('audit timeline', () => {
           node_type: 'asset',
         })
       }))
+
+    test('a watermark-only edit is audited', () =>
+      withRootDb(async (client) => {
+        await becomeUser(client)
+        const assetId = await seedUploadedAsset(client)
+        await becomeUser(client)
+        const { rows } = await client.query(
+          `select caption, watermark, watermark_position
+           from app_public.update_asset_metadata($1, null, '{}', '{}', 'Dusk', true, 'se')`,
+          [assetId],
+        )
+        expect(rows).toEqual([
+          { caption: 'Dusk', watermark: true, watermark_position: 'se' },
+        ])
+        await becomeOwner(client)
+
+        const events = await readEvents(
+          client,
+          `target_kind = 'asset' and target_id = $1`,
+          [assetId],
+        )
+        expect(events.map((e) => e.audit_action)).toContain(
+          'ASSET_METADATA_UPDATED',
+        )
+      }))
   })
 
   describe('variant events', () => {

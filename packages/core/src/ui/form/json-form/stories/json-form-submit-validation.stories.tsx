@@ -8,6 +8,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import preview from '#.storybook/preview'
 import { defineComponent, field } from '#schema'
 import { Button } from '#ui/button'
+import { withFormDialog } from '#ui/form/form-dialog/form-dialog.story-fixtures.jsx'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 import { Panel } from '#ui/panel'
 
@@ -26,6 +27,7 @@ const meta = preview.meta({
   title: 'UI/Form/JSONForm/SubmitValidation',
   component: JsonForm,
   parameters: { layout: 'padded' },
+  decorators: [withFormDialog],
 })
 
 /**
@@ -60,7 +62,7 @@ export const SubmitValidatesAndFocuses = meta.story({
     ),
   },
   play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement)
+    const canvas = within(canvasElement.ownerDocument.body)
     const titleInput = canvas.getByRole('textbox', { name: 'Title' })
 
     expect(args.onSubmit).not.toHaveBeenCalled()
@@ -148,10 +150,11 @@ function ServerErrorForm() {
 export const ExtraErrorsFocusField = meta.story({
   render: () => <ServerErrorForm />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = within(canvasElement.ownerDocument.body)
     const titleInput = canvas.getByRole('textbox', { name: 'Title' })
     const submit = canvas.getByRole('button', { name: 'Save' })
 
+    submit.focus()
     expect(titleInput).not.toHaveFocus()
 
     await userEvent.click(submit)
@@ -185,7 +188,7 @@ export const ExtraErrorsRendered = meta.story({
     ),
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = within(canvasElement.ownerDocument.body)
 
     // The errors-popover trigger appears immediately from extraErrors, even
     // without a submit attempt.

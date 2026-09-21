@@ -56,8 +56,9 @@ function autoItemsFor(
     LIST_ITEMS,
     'blockquote',
     'codeBlock',
-    // Last: the only selection-dependent item, so the toolbar cannot re-flow.
+    // Last: the selection-dependent items, so the toolbar cannot re-flow.
     'editImage',
+    'assetCaption',
   ]
 }
 

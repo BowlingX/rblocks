@@ -203,18 +203,16 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     },
 
     /**
-     * Re-resolves one resolver's fields for a record that changed while the
-     * stored input did not, narrowed by `matches` to the placements using it.
+     * Re-resolves one resolver's fields on the nodes referencing `key`, for a
+     * record that changed while the stored input did not.
      */
-    refreshResolver(resolver: string, matches?: (input: unknown) => boolean) {
+    refreshResolver(resolver: string, key: string) {
       if (disposed) return
-      const collected =
-        collector.collectItems(allNodeIds(), true, resolver).get(resolver) ?? []
-      const items = matches
-        ? collected.filter((item) => matches(item.input))
-        : collected
-      if (items.length === 0) return
-      processUpdates(pipeline.resolveItems(new Map([[resolver, items]])))
+      const owners = allDocsOf(doc).flatMap((d) =>
+        Array.from(d.references.owners(key) ?? []),
+      )
+      const batches = collector.collectItems(owners, true, resolver)
+      if (batches.size > 0) processUpdates(pipeline.resolveItems(batches))
     },
 
     async refreshField(

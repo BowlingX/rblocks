@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
-import { buildImgproxyUrl, isImgproxyConfigured } from '#lib/assets/imgproxy.js'
+import { isImgproxyConfigured, renditionSigner } from '#lib/assets/imgproxy.js'
 
 const STORAGE_KEY = '2024/06/hero.png'
 
@@ -13,6 +13,18 @@ function fitSquare(size: number) {
     width: size,
     height: size,
   }).modifiers
+}
+
+function buildImgproxyUrl(
+  storageKey: string,
+  options: Parameters<ReturnType<typeof renditionSigner>>[0],
+) {
+  const source = {
+    storage_key: storageKey,
+    watermark: false,
+    watermark_position: null,
+  }
+  return renditionSigner(source, 'delivery')(options)!
 }
 
 function imgproxyBase(): string {
@@ -33,7 +45,7 @@ function recomputeSignature(path: string): string {
     .digest('base64url')
 }
 
-describe('buildImgproxyUrl', () => {
+describe('renditionSigner', () => {
   test('imgproxy is configured in the test environment', () => {
     expect(isImgproxyConfigured()).toBe(true)
   })

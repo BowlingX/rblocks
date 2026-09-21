@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
+import { LayoutDashboard, Settings2 } from 'lucide-react'
 import { expect, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import { FormDialog } from '#app/admin/form-dialog.jsx'
 import { FormActions } from '#app/ui/form-actions'
 import { ConflictDialogShell } from '#editor/restore/conflict-dialog-shell.jsx'
 import { ConflictFormShell } from '#editor/restore/conflict-form-shell.jsx'
@@ -12,8 +12,12 @@ import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { CopyField } from '#ui/copy-button'
 import { Dialog } from '#ui/dialog'
+import { FormDialog } from '#ui/form/form-dialog'
+import { FormPane } from '#ui/form/form-pane'
+import { expectFooterPinned } from '#ui/form/form-pane/form-pane.story-fixtures.js'
 import { JsonForm, fieldErrorsSchema } from '#ui/form/json-form'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
+import { Tabs } from '#ui/layout/tabs'
 import { Text } from '#ui/text'
 
 const iframe = (height: number) => ({
@@ -256,5 +260,76 @@ export const LargeWindow = meta.story({
         </Text>
       </Dialog.LazyWindow>
     )
+  },
+})
+
+const notificationsForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'guidelineNotifications',
+    props: field.object({
+      replyTo: field.string({ label: 'Reply-to email' }),
+      digest: field.boolean({ label: 'Weekly digest' }),
+    }),
+  }),
+)
+
+const NO_SUBMIT = <></>
+
+/** Settings form in one tab of a large window, its actions pinned to the bottom edge. */
+export const FormInTabs = meta.story({
+  parameters: iframe(720),
+  render: function Render() {
+    const [open, setOpen] = useState(true)
+    const formId = useId()
+    const close = () => setOpen(false)
+    return (
+      <Dialog.LazyWindow
+        open={open}
+        onOpenChange={setOpen}
+        title="Project"
+        fill
+      >
+        <Tabs.Root orientation="vertical" defaultValue="settings">
+          <Tabs.Item
+            value="overview"
+            label="Overview"
+            icon={<LayoutDashboard />}
+            padded
+          >
+            <Text size="sm">Read-only tabs keep their own padding.</Text>
+          </Tabs.Item>
+          <Tabs.Item value="settings" label="Settings" icon={<Settings2 />}>
+            <FormPane.Root>
+              <FormPane.Body>
+                <JsonForm
+                  id={formId}
+                  title="Notifications"
+                  aria-label="Notifications"
+                  schema={notificationsForm.jsonSchema}
+                  uiSchema={notificationsForm.uiSchema}
+                  validator={notificationsForm.validator}
+                  formData={{ replyTo: 'team@example.com', digest: true }}
+                  onSubmit={close}
+                >
+                  {NO_SUBMIT}
+                </JsonForm>
+              </FormPane.Body>
+              <FormActions panel form={formId} label="Save" onCancel={close} />
+            </FormPane.Root>
+          </Tabs.Item>
+        </Tabs.Root>
+      </Dialog.LazyWindow>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const save = await body.findByRole('button', { name: 'Save' })
+    await expectFooterPinned(save)
+    await expect(
+      save.getBoundingClientRect().top -
+        body
+          .getByRole('switch', { name: 'Weekly digest' })
+          .getBoundingClientRect().bottom,
+    ).toBeGreaterThan(100)
   },
 })

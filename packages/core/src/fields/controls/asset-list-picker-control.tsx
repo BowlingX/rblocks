@@ -7,7 +7,7 @@ import { useIntl } from 'react-intl'
 import type { CustomControlProps } from '#ui/form/json-form'
 
 import { AssetGalleryDialog } from '#cms/assets/gallery'
-import { ImageEditDialog } from '#cms/assets/image-edit'
+import { type ImageEditFeatures, ImageEditDialog } from '#cms/assets/image-edit'
 import { Button } from '#ui/button'
 
 import type { AssetFieldValue } from '../asset/types.js'
@@ -20,9 +20,10 @@ import { useAssetGalleryAppend } from './use-asset-gallery-append.js'
 import { useAssetImageEdit } from './use-asset-image-edit.js'
 
 interface AssetListPickerOptions
-  extends AssetGalleryAppendOptions, Record<string, unknown> {
-  imageEdit?: boolean
-}
+  extends
+    AssetGalleryAppendOptions,
+    ImageEditFeatures,
+    Record<string, unknown> {}
 
 const EMPTY_MARKERS: AssetFieldValue[] = []
 
@@ -51,7 +52,7 @@ export function AssetListPickerControl({
       onChange(markers.with(index, marker)),
     [markers, onChange],
   )
-  const edit = useAssetImageEdit(markers, handleEdited, options?.imageEdit)
+  const edit = useAssetImageEdit(markers, handleEdited, options)
 
   return (
     <div className={styles['chips']}>

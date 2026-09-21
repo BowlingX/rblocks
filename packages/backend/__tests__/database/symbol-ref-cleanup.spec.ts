@@ -2,6 +2,8 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
+import { findEmbeddingVariantIds } from '#worker/tasks/cleanup-symbol-references.js'
+
 import { becomeUser, withRootDb } from '../helpers/pg-session.js'
 import {
   createDocumentWithContent,
@@ -64,13 +66,18 @@ describe('symbol reference cleanup', () => {
       expect(jobs[0]?.payload.symbolId).toBe(symbolId)
     }))
 
-  test('reverse lookup finds live embedders and excludes trashed ones', () =>
+  test('reverse lookup finds live embedders, symbols first, and excludes trashed ones', () =>
     withRootDb(async (client) => {
       await becomeUser(client, 'sym-rev', 'symrev@test.com', 'User', 'user')
       const { symbolId } = await createSymbol(client, 'shared-symbol')
 
       const pageId = await createDocumentWithContent(client)
       await primeDefaultVariantCache(client, pageId, { symbolRefs: [symbolId] })
+
+      const embedder = await createSymbol(client, 'embedding-symbol')
+      await primeDefaultVariantCache(client, embedder.symbolId, {
+        symbolRefs: [symbolId],
+      })
 
       const sibling = await createSymbol(client, 'sibling-symbol')
       await primeDefaultVariantCache(client, sibling.symbolId, {
@@ -81,20 +88,15 @@ describe('symbol reference cleanup', () => {
         sibling.nodeId,
       ])
 
-      const { rows: found } = await client.query<{ id: string }>(
-        `select v.id
-         from app_public.document_variant v
-         join app_public.document d on d.id = v.document_id
-         where v.current_symbol_refs @> array[$1::uuid]
-           and d.deleted_at is null`,
-        [symbolId],
+      const ids = await findEmbeddingVariantIds(
+        { query: (text, values) => client.query(text, values) },
+        symbolId,
       )
-      const ids = found.map((r) => r.id)
 
-      expect(ids).toContain(await baselineVariantId(client, pageId))
-      expect(ids).not.toContain(
-        await baselineVariantId(client, sibling.symbolId),
-      )
+      expect(ids).toEqual([
+        await baselineVariantId(client, embedder.symbolId),
+        await baselineVariantId(client, pageId),
+      ])
     }))
 
   test('deleted symbols are detectable via deleted_at (restore-time sanitization)', () =>

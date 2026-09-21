@@ -23,7 +23,9 @@ export const resolveDeliveryTypeDefs = gql`
     """
     id: UUID!
     """
-    Per-placement imgproxy options (e.g. \`c:0.5:0:fp:0.25:0.5/rot:90\`),
+    Per-placement imgproxy options (e.g. \`c:0.5:0:fp:0.25:0.5/rot:90\`)
+    plus an optional watermark override (\`wmp:off\`, \`wmp:on\`,
+    \`wmp:on:<anchor>\` or \`wmp:<anchor>\`; without it the asset decides),
     applied after \`image.transform\` and validated against the same
     allowlist. Echoed back on the row, so one asset can be requested
     several times with different edits and each result paired with its
@@ -84,6 +86,10 @@ export const resolveDeliveryTypeDefs = gql`
     Alternative text as stored on the asset. Null when unset.
     """
     altText: String
+    """
+    Caption as stored on the asset. Null when unset.
+    """
+    caption: String
     """
     App-defined metadata JSON stored on the asset.
     """

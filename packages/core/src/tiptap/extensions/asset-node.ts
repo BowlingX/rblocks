@@ -5,8 +5,9 @@ import {
 } from '@tiptap/core'
 
 import type { AssetFieldValue } from '#fields/asset/types.js'
-import type { RichTextAssetsMeta } from '#schema'
+import type { RichTextAssetsMeta, RichTextNodeClasses } from '#schema'
 
+import { toAnchor } from '#cms/assets/anchor.js'
 import { assetMarker, markerVariantKey } from '#fields/asset/helpers.js'
 
 import {
@@ -15,17 +16,23 @@ import {
   dataAttribute,
   jsonAttribute,
   readAssetNodeAttrs,
-  toDimension,
   toFlag,
+  toSwitch,
   toImageOptions,
   toKind,
+  toOverrides,
+  toText,
 } from './asset-attrs.js'
 import { LINK_MARK_NAME, readLinkMarkAttrs } from './link-mark.js'
 
 export interface AssetNodeOptions {
   assets: RichTextAssetsMeta | null
+  nodeClasses: RichTextNodeClasses | null
   HTMLAttributes: Record<string, string>
 }
+
+const classAttribute = (className: string | undefined) =>
+  className ? { class: className } : {}
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -43,7 +50,7 @@ export const AssetNode = TiptapNode.create<AssetNodeOptions>({
   selectable: true,
 
   addOptions() {
-    return { assets: null, HTMLAttributes: {} }
+    return { assets: null, nodeClasses: null, HTMLAttributes: {} }
   },
 
   addAttributes() {
@@ -53,21 +60,41 @@ export const AssetNode = TiptapNode.create<AssetNodeOptions>({
         ...dataAttribute('kind', 'data-asset-kind', toKind),
         default: 'other',
       },
-      width: dataAttribute('width', 'data-asset-width', toDimension),
-      height: dataAttribute('height', 'data-asset-height', toDimension),
-      thumbhash: dataAttribute('thumbhash', 'data-asset-thumbhash'),
       alt: dataAttribute('alt', 'data-asset-alt'),
+      caption: dataAttribute('caption', 'data-asset-caption'),
       priority: dataAttribute('priority', 'data-asset-priority', toFlag),
       image: jsonAttribute('image', 'data-asset-image', toImageOptions),
+      watermark: dataAttribute('watermark', 'data-asset-watermark', toSwitch),
+      watermarkPosition: dataAttribute(
+        'watermarkPosition',
+        'data-asset-watermark-position',
+        toAnchor,
+      ),
+      metadata: jsonAttribute('metadata', 'data-asset-metadata', toOverrides),
     }
   },
 
   parseHTML() {
-    return [{ tag: 'div[data-asset-id]' }]
+    return [{ tag: 'div[data-asset-id]' }, { tag: 'figure[data-asset-id]' }]
   },
 
-  renderHTML({ HTMLAttributes }) {
-    return ['div', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)]
+  renderHTML({ node, HTMLAttributes }) {
+    const { assets, nodeClasses, HTMLAttributes: media } = this.options
+    if (!assets?.figure) return ['div', mergeAttributes(media, HTMLAttributes)]
+    const caption = toText(node.attrs['caption']) ?? ''
+    return [
+      'figure',
+      mergeAttributes(classAttribute(nodeClasses?.assetFigure), HTMLAttributes),
+      ['img', media],
+      [
+        'figcaption',
+        {
+          ...classAttribute(nodeClasses?.assetCaption),
+          ...(caption ? {} : { hidden: '' }),
+        },
+        caption,
+      ],
+    ]
   },
 
   addCommands() {
@@ -77,13 +104,7 @@ export const AssetNode = TiptapNode.create<AssetNodeOptions>({
         ({ state, commands }) =>
           commands.insertContentAt(state.selection.to, {
             type: this.name,
-            attrs: {
-              id: marker.id,
-              kind: marker.kind,
-              width: marker.width ?? null,
-              height: marker.height ?? null,
-              thumbhash: marker.thumbhash ?? null,
-            },
+            attrs: { id: marker.id, kind: marker.kind },
           }),
     }
   },
@@ -98,11 +119,19 @@ function markerFromLinkMark(mark: JSONMark): AssetFieldValue | null {
   return readLinkMarkAttrs(mark.attrs).asset
 }
 
-/** Only `image` is carried: the renderer reads the rest off the node itself. */
-function markerFromAssetNodeAttrs(attrs: AssetNodeAttrs) {
+/** The node as the placement marker the shared projection reads. */
+export function markerFromAssetNodeAttrs(attrs: AssetNodeAttrs) {
   if (!attrs.id) return null
-  const marker = assetMarker(attrs.id, attrs.kind, attrs)
+  const marker = assetMarker(attrs.id, attrs.kind)
+  if (attrs.alt) marker.alt = attrs.alt
+  if (attrs.caption !== null) marker.caption = attrs.caption
+  if (attrs.priority) marker.priority = true
   if (attrs.image) marker.image = attrs.image
+  if (attrs.watermark !== null) marker.watermark = attrs.watermark
+  if (attrs.watermarkPosition) {
+    marker.watermarkPosition = attrs.watermarkPosition
+  }
+  if (attrs.metadata) marker.metadata = attrs.metadata
   return marker
 }
 

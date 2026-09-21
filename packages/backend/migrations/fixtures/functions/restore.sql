@@ -434,6 +434,8 @@ begin
       updated_at = now()
   where id = v_target_variant;
 
+  perform app_private.sync_variant_refs(v_target_variant, v_hist.ref_kinds, v_hist.ref_ids);
+
   perform app_public.queue_variant_publish_content(v_target_variant);
 
   perform graphile_worker.add_job(

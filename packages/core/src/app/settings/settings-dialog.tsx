@@ -7,7 +7,6 @@ import { useIntl } from 'react-intl'
 import { Dialog } from '#ui/dialog'
 
 import { messages } from './settings-dialog.lang.js'
-import styles from './settings-dialog.module.css'
 
 const SettingsDialogContent = lazy(() =>
   import('#app/settings/settings-dialog-content.jsx').then((m) => ({
@@ -29,7 +28,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
       onOpenChange={onOpenChange}
       title={intl.formatMessage(messages.title)}
       size="lg"
-      bodyClassName={styles['dialogBody']}
+      fill
     >
       <SettingsDialogContent />
     </Dialog.LazyWindow>

@@ -14,14 +14,14 @@ import { populateFragment } from '#yjs/proxy/conversion.js'
 import { getPmSchema } from '#yjs/proxy/pm-schema.js'
 
 import { ASSET_NODE_NAME, readAssetNodeAttrs } from './asset-attrs.js'
-import { collectRichTextAssetMarkers } from './asset-node.js'
+import { AssetNode, collectRichTextAssetMarkers } from './asset-node.js'
 import { buildExtensions } from './extensions.js'
 
 const UUID = 'a1b2c3d4-1234-4abc-8def-1234567890ab'
 
 const assetJson = (id: string) => ({
   type: ASSET_NODE_NAME,
-  attrs: { id, kind: 'image', width: 800, height: 500, thumbhash: 'h' },
+  attrs: { id, kind: 'image' },
 })
 
 const doc = (...content: JSONContent[]) => ({
@@ -37,12 +37,13 @@ describe('AssetNode', () => {
     expect(Object.keys(node!.spec.attrs ?? {})).toEqual([
       'id',
       'kind',
-      'width',
-      'height',
-      'thumbhash',
       'alt',
+      'caption',
       'priority',
       'image',
+      'watermark',
+      'watermarkPosition',
+      'metadata',
     ])
   })
 
@@ -54,7 +55,7 @@ describe('AssetNode', () => {
     editor.commands.setTextSelection({ from: 1, to: 6 })
     const inserted = editor
       .chain()
-      .insertAsset(assetMarker(UUID, 'image', { width: 800, height: 500 }))
+      .insertAsset(assetMarker(UUID, 'image'))
       .run()
 
     expect(inserted).toBe(true)
@@ -75,9 +76,6 @@ describe('AssetNode', () => {
       attrs: {
         id: UUID,
         kind: 'image',
-        width: 800,
-        height: 500,
-        thumbhash: 'h',
       },
     })
   })
@@ -99,7 +97,7 @@ describe('AssetNode', () => {
     ).toJSON() as JSONContent
 
     const asset = json.content?.find((n) => n.type === ASSET_NODE_NAME)
-    expect(asset?.attrs).toMatchObject({ id: UUID, kind: 'image', width: 800 })
+    expect(asset?.attrs).toMatchObject({ id: UUID, kind: 'image' })
   })
 })
 
@@ -110,8 +108,11 @@ describe('per-placement attributes', () => {
     attrs: {
       ...assetJson(UUID).attrs,
       alt: 'A goat on a roof',
+      caption: '',
       priority: true,
       image: { rotate: 90 },
+      watermark: false,
+      metadata: { copyright: 'Someone else', rating: 3 },
     },
   }
 
@@ -120,8 +121,30 @@ describe('per-placement attributes', () => {
     const back = generateJSON(html, extensions) as JSONContent
     expect(back.content?.[0]?.attrs).toMatchObject({
       alt: 'A goat on a roof',
+      caption: '',
       priority: true,
       image: { rotate: 90 },
+      watermark: false,
+      metadata: { copyright: 'Someone else', rating: 3 },
+    })
+  })
+
+  it('round-trips the figure markup of a `figure` field', () => {
+    const figureExtensions = buildExtensions({
+      assetNode: AssetNode.configure({
+        assets: { figure: true },
+        nodeClasses: { assetFigure: 'fig', assetCaption: 'cap' },
+      }),
+    })
+    const html = generateHTML(doc(edited), figureExtensions)
+    expect(html).toMatch(
+      /^<figure class="fig"[^>]*><img><figcaption class="cap" hidden(="")?><\/figcaption><\/figure>$/u,
+    )
+    const back = generateJSON(html, figureExtensions) as JSONContent
+    expect(back.content).toHaveLength(1)
+    expect(back.content?.[0]?.attrs).toMatchObject({
+      id: UUID,
+      alt: edited.attrs.alt,
     })
   })
 
@@ -234,17 +257,11 @@ describe('collectRichTextAssetMarkers', () => {
         $asset: true,
         id: UUID,
         kind: 'image',
-        width: 800,
-        height: 500,
-        thumbhash: 'h',
       },
       {
         $asset: true,
         id: 'b2b2c3d4-1234-4abc-8def-1234567890ab',
         kind: 'video',
-        width: null,
-        height: null,
-        thumbhash: null,
       },
     ])
   })
@@ -257,7 +274,7 @@ describe('collectRichTextAssetMarkers', () => {
     ).toEqual([])
   })
 
-  it('collects asset link marks as dimension-less markers', () => {
+  it('collects asset link marks as bare markers', () => {
     const linkedId = 'd2b2c3d4-1234-4abc-8def-1234567890ab'
     const json = doc({
       type: 'paragraph',
@@ -280,9 +297,6 @@ describe('collectRichTextAssetMarkers', () => {
         $asset: true,
         id: linkedId,
         kind: 'other',
-        width: null,
-        height: null,
-        thumbhash: null,
       },
     ])
   })
@@ -301,6 +315,6 @@ describe('collectRichTextAssetMarkers', () => {
 
     const markers = collectRichTextAssetMarkers(json)
     expect(markers).toHaveLength(1)
-    expect(markers[0]).toMatchObject({ id: UUID, width: 800 })
+    expect(markers[0]).toMatchObject({ id: UUID, kind: 'image' })
   })
 })

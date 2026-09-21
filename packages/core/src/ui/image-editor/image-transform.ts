@@ -1,3 +1,4 @@
+import { type Anchor, ANCHORS, anchorPoint } from '#cms/assets/anchor.js'
 import { clamp } from '#ui/canvas/geometry.js'
 import { roundFraction } from '#utils/fraction.js'
 
@@ -53,8 +54,6 @@ export interface VisualOrientation {
   mirrorX: boolean
   mirrorY: boolean
 }
-
-export type Anchor = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 
 export const FULL_RECT: NormRect = { x: 0, y: 0, width: 1, height: 1 }
 
@@ -158,29 +157,11 @@ export function rectDisplayToSource(rect: NormRect, orientation: Orientation) {
   return mapRect(rect, (point) => pointDisplayToSource(point, orientation))
 }
 
-const ANCHOR_POINTS: Record<Anchor, NormPoint> = {
-  nw: { x: 0, y: 0 },
-  n: { x: 0.5, y: 0 },
-  ne: { x: 1, y: 0 },
-  e: { x: 1, y: 0.5 },
-  se: { x: 1, y: 1 },
-  s: { x: 0.5, y: 1 },
-  sw: { x: 0, y: 1 },
-  w: { x: 0, y: 0.5 },
-}
-
-export const ANCHORS = Object.keys(ANCHOR_POINTS) as Anchor[]
-
-export function anchorPoint(anchor: Anchor) {
-  return ANCHOR_POINTS[anchor]
-}
-
 // Inputs are only 0, 0.5 and 1, and the maps use `1 - v` and swaps, so exact
 // comparison is safe here.
 function anchorAt(point: NormPoint) {
   return ANCHORS.find(
-    (key) =>
-      ANCHOR_POINTS[key].x === point.x && ANCHOR_POINTS[key].y === point.y,
+    (key) => anchorPoint(key).x === point.x && anchorPoint(key).y === point.y,
   )!
 }
 
@@ -188,14 +169,14 @@ export function anchorSourceToDisplay(
   anchor: Anchor,
   orientation: Orientation,
 ) {
-  return anchorAt(pointSourceToDisplay(ANCHOR_POINTS[anchor], orientation))
+  return anchorAt(pointSourceToDisplay(anchorPoint(anchor), orientation))
 }
 
 export function anchorDisplayToSource(
   anchor: Anchor,
   orientation: Orientation,
 ) {
-  return anchorAt(pointDisplayToSource(ANCHOR_POINTS[anchor], orientation))
+  return anchorAt(pointDisplayToSource(anchorPoint(anchor), orientation))
 }
 
 /** Which crop control a keyboard range drives. */
@@ -219,7 +200,7 @@ export function anchorsForControl(control: string | null) {
 }
 
 export function oppositeAnchor(anchor: Anchor) {
-  const point = ANCHOR_POINTS[anchor]
+  const point = anchorPoint(anchor)
   return anchorAt({ x: 1 - point.x, y: 1 - point.y })
 }
 

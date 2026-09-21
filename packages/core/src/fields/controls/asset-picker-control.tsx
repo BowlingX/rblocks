@@ -8,7 +8,7 @@ import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import type { CustomControlProps } from '#ui/form/json-form'
 
 import { AssetGalleryDialog } from '#cms/assets/gallery'
-import { ImageEditDialog } from '#cms/assets/image-edit'
+import { type ImageEditFeatures, ImageEditDialog } from '#cms/assets/image-edit'
 
 import type { AssetFieldValue } from '../asset/types.js'
 
@@ -19,9 +19,9 @@ import styles from './asset-picker.module.css'
 import { markerFromGalleryItem } from './gallery-item-marker.js'
 import { useAssetImageEdit } from './use-asset-image-edit.js'
 
-interface AssetPickerOptions extends Record<string, unknown> {
+interface AssetPickerOptions
+  extends ImageEditFeatures, Record<string, unknown> {
   accept?: AssetKind[]
-  imageEdit?: boolean
 }
 
 export function AssetPickerControl({
@@ -38,8 +38,7 @@ export function AssetPickerControl({
 
   const handleConfirm = useCallback(
     (items: AssetGalleryItemFragment[]) => {
-      const first = items[0]
-      const marker = first ? markerFromGalleryItem(first) : null
+      const marker = markerFromGalleryItem(items[0])
       // Rebuilt from the library row, so authored keys need carrying across.
       if (marker) onChange(carryAssetEdits(marker, value))
     },
@@ -61,7 +60,7 @@ export function AssetPickerControl({
     (_index: number, marker: AssetFieldValue) => onChange(marker),
     [onChange],
   )
-  const edit = useAssetImageEdit(markers, handleEdited, options?.imageEdit)
+  const edit = useAssetImageEdit(markers, handleEdited, options)
 
   const handleOpen = useCallback(() => setOpen(true), [])
   const handleClear = useCallback(() => {

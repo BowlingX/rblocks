@@ -1,12 +1,26 @@
-import { imgproxyTransform } from '@rblocks/core/cms/assets'
-import { context, lambda, list, type Step } from 'postgraphile/grafast'
+import { type Anchor, imgproxyTransform } from '@rblocks/core/cms/assets'
+import {
+  access,
+  constant,
+  context,
+  lambda,
+  list,
+  type Step,
+} from 'postgraphile/grafast'
 import { extendSchema, gql } from 'postgraphile/utils'
 
 import { config } from '#config.js'
 import { isReadyImage, toDownloadUrl } from '#lib/assets/delivery.js'
-import { buildImgproxyUrl, isImgproxyConfigured } from '#lib/assets/imgproxy.js'
+import { isImgproxyConfigured, renditionSigner } from '#lib/assets/imgproxy.js'
+import { watermarkConfig } from '#lib/assets/watermark.js'
 
-type DeliverySpec = readonly [key: string, state: string, category: string]
+type DeliverySpec = readonly [
+  key: string,
+  state: string,
+  category: string,
+  watermark: boolean,
+  watermarkPosition: Anchor | null,
+]
 type DownloadSpec = readonly [
   origin: string | null | undefined,
   id: string,
@@ -14,7 +28,15 @@ type DownloadSpec = readonly [
 ]
 
 interface AssetStep extends Step {
-  get(column: 'id' | 'storage_key' | 'state' | 'category'): Step
+  get(
+    column:
+      | 'id'
+      | 'storage_key'
+      | 'state'
+      | 'category'
+      | 'watermark'
+      | 'watermark_position',
+  ): Step
 }
 
 function deliverySpec($asset: AssetStep) {
@@ -22,6 +44,8 @@ function deliverySpec($asset: AssetStep) {
     $asset.get('storage_key'),
     $asset.get('state'),
     $asset.get('category'),
+    $asset.get('watermark'),
+    $asset.get('watermark_position'),
   ]) as Step<DeliverySpec>
 }
 
@@ -39,9 +63,12 @@ function toImgproxyUrl(size: number) {
     width: size,
     height: size,
   }).modifiers
-  return ([key, state, category]: DeliverySpec) =>
+  return ([key, state, category, watermark, position]: DeliverySpec) =>
     isImgproxyConfigured() && isReadyImage(state, category)
-      ? buildImgproxyUrl(key, options)
+      ? renditionSigner(
+          { storage_key: key, watermark, watermark_position: position },
+          'delivery',
+        )(options)
       : null
 }
 
@@ -65,9 +92,40 @@ const plans = {
   },
 }
 
+const watermarkConfigPlans = {
+  enabled: ($config: Step) => access($config, 'enabled'),
+  position: ($config: Step) => access($config, 'position'),
+  positions: ($config: Step) => access($config, 'positions'),
+}
+
 export const AssetDeliveryPlugin = extendSchema(
   () => ({
     typeDefs: gql`
+      """
+      How the server watermarks images, the same for every asset.
+      """
+      type AssetWatermarkConfig {
+        """
+        Whether watermarks are switched on. While false no rendition carries one, whatever an asset or a placement stores.
+        """
+        enabled: Boolean!
+        """
+        Position used unless the asset or a placement picks one of \`positions\`.
+        """
+        position: AssetAnchor!
+        """
+        Positions an asset or a placement may move the watermark to. Any other position falls back to \`position\`.
+        """
+        positions: [AssetAnchor!]!
+      }
+
+      extend type Query {
+        """
+        Whether the server watermarks images, and the positions a watermark may take.
+        """
+        assetWatermarkConfig: AssetWatermarkConfig!
+      }
+
       extend interface Asset {
         """
         Signed rendition URL sized for gallery tiles (WebP). Null unless the asset is a ready image and image delivery is configured.
@@ -104,6 +162,10 @@ export const AssetDeliveryPlugin = extendSchema(
       }
     `,
     objects: {
+      Query: {
+        plans: { assetWatermarkConfig: () => constant(watermarkConfig) },
+      },
+      AssetWatermarkConfig: { plans: watermarkConfigPlans },
       ImageAsset: { plans },
       VideoAsset: { plans },
       FileAsset: { plans },

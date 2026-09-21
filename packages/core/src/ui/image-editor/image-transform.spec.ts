@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Anchor, ImageTransform, Orientation } from './image-transform.js'
+import { type Anchor, ANCHORS } from '#cms/assets/anchor.js'
+
+import type { ImageTransform, Orientation } from './image-transform.js'
 
 import {
-  ANCHORS,
   DEFAULT_IMAGE_TRANSFORM,
   anchorDisplayToSource,
   anchorSourceToDisplay,

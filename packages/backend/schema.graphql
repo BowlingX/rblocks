@@ -52,6 +52,35 @@ type Document implements Node {
     orderBy: [DocumentVariantOrderBy!] = [PRIMARY_KEY_ASC]
   ): DocumentVariantConnection!
 
+  """Reads and enables pagination through a set of `DocumentVariantRef`."""
+  usages(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: DocumentVariantRefCondition
+
+    """The method to use when ordering `DocumentVariantRef`."""
+    orderBy: [DocumentVariantRefOrderBy!] = [PRIMARY_KEY_ASC]
+  ): DocumentVariantRefConnection!
+
   """
   Reads and enables pagination through a set of `DocumentPublishHistory`.
   """
@@ -282,9 +311,6 @@ type DocumentVariant implements Node {
   orderIndex: String!
   publishedData: JSON
   publishedMetadata: JSON
-
-  """Symbols this variant's published content references."""
-  publishedSymbolRefs: [UUID]!
   publishedAt: Datetime
   publishedBy: String
   status: DocumentStatus!
@@ -293,6 +319,35 @@ type DocumentVariant implements Node {
 
   """Reads a single `Document` that is related to this `DocumentVariant`."""
   document: Document
+
+  """Reads and enables pagination through a set of `DocumentVariantRef`."""
+  references(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: DocumentVariantRefCondition
+
+    """The method to use when ordering `DocumentVariantRef`."""
+    orderBy: [DocumentVariantRefOrderBy!] = [PRIMARY_KEY_ASC]
+  ): DocumentVariantRefConnection!
 }
 
 """Public profile of a referenced user."""
@@ -313,13 +368,71 @@ enum DocumentStatus {
   changed
 }
 
-"""A `DocumentVariant` edge in the connection."""
-type DocumentVariantEdge {
+"""A connection to a list of `DocumentVariantRef` values."""
+type DocumentVariantRefConnection {
+  """A list of `DocumentVariantRef` objects."""
+  nodes: [DocumentVariantRef]!
+
+  """
+  A list of edges which contains the `DocumentVariantRef` and cursor to aid in pagination.
+  """
+  edges: [DocumentVariantRefEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """
+  The count of *all* `DocumentVariantRef` you could get from the connection.
+  """
+  totalCount: Int!
+}
+
+"""
+One thing a document variant references, typed by what it points at. Maintained by the server from the variant's content; read it through `DocumentVariant.references`, `Asset.usages` and `Document.usages`.
+"""
+interface DocumentVariantRef implements Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+  rowId: UUID!
+
+  """The variant whose content holds the reference."""
+  variantId: UUID!
+
+  """Reference type discriminator: `symbol`, `asset` or `link`."""
+  kind: ReferenceKind!
+
+  """True while the variant's draft content holds the reference."""
+  inDraft: Boolean!
+
+  """
+  True while the variant's published content holds the reference. The only rows visible with `content_read_published` alone.
+  """
+  inPublished: Boolean!
+
+  """
+  Reads a single `DocumentVariant` that is related to this `DocumentVariantRef`.
+  """
+  variant: DocumentVariant
+}
+
+"""
+What a document variant references: a `symbol` it embeds, an `asset` it places, or a document it has a `link` to.
+"""
+enum ReferenceKind {
+  symbol
+  asset
+  link
+}
+
+"""A `DocumentVariantRef` edge in the connection."""
+type DocumentVariantRefEdge {
   """A cursor for use in pagination."""
   cursor: Cursor
 
-  """The `DocumentVariant` at the end of the edge."""
-  node: DocumentVariant
+  """The `DocumentVariantRef` at the end of the edge."""
+  node: DocumentVariantRef
 }
 
 """A location in a connection that can be used for resuming pagination."""
@@ -338,6 +451,47 @@ type PageInfo {
 
   """When paginating forwards, the cursor to continue."""
   endCursor: Cursor
+}
+
+"""
+A condition to be used against `DocumentVariantRef` object types. All fields are
+tested for equality and combined with a logical ‘and.’
+"""
+input DocumentVariantRefCondition {
+  """Checks for equality with the object’s `rowId` field."""
+  rowId: UUID
+
+  """Checks for equality with the object’s `variantId` field."""
+  variantId: UUID
+
+  """Checks for equality with the object’s `kind` field."""
+  kind: ReferenceKind
+
+  """Checks for equality with the object’s `inDraft` field."""
+  inDraft: Boolean
+
+  """Checks for equality with the object’s `inPublished` field."""
+  inPublished: Boolean
+}
+
+"""Methods to use when ordering `DocumentVariantRef`."""
+enum DocumentVariantRefOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ROW_ID_ASC
+  ROW_ID_DESC
+  VARIANT_ID_ASC
+  VARIANT_ID_DESC
+}
+
+"""A `DocumentVariant` edge in the connection."""
+type DocumentVariantEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `DocumentVariant` at the end of the edge."""
+  node: DocumentVariant
 }
 
 """
@@ -3142,6 +3296,21 @@ interface Asset implements Node {
   """
   altText: String
 
+  """
+  Caption shown with the asset wherever a placement displays one. Null when the asset has no caption.
+  """
+  caption: String
+
+  """
+  Whether delivered renditions of this image carry the watermark unless a placement switches it; the public download and the library previews always follow it. Ignored for videos and files.
+  """
+  watermark: Boolean!
+
+  """
+  Where the watermark sits. Null uses the configured default position; a position the server does not allow falls back to it as well.
+  """
+  watermarkPosition: AssetAnchor
+
   """Search tags. Seeded by the classifier when empty, user-editable."""
   tags: [String]!
 
@@ -3177,6 +3346,27 @@ interface Asset implements Node {
   """When the upload was started."""
   createdAt: Datetime!
   updatedAt: Datetime!
+
+  """Reads and enables pagination through a set of `DocumentVariantRef`."""
+  usages(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): DocumentVariantRefConnection!
 
   """Reads and enables pagination through a set of `AssetTree`."""
   assetTrees(
@@ -3238,6 +3428,20 @@ max value for a JavaScript number. Therefore all big integers will be output as
 strings and not numbers.
 """
 scalar BigInt
+
+"""
+A compass point on the edge of an image, where the watermark is placed.
+"""
+enum AssetAnchor {
+  nw
+  n
+  ne
+  e
+  se
+  s
+  sw
+  w
+}
 
 """
 Progress of the automatic classification. `skipped` when no classifier is configured or the type is not classifiable.
@@ -5023,6 +5227,80 @@ input UpdateAssetMetadataInput {
   pAltText: String
   pTags: [String]
   pCustomMetadata: JSON
+  pCaption: String
+  pWatermark: Boolean
+  pWatermarkPosition: AssetAnchor
+}
+
+"""The output of our create `OauthClientProfile` mutation."""
+type CreateOauthClientProfilePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """The `OauthClientProfile` that was created by this mutation."""
+  oauthClientProfile: OauthClientProfile
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+}
+
+"""All input for the create `OauthClientProfile` mutation."""
+input CreateOauthClientProfileInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+
+  """The `OauthClientProfile` to be created by this mutation."""
+  oauthClientProfile: OauthClientProfileInput!
+}
+
+"""An input for mutations affecting `OauthClientProfile`"""
+input OauthClientProfileInput {
+  clientId: String
+  name: String
+}
+
+"""The output of our create `UserProfile` mutation."""
+type CreateUserProfilePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """The `UserProfile` that was created by this mutation."""
+  userProfile: UserProfile
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+}
+
+"""All input for the create `UserProfile` mutation."""
+input CreateUserProfileInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+
+  """The `UserProfile` to be created by this mutation."""
+  userProfile: UserProfileInput!
+}
+
+"""An input for mutations affecting `UserProfile`"""
+input UserProfileInput {
+  rowId: String
+  name: String
+  image: String
 }
 
 """The output of our create `Document` mutation."""
@@ -5063,6 +5341,149 @@ input CreateDocumentInput {
 """An input for mutations affecting `Document`"""
 input DocumentInput {
   rowId: UUID
+
+  """
+  Set when the document is orphaned (no longer referenced by any tree node). The content is retained and restorable.
+  """
+  deletedAt: Datetime
+  createdAt: Datetime
+  updatedAt: Datetime
+}
+
+"""The output of our create `PublishedTree` mutation."""
+type CreatePublishedTreePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """The `PublishedTree` that was created by this mutation."""
+  publishedTree: PublishedTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `PublishedTree`. May be used by Relay 1."""
+  publishedTreeEdge(
+    """The method to use when ordering `PublishedTree`."""
+    orderBy: [PublishedTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): PublishedTreeEdge
+}
+
+"""All input for the create `PublishedTree` mutation."""
+input CreatePublishedTreeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+
+  """The `PublishedTree` to be created by this mutation."""
+  publishedTree: PublishedTreeInput!
+}
+
+"""An input for mutations affecting `PublishedTree`"""
+input PublishedTreeInput {
+  """Matches the `rowId` of the corresponding `DocumentTree` node (1:1)."""
+  rowId: UUID!
+  parentId: UUID
+  documentId: UUID
+  path: LTree!
+  slug: String
+
+  """Folders are URL-transparent, so folder rows have a null `slugPath`."""
+  slugPath: String
+  orderIndex: String
+  sortPath: String
+  name: String
+  type: String
+  nodeType: DocumentTreeNodeType
+
+  """When this node was last applied to the mirror."""
+  publishedAt: Datetime
+
+  """The user whose publish caused the last apply."""
+  publishedBy: String
+  createdAt: Datetime
+  updatedAt: Datetime
+}
+
+"""The output of our create `DocumentPublishHistory` mutation."""
+type CreateDocumentPublishHistoryPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """The `DocumentPublishHistory` that was created by this mutation."""
+  documentPublishHistory: DocumentPublishHistory
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentPublishHistory`. May be used by Relay 1."""
+  documentPublishHistoryEdge(
+    """The method to use when ordering `DocumentPublishHistory`."""
+    orderBy: [DocumentPublishHistoryOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentPublishHistoryEdge
+}
+
+"""All input for the create `DocumentPublishHistory` mutation."""
+input CreateDocumentPublishHistoryInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+
+  """The `DocumentPublishHistory` to be created by this mutation."""
+  documentPublishHistory: DocumentPublishHistoryInput!
+}
+
+"""An input for mutations affecting `DocumentPublishHistory`"""
+input DocumentPublishHistoryInput {
+  rowId: UUID
+  documentId: UUID!
+
+  """
+  The specific variant this history entry covers. Nullable for unpublish rows that don't target a specific variant.
+  """
+  variantId: UUID
+
+  """
+  The publish (if any) that produced this history row. Null for unpublish entries.
+  """
+  publishId: UUID
+
+  """
+  The static content (root tree + props) that was published in this entry.
+  """
+  content: JSON
+
+  """
+  Metadata snapshot (name, type, custom fields) at the moment of publish.
+  """
+  metadata: JSON
+
+  """
+  Binary snapshot of the document at publish time, used to restore it to this state. Null for unpublish entries.
+  """
+  data: Base64EncodedBinary
+  action: PublishHistoryAction!
+
+  """
+  The user who made the change this entry published or unpublished. Null once the user was deleted.
+  """
+  createdBy: String
+
+  """The user who submitted the publish that produced this entry."""
+  publishedBy: String!
   createdAt: Datetime
 }
 
@@ -5112,6 +5533,13 @@ input UpdateDocumentByIdInput {
 Represents an update to a `Document`. Fields that are set will be updated.
 """
 input DocumentPatch {
+  rowId: UUID
+
+  """
+  Set when the document is orphaned (no longer referenced by any tree node). The content is retained and restorable.
+  """
+  deletedAt: Datetime
+  createdAt: Datetime
   updatedAt: Datetime
 }
 
@@ -5128,6 +5556,193 @@ input UpdateDocumentInput {
   An object where the defined keys will be set on the `Document` being updated.
   """
   patch: DocumentPatch!
+}
+
+"""The output of our update `PublishedTree` mutation."""
+type UpdatePublishedTreePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """The `PublishedTree` that was updated by this mutation."""
+  publishedTree: PublishedTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `PublishedTree`. May be used by Relay 1."""
+  publishedTreeEdge(
+    """The method to use when ordering `PublishedTree`."""
+    orderBy: [PublishedTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): PublishedTreeEdge
+}
+
+"""All input for the `updatePublishedTreeById` mutation."""
+input UpdatePublishedTreeByIdInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+
+  """
+  The globally unique `ID` which will identify a single `PublishedTree` to be updated.
+  """
+  id: ID!
+
+  """
+  An object where the defined keys will be set on the `PublishedTree` being updated.
+  """
+  patch: PublishedTreePatch!
+}
+
+"""
+Represents an update to a `PublishedTree`. Fields that are set will be updated.
+"""
+input PublishedTreePatch {
+  """Matches the `rowId` of the corresponding `DocumentTree` node (1:1)."""
+  rowId: UUID
+  parentId: UUID
+  documentId: UUID
+  path: LTree
+  slug: String
+
+  """Folders are URL-transparent, so folder rows have a null `slugPath`."""
+  slugPath: String
+  orderIndex: String
+  sortPath: String
+  name: String
+  type: String
+  nodeType: DocumentTreeNodeType
+
+  """When this node was last applied to the mirror."""
+  publishedAt: Datetime
+
+  """The user whose publish caused the last apply."""
+  publishedBy: String
+  createdAt: Datetime
+  updatedAt: Datetime
+}
+
+"""All input for the `updatePublishedTree` mutation."""
+input UpdatePublishedTreeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+
+  """Matches the `rowId` of the corresponding `DocumentTree` node (1:1)."""
+  rowId: UUID!
+
+  """
+  An object where the defined keys will be set on the `PublishedTree` being updated.
+  """
+  patch: PublishedTreePatch!
+}
+
+"""The output of our update `DocumentPublishHistory` mutation."""
+type UpdateDocumentPublishHistoryPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """The `DocumentPublishHistory` that was updated by this mutation."""
+  documentPublishHistory: DocumentPublishHistory
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentPublishHistory`. May be used by Relay 1."""
+  documentPublishHistoryEdge(
+    """The method to use when ordering `DocumentPublishHistory`."""
+    orderBy: [DocumentPublishHistoryOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentPublishHistoryEdge
+}
+
+"""All input for the `updateDocumentPublishHistoryById` mutation."""
+input UpdateDocumentPublishHistoryByIdInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+
+  """
+  The globally unique `ID` which will identify a single `DocumentPublishHistory` to be updated.
+  """
+  id: ID!
+
+  """
+  An object where the defined keys will be set on the `DocumentPublishHistory` being updated.
+  """
+  patch: DocumentPublishHistoryPatch!
+}
+
+"""
+Represents an update to a `DocumentPublishHistory`. Fields that are set will be updated.
+"""
+input DocumentPublishHistoryPatch {
+  rowId: UUID
+  documentId: UUID
+
+  """
+  The specific variant this history entry covers. Nullable for unpublish rows that don't target a specific variant.
+  """
+  variantId: UUID
+
+  """
+  The publish (if any) that produced this history row. Null for unpublish entries.
+  """
+  publishId: UUID
+
+  """
+  The static content (root tree + props) that was published in this entry.
+  """
+  content: JSON
+
+  """
+  Metadata snapshot (name, type, custom fields) at the moment of publish.
+  """
+  metadata: JSON
+
+  """
+  Binary snapshot of the document at publish time, used to restore it to this state. Null for unpublish entries.
+  """
+  data: Base64EncodedBinary
+  action: PublishHistoryAction
+
+  """
+  The user who made the change this entry published or unpublished. Null once the user was deleted.
+  """
+  createdBy: String
+
+  """The user who submitted the publish that produced this entry."""
+  publishedBy: String
+  createdAt: Datetime
+}
+
+"""All input for the `updateDocumentPublishHistory` mutation."""
+input UpdateDocumentPublishHistoryInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  rowId: UUID!
+
+  """
+  An object where the defined keys will be set on the `DocumentPublishHistory` being updated.
+  """
+  patch: DocumentPublishHistoryPatch!
 }
 
 """The output of our delete `Document` mutation."""
@@ -5170,6 +5785,104 @@ input DeleteDocumentByIdInput {
 
 """All input for the `deleteDocument` mutation."""
 input DeleteDocumentInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  rowId: UUID!
+}
+
+"""The output of our delete `PublishedTree` mutation."""
+type DeletePublishedTreePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """The `PublishedTree` that was deleted by this mutation."""
+  publishedTree: PublishedTree
+  deletedPublishedTreeId: ID
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `PublishedTree`. May be used by Relay 1."""
+  publishedTreeEdge(
+    """The method to use when ordering `PublishedTree`."""
+    orderBy: [PublishedTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): PublishedTreeEdge
+}
+
+"""All input for the `deletePublishedTreeById` mutation."""
+input DeletePublishedTreeByIdInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+
+  """
+  The globally unique `ID` which will identify a single `PublishedTree` to be deleted.
+  """
+  id: ID!
+}
+
+"""All input for the `deletePublishedTree` mutation."""
+input DeletePublishedTreeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+
+  """Matches the `rowId` of the corresponding `DocumentTree` node (1:1)."""
+  rowId: UUID!
+}
+
+"""The output of our delete `DocumentPublishHistory` mutation."""
+type DeleteDocumentPublishHistoryPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """The `DocumentPublishHistory` that was deleted by this mutation."""
+  documentPublishHistory: DocumentPublishHistory
+  deletedDocumentPublishHistoryId: ID
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentPublishHistory`. May be used by Relay 1."""
+  documentPublishHistoryEdge(
+    """The method to use when ordering `DocumentPublishHistory`."""
+    orderBy: [DocumentPublishHistoryOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentPublishHistoryEdge
+}
+
+"""All input for the `deleteDocumentPublishHistoryById` mutation."""
+input DeleteDocumentPublishHistoryByIdInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+
+  """
+  The globally unique `ID` which will identify a single `DocumentPublishHistory` to be deleted.
+  """
+  id: ID!
+}
+
+"""All input for the `deleteDocumentPublishHistory` mutation."""
+input DeleteDocumentPublishHistoryInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
@@ -5336,6 +6049,24 @@ type RetryAssetProcessingPayload {
   asset: Asset
 }
 
+"""How the server watermarks images, the same for every asset."""
+type AssetWatermarkConfig {
+  """
+  Whether watermarks are switched on. While false no rendition carries one, whatever an asset or a placement stores.
+  """
+  enabled: Boolean!
+
+  """
+  Position used unless the asset or a placement picks one of `positions`.
+  """
+  position: AssetAnchor!
+
+  """
+  Positions an asset or a placement may move the watermark to. Any other position falls back to `position`.
+  """
+  positions: [AssetAnchor!]!
+}
+
 input ImageDeliveryInput {
   """
   Responsive widths (px). The largest becomes the default `src`; all
@@ -5358,7 +6089,9 @@ input AssetDeliveryRequest {
   id: UUID!
 
   """
-  Per-placement imgproxy options (e.g. `c:0.5:0:fp:0.25:0.5/rot:90`),
+  Per-placement imgproxy options (e.g. `c:0.5:0:fp:0.25:0.5/rot:90`)
+  plus an optional watermark override (`wmp:off`, `wmp:on`,
+  `wmp:on:<anchor>` or `wmp:<anchor>`; without it the asset decides),
   applied after `image.transform` and validated against the same
   allowlist. Echoed back on the row, so one asset can be requested
   several times with different edits and each result paired with its
@@ -5413,6 +6146,9 @@ type AssetDeliveryRow {
 
   """Alternative text as stored on the asset. Null when unset."""
   altText: String
+
+  """Caption as stored on the asset. Null when unset."""
+  caption: String
 
   """App-defined metadata JSON stored on the asset."""
   customMetadata: JSON
@@ -5496,14 +6232,14 @@ type Query implements Node {
   """Get a single `IdentityProvider`."""
   identityProvider(rowId: String!): IdentityProvider
 
-  """Get a single `DocumentPublishHistory`."""
-  documentPublishHistory(rowId: UUID!): DocumentPublishHistory
-
   """Get a single `ManagedOauthClient`."""
   managedOauthClient(clientId: String!): ManagedOauthClient
 
   """Get a single `PublishedTree`."""
   publishedTree(rowId: UUID!): PublishedTree
+
+  """Get a single `DocumentPublishHistory`."""
+  documentPublishHistory(rowId: UUID!): DocumentPublishHistory
 
   """Get a single `ManagedUser`."""
   managedUser(rowId: String!): ManagedUser
@@ -5959,6 +6695,40 @@ type Query implements Node {
   ): DocumentTreeConnection
 
   """
+  The variants whose published content places any of the given assets, each once. Works for callers that may not read the assets themselves, such as a cache invalidation client with `content_read_published`.
+  """
+  variantsPublishingAssets(
+    pAssetIds: [UUID]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): DocumentVariantConnection
+
+  """
+  Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.
+  """
+  resolveActiveVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
+
+  """
+  Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants.
+  """
+  resolveDefaultVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
+
+  """
+  Resolves a variant for a document. With `pVariantId`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).
+  """
+  resolveActiveOrDraftVariant(pDocumentId: UUID, pAt: Datetime, pVariantId: UUID): DocumentVariant
+
+  """
   Users whose name or email starts with the given words (every word must match), optionally narrowed by role and status. Requires the `user_manage` permission (raises otherwise).
   """
   searchManagedUsers(
@@ -5980,21 +6750,6 @@ type Query implements Node {
     """Read all values in the set after (below) this cursor."""
     after: Cursor
   ): ManagedUserConnection
-
-  """
-  Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.
-  """
-  resolveActiveVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
-
-  """
-  Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants.
-  """
-  resolveDefaultVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
-
-  """
-  Resolves a variant for a document. With `pVariantId`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).
-  """
-  resolveActiveOrDraftVariant(pDocumentId: UUID, pAt: Datetime, pVariantId: UUID): DocumentVariant
 
   """
   The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the event id in the same direction. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise).
@@ -6023,6 +6778,30 @@ type Query implements Node {
     """Read all values in the set after (below) this cursor."""
     after: Cursor
   ): AuditEventConnection
+
+  """Reads a single `AssetReference` using its globally unique `ID`."""
+  assetReferenceById(
+    """
+    The globally unique `ID` to be used in selecting a single `AssetReference`.
+    """
+    id: ID!
+  ): AssetReference
+
+  """Reads a single `SymbolReference` using its globally unique `ID`."""
+  symbolReferenceById(
+    """
+    The globally unique `ID` to be used in selecting a single `SymbolReference`.
+    """
+    id: ID!
+  ): SymbolReference
+
+  """Reads a single `DocumentLinkReference` using its globally unique `ID`."""
+  documentLinkReferenceById(
+    """
+    The globally unique `ID` to be used in selecting a single `DocumentLinkReference`.
+    """
+    id: ID!
+  ): DocumentLinkReference
 
   """Reads a single `AssetFolder` using its globally unique `ID`."""
   assetFolderById(
@@ -6320,16 +7099,6 @@ type Query implements Node {
     id: ID!
   ): IdentityProvider
 
-  """
-  Reads a single `DocumentPublishHistory` using its globally unique `ID`.
-  """
-  documentPublishHistoryById(
-    """
-    The globally unique `ID` to be used in selecting a single `DocumentPublishHistory`.
-    """
-    id: ID!
-  ): DocumentPublishHistory
-
   """Reads a single `ManagedOauthClient` using its globally unique `ID`."""
   managedOauthClientById(
     """
@@ -6345,6 +7114,16 @@ type Query implements Node {
     """
     id: ID!
   ): PublishedTree
+
+  """
+  Reads a single `DocumentPublishHistory` using its globally unique `ID`.
+  """
+  documentPublishHistoryById(
+    """
+    The globally unique `ID` to be used in selecting a single `DocumentPublishHistory`.
+    """
+    id: ID!
+  ): DocumentPublishHistory
 
   """Reads a single `ManagedUser` using its globally unique `ID`."""
   managedUserById(
@@ -6623,37 +7402,6 @@ type Query implements Node {
     orderBy: [IdentityProviderOrderBy!] = [PRIMARY_KEY_ASC]
   ): IdentityProviderConnection
 
-  """
-  Reads and enables pagination through a set of `DocumentPublishHistory`.
-  """
-  documentPublishHistories(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: DocumentPublishHistoryCondition
-
-    """The method to use when ordering `DocumentPublishHistory`."""
-    orderBy: [DocumentPublishHistoryOrderBy!] = [PRIMARY_KEY_ASC]
-  ): DocumentPublishHistoryConnection
-
   """Reads and enables pagination through a set of `AuditLog`."""
   auditLogs(
     """Only read the first `n` values of the set."""
@@ -6769,6 +7517,37 @@ type Query implements Node {
     """The method to use when ordering `PublishedTree`."""
     orderBy: [PublishedTreeOrderBy!] = [PRIMARY_KEY_ASC]
   ): PublishedTreeConnection
+
+  """
+  Reads and enables pagination through a set of `DocumentPublishHistory`.
+  """
+  documentPublishHistories(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: DocumentPublishHistoryCondition
+
+    """The method to use when ordering `DocumentPublishHistory`."""
+    orderBy: [DocumentPublishHistoryOrderBy!] = [PRIMARY_KEY_ASC]
+  ): DocumentPublishHistoryConnection
 
   """Reads and enables pagination through a set of `ManagedUser`."""
   managedUsers(
@@ -7008,6 +7787,11 @@ type Query implements Node {
 
   """Parts uploaded so far for a resumable multipart upload."""
   assetUploadParts(assetId: UUID!, uploadId: String!): [AssetUploadPart!]!
+
+  """
+  Whether the server watermarks images, and the positions a watermark may take.
+  """
+  assetWatermarkConfig: AssetWatermarkConfig!
 
   """
   Resolves a batch of assets to imgproxy-signed, secret-free delivery
@@ -7567,7 +8351,7 @@ type Mutation {
   ): QueueVariantUnpublishPayload
 
   """
-  Replaces the user-editable metadata of an asset: alt text (null clears it), tags and custom fields.
+  Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position).
   """
   updateAssetMetadata(
     """
@@ -7576,6 +8360,22 @@ type Mutation {
     input: UpdateAssetMetadataInput!
   ): UpdateAssetMetadataPayload
 
+  """Creates a single `OauthClientProfile`."""
+  createOauthClientProfile(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateOauthClientProfileInput!
+  ): CreateOauthClientProfilePayload
+
+  """Creates a single `UserProfile`."""
+  createUserProfile(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateUserProfileInput!
+  ): CreateUserProfilePayload
+
   """Creates a single `Document`."""
   createDocument(
     """
@@ -7583,6 +8383,22 @@ type Mutation {
     """
     input: CreateDocumentInput!
   ): CreateDocumentPayload
+
+  """Creates a single `PublishedTree`."""
+  createPublishedTree(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreatePublishedTreeInput!
+  ): CreatePublishedTreePayload
+
+  """Creates a single `DocumentPublishHistory`."""
+  createDocumentPublishHistory(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateDocumentPublishHistoryInput!
+  ): CreateDocumentPublishHistoryPayload
 
   """Updates a single `Document` using its globally unique id and a patch."""
   updateDocumentById(
@@ -7600,6 +8416,44 @@ type Mutation {
     input: UpdateDocumentInput!
   ): UpdateDocumentPayload
 
+  """
+  Updates a single `PublishedTree` using its globally unique id and a patch.
+  """
+  updatePublishedTreeById(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdatePublishedTreeByIdInput!
+  ): UpdatePublishedTreePayload
+
+  """Updates a single `PublishedTree` using a unique key and a patch."""
+  updatePublishedTree(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdatePublishedTreeInput!
+  ): UpdatePublishedTreePayload
+
+  """
+  Updates a single `DocumentPublishHistory` using its globally unique id and a patch.
+  """
+  updateDocumentPublishHistoryById(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdateDocumentPublishHistoryByIdInput!
+  ): UpdateDocumentPublishHistoryPayload
+
+  """
+  Updates a single `DocumentPublishHistory` using a unique key and a patch.
+  """
+  updateDocumentPublishHistory(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdateDocumentPublishHistoryInput!
+  ): UpdateDocumentPublishHistoryPayload
+
   """Deletes a single `Document` using its globally unique id."""
   deleteDocumentById(
     """
@@ -7615,6 +8469,40 @@ type Mutation {
     """
     input: DeleteDocumentInput!
   ): DeleteDocumentPayload
+
+  """Deletes a single `PublishedTree` using its globally unique id."""
+  deletePublishedTreeById(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DeletePublishedTreeByIdInput!
+  ): DeletePublishedTreePayload
+
+  """Deletes a single `PublishedTree` using a unique key."""
+  deletePublishedTree(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DeletePublishedTreeInput!
+  ): DeletePublishedTreePayload
+
+  """
+  Deletes a single `DocumentPublishHistory` using its globally unique id.
+  """
+  deleteDocumentPublishHistoryById(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DeleteDocumentPublishHistoryByIdInput!
+  ): DeleteDocumentPublishHistoryPayload
+
+  """Deletes a single `DocumentPublishHistory` using a unique key."""
+  deleteDocumentPublishHistory(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DeleteDocumentPublishHistoryInput!
+  ): DeleteDocumentPublishHistoryPayload
 
   """
   Registers a pending asset and presigns a single PUT upload. Confirm
@@ -7763,7 +8651,9 @@ type Subscription {
   """Signal that a content restore landed for a document."""
   documentContentRestored(documentId: UUID!): DocumentContentRestoredPayload
 
-  """Event stream for asset rows (insert/update/delete)."""
+  """
+  Event stream for asset rows (insert/update/delete). With content_read_published alone only updates of assets placed in published content arrive, and the asset field is null.
+  """
   assetChanged: AssetChangedPayload
 
   """Event stream for a single asset, scoped by id."""
@@ -7858,6 +8748,118 @@ type OauthClientSecretPayload {
 
 type OauthClientPayload {
   client: ManagedOauthClient
+}
+
+"""
+One thing a document variant references, typed by what it points at. Maintained by the server from the variant's content; read it through `DocumentVariant.references`, `Asset.usages` and `Document.usages`.
+"""
+type AssetReference implements DocumentVariantRef & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+  rowId: UUID!
+
+  """The variant whose content holds the reference."""
+  variantId: UUID!
+
+  """Reference type discriminator: `symbol`, `asset` or `link`."""
+  kind: ReferenceKind!
+
+  """The referenced asset. Null for symbol and link references."""
+  assetId: UUID
+
+  """True while the variant's draft content holds the reference."""
+  inDraft: Boolean!
+
+  """
+  True while the variant's published content holds the reference. The only rows visible with `content_read_published` alone.
+  """
+  inPublished: Boolean!
+
+  """Reads a single `Asset` that is related to this `DocumentVariantRef`."""
+  asset: Asset
+
+  """
+  Reads a single `DocumentVariant` that is related to this `DocumentVariantRef`.
+  """
+  variant: DocumentVariant
+}
+
+"""
+One thing a document variant references, typed by what it points at. Maintained by the server from the variant's content; read it through `DocumentVariant.references`, `Asset.usages` and `Document.usages`.
+"""
+type SymbolReference implements DocumentVariantRef & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+  rowId: UUID!
+
+  """The variant whose content holds the reference."""
+  variantId: UUID!
+
+  """Reference type discriminator: `symbol`, `asset` or `link`."""
+  kind: ReferenceKind!
+
+  """The referenced symbol or linked document. Null for asset references."""
+  documentId: UUID
+
+  """True while the variant's draft content holds the reference."""
+  inDraft: Boolean!
+
+  """
+  True while the variant's published content holds the reference. The only rows visible with `content_read_published` alone.
+  """
+  inPublished: Boolean!
+
+  """
+  Reads a single `Document` that is related to this `DocumentVariantRef`.
+  """
+  document: Document
+
+  """
+  Reads a single `DocumentVariant` that is related to this `DocumentVariantRef`.
+  """
+  variant: DocumentVariant
+}
+
+"""
+One thing a document variant references, typed by what it points at. Maintained by the server from the variant's content; read it through `DocumentVariant.references`, `Asset.usages` and `Document.usages`.
+"""
+type DocumentLinkReference implements DocumentVariantRef & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+  rowId: UUID!
+
+  """The variant whose content holds the reference."""
+  variantId: UUID!
+
+  """Reference type discriminator: `symbol`, `asset` or `link`."""
+  kind: ReferenceKind!
+
+  """The referenced symbol or linked document. Null for asset references."""
+  documentId: UUID
+
+  """True while the variant's draft content holds the reference."""
+  inDraft: Boolean!
+
+  """
+  True while the variant's published content holds the reference. The only rows visible with `content_read_published` alone.
+  """
+  inPublished: Boolean!
+
+  """
+  Reads a single `Document` that is related to this `DocumentVariantRef`.
+  """
+  document: Document
+
+  """
+  Reads a single `DocumentVariant` that is related to this `DocumentVariantRef`.
+  """
+  variant: DocumentVariant
 }
 
 """A hierarchical page tree for organizing the site structure."""
@@ -10440,6 +11442,21 @@ type ImageAsset implements Asset & Node {
   """
   altText: String
 
+  """
+  Caption shown with the asset wherever a placement displays one. Null when the asset has no caption.
+  """
+  caption: String
+
+  """
+  Whether delivered renditions of this image carry the watermark unless a placement switches it; the public download and the library previews always follow it. Ignored for videos and files.
+  """
+  watermark: Boolean!
+
+  """
+  Where the watermark sits. Null uses the configured default position; a position the server does not allow falls back to it as well.
+  """
+  watermarkPosition: AssetAnchor
+
   """Search tags. Seeded by the classifier when empty, user-editable."""
   tags: [String]!
 
@@ -10475,6 +11492,35 @@ type ImageAsset implements Asset & Node {
   """When the upload was started."""
   createdAt: Datetime!
   updatedAt: Datetime!
+
+  """Reads and enables pagination through a set of `DocumentVariantRef`."""
+  usages(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: DocumentVariantRefCondition
+
+    """The method to use when ordering `DocumentVariantRef`."""
+    orderBy: [DocumentVariantRefOrderBy!] = [PRIMARY_KEY_ASC]
+  ): DocumentVariantRefConnection!
 
   """Reads and enables pagination through a set of `AssetTree`."""
   assetTrees(
@@ -10558,6 +11604,21 @@ type VideoAsset implements Asset & Node {
   """
   altText: String
 
+  """
+  Caption shown with the asset wherever a placement displays one. Null when the asset has no caption.
+  """
+  caption: String
+
+  """
+  Whether delivered renditions of this image carry the watermark unless a placement switches it; the public download and the library previews always follow it. Ignored for videos and files.
+  """
+  watermark: Boolean!
+
+  """
+  Where the watermark sits. Null uses the configured default position; a position the server does not allow falls back to it as well.
+  """
+  watermarkPosition: AssetAnchor
+
   """Search tags. Seeded by the classifier when empty, user-editable."""
   tags: [String]!
 
@@ -10593,6 +11654,35 @@ type VideoAsset implements Asset & Node {
   """When the upload was started."""
   createdAt: Datetime!
   updatedAt: Datetime!
+
+  """Reads and enables pagination through a set of `DocumentVariantRef`."""
+  usages(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: DocumentVariantRefCondition
+
+    """The method to use when ordering `DocumentVariantRef`."""
+    orderBy: [DocumentVariantRefOrderBy!] = [PRIMARY_KEY_ASC]
+  ): DocumentVariantRefConnection!
 
   """Reads and enables pagination through a set of `AssetTree`."""
   assetTrees(
@@ -10670,6 +11760,21 @@ type FileAsset implements Asset & Node {
   """
   altText: String
 
+  """
+  Caption shown with the asset wherever a placement displays one. Null when the asset has no caption.
+  """
+  caption: String
+
+  """
+  Whether delivered renditions of this image carry the watermark unless a placement switches it; the public download and the library previews always follow it. Ignored for videos and files.
+  """
+  watermark: Boolean!
+
+  """
+  Where the watermark sits. Null uses the configured default position; a position the server does not allow falls back to it as well.
+  """
+  watermarkPosition: AssetAnchor
+
   """Search tags. Seeded by the classifier when empty, user-editable."""
   tags: [String]!
 
@@ -10705,6 +11810,35 @@ type FileAsset implements Asset & Node {
   """When the upload was started."""
   createdAt: Datetime!
   updatedAt: Datetime!
+
+  """Reads and enables pagination through a set of `DocumentVariantRef`."""
+  usages(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: DocumentVariantRefCondition
+
+    """The method to use when ordering `DocumentVariantRef`."""
+    orderBy: [DocumentVariantRefOrderBy!] = [PRIMARY_KEY_ASC]
+  ): DocumentVariantRefConnection!
 
   """Reads and enables pagination through a set of `AssetTree`."""
   assetTrees(

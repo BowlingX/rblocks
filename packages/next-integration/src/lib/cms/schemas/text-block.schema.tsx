@@ -2,6 +2,7 @@ import { imgproxyTransform } from '@rblocks/core/fields'
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Text } from 'lucide-react'
 
+import { asset } from '../asset-metadata'
 import { blocks, bulletList, heading, paragraph } from './richtext-defaults'
 
 export const textBlockSchema = defineComponent({
@@ -37,16 +38,23 @@ export const textBlockSchema = defineComponent({
     body: field.richtext({
       label: 'Body',
       // No `features`, `singleBlock` or `accept`: everything the editor offers.
-      assets: {
+      assets: asset.placement({
         image: {
           widths: [640, 960, 1280],
           transform: imgproxyTransform().format('webp').quality(80),
         },
-      },
+        overridable: ['copyright'],
+        map: ({ customMetadata }) => ({
+          caption: customMetadata?.copyright ?? null,
+        }),
+      }),
+      figure: true,
       // Typography comes from the `prose` wrapper; these it does not know.
       nodeClasses: {
         heading: 'font-display',
-        asset: 'my-8 overflow-hidden rounded bg-cover bg-no-repeat',
+        asset: 'overflow-hidden rounded bg-cover bg-no-repeat',
+        assetFigure: 'my-8',
+        assetCaption: 'mt-2 text-sm text-slate-muted',
       },
     }),
   }),

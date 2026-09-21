@@ -1,3 +1,4 @@
+import type { Anchor } from '@rblocks/core/cms/assets'
 import type { PgClient } from 'postgraphile/@dataplan/pg'
 
 import type { AssetCategory, AssetErrorReason } from '#gql-types.js'
@@ -19,6 +20,9 @@ export interface AssetDeliveryRow {
   height: number | null
   thumbhash: string | null
   alt_text: string | null
+  caption: string | null
+  watermark: boolean
+  watermark_position: Anchor | null
   custom_metadata: unknown
 }
 
@@ -37,7 +41,8 @@ export function assetDeliveryRows(client: PgClient, ids: readonly string[]) {
     client,
     ids,
     `select id, category, state, content_type, storage_key,
-            width, height, thumbhash, alt_text, custom_metadata
+            width, height, thumbhash, alt_text, caption,
+            watermark, watermark_position, custom_metadata
      from app_private.asset_delivery($1::uuid[])`,
   )
 }

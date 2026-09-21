@@ -32,11 +32,19 @@ export function assetThumbOptions(size: number, dpr = 1) {
   return transform.build()
 }
 
+function versioned(url: string, version: string | undefined) {
+  return version ? `${url}?v=${encodeURIComponent(version)}` : url
+}
+
 export function assetDownloadUrl(
   id: string,
   basePath: string = DEFAULT_ASSET_PROXY_BASE,
+  version?: string,
 ) {
-  return `${basePath.replace(/\/+$/u, '')}/${encodeURIComponent(id)}/download`
+  return versioned(
+    `${basePath.replace(/\/+$/u, '')}/${encodeURIComponent(id)}/download`,
+    version,
+  )
 }
 
 export interface ImageProxyResult {
@@ -73,6 +81,8 @@ export interface ImageProxySourcesOptions {
   edit?: string
   basePath?: string
   maxWidth?: number
+  /** The asset's `updatedAt`, so a changed asset misses the browser cache. */
+  version?: string
 }
 
 export function imageProxySources(
@@ -82,15 +92,19 @@ export function imageProxySources(
     edit,
     basePath,
     maxWidth = EDITOR_MAX_IMAGE_WIDTH,
+    version,
   }: ImageProxySourcesOptions = {},
 ) {
   const widths = clampWidths(resolveDeliveryWidths(image), maxWidth)
   const sources = widths.map((w) => ({
     width: w,
-    url: assetProxyUrl(
-      id,
-      [image.transform, edit, width(w)].filter(Boolean).join('/'),
-      basePath,
+    url: versioned(
+      assetProxyUrl(
+        id,
+        [image.transform, edit, width(w)].filter(Boolean).join('/'),
+        basePath,
+      ),
+      version,
     ),
   }))
   return { src: sources.at(-1)?.url ?? null, sources }

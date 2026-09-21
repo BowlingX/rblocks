@@ -1,7 +1,9 @@
 export type {
+  AssetOverridesMeta,
   BaseFieldMeta,
   CMSFieldMeta,
   CMSFieldMetaWithControl,
+  ExternalFieldMeta,
   RichTextAssetsMeta,
   RichTextFieldMeta,
   RichTextToolbarConfig,

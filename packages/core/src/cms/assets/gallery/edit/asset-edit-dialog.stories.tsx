@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { ApolloClient, HttpLink } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
-import { delay, graphql, http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
 
@@ -14,9 +14,11 @@ import {
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
 import { createCmsCache } from '#cms/apollo'
+import { anchor } from '#fields/asset/anchor.js'
 import { makeFragmentData } from '#gql'
 import { createCustomField, field } from '#schema'
 import { Button } from '#ui/button'
+import { expectFooterPinned } from '#ui/form/form-pane/form-pane.story-fixtures.js'
 import { Input } from '#ui/form/input'
 import {
   type CustomControlProps,
@@ -24,12 +26,17 @@ import {
 } from '#ui/form/json-form'
 import { Toast, Toaster } from '#ui/toast'
 
-import { mockUpdateAssetMetadataMutationBlocks } from '../../../static/__mocks__/msw.js'
+import {
+  mockAssetWatermarkConfigQueryBlocks,
+  mockRenameAssetNodeMutationBlocks,
+  mockUpdateAssetMetadataMutationBlocks,
+} from '../../../static/__mocks__/msw.js'
 import { SAMPLE_THUMBHASH } from '../__fixtures__/gallery-story-mocks.js'
 import { AssetGalleryAssetFragment } from '../operations.js'
 import { AssetEditDialog } from './asset-edit-dialog.js'
 
 const PREVIEW_URL = '/previews/sunset.jpg'
+const WATERMARKED_PREVIEW_URL = '/previews/sunset-watermarked.jpg'
 
 const baseAsset = {
   __typename: 'ImageAsset' as const,
@@ -43,6 +50,9 @@ const baseAsset = {
   altText: null,
   tags: ['sunset'],
   customMetadata: { credit: 'Jane' },
+  caption: null,
+  watermark: false,
+  watermarkPosition: null,
   exif: {
     camera: 'FUJIFILM X-T5',
     lens: 'XF23mmF1.4 R',
@@ -77,50 +87,78 @@ const item: AssetGalleryItemFragment = {
 
 const updateSpy = fn()
 const renameSpy = fn()
+const watermarkConfigSpy = fn()
 
-const renameHandler = graphql
-  .link('/api/graphql')
-  .mutation('RenameAssetNode', ({ variables }) => {
-    renameSpy(variables)
+const TAKEN_NAME = 'Taken'
+const RENAME_ERROR = 'permission denied for asset_write'
+
+const renameHandler = mockRenameAssetNodeMutationBlocks(({ variables }) => {
+  renameSpy(variables)
+  if (variables.name === TAKEN_NAME) {
+    return HttpResponse.json({ errors: [{ message: RENAME_ERROR }] })
+  }
+  return HttpResponse.json({
+    data: {
+      renameAssetNodeName: {
+        __typename: 'RenameAssetNodeNamePayload' as const,
+        result: {
+          __typename: 'AssetNode' as const,
+          rowId: 'node-1',
+          parentId: null,
+          slug: 'sunset-jpg',
+          slugPath: 'sunset-jpg',
+          orderIndex: 'a0',
+          sortPath: 'a0',
+          name: variables.name,
+          nodeType: 'asset',
+          assetId: 'asset-1',
+        },
+      },
+    },
+  })
+})
+
+function orNull<T>(value: T | null | undefined) {
+  return value ?? null
+}
+
+function watermarkConfigHandler(enabled: boolean) {
+  return mockAssetWatermarkConfigQueryBlocks(() => {
+    watermarkConfigSpy()
     return HttpResponse.json({
       data: {
-        renameAssetNodeName: {
-          __typename: 'RenameAssetNodeNamePayload' as const,
-          result: {
-            __typename: 'AssetNode' as const,
-            rowId: 'node-1',
-            parentId: null,
-            slug: 'sunset-jpg',
-            slugPath: 'sunset-jpg',
-            orderIndex: 'a0',
-            sortPath: 'a0',
-            name: variables['name'],
-            nodeType: 'asset',
-            assetId: 'asset-1',
-          },
+        assetWatermarkConfig: {
+          __typename: 'AssetWatermarkConfig' as const,
+          enabled,
+          position: 'se' as const,
+          positions: ['nw', 'ne', 'se', 'sw'] as const,
         },
       },
     })
   })
+}
 
 const handlers = [
   http.get(PREVIEW_URL, () => delay('infinite')),
+  http.get(WATERMARKED_PREVIEW_URL, () => delay('infinite')),
+  renameHandler,
+  watermarkConfigHandler(true),
   mockUpdateAssetMetadataMutationBlocks(({ variables }) => {
     updateSpy(variables)
-    const tags = Array.isArray(variables.tags)
-      ? variables.tags
-      : variables.tags == null
-        ? []
-        : [variables.tags]
+    const watermark = variables.watermark === true
     return HttpResponse.json({
       data: {
         updateAssetMetadata: {
           __typename: 'UpdateAssetMetadataPayload' as const,
           result: {
             ...baseAsset,
-            altText: variables.altText ?? null,
-            tags,
+            altText: orNull(variables.altText),
+            tags: [variables.tags ?? []].flat(),
             customMetadata: variables.customMetadata,
+            caption: orNull(variables.caption),
+            watermark,
+            watermarkPosition: orNull(variables.watermarkPosition),
+            previewUrl: watermark ? WATERMARKED_PREVIEW_URL : PREVIEW_URL,
           },
         },
       },
@@ -154,10 +192,11 @@ function DialogHost({ readOnly }: { readOnly?: boolean }) {
 }
 
 /**
- * Tabbed editing for a single asset against a mocked `updateAssetMetadata`
- * resolver: the asset tab (preview over its thumbhash, facts + exif) and the
- * settings tab (name + metadata form, built-in alt text/tags plus
- * workspace-provided custom schema fields).
+ * Tabbed editing for a single asset against mocked `renameAssetNodeName` and
+ * `updateAssetMetadata` resolvers: the asset tab (preview over its thumbhash,
+ * facts + exif) and the settings tab (one form with the required name, built-in
+ * alt text/tags plus workspace-provided custom schema fields, actions pinned to
+ * the bottom).
  */
 const meta = preview.meta({
   title: 'CMS/Assets/AssetEditDialog',
@@ -165,8 +204,10 @@ const meta = preview.meta({
   parameters: {
     layout: 'centered',
   },
-  beforeEach({ msw }) {
+  async beforeEach({ msw }) {
+    watermarkConfigSpy.mockClear()
     msw.use(...handlers)
+    await storyClient.clearStore()
   },
   decorators: [
     (Story) => (
@@ -233,7 +274,7 @@ export const Default = meta.story({
 
     await expect(
       body.getByRole('button', { name: 'Download original' }),
-    ).toHaveAttribute('href', '/downloads/sunset.jpg')
+    ).toHaveAttribute('href', '/downloads/sunset.jpg?original=1')
 
     await expect(body.getByText('sunset.jpg')).toBeInTheDocument()
     await expect(body.getByText('1600 × 900')).toBeInTheDocument()
@@ -247,7 +288,9 @@ export const Default = meta.story({
         body.getByRole('textbox', { name: 'Alternative text' }),
       ).toBeInTheDocument(),
     )
-    await expect(body.getByRole('button', { name: 'Save' })).toBeDisabled()
+    const save = body.getByRole('button', { name: 'Save' })
+    await expect(save).toBeDisabled()
+    await expectFooterPinned(save)
   },
 })
 
@@ -260,6 +303,7 @@ export const EditAndSave = meta.story({
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
     updateSpy.mockClear()
+    renameSpy.mockClear()
     const body = await awaitForm(canvasElement)
 
     const altInput = body.getByRole('textbox', { name: 'Alternative text' })
@@ -281,10 +325,15 @@ export const EditAndSave = meta.story({
       expect(updateSpy).toHaveBeenCalledWith({
         assetId: 'asset-1',
         altText: 'Golden hour over the bay',
+        caption: null,
+        watermark: false,
+        watermarkPosition: null,
         tags: ['sunset', 'hero'],
         customMetadata: { credit: 'Jane' },
       }),
     )
+    await waitFor(() => expect(save).toBeDisabled())
+    await expect(renameSpy).not.toHaveBeenCalled()
   },
 })
 
@@ -354,6 +403,9 @@ export const CustomSchema = meta.story({
       expect(updateSpy).toHaveBeenCalledWith({
         assetId: 'asset-1',
         altText: null,
+        caption: null,
+        watermark: false,
+        watermarkPosition: null,
         tags: ['sunset'],
         customMetadata: { credit: 'Ansel Adams' },
       }),
@@ -361,33 +413,246 @@ export const CustomSchema = meta.story({
   },
 })
 
-/**
- * The Settings tab exposes an editable node name. Committing a new value
- * (blur) fires `renameAssetNodeName` for the node, independently of the
- * metadata form.
- */
-export const RenameAsset = meta.story({
-  beforeEach({ msw }) {
-    msw.use(renameHandler)
-  },
+const nestedSchemaConfig: WorkspaceConfigValue = {
+  schemaRegistry: {},
+  componentRegistry: {},
+  assetMetadataSchema: field.object({
+    badge: field
+      .discriminatedUnion(
+        'show',
+        [
+          field.object({
+            show: z.literal(true),
+            position: anchor({ label: 'Badge position' }),
+          }),
+          z.object({ show: z.literal(false) }),
+        ],
+        { label: 'Badge', discriminatorLabel: 'Show badge' },
+      )
+      .optional(),
+  }),
+}
+
+/** Custom fields live in the Metadata group; a nested union opens in its own editor and reveals the position only once the switch is on. */
+export const NestedUnionSchema = meta.story({
   render: () => <DialogHost />,
+  decorators: [
+    (Story) => (
+      <WorkspaceConfigProvider value={nestedSchemaConfig}>
+        <Story />
+      </WorkspaceConfigProvider>
+    ),
+  ],
   play: async ({ canvasElement }) => {
-    renameSpy.mockClear()
-    const body = await awaitDialog(canvasElement)
+    updateSpy.mockClear()
+    const body = await awaitForm(canvasElement)
 
-    await openTab(body, 'Settings')
-    const nameInput = await body.findByRole('textbox', { name: 'Name' })
-    await expect(nameInput).toHaveValue('sunset.jpg')
-
-    await userEvent.clear(nameInput)
-    await userEvent.type(nameInput, 'Sunset over the bay')
-    await userEvent.tab()
+    await expect(body.queryByText('Badge position')).not.toBeInTheDocument()
+    await userEvent.click(body.getByText('(empty)'))
+    await userEvent.click(
+      await body.findByRole('switch', { name: 'Show badge' }),
+    )
+    await userEvent.click(
+      await body.findByRole('radio', { name: 'Bottom right' }),
+    )
+    await userEvent.click(body.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
-      expect(renameSpy).toHaveBeenCalledWith({
-        rowId: 'node-1',
-        name: 'Sunset over the bay',
-      }),
+      expect(updateSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          customMetadata: {
+            credit: 'Jane',
+            badge: { show: true, position: 'se' },
+          },
+        }),
+      ),
     )
+  },
+})
+
+/** Until the watermark config has answered, the settings tab shows a skeleton and no half-built form. */
+export const ConfigLoading = meta.story({
+  render: () => <DialogHost />,
+  async beforeEach({ msw }) {
+    msw.use(mockAssetWatermarkConfigQueryBlocks(() => delay('infinite')))
+  },
+  play: async ({ canvasElement }) => {
+    const body = await awaitDialog(canvasElement)
+    await openTab(body, 'Settings')
+
+    await expect(await body.findByLabelText('Loading form')).toBeVisible()
+    await expect(
+      body.queryByRole('textbox', { name: 'Alternative text' }),
+    ).not.toBeInTheDocument()
+    await expect(body.getByRole('button', { name: 'Save' })).toBeDisabled()
+  },
+})
+
+/** With watermarks switched off on the server the group is absent and a save keeps the asset's stored setting. */
+export const WatermarkDisabled = meta.story({
+  render: () => <DialogHost />,
+  async beforeEach({ msw }) {
+    msw.use(watermarkConfigHandler(false))
+  },
+  play: async ({ canvasElement }) => {
+    const body = await awaitForm(canvasElement)
+    await waitFor(() => expect(watermarkConfigSpy).toHaveBeenCalled())
+    await expect(
+      body.queryByRole('switch', { name: 'Show watermark' }),
+    ).not.toBeInTheDocument()
+  },
+})
+
+/** The watermark picker offers only the server's positions, and a save swaps the preview for the returned rendition. */
+export const Watermark = meta.story({
+  render: () => <DialogHost />,
+  play: async ({ canvasElement }) => {
+    updateSpy.mockClear()
+    const body = await awaitForm(canvasElement)
+
+    await expect(body.queryByRole('radiogroup')).not.toBeInTheDocument()
+    await userEvent.click(
+      await body.findByRole('switch', { name: 'Show watermark' }),
+    )
+    await expect(await body.findByRole('radio', { name: 'Top' })).toBeDisabled()
+    await expect(
+      body.getByRole('radio', { name: 'Bottom right' }),
+    ).toHaveAttribute('data-inherited')
+
+    await userEvent.click(body.getByRole('radio', { name: 'Top left' }))
+    await userEvent.click(body.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(updateSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ watermark: true, watermarkPosition: 'nw' }),
+      ),
+    )
+
+    await openTab(body, 'Asset')
+    await waitFor(() =>
+      expect(
+        canvasElement.ownerDocument.querySelector(
+          `img[src="${WATERMARKED_PREVIEW_URL}"]`,
+        ),
+      ).toBeInTheDocument(),
+    )
+  },
+})
+
+async function awaitSaveForm(canvasElement: HTMLElement) {
+  updateSpy.mockClear()
+  renameSpy.mockClear()
+  const body = await awaitForm(canvasElement)
+  return { body, save: body.getByRole('button', { name: 'Save' }) }
+}
+
+async function typeName(body: Body, name: string) {
+  const nameInput = body.getByRole('textbox', { name: 'Name' })
+  await userEvent.clear(nameInput)
+  if (name) await userEvent.type(nameInput, name)
+  await userEvent.tab()
+  return nameInput
+}
+
+/**
+ * The name is a field of the form: nothing is renamed before Save, a save of
+ * the name alone calls only `renameAssetNodeName` with the trimmed value, and
+ * Reset returns to the last saved name.
+ */
+export const RenameOnSave = meta.story({
+  render: () => <DialogHost />,
+  play: async ({ canvasElement }) => {
+    const { body, save } = await awaitSaveForm(canvasElement)
+    const reset = body.getByRole('button', { name: 'Reset' })
+
+    await expect(body.getByRole('textbox', { name: 'Name' })).toHaveValue(
+      'sunset.jpg',
+    )
+    await typeName(body, 'Draft')
+    await expect(renameSpy).not.toHaveBeenCalled()
+    await userEvent.click(reset)
+    await waitFor(() =>
+      expect(body.getByRole('textbox', { name: 'Name' })).toHaveValue(
+        'sunset.jpg',
+      ),
+    )
+
+    await typeName(body, ' Sunset over the bay ')
+    await expect(renameSpy).not.toHaveBeenCalled()
+    await userEvent.click(save)
+    await waitFor(() => expect(save).toBeDisabled())
+    await expect(renameSpy).toHaveBeenCalledOnce()
+    await expect(renameSpy).toHaveBeenCalledWith({
+      rowId: 'node-1',
+      name: 'Sunset over the bay',
+    })
+    await expect(updateSpy).not.toHaveBeenCalled()
+
+    await typeName(body, 'Another draft')
+    await userEvent.click(reset)
+    await waitFor(() =>
+      expect(body.getByRole('textbox', { name: 'Name' })).toHaveValue(
+        'Sunset over the bay',
+      ),
+    )
+    await expect(renameSpy).toHaveBeenCalledOnce()
+  },
+})
+
+async function expectNameRejected(body: Body, name: string) {
+  const nameInput = await typeName(body, name)
+  await userEvent.click(body.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(nameInput).toHaveFocus())
+  await expect(nameInput).toHaveAttribute('aria-invalid', 'true')
+  await userEvent.hover(body.getByRole('button', { name: 'Error message' }))
+  await expect(await body.findByText('Enter a name')).toBeInTheDocument()
+}
+
+/** An empty or whitespace-only name blocks the save and focuses the field with its error. */
+export const NameRequired = meta.story({
+  render: () => <DialogHost />,
+  play: async ({ canvasElement }) => {
+    const { body } = await awaitSaveForm(canvasElement)
+
+    await expectNameRejected(body, '')
+    await expectNameRejected(body, '   ')
+    await expect(renameSpy).not.toHaveBeenCalled()
+    await expect(updateSpy).not.toHaveBeenCalled()
+  },
+})
+
+/**
+ * A rejected rename lands on the name field while the metadata of the same
+ * save is stored; the next save retries the name alone.
+ */
+export const RenameFailure = meta.story({
+  render: () => <DialogHost />,
+  play: async ({ canvasElement }) => {
+    const { body, save } = await awaitSaveForm(canvasElement)
+
+    await userEvent.type(
+      body.getByRole('textbox', { name: 'Alternative text' }),
+      'Golden hour',
+    )
+    const nameInput = await typeName(body, TAKEN_NAME)
+    await userEvent.click(save)
+
+    await body.findByText(RENAME_ERROR)
+    await waitFor(() => expect(nameInput).toHaveFocus())
+    await expect(nameInput).toHaveAttribute('aria-invalid', 'true')
+    await expect(body.queryByRole('alert')).not.toBeInTheDocument()
+    await expect(save).toBeEnabled()
+    await expect(updateSpy).toHaveBeenCalledOnce()
+
+    await typeName(body, 'Free')
+    await waitFor(() =>
+      expect(body.queryByText(RENAME_ERROR)).not.toBeInTheDocument(),
+    )
+    await userEvent.click(save)
+    await waitFor(() => expect(save).toBeDisabled())
+    await expect(renameSpy).toHaveBeenLastCalledWith({
+      rowId: 'node-1',
+      name: 'Free',
+    })
+    await expect(updateSpy).toHaveBeenCalledOnce()
   },
 })

@@ -15,6 +15,11 @@ import {
 } from '@rblocks/core/tiptap/schema'
 import { z } from 'zod'
 
+import {
+  type OverridableConstraint,
+  overridableConstraint,
+} from './asset-overrides.js'
+
 /** What a field accepts, and nothing more; decoupled from fields that exist only to be advertised. */
 export interface RichTextSchemaConstraint {
   /** Dot-separated path of the richtext field within the component's props; a `*` segment stands for any array index. */
@@ -27,6 +32,8 @@ export interface RichTextSchemaConstraint {
   assetKinds?: readonly string[] | 'any'
   /** Only ever `false`: absent means per-placement image edits are allowed. */
   imageEdit?: false
+  /** Set when an image placed here may override asset metadata through `metadata`. */
+  overridable?: OverridableConstraint
 }
 
 export interface RichTextConstraint extends RichTextSchemaConstraint {
@@ -127,6 +134,15 @@ function assetKinds(
   return meta.assets.accept ?? 'any'
 }
 
+function assetConstraints(meta: RichTextFieldMeta) {
+  const kinds = assetKinds(meta)
+  return {
+    ...(kinds ? { assetKinds: kinds } : {}),
+    ...(meta.assets?.imageEdit === false ? { imageEdit: false as const } : {}),
+    ...overridableConstraint(meta.assets?.overrides),
+  }
+}
+
 function constraintFor(visit: FieldPathVisit): RichTextConstraint | null {
   const meta = richTextMetaOf(visit.schema)
   if (!meta) return null
@@ -138,8 +154,7 @@ function constraintFor(visit: FieldPathVisit): RichTextConstraint | null {
     path: visit.path.join('.'),
     features,
     ...(meta.singleBlock ? { singleBlock: meta.singleBlock } : {}),
-    ...(kinds ? { assetKinds: kinds } : {}),
-    ...(meta.assets?.imageEdit === false ? { imageEdit: false } : {}),
+    ...assetConstraints(meta),
     ...(levels ? { headingLevels: levels } : {}),
     ...(links ? { linkKinds: links } : {}),
     example: exampleDoc(meta.singleBlock, kinds !== undefined, links),

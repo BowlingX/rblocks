@@ -1,14 +1,42 @@
 import type { StaticDocument } from '@rblocks/core/cms/static'
 
 import { createPageDocument } from '@rblocks/core/cms/document.js'
-import { serializeDocument } from '@rblocks/core/cms/static/serialize.js'
+import {
+  REFERENCE_KINDS,
+  type ReferenceKind,
+  serializeDocument,
+} from '@rblocks/core/cms/static/serialize.js'
 import { makeYDoc } from '@rblocks/core/yjs'
 import * as Y from 'yjs'
 
+import type { ReferenceKind as DbReferenceKind } from '#gql-types.js'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
+
+type SameKinds<A, B> = [A] extends [B] ? ([B] extends [A] ? A : never) : never
+
+interface SerializedRefs {
+  /** Resolves to never[] when core and the reference_kind enum drift apart. */
+  kinds: SameKinds<ReferenceKind, DbReferenceKind>[]
+  ids: string[]
+}
+
 interface SerializedResult {
   staticDoc: StaticDocument
-  symbolRefs: string[]
+  refs: SerializedRefs
   metadata: Record<string, unknown>
+}
+
+function collectRefs(doc: ReturnType<typeof createPageDocument>) {
+  const refs: SerializedRefs = { kinds: [], ids: [] }
+  for (const kind of REFERENCE_KINDS) {
+    for (const id of doc.references.ids(kind)) {
+      if (!UUID.test(id)) continue
+      refs.kinds.push(kind)
+      refs.ids.push(id)
+    }
+  }
+  return refs
 }
 
 export function serializeFromBinary(binary: Buffer): SerializedResult {
@@ -20,7 +48,7 @@ export function serializeFromBinary(binary: Buffer): SerializedResult {
 
   return {
     staticDoc: serializeDocument(doc),
-    symbolRefs: doc.references.ids('symbol'),
+    refs: collectRefs(doc),
     metadata,
   }
 }

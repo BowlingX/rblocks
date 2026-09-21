@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Anchor, NormRect } from './image-transform.js'
+import type { Anchor } from '#cms/assets/anchor.js'
+
+import type { NormRect } from './image-transform.js'
 
 import {
   EDGE_SNAP_TARGETS,

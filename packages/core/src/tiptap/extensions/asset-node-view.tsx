@@ -1,121 +1,154 @@
 'use client'
 
+import { type ComponentProps, type ReactNode, useMemo } from 'react'
+
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
 import { cx } from 'cva'
+import { ImageOff } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import type { RichTextAssetsMeta } from '#schema'
-
 import {
-  assetDownloadUrl,
-  imageEditOptions,
-  imageProxySources,
-  outputSizeOf,
-} from '#cms/assets'
+  useAssetGone,
+  useAssetRecord,
+} from '#cms/assets/asset-records-context.js'
 import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
+import { assetResolverInput, editorAssetRow } from '#fields/asset/resolver.js'
+import { projectAsset } from '#fields/asset/select.js'
+import { AssetFigure, AssetMedia } from '#tiptap/renderers/AssetFigure.jsx'
 
-import {
-  type AssetNodeAttrs,
-  assetImageStyle,
-  imageLoadingProps,
-  readAssetNodeAttrs,
-} from './asset-attrs.js'
+import type { AssetNodeOptions } from './asset-node.js'
+
+import { type AssetNodeAttrs, readAssetNodeAttrs } from './asset-attrs.js'
 import { messages } from './asset-node-view.lang.js'
+import { markerFromAssetNodeAttrs } from './asset-node.js'
 import styles from './asset-node.module.css'
+import { useAssetCaptionEdit } from './use-asset-caption-edit.js'
 
-interface MediaProps {
-  id: string
-  attrs: AssetNodeAttrs
-  /** The field's own `nodeClasses.asset`, so editing shows what rendering will. */
-  nodeClass?: string
+function useAssetDelivery(
+  attrs: AssetNodeAttrs,
+  assets: AssetNodeOptions['assets'],
+  gone: boolean,
+) {
+  const base = useAssetProxyBase()
+  const record = useAssetRecord(attrs.id)
+  const marker = markerFromAssetNodeAttrs(attrs)
+  if (!marker || gone) return null
+  const { config } = assetResolverInput(marker, assets)
+  const row = editorAssetRow(marker, config, base, record)
+  return projectAsset(row, marker, assets ?? {})
 }
 
-function AssetImageMedia({
-  id,
-  attrs,
-  assets,
-  nodeClass,
-}: MediaProps & { assets: RichTextAssetsMeta | null }) {
-  const base = useAssetProxyBase()
-  const { src, sources } = imageProxySources(id, {
-    image: assets?.image,
-    edit: imageEditOptions(attrs.image),
-    basePath: base,
-  })
-  const size = outputSizeOf(attrs.image, attrs.width, attrs.height)
+type MediaProps = ComponentProps<typeof AssetMedia>
 
+function AssetVideoMedia(props: MediaProps) {
+  const intl = useIntl()
   return (
-    // oxlint-disable-next-line next/no-img-element
-    <img
-      className={cx(styles['image'], nodeClass)}
-      src={src ?? undefined}
-      srcSet={sources.map((s) => `${s.url} ${s.width}w`).join(', ')}
-      width={size.width ?? undefined}
-      height={size.height ?? undefined}
-      alt={attrs.alt ?? ''}
-      {...imageLoadingProps(attrs.priority)}
-      style={assetImageStyle(attrs.thumbhash, attrs.image)}
+    <AssetMedia
+      {...props}
+      videoLabel={intl.formatMessage(messages.videoLabel)}
     />
   )
 }
 
-function AssetVideoMedia({ id, attrs, nodeClass }: MediaProps) {
-  const base = useAssetProxyBase()
-  const intl = useIntl()
+interface FigureNodeViewProps {
+  node: Pick<NodeViewProps, 'editor' | 'getPos' | 'updateAttributes'>
+  selected: boolean
+  classes: AssetNodeOptions['nodeClasses']
+  caption: string | null
+  /** The placement shows no caption, so the empty one stays hidden while selected. */
+  captionOff: boolean
+  className?: string
+  children: ReactNode
+}
 
+function FigureNodeView({
+  node,
+  selected,
+  classes,
+  caption,
+  captionOff,
+  className,
+  children,
+}: FigureNodeViewProps) {
+  const intl = useIntl()
+  const edit = useAssetCaptionEdit(
+    node,
+    intl.formatMessage(messages.captionLabel),
+    caption,
+  )
+  const shown = !captionOff && (!!edit.caption || (edit.editable && selected))
+  const captionProps = useMemo(
+    () => ({
+      ...edit.props,
+      hidden: !shown,
+      className: cx(styles['caption'], classes?.assetCaption),
+      'data-placeholder': intl.formatMessage(messages.captionPlaceholder),
+    }),
+    [edit.props, shown, classes, intl],
+  )
   return (
-    <video
-      className={cx(styles['video'], nodeClass)}
-      src={assetDownloadUrl(id, base)}
-      aria-label={attrs.alt ?? intl.formatMessage(messages.videoLabel)}
-      controls
+    <AssetFigure
+      wrapper={NodeViewWrapper}
+      as="figure"
+      className={className}
+      classes={classes}
+      caption={edit.caption}
+      captionProps={captionProps}
     >
-      <track kind="captions" />
-    </video>
+      {children}
+    </AssetFigure>
   )
 }
 
-function AssetMedia({
-  attrs,
-  assets,
-  nodeClass,
-}: {
-  attrs: AssetNodeAttrs
-  assets: RichTextAssetsMeta | null
-  nodeClass?: string
-}) {
-  if (!attrs.id) return null
-  if (attrs.kind === 'image') {
-    return (
-      <AssetImageMedia
-        id={attrs.id}
-        attrs={attrs}
-        assets={assets}
-        nodeClass={nodeClass}
-      />
-    )
-  }
-  if (attrs.kind === 'video') {
-    return <AssetVideoMedia id={attrs.id} attrs={attrs} nodeClass={nodeClass} />
-  }
-  return null
+function GoneAsset() {
+  const intl = useIntl()
+  return (
+    <span className={styles['gone']} data-drag-handle>
+      <ImageOff aria-hidden />
+      {intl.formatMessage(messages.assetGone)}
+    </span>
+  )
 }
 
-export function AssetNodeView({ node, selected, extension }: NodeViewProps) {
-  const options = extension.options as {
-    assets?: RichTextAssetsMeta | null
-    HTMLAttributes?: Record<string, string>
+export function AssetNodeView(props: NodeViewProps) {
+  const { node, selected, extension } = props
+  const { assets, nodeClasses, HTMLAttributes } =
+    extension.options as AssetNodeOptions
+  const attrs = readAssetNodeAttrs(node.attrs)
+  const gone = useAssetGone(attrs.id)
+  const delivery = useAssetDelivery(attrs, assets, gone)
+  const wrapperClass = selected ? styles['selectedNode'] : undefined
+
+  if (gone) {
+    return (
+      <NodeViewWrapper className={wrapperClass}>
+        <GoneAsset />
+      </NodeViewWrapper>
+    )
+  }
+
+  const Media = delivery?.kind === 'video' ? AssetVideoMedia : AssetMedia
+  const media = delivery && (
+    <Media
+      delivery={delivery}
+      className={cx(styles[delivery.kind], HTMLAttributes['class'])}
+      data-drag-handle
+    />
+  )
+
+  if (!assets?.figure) {
+    return <NodeViewWrapper className={wrapperClass}>{media}</NodeViewWrapper>
   }
   return (
-    <NodeViewWrapper
-      className={selected ? styles['selectedNode'] : undefined}
-      data-drag-handle
+    <FigureNodeView
+      node={props}
+      selected={selected}
+      classes={nodeClasses}
+      caption={delivery?.caption ?? null}
+      captionOff={attrs.caption === ''}
+      className={wrapperClass}
     >
-      <AssetMedia
-        attrs={readAssetNodeAttrs(node.attrs)}
-        assets={options.assets ?? null}
-        nodeClass={options.HTMLAttributes?.['class']}
-      />
-    </NodeViewWrapper>
+      {media}
+    </FigureNodeView>
   )
 }

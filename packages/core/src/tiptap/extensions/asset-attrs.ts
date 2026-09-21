@@ -1,21 +1,22 @@
 import type { AssetKind } from '#cms/assets/delivery-config.js'
 import type { AssetImageOptions } from '#cms/assets/image-options.js'
+import type { AssetMetadataOverride } from '#fields/asset/types.js'
 
+import { type Anchor, toAnchor } from '#cms/assets/anchor.js'
 import { assetImageOptionsSchema } from '#cms/assets/image-options-schema.js'
-import { focalPointOf, objectPositionOf } from '#cms/assets/image-options.js'
-import { thumbhashPlaceholderStyle } from '#cms/assets/thumbhash-placeholder.js'
 
 export const ASSET_NODE_NAME = 'asset'
 
 export interface AssetNodeAttrs {
   id: string | null
   kind: AssetKind
-  width: number | null
-  height: number | null
-  thumbhash: string | null
   alt: string | null
+  caption: string | null
   priority: boolean | null
   image: AssetImageOptions | null
+  watermark: boolean | null
+  watermarkPosition: Anchor | null
+  metadata: AssetMetadataOverride | null
 }
 
 export function toKind(value: unknown) {
@@ -26,15 +27,17 @@ export function toText(value: unknown) {
   return typeof value === 'string' ? value : null
 }
 
-export function toDimension(value: unknown) {
-  const parsed = typeof value === 'string' ? Number(value) : value
-  return typeof parsed === 'number' && Number.isFinite(parsed) ? parsed : null
-}
-
 // `true | null`, never `false`: `renderHTML` omits only nullish values, so a
 // stored `false` would round-trip through HTML as the truthy string 'false'.
 export function toFlag(value: unknown) {
   return value === true || value === 'true' ? true : null
+}
+
+/** A tri-state attribute: on, off, or `null` for unset. */
+export function toSwitch(value: unknown) {
+  if (value === true || value === 'true') return true
+  if (value === false || value === 'false') return false
+  return null
 }
 
 export function toImageOptions(value: unknown) {
@@ -42,6 +45,18 @@ export function toImageOptions(value: unknown) {
   if (value == null) return null
   const parsed = assetImageOptionsSchema.safeParse(value)
   return parsed.success ? parsed.data : null
+}
+
+/** Keeps the scalar entries; an override with none left is no override. */
+export function toOverrides(value: unknown) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return null
+  }
+  const entries = Object.entries(value).filter(
+    ([, entry]) => typeof entry === 'string' || Number.isFinite(entry),
+  )
+  if (entries.length === 0) return null
+  return Object.fromEntries(entries) as AssetMetadataOverride
 }
 
 export function dataAttribute(
@@ -83,24 +98,6 @@ export function jsonAttribute(
   }
 }
 
-/** Blur-up placeholder behind the image, framed on the placement's focal point. */
-export function assetImageStyle(
-  thumbhash: string | null | undefined,
-  image: AssetImageOptions | null,
-) {
-  return {
-    ...thumbhashPlaceholderStyle(thumbhash),
-    objectPosition: objectPositionOf(focalPointOf(image)),
-  }
-}
-
-/** Never both: a lazy defer wins over the hint, wasting it. */
-export function imageLoadingProps(priority: boolean | null) {
-  return priority === true
-    ? { fetchPriority: 'high' as const, loading: 'eager' as const }
-    : { loading: 'lazy' as const }
-}
-
 /** `Node.fromJSON` and Yjs both bypass `parseHTML`, so nothing else normalises. */
 export function readAssetNodeAttrs(
   raw: Record<string, unknown>,
@@ -111,11 +108,12 @@ export function readAssetNodeAttrs(
   return {
     id: toText(raw['id']),
     kind,
-    width: toDimension(raw['width']),
-    height: toDimension(raw['height']),
-    thumbhash: toText(raw['thumbhash']),
     alt: toText(raw['alt']),
+    caption: toText(raw['caption']),
     priority: isImage ? toFlag(raw['priority']) : null,
     image: isImage ? toImageOptions(raw['image']) : null,
+    watermark: isImage ? toSwitch(raw['watermark']) : null,
+    watermarkPosition: isImage ? toAnchor(raw['watermarkPosition']) : null,
+    metadata: isImage ? toOverrides(raw['metadata']) : null,
   }
 }

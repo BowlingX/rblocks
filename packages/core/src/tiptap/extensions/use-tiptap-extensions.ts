@@ -42,6 +42,7 @@ import {
   PrebuiltFragmentDoc,
 } from './prebuilt-fragment-doc.js'
 import { ScopedCollaborationCaret } from './scoped-collaboration-caret.js'
+import { focusSelectedCaption } from './use-asset-caption-edit.js'
 
 const AssetNodeWithView = AssetNode.extend({
   addNodeView() {
@@ -51,6 +52,10 @@ const AssetNodeWithView = AssetNode.extend({
     return ReactNodeViewRenderer(AssetNodeView, {
       trackNodeViewPosition: true,
     })
+  },
+  addKeyboardShortcuts() {
+    const focusCaption = () => focusSelectedCaption(this.editor)
+    return { Enter: focusCaption, ArrowDown: focusCaption }
   },
 })
 
@@ -75,6 +80,7 @@ function configureAssetNode(
   const node = assets || hasAssetNode(fragment) ? AssetNodeWithView : AssetNode
   return node.configure({
     assets: assets ?? null,
+    nodeClasses: nodeClasses ?? null,
     ...(nodeClasses?.asset
       ? { HTMLAttributes: { class: nodeClasses.asset } }
       : {}),

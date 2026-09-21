@@ -6,4 +6,5 @@ export const messages = defineMessages({
   addMulti: { defaultMessage: 'Add assets' },
   removeItem: { defaultMessage: 'Remove asset' },
   editImage: { defaultMessage: 'Edit image' },
+  assetGone: { defaultMessage: 'This asset is no longer in the library' },
 })

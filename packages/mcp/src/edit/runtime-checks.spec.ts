@@ -329,7 +329,7 @@ describe('runtimeOpProblems', () => {
       expect(op.patch['image']).toEqual(READY_IMAGE_MARKER)
     })
 
-    it('rebuilds the snapshot a caller supplied rather than trusting it', () => {
+    it('rebuilds the marker a caller supplied rather than trusting it', () => {
       const doc = makeDoc()
       const hero = doc.addNode('root', 'hero')
       const op: EditOp = {
@@ -341,16 +341,11 @@ describe('runtimeOpProblems', () => {
             id: READY_IMAGE.id,
             kind: 'video',
             width: 10,
-            thumbhash: 'stale',
           },
         },
       }
       expect(check(doc, op)).toEqual([])
-      expect(op.patch['image']).toMatchObject({
-        kind: 'image',
-        width: 1920,
-        thumbhash: 'abc',
-      })
+      expect(op.patch['image']).toEqual(READY_IMAGE_MARKER)
     })
 
     it('builds a page link from a tree row id', () => {

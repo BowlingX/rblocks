@@ -1,8 +1,10 @@
 import { pick } from 'es-toolkit/compat'
 
 import type { AssetKind } from '#cms/assets/delivery-config.js'
+import type { WatermarkPlacement } from '#cms/assets/watermark.js'
 
 import { assetVariantKey, imageEditOptions } from '#cms/assets/image-edit.js'
+import { watermarkPlacement } from '#cms/assets/imgproxy.js'
 import { isReferenceMarker } from '#cms/reference-marker.js'
 
 import type { AssetFieldValue } from './types.js'
@@ -11,19 +13,8 @@ export function isAssetValue(value: unknown): value is AssetFieldValue {
   return isReferenceMarker(value, '$asset')
 }
 
-export function assetMarker(
-  id: string,
-  kind: AssetKind,
-  snapshot?: Pick<AssetFieldValue, 'width' | 'height' | 'thumbhash'>,
-): AssetFieldValue {
-  return {
-    $asset: true,
-    id,
-    kind,
-    width: snapshot?.width ?? null,
-    height: snapshot?.height ?? null,
-    thumbhash: snapshot?.thumbhash ?? null,
-  }
+export function assetMarker(id: string, kind: AssetKind): AssetFieldValue {
+  return { $asset: true, id, kind }
 }
 
 /** The per-placement image edits, or `undefined` when the kind cannot carry them. */
@@ -31,18 +22,34 @@ export function imageOptionsOf(value: AssetFieldValue | null | undefined) {
   return value?.kind === 'image' ? value.image : undefined
 }
 
-/** The marker's edit chain, empty when it carries no edits. */
-export function markerEditChain(value: AssetFieldValue | null | undefined) {
-  return imageEditOptions(imageOptionsOf(value))
+/** The placement's edit chain: image edits plus its watermark override, empty when it carries neither. */
+export function placementEditChain(
+  placement:
+    | Pick<AssetFieldValue, 'kind' | 'image' | keyof WatermarkPlacement>
+    | null
+    | undefined,
+) {
+  if (placement?.kind !== 'image') return ''
+  return [imageEditOptions(placement.image), watermarkPlacement(placement)]
+    .filter(Boolean)
+    .join('/')
 }
 
 /** The one key a marker is requested and looked up under, so the two agree. */
 export function markerVariantKey(marker: AssetFieldValue) {
-  return assetVariantKey(marker.id, markerEditChain(marker))
+  return assetVariantKey(marker.id, placementEditChain(marker))
 }
 
 /** Keys an author may write beside the id; the rest is rebuilt from the library row. */
-export const AUTHORED_ASSET_KEYS = ['alt', 'priority', 'image'] as const
+export const AUTHORED_ASSET_KEYS = [
+  'alt',
+  'caption',
+  'priority',
+  'image',
+  'watermark',
+  'watermarkPosition',
+  'metadata',
+] as const
 
 /** Of those, the ones describing the slot rather than the photo. */
 export const ASSET_SLOT_KEYS = ['priority'] as const
@@ -75,12 +82,4 @@ export function toAssetMarkers(
 ) {
   if (!value) return []
   return Array.isArray(value) ? value : [value]
-}
-
-export function collectAssetIds(
-  value: AssetFieldValue | AssetFieldValue[] | null | undefined,
-) {
-  return toAssetMarkers(value)
-    .filter((v) => isAssetValue(v))
-    .map((v) => v.id)
 }

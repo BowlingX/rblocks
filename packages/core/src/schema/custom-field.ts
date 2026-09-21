@@ -9,8 +9,15 @@ export type ControlRegistry = Record<
   { value: unknown; options?: unknown }
 >
 
+type IsExact<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false
+
 type InferOptions<V, O> =
-  Record<string, unknown> extends O ? { value: V } : { value: V; options: O }
+  IsExact<O, Record<string, unknown>> extends true
+    ? { value: V }
+    : { value: V; options: O }
 
 type InferControlRegistry<M> = {
   // oxlint-disable-next-line typescript/no-explicit-any
@@ -48,7 +55,7 @@ type ControlConfig<R extends ControlRegistry, V> = [
       [K in CompatibleControlNames<R, V>]: {
         name: K
       } & (R[K] extends { options: infer O }
-        ? undefined extends O
+        ? {} extends O
           ? { options?: O }
           : { options: O }
         : {})

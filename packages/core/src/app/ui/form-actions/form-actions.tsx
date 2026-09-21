@@ -17,8 +17,10 @@ interface FormActionsProps {
   label: string
   submittingLabel?: string
   submitVariant?: ComponentProps<typeof Button>['variant']
-  /** Renders inside a `Panel.Footer` (for forms whose panel frames a dialog) */
+  /** Renders as a footer bar: in a form whose panel frames a dialog, or with `form` below a `FormPane.Body` */
   panel?: boolean
+  /** Id of the form to submit, for actions rendered outside of it */
+  form?: string
   /** Where the buttons sit in the plain layout */
   align?: 'start' | 'end'
   /** Blocks submitting without the pending label, e.g. while nothing changed */
@@ -33,6 +35,7 @@ export function FormActions({
   submittingLabel = label,
   submitVariant = 'primary',
   panel,
+  form,
   align = 'end',
   disabled = false,
   onCancel,
@@ -53,6 +56,7 @@ export function FormActions({
       )}
       <Button
         type="submit"
+        form={form}
         variant={submitVariant}
         size="sm"
         disabled={submitting || disabled}

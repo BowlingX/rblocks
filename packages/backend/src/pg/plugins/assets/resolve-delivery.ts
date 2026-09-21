@@ -28,7 +28,7 @@ import type {
 import type { TypedFieldArgs } from '#pg/types.js'
 
 import { isReadyImage, toDownloadUrl } from '#lib/assets/delivery.js'
-import { buildImgproxyUrl, isImgproxyConfigured } from '#lib/assets/imgproxy.js'
+import { isImgproxyConfigured, renditionSigner } from '#lib/assets/imgproxy.js'
 
 import { resolveDeliveryTypeDefs } from './resolve-delivery.typedefs.js'
 import { assetDeliveryRows, type AssetDeliveryRow } from './sql.js'
@@ -37,15 +37,17 @@ import { assetDeliveryRows, type AssetDeliveryRow } from './sql.js'
 type AssetDeliverySourceOut = Omit<AssetDeliverySource, '__typename'>
 type AssetDeliveryOut = Omit<AssetDeliveryRowType, '__typename'>
 
+const NO_SOURCES = { src: null, sources: [] }
+
 function buildSources(
-  storageKey: string,
+  sign: ReturnType<typeof renditionSigner>,
   widths: number[],
   base: ImgproxyOptions,
 ): { src: string | null; sources: AssetDeliverySourceOut[] } {
-  if (!isImgproxyConfigured()) return { src: null, sources: [] }
+  if (!isImgproxyConfigured()) return NO_SOURCES
   const sources = widths.map((w) => ({
     width: w,
-    url: buildImgproxyUrl(storageKey, new Map(base).set('w', width(w))),
+    url: sign(new Map(base).set('w', width(w))),
   }))
   return { src: sources.at(-1)?.url ?? null, sources }
 }
@@ -103,13 +105,10 @@ function toDeliveryRow(
   base: ImgproxyOptions,
   origin: string | null | undefined,
 ): AssetDeliveryOut {
+  const sign = renditionSigner(row, 'delivery', variant.options)
   const { src, sources } = isReadyImage(row.state, row.category)
-    ? buildSources(
-        row.storage_key,
-        widths,
-        new Map([...base, ...variant.options]),
-      )
-    : { src: null, sources: [] }
+    ? buildSources(sign, widths, new Map([...base, ...variant.options]))
+    : NO_SOURCES
   return {
     id: row.id,
     kind: row.category,
@@ -121,6 +120,7 @@ function toDeliveryRow(
     sources,
     downloadUrl: toDownloadUrl(origin, row.id, row.state),
     altText: row.alt_text,
+    caption: row.caption,
     customMetadata: row.custom_metadata,
     transform: variant.transform,
   }
@@ -159,6 +159,7 @@ const deliveryPlans = {
   sources: accessor('sources'),
   downloadUrl: accessor('downloadUrl'),
   altText: accessor('altText'),
+  caption: accessor('caption'),
   customMetadata: accessor('customMetadata'),
   transform: accessor('transform'),
 }

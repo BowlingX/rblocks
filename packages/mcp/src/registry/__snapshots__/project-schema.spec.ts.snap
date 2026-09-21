@@ -83,9 +83,20 @@ exports[`projectSchemaRegistry > projects differently-restricted reference field
       "type": "object",
     },
     "AssetReference": {
-      "description": "An asset reference. Write the field as an asset id from find_assets: \`"<id>"\` or \`{ "id": "<id>", … }\`. edit_document fills \`$asset\`, \`kind\`, \`width\`, \`height\` and \`thumbhash\` from the library row. Beside the id you may set \`alt\` (alt text for this placement) and, on images, \`priority\` (above the fold) and \`image\` (crop, focal point and orientation for this placement). Anything else you send is dropped. \`references\` lists the paths that take one.",
+      "description": "An asset reference. Write the field as an asset id from find_assets: \`"<id>"\` or \`{ "id": "<id>", … }\`. edit_document fills \`$asset\` and \`kind\` from the library row. Beside the id you may set \`alt\` (alt text for this placement), \`caption\` (replaces the caption derived from the asset or stored on it; \`""\` shows none, \`null\` inherits) and, on images, \`priority\` (above the fold), \`image\` (crop, focal point and orientation for this placement), \`watermark\` (\`true\` shows and \`false\` hides the watermark here whatever the asset says; \`null\` follows the asset), \`watermarkPosition\` (where the watermark sits here while it shows: nw, n, ne, e, se, s, sw or w; a position the server does not allow falls back to the default) and \`metadata\` (one flat object overriding the asset metadata keys listed under \`overridable\` for the path in \`references\`; a nested key is written as its dot path, e.g. \`"credit.author"\`; validated by its \`schema\`; refused where there is none). Anything else you send is dropped. \`references\` lists the paths that take one.",
       "properties": {
         "alt": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+        },
+        "caption": {
           "anyOf": [
             {
               "maxLength": 1000,
@@ -106,8 +117,53 @@ exports[`projectSchemaRegistry > projects differently-restricted reference field
             },
           ],
         },
+        "metadata": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                ],
+              },
+              "propertyNames": {
+                "type": "string",
+              },
+              "type": "object",
+            },
+            {
+              "type": "null",
+            },
+          ],
+        },
         "priority": {
           "type": "boolean",
+        },
+        "watermark": {
+          "type": [
+            "boolean",
+            "null",
+          ],
+        },
+        "watermarkPosition": {
+          "anyOf": [
+            {
+              "enum": [
+                "nw",
+                "n",
+                "ne",
+                "e",
+                "se",
+                "s",
+                "sw",
+                "w",
+              ],
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
         },
       },
       "type": "object",

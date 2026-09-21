@@ -1,11 +1,13 @@
 import { findInvalidTrustedProxies } from '@better-auth/core/utils/ip'
 import { parseEnv } from '@henriquecarv/znv'
+import { ANCHORS } from '@rblocks/core/cms/assets'
 import { z } from 'zod'
 
 /** http(s) with any host: `z.httpUrl()` demands a public domain, which rules out localhost. */
 const httpUrl = z.url({ protocol: /^https?$/u })
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/u })
 const redisUrl = z.url({ protocol: /^rediss?$/u })
+const ANCHOR = z.enum(ANCHORS)
 
 export const config = parseEnv(process.env, {
   TRUSTED_ORIGINS: z.array(z.string()),
@@ -66,6 +68,30 @@ export const config = parseEnv(process.env, {
   IMGPROXY_URL: httpUrl.optional(),
   IMGPROXY_KEY: z.hex().optional(),
   IMGPROXY_SALT: z.hex().optional(),
+  /** Turns the asset watermark feature on; needs a mark image on imgproxy (`IMGPROXY_WATERMARK_PATH`). Off hides it in the editor and never bakes a mark. */
+  ASSET_WATERMARK_ENABLED: z.boolean().default(false),
+  /** Opacity of the watermark imgproxy bakes into watermarked images. */
+  ASSET_WATERMARK_OPACITY: z.coerce.number().gt(0).max(1).default(0.5),
+  /** Size of the watermark as a fraction of the delivered image. */
+  ASSET_WATERMARK_SCALE: z.coerce.number().gt(0).max(1).default(0.1),
+  /** Distance of the watermark from the image edge as a fraction of the delivered image. */
+  ASSET_WATERMARK_OFFSET: z.coerce.number().min(0).lt(1).default(0.02),
+  /** Where the watermark sits unless an asset or a placement picks an allowed position. */
+  ASSET_WATERMARK_POSITION: ANCHOR.default('ne'),
+  /** Positions an asset or a placement may move the watermark to. */
+  ASSET_WATERMARK_POSITIONS: z.array(ANCHOR).default(['nw', 'ne', 'se', 'sw']),
+  /** Cache buster of the mark image, bump it when the file on imgproxy is swapped. */
+  ASSET_WATERMARK_VERSION: z
+    .string()
+    .regex(/^[\w.-]{1,32}$/u)
+    .default('1'),
+  /** Longest edge (px) of the marked rendition the public download serves for a watermarked image. */
+  ASSET_DOWNLOAD_MAX_SIZE: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(5000)
+    .default(4096),
   ASSET_THUMBNAIL_SIZE: z.coerce.number().int().positive().default(640),
   ASSET_PREVIEW_SIZE: z.coerce.number().int().positive().default(1600),
   ASSET_UPLOAD_URL_TTL_SECONDS: z.coerce.number().int().positive().default(900),

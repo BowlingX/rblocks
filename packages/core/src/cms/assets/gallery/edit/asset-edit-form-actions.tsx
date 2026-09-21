@@ -5,9 +5,10 @@ import { useIntl } from 'react-intl'
 import { Button } from '#ui/button'
 
 import { messages } from './asset-edit-dialog.lang.js'
-import styles from './styles.module.css'
 
 interface AssetEditFormActionsProps {
+  /** Id of the form the pinned footer submits. */
+  form: string
   dirty: boolean
   loading: boolean
   readOnly?: boolean
@@ -15,6 +16,7 @@ interface AssetEditFormActionsProps {
 }
 
 export function AssetEditFormActions({
+  form,
   dirty,
   loading,
   readOnly,
@@ -22,7 +24,7 @@ export function AssetEditFormActions({
 }: AssetEditFormActionsProps) {
   const intl = useIntl()
   return (
-    <div className={styles['formActions']}>
+    <>
       <Button
         type="button"
         variant="ghost"
@@ -34,12 +36,13 @@ export function AssetEditFormActions({
       </Button>
       <Button
         type="submit"
+        form={form}
         variant="primary"
         size="sm"
         disabled={!dirty || loading || readOnly}
       >
         {intl.formatMessage(loading ? messages.saving : messages.save)}
       </Button>
-    </div>
+    </>
   )
 }

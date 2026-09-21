@@ -7,14 +7,14 @@ import {
   within,
 } from 'storybook/test'
 
+import type { Anchor } from '#cms/assets/anchor.js'
+
 import preview from '#.storybook/preview'
 import {
   centerOf,
   createPointerEvent,
   nextFrame,
 } from '#ui/__fixtures__/pointer-events.js'
-
-import type { Anchor } from './image-transform.js'
 
 import { ImageEditorHarness } from './image-editor-harness.story-fixtures.js'
 import { ImageEditor } from './image-editor.js'

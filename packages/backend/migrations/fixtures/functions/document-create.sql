@@ -50,14 +50,15 @@ create or replace function app_public.create_document_from_template(
   p_template_id uuid
 ) returns app_public.create_from_template_result as $$
 declare
+  v_baseline uuid;
   v_data bytea;
   v_type text;
   v_result app_public.create_from_template_result;
 begin
   perform app_private.assert_content_write();
 
-  select dv.data, dv.current_metadata->>'type'
-    into v_data, v_type
+  select dv.id, dv.data, dv.current_metadata->>'type'
+    into v_baseline, v_data, v_type
   from app_public.document_variant dv
   where dv.id = app_private.baseline_variant_id(p_template_id);
 
@@ -66,6 +67,7 @@ begin
   end if;
 
   perform app_public.create_document_with_content(p_row_id, v_data);
+  perform app_private.copy_draft_refs(v_baseline, p_row_id);
 
   v_result.document_id := p_row_id;
   v_result.type := v_type;

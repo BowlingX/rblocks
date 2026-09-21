@@ -161,12 +161,25 @@ const AssetUploadConfigQuery = graphql(`
   }
 `)
 
+const AssetWatermarkConfigQuery = graphql(`
+  query AssetWatermarkConfig {
+    assetWatermarkConfig {
+      enabled
+      position
+      positions
+    }
+  }
+`)
+
 const UpdateAssetMetadataMutation = graphql(`
   mutation UpdateAssetMetadata(
     $assetId: UUID!
     $altText: String
     $tags: [String]
     $customMetadata: JSON
+    $caption: String
+    $watermark: Boolean
+    $watermarkPosition: AssetAnchor
   ) {
     updateAssetMetadata(
       input: {
@@ -174,6 +187,9 @@ const UpdateAssetMetadataMutation = graphql(`
         pAltText: $altText
         pTags: $tags
         pCustomMetadata: $customMetadata
+        pCaption: $caption
+        pWatermark: $watermark
+        pWatermarkPosition: $watermarkPosition
       }
     ) {
       result {
@@ -181,6 +197,9 @@ const UpdateAssetMetadataMutation = graphql(`
         altText
         tags
         customMetadata
+        caption
+        watermark
+        watermarkPosition
       }
     }
   }
@@ -269,6 +288,16 @@ describe('asset upload GraphQL API', () => {
     expect(
       Number(result.data?.assetUploadConfig.maxBytesImage),
     ).toBeGreaterThan(0)
+  })
+
+  test('assetWatermarkConfig exposes the switch and the positions', async () => {
+    const result = await runAnonymousGraphQLQuery(AssetWatermarkConfigQuery)
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.assetWatermarkConfig).toEqual({
+      enabled: true,
+      position: 'ne',
+      positions: ['nw', 'ne', 'se', 'sw'],
+    })
   })
 
   test('storage_key is not exposed on the Asset type', async () => {
@@ -526,6 +555,9 @@ describe('asset upload GraphQL API', () => {
         altText: 'A hand-written alt text',
         tags: ['manual'],
         customMetadata: { credit: 'Jane Doe' },
+        caption: 'Dusk over the bay',
+        watermark: true,
+        watermarkPosition: 'se',
       },
     )
     expect(updated.errors).toBeUndefined()
@@ -533,6 +565,9 @@ describe('asset upload GraphQL API', () => {
       altText: 'A hand-written alt text',
       tags: ['manual'],
       customMetadata: { credit: 'Jane Doe' },
+      caption: 'Dusk over the bay',
+      watermark: true,
+      watermarkPosition: 'se',
     })
 
     await using owner = await openOwnerClient()

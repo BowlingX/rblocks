@@ -11,6 +11,7 @@ import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { ErrorCode } from '#errors'
 import { type PropsOf, defineComponent, field } from '#schema'
+import { FormDialog } from '#ui/form/form-dialog'
 import {
   JsonForm,
   useErrorSchema,
@@ -21,7 +22,6 @@ import { useToast } from '#ui/toast'
 
 import type { RefetchTarget } from './use-user-actions.js'
 
-import { FormDialog } from '../form-dialog.js'
 import { InviteUserMutation } from '../operations.js'
 import { roleField } from './user-status.js'
 import { messages } from './users.lang.js'

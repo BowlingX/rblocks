@@ -7,6 +7,7 @@ import type { GraphQLCodegenDataMasking } from '@apollo/client/masking'
 import type { MockLink } from '@apollo/client/testing'
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { ResultOf, VariablesOf } from '@rblocks/core/cms/tree-core'
+import type { AssetRecords } from '@rblocks/core/internal/cms/assets/asset-records.js'
 
 import { MockedProvider } from '@apollo/client/testing/react'
 import { createCmsCache } from '@rblocks/core/cms/apollo'
@@ -28,7 +29,9 @@ import {
   FetchSubtreeQuery,
 } from '@rblocks/core/cms/document-tree'
 import { FetchDocumentVariantsQuery } from '@rblocks/core/cms/document-variants'
+import { AssetRecordsContext } from '@rblocks/core/internal/cms/assets/asset-records-context.js'
 import { FetchPreviewSnapshotQuery } from '@rblocks/core/internal/cms/preview/operations.js'
+import { AssetWatermarkConfigQuery } from '@rblocks/core/internal/fields/asset/operations.js'
 import {
   AssetPreviewsQuery,
   ResolveLinkTargetsQuery,
@@ -147,6 +150,9 @@ const baseAsset = {
   altText: null,
   tags: [] as string[],
   customMetadata: {},
+  caption: null,
+  watermark: false,
+  watermarkPosition: null,
   exif: null,
   createdAt: '2026-06-01T10:00:00Z',
   updatedAt: '2026-06-01T10:00:00Z',
@@ -323,6 +329,14 @@ const mocks = [
   mockOperation(AssetUploadConfigQuery, () => ({
     assetUploadConfig: assetUploadConfigFixture,
   })),
+  mockOperation(AssetWatermarkConfigQuery, () => ({
+    assetWatermarkConfig: {
+      __typename: 'AssetWatermarkConfig' as const,
+      enabled: false,
+      position: 'se' as const,
+      positions: [],
+    },
+  })),
   mockOperation(AssetTreeChangedSubscription, () => ({
     assetTreeChanged: null,
   })),
@@ -398,6 +412,36 @@ function useAssetWorker() {
   return ready
 }
 
+function noop() {}
+
+function demoRecord(media: { width: number; height: number }, image: boolean) {
+  return {
+    mimeType: image ? 'image/jpeg' : 'video/mp4',
+    width: media.width,
+    height: media.height,
+    thumbhash: image ? DEMO_THUMBHASH : null,
+    altText: null,
+    customMetadata: {},
+    caption: null,
+    watermark: false,
+    watermarkPosition: null,
+    updatedAt: baseAsset.updatedAt,
+  }
+}
+
+const demoRecordsById = new Map([
+  ...DEMO_IMAGES.map((image) => [image.id, demoRecord(image, true)] as const),
+  [DEMO_VIDEO.id, demoRecord(DEMO_VIDEO, false)] as const,
+])
+
+const demoRecords: AssetRecords = {
+  read: (id) => demoRecordsById.get(id) ?? null,
+  load: () => Promise.resolve(),
+  subscribe: () => noop,
+  gone: () => false,
+  watch: () => noop,
+}
+
 export function MockCmsProvider({
   doc,
   children,
@@ -416,7 +460,9 @@ export function MockCmsProvider({
   const assetsReady = useAssetWorker()
   return (
     <MockedProvider mocks={allMocks} cache={cache}>
-      {assetsReady ? children : fallback}
+      <AssetRecordsContext value={demoRecords}>
+        {assetsReady ? children : fallback}
+      </AssetRecordsContext>
     </MockedProvider>
   )
 }

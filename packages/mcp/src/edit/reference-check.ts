@@ -41,14 +41,7 @@ function builtReference(
     }
     // Authored keys pass through unvalidated: the field schema parses the rewritten bag next.
     return {
-      value: withAuthoredAssetKeys(
-        assetMarker(id, asset.kind, {
-          width: asset.width,
-          height: asset.height,
-          thumbhash: asset.thumbhash,
-        }),
-        entry,
-      ),
+      value: withAuthoredAssetKeys(assetMarker(id, asset.kind), entry),
     }
   }
 

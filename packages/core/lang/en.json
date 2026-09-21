@@ -182,8 +182,14 @@
   "1f3pJG": {
     "defaultMessage": "Role of {name} changed to {role}"
   },
+  "1iEPTM": {
+    "defaultMessage": "General"
+  },
   "1tDwIL": {
     "defaultMessage": "Account connected"
+  },
+  "1xtyiy": {
+    "defaultMessage": "These settings apply to this place only. The asset itself stays unchanged."
   },
   "2E9pdT": {
     "defaultMessage": "Pick a location."
@@ -235,6 +241,12 @@
   },
   "3+ejuI": {
     "defaultMessage": "{applied} applied, {failed} failed, {skipped} skipped of {total} operations"
+  },
+  "36hnGt": {
+    "defaultMessage": "Loading form"
+  },
+  "383yYZ": {
+    "defaultMessage": "Show watermark"
   },
   "38x6oD": {
     "defaultMessage": "Role mapping"
@@ -806,6 +818,9 @@
   "FeZ3P6": {
     "defaultMessage": "Insert block"
   },
+  "FpeYfR": {
+    "defaultMessage": "Show caption"
+  },
   "G/0FQ6": {
     "defaultMessage": "Could not move the document. Please try again."
   },
@@ -1006,6 +1021,9 @@
   },
   "KQvWvD": {
     "defaultMessage": "Deleted"
+  },
+  "KR6ZL3": {
+    "defaultMessage": "Bottom left"
   },
   "KRxbPe": {
     "defaultMessage": "No matching items"
@@ -1457,11 +1475,17 @@
   "TwyMau": {
     "defaultMessage": "Account"
   },
+  "U6qGuO": {
+    "defaultMessage": "Position"
+  },
   "U6t0OS": {
     "defaultMessage": "Document navigation"
   },
   "U7pvDb": {
     "defaultMessage": "Could not publish the changes. Please try again."
+  },
+  "UBZpAW": {
+    "defaultMessage": "Top left"
   },
   "UJMv63": {
     "defaultMessage": "Revoke the invitation for {email}?"
@@ -1498,9 +1522,6 @@
   },
   "VBfMnq": {
     "defaultMessage": "{name} wants to act on your behalf. It will be able to:"
-  },
-  "VC9Ivy": {
-    "defaultMessage": "Renaming the asset failed."
   },
   "VCHJad": {
     "defaultMessage": "New folder"
@@ -1562,8 +1583,17 @@
   "WXI74H": {
     "defaultMessage": "Public client: it needs no secret."
   },
+  "Wcr1kq": {
+    "defaultMessage": "Top right"
+  },
   "WvWTsM": {
     "defaultMessage": "History…"
+  },
+  "X/9XdX": {
+    "defaultMessage": "Top"
+  },
+  "X0Lje2": {
+    "defaultMessage": "This asset is no longer in the library"
   },
   "X4ka0r": {
     "defaultMessage": "Could not send the reset email. Please try again."
@@ -1600,9 +1630,6 @@
   },
   "XxItNZ": {
     "defaultMessage": "Publish failed"
-  },
-  "Y9yfjW": {
-    "defaultMessage": "Replaces the alternative text of the asset in this place only."
   },
   "YBgSW9": {
     "defaultMessage": "This publish carried no content changes."
@@ -1646,6 +1673,9 @@
   "Z8NQih": {
     "defaultMessage": "Could not load the symbol library."
   },
+  "ZAPrXD": {
+    "defaultMessage": "Watermark"
+  },
   "ZHMC9T": {
     "defaultMessage": "The passkey could not be verified. Please try again."
   },
@@ -1657,6 +1687,9 @@
   },
   "ZN00al": {
     "defaultMessage": "Could not disconnect the account."
+  },
+  "ZOYrk7": {
+    "defaultMessage": "Bottom right"
   },
   "ZQJoRa": {
     "defaultMessage": "Two-factor authentication is enabled. Signing in with your password requires a code from your authenticator app."
@@ -1994,8 +2027,14 @@
   "g9o/2L": {
     "defaultMessage": "Delete {name}?"
   },
+  "gAnLDP": {
+    "defaultMessage": "Right"
+  },
   "gEixIH": {
     "defaultMessage": "The current secret stops working immediately; you get the new one once."
+  },
+  "gFsbd3": {
+    "defaultMessage": "Caption of the asset"
   },
   "gPDpKu": {
     "defaultMessage": "Secret rotated"
@@ -2035,6 +2074,9 @@
   },
   "h9aBq7": {
     "defaultMessage": "Password changed"
+  },
+  "hFAjsX": {
+    "defaultMessage": "Bottom"
   },
   "hGotRF": {
     "defaultMessage": "{name} via {client}"
@@ -2221,6 +2263,9 @@
   },
   "lH8y+X": {
     "defaultMessage": "Strikethrough"
+  },
+  "lJEnpw": {
+    "defaultMessage": "Left"
   },
   "lRpHBD": {
     "defaultMessage": "Follow your browser’s prompt to create the passkey…"
@@ -2528,6 +2573,9 @@
   "sq+2Tt": {
     "defaultMessage": "Edit link"
   },
+  "sq1btl": {
+    "defaultMessage": "Caption"
+  },
   "swP8pH": {
     "defaultMessage": "Sign-in methods"
   },
@@ -2626,6 +2674,9 @@
   },
   "upZue/": {
     "defaultMessage": "Reload preview"
+  },
+  "uqBy7y": {
+    "defaultMessage": "Enter a name"
   },
   "uvOOhc": {
     "defaultMessage": "No document open."
@@ -2780,6 +2831,9 @@
   "y95rdE": {
     "defaultMessage": "Publish summary"
   },
+  "yI5QLG": {
+    "defaultMessage": "Add a caption"
+  },
   "yKtHhI": {
     "defaultMessage": "Your password has been changed and you’ve been signed out on all devices. Sign in with your new password."
   },
@@ -2824,6 +2878,9 @@
   },
   "zqm/WX": {
     "defaultMessage": "The connection lapses after 30 days without use."
+  },
+  "zwnGms": {
+    "defaultMessage": "The overridable asset details are misconfigured"
   },
   "zz6ObK": {
     "defaultMessage": "Restore"

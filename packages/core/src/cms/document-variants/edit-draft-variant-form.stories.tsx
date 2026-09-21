@@ -11,6 +11,7 @@ import {
 import type { DocumentVariantFragment } from '#gql/graphql.js'
 
 import preview from '#.storybook/preview'
+import { withFormDialog } from '#ui/form/form-dialog/form-dialog.story-fixtures.jsx'
 
 import { mockUpdateDocumentVariantSettingsMutationBlocks } from '../static/__mocks__/msw.js'
 import { EditDraftVariantForm } from './edit-draft-variant-form.js'
@@ -63,6 +64,7 @@ const meta = preview.meta({
     msw.use(updateHandler, emptyDocumentVariantsHandler)
   },
   decorators: [
+    withFormDialog,
     (Story) => (
       <VariantFormStoryFrame>
         <Story />
@@ -73,7 +75,7 @@ const meta = preview.meta({
 
 export const SavesRescheduledDraft = meta.story({
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = within(canvasElement.ownerDocument.body)
     const nameInput = canvas.getByRole('textbox', { name: 'Display name' })
     await expect(nameInput).toHaveValue('Campaign')
 
@@ -95,7 +97,7 @@ export const SavesRescheduledDraft = meta.story({
 
 export const ClearsTheWindow = meta.story({
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = within(canvasElement.ownerDocument.body)
     await fireEvent.change(canvas.getByLabelText('Active from'), {
       target: { value: '' },
     })

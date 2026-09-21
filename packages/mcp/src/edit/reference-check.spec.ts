@@ -57,26 +57,12 @@ function resolve(bag: Record<string, unknown>) {
 describe('referenceProblems', () => {
   it('builds every list entry, whichever form each takes', () => {
     const { bag, problems } = resolve({
-      gallery: [IMAGE_ID, { id: VIDEO_ID, kind: 'image', width: 1 }],
+      gallery: [IMAGE_ID, { id: VIDEO_ID, kind: 'image' }],
     })
     expect(problems).toEqual([])
     expect(bag['gallery']).toEqual([
-      {
-        $asset: true,
-        id: IMAGE_ID,
-        kind: 'image',
-        width: 1920,
-        height: 1330,
-        thumbhash: 'abc',
-      },
-      {
-        $asset: true,
-        id: VIDEO_ID,
-        kind: 'video',
-        width: 1280,
-        height: 720,
-        thumbhash: null,
-      },
+      { $asset: true, id: IMAGE_ID, kind: 'image' },
+      { $asset: true, id: VIDEO_ID, kind: 'video' },
     ])
   })
 
@@ -158,7 +144,7 @@ describe('referenceProblems', () => {
 
   it('drops everything that is neither the id nor an authored key', () => {
     const { bag } = resolve({
-      image: { id: IMAGE_ID, width: 1, thumbhash: 'nope', bogus: 1 },
+      image: { id: IMAGE_ID, width: 1, bogus: 1 },
     })
 
     expect(bag['image']).toEqual(READY_IMAGE_MARKER)

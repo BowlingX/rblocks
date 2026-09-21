@@ -1,4 +1,9 @@
-import { ASSET_ALT_MAX_LENGTH } from '@rblocks/core/fields'
+import { ANCHORS } from '@rblocks/core/cms/assets'
+import {
+  ASSET_ALT_MAX_LENGTH,
+  ASSET_CAPTION_MAX_LENGTH,
+  assetMetadataOverrideSchema,
+} from '@rblocks/core/fields'
 import { assetImageOptionsSchema } from '@rblocks/core/internal/cms/assets/image-options-schema.js'
 import {
   ASSET_NODE_NAME,
@@ -13,6 +18,7 @@ import { z } from 'zod'
 
 import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js'
 
+import { metadataProblem } from '#registry/asset-overrides.js'
 import { linksEnabled } from '#registry/richtext-constraints.js'
 
 import type { JsonNode } from './pm-json.js'
@@ -42,8 +48,12 @@ function alignProblem(attrs: Record<string, unknown>) {
 /** Nullish, not optional: a node stores a cleared flag as `null` where the field value omits the key. */
 const authoredAssetAttrs = z.object({
   alt: z.string().max(ASSET_ALT_MAX_LENGTH).nullish(),
+  caption: z.string().max(ASSET_CAPTION_MAX_LENGTH).nullish(),
   priority: z.boolean().nullish(),
   image: assetImageOptionsSchema.nullish(),
+  watermark: z.boolean().nullish(),
+  watermarkPosition: z.enum(ANCHORS).nullish(),
+  metadata: assetMetadataOverrideSchema.nullish(),
 })
 
 const NO_ASSETS =
@@ -57,12 +67,12 @@ function assetProblem(
   if (!constraint.assetKinds) return NO_ASSETS
   const parsed = authoredAssetAttrs.safeParse(attrs)
   if (!parsed.success) {
-    return `an asset node takes \`alt\` for this placement and, on an image, \`priority\` and \`image\`: ${z.prettifyError(parsed.error)}`
+    return `an asset node takes \`alt\` and \`caption\` for this placement and, on an image, \`priority\`, \`image\`, \`watermark\`, \`watermarkPosition\` and \`metadata\`: ${z.prettifyError(parsed.error)}`
   }
   if (constraint.imageEdit === false && attrs['image'] != null) {
     return 'this field does not allow per-placement image edits, so an `asset` node cannot carry `image`'
   }
-  return null
+  return metadataProblem(attrs['metadata'], constraint.overridable)
 }
 
 /** The mark is in every field's schema (y-tiptap drops items with unknown marks), so only this gates it. */

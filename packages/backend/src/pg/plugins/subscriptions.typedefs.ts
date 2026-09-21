@@ -93,7 +93,7 @@ export const subscriptionsTypeDefs = gql`
     documentContentRestored(documentId: UUID!): DocumentContentRestoredPayload
 
     """
-    Event stream for asset rows (insert/update/delete).
+    Event stream for asset rows (insert/update/delete). With content_read_published alone only updates of assets placed in published content arrive, and the asset field is null.
     """
     assetChanged: AssetChangedPayload
 

@@ -1487,9 +1487,6 @@
   "VBfMnq": {
     "defaultMessage": "{name} möchte in Ihrem Namen handeln. Die Anwendung kann dann:"
   },
-  "VC9Ivy": {
-    "defaultMessage": "Das Umbenennen des Assets ist fehlgeschlagen."
-  },
   "VCHJad": {
     "defaultMessage": "Neuer Ordner"
   },
@@ -1594,9 +1591,6 @@
   },
   "oalP/n": {
     "defaultMessage": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet."
-  },
-  "Y9yfjW": {
-    "defaultMessage": "Ersetzt den Alternativtext des Assets nur an dieser Stelle."
   },
   "YBgSW9": {
     "defaultMessage": "Diese Veröffentlichung enthielt keine Inhaltsänderungen."
@@ -2827,5 +2821,68 @@
   },
   "qydgRW": {
     "defaultMessage": "Änderungen der Version"
+  },
+  "1iEPTM": {
+    "defaultMessage": "Allgemein"
+  },
+  "383yYZ": {
+    "defaultMessage": "Wasserzeichen anzeigen"
+  },
+  "FpeYfR": {
+    "defaultMessage": "Bildunterschrift anzeigen"
+  },
+  "KR6ZL3": {
+    "defaultMessage": "Unten links"
+  },
+  "U6qGuO": {
+    "defaultMessage": "Position"
+  },
+  "UBZpAW": {
+    "defaultMessage": "Oben links"
+  },
+  "Wcr1kq": {
+    "defaultMessage": "Oben rechts"
+  },
+  "X/9XdX": {
+    "defaultMessage": "Oben"
+  },
+  "ZAPrXD": {
+    "defaultMessage": "Wasserzeichen"
+  },
+  "ZOYrk7": {
+    "defaultMessage": "Unten rechts"
+  },
+  "gAnLDP": {
+    "defaultMessage": "Rechts"
+  },
+  "gFsbd3": {
+    "defaultMessage": "Bildunterschrift des Assets"
+  },
+  "hFAjsX": {
+    "defaultMessage": "Unten"
+  },
+  "lJEnpw": {
+    "defaultMessage": "Links"
+  },
+  "sq1btl": {
+    "defaultMessage": "Bildunterschrift"
+  },
+  "uqBy7y": {
+    "defaultMessage": "Bitte einen Namen eingeben"
+  },
+  "yI5QLG": {
+    "defaultMessage": "Bildunterschrift hinzufügen"
+  },
+  "zwnGms": {
+    "defaultMessage": "Die überschreibbaren Asset-Details sind falsch konfiguriert"
+  },
+  "1xtyiy": {
+    "defaultMessage": "Diese Einstellungen gelten nur an dieser Stelle. Das Asset selbst bleibt unverändert."
+  },
+  "36hnGt": {
+    "defaultMessage": "Formular wird geladen"
+  },
+  "X0Lje2": {
+    "defaultMessage": "Dieses Asset ist nicht mehr in der Bibliothek"
   }
 }

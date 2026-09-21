@@ -1,14 +1,20 @@
 'use client'
 
-import { ImagePlus } from 'lucide-react'
+import { ImageOff, ImagePlus } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import {
   assetProxyUrl,
   assetThumbOptions,
   thumbhashPlaceholderStyle,
 } from '#cms/assets'
+import {
+  useAssetGone,
+  useAssetRecord,
+} from '#cms/assets/asset-records-context.js'
 import { assetCategoryIcon } from '#cms/assets/gallery/asset-media.js'
 import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
+import { VisuallyHidden } from '#ui/visually-hidden'
 
 import type { AssetFieldValue } from '../asset/types.js'
 
@@ -16,6 +22,7 @@ import {
   AssetChipActions,
   type AssetChipActionsProps,
 } from './asset-chip-actions.js'
+import { messages } from './asset-picker.lang.js'
 import styles from './asset-picker.module.css'
 
 const THUMB_SIZE = 64
@@ -27,8 +34,20 @@ export function AssetThumb({
   marker: AssetFieldValue
   size?: number
 }) {
+  const intl = useIntl()
   const base = useAssetProxyBase()
-  const style = thumbhashPlaceholderStyle(marker.thumbhash)
+  const gone = useAssetGone(marker.id)
+  const style = thumbhashPlaceholderStyle(useAssetRecord(marker.id)?.thumbhash)
+
+  if (gone) {
+    const label = intl.formatMessage(messages.assetGone)
+    return (
+      <div className={styles['thumbIcon']} title={label}>
+        <ImageOff aria-hidden />
+        <VisuallyHidden>{label}</VisuallyHidden>
+      </div>
+    )
+  }
 
   if (marker.kind === 'image') {
     const src = assetProxyUrl(marker.id, assetThumbOptions(size), base)

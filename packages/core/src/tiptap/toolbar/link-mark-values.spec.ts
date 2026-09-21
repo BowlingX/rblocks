@@ -60,16 +60,16 @@ describe('toLinkAttrs', () => {
     ).toBeNull()
   })
 
-  it('keeps only the narrow asset slice, not the delivery snapshot', () => {
+  it('keeps only the narrow asset slice, not the placement keys', () => {
     const attrs = toLinkAttrs({
       destination: {
         kind: 'asset',
-        assetRef: { ...assetRef, width: 800, height: 600, thumbhash: 'x' },
+        assetRef: { ...assetRef, alt: 'A hero', priority: true },
       },
       options,
     })
     expect(attrs).toMatchObject({ asset: assetRef })
-    expect(attrs?.kind === 'asset' && attrs.asset).not.toHaveProperty('width')
+    expect(attrs?.kind === 'asset' && attrs.asset).not.toHaveProperty('alt')
   })
 })
 

@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import type { Anchor } from '#cms/assets/anchor.js'
+import type { AssetRecord, AssetRecords } from '#cms/assets/asset-records.js'
+
 import { assetVariantKey } from '#cms/assets'
 
 import type { AssetDeliveryRaw, AssetFieldValue } from './types.js'
@@ -8,10 +11,33 @@ import {
   createAssetResolver,
   createEditorAssetPreview,
   createEditorAssetResolver,
-  type AssetPreviewEnrichment,
   type FetchAssetDelivery,
-  type FetchAssetPreviews,
 } from './resolver.js'
+
+const record: AssetRecord = {
+  mimeType: 'image/png',
+  width: 4032,
+  height: 3024,
+  thumbhash: 'fresh',
+  altText: 'A photo',
+  caption: null,
+  customMetadata: { copyright: 'ACME' },
+  watermark: false,
+  watermarkPosition: null,
+  updatedAt: '2026-01-01T00:00:00Z',
+}
+
+function recordsStub(held: string[], loading = false) {
+  const absent = loading ? undefined : null
+  const records: AssetRecords = {
+    read: (id) => (held.includes(id) ? record : absent),
+    load: vi.fn(async () => {}),
+    subscribe: () => () => {},
+    gone: () => false,
+    watch: () => () => {},
+  }
+  return records
+}
 
 function row(id: string, transform: string | null = null): AssetDeliveryRaw {
   const suffix = transform ? `?t=${transform}` : ''
@@ -26,6 +52,7 @@ function row(id: string, transform: string | null = null): AssetDeliveryRaw {
     sources: [{ width: 800, url: `signed/${id}/800${suffix}` }],
     downloadUrl: null,
     altText: `alt ${id}`,
+    caption: null,
     customMetadata: null,
     transform,
   }
@@ -76,6 +103,34 @@ describe('createAssetResolver', () => {
     // a missing id falls back to a layout-only row (no src)
     expect((out[2] as AssetDeliveryRaw).src).toBeNull()
     expect((out[2] as AssetDeliveryRaw).id).toBe('gone')
+  })
+
+  it('requests one rendition per watermark position and shares it across captions', async () => {
+    const fetchDelivery = deliveryStub()
+    const resolver = createAssetResolver(fetchDelivery)
+    const placed = (position: Anchor, caption?: string): AssetFieldValue => ({
+      ...marker('a'),
+      caption,
+      watermarkPosition: position,
+      metadata: { copyright: 'Jane Doe' },
+    })
+
+    const out = await resolver(
+      [
+        { value: placed('se') },
+        { value: placed('nw') },
+        { value: placed('se', 'Another caption') },
+      ],
+      { signal: new AbortController().signal },
+    )
+
+    const [requests] = fetchDelivery.mock.calls[0]!
+    expect(requests.map((request) => request.transform)).toEqual([
+      'wmp:se',
+      'wmp:nw',
+    ])
+    expect((out[1] as AssetDeliveryRaw).transform).toBe('wmp:nw')
+    expect(out[2]).toEqual(out[0])
   })
 
   it('fetches once per distinct config', async () => {
@@ -177,14 +232,7 @@ describe('createEditorAssetResolver', () => {
     const out = await resolver(
       [
         {
-          value: {
-            $asset: true,
-            id: 'a',
-            kind: 'image',
-            width: 10,
-            height: 5,
-            thumbhash: 'h',
-          },
+          value: { $asset: true, id: 'a', kind: 'image' },
           config: { image: { widths: [400, 800] } },
         },
         { value: { $asset: true, id: 'v', kind: 'video' } },
@@ -193,8 +241,8 @@ describe('createEditorAssetResolver', () => {
     )
 
     const image = out[0] as AssetDeliveryRaw
-    expect(image.width).toBe(10)
-    expect(image.thumbhash).toBe('h')
+    expect(image.width).toBeNull()
+    expect(image.thumbhash).toBeNull()
     expect(image.sources).toHaveLength(2)
     expect(image.src).toBe('/api/assets/a/proxy/w:800')
     expect(image.downloadUrl).toBe('/api/assets/a/download')
@@ -204,23 +252,11 @@ describe('createEditorAssetResolver', () => {
     expect(video.downloadUrl).toBe('/api/assets/v/download')
   })
 
-  it('merges enrichment from one deduped previews fetch without touching urls', async () => {
-    const enrichment: AssetPreviewEnrichment = {
-      mimeType: 'image/png',
-      width: 4032,
-      height: 3024,
-      thumbhash: 'fresh',
-      altText: 'A photo',
-      customMetadata: { copyright: 'ACME' },
-    }
-    const fetchPreviews = vi.fn<FetchAssetPreviews>(async (ids) => {
-      const map = new Map<string, AssetPreviewEnrichment>()
-      for (const id of ids) map.set(id, enrichment)
-      return map
-    })
+  it('loads the records in one batch and versions the urls by them', async () => {
+    const records = recordsStub(['a', 'b'])
     const resolver = createEditorAssetResolver({
       proxyBase: '/api/assets',
-      fetchPreviews,
+      records,
     })
 
     const out = await resolver(
@@ -231,11 +267,13 @@ describe('createEditorAssetResolver', () => {
       { signal: new AbortController().signal },
     )
 
-    expect(fetchPreviews).toHaveBeenCalledTimes(1)
-    expect(fetchPreviews.mock.calls[0]![0]).toEqual(['a', 'b'])
+    expect(records.load).toHaveBeenCalledOnce()
+    expect(vi.mocked(records.load).mock.calls[0]?.[0]).toEqual(['a', 'a', 'b'])
 
     const single = out[0] as AssetDeliveryRaw
-    expect(single.src).toBe('/api/assets/a/proxy/w:800')
+    const version = encodeURIComponent(record.updatedAt)
+    expect(single.src).toBe(`/api/assets/a/proxy/w:800?v=${version}`)
+    expect(single.downloadUrl).toBe(`/api/assets/a/download?v=${version}`)
     expect(single.altText).toBe('A photo')
     expect(single.mimeType).toBe('image/png')
     expect(single.customMetadata).toEqual({ copyright: 'ACME' })
@@ -243,34 +281,20 @@ describe('createEditorAssetResolver', () => {
     expect(single.thumbhash).toBe('fresh')
   })
 
-  it('degrades to local rows when the previews fetch fails', async () => {
-    const fetchPreviews = vi.fn<FetchAssetPreviews>(() =>
-      Promise.reject(new Error('offline')),
-    )
+  it('keeps the local rows for records that did not load', async () => {
     const resolver = createEditorAssetResolver({
       proxyBase: '/api/assets',
-      fetchPreviews,
+      records: recordsStub([]),
     })
 
-    const out = await resolver([{ value: marker('a') }], {
+    const out = await resolver([{ value: marker('a') }, { value: null }], {
       signal: new AbortController().signal,
     })
 
     const row = out[0] as AssetDeliveryRaw
     expect(row.src).toContain('/api/assets/a/proxy')
     expect(row.altText).toBeNull()
-  })
-
-  it('skips the previews fetch when no markers are present', async () => {
-    const fetchPreviews = vi.fn<FetchAssetPreviews>(async () => new Map())
-    const resolver = createEditorAssetResolver({ fetchPreviews })
-
-    const out = await resolver([{ value: null }, { value: [] }], {
-      signal: new AbortController().signal,
-    })
-
-    expect(fetchPreviews).not.toHaveBeenCalled()
-    expect(out).toEqual([null, []])
+    expect(out[1]).toBeNull()
   })
 })
 
@@ -295,21 +319,36 @@ describe('createEditorAssetPreview', () => {
     expect(preview(null, config)).toBeNull()
   })
 
+  it('emits no image urls while the record is loading', () => {
+    const preview = createEditorAssetPreview({
+      proxyBase: '/api/assets',
+      records: recordsStub([], true),
+    })
+
+    expect(preview(marker('a'), {})).toMatchObject({
+      src: null,
+      sources: [],
+    })
+  })
+
+  it('emits no urls for an asset the server confirmed as gone', () => {
+    const preview = createEditorAssetPreview({
+      proxyBase: '/api/assets',
+      records: { ...recordsStub([]), gone: () => true },
+    })
+
+    expect(preview(marker('a'), {})).toMatchObject({
+      src: null,
+      sources: [],
+      downloadUrl: null,
+    })
+  })
+
   // Otherwise `map` runs against a metadata-less row on every placement edit.
   it('fills altText and customMetadata from what is already known', () => {
     const preview = createEditorAssetPreview({
       proxyBase: '/api/assets',
-      readEnrichment: (id) =>
-        id === 'known'
-          ? {
-              mimeType: 'image/png',
-              width: 800,
-              height: 600,
-              thumbhash: 'h',
-              altText: 'A cat',
-              customMetadata: { copyright: '© me' },
-            }
-          : undefined,
+      records: recordsStub(['known']),
     })
 
     const [known, unknown] = preview([marker('known'), marker('other')], {
@@ -317,11 +356,11 @@ describe('createEditorAssetPreview', () => {
     }) as AssetDeliveryRaw[]
 
     expect(known).toMatchObject({
-      altText: 'A cat',
-      customMetadata: { copyright: '© me' },
+      altText: 'A photo',
+      customMetadata: { copyright: 'ACME' },
       mimeType: 'image/png',
-      width: 800,
-      height: 600,
+      width: 4032,
+      height: 3024,
     })
     expect(unknown).toMatchObject({ altText: null, customMetadata: null })
   })

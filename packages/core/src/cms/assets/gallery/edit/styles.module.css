@@ -11,6 +11,7 @@
     inset-block-start: var(--blocks-spacing-sm);
     inset-inline-end: var(--blocks-spacing-sm);
     display: flex;
+    align-items: center;
     gap: var(--blocks-spacing-xs);
   }
 
@@ -50,21 +51,5 @@
       margin: 0;
       min-width: 0;
     }
-  }
-
-  .formActions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--blocks-spacing-sm);
-    margin-top: var(--blocks-spacing-md);
-  }
-}
-
-@layer blocks.modifiers {
-  /* fallow-ignore-next-line css-dead-surface -- applied via the Dialog bodyClassName prop in asset-edit-dialog.tsx */
-  .tabbedDialogBody {
-    padding: 0;
-    min-height: 0;
-    height: min(40rem, calc(100vh - 6rem));
   }
 }

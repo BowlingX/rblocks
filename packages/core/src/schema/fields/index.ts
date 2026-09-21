@@ -1,20 +1,17 @@
 import { z } from 'zod'
 
-import type {
-  AssetKind,
-  ImageDeliveryConfigInput,
-} from '#cms/assets/delivery-config.js'
-
 import { serializeImageDeliveryConfig } from '#cms/assets/delivery-config.js'
 
 import type {
   ArrayFieldMeta,
+  AssetPlacement,
   BooleanFieldMeta,
   DateFieldMeta,
   DiscriminatedUnionFieldMeta,
   ImageFieldMeta,
   NumberFieldMeta,
   ObjectFieldMeta,
+  RichTextAssetsInput,
   RichTextFieldMeta,
   RichTextToolbarConfig,
   SingleBlockConfig,
@@ -87,13 +84,11 @@ export const field = {
        * Enables inserting gallery assets as block nodes. Restrict kinds via
        * `accept`; `image` configures delivery (responsive `widths` plus raw
        * imgproxy `transform` options, e.g. built with `imgproxyTransform()`).
+       * Pass an `asset.placement()` to also derive `alt` and `caption` via `map`.
        */
-      assets?: {
-        accept?: AssetKind[]
-        image?: ImageDeliveryConfigInput
-        /** Offer per-placement crop, focal point and orientation. Defaults to `true`. */
-        imageEdit?: boolean
-      }
+      assets?: RichTextAssetsInput | AssetPlacement
+      /** Wraps every asset in a `<figure>` with a `<figcaption>` fed by the placement's `map`. */
+      figure?: boolean
     },
     ..._guard: TF extends readonly unknown[]
       ? ValidateRichTextToolbar<TF> extends TF
@@ -101,7 +96,7 @@ export const field = {
         : [error: ValidateRichTextToolbar<TF>]
       : []
   ) => {
-    const { assets, ...rest } = meta ?? {}
+    const { assets, figure, ...rest } = meta ?? {}
     return registerField(
       z.lazy(() => proseMirrorNodeSchema).default({ type: 'doc' }),
       {
@@ -111,6 +106,7 @@ export const field = {
         assets: assets && {
           ...assets,
           image: serializeImageDeliveryConfig(assets.image),
+          figure,
         },
       },
     )

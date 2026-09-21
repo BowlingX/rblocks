@@ -94,7 +94,7 @@ async function fetchDocumentState(
 
 interface SerializedSnapshot {
   staticDoc: ReturnType<typeof serializeFromBinary>['staticDoc']
-  symbolRefs: ReturnType<typeof serializeFromBinary>['symbolRefs']
+  refs: ReturnType<typeof serializeFromBinary>['refs']
   metadata: ReturnType<typeof serializeFromBinary>['metadata']
   hash: string
 }
@@ -104,10 +104,10 @@ function trySerialize(
   variantId: string,
 ): SerializedSnapshot | null {
   try {
-    const { staticDoc, symbolRefs, metadata } = serializeFromBinary(state)
+    const { staticDoc, refs, metadata } = serializeFromBinary(state)
     return {
       staticDoc,
-      symbolRefs,
+      refs,
       metadata,
       hash: contentHash({ content: staticDoc, metadata }),
     }
@@ -120,44 +120,13 @@ function trySerialize(
   }
 }
 
-export async function storeDocumentState(
-  pool: Pool,
+function updateVariant(
+  client: PoolClient,
   variantId: string,
   state: Buffer,
-  context: CollabContext,
-): Promise<void> {
-  const snapshot = trySerialize(state, variantId)
-
-  const result = await withUser(pool, context, (client) => {
-    if (snapshot) {
-      return client.query(
-        `update app_public.document_variant
-         set data = $2,
-             current_content = case
-               when content_hash is distinct from $6
-               then $3::jsonb else current_content end,
-             current_metadata = case
-               when content_hash is distinct from $6
-               then $4::jsonb else current_metadata end,
-             current_symbol_refs = case
-               when content_hash is distinct from $6
-               then $5::uuid[] else current_symbol_refs end,
-             content_hash = case
-               when content_hash is distinct from $6
-               then $6 else content_hash end,
-             updated_at = now()
-         where id = $1
-         returning id`,
-        [
-          variantId,
-          state,
-          JSON.stringify(snapshot.staticDoc),
-          JSON.stringify(snapshot.metadata),
-          snapshot.symbolRefs,
-          snapshot.hash,
-        ],
-      )
-    }
+  snapshot: SerializedSnapshot | null,
+) {
+  if (!snapshot) {
     return client.query(
       `update app_public.document_variant
        set data = $2,
@@ -166,6 +135,67 @@ export async function storeDocumentState(
        returning id`,
       [variantId, state],
     )
+  }
+  return client.query(
+    `update app_public.document_variant
+     set data = $2,
+         current_content = case
+           when content_hash is distinct from $5
+           then $3::jsonb else current_content end,
+         current_metadata = case
+           when content_hash is distinct from $5
+           then $4::jsonb else current_metadata end,
+         content_hash = case
+           when content_hash is distinct from $5
+           then $5 else content_hash end,
+         updated_at = now()
+     where id = $1
+     returning id`,
+    [
+      variantId,
+      state,
+      JSON.stringify(snapshot.staticDoc),
+      JSON.stringify(snapshot.metadata),
+      snapshot.hash,
+    ],
+  )
+}
+
+async function syncVariantRefs(
+  client: PoolClient,
+  variantId: string,
+  refs: SerializedSnapshot['refs'],
+) {
+  await client.query('savepoint refs')
+  try {
+    await client.query(
+      `select app_private.sync_variant_refs($1, $2::app_public.reference_kind[], $3::uuid[])`,
+      [variantId, refs.kinds, refs.ids],
+    )
+    await client.query('release savepoint refs')
+  } catch (err) {
+    await client.query('rollback to savepoint refs')
+    console.warn(
+      `[hocuspocus] sync_variant_refs failed for variant=${variantId}; the next store retries`,
+      err,
+    )
+  }
+}
+
+export async function storeDocumentState(
+  pool: Pool,
+  variantId: string,
+  state: Buffer,
+  context: CollabContext,
+): Promise<void> {
+  const snapshot = trySerialize(state, variantId)
+
+  const result = await withUser(pool, context, async (client) => {
+    const updated = await updateVariant(client, variantId, state, snapshot)
+    if (snapshot && updated.rowCount) {
+      await syncVariantRefs(client, variantId, snapshot.refs)
+    }
+    return updated
   })
 
   if (result.rowCount === 0) {

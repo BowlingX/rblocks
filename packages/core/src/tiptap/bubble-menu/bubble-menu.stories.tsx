@@ -14,6 +14,11 @@ import type {
 } from '#schema'
 
 import preview from '#.storybook/preview'
+import {
+  ASSET_ID,
+  withGoneAsset,
+  withLibraryRecord,
+} from '#cms/assets/image-edit/__fixtures__/image-edit-story-fixtures.jsx'
 import { selectEditorLine } from '#tiptap/__fixtures__/select-editor-line.js'
 import { useTestEditor } from '#tiptap/__fixtures__/use-test-editor.js'
 import { usePortalContainer } from '#ui/theme'
@@ -91,6 +96,12 @@ async function expectMenuButton(name: RegExp) {
 
 async function expectMenuCombobox(name: RegExp) {
   await expect(await inMenu().findByRole('combobox', { name })).toBeVisible()
+}
+
+function expectMenuButtonsDisabled(...names: RegExp[]) {
+  for (const name of names) {
+    expect(inMenu().getByRole('button', { name })).toBeDisabled()
+  }
 }
 
 function expectNoMenuButton(name: RegExp) {
@@ -446,15 +457,7 @@ export const DisablesActionsInCodeBlock = meta.story({
     await expect(
       await inMenu().findByRole('button', { name: /^link$/iu }),
     ).toBeDisabled()
-    expect(
-      inMenu().getByRole('button', { name: /align left/iu }),
-    ).toBeDisabled()
-    expect(
-      inMenu().getByRole('button', { name: /bullet list/iu }),
-    ).toBeDisabled()
-    expect(
-      inMenu().getByRole('button', { name: /ordered list/iu }),
-    ).toBeDisabled()
+    expectMenuButtonsDisabled(/align left/iu, /bullet list/iu, /ordered list/iu)
   },
 })
 
@@ -486,15 +489,89 @@ export const DisablesActionsOnAssetNodeSelection = meta.story({
     })
     editor.commands.setNodeSelection(assetPos)
 
-    await waitFor(() => {
-      expect(inMenu().getByRole('button', { name: /^link$/iu })).toBeDisabled()
+    await waitFor(() => expectMenuButtonsDisabled(/^link$/iu))
+    expectMenuButtonsDisabled(/align left/iu, /bullet list/iu)
+  },
+})
+
+let captionEditor: Editor | null = null
+
+/** In a `figure` field "Show caption" off stores `''` and hides the figcaption in place; on inherits the caption again. */
+export const TogglesAssetCaption = meta.story({
+  decorators: [withLibraryRecord],
+  args: {
+    assets: { accept: ['image'], figure: true },
+    initialHtml:
+      '<p>Lorem ipsum dolor sit amet</p>' +
+      `<div data-asset-id="${ASSET_ID}" data-asset-kind="image"></div>`,
+    onEditor: (editor) => {
+      captionEditor = editor
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const editor = captionEditor!
+    const storedCaption = () => editor.state.doc.lastChild?.attrs['caption']
+    editor
+      .chain()
+      .focus()
+      .setNodeSelection(editor.state.doc.content.size - 1)
+      .run()
+
+    const toggle = await inMenu().findByRole('button', {
+      name: 'Show caption',
     })
-    expect(
-      inMenu().getByRole('button', { name: /align left/iu }),
+    const figcaption = canvasElement.querySelector('figcaption')!
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expect(figcaption).toHaveTextContent('Harbour at dawn')
+    await expect(figcaption).toBeVisible()
+
+    toggle.focus()
+    await userEvent.keyboard(' ')
+    await waitFor(() => expect(storedCaption()).toBe(''))
+    await expect(
+      inMenu().getByRole('button', { name: 'Show caption' }),
+    ).toHaveAttribute('aria-pressed', 'false')
+    await expect(canvasElement.querySelector('figcaption')).not.toBeVisible()
+
+    await userEvent.click(
+      inMenu().getByRole('button', { name: 'Show caption' }),
+    )
+    await waitFor(() => expect(storedCaption()).toBeNull())
+    await expect(canvasElement.querySelector('figcaption')).toHaveTextContent(
+      'Harbour at dawn',
+    )
+  },
+})
+
+let goneEditor: Editor | null = null
+
+/** An image deleted from the library shows a removed placeholder; its edit button stays in the menu, disabled. */
+export const DisablesEditForGoneAsset = meta.story({
+  decorators: [withGoneAsset],
+  args: {
+    assets: { accept: ['image'] },
+    initialHtml:
+      '<p>Lorem ipsum dolor sit amet</p>' +
+      `<div data-asset-id="${ASSET_ID}" data-asset-kind="image"></div>`,
+    onEditor: (editor) => {
+      goneEditor = editor
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const editor = goneEditor!
+    editor
+      .chain()
+      .focus()
+      .setNodeSelection(editor.state.doc.content.size - 1)
+      .run()
+
+    await expect(
+      await inMenu().findByRole('button', { name: /edit image/iu }),
     ).toBeDisabled()
-    expect(
-      inMenu().getByRole('button', { name: /bullet list/iu }),
-    ).toBeDisabled()
+    await expect(
+      within(canvasElement).getByText('This asset is no longer in the library'),
+    ).toBeVisible()
+    await expect(canvasElement.querySelector('img')).toBeNull()
   },
 })
 

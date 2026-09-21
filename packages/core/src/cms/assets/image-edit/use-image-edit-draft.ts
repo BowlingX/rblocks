@@ -6,7 +6,11 @@ import type { ImageTransform } from '#ui/image-editor'
 
 import type { ImageEditValue } from './image-edit-value.js'
 
-import { isSameEdit, normalizeAlt } from './image-edit-value.js'
+import {
+  isSameEdit,
+  normalizeAlt,
+  normalizeCaption,
+} from './image-edit-value.js'
 
 /**
  * The dialog's working copy, committed once on Apply. The editor fires
@@ -19,25 +23,25 @@ export function useImageEditDraft(
 ) {
   const [draft, setDraft] = useState(value)
 
+  const patch = useCallback(
+    (next: Partial<ImageEditValue>) =>
+      setDraft((current) => ({ ...current, ...next })),
+    [],
+  )
   const setTransform = useCallback(
-    (transform: ImageTransform) =>
-      setDraft((current) => ({ ...current, transform })),
-    [],
-  )
-  const setPriority = useCallback(
-    (priority: boolean) => setDraft((current) => ({ ...current, priority })),
-    [],
-  )
-  const setAlt = useCallback(
-    (alt: string) => setDraft((current) => ({ ...current, alt })),
-    [],
+    (transform: ImageTransform) => patch({ transform }),
+    [patch],
   )
   const cancel = useCallback(() => onOpenChange(false), [onOpenChange])
   const apply = useCallback(() => {
-    const next = { ...draft, alt: normalizeAlt(draft.alt ?? '') }
+    const next = {
+      ...draft,
+      alt: normalizeAlt(draft.alt ?? ''),
+      caption: normalizeCaption(draft.caption),
+    }
     if (!isSameEdit(next, value)) onApply(next)
     onOpenChange(false)
   }, [draft, value, onApply, onOpenChange])
 
-  return { draft, setAlt, setTransform, setPriority, cancel, apply }
+  return { draft, patch, setTransform, cancel, apply }
 }

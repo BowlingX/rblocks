@@ -6,7 +6,7 @@ import type { AssetFieldValue } from '../asset/types.js'
 
 import {
   applyEditToMarker,
-  intrinsicSizeOf,
+  diffImageEdit,
   toImageEditValue,
 } from './asset-edit-value.js'
 
@@ -14,8 +14,6 @@ const marker = (extra: Partial<AssetFieldValue> = {}): AssetFieldValue => ({
   $asset: true,
   id: 'a',
   kind: 'image',
-  width: 800,
-  height: 600,
   ...extra,
 })
 
@@ -24,7 +22,11 @@ describe('toImageEditValue', () => {
     expect(toImageEditValue(marker())).toEqual({
       transform: DEFAULT_IMAGE_TRANSFORM,
       alt: null,
+      caption: null,
       priority: false,
+      watermark: null,
+      watermarkPosition: null,
+      metadata: null,
     })
   })
 
@@ -35,17 +37,6 @@ describe('toImageEditValue', () => {
     expect(value.transform.rotate).toBe(90)
     expect(value.alt).toBe('A hero')
     expect(value.priority).toBe(true)
-  })
-})
-
-describe('intrinsicSizeOf', () => {
-  it('reports the snapshot when it is usable', () => {
-    expect(intrinsicSizeOf(marker())).toEqual({ width: 800, height: 600 })
-  })
-
-  it('reports nothing for a snapshot that predates dimensions', () => {
-    expect(intrinsicSizeOf(marker({ width: null, height: null }))).toBeNull()
-    expect(intrinsicSizeOf(marker({ width: 0, height: 0 }))).toBeNull()
   })
 })
 
@@ -111,11 +102,35 @@ describe('applyEditToMarker', () => {
     expect(next.priority).toBe(false)
     expect(next.id).toBe('a')
   })
+})
 
-  it('leaves the snapshot keys alone', () => {
-    const next = applyEditToMarker(marker(), { ...edit, priority: true })
-    expect(next.width).toBe(800)
-    expect(next.height).toBe(600)
-    expect(next.kind).toBe('image')
+describe('diffImageEdit', () => {
+  const opened = toImageEditValue(
+    marker({ caption: 'Old', metadata: { copyright: 'A', rating: 1 } }),
+  )
+
+  it('reports only the keys that changed', () => {
+    expect(diffImageEdit(opened, { ...opened, caption: '' })).toEqual({
+      caption: '',
+    })
+    expect(diffImageEdit(opened, { ...opened, caption: null })).toEqual({
+      caption: null,
+    })
+  })
+
+  it('merges changed and reset metadata keys onto the live override', () => {
+    const next = { ...opened, metadata: { copyright: 'B' } }
+    const live = { copyright: 'A', rating: 1, position: 'se' }
+
+    expect(diffImageEdit(opened, next, live)).toEqual({
+      metadata: { copyright: 'B', position: 'se' },
+    })
+  })
+
+  it('writes null once the last override is reset', () => {
+    const next = { ...opened, metadata: null }
+    expect(diffImageEdit(opened, next, opened.metadata)).toEqual({
+      metadata: null,
+    })
   })
 })

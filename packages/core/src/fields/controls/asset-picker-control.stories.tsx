@@ -6,6 +6,8 @@ import preview from '#.storybook/preview'
 import {
   ASSET_ID,
   awaitImageEditDialog,
+  withGoneAsset,
+  withLibraryRecord,
 } from '#cms/assets/image-edit/__fixtures__/image-edit-story-fixtures.jsx'
 
 import type { AssetFieldValue } from '../asset/types.js'
@@ -13,23 +15,16 @@ import type { AssetFieldValue } from '../asset/types.js'
 import { AssetListPickerControl } from './asset-list-picker-control.js'
 import { AssetPickerControl } from './asset-picker-control.js'
 
-const SAMPLE_THUMBHASH = '1QcSHQRnh493V4dIh4eXh1h4kJUI'
-
 const imageMarker = (id: string): AssetFieldValue => ({
   $asset: true,
   id,
   kind: 'image',
-  width: 800,
-  height: 600,
-  thumbhash: SAMPLE_THUMBHASH,
 })
 
 const videoMarker = (id: string): AssetFieldValue => ({
   $asset: true,
   id,
   kind: 'video',
-  width: 1920,
-  height: 1080,
 })
 
 const noop = () => {}
@@ -50,6 +45,7 @@ async function rotateAndApply(canvasElement: HTMLElement) {
 const meta = preview.meta({
   title: 'Fields/Asset',
   parameters: { layout: 'padded' },
+  decorators: [withLibraryRecord],
 })
 
 function SingleHarness({
@@ -123,6 +119,28 @@ export const SingleWithValue = meta.story({
     await waitFor(() => {
       expect(canvas.getByRole('button', { name: /pick asset/iu })).toHaveFocus()
     })
+  },
+})
+
+/** An asset deleted from the library shows a removed tile without an image request and a disabled crop button; changing and removing still work. */
+export const SingleGoneAsset = meta.story({
+  decorators: [withGoneAsset],
+  render: () => <SingleHarness initial={imageMarker(ASSET_ID)} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByText('This asset is no longer in the library'),
+    ).toBeInTheDocument()
+    await expect(canvasElement.querySelector('img')).toBeNull()
+    await expect(
+      canvas.getByRole('button', { name: /edit image/iu }),
+    ).toBeDisabled()
+    await expect(
+      canvas.getByRole('button', { name: /change asset/iu }),
+    ).toBeEnabled()
+    await expect(
+      canvas.getByRole('button', { name: /remove asset/iu }),
+    ).toBeEnabled()
   },
 })
 

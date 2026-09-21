@@ -19,13 +19,20 @@ async function symbolStillDeleted(helpers: Helpers, symbolId: string) {
   return Boolean(rows[0]?.deleted_at)
 }
 
-async function findEmbeddingVariantIds(helpers: Helpers, symbolId: string) {
+export async function findEmbeddingVariantIds(
+  helpers: Pick<Helpers, 'query'>,
+  symbolId: string,
+) {
   const { rows } = await helpers.query<{ id: string }>(
     `select v.id
-     from app_public.document_variant v
+     from app_public.document_variant_ref r
+     join app_public.document_variant v on v.id = r.variant_id
      join app_public.document d on d.id = v.document_id
-     where v.current_symbol_refs @> array[$1::uuid]
-       and d.deleted_at is null`,
+     where r.document_id = $1 and r.kind = 'symbol' and r.in_draft
+       and d.deleted_at is null
+     order by exists (
+       select 1 from app_public.symbol_tree s where s.document_id = d.id
+     ) desc`,
     [symbolId],
   )
   return rows.map((r) => r.id)

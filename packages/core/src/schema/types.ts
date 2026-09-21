@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type {
   AssetKind,
   ImageDeliveryConfig,
+  ImageDeliveryConfigInput,
 } from '#cms/assets/delivery-config.js'
 
 export type ColorLikeValue =
@@ -119,6 +120,9 @@ export interface RichTextNodeClasses {
   inlineSpan?: string
   image?: string
   asset?: string
+  /** The `<figure>` around an asset when the field sets `figure: true`. */
+  assetFigure?: string
+  assetCaption?: string
   link?: string
 }
 
@@ -140,7 +144,11 @@ export type RichTextAlignItem =
   | 'alignRight'
   | 'alignJustify'
 export type RichTextListItem = 'bulletList' | 'orderedList'
-export type RichTextBlockItem = 'blockquote' | 'codeBlock' | 'editImage'
+export type RichTextBlockItem =
+  | 'blockquote'
+  | 'codeBlock'
+  | 'editImage'
+  | 'assetCaption'
 export type RichTextStructuralItem = 'tags'
 export type RichTextSeparator = 'separator'
 
@@ -219,6 +227,13 @@ export type RichTextToolbarConfig<S extends SingleBlockConfig | undefined> =
   | 'auto'
   | readonly RichTextToolbarEntryFor<S>[]
 
+/** The asset metadata keys one placement may override, stamped by `createAssetField(schema)`. */
+export interface AssetOverridesMeta {
+  keys: readonly string[]
+  /** The zod object validating a stored `metadata` override: the picked keys, all optional, nothing else. Typed structurally because registry meta cannot hold zod types. */
+  schema: { safeParse: (value: unknown) => { success: boolean } }
+}
+
 export interface RichTextAssetsMeta {
   /** Restrict which asset kinds may be inserted. Enforced in the picker. */
   accept?: AssetKind[]
@@ -226,6 +241,32 @@ export interface RichTextAssetsMeta {
   image?: ImageDeliveryConfig
   /** Offer per-placement crop, focal point and orientation. Defaults to `true`. */
   imageEdit?: boolean
+  /** Derives `alt` and `caption` from the asset record; typed by `asset.placement()`. */
+  map?: (source: never) => unknown
+  /** Wraps every asset in a `<figure>` with a `<figcaption>`, hidden while there is no caption. */
+  figure?: boolean
+  /** Offers a per-placement caption override; `figure` implies it. */
+  caption?: boolean
+  /** @internal Set by `asset.placement({ overridable })`. */
+  overrides?: AssetOverridesMeta
+}
+
+/** Inline asset settings of a richtext field, before `image` is serialized. */
+export interface RichTextAssetsInput extends Pick<
+  RichTextAssetsMeta,
+  'accept' | 'imageEdit'
+> {
+  image?: ImageDeliveryConfigInput
+}
+
+declare const placementBrand: unique symbol
+
+/** Reusable asset settings built by `asset.placement()`, shared by `asset()` and `field.richtext()`. */
+export interface AssetPlacement<TMeta = unknown> extends Omit<
+  RichTextAssetsMeta,
+  'figure'
+> {
+  readonly [placementBrand]: TMeta
 }
 
 export interface RichTextFieldMeta<
@@ -328,6 +369,8 @@ export interface ExternalFieldMeta extends Pick<
   resolverConfig?: unknown
   /** @internal In-memory projection applied to the resolved data before it reaches the component. */
   select?: ExternalFieldSelect
+  /** @internal Set by `asset({ overridable })`. */
+  overrides?: AssetOverridesMeta
 }
 
 export type ExternalFieldSelect = (resolved: unknown, input: unknown) => unknown

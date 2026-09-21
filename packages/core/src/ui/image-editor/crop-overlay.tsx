@@ -4,13 +4,15 @@ import { type CSSProperties, memo, useMemo } from 'react'
 
 import { cx } from 'cva'
 
-import type { Anchor, ImageTransform, Rotation } from './image-transform.js'
+import type { Anchor } from '#cms/assets/anchor.js'
+
+import { ANCHORS, anchorPoint } from '#cms/assets/anchor.js'
+
+import type { ImageTransform, Rotation } from './image-transform.js'
 import type { CropDragKind, useCropDrag } from './use-crop-drag.js'
 
 import { CenterGuides } from './center-guides.js'
 import {
-  ANCHORS,
-  anchorPoint,
   anchorSourceToDisplay,
   anchorsForControl,
   focalPointInCrop,

@@ -7,13 +7,14 @@ import { getSchema, type Extensions } from '@tiptap/core'
 import type { RichTextNodeClasses, SingleBlockConfig } from '#schema'
 
 import {
-  createAssetPlaceholderRenderer,
   createHeadingRenderer,
   createInlineSpanRenderer,
   createLinkMarkRenderer,
   createParagraphRenderer,
 } from '#tiptap/renderers'
 import { buildExtensions } from '#tiptap/schema'
+
+const renderUnresolvedAsset = () => null
 
 const baseExtensions = buildExtensions()
 export const pmSchema = getSchema(baseExtensions)
@@ -54,7 +55,7 @@ export function getRenderConfig(
       paragraph: createParagraphRenderer(nodeClasses?.paragraph),
       heading: createHeadingRenderer(nodeClasses?.heading),
       inlineSpan: createInlineSpanRenderer(nodeClasses?.inlineSpan),
-      asset: createAssetPlaceholderRenderer(nodeClasses?.asset),
+      asset: renderUnresolvedAsset,
     },
     markMapping: {
       link: createLinkMarkRenderer({ className: nodeClasses?.link }),

@@ -1,56 +1,66 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useId, useMemo } from 'react'
 
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
-import { builtinControls } from '#fields/controls'
+import { useAssetWatermarkConfig } from '#cms/assets/use-asset-watermark-config.js'
 import { Alert } from '#ui/alert'
-import {
-  CustomControlProvider,
-  JsonForm,
-  useJsonFormState,
-} from '#ui/form/json-form'
+import { FormPane } from '#ui/form/form-pane'
+import { useJsonFormState } from '#ui/form/json-form'
 
 import { messages } from './asset-edit-dialog.lang.js'
 import { AssetEditFormActions } from './asset-edit-form-actions.js'
+import { AssetMetadataFormShell } from './asset-metadata-form-shell.js'
 import {
-  type AssetMetadataFormValues,
   buildAssetMetadataFormSchema,
   seedFormData,
 } from './asset-metadata-schema.js'
-import { assetTagsControls } from './asset-tags-control.js'
-import { useAssetMetadataSubmit } from './use-asset-metadata-submit.js'
+import { useAssetEditSubmit } from './use-asset-edit-submit.js'
 
 export interface AssetEditFormProps {
+  /** Tree node carrying the asset's name. */
+  nodeId: string
+  name: string
   asset: AssetGalleryAssetFragment
   readOnly?: boolean
 }
 
 /**
- * Metadata form for a single asset: built-in `altText`/`tags` fields merged
- * with the workspace's `assetMetadataSchema`. Unknown keys round-trip through
- * `customMetadata`; the mutation payload re-selects the gallery fragment so
- * the normalized cache updates rows without a refetch.
+ * Settings form for a single asset: the required name, the built-in fields (alt text, caption, tags,
+ * watermark) and the workspace's `assetMetadataSchema`. A save renames the tree node and updates the
+ * metadata, each only when it changed; unknown keys round-trip through `customMetadata`.
  */
-export function AssetEditForm({ asset, readOnly }: AssetEditFormProps) {
+export function AssetEditForm({
+  nodeId,
+  name,
+  asset,
+  readOnly,
+}: AssetEditFormProps) {
   const intl = useIntl()
-  const { assetMetadataSchema, customControls } = useWorkspaceConfig()
+  const formId = useId()
+  const { assetMetadataSchema } = useWorkspaceConfig()
+  const image = asset.category === 'image'
+  const { config: watermarkConfig, loading } = useAssetWatermarkConfig(!image)
 
   const schemaProps = useMemo(
-    () => buildAssetMetadataFormSchema(intl, assetMetadataSchema),
-    [assetMetadataSchema, intl],
+    () =>
+      buildAssetMetadataFormSchema(intl, {
+        userSchema: assetMetadataSchema,
+        watermarkConfig,
+      }),
+    [assetMetadataSchema, intl, watermarkConfig],
   )
-  const initialData = useMemo(() => seedFormData(asset), [asset])
-  const controls = useMemo(
-    () => ({ ...customControls, ...assetTagsControls, ...builtinControls }),
-    [customControls],
-  )
+  const initialData = useMemo(() => seedFormData(asset, name), [asset, name])
 
-  const submitState = useAssetMetadataSubmit(asset.rowId)
+  const submitState = useAssetEditSubmit({
+    nodeId,
+    assetId: asset.rowId,
+    saved: initialData,
+  })
   const { formData, handleChange, reset, formKey } = useJsonFormState(
     initialData,
     submitState.markDirty,
@@ -62,34 +72,43 @@ export function AssetEditForm({ asset, readOnly }: AssetEditFormProps) {
   }, [reset, clearState])
 
   return (
-    <CustomControlProvider controls={controls}>
-      <JsonForm<AssetMetadataFormValues>
-        key={formKey}
-        plain
-        aria-label={intl.formatMessage(messages.formLabel)}
-        schema={schemaProps.jsonSchema}
-        uiSchema={schemaProps.uiSchema}
-        validator={schemaProps.validator}
-        formData={formData}
-        readonly={readOnly}
-        onChange={handleChange}
-        onSubmit={submitState.handleSubmit}
-      >
-        {submitState.submitError && (
-          <Alert
-            variant="destructive"
-            title={intl.formatMessage(messages.saveFailed)}
-          >
-            {submitState.submitError}
-          </Alert>
+    <FormPane.Root>
+      <FormPane.Body>
+        {loading ? (
+          <FormPane.Skeleton />
+        ) : (
+          <AssetMetadataFormShell
+            key={formKey}
+            id={formId}
+            aria-label={intl.formatMessage(messages.formLabel)}
+            title={intl.formatMessage(messages.generalTitle)}
+            schemaProps={schemaProps}
+            formData={formData}
+            extraErrors={submitState.extraErrors}
+            readOnly={readOnly}
+            onChange={handleChange}
+            onSubmit={submitState.handleSubmit}
+          />
         )}
+      </FormPane.Body>
+      {submitState.submitError && (
+        <Alert
+          variant="destructive"
+          layout="banner"
+          title={intl.formatMessage(messages.saveFailed)}
+        >
+          {submitState.submitError}
+        </Alert>
+      )}
+      <FormPane.Footer>
         <AssetEditFormActions
+          form={formId}
           dirty={submitState.dirty}
-          loading={submitState.loading}
+          loading={submitState.submitting}
           readOnly={readOnly}
           onReset={handleReset}
         />
-      </JsonForm>
-    </CustomControlProvider>
+      </FormPane.Footer>
+    </FormPane.Root>
   )
 }

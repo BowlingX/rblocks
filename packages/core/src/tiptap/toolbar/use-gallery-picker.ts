@@ -7,7 +7,7 @@ import type { AssetGalleryPickerConfig } from '#cms/assets/gallery/gallery-selec
 import type { AssetFieldValue } from '#fields/asset/types.js'
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 
-import { firstPickedMarker } from '#fields/controls/gallery-item-marker.js'
+import { markerFromGalleryItem } from '#fields/controls/gallery-item-marker.js'
 
 export function useGalleryPicker(
   accept: AssetKind[] | undefined,
@@ -17,7 +17,7 @@ export function useGalleryPicker(
 
   const handleConfirm = useCallback(
     (items: AssetGalleryItemFragment[]) => {
-      const marker = firstPickedMarker(items)
+      const marker = markerFromGalleryItem(items[0])
       if (marker) onPick(marker)
     },
     [onPick],

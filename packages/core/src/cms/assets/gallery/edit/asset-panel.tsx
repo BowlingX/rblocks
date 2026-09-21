@@ -46,8 +46,8 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
             </Text>
           </div>
         )}
-        {asset.downloadUrl && (
-          <div className={styles['imageOverlay']}>
+        <div className={styles['imageOverlay']}>
+          {asset.downloadUrl && (
             <Button
               variant="secondary"
               size="sm"
@@ -55,7 +55,7 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
               render={
                 // oxlint-disable-next-line jsx_a11y/anchor-has-content, jsx_a11y/control-has-associated-label, react-doctor/anchor-has-content
                 <a
-                  href={asset.downloadUrl}
+                  href={`${asset.downloadUrl}?original=1`}
                   download={asset.originalFilename}
                   target="_blank"
                   rel="noreferrer"
@@ -64,8 +64,8 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
             >
               {intl.formatMessage(messages.download)}
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       <AssetFacts asset={asset} />
     </>

@@ -7,7 +7,12 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
-import { resolveBlockAssetAccept } from './block-assets.js'
+import {
+  offersImageEdit,
+  richTextEditFeatures,
+} from '#fields/controls/asset-edit-value.js'
+
+import { hasBlockAssetKinds, resolveBlockAssetAccept } from './block-assets.js'
 
 export interface CapabilitiesParams {
   singleBlock?: SingleBlockConfig | null
@@ -62,8 +67,10 @@ const ITEM_AVAILABILITY: Readonly<Record<RichTextToolbarItem, Availability>> = {
   // Not `hasNode('asset')`: the extension is pushed unconditionally.
   editImage: (_p, { singleBlock, assets }) =>
     !singleBlock &&
-    assets?.imageEdit !== false &&
+    offersImageEdit(richTextEditFeatures(assets)) &&
     resolveBlockAssetAccept(assets).includes('image'),
+  assetCaption: (_p, { singleBlock, assets }) =>
+    !singleBlock && assets?.figure === true && hasBlockAssetKinds(assets),
   separator: () => true,
 }
 

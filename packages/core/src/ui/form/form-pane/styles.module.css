@@ -1,0 +1,46 @@
+@layer blocks.components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  .body {
+    flex: 1;
+    min-block-size: 0;
+    min-inline-size: 0;
+    overflow: auto;
+    background-color: var(--blocks-card);
+
+    /* A form wraps its panels, which hides them from the sibling rule of `framelessPanels`. */
+    & > :not(:first-child) {
+      border-block-start: 1px solid var(--blocks-border);
+    }
+  }
+
+  .skeleton {
+    display: block;
+  }
+
+  .skeletonRow {
+    display: grid;
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--blocks-spacing-md);
+    padding-block: var(--blocks-spacing-xs);
+  }
+}
+
+@layer blocks.modifiers {
+  .title {
+    display: block;
+    inline-size: 6rem;
+  }
+
+  .skeletonControl {
+    display: block;
+    block-size: var(--blocks-control-height);
+    border-radius: var(--blocks-radius-sm);
+  }
+}

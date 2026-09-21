@@ -1,5 +1,5 @@
-import type { ResultOf } from '@graphql-typed-document-node/core'
-
+import { ANCHORS } from '@rblocks/core/cms/assets'
+import { pick } from 'es-toolkit'
 import { z } from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
@@ -16,8 +16,8 @@ import { ToolError } from '#tools/tool-error.js'
 import { RenameAssetNodeMutation } from '#tools/trees/operations.js'
 
 const DESCRIPTION = [
-  'Update alt text, tags and the custom metadata fields this project defines',
-  'on an asset. Only the fields named change. `replaceTags` overwrites the',
+  'Update alt text, caption, watermark, tags and the custom metadata fields',
+  'this project defines on an asset. Only the fields named change. `replaceTags` overwrites the',
   'whole list (empty clears it); custom metadata merges key by key and a null',
   'removes a key, and a key this project does not define is refused. The',
   'library display name belongs to the tree entry: set it',
@@ -42,6 +42,26 @@ const InputSchema = z.object({
     .optional()
     .describe(
       'Alt text used everywhere the asset appears; null clears it. Set `alt` on a prop to word one placement differently.',
+    ),
+  caption: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      'Caption shown wherever a placement displays one; null clears it. Set `caption` on a prop to word one placement differently.',
+    ),
+  watermark: z
+    .boolean()
+    .optional()
+    .describe(
+      'Whether delivered renditions of this image carry the watermark unless a placement sets its own `watermark`; the public download always follows it.',
+    ),
+  watermarkPosition: z
+    .enum(ANCHORS)
+    .nullable()
+    .optional()
+    .describe(
+      'Where the watermark sits; null uses the default position, as does a position the server does not allow.',
     ),
   addTags: z
     .array(z.string())
@@ -70,7 +90,10 @@ export type UpdateAssetInput = z.infer<typeof InputSchema>
 const OutputSchema = z.object({
   assetId: z.string(),
   name: z.string().optional().describe('Only when the entry was renamed.'),
-  altText: z.string().nullable(),
+  altText: z.string().nullish(),
+  caption: z.string().nullish(),
+  watermark: z.boolean(),
+  watermarkPosition: z.enum(ANCHORS).nullish(),
   tags: z.array(z.string().nullable()),
   customMetadata: z.unknown(),
 })
@@ -123,12 +146,21 @@ async function readCurrent(gql: GraphQLClient, assetId: string) {
 
 type CurrentAsset = Awaited<ReturnType<typeof readCurrent>>
 
+function named<T>(value: T | undefined, stored: T) {
+  return value === undefined ? stored : value
+}
+
 /** Every column is rewritten, so an unnamed field carries its current value. */
 function metadataWrite(current: CurrentAsset, input: UpdateAssetInput) {
   return {
     assetId: input.assetId,
-    altText:
-      input.altText === undefined ? (current.altText ?? null) : input.altText,
+    altText: named(input.altText, current.altText ?? null),
+    caption: named(input.caption, current.caption ?? null),
+    watermark: named(input.watermark, current.watermark),
+    watermarkPosition: named(
+      input.watermarkPosition,
+      current.watermarkPosition ?? null,
+    ),
     tags: mergeTags(current.tags, input),
     customMetadata: mergeCustomMetadata(
       current.customMetadata,
@@ -137,22 +169,14 @@ function metadataWrite(current: CurrentAsset, input: UpdateAssetInput) {
   }
 }
 
-type WrittenMetadata = NonNullable<
-  ResultOf<typeof UpdateAssetMetadataMutation>['updateAssetMetadata']
->['result']
-
-function writtenResult(
-  input: UpdateAssetInput,
-  written: WrittenMetadata | null,
-) {
-  return {
-    assetId: input.assetId,
-    ...(input.name === undefined ? {} : { name: input.name }),
-    altText: written?.altText ?? null,
-    tags: [...(written?.tags ?? [])],
-    customMetadata: written?.customMetadata ?? {},
-  }
-}
+const WRITTEN_KEYS = [
+  'altText',
+  'caption',
+  'watermark',
+  'watermarkPosition',
+  'tags',
+  'customMetadata',
+] as const
 
 function assertPatchMatchesSchema(
   schema: McpAssetMetadataSchema | undefined,
@@ -192,10 +216,8 @@ async function runUpdate(
   }
 
   const current = await readCurrent(gql, input.assetId)
-  const data = await gql(
-    UpdateAssetMetadataMutation,
-    metadataWrite(current, input),
-  )
+  const write = metadataWrite(current, input)
+  const data = await gql(UpdateAssetMetadataMutation, write)
 
   if (input.nodeRowId && input.name !== undefined) {
     await gql(RenameAssetNodeMutation, {
@@ -204,9 +226,11 @@ async function runUpdate(
     })
   }
 
-  return jsonResult(
-    writtenResult(input, data.updateAssetMetadata?.result ?? null),
-  )
+  return jsonResult({
+    assetId: input.assetId,
+    ...(input.name !== undefined && { name: input.name }),
+    ...pick(data.updateAssetMetadata?.result ?? write, WRITTEN_KEYS),
+  })
 }
 
 export function registerUpdateAssetTool(

@@ -75,6 +75,22 @@ const linksInput = defineResolverInput<null>()({
   input: field.object({ href: field.string({ label: 'URL' }) }),
 })
 
+const placedInput = defineResolverInput<null>()({
+  name: 'placed',
+  input: field.object({
+    $asset: field.boolean({ label: 'Marker' }),
+    id: field.string({ label: 'Asset ID' }),
+  }),
+})
+
+const placementSchema = defineComponent({
+  type: 'placement',
+  props: field.object({
+    image: field.external(placedInput),
+    link: field.external(linksInput),
+  }),
+})
+
 const productSchema = defineComponent({
   type: 'product',
   props: field.object({
@@ -234,6 +250,7 @@ const testRegistry = {
   unionAlways: unionAlwaysSchema,
   unionArray: unionArraySchema,
   selective: selectiveSchema,
+  placement: placementSchema,
 } satisfies SchemaRegistry
 
 function setup(
@@ -581,20 +598,19 @@ describe('ExternalDataStore', () => {
           inputs.map((i) => ({ resolved: (i as { href: string }).href })),
         )
         const { doc, store } = setup({
-          images: imageResolver,
+          placed: imageResolver,
           links: linkResolver,
         })
         for (const id of ['img-1', 'img-2']) {
-          doc.addNode('root', 'card', {
-            title: 'Card',
-            image: { id },
+          doc.addNode('root', 'placement', {
+            image: { $asset: true, id },
             link: { href: '/home' },
           })
         }
         return { store, imageResolver, linkResolver }
       }
 
-      it('re-fetches one resolver across nodes, leaving the others alone', async () => {
+      it('re-fetches one resolver on the nodes referencing the key', async () => {
         const { store, imageResolver, linkResolver } = twoCards()
 
         store.fetchAll()
@@ -602,30 +618,17 @@ describe('ExternalDataStore', () => {
         expect(imageResolver).toHaveBeenCalledOnce()
         expect(linkResolver).toHaveBeenCalledOnce()
 
-        store.refreshResolver('images')
+        store.refreshResolver('placed', 'asset:img-2')
         await flush()
 
-        expect(imageResolver).toHaveBeenCalledTimes(2)
-        expect(imageResolver.mock.lastCall?.[0]).toHaveLength(2)
+        expect(imageResolver.mock.lastCall?.[0]).toEqual([
+          { $asset: true, id: 'img-2' },
+        ])
         expect(linkResolver).toHaveBeenCalledOnce()
 
-        store.refreshResolver('blocks:asset')
+        store.refreshResolver('placed', 'asset:unplaced')
         await flush()
         expect(imageResolver).toHaveBeenCalledTimes(2)
-      })
-
-      it('narrows to the placements the predicate accepts', async () => {
-        const { store, imageResolver } = twoCards()
-        store.fetchAll()
-        await flush()
-
-        store.refreshResolver(
-          'images',
-          (input) => (input as { id: string }).id === 'img-2',
-        )
-        await flush()
-
-        expect(imageResolver.mock.lastCall?.[0]).toEqual([{ id: 'img-2' }])
       })
     })
   })

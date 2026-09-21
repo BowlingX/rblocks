@@ -1,3 +1,4 @@
+export type { ImageEditFeatures } from './image-edit-dialog-content.js'
 export {
   ImageEditDialog,
   type ImageEditDialogProps,

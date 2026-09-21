@@ -9,6 +9,8 @@ export interface TabsItemProps {
   disabled?: boolean
   /** Optional icon before the label */
   icon?: ReactNode
+  /** Pads the panel, for content without a surface of its own. */
+  padded?: boolean
   /** Content rendered when tab is active */
   children: ReactNode
 }

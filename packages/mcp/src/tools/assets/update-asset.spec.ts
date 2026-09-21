@@ -36,6 +36,9 @@ function existing() {
           rowId: 'a1',
           state: 'ready',
           altText: 'Old alt',
+          caption: 'Old caption',
+          watermark: true,
+          watermarkPosition: 'se',
           tags: ['hero', 'winter'],
           customMetadata: { credit: 'Ada', licence: 'CC0' },
         },
@@ -49,6 +52,9 @@ const written = answer(UpdateAssetMetadataMutation, {
     result: {
       rowId: 'a1',
       altText: 'New alt',
+      caption: 'Old caption',
+      watermark: true,
+      watermarkPosition: 'se',
       tags: ['hero', 'winter'],
       customMetadata: { credit: 'Ada' },
     },
@@ -67,13 +73,16 @@ beforeEach(() => {
 
 describe('update_asset', () => {
   // updateAssetMetadata replaces every column, so unnamed fields must survive.
-  it('keeps tags and custom metadata when only alt text is set', async () => {
+  it('keeps every other column when only alt text is set', async () => {
     client.queue(existing(), written)
 
     await updateAsset({ assetId: 'a1', altText: 'New alt' })
 
     expect(writtenVariables()).toMatchObject({
       altText: 'New alt',
+      caption: 'Old caption',
+      watermark: true,
+      watermarkPosition: 'se',
       tags: ['hero', 'winter'],
       customMetadata: { credit: 'Ada', licence: 'CC0' },
     })

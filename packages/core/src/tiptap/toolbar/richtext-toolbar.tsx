@@ -24,6 +24,7 @@ import type {
 
 import { Toolbar } from '#ui/toolbar'
 
+import { AssetCaptionToggle } from './asset-caption-toggle.js'
 import {
   type ResolvedEntry,
   type ResolvedGroup,
@@ -79,7 +80,10 @@ const ATOM_RENDERERS: Readonly<Record<AtomKey, AtomRenderer>> = {
   blockquote: ({ editor }) => <BlockquoteButton editor={editor} />,
   codeBlock: ({ editor }) => <CodeBlockButton editor={editor} />,
   link: ({ editor, assets }) => <LinkButton editor={editor} assets={assets} />,
-  editImage: ({ editor }) => <EditImageButton editor={editor} />,
+  editImage: ({ editor, assets }) => (
+    <EditImageButton editor={editor} assets={assets} />
+  ),
+  assetCaption: ({ editor }) => <AssetCaptionToggle editor={editor} />,
 }
 
 function renderGroup(items: ResolvedGroup, ctx: RenderContext, key: string) {

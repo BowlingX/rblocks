@@ -13,6 +13,7 @@ import { defineComponent, field, getFieldMeta } from '#schema'
 
 import type { AssetDelivery } from './types.js'
 
+import { anchor } from './anchor.js'
 import { asset, createAssetField } from './asset.js'
 import { ASSET_CONTROL_NAME, ASSET_LIST_CONTROL_NAME } from './control-names.js'
 import { assetMarker } from './helpers.js'
@@ -205,20 +206,17 @@ describe('asset() field', () => {
     })
   })
 
-  it('parses a legacy marker and an edited image marker alike', () => {
+  it('parses a bare marker and an edited image marker alike', () => {
     const schema = asset()
-    const legacy = {
+    const bare = {
       $asset: true,
       id: '11111111-1111-4111-8111-111111111111',
       kind: 'other',
-      width: 10,
-      height: 20,
-      thumbhash: 'abc',
     }
-    expect(schema.safeParse(legacy).success).toBe(true)
+    expect(schema.safeParse(bare).success).toBe(true)
     expect(
       schema.safeParse({
-        ...legacy,
+        ...bare,
         kind: 'image',
         alt: 'A hero',
         priority: true,
@@ -287,6 +285,115 @@ describe('asset() field', () => {
         assertType<string | undefined>(customMetadata?.license)
         return {}
       },
+    })
+  })
+
+  it('shares a typed placement between asset() and richtext', () => {
+    const typedAsset = createAssetField(z.object({ copyright: z.string() }))
+    const placement = typedAsset.placement({
+      accept: ['image'],
+      image: { widths: [400] },
+      map: ({ customMetadata }) => ({
+        caption: customMetadata?.copyright,
+        meta: { credited: !!customMetadata?.copyright },
+      }),
+    })
+
+    const hero = typedAsset({ label: 'Hero', placement, imageEdit: false })
+    const heroMeta = getFieldMeta(hero) as CMSFieldMetaWithControl &
+      ExternalFieldMeta
+    expect(heroMeta.resolverConfig).toEqual({ image: { widths: [400] } })
+    expect(heroMeta.control?.options).toEqual({
+      accept: ['image'],
+      imageEdit: false,
+    })
+    type Props = PropsOf<{
+      type: 'x'
+      props: ReturnType<typeof field.object<{ hero: typeof hero }>>
+    }>
+    assertType<{ credited: boolean } | undefined>(
+      ({} as Props).hero?.data?.meta,
+    )
+
+    const body = getFieldMeta(
+      field.richtext({ assets: placement, figure: true }),
+    )
+    expect(body).toMatchObject({
+      assets: { accept: ['image'], figure: true, map: placement.map },
+    })
+  })
+
+  describe('overridable', () => {
+    const metadata = field.object({
+      copyright: field.string().optional(),
+      aiGenerated: field.boolean(),
+      altText: field.string().optional(),
+      badge: field
+        .discriminatedUnion('show', [
+          field.object({
+            show: z.literal(true),
+            position: anchor(),
+          }),
+          z.object({ show: z.literal(false) }),
+        ])
+        .optional(),
+    })
+    const typed = createAssetField(metadata)
+    const image = { $asset: true, id: UUID, kind: 'image' }
+
+    it('accepts only non-reserved scalar keys of the bound schema', () => {
+      typed({ overridable: ['copyright'] })
+      // @ts-expect-error unknown key
+      expect(() => typed({ overridable: ['missing'] })).toThrow('missing')
+      // @ts-expect-error booleans carry a default
+      expect(() => typed({ overridable: ['aiGenerated'] })).toThrow(
+        'aiGenerated',
+      )
+      // @ts-expect-error reserved key
+      expect(() => typed({ overridable: ['altText'] })).toThrow('reserved')
+      // @ts-expect-error the unbound builder has no schema to pick from
+      expect(() => asset({ overridable: ['copyright'] })).toThrow(
+        'createAssetField',
+      )
+    })
+
+    it('accepts dot paths to leaves through a discriminated union', () => {
+      const schema = typed({ overridable: ['badge.position'] })
+      const withPosition = (position: string) =>
+        schema.safeParse({
+          ...image,
+          metadata: { 'badge.position': position },
+        }).success
+
+      expect(withPosition('se')).toBe(true)
+      expect(withPosition('middle')).toBe(false)
+      // @ts-expect-error the discriminator is a literal
+      expect(() => typed({ overridable: ['badge.show'] })).toThrow('badge.show')
+      // @ts-expect-error an object is no leaf
+      expect(() => typed({ overridable: ['badge'] })).toThrow('"badge"')
+    })
+
+    it('validates a stored override against the picked keys', () => {
+      const schema = typed({ overridable: ['copyright'] })
+      const withMetadata = (metadata: unknown, kind = 'image') =>
+        schema.safeParse({ ...image, kind, metadata }).success
+
+      expect(withMetadata({ copyright: 'Someone else' })).toBe(true)
+      expect(withMetadata({ aiGenerated: 'no' })).toBe(false)
+      expect(withMetadata({ copyright: 'x' }, 'video')).toBe(false)
+      expect(typed().safeParse({ ...image, metadata: {} }).success).toBe(false)
+    })
+
+    it('stamps the overrides on the field meta and hands the controls the keys', () => {
+      const meta = getFieldMeta(
+        typed({ caption: true, overridable: ['copyright'] }),
+      ) as ExternalFieldMeta & CMSFieldMetaWithControl
+
+      expect(meta.overrides?.keys).toEqual(['copyright'])
+      expect(meta.control?.options).toMatchObject({
+        caption: true,
+        overrides: { keys: ['copyright'] },
+      })
     })
   })
 

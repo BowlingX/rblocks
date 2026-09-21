@@ -17,6 +17,7 @@ interface TabItemData {
   label: ReactNode
   icon?: ReactNode
   disabled?: boolean
+  padded?: boolean
   content: ReactNode
 }
 
@@ -57,8 +58,6 @@ export interface TabsRootProps {
   orientation?: Orientation
   /** Hide the label text in the tab trigger (icon-only). Useful for narrow vertical strips. */
   iconOnly?: boolean
-  /** Pads each panel, for tabs that hold forms rather than their own scroll surface. */
-  padded?: boolean
   /** Additional class name */
   className?: string
   /** Tabs.Item children */
@@ -76,7 +75,6 @@ export function Root({
   onValueChange,
   orientation = 'horizontal',
   iconOnly = false,
-  padded = false,
   className,
   children,
 }: TabsRootProps) {
@@ -90,6 +88,7 @@ export function Root({
           label: props.label,
           icon: props.icon,
           disabled: props.disabled,
+          padded: props.padded,
           content: props.children,
         })
       }
@@ -125,7 +124,7 @@ export function Root({
           <BaseTabs.Panel
             key={tab.value}
             value={tab.value}
-            className={cx(styles['panel'], padded && styles['panelPadded'])}
+            className={cx(styles['panel'], tab.padded && styles['panelPadded'])}
             // Panels here always hold focusable content, so they need no tab stop of their own.
             tabIndex={-1}
           >

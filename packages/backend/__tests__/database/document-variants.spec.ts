@@ -756,11 +756,5 @@ describe('document_variant CRUD', () => {
         )
         expect(ops).toHaveLength(1)
       }))
-
-    // `published_symbol_refs` per-variant correctness is exercised end-to-end
-    // by the resolve-document spec (which goes through the public publish
-    // flow). An isolated direct-applier test would need to escalate to the
-    // schema owner to write to `publish`/`publish_operation`, which the
-    // current helpers don't expose cleanly.
   })
 })

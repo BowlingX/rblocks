@@ -9,16 +9,18 @@ Each variant carries its own Yjs binary, draft projections, published snapshot, 
 
 ## Data model
 
-| Columns                                                                                         | Purpose                                                                                                                            |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `data`                                                                                          | GC-compacted Yjs binary of the live editing state                                                                                  |
-| `current_content`, `current_metadata`, `current_symbol_refs`                                    | Draft projections, refreshed by Hocuspocus persistence                                                                             |
-| `content_hash`                                                                                  | sha256 of canonical JSON of `current_content` + `current_metadata` (symbol refs excluded); drives status and publish auto-queueing |
-| `published_data`, `published_metadata`, `published_symbol_refs`, `published_at`, `published_by` | Frozen published snapshot                                                                                                          |
-| `start_at`, `end_at`                                                                            | Optional serving window; null means unbounded on that side                                                                         |
-| `order_index`                                                                                   | Fractional-indexing key (C collation); higher key = higher priority at resolution time; lowest = baseline                          |
-| `status`                                                                                        | `draft` → `published` → `changed`                                                                                                  |
-| `search_text`                                                                                   | Generated tsvector over draft metadata and content; search can match any variant of a document                                     |
+| Columns                                                                | Purpose                                                                                                     |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `data`                                                                 | GC-compacted Yjs binary of the live editing state                                                           |
+| `current_content`, `current_metadata`                                  | Draft projections, refreshed by Hocuspocus persistence                                                      |
+| `content_hash`                                                         | sha256 of canonical JSON of `current_content` + `current_metadata`; drives status and publish auto-queueing |
+| `published_data`, `published_metadata`, `published_at`, `published_by` | Frozen published snapshot                                                                                   |
+| `start_at`, `end_at`                                                   | Optional serving window; null means unbounded on that side                                                  |
+| `order_index`                                                          | Fractional-indexing key (C collation); higher key = higher priority at resolution time; lowest = baseline   |
+| `status`                                                               | `draft` → `published` → `changed`                                                                           |
+| `search_text`                                                          | Generated tsvector over draft metadata and content; search can match any variant of a document              |
+
+What a variant references (symbols, assets, linked documents) lives in the `document_variant_ref` side table, one row per target with an `in_draft` and an `in_published` flag; see [content tables](/architecture/database/content#document_variant_ref-references). A new variant starts with a copy of the baseline's draft rows.
 
 Window semantics: a CHECK enforces `start_at < end_at` when both are set, and **`end_at` is exclusive**: a variant serves while `start_at <= at < end_at`.
 
