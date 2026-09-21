@@ -22,7 +22,7 @@ import {
 } from '#tiptap/__fixtures__/collab-fragment.js'
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 
-import { ASSET_NODE_NAME } from './asset-node.js'
+import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { syncCollaborationUndo } from './collaboration-sync.js'
 import { useTiptapExtensions } from './use-tiptap-extensions.js'
 

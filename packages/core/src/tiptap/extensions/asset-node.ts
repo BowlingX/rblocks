@@ -10,6 +10,7 @@ import type { RichTextAssetsMeta } from '#schema'
 import { assetMarker, markerVariantKey } from '#fields/asset/helpers.js'
 
 import {
+  ASSET_NODE_NAME,
   type AssetNodeAttrs,
   dataAttribute,
   jsonAttribute,
@@ -20,8 +21,6 @@ import {
   toKind,
 } from './asset-attrs.js'
 import { LINK_MARK_NAME, readLinkMarkAttrs } from './link-mark.js'
-
-export const ASSET_NODE_NAME = 'asset'
 
 export interface AssetNodeOptions {
   assets: RichTextAssetsMeta | null

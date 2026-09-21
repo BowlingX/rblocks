@@ -20,6 +20,19 @@ function addSymbol(doc: TestDoc, content: string) {
     .symbolId
 }
 
+function sync(from: Y.Doc, to: Y.Doc) {
+  Y.applyUpdate(to, Y.encodeStateAsUpdate(from, Y.encodeStateVector(to)))
+}
+
+function makePeers() {
+  const a = makeDoc()
+  const symbolId = addSymbol(a.doc, 'A')
+  const content = Y.encodeStateAsUpdate(a.doc.getSymbolDoc(symbolId)!)
+  const b = makeDoc()
+  sync(a.ydoc, b.ydoc)
+  return { a, b, symbolId, content }
+}
+
 function refsTo(doc: SymbolRefReader, symbolId: string) {
   return [...doc.getAllNodeIds()].filter(
     (id) => doc.isSymbolRef(id) && doc.getSymbolRefId(id) === symbolId,
@@ -56,23 +69,23 @@ describe('removeSymbolRefs', () => {
     expect(doc.getSymbolIds()).not.toContain(a)
     expect(refsTo(doc, a)).toHaveLength(0)
   })
-})
 
-describe('reconcileSymbolsMap', () => {
-  it('re-creates a missing entry for a referenced symbol', () => {
+  it('sees refs added earlier in the same open transaction', () => {
     const { ydoc, doc } = makeDoc()
     const a = addSymbol(doc, 'A')
 
-    ydoc.getMap('symbols').delete(a)
+    ydoc.transact(() => {
+      doc.addSymbolRef('root', a)
+      doc.removeSymbolRefs(a)
+    }, 'local')
+
+    expect(refsTo(doc, a)).toHaveLength(0)
     expect(doc.getSymbolIds()).not.toContain(a)
-
-    doc.reconcileSymbolsMap()
-
-    expect(doc.getSymbolIds()).toContain(a)
-    expect(doc.getSymbolDoc(a)?.guid).toBe(a)
   })
+})
 
-  it('keeps an unreferenced entry on reconcile (conservative); removeSymbolRefs drops it', () => {
+describe('symbols map repair', () => {
+  it('keeps an unreferenced entry until removeSymbolRefs drops it', () => {
     const { ydoc, doc } = makeDoc()
 
     ydoc
@@ -80,11 +93,43 @@ describe('reconcileSymbolsMap', () => {
       .set('stray-symbol', new Y.Doc({ guid: 'stray-symbol' }))
     expect(doc.getSymbolIds()).toContain('stray-symbol')
 
-    doc.reconcileSymbolsMap()
-    expect(doc.getSymbolIds()).toContain('stray-symbol')
-
     doc.removeSymbolRefs('stray-symbol')
     expect(doc.getSymbolIds()).not.toContain('stray-symbol')
+  })
+
+  it('restores the entry when a prune races a concurrent add', () => {
+    const { a, b, symbolId } = makePeers()
+    for (const nodeId of refsTo(a.doc, symbolId)) a.doc.deleteNode(nodeId)
+    sync(a.ydoc, b.ydoc)
+
+    b.doc.addSymbolRef('root', symbolId)
+    a.doc.removeSymbolRefs(symbolId)
+    sync(a.ydoc, b.ydoc)
+
+    expect(b.doc.getSymbolIds()).toContain(symbolId)
+
+    sync(b.ydoc, a.ydoc)
+
+    expect(a.doc.getSymbolIds()).toContain(symbolId)
+  })
+
+  it('leaves a live page doc after a concurrent set on two peers', () => {
+    const { a, b, symbolId, content } = makePeers()
+    const peers = [a, b]
+    for (const { doc } of peers) {
+      doc.removeSymbolRefs(symbolId)
+      doc.addSymbolRef('root', symbolId)
+      Y.applyUpdate(doc.getSymbolDoc(symbolId)!, content)
+    }
+
+    sync(a.ydoc, b.ydoc)
+    sync(b.ydoc, a.ydoc)
+
+    for (const { doc } of peers) {
+      const symbolDoc = doc.getSymbolDoc(symbolId)!
+      Y.applyUpdate(symbolDoc, content)
+      expect(doc.getSymbolPageDoc(symbolId)?.ydoc).toBe(symbolDoc)
+    }
   })
 })
 
@@ -132,7 +177,7 @@ describe('restorePageContent', () => {
     expect(page.getSymbolIds()).not.toContain(deleted)
   })
 
-  it('without flagging the deleted id, reconcile re-references the orphan (the bug)', () => {
+  it('without flagging the deleted id, attaching re-references the orphan (the bug)', () => {
     const { ydoc: sourceYdoc, doc: source } = makeDoc()
     const deleted = addSymbol(source, 'Deleted')
 

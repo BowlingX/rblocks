@@ -106,21 +106,21 @@ const SubdocSync = ({ document, roomName }: SubdocProps) => {
     throw new Error('SubdocSync must be used within a Hocuspocus component')
 
   const websocket = context.websocketProvider
-  const acquired = useRef(new Set<string>())
+  const acquired = useRef(new Map<string, Y.Doc>())
 
   const syncSubdoc = useCallback(
     (subdoc: Y.Doc) => {
       if (subdoc.guid === roomName) return
-      if (acquired.current.has(subdoc.guid)) return
+      if (acquired.current.get(subdoc.guid) === subdoc) return
       acquireSubdocProvider(websocket, subdoc)
-      acquired.current.add(subdoc.guid)
+      acquired.current.set(subdoc.guid, subdoc)
     },
     [websocket, roomName],
   )
 
   const unsyncSubdoc = useCallback(
     (subdoc: Y.Doc) => {
-      if (!acquired.current.has(subdoc.guid)) return
+      if (acquired.current.get(subdoc.guid) !== subdoc) return
       releaseSubdocProvider(websocket, subdoc.guid)
       acquired.current.delete(subdoc.guid)
     },
@@ -158,7 +158,7 @@ const SubdocSync = ({ document, roomName }: SubdocProps) => {
 
     return () => {
       document.off('subdocs', handler)
-      for (const guid of acquiredGuids) {
+      for (const guid of acquiredGuids.keys()) {
         releaseSubdocProvider(websocket, guid)
       }
       acquiredGuids.clear()

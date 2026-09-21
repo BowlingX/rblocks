@@ -26,10 +26,5 @@ export function restorePageContent(
 ) {
   replacePageDocContent(target, source)
   const page = createPageDocument({ ydoc: target, registry: {} })
-  let stripped = false
-  for (const symbolId of deletedSymbolIds) {
-    page.removeSymbolRefs(symbolId)
-    stripped = true
-  }
-  if (!stripped) page.reconcileSymbolsMap()
+  for (const symbolId of deletedSymbolIds) page.removeSymbolRefs(symbolId)
 }

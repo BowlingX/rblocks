@@ -3,13 +3,12 @@ import { pick } from 'es-toolkit/compat'
 import type { AssetKind } from '#cms/assets/delivery-config.js'
 
 import { assetVariantKey, imageEditOptions } from '#cms/assets/image-edit.js'
+import { isReferenceMarker } from '#cms/reference-marker.js'
 
 import type { AssetFieldValue } from './types.js'
 
 export function isAssetValue(value: unknown): value is AssetFieldValue {
-  if (typeof value !== 'object' || value === null) return false
-  const candidate = value as Record<string, unknown>
-  return candidate['$asset'] === true && typeof candidate['id'] === 'string'
+  return isReferenceMarker(value, '$asset')
 }
 
 export function assetMarker(

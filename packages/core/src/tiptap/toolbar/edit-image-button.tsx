@@ -21,8 +21,10 @@ import {
 import { IconButton } from '#ui/icon-button'
 import { Toolbar } from '#ui/toolbar'
 
-import { readAssetNodeAttrs } from '../extensions/asset-attrs.js'
-import { ASSET_NODE_NAME } from '../extensions/asset-node.js'
+import {
+  ASSET_NODE_NAME,
+  readAssetNodeAttrs,
+} from '../extensions/asset-attrs.js'
 import { messages } from './edit-image-button.lang.js'
 import { liveEditor } from './live-editor.js'
 

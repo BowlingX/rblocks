@@ -1,8 +1,10 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { StaticDocument, StaticNode } from '@rblocks/core/cms/static'
 
-import { serializeDocument } from '@rblocks/core/cms/static'
-import { serializeWithFragments } from '@rblocks/core/yjs'
+import {
+  serializeDocument,
+  serializeMetaFields,
+} from '@rblocks/core/cms/static'
 import { z } from 'zod'
 
 import { StaticNodeSchema } from './static-content.js'
@@ -46,19 +48,11 @@ function collectNames(
   return into
 }
 
-function readMetadata(doc: PageDocument<SchemaRegistry>) {
-  if (!doc.getMetaFields()) return null
-  return serializeWithFragments(doc.getMetaFieldsProxy()) as Record<
-    string,
-    unknown
-  >
-}
-
 export function readLiveFields(doc: PageDocument<SchemaRegistry>) {
   const content = serializeDocument(doc)
   return {
     content,
-    metadata: readMetadata(doc),
+    metadata: serializeMetaFields(doc),
     names: collectNames(doc, content.root),
   }
 }

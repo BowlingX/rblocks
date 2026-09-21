@@ -4,6 +4,7 @@ import * as Y from 'yjs'
 
 import type { DefaultSlotChild, DocumentTypeRegistry } from '#schema'
 
+import { referenceKey } from '#cms/static/serialize.js'
 import { type CMSFieldMeta, getFieldMetaAtPath } from '#schema/meta'
 import { parseIndexSegment } from '#utils/index-segment.js'
 import {
@@ -28,6 +29,7 @@ import {
 } from './node-map.js'
 import { createNodePlacement } from './node-placement.js'
 import { resolveRootAllowedTypes } from './reachable-types.js'
+import { createReferenceIndex } from './reference-index.js'
 import { remapSubtreeIds } from './remap-subtree.js'
 import { type TypeConstraint, createSlotRules } from './slot-rules.js'
 import {
@@ -150,13 +152,12 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
   const symbolRuntime = createSymbolRuntime({
     ydoc,
     selfDocumentId,
-    values,
     store: symbolStore,
     ownsStore: !config.symbolStore,
     createPage: (symbolYdoc): PageDocument<SchemaRegistry> =>
       createPageDocument({ ydoc: symbolYdoc, registry, symbolStore }),
   })
-  const { registerReferencedSymbols, symbolReferencedInRoom } = symbolRuntime
+  const { referencedInRoom } = symbolRuntime
 
   function getOrCreateMetaFields(): Y.Map<unknown> {
     const existing = meta.get('fields')
@@ -239,6 +240,8 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     registry,
     undoManager,
     documentId: selfDocumentId,
+    /** Cached reads are stale inside an open transaction. */
+    references: createReferenceIndex({ values, meta }),
 
     getName() {
       const value = meta.get('name')
@@ -639,8 +642,6 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
           newNodeIds.push(newId)
         }
 
-        registerReferencedSymbols(this)
-
         return newNodeIds
       })
     },
@@ -679,34 +680,12 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       })
     },
 
-    getReferencedSymbolIds() {
-      const ids = new Set<string>()
-      for (const nodeId of this.getAllNodeIds()) {
-        if (this.isSymbolRef(nodeId)) {
-          const sid = this.getSymbolRefId(nodeId)
-          if (sid) ids.add(sid)
-        }
-      }
-      return [...ids]
-    },
-
-    reconcileSymbolsMap() {
-      registerReferencedSymbols(this)
-    },
-
     removeSymbolRefs(symbolId: string) {
+      const key = referenceKey('symbol', symbolId)
       return ydoc.transact(() => {
-        const targets: string[] = []
-        for (const nodeId of this.getAllNodeIds()) {
-          if (
-            this.isSymbolRef(nodeId) &&
-            this.getSymbolRefId(nodeId) === symbolId
-          ) {
-            targets.push(nodeId)
-          }
-        }
+        const targets = this.references.scan(key)
         for (const nodeId of targets) this.deleteNode(nodeId)
-        if (symbols.has(symbolId) && !symbolReferencedInRoom(symbolId)) {
+        if (symbols.has(symbolId) && !referencedInRoom(key)) {
           symbols.delete(symbolId)
         }
         return targets

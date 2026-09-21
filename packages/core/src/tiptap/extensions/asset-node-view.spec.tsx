@@ -12,7 +12,7 @@ import {
   createRichTextFragment,
 } from '#tiptap/__fixtures__/collab-fragment.js'
 
-import { ASSET_NODE_NAME } from './asset-node.js'
+import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { useTiptapExtensions } from './use-tiptap-extensions.js'
 
 const assets: RichTextAssetsMeta = { image: {} }

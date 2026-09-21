@@ -5,6 +5,8 @@ import { assetImageOptionsSchema } from '#cms/assets/image-options-schema.js'
 import { focalPointOf, objectPositionOf } from '#cms/assets/image-options.js'
 import { thumbhashPlaceholderStyle } from '#cms/assets/thumbhash-placeholder.js'
 
+export const ASSET_NODE_NAME = 'asset'
+
 export interface AssetNodeAttrs {
   id: string | null
   kind: AssetKind

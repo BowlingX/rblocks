@@ -8,19 +8,28 @@ import {
 } from './richtext.js'
 import { ITEM_ID_KEY } from './types.js'
 
-export function yMapToJSON(ymap: Y.Map<unknown>) {
+type FragmentMapper = (fragment: Y.XmlFragment) => unknown
+
+function richTextPlaceholder(): RichTextPlaceholder {
+  return { type: 'doc', [RICH_TEXT_PLACEHOLDER_KEY]: true }
+}
+
+export function yMapToJSON(ymap: Y.Map<unknown>, fragment?: FragmentMapper) {
   const result: Record<string, unknown> = {}
   for (const [key, value] of ymap.entries()) {
-    result[key] = yValueToJSON(value)
+    result[key] = yValueToJSON(value, fragment)
   }
   return result
 }
 
-export function listContainerToJSON(container: Y.Map<unknown>): unknown[] {
+export function listContainerToJSON(
+  container: Y.Map<unknown>,
+  fragment?: FragmentMapper,
+): unknown[] {
   const items = listItems(container)
   return listKeys(container).map((key) => {
     const value = items.get(key)
-    const json = yValueToJSON(value)
+    const json = yValueToJSON(value, fragment)
     if (json !== null && typeof json === 'object' && !Array.isArray(json)) {
       ;(json as Record<string, unknown>)[ITEM_ID_KEY] = key
     }
@@ -28,18 +37,24 @@ export function listContainerToJSON(container: Y.Map<unknown>): unknown[] {
   })
 }
 
-export function yValueToJSON(value: unknown): unknown {
+export function yValueToJSON(
+  value: unknown,
+  fragment: FragmentMapper = richTextPlaceholder,
+): unknown {
   if (value instanceof Y.XmlFragment) {
-    return {
-      type: 'doc',
-      [RICH_TEXT_PLACEHOLDER_KEY]: true,
-    } satisfies RichTextPlaceholder
+    return fragment(value)
   }
   if (isListContainer(value)) {
-    return listContainerToJSON(value)
+    return listContainerToJSON(value, fragment)
   }
   if (value instanceof Y.Map) {
-    return yMapToJSON(value)
+    return yMapToJSON(value, fragment)
+  }
+  if (value instanceof Y.Array) {
+    return value.toArray().map((item) => yValueToJSON(item, fragment))
+  }
+  if (value instanceof Y.AbstractType) {
+    return value.toJSON()
   }
   return value
 }

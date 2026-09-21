@@ -1,7 +1,8 @@
 import * as Y from 'yjs'
 
+import { referenceKey } from '#cms/static/serialize.js'
+
 import type { PageDocument } from './create-page-document.js'
-import type { NodeValues } from './node-map.js'
 import type { SchemaRegistry } from './types.js'
 
 type AnyPageDocument = PageDocument<SchemaRegistry>
@@ -17,7 +18,6 @@ export interface SymbolStore {
 export function createSymbolRuntime(deps: {
   ydoc: Y.Doc
   selfDocumentId: string
-  values: NodeValues
   store: SymbolStore
   ownsStore: boolean
   createPage: (symbolYdoc: Y.Doc) => AnyPageDocument
@@ -37,22 +37,31 @@ export function createSymbolRuntime(deps: {
     }
   }
 
-  function registerReferencedSymbols(page: AnyPageDocument) {
+  function ensureSymbols(ids: Iterable<string>) {
+    const missing = [...ids].filter(
+      (id) => id !== selfDocumentId && !symbols.has(id),
+    )
+    if (missing.length === 0) return
     const owner = symbols.doc ?? ydoc
     owner.transact(() => {
-      for (const sid of page.getReferencedSymbolIds()) {
-        if (sid === selfDocumentId) continue
-        if (!symbols.has(sid)) symbols.set(sid, new Y.Doc({ guid: sid }))
-      }
+      for (const id of missing) symbols.set(id, new Y.Doc({ guid: id }))
     })
   }
 
-  function symbolReferencedInRoom(symbolId: string) {
+  function ensureReferenced(page: AnyPageDocument) {
+    ensureSymbols(page.references.ids('symbol'))
+  }
+
+  function watchReferences(page: AnyPageDocument) {
+    ensureReferenced(page)
+    page.references.subscribe(() => ensureReferenced(page))
+  }
+
+  function referencedInRoom(key: string) {
     const docs = [store.rootDoc, ...pageDocs.values()]
-    for (const candidate of docs) {
-      if (candidate?.getReferencedSymbolIds().includes(symbolId)) return true
-    }
-    return false
+    return docs.some(
+      (candidate) => candidate && candidate.references.scan(key).length > 0,
+    )
   }
 
   function tryCreateSymbolPageDoc(symbolId: string) {
@@ -63,8 +72,7 @@ export function createSymbolRuntime(deps: {
       if (pageDocs.has(symbolId)) return
       const page = deps.createPage(symbolYdoc)
       pageDocs.set(symbolId, page)
-      registerReferencedSymbols(page)
-      symbolYdoc.getMap('values').observe(() => registerReferencedSymbols(page))
+      watchReferences(page)
       notifySymbolDocReady(symbolId)
     }
     if (symbolYdoc.getMap('structure').size === 0) {
@@ -79,30 +87,29 @@ export function createSymbolRuntime(deps: {
     create()
   }
 
+  function dropSymbolPageDoc(symbolId: string) {
+    pageDocs.delete(symbolId)
+    notifySymbolRemoved(symbolId)
+  }
+
   function attachRootDoc(doc: AnyPageDocument) {
     if (!ownsStore) return
     store.rootDoc = doc
-    registerReferencedSymbols(doc)
+    watchReferences(doc)
     for (const symbolId of symbols.keys()) {
       tryCreateSymbolPageDoc(symbolId)
     }
     symbols.observe((event) => {
       for (const [key, change] of event.changes.keys) {
-        if (change.action === 'add') {
+        if (change.action !== 'add') dropSymbolPageDoc(key)
+        if (change.action !== 'delete') {
           tryCreateSymbolPageDoc(key)
-        } else if (change.action === 'delete') {
-          pageDocs.delete(key)
-          notifySymbolRemoved(key)
+        } else if (referencedInRoom(referenceKey('symbol', key))) {
+          ensureSymbols([key])
         }
       }
     })
-    deps.values.observe(() => registerReferencedSymbols(doc))
   }
 
-  return {
-    registerReferencedSymbols,
-    symbolReferencedInRoom,
-    tryCreateSymbolPageDoc,
-    attachRootDoc,
-  }
+  return { referencedInRoom, attachRootDoc }
 }

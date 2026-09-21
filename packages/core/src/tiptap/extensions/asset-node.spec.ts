@@ -13,8 +13,8 @@ import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 import { populateFragment } from '#yjs/proxy/conversion.js'
 import { getPmSchema } from '#yjs/proxy/pm-schema.js'
 
-import { readAssetNodeAttrs } from './asset-attrs.js'
-import { ASSET_NODE_NAME, collectRichTextAssetMarkers } from './asset-node.js'
+import { ASSET_NODE_NAME, readAssetNodeAttrs } from './asset-attrs.js'
+import { collectRichTextAssetMarkers } from './asset-node.js'
 import { buildExtensions } from './extensions.js'
 
 const UUID = 'a1b2c3d4-1234-4abc-8def-1234567890ab'

@@ -1,9 +1,6 @@
 import type { StaticDocument } from '@rblocks/core/cms/static'
 
-import {
-  createPageDocument,
-  NODE_TYPE_SYMBOL_REF,
-} from '@rblocks/core/cms/document.js'
+import { createPageDocument } from '@rblocks/core/cms/document.js'
 import { serializeDocument } from '@rblocks/core/cms/static/serialize.js'
 import { makeYDoc } from '@rblocks/core/yjs'
 import * as Y from 'yjs'
@@ -19,19 +16,11 @@ export function serializeFromBinary(binary: Buffer): SerializedResult {
   Y.applyUpdate(ydoc, new Uint8Array(binary))
   const doc = createPageDocument({ ydoc, registry: {} })
 
-  const symbolRefs: string[] = []
-  for (const nodeId of doc.getAllNodeIds()) {
-    const node = doc.getNode(nodeId)
-    if (node?.type === NODE_TYPE_SYMBOL_REF) {
-      symbolRefs.push(node.symbolId)
-    }
-  }
-
   const metadata = doc.getMeta().toJSON() as Record<string, unknown>
 
   return {
     staticDoc: serializeDocument(doc),
-    symbolRefs: [...new Set(symbolRefs)],
+    symbolRefs: doc.references.ids('symbol'),
     metadata,
   }
 }

@@ -38,7 +38,7 @@ async function applyRestoredContent(
     const referenced = createPageDocument({
       ydoc: restored,
       registry: {},
-    }).getReferencedSymbolIds()
+    }).references.ids('symbol')
     const deletedSymbolIds = await findDeletedSymbolIds(helpers, referenced)
 
     const connection = await hocuspocus.openDirectConnection(

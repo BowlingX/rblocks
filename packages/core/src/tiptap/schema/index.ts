@@ -22,7 +22,7 @@ export {
   linkRel,
   type LinkTarget,
 } from '../extensions/link-mark-schema.js'
-export { ASSET_NODE_NAME } from '../extensions/asset-node.js'
+export { ASSET_NODE_NAME } from '../extensions/asset-attrs.js'
 export { hasProseMirrorContent } from '../json.js'
 
 /**

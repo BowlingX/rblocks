@@ -20,8 +20,9 @@ import { useOptionalHocuspocusProvider } from '#sync'
 
 import type { DocumentHrefResolver } from './link-mark-schema.js'
 
+import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { AssetNodeView } from './asset-node-view.js'
-import { ASSET_NODE_NAME, AssetNode } from './asset-node.js'
+import { AssetNode } from './asset-node.js'
 import assetStyles from './asset-node.module.css'
 import {
   renderCollabCaret,
