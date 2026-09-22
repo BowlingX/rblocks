@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.0] - 2026-09-22
+
+### 🚀 Features
+
+- Reworked asset resolvers, added watermark support, store only refs for assets, prepare for asset/link/$refs usage, cleanup
 ## [0.3.0] - 2026-09-17
 
 ### 🚀 Features
