@@ -12,7 +12,7 @@ import type {
   ZodExternalField,
 } from '#schema'
 
-import { anchorSchema } from '#cms/assets/anchor.js'
+import { anchorSchema } from '#cms/assets/anchor-schema.js'
 import { serializeImageDeliveryConfig } from '#cms/assets/delivery-config.js'
 import { assetImageOptionsSchema } from '#cms/assets/image-options-schema.js'
 import { registerCmsMeta } from '#schema'

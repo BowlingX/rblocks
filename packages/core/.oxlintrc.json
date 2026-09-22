@@ -83,6 +83,31 @@
           }
         ]
       }
+    },
+    {
+      "files": [
+        "src/cms/assets/anchor.ts",
+        "src/cms/assets/image-options.ts",
+        "src/cms/assets/thumbhash-placeholder.ts",
+        "src/ui/image-editor/image-transform.ts",
+        "src/ui/canvas/geometry.ts",
+        "src/utils/fraction.ts",
+        "src/utils/lru-map.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "zod",
+                "allowTypeImports": true,
+                "message": "Public client components deep-import this module; keep zod in a sibling *-schema.ts (e.g. anchor-schema.ts)."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

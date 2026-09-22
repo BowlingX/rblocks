@@ -44,7 +44,8 @@ export function assetExtensionForMime(mime: string): string | null {
   return assetMimeEntry(mime)?.extension ?? null
 }
 
-export { type Anchor, ANCHORS, anchorSchema } from './anchor.js'
+export { anchorSchema } from './anchor-schema.js'
+export { type Anchor, ANCHORS } from './anchor.js'
 export {
   type AssetDeliveryConfig,
   type AssetKind,

@@ -1,5 +1,3 @@
-import { z } from 'zod'
-
 const ANCHOR_POINTS = {
   nw: { x: 0, y: 0 },
   n: { x: 0.5, y: 0 },
@@ -15,8 +13,6 @@ const ANCHOR_POINTS = {
 export type Anchor = keyof typeof ANCHOR_POINTS
 
 export const ANCHORS = Object.keys(ANCHOR_POINTS) as Anchor[]
-
-export const anchorSchema = z.enum(ANCHORS)
 
 export function anchorPoint(anchor: Anchor): { x: number; y: number } {
   return ANCHOR_POINTS[anchor]

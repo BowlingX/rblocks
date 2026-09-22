@@ -4,7 +4,8 @@ import { FRACTION_PRECISION, roundFraction } from '#utils/fraction.js'
 
 import type { WatermarkPlacement } from './watermark.js'
 
-import { anchorSchema, toAnchor } from './anchor.js'
+import { anchorSchema } from './anchor-schema.js'
+import { toAnchor } from './anchor.js'
 
 const MAX_DIMENSION = 5000
 
