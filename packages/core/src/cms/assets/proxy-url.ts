@@ -1,3 +1,5 @@
+import { withQuery } from '#utils/url'
+
 import type { ImageDeliveryConfig } from './delivery-config.js'
 
 import { DEFAULT_IMAGE_DELIVERY_WIDTHS } from './delivery-config.js'
@@ -12,15 +14,6 @@ export const PROXY_CLEAN_PARAM = 'clean'
 /** Query flag that asks the download route for the session-gated original. */
 export const DOWNLOAD_ORIGINAL_PARAM = 'original'
 
-function withQuery(url: string, query: Record<string, string | undefined>) {
-  const search = Object.entries(query)
-    .filter((entry): entry is [string, string] => Boolean(entry[1]))
-    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
-    .join('&')
-  if (!search) return url
-  return `${url}${url.includes('?') ? '&' : '?'}${search}`
-}
-
 function routeBase(basePath: string) {
   return basePath.replace(/\/+$/u, '')
 }
@@ -34,10 +27,11 @@ export function assetProxyUrl(
   id: string,
   options?: string,
   basePath: string = DEFAULT_ASSET_PROXY_BASE,
-  { clean = false } = {},
+  { clean = false, version }: { clean?: boolean; version?: string } = {},
 ) {
   const path = `${routeBase(basePath)}/${encodeURIComponent(id)}/proxy`
   return withQuery(`${path}${options ? `/${options}` : ''}`, {
+    v: version,
     [PROXY_CLEAN_PARAM]: clean ? '1' : undefined,
   })
 }
@@ -122,13 +116,11 @@ export function imageProxySources(
   const widths = clampWidths(resolveDeliveryWidths(image), maxWidth)
   const sources = widths.map((w) => ({
     width: w,
-    url: withQuery(
-      assetProxyUrl(
-        id,
-        [image.transform, edit, width(w)].filter(Boolean).join('/'),
-        basePath,
-      ),
-      { v: version },
+    url: assetProxyUrl(
+      id,
+      [image.transform, edit, width(w)].filter(Boolean).join('/'),
+      basePath,
+      { version },
     ),
   }))
   return { src: sources.at(-1)?.url ?? null, sources }

@@ -3,11 +3,8 @@ title: Assets
 description: Extend the asset library with a project-wide metadata schema.
 ---
 
-Assets (images, videos, files) live in a shared library. Besides built-in fields like alt text,
-a project can define its own metadata schema.
-
-`createAssetField` binds that schema into a typed `asset()` field builder for your components and
-documents:
+Assets (images, videos, files) live in a shared library. Besides the built-in fields, a project can
+define its own metadata schema. `createAssetField` binds it into a typed `asset()` field builder:
 
 ```ts twoslash title="asset-metadata.ts"
 import { createAssetField } from '@rblocks/core/fields'
@@ -22,8 +19,7 @@ export const asset = createAssetField(assetMetadataSchema)
 
 ## Typed metadata in components
 
-Fields created with the bound builder can `map` the asset record (including your custom metadata,
-fully typed) into the resolved value the component receives:
+You can `map` fields from the schema into your components.
 
 ```ts twoslash title="figure.schema.ts"
 // @filename: asset-metadata.ts
@@ -56,22 +52,12 @@ export const figureSchema = defineComponent({
 })
 ```
 
-`customMetadata` is `null` while the editor is still loading, and when the asset
-has been removed. Fields are optional, as they are populated the first time an asset is saved through
-the edit dialog (or via the API at a later time).
+`customMetadata` is `null` while the editor loads the asset and when the asset was deleted. Fields
+are always optional: they are only filled once the asset is saved through the edit dialog or the API.
 
-`map` receives the asset `id`, the library record (`altText`, `customMetadata`, dimensions) and the
-`placement` the author set on this one use (`alt`, `caption`, `priority`, `image`). It may return `alt`, a
-`caption` and a typed `meta`. Alt text resolves in this order: the placement's own alt, the `alt`
-returned by `map`, the asset's library alt text. A `map` that throws is ignored with one console
-warning; the asset still renders.
+## Shared placement settings
 
-## Placements: one setup for fields and rich text
-
-`asset.placement()` bundles `accept`, `image`, `imageEdit`, `caption`, `overridable` and `map` so an
-asset field and the assets inside rich text share them. Pass it as `placement` to `asset()` (options given beside it win) and as
-`assets` to `field.richtext()`, where `map` now also feeds the library alt text and the caption of
-inserted assets, in the editor and in the published page alike:
+`asset.placement()` allows you to share common properties between asset and rich-text fields.
 
 ```ts twoslash title="article.schema.ts"
 // @filename: asset-metadata.ts
@@ -113,8 +99,8 @@ export const articleSchema = defineComponent({
 })
 ```
 
-Asset fields expose the caption as `data.caption`. With `figure: true` rich text wraps every asset
-in the same markup in the editor and in static output, so styles written once apply to both:
+Asset fields expose the caption as `data.caption`. With `figure: true`, rich text wraps every asset
+in the same markup in the editor and in static output:
 
 ```html
 <figure class="figure">
@@ -123,15 +109,16 @@ in the same markup in the editor and in static output, so styles written once ap
 </figure>
 ```
 
-The `figcaption` is always present and carries `hidden` while there is no caption. The wrapper
-depends only on the `figure` option, never on loaded data, so the layout does not shift when the
-asset record arrives. The classes come from `nodeClasses.asset`, `nodeClasses.assetFigure` and
-`nodeClasses.assetCaption`.
+The `figcaption` is always rendered and `hidden` while there is no caption, so the layout does not
+shift once the asset loads. Classes come from `nodeClasses.asset`, `assetFigure` and `assetCaption`.
 
-## Per-placement overrides
+## Instance / Placement overrides
 
-An asset is described once in the library, but one use of it may need to differ. Two options let an
-author change that in the image dialog, without touching the asset:
+<Callout type="info">
+  The edit dialog is currently only supported for assets of the type `Image`.
+</Callout>
+
+An asset may override certain options for each placement.
 
 ```ts twoslash title="hero.schema.ts"
 // @filename: asset-metadata.ts
@@ -166,63 +153,26 @@ export const heroSchema = defineComponent({
 })
 ```
 
-- `caption: true` adds a caption text field to the image dialog. Left empty, the placement inherits
-  the caption from `map` and then the asset's own caption, which the field shows as its placeholder;
-  a text replaces it. An asset field has no switch to hide the caption: whether `data.caption` is
-  rendered at all is the component's choice. A rich text field with `figure: true` implies the
-  option; there the caption is also edited in place below the asset, and the bubble menu of a
-  selected asset has a "Show caption" toggle. Switching it off stores `''` on the node and the
-  `figcaption` disappears in the editor right away; switching it on again returns to the inherited
-  caption.
-- `overridable` lists keys of the asset metadata schema. A nested key is named by its dot path, up to
-  three segments, through objects and the options of a discriminated union (`credit.author`). The
-  dialog lists them in a collapsible "Metadata" section, each with the asset's own
-  value until the author sets one; clearing a field returns to the asset's value. The section starts
-  expanded when the placement already overrides a key. Only string, number and enum fields without a
-  default are accepted (a wrong path is a type error), so neither an object nor the discriminator of
-  a union qualifies; `altText`, `caption`, `tags` and `watermark` are reserved. Overrides apply to
-  images only.
+- `caption: true` adds a caption field to the image dialog. Left empty, the caption is inherited
+  from `map`, then from the asset. Rendering `data.caption` is up to the component.
 
-`map` receives the effective `customMetadata`, with the overrides already merged into the nested
-record (`customMetadata.credit.author`), so the component needs no second code path. The overrides
-are stored on the placement as `metadata`, one flat record keyed by the dot path
-(`{ "credit.author": "Jane" }`) that holds only the keys that were set. Keys that later leave
-`overridable` are ignored when reading. Overrides never change the image URL.
+  In `richtext` fields, `figure: true` implies the option
+  The caption is edited below the asset and can be toggled through the menu (which set's it to `''` when off).
+  This works for both videos and images.
 
-`anchor()` is a ready-made field for a position on the image: one of `nw`, `n`, `ne`, `e`, `se`, `s`,
-`sw`, `w`, picked on a 3x3 grid.
+- `overridable` defines custom metadata keys that can be overwritable per instance.
+  You can use `dot` paths (e.g. `credit.author`).
+  Internal keys (`altText`, `caption`, `tags` and `watermark`) are reserved.
 
 ## Built-in asset fields
 
-Next to your custom metadata every asset has an alt text, a caption, tags and, for images, a
-[watermark](/self-hosting/watermarks) switch with a position. The caption is valid for every kind of
-asset, videos included, and resolves in this order: the placement's caption, `map().caption`, the
-asset's caption. The alt text resolves the same way through `alt`, `map().alt` and the asset's alt
-text.
+Every asset has an alt text, a caption, tags and, for images, a
+[watermark](/self-hosting/watermarks) switch with a position. Alt text and caption resolve in the
+same order: the placement's value, then `map`, then the asset's value.
 
-The asset's watermark setting is the default for every place the image is used. An image placement
-may carry `watermark` (`true` shows it, `false` hides it, absent follows the asset) and
-`watermarkPosition`, which moves it inside the positions the server allows. The image dialog offers
-both in the same **Watermark** group as the asset library: a switch prefilled with the asset's state
-and a 3x3 position picker, where positions the server does not allow are disabled and the asset's own
-position is marked until the author picks another one. Choosing the state the asset already has stores
-nothing, so later changes of the asset still reach the placement. Downloads and the asset library
-always follow the asset. These two are the only per-placement keys besides the crop that change the
-image URL. The server's switch and its positions are read from the `assetWatermarkConfig` query, which
-only the two dialogs fetch.
+An image placement may override the watermark with `watermark` (`true`/`false`, absent follows the
+asset) and `watermarkPosition` (limited to the positions the server allows). The image dialog stores
+only values that differ from the asset. Downloads and the asset library always use the asset's
+setting. Together with the crop, these are the only placement keys that change the image URL.
 
-## Reading content headlessly
-
-Stored content holds asset references only: `{ $asset, id, kind }` plus the per-placement keys. It
-carries no `width`, `height` or `thumbhash`, because those belong to the asset and would go stale in
-every document that copied them. The built-in renderers resolve them for you, so `AssetDelivery`
-always has the dimensions and the placeholder.
-
-A consumer that reads the published JSON without the renderer collects the asset ids and asks the
-GraphQL API once per page: `assetDelivery(requests, image)` returns signed URLs together with the
-asset's `width`, `height` and `thumbhash`, while `assetPreviews(ids)` returns the library records
-and needs the `asset_read` permission. Both skip unknown and deleted ids, so map the rows back by
-id.
-
-Selecting assets in components (accepted kinds, image delivery and responsive widths, multiple
-selection) is covered by the [asset field](/schema/fields/asset).
+Please have a look at [asset field](/schema/fields/asset) for more information and examples.

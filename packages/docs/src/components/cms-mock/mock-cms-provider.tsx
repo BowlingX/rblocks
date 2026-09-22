@@ -46,6 +46,7 @@ import {
   DEMO_IMAGES,
   DEMO_THUMBHASH,
   DEMO_VIDEO,
+  DEMO_WATERMARK_CONFIG,
   type DemoImage,
   MARKETING_FOLDER_ID,
   demoImageDataUrl,
@@ -170,6 +171,8 @@ function imageAssetNode(
     ...nodeShell(image, parentId),
     asset: {
       ...baseAsset,
+      watermark: image.watermark,
+      watermarkPosition: image.watermarkPosition,
       __typename: 'ImageAsset',
       rowId: image.id,
       category: 'image',
@@ -335,9 +338,8 @@ const mocks = [
   mockOperation(AssetWatermarkConfigQuery, () => ({
     assetWatermarkConfig: {
       __typename: 'AssetWatermarkConfig' as const,
-      enabled: false,
-      position: 'se' as const,
-      positions: [],
+      ...DEMO_WATERMARK_CONFIG,
+      positions: [...DEMO_WATERMARK_CONFIG.positions],
     },
   })),
   mockOperation(AssetTreeChangedSubscription, () => ({
@@ -415,7 +417,13 @@ function useAssetWorker() {
   return ready
 }
 
-function demoRecord(media: { width: number; height: number }, image: boolean) {
+function demoRecord(
+  media: Pick<
+    DemoImage,
+    'width' | 'height' | 'watermark' | 'watermarkPosition'
+  >,
+  image: boolean,
+) {
   return {
     mimeType: image ? 'image/jpeg' : 'video/mp4',
     width: media.width,
@@ -424,8 +432,8 @@ function demoRecord(media: { width: number; height: number }, image: boolean) {
     altText: null,
     customMetadata: {},
     caption: null,
-    watermark: false,
-    watermarkPosition: null,
+    watermark: media.watermark,
+    watermarkPosition: media.watermarkPosition,
     updatedAt: baseAsset.updatedAt,
   }
 }

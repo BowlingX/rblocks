@@ -188,9 +188,6 @@
   "1tDwIL": {
     "defaultMessage": "Account connected"
   },
-  "1xtyiy": {
-    "defaultMessage": "These settings apply to this place only. The asset itself stays unchanged."
-  },
   "2E9pdT": {
     "defaultMessage": "Pick a location."
   },
@@ -2656,6 +2653,9 @@
   },
   "uNCrB5": {
     "defaultMessage": "e.g. groups"
+  },
+  "uSfV3h": {
+    "defaultMessage": "Changes made here apply to this instance of the asset only."
   },
   "uXKvtQ": {
     "defaultMessage": "Justify"

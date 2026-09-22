@@ -17,6 +17,7 @@ import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
 
 import type { AssetFieldValue } from '../asset/types.js'
 
+import { placementEditChain } from '../asset/helpers.js'
 import {
   AssetChipActions,
   type AssetChipActionsProps,
@@ -34,19 +35,27 @@ export function AssetThumb({
 }) {
   const base = useAssetProxyBase()
   const gone = useAssetGone(marker.id)
-  const style = thumbhashPlaceholderStyle(useAssetRecord(marker.id)?.thumbhash)
+  const record = useAssetRecord(marker.id)
+  const style = thumbhashPlaceholderStyle(record?.thumbhash)
 
   if (gone) return <GoneAsset compact className={styles['thumbIcon']} />
 
   if (marker.kind === 'image') {
-    const src = assetProxyUrl(marker.id, assetThumbOptions(size), base)
-    const src2x = assetProxyUrl(marker.id, assetThumbOptions(size, 2), base)
+    const edit = placementEditChain(marker)
+    const url = (dpr: number) =>
+      assetProxyUrl(
+        marker.id,
+        [edit, assetThumbOptions(size, dpr)].filter(Boolean).join('/'),
+        base,
+        { version: record?.updatedAt },
+      )
+    const src = record === undefined ? undefined : url(1)
     return (
       // oxlint-disable-next-line next/no-img-element
       <img
         className={styles['thumb']}
         src={src}
-        srcSet={`${src} 1x, ${src2x} 2x`}
+        srcSet={src && `${src} 1x, ${url(2)} 2x`}
         alt=""
         loading="lazy"
         style={style}

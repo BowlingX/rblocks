@@ -6,8 +6,7 @@ description: Reference other documents via a tree picker.
 import { LinkExample } from '@/components/examples/fields/link-examples'
 
 The `link` field lets editors pick one or many documents from the document
-tree. It ships from `@rblocks/core/fields`, separate from
-`@rblocks/core/schema`.
+tree.
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
@@ -48,10 +47,10 @@ If a linked document is later deleted, the value is kept and shown as
 
 ## Rendering
 
-Components receive the stored value directly. Turning `slugPath` into a URL is
-the application's job. The field stays out of routing, because URL conventions
-(like which page serves as the homepage) belong to whatever serves the pages.
-Keep that mapping in one helper:
+As every application has different routing requirements (prefixes, multilang etc.),
+turning `slugPath` into a URL should be done within the components.
+
+You should apply the same logic via `resolveDocumentHref` for editor canvas and [richtext fields](/schema/fields/richtext/#links).
 
 ```tsx twoslash title="cta.tsx"
 // @filename: cta.schema.ts
@@ -73,6 +72,9 @@ export type CtaProps = PropsOf<typeof ctaSchema>
 import type { LinkFieldValue } from '@rblocks/core/fields'
 import type { CtaProps } from './cta.schema'
 
+/** Provide a mapper to resolve the correct url,
+ * make sure to use the same logic for `resolveDocumentHref`
+ */
 function linkHref(value: LinkFieldValue | null | undefined) {
   if (!value) return null
   return `/${value.slugPath}`

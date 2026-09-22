@@ -63,9 +63,7 @@ export const Default = meta.story({
     const apply = body.getByRole('button', { name: 'Apply' })
     await expect(apply).toBeVisible()
     await expectFooterPinned(apply)
-    await expect(
-      body.getByText(/these settings apply to this place only/iu),
-    ).toBeVisible()
+    await expect(body.getByText(/Changes made here apply/iu)).toBeVisible()
     await expect(
       body.getAllByRole('button', { name: /helper text/iu }),
     ).toHaveLength(1)

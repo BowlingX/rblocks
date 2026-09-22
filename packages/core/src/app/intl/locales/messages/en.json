@@ -455,12 +455,6 @@
       "value": "Account connected"
     }
   ],
-  "1xtyiy": [
-    {
-      "type": 0,
-      "value": "These settings apply to this place only. The asset itself stays unchanged."
-    }
-  ],
   "2E9pdT": [
     {
       "type": 0,
@@ -5999,6 +5993,12 @@
     {
       "type": 0,
       "value": "e.g. groups"
+    }
+  ],
+  "uSfV3h": [
+    {
+      "type": 0,
+      "value": "Changes made here apply to this instance of the asset only."
     }
   ],
   "uXKvtQ": [

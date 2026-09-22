@@ -7,7 +7,7 @@ export const messages = defineMessages({
   detailsLabel: { defaultMessage: 'Image details' },
   placementNotice: {
     defaultMessage:
-      'These settings apply to this place only. The asset itself stays unchanged.',
+      'Changes made here apply to this instance of the asset only.',
   },
   altLabel: { defaultMessage: 'Alternative text' },
   altPlaceholder: { defaultMessage: 'Describe the image' },

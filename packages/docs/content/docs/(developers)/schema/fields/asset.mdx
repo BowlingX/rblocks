@@ -5,23 +5,18 @@ description: Select images, videos, and files from the asset library.
 
 import { AssetExample } from '@/components/examples/fields/asset-examples'
 
-The `asset` field references entries from the shared asset library. It ships
-from `@rblocks/core/fields`, separate from `@rblocks/core/schema`. Editors pick
-from the gallery (with folders, search, and upload) and the component receives
-resolved delivery data.
+The `asset` field references entries from the shared asset library.
 
 <Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
-        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/asset-snippet.ts</include>
-    </Tab>
-    <Tab value="Preview">
-        <AssetExample />
-    </Tab>
-
+  <Tab value="Typescript">
+    <include lang="ts" cwd meta="twoslash">
+      src/components/examples/fields/asset-snippet.ts
+    </include>
+  </Tab>
+  <Tab value="Preview">
+    <AssetExample />
+  </Tab>
 </Tabs>
-
-The preview above runs against a small in-browser mock of the asset library:
-browsing, search, and picking work; uploads are disabled.
 
 `accept` restricts which asset kinds (`image`, `video`, `other`) can be picked,
 enforced both in the gallery and by validation. With `multiple`, the field
@@ -40,13 +35,8 @@ Each selected asset is stored as a marker object:
 }
 ```
 
-The marker is a reference only. Dimensions, the blurry placeholder and the
-metadata live on the asset and arrive with the
-[resolved value](#resolved-value), see
-[reading content headlessly](/schema/assets#reading-content-headlessly).
-
-An editor can also frame the asset for this one placement, which adds up to
-three more keys:
+The marker is a reference only. Data is resolved during rendering.<br/>
+[Overrides](/schema/assets#instance--placement-overrides) are inlined additionally.
 
 ```json
 {
@@ -59,17 +49,6 @@ three more keys:
 }
 ```
 
-`alt` overrides the asset's own alt text here only. `priority` marks an
-above-the-fold image, so delivery loads it eagerly at high priority instead of
-lazily. `image` holds the crop, focal point and orientation set in the image
-editor, and applies to images only. All three are per placement: the same asset
-used twice can be framed differently at each, and neither the library record
-nor the other placement changes. Set `imageEdit: false` to drop the crop
-affordance where framing makes no sense, e.g. an asset used only as a link
-target. `caption` and `metadata` are stored the same way when the field opts in
-with `caption: true` or `overridable`, see
-[per-placement overrides](/schema/assets#per-placement-overrides).
-
   </Accordion>
 </Accordions>
 
@@ -77,20 +56,14 @@ with `caption: true` or `overridable`, see
 
 At render time the marker resolves to an `AssetDelivery` object: `src` plus
 `sources` (srcset entries for the configured widths), `alt`, `downloadUrl`, and
-a typed `meta` slot. In the editor these are auth-gated proxy URLs; static
-rendering produces signed imgproxy URLs. `width` and `height` are the delivered
-size after the placement's crop and rotation, and `focus` is its focal point as
-fractions of that delivered image (`null` when none is set or smart delivery
-owns the framing), ready for `object-position` on a cover-fit `<img>`.
+a typed `meta` slot. In the editor these are auth-gated proxy URLs. Static
+rendering produces signed imgproxy URLs.
 
-`alt` and `meta` are derived by the field's `map` function from the asset
-record, including any custom metadata your project defines; see
-[asset schemas](/schema/assets).
+More information under [asset schemas](/schema/assets).
 
 ## Image delivery
 
-The `image` option controls what the imgproxy pipeline produces: responsive
-widths plus raw transform options, composable with `imgproxyTransform()`.
+The `image` option controls what the imgproxy pipeline produces.
 
 ```ts twoslash
 import { asset, imgproxyTransform } from '@rblocks/core/fields'
@@ -104,14 +77,6 @@ export const banner = asset({
   },
 })
 ```
-
-A placement's own edits are appended after this transform, so `image` here sets
-the delivery pipeline for every value of the field and the editor's crop frames
-one of them. Encode aspect presets as a crop rather than as `rs:fill:W:H`:
-appending a per-rendition width keeps the aspect constant across the srcset
-only while the transform pins no height.
-
-Self-hosting note: horizontal and vertical flips need imgproxy 3.31 or newer.
 
 ## Options
 

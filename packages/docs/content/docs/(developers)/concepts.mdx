@@ -93,13 +93,11 @@ version of a page goes live and expires without anyone touching the baseline. De
 
 ## Editing is collaborative by default
 
-Opening a variant joins its collaboration room. The draft content is a [Yjs](https://yjs.dev)
-document, so concurrent edits merge without conflicts; presence, selection, and undo history are
-shared.
+The draft content is a [Yjs](https://yjs.dev) document, so concurrent edits merge without conflicts.
 
 A proxy layer converts between Yjs types and plain JavaScript objects, so your React components
-receive normal props while the underlying data stays synchronized. AI agents connect through
-[MCP](/mcp-connectors) into the same rooms; their edits appear live, next to human cursors.
+receive _normal_ props while the underlying data stays synchronized. AI agents connect through
+[MCP](/mcp-connectors) into the same rooms with presence overlays when changes are applied.
 
 ## Publishing
 
@@ -112,7 +110,7 @@ your app which pages to re-render. Details in
 
 ```mermaid
 graph LR
-    Y["Draft content<br/>Yjs, collaborative"] -->|submit| W["Publish worker"]
+    Y["Draft Yjs content"] -->|submit| W["Publish worker"]
     W --> S["Published snapshot<br/>plain JSON"]
     S --> APP["Your app"]
     W -.->|cache invalidation| APP

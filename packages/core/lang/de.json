@@ -2873,13 +2873,13 @@
   "yI5QLG": {
     "defaultMessage": "Bildunterschrift hinzufügen"
   },
-  "1xtyiy": {
-    "defaultMessage": "Diese Einstellungen gelten nur an dieser Stelle. Das Asset selbst bleibt unverändert."
-  },
   "36hnGt": {
     "defaultMessage": "Formular wird geladen"
   },
   "X0Lje2": {
     "defaultMessage": "Dieses Asset ist nicht mehr in der Bibliothek"
+  },
+  "uSfV3h": {
+    "defaultMessage": "Änderungen in diesem Formular betreffen nur diese Asset-Instanz."
   }
 }

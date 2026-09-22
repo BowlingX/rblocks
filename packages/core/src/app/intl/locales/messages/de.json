@@ -455,12 +455,6 @@
       "value": "Konto verbunden"
     }
   ],
-  "1xtyiy": [
-    {
-      "type": 0,
-      "value": "Diese Einstellungen gelten nur an dieser Stelle. Das Asset selbst bleibt unverändert."
-    }
-  ],
   "2E9pdT": [
     {
       "type": 0,
@@ -6003,6 +5997,12 @@
     {
       "type": 0,
       "value": "z. B. groups"
+    }
+  ],
+  "uSfV3h": [
+    {
+      "type": 0,
+      "value": "Änderungen in diesem Formular betreffen nur diese Asset-Instanz."
     }
   ],
   "uXKvtQ": [

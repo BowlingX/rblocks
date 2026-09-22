@@ -80,7 +80,7 @@ export const config = parseEnv(process.env, {
   /** Positions an asset or a placement may move the watermark to. */
   ASSET_WATERMARK_POSITIONS: z
     .array(anchorSchema)
-    .default(['nw', 'ne', 'se', 'sw']),
+    .default(['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']),
   /** Cache buster of the mark image, bump it when the file on imgproxy is swapped. */
   ASSET_WATERMARK_VERSION: z
     .string()
