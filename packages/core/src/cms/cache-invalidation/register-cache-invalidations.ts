@@ -1,5 +1,3 @@
-import { print } from 'graphql'
-
 import type {
   AssetRecordChangedSubscription,
   AssetRecordChangedSubscriptionVariables,
@@ -7,8 +5,6 @@ import type {
   DocumentVariantChangedSubscriptionVariables,
   PublishChangedSubscription,
   PublishChangedSubscriptionVariables,
-  VariantsPublishingAssetsQuery,
-  VariantsPublishingAssetsQueryVariables,
 } from '#gql/graphql.js'
 
 import { AssetRecordChangedSubscription as AssetDoc } from '#fields/asset/operations.js'
@@ -17,6 +13,7 @@ import {
   DocumentVariantChangedSubscription as VariantDoc,
   VariantsPublishingAssetsQuery as PublishingDoc,
 } from '../document-variants/operations.js'
+import { executeGraphQL } from '../execute-graphql.js'
 import { PublishChangedSubscription as PublishDoc } from '../publish/operations.js'
 import {
   createServiceTokenClient,
@@ -213,25 +210,12 @@ async function fetchPublishingVariants(
   assetIds: string[],
   options: { endpoint: string; accessToken: string },
 ): Promise<TaggedVariant[]> {
-  const response = await fetch(options.endpoint, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json',
-      authorization: `Bearer ${options.accessToken}`,
-    },
-    body: JSON.stringify({
-      query: print(PublishingDoc),
-      variables: { assetIds } satisfies VariantsPublishingAssetsQueryVariables,
-    }),
-  })
-  if (!response.ok) {
-    throw new Error(`Publishing variants request failed: ${response.status}`)
-  }
-  const json = (await response.json()) as {
-    data?: VariantsPublishingAssetsQuery
-  }
-  const nodes = json.data?.variantsPublishingAssets?.nodes
+  const { variantsPublishingAssets } = await executeGraphQL(
+    PublishingDoc,
+    { assetIds },
+    { endpoint: options.endpoint, authToken: options.accessToken },
+  )
+  const nodes = variantsPublishingAssets?.nodes
   if (!nodes) throw new Error('Publishing variants request returned no data')
   return nodes.filter((node) => node !== null)
 }

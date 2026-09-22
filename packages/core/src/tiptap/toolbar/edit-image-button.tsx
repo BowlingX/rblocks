@@ -27,9 +27,9 @@ import {
   ASSET_NODE_NAME,
   readAssetNodeAttrs,
 } from '../extensions/asset-attrs.js'
+import { selectedAssetNode } from '../extensions/selected-asset-node.js'
 import { messages } from './edit-image-button.lang.js'
 import { liveEditor } from './live-editor.js'
-import { selectedAssetNode } from './selected-asset-node.js'
 
 const CROP_ICON = <Crop />
 

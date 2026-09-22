@@ -1,9 +1,12 @@
+import { isPlainObject } from 'es-toolkit'
+
 import type { AssetKind } from '#cms/assets/delivery-config.js'
 import type { AssetImageOptions } from '#cms/assets/image-options.js'
 import type { AssetMetadataOverride } from '#fields/asset/types.js'
 
 import { type Anchor, toAnchor } from '#cms/assets/anchor.js'
 import { assetImageOptionsSchema } from '#cms/assets/image-options-schema.js'
+import { isOverrideValue } from '#fields/asset/overrides.js'
 
 export const ASSET_NODE_NAME = 'asset'
 
@@ -49,11 +52,9 @@ export function toImageOptions(value: unknown) {
 
 /** Keeps the scalar entries; an override with none left is no override. */
 export function toOverrides(value: unknown) {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return null
-  }
-  const entries = Object.entries(value).filter(
-    ([, entry]) => typeof entry === 'string' || Number.isFinite(entry),
+  if (!isPlainObject(value)) return null
+  const entries = Object.entries(value).filter(([, entry]) =>
+    isOverrideValue(entry),
   )
   if (entries.length === 0) return null
   return Object.fromEntries(entries) as AssetMetadataOverride

@@ -37,10 +37,6 @@
 }
 
 @layer blocks.modifiers {
-  .grid {
-    flex: initial;
-  }
-
   .cell {
     --anchor-dot-scale: 0;
 

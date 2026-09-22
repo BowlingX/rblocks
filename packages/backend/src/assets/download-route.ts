@@ -1,6 +1,14 @@
 import type { Context, Hono } from 'hono'
 
-import { type Anchor, format, quality, resize } from '@rblocks/core/cms/assets'
+import {
+  type Anchor,
+  assetExtensionForMime,
+  DOWNLOAD_ORIGINAL_PARAM,
+  format,
+  type ImgproxyFormat,
+  quality,
+  resize,
+} from '@rblocks/core/cms/assets'
 import { isUuid } from '@rblocks/core/utils/uuid'
 
 import type { WithAppPgClient } from '#pg/with-app-pg-client.js'
@@ -13,7 +21,7 @@ import { getStorage, isStorageConfigured } from '#lib/storage/index.js'
 import { servicePgSettings } from '#pg/pg-settings.js'
 
 import {
-  LOOKUP_FAILURE,
+  lookupFailureResponse,
   type SessionAuth,
   sessionLookup,
 } from './session-lookup.js'
@@ -165,16 +173,10 @@ async function streamOriginal(
   return streamResponse(plan, info, object.body, cacheControl)
 }
 
-const RASTER_FORMATS = {
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-  'image/avif': 'avif',
-  'image/gif': 'gif',
-} as const
-
 function rasterFormatOf(contentType: string) {
-  return Object.hasOwn(RASTER_FORMATS, contentType)
-    ? RASTER_FORMATS[contentType as keyof typeof RASTER_FORMATS]
+  const extension = assetExtensionForMime(contentType)
+  return extension && extension !== 'svg'
+    ? (extension as ImgproxyFormat)
     : 'png'
 }
 
@@ -218,17 +220,14 @@ export function registerAssetDownloadRoute(
     if (!isUuid(id)) return c.text('Bad Request', 400)
     if (!isStorageConfigured()) return c.text('Not Found', 404)
 
-    if (c.req.query('original') === '1') {
+    if (c.req.query(DOWNLOAD_ORIGINAL_PARAM) === '1') {
       const lookup = await sessionLookup<AssetDownloadInfo>(
         auth,
         withAppPgClient,
         c.req.raw.headers,
         { text: DOWNLOAD_INFO_SQL, values: [id, true] },
       )
-      if (typeof lookup === 'string') {
-        const [text, status] = LOOKUP_FAILURE[lookup]
-        return c.text(text, status)
-      }
+      if (typeof lookup === 'string') return lookupFailureResponse(c, lookup)
       return streamOriginal(c, lookup, ORIGINAL_CACHE_CONTROL)
     }
 

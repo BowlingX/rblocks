@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import { useIntl } from 'react-intl'
 
+import type { AssetOverridesMeta } from '#schema'
 import type { ImageTransform, PixelSize } from '#ui/image-editor'
 
 import { Button } from '#ui/button'
@@ -25,8 +26,8 @@ export interface ImageEditFeatures {
   /** `false` hides the crop canvas. */
   imageEdit?: boolean
   caption?: boolean
-  /** The field's `overridable` asset metadata keys. */
-  overrides?: { keys: readonly string[] } | null
+  /** The field's `overridable` asset metadata keys with their picked schema. */
+  overrides?: AssetOverridesMeta | null
 }
 
 export interface ImageEditDialogContentProps extends ImageEditFeatures {
@@ -67,7 +68,9 @@ function ImageEditCanvas({
   return (
     <ImageEditor
       className={styles['canvas']}
-      src={`${assetProxyUrl(assetId, ASSET_EDITOR_PREVIEW_OPTIONS, base)}?clean=1`}
+      src={assetProxyUrl(assetId, ASSET_EDITOR_PREVIEW_OPTIONS, base, {
+        clean: true,
+      })}
       alt={alt ?? undefined}
       placeholderSrc={placeholderSrc}
       intrinsicSize={intrinsicSize}
@@ -109,7 +112,7 @@ export function ImageEditDialogContent({
       <ImageEditForm
         assetId={assetId}
         caption={caption}
-        overrideKeys={overrides?.keys}
+        overrides={overrides}
         initial={value}
         draft={draft}
         onChange={edit.patch}

@@ -8,8 +8,6 @@ import { AssetRecordsContext } from './asset-records-context.js'
 
 type AnyPageDocument = PageDocument<SchemaRegistry>
 
-const loads = new WeakMap<AnyPageDocument, Promise<void>>()
-
 /** True once the records of the assets `doc` references are loaded, or after `timeoutMs`. */
 export function useReferencesReady(
   doc: AnyPageDocument | null,
@@ -24,12 +22,7 @@ export function useReferencesReady(
     const settle = () => {
       if (active) setSettled(doc)
     }
-    let pending = loads.get(doc)
-    if (!pending) {
-      pending = records.load(doc.references.ids('asset'))
-      loads.set(doc, pending)
-    }
-    pending.then(settle)
+    records.load(doc.references.ids('asset')).then(settle)
     const timer =
       timeoutMs === undefined ? undefined : setTimeout(settle, timeoutMs)
     return () => {

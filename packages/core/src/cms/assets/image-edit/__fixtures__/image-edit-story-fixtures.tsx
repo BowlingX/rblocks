@@ -7,7 +7,10 @@ import { expect, waitFor, within } from 'storybook/test'
 import type { AssetRecord, AssetRecords } from '#cms/assets/asset-records.js'
 
 import { createCmsCache } from '#cms/apollo'
-import { AssetRecordsContext } from '#cms/assets/asset-records-context.js'
+import {
+  AssetRecordsContext,
+  NO_ASSET_RECORDS,
+} from '#cms/assets/asset-records-context.js'
 import { SAMPLE_THUMBHASH } from '#cms/assets/gallery/__fixtures__/gallery-story-mocks.js'
 import { AssetWatermarkConfigQuery } from '#fields/asset/operations.js'
 
@@ -55,13 +58,7 @@ export function withAssetRecord(
 ) {
   const record = { ...libraryRecord, ...patch }
   const client = watermarkConfigClient(watermarks === 'enabled')
-  const records: AssetRecords = {
-    read: () => record,
-    load: () => Promise.resolve(),
-    subscribe: () => () => {},
-    gone: () => false,
-    watch: () => () => {},
-  }
+  const records: AssetRecords = { ...NO_ASSET_RECORDS, read: () => record }
   return function AssetRecordDecorator(Story: ComponentType) {
     return (
       <ApolloProvider client={client}>
@@ -75,13 +72,7 @@ export function withAssetRecord(
 
 export const withLibraryRecord = withAssetRecord()
 
-const goneRecords: AssetRecords = {
-  read: () => null,
-  load: () => Promise.resolve(),
-  subscribe: () => () => {},
-  gone: () => true,
-  watch: () => () => {},
-}
+const goneRecords: AssetRecords = { ...NO_ASSET_RECORDS, gone: () => true }
 
 /** Every asset id answers as deleted from the library. */
 export function withGoneAsset(Story: ComponentType) {

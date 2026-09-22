@@ -26,20 +26,17 @@ function isDeliverable(raw: AssetDeliveryRaw) {
     : raw.kind === 'video' && !!raw.downloadUrl
 }
 
-function placeholderElement(
-  raw: AssetDeliveryRaw | undefined,
-  className?: string,
-) {
+function placeholderElement(raw: AssetDeliveryRaw, className?: string) {
   const placeholder =
-    raw?.kind === 'image' ? thumbhashToDataUrl(raw.thumbhash) : undefined
+    raw.kind === 'image' ? thumbhashToDataUrl(raw.thumbhash) : undefined
   if (!placeholder) return null
   return (
     // oxlint-disable-next-line next/no-img-element
     <img
       className={className}
       src={placeholder}
-      width={raw?.width ?? undefined}
-      height={raw?.height ?? undefined}
+      width={raw.width ?? undefined}
+      height={raw.height ?? undefined}
       alt=""
     />
   )
@@ -47,16 +44,16 @@ function placeholderElement(
 
 function deliveryOf(
   attrs: AssetNodeAttrs,
-  raw: AssetDeliveryRaw | undefined,
+  raw: AssetDeliveryRaw,
   placement: Placement,
 ) {
-  if (!raw || !isDeliverable(raw)) return null
+  if (!isDeliverable(raw)) return null
   return projectAsset(raw, markerFromAssetNodeAttrs(attrs), placement ?? {})
 }
 
 function renderAsset(
   attrs: AssetNodeAttrs,
-  raw: AssetDeliveryRaw | undefined,
+  raw: AssetDeliveryRaw,
   classes: Classes,
   placement: Placement,
 ) {
@@ -81,6 +78,7 @@ export function createAssetDeliveryRenderer(
   return function AssetDeliveryRenderer({ node }: { node: Node }) {
     const attrs = readAssetNodeAttrs(node.attrs)
     const raw = attrs.id ? byVariant.get(assetNodeVariantKey(attrs)) : undefined
+    if (!raw) return null
     return renderAsset(attrs, raw, classes, placement)
   }
 }

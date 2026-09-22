@@ -83,8 +83,7 @@ export function SyncedDocumentProviders({
     [ydoc, config.schemaRegistry, documentId, config.documentTypeRegistry],
   )
 
-  const referencesReady = useReferencesReady(currentRoomSynced ? doc : null)
-  const ready = currentRoomSynced && referencesReady
+  const ready = useReferencesReady(currentRoomSynced ? doc : null)
 
   useDocumentLifecycle(ready, documentId, variantId)
 

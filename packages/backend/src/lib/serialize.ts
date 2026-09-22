@@ -6,12 +6,11 @@ import {
   type ReferenceKind,
   serializeDocument,
 } from '@rblocks/core/cms/static/serialize.js'
+import { isUuid } from '@rblocks/core/utils/uuid'
 import { makeYDoc } from '@rblocks/core/yjs'
 import * as Y from 'yjs'
 
 import type { ReferenceKind as DbReferenceKind } from '#gql-types.js'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
 
 type SameKinds<A, B> = [A] extends [B] ? ([B] extends [A] ? A : never) : never
 
@@ -31,7 +30,7 @@ function collectRefs(doc: ReturnType<typeof createPageDocument>) {
   const refs: SerializedRefs = { kinds: [], ids: [] }
   for (const kind of REFERENCE_KINDS) {
     for (const id of doc.references.ids(kind)) {
-      if (!UUID.test(id)) continue
+      if (!isUuid(id)) continue
       refs.kinds.push(kind)
       refs.ids.push(id)
     }

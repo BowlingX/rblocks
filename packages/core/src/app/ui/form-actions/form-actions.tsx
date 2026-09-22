@@ -26,6 +26,36 @@ interface FormActionsProps {
   /** Blocks submitting without the pending label, e.g. while nothing changed */
   disabled?: boolean
   onCancel?: () => void
+  /** Replaces "Cancel", e.g. for a reset that keeps the form open */
+  cancelLabel?: ReactNode
+  cancelDisabled?: boolean
+}
+
+interface CancelButtonProps extends Pick<
+  FormActionsProps,
+  'cancelLabel' | 'cancelDisabled'
+> {
+  onClick: () => void
+  submitting: boolean
+}
+
+function CancelButton({
+  onClick,
+  submitting,
+  cancelLabel,
+  cancelDisabled = false,
+}: CancelButtonProps) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={onClick}
+      disabled={submitting || cancelDisabled}
+    >
+      {cancelLabel ?? <FormattedMessage defaultMessage="Cancel" />}
+    </Button>
+  )
 }
 
 export function FormActions({
@@ -39,20 +69,19 @@ export function FormActions({
   align = 'end',
   disabled = false,
   onCancel,
+  cancelLabel,
+  cancelDisabled,
 }: FormActionsProps) {
   const buttons = (
     <>
       {leading ? <div className={styles['leading']}>{leading}</div> : null}
       {onCancel && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
+        <CancelButton
           onClick={onCancel}
-          disabled={submitting}
-        >
-          <FormattedMessage defaultMessage="Cancel" />
-        </Button>
+          submitting={submitting}
+          cancelLabel={cancelLabel}
+          cancelDisabled={cancelDisabled}
+        />
       )}
       <Button
         type="submit"

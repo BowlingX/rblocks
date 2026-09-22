@@ -19,14 +19,20 @@ export interface AssetResolverInput {
   config?: AssetDeliveryConfig
 }
 
+/** The delivery config of a placement, `undefined` while it configures no image delivery. */
+export function deliveryConfigOf(
+  placement: Pick<RichTextAssetsMeta, 'image'> | null | undefined,
+): AssetDeliveryConfig | undefined {
+  return placement?.image ? { image: placement.image } : undefined
+}
+
 /** The resolver input of a placement's markers, as the external engine builds it for a field. */
 export function assetResolverInput(
   value: AssetResolverInput['value'],
   placement: Pick<RichTextAssetsMeta, 'image'> | null | undefined,
 ) {
-  return placement?.image
-    ? { value, config: { image: placement.image } }
-    : { value }
+  const config = deliveryConfigOf(placement)
+  return config ? { value, config } : { value }
 }
 
 /** One asset to deliver, plus the per-value edit chain that makes it a distinct rendition. */
@@ -59,7 +65,10 @@ function withEnrichment(
   }
 }
 
-function missingRaw(marker: AssetFieldValue): AssetDeliveryRaw {
+function missingRaw(
+  marker: AssetFieldValue,
+  edit = placementEditChain(marker),
+): AssetDeliveryRaw {
   return {
     id: marker.id,
     kind: marker.kind,
@@ -73,7 +82,7 @@ function missingRaw(marker: AssetFieldValue): AssetDeliveryRaw {
     altText: null,
     caption: null,
     customMetadata: null,
-    transform: placementEditChain(marker) || null,
+    transform: edit || null,
   }
 }
 
@@ -173,23 +182,24 @@ export function editorAssetRow(
   gone = false,
 ): AssetDeliveryRaw {
   if (gone) return missingRaw(marker)
+  const edit = placementEditChain(marker)
   const version = record?.updatedAt
-  const row = withEnrichment(
+  // Until the record settles: an unversioned, unsized image would load and then be replaced.
+  const settledImage = marker.kind === 'image' && record !== undefined
+  return withEnrichment(
     {
-      ...missingRaw(marker),
+      ...missingRaw(marker, edit),
       downloadUrl: assetDownloadUrl(marker.id, base, version),
+      ...(settledImage &&
+        imageProxySources(marker.id, {
+          image: config?.image,
+          edit,
+          basePath: base,
+          version,
+        })),
     },
     record,
   )
-  // Until the record settles: an unversioned, unsized image would load and then be replaced.
-  if (marker.kind !== 'image' || record === undefined) return row
-  const { src, sources } = imageProxySources(marker.id, {
-    image: config?.image,
-    edit: placementEditChain(marker),
-    basePath: base,
-    version,
-  })
-  return { ...row, src, sources }
 }
 
 function recordOf(records: AssetRecords | undefined, id: string) {

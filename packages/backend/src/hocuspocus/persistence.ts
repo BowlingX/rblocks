@@ -120,6 +120,10 @@ function trySerialize(
   }
 }
 
+interface UpdatedVariant {
+  content_changed: boolean
+}
+
 function updateVariant(
   client: PoolClient,
   variantId: string,
@@ -127,17 +131,17 @@ function updateVariant(
   snapshot: SerializedSnapshot | null,
 ) {
   if (!snapshot) {
-    return client.query(
+    return client.query<UpdatedVariant>(
       `update app_public.document_variant
        set data = $2,
            updated_at = now()
        where id = $1
-       returning id`,
+       returning false as content_changed`,
       [variantId, state],
     )
   }
-  return client.query(
-    `update app_public.document_variant
+  return client.query<UpdatedVariant>(
+    `update app_public.document_variant as v
      set data = $2,
          current_content = case
            when content_hash is distinct from $5
@@ -149,8 +153,13 @@ function updateVariant(
            when content_hash is distinct from $5
            then $5 else content_hash end,
          updated_at = now()
-     where id = $1
-     returning id`,
+     from (
+       select content_hash as previous_hash
+       from app_public.document_variant
+       where id = $1
+     ) as before
+     where v.id = $1
+     returning before.previous_hash is distinct from $5 as content_changed`,
     [
       variantId,
       state,
@@ -176,7 +185,7 @@ async function syncVariantRefs(
   } catch (err) {
     await client.query('rollback to savepoint refs')
     console.warn(
-      `[hocuspocus] sync_variant_refs failed for variant=${variantId}; the next store retries`,
+      `[hocuspocus] sync_variant_refs failed for variant=${variantId}; the next content change retries`,
       err,
     )
   }
@@ -192,7 +201,7 @@ export async function storeDocumentState(
 
   const result = await withUser(pool, context, async (client) => {
     const updated = await updateVariant(client, variantId, state, snapshot)
-    if (snapshot && updated.rowCount) {
+    if (snapshot && updated.rows[0]?.content_changed) {
       await syncVariantRefs(client, variantId, snapshot.refs)
     }
     return updated

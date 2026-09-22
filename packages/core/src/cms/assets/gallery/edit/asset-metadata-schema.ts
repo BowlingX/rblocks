@@ -1,6 +1,6 @@
 import type { IntlShape } from 'react-intl'
 
-import { isEqual } from 'es-toolkit'
+import { isEqual, isPlainObject } from 'es-toolkit'
 import { z } from 'zod'
 
 import type { Anchor } from '#cms/assets/anchor.js'
@@ -86,9 +86,7 @@ export function buildAssetMetadataFormSchema(
 }
 
 function customMetadataOf(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return {}
-  }
+  if (!isPlainObject(value)) return {}
   return Object.fromEntries(
     Object.entries(value).filter(([, entry]) => entry !== undefined),
   )

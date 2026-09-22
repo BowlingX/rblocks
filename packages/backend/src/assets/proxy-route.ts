@@ -1,6 +1,11 @@
 import type { Context, Hono } from 'hono'
 
-import { type Anchor, parseImgproxyOptions } from '@rblocks/core/cms/assets'
+import {
+  type Anchor,
+  type ImgproxyOptions,
+  parseImgproxyOptions,
+  PROXY_CLEAN_PARAM,
+} from '@rblocks/core/cms/assets'
 import { isUuid } from '@rblocks/core/utils/uuid'
 
 import type { WithAppPgClient } from '#pg/with-app-pg-client.js'
@@ -10,7 +15,7 @@ import { relayImgproxy } from '#lib/assets/relay.js'
 import { isStorageConfigured } from '#lib/storage/index.js'
 
 import {
-  LOOKUP_FAILURE,
+  lookupFailureResponse,
   type SessionAuth,
   sessionLookup,
 } from './session-lookup.js'
@@ -22,19 +27,31 @@ interface RenderInfo {
   watermark_position: Anchor | null
 }
 
+interface ProxyRequest {
+  id: string
+  options: ImgproxyOptions
+  mode: 'delivery' | 'clean'
+}
+
+function parseProxyRequest(c: Context): ProxyRequest | null {
+  const id = c.req.param('id') ?? ''
+  if (!isUuid(id)) return null
+  const options = parseImgproxyOptions(c.req.param('options') ?? '')
+  if (!options) return null
+  const mode = c.req.query(PROXY_CLEAN_PARAM) === '1' ? 'clean' : 'delivery'
+  return { id, options, mode }
+}
+
 export function registerAssetProxyRoute(
   app: Hono,
   proxyAuth: SessionAuth,
   withAppPgClient: WithAppPgClient,
 ) {
+  if (!isStorageConfigured() || !isImgproxyConfigured()) return
+
   const handleProxy = async (c: Context) => {
-    const id = c.req.param('id') ?? ''
-    if (!isUuid(id)) return c.text('Bad Request', 400)
-    const options = parseImgproxyOptions(c.req.param('options') ?? '')
-    if (!options) return c.text('Bad Request', 400)
-    if (!isStorageConfigured() || !isImgproxyConfigured()) {
-      return c.text('Not Found', 404)
-    }
+    const request = parseProxyRequest(c)
+    if (!request) return c.text('Bad Request', 400)
 
     const lookup = await sessionLookup<RenderInfo>(
       proxyAuth,
@@ -43,20 +60,13 @@ export function registerAssetProxyRoute(
       {
         text: `select storage_key, content_type, watermark, watermark_position
                from app_private.get_asset_render_info($1)`,
-        values: [id],
+        values: [request.id],
       },
     )
-    if (typeof lookup === 'string') {
-      const [text, status] = LOOKUP_FAILURE[lookup]
-      return c.text(text, status)
-    }
+    if (typeof lookup === 'string') return lookupFailureResponse(c, lookup)
 
-    const mode = c.req.query('clean') === '1' ? 'clean' : 'delivery'
-    const sign = renditionSigner(lookup, mode, options)
-    const target = sign(options)
-    if (!target) return c.text('Not Found', 404)
-
-    return relayImgproxy(target, {
+    const sign = renditionSigner(lookup, request.mode, request.options)
+    return relayImgproxy(sign(request.options), {
       ifNoneMatch: c.req.header('if-none-match'),
       // The mark can move under an unchanged URL, so watermarked renditions revalidate by ETag.
       cacheControl: sign.watermark

@@ -4,6 +4,7 @@ import type { Anchor } from '#cms/assets/anchor.js'
 import type { AssetRecord, AssetRecords } from '#cms/assets/asset-records.js'
 
 import { assetVariantKey } from '#cms/assets'
+import { NO_ASSET_RECORDS } from '#cms/assets/asset-records-context.js'
 
 import type { AssetDeliveryRaw, AssetFieldValue } from './types.js'
 
@@ -30,11 +31,9 @@ const record: AssetRecord = {
 function recordsStub(held: string[], loading = false) {
   const absent = loading ? undefined : null
   const records: AssetRecords = {
+    ...NO_ASSET_RECORDS,
     read: (id) => (held.includes(id) ? record : absent),
     load: vi.fn(async () => {}),
-    subscribe: () => () => {},
-    gone: () => false,
-    watch: () => () => {},
   }
   return records
 }

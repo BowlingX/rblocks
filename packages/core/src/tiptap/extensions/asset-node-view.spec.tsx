@@ -9,7 +9,10 @@ import { describe, expect, it } from 'vitest'
 import type { AssetRecord, AssetRecords } from '#cms/assets/asset-records.js'
 import type { RichTextAssetsMeta } from '#schema'
 
-import { AssetRecordsContext } from '#cms/assets/asset-records-context.js'
+import {
+  AssetRecordsContext,
+  NO_ASSET_RECORDS,
+} from '#cms/assets/asset-records-context.js'
 import {
   appendAssetNode,
   createRichTextFragment,
@@ -112,10 +115,8 @@ function lateRecords(initial?: AssetRecord) {
   let record = initial
   const listeners = new Set<() => void>()
   const records: AssetRecords = {
+    ...NO_ASSET_RECORDS,
     read: () => record,
-    load: () => Promise.resolve(),
-    gone: () => false,
-    watch: () => () => {},
     subscribe: (_id, onChange) => {
       listeners.add(onChange)
       return () => listeners.delete(onChange)

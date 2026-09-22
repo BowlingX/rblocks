@@ -1,4 +1,4 @@
-import { ANCHORS } from '@rblocks/core/cms/assets'
+import { anchorSchema } from '@rblocks/core/cms/assets'
 import { z } from 'zod'
 
 import type {
@@ -54,7 +54,7 @@ export const AssetResultSchema = TreeResultSchema.extend({
     .describe(
       'Whether delivered renditions of this image carry the watermark unless a placement sets its own `watermark`.',
     ),
-  watermarkPosition: z.enum(ANCHORS).nullish(),
+  watermarkPosition: anchorSchema.nullish(),
   tags: z.array(z.string().nullable()).optional(),
   customMetadata: z.unknown().optional(),
   width: z.number().nullish(),

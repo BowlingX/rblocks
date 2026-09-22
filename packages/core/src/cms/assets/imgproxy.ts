@@ -4,7 +4,7 @@ import { FRACTION_PRECISION, roundFraction } from '#utils/fraction.js'
 
 import type { WatermarkPlacement } from './watermark.js'
 
-import { ANCHORS, toAnchor } from './anchor.js'
+import { anchorSchema, toAnchor } from './anchor.js'
 
 const MAX_DIMENSION = 5000
 
@@ -22,8 +22,6 @@ const CROP_EXTENT = z.coerce
   .min(0)
   .max(1 - 1 / FRACTION_PRECISION)
   .transform(roundFraction)
-
-const ANCHOR = z.enum(ANCHORS)
 
 // The keys double as the allowlist for client-supplied option strings, which
 // the backend signs - capability options (raw, wm, wmu, wmt, cb, ...) must never pass.
@@ -50,8 +48,8 @@ const MODIFIERS = {
   // Never reaches imgproxy: the signer reads the placement and strips the segment.
   wmp: z.union([
     z.tuple([z.literal('off')]),
-    z.tuple([z.literal('on'), ANCHOR.optional()]),
-    z.tuple([ANCHOR]),
+    z.tuple([z.literal('on'), anchorSchema.optional()]),
+    z.tuple([anchorSchema]),
   ]),
 }
 

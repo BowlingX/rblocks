@@ -12,8 +12,7 @@ import type { AssetMetadataFormValues } from './asset-metadata-schema.js'
 
 import { assetTagsControls } from './asset-tags-control.js'
 
-/** Every control an asset metadata schema may name: the workspace's own plus the built-in ones. */
-export function useAssetFormControls() {
+function useAssetFormControls() {
   const customControls = useOptionalWorkspaceConfig()?.customControls
   return useMemo(
     () => ({
@@ -25,8 +24,6 @@ export function useAssetFormControls() {
     [customControls],
   )
 }
-
-const NO_SUBMIT = <></>
 
 interface AssetMetadataFormShellProps<T> extends Pick<
   ComponentProps<typeof JsonForm<T>>,
@@ -56,9 +53,7 @@ export function AssetMetadataFormShell<T = AssetMetadataFormValues>({
         uiSchema={schemaProps.uiSchema}
         validator={schemaProps.validator}
         readonly={readOnly}
-      >
-        {NO_SUBMIT}
-      </JsonForm>
+      />
     </CustomControlProvider>
   )
 }

@@ -157,7 +157,7 @@ create trigger _900_graphql_delete
   for each row execute function app_private.tg__graphql_subscription('delete', 'asset:all');
 
 create trigger _900_graphql_published_update
-  after update on app_public.asset
+  after update of state, alt_text, caption, watermark, watermark_position, custom_metadata, width, height, thumbhash, deleted_at on app_public.asset
   for each row execute function app_private.tg__asset_published_notify();
 
 create trigger _901_graphql_id_insert

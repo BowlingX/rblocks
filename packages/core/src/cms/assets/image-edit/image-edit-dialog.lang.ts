@@ -14,9 +14,6 @@ export const messages = defineMessages({
   captionLabel: { defaultMessage: 'Caption' },
   captionPlaceholder: { defaultMessage: 'Caption of the asset' },
   overridesLabel: { defaultMessage: 'Metadata' },
-  overridesInvalid: {
-    defaultMessage: 'The overridable asset details are misconfigured',
-  },
   priorityLabel: { defaultMessage: 'Load with high priority' },
   priorityHelp: {
     defaultMessage:

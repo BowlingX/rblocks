@@ -20,19 +20,28 @@ export function isImgproxyConfigured() {
   )
 }
 
+let signing: { key: Buffer; salt: Buffer; baseUrl: string } | undefined
+
+function signingMaterial() {
+  signing ??= {
+    key: Buffer.from(config.IMGPROXY_KEY!, 'hex'),
+    salt: Buffer.from(config.IMGPROXY_SALT!, 'hex'),
+    baseUrl: config.IMGPROXY_URL!.replace(/\/+$/u, ''),
+  }
+  return signing
+}
+
 function buildImgproxyUrl(storageKey: string, segments: string[]) {
+  const { key, salt, baseUrl } = signingMaterial()
   const source = Buffer.from(`s3://${config.S3_BUCKET}/${storageKey}`).toString(
     'base64url',
   )
   const path = `/${[...segments, source].join('/')}`
-  const signature = createHmac(
-    'sha256',
-    Buffer.from(config.IMGPROXY_KEY!, 'hex'),
-  )
-    .update(Buffer.from(config.IMGPROXY_SALT!, 'hex'))
+  const signature = createHmac('sha256', key)
+    .update(salt)
     .update(path)
     .digest('base64url')
-  return `${config.IMGPROXY_URL!.replace(/\/+$/u, '')}/${signature}${path}`
+  return `${baseUrl}/${signature}${path}`
 }
 
 const WATERMARK_GRAVITY: Record<Anchor, string> = {
@@ -76,15 +85,13 @@ export function renditionSigner(
     mode === 'clean'
       ? null
       : appliedWatermark(source, placement && readWatermarkPlacement(placement))
+  const mark = watermark ? watermarkSegments(watermark) : []
   const sign = (options: ImgproxyOptions = new Map()) => {
     const signed = new Map(options)
     signed.delete('wmp')
-    if (!watermark) {
-      return buildImgproxyUrl(source.storage_key, optionSegments(signed, false))
-    }
     return buildImgproxyUrl(source.storage_key, [
-      ...optionSegments(signed, true),
-      ...watermarkSegments(watermark),
+      ...optionSegments(signed, Boolean(watermark)),
+      ...mark,
     ])
   }
   return Object.assign(sign, { watermark })

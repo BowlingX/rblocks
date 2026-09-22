@@ -1,4 +1,4 @@
-import { ANCHORS } from '@rblocks/core/cms/assets'
+import { anchorSchema } from '@rblocks/core/cms/assets'
 import {
   ASSET_ALT_MAX_LENGTH,
   ASSET_CAPTION_MAX_LENGTH,
@@ -52,7 +52,7 @@ const authoredAssetAttrs = z.object({
   priority: z.boolean().nullish(),
   image: assetImageOptionsSchema.nullish(),
   watermark: z.boolean().nullish(),
-  watermarkPosition: z.enum(ANCHORS).nullish(),
+  watermarkPosition: anchorSchema.nullish(),
   metadata: assetMetadataOverrideSchema.nullish(),
 })
 

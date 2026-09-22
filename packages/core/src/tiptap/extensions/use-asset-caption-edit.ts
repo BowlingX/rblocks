@@ -13,21 +13,19 @@ import {
 
 import type { Editor } from '@tiptap/core'
 
-import { NodeSelection } from '@tiptap/pm/state'
 import { type NodeViewProps, useEditorState } from '@tiptap/react'
 
 import { ASSET_CAPTION_MAX_LENGTH } from '#fields/asset/control-names.js'
 
-import { ASSET_NODE_NAME } from './asset-attrs.js'
+import { selectedAssetNode } from './selected-asset-node.js'
 
 const CAPTION_SELECTOR = 'figcaption[contenteditable]'
 
 /** Moves the caret into the caption of the selected asset node, if it has an editable one. */
 export function focusSelectedCaption(editor: Editor) {
-  const { selection } = editor.state
-  if (!(selection instanceof NodeSelection)) return false
-  if (selection.node.type.name !== ASSET_NODE_NAME) return false
-  const dom = editor.view.nodeDOM(selection.from)
+  const selected = selectedAssetNode(editor)
+  if (!selected) return false
+  const dom = editor.view.nodeDOM(selected.pos)
   const caption =
     dom instanceof HTMLElement
       ? dom.querySelector<HTMLElement>(CAPTION_SELECTOR)

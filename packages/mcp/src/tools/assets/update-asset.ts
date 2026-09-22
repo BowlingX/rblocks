@@ -1,4 +1,4 @@
-import { ANCHORS } from '@rblocks/core/cms/assets'
+import { anchorSchema } from '@rblocks/core/cms/assets'
 import { pick } from 'es-toolkit'
 import { z } from 'zod'
 
@@ -56,8 +56,7 @@ const InputSchema = z.object({
     .describe(
       'Whether delivered renditions of this image carry the watermark unless a placement sets its own `watermark`; the public download always follows it.',
     ),
-  watermarkPosition: z
-    .enum(ANCHORS)
+  watermarkPosition: anchorSchema
     .nullable()
     .optional()
     .describe(
@@ -93,7 +92,7 @@ const OutputSchema = z.object({
   altText: z.string().nullish(),
   caption: z.string().nullish(),
   watermark: z.boolean(),
-  watermarkPosition: z.enum(ANCHORS).nullish(),
+  watermarkPosition: anchorSchema.nullish(),
   tags: z.array(z.string().nullable()),
   customMetadata: z.unknown(),
 })

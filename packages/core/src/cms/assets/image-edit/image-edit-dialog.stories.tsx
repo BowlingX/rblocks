@@ -4,11 +4,8 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
 
 import preview from '#.storybook/preview'
-import {
-  WorkspaceConfigProvider,
-  type WorkspaceConfigValue,
-} from '#app/workspace-config.jsx'
 import { anchor } from '#fields/asset/anchor.js'
+import { pickOverridable } from '#fields/asset/overrides.js'
 import { field } from '#schema'
 import {
   createPointerEvent,
@@ -244,37 +241,29 @@ export const ReadOnly = meta.story({
   },
 })
 
-const workspaceConfig: WorkspaceConfigValue = {
-  schemaRegistry: {},
-  componentRegistry: {},
-  assetMetadataSchema: field.object({
-    copyright: field.string({ label: 'Copyright' }).optional(),
-    badge: field
-      .discriminatedUnion('show', [
-        field.object({
-          show: z.literal(true),
-          position: anchor({ label: 'Badge position' }),
-        }),
-        z.object({ show: z.literal(false) }),
-      ])
-      .optional(),
-  }),
-}
+const assetMetadataSchema = field.object({
+  copyright: field.string({ label: 'Copyright' }).optional(),
+  badge: field
+    .discriminatedUnion('show', [
+      field.object({
+        show: z.literal(true),
+        position: anchor({ label: 'Badge position' }),
+      }),
+      z.object({ show: z.literal(false) }),
+    ])
+    .optional(),
+})
 
 /** The caption and the field's `overridable` dot paths, each showing the asset's value until set here. */
 export const PlacementOverrides = meta.story({
   args: {
     caption: true,
-    overrides: { keys: ['copyright', 'badge.position'] },
+    overrides: pickOverridable(assetMetadataSchema, [
+      'copyright',
+      'badge.position',
+    ]),
     value: { ...EMPTY_IMAGE_EDIT, metadata: { 'badge.position': 'sw' } },
   },
-  decorators: [
-    (Story) => (
-      <WorkspaceConfigProvider value={workspaceConfig}>
-        <Story />
-      </WorkspaceConfigProvider>
-    ),
-  ],
   async play({ args, canvasElement }) {
     const body = await awaitImageEditDialog(canvasElement)
     const copyright = body.getByRole('textbox', { name: 'Copyright' })

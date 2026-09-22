@@ -1,3 +1,4 @@
+import { isPlainObject } from 'es-toolkit'
 import { z } from 'zod'
 
 import type { AssetOverridesMeta } from '#schema'
@@ -21,6 +22,16 @@ export const assetMetadataOverrideSchema = z.record(
   z.string(),
   z.union([z.string(), z.number()]),
 )
+
+/** A value `assetMetadataOverrideSchema` stores: a string or a finite number. */
+export function isOverrideValue(
+  value: unknown,
+): value is AssetMetadataOverride[string] {
+  return (
+    typeof value === 'string' ||
+    (typeof value === 'number' && Number.isFinite(value))
+  )
+}
 
 type Unwrapped<T> = T extends
   | z.ZodOptional<infer Inner>
@@ -125,10 +136,6 @@ export function pickOverridable(
   } satisfies AssetOverridesMeta
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function withValueAt(
   record: Record<string, unknown>,
   [head = '', ...rest]: string[],
@@ -138,7 +145,7 @@ function withValueAt(
   const child = Object.hasOwn(record, head) ? record[head] : undefined
   return {
     ...record,
-    [head]: withValueAt(isRecord(child) ? child : {}, rest, value),
+    [head]: withValueAt(isPlainObject(child) ? child : {}, rest, value),
   }
 }
 

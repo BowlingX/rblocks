@@ -4,15 +4,15 @@ import { type ComponentProps, type ReactNode, useMemo } from 'react'
 
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
 import { cx } from 'cva'
-import { ImageOff } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import {
   useAssetGone,
   useAssetRecord,
 } from '#cms/assets/asset-records-context.js'
+import { GoneAsset } from '#cms/assets/gone-asset.jsx'
 import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
-import { assetResolverInput, editorAssetRow } from '#fields/asset/resolver.js'
+import { deliveryConfigOf, editorAssetRow } from '#fields/asset/resolver.js'
 import { projectAsset } from '#fields/asset/select.js'
 import { AssetFigure, AssetMedia } from '#tiptap/renderers/AssetFigure.jsx'
 
@@ -33,8 +33,7 @@ function useAssetDelivery(
   const record = useAssetRecord(attrs.id)
   const marker = markerFromAssetNodeAttrs(attrs)
   if (!marker || gone) return null
-  const { config } = assetResolverInput(marker, assets)
-  const row = editorAssetRow(marker, config, base, record)
+  const row = editorAssetRow(marker, deliveryConfigOf(assets), base, record)
   return projectAsset(row, marker, assets ?? {})
 }
 
@@ -100,16 +99,6 @@ function FigureNodeView({
   )
 }
 
-function GoneAsset() {
-  const intl = useIntl()
-  return (
-    <span className={styles['gone']} data-drag-handle>
-      <ImageOff aria-hidden />
-      {intl.formatMessage(messages.assetGone)}
-    </span>
-  )
-}
-
 export function AssetNodeView(props: NodeViewProps) {
   const { node, selected, extension } = props
   const { assets, nodeClasses, HTMLAttributes } =
@@ -122,7 +111,7 @@ export function AssetNodeView(props: NodeViewProps) {
   if (gone) {
     return (
       <NodeViewWrapper className={wrapperClass}>
-        <GoneAsset />
+        <GoneAsset className={styles['gone']} data-drag-handle />
       </NodeViewWrapper>
     )
   }

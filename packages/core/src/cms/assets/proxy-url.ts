@@ -6,18 +6,40 @@ import { format, imgproxyTransform, resize, width } from './imgproxy.js'
 /** Base path of the auth-gated proxy route. Overridable per workspace. */
 export const DEFAULT_ASSET_PROXY_BASE = '/api/assets'
 
+/** Query flag that asks the proxy route for the unmarked source. */
+export const PROXY_CLEAN_PARAM = 'clean'
+
+/** Query flag that asks the download route for the session-gated original. */
+export const DOWNLOAD_ORIGINAL_PARAM = 'original'
+
+function withQuery(url: string, query: Record<string, string | undefined>) {
+  const search = Object.entries(query)
+    .filter((entry): entry is [string, string] => Boolean(entry[1]))
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&')
+  if (!search) return url
+  return `${url}${url.includes('?') ? '&' : '?'}${search}`
+}
+
+function routeBase(basePath: string) {
+  return basePath.replace(/\/+$/u, '')
+}
+
 /**
  * URL for the auth-gated proxy route (`<base>/<id>/proxy/<raw imgproxy
- * options>`), for editor/picker use — static render uses signed imgproxy URLs
+ * options>`), for editor/picker use; static render uses signed imgproxy URLs
  * from the resolver.
  */
 export function assetProxyUrl(
   id: string,
   options?: string,
   basePath: string = DEFAULT_ASSET_PROXY_BASE,
+  { clean = false } = {},
 ) {
-  const base = basePath.replace(/\/+$/u, '')
-  return `${base}/${encodeURIComponent(id)}/proxy${options ? `/${options}` : ''}`
+  const path = `${routeBase(basePath)}/${encodeURIComponent(id)}/proxy`
+  return withQuery(`${path}${options ? `/${options}` : ''}`, {
+    [PROXY_CLEAN_PARAM]: clean ? '1' : undefined,
+  })
 }
 
 /**
@@ -32,19 +54,21 @@ export function assetThumbOptions(size: number, dpr = 1) {
   return transform.build()
 }
 
-function versioned(url: string, version: string | undefined) {
-  return version ? `${url}?v=${encodeURIComponent(version)}` : url
-}
-
 export function assetDownloadUrl(
   id: string,
   basePath: string = DEFAULT_ASSET_PROXY_BASE,
   version?: string,
+  { original = false } = {},
 ) {
-  return versioned(
-    `${basePath.replace(/\/+$/u, '')}/${encodeURIComponent(id)}/download`,
-    version,
+  return withQuery(
+    `${routeBase(basePath)}/${encodeURIComponent(id)}/download`,
+    { v: version, [DOWNLOAD_ORIGINAL_PARAM]: original ? '1' : undefined },
   )
+}
+
+/** The session-gated original behind a delivered `downloadUrl`. */
+export function originalDownloadUrl(downloadUrl: string) {
+  return withQuery(downloadUrl, { [DOWNLOAD_ORIGINAL_PARAM]: '1' })
 }
 
 export interface ImageProxyResult {
@@ -98,13 +122,13 @@ export function imageProxySources(
   const widths = clampWidths(resolveDeliveryWidths(image), maxWidth)
   const sources = widths.map((w) => ({
     width: w,
-    url: versioned(
+    url: withQuery(
       assetProxyUrl(
         id,
         [image.transform, edit, width(w)].filter(Boolean).join('/'),
         basePath,
       ),
-      version,
+      { v: version },
     ),
   }))
   return { src: sources.at(-1)?.url ?? null, sources }

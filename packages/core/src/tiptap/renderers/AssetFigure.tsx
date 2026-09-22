@@ -70,28 +70,29 @@ export function AssetMedia({
 interface AssetFigureProps {
   /** The element or component rendered as the `<figure>`; the editor passes its node view wrapper. */
   wrapper?: ElementType
+  /** The tag a component `wrapper` renders. */
+  as?: 'figure'
   classes: RichTextNodeClasses | null | undefined
   caption: string | null
   /** Overrides of the `<figcaption>`; the editor makes it editable in place. */
   captionProps?: ComponentProps<'figcaption'> & { 'data-placeholder'?: string }
   className?: string
   children: ReactNode
-  [wrapperProp: string]: unknown
 }
 
 /** The `figure: true` markup, the same in the editor and in static output. */
 export function AssetFigure({
   wrapper: Wrapper = 'figure',
+  as,
   classes,
   caption,
   captionProps,
   className,
   children,
-  ...wrapperProps
 }: AssetFigureProps) {
   return (
     <Wrapper
-      {...wrapperProps}
+      as={as}
       className={cx(styles['figure'], className, classes?.assetFigure)}
     >
       {children}

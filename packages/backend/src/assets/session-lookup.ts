@@ -1,3 +1,5 @@
+import type { Context } from 'hono'
+
 import { type AuthzErrorKind, classifyAuthzPgError } from '@rblocks/core/errors'
 
 import type { AuthApi } from '#lib/auth.js'
@@ -9,7 +11,7 @@ export interface SessionAuth {
   api: Pick<AuthApi, 'getSession'>
 }
 
-export type SessionLookup<Row> = Row | 'not_found' | AuthzErrorKind
+type LookupFailure = 'not_found' | AuthzErrorKind
 
 /** First row of a query run as the request's session; authorization failures come back as their kind. */
 export async function sessionLookup<Row>(
@@ -17,7 +19,7 @@ export async function sessionLookup<Row>(
   withAppPgClient: WithAppPgClient,
   headers: Headers,
   query: { text: string; values: unknown[] },
-): Promise<SessionLookup<Row>> {
+): Promise<Row | LookupFailure> {
   const pgSettings = await sessionPgSettings(headers, auth)
   if (!pgSettings) return 'unauthenticated'
 
@@ -34,8 +36,13 @@ export async function sessionLookup<Row>(
   }
 }
 
-export const LOOKUP_FAILURE = {
+const LOOKUP_FAILURE = {
   unauthenticated: ['Unauthorized', 401],
   forbidden: ['Forbidden', 403],
   not_found: ['Not Found', 404],
 } as const
+
+export function lookupFailureResponse(c: Context, kind: LookupFailure) {
+  const [text, status] = LOOKUP_FAILURE[kind]
+  return c.text(text, status)
+}

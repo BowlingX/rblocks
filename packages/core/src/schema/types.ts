@@ -231,7 +231,10 @@ export type RichTextToolbarConfig<S extends SingleBlockConfig | undefined> =
 export interface AssetOverridesMeta {
   keys: readonly string[]
   /** The zod object validating a stored `metadata` override: the picked keys, all optional, nothing else. Typed structurally because registry meta cannot hold zod types. */
-  schema: { safeParse: (value: unknown) => { success: boolean } }
+  schema: {
+    safeParse: (value: unknown) => { success: boolean }
+    shape: Record<string, object>
+  }
 }
 
 export interface RichTextAssetsMeta {

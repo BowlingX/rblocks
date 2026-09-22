@@ -7,20 +7,20 @@ export interface OverridableConstraint {
   keys: readonly string[]
   /** JSON Schema of `metadata`: every key optional, nothing else allowed. */
   schema: unknown
+  /** Checks a `metadata` override against the field's zod schema; a function, so it never reaches the wire. */
+  validate?: (metadata: unknown) => boolean
 }
 
-const stamped = new WeakMap<object, AssetOverridesMeta>()
-
-/** The wire form of a field's overrides; the zod schema stays reachable through the constraint for validation. */
+/** The wire form of a field's overrides beside the validation the wire cannot carry. */
 export function overridableConstraint(
   overrides: AssetOverridesMeta | undefined,
 ) {
   if (!overrides) return {}
-  const overridable = {
+  const overridable: OverridableConstraint = {
     keys: overrides.keys,
-    schema: z.toJSONSchema(overrides.schema as z.ZodType, { io: 'input' }),
+    schema: z.toJSONSchema(overrides.schema as z.ZodObject, { io: 'input' }),
+    validate: (metadata) => overrides.schema.safeParse(metadata).success,
   }
-  stamped.set(overridable, overrides)
   return { overridable }
 }
 
@@ -29,10 +29,9 @@ export function metadataProblem(
   overridable: OverridableConstraint | undefined,
 ) {
   if (metadata == null) return null
-  const overrides = overridable && stamped.get(overridable)
-  if (!overrides) {
+  if (!overridable?.validate) {
     return 'this field declares no `overridable` keys, so an asset cannot carry `metadata`'
   }
-  if (overrides.schema.safeParse(metadata).success) return null
-  return `\`metadata\` may only override ${overrides.keys.map((key) => `\`${key}\``).join(', ')}, each with a value its schema accepts`
+  if (overridable.validate(metadata)) return null
+  return `\`metadata\` may only override ${overridable.keys.map((key) => `\`${key}\``).join(', ')}, each with a value its schema accepts`
 }

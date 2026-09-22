@@ -3,12 +3,17 @@ import {
   mergeAttributes,
   type JSONContent,
 } from '@tiptap/core'
+import { omitBy } from 'es-toolkit'
 
 import type { AssetFieldValue } from '#fields/asset/types.js'
 import type { RichTextAssetsMeta, RichTextNodeClasses } from '#schema'
 
 import { toAnchor } from '#cms/assets/anchor.js'
-import { assetMarker, markerVariantKey } from '#fields/asset/helpers.js'
+import {
+  assetMarker,
+  markerVariantKey,
+  withAuthoredAssetKeys,
+} from '#fields/asset/helpers.js'
 
 import {
   ASSET_NODE_NAME,
@@ -119,20 +124,14 @@ function markerFromLinkMark(mark: JSONMark): AssetFieldValue | null {
   return readLinkMarkAttrs(mark.attrs).asset
 }
 
-/** The node as the placement marker the shared projection reads. */
+/** The node as the placement marker the shared projection reads; an empty alt is no alt. */
 export function markerFromAssetNodeAttrs(attrs: AssetNodeAttrs) {
   if (!attrs.id) return null
-  const marker = assetMarker(attrs.id, attrs.kind)
-  if (attrs.alt) marker.alt = attrs.alt
-  if (attrs.caption !== null) marker.caption = attrs.caption
-  if (attrs.priority) marker.priority = true
-  if (attrs.image) marker.image = attrs.image
-  if (attrs.watermark !== null) marker.watermark = attrs.watermark
-  if (attrs.watermarkPosition) {
-    marker.watermarkPosition = attrs.watermarkPosition
-  }
-  if (attrs.metadata) marker.metadata = attrs.metadata
-  return marker
+  const authored = omitBy(
+    attrs,
+    (value, key) => value === null || (key === 'alt' && value === ''),
+  )
+  return withAuthoredAssetKeys(assetMarker(attrs.id, attrs.kind), authored)
 }
 
 /** The delivery row key, built from the same marker the request was. */

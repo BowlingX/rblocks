@@ -12,7 +12,7 @@ import type {
   ZodExternalField,
 } from '#schema'
 
-import { ANCHORS } from '#cms/assets/anchor.js'
+import { anchorSchema } from '#cms/assets/anchor.js'
 import { serializeImageDeliveryConfig } from '#cms/assets/delivery-config.js'
 import { assetImageOptionsSchema } from '#cms/assets/image-options-schema.js'
 import { registerCmsMeta } from '#schema'
@@ -115,7 +115,7 @@ const assetValueSchema = z
     priority: z.boolean().optional(),
     image: assetImageOptionsSchema.nullish(),
     watermark: z.boolean().nullish(),
-    watermarkPosition: z.enum(ANCHORS).nullish(),
+    watermarkPosition: anchorSchema.nullish(),
     metadata: assetMetadataOverrideSchema.nullish(),
   })
   .refine(
@@ -254,12 +254,7 @@ function assetField(
     select: makeAssetSelect(map as AssetMap<unknown> | undefined, overrides),
     overrides,
   }
-  const controlOptions = {
-    accept,
-    imageEdit,
-    caption,
-    overrides: overrides && { keys: overrides.keys },
-  }
+  const controlOptions = { accept, imageEdit, caption, overrides }
 
   if (multiple) {
     const cap = Math.min(

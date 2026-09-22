@@ -29,7 +29,10 @@ import {
   FetchSubtreeQuery,
 } from '@rblocks/core/cms/document-tree'
 import { FetchDocumentVariantsQuery } from '@rblocks/core/cms/document-variants'
-import { AssetRecordsContext } from '@rblocks/core/internal/cms/assets/asset-records-context.js'
+import {
+  AssetRecordsContext,
+  NO_ASSET_RECORDS,
+} from '@rblocks/core/internal/cms/assets/asset-records-context.js'
 import { FetchPreviewSnapshotQuery } from '@rblocks/core/internal/cms/preview/operations.js'
 import { AssetWatermarkConfigQuery } from '@rblocks/core/internal/fields/asset/operations.js'
 import {
@@ -412,8 +415,6 @@ function useAssetWorker() {
   return ready
 }
 
-function noop() {}
-
 function demoRecord(media: { width: number; height: number }, image: boolean) {
   return {
     mimeType: image ? 'image/jpeg' : 'video/mp4',
@@ -435,11 +436,8 @@ const demoRecordsById = new Map([
 ])
 
 const demoRecords: AssetRecords = {
+  ...NO_ASSET_RECORDS,
   read: (id) => demoRecordsById.get(id) ?? null,
-  load: () => Promise.resolve(),
-  subscribe: () => noop,
-  gone: () => false,
-  watch: () => noop,
 }
 
 export function MockCmsProvider({

@@ -2,9 +2,11 @@ import { isEqual } from 'es-toolkit'
 
 import type { Anchor, AssetImageOptions, AssetKind } from '#cms/assets'
 import type { ImageEditFeatures, ImageEditValue } from '#cms/assets/image-edit'
+import type { StoredEdit } from '#cms/assets/image-edit/image-edit-value.js'
 import type { RichTextAssetsMeta } from '#schema'
 
-import { toEditorValue, toStoredOptions } from '#cms/assets'
+import { toEditorValue } from '#cms/assets'
+import { toStoredEdit } from '#cms/assets/image-edit/image-edit-value.js'
 
 import type { AssetFieldValue, AssetMetadataOverride } from '../asset/types.js'
 
@@ -54,20 +56,6 @@ export function toImageEditValue(placement: ImagePlacement): ImageEditValue {
   }
 }
 
-const STORED_EDIT = {
-  image: (edit: ImageEditValue) => toStoredOptions(edit.transform) ?? null,
-  alt: (edit: ImageEditValue) => edit.alt,
-  caption: (edit: ImageEditValue) => edit.caption,
-  priority: (edit: ImageEditValue) => edit.priority,
-  watermark: (edit: ImageEditValue) => edit.watermark,
-  watermarkPosition: (edit: ImageEditValue) => edit.watermarkPosition,
-  metadata: (edit: ImageEditValue) => edit.metadata,
-}
-
-type StoredEdit = {
-  [K in keyof typeof STORED_EDIT]: ReturnType<(typeof STORED_EDIT)[K]>
-}
-
 /** Carries the keys the dialog changed or reset onto the placement's current override, so a concurrent edit of another key survives. */
 function mergeMetadata(
   live: AssetMetadataOverride | null | undefined,
@@ -95,10 +83,11 @@ export function diffImageEdit(
   liveMetadata?: AssetMetadataOverride | null,
 ) {
   const diff: Partial<StoredEdit> = {}
-  for (const key of Object.keys(STORED_EDIT) as (keyof StoredEdit)[]) {
-    const value = STORED_EDIT[key](next)
-    if (!isEqual(value, STORED_EDIT[key](previous))) {
-      Object.assign(diff, { [key]: value })
+  const stored = toStoredEdit(next)
+  const before = toStoredEdit(previous)
+  for (const key of Object.keys(stored) as (keyof StoredEdit)[]) {
+    if (!isEqual(stored[key], before[key])) {
+      Object.assign(diff, { [key]: stored[key] })
     }
   }
   if ('metadata' in diff) {

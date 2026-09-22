@@ -273,8 +273,6 @@ const notificationsForm = componentSchemaToFormSchemaProps(
   }),
 )
 
-const NO_SUBMIT = <></>
-
 /** Settings form in one tab of a large window, its actions pinned to the bottom edge. */
 export const FormInTabs = meta.story({
   parameters: iframe(720),
@@ -310,9 +308,7 @@ export const FormInTabs = meta.story({
                   validator={notificationsForm.validator}
                   formData={{ replyTo: 'team@example.com', digest: true }}
                   onSubmit={close}
-                >
-                  {NO_SUBMIT}
-                </JsonForm>
+                />
               </FormPane.Body>
               <FormActions panel form={formId} label="Save" onCancel={close} />
             </FormPane.Root>

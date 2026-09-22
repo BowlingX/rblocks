@@ -1,13 +1,12 @@
 import { findInvalidTrustedProxies } from '@better-auth/core/utils/ip'
 import { parseEnv } from '@henriquecarv/znv'
-import { ANCHORS } from '@rblocks/core/cms/assets'
+import { anchorSchema } from '@rblocks/core/cms/assets'
 import { z } from 'zod'
 
 /** http(s) with any host: `z.httpUrl()` demands a public domain, which rules out localhost. */
 const httpUrl = z.url({ protocol: /^https?$/u })
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/u })
 const redisUrl = z.url({ protocol: /^rediss?$/u })
-const ANCHOR = z.enum(ANCHORS)
 
 export const config = parseEnv(process.env, {
   TRUSTED_ORIGINS: z.array(z.string()),
@@ -77,9 +76,11 @@ export const config = parseEnv(process.env, {
   /** Distance of the watermark from the image edge as a fraction of the delivered image. */
   ASSET_WATERMARK_OFFSET: z.coerce.number().min(0).lt(1).default(0.02),
   /** Where the watermark sits unless an asset or a placement picks an allowed position. */
-  ASSET_WATERMARK_POSITION: ANCHOR.default('ne'),
+  ASSET_WATERMARK_POSITION: anchorSchema.default('ne'),
   /** Positions an asset or a placement may move the watermark to. */
-  ASSET_WATERMARK_POSITIONS: z.array(ANCHOR).default(['nw', 'ne', 'se', 'sw']),
+  ASSET_WATERMARK_POSITIONS: z
+    .array(anchorSchema)
+    .default(['nw', 'ne', 'se', 'sw']),
   /** Cache buster of the mark image, bump it when the file on imgproxy is swapped. */
   ASSET_WATERMARK_VERSION: z
     .string()

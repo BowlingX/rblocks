@@ -6,7 +6,8 @@ import type { AssetRecords } from './asset-records.js'
 
 function noop() {}
 
-const NO_ASSET_RECORDS: AssetRecords = {
+/** Records that hold nothing, load nothing and never change; the default and the base of test stubs. */
+export const NO_ASSET_RECORDS: AssetRecords = {
   read: () => null,
   gone: () => false,
   load: () => Promise.resolve(),
@@ -16,9 +17,12 @@ const NO_ASSET_RECORDS: AssetRecords = {
 
 export const AssetRecordsContext = createContext<AssetRecords>(NO_ASSET_RECORDS)
 
-export function useAssetRecord(id: string | null) {
+function useAssetRecordsValue<T>(
+  id: string | null,
+  select: (records: AssetRecords, id: string | null) => T,
+) {
   const records = use(AssetRecordsContext)
-  const read = () => (id ? records.read(id) : undefined)
+  const read = () => select(records, id)
   return useSyncExternalStore(
     useCallback(
       (onChange: () => void) => (id ? records.subscribe(id, onChange) : noop),
@@ -29,16 +33,17 @@ export function useAssetRecord(id: string | null) {
   )
 }
 
+const readRecord = (records: AssetRecords, id: string | null) =>
+  id ? records.read(id) : undefined
+
+const readGone = (records: AssetRecords, id: string | null) =>
+  id ? records.gone(id) : false
+
+export function useAssetRecord(id: string | null) {
+  return useAssetRecordsValue(id, readRecord)
+}
+
 /** True once the server confirmed the asset is gone, e.g. deleted from the library. */
 export function useAssetGone(id: string | null) {
-  const records = use(AssetRecordsContext)
-  const read = () => (id ? records.gone(id) : false)
-  return useSyncExternalStore(
-    useCallback(
-      (onChange: () => void) => (id ? records.subscribe(id, onChange) : noop),
-      [records, id],
-    ),
-    read,
-    read,
-  )
+  return useAssetRecordsValue(id, readGone)
 }

@@ -3,16 +3,15 @@
 import { useCallback, useMemo } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
+import type { z } from 'zod'
 
-import { pick } from 'es-toolkit'
+import { get } from 'es-toolkit/compat'
 import { useIntl } from 'react-intl'
 
-import { useOptionalWorkspaceConfig } from '#app/workspace-config.jsx'
-import { metadataValueAt } from '#cms/assets/metadata-path.js'
+import type { AssetOverridesMeta } from '#schema'
+
 import { useAssetWatermarkConfig } from '#cms/assets/use-asset-watermark-config.js'
 import { assetWatermarkSetting } from '#cms/assets/watermark.js'
-import { pickOverridable } from '#fields/asset/overrides.js'
-import { Alert } from '#ui/alert'
 import { Dialog } from '#ui/dialog'
 import { FormPane } from '#ui/form/form-pane'
 
@@ -31,35 +30,22 @@ import styles from './styles.module.css'
 
 const NO_KEYS: readonly string[] = []
 
-function usePickedShape(keys: readonly string[] | undefined) {
-  const schema = useOptionalWorkspaceConfig()?.assetMetadataSchema
-  return useMemo(() => {
-    if (!keys) return { shape: null, error: null }
-    try {
-      if (!schema) throw new Error('No `assetMetadataSchema` is configured.')
-      return { shape: pickOverridable(schema, keys).schema.shape, error: null }
-    } catch (error) {
-      return { shape: null, error: String(error) }
-    }
-  }, [schema, keys])
-}
-
 function useImageEditOverrides(
   customMetadata: Record<string, unknown> | null | undefined,
-  overrideKeys: readonly string[] | undefined,
+  meta: AssetOverridesMeta | null | undefined,
   initialMetadata: ImageEditValue['metadata'],
 ) {
-  const { shape, error } = usePickedShape(overrideKeys)
-  const visibleKeys = shape && overrideKeys ? overrideKeys : NO_KEYS
+  const visibleKeys = meta?.keys.length ? meta.keys : NO_KEYS
+  const shape = meta?.schema.shape as z.ZodRawShape | undefined
 
   const overrides = useMemo(() => {
     if (!shape || visibleKeys.length === 0) return null
     return {
-      shape: pick(shape, [...visibleKeys]),
+      shape,
       optionsByKey: Object.fromEntries(
         visibleKeys.map((key) => [
           key,
-          { inherited: metadataValueAt(customMetadata, key) },
+          { inherited: get(customMetadata, key) },
         ]),
       ),
       collapsed: !visibleKeys.some(
@@ -68,7 +54,7 @@ function useImageEditOverrides(
     }
   }, [shape, visibleKeys, customMetadata, initialMetadata])
 
-  return { overrides, visibleKeys, error }
+  return { overrides, visibleKeys }
 }
 
 function useImageEditFields(
@@ -99,7 +85,7 @@ export interface ImageEditFormProps {
   assetId: string
   caption?: boolean
   /** The field's `overridable` dot paths, picked from the workspace's asset metadata schema. */
-  overrideKeys?: readonly string[]
+  overrides?: AssetOverridesMeta | null
   /** The value the dialog opened with; decides whether the overrides start expanded. */
   initial: ImageEditValue
   draft: ImageEditValue
@@ -111,7 +97,7 @@ export interface ImageEditFormProps {
 export function ImageEditForm({
   assetId,
   caption = false,
-  overrideKeys,
+  overrides: overridesMeta,
   initial,
   draft,
   onChange,
@@ -119,9 +105,9 @@ export function ImageEditForm({
 }: ImageEditFormProps) {
   const intl = useIntl()
   const record = useAssetRecord(assetId)
-  const { overrides, visibleKeys, error } = useImageEditOverrides(
+  const { overrides, visibleKeys } = useImageEditOverrides(
     record?.customMetadata,
-    overrideKeys,
+    overridesMeta,
     initial.metadata,
   )
   const { fields, loading } = useImageEditFields(record, caption, visibleKeys)
@@ -156,15 +142,6 @@ export function ImageEditForm({
           onChange={handleChange}
           readOnly={readOnly}
         />
-      )}
-      {error !== null && (
-        <Alert
-          variant="destructive"
-          layout="banner"
-          title={intl.formatMessage(messages.overridesInvalid)}
-        >
-          {error}
-        </Alert>
       )}
     </FormPane.Body>
   )

@@ -337,7 +337,7 @@ describe('GraphQL subscriptions end-to-end', () => {
         async () => {
           if (inserted) {
             await owner.client.query(
-              `update app_public.asset set updated_at = now() where id = $1`,
+              `update app_public.asset set alt_text = 'touched' where id = $1`,
               [assetId],
             )
             return
@@ -408,7 +408,7 @@ describe('GraphQL subscriptions end-to-end', () => {
         )
         const touch = (id: string) =>
           owner.client.query(
-            `update app_public.asset set updated_at = now() where id = $1`,
+            `update app_public.asset set alt_text = 'touched' where id = $1`,
             [id],
           )
         const msg = await triggerUntilMessage(stream.next(), async () => {

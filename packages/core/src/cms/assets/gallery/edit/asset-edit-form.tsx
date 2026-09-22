@@ -6,6 +6,7 @@ import { useIntl } from 'react-intl'
 
 import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 
+import { FormActions } from '#app/ui/form-actions'
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { useAssetWatermarkConfig } from '#cms/assets/use-asset-watermark-config.js'
 import { Alert } from '#ui/alert'
@@ -13,7 +14,6 @@ import { FormPane } from '#ui/form/form-pane'
 import { useJsonFormState } from '#ui/form/json-form'
 
 import { messages } from './asset-edit-dialog.lang.js'
-import { AssetEditFormActions } from './asset-edit-form-actions.js'
 import { AssetMetadataFormShell } from './asset-metadata-form-shell.js'
 import {
   buildAssetMetadataFormSchema,
@@ -100,15 +100,17 @@ export function AssetEditForm({
           {submitState.submitError}
         </Alert>
       )}
-      <FormPane.Footer>
-        <AssetEditFormActions
-          form={formId}
-          dirty={submitState.dirty}
-          loading={submitState.submitting}
-          readOnly={readOnly}
-          onReset={handleReset}
-        />
-      </FormPane.Footer>
+      <FormActions
+        panel
+        form={formId}
+        label={intl.formatMessage(messages.save)}
+        submittingLabel={intl.formatMessage(messages.saving)}
+        submitting={submitState.submitting}
+        disabled={!submitState.dirty || readOnly}
+        cancelLabel={intl.formatMessage(messages.reset)}
+        cancelDisabled={!submitState.dirty}
+        onCancel={handleReset}
+      />
     </FormPane.Root>
   )
 }

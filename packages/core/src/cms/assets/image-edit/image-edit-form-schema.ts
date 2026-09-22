@@ -14,6 +14,7 @@ import {
   type WatermarkFormValue,
 } from '#cms/assets/watermark-field.js'
 import { ASSET_CAPTION_MAX_LENGTH } from '#fields/asset/control-names.js'
+import { isOverrideValue } from '#fields/asset/overrides.js'
 import { field } from '#schema'
 import { createFormSchemaProps } from '#ui/form/json-form/json-schema'
 
@@ -161,20 +162,8 @@ export function toImageEditFormValues(
           value.watermarkPosition,
         )
       : undefined,
-    metadata: Object.fromEntries(
-      visibleKeys.flatMap((key) =>
-        metadata?.[key] === undefined ? [] : [[key, metadata[key]]],
-      ),
-    ),
+    metadata: pick(metadata ?? {}, [...visibleKeys]),
   }
-}
-
-function isOverrideValue(
-  value: unknown,
-): value is AssetMetadataOverride[string] {
-  return (
-    (typeof value === 'string' && value !== '') || typeof value === 'number'
-  )
 }
 
 // An emptied field keeps a caption the bubble menu switched off.
@@ -190,7 +179,7 @@ function metadataOf(
   const merged = { ...previous }
   for (const key of visibleKeys) {
     const next = form?.[key]
-    if (isOverrideValue(next)) merged[key] = next
+    if (next !== '' && isOverrideValue(next)) merged[key] = next
     else delete merged[key]
   }
   return Object.keys(merged).length === 0 ? null : merged
