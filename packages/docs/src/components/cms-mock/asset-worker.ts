@@ -1,14 +1,85 @@
-import { http, HttpResponse } from 'msw'
+import type { Rotation } from '@rblocks/core/internal/ui/image-editor/image-transform.js'
+
+import {
+  type ImgproxyOptions,
+  PROXY_CLEAN_PARAM,
+  assetWatermarkSetting,
+  parseImgproxyOptions,
+  placementWatermark,
+  readWatermarkPlacement,
+} from '@rblocks/core/cms/assets'
+import { http, HttpResponse, type HttpResponseResolver } from 'msw'
 import { setupWorker } from 'msw/browser'
 
 import { basePath } from '@/lib/site'
 
-import { demoImageSvg, findDemoImage } from './demo-assets'
+import {
+  DEMO_WATERMARK_CONFIG,
+  type DemoImage,
+  type DemoRendition,
+  demoImageSvg,
+  findDemoImage,
+} from './demo-assets'
 
-function demoImageResponse({ params }: { params: { id: string } }) {
+function watermarkOf(image: DemoImage, url: URL, options: ImgproxyOptions) {
+  if (url.searchParams.has(PROXY_CLEAN_PARAM)) return null
+  const setting = assetWatermarkSetting(DEMO_WATERMARK_CONFIG, image)
+  return (
+    placementWatermark(setting, readWatermarkPlacement(options))?.position ??
+    null
+  )
+}
+
+function args(options: ImgproxyOptions, name: string) {
+  return options.get(name)?.split(':').slice(1) ?? []
+}
+
+function cropOf(options: ImgproxyOptions) {
+  if (!options.has('c')) return null
+  const [width, height, , x = 0.5, y = 0.5] = args(options, 'c').map(Number)
+  return { width: width || 1, height: height || 1, center: { x, y } }
+}
+
+function aspectOf(options: ImgproxyOptions) {
+  const [type, ...size] = args(options, 'rs')
+  if (type !== 'fill') return null
+  const [width, height] = size.map(Number)
+  return width && height ? width / height : null
+}
+
+function focusOf(options: ImgproxyOptions) {
+  const [gravity, x, y] = args(options, 'g')
+  return gravity === 'fp' ? { x: Number(x), y: Number(y) } : undefined
+}
+
+function renditionOf(options: ImgproxyOptions): DemoRendition {
+  const [flipH, flipV] = args(options, 'fl')
+  return {
+    crop: cropOf(options),
+    rotate: Number(args(options, 'rot')[0] ?? 0) as Rotation,
+    flipH: flipH === '1',
+    flipV: flipV === '1',
+    aspect: aspectOf(options),
+    focus: focusOf(options),
+  }
+}
+
+const demoImageResponse: HttpResponseResolver<{ id: string }> = ({
+  params,
+  request,
+}) => {
   const image = findDemoImage(params.id)
   if (!image) return new HttpResponse(null, { status: 404 })
-  return HttpResponse.text(demoImageSvg(image), {
+  const url = new URL(request.url)
+  const options = parseImgproxyOptions(
+    decodeURIComponent(url.pathname.split('/proxy/')[1] ?? ''),
+  )
+  if (!options) return new HttpResponse(null, { status: 400 })
+  const svg = demoImageSvg(image, {
+    ...renditionOf(options),
+    watermark: watermarkOf(image, url, options),
+  })
+  return HttpResponse.text(svg, {
     headers: { 'Content-Type': 'image/svg+xml' },
   })
 }

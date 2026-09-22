@@ -51,12 +51,14 @@ The `reapAssetUploads` worker aborts and expires stale `pending` uploads past `e
 | `exif`                                                       | During processing                         | GPS-redacted; hidden from GraphQL                                      |
 | `content_type`                                               | Declared at start, replaced at processing | Format-checked (`type/subtype`)                                        |
 | `custom_metadata`                                            | User-written                              | Verbatim jsonb, max 64 KiB                                             |
+| `caption`                                                    | User-written                              | Null when the asset has no caption; valid for every category           |
+| `watermark`, `watermark_position`                            | User-written                              | Images only; a null position (`asset_anchor`) uses the server default  |
 
 ## Classification
 
 `finish_asset_processing` either enqueues the classification job atomically with the `ready` transition or marks it `skipped`. `classification_status` (`asset_classification_status`) is `pending | completed | failed | skipped`; `classification_provider`, `classification_model` and `classified_at` record the result. `set_asset_classification` seeds `alt_text` and `tags` only when they are empty; user edits are never overwritten.
 
-`update_asset_metadata` is the user-facing write for alt text, tags and custom metadata; the table grant allows updating only those columns (plus `updated_at`).
+`update_asset_metadata` is the user-facing write for alt text, caption, tags, custom metadata and the [watermark](/self-hosting/watermarks) columns; the table grant allows updating only those columns (plus `updated_at`). Every such edit writes an `ASSET_METADATA_UPDATED` audit row.
 
 ## GraphQL shape
 
@@ -104,12 +106,13 @@ The gallery API sorts by `asset_gallery_sort` (`natural | name | size | content_
 
 Delivery lookups live in `app_private`; the storage key never leaves the server:
 
-| Function                  | Backs                                                              | Access                                                   |
-| ------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
-| `asset_delivery`          | Signed static-render batch query (imgproxy URLs built server-side) | No permission check; gated on ready images by the caller |
-| `asset_previews`          | Asset picker and editor enrichment                                 | Authenticated sessions                                   |
-| `get_asset_render_info`   | Image proxy endpoint                                               | Requires `asset_read`                                    |
-| `get_asset_download_info` | Public download endpoint                                           | Intentionally public                                     |
+| Function                  | Backs                                                              | Access                                                                               |
+| ------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `asset_delivery`          | Signed static-render batch query (imgproxy URLs built server-side) | No permission check; gated on ready images by the caller                             |
+| `get_asset_render_info`   | Image proxy endpoint                                               | Requires `asset_read`                                                                |
+| `get_asset_download_info` | Public download endpoint                                           | Public; `p_require_read` (the original of a watermarked image) requires `asset_read` |
+
+The asset picker and editor enrichment read through the `assetPreviews` query instead. It selects from `asset` directly, so the `asset_read` row policy applies and a session without it gets an empty list.
 
 ## Permissions
 

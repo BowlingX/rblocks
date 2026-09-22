@@ -1,13 +1,11 @@
+import type { Anchor } from '#cms/assets/anchor.js'
+
+import { anchorPoint } from '#cms/assets/anchor.js'
 import { clamp } from '#ui/canvas/geometry.js'
 
-import type {
-  Anchor,
-  NormPoint,
-  NormRect,
-  PixelSize,
-} from './image-transform.js'
+import type { NormPoint, NormRect, PixelSize } from './image-transform.js'
 
-import { anchorPoint, clampPointToRect } from './image-transform.js'
+import { clampPointToRect } from './image-transform.js'
 
 export const EDGE_SNAP_TARGETS = [0, 1 / 3, 0.5, 2 / 3, 1]
 

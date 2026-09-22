@@ -121,6 +121,26 @@ describe('SubdocSync', () => {
     expect(providerMap(socket).get('late')?.document).toBe(late2)
     expect(attachedDocs(attachSpy, 'late')).toEqual([late1, late2])
   })
+
+  it('binds the provider to the instance that replaces a subdoc under the same key', () => {
+    const socket = createStubSocket()
+    const doc = new Y.Doc()
+    render(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom id="room-a" document={doc} />
+      </SocketWrapper>,
+    )
+
+    const replacing = new Y.Doc({ guid: 'sym' })
+    act(() => {
+      doc.getMap('refs').set('a', new Y.Doc({ guid: 'sym' }))
+    })
+    act(() => {
+      doc.getMap('refs').set('a', replacing)
+    })
+
+    expect(providerMap(socket).get('sym')?.document).toBe(replacing)
+  })
 })
 
 describe('AwarenessUserBridge', () => {

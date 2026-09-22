@@ -57,7 +57,10 @@ create or replace function app_public.update_asset_metadata(
   p_asset_id uuid,
   p_alt_text text,
   p_tags text[],
-  p_custom_metadata jsonb
+  p_custom_metadata jsonb,
+  p_caption text default null,
+  p_watermark boolean default false,
+  p_watermark_position app_public.asset_anchor default null
 ) returns app_public.asset as $$
 declare
   result app_public.asset;
@@ -66,6 +69,9 @@ begin
 
   update app_public.asset
   set alt_text = p_alt_text,
+      caption = p_caption,
+      watermark = coalesce(p_watermark, false),
+      watermark_position = p_watermark_position,
       tags = coalesce(p_tags, '{}'),
       custom_metadata = coalesce(p_custom_metadata, '{}'::jsonb)
   where id = p_asset_id
@@ -80,9 +86,9 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.update_asset_metadata(uuid, text, text[], jsonb) is 'Replaces the user-editable metadata of an asset: alt text (null clears it), tags and custom fields.';
+comment on function app_public.update_asset_metadata(uuid, text, text[], jsonb, text, boolean, app_public.asset_anchor) is 'Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position).';
 
-grant execute on function app_public.update_asset_metadata(uuid, text, text[], jsonb) to ":DB_ROLE_USER";
+grant execute on function app_public.update_asset_metadata(uuid, text, text[], jsonb, text, boolean, app_public.asset_anchor) to ":DB_ROLE_USER";
 
 
 create or replace function app_private.assert_asset_linkable(
@@ -129,17 +135,27 @@ grant execute on function app_private.get_asset_upload_info(uuid) to ":DB_ROLE_U
 
 
 create or replace function app_private.get_asset_download_info(
-  p_asset_id uuid
+  p_asset_id uuid,
+  p_require_read boolean default false
 ) returns table (
   storage_key text,
   content_type text,
   original_filename text,
   size_bytes bigint,
-  etag text
+  etag text,
+  watermark boolean,
+  watermark_position app_public.asset_anchor,
+  category app_public.asset_category,
+  state app_public.asset_state
 ) as $$
 begin
+  if p_require_read then
+    perform app_private.assert_permission('asset_read');
+  end if;
+
   return query
-    select a.storage_key, a.content_type, a.original_filename, a.size_bytes, a.etag
+    select a.storage_key, a.content_type, a.original_filename, a.size_bytes, a.etag,
+           a.watermark, a.watermark_position, a.category, a.state
     from app_public.asset a
     where a.id = p_asset_id
       and a.deleted_at is null
@@ -147,9 +163,9 @@ begin
 end;
 $$ language plpgsql stable security definer;
 
-comment on function app_private.get_asset_download_info(uuid) is 'Delivery lookup backing the public download endpoint: storage key and headers (content type, filename, size, etag) for a non-deleted, downloadable asset. Empty when the asset does not exist or is not downloadable. No permission check — the endpoint is intentionally public.';
+comment on function app_private.get_asset_download_info(uuid, boolean) is 'Delivery lookup backing the download endpoint: storage key, headers (content type, filename, size, etag) and the columns that decide on a watermarked rendition (watermark, its position, category, state) for a non-deleted, downloadable asset. Empty when the asset does not exist or is not downloadable. The endpoint is public and serves a watermarked rendition of watermarked images; `p_require_read` backs its unmarked-original variant and requires the `asset_read` permission (raises otherwise).';
 
-grant execute on function app_private.get_asset_download_info(uuid) to ":DB_ROLE_USER";
+grant execute on function app_private.get_asset_download_info(uuid, boolean) to ":DB_ROLE_USER";
 
 
 create or replace function app_private.set_asset_multipart_id(

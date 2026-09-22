@@ -16,9 +16,6 @@ import { idOf } from './reference-targets.js'
 export interface ResolvedAsset {
   id: string
   kind: AssetKind
-  width: number | null
-  height: number | null
-  thumbhash: string | null
 }
 
 /** An asset node's own attrs, or the id a link mark names in whichever form the caller wrote it. */
@@ -45,16 +42,10 @@ export async function fetchAssets(gql: GraphQLClient, ids: string[]) {
   if (wanted.length === 0) return new Map()
   const data = await gql(AssetPreviewsQuery, { ids: wanted })
   const byId = new Map<string, ResolvedAsset>()
-  for (const preview of data.assetPreviews) {
+  for (const asset of data.assetPreviews) {
     // Unknown and soft-deleted ids are absent from the result, so a missing entry means "no such asset".
-    if (preview.state !== 'ready') continue
-    byId.set(preview.id, {
-      id: preview.id,
-      kind: preview.kind,
-      width: preview.width ?? null,
-      height: preview.height ?? null,
-      thumbhash: preview.thumbhash ?? null,
-    })
+    if (asset.state !== 'ready') continue
+    byId.set(asset.rowId, { id: asset.rowId, kind: asset.category })
   }
   return byId
 }
@@ -63,6 +54,23 @@ function acceptsKind(constraint: RichTextSchemaConstraint, kind: string) {
   const accepted = constraint.assetKinds
   if (!accepted || accepted === 'any') return true
   return accepted.includes(kind)
+}
+
+const IMAGE_ONLY_ATTRS = [
+  'priority',
+  'image',
+  'watermark',
+  'watermarkPosition',
+  'metadata',
+]
+
+function imageOnlyProblem(
+  asset: ResolvedAsset,
+  attrs: Record<string, unknown>,
+) {
+  if (asset.kind === 'image') return null
+  if (IMAGE_ONLY_ATTRS.every((key) => attrs[key] == null)) return null
+  return `asset "${asset.id}" is a ${asset.kind}; \`priority\`, \`image\`, \`watermark\`, \`watermarkPosition\` and \`metadata\` apply to images only`
 }
 
 function applyAssetResolution(
@@ -88,19 +96,13 @@ function applyAssetResolution(
 
   if (node.type === ASSET_NODE_NAME) {
     attrs['kind'] = asset.kind
-    attrs['width'] = asset.width
-    attrs['height'] = asset.height
-    attrs['thumbhash'] = asset.thumbhash
-  } else {
-    node.attrs!['asset'] = { $asset: true, id, kind: asset.kind }
+    return imageOnlyProblem(asset, attrs)
   }
+  node.attrs!['asset'] = { $asset: true, id, kind: asset.kind }
   return null
 }
 
-/**
- * Snapshot attributes are rewritten from the resolved row, not validated: nothing downstream
- * re-reads them, so a caller-supplied width or thumbhash would be unverified and authoritative.
- */
+/** `kind` is rewritten from the resolved row, so a caller-supplied one is never trusted. */
 export function applyAssetResolutions(
   value: unknown,
   constraint: RichTextSchemaConstraint,

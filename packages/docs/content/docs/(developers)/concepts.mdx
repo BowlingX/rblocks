@@ -11,21 +11,20 @@ component nodes.
 
 Everything else (validation, editor forms, publishing, rendering) is machinery connecting the two.
 
-## Three kinds of schemas
+## Available Schemas
 
-All three are Zod object schemas built from the same [`field.*` builders](/schema), and all three
+Our schemas are build on top of zod object schemas built from the same [`field.*` builders](/schema), and all
 drive the same derived machinery: TypeScript types, generated inspector forms, and runtime
 validation.
 
 - **Component schemas**: [`defineComponent`](/schema/components) describes one block type: its
-  props and its slots. This is the schema you usually write most.
-- **Document schemas**: [`defineDocument`](/schema/documents) describes a document _type_
-  (`page`, `blog-post`, …) with document-level meta fields such as SEO title, description, or an
-  Open Graph image etc.. The editor shows them in the document settings, outside any component.
-- **Asset metadata schema**: one per project. It adds custom fields (for example a copyright
-  notice, AI usage hints etc.) that every asset in the library carries. [`createAssetField`](/schema/assets) binds it
-  into a typed [`asset()`](/schema/fields/asset) field builder, so components that select assets see the
-  extra metadata with full types.
+  props and its slots.
+
+- **Document schemas**: [`defineDocument`](/schema/documents) describes a document type
+  (`page`, `blog-post`, …) with document-level meta fields such as SEO title, description.
+
+- **Asset metadata schema**: Globally defined for all assets: It adds custom fields (for example a copyright
+  notice, AI usage hints etc.).
 
 ```mermaid
 graph TD
@@ -42,7 +41,7 @@ graph TD
     R --> K["Canvas & published pages"]
 ```
 
-A document schema looks like a component schema without slots. Its fields describe the document:
+A document schema looks like a component schema without slots.
 
 ```ts twoslash title="page.document.ts"
 import { defineDocument, field } from '@rblocks/core/schema'
@@ -58,25 +57,22 @@ export const pageDocumentType = defineDocument({
 })
 ```
 
-Component schemas are collected in two registries: a `SchemaRegistry` (type → schema, used to
-validate and open documents) and a `ComponentRegistry` (type → schema _plus_ React component, used
-wherever content is rendered).
-
 ## Documents: pages, symbols, and templates
 
 A document is a tree of component nodes. There are three kinds, each living in its own tree:
 
 - **Pages** carry a document type from `defineDocument` and sit in the page tree, where their
   position defines the slug path, the URL your app renders them under.
-- **Symbols** are reusable subtrees: a header, a footer, a signup box. Pages reference a symbol
-  instead of copying it, so editing the symbol once updates every page that uses it. Symbols carry
-  no document type.
+
+- **Symbols** are reusable subtrees, for example a contact form shared sections etc.
+  Pages _reference_ a symbol instead of copying it, so editing the symbol once updates every page that uses it.
+
 - **Templates** are starting points. Creating a page from a template copies the template's content
-  and inherits its document type; after that the page evolves independently.
+  and inherits its document type; after that the page evolves independently. You can also place symbols within templates.
 
 ## Trees
 
-Four trees organize everything: pages, symbols, templates, and [assets](/schema/fields/asset). They share
+Date is organized in four trees: pages, symbols, templates, and [assets](/schema/fields/asset). They share
 the same mechanics:
 
 - Nestable folders.
@@ -93,31 +89,28 @@ has its own content, its own publish state, and an optional start/end window.
 
 At render time the active variant is resolved per request, which is how a scheduled campaign
 version of a page goes live and expires without anyone touching the baseline. Details in
-[Architecture → Variants](/architecture/variants).
+[Variants](/architecture/variants).
 
 ## Editing is collaborative by default
 
-Opening a variant joins its collaboration room. The draft content is a [Yjs](https://yjs.dev)
-document, so concurrent edits merge without conflicts; presence, selection, and undo history are
-shared.
+The draft content is a [Yjs](https://yjs.dev) document, so concurrent edits merge without conflicts.
 
 A proxy layer converts between Yjs types and plain JavaScript objects, so your React components
-receive normal props while the underlying data stays synchronized. AI agents connect through
-[MCP](/mcp-connectors) into the same rooms; their edits appear live, next to human cursors.
+receive _normal_ props while the underlying data stays synchronized. AI agents connect through
+[MCP](/mcp-connectors) into the same rooms with presence overlays when changes are applied.
 
 ## Publishing
 
-Saving is not publishing. Edits accumulate as operations on a shared draft; submitting hands the
-draft to a background worker that applies each operation atomically and writes a **published
-snapshot**: plain JSON, with no CRDT machinery attached.
+Edits accumulate as operations on a shared draft; submitting hands the
+draft to a background worker that applies each operation atomically and writes a **JSON snapshot**.
 
 Publishes are recorded in a history and can be reverted, and a cache invalidation signal tells
 your app which pages to re-render. Details in
-[Architecture → Publish flow](/architecture/publish-flow).
+[Publish flow](/architecture/publish-flow).
 
 ```mermaid
 graph LR
-    Y["Draft content<br/>Yjs, collaborative"] -->|submit| W["Publish worker"]
+    Y["Draft Yjs content"] -->|submit| W["Publish worker"]
     W --> S["Published snapshot<br/>plain JSON"]
     S --> APP["Your app"]
     W -.->|cache invalidation| APP

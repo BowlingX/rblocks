@@ -7,11 +7,13 @@ import * as Y from 'yjs'
 import type { WorkspaceConfigValue } from '#app/workspace-config.jsx'
 
 import { createExternalDataStore, createPageDocument } from '#cms'
+import { useReferencesReady } from '#cms/assets/use-references-ready.js'
 import { DocumentNavigation, DocumentTransitionEffects } from '#editor'
 import { useDocumentSyncStore } from '#editor/document-sync-store.js'
 import { CreateSymbolDialog } from '#editor/node-actions'
 import { useCurrentRoomSynced } from '#sync/use-current-room-synced.js'
 
+import { useAssetRecordRefresh } from './use-asset-record-refresh.js'
 import { useSymbolStackSync } from './use-symbol-stack-sync.js'
 import { type WorkspaceKind } from './workspace-path.js'
 
@@ -25,17 +27,11 @@ interface Props {
   children: ReactNode
 }
 
-export function SyncedDocumentProviders({
-  ydoc,
-  treeRowId,
-  kind,
-  documentId,
-  variantId,
-  config,
-  children,
-}: Props) {
-  const currentRoomSynced = useCurrentRoomSynced(ydoc)
-
+function useDocumentLifecycle(
+  ready: boolean,
+  documentId: string,
+  variantId: string,
+) {
   const hasEverSyncedRef = useRef(false)
 
   const setActiveDocumentId = useDocumentSyncStore((s) => s.setActiveDocumentId)
@@ -43,7 +39,7 @@ export function SyncedDocumentProviders({
   const setLifecycle = useDocumentSyncStore((s) => s.setLifecycle)
 
   useEffect(() => {
-    if (currentRoomSynced) {
+    if (ready) {
       hasEverSyncedRef.current = true
       setLifecycle('ready')
     } else {
@@ -56,18 +52,25 @@ export function SyncedDocumentProviders({
       setActiveVariantId(null)
     }
   }, [
-    currentRoomSynced,
+    ready,
     documentId,
     variantId,
     setActiveDocumentId,
     setActiveVariantId,
     setLifecycle,
   ])
+}
 
-  const { symbolStack, setSymbolStack, fallbackToBase } = useSymbolStackSync(
-    treeRowId,
-    kind,
-  )
+export function SyncedDocumentProviders({
+  ydoc,
+  treeRowId,
+  kind,
+  documentId,
+  variantId,
+  config,
+  children,
+}: Props) {
+  const currentRoomSynced = useCurrentRoomSynced(ydoc)
 
   const doc = useMemo(
     () =>
@@ -80,6 +83,15 @@ export function SyncedDocumentProviders({
     [ydoc, config.schemaRegistry, documentId, config.documentTypeRegistry],
   )
 
+  const ready = useReferencesReady(currentRoomSynced ? doc : null)
+
+  useDocumentLifecycle(ready, documentId, variantId)
+
+  const { symbolStack, setSymbolStack, fallbackToBase } = useSymbolStackSync(
+    treeRowId,
+    kind,
+  )
+
   const externalDataStore = useMemo(() => {
     if (!config.resolve) return
     return createExternalDataStore({
@@ -88,6 +100,8 @@ export function SyncedDocumentProviders({
       previews: config.previews,
     })
   }, [doc, config.resolve, config.previews])
+
+  useAssetRecordRefresh(doc, externalDataStore)
 
   return (
     <DocumentNavigation

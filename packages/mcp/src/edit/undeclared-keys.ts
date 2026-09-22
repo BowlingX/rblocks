@@ -1,0 +1,77 @@
+import { isPlainObject } from 'es-toolkit'
+import { z } from 'zod'
+
+function walk(
+  written: unknown,
+  parsed: unknown,
+  trail: (string | number)[],
+  out: string[],
+): void {
+  if (Array.isArray(written) && Array.isArray(parsed)) {
+    const shared = Math.min(written.length, parsed.length)
+    for (let index = 0; index < shared; index++) {
+      trail.push(index)
+      walk(written[index], parsed[index], trail, out)
+      trail.pop()
+    }
+    return
+  }
+
+  if (!isPlainObject(written) || !isPlainObject(parsed)) return
+
+  for (const key of Object.keys(written)) {
+    trail.push(key)
+    if (key in parsed) walk(written[key], parsed[key], trail, out)
+    else out.push(trail.join('.'))
+    trail.pop()
+  }
+}
+
+export function droppedKeyPaths(
+  written: unknown,
+  parsed: unknown,
+  base = '',
+): string[] {
+  const out: string[] = []
+  walk(written, parsed, base ? [base] : [], out)
+  return out
+}
+
+const UNION_NOTE =
+  'If a union option declares it, an earlier option matched this value first and dropped the key.'
+
+/** A plain union keeps only the keys of its first matching option, so a nested drop may be a declared key. */
+export function withUnionNote(message: string) {
+  return `${message} ${UNION_NOTE}`
+}
+
+/**
+ * Key by key, so naming one never demands the schema's other required ones.
+ * `lookup` is what differs between schema kinds: a flat shape for document meta
+ * and asset metadata, a dot path for component props.
+ */
+export function patchProblems(
+  patch: Record<string, unknown>,
+  lookup: (key: string) => z.ZodType | undefined,
+  undeclared: (path: string) => string,
+): string[] {
+  const messages: string[] = []
+
+  for (const [key, value] of Object.entries(patch)) {
+    const field = lookup(key)
+    if (!field) {
+      messages.push(undeclared(key))
+      continue
+    }
+    const result = field.safeParse(value)
+    if (!result.success) {
+      messages.push(`"${key}": ${z.prettifyError(result.error)}`)
+      continue
+    }
+    for (const dropped of droppedKeyPaths(value, result.data, key)) {
+      messages.push(withUnionNote(undeclared(dropped)))
+    }
+  }
+
+  return messages
+}

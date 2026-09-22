@@ -197,6 +197,9 @@ export const AssetTreeRowFragment = graphql(`
         contentType
         originalFilename
         altText
+        caption
+        watermark
+        watermarkPosition
         tags
         customMetadata
         ... on ImageAsset {
@@ -483,12 +486,9 @@ export const SymbolDocumentQuery = graphql(`
 export const AssetPreviewsQuery = graphql(`
   query McpAssetPreviews($ids: [UUID!]!) {
     assetPreviews(ids: $ids) {
-      id
-      kind
+      rowId
+      category
       state
-      width
-      height
-      thumbhash
     }
   }
 `)
@@ -501,6 +501,9 @@ export const AssetMetadataQuery = graphql(`
         rowId
         state
         altText
+        caption
+        watermark
+        watermarkPosition
         tags
         customMetadata
       }
@@ -514,6 +517,9 @@ export const UpdateAssetMetadataMutation = graphql(`
     $altText: String
     $tags: [String]
     $customMetadata: JSON
+    $caption: String
+    $watermark: Boolean
+    $watermarkPosition: AssetAnchor
   ) {
     updateAssetMetadata(
       input: {
@@ -521,11 +527,17 @@ export const UpdateAssetMetadataMutation = graphql(`
         pAltText: $altText
         pTags: $tags
         pCustomMetadata: $customMetadata
+        pCaption: $caption
+        pWatermark: $watermark
+        pWatermarkPosition: $watermarkPosition
       }
     ) {
       result {
         rowId
         altText
+        caption
+        watermark
+        watermarkPosition
         tags
         customMetadata
       }

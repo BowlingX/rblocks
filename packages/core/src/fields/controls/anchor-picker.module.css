@@ -1,0 +1,52 @@
+@layer blocks.components {
+  .grid {
+    display: inline-grid;
+    grid-template: repeat(3, auto) / repeat(3, auto);
+    gap: 2px;
+    inline-size: fit-content;
+    padding: 2px;
+    background-color: var(--blocks-muted);
+    border: 1px solid var(--blocks-border);
+    border-radius: var(--blocks-radius-sm);
+  }
+
+  .ring {
+    display: grid;
+    place-items: center;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    border: 1.5px solid currentcolor;
+    border-radius: 50%;
+
+    &::after {
+      content: '';
+      inline-size: 0.4375rem;
+      block-size: 0.4375rem;
+      border-radius: 50%;
+      background-color: currentcolor;
+      scale: var(--anchor-dot-scale);
+      transition: scale var(--blocks-transition-fast);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::after {
+        transition: none;
+      }
+    }
+  }
+}
+
+@layer blocks.modifiers {
+  .cell {
+    --anchor-dot-scale: 0;
+
+    &[data-inherited] {
+      --anchor-dot-scale: 1;
+    }
+
+    &[aria-checked='true'] {
+      --anchor-dot-scale: 1;
+      color: var(--blocks-primary);
+    }
+  }
+}

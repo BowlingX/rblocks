@@ -12,6 +12,7 @@ import type { OauthClientRowFragment } from '#gql/graphql.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { defineComponent, field } from '#schema'
+import { FormDialog } from '#ui/form/form-dialog'
 import {
   CustomControlProvider,
   JsonForm,
@@ -21,7 +22,6 @@ import {
 } from '#ui/form/json-form'
 import { useToast } from '#ui/toast'
 
-import { FormDialog } from '../form-dialog.js'
 import { UpdateOauthClientMutation } from '../operations.js'
 import { redirectUriList } from './client-form-schema.js'
 import { messages } from './clients.lang.js'

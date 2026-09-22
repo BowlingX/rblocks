@@ -1,0 +1,172 @@
+---
+title: Watermarks
+description: Bake a watermark into single images on the server, for example to disclose AI-generated content.
+---
+
+Every image asset has a **Watermark** switch and a position. When the switch is on, the backend adds
+the watermark to the image URLs it signs for that asset and imgproxy bakes it into the rendition.
+The asset setting is the default: a single placement can switch the watermark on or off and move it,
+while the public download and the asset library always follow the asset.
+
+Nothing has to be configured in your schema: the switch and the position are built-in asset fields,
+stored in the `watermark` and `watermark_position` columns next to the alt text and the caption.
+
+## Per placement
+
+The image dialog of an asset field or a richtext image shows the same **Watermark** group as the
+asset library, prefilled with what the asset says. An author can
+
+- switch the watermark off for one place although the asset shows it,
+- switch it on for one place although the asset shows none,
+- move it inside the positions the server allows.
+
+The placement stores `watermark: true | false` only while it differs from the asset. Choosing the
+state the asset already has stores nothing, so a later change of the asset still reaches that place.
+`watermarkPosition` is stored next to it and only matters while the watermark shows.
+
+## Setup
+
+imgproxy needs one mark image. The scaffolded app and this repository ship a `watermarks/` directory
+with `ai-white.svg` (see [The example mark](#the-example-mark)):
+
+```yaml title="docker-compose.yaml"
+imgproxy:
+  environment:
+    IMGPROXY_WATERMARK_PATH: /watermarks/ai-white.svg
+    IMGPROXY_USE_ETAG: 'true'
+  volumes:
+    - ./watermarks:/watermarks:ro
+```
+
+Mount the whole directory: replacing a single bind-mounted file leaves the container with the old
+inode.
+
+Then switch the feature on for the backend:
+
+```yaml title="docker-compose.yaml"
+backend:
+  environment:
+    ASSET_WATERMARK_ENABLED: 'true'
+```
+
+It is off by default. While it is off, the editor shows no watermark settings and no rendition
+carries a mark, whatever is stored on an asset. imgproxy ignores the watermark option silently when
+it has no mark image, so only switch it on together with `IMGPROXY_WATERMARK_PATH`.
+
+## Styling
+
+The look of the watermark is the same for every asset and is set on the backend:
+
+| Variable                    | Default   | Purpose                                                                                      |
+| --------------------------- | --------- | -------------------------------------------------------------------------------------------- |
+| `ASSET_WATERMARK_ENABLED`   | `false`   | Switches the feature on. Needs a mark image on imgproxy.                                     |
+| `ASSET_WATERMARK_OPACITY`   | `0.5`     | Between 0 (exclusive) and 1.                                                                 |
+| `ASSET_WATERMARK_SCALE`     | `0.1`     | Size of the mark as a fraction of the delivered image.                                       |
+| `ASSET_WATERMARK_OFFSET`    | `0.02`    | Distance from the edge as a fraction of the delivered image.                                 |
+| `ASSET_WATERMARK_POSITION`  | `ne`      | Default position: `nw`, `n`, `ne`, `e`, `se`, `s`, `sw` or `w`.                              |
+| `ASSET_WATERMARK_POSITIONS` | all eight | Positions an asset or a placement may pick. Anything else falls back to the default.         |
+| `ASSET_WATERMARK_VERSION`   | `1`       | Cache buster. Bump it when you swap the mark image or change the look; it changes every URL. |
+| `ASSET_DOWNLOAD_MAX_SIZE`   | `4096`    | Longest edge of the marked rendition the public download serves.                             |
+
+An invalid value stops the boot.
+
+## Position
+
+The position is resolved in this order, and a candidate counts only when it is one of
+`ASSET_WATERMARK_POSITIONS`:
+
+1. the position of the placement (`watermarkPosition` on the stored asset value or richtext node),
+2. the position of the asset (`watermark_position`),
+3. `ASSET_WATERMARK_POSITION`.
+
+Clients read the setup from the `assetWatermarkConfig` query, so the editor only offers positions the
+server honours:
+
+```graphql
+query {
+  assetWatermarkConfig {
+    enabled
+    position
+    positions
+  }
+}
+```
+
+`enabled` mirrors `ASSET_WATERMARK_ENABLED`, `position` is the default and `positions` are the
+allowed ones. The field is never null. The editor fetches it only when the asset settings or the
+image dialog open, never while a document loads.
+
+## Transport
+
+What a placement overrides travels in the image request as one `wmp` segment, which the signer reads
+and strips before it signs:
+
+| Segment           | Meaning                                                     |
+| ----------------- | ----------------------------------------------------------- |
+| none              | Follow the asset.                                           |
+| `wmp:<anchor>`    | Follow the asset, and place the watermark here if it shows. |
+| `wmp:on`          | Show the watermark at the position of the asset.            |
+| `wmp:on:<anchor>` | Show the watermark here.                                    |
+| `wmp:off`         | Show no watermark.                                          |
+
+Two placements with a different segment are two renditions, while a different caption or alt text
+never changes the URL.
+
+## Threat model
+
+What the server guarantees:
+
+- Public visitors only ever get URLs the backend signed. A signed URL cannot be edited: changing or
+  dropping an option breaks the signature, and the `wmp` segment never appears in one.
+- The only client input that reaches the signer is the allowlisted `wmp` segment: the state, and a
+  position that is honoured only inside `ASSET_WATERMARK_POSITIONS`. Signing needs an authenticated
+  caller: a session for the editor proxy, a session or an API client for the delivery query.
+- The public download and the gallery thumbnails and previews take no placement and follow the
+  asset. The download of a watermarked image is a marked rendition capped at
+  `ASSET_DOWNLOAD_MAX_SIZE`; the original (`?original=1`) needs a session with `asset_read`.
+- The unmarked crop source of the image dialog is served to authenticated `asset_read` sessions only.
+- Whoever may edit a document can switch the watermark off for a placement in it, and anyone with
+  `asset_write` can switch it off for the asset. Editors with `asset_read` can reach the original
+  anyway, so the placement switch hands them nothing new. The audit timeline records every metadata
+  edit of the asset with its editor.
+
+What it does not do:
+
+- It is a disclosure, not rights management. A baked mark can be cropped or painted over by whoever
+  holds the image.
+- Videos and other files are delivered untouched.
+- The S3 bucket must stay private. A public bucket serves every original.
+- Watermarked SVG images are delivered as raster images.
+
+## URLs are not retroactive
+
+A signed URL stays valid. Switching the watermark on changes the URLs the backend hands out from then
+on, and the change revalidates the published pages that use the asset, but a URL that was issued
+before (in a CDN cache, a feed reader or a saved page) keeps serving the unmarked rendition. Switch
+the watermark on before you publish an asset. The revalidation is an event sent to your running app:
+if the app was down at that moment, call its revalidate route.
+
+Swapping the mark image or changing the styling does not touch existing URLs either. Bump
+`ASSET_WATERMARK_VERSION`, restart the backend (and imgproxy for a new image), then call your app's
+revalidate route so pages pick up the new URLs.
+
+Baking the mark is cheap: on a developer machine imgproxy 3.31 took 27 ms with and without the mark
+at 768 px, and 207 ms against 198 ms at 2560 px (median of 15 requests).
+
+## The example mark
+
+`watermarks/ai-white.svg` is the basic "AI" icon the European Commission publishes with the Code of
+Practice on Transparency of AI-Generated Content, on its
+[icons page](https://digital-strategy.ec.europa.eu/en/policies/eu-icons-labelling-ai-generated-content).
+The Commission publishes the icons for free use without attribution. The file is used unmodified.
+Replace it with any image of your own.
+
+- The page offers black and white variants and "AI GENERATED" and "AI MODIFIED" icons as well. Do not
+  recolour or alter them: choose the variant that reads on your images.
+- The Commission asks for a clearly visible size and a place without overlapping elements, and the
+  label has to survive resharing and downloading. Top right is its example placement. Pick the
+  scale, opacity and positions accordingly; the defaults are deliberately unobtrusive.
+
+Showing the icon supports the disclosure duties of Article 50 of the AI Act. It is a tool, and using
+it does not by itself settle any legal obligation: which content needs a label, and whether your
+placement is sufficient, remains your assessment.

@@ -116,6 +116,14 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
   const scheduler = createFetchScheduler(flushNodes)
 
+  function allNodeIds() {
+    const ids: string[] = []
+    for (const d of allDocsOf(doc)) {
+      for (const id of d.getAllNodeIds()) ids.push(id)
+    }
+    return ids
+  }
+
   function onNodeValueEvent(nodeId: string) {
     const ext = index.getNodeExternalFields(nodeId)
     if (!ext) return
@@ -181,17 +189,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
     fetchAll(nodeIds?: Iterable<string>) {
       if (disposed) return
-      let ids: Iterable<string>
-      if (nodeIds) {
-        ids = nodeIds
-      } else {
-        const allIds: string[] = []
-        for (const d of allDocsOf(doc)) {
-          for (const id of d.getAllNodeIds()) allIds.push(id)
-        }
-        ids = allIds
-      }
-      const batches = collector.collectItems(ids, false)
+      const batches = collector.collectItems(nodeIds ?? allNodeIds(), false)
       if (batches.size > 0) {
         collector.markBatchesLoading(batches)
         processUpdates(pipeline.resolveItems(batches))
@@ -201,7 +199,20 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     refreshNode(nodeId: string) {
       if (disposed) return
       const batches = collector.collectItems([nodeId], true)
-      processUpdates(pipeline.resolveItems(batches))
+      processUpdates(pipeline.resolveItems(batches, true))
+    },
+
+    /**
+     * Re-resolves one resolver's fields on the nodes referencing `key`, for a
+     * record that changed while the stored input did not.
+     */
+    refreshResolver(resolver: string, key: string) {
+      if (disposed) return
+      const owners = allDocsOf(doc).flatMap((d) =>
+        Array.from(d.references.owners(key) ?? []),
+      )
+      const batches = collector.collectItems(owners, true, resolver)
+      if (batches.size > 0) processUpdates(pipeline.resolveItems(batches))
     },
 
     async refreshField(
@@ -220,9 +231,9 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       if (input == null) return undefined
 
       const batches = new Map([
-        [descriptor.resolver, { descriptor, items: [{ nodeId, path, input }] }],
+        [descriptor.resolver, [{ descriptor, nodeId, path, input }]],
       ])
-      await processUpdates(pipeline.resolveItems(batches))
+      await processUpdates(pipeline.resolveItems(batches, true))
       return data.get(nodeId)?.[fieldPath]?.data
     },
 

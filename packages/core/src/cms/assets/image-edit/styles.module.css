@@ -10,11 +10,11 @@
     flex: 1;
     min-block-size: 0;
     display: grid;
+    padding: 0;
     /* A fixed sidebar track keeps its width when the dialog hits `max-width`,
        pushing the panel past the popup's edge. Both columns must give way. */
     grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
     grid-template-rows: minmax(0, 1fr) auto;
-    gap: var(--blocks-spacing-lg);
 
     /* The lazy fallback is the body's only child until the editor loads. */
     & > *:only-child {
@@ -23,33 +23,27 @@
     }
   }
 
-  /* Deliberately not a scroll container: `overflow-y: auto` clips at the
-     padding box, cutting focus rings and the start of every label. */
+  .canvas {
+    padding: var(--blocks-spacing-lg) var(--blocks-spacing-sm);
+  }
+
   .details {
-    --divider-bleed-start: var(--blocks-spacing-lg);
-    --divider-bleed-end: var(--blocks-spacing-lg);
     grid-column: 2;
     grid-row: 1;
-    display: flex;
-    flex-direction: column;
-    gap: var(--blocks-spacing-md);
-    padding-inline-start: var(--blocks-spacing-lg);
-    /* Grid children floor at min-content, so without this the form can end up
-       wider than its track and spill over the editor. */
-    min-inline-size: 0;
-    /* Labels here are phrases, not words: size their column to the longest
-       one rather than to a ratio. */
-    --blocks-field-column: minmax(0, auto) minmax(0, 1fr);
+    border-inline-start: 1px solid var(--blocks-border);
+    /* Labels here are phrases, not words: the default ratio would cut them. */
+    --blocks-field-column: minmax(0, 10rem) minmax(0, 1fr);
+  }
+
+  /* Without the crop canvas the details are the whole dialog. */
+  .details:first-child {
+    grid-column: 1 / -1;
+    border-inline-start: none;
   }
 
   .footer {
     grid-column: 1 / -1;
     grid-row: 2;
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--blocks-spacing-sm);
-    border-block-start: 1px solid var(--blocks-border);
-    padding-block-start: var(--blocks-spacing-md);
   }
 
   @media (width < 60rem) {
@@ -59,12 +53,10 @@
     }
 
     .details {
-      --flush-divider-display: none;
       grid-column: 1;
       grid-row: 2;
-      padding-inline-start: 0;
+      border-inline-start: none;
       border-block-start: 1px solid var(--blocks-border);
-      padding-block-start: var(--blocks-spacing-md);
     }
 
     .footer {

@@ -34,9 +34,8 @@ describe('scanReferences', () => {
     expect(insidePaths('image.id')).toEqual(['image.id'])
   })
 
-  it('refuses a write to a snapshot key, which the library row owns', () => {
-    expect(insidePaths('image.width')).toEqual(['image.width'])
-    expect(insidePaths('image.thumbhash')).toEqual(['image.thumbhash'])
+  it('refuses a write to a key the library row owns', () => {
+    expect(insidePaths('image.kind')).toEqual(['image.kind'])
     expect(insidePaths('image.$asset')).toEqual(['image.$asset'])
   })
 

@@ -5,11 +5,11 @@ import { useCallback } from 'react'
 import { Crop, X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import { useAssetGone } from '#cms/assets/asset-records-context.js'
 import { IconButton } from '#ui/icon-button'
 
 import type { AssetFieldValue } from '../asset/types.js'
 
-import { intrinsicSizeOf } from './asset-edit-value.js'
 import { messages } from './asset-picker.lang.js'
 import styles from './asset-picker.module.css'
 
@@ -31,18 +31,19 @@ export function AssetChipActions({
   disabled,
 }: AssetChipActionsProps) {
   const intl = useIntl()
+  const gone = useAssetGone(marker.id)
   const handleEdit = useCallback(() => onEdit?.(index), [onEdit, index])
   const handleRemove = useCallback(() => onRemove?.(index), [onRemove, index])
 
   return (
     <>
-      {onEdit && marker.kind === 'image' && intrinsicSizeOf(marker) ? (
+      {onEdit && marker.kind === 'image' ? (
         <IconButton
           className={styles['chipEdit']}
           variant="secondary"
           aria-label={intl.formatMessage(messages.editImage)}
           onClick={handleEdit}
-          disabled={disabled}
+          disabled={disabled || gone}
         >
           <Crop />
         </IconButton>

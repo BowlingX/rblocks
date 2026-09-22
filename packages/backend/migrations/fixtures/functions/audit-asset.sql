@@ -12,6 +12,9 @@ begin
     v_action := 'ASSET_UPLOADED';
     v_actor := coalesce(app_public.current_user_id(), NEW.created_by);
   elsif OLD.alt_text is distinct from NEW.alt_text
+     or OLD.caption is distinct from NEW.caption
+     or OLD.watermark is distinct from NEW.watermark
+     or OLD.watermark_position is distinct from NEW.watermark_position
      or OLD.tags is distinct from NEW.tags
      or OLD.custom_metadata is distinct from NEW.custom_metadata then
     v_actor := app_public.current_user_id();

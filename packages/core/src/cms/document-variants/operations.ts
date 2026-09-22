@@ -118,6 +118,18 @@ export const DocumentVariantChangedSubscription = graphql(`
   }
 `)
 
+export const VariantsPublishingAssetsQuery = graphql(`
+  query VariantsPublishingAssets($assetIds: [UUID!]!) {
+    variantsPublishingAssets(pAssetIds: $assetIds) {
+      nodes {
+        rowId
+        affectedSlugPaths
+        affectedSymbolId
+      }
+    }
+  }
+`)
+
 export const DocumentVariantChangedForDocumentSubscription = graphql(`
   subscription DocumentVariantChangedForDocument($documentId: UUID!) {
     documentVariantChangedForDocument(documentId: $documentId) {

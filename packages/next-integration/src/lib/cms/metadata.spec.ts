@@ -29,6 +29,7 @@ function ogImage(src: string): FieldsOf<'page'>['ogImageUrl'] {
       height: 630,
       thumbhash: null,
       alt: null,
+      caption: null,
       src,
       sources: [],
       downloadUrl: null,

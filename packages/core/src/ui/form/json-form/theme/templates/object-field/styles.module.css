@@ -2,7 +2,7 @@
   .root {
     display: flex;
     flex-direction: column;
-    gap: var(--blocks-spacing-sm);
+    gap: var(--blocks-panel-stack-gap, var(--blocks-spacing-sm));
     [data-panel] & {
       gap: 0;
     }

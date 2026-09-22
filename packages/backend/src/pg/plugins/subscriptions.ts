@@ -33,19 +33,27 @@ function assertPermission(
   }
 }
 
-const subscribe =
-  (topic: string, permission: Permission | readonly Permission[]) => () => {
-    const pgSubscriber = context().get('pgSubscriber')
-    const $topic = lambda(
-      context().get('pgSettings'),
-      (settings: AppPgSettings | null) => {
-        assertPermission(settings, permission)
-        return topic
-      },
-      true,
-    )
-    return listen(pgSubscriber, $topic, jsonParse)
+const listenTo =
+  (resolveTopic: (settings: AppPgSettings | null) => string) => () => {
+    const $topic = lambda(context().get('pgSettings'), resolveTopic, true)
+    return listen(context().get('pgSubscriber'), $topic, jsonParse)
   }
+
+const subscribe = (
+  topic: string,
+  permission: Permission | readonly Permission[],
+) =>
+  listenTo((settings) => {
+    assertPermission(settings, permission)
+    return topic
+  })
+
+// An asset id is enough to fetch the asset, so without `asset_read` only ids in published content are announced.
+const subscribeAssetChanged = listenTo((settings) => {
+  if (settingsHavePermission(settings, 'asset_read')) return 'asset:all'
+  assertPermission(settings, 'content_read_published')
+  return 'asset:published'
+})
 
 function subscribeForArg<TArgs extends Record<string, string>>(
   template: string,
@@ -130,7 +138,7 @@ const subscriptionPlans = {
     plan: passthroughPlan,
   },
   assetChanged: {
-    subscribePlan: subscribe('asset:all', 'asset_read'),
+    subscribePlan: subscribeAssetChanged,
     plan: passthroughPlan,
   },
   assetChangedById: {

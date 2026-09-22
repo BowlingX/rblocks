@@ -1,5 +1,3 @@
-import type { ExternalFieldDescriptor } from '#schema'
-
 import { LRUMap } from '#utils/lru-map.js'
 
 import type {
@@ -16,10 +14,7 @@ import { pathKey } from '../../wildcard-paths.js'
 import { makeEntry, makeFieldKey, wrapResolverInput } from '../entry.js'
 import { entryBuilderFor, type LoadingEntryBuilder } from './entry-builders.js'
 
-type BatchEntry = [
-  string,
-  { descriptor: ExternalFieldDescriptor; items: FetchItem[] },
-]
+type BatchEntry = [string, FetchItem[]]
 
 export function createResolvePipeline(deps: {
   data: NodeDataMap
@@ -39,14 +34,14 @@ export function createResolvePipeline(deps: {
   function* yieldLoadingEntries(
     batchEntries: BatchEntry[],
   ): Generator<FieldUpdate> {
-    for (const [, batch] of batchEntries) {
-      for (const item of batch.items) {
+    for (const [, items] of batchEntries) {
+      for (const item of items) {
         const fieldPath = pathKey(item.path)
         const existing = data.get(item.nodeId)?.[fieldPath]
         yield {
           nodeId: item.nodeId,
           fieldPath,
-          entry: loadingEntry(batch.descriptor, existing, item.input),
+          entry: loadingEntry(item.descriptor, existing, item.input),
         }
       }
     }
@@ -54,8 +49,8 @@ export function createResolvePipeline(deps: {
 
   function seedGenerations(batchEntries: BatchEntry[]) {
     const itemGenerations = new Map<string, number>()
-    for (const [, batch] of batchEntries) {
-      for (const item of batch.items) {
+    for (const [, items] of batchEntries) {
+      for (const item of items) {
         const fp = pathKey(item.path)
         const gen = nextFieldGeneration(item.nodeId, fp)
         itemGenerations.set(makeFieldKey(item.nodeId, fp), gen)
@@ -64,7 +59,10 @@ export function createResolvePipeline(deps: {
     return itemGenerations
   }
 
-  async function* resolveItems(batches: Batches): AsyncGenerator<FieldUpdate> {
+  async function* resolveItems(
+    batches: Batches,
+    refresh?: boolean,
+  ): AsyncGenerator<FieldUpdate> {
     const batchEntries = [...batches.entries()]
     if (batchEntries.length === 0) return
 
@@ -78,11 +76,11 @@ export function createResolvePipeline(deps: {
     }
 
     function* yieldForItems(
-      batch: { items: FetchItem[] },
+      items: FetchItem[],
       build: (item: FetchItem, index: number) => ExternalFieldEntry,
     ): Generator<FieldUpdate> {
-      for (let i = 0; i < batch.items.length; i++) {
-        const item = batch.items[i]
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i]
         if (!item) continue
         const fp = pathKey(item.path)
         if (isStale(item.nodeId, fp)) continue
@@ -93,16 +91,15 @@ export function createResolvePipeline(deps: {
     let responses: ResolveResponse[]
     try {
       responses = await resolve(
-        batchEntries.map(([resolverKey, batch]) => ({
+        batchEntries.map(([resolverKey, items]) => ({
           resolver: resolverKey,
-          inputs: batch.items.map((i) =>
-            wrapResolverInput(batch.descriptor, i.input),
-          ),
+          inputs: items.map((i) => wrapResolverInput(i.descriptor, i.input)),
+          ...(refresh ? { refresh } : {}),
         })),
       )
     } catch (error) {
-      for (const [, batch] of batchEntries) {
-        yield* yieldForItems(batch, (item) =>
+      for (const [, items] of batchEntries) {
+        yield* yieldForItems(items, (item) =>
           makeEntry('error', undefined, error, item.input),
         )
       }
@@ -112,11 +109,8 @@ export function createResolvePipeline(deps: {
     for (let idx = 0; idx < batchEntries.length; idx++) {
       const entry = batchEntries[idx]
       if (!entry) continue
-      const [, batch] = entry
-      yield* yieldForItems(
-        batch,
-        entryBuilderFor(responses[idx], batch.descriptor.select),
-      )
+      const [, items] = entry
+      yield* yieldForItems(items, entryBuilderFor(responses[idx]))
     }
   }
 

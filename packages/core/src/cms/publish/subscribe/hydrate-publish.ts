@@ -1,14 +1,11 @@
-import { print } from 'graphql'
-
 import type {
   HydratedPublishOpFragment as HydratedOpUnion,
-  HydratePublishQuery,
-  HydratePublishQueryVariables,
   Scalars,
 } from '#gql/graphql.js'
 
 import { useFragment } from '#gql/fragment-masking.js'
 
+import { executeGraphQL } from '../../execute-graphql.js'
 import {
   HydratedPublishFragment,
   HydratePublishQuery as Doc,
@@ -41,26 +38,15 @@ export async function hydratePublish(
   publishId: PublishId,
   options: HydratePublishOptions,
 ) {
-  const fetchFn = options.fetchFn ?? fetch
-  const response = await fetchFn(options.endpoint, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json',
-      authorization: `Bearer ${options.accessToken}`,
+  const { publish } = await executeGraphQL(
+    Doc,
+    { publishId },
+    {
+      endpoint: options.endpoint,
+      authToken: options.accessToken,
+      fetchFn: options.fetchFn,
     },
-    body: JSON.stringify({
-      query: print(Doc),
-      variables: { publishId } satisfies HydratePublishQueryVariables,
-    }),
-  })
-  if (!response.ok) {
-    throw new Error(
-      `Hydrate publish request failed: ${response.status} ${response.statusText}`,
-    )
-  }
-  const json = (await response.json()) as { data?: HydratePublishQuery }
-  const publish = json.data?.publish
+  )
   if (!publish) return null
 
   const slugs = new Set<string>()

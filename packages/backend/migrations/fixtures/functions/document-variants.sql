@@ -40,6 +40,8 @@ begin
           p_order_index, v_baseline.data)
   returning * into v_variant;
 
+  perform app_private.copy_draft_refs(v_baseline.id, v_id);
+
   return v_variant;
 end;
 $$ language plpgsql volatile security definer;

@@ -87,6 +87,8 @@ export type {
 } from './type-utils.js'
 export type {
   ArrayFieldMeta,
+  AssetOverridesMeta,
+  AssetPlacement,
   BaseFieldMeta,
   BooleanFieldMeta,
   CMSFieldMeta,
@@ -111,6 +113,7 @@ export type {
   NumberFieldMeta,
   ObjectFieldMeta,
   RichTextAlignItem,
+  RichTextAssetsInput,
   RichTextAssetsMeta,
   RichTextBlockItem,
   RichTextFieldMeta,

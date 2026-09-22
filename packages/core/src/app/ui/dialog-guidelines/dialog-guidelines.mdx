@@ -43,6 +43,15 @@ import * as Patterns from './dialog-patterns.stories'
       <td>Restore conflicts</td>
     </tr>
     <tr>
+      <td>Edit settings inside a larger dialog</td>
+      <td>Form in tabs</td>
+      <td>
+        <code>Tabs</code>, <code>FormPane</code>, titled <code>JsonForm</code>,{' '}
+        <code>FormActions</code> with <code>form</code>
+      </td>
+      <td>Asset settings, image details</td>
+    </tr>
+    <tr>
       <td>Show a value once</td>
       <td>Reveal once</td>
       <td>
@@ -177,6 +186,12 @@ import * as Patterns from './dialog-patterns.stories'
 ### Form with context
 
 <Canvas of={Patterns.FormWithContext} />
+
+### Form in tabs
+
+Use `FormDialog` when the form is the whole dialog. When it is one region of a large window, a tab or a column beside a canvas, wrap it in `FormPane`: `FormPane.Body` stacks titled panels edge to edge and scrolls, the footer stays on the bottom edge of the region however short the form is. The footer sits outside the form, so its submit button names the form through `form`. Give the window `fill` so every tab has the same height.
+
+<Canvas of={Patterns.FormInTabs} />
 
 ### Reveal once
 

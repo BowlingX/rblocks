@@ -72,12 +72,14 @@ export async function seedAssetRow(
     createdBy?: string | null
     errorReason?: string | null
     exif?: unknown
+    watermark?: boolean
+    watermarkPosition?: string | null
   },
 ): Promise<void> {
   await client.query(
     `insert into app_public.asset
-       (id, state, storage_key, content_type, category, original_filename, size_bytes, etag, deleted_at, updated_at, created_by, updated_by, error_reason, exif)
-     values ($1, $2::app_public.asset_state, $3, $4, $5::app_public.asset_category, $6, $7, $8, $9, coalesce($10::timestamptz, now()), $11, $11, $12, $13::jsonb)`,
+       (id, state, storage_key, content_type, category, original_filename, size_bytes, etag, deleted_at, updated_at, created_by, updated_by, error_reason, exif, watermark, watermark_position)
+     values ($1, $2::app_public.asset_state, $3, $4, $5::app_public.asset_category, $6, $7, $8, $9, coalesce($10::timestamptz, now()), $11, $11, $12, $13::jsonb, $14, $15::app_public.asset_anchor)`,
     [
       params.id,
       params.state,
@@ -92,6 +94,8 @@ export async function seedAssetRow(
       params.createdBy ?? null,
       params.errorReason ?? null,
       params.exif === undefined ? null : JSON.stringify(params.exif),
+      params.watermark ?? false,
+      params.watermarkPosition ?? null,
     ],
   )
 }

@@ -337,7 +337,7 @@ describe('GraphQL subscriptions end-to-end', () => {
         async () => {
           if (inserted) {
             await owner.client.query(
-              `update app_public.asset set updated_at = now() where id = $1`,
+              `update app_public.asset set alt_text = 'touched' where id = $1`,
               [assetId],
             )
             return
@@ -366,6 +366,69 @@ describe('GraphQL subscriptions end-to-end', () => {
       ])
     }
   })
+
+  test('a client-credentials token receives assetChanged ids of published assets only, with the asset row hidden', () =>
+    withDocument(async (owner, documentId) => {
+      type AssetChangedPayload = {
+        assetChanged: {
+          event: string
+          id: string
+          asset: { rowId: string } | null
+        } | null
+      }
+
+      const unpublishedId = crypto.randomUUID()
+      const publishedId = crypto.randomUUID()
+      const headers = await serviceBearerHeaders()
+
+      try {
+        await owner.client.query(
+          `insert into app_public.asset (id, storage_key, content_type, category, original_filename)
+           select id, 'test/' || id || '.png', 'image/png', 'image', 'machine-sub.png'
+           from unnest($1::uuid[]) id`,
+          [[unpublishedId, publishedId]],
+        )
+        await owner.client.query(
+          `insert into app_public.document_variant (id, document_id, display_name, data)
+           values ($1, $1, 'Default', '')`,
+          [documentId],
+        )
+        await owner.client.query(
+          `insert into app_public.document_variant_ref (variant_id, kind, asset_id, in_published)
+           values ($1, 'asset', $2, true)`,
+          [documentId, publishedId],
+        )
+
+        await using subscriber = await openWsSubscriber(
+          serverHandle.port,
+          headers,
+        )
+        const stream = subscriber.subscribe<AssetChangedPayload>(
+          `subscription { assetChanged { event id asset { rowId } } }`,
+        )
+        const touch = (id: string) =>
+          owner.client.query(
+            `update app_public.asset set alt_text = 'touched' where id = $1`,
+            [id],
+          )
+        const msg = await triggerUntilMessage(stream.next(), async () => {
+          await touch(unpublishedId)
+          await touch(publishedId)
+        })
+
+        expect(msg.type).toBe('next')
+        expect(msg.payload?.data?.assetChanged).toEqual({
+          event: 'update',
+          id: publishedId,
+          asset: null,
+        })
+      } finally {
+        await owner.client.query(
+          `delete from app_public.asset where id = any($1::uuid[])`,
+          [[unpublishedId, publishedId]],
+        )
+      }
+    }))
 
   test('assetChanged and assetTreeChanged reject anonymous subscribers', async () => {
     await expectSubscriptionRejected(

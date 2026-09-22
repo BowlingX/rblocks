@@ -20,6 +20,10 @@ create type app_public.asset_category as enum ('image', 'video', 'other');
 
 comment on type app_public.asset_category is 'Media category of an asset, fixed at upload start.';
 
+create type app_public.asset_anchor as enum ('nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w');
+
+comment on type app_public.asset_anchor is 'A compass point on the edge of an image, where the watermark is placed.';
+
 create table app_public.asset (
   id                      uuid primary key not null default uuidv7(),
   state                   app_public.asset_state not null default 'pending',
@@ -36,6 +40,9 @@ create table app_public.asset (
   thumbhash               text,
   sha256                  text,
   alt_text                text,
+  caption                 text,
+  watermark               boolean not null default false,
+  watermark_position      app_public.asset_anchor,
   tags                    text[] not null default '{}',
   custom_metadata         jsonb not null default '{}'::jsonb,
   classification_status   app_public.asset_classification_status not null default 'pending',
@@ -75,6 +82,9 @@ comment on column app_public.asset.thumbhash is 'Base64 ThumbHash preview placeh
 comment on column app_public.asset.sha256 is 'Hex SHA-256 of the content. Null before processing.';
 comment on column app_public.asset.alt_text is 'Alternative text. Seeded by the classifier when empty; user edits are never overwritten.';
 comment on column app_public.asset.tags is 'Search tags. Seeded by the classifier when empty, user-editable.';
+comment on column app_public.asset.caption is 'Caption shown with the asset wherever a placement displays one. Null when the asset has no caption.';
+comment on column app_public.asset.watermark is 'Whether delivered renditions of this image carry the watermark unless a placement switches it; the public download and the library previews always follow it. Ignored for videos and files.';
+comment on column app_public.asset.watermark_position is 'Where the watermark sits. Null uses the configured default position; a position the server does not allow falls back to it as well.';
 comment on column app_public.asset.custom_metadata is 'App-defined metadata as JSON, stored verbatim (max 64 KiB).';
 comment on column app_public.asset.classification_status is E'@behavior -insert -update\nProgress of the automatic alt-text/tag classification.';
 comment on column app_public.asset.classification_provider is 'Classifier provider (e.g. `anthropic`). Null when not classified.';
@@ -103,7 +113,13 @@ create policy asset_select on app_public.asset
 create policy asset_update on app_public.asset
   for update using ((select app_public.has_permission('asset_write')));
 
-grant select, update (alt_text, tags, custom_metadata, updated_at) on app_public.asset to ":DB_ROLE_USER";
+grant select, update (alt_text, caption, watermark, watermark_position, tags, custom_metadata, updated_at) on app_public.asset to ":DB_ROLE_USER";
+
+alter table app_public.document_variant_ref
+  add constraint document_variant_ref_asset_fkey
+  foreign key (asset_id) references app_public.asset(id) on delete cascade;
+
+comment on constraint document_variant_ref_asset_fkey on app_public.document_variant_ref is E'@foreignFieldName usages';
 
 create table app_private.asset_upload (
   asset_id              uuid primary key references app_public.asset(id) on delete cascade,
@@ -120,13 +136,14 @@ create index asset_upload_expires_at_idx on app_private.asset_upload (expires_at
 
 --!include functions/asset-touch.sql
 --!include functions/audit-asset.sql
+--!include functions/asset-published-notify.sql
 
 create trigger _100_touch
   before update on app_public.asset
   for each row execute function app_private.tg__asset_touch();
 
 create trigger _800_audit
-  after update of state, alt_text, tags, custom_metadata on app_public.asset
+  after update of state, alt_text, caption, watermark, watermark_position, tags, custom_metadata on app_public.asset
   for each row execute function app_private.audit_asset_trigger();
 
 create trigger _900_graphql_insert
@@ -138,6 +155,10 @@ create trigger _900_graphql_update
 create trigger _900_graphql_delete
   after delete on app_public.asset
   for each row execute function app_private.tg__graphql_subscription('delete', 'asset:all');
+
+create trigger _900_graphql_published_update
+  after update of state, alt_text, caption, watermark, watermark_position, custom_metadata, width, height, thumbhash, deleted_at on app_public.asset
+  for each row execute function app_private.tg__asset_published_notify();
 
 create trigger _901_graphql_id_insert
   after insert on app_public.asset

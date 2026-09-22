@@ -24,6 +24,7 @@ export function createBatchCollector(deps: {
   function collectBatches(
     nodeIds: Iterable<string>,
     shouldSkip: SkipPredicate,
+    resolver?: string,
   ) {
     const batches: Batches = new Map()
     for (const nodeId of nodeIds) {
@@ -33,25 +34,34 @@ export function createBatchCollector(deps: {
         fieldPath,
         props,
       } of index.inScopeFieldPaths(nodeId)) {
+        if (resolver !== undefined && descriptor.resolver !== resolver) continue
         const input = getInputAtPath(props, path, descriptor.inputSchema)
         if (input == null) continue
         const existing = data.get(nodeId)?.[fieldPath]
         if (shouldSkip(existing, input, descriptor)) continue
-        appendBatchItem(batches, descriptor, { nodeId, path, input })
+        appendBatchItem(batches, { descriptor, nodeId, path, input })
       }
     }
     return batches
   }
 
-  function collectItems(nodeIds: Iterable<string>, skipEqualCheck: boolean) {
-    return collectBatches(nodeIds, (existing, input) => {
-      if (skipEqualCheck) return false
-      if (existing?.status === 'loading') return true
-      return (
-        existing?.status === 'resolved' &&
-        existing.inputKey === inputCacheKey(input)
-      )
-    })
+  function collectItems(
+    nodeIds: Iterable<string>,
+    skipEqualCheck: boolean,
+    resolver?: string,
+  ) {
+    return collectBatches(
+      nodeIds,
+      (existing, input) => {
+        if (skipEqualCheck) return false
+        if (existing?.status === 'loading') return true
+        return (
+          existing?.status === 'resolved' &&
+          existing.inputKey === inputCacheKey(input)
+        )
+      },
+      resolver,
+    )
   }
 
   function collectItemsByMode(nodeIds: string[], mode: ExternalRefetchMode) {
@@ -67,13 +77,13 @@ export function createBatchCollector(deps: {
   }
 
   function markBatchesLoading(batches: Batches) {
-    for (const [, batch] of batches) {
-      for (const item of batch.items) {
+    for (const items of batches.values()) {
+      for (const item of items) {
         const fp = pathKey(item.path)
         const existing = data.get(item.nodeId)
         data.set(item.nodeId, {
           ...existing,
-          [fp]: loadingEntry(batch.descriptor, existing?.[fp], item.input),
+          [fp]: loadingEntry(item.descriptor, existing?.[fp], item.input),
         })
       }
     }

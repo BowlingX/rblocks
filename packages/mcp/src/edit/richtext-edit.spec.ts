@@ -476,9 +476,6 @@ describe('prepareRichTextEdits', () => {
     expect(inserted.attrs).toMatchObject({
       id: READY_IMAGE.id,
       kind: 'image',
-      width: 1920,
-      height: 1330,
-      thumbhash: 'abc',
     })
   })
 

@@ -44,6 +44,8 @@ export function assetExtensionForMime(mime: string): string | null {
   return assetMimeEntry(mime)?.extension ?? null
 }
 
+export { anchorSchema } from './anchor-schema.js'
+export { type Anchor, ANCHORS } from './anchor.js'
 export {
   type AssetDeliveryConfig,
   type AssetKind,
@@ -80,12 +82,14 @@ export {
   type ImgproxyResizeType,
   parseImgproxyOptions,
   quality,
+  readWatermarkPlacement,
   resize,
   rotate,
   width,
 } from './imgproxy.js'
 export {
   DEFAULT_ASSET_PROXY_BASE,
+  DOWNLOAD_ORIGINAL_PARAM,
   EDITOR_MAX_IMAGE_WIDTH,
   type ImageProxyResult,
   type ImageProxySourcesOptions,
@@ -94,8 +98,17 @@ export {
   assetProxyUrl,
   assetThumbOptions,
   imageProxySources,
+  originalDownloadUrl,
+  PROXY_CLEAN_PARAM,
   resolveDeliveryWidths,
 } from './proxy-url.js'
+export {
+  type AssetWatermark,
+  type AssetWatermarkConfig,
+  assetWatermarkSetting,
+  placementWatermark,
+  type WatermarkPlacement,
+} from './watermark.js'
 export {
   thumbhashPlaceholderStyle,
   thumbhashToDataUrl,

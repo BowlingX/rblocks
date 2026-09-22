@@ -43,37 +43,17 @@ const AssetDeliveryBatchQuery = graphql(`
 const AssetPreviewsBatchQuery = graphql(`
   query AssetPreviewsBatch($ids: [UUID!]!) {
     assetPreviews(ids: $ids) {
-      id
-      name
-      kind
-      mimeType
-      width
-      height
-      thumbhash
+      __typename
+      rowId
+      category
+      state
+      contentType
       altText
       customMetadata
-    }
-  }
-`)
-
-const AddAssetNodeMutation = graphql(`
-  mutation AddDeliveryAssetNode(
-    $parentId: UUID
-    $slug: String!
-    $assetId: UUID!
-    $name: String
-  ) {
-    addAssetNode(
-      input: {
-        pParentId: $parentId
-        pSlug: $slug
-        pNodeType: asset
-        pAssetId: $assetId
-        pName: $name
-      }
-    ) {
-      result {
-        rowId
+      ... on ImageAsset {
+        width
+        height
+        thumbhash
       }
     }
   }
@@ -304,6 +284,67 @@ describe('asset delivery + previews batch queries', () => {
     expect(new Set(rows.map((r) => r!.src)).size).toBe(3)
   })
 
+  test('a placement moves the watermark inside the allowed positions only', async () => {
+    const markedId = randomUUID()
+    await using owner = await openOwnerClient()
+    await seedAssetRow(owner.client, {
+      id: markedId,
+      state: 'ready',
+      storageKey: `test/${markedId}.png`,
+      contentType: 'image/png',
+      sizeBytes: 100,
+      watermark: true,
+      watermarkPosition: 'sw',
+    })
+
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      {
+        requests: [
+          { id: markedId },
+          { id: markedId, transform: 'wmp:se' },
+          { id: markedId, transform: 'wmp:n' },
+          { id: imageId, transform: 'wmp:se' },
+        ],
+      },
+    )
+    expect(result.errors).toBeUndefined()
+    const rows = result.data!.assetDelivery
+    expect(rows[1]!.src).not.toBe(rows[0]!.src)
+    expect(rows[2]!.src).toBe(rows[0]!.src)
+    expect(rows[3]!.src).toBe(signedDeliveryUrl(imageKey, 1920))
+  })
+
+  test('a placement switches the watermark either way', async () => {
+    const markedId = randomUUID()
+    await using owner = await openOwnerClient()
+    await seedAssetRow(owner.client, {
+      id: markedId,
+      state: 'ready',
+      storageKey: `test/${markedId}.png`,
+      contentType: 'image/png',
+      sizeBytes: 100,
+      watermark: true,
+    })
+
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      {
+        requests: [
+          { id: markedId, transform: 'wmp:off' },
+          { id: imageId, transform: 'wmp:on:se' },
+          { id: imageId },
+        ],
+      },
+    )
+    expect(result.errors).toBeUndefined()
+    const rows = result.data!.assetDelivery
+    expect(rows[0]!.src).toBe(signedDeliveryUrl(`test/${markedId}.png`, 1920))
+    expect(rows[1]!.src).not.toBe(rows[2]!.src)
+  })
+
   test('the per-value edit is applied after the shared transform', async () => {
     const result = await runAuthenticatedGraphQLQuery(
       AssetDeliveryBatchQuery,
@@ -364,14 +405,7 @@ describe('asset delivery + previews batch queries', () => {
     expect(result.data!.assetDelivery.map((r) => r!.id)).toEqual([imageId])
   })
 
-  test('previews carry the tree node name plus layout and mutable metadata', async () => {
-    const node = await runAuthenticatedGraphQLQuery(
-      AddAssetNodeMutation,
-      authHeaders,
-      { slug: 'delivery-photo.png', assetId: imageId, name: 'Delivery Photo' },
-    )
-    expect(node.errors).toBeUndefined()
-
+  test('previews carry layout hints and mutable metadata, skipping deleted ids', async () => {
     const previews = await runAuthenticatedGraphQLQuery(
       AssetPreviewsBatchQuery,
       authHeaders,
@@ -379,15 +413,19 @@ describe('asset delivery + previews batch queries', () => {
     )
     expect(previews.errors).toBeUndefined()
     const rows = previews.data!.assetPreviews
-    expect(rows.map((r) => r!.id)).toEqual([imageId])
+    expect(rows.map((r) => r!.rowId)).toEqual([imageId])
+
     const row = rows[0]!
-    expect(row.name).toBe('Delivery Photo')
-    expect(row.kind).toBe('image')
-    expect(row.mimeType).toBe('image/png')
-    expect(row.width).toBe(4032)
-    expect(row.height).toBe(3024)
-    expect(row.thumbhash).toBe('abc123')
-    expect(row.altText).toBe('A ready photo')
+    expect(row).toMatchObject({
+      __typename: 'ImageAsset',
+      category: 'image',
+      state: 'ready',
+      contentType: 'image/png',
+      altText: 'A ready photo',
+      width: 4032,
+      height: 3024,
+      thumbhash: 'abc123',
+    })
     expect(row.customMetadata).toEqual(customMetadata)
   })
 })

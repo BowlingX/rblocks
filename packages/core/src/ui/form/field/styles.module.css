@@ -44,7 +44,7 @@
   }
 
   /* fallow-ignore-next-line css-selector-complexity -- a grouped control lays out differently from the error slot */
-  .controlWrapper > [role='group']:not(.error) {
+  .controlWrapper > :is([role='group'], [role='radiogroup']):not(.error) {
     flex: initial;
   }
 

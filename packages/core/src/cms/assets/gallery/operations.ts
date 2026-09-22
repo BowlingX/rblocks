@@ -11,6 +11,9 @@ export const AssetGalleryAssetFragment = graphql(`
     sizeBytes
     altText
     tags
+    caption
+    watermark
+    watermarkPosition
     customMetadata
     exif {
       camera
@@ -120,6 +123,9 @@ export const UpdateAssetMetadataMutation = graphql(`
     $altText: String
     $tags: [String]
     $customMetadata: JSON
+    $caption: String
+    $watermark: Boolean
+    $watermarkPosition: AssetAnchor
   ) {
     updateAssetMetadata(
       input: {
@@ -127,6 +133,9 @@ export const UpdateAssetMetadataMutation = graphql(`
         pAltText: $altText
         pTags: $tags
         pCustomMetadata: $customMetadata
+        pCaption: $caption
+        pWatermark: $watermark
+        pWatermarkPosition: $watermarkPosition
       }
     ) {
       result {

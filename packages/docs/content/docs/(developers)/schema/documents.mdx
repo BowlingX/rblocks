@@ -5,7 +5,7 @@ description: 'Define document types with defineDocument: meta fields shown in th
 
 While a [component schema](/schema/components) describes a block _on_ a page, a document schema
 describes the page itself. `defineDocument` declares a document _type_ (`page`, `blog-post`) with
-document-level meta fields such as SEO title, description, or an Open Graph image.
+document-level meta fields such as SEO title, description etc.
 
 The editor shows these fields in the document settings, and your app reads them when rendering,
 for example to build a Next.js `generateMetadata` result.
@@ -31,15 +31,12 @@ export const pageDocumentType = defineDocument({
 [asset fields](/schema/fields/asset) for something like an Open Graph image, and
 [external fields](/schema/fields/external).
 
-Pages and templates pick their type when they are created;
-[symbols](/concepts#documents-pages-symbols-and-templates) carry no document type.
+Pages and templates pick their type when they are created.
 
 ## Restricting root components
 
 `allowedTypes` limits which component types can be placed directly at the document root, the same
-way a slot's `allowedTypes` restricts its children. Components reachable through the slots of an
-allowed component stay usable there: a card type listed only in a strip's slot never appears at the
-root, but still does inside the strip.
+way a slot's `allowedTypes` restricts its children.
 
 ```ts twoslash title="page.document.ts"
 import {
@@ -64,17 +61,7 @@ export const pageDocumentType = defineDocument({
 An absent or empty list leaves the root unrestricted. A restricted root rejects
 [symbol](/concepts#documents-pages-symbols-and-templates) references unless `symbolRef` is listed,
 and converting a component into a symbol is blocked wherever the resulting reference would not be
-allowed. The editor's component palette only offers components reachable in the current document,
-and the MCP `list_document_types` tool reports each type's root `allowedTypes`. Symbol documents
+allowed.
+
+The editor's component palette only offers components reachable in the current document. Symbol documents
 carry no document type and stay unrestricted.
-
-## Registering document types
-
-Collect your document types in a registry and pass it to the admin app alongside the component
-registry:
-
-```tsx
-<Main documentTypeRegistry={{ page: pageDocumentType }} /* … */ />
-```
-
-See [Next.js Integration](/editor-setup) for the host app setup.

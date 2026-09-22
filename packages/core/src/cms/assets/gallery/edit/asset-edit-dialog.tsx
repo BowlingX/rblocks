@@ -9,7 +9,6 @@ import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import { Dialog } from '#ui/dialog'
 
 import { messages } from './asset-edit-dialog.lang.js'
-import styles from './styles.module.css'
 
 const AssetEditDialogContent = lazy(() =>
   import('#cms/assets/gallery/edit/asset-edit-dialog-content.jsx').then(
@@ -41,7 +40,7 @@ export function AssetEditDialog({
       onOpenChange={onOpenChange}
       title={intl.formatMessage(messages.title)}
       size="lg"
-      bodyClassName={styles['tabbedDialogBody']}
+      fill
     >
       {item && (
         <AssetEditDialogContent

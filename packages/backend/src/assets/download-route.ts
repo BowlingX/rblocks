@@ -1,11 +1,30 @@
-import type { Hono } from 'hono'
+import type { Context, Hono } from 'hono'
 
+import {
+  type Anchor,
+  assetExtensionForMime,
+  DOWNLOAD_ORIGINAL_PARAM,
+  format,
+  type ImgproxyFormat,
+  quality,
+  resize,
+} from '@rblocks/core/cms/assets'
 import { isUuid } from '@rblocks/core/utils/uuid'
 
 import type { WithAppPgClient } from '#pg/with-app-pg-client.js'
 
+import { config } from '#config.js'
+import { isReadyImage } from '#lib/assets/delivery.js'
+import { isImgproxyConfigured, renditionSigner } from '#lib/assets/imgproxy.js'
+import { relayImgproxy } from '#lib/assets/relay.js'
 import { getStorage, isStorageConfigured } from '#lib/storage/index.js'
 import { servicePgSettings } from '#pg/pg-settings.js'
+
+import {
+  lookupFailureResponse,
+  type SessionAuth,
+  sessionLookup,
+} from './session-lookup.js'
 
 interface AssetDownloadInfo {
   storage_key: string
@@ -13,9 +32,21 @@ interface AssetDownloadInfo {
   original_filename: string
   size_bytes: string | null
   etag: string | null
+  watermark: boolean
+  watermark_position: Anchor | null
+  category: string
+  state: string
 }
 
 const DOWNLOAD_CACHE_CONTROL = 'public, max-age=3600'
+// Watermarking an image swaps the body under an unchanged URL, so images revalidate by ETag.
+const IMAGE_CACHE_CONTROL = 'public, no-cache'
+const ORIGINAL_CACHE_CONTROL = 'private, no-store'
+const MARKED_CACHE_CONTROL = 'public, max-age=300'
+
+const DOWNLOAD_INFO_SQL = `select storage_key, content_type, original_filename, size_bytes, etag,
+                                  watermark, watermark_position, category, state
+                           from app_private.get_asset_download_info($1, $2)`
 
 function contentDisposition(filename: string): string {
   const ascii = filename.replaceAll(/[^ -~]/gu, '_').replaceAll(/["\\]/gu, '_')
@@ -46,9 +77,8 @@ async function fetchDownloadInfo(
 ): Promise<AssetDownloadInfo | null> {
   const { rows } = await withAppPgClient(servicePgSettings(), (client) =>
     client.query<AssetDownloadInfo>({
-      text: `select storage_key, content_type, original_filename, size_bytes, etag
-             from app_private.get_asset_download_info($1)`,
-      values: [id],
+      text: DOWNLOAD_INFO_SQL,
+      values: [id, false],
     }),
   )
   return rows[0] ?? null
@@ -76,20 +106,22 @@ function resolveRangePlan(
 function notModifiedResponse(
   ifNoneMatch: string | undefined,
   info: AssetDownloadInfo,
+  cacheControl: string,
 ): { etag: string; 'cache-control': string } | null {
   if (!info.etag || ifNoneMatch !== info.etag) return null
-  return { etag: info.etag, 'cache-control': DOWNLOAD_CACHE_CONTROL }
+  return { etag: info.etag, 'cache-control': cacheControl }
 }
 
 function streamResponse(
   plan: RangePlan,
   info: AssetDownloadInfo,
   body: ReadableStream | null,
+  cacheControl: string,
 ): Response {
   const headers = new Headers({
     'content-type': info.content_type,
     'content-disposition': contentDisposition(info.original_filename),
-    'cache-control': DOWNLOAD_CACHE_CONTROL,
+    'cache-control': cacheControl,
     'accept-ranges': 'bytes',
   })
   if (info.etag) headers.set('etag', info.etag)
@@ -107,8 +139,80 @@ function streamResponse(
   return new Response(body, { status: 200, headers })
 }
 
+async function streamOriginal(
+  c: Context,
+  info: AssetDownloadInfo,
+  cacheControl: string,
+) {
+  const notModified = notModifiedResponse(
+    c.req.header('if-none-match'),
+    info,
+    cacheControl,
+  )
+  if (notModified) return c.body(null, 304, notModified)
+
+  const plan = resolveRangePlan(
+    c.req.header('range'),
+    c.req.header('if-range'),
+    info,
+  )
+  if (plan.kind === 'unsatisfiable') {
+    return c.text('Range Not Satisfiable', 416, {
+      'content-range': `bytes */${plan.size}`,
+    })
+  }
+
+  const object = await getStorage().getObjectStream(
+    info.storage_key,
+    plan.kind === 'partial'
+      ? { start: plan.start, endInclusive: plan.endInclusive }
+      : undefined,
+  )
+  if (!object) return c.text('Not Found', 404)
+
+  return streamResponse(plan, info, object.body, cacheControl)
+}
+
+function rasterFormatOf(contentType: string) {
+  const extension = assetExtensionForMime(contentType)
+  return extension && extension !== 'svg'
+    ? (extension as ImgproxyFormat)
+    : 'png'
+}
+
+function relayMarked(c: Context, info: AssetDownloadInfo) {
+  const noStore = { 'cache-control': 'no-store' }
+  if (!isReadyImage(info.state, info.category)) {
+    return c.text('Conflict', 409, noStore)
+  }
+  const size = config.ASSET_DOWNLOAD_MAX_SIZE
+  const target = isImgproxyConfigured()
+    ? renditionSigner(
+        info,
+        'delivery',
+      )(
+        new Map([
+          ['rs', resize({ type: 'fit', width: size, height: size })],
+          ['q', quality(90)],
+          ['f', format(rasterFormatOf(info.content_type))],
+        ]),
+      )
+    : null
+  if (!target) return c.text('Service Unavailable', 503, noStore)
+
+  return relayImgproxy(target, {
+    ifNoneMatch: c.req.header('if-none-match'),
+    cacheControl: MARKED_CACHE_CONTROL,
+    fallbackContentType: info.content_type,
+    headers: {
+      'content-disposition': contentDisposition(info.original_filename),
+    },
+  })
+}
+
 export function registerAssetDownloadRoute(
   app: Hono,
+  auth: SessionAuth,
   withAppPgClient: WithAppPgClient,
 ) {
   app.get('/api/assets/:id/download', async (c) => {
@@ -116,31 +220,24 @@ export function registerAssetDownloadRoute(
     if (!isUuid(id)) return c.text('Bad Request', 400)
     if (!isStorageConfigured()) return c.text('Not Found', 404)
 
-    const info = await fetchDownloadInfo(withAppPgClient, id)
-    if (!info) return c.text('Not Found', 404)
-
-    const notModified = notModifiedResponse(c.req.header('if-none-match'), info)
-    if (notModified) return c.body(null, 304, notModified)
-
-    const plan = resolveRangePlan(
-      c.req.header('range'),
-      c.req.header('if-range'),
-      info,
-    )
-    if (plan.kind === 'unsatisfiable') {
-      return c.text('Range Not Satisfiable', 416, {
-        'content-range': `bytes */${plan.size}`,
-      })
+    if (c.req.query(DOWNLOAD_ORIGINAL_PARAM) === '1') {
+      const lookup = await sessionLookup<AssetDownloadInfo>(
+        auth,
+        withAppPgClient,
+        c.req.raw.headers,
+        { text: DOWNLOAD_INFO_SQL, values: [id, true] },
+      )
+      if (typeof lookup === 'string') return lookupFailureResponse(c, lookup)
+      return streamOriginal(c, lookup, ORIGINAL_CACHE_CONTROL)
     }
 
-    const object = await getStorage().getObjectStream(
-      info.storage_key,
-      plan.kind === 'partial'
-        ? { start: plan.start, endInclusive: plan.endInclusive }
-        : undefined,
-    )
-    if (!object) return c.text('Not Found', 404)
-
-    return streamResponse(plan, info, object.body)
+    const info = await fetchDownloadInfo(withAppPgClient, id)
+    if (!info) return c.text('Not Found', 404)
+    if (info.category !== 'image') {
+      return streamOriginal(c, info, DOWNLOAD_CACHE_CONTROL)
+    }
+    return info.watermark
+      ? relayMarked(c, info)
+      : streamOriginal(c, info, IMAGE_CACHE_CONTROL)
   })
 }

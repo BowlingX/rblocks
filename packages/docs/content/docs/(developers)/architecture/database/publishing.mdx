@@ -78,6 +78,8 @@ Columns mirror [`document_tree`](/architecture/database/trees) (same slug-format
 
 `document_tree`'s SELECT policy also leans on this table: `content_read_published` (renderer and cache-invalidation services) can read a draft node only once a mirror row exists here, so unpublished drafts stay hidden from published-only readers.
 
+The same split applies to references: `document_variant_ref` rows ([content tables](/architecture/database/content#document_variant_ref-references)) carry an `in_published` flag that the apply pipeline flips, and published-only readers see only those rows.
+
 ## Audit tables
 
 Documents and symbols are audited at **publish-apply** time: one row per applied or failed publish with a diff summary, never on draft edits. Templates, asset tree nodes, asset uploads and variant settings have no publish flow and are audited on **direct edits**; administration (users, identity providers, OAuth clients and consents, login settings) is audited as `admin` rows. All audit tables are read-only, gated on `audit_read`. The `audit_event` view and the `audit_events(...)` function flatten everything, including per-page and per-symbol events derived from applied publish operations, into one timeline ([History & restore](/architecture/history-restore#the-unified-timeline)).

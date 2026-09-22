@@ -1,4 +1,8 @@
 @layer blocks.modifiers {
+  .framelessPanels {
+    --blocks-panel-stack-gap: 0;
+  }
+
   .framelessPanels [data-cmp='Panel'] {
     border: none;
 

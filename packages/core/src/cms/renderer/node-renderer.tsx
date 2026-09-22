@@ -15,6 +15,7 @@ import type {
   PropsOf,
 } from '#schema'
 
+import { useReferencesReady } from '#cms/assets/use-references-ready.js'
 import { getYTarget } from '#yjs'
 
 import type {
@@ -209,6 +210,7 @@ export const NodeRenderer = memo(function NodeRenderer({
 })
 
 const symbolRefStyle = { display: 'contents' } as const
+const SYMBOL_READY_TIMEOUT_MS = 2000
 
 const SymbolRefRenderer = memo(function SymbolRefRenderer({
   nodeId,
@@ -236,6 +238,8 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
     useCallback(() => null, []),
   )
 
+  const ready = useReferencesReady(symbolPageDoc, SYMBOL_READY_TIMEOUT_MS)
+
   const nextPath = useMemo(
     () => (symbolId ? [...ancestors, symbolId] : ancestors),
     [ancestors, symbolId],
@@ -253,7 +257,11 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
     [parentContext, symbolPageDoc, nextPath],
   )
 
-  if (!contextValue || (symbolId && symbolCycleExceeded(ancestors, symbolId)))
+  if (
+    !contextValue ||
+    !ready ||
+    (symbolId && symbolCycleExceeded(ancestors, symbolId))
+  )
     return null
 
   return (

@@ -73,6 +73,10 @@ services:
       AWS_REGION: us-east-1
       IMGPROXY_ALLOWED_SOURCES: s3://
       IMGPROXY_SANITIZE_SVG: 'true'
+      IMGPROXY_USE_ETAG: 'true'
+      IMGPROXY_WATERMARK_PATH: /watermarks/ai-white.svg
+    volumes:
+      - ./watermarks:/watermarks:ro
     restart: unless-stopped
 
   mailcrab:
@@ -116,6 +120,7 @@ services:
       IMGPROXY_URL: http://localhost:9020
       IMGPROXY_KEY: ${IMGPROXY_KEY}
       IMGPROXY_SALT: ${IMGPROXY_SALT}
+      ASSET_WATERMARK_ENABLED: 'true'
       SMTP_HOST: mailcrab
       SMTP_PORT: '1025'
       APP_NAME: ${RBLOCKS_APP_NAME}

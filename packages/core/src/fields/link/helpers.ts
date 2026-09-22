@@ -1,9 +1,9 @@
+import { isReferenceMarker } from '#cms/reference-marker.js'
+
 import type { LinkFieldValue } from './types.js'
 
 export function isLinkValue(value: unknown): value is LinkFieldValue {
-  if (typeof value !== 'object' || value === null) return false
-  const candidate = value as Record<string, unknown>
-  return candidate['$link'] === true && typeof candidate['id'] === 'string'
+  return isReferenceMarker(value, '$link')
 }
 
 export function linkMarker(

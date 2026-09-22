@@ -1,93 +1,84 @@
 import type { Node } from '@tiptap/pm/model'
 
 import type { AssetDeliveryRaw } from '#fields/asset/types.js'
+import type { RichTextAssetsMeta, RichTextNodeClasses } from '#schema'
 import type { AssetNodeAttrs } from '#tiptap/extensions/asset-attrs.js'
 
-import { outputSizeOf } from '#cms/assets/image-options.js'
 import { thumbhashToDataUrl } from '#cms/assets/thumbhash-placeholder.js'
+import { projectAsset } from '#fields/asset/select.js'
+import { readAssetNodeAttrs } from '#tiptap/extensions/asset-attrs.js'
 import {
-  assetImageStyle,
-  imageLoadingProps,
-  readAssetNodeAttrs,
-} from '#tiptap/extensions/asset-attrs.js'
-import { assetNodeVariantKey } from '#tiptap/extensions/asset-node.js'
+  assetNodeVariantKey,
+  markerFromAssetNodeAttrs,
+} from '#tiptap/extensions/asset-node.js'
 
-function placeholderElement(attrs: AssetNodeAttrs, className?: string) {
+import { AssetFigure, AssetMedia } from './AssetFigure.js'
+
+type Classes = RichTextNodeClasses | null | undefined
+type Placement =
+  | Pick<RichTextAssetsMeta, 'map' | 'figure' | 'overrides'>
+  | null
+  | undefined
+
+function isDeliverable(raw: AssetDeliveryRaw) {
+  return raw.kind === 'image'
+    ? !!raw.src
+    : raw.kind === 'video' && !!raw.downloadUrl
+}
+
+function placeholderElement(raw: AssetDeliveryRaw, className?: string) {
   const placeholder =
-    attrs.kind === 'image' ? thumbhashToDataUrl(attrs.thumbhash) : undefined
+    raw.kind === 'image' ? thumbhashToDataUrl(raw.thumbhash) : undefined
   if (!placeholder) return null
   return (
     // oxlint-disable-next-line next/no-img-element
     <img
       className={className}
       src={placeholder}
-      width={attrs.width ?? undefined}
-      height={attrs.height ?? undefined}
+      width={raw.width ?? undefined}
+      height={raw.height ?? undefined}
       alt=""
     />
   )
 }
 
-function imageElement(
-  raw: AssetDeliveryRaw,
+function deliveryOf(
   attrs: AssetNodeAttrs,
-  className?: string,
+  raw: AssetDeliveryRaw,
+  placement: Placement,
 ) {
-  const size = outputSizeOf(attrs.image, raw.width, raw.height)
-  return (
-    // oxlint-disable-next-line next/no-img-element
-    <img
-      className={className}
-      src={raw.src ?? undefined}
-      srcSet={raw.sources
-        .map((source) => `${source.url} ${source.width}w`)
-        .join(', ')}
-      width={size.width ?? undefined}
-      height={size.height ?? undefined}
-      alt={attrs.alt ?? raw.altText ?? ''}
-      {...imageLoadingProps(attrs.priority)}
-      style={assetImageStyle(raw.thumbhash, attrs.image)}
-    />
-  )
+  if (!isDeliverable(raw)) return null
+  return projectAsset(raw, markerFromAssetNodeAttrs(attrs), placement ?? {})
 }
 
-function videoElement(
-  raw: AssetDeliveryRaw,
+function renderAsset(
   attrs: AssetNodeAttrs,
-  className?: string,
+  raw: AssetDeliveryRaw,
+  classes: Classes,
+  placement: Placement,
 ) {
-  return (
-    <video
-      className={className}
-      src={raw.downloadUrl ?? undefined}
-      aria-label={attrs.alt ?? raw.altText ?? 'Video'}
-      controls
-    >
-      <track kind="captions" />
-    </video>
-  )
-}
-
-export function createAssetPlaceholderRenderer(className?: string) {
-  return function AssetPlaceholderRenderer({ node }: { node: Node }) {
-    return placeholderElement(readAssetNodeAttrs(node.attrs), className)
-  }
+  const delivery = deliveryOf(attrs, raw, placement)
+  // Plain calls: a component element returned from a richtext handler crashes React's dev Flight inside `'use cache'`.
+  const media = delivery
+    ? AssetMedia({ delivery, className: classes?.asset })
+    : placeholderElement(raw, classes?.asset)
+  if (!media || !placement?.figure) return media
+  return AssetFigure({
+    classes,
+    caption: delivery?.caption ?? null,
+    children: media,
+  })
 }
 
 export function createAssetDeliveryRenderer(
   byVariant: Map<string, AssetDeliveryRaw>,
-  className?: string,
+  classes?: Classes,
+  placement?: Placement,
 ) {
   return function AssetDeliveryRenderer({ node }: { node: Node }) {
     const attrs = readAssetNodeAttrs(node.attrs)
     const raw = attrs.id ? byVariant.get(assetNodeVariantKey(attrs)) : undefined
-    if (!raw) return placeholderElement(attrs, className)
-    if (raw.kind === 'image' && raw.src) {
-      return imageElement(raw, attrs, className)
-    }
-    if (raw.kind === 'video' && raw.downloadUrl) {
-      return videoElement(raw, attrs, className)
-    }
-    return placeholderElement(attrs, className)
+    if (!raw) return null
+    return renderAsset(attrs, raw, classes, placement)
   }
 }

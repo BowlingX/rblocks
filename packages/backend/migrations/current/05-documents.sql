@@ -48,11 +48,9 @@ create table app_public.document_variant (
   data                  bytea not null,
   current_content       jsonb,
   current_metadata      jsonb,
-  current_symbol_refs   uuid[] not null default '{}',
   content_hash          text,
   published_data        jsonb,
   published_metadata    jsonb,
-  published_symbol_refs uuid[] not null default '{}',
   published_at          timestamptz,
   published_by          text references app_auth."user"(id) on delete set null,
   status                app_public.document_status not null default 'draft',
@@ -86,13 +84,11 @@ comment on constraint document_variant_window_check on app_public.document_varia
 -- PostGraphile V5 attribute behaviors need the `attribute:` scope to expose document_id for filtering/ordering.
 comment on column app_public.document_variant.document_id is E'@behavior +attribute:filterBy +attribute:orderBy';
 comment on column app_public.document_variant.content_hash is E'@behavior -attribute:select\nsha256 of canonical `JSON` of (`current_content` + `current_metadata`). Used for the publishing pipeline.';
-comment on column app_public.document_variant.published_symbol_refs is 'Symbols this variant''s published content references.';
 comment on column app_public.document_variant.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the draft''s metadata fields and content. Server-side only.';
 
 comment on column app_public.document_variant.data is E'@behavior -attribute:select\nGC-compacted Yjs binary of the live editing state. Read by Hocuspocus via direct SQL and by the gated resolvedDocument resolver — never selected as a GraphQL field.';
 comment on column app_public.document_variant.current_content is E'@behavior -attribute:select\nDraft static content. Served only through the permission-gated resolvedDocument resolver, never as a raw field.';
 comment on column app_public.document_variant.current_metadata is E'@behavior -attribute:select\nDraft metadata snapshot. Served only through the gated resolvedDocument resolver.';
-comment on column app_public.document_variant.current_symbol_refs is E'@behavior -attribute:select\nSymbols the draft content references. Internal to the publish pipeline; not exposed as a field.';
 
 alter table app_public.document_variant enable row level security;
 
@@ -111,15 +107,71 @@ create policy document_variant_delete on app_public.document_variant
 grant select,
       insert (id, document_id, display_name, start_at, end_at,
               order_index, data, current_content, current_metadata,
-              current_symbol_refs, content_hash, created_at),
+              content_hash, created_at),
       update (display_name, start_at, end_at, order_index,
-              data, current_content, current_metadata, current_symbol_refs,
+              data, current_content, current_metadata,
               content_hash, updated_at, status,
-              published_data, published_metadata, published_symbol_refs,
+              published_data, published_metadata,
               published_at, published_by),
       delete
       on table app_public.document_variant to ":DB_ROLE_USER";
 
+
+create type app_public.reference_kind as enum ('symbol', 'asset', 'link');
+
+comment on type app_public.reference_kind is 'What a document variant references: a `symbol` it embeds, an `asset` it places, or a document it has a `link` to.';
+
+-- The asset foreign key follows the asset table in 17-assets.sql.
+create table app_public.document_variant_ref (
+  id           uuid primary key not null default uuidv7(),
+  variant_id   uuid not null references app_public.document_variant(id) on delete cascade,
+  kind         app_public.reference_kind not null,
+  asset_id     uuid,
+  document_id  uuid,
+  in_draft     boolean not null default false,
+  in_published boolean not null default false,
+
+  constraint document_variant_ref_unique
+    unique nulls not distinct (variant_id, kind, asset_id, document_id),
+  constraint document_variant_ref_document_fkey
+    foreign key (document_id) references app_public.document(id) on delete cascade,
+  constraint document_variant_ref_target_check check (
+    (kind = 'asset' and asset_id is not null and document_id is null) or
+    (kind in ('symbol', 'link') and document_id is not null and asset_id is null)
+  ),
+  constraint document_variant_ref_scope_check check (in_draft or in_published)
+);
+
+-- Both lead with a uuid: uuid_eq is leakproof, so they stay usable under RLS.
+-- The flags are in no index, which keeps publish flips HOT.
+create index document_variant_ref_asset_idx
+  on app_public.document_variant_ref (asset_id) where asset_id is not null;
+create index document_variant_ref_document_idx
+  on app_public.document_variant_ref (document_id) where document_id is not null;
+
+comment on index app_public.document_variant_ref_asset_idx is 'Serves `Asset.usages` and the published asset lookups. Usable as an index condition under row level security because uuid equality is leakproof.';
+comment on index app_public.document_variant_ref_document_idx is 'Serves `Document.usages` and the symbol cleanup lookup.';
+comment on table app_public.document_variant_ref is E'@interface mode:single type:kind\n@type asset name:AssetReference attributes:asset_id\n@type symbol name:SymbolReference attributes:document_id\n@type link name:DocumentLinkReference attributes:document_id\n@behavior -insert -update -delete -query:resource:list -query:resource:connection\nOne thing a document variant references, typed by what it points at. Maintained by the server from the variant''s content; read it through `DocumentVariant.references`, `Asset.usages` and `Document.usages`.';
+comment on column app_public.document_variant_ref.variant_id is 'The variant whose content holds the reference.';
+comment on column app_public.document_variant_ref.kind is 'Reference type discriminator: `symbol`, `asset` or `link`.';
+comment on column app_public.document_variant_ref.asset_id is 'The referenced asset. Null for symbol and link references.';
+comment on column app_public.document_variant_ref.document_id is 'The referenced symbol or linked document. Null for asset references.';
+comment on column app_public.document_variant_ref.in_draft is E'@behavior +attribute:filterBy\nTrue while the variant''s draft content holds the reference.';
+comment on column app_public.document_variant_ref.in_published is E'@behavior +attribute:filterBy\nTrue while the variant''s published content holds the reference. The only rows visible with `content_read_published` alone.';
+comment on constraint document_variant_ref_variant_id_fkey on app_public.document_variant_ref is E'@foreignFieldName references';
+comment on constraint document_variant_ref_document_fkey on app_public.document_variant_ref is E'@foreignFieldName usages';
+
+alter table app_public.document_variant_ref enable row level security;
+
+create policy document_variant_ref_select on app_public.document_variant_ref
+  for select using (
+    (select app_public.has_permission('content_read'))
+    or (in_published and (select app_public.has_permission('content_read_published')))
+  );
+
+grant select on table app_public.document_variant_ref to ":DB_ROLE_USER";
+
+--!include functions/variant-refs.sql
 
 --!include functions/document-variant-status.sql
 
@@ -183,6 +235,8 @@ create table app_public.document_publish_history (
   content      jsonb,
   metadata     jsonb,
   data         bytea,
+  ref_kinds    app_public.reference_kind[] not null default '{}',
+  ref_ids      uuid[] not null default '{}',
   action       app_public.publish_history_action not null,
   created_by   text references app_auth."user"(id) on delete set null,
   published_by text not null references app_auth."user"(id),
@@ -198,6 +252,8 @@ comment on column app_public.document_publish_history.variant_id is E'@behavior 
 comment on column app_public.document_publish_history.publish_id is 'The publish (if any) that produced this history row. Null for unpublish entries.';
 comment on column app_public.document_publish_history.content is 'The static content (root tree + props) that was published in this entry.';
 comment on column app_public.document_publish_history.metadata is 'Metadata snapshot (name, type, custom fields) at the moment of publish.';
+comment on column app_public.document_publish_history.ref_kinds is E'@behavior -attribute:select -attribute:insert -attribute:update -attribute:filterBy -attribute:orderBy\nKinds of the references the published content held, parallel to `ref_ids`. Restored with the content.';
+comment on column app_public.document_publish_history.ref_ids is E'@behavior -attribute:select -attribute:insert -attribute:update -attribute:filterBy -attribute:orderBy\nTargets of the references the published content held, parallel to `ref_kinds`.';
 comment on column app_public.document_publish_history.created_by is 'The user who made the change this entry published or unpublished. Null once the user was deleted.';
 comment on column app_public.document_publish_history.published_by is 'The user who submitted the publish that produced this entry.';
 comment on column app_public.document_publish_history.data is 'Binary snapshot of the document at publish time, used to restore it to this state. Null for unpublish entries.';

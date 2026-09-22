@@ -11,6 +11,7 @@ import {
   SSO_LINKED,
   SSO_REAUTHENTICATED,
 } from '#auth-actions'
+import { withQuery } from '#utils/url'
 
 import { isAuthorizeRedirect } from './authorize-app/authorize-request.js'
 
@@ -66,7 +67,7 @@ export function targetFor(redirect: AuthRedirect): AuthRedirectTarget | null {
   if (redirect.action === SSO_REAUTHENTICATED) return { to: '/' }
   if (redirect.error) {
     return {
-      to: `${EMAIL_CHANGED_PATH}?error=${encodeURIComponent(redirect.error)}`,
+      to: withQuery(EMAIL_CHANGED_PATH, { error: redirect.error }),
     }
   }
   const to = COMPLETION_TARGETS[String(redirect.action)]

@@ -1,3 +1,4 @@
+import 'zod/compile'
 import { serve, upgradeWebSocket } from '@hono/node-server'
 import { Hono } from 'hono'
 import { readFile } from 'node:fs/promises'

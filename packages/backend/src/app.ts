@@ -94,7 +94,7 @@ export function createApp(
   )
 
   const withAppPgClient = makePgAdaptorWithPgClient(pool)
-  registerAssetDownloadRoute(app, withAppPgClient)
+  registerAssetDownloadRoute(app, auth, withAppPgClient)
   registerAssetProxyRoute(app, auth, withAppPgClient)
 
   const serv = pgl.createServ((servConfig) => {

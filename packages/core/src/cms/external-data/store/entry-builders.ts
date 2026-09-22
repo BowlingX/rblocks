@@ -1,4 +1,4 @@
-import type { ExternalFieldDescriptor, ExternalFieldSelect } from '#schema'
+import type { ExternalFieldDescriptor } from '#schema'
 
 import type {
   ExternalFieldEntry,
@@ -10,11 +10,11 @@ import type {
 import { inputCacheKey, makeEntry, toPlainInput } from '../entry.js'
 
 function resolvedEntry(
-  select: ExternalFieldSelect | undefined,
   responseData: unknown[],
   item: FetchItem,
   index: number,
 ): ExternalFieldEntry {
+  const { select } = item.descriptor
   try {
     return makeEntry(
       'resolved',
@@ -29,7 +29,6 @@ function resolvedEntry(
 
 export function entryBuilderFor(
   response: ResolveResponse | undefined,
-  select: ExternalFieldSelect | undefined,
 ): (item: FetchItem, index: number) => ExternalFieldEntry {
   if (response?.error !== undefined) {
     const { error } = response
@@ -45,7 +44,7 @@ export function entryBuilderFor(
         item.input,
       )
   }
-  return (item, index) => resolvedEntry(select, responseData, item, index)
+  return (item, index) => resolvedEntry(responseData, item, index)
 }
 
 export type LoadingEntryBuilder = (

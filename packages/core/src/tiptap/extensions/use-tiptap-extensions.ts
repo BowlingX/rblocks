@@ -20,8 +20,9 @@ import { useOptionalHocuspocusProvider } from '#sync'
 
 import type { DocumentHrefResolver } from './link-mark-schema.js'
 
+import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { AssetNodeView } from './asset-node-view.js'
-import { ASSET_NODE_NAME, AssetNode } from './asset-node.js'
+import { AssetNode } from './asset-node.js'
 import assetStyles from './asset-node.module.css'
 import {
   renderCollabCaret,
@@ -41,6 +42,7 @@ import {
   PrebuiltFragmentDoc,
 } from './prebuilt-fragment-doc.js'
 import { ScopedCollaborationCaret } from './scoped-collaboration-caret.js'
+import { focusSelectedCaption } from './use-asset-caption-edit.js'
 
 const AssetNodeWithView = AssetNode.extend({
   addNodeView() {
@@ -50,6 +52,10 @@ const AssetNodeWithView = AssetNode.extend({
     return ReactNodeViewRenderer(AssetNodeView, {
       trackNodeViewPosition: true,
     })
+  },
+  addKeyboardShortcuts() {
+    const focusCaption = () => focusSelectedCaption(this.editor)
+    return { Enter: focusCaption, ArrowDown: focusCaption }
   },
 })
 
@@ -74,6 +80,7 @@ function configureAssetNode(
   const node = assets || hasAssetNode(fragment) ? AssetNodeWithView : AssetNode
   return node.configure({
     assets: assets ?? null,
+    nodeClasses: nodeClasses ?? null,
     ...(nodeClasses?.asset
       ? { HTMLAttributes: { class: nodeClasses.asset } }
       : {}),

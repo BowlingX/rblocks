@@ -7,6 +7,7 @@ import type { GraphQLCodegenDataMasking } from '@apollo/client/masking'
 import type { MockLink } from '@apollo/client/testing'
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { ResultOf, VariablesOf } from '@rblocks/core/cms/tree-core'
+import type { AssetRecords } from '@rblocks/core/internal/cms/assets/asset-records.js'
 
 import { MockedProvider } from '@apollo/client/testing/react'
 import { createCmsCache } from '@rblocks/core/cms/apollo'
@@ -28,7 +29,12 @@ import {
   FetchSubtreeQuery,
 } from '@rblocks/core/cms/document-tree'
 import { FetchDocumentVariantsQuery } from '@rblocks/core/cms/document-variants'
+import {
+  AssetRecordsContext,
+  NO_ASSET_RECORDS,
+} from '@rblocks/core/internal/cms/assets/asset-records-context.js'
 import { FetchPreviewSnapshotQuery } from '@rblocks/core/internal/cms/preview/operations.js'
+import { AssetWatermarkConfigQuery } from '@rblocks/core/internal/fields/asset/operations.js'
 import {
   AssetPreviewsQuery,
   ResolveLinkTargetsQuery,
@@ -40,6 +46,7 @@ import {
   DEMO_IMAGES,
   DEMO_THUMBHASH,
   DEMO_VIDEO,
+  DEMO_WATERMARK_CONFIG,
   type DemoImage,
   MARKETING_FOLDER_ID,
   demoImageDataUrl,
@@ -147,6 +154,9 @@ const baseAsset = {
   altText: null,
   tags: [] as string[],
   customMetadata: {},
+  caption: null,
+  watermark: false,
+  watermarkPosition: null,
   exif: null,
   createdAt: '2026-06-01T10:00:00Z',
   updatedAt: '2026-06-01T10:00:00Z',
@@ -161,6 +171,8 @@ function imageAssetNode(
     ...nodeShell(image, parentId),
     asset: {
       ...baseAsset,
+      watermark: image.watermark,
+      watermarkPosition: image.watermarkPosition,
       __typename: 'ImageAsset',
       rowId: image.id,
       category: 'image',
@@ -260,6 +272,16 @@ function idsOf(ids: unknown) {
   )
 }
 
+type Typed<T> = T extends { __typename?: infer TName }
+  ? T & { __typename: NonNullable<TName> }
+  : never
+
+function isTyped<T extends { __typename?: string }>(
+  value: T,
+): value is Typed<T> {
+  return value.__typename !== undefined
+}
+
 const mocks = [
   mockOperation(AssetPreviewsQuery, ({ ids }) => {
     const requested = idsOf(ids)
@@ -267,14 +289,7 @@ const mocks = [
       assetPreviews: allNodes
         .flatMap((node) => (node.asset ? [node.asset] : []))
         .filter((asset) => requested.has(asset.rowId))
-        .map((asset) => ({
-          id: asset.rowId,
-          kind: asset.category,
-          state: asset.state,
-          width: 'width' in asset ? asset.width : null,
-          height: 'height' in asset ? asset.height : null,
-          thumbhash: 'thumbhash' in asset ? asset.thumbhash : null,
-        })),
+        .filter((asset) => isTyped(asset)),
     }
   }),
   mockOperation(ResolveLinkTargetsQuery, ({ ids }) => ({
@@ -319,6 +334,13 @@ const mocks = [
   })),
   mockOperation(AssetUploadConfigQuery, () => ({
     assetUploadConfig: assetUploadConfigFixture,
+  })),
+  mockOperation(AssetWatermarkConfigQuery, () => ({
+    assetWatermarkConfig: {
+      __typename: 'AssetWatermarkConfig' as const,
+      ...DEMO_WATERMARK_CONFIG,
+      positions: [...DEMO_WATERMARK_CONFIG.positions],
+    },
   })),
   mockOperation(AssetTreeChangedSubscription, () => ({
     assetTreeChanged: null,
@@ -395,6 +417,37 @@ function useAssetWorker() {
   return ready
 }
 
+function demoRecord(
+  media: Pick<
+    DemoImage,
+    'width' | 'height' | 'watermark' | 'watermarkPosition'
+  >,
+  image: boolean,
+) {
+  return {
+    mimeType: image ? 'image/jpeg' : 'video/mp4',
+    width: media.width,
+    height: media.height,
+    thumbhash: image ? DEMO_THUMBHASH : null,
+    altText: null,
+    customMetadata: {},
+    caption: null,
+    watermark: media.watermark,
+    watermarkPosition: media.watermarkPosition,
+    updatedAt: baseAsset.updatedAt,
+  }
+}
+
+const demoRecordsById = new Map([
+  ...DEMO_IMAGES.map((image) => [image.id, demoRecord(image, true)] as const),
+  [DEMO_VIDEO.id, demoRecord(DEMO_VIDEO, false)] as const,
+])
+
+const demoRecords: AssetRecords = {
+  ...NO_ASSET_RECORDS,
+  read: (id) => demoRecordsById.get(id) ?? null,
+}
+
 export function MockCmsProvider({
   doc,
   children,
@@ -413,7 +466,9 @@ export function MockCmsProvider({
   const assetsReady = useAssetWorker()
   return (
     <MockedProvider mocks={allMocks} cache={cache}>
-      {assetsReady ? children : fallback}
+      <AssetRecordsContext value={demoRecords}>
+        {assetsReady ? children : fallback}
+      </AssetRecordsContext>
     </MockedProvider>
   )
 }

@@ -28,7 +28,8 @@ const FIND_ASSETS_DESCRIPTION = [
   'not be passed; edit_document stores them from the row.',
   '`nextCursor` continues a listing; `foldersTruncated` means more folders',
   'exist than were listed. Rows carry the metadata update_asset patches:',
-  '`altText`, `tags` and `customMetadata`. Alt text applies everywhere the',
+  '`altText`, `caption`, `watermark`, `watermarkPosition`, `tags` and',
+  '`customMetadata`. Alt text applies everywhere the',
   'asset appears; set `alt` on a prop to word it differently in one place.',
   STAMP_NOTE,
 ].join(' ')

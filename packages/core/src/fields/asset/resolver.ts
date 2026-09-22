@@ -1,16 +1,38 @@
 import type { ExternalPreview, ExternalResolver } from '#cms'
+import type { AssetRecord, AssetRecords } from '#cms/assets/asset-records.js'
 import type { AssetDeliveryConfig } from '#cms/assets/delivery-config.js'
+import type { RichTextAssetsMeta } from '#schema'
 
 import { assetDownloadUrl, imageProxySources } from '#cms/assets/proxy-url.js'
 
 import type { AssetDeliveryRaw, AssetFieldValue } from './types.js'
 
-import { markerEditChain, markerVariantKey, toAssetMarkers } from './helpers.js'
+import {
+  markerVariantKey,
+  placementEditChain,
+  toAssetMarkers,
+} from './helpers.js'
 
-// The shape the external engine hands the `blocks:asset` resolver.
-interface AssetResolverInput {
+/** The shape the external engine hands the `blocks:asset` resolver. */
+export interface AssetResolverInput {
   value: AssetFieldValue | AssetFieldValue[] | null
   config?: AssetDeliveryConfig
+}
+
+/** The delivery config of a placement, `undefined` while it configures no image delivery. */
+export function deliveryConfigOf(
+  placement: Pick<RichTextAssetsMeta, 'image'> | null | undefined,
+): AssetDeliveryConfig | undefined {
+  return placement?.image ? { image: placement.image } : undefined
+}
+
+/** The resolver input of a placement's markers, as the external engine builds it for a field. */
+export function assetResolverInput(
+  value: AssetResolverInput['value'],
+  placement: Pick<RichTextAssetsMeta, 'image'> | null | undefined,
+) {
+  const config = deliveryConfigOf(placement)
+  return config ? { value, config } : { value }
 }
 
 /** One asset to deliver, plus the per-value edit chain that makes it a distinct rendition. */
@@ -26,36 +48,41 @@ export type FetchAssetDelivery = (
   signal?: AbortSignal,
 ) => Promise<Map<string, AssetDeliveryRaw>>
 
-/** Mutable per-asset data merged into locally-built editor rows. */
-export interface AssetPreviewEnrichment {
-  mimeType: string | null
-  width: number | null
-  height: number | null
-  thumbhash: string | null
-  altText: string | null
-  customMetadata: Record<string, unknown> | null
+function withEnrichment(
+  row: AssetDeliveryRaw,
+  enrichment: AssetRecord | null | undefined,
+): AssetDeliveryRaw {
+  if (!enrichment) return row
+  return {
+    ...row,
+    mimeType: enrichment.mimeType,
+    altText: enrichment.altText,
+    caption: enrichment.caption,
+    customMetadata: enrichment.customMetadata,
+    width: enrichment.width,
+    height: enrichment.height,
+    thumbhash: enrichment.thumbhash,
+  }
 }
 
-/** Transport that fetches enrichment for a batch of asset ids in the editor. */
-export type FetchAssetPreviews = (
-  ids: string[],
-  signal?: AbortSignal,
-) => Promise<Map<string, AssetPreviewEnrichment>>
-
-function missingRaw(marker: AssetFieldValue): AssetDeliveryRaw {
+function missingRaw(
+  marker: AssetFieldValue,
+  edit = placementEditChain(marker),
+): AssetDeliveryRaw {
   return {
     id: marker.id,
     kind: marker.kind,
     mimeType: null,
-    width: marker.width ?? null,
-    height: marker.height ?? null,
-    thumbhash: marker.thumbhash ?? null,
+    width: null,
+    height: null,
+    thumbhash: null,
     src: null,
     sources: [],
     downloadUrl: null,
     altText: null,
+    caption: null,
     customMetadata: null,
-    transform: markerEditChain(marker) || null,
+    transform: edit || null,
   }
 }
 
@@ -63,7 +90,7 @@ function missingRaw(marker: AssetFieldValue): AssetDeliveryRaw {
 function assetVariantOf(marker: AssetFieldValue) {
   const request: AssetDeliveryRequest = {
     id: marker.id,
-    transform: markerEditChain(marker) || undefined,
+    transform: placementEditChain(marker) || undefined,
   }
   return { request, key: markerVariantKey(marker) }
 }
@@ -73,6 +100,10 @@ function shapeLike(
   raws: AssetDeliveryRaw[],
 ): AssetDeliveryRaw | AssetDeliveryRaw[] | null {
   return Array.isArray(value) ? raws : (raws[0] ?? null)
+}
+
+function groupKey(config: AssetDeliveryConfig | undefined) {
+  return JSON.stringify(config?.image ?? null)
 }
 
 type RowFor = (
@@ -109,7 +140,7 @@ export function createAssetResolver(
       }
     >()
     for (const input of typed) {
-      const key = JSON.stringify(input.config ?? null)
+      const key = groupKey(input.config)
       let group = groups.get(key)
       if (!group) {
         group = { config: input.config, requests: new Map() }
@@ -137,95 +168,95 @@ export function createAssetResolver(
 
     return mapInputs(typed, (marker, config) => {
       const { key } = assetVariantOf(marker)
-      return (
-        byConfig.get(JSON.stringify(config ?? null))?.get(key) ??
-        missingRaw(marker)
-      )
+      return byConfig.get(groupKey(config))?.get(key) ?? missingRaw(marker)
     })
   }
 }
 
-function editorRow(
+/** The editor's delivery row of one marker; it has no URLs while its record is `undefined` (loading) and once the asset is `gone`. */
+export function editorAssetRow(
   marker: AssetFieldValue,
   config: AssetDeliveryConfig | undefined,
   base: string | undefined,
+  record: AssetRecord | null | undefined,
+  gone = false,
 ): AssetDeliveryRaw {
-  const row = {
-    ...missingRaw(marker),
-    downloadUrl: assetDownloadUrl(marker.id, base),
-  }
-  if (marker.kind !== 'image') return row
-  const { src, sources } = imageProxySources(marker.id, {
-    image: config?.image,
-    edit: markerEditChain(marker),
-    basePath: base,
-  })
-  return { ...row, src, sources }
+  if (gone) return missingRaw(marker)
+  const edit = placementEditChain(marker)
+  const version = record?.updatedAt
+  // Until the record settles: an unversioned, unsized image would load and then be replaced.
+  const settledImage = marker.kind === 'image' && record !== undefined
+  return withEnrichment(
+    {
+      ...missingRaw(marker, edit),
+      downloadUrl: assetDownloadUrl(marker.id, base, version),
+      ...(settledImage &&
+        imageProxySources(marker.id, {
+          image: config?.image,
+          edit,
+          basePath: base,
+          version,
+        })),
+    },
+    record,
+  )
+}
+
+function recordOf(records: AssetRecords | undefined, id: string) {
+  return records ? records.read(id) : null
 }
 
 /**
  * Store preview for the editor: synchronous delivery rows from the marker via
- * the auth-gated proxy route, so images render while the resolver's
- * enrichment fetch is in flight.
+ * the auth-gated proxy route, filled from the records the session holds.
  */
 export function createEditorAssetPreview(options?: {
   proxyBase?: string
+  records?: AssetRecords
 }): ExternalPreview {
-  const base = options?.proxyBase
+  const { proxyBase, records } = options ?? {}
   return (value, config) => {
     const typed = value as AssetResolverInput['value']
     return shapeLike(
       typed,
       toAssetMarkers(typed).map((marker) =>
-        editorRow(marker, config as AssetDeliveryConfig | undefined, base),
+        editorAssetRow(
+          marker,
+          config as AssetDeliveryConfig | undefined,
+          proxyBase,
+          recordOf(records, marker.id),
+          records?.gone(marker.id),
+        ),
       ),
     )
   }
 }
 
 /**
- * Editor resolver: local proxy-route rows merged with one deduped
- * `fetchPreviews` batch (`altText`/`customMetadata`/`mimeType`). Enrichment
- * failures degrade to the local rows so the canvas never flips to an error
- * state over a metadata fetch.
+ * Editor resolver: local proxy-route rows merged with the asset records, loaded
+ * in one deduped batch. A failed load degrades to the local rows so the canvas
+ * never flips to an error state over a metadata fetch.
  */
 export function createEditorAssetResolver(options?: {
   proxyBase?: string
-  fetchPreviews?: FetchAssetPreviews
+  records?: AssetRecords
 }): ExternalResolver {
-  const { proxyBase, fetchPreviews } = options ?? {}
+  const { proxyBase, records } = options ?? {}
 
   return async (inputs, context) => {
     const typed = inputs as AssetResolverInput[]
-
-    // Keyed by id: enrichment is per-asset, so variants share one row.
-    let enrichment = new Map<string, AssetPreviewEnrichment>()
-    const ids = [
-      ...new Set(
-        typed.flatMap((i) => toAssetMarkers(i.value)).map((m) => m.id),
+    await records?.load(
+      typed.flatMap((input) => toAssetMarkers(input.value)).map((m) => m.id),
+      context.refresh,
+    )
+    return mapInputs(typed, (marker, config) =>
+      editorAssetRow(
+        marker,
+        config,
+        proxyBase,
+        recordOf(records, marker.id),
+        records?.gone(marker.id),
       ),
-    ]
-    if (fetchPreviews && ids.length > 0) {
-      try {
-        enrichment = await fetchPreviews(ids, context.signal)
-      } catch {
-        enrichment = new Map()
-      }
-    }
-
-    return mapInputs(typed, (marker, config) => {
-      const row = editorRow(marker, config, proxyBase)
-      const preview = enrichment.get(marker.id)
-      if (!preview) return row
-      return {
-        ...row,
-        mimeType: preview.mimeType,
-        altText: preview.altText,
-        customMetadata: preview.customMetadata,
-        width: preview.width ?? row.width,
-        height: preview.height ?? row.height,
-        thumbhash: preview.thumbhash ?? row.thumbhash,
-      }
-    })
+    )
   }
 }

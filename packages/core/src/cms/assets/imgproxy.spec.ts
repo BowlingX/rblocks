@@ -11,8 +11,10 @@ import {
   imgproxyTransform,
   parseImgproxyOptions,
   quality,
+  readWatermarkPlacement,
   resize,
   rotate,
+  watermarkPlacement,
   width,
 } from './imgproxy.js'
 
@@ -127,6 +129,16 @@ describe('parseImgproxyOptions', () => {
     'skip_processing:svg',
     'wmu:aHR0',
     'watermark_url:aHR0',
+    'wm:1:ce',
+    'wmt:aHR0',
+    'cb:1',
+    'wmp',
+    'wmp:middle',
+    'wmp:se:ne',
+    'wmp:off:se',
+    'wmp:on:middle',
+    'wmp:on:se:ne',
+    'wmp:auto',
     'fiu:aHR0',
     'fallback_image_url:aHR0',
     'w:0',
@@ -177,6 +189,10 @@ describe('parseImgproxyOptions', () => {
     ['fl:1:0', 'fl:1:0'],
     ['fl:0:0', 'fl:0:0'],
     ['c:0.12345:0.5:fp:0.00005:0.99999', 'c:0.1235:0.5:fp:0.0001:1'],
+    ['wmp:se', 'wmp:se'],
+    ['wmp:off', 'wmp:off'],
+    ['wmp:on', 'wmp:on'],
+    ['wmp:on:nw', 'wmp:on:nw'],
   ])('accepts %s and re-serializes it canonically', (raw, canonical) => {
     expect([...parseImgproxyOptions(raw)!.values()]).toEqual([canonical])
   })
@@ -202,6 +218,42 @@ describe('parseImgproxyOptions', () => {
       flip(true, true),
     ].join('/')
     expect(parseImgproxyOptions(`${longest}/w:1920/f:webp`)).not.toBeNull()
+  })
+
+  test.each([
+    [{ watermarkPosition: 'se' }, 'wmp:se', { watermarkPosition: 'se' }],
+    [
+      { watermark: false, watermarkPosition: 'se' },
+      'wmp:off',
+      { watermark: false, watermarkPosition: null },
+    ],
+    [
+      { watermark: true },
+      'wmp:on',
+      { watermark: true, watermarkPosition: null },
+    ],
+    [
+      { watermark: true, watermarkPosition: 'nw' },
+      'wmp:on:nw',
+      { watermark: true, watermarkPosition: 'nw' },
+    ],
+  ] as const)(
+    'the watermark placement %j travels as %s',
+    (placement, segment, read) => {
+      expect(watermarkPlacement(placement)).toBe(segment)
+      expect(readWatermarkPlacement(parseImgproxyOptions(segment)!)).toEqual(
+        read,
+      )
+    },
+  )
+
+  test('a placement that follows the asset adds no segment', () => {
+    expect(
+      watermarkPlacement({ watermark: null, watermarkPosition: null }),
+    ).toBe('')
+    expect(readWatermarkPlacement(parseImgproxyOptions('w:800')!)).toEqual({
+      watermarkPosition: null,
+    })
   })
 
   test('rejects overlong option strings', () => {

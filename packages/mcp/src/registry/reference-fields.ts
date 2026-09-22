@@ -1,5 +1,6 @@
 import type {
   CMSFieldMetaWithControl,
+  ExternalFieldMeta,
   FieldPathScope,
 } from '@rblocks/core/schema/meta'
 
@@ -12,6 +13,11 @@ import {
 import { collectFieldPaths, getFieldMeta } from '@rblocks/core/schema/meta'
 import { z } from 'zod'
 
+import {
+  type OverridableConstraint,
+  overridableConstraint,
+} from './asset-overrides.js'
+
 export interface ReferenceFieldConstraint {
   /** Dot-separated path within the component's props; a `*` segment stands for any array index. */
   path: string
@@ -20,6 +26,8 @@ export interface ReferenceFieldConstraint {
   multiple: boolean
   /** Set when the field sits in one branch of a union. */
   scope?: FieldPathScope
+  /** Set when an image in this asset field may override asset metadata through `metadata`. */
+  overridable?: OverridableConstraint
 }
 
 const BY_CONTROL: Record<
@@ -45,6 +53,7 @@ export function collectReferenceFields(schema: z.ZodType) {
       path: visit.path.join('.'),
       ...match,
       ...(visit.scope ? { scope: visit.scope } : {}),
+      ...overridableConstraint((meta as Partial<ExternalFieldMeta>).overrides),
     }
   })
 }

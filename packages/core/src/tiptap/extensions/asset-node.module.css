@@ -12,6 +12,15 @@
     max-width: 100%;
   }
 
+  .caption {
+    outline: 0;
+
+    &:empty::before {
+      content: attr(data-placeholder);
+      opacity: 0.5;
+    }
+  }
+
   .link {
     color: var(--blocks-primary);
     text-decoration: underline dotted;
@@ -21,6 +30,22 @@
 }
 
 @layer blocks.modifiers {
+  .gone {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-md);
+    border: 1px dashed var(--blocks-border);
+    border-radius: var(--blocks-radius-sm);
+    color: var(--blocks-muted-foreground);
+    font-size: 0.875rem;
+
+    & > svg {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+  }
+
   .selectedNode {
     outline: 2px solid var(--blocks-primary);
     outline-offset: 2px;

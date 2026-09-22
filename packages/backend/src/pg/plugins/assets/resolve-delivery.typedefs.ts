@@ -23,7 +23,9 @@ export const resolveDeliveryTypeDefs = gql`
     """
     id: UUID!
     """
-    Per-placement imgproxy options (e.g. \`c:0.5:0:fp:0.25:0.5/rot:90\`),
+    Per-placement imgproxy options (e.g. \`c:0.5:0:fp:0.25:0.5/rot:90\`)
+    plus an optional watermark override (\`wmp:off\`, \`wmp:on\`,
+    \`wmp:on:<anchor>\` or \`wmp:<anchor>\`; without it the asset decides),
     applied after \`image.transform\` and validated against the same
     allowlist. Echoed back on the row, so one asset can be requested
     several times with different edits and each result paired with its
@@ -85,6 +87,10 @@ export const resolveDeliveryTypeDefs = gql`
     """
     altText: String
     """
+    Caption as stored on the asset. Null when unset.
+    """
+    caption: String
+    """
     App-defined metadata JSON stored on the asset.
     """
     customMetadata: JSON
@@ -93,30 +99,6 @@ export const resolveDeliveryTypeDefs = gql`
     verbatim. Null when it carried none.
     """
     transform: String
-  }
-
-  type AssetPreview {
-    id: UUID!
-    """
-    Display name of the asset's tree node. Null when the asset is not
-    placed in the tree.
-    """
-    name: String
-    kind: AssetCategory!
-    """
-    Processing state. Only ready assets carry dimensions and a
-    thumbhash, and only ready images are delivered.
-    """
-    state: AssetState!
-    """
-    Detected MIME type. Null before processing.
-    """
-    mimeType: String
-    width: Int
-    height: Int
-    thumbhash: String
-    altText: String
-    customMetadata: JSON
   }
 
   extend type Query {
@@ -134,10 +116,11 @@ export const resolveDeliveryTypeDefs = gql`
     ): [AssetDeliveryRow!]!
 
     """
-    Resolves a batch of assets to lightweight previews (tree node name plus
-    layout hints and mutable metadata) for the picker and editor
-    enrichment. Unknown and soft-deleted ids are skipped.
+    Resolves a batch of asset ids to the assets themselves, for the picker
+    and for editor enrichment. Unknown and soft-deleted ids are skipped, so
+    the result may be shorter than \`ids\` and is not ordered by it; callers
+    map back by \`rowId\`. Empty without the \`asset_read\` permission.
     """
-    assetPreviews(ids: [UUID!]!): [AssetPreview!]!
+    assetPreviews(ids: [UUID!]!): [Asset!]!
   }
 `

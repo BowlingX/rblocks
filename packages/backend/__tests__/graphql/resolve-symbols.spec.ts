@@ -103,18 +103,16 @@ async function primeVariantCacheColumns(documentId: string) {
     [documentId],
   )
   const binary = rows[0]!.data
-  const { staticDoc, symbolRefs, metadata } = serializeFromBinary(binary)
+  const { staticDoc, metadata } = serializeFromBinary(binary)
   await pool.query(
     `update app_public.document_variant
      set current_content = $1::jsonb,
          current_metadata = $2::jsonb,
-         current_symbol_refs = $3::uuid[],
-         content_hash = $4
-     where id = app_private.baseline_variant_id($5)`,
+         content_hash = $3
+     where id = app_private.baseline_variant_id($4)`,
     [
       JSON.stringify(staticDoc),
       JSON.stringify(metadata),
-      symbolRefs,
       contentHash({ content: staticDoc, metadata }),
       documentId,
     ],

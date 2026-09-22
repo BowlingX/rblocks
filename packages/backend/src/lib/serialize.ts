@@ -1,17 +1,41 @@
 import type { StaticDocument } from '@rblocks/core/cms/static'
 
+import { createPageDocument } from '@rblocks/core/cms/document.js'
 import {
-  createPageDocument,
-  NODE_TYPE_SYMBOL_REF,
-} from '@rblocks/core/cms/document.js'
-import { serializeDocument } from '@rblocks/core/cms/static/serialize.js'
+  REFERENCE_KINDS,
+  type ReferenceKind,
+  serializeDocument,
+} from '@rblocks/core/cms/static/serialize.js'
+import { isUuid } from '@rblocks/core/utils/uuid'
 import { makeYDoc } from '@rblocks/core/yjs'
 import * as Y from 'yjs'
 
+import type { ReferenceKind as DbReferenceKind } from '#gql-types.js'
+
+type SameKinds<A, B> = [A] extends [B] ? ([B] extends [A] ? A : never) : never
+
+interface SerializedRefs {
+  /** Resolves to never[] when core and the reference_kind enum drift apart. */
+  kinds: SameKinds<ReferenceKind, DbReferenceKind>[]
+  ids: string[]
+}
+
 interface SerializedResult {
   staticDoc: StaticDocument
-  symbolRefs: string[]
+  refs: SerializedRefs
   metadata: Record<string, unknown>
+}
+
+function collectRefs(doc: ReturnType<typeof createPageDocument>) {
+  const refs: SerializedRefs = { kinds: [], ids: [] }
+  for (const kind of REFERENCE_KINDS) {
+    for (const id of doc.references.ids(kind)) {
+      if (!isUuid(id)) continue
+      refs.kinds.push(kind)
+      refs.ids.push(id)
+    }
+  }
+  return refs
 }
 
 export function serializeFromBinary(binary: Buffer): SerializedResult {
@@ -19,19 +43,11 @@ export function serializeFromBinary(binary: Buffer): SerializedResult {
   Y.applyUpdate(ydoc, new Uint8Array(binary))
   const doc = createPageDocument({ ydoc, registry: {} })
 
-  const symbolRefs: string[] = []
-  for (const nodeId of doc.getAllNodeIds()) {
-    const node = doc.getNode(nodeId)
-    if (node?.type === NODE_TYPE_SYMBOL_REF) {
-      symbolRefs.push(node.symbolId)
-    }
-  }
-
   const metadata = doc.getMeta().toJSON() as Record<string, unknown>
 
   return {
     staticDoc: serializeDocument(doc),
-    symbolRefs: [...new Set(symbolRefs)],
+    refs: collectRefs(doc),
     metadata,
   }
 }

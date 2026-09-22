@@ -52,16 +52,24 @@ export async function primeDefaultVariantCache(
     `update app_public.document_variant
      set current_content = $1::jsonb,
          current_metadata = $2::jsonb,
-         current_symbol_refs = $3::uuid[],
-         content_hash = $4
-     where id = app_private.baseline_variant_id($5)`,
+         content_hash = $3
+     where id = app_private.baseline_variant_id($4)`,
     [
       JSON.stringify(cache.content ?? { root: [] }),
       JSON.stringify(cache.metadata ?? {}),
-      cache.symbolRefs ?? [],
       cache.hash ?? `hash-${documentId}`,
       documentId,
     ],
+  )
+  const symbolRefs = cache.symbolRefs ?? []
+  if (symbolRefs.length === 0) return
+  await client.query(
+    `select app_private.sync_variant_refs(
+       app_private.baseline_variant_id($1),
+       array_fill('symbol'::app_public.reference_kind, array[$2::int]),
+       $3::uuid[]
+     )`,
+    [documentId, symbolRefs.length, symbolRefs],
   )
 }
 

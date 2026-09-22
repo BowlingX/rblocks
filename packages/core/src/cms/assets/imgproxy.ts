@@ -2,6 +2,11 @@ import { z } from 'zod'
 
 import { FRACTION_PRECISION, roundFraction } from '#utils/fraction.js'
 
+import type { WatermarkPlacement } from './watermark.js'
+
+import { anchorSchema } from './anchor-schema.js'
+import { toAnchor } from './anchor.js'
+
 const MAX_DIMENSION = 5000
 
 const RESIZE_TYPE = z.enum(['fit', 'fill', 'fill-down', 'force', 'auto'])
@@ -20,7 +25,7 @@ const CROP_EXTENT = z.coerce
   .transform(roundFraction)
 
 // The keys double as the allowlist for client-supplied option strings, which
-// the backend signs — capability options (raw, watermark_url, …) must never pass.
+// the backend signs - capability options (raw, wm, wmu, wmt, cb, ...) must never pass.
 const MODIFIERS = {
   rs: z.tuple([RESIZE_TYPE, DIMENSION.optional(), DIMENSION.optional()]),
   w: z.tuple([DIMENSION.min(1)]),
@@ -40,6 +45,12 @@ const MODIFIERS = {
   fl: z.tuple([
     z.coerce.number().int().min(0).max(1),
     z.coerce.number().int().min(0).max(1),
+  ]),
+  // Never reaches imgproxy: the signer reads the placement and strips the segment.
+  wmp: z.union([
+    z.tuple([z.literal('off')]),
+    z.tuple([z.literal('on'), anchorSchema.optional()]),
+    z.tuple([anchorSchema]),
   ]),
 }
 
@@ -96,7 +107,7 @@ export function quality(value: number) {
   return segment('q', [value])
 }
 
-/** `svg` is pass-through only — imgproxy cannot rasterize to SVG. */
+/** `svg` is pass-through only: imgproxy cannot rasterize to SVG. */
 export function format(value: ImgproxyFormat) {
   return segment('f', [value])
 }
@@ -131,6 +142,32 @@ export function rotate(degrees: 90 | 180 | 270) {
 
 export function flip(horizontal: boolean, vertical: boolean) {
   return segment('fl', [horizontal ? 1 : 0, vertical ? 1 : 0])
+}
+
+const WATERMARK_STATES = { on: true, off: false } as const
+
+function watermarkArgs({ watermark, watermarkPosition }: WatermarkPlacement) {
+  if (watermark === false) return ['off']
+  const position = watermarkPosition ?? undefined
+  return watermark ? ['on', position] : [position]
+}
+
+/** What a placement overrides of the watermark, as a pseudo-segment the signer honours: `wmp:off`, `wmp:on`, `wmp:on:<anchor>` or `wmp:<anchor>`. Empty when it follows the asset. */
+export function watermarkPlacement(placement: WatermarkPlacement) {
+  const args = watermarkArgs(placement)
+  return args[0] === undefined ? '' : segment('wmp', args)
+}
+
+/** The override of a parsed `wmp` segment; the signer must drop the segment before signing. */
+export function readWatermarkPlacement(options: ImgproxyOptions) {
+  const [, first = '', second] = options.get('wmp')?.split(':') ?? []
+  if (!Object.hasOwn(WATERMARK_STATES, first)) {
+    return { watermarkPosition: toAnchor(first) }
+  }
+  return {
+    watermark: WATERMARK_STATES[first as keyof typeof WATERMARK_STATES],
+    watermarkPosition: toAnchor(second),
+  }
 }
 
 /** Fluent imgproxy options builder; `build()` output is a valid {@link ImageTransformInput}. */

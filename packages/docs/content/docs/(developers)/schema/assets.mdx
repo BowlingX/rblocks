@@ -3,12 +3,8 @@ title: Assets
 description: Extend the asset library with a project-wide metadata schema.
 ---
 
-Assets (images, videos, files) live in a shared library. Besides built-in fields like alt text,
-a project can attach its own metadata to every asset: a copyright notice, a license, a photographer
-credit. This is the **asset metadata schema**: one object schema per project.
-
-`createAssetField` binds that schema into a typed `asset()` field builder for your components and
-documents:
+Assets (images, videos, files) live in a shared library. Besides the built-in fields, a project can
+define its own metadata schema. `createAssetField` binds it into a typed `asset()` field builder:
 
 ```ts twoslash title="asset-metadata.ts"
 import { createAssetField } from '@rblocks/core/fields'
@@ -21,14 +17,9 @@ export const assetMetadataSchema = field.object({
 export const asset = createAssetField(assetMetadataSchema)
 ```
 
-Pass the same schema to the admin app (`<Main assetMetadataSchema={assetMetadataSchema} />`) so the
-asset edit form shows your fields, and use the bound `asset()` builder wherever components or
-documents select assets.
-
 ## Typed metadata in components
 
-Fields created with the bound builder can `map` the asset record (including your custom metadata,
-fully typed) into the resolved value the component receives:
+You can `map` fields from the schema into your components.
 
 ```ts twoslash title="figure.schema.ts"
 // @filename: asset-metadata.ts
@@ -61,7 +52,127 @@ export const figureSchema = defineComponent({
 })
 ```
 
-Metadata fields arrive as optional at read time, since stored metadata may predate the schema.
+`customMetadata` is `null` while the editor loads the asset and when the asset was deleted. Fields
+are always optional: they are only filled once the asset is saved through the edit dialog or the API.
 
-Selecting assets in components (accepted kinds, image delivery and responsive widths, multiple
-selection) is covered by the [asset field](/schema/fields/asset).
+## Shared placement settings
+
+`asset.placement()` allows you to share common properties between asset and rich-text fields.
+
+```ts twoslash title="article.schema.ts"
+// @filename: asset-metadata.ts
+import { createAssetField } from '@rblocks/core/fields'
+import { field } from '@rblocks/core/schema'
+
+export const assetMetadataSchema = field.object({
+  copyright: field.string({ label: 'Copyright' }).optional(),
+})
+
+export const asset = createAssetField(assetMetadataSchema)
+
+// @filename: article.schema.ts
+// ---cut---
+import { defineComponent, field } from '@rblocks/core/schema'
+import { asset } from './asset-metadata'
+
+const credited = asset.placement({
+  accept: ['image'],
+  image: { widths: [640, 1280] },
+  map: ({ altText, customMetadata }) => ({
+    alt: altText,
+    caption: customMetadata?.copyright
+      ? `(c) ${customMetadata.copyright}`
+      : null,
+  }),
+})
+
+export const articleSchema = defineComponent({
+  type: 'article',
+  props: field.object({
+    hero: asset({ label: 'Hero', placement: credited }),
+    body: field.richtext({
+      assets: credited,
+      figure: true,
+      nodeClasses: { assetFigure: 'figure', assetCaption: 'figcaption' },
+    }),
+  }),
+})
+```
+
+Asset fields expose the caption as `data.caption`. With `figure: true`, rich text wraps every asset
+in the same markup in the editor and in static output:
+
+```html
+<figure class="figure">
+  <img class="..." />
+  <figcaption class="figcaption" hidden>...</figcaption>
+</figure>
+```
+
+The `figcaption` is always rendered and `hidden` while there is no caption, so the layout does not
+shift once the asset loads. Classes come from `nodeClasses.asset`, `assetFigure` and `assetCaption`.
+
+## Instance / Placement overrides
+
+<Callout type="info">
+  The edit dialog is currently only supported for assets of the type `Image`.
+</Callout>
+
+An asset may override certain options for each placement.
+
+```ts twoslash title="hero.schema.ts"
+// @filename: asset-metadata.ts
+import { createAssetField } from '@rblocks/core/fields'
+import { field } from '@rblocks/core/schema'
+
+export const assetMetadataSchema = field.object({
+  copyright: field.string({ label: 'Copyright' }).optional(),
+  credit: field
+    .object({ author: field.string({ label: 'Author' }).optional() })
+    .optional(),
+})
+
+export const asset = createAssetField(assetMetadataSchema)
+
+// @filename: hero.schema.ts
+// ---cut---
+import { defineComponent, field } from '@rblocks/core/schema'
+import { asset } from './asset-metadata'
+
+export const heroSchema = defineComponent({
+  type: 'hero',
+  props: field.object({
+    image: asset({
+      caption: true,
+      overridable: ['copyright', 'credit.author'],
+      map: ({ customMetadata }) => ({
+        caption: customMetadata?.copyright ?? null,
+      }),
+    }),
+  }),
+})
+```
+
+- `caption: true` adds a caption field to the image dialog. Left empty, the caption is inherited
+  from `map`, then from the asset. Rendering `data.caption` is up to the component.
+
+  In `richtext` fields, `figure: true` implies the option
+  The caption is edited below the asset and can be toggled through the menu (which set's it to `''` when off).
+  This works for both videos and images.
+
+- `overridable` defines custom metadata keys that can be overwritable per instance.
+  You can use `dot` paths (e.g. `credit.author`).
+  Internal keys (`altText`, `caption`, `tags` and `watermark`) are reserved.
+
+## Built-in asset fields
+
+Every asset has an alt text, a caption, tags and, for images, a
+[watermark](/self-hosting/watermarks) switch with a position. Alt text and caption resolve in the
+same order: the placement's value, then `map`, then the asset's value.
+
+An image placement may override the watermark with `watermark` (`true`/`false`, absent follows the
+asset) and `watermarkPosition` (limited to the positions the server allows). The image dialog stores
+only values that differ from the asset. Downloads and the asset library always use the asset's
+setting. Together with the crop, these are the only placement keys that change the image URL.
+
+Please have a look at [asset field](/schema/fields/asset) for more information and examples.

@@ -19,6 +19,7 @@ export const AssetDeliveryQuery = graphql(`
       }
       downloadUrl
       altText
+      caption
       customMetadata
       transform
     }

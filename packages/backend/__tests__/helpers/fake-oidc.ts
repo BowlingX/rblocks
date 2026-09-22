@@ -1,5 +1,6 @@
 import type { Hono } from 'hono'
 
+import { withQuery } from '@rblocks/core/utils/url'
 import { exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
@@ -132,7 +133,7 @@ export async function signInWithSso(
     .join('; ')
 
   const callback = await app.request(
-    `/api/auth/sso/callback/${providerId}?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`,
+    withQuery(`/api/auth/sso/callback/${providerId}`, { code, state }),
     { headers: { cookie: stateCookies } },
   )
   return {

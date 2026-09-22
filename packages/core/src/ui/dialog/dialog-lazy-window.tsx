@@ -24,6 +24,8 @@ export interface LazyWindowProps {
   size?: ComponentProps<typeof Window>['size']
   /** Class applied to the dialog body, e.g. for scroll constraints. */
   bodyClassName?: string
+  /** See `Dialog.Body`. */
+  fill?: boolean
   /** Focus target when the dialog closes; defaults to the previously focused element. */
   finalFocus?: ComponentProps<typeof Window>['finalFocus']
   children: ReactNode
@@ -40,6 +42,7 @@ export function LazyWindow({
   title,
   size = 'lg',
   bodyClassName,
+  fill,
   finalFocus,
   children,
 }: LazyWindowProps) {
@@ -69,7 +72,7 @@ export function LazyWindow({
             />
           }
         />
-        <Body className={bodyClassName}>
+        <Body className={bodyClassName} fill={fill}>
           <Suspense fallback={<LazyFallback />}>
             {hasOpened ? children : null}
           </Suspense>

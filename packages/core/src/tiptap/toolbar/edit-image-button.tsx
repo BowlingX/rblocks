@@ -3,26 +3,31 @@
 import { memo, useCallback, useState } from 'react'
 
 import type { Editor } from '@tiptap/core'
+import type { Node } from '@tiptap/pm/model'
 
-import { NodeSelection } from '@tiptap/pm/state'
 import { useEditorState } from '@tiptap/react'
+import { minBy } from 'es-toolkit'
 import { Crop } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { ImageEditValue } from '#cms/assets/image-edit'
-import type { PixelSize } from '#ui/image-editor'
+import type { RichTextAssetsMeta } from '#schema'
 
-import { toStoredOptions } from '#cms/assets'
+import { useAssetGone } from '#cms/assets/asset-records-context.js'
 import { EMPTY_IMAGE_EDIT, ImageEditDialog } from '#cms/assets/image-edit'
 import {
-  intrinsicSizeOf,
+  diffImageEdit,
+  richTextEditFeatures,
   toImageEditValue,
 } from '#fields/controls/asset-edit-value.js'
 import { IconButton } from '#ui/icon-button'
 import { Toolbar } from '#ui/toolbar'
 
-import { readAssetNodeAttrs } from '../extensions/asset-attrs.js'
-import { ASSET_NODE_NAME } from '../extensions/asset-node.js'
+import {
+  ASSET_NODE_NAME,
+  readAssetNodeAttrs,
+} from '../extensions/asset-attrs.js'
+import { selectedAssetNode } from '../extensions/selected-asset-node.js'
 import { messages } from './edit-image-button.lang.js'
 import { liveEditor } from './live-editor.js'
 
@@ -32,45 +37,71 @@ const CROP_ICON = <Crop />
 interface EditTarget {
   pos: number
   id: string
-  intrinsicSize: PixelSize | null
-  thumbhash: string | null
   value: ImageEditValue
 }
 
 function editTarget(editor: Editor | null): EditTarget | null {
-  const live = liveEditor(editor)
-  const selection = live?.state.selection
-  if (!(selection instanceof NodeSelection)) return null
-  if (selection.node.type.name !== ASSET_NODE_NAME) return null
-
-  const attrs = readAssetNodeAttrs(selection.node.attrs)
-  if (attrs.kind !== 'image' || !attrs.id) return null
+  const selected = selectedAssetNode(editor)
+  if (selected?.attrs.kind !== 'image' || !selected.attrs.id) return null
   return {
-    pos: selection.from,
-    id: attrs.id,
-    intrinsicSize: intrinsicSizeOf(attrs),
-    thumbhash: attrs.thumbhash,
-    value: toImageEditValue(attrs),
+    pos: selected.pos,
+    id: selected.attrs.id,
+    value: toImageEditValue(selected.attrs),
   }
 }
 
 interface EditImageButtonProps {
   editor: Editor | null
+  assets?: RichTextAssetsMeta | null
 }
 
-/** Takes no `assets` meta, so the dialog never sees the field's own transform. */
+// The document may have moved under the dialog: the placement of the asset nearest to where it was.
+function liveTarget(live: Editor, target: EditTarget) {
+  const placements: { node: Node; pos: number }[] = []
+  live.state.doc.descendants((node, pos) => {
+    const placed =
+      node.type.name === ASSET_NODE_NAME && node.attrs['id'] === target.id
+    if (placed) placements.push({ node, pos })
+  })
+  return minBy(placements, ({ pos }) => Math.abs(pos - target.pos))
+}
+
+/** Writes only the attrs the dialog changed, so a concurrent edit of another attr survives. */
+function writeEdit(live: Editor, target: EditTarget, next: ImageEditValue) {
+  const found = liveTarget(live, target)
+  if (!found) return
+  const { node, pos } = found
+
+  const { priority, ...diff } = diffImageEdit(
+    target.value,
+    next,
+    readAssetNodeAttrs(node.attrs).metadata,
+  )
+  live
+    .chain()
+    .focus()
+    .setNodeSelection(pos)
+    .updateAttributes(ASSET_NODE_NAME, {
+      ...diff,
+      ...(priority !== undefined && { priority: priority || null }),
+    })
+    .run()
+}
+
 export const EditImageButton = memo(function EditImageButton({
   editor,
+  assets,
 }: EditImageButtonProps) {
   const intl = useIntl()
   const [target, setTarget] = useState<EditTarget | null>(null)
   const [open, setOpen] = useState(false)
   const [session, setSession] = useState(0)
 
-  const hasImage = useEditorState({
+  const imageId = useEditorState({
     editor,
-    selector: ({ editor: ed }) => editTarget(ed) !== null,
+    selector: ({ editor: ed }) => editTarget(ed)?.id ?? null,
   })
+  const gone = useAssetGone(imageId)
 
   const openDialog = useCallback(() => {
     const next = editTarget(editor)
@@ -83,33 +114,19 @@ export const EditImageButton = memo(function EditImageButton({
   const handleApply = useCallback(
     (next: ImageEditValue) => {
       const live = liveEditor(editor)
-      if (!live || !target) return
-      // The document may have moved under the dialog.
-      const node = live.state.doc.nodeAt(target.pos)
-      if (node?.type.name !== ASSET_NODE_NAME) return
-      if (node.attrs['id'] !== target.id) return
-
-      live
-        .chain()
-        .focus()
-        .setNodeSelection(target.pos)
-        .updateAttributes(ASSET_NODE_NAME, {
-          image: toStoredOptions(next.transform) ?? null,
-          alt: next.alt,
-          priority: next.priority ? true : null,
-        })
-        .run()
+      if (live && target) writeEdit(live, target, next)
     },
     [editor, target],
   )
 
   return (
     <>
-      {hasImage && (
+      {imageId !== null && (
         <Toolbar.Button
           render={
             <IconButton
               size="md"
+              disabled={gone}
               aria-label={intl.formatMessage(messages.editImage)}
               onClick={openDialog}
             >
@@ -120,13 +137,12 @@ export const EditImageButton = memo(function EditImageButton({
       )}
       <ImageEditDialog
         assetId={target?.id ?? null}
-        intrinsicSize={target?.intrinsicSize ?? null}
-        thumbhash={target?.thumbhash}
         value={target?.value ?? EMPTY_IMAGE_EDIT}
         onApply={handleApply}
         open={open}
         onOpenChange={setOpen}
         session={session}
+        {...richTextEditFeatures(assets)}
       />
     </>
   )

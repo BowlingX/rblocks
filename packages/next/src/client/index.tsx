@@ -1,5 +1,6 @@
 'use client'
 
+import 'zod/compile'
 import { Suspense, lazy } from 'react'
 
 import type { SchemaRegistry } from '@rblocks/core/cms'

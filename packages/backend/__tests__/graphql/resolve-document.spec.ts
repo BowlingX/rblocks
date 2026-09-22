@@ -256,25 +256,16 @@ describe('resolve document e2e', () => {
     ).addTreeNode.result.rowId
 
     // Prime the cache columns (normally done by Hocuspocus on sync) before publishing.
-    const { staticDoc, symbolRefs, metadata } = serializeFromBinary(
-      Buffer.from(binary),
-    )
+    const { staticDoc, metadata } = serializeFromBinary(Buffer.from(binary))
     const hash = contentHash({ content: staticDoc, metadata })
     const pool = getDbPool()
     await pool.query(
       `update app_public.document_variant
        set current_content = $1::jsonb,
            current_metadata = $2::jsonb,
-           current_symbol_refs = $3::uuid[],
-           content_hash = $4
-       where id = app_private.baseline_variant_id($5)`,
-      [
-        JSON.stringify(staticDoc),
-        JSON.stringify(metadata),
-        symbolRefs,
-        hash,
-        docId,
-      ],
+           content_hash = $3
+       where id = app_private.baseline_variant_id($4)`,
+      [JSON.stringify(staticDoc), JSON.stringify(metadata), hash, docId],
     )
 
     await runAuthenticatedGraphQLQuery(
@@ -564,21 +555,17 @@ describe('resolve document e2e', () => {
         addPage.data as { addTreeNode: { result: { rowId: string } } }
       ).addTreeNode.result.rowId
 
-      const { staticDoc, symbolRefs, metadata } = serializeFromBinary(
-        Buffer.from(binary),
-      )
+      const { staticDoc, metadata } = serializeFromBinary(Buffer.from(binary))
       const pool = getDbPool()
       await pool.query(
         `update app_public.document_variant
          set current_content = $1::jsonb,
              current_metadata = $2::jsonb,
-             current_symbol_refs = $3::uuid[],
-             content_hash = $4
-         where id = app_private.baseline_variant_id($5)`,
+             content_hash = $3
+         where id = app_private.baseline_variant_id($4)`,
         [
           JSON.stringify(staticDoc),
           JSON.stringify(metadata),
-          symbolRefs,
           contentHash({ content: staticDoc, metadata }),
           scheduleDocId,
         ],
@@ -814,11 +801,11 @@ describe('resolve document e2e', () => {
       const pageVariant = await pool.query<{ id: string }>(
         `insert into app_public.document_variant
            (document_id, display_name, order_index, data,
-            current_content, current_symbol_refs, status)
+            current_content, status)
          values ($1, 'Preview variant', 'b0', '\\x'::bytea,
-                 $2::jsonb, $3::uuid[], 'draft')
+                 $2::jsonb, 'draft')
          returning id`,
-        [previewPageDocId, heroDoc('PAGE-VARIANT', symbolDocId), [symbolDocId]],
+        [previewPageDocId, heroDoc('PAGE-VARIANT', symbolDocId)],
       )
       pageVariantId = pageVariant.rows[0]!.id
     })
@@ -921,7 +908,6 @@ describe('draft content columns stay un-exposed via GraphQL', () => {
     'data',
     'currentContent',
     'currentMetadata',
-    'currentSymbolRefs',
     'contentHash',
   ]
 

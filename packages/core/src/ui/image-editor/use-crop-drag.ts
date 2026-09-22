@@ -9,12 +9,9 @@ import {
   useRef,
 } from 'react'
 
-import type {
-  Anchor,
-  ImageTransform,
-  NormPoint,
-  NormRect,
-} from './image-transform.js'
+import type { Anchor } from '#cms/assets/anchor.js'
+
+import type { ImageTransform, NormPoint, NormRect } from './image-transform.js'
 
 import {
   moveCropRect,

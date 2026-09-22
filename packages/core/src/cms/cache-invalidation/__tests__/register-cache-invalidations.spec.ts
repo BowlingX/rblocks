@@ -8,6 +8,8 @@ import {
   variantCacheTag,
 } from '../../static/cache.js'
 import {
+  createAssetChangeQueue,
+  handleAssetsChanged,
   handlePublishApplied,
   handleVariantChanged,
   makePostInvalidator,
@@ -149,6 +151,62 @@ describe('handleVariantChanged', () => {
       variantCacheTag(VARIANT),
       pageCacheTag(SLUG),
     ])
+  })
+})
+
+describe('asset changes', () => {
+  test('changed assets invalidate the pages and symbols publishing them in one lookup', async () => {
+    const invalidateTags = vi.fn(async () => {})
+    const variants = vi.fn(async () => [
+      { rowId: VARIANT, affectedSlugPaths: [SLUG], affectedSymbolId: null },
+      { rowId: VARIANT, affectedSlugPaths: [SLUG], affectedSymbolId: SYMBOL },
+    ])
+    await handleAssetsChanged(
+      ['asset-1', 'asset-2'],
+      ctx({ invalidateTags, variants }),
+    )
+
+    expect(variants).toHaveBeenCalledExactlyOnceWith(['asset-1', 'asset-2'], {
+      endpoint: 'http://x/api/graphql',
+      accessToken: 'token',
+    })
+    expect(invalidateTags).toHaveBeenCalledWith([
+      variantCacheTag(VARIANT),
+      pageCacheTag(SLUG),
+      symbolCacheTag(SYMBOL),
+    ])
+  })
+
+  test('the queue drops creates and flushes each changed id once per window', async () => {
+    vi.useFakeTimers()
+    const flush = vi.fn(async (_assetIds: string[]) => {})
+    const queue = createAssetChangeQueue(flush)
+
+    queue.add({ event: 'create', id: 'new' })
+    queue.add({ event: 'update', id: 'a' })
+    queue.add({ event: 'update', id: 'a' })
+    queue.add({ event: 'delete', id: 'b' })
+    await vi.advanceTimersByTimeAsync(250)
+
+    expect(flush).toHaveBeenCalledExactlyOnceWith(['a', 'b'])
+    vi.useRealTimers()
+  })
+
+  test('the queue retries a failed flush', async () => {
+    vi.useFakeTimers()
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const flush = vi
+      .fn(async (_assetIds: string[]) => {})
+      .mockRejectedValueOnce(new Error('backend down'))
+    const queue = createAssetChangeQueue(flush)
+
+    queue.add({ event: 'update', id: 'a' })
+    await vi.advanceTimersByTimeAsync(250)
+    await vi.advanceTimersByTimeAsync(5000)
+
+    expect(flush.mock.calls).toEqual([[['a']], [['a']]])
+    error.mockRestore()
+    vi.useRealTimers()
   })
 })
 

@@ -1,3 +1,5 @@
+import type { StoreObject } from '@apollo/client'
+
 import { InMemoryCache } from '@apollo/client'
 
 import { publishTypePolicy } from '#cms/publish/publish-cache-policy.js'
@@ -11,6 +13,19 @@ const PUBLISH_OP_VARIANTS = [
   'PublishOperationPublishContent',
   'PublishOperationUnpublish',
 ] as const
+
+/**
+ * One entity per asset row whatever the subtype, so a reference carrying only
+ * an id can read it. A key function's return value is the cache id verbatim.
+ */
+export function assetCacheId(rowId: string) {
+  return `Asset:${rowId}`
+}
+
+const assetKeyFields = {
+  keyFields: (object: Readonly<StoreObject>) =>
+    assetCacheId(object['rowId'] as string),
+}
 
 interface NodesConnection {
   nodes?: unknown[]
@@ -78,9 +93,9 @@ export function createCmsCache() {
       AssetTree: ['AssetFolder', 'AssetNode'],
     },
     typePolicies: {
-      ImageAsset: { keyFields: ['rowId'] },
-      VideoAsset: { keyFields: ['rowId'] },
-      FileAsset: { keyFields: ['rowId'] },
+      ImageAsset: assetKeyFields,
+      VideoAsset: assetKeyFields,
+      FileAsset: assetKeyFields,
       AssetFolder: { keyFields: ['rowId'] },
       AssetNode: { keyFields: ['rowId'] },
       DocumentFolder: { keyFields: ['rowId'] },

@@ -2,6 +2,7 @@ import type { Pool } from 'pg'
 
 import { INVITE } from '@rblocks/core/auth-actions'
 import { ErrorCode } from '@rblocks/core/errors'
+import { withQuery } from '@rblocks/core/utils/url'
 import { randomBytes } from 'node:crypto'
 
 import { config } from '#config.js'
@@ -60,9 +61,10 @@ async function issueInviteLink(auth: AppAuthInstance, userId: string) {
     value: userId,
     expiresAt: inviteExpiry(),
   })
-  const callbackURL = encodeURIComponent(config.APP_URL)
   return withAuthAction(
-    `${config.AUTH_ISSUER}/reset-password/${token}?callbackURL=${callbackURL}`,
+    withQuery(`${config.AUTH_ISSUER}/reset-password/${token}`, {
+      callbackURL: config.APP_URL,
+    }),
     INVITE,
   )
 }

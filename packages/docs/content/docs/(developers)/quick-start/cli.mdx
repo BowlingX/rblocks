@@ -1,0 +1,60 @@
+---
+title: CLI Options
+description: Arguments and envs you may pass to the scaffolding command
+---
+
+<Tabs items={['pnpm', 'npm', 'yarn']}>
+  <Tab value="pnpm">
+
+    ```sh
+    pnpm create @rblocks my-site --with service-worker
+    ```
+
+  </Tab>
+  <Tab value="npm">
+
+    ```sh
+    npm create @rblocks@latest my-site -- --with service-worker
+    ```
+
+    With npm, flags for the command go after `--`.
+
+  </Tab>
+  <Tab value="yarn">
+
+    ```sh
+    yarn create @rblocks my-site --with service-worker
+    ```
+
+  </Tab>
+</Tabs>
+
+## Options
+
+| Flag                       | Environment                      | Meaning                                                                     |
+| -------------------------- | -------------------------------- | --------------------------------------------------------------------------- |
+| `<dir>`                    |                                  | Project directory (optional)                                                |
+| `--admin-email <email>`    | `RBLOCKS_ADMIN_EMAIL`            | Admin account email.                                                        |
+| `--admin-password <value>` | `RBLOCKS_ADMIN_PASSWORD`         | Admin account password (8 to 128 characters).                               |
+| `--oauth-client-id <id>`   | `RBLOCKS_OAUTH_CLIENT_ID`        | Machine client id for the app (default `<name>-web`).                       |
+| `--with <feature>`         | `RBLOCKS_WITH` (comma-separated) | Optional feature, repeatable.                                               |
+| `--package-manager <pm>`   | `RBLOCKS_PACKAGE_MANAGER`        | `pnpm`, `npm` or `yarn` (default: the one that ran the command).            |
+| `--backend-image <ref>`    | `RBLOCKS_BACKEND_IMAGE`          | Backend image reference (default: the release this version was built with). |
+| `--skip-install`           | `RBLOCKS_SKIP_INSTALL=1`         | Do not install dependencies.                                                |
+| `--skip-docker`            | `RBLOCKS_SKIP_DOCKER=1`          | Do not start or provision the Docker stack; no admin account is created.    |
+| `--no-interaction`         | `RBLOCKS_NO_INTERACTION=1`       | Never prompt; missing required values fail with a usage error.              |
+| `--help`, `-h`             |                                  | Print the options.                                                          |
+| `--version`, `-V`          |                                  | Print the version.                                                          |
+
+Missing values are asked for interactively.
+
+## Non-Interactive usage
+
+```sh
+RBLOCKS_ADMIN_PASSWORD="$ADMIN_PASSWORD" pnpm create @rblocks my-site \
+  --admin-email admin@example.com --with service-worker --no-interaction
+```
+
+## Optional features
+
+`--with service-worker` adds an installable editor shell that stays available offline.

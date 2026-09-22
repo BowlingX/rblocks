@@ -351,13 +351,17 @@ begin
       update app_public.document_variant
       set published_data        = null,
           published_metadata    = null,
-          published_symbol_refs = '{}'::uuid[],
           published_at          = null,
           published_by          = null,
           status                = 'draft',
           updated_at            = now()
       where document_id = v_document_id
         and published_data is not null;
+
+      -- After the variant update: every writer locks the variant before its refs.
+      perform app_private.unpublish_variant_refs(v.id)
+      from app_public.document_variant v
+      where v.document_id = v_document_id;
 
       insert into app_public.document_publish_history
         (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
@@ -719,7 +723,8 @@ declare
   v_variant   app_public.document_variant;
   v_content   jsonb;
   v_metadata  jsonb;
-  v_refs      uuid[];
+  v_ref_kinds app_public.reference_kind[];
+  v_ref_ids   uuid[];
   v_data      bytea;
   v_publisher text;
 begin
@@ -731,7 +736,8 @@ begin
   begin
     select * into v_variant
     from app_public.document_variant
-    where id = v_op.target_id;
+    where id = v_op.target_id
+    for update;
     if v_variant is null then
       -- Target deleted by another publish. Skip rather than fail so the
       -- carry-on-failure trigger doesn't keep re-materialising the op into
@@ -746,7 +752,6 @@ begin
 
     v_content  := v_variant.current_content;
     v_metadata := v_variant.current_metadata;
-    v_refs     := v_variant.current_symbol_refs;
     v_data     := v_variant.data;
 
     if v_content is null then
@@ -755,22 +760,25 @@ begin
 
     v_publisher := app_private.publish_submitter(v_op.publish_id);
 
-    -- Freeze the variant's symbol references in the published snapshot.
-    -- Per-variant (each variant of a multi-variant document has its own
-    -- published_symbol_refs); cache invalidators consume this on the read
-    -- path via the resolver's inlinedSymbolIds field.
     update app_public.document_variant
     set published_data         = v_content,
         published_metadata     = v_metadata,
-        published_symbol_refs  = coalesce(v_refs, '{}'::uuid[]),
         published_at           = now(),
         published_by           = v_publisher,
         status                 = 'published'
     where id = v_variant.id;
 
+    perform app_private.publish_variant_refs(v_variant.id);
+
+    select coalesce(array_agg(r.kind), '{}'),
+           coalesce(array_agg(coalesce(r.asset_id, r.document_id)), '{}')
+    into v_ref_kinds, v_ref_ids
+    from app_public.document_variant_ref r
+    where r.variant_id = v_variant.id and r.in_published;
+
     insert into app_public.document_publish_history
-      (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
-    values (v_variant.document_id, v_variant.id, v_op.publish_id, v_content, v_metadata, v_data, 'publish', v_op.created_by, v_publisher);
+      (document_id, variant_id, publish_id, content, metadata, data, ref_kinds, ref_ids, action, created_by, published_by)
+    values (v_variant.document_id, v_variant.id, v_op.publish_id, v_content, v_metadata, v_data, v_ref_kinds, v_ref_ids, 'publish', v_op.created_by, v_publisher);
 
     update app_public.publish_operation
     set status = 'applied', applied_at = now(), applied_by = v_publisher, updated_at = now()
@@ -802,7 +810,8 @@ begin
   begin
     select * into v_variant
     from app_public.document_variant
-    where id = v_op.target_id;
+    where id = v_op.target_id
+    for update;
     if v_variant is null then
       update app_public.publish_operation
       set status = 'skipped',
@@ -814,10 +823,11 @@ begin
 
     v_publisher := app_private.publish_submitter(v_op.publish_id);
 
+    perform app_private.unpublish_variant_refs(v_variant.id);
+
     update app_public.document_variant
     set published_data         = null,
         published_metadata     = null,
-        published_symbol_refs  = '{}'::uuid[],
         published_at           = null,
         published_by           = null,
         status                 = 'draft',

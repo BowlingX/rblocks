@@ -1,0 +1,112 @@
+---
+title: Canvas Actions
+description: Extended component API
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+import {
+  MarginKnobsExample,
+  PanelActionsExample,
+  SlideshowApiExample,
+  SpacingKnobsExample,
+} from '@/components/examples/editor/editor-examples'
+
+The optional `editor` key on [`defineComponent`](/schema/components) configures how a component
+behaves inside the editor canvas.
+
+You can define toolbar actions, expose an imperative editor API, canvas-only prop
+overrides, and draggable spacing knobs.
+
+<AutoTypeTable path="./src/types/schema.ts" name="ComponentEditorConfig" />
+
+## Actions
+
+Actions render as buttons in the toolbar above a selected module.
+You can use them to manipulate `props` of a component outside the properties panel.
+
+Mutating `props` writes data directly back to the `yjs` backed store and are persisted.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Preview">
+    <PanelActionsExample />
+  </Tab>
+  <Tab value="Typescript">
+    <include lang="tsx" cwd meta="twoslash">
+      src/components/examples/editor/panel.schema.tsx
+    </include>
+  </Tab>
+</Tabs>
+
+<AutoTypeTable path="./src/types/schema.ts" name="EditorAction" />
+
+<AutoTypeTable path="./src/types/schema.ts" name="EditorActionContext" />
+
+## Editor API
+
+Besides manipulating `props`, you can also expose local component functionality
+to the editor canvas, through `editorApi<T>()`.
+
+This allows you to toggle local component state to edit otherwise hidden content
+(our canvas does not forward pointer events).
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Preview">
+    <SlideshowApiExample />
+  </Tab>
+  <Tab value="Typescript">
+    <include lang="tsx" cwd meta="twoslash">
+      src/components/examples/editor/slideshow-snippet.tsx
+    </include>
+  </Tab>
+</Tabs>
+
+### Typical use cases:
+
+- Next/Previous buttons for editing different slideshow nodes inline
+- Toggling through different form states
+- Toggle accordion states
+- Open/Close navigation menus etc.
+
+## Canvas-only prop overrides
+
+`overrideProps` replaces stored prop values while a component renders inside the editor canvas.
+Typical uses are pausing autoplay or disabling animations (see above's example).
+
+## Spacing knobs
+
+Spacing knobs are draggable value handles on a selected module's box edges, each bound to a
+numeric prop.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Preview">
+    <SpacingKnobsExample />
+  </Tab>
+  <Tab value="Typescript">
+    <include lang="tsx" cwd meta="twoslash">
+      src/components/examples/editor/spacing.schema.tsx
+    </include>
+  </Tab>
+</Tabs>
+
+### Margins
+
+`placement: 'outside'` puts the handle beyond the module's edge and highlights the space next to
+it, which reads as margin.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Preview">
+    <MarginKnobsExample />
+  </Tab>
+  <Tab value="Typescript">
+    <include lang="tsx" cwd meta="twoslash">
+      src/components/examples/editor/margin.schema.tsx
+    </include>
+  </Tab>
+</Tabs>
+
+<AutoTypeTable path="./src/types/schema.ts" name="SpacingKnob" />
+
+<Callout type="warn">
+  A knob's field must not also appear in `overrideProps`, since the override
+  would hide the dragged value in the canvas.
+</Callout>

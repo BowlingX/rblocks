@@ -443,6 +443,12 @@
       "value": " geändert"
     }
   ],
+  "1iEPTM": [
+    {
+      "type": 0,
+      "value": "Allgemein"
+    }
+  ],
   "1tDwIL": [
     {
       "type": 0,
@@ -613,6 +619,18 @@
     {
       "type": 0,
       "value": " Operationen"
+    }
+  ],
+  "36hnGt": [
+    {
+      "type": 0,
+      "value": "Formular wird geladen"
+    }
+  ],
+  "383yYZ": [
+    {
+      "type": 0,
+      "value": "Wasserzeichen anzeigen"
     }
   ],
   "38x6oD": [
@@ -1887,6 +1905,12 @@
       "value": "Block einfügen"
     }
   ],
+  "FpeYfR": [
+    {
+      "type": 0,
+      "value": "Bildunterschrift anzeigen"
+    }
+  ],
   "G/0FQ6": [
     {
       "type": 0,
@@ -2359,6 +2383,12 @@
     {
       "type": 0,
       "value": "Gelöscht"
+    }
+  ],
+  "KR6ZL3": [
+    {
+      "type": 0,
+      "value": "Unten links"
     }
   ],
   "KRxbPe": [
@@ -3345,6 +3375,12 @@
       "value": "Konto"
     }
   ],
+  "U6qGuO": [
+    {
+      "type": 0,
+      "value": "Position"
+    }
+  ],
   "U6t0OS": [
     {
       "type": 0,
@@ -3355,6 +3391,12 @@
     {
       "type": 0,
       "value": "Die Änderungen konnten nicht veröffentlicht werden. Bitte versuche es erneut."
+    }
+  ],
+  "UBZpAW": [
+    {
+      "type": 0,
+      "value": "Oben links"
     }
   ],
   "UJMv63": [
@@ -3447,12 +3489,6 @@
     {
       "type": 0,
       "value": " möchte in Ihrem Namen handeln. Die Anwendung kann dann:"
-    }
-  ],
-  "VC9Ivy": [
-    {
-      "type": 0,
-      "value": "Das Umbenennen des Assets ist fehlgeschlagen."
     }
   ],
   "VCHJad": [
@@ -3603,10 +3639,28 @@
       "value": "Öffentlicher Client: Er braucht kein Geheimnis."
     }
   ],
+  "Wcr1kq": [
+    {
+      "type": 0,
+      "value": "Oben rechts"
+    }
+  ],
   "WvWTsM": [
     {
       "type": 0,
       "value": "Verlauf…"
+    }
+  ],
+  "X/9XdX": [
+    {
+      "type": 0,
+      "value": "Oben"
+    }
+  ],
+  "X0Lje2": [
+    {
+      "type": 0,
+      "value": "Dieses Asset ist nicht mehr in der Bibliothek"
     }
   ],
   "X4ka0r": [
@@ -3679,12 +3733,6 @@
     {
       "type": 0,
       "value": "Veröffentlichung fehlgeschlagen"
-    }
-  ],
-  "Y9yfjW": [
-    {
-      "type": 0,
-      "value": "Ersetzt den Alternativtext des Assets nur an dieser Stelle."
     }
   ],
   "YBgSW9": [
@@ -3779,6 +3827,12 @@
       "value": "Die Symbolbibliothek konnte nicht geladen werden."
     }
   ],
+  "ZAPrXD": [
+    {
+      "type": 0,
+      "value": "Wasserzeichen"
+    }
+  ],
   "ZHMC9T": [
     {
       "type": 0,
@@ -3801,6 +3855,12 @@
     {
       "type": 0,
       "value": "Das Konto konnte nicht getrennt werden."
+    }
+  ],
+  "ZOYrk7": [
+    {
+      "type": 0,
+      "value": "Unten rechts"
     }
   ],
   "ZQJoRa": [
@@ -4541,10 +4601,22 @@
       "value": " löschen?"
     }
   ],
+  "gAnLDP": [
+    {
+      "type": 0,
+      "value": "Rechts"
+    }
+  ],
   "gEixIH": [
     {
       "type": 0,
       "value": "Das aktuelle Secret wird sofort ungültig; das neue erhältst du einmalig."
+    }
+  ],
+  "gFsbd3": [
+    {
+      "type": 0,
+      "value": "Bildunterschrift des Assets"
     }
   ],
   "gPDpKu": [
@@ -4637,6 +4709,12 @@
     {
       "type": 0,
       "value": "Passwort geändert"
+    }
+  ],
+  "hFAjsX": [
+    {
+      "type": 0,
+      "value": "Unten"
     }
   ],
   "hGotRF": [
@@ -5067,6 +5145,12 @@
     {
       "type": 0,
       "value": "Durchgestrichen"
+    }
+  ],
+  "lJEnpw": [
+    {
+      "type": 0,
+      "value": "Links"
     }
   ],
   "lRpHBD": [
@@ -5727,6 +5811,12 @@
       "value": "Link bearbeiten"
     }
   ],
+  "sq1btl": [
+    {
+      "type": 0,
+      "value": "Bildunterschrift"
+    }
+  ],
   "swP8pH": [
     {
       "type": 0,
@@ -5909,6 +5999,12 @@
       "value": "z. B. groups"
     }
   ],
+  "uSfV3h": [
+    {
+      "type": 0,
+      "value": "Änderungen in diesem Formular betreffen nur diese Asset-Instanz."
+    }
+  ],
   "uXKvtQ": [
     {
       "type": 0,
@@ -5943,6 +6039,12 @@
     {
       "type": 0,
       "value": "Vorschau neu laden"
+    }
+  ],
+  "uqBy7y": [
+    {
+      "type": 0,
+      "value": "Bitte einen Namen eingeben"
     }
   ],
   "uvOOhc": [
@@ -6273,6 +6375,12 @@
     {
       "type": 0,
       "value": "Zusammenfassung der Veröffentlichung"
+    }
+  ],
+  "yI5QLG": [
+    {
+      "type": 0,
+      "value": "Bildunterschrift hinzufügen"
     }
   ],
   "yKtHhI": [

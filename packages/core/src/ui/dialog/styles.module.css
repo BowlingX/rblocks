@@ -105,3 +105,11 @@
     }
   }
 }
+
+@layer blocks.modifiers {
+  .bodyFill {
+    padding: 0;
+    min-block-size: 0;
+    block-size: min(40rem, calc(100vh - 6rem));
+  }
+}

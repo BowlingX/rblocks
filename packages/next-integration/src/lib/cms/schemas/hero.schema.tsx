@@ -36,7 +36,10 @@ export const heroSchema = defineComponent({
         widths: [768, 1280, 1920, 2560],
         transform: imgproxyTransform().format('webp').quality(80),
       },
+      caption: true,
+      overridable: ['copyright'],
       map: ({ customMetadata }) => ({
+        caption: customMetadata?.copyright ?? null,
         meta: { copyright: customMetadata?.copyright ?? null },
       }),
     }),

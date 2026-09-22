@@ -5,12 +5,21 @@ import { getStorage } from '#lib/storage/index.js'
 
 import { openOwnerClient } from '../helpers/pg-session.js'
 import { seedAssetRow, uploadFixture } from '../helpers/storage.js'
-import { getTestApp, setup } from '../helpers/utils.js'
+import {
+  createTestUser,
+  getTestApp,
+  loginTestUser,
+  setup,
+} from '../helpers/utils.js'
 
 setup()
 
-function downloadRequest(id: string, headers?: Record<string, string>) {
-  return getTestApp().request(`/api/assets/${id}/download`, {
+function downloadRequest(
+  id: string,
+  headers?: Record<string, string> | Headers,
+  query = '',
+) {
+  return getTestApp().request(`/api/assets/${id}/download${query}`, {
     method: 'GET',
     headers,
   })
@@ -129,10 +138,81 @@ describe('asset download route range support', () => {
     expect(res.headers.get('content-length')).toBe(String(size))
     expect(res.headers.get('etag')).toBe(etag)
     expect(res.headers.get('content-type')).toBe('image/png')
-    expect(res.headers.get('cache-control')).toBe('public, max-age=3600')
+    expect(res.headers.get('cache-control')).toBe('public, no-cache')
     expect(res.headers.get('content-disposition')).toBe(
       `attachment; filename="fixture-${assetId}"; filename*=UTF-8''fixture-${assetId}`,
     )
     expect(Buffer.from(await res.arrayBuffer())).toEqual(bytes)
+  })
+})
+
+describe('asset download route for watermarked assets', () => {
+  const imageId = randomUUID()
+  const imageKey = `test/${imageId}.png`
+  const processingId = randomUUID()
+  const videoId = randomUUID()
+  const videoKey = `test/${videoId}.mp4`
+  let imageBytes: Buffer
+  let videoBytes: Buffer
+
+  beforeAll(async () => {
+    imageBytes = await uploadFixture(imageKey, 'tiny.png', 'image/png')
+    videoBytes = await uploadFixture(videoKey, 'tiny.mp4', 'video/mp4')
+
+    await using owner = await openOwnerClient()
+    await seedAssetRow(owner.client, {
+      id: imageId,
+      state: 'ready',
+      storageKey: imageKey,
+      contentType: 'image/png',
+      sizeBytes: imageBytes.length,
+      watermark: true,
+    })
+    await seedAssetRow(owner.client, {
+      id: processingId,
+      state: 'processing',
+      storageKey: `test/${processingId}.png`,
+      contentType: 'image/png',
+      sizeBytes: imageBytes.length,
+      watermark: true,
+    })
+    await seedAssetRow(owner.client, {
+      id: videoId,
+      state: 'ready',
+      storageKey: videoKey,
+      contentType: 'video/mp4',
+      sizeBytes: videoBytes.length,
+      watermark: true,
+    })
+  })
+
+  test('a watermarked image that is not ready answers 409', async () => {
+    const res = await downloadRequest(processingId)
+    expect(res.status).toBe(409)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+  })
+
+  test('a watermarked image never streams the original publicly', async () => {
+    const res = await downloadRequest(imageId)
+    expect(res.status).toBe(200)
+    expect(Buffer.from(await res.arrayBuffer())).not.toEqual(imageBytes)
+  })
+
+  test('a watermarked video still streams', async () => {
+    const res = await downloadRequest(videoId)
+    expect(res.status).toBe(200)
+    expect(Buffer.from(await res.arrayBuffer())).toEqual(videoBytes)
+  })
+
+  test('the original needs a session that may read assets', async () => {
+    const anonymous = await downloadRequest(imageId, undefined, '?original=1')
+    expect(anonymous.status).toBe(401)
+
+    const user = await createTestUser('asset-download@test.com')
+    const { headers } = await loginTestUser(user.id)
+    const res = await downloadRequest(imageId, headers, '?original=1')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('cache-control')).toBe('private, no-store')
+    expect(Buffer.from(await res.arrayBuffer())).toEqual(imageBytes)
   })
 })

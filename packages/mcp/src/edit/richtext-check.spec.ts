@@ -1,7 +1,12 @@
-import { ASSET_ALT_MAX_LENGTH } from '@rblocks/core/fields'
+import { ASSET_ALT_MAX_LENGTH, createAssetField } from '@rblocks/core/fields'
+import { field } from '@rblocks/core/schema'
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
-import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js'
+import {
+  collectRichTextConstraints,
+  type RichTextSchemaConstraint,
+} from '#registry/richtext-constraints.js'
 
 import { linkedDoc as linked } from './__fixtures__/pm.js'
 import { richTextProblems } from './richtext-check.js'
@@ -110,6 +115,8 @@ describe('richTextProblems', () => {
 
     expect(withAttrs({ priority: 'yes' })).toContain('priority')
     expect(withAttrs({ alt: 42 })).toContain('alt')
+    expect(withAttrs({ watermark: 'off' })).toContain('watermark')
+    expect(withAttrs({ watermark: false, watermarkPosition: 'se' })).toBe('')
     expect(
       withAttrs({ image: { crop: { x: 5, y: 0, width: 1, height: 1 } } }),
     ).toContain('image')
@@ -124,6 +131,36 @@ describe('richTextProblems', () => {
     expect(
       withAttrs({ alt: 'A goat', priority: true, image: { rotate: 90 } }),
     ).toBe('')
+  })
+
+  it('takes `metadata` only for the keys the field declares overridable', () => {
+    const typedAsset = createAssetField(
+      field.object({ copyright: field.string().optional() }),
+    )
+    const [overridable] = collectRichTextConstraints(
+      z.object({
+        body: field.richtext({
+          assets: typedAsset.placement({ overridable: ['copyright'] }),
+        }),
+      }),
+    )
+    const [plain] = collectRichTextConstraints(
+      z.object({ body: field.richtext({ assets: {} }) }),
+    )
+    const withMetadata = (
+      metadata: unknown,
+      constraint: RichTextSchemaConstraint,
+    ) =>
+      richTextProblems(
+        doc({ type: 'asset', attrs: { id: 'a1', kind: 'image', metadata } }),
+        constraint,
+      ).join(' ')
+
+    expect(overridable!.overridable?.keys).toEqual(['copyright'])
+    expect(withMetadata({ copyright: 'Someone else' }, overridable!)).toBe('')
+    expect(withMetadata({ rating: 3 }, overridable!)).toContain('copyright')
+    expect(withMetadata({ copyright: 'x' }, plain!)).toContain('overridable')
+    expect(withMetadata(null, plain!)).toBe('')
   })
 
   it('rejects several blocks in a single-block field', () => {

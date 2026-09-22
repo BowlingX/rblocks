@@ -9,6 +9,7 @@ import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 import { Button } from '#ui/button'
 import { Text } from '#ui/text'
 
+import { originalDownloadUrl } from '../../proxy-url.js'
 import { thumbhashPlaceholderStyle } from '../../thumbhash-placeholder.js'
 import { assetSize, assetThumbhash } from '../asset-media.js'
 import { messages } from './asset-edit-dialog.lang.js'
@@ -46,8 +47,8 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
             </Text>
           </div>
         )}
-        {asset.downloadUrl && (
-          <div className={styles['imageOverlay']}>
+        <div className={styles['imageOverlay']}>
+          {asset.downloadUrl && (
             <Button
               variant="secondary"
               size="sm"
@@ -55,7 +56,7 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
               render={
                 // oxlint-disable-next-line jsx_a11y/anchor-has-content, jsx_a11y/control-has-associated-label, react-doctor/anchor-has-content
                 <a
-                  href={asset.downloadUrl}
+                  href={originalDownloadUrl(asset.downloadUrl)}
                   download={asset.originalFilename}
                   target="_blank"
                   rel="noreferrer"
@@ -64,8 +65,8 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
             >
               {intl.formatMessage(messages.download)}
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       <AssetFacts asset={asset} />
     </>

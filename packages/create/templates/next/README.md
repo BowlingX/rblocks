@@ -70,3 +70,4 @@ Until rblocks ships committed migrations, `migrate --current` re-runs the whole 
 
 - [Deployment](https://bowlingx.github.io/rblocks/self-hosting/deployment): production URLs, S3, imgproxy and SMTP.
 - [Backend CLI](https://bowlingx.github.io/rblocks/self-hosting/cli): everything `docker compose run --rm -T backend <command>` can do.
+- [Watermarks](https://bowlingx.github.io/rblocks/self-hosting/watermarks): mark single images with `watermarks/ai-white.svg`, for example to disclose AI-generated content.

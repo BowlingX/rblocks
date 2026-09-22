@@ -5,11 +5,40 @@ import {
   NODE_TYPE_SYMBOL_REF,
   type SchemaRegistry,
 } from '#cms/document/types.js'
+import { ASSET_NODE_NAME } from '#tiptap/extensions/asset-attrs.js'
 import { serializeWithFragments } from '#yjs/proxy/json.js'
 
 import type { StaticDocument, StaticNode } from './types.js'
 
+import { isReferenceMarker } from '../reference-marker.js'
 import { symbolCycleExceeded } from '../symbol-cycle.js'
+
+export const REFERENCE_KINDS = ['symbol', 'asset', 'link'] as const
+export type ReferenceKind = (typeof REFERENCE_KINDS)[number]
+
+const MARKER_KINDS = Object.entries({
+  $asset: 'asset',
+  $link: 'link',
+} satisfies Record<string, ReferenceKind>)
+
+export function referenceKey(kind: ReferenceKind, id: string) {
+  return `${kind}:${id}`
+}
+
+export function collectMarkerKeys(value: unknown, out: Set<string>) {
+  if (typeof value !== 'object' || value === null) return
+  for (const [marker, kind] of MARKER_KINDS) {
+    if (isReferenceMarker(value, marker)) {
+      out.add(referenceKey(kind, value.id))
+      return
+    }
+  }
+  const { type, attrs } = value as { type?: unknown; attrs?: { id?: unknown } }
+  if (type === ASSET_NODE_NAME && typeof attrs?.id === 'string') {
+    out.add(referenceKey('asset', attrs.id))
+  }
+  for (const child of Object.values(value)) collectMarkerKeys(child, out)
+}
 
 export function collectSymbolRefs(nodes: StaticNode[]): string[] {
   const ids: string[] = []
@@ -63,6 +92,16 @@ export function serializeDocument<TRegistry extends SchemaRegistry>(
   return {
     root: serializeChildren(doc, 'root'),
   }
+}
+
+export function serializeMetaFields<TRegistry extends SchemaRegistry>(
+  doc: PageDocument<TRegistry>,
+) {
+  if (!doc.getMetaFields()) return null
+  return serializeWithFragments(doc.getMetaFieldsProxy()) as Record<
+    string,
+    unknown
+  >
 }
 
 function serializeChildren<TRegistry extends SchemaRegistry>(

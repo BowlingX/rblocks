@@ -11,6 +11,7 @@ import type { IdentityProviderRowFragment } from '#gql/graphql.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { Button } from '#ui/button'
+import { FormDialog } from '#ui/form/form-dialog'
 import {
   CustomControlProvider,
   JsonForm,
@@ -19,7 +20,6 @@ import {
 } from '#ui/form/json-form'
 import { Menu } from '#ui/menu'
 
-import { FormDialog } from '../form-dialog.js'
 import { providerControls } from './provider-controls.js'
 import { ProviderEndpoints } from './provider-endpoints.js'
 import {

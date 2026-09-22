@@ -185,6 +185,10 @@ describe('createCustomField', () => {
         control: { name: 'optionalOptionsControl' },
       })
       assertType<ReturnType<typeof field.string>>(result)
+      const themed = customField(field.string(), {
+        control: { name: 'optionalOptionsControl', options: { theme: 'dark' } },
+      })
+      assertType<ReturnType<typeof field.string>>(themed)
     })
 
     it('does not require options for controls without specific options type', () => {

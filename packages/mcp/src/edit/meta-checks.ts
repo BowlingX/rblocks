@@ -8,6 +8,7 @@ import type { OpProblem } from './static-checks.js'
 
 import { resolvedBagProblems } from './bag-checks.js'
 import { problems } from './check-context.js'
+import { patchProblems } from './undeclared-keys.js'
 
 export function metaProblems(
   doc: PageDocument<SchemaRegistry>,
@@ -38,19 +39,15 @@ export function metaProblems(
 
   const shape = (schema.meta as unknown as z.ZodObject<z.ZodRawShape>)
     .shape as Record<string, z.ZodType>
-  const messages = [...bag.messages]
-  for (const [key, value] of Object.entries(op.patch)) {
-    const field = shape[key]
-    if (!field) {
-      messages.push(
-        `"${key}" is not a metadata field of document type "${docType}". Call list_document_types for the schema.`,
-      )
-      continue
-    }
-    const result = field.safeParse(value)
-    if (!result.success) {
-      messages.push(`"${key}": ${z.prettifyError(result.error)}`)
-    }
-  }
-  return problems(index, op.op, ...messages)
+  return problems(
+    index,
+    op.op,
+    ...bag.messages,
+    ...patchProblems(
+      op.patch,
+      (key) => shape[key],
+      (path) =>
+        `"${path}" is not a metadata field of document type "${docType}". Call list_document_types for the schema.`,
+    ),
+  )
 }

@@ -13,6 +13,10 @@ const FeaturesSchema = z
   .union([z.literal('auto'), z.array(ToolbarEntrySchema).readonly()])
   .optional() as z.ZodType<RichTextConstraint['features']>
 
+const OverridableSchema = z
+  .object({ keys: z.array(z.string()).readonly(), schema: z.unknown() })
+  .optional()
+
 export const RichTextConstraintSchema = z.object({
   path: z.string(),
   features: FeaturesSchema,
@@ -23,6 +27,7 @@ export const RichTextConstraintSchema = z.object({
     .union([z.literal('any'), z.array(z.string()).readonly()])
     .optional(),
   imageEdit: z.literal(false).optional(),
+  overridable: OverridableSchema,
   headingLevels: z.array(z.number()).readonly().optional(),
   linkKinds: z.array(z.enum(LINK_KINDS)).readonly().optional(),
   example: z.unknown(),
@@ -41,4 +46,5 @@ export const ReferenceFieldSchema = z.object({
       z.object({ unionPath: z.array(z.string()) }),
     ])
     .optional(),
+  overridable: OverridableSchema,
 }) satisfies z.ZodType<ReferenceFieldConstraint>

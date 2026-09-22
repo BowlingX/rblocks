@@ -1,4 +1,4 @@
-import type { Plugin, UserConfig } from 'vite'
+import type { Plugin, Rolldown, UserConfig } from 'vite'
 
 import react from '@vitejs/plugin-react-swc'
 import { globSync, realpathSync } from 'node:fs'
@@ -121,6 +121,67 @@ const GRAPHQL_CODEGEN_SWC_PLUGIN: [string, Record<string, unknown>] = [
   { artifactDirectory: './src/gql', gqlTagName: 'graphql' },
 ]
 
+function isDocumentNode(value: unknown) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as { kind?: unknown }).kind === 'Document'
+  )
+}
+
+async function evaluateModule(code: string) {
+  const url = `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
+  return (await import(url)) as Record<string, unknown>
+}
+
+function isDocumentsChunk(
+  entry: Rolldown.OutputBundle[string],
+): entry is Rolldown.OutputChunk {
+  return (
+    entry.type === 'chunk' &&
+    (entry.facadeModuleId?.endsWith('/src/gql/graphql.ts') ?? false)
+  )
+}
+
+async function documentExports(chunk: Rolldown.OutputChunk) {
+  const exports = Object.entries(await evaluateModule(chunk.code))
+  const invalid = exports.find(([, value]) => !isDocumentNode(value))
+  if (invalid) {
+    throw new Error(
+      `${chunk.fileName}: export \`${invalid[0]}\` is not a document`,
+    )
+  }
+  return exports
+}
+
+/** Emits each codegen document as its own module behind a re-export barrel, so bundlers ship only the documents a chunk imports. */
+function splitGraphqlDocuments(): Plugin {
+  return {
+    name: 'split-graphql-documents',
+    enforce: 'post',
+    async generateBundle(_, bundle) {
+      const chunk = Object.values(bundle).find((entry) =>
+        isDocumentsChunk(entry),
+      )
+      if (!chunk) return
+      const dir = path.posix.dirname(chunk.fileName)
+      const exports = await documentExports(chunk)
+      for (const [name, value] of exports) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `${dir}/documents/${name}.js`,
+          source: `export const ${name} = ${JSON.stringify(value)};\n`,
+        })
+      }
+      chunk.code = exports
+        .map(([name]) => `export { ${name} } from './documents/${name}.js';\n`)
+        .join('')
+      chunk.map = null
+      delete bundle[`${chunk.fileName}.map`]
+    },
+  }
+}
+
 /** Shared lib build: one ES module per source file, externals kept, formatjs ids and CSS imports attached. */
 export function nodeExternals(bundled: string[] = []) {
   return (id: string) =>
@@ -149,6 +210,7 @@ export function defineLibConfig({
             preserveDirectives() as Plugin,
             injectImportedCss(),
             packageJsonSubset(dir),
+            splitGraphqlDocuments(),
           ]
         : []),
       ...plugins,

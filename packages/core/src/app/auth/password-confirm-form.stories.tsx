@@ -1,8 +1,8 @@
 import { fn } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { withFormDialog } from '#ui/form/form-dialog/form-dialog.story-fixtures.jsx'
 
-import { withAuthCardWidth } from './auth-card.story-fixtures.js'
 import { PasswordConfirmForm } from './password-confirm-form.js'
 
 const accept = async () => ({ data: { status: true }, error: null })
@@ -17,7 +17,7 @@ const meta = preview.meta({
   parameters: {
     layout: 'centered',
   },
-  decorators: [withAuthCardWidth],
+  decorators: [withFormDialog],
   args: {
     title: 'Confirm your password',
     label: 'Confirm',

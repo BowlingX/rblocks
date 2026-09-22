@@ -30,6 +30,8 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
+import { AssetRecordsContext } from '#cms/assets/asset-records-context.js'
+import { createAssetRecords } from '#cms/assets/asset-records.js'
 import { AssetProxyBaseProvider } from '#cms/assets/proxy-context.jsx'
 import { composeResolveAction } from '#cms/external-data/compose-resolve-action.js'
 import { deriveSchemaRegistry } from '#cms/renderer/derive-schema-registry.js'
@@ -38,7 +40,6 @@ import {
   createEditorAssetPreview,
   createEditorAssetResolver,
 } from '#fields'
-import { createAssetPreviewsFetch } from '#fields/asset/preview-fetch.js'
 import { CollaborationUrlProvider } from '#sync/collaboration-url.jsx'
 import { ThemeProvider } from '#ui/theme'
 import { Toast, Toaster } from '#ui/toast'
@@ -113,23 +114,28 @@ const Shell = ({
     [documentTypeRegistry, intl],
   )
   const apolloClient = useApolloClient()
+  const assetRecords = useMemo(
+    () => createAssetRecords(apolloClient),
+    [apolloClient],
+  )
   const editorResolve = useMemo<ResolveAction>(
     () =>
       composeResolveAction(resolve, {
         [ASSET_RESOLVER_NAME]: createEditorAssetResolver({
           proxyBase: assetProxyBasePath,
-          fetchPreviews: createAssetPreviewsFetch(apolloClient),
+          records: assetRecords,
         }),
       }),
-    [resolve, assetProxyBasePath, apolloClient],
+    [resolve, assetProxyBasePath, assetRecords],
   )
   const previews = useMemo(
     () => ({
       [ASSET_RESOLVER_NAME]: createEditorAssetPreview({
         proxyBase: assetProxyBasePath,
+        records: assetRecords,
       }),
     }),
-    [assetProxyBasePath],
+    [assetProxyBasePath, assetRecords],
   )
   const workspaceConfig = useMemo<WorkspaceConfigValue>(
     () => ({
@@ -156,7 +162,9 @@ const Shell = ({
   return (
     <WorkspaceConfigProvider value={workspaceConfig}>
       <AssetProxyBaseProvider base={assetProxyBasePath}>
-        <Provider />
+        <AssetRecordsContext value={assetRecords}>
+          <Provider />
+        </AssetRecordsContext>
       </AssetProxyBaseProvider>
     </WorkspaceConfigProvider>
   )

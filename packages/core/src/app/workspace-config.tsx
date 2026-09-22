@@ -2,14 +2,13 @@
 
 import { type ReactNode, createContext, use } from 'react'
 
-import type { z } from 'zod'
-
 import type {
   ComponentRegistry,
   ExternalPreview,
   ResolveAction,
   SchemaRegistry,
 } from '#cms'
+import type { AssetMetadataSchema } from '#fields/asset/types.js'
 import type { DocumentTypeRegistry } from '#schema'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 import type { CustomControls } from '#ui/form/json-form'
@@ -21,7 +20,7 @@ export interface WorkspaceConfigValue {
   /** Optional registry of document-type schemas. When non-empty, top-level documents must pick a type at creation. */
   documentTypeRegistry?: DocumentTypeRegistry
   /** Optional extra fields for the asset metadata form, flat-merged after the built-in `altText`/`tags` fields. */
-  assetMetadataSchema?: z.ZodObject<z.ZodRawShape>
+  assetMetadataSchema?: AssetMetadataSchema
   /** external data resolver */
   resolve?: ResolveAction
   /** Per-resolver synchronous preview builders shown by the editor store while a resolve is in flight. */

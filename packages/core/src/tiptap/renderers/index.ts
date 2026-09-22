@@ -1,7 +1,4 @@
-export {
-  createAssetDeliveryRenderer,
-  createAssetPlaceholderRenderer,
-} from './AssetNodeRenderer.js'
+export { createAssetDeliveryRenderer } from './AssetNodeRenderer.js'
 export {
   createLinkMarkRenderer,
   type DocumentHrefResolver,

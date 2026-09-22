@@ -5,12 +5,15 @@ export const messages = defineMessages({
   apply: { defaultMessage: 'Apply' },
   cancel: { defaultMessage: 'Cancel' },
   detailsLabel: { defaultMessage: 'Image details' },
-  altLabel: { defaultMessage: 'Alternative text' },
-  altHelp: {
+  placementNotice: {
     defaultMessage:
-      'Replaces the alternative text of the asset in this place only.',
+      'Changes made here apply to this instance of the asset only.',
   },
+  altLabel: { defaultMessage: 'Alternative text' },
   altPlaceholder: { defaultMessage: 'Describe the image' },
+  captionLabel: { defaultMessage: 'Caption' },
+  captionPlaceholder: { defaultMessage: 'Caption of the asset' },
+  overridesLabel: { defaultMessage: 'Metadata' },
   priorityLabel: { defaultMessage: 'Load with high priority' },
   priorityHelp: {
     defaultMessage:

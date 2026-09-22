@@ -1,13 +1,17 @@
 import { useState } from 'react'
 
-import { expect, fn, userEvent, waitFor } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { z } from 'zod'
 
 import preview from '#.storybook/preview'
-import { SAMPLE_THUMBHASH } from '#cms/assets/gallery/__fixtures__/gallery-story-mocks.js'
+import { anchor } from '#fields/asset/anchor.js'
+import { pickOverridable } from '#fields/asset/overrides.js'
+import { field } from '#schema'
 import {
   createPointerEvent,
   nextFrame,
 } from '#ui/__fixtures__/pointer-events.js'
+import { expectFooterPinned } from '#ui/form/form-pane/form-pane.story-fixtures.js'
 import {
   cropPixels,
   dragBy,
@@ -19,11 +23,12 @@ import type { ImageEditDialogProps } from './image-edit-dialog.js'
 import {
   ASSET_ID,
   awaitImageEditDialog,
+  withAssetRecord,
+  withGoneAsset,
+  withLibraryRecord,
 } from './__fixtures__/image-edit-story-fixtures.jsx'
 import { ImageEditDialog } from './image-edit-dialog.js'
 import { EMPTY_IMAGE_EDIT } from './image-edit-value.js'
-
-const INTRINSIC = { width: 4000, height: 3000 }
 
 /** Owns the open state so Cancel can genuinely close the dialog. */
 function DialogHost(props: ImageEditDialogProps) {
@@ -41,10 +46,9 @@ const meta = preview.meta({
   component: ImageEditDialog,
   parameters: { layout: 'centered' },
   render: (args) => <DialogHost {...args} />,
+  decorators: [withLibraryRecord],
   args: {
     assetId: ASSET_ID,
-    intrinsicSize: INTRINSIC,
-    thumbhash: SAMPLE_THUMBHASH,
     value: EMPTY_IMAGE_EDIT,
     onApply: fn(),
     open: true,
@@ -56,7 +60,13 @@ const meta = preview.meta({
 export const Default = meta.story({
   async play({ canvasElement }) {
     const body = await awaitImageEditDialog(canvasElement)
-    await expect(body.getByRole('button', { name: 'Apply' })).toBeVisible()
+    const apply = body.getByRole('button', { name: 'Apply' })
+    await expect(apply).toBeVisible()
+    await expectFooterPinned(apply)
+    await expect(body.getByText(/Changes made here apply/iu)).toBeVisible()
+    await expect(
+      body.getAllByRole('button', { name: /helper text/iu }),
+    ).toHaveLength(1)
     await expect(
       body.getByRole('slider', { name: /crop width/iu }),
     ).toBeInTheDocument()
@@ -203,6 +213,15 @@ export const BlankAltBecomesNoOverride = meta.story({
   },
 })
 
+/** The dialog stays closed for an asset deleted from the library; its edit buttons are disabled instead. */
+export const GoneAsset = meta.story({
+  decorators: [withGoneAsset],
+  async play({ canvasElement }) {
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(body.queryByRole('dialog')).not.toBeInTheDocument()
+  },
+})
+
 /** Read-only hides Apply and freezes every control. */
 export const ReadOnly = meta.story({
   args: { readOnly: true },
@@ -214,5 +233,182 @@ export const ReadOnly = meta.story({
     await expect(
       body.getByRole('slider', { name: /crop width/iu }),
     ).toBeDisabled()
+    await expect(
+      body.getByRole('textbox', { name: /alternative text/iu }),
+    ).toHaveAttribute('readonly')
+  },
+})
+
+const assetMetadataSchema = field.object({
+  copyright: field.string({ label: 'Copyright' }).optional(),
+  badge: field
+    .discriminatedUnion('show', [
+      field.object({
+        show: z.literal(true),
+        position: anchor({ label: 'Badge position' }),
+      }),
+      z.object({ show: z.literal(false) }),
+    ])
+    .optional(),
+})
+
+/** The caption and the field's `overridable` dot paths, each showing the asset's value until set here. */
+export const PlacementOverrides = meta.story({
+  args: {
+    caption: true,
+    overrides: pickOverridable(assetMetadataSchema, [
+      'copyright',
+      'badge.position',
+    ]),
+    value: { ...EMPTY_IMAGE_EDIT, metadata: { 'badge.position': 'sw' } },
+  },
+  async play({ args, canvasElement }) {
+    const body = await awaitImageEditDialog(canvasElement)
+    const copyright = body.getByRole('textbox', { name: 'Copyright' })
+    await expect(copyright).toHaveAttribute('placeholder', 'Library owner')
+    const chosenAnchor = body.getByRole('radio', {
+      name: 'Bottom left',
+      checked: true,
+    })
+    await expect(body.getByText('Badge position')).toBeInTheDocument()
+
+    await userEvent.type(copyright, 'Someone else')
+    await userEvent.click(chosenAnchor)
+    await userEvent.click(body.getByRole('button', { name: 'Apply' }))
+
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenCalledWith(
+        expect.objectContaining({
+          caption: null,
+          metadata: { copyright: 'Someone else' },
+        }),
+      ),
+    )
+  },
+})
+
+/** The caption text replaces the asset's own, shown as the placeholder; emptied it inherits again. */
+export const CaptionText = meta.story({
+  args: {
+    caption: true,
+    imageEdit: false,
+    value: { ...EMPTY_IMAGE_EDIT, caption: 'Own text' },
+  },
+  render: (args) => <ImageEditDialog {...args} open />,
+  async play({ args, canvasElement }) {
+    const body = within(canvasElement.ownerDocument.body)
+    const caption = await body.findByRole('textbox', { name: 'Caption' })
+    const apply = body.getByRole('button', { name: 'Apply' })
+    await expect(caption).toHaveAttribute('placeholder', 'Harbour at dawn')
+    await expect(
+      body.queryByRole('switch', { name: /show caption/iu }),
+    ).not.toBeInTheDocument()
+
+    await userEvent.clear(caption)
+    await userEvent.type(caption, 'Harbour at dusk')
+    await userEvent.click(apply)
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenLastCalledWith(
+        expect.objectContaining({ caption: 'Harbour at dusk' }),
+      ),
+    )
+
+    await userEvent.clear(caption)
+    await userEvent.click(apply)
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenLastCalledWith(
+        expect.objectContaining({ caption: null }),
+      ),
+    )
+  },
+})
+
+/** A watermarked asset starts switched on: disallowed positions are disabled and the asset's own shows as inherited. */
+export const WatermarkPosition = meta.story({
+  args: { caption: true },
+  async play({ args, canvasElement }) {
+    const body = await awaitImageEditDialog(canvasElement)
+    await expect(
+      body.getByRole('switch', { name: 'Show watermark' }),
+    ).toBeChecked()
+    await expect(body.getByRole('radio', { name: 'Top' })).toBeDisabled()
+    const inherited = body.getByRole('radio', { name: 'Top right' })
+    await expect(inherited).toHaveAttribute('data-inherited')
+    await expect(inherited).not.toBeChecked()
+
+    await userEvent.click(body.getByRole('radio', { name: 'Bottom left' }))
+    await userEvent.click(body.getByRole('button', { name: 'Apply' }))
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenCalledWith(
+        expect.objectContaining({ watermarkPosition: 'sw' }),
+      ),
+    )
+  },
+})
+
+/** Switching the watermark off for one placement stores the override and drops the position. */
+export const WatermarkOffHere = meta.story({
+  args: { value: { ...EMPTY_IMAGE_EDIT, watermarkPosition: 'sw' } },
+  async play({ args, canvasElement }) {
+    const body = await awaitImageEditDialog(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: 'Show watermark' }))
+    await waitFor(() =>
+      expect(body.queryByRole('radiogroup')).not.toBeInTheDocument(),
+    )
+    await userEvent.click(body.getByRole('button', { name: 'Apply' }))
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenCalledWith(
+        expect.objectContaining({ watermark: false, watermarkPosition: null }),
+      ),
+    )
+  },
+})
+
+/** An asset without a watermark offers the same group, switched off; switching it on reveals the position. */
+export const WatermarkOnHere = meta.story({
+  decorators: [withAssetRecord({ watermark: false, watermarkPosition: null })],
+  async play({ args, canvasElement }) {
+    const body = await awaitImageEditDialog(canvasElement)
+    const toggle = body.getByRole('switch', { name: 'Show watermark' })
+    await expect(toggle).not.toBeChecked()
+    await expect(body.queryByRole('radiogroup')).not.toBeInTheDocument()
+
+    await userEvent.click(toggle)
+    await userEvent.click(await body.findByRole('radio', { name: 'Top left' }))
+    await userEvent.click(body.getByRole('button', { name: 'Apply' }))
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenCalledWith(
+        expect.objectContaining({ watermark: true, watermarkPosition: 'nw' }),
+      ),
+    )
+  },
+})
+
+/** With watermarks switched off on the server the group is absent and Apply keeps the stored override. */
+export const WatermarkDisabled = meta.story({
+  args: {
+    value: { ...EMPTY_IMAGE_EDIT, watermark: false, watermarkPosition: 'sw' },
+  },
+  decorators: [withAssetRecord(undefined, 'disabled')],
+  async play({ args, canvasElement }) {
+    const body = await awaitImageEditDialog(canvasElement)
+    await expect(
+      body.queryByRole('switch', { name: 'Show watermark' }),
+    ).not.toBeInTheDocument()
+
+    await userEvent.type(
+      body.getByRole('textbox', { name: /alternative text/iu }),
+      'Dusk',
+    )
+    await userEvent.click(body.getByRole('button', { name: 'Apply' }))
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenCalledWith(
+        expect.objectContaining({
+          alt: 'Dusk',
+          watermark: false,
+          watermarkPosition: 'sw',
+        }),
+      ),
+    )
   },
 })

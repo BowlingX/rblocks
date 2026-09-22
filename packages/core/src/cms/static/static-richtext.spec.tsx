@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AssetDeliveryRaw, AssetFieldValue } from '#fields/asset/types.js'
 
 import { imageEditOptions } from '#cms/assets'
+import { asset } from '#fields/asset/asset.js'
 import { field } from '#schema'
 
 import type { CachedResolve } from './resolve-external-fields.js'
@@ -30,13 +31,7 @@ const richDoc = {
     { type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] },
     {
       type: 'asset',
-      attrs: {
-        id: IMG_ID,
-        kind: 'image',
-        width: 800,
-        height: 500,
-        thumbhash: THUMBHASH,
-      },
+      attrs: { id: IMG_ID, kind: 'image' },
     },
     { type: 'asset', attrs: { id: VID_ID, kind: 'video' } },
     { type: 'asset', attrs: { id: FILE_ID, kind: 'other' } },
@@ -77,6 +72,7 @@ const ROWS: Record<string, AssetDeliveryRaw> = {
     ],
     downloadUrl: `dl/${IMG_ID}`,
     altText: 'A photo',
+    caption: null,
     customMetadata: null,
     transform: null,
   },
@@ -91,6 +87,7 @@ const ROWS: Record<string, AssetDeliveryRaw> = {
     sources: [],
     downloadUrl: `dl/${VID_ID}`,
     altText: 'A clip',
+    caption: null,
     customMetadata: null,
     transform: null,
   },
@@ -105,6 +102,7 @@ const ROWS: Record<string, AssetDeliveryRaw> = {
     sources: [],
     downloadUrl: `dl/${FILE_ID}`,
     altText: null,
+    caption: null,
     customMetadata: null,
     transform: null,
   },
@@ -114,16 +112,29 @@ const ROWS: Record<string, AssetDeliveryRaw> = {
 async function renderField(
   value: Record<string, unknown>,
   cachedResolve: CachedResolve | null,
+  schema = assetsSchema,
 ) {
   const props = { body: value }
-  const propsSchema = field.object({ body: assetsSchema })
+  const propsSchema = field.object({ body: schema })
   const renderFn = await resolveRichTextAssets(
     props,
     propsSchema,
     cachedResolve,
   )
-  return render(<>{renderFn(value, 'body', assetsSchema) as ReactNode}</>)
+  return render(<>{renderFn(value, 'body', schema) as ReactNode}</>)
 }
+
+const imageDoc = {
+  type: 'doc',
+  content: [{ type: 'asset', attrs: { id: IMG_ID, kind: 'image' } }],
+}
+
+const CREDITED_ROW = {
+  ...ROWS[IMG_ID]!,
+  customMetadata: { copyright: 'Jane Doe' },
+}
+
+const resolveRows: CachedResolve = async () => [CREDITED_ROW]
 
 afterEach(cleanup)
 
@@ -169,9 +180,6 @@ describe('resolveRichTextAssets', () => {
       attrs: {
         id: IMG_ID,
         kind: 'image',
-        width: 800,
-        height: 500,
-        thumbhash: THUMBHASH,
         ...attrs,
       },
     })
@@ -260,29 +268,75 @@ describe('resolveRichTextAssets', () => {
     expect(container.textContent).toContain('Plain')
   })
 
-  it('falls back to thumbhash placeholders without a resolver', async () => {
+  it('renders no media without a resolver', async () => {
     const { container } = await renderField(richDoc, null)
 
-    const img = container.querySelector('img')
-    expect(img?.getAttribute('src')).toMatch(/^data:image\/png/u)
+    expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('video')).toBeNull()
 
     expect(container.querySelector('a')).toBeNull()
     expect(container.textContent).toContain('brochure')
   })
 
-  it('degrades to placeholders when the resolver throws', async () => {
+  it('drops the media when the resolver throws', async () => {
     const cachedResolve = vi.fn<CachedResolve>(() =>
       Promise.reject(new Error('offline')),
     )
     const { container } = await renderField(richDoc, cachedResolve)
 
-    expect(container.querySelector('img')?.getAttribute('src')).toMatch(
-      /^data:image\/png/u,
-    )
+    expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('a')).toBeNull()
     expect(container.textContent).toContain('Hello')
     expect(container.textContent).toContain('brochure')
+  })
+
+  it('shows the row placeholder at its dimensions for an image that is not deliverable', async () => {
+    const pending = { ...ROWS[IMG_ID]!, src: null, sources: [] }
+    const { container } = await renderField(imageDoc, async () => [pending])
+
+    const img = container.querySelector('img')
+    expect(img?.getAttribute('src')).toMatch(/^data:image\/png/u)
+    expect(img?.getAttribute('width')).toBe('800')
+  })
+
+  it('applies the placement map and renders its caption in a figure', async () => {
+    const schema = field.richtext({
+      nodeClasses: { assetFigure: 'fig', assetCaption: 'cap' },
+      figure: true,
+      assets: asset.placement({
+        map: ({ altText, customMetadata }) => ({
+          alt: `${altText} (mapped)`,
+          caption: `(c) ${String(customMetadata?.['copyright'])}`,
+        }),
+      }),
+    })
+
+    const { container } = await renderField(imageDoc, resolveRows, schema)
+
+    const figure = container.querySelector('figure.fig')
+    expect(figure?.querySelector('img')?.getAttribute('alt')).toBe(
+      'A photo (mapped)',
+    )
+    const caption = figure?.querySelector('figcaption.cap')
+    expect(caption?.textContent).toBe('(c) Jane Doe')
+    expect(caption?.hasAttribute('hidden')).toBe(false)
+  })
+
+  it('renders the unmapped asset when the placement map throws', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const schema = field.richtext({
+      assets: asset.placement({
+        map: () => {
+          throw new Error('broken map')
+        },
+      }),
+    })
+
+    const { container } = await renderField(imageDoc, resolveRows, schema)
+
+    expect(container.querySelector('img')?.getAttribute('alt')).toBe('A photo')
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
   })
 
   it('returns undefined for non-richtext values', async () => {

@@ -19,6 +19,7 @@ const raw: AssetDeliveryRaw = {
   sources: [{ width: 800, url: '/api/assets/a/proxy?w=800' }],
   downloadUrl: '/api/assets/a/download',
   altText: 'A cat',
+  caption: null,
   customMetadata: { copyright: '© me' },
   transform: null,
 }
@@ -188,5 +189,70 @@ describe('makeAssetSelect', () => {
       expect(out.map((row) => row.alt)).toEqual(['first', 'A cat', 'third'])
       expect(out.map((row) => row.priority)).toEqual([false, false, true])
     })
+  })
+})
+
+describe('caption', () => {
+  const select = makeAssetSelect(({ customMetadata }) => ({
+    caption: customMetadata?.['copyright'] as string,
+  }))
+  const captionOf = (caption?: string | null) =>
+    (
+      select(raw, {
+        $asset: true,
+        id: 'a',
+        kind: 'image',
+        caption,
+      }) as AssetDelivery
+    ).caption
+
+  it('inherits the mapped caption, replaces it with text and drops it for an empty string', () => {
+    expect(captionOf()).toBe('© me')
+    expect(captionOf(null)).toBe('© me')
+    expect(captionOf('On the roof')).toBe('On the roof')
+    expect(captionOf('')).toBeNull()
+  })
+
+  it('falls back to the asset caption below the mapped one', () => {
+    const library = { ...raw, caption: 'Library caption' }
+    const plain = makeAssetSelect()
+    const placed = (caption?: string | null): AssetFieldValue => ({
+      $asset: true,
+      id: 'a',
+      kind: 'image',
+      caption,
+    })
+    const captionWith = (project: typeof plain, caption?: string | null) =>
+      (project(library, placed(caption)) as AssetDelivery).caption
+
+    expect(captionWith(plain)).toBe('Library caption')
+    expect(captionWith(select)).toBe('© me')
+    expect(captionWith(plain, 'Placed')).toBe('Placed')
+    expect(captionWith(plain, '')).toBeNull()
+  })
+})
+
+describe('metadata overrides', () => {
+  const value: AssetFieldValue = {
+    $asset: true,
+    id: 'a',
+    kind: 'image',
+    metadata: { copyright: '© them', removed: 'x' },
+  }
+  const seen = (keys: string[]) => {
+    let source: unknown
+    makeAssetSelect(
+      ({ customMetadata }) => {
+        source = customMetadata
+        return {}
+      },
+      { keys },
+    )(raw, value)
+    return source
+  }
+
+  it('hands the map the overridden value of an overridable key only', () => {
+    expect(seen(['copyright'])).toEqual({ copyright: '© them' })
+    expect(seen([])).toEqual({ copyright: '© me' })
   })
 })

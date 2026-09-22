@@ -9,6 +9,8 @@ import type { PageDocument, SchemaRegistry } from '../document.js'
 export interface ResolveRequest {
   resolver: string
   inputs: unknown[]
+  /** Set for an explicit refresh; forwarded to the resolver as `context.refresh`. */
+  refresh?: boolean
 }
 
 export interface ResolveResponse {
@@ -41,6 +43,7 @@ export type NodeDataMap = Map<string, NodeExternalData>
 export type Listener = () => void
 
 export interface FetchItem {
+  descriptor: ExternalFieldDescriptor
   nodeId: string
   path: string[]
   input: unknown
@@ -52,10 +55,7 @@ export interface FieldUpdate {
   entry: ExternalFieldEntry
 }
 
-export type Batches = Map<
-  string,
-  { descriptor: ExternalFieldDescriptor; items: FetchItem[] }
->
+export type Batches = Map<string, FetchItem[]>
 
 export interface ExternalDataStoreConfig<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>

@@ -1,3 +1,5 @@
+import { withQuery } from '@rblocks/core/utils/url'
+
 import type { HostBridge } from './host-bridge.js'
 
 /** A page merely framing the app cannot forge a nonce the app's own origin accepts. */
@@ -11,10 +13,9 @@ export async function verifyHost(
     const nonce = (result.structuredContent as { nonce?: unknown } | undefined)
       ?.nonce
     if (result.isError || typeof nonce !== 'string') return false
-    const response = await fetchFn(
-      `${verifyUrl}?n=${encodeURIComponent(nonce)}`,
-      { credentials: 'omit' },
-    )
+    const response = await fetchFn(withQuery(verifyUrl, { n: nonce }), {
+      credentials: 'omit',
+    })
     return response.ok
   } catch {
     return false

@@ -17,9 +17,13 @@ import {
 const ASSET_ID = '00000000-0000-4000-8000-000000000001'
 const OTHER_ID = '00000000-0000-4000-8000-000000000002'
 
-function previews(...nodes: Record<string, unknown>[]) {
+function previews(...nodes: { id: string; kind: string; state: string }[]) {
   return answer(AssetPreviewsQuery, {
-    assetPreviews: nodes as never,
+    assetPreviews: nodes.map((node) => ({
+      rowId: node.id,
+      category: node.kind,
+      state: node.state,
+    })) as never,
   })
 }
 
@@ -50,9 +54,6 @@ function library(...assets: ResolvedAsset[]) {
 const READY: ResolvedAsset = {
   id: 'a1',
   kind: 'image',
-  width: 1600,
-  height: 900,
-  thumbhash: 'real-hash',
 }
 
 const assetLinkMark = (id: string, kind = 'other') => ({
@@ -113,16 +114,6 @@ describe('applyAssetResolutions', () => {
     expect(attrs['asset']).toEqual({ $asset: true, id: 'a1', kind: 'image' })
   })
 
-  it('overwrites a caller-supplied snapshot with the real one', () => {
-    const value = doc(
-      assetNode('a1', { width: 99, height: 99, thumbhash: 'fake' }),
-    )
-    expect(applyAssetResolutions(value, ANY, library(READY))).toEqual([])
-    expect(value.content[0]).toMatchObject({
-      attrs: { width: 1600, height: 900, thumbhash: 'real-hash' },
-    })
-  })
-
   it('corrects a lied-about kind rather than trusting it', () => {
     const value = doc(assetNode('a1', { kind: 'video' }))
     expect(applyAssetResolutions(value, ANY, library(READY))).toEqual([])
@@ -135,6 +126,21 @@ describe('applyAssetResolutions', () => {
     expect(
       applyAssetResolutions(value, IMAGES, library(video)).join(' '),
     ).toContain('does not accept')
+  })
+
+  it('rejects image-only attrs on an asset that resolves to a video', () => {
+    const video: ResolvedAsset = { ...READY, id: 'v1', kind: 'video' }
+    const value = doc(assetNode('v1', { metadata: { copyright: 'x' } }))
+    expect(
+      applyAssetResolutions(value, ANY, library(video)).join(' '),
+    ).toContain('apply to images only')
+    expect(
+      applyAssetResolutions(
+        doc(assetNode('v1', { watermark: false })),
+        ANY,
+        library(video),
+      ).join(' '),
+    ).toContain('apply to images only')
   })
 
   it('rejects an asset node with no id at all', () => {
@@ -183,18 +189,5 @@ describe('fetchAssets', () => {
     const byId = await fetchAssets(client.gql, [ASSET_ID, OTHER_ID, 'nope'])
     expect([...byId.keys()]).toEqual([OTHER_ID])
     expect(client.lastCall().variables).toEqual({ ids: [ASSET_ID, OTHER_ID] })
-  })
-
-  it('normalises the dimensions a preview leaves out', async () => {
-    const client = recordingClient()
-    client.respondWith(previews({ id: ASSET_ID, kind: 'file', state: 'ready' }))
-    const byId = await fetchAssets(client.gql, [ASSET_ID])
-    expect(byId.get(ASSET_ID)).toEqual({
-      id: ASSET_ID,
-      kind: 'file',
-      width: null,
-      height: null,
-      thumbhash: null,
-    })
   })
 })

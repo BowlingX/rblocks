@@ -44,6 +44,7 @@ function toDeliveryRaw(row: DeliveryRow): AssetDeliveryRaw {
     sources: row.sources.map((s) => ({ width: s.width, url: s.url })),
     downloadUrl: orNull(row.downloadUrl),
     altText: orNull(row.altText),
+    caption: orNull(row.caption),
     customMetadata: orNull(row.customMetadata) as Record<
       string,
       unknown

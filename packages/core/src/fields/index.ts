@@ -1,5 +1,6 @@
 export {
   ASSET_ALT_MAX_LENGTH,
+  ASSET_CAPTION_MAX_LENGTH,
   ASSET_CONTROL_NAME,
   ASSET_FIELD_MAX_ITEMS,
   ASSET_LIST_CONTROL_NAME,
@@ -18,34 +19,38 @@ export {
   resize,
   width,
 } from '../cms/assets/imgproxy.js'
+export { anchor } from './asset/anchor.js'
 export {
   asset,
   type AssetFieldBuilder,
   type AssetFieldOptions,
   type AssetListFieldOptions,
+  type AssetPlacementOptions,
   createAssetField,
   type ZodMultiAssetField,
   type ZodSingleAssetField,
 } from './asset/asset.js'
+export type { AssetMetadataSchema } from './asset/types.js'
 export {
   ASSET_SLOT_KEYS,
   AUTHORED_ASSET_KEYS,
   assetMarker,
   carryAssetEdits,
-  collectAssetIds,
   imageOptionsOf,
   isAssetValue,
   withAuthoredAssetKeys,
 } from './asset/helpers.js'
 export {
   type AssetDeliveryRequest,
-  type AssetPreviewEnrichment,
   type FetchAssetDelivery,
-  type FetchAssetPreviews,
   createAssetResolver,
   createEditorAssetPreview,
   createEditorAssetResolver,
 } from './asset/resolver.js'
+export {
+  assetMetadataOverrideSchema,
+  type OverridableKey,
+} from './asset/overrides.js'
 export { makeAssetSelect } from './asset/select.js'
 export type {
   AssetDelivery,
@@ -54,6 +59,7 @@ export type {
   AssetFieldValue,
   AssetMap,
   AssetMapSource,
+  AssetMetadataOverride,
 } from './asset/types.js'
 export {
   LINK_CONTROL_NAME,

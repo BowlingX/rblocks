@@ -10,6 +10,7 @@ import { useIntl } from 'react-intl'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { ErrorCode } from '#errors'
+import { FormDialog } from '#ui/form/form-dialog'
 import {
   CustomControlProvider,
   JsonForm,
@@ -21,7 +22,6 @@ import {
 import type { ClientFormData, ClientKind } from './client-form-schema.js'
 import type { IssuedSecret } from './client-secret-dialog.js'
 
-import { FormDialog } from '../form-dialog.js'
 import { CreateOauthClientMutation } from '../operations.js'
 import {
   INITIAL_CLIENT,

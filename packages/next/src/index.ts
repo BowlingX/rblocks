@@ -1,3 +1,5 @@
+// Stays ahead of the app's schema imports: zod only compiles schemas built after it.
+import 'zod/compile'
 import 'server-only'
 
 export {

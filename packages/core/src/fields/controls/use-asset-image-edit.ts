@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react'
 
-import type { ImageEditValue } from '#cms/assets/image-edit'
+import type { ImageEditFeatures, ImageEditValue } from '#cms/assets/image-edit'
 
 import { EMPTY_IMAGE_EDIT } from '#cms/assets/image-edit'
 
@@ -10,48 +10,61 @@ import type { AssetFieldValue } from '../asset/types.js'
 
 import {
   applyEditToMarker,
-  intrinsicSizeOf,
+  offersImageEdit,
   toImageEditValue,
 } from './asset-edit-value.js'
 
-/** Hosts one image-edit dialog for a control, addressing entries by index. */
+/** Snapshotted at open, so Apply writes only what the dialog changed onto the live marker. */
+interface EditTarget {
+  index: number
+  id: string
+  value: ImageEditValue
+}
+
+/** Hosts one image-edit dialog for a control, addressing entries by index; `open` is absent when the field offers nothing to edit. */
 export function useAssetImageEdit(
   markers: readonly AssetFieldValue[],
   onEdited: (index: number, marker: AssetFieldValue) => void,
-  imageEdit?: boolean,
+  features: ImageEditFeatures = {},
 ) {
-  const [index, setIndex] = useState<number | null>(null)
+  const [target, setTarget] = useState<EditTarget | null>(null)
   const [open, setOpen] = useState(false)
   const [session, setSession] = useState(0)
-  const target = index === null ? undefined : markers[index]
 
-  const openAt = useCallback((next: number) => {
-    setIndex(next)
-    setSession((current) => current + 1)
-    setOpen(true)
-  }, [])
+  const openAt = useCallback(
+    (index: number) => {
+      const marker = markers[index]
+      if (!marker) return
+      setTarget({ index, id: marker.id, value: toImageEditValue(marker) })
+      setSession((current) => current + 1)
+      setOpen(true)
+    },
+    [markers],
+  )
 
   const apply = useCallback(
     (edit: ImageEditValue) => {
-      if (index === null || !target) return
-      const marker = applyEditToMarker(target, edit)
-      if (marker !== target) onEdited(index, marker)
+      const live = target && markers[target.index]
+      if (!live || live.id !== target.id) return
+      const marker = applyEditToMarker(live, edit, target.value)
+      if (marker !== live) onEdited(target.index, marker)
     },
-    [index, target, onEdited],
+    [target, markers, onEdited],
   )
 
   return {
     /** Feeds `ImageEditDialog` directly. */
     dialogProps: {
       assetId: target?.id ?? null,
-      intrinsicSize: target ? intrinsicSizeOf(target) : null,
-      thumbhash: target?.thumbhash,
-      value: target ? toImageEditValue(target) : EMPTY_IMAGE_EDIT,
+      value: target?.value ?? EMPTY_IMAGE_EDIT,
       onApply: apply,
       open,
       onOpenChange: setOpen,
       session,
+      imageEdit: features.imageEdit,
+      caption: features.caption,
+      overrides: features.overrides,
     },
-    open: imageEdit === false ? undefined : openAt,
+    open: offersImageEdit(features) ? openAt : undefined,
   }
 }

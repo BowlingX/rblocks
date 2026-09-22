@@ -5,8 +5,9 @@ import type { AssetFieldValue } from './types.js'
 import {
   assetMarker,
   carryAssetEdits,
-  collectAssetIds,
   isAssetValue,
+  markerVariantKey,
+  placementEditChain,
 } from './helpers.js'
 
 describe('isAssetValue', () => {
@@ -23,49 +24,12 @@ describe('isAssetValue', () => {
 })
 
 describe('assetMarker', () => {
-  it('captures the layout snapshot', () => {
-    expect(
-      assetMarker('a', 'image', { width: 10, height: 20, thumbhash: 'h' }),
-    ).toEqual({
-      $asset: true,
-      id: 'a',
-      kind: 'image',
-      width: 10,
-      height: 20,
-      thumbhash: 'h',
-    })
-  })
-
-  it('defaults the snapshot to null', () => {
+  it('stores the reference only', () => {
     expect(assetMarker('a', 'video')).toEqual({
       $asset: true,
       id: 'a',
       kind: 'video',
-      width: null,
-      height: null,
-      thumbhash: null,
     })
-  })
-})
-
-describe('collectAssetIds', () => {
-  it('reads a single marker', () => {
-    expect(collectAssetIds({ $asset: true, id: 'a', kind: 'image' })).toEqual([
-      'a',
-    ])
-  })
-
-  it('reads a marker array', () => {
-    expect(
-      collectAssetIds([
-        { $asset: true, id: 'a', kind: 'image' },
-        { $asset: true, id: 'b', kind: 'video' },
-      ]),
-    ).toEqual(['a', 'b'])
-  })
-
-  it('returns empty for null', () => {
-    expect(collectAssetIds(null)).toEqual([])
   })
 })
 
@@ -75,8 +39,12 @@ describe('carryAssetEdits', () => {
     id: 'a',
     kind: 'image',
     alt: 'A hero',
+    caption: 'On the roof',
     priority: true,
     image: { rotate: 90 },
+    watermark: true,
+    watermarkPosition: 'se',
+    metadata: { copyright: 'Someone else' },
   }
 
   it('is the identity with nothing to carry from', () => {
@@ -93,6 +61,8 @@ describe('carryAssetEdits', () => {
       alt: 'A hero',
       priority: true,
       image: { rotate: 90 },
+      watermark: true,
+      watermarkPosition: 'se',
     })
   })
 
@@ -101,5 +71,47 @@ describe('carryAssetEdits', () => {
     expect(next.priority).toBe(true)
     expect(next).not.toHaveProperty('alt')
     expect(next).not.toHaveProperty('image')
+    expect(next).not.toHaveProperty('caption')
+    expect(next).not.toHaveProperty('watermark')
+    expect(next).not.toHaveProperty('watermarkPosition')
+    expect(next).not.toHaveProperty('metadata')
+  })
+})
+
+describe('placementEditChain', () => {
+  const placed: AssetFieldValue = {
+    ...assetMarker('a', 'image'),
+    image: { rotate: 90 },
+    watermarkPosition: 'se',
+    metadata: { copyright: 'Jane Doe' },
+  }
+
+  it('emits the watermark position, never the metadata overrides', () => {
+    expect(placementEditChain(placed)).toBe('rot:90/wmp:se')
+  })
+
+  it.each([
+    [{ watermark: false }, 'rot:90/wmp:off'],
+    [{ watermark: true }, 'rot:90/wmp:on:se'],
+    [{ watermark: true, watermarkPosition: null }, 'rot:90/wmp:on'],
+    [{ watermark: null, watermarkPosition: null }, 'rot:90'],
+  ])('emits the watermark override %j as %s', (override, chain) => {
+    expect(placementEditChain({ ...placed, ...override })).toBe(chain)
+  })
+
+  it('carries nothing for a kind without renditions', () => {
+    expect(placementEditChain({ ...placed, kind: 'video' })).toBe('')
+  })
+
+  it('keys a caption-only difference as the same variant', () => {
+    expect(markerVariantKey({ ...placed, caption: 'Other' })).toBe(
+      markerVariantKey(placed),
+    )
+    expect(markerVariantKey({ ...placed, watermarkPosition: 'nw' })).not.toBe(
+      markerVariantKey(placed),
+    )
+    expect(markerVariantKey({ ...placed, watermark: false })).not.toBe(
+      markerVariantKey(placed),
+    )
   })
 })

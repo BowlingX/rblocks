@@ -204,11 +204,11 @@ Two things worth doing deliberately:
   `title`, or the defaults will show through.
 - **In the Imprint page's body**, embed one uploaded image as a richtext `asset`
   block. That is a different write shape from a component prop: the node names
-  `attrs.id` alone, and `kind`, `width`, `height` and `thumbhash` are filled
-  from the library row. Beside the id set `alt` for this placement, and read the
-  block back to confirm the dimensions came with it. Then try the same image as
-  a plain `image` node instead and **expect a refusal** explaining why the asset
-  library is the way in; record the message.
+  `attrs.id` alone, and `kind` is filled from the library row. Beside the id set
+  `alt` for this placement, and read the block back to confirm the kind came
+  with it. Then try the same image as a plain `image` node instead and **expect
+  a refusal** explaining why the asset library is the way in; record the
+  message.
 
 Links inside richtext are Phase 5's business, not this one. Write the copy here
 without them.

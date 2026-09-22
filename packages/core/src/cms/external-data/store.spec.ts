@@ -75,6 +75,22 @@ const linksInput = defineResolverInput<null>()({
   input: field.object({ href: field.string({ label: 'URL' }) }),
 })
 
+const placedInput = defineResolverInput<null>()({
+  name: 'placed',
+  input: field.object({
+    $asset: field.boolean({ label: 'Marker' }),
+    id: field.string({ label: 'Asset ID' }),
+  }),
+})
+
+const placementSchema = defineComponent({
+  type: 'placement',
+  props: field.object({
+    image: field.external(placedInput),
+    link: field.external(linksInput),
+  }),
+})
+
 const productSchema = defineComponent({
   type: 'product',
   props: field.object({
@@ -234,6 +250,7 @@ const testRegistry = {
   unionAlways: unionAlwaysSchema,
   unionArray: unionArraySchema,
   selective: selectiveSchema,
+  placement: placementSchema,
 } satisfies SchemaRegistry
 
 function setup(
@@ -515,6 +532,25 @@ describe('ExternalDataStore', () => {
       await flush()
       expect(resolver).toHaveBeenCalledTimes(2)
     })
+
+    it('marks only the explicit refresh for the resolver', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'fresh'),
+      )
+      const { doc, store } = setup({ products: resolver })
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'SAME' },
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+      expect(resolver.mock.lastCall?.[1].refresh).toBeUndefined()
+
+      store.refreshNode(nodeId)
+      await flush()
+      expect(resolver.mock.lastCall?.[1].refresh).toBe(true)
+    })
   })
 
   describe('refreshField', () => {
@@ -548,6 +584,52 @@ describe('ExternalDataStore', () => {
 
       expect(imageResolver).toHaveBeenCalledTimes(2)
       expect(linkResolver).toHaveBeenCalledOnce()
+    })
+
+    // A record can change while every stored input stays the same.
+    describe('refreshResolver', () => {
+      function twoCards() {
+        const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
+          inputs.map((i) => ({
+            url: `https://img/${(i as { id: string }).id}`,
+          })),
+        )
+        const linkResolver = vi.fn<ExternalResolver>(async (inputs) =>
+          inputs.map((i) => ({ resolved: (i as { href: string }).href })),
+        )
+        const { doc, store } = setup({
+          placed: imageResolver,
+          links: linkResolver,
+        })
+        for (const id of ['img-1', 'img-2']) {
+          doc.addNode('root', 'placement', {
+            image: { $asset: true, id },
+            link: { href: '/home' },
+          })
+        }
+        return { store, imageResolver, linkResolver }
+      }
+
+      it('re-fetches one resolver on the nodes referencing the key', async () => {
+        const { store, imageResolver, linkResolver } = twoCards()
+
+        store.fetchAll()
+        await flush()
+        expect(imageResolver).toHaveBeenCalledOnce()
+        expect(linkResolver).toHaveBeenCalledOnce()
+
+        store.refreshResolver('placed', 'asset:img-2')
+        await flush()
+
+        expect(imageResolver.mock.lastCall?.[0]).toEqual([
+          { $asset: true, id: 'img-2' },
+        ])
+        expect(linkResolver).toHaveBeenCalledOnce()
+
+        store.refreshResolver('placed', 'asset:unplaced')
+        await flush()
+        expect(imageResolver).toHaveBeenCalledTimes(2)
+      })
     })
   })
 
@@ -1815,6 +1897,30 @@ describe('ExternalDataStore', () => {
       const entry = store.getFieldData(nodeId, 'details')
       expect(entry?.status).toBe('resolved')
       expect(entry?.data).toBe('selected:ok')
+    })
+
+    it('keeps select per field when components share a resolver', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'ok'),
+      )
+      const { doc, store } = setup({ products: resolver })
+
+      const plainId = doc.addNode('root', 'product', {
+        name: 'Plain',
+        details: { sku: 'A' },
+      })
+      const selectiveId = doc.addNode('root', 'selective', {
+        details: { sku: 'B' },
+      })
+
+      store.fetchAll([plainId, selectiveId])
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(store.getFieldData(plainId, 'details')?.data).toBe('ok')
+      expect(store.getFieldData(selectiveId, 'details')?.data).toBe(
+        'selected:ok',
+      )
     })
 
     it('marks the item as error when select throws and keeps siblings resolved', async () => {

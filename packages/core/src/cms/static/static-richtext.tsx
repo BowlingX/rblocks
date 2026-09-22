@@ -1,10 +1,12 @@
 import type { JSONContent } from '@tiptap/core'
 import type { z } from 'zod'
 
+import type { AssetResolverInput } from '#fields/asset/resolver.js'
 import type { AssetDeliveryRaw } from '#fields/asset/types.js'
 
 import { assetVariantKey } from '#cms/assets'
 import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
+import { assetResolverInput } from '#fields/asset/resolver.js'
 import { collectRichTextAssetMarkers } from '#tiptap/extensions/asset-node.js'
 import { isProseMirrorJson } from '#tiptap/json.js'
 import {
@@ -46,7 +48,7 @@ function renderWithRows(
     undefined,
     meta.nodeClasses,
     meta.singleBlock,
-    { asset: createAssetDeliveryRenderer(rows, meta.nodeClasses?.asset) },
+    { asset: createAssetDeliveryRenderer(rows, meta.nodeClasses, meta.assets) },
     {
       link: createLinkMarkRenderer({
         rows,
@@ -70,7 +72,7 @@ export function createStaticRichTextRender(
 
 interface RichTextAssetRequest {
   fieldPath: string
-  input: { value: unknown; config?: { image: unknown } }
+  input: AssetResolverInput
 }
 
 export function richTextAssetRequests(
@@ -81,18 +83,12 @@ export function richTextAssetRequests(
 
   processPropsForRender(props, propsSchema, '', (value, fieldPath, schema) => {
     if (!isProseMirrorJson(value)) return
+    const { assets } = getRichTextMetaFromSchema(schema)
     const markers = collectRichTextAssetMarkers(value as JSONContent)
     // Not `undefined`: that walks the document as if it were props.
     if (markers.length === 0) return null
 
-    const meta = getRichTextMetaFromSchema(schema)
-    requests.push({
-      fieldPath,
-      input: {
-        value: markers,
-        ...(meta.assets?.image ? { config: { image: meta.assets.image } } : {}),
-      },
-    })
+    requests.push({ fieldPath, input: assetResolverInput(markers, assets) })
     return null
   })
 

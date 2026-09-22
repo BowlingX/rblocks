@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 
-import { ASSET_NODE_NAME } from './asset-node.js'
+import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { buildExtensions } from './extensions.js'
 import {
   type PlaceholderTexts,
@@ -24,9 +24,6 @@ const contentWithAsset: JSONContent = {
       attrs: {
         id: 'a1b2c3d4-1234-4abc-8def-1234567890ab',
         kind: 'image',
-        width: 800,
-        height: 500,
-        thumbhash: 'h',
       },
     },
   ],
