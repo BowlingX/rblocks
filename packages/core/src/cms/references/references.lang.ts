@@ -18,9 +18,9 @@ export const messages = defineMessages({
     defaultMessage: '{count, plural, one {# reference} other {# references}}',
   },
   copyIds: { defaultMessage: 'Copy document IDs' },
+  copyLoadedIds: { defaultMessage: 'Copy loaded document IDs' },
   usageTitle: { defaultMessage: 'Usage of {name}' },
   referencedByTitle: { defaultMessage: 'Referenced by {name}' },
-  close: { defaultMessage: 'Close' },
   usedBanner: {
     defaultMessage:
       '{count, plural, one {Used in one place} other {Used in # places}}',

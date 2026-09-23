@@ -1,6 +1,12 @@
-import { HttpResponse, delay } from 'msw'
+import type { Decorator } from '@storybook/react-vite'
+
+import { ApolloProvider } from '@apollo/client/react'
+import { HttpResponse, type RequestHandler, delay } from 'msw'
+import { MemoryRouter } from 'react-router'
 
 import type { DocumentStatus } from '#gql/graphql.js'
+
+import { createStoryApolloClient } from '#cms/apollo/apollo.story-fixtures.js'
 
 import {
   type NodeUsagesQuery,
@@ -32,21 +38,17 @@ function documentOf(
   rowId: string,
   { name, slugPath, tree = 'page' }: SourceOptions,
 ) {
-  const node = { rowId: nextId('0199a000'), name, slugPath }
   return {
     __typename: 'Document' as const,
     rowId,
-    documentTrees: {
-      __typename: 'DocumentTreeConnection' as const,
-      nodes:
-        tree === 'page' ? [{ __typename: 'PageNode' as const, ...node }] : [],
+    location: {
+      __typename: 'DocumentLocation' as const,
+      documentId: rowId,
+      tree: tree === 'page' ? ('document' as const) : ('symbol' as const),
+      nodeRowId: nextId('0199a000'),
+      name,
+      slugPath,
     },
-    symbolTrees: {
-      __typename: 'SymbolTreeConnection' as const,
-      nodes:
-        tree === 'symbol' ? [{ __typename: 'Symbol' as const, ...node }] : [],
-    },
-    templateTrees: { __typename: 'TemplateTreeConnection' as const, nodes: [] },
   }
 }
 
@@ -130,12 +132,11 @@ export const SUBTREE_USAGES = [
   assetUsage({ name: 'Careers', slugPath: 'about/careers' }, 'office.jpg'),
 ]
 
-/** Grid rows for components that take rows directly, such as the guideline story. */
-export const SAMPLE_USAGE_ROWS = groupUsages(ASSET_USAGES)
+export const SAMPLE_USAGES = { rows: groupUsages(ASSET_USAGES) }
 
 const PAGE_SIZE = 50
 
-/** Serves the refs page by page; `total` defaults to their count. */
+/** Serves the refs page by page. */
 export function nodeUsagesHandler(refs: readonly UsageReference[]) {
   return mockNodeUsagesQueryBlocks(({ variables }) => {
     const start = variables.after ? Number(variables.after) : 0
@@ -157,10 +158,32 @@ export function nodeUsagesHandler(refs: readonly UsageReference[]) {
   })
 }
 
+/** A story `beforeEach` that serves the refs. */
+export function serveUsages(refs: readonly UsageReference[]) {
+  return ({
+    msw,
+  }: {
+    msw: { use: (...handlers: RequestHandler[]) => void }
+  }) => {
+    msw.use(nodeUsagesHandler(refs))
+  }
+}
+
 export const pendingUsagesHandler = mockNodeUsagesQueryBlocks(() =>
   delay('infinite'),
 )
 
 export const failingUsagesHandler = mockNodeUsagesQueryBlocks(() =>
   HttpResponse.json({ errors: [{ message: 'Permission denied' }] }),
+)
+
+export const usagesStoryClient = createStoryApolloClient()
+
+/** Router for the editor links and the Apollo client the usage queries run on. */
+export const withUsageProviders: Decorator = (Story) => (
+  <MemoryRouter>
+    <ApolloProvider client={usagesStoryClient}>
+      <Story />
+    </ApolloProvider>
+  </MemoryRouter>
 )

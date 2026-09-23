@@ -16,6 +16,7 @@ import {
   createUserColumn,
   useDataGridCount,
 } from '#ui/data-grid'
+import { Dialog } from '#ui/dialog'
 import { truncate } from '#ui/shared/truncate.js'
 import {
   DATETIME_COMPACT_FORMAT,
@@ -26,8 +27,6 @@ import { type OrphanedTreeRow, buildOrphanTree } from './build-orphan-tree.js'
 import { messages } from './restore-deleted-dialog.lang.js'
 import styles from './restore-deleted-dialog.module.css'
 import { isFolder, orphanLabel } from './restore-deleted-format.js'
-import { RestoreGridDialog } from './restore-grid-dialog.js'
-import gridStyles from './restore-grid.module.css'
 import { restoreActionsColumn } from './restore-row-action.js'
 
 const getRowId = (row: OrphanedTreeRow) => row.nodeId ?? row.documentId ?? ''
@@ -170,15 +169,14 @@ export function RestoreDeletedDialogView({
   const count = useDataGridCount(messages.deletedCount, totalCount, rows.length)
 
   return (
-    <RestoreGridDialog
+    <Dialog.GridWindow
       open={open}
       onOpenChange={onOpenChange}
       title={intl.formatMessage(messages.title)}
-      windowClassName={styles['window']}
     >
       <DataGrid.Root<OrphanedTreeRow>
         aria-label={intl.formatMessage(messages.gridLabel)}
-        className={gridStyles['grid']}
+        fill
         count={count}
         columns={columns}
         data={treeRows}
@@ -194,6 +192,6 @@ export function RestoreDeletedDialogView({
         estimateRowSize={44}
       />
       {children}
-    </RestoreGridDialog>
+    </Dialog.GridWindow>
   )
 }

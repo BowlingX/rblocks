@@ -228,6 +228,9 @@ type Document implements Node {
     orderBy: [PublishedTreeOrderBy!] = [PRIMARY_KEY_ASC]
   ): PublishedTreeConnection!
 
+  """Reads a single `DocumentLocation` that is related to this `Document`."""
+  location: DocumentLocation
+
   """
   The fully resolved content of this document as JSON, with all `$symbol-ref`
   nodes replaced inline recursively. With `variantId`, returns that draft
@@ -1287,6 +1290,38 @@ type PublishedTreeEdge {
 }
 
 """
+Where a document lives: its tree and the node that holds it, pages before symbols before templates. Null for a document no tree node holds, e.g. one in the trash.
+"""
+type DocumentLocation {
+  documentId: UUID!
+
+  """
+  The tree holding the document: `document` for pages, `symbol` or `template`.
+  """
+  tree: TreeKind!
+
+  """Row id of the tree node, as used in editor URLs."""
+  nodeRowId: UUID!
+  name: String!
+
+  """Slug path of the node. Null for page nodes without a slug."""
+  slugPath: String
+
+  """Reads a single `Document` that is related to this `DocumentLocation`."""
+  document: Document
+}
+
+"""
+Every content tree, including the asset tree, which never publishes. `publish_tree_kind` is the subset that does.
+"""
+enum TreeKind {
+  document
+  symbol
+  template
+  asset
+}
+
+"""
 A sign-in session of a managed user. Requires the `user_manage` permission (raises otherwise).
 """
 type ManagedSession implements Node {
@@ -1922,6 +1957,30 @@ type OauthClientProfile {
   name: String
 }
 
+"""An input for mutations affecting `OrphanedDocument`"""
+input OrphanedDocumentInput {
+  """The soft-deleted document. Null for folders and assets."""
+  documentId: UUID
+  deletedAt: Datetime
+  baselineVariantId: UUID
+  nodeId: UUID
+  lastKnownName: String
+
+  """Null for page folders, which never carry a slug."""
+  lastKnownSlugPath: String
+  tree: TreeKind
+  wasPublished: Boolean
+  sourceKind: String
+  sourceOpId: UUID
+  deletedBy: String
+  parentNodeId: UUID
+
+  """
+  `folder`, or the tree's leaf kind (`document`, `symbol`, `template`, `asset`). Restoring a folder re-creates its whole deleted subtree.
+  """
+  nodeType: String
+}
+
 """Site-wide login settings."""
 type AuthSetting {
   """
@@ -1956,40 +2015,6 @@ enabled, or no active admin has an account linked to an enabled provider.
 enum PasswordSignInBlocker {
   no_enabled_provider
   no_admin_with_external_account
-}
-
-"""An input for mutations affecting `OrphanedDocument`"""
-input OrphanedDocumentInput {
-  """The soft-deleted document. Null for folders and assets."""
-  documentId: UUID
-  deletedAt: Datetime
-  baselineVariantId: UUID
-  nodeId: UUID
-  lastKnownName: String
-
-  """Null for page folders, which never carry a slug."""
-  lastKnownSlugPath: String
-  tree: TreeKind
-  wasPublished: Boolean
-  sourceKind: String
-  sourceOpId: UUID
-  deletedBy: String
-  parentNodeId: UUID
-
-  """
-  `folder`, or the tree's leaf kind (`document`, `symbol`, `template`, `asset`). Restoring a folder re-creates its whole deleted subtree.
-  """
-  nodeType: String
-}
-
-"""
-Every content tree, including the asset tree, which never publishes. `publish_tree_kind` is the subset that does.
-"""
-enum TreeKind {
-  document
-  symbol
-  template
-  asset
 }
 
 """A connection to a list of `OrphanedDocument` values."""
@@ -5804,11 +5829,15 @@ type Query implements Node {
   """
   currentClient: OauthClientProfile
 
+  """The user who deleted this document."""
+  orphanedDocumentDeletedByUser(d: OrphanedDocumentInput): UserProfile
+
   """
-  The references that deleting the given page, symbol, template or asset tree node (with its subtree) would leave dangling, ordered by referencing variant. Skips targets another tree node keeps alive and references from documents inside the subtree or in the trash. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes.
+  The references to the given page, symbol, template or asset tree node (with its subtree), ordered by referencing variant. With `pDanglingOnly` (default) only those a delete would break: targets another tree node keeps alive are skipped. References from documents inside the subtree or in the trash are always skipped. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes.
   """
   treeNodeUsages(
     pNodeId: UUID!
+    pDanglingOnly: Boolean
 
     """Only read the first `n` values of the set."""
     first: Int
@@ -5828,19 +5857,6 @@ type Query implements Node {
   """
   currentAuthSettings: AuthSetting
 
-  """The user who deleted this document."""
-  orphanedDocumentDeletedByUser(d: OrphanedDocumentInput): UserProfile
-
-  """
-  Returns the current global draft publish, or null if none exists. Read-only.
-  """
-  draftPublish: Publish
-
-  """
-  The most recently submitted publish (pending/applying/applied/failed), or null.
-  """
-  latestSubmittedPublish: Publish
-
   """
   Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees.
   """
@@ -5859,6 +5875,16 @@ type Query implements Node {
     """Read all values in the set after (below) this cursor."""
     after: Cursor
   ): OrphanedDocumentConnection
+
+  """
+  Returns the current global draft publish, or null if none exists. Read-only.
+  """
+  draftPublish: Publish
+
+  """
+  The most recently submitted publish (pending/applying/applied/failed), or null.
+  """
+  latestSubmittedPublish: Publish
 
   """
   Returns the direct children of an asset tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes.
@@ -6372,72 +6398,6 @@ type Query implements Node {
     id: ID!
   ): PageNode
 
-  """Reads a single `PublishOperationAdd` using its globally unique `ID`."""
-  publishOperationAddById(
-    """
-    The globally unique `ID` to be used in selecting a single `PublishOperationAdd`.
-    """
-    id: ID!
-  ): PublishOperationAdd
-
-  """Reads a single `PublishOperationMove` using its globally unique `ID`."""
-  publishOperationMoveById(
-    """
-    The globally unique `ID` to be used in selecting a single `PublishOperationMove`.
-    """
-    id: ID!
-  ): PublishOperationMove
-
-  """
-  Reads a single `PublishOperationRenameSlug` using its globally unique `ID`.
-  """
-  publishOperationRenameSlugById(
-    """
-    The globally unique `ID` to be used in selecting a single `PublishOperationRenameSlug`.
-    """
-    id: ID!
-  ): PublishOperationRenameSlug
-
-  """
-  Reads a single `PublishOperationUpdateMetadata` using its globally unique `ID`.
-  """
-  publishOperationUpdateMetadataById(
-    """
-    The globally unique `ID` to be used in selecting a single `PublishOperationUpdateMetadata`.
-    """
-    id: ID!
-  ): PublishOperationUpdateMetadata
-
-  """
-  Reads a single `PublishOperationDelete` using its globally unique `ID`.
-  """
-  publishOperationDeleteById(
-    """
-    The globally unique `ID` to be used in selecting a single `PublishOperationDelete`.
-    """
-    id: ID!
-  ): PublishOperationDelete
-
-  """
-  Reads a single `PublishOperationPublishContent` using its globally unique `ID`.
-  """
-  publishOperationPublishContentById(
-    """
-    The globally unique `ID` to be used in selecting a single `PublishOperationPublishContent`.
-    """
-    id: ID!
-  ): PublishOperationPublishContent
-
-  """
-  Reads a single `PublishOperationUnpublish` using its globally unique `ID`.
-  """
-  publishOperationUnpublishById(
-    """
-    The globally unique `ID` to be used in selecting a single `PublishOperationUnpublish`.
-    """
-    id: ID!
-  ): PublishOperationUnpublish
-
   """Reads a single `AuditPageEvent` using its globally unique `ID`."""
   auditPageEventById(
     """
@@ -6521,6 +6481,72 @@ type Query implements Node {
     """
     id: ID!
   ): AuditAuthSettingsEvent
+
+  """Reads a single `PublishOperationAdd` using its globally unique `ID`."""
+  publishOperationAddById(
+    """
+    The globally unique `ID` to be used in selecting a single `PublishOperationAdd`.
+    """
+    id: ID!
+  ): PublishOperationAdd
+
+  """Reads a single `PublishOperationMove` using its globally unique `ID`."""
+  publishOperationMoveById(
+    """
+    The globally unique `ID` to be used in selecting a single `PublishOperationMove`.
+    """
+    id: ID!
+  ): PublishOperationMove
+
+  """
+  Reads a single `PublishOperationRenameSlug` using its globally unique `ID`.
+  """
+  publishOperationRenameSlugById(
+    """
+    The globally unique `ID` to be used in selecting a single `PublishOperationRenameSlug`.
+    """
+    id: ID!
+  ): PublishOperationRenameSlug
+
+  """
+  Reads a single `PublishOperationUpdateMetadata` using its globally unique `ID`.
+  """
+  publishOperationUpdateMetadataById(
+    """
+    The globally unique `ID` to be used in selecting a single `PublishOperationUpdateMetadata`.
+    """
+    id: ID!
+  ): PublishOperationUpdateMetadata
+
+  """
+  Reads a single `PublishOperationDelete` using its globally unique `ID`.
+  """
+  publishOperationDeleteById(
+    """
+    The globally unique `ID` to be used in selecting a single `PublishOperationDelete`.
+    """
+    id: ID!
+  ): PublishOperationDelete
+
+  """
+  Reads a single `PublishOperationPublishContent` using its globally unique `ID`.
+  """
+  publishOperationPublishContentById(
+    """
+    The globally unique `ID` to be used in selecting a single `PublishOperationPublishContent`.
+    """
+    id: ID!
+  ): PublishOperationPublishContent
+
+  """
+  Reads a single `PublishOperationUnpublish` using its globally unique `ID`.
+  """
+  publishOperationUnpublishById(
+    """
+    The globally unique `ID` to be used in selecting a single `PublishOperationUnpublish`.
+    """
+    id: ID!
+  ): PublishOperationUnpublish
 
   """Reads a single `ImageAsset` using its globally unique `ID`."""
   imageAssetById(

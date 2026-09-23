@@ -16,7 +16,7 @@ import { type IntlShape, useIntl } from 'react-intl'
 import type { ManagedUserRowFragment } from '#gql/graphql.js'
 import type { CellContext, RowAction, SortingState } from '#ui/data-grid'
 
-import { Badge } from '#ui/badge'
+import { Badge, BadgeList } from '#ui/badge'
 import {
   DataGrid,
   createActionsColumn,
@@ -25,7 +25,6 @@ import {
   useDataGridCount,
 } from '#ui/data-grid'
 
-import { BadgeList } from '../badge-list.js'
 import { createDateColumn } from '../date-column.js'
 import {
   isPendingInvite,

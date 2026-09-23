@@ -89,6 +89,7 @@ create trigger _900_graphql_delete
   after delete on app_public.asset_tree
   for each row execute function app_private.tg__graphql_subscription('delete', 'asset_tree:all');
 
+--!include functions/tree-views.sql
 --!include functions/asset-tree.sql
 --!include functions/assets.sql
 --!include functions/reference-usages.sql

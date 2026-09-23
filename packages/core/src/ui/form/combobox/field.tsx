@@ -38,11 +38,15 @@ export function Input({ className, single, ...props }: InputProps) {
 /** Wrapping area for selected chips plus the input (multi-select). */
 export function Chips({
   className,
+  withChips,
   ...props
-}: ComponentProps<typeof BaseCombobox.Chips>) {
+}: ComponentProps<typeof BaseCombobox.Chips> & {
+  /** Insets the row less so the first chip's label lines up with plain input text. */
+  withChips?: boolean
+}) {
   return (
     <BaseCombobox.Chips
-      className={fieldChips({ class: className })}
+      className={fieldChips({ withChips, class: className })}
       {...props}
     />
   )

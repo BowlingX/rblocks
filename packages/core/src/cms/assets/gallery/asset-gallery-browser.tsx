@@ -4,6 +4,8 @@ import { type ReactNode, useMemo } from 'react'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 
+import { ListToolbar } from '#ui/list-toolbar'
+
 import type { AssetGridSelection } from './gallery-selection.js'
 import type {
   AssetGallerySortState,
@@ -12,7 +14,7 @@ import type {
 import type { AssetGalleryUpload } from './gallery-upload-row.js'
 
 import styles from './asset-gallery-browser.module.css'
-import { AssetGalleryToolbar } from './asset-gallery-toolbar.js'
+import { AssetSearchInput } from './asset-search-input.js'
 import { GalleryGridSection } from './gallery-grid-section.js'
 import { hasActiveUploads } from './gallery-upload-row.js'
 import { AssetGalleryTree } from './tree/asset-gallery-tree.js'
@@ -97,9 +99,13 @@ export function AssetGalleryBrowser({
         dimmed={uploading}
       />
       <div className={styles['main']}>
-        <AssetGalleryToolbar
-          search={state.search}
-          onSearchChange={onSearchChange}
+        <ListToolbar
+          search={
+            <AssetSearchInput
+              value={state.search}
+              onValueChange={onSearchChange}
+            />
+          }
           actions={toolbarActions}
         />
         <GalleryGridSection

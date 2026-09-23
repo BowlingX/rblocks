@@ -9,9 +9,13 @@ import { useIntl } from 'react-intl'
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import type { RowSelectionState } from '#ui/data-grid'
 
-import { UsageConfirm, UsageDialog, useUsageConfirm } from '#cms/references'
+import { UsageConfirm, UsageDialog } from '#cms/references'
 import { Button } from '#ui/button'
-import { type ConfirmCopy, useDialogSubject } from '#ui/dialog'
+import {
+  type ConfirmCopy,
+  useConfirmAction,
+  useDialogSubject,
+} from '#ui/dialog'
 import { useToast } from '#ui/toast'
 
 import type {
@@ -45,8 +49,6 @@ const DELETE_COPY: ConfirmCopy = {
 const deleteValues = (item: AssetGalleryItemFragment) => ({
   name: itemLabel(item),
 })
-
-const nodeIdOf = (item: AssetGalleryItemFragment) => item.rowId
 
 export interface AssetGalleryDialogContentProps {
   subscribeToChanges?: boolean
@@ -141,11 +143,10 @@ export function AssetGalleryDialogContent({
     (item: AssetGalleryItemFragment) => deleteAsset(item.rowId),
     [deleteAsset],
   )
-  const deleteConfirm = useUsageConfirm(
+  const deleteConfirm = useConfirmAction(
     DELETE_COPY,
     deleteConfirmed,
     deleteValues,
-    { nodeIdOf, impact: 'asset' },
   )
   const usage = useDialogSubject<AssetGalleryItemFragment>()
   const { show: showUsage } = usage
@@ -334,7 +335,11 @@ export function AssetGalleryDialogContent({
         onOpenChange={setEditOpen}
         readOnly={effectiveReadOnly}
       />
-      <UsageConfirm {...deleteConfirm.dialog} />
+      <UsageConfirm
+        {...deleteConfirm.dialog}
+        nodeId={deleteConfirm.subject?.rowId ?? null}
+        impact="asset"
+      />
       <UsageDialog
         nodeId={usage.subject?.rowId ?? null}
         variant="assetUsage"

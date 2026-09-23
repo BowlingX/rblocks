@@ -7,9 +7,3 @@
     white-space: nowrap;
   }
 }
-
-@layer blocks.modifiers {
-  .window {
-    width: min(48rem, 92vw);
-  }
-}

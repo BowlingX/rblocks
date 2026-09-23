@@ -16,20 +16,12 @@ let client = recordingClient()
 const NODE_ID = '0199a000-0000-7000-8000-000000000001'
 
 const location = (tree: 'page' | 'symbol', rowId: string, name: string) => ({
-  rowId: `doc-${rowId}`,
-  documentTrees: {
-    nodes:
-      tree === 'page'
-        ? [{ __typename: 'PageNode' as const, rowId, name, slugPath: name }]
-        : [],
+  location: {
+    tree: tree === 'page' ? ('document' as const) : ('symbol' as const),
+    nodeRowId: rowId,
+    name,
+    slugPath: name,
   },
-  symbolTrees: {
-    nodes:
-      tree === 'symbol'
-        ? [{ __typename: 'Symbol' as const, rowId, name, slugPath: name }]
-        : [],
-  },
-  templateTrees: { nodes: [] },
 })
 
 const variant = {
@@ -100,7 +92,7 @@ describe('find_usages', () => {
           inPublished: true,
           referencedBy: home,
           variant: {
-            rowId: 'var-1',
+            variantId: 'var-1',
             displayName: 'Default',
             status: 'published',
           },
@@ -112,7 +104,7 @@ describe('find_usages', () => {
           inPublished: false,
           referencedBy: home,
           variant: {
-            rowId: 'var-1',
+            variantId: 'var-1',
             displayName: 'Default',
             status: 'published',
           },

@@ -69,7 +69,7 @@ interface PublishOpsGridProps {
   /** When provided together with `onSelectionChange`, rows are selectable via a checkbox column. */
   selection?: RowSelectionState
   onSelectionChange?: (selection: RowSelectionState) => void
-  /** When provided, `delete` rows gain a "Restore" row action that un-deletes the node; without delete rows no actions column is shown. */
+  /** When provided, `delete` rows gain a "Restore" row action that un-deletes the node. */
   onRestoreDelete?: (op: PublishOp) => void
 }
 

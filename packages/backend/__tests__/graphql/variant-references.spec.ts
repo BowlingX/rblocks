@@ -45,6 +45,19 @@ const VariantReferencesQuery = graphql(`
   }
 `)
 
+const DocumentLocationQuery = graphql(`
+  query DocumentLocation($documentId: UUID!) {
+    document(rowId: $documentId) {
+      location {
+        tree
+        nodeRowId
+        name
+        slugPath
+      }
+    }
+  }
+`)
+
 const VariantsPublishingAssetsQuery = graphql(`
   query VariantsPublishingAssets($assetIds: [UUID!]!) {
     variantsPublishingAssets(pAssetIds: $assetIds) {
@@ -203,6 +216,34 @@ describe('DocumentVariant.references', () => {
     }
     expect(await references(pageId)).not.toContain(
       `AssetReference:${fieldAsset}`,
+    )
+  })
+
+  test('Document.location names the tree node that holds the document', async () => {
+    const documentId = await insertDocument()
+    const nodeId = crypto.randomUUID()
+    await using owner = await openOwnerClient()
+    await owner.client.query(
+      `insert into app_public.symbol_tree (id, document_id, path, slug, slug_path, name, node_type)
+       values ($1, $2, $3, 'located', 'located', 'Located', 'symbol')`,
+      [nodeId, documentId, `n${nodeId.replaceAll('-', '_')}`],
+    )
+
+    const result = await runAuthenticatedGraphQLQuery(
+      DocumentLocationQuery,
+      headers,
+      { documentId },
+    )
+
+    expect(result.data?.document?.location).toEqual({
+      tree: 'symbol',
+      nodeRowId: nodeId,
+      name: 'Located',
+      slugPath: 'located',
+    })
+    await owner.client.query(
+      `delete from app_public.symbol_tree where id = $1`,
+      [nodeId],
     )
   })
 

@@ -120,9 +120,6 @@ function GridFrame({ children }: { children: ReactNode }) {
       style={{
         width: 720,
         height: 360,
-        border: '1px solid var(--blocks-border)',
-        borderRadius: 'var(--blocks-radius-sm)',
-        overflow: 'hidden',
       }}
     >
       {children}

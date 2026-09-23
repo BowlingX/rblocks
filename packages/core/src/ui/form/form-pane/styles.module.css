@@ -19,7 +19,7 @@
       flex-shrink: 0;
     }
 
-    /* Grows into the space below the last panel and draws its closing line there; at zero height it draws nothing. */
+    /* Closing line; zero height once panels fill the body. */
     &::after {
       content: '';
       flex: 1 0 0;

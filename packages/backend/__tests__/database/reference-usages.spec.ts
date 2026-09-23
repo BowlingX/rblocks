@@ -4,25 +4,11 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
 import { addAssetFolder, addAssetNode } from '../helpers/asset-tree.js'
-import { withOwner, withUser } from '../helpers/pg-session.js'
+import { withUser } from '../helpers/pg-session.js'
 import { baselineVariantId } from '../helpers/publish.js'
 import { deleteTreeNode, makePage, makeSymbol } from '../helpers/restore.js'
-import { seedAssetRow } from '../helpers/storage.js'
+import { seedImageAsset } from '../helpers/storage.js'
 import { addTreeNode } from '../helpers/tree.js'
-
-async function seedAsset(client: PoolClient) {
-  const id = randomUUID()
-  await withOwner(client, () =>
-    seedAssetRow(client, {
-      id,
-      state: 'ready',
-      storageKey: `test/${id}`,
-      contentType: 'image/png',
-      sizeBytes: 100,
-    }),
-  )
-  return id
-}
 
 async function reference(
   client: PoolClient,
@@ -37,15 +23,16 @@ async function reference(
   return variantId
 }
 
-async function usages(client: PoolClient, nodeId: string) {
+async function usages(client: PoolClient, nodeId: string, danglingOnly = true) {
   const { rows } = await client.query<{
     variant_id: string
     kind: string
     target: string
   }>(
     `select variant_id, kind::text, coalesce(asset_id, document_id) as target
-     from app_public.tree_node_usages($1)`,
-    [nodeId],
+     from app_public.tree_node_usages($1, $2)
+     order by target`,
+    [nodeId, danglingOnly],
   )
   return rows
 }
@@ -106,8 +93,8 @@ describe('tree_node_usages', () => {
   test('an asset folder skips assets another node still places and sources in the trash', () =>
     withUser(async (client) => {
       const folder = await addAssetFolder(client, 'usage-folder')
-      const kept = await seedAsset(client)
-      const placedTwice = await seedAsset(client)
+      const kept = await seedImageAsset(client)
+      const placedTwice = await seedImageAsset(client)
       await addAssetNode(client, {
         slug: 'kept.png',
         assetId: kept,
@@ -136,6 +123,11 @@ describe('tree_node_usages', () => {
       expect(await usages(client, folder)).toEqual([
         { variant_id: variantId, kind: 'asset', target: kept },
       ])
+      expect(await usages(client, folder, false)).toEqual(
+        [kept, placedTwice]
+          .toSorted()
+          .map((target) => ({ variant_id: variantId, kind: 'asset', target })),
+      )
     }))
 
   test('an unknown node has no usages', () =>

@@ -13,11 +13,11 @@ import { NodeUsagesQuery, UsageReferenceFragment } from './operations.js'
 
 const PAGE_SIZE = 50
 
-/** References that deleting the tree node (and its subtree) would break; skipped while `nodeId` is null. */
-export function useNodeUsages(nodeId: string | null) {
+/** References to the tree node and its subtree, with `danglingOnly` just those a delete would break; skipped while `nodeId` is null. */
+export function useNodeUsages(nodeId: string | null, danglingOnly: boolean) {
   const variables = useMemo(
-    () => ({ nodeId: nodeId ?? '', first: PAGE_SIZE }),
-    [nodeId],
+    () => ({ nodeId: nodeId ?? '', danglingOnly, first: PAGE_SIZE }),
+    [nodeId, danglingOnly],
   )
   const { data, loading, error, fetchMore } = useQuery(NodeUsagesQuery, {
     variables,

@@ -13,9 +13,8 @@ import { Link } from 'react-router'
 
 import type { ReferenceKind } from '#gql/graphql.js'
 
-import { BadgeList } from '#app/admin/badge-list.jsx'
 import { workspaceBasePath } from '#app/routes/editor/workspace-path.js'
-import { Badge } from '#ui/badge'
+import { Badge, BadgeList } from '#ui/badge'
 import { CopyTextButton } from '#ui/copy-button'
 import {
   type CellContext,
@@ -25,8 +24,10 @@ import {
 } from '#ui/data-grid'
 import { truncate } from '#ui/shared/truncate.js'
 import { Text } from '#ui/text'
+import { withQuery } from '#utils/url'
 
 import type { UsageRow } from './group-usages.js'
+import type { NodeUsages } from './use-node-usages.js'
 
 import { messages } from './references.lang.js'
 import styles from './usage-grid.module.css'
@@ -58,14 +59,11 @@ function DocumentCell({ row }: Cell) {
   const onNavigate = use(NavigateContext)
   const { location, variantId } = row.original
   const name = location?.name || intl.formatMessage(messages.untitled)
-  const to = useMemo(
-    () =>
-      location && {
-        pathname: workspaceBasePath(location.kind, location.treeRowId),
-        search: `?${new URLSearchParams({ v: variantId })}`,
-      },
-    [location, variantId],
-  )
+  const to =
+    location &&
+    withQuery(workspaceBasePath(location.kind, location.treeRowId), {
+      v: variantId,
+    })
   const handleClick = useCallback(
     (event: MouseEvent) => {
       if (isPlainClick(event)) onNavigate?.()
@@ -121,32 +119,25 @@ function TargetCell({ row }: Cell) {
   return <BadgeList values={row.original.targets} />
 }
 
-export interface UsageGridProps {
-  rows: readonly UsageRow[]
-  loading?: boolean
-  hasNextPage?: boolean
-  loadingMore?: boolean
-  onLoadMore?: () => void
-  /** References on the server; the footer counts loaded of total. */
-  totalCount?: number
-  /** Loaded references; a row groups the references of one variant. */
-  loadedCount?: number
+interface UsageGridProps {
+  /** The `useNodeUsages` result; static callers pass only `rows`. */
+  usages: Pick<NodeUsages, 'rows'> & Partial<NodeUsages>
   /** Called on a plain click on a document link, e.g. to close the hosting dialog. */
   onNavigate?: () => void
 }
 
 /** Documents that reference something, one row per variant, with links into the editor. */
-export function UsageGrid({
-  rows,
-  loading = false,
-  hasNextPage = false,
-  loadingMore = false,
-  onLoadMore,
-  totalCount,
-  loadedCount,
-  onNavigate,
-}: UsageGridProps) {
+export function UsageGrid({ usages, onNavigate }: UsageGridProps) {
   const intl = useIntl()
+  const {
+    rows,
+    totalCount,
+    loadedCount,
+    loading,
+    loadMore,
+    hasNextPage,
+    loadingMore,
+  } = usages
   const showTargets = useMemo(
     () => new Set(rows.flatMap((row) => row.targets)).size > 1,
     [rows],
@@ -157,6 +148,21 @@ export function UsageGrid({
   )
 
   const copyValue = useCallback(() => documentIds.join('\n'), [documentIds])
+  const copyIds = useMemo(
+    () => (
+      <CopyTextButton
+        size="sm"
+        variant="ghost"
+        disabled={documentIds.length === 0}
+        value={copyValue}
+      >
+        {intl.formatMessage(
+          hasNextPage ? messages.copyLoadedIds : messages.copyIds,
+        )}
+      </CopyTextButton>
+    ),
+    [documentIds, copyValue, intl, hasNextPage],
+  )
 
   const count = useDataGridCount(
     messages.referenceCount,
@@ -213,28 +219,19 @@ export function UsageGrid({
     <NavigateContext value={onNavigate}>
       <DataGrid.Root<UsageRow>
         aria-label={intl.formatMessage(messages.gridLabel)}
-        className={styles['grid']}
+        fill
         columns={columns}
         data={rows as UsageRow[]}
         getRowId={getRowId}
         fluidColumnId="document"
         estimateRowSize={48}
         isLoading={loading}
-        onLoadMore={onLoadMore}
+        onLoadMore={loadMore}
         hasNextPage={hasNextPage}
         isLoadingMore={loadingMore}
         emptyState={intl.formatMessage(messages.empty)}
         count={count}
-        footerActions={
-          <CopyTextButton
-            size="sm"
-            variant="ghost"
-            disabled={documentIds.length === 0}
-            value={copyValue}
-          >
-            {intl.formatMessage(messages.copyIds)}
-          </CopyTextButton>
-        }
+        footerActions={copyIds}
       />
     </NavigateContext>
   )

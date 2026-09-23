@@ -10,13 +10,3 @@
     gap: var(--blocks-spacing-xs);
   }
 }
-
-@layer blocks.modifiers {
-  .window {
-    width: min(56rem, calc(100vw - 2rem));
-  }
-
-  .grid {
-    height: 18rem;
-  }
-}

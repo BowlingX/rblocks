@@ -2,6 +2,8 @@
 
 import { type CSSProperties, useMemo } from 'react'
 
+import { cx } from 'cva'
+
 import { skeletonBar } from '#ui/shared/skeleton.js'
 
 import { EdgeFade } from './edge-fade.js'
@@ -32,6 +34,8 @@ interface DataGridSkeletonProps {
   gridTemplate: string
   columnSizeVars: CSSProperties
   rows?: number
+  /** Continues loaded rows, so it draws the separator the last row leaves out. */
+  continues?: boolean
 }
 
 export function DataGridSkeleton({
@@ -41,6 +45,7 @@ export function DataGridSkeleton({
   gridTemplate,
   columnSizeVars,
   rows = DEFAULT_SKELETON_ROWS,
+  continues = false,
 }: DataGridSkeletonProps) {
   const rowKeys = Array.from(
     { length: rows },
@@ -55,7 +60,14 @@ export function DataGridSkeleton({
     [rowHeight, gridTemplate],
   )
   return (
-    <div className={styles['skeleton']} style={containerStyle} aria-hidden>
+    <div
+      className={cx(
+        styles['skeleton'],
+        continues && styles['skeletonContinues'],
+      )}
+      style={containerStyle}
+      aria-hidden
+    >
       {rowKeys.map((rowKey, rowIndex) => (
         <div key={rowKey} className={styles['skeletonRow']} style={rowStyle}>
           <EdgeFade edge="start" as="div" />

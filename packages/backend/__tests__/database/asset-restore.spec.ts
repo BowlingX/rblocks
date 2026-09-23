@@ -1,26 +1,11 @@
 import type { PoolClient } from 'pg'
 
-import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
 import { addAssetFolder, addAssetNode } from '../helpers/asset-tree.js'
 import { withOwner, withUser } from '../helpers/pg-session.js'
 import { orphanRows } from '../helpers/restore.js'
-import { seedAssetRow } from '../helpers/storage.js'
-
-async function seedAsset(client: PoolClient, state = 'ready') {
-  const id = randomUUID()
-  await withOwner(client, () =>
-    seedAssetRow(client, {
-      id,
-      state,
-      storageKey: `test/${id}`,
-      contentType: 'image/png',
-      sizeBytes: 100,
-    }),
-  )
-  return id
-}
+import { seedImageAsset } from '../helpers/storage.js'
 
 async function deleteNode(client: PoolClient, nodeId: string) {
   await client.query(`select app_public.delete_asset_node($1)`, [nodeId])
@@ -52,7 +37,7 @@ describe('asset audit trail', () => {
   test('deleting a node writes an ASSET_DELETED entry with the node shape', () =>
     withUser(async (client, userId) => {
       const folder = await addAssetFolder(client, 'pics')
-      const assetId = await seedAsset(client)
+      const assetId = await seedImageAsset(client)
       const nodeId = await addAssetNode(client, {
         slug: 'pic.png',
         assetId: assetId,
@@ -92,7 +77,7 @@ describe('orphaned_documents lists deleted assets', () => {
   test('lists an asset once its last node is gone, not while another link remains', () =>
     withUser(async (client, userId) => {
       const folder = await addAssetFolder(client, 'shared')
-      const assetId = await seedAsset(client)
+      const assetId = await seedImageAsset(client)
       const first = await addAssetNode(client, {
         slug: 'one.png',
         assetId: assetId,
@@ -123,7 +108,7 @@ describe('orphaned_documents lists deleted assets', () => {
   test('lists deleted asset folders and honours the trees filter', () =>
     withUser(async (client) => {
       const folder = await addAssetFolder(client, 'gone-folder')
-      const assetId = await seedAsset(client)
+      const assetId = await seedImageAsset(client)
       const nodeId = await addAssetNode(client, {
         slug: 'inside.png',
         assetId: assetId,
@@ -147,7 +132,7 @@ describe('orphaned_documents lists deleted assets', () => {
 
   test('an expired upload is neither listed nor restorable', () =>
     withUser(async (client) => {
-      const assetId = await seedAsset(client, 'pending')
+      const assetId = await seedImageAsset(client, 'pending')
       const { rows } = await client.query<{ id: string }>(
         `insert into app_public.asset_tree (parent_id, asset_id, path, slug, slug_path, node_type, name)
          values (null, $1, text2ltree(replace($2, '-', '_')), 'pending.png', 'pending.png', 'asset', 'pending.png')
@@ -175,7 +160,7 @@ describe('restore_deleted_asset_node', () => {
   test('re-creates the node with its original id and clears the soft-delete marker', () =>
     withUser(async (client) => {
       const folder = await addAssetFolder(client, 'restore-me')
-      const assetId = await seedAsset(client)
+      const assetId = await seedImageAsset(client)
       const nodeId = await addAssetNode(client, {
         slug: 'pic.png',
         assetId: assetId,
@@ -202,7 +187,7 @@ describe('restore_deleted_asset_node', () => {
   test('errors when the original parent folder is gone', () =>
     withUser(async (client) => {
       const folder = await addAssetFolder(client, 'old-home')
-      const assetId = await seedAsset(client)
+      const assetId = await seedImageAsset(client)
       const nodeId = await addAssetNode(client, {
         slug: 'pic.png',
         assetId: assetId,
@@ -220,13 +205,13 @@ describe('restore_deleted_asset_node', () => {
 
   test('reports a slug collision at the target location', () =>
     withUser(async (client) => {
-      const assetId = await seedAsset(client)
+      const assetId = await seedImageAsset(client)
       const nodeId = await addAssetNode(client, {
         slug: 'pic.png',
         assetId: assetId,
       })
       await deleteNode(client, nodeId)
-      const other = await seedAsset(client)
+      const other = await seedImageAsset(client)
       await addAssetNode(client, { slug: 'pic.png', assetId: other })
 
       await expect(
@@ -239,7 +224,7 @@ describe('restore_deleted_asset_node', () => {
   test('re-homes at the top level with a new slug', () =>
     withUser(async (client) => {
       const folder = await addAssetFolder(client, 'old-home')
-      const assetId = await seedAsset(client)
+      const assetId = await seedImageAsset(client)
       const nodeId = await addAssetNode(client, {
         slug: 'pic.png',
         assetId: assetId,
@@ -261,8 +246,8 @@ describe('restore_deleted_asset_node', () => {
   test('restores a folder subtree as a unit and skips assets already purged', () =>
     withUser(async (client) => {
       const folder = await addAssetFolder(client, 'album')
-      const kept = await seedAsset(client)
-      const purged = await seedAsset(client)
+      const kept = await seedImageAsset(client)
+      const purged = await seedImageAsset(client)
       const keptNode = await addAssetNode(client, {
         slug: 'kept.png',
         assetId: kept,
@@ -292,7 +277,7 @@ describe('restore_deleted_asset_node', () => {
 
   test('requires asset_write', () =>
     withUser(async (client) => {
-      const assetId = await seedAsset(client)
+      const assetId = await seedImageAsset(client)
       const nodeId = await addAssetNode(client, {
         slug: 'guarded.png',
         assetId: assetId,

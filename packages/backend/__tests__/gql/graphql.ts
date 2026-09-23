@@ -2452,6 +2452,8 @@ export type Document = Node & {
    * resolved content.
    */
   inlinedSymbolIds: Array<Scalars['UUID']['output']>;
+  /** Reads a single `DocumentLocation` that is related to this `Document`. */
+  location?: Maybe<DocumentLocation>;
   /** Reads and enables pagination through a set of `PublishedTree`. */
   publishedTrees: PublishedTreeConnection;
   /**
@@ -2701,6 +2703,21 @@ export type DocumentLinkReference = DocumentVariantRef & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The variant whose content holds the reference. */
   variantId: Scalars['UUID']['output'];
+};
+
+/** Where a document lives: its tree and the node that holds it, pages before symbols before templates. Null for a document no tree node holds, e.g. one in the trash. */
+export type DocumentLocation = {
+  __typename?: 'DocumentLocation';
+  /** Reads a single `Document` that is related to this `DocumentLocation`. */
+  document?: Maybe<Document>;
+  documentId: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+  /** Row id of the tree node, as used in editor URLs. */
+  nodeRowId: Scalars['UUID']['output'];
+  /** Slug path of the node. Null for page nodes without a slug. */
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** The tree holding the document: `document` for pages, `symbol` or `template`. */
+  tree: TreeKind;
 };
 
 /** Methods to use when ordering `Document`. */
@@ -5798,7 +5815,7 @@ export type Query = Node & {
   templateTrees?: Maybe<TemplateTreeConnection>;
   /** Returns the direct children of a page node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
   treeChildren?: Maybe<DocumentTreeConnection>;
-  /** The references that deleting the given page, symbol, template or asset tree node (with its subtree) would leave dangling, ordered by referencing variant. Skips targets another tree node keeps alive and references from documents inside the subtree or in the trash. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes. */
+  /** The references to the given page, symbol, template or asset tree node (with its subtree), ordered by referencing variant. With `pDanglingOnly` (default) only those a delete would break: targets another tree node keeps alive are skipped. References from documents inside the subtree or in the trash are always skipped. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes. */
   treeNodeUsages?: Maybe<DocumentVariantRefConnection>;
   /** The variants whose published content places any of the given assets, each once. Works for callers that may not read the assets themselves, such as a cache invalidation client with `content_read_published`. */
   variantsPublishingAssets?: Maybe<DocumentVariantConnection>;
@@ -6740,6 +6757,7 @@ export type QueryTreeNodeUsagesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
+  pDanglingOnly?: InputMaybe<Scalars['Boolean']['input']>;
   pNodeId: Scalars['UUID']['input'];
 };
 
@@ -9768,6 +9786,13 @@ export type VariantReferencesQuery = { __typename?: 'Query', documentVariant?: {
         | { __typename: 'SymbolReference', document?: { __typename?: 'Document', rowId: string } | null }
        | null> } } | null };
 
+export type DocumentLocationQueryVariables = Exact<{
+  documentId: Scalars['UUID']['input'];
+}>;
+
+
+export type DocumentLocationQuery = { __typename?: 'Query', document?: { __typename?: 'Document', location?: { __typename?: 'DocumentLocation', tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null };
+
 export type VariantsPublishingAssetsQueryVariables = Exact<{
   assetIds: Array<Scalars['UUID']['input']> | Scalars['UUID']['input'];
 }>;
@@ -9899,4 +9924,5 @@ export const UserProfilePublishDocumentDocument = {"kind":"Document","definition
 export const UserProfileDocumentHistoryDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"UserProfileDocumentHistory"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"document"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentPublishHistories"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"ListValue","values":[{"kind":"EnumValue","value":"CREATED_AT_DESC"}]}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"5"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"action"}},{"kind":"Field","name":{"kind":"Name","value":"publishedBy"}},{"kind":"Field","name":{"kind":"Name","value":"publishedByUser"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}}]}},{"kind":"Field","name":{"kind":"Name","value":"createdByUser"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<UserProfileDocumentHistoryQuery, UserProfileDocumentHistoryQueryVariables>;
 export const VariantAffectedTagsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"VariantAffectedTags"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentVariant"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"affectedSlugPaths"}},{"kind":"Field","name":{"kind":"Name","value":"affectedSymbolId"}}]}}]}}]} as unknown as DocumentNode<VariantAffectedTagsQuery, VariantAffectedTagsQueryVariables>;
 export const VariantReferencesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"VariantReferences"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentVariant"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"references"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"condition"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"inDraft"},"value":{"kind":"BooleanValue","value":true}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetReference"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"asset"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SymbolReference"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"document"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentLinkReference"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"document"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<VariantReferencesQuery, VariantReferencesQueryVariables>;
+export const DocumentLocationDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"DocumentLocation"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"document"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"location"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"tree"}},{"kind":"Field","name":{"kind":"Name","value":"nodeRowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<DocumentLocationQuery, DocumentLocationQueryVariables>;
 export const VariantsPublishingAssetsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"VariantsPublishingAssets"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"assetIds"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"variantsPublishingAssets"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pAssetIds"},"value":{"kind":"Variable","name":{"kind":"Name","value":"assetIds"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"affectedSlugPaths"}},{"kind":"Field","name":{"kind":"Name","value":"affectedSymbolId"}}]}}]}}]}}]} as unknown as DocumentNode<VariantsPublishingAssetsQuery, VariantsPublishingAssetsQueryVariables>;

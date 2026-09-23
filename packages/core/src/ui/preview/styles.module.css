@@ -196,7 +196,7 @@
     align-items: center;
     gap: var(--blocks-spacing-sm);
     block-size: var(--blocks-control-height);
-    padding-inline: 0.625rem;
+    padding-inline: var(--blocks-field-padding-inline);
     cursor: pointer;
 
     &:focus-visible {

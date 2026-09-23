@@ -1,9 +1,6 @@
-import { ApolloProvider } from '@apollo/client/react'
-import { MemoryRouter } from 'react-router'
 import { expect, fn, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import { createStoryApolloClient } from '#cms/apollo/apollo.story-fixtures.js'
 
 import {
   ASSET_USAGES,
@@ -12,10 +9,12 @@ import {
   failingUsagesHandler,
   nodeUsagesHandler,
   pendingUsagesHandler,
+  serveUsages,
+  usagesStoryClient,
+  withUsageProviders,
 } from './references.story-fixtures.js'
 import { UsageDialog } from './usage-dialog.js'
 
-const client = createStoryApolloClient()
 const onOpenChange = fn()
 
 /** Where an asset is used, or which documents reference a page, with links into the editor. */
@@ -32,17 +31,9 @@ const meta = preview.meta({
   },
   async beforeEach() {
     onOpenChange.mockClear()
-    await client.clearStore()
+    await usagesStoryClient.clearStore()
   },
-  decorators: [
-    (Story) => (
-      <MemoryRouter>
-        <ApolloProvider client={client}>
-          <Story />
-        </ApolloProvider>
-      </MemoryRouter>
-    ),
-  ],
+  decorators: [withUsageProviders],
 })
 
 export const Loading = meta.story({
@@ -59,9 +50,7 @@ export const Empty = meta.story({
 
 /** Links open the variant in the editor; modifier clicks open a new tab. */
 export const AssetUsage = meta.story({
-  beforeEach({ msw }) {
-    msw.use(nodeUsagesHandler(ASSET_USAGES))
-  },
+  beforeEach: serveUsages(ASSET_USAGES),
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const link = await body.findByRole('link', { name: 'Summer sale' })
@@ -73,12 +62,10 @@ export const AssetUsage = meta.story({
 
 export const ReferencedBy = meta.story({
   args: { variant: 'referencedBy' as const, name: 'Pricing' },
-  beforeEach({ msw }) {
-    msw.use(nodeUsagesHandler(DOCUMENT_USAGES))
-  },
+  beforeEach: serveUsages(DOCUMENT_USAGES),
 })
 
-/** Loads further pages of 50 references when the grid scrolls to its end; the footer counts loaded of total. */
+/** Loads further pages when the grid scrolls to its end. */
 export const Paginated = meta.story({
   beforeEach({ msw }) {
     msw.use(
@@ -95,6 +82,7 @@ export const Paginated = meta.story({
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await body.findByText('50 of 120 references')
+    await body.findByRole('button', { name: 'Copy loaded document IDs' })
     const scroller = body.getByRole('table').parentElement as HTMLElement
     scroller.scrollTop = scroller.scrollHeight
     await body.findByText('100 of 120 references')

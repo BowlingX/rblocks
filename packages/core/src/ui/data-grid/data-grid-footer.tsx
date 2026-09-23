@@ -12,9 +12,9 @@ import styles from './styles.module.css'
 export interface DataGridCount {
   /** Words a count with its noun, e.g. `# users`; use a plural message. */
   label: (count: number) => string
-  /** Server total; while more pages remain the footer reads "50 of 120 users". Defaults to the loaded count. */
+  /** Server total; defaults to the loaded count. */
   total?: number | null
-  /** Loaded items when a row groups several of them. Defaults to the number of rows. */
+  /** Loaded items when a row groups several; defaults to the row count. */
   loaded?: number
 }
 
@@ -33,7 +33,7 @@ function CountText({
 }) {
   const intl = useIntl()
   const loaded = count.loaded ?? rowCount
-  const total = count.total ?? loaded
+  const total = Math.max(count.total ?? loaded, loaded)
   const text =
     loaded < total
       ? intl.formatMessage(messages.loadedOfTotal, {

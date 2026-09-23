@@ -11,7 +11,7 @@ import type {
   HistoryGroupRow,
 } from '#cms/restore'
 
-import { RestoreGridDialog, restoreRowAction } from '#editor/restore'
+import { restoreRowAction } from '#editor/restore'
 import { Badge } from '#ui/badge'
 import {
   type CellContext,
@@ -22,6 +22,7 @@ import {
   createUserColumn,
   useDataGridCount,
 } from '#ui/data-grid'
+import { Dialog } from '#ui/dialog'
 import { inlineRow } from '#ui/shared/inline-row.js'
 import { truncate } from '#ui/shared/truncate.js'
 import {
@@ -29,7 +30,6 @@ import {
   DATETIME_DISPLAY_FORMAT,
 } from '#utils/format-datetime.js'
 
-import gridStyles from '../restore/restore-grid.module.css'
 import { messages } from './history-dialog.lang.js'
 import styles from './history-dialog.module.css'
 
@@ -178,15 +178,14 @@ export function HistoryDialogView({
   const count = useDataGridCount(messages.versionCount, totalCount, loadedCount)
 
   return (
-    <RestoreGridDialog
+    <Dialog.GridWindow
       open={open}
       onOpenChange={onOpenChange}
       title={intl.formatMessage(messages.title)}
-      windowClassName={styles['window']}
     >
       <DataGrid.Root<HistoryGridRow>
         aria-label={intl.formatMessage(messages.gridLabel)}
-        className={gridStyles['grid']}
+        fill
         count={count}
         columns={columns}
         data={groups}
@@ -203,6 +202,6 @@ export function HistoryDialogView({
         estimateRowSize={44}
       />
       {children}
-    </RestoreGridDialog>
+    </Dialog.GridWindow>
   )
 }

@@ -8,6 +8,7 @@ import { useIntl } from 'react-intl'
 import type { IdentityProviderRowFragment } from '#gql/graphql.js'
 import type { CellContext } from '#ui/data-grid'
 
+import { BadgeList } from '#ui/badge'
 import {
   DataGrid,
   createActionsColumn,
@@ -16,7 +17,6 @@ import {
 } from '#ui/data-grid'
 import { EmptyState } from '#ui/empty-state'
 
-import { BadgeList } from '../badge-list.js'
 import { EnabledCell, IdCell } from '../cells.js'
 import { messages } from './providers.lang.js'
 import { roleMappingFromJson } from './role-mapping.js'

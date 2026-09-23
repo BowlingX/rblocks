@@ -1,4 +1,4 @@
-import type { WorkspaceKind } from '#app/routes/editor/workspace-path.js'
+import type { WorkspaceTarget } from '#app/routes/editor/workspace-path.js'
 import type {
   DocumentStatus,
   ReferenceKind,
@@ -12,10 +12,8 @@ import {
 
 import { UsageDocumentFragment } from './operations.js'
 
-export interface UsageLocation {
+interface UsageLocation extends WorkspaceTarget {
   documentId: string
-  kind: WorkspaceKind
-  treeRowId: string
   name: string
   slugPath: string | null
 }
@@ -31,37 +29,18 @@ export interface UsageRow {
   inPublished: boolean
 }
 
-interface TreeNode {
-  rowId: string
-  name: string
-  slugPath?: string | null
-}
-
-function locationIn(
-  documentId: string,
-  kind: WorkspaceKind,
-  node: TreeNode | null | undefined,
-): UsageLocation | null {
-  if (!node) return null
-  return {
-    documentId,
-    kind,
-    treeRowId: node.rowId,
-    name: node.name,
-    slugPath: node.slugPath ?? null,
-  }
-}
-
 function usageLocation(
   ref: FragmentType<typeof UsageDocumentFragment> | null | undefined,
 ) {
-  const document = unmask(UsageDocumentFragment, ref)
-  if (!document) return null
-  return (
-    locationIn(document.rowId, 'document', document.documentTrees.nodes[0]) ??
-    locationIn(document.rowId, 'symbol', document.symbolTrees.nodes[0]) ??
-    locationIn(document.rowId, 'template', document.templateTrees.nodes[0])
-  )
+  const location = unmask(UsageDocumentFragment, ref)?.location
+  if (!location || location.tree === 'asset') return null
+  return {
+    documentId: location.documentId,
+    kind: location.tree,
+    treeRowId: location.nodeRowId,
+    name: location.name,
+    slugPath: location.slugPath ?? null,
+  }
 }
 
 function targetName(ref: UsageReferenceFragment) {
@@ -74,7 +53,7 @@ function addUnique<T>(values: T[], value: T | null) {
   if (value !== null && !values.includes(value)) values.push(value)
 }
 
-/** One row per referencing variant; the server orders references by variant, so a variant's references are adjacent. */
+/** One row per referencing variant; the server returns a variant's references adjacent. */
 export function groupUsages(refs: readonly UsageReferenceFragment[]) {
   const rows: UsageRow[] = []
   for (const ref of refs) {

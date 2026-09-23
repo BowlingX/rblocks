@@ -478,9 +478,11 @@ describe('audit timeline', () => {
           `target_kind = 'symbol' and node_id = $1`,
           [rows[0]!.id],
         )
-        expect(events.map((e) => [e.action, e.name, e.document_id])).toEqual([
-          ['deleted', 'Teaser', symbolId],
+        expect(
+          events.map((e) => [e.action, e.name, e.document_id]).toSorted(),
+        ).toEqual([
           ['created', 'Teaser', symbolId],
+          ['deleted', 'Teaser', symbolId],
         ])
       }))
 

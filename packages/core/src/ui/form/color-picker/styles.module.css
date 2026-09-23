@@ -30,7 +30,7 @@
     align-items: center;
     gap: var(--blocks-spacing-sm);
     height: var(--blocks-control-height);
-    padding-inline-start: 0.625rem;
+    padding-inline-start: var(--blocks-field-padding-inline);
     padding-inline-end: calc(
       1rem + var(--blocks-spacing-sm) + var(--blocks-spacing-sm)
     );

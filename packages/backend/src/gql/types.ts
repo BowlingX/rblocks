@@ -2450,6 +2450,8 @@ export type Document = Node & {
    * resolved content.
    */
   inlinedSymbolIds: Array<Scalars['UUID']['output']>;
+  /** Reads a single `DocumentLocation` that is related to this `Document`. */
+  location?: Maybe<DocumentLocation>;
   /** Reads and enables pagination through a set of `PublishedTree`. */
   publishedTrees: PublishedTreeConnection;
   /**
@@ -2699,6 +2701,21 @@ export type DocumentLinkReference = DocumentVariantRef & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The variant whose content holds the reference. */
   variantId: Scalars['UUID']['output'];
+};
+
+/** Where a document lives: its tree and the node that holds it, pages before symbols before templates. Null for a document no tree node holds, e.g. one in the trash. */
+export type DocumentLocation = {
+  __typename?: 'DocumentLocation';
+  /** Reads a single `Document` that is related to this `DocumentLocation`. */
+  document?: Maybe<Document>;
+  documentId: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+  /** Row id of the tree node, as used in editor URLs. */
+  nodeRowId: Scalars['UUID']['output'];
+  /** Slug path of the node. Null for page nodes without a slug. */
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** The tree holding the document: `document` for pages, `symbol` or `template`. */
+  tree: TreeKind;
 };
 
 /** Methods to use when ordering `Document`. */
@@ -5796,7 +5813,7 @@ export type Query = Node & {
   templateTrees?: Maybe<TemplateTreeConnection>;
   /** Returns the direct children of a page node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
   treeChildren?: Maybe<DocumentTreeConnection>;
-  /** The references that deleting the given page, symbol, template or asset tree node (with its subtree) would leave dangling, ordered by referencing variant. Skips targets another tree node keeps alive and references from documents inside the subtree or in the trash. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes. */
+  /** The references to the given page, symbol, template or asset tree node (with its subtree), ordered by referencing variant. With `pDanglingOnly` (default) only those a delete would break: targets another tree node keeps alive are skipped. References from documents inside the subtree or in the trash are always skipped. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes. */
   treeNodeUsages?: Maybe<DocumentVariantRefConnection>;
   /** The variants whose published content places any of the given assets, each once. Works for callers that may not read the assets themselves, such as a cache invalidation client with `content_read_published`. */
   variantsPublishingAssets?: Maybe<DocumentVariantConnection>;
@@ -6738,6 +6755,7 @@ export type QueryTreeNodeUsagesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
+  pDanglingOnly?: InputMaybe<Scalars['Boolean']['input']>;
   pNodeId: Scalars['UUID']['input'];
 };
 

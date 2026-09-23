@@ -6,8 +6,8 @@ import { expect, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { FormActions } from '#app/ui/form-actions'
-import { UsageGrid, usageWindow } from '#cms/references'
-import { SAMPLE_USAGE_ROWS } from '#cms/references/references.story-fixtures.js'
+import { UsageGrid } from '#cms/references'
+import { SAMPLE_USAGES } from '#cms/references/references.story-fixtures.jsx'
 import { ConflictDialogShell } from '#editor/restore/conflict-dialog-shell.jsx'
 import { ConflictFormShell } from '#editor/restore/conflict-form-shell.jsx'
 import { defineComponent, field } from '#schema'
@@ -52,7 +52,7 @@ export const Confirm = meta.story({
   },
 })
 
-/** Confirms a delete that still affects other content: a warning banner and the affected documents, without blocking. */
+/** Confirms a delete that affects other content: warns and lists it, without blocking. */
 export const ConfirmWithImpact = meta.story({
   parameters: iframe(560),
   render: function Render() {
@@ -62,7 +62,7 @@ export const ConfirmWithImpact = meta.story({
         <Dialog.Confirm
           open={open}
           onOpenChange={setOpen}
-          className={usageWindow}
+          size="wide"
           title='Delete "hero.jpg"?'
           confirmLabel="Delete"
           variant="destructive"
@@ -74,7 +74,7 @@ export const ConfirmWithImpact = meta.story({
             </Dialog.Banner>
           }
         >
-          <UsageGrid rows={SAMPLE_USAGE_ROWS} />
+          <UsageGrid usages={SAMPLE_USAGES} />
         </Dialog.Confirm>
       </MemoryRouter>
     )

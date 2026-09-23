@@ -10,10 +10,9 @@ import styles from './styles.module.css'
 
 type SkeletonShape = Omit<ComponentProps<typeof DataGridSkeleton>, 'rows'>
 
-interface DataGridStatesProps {
+interface DataGridStatesProps extends SkeletonShape {
   phase: 'loading' | 'empty' | 'rows'
   isLoadingMore: boolean
-  skeleton: SkeletonShape
   loadingState?: ReactNode
   skeletonRows?: number
   emptyState?: ReactNode
@@ -25,12 +24,12 @@ interface DataGridStatesProps {
 export function DataGridStates({
   phase,
   isLoadingMore,
-  skeleton,
   loadingState,
   skeletonRows,
   emptyState,
   loadingMoreState,
   loadingMoreSkeletonRows,
+  ...skeleton
 }: DataGridStatesProps) {
   const intl = useIntl()
   if (phase === 'loading') {
@@ -48,7 +47,11 @@ export function DataGridStates({
   if (!isLoadingMore) return null
   return (
     loadingMoreState ?? (
-      <DataGridSkeleton {...skeleton} rows={loadingMoreSkeletonRows} />
+      <DataGridSkeleton
+        {...skeleton}
+        rows={loadingMoreSkeletonRows}
+        continues
+      />
     )
   )
 }

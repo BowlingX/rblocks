@@ -2,10 +2,13 @@ import type { PoolClient } from 'pg'
 
 import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3'
 import { assetCategoryForMime } from '@rblocks/core/cms/assets'
+import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
 import { config } from '#config.js'
 import { getStorage } from '#lib/storage/index.js'
+
+import { withOwner } from './pg-session.js'
 
 let bucketReady = false
 
@@ -98,4 +101,19 @@ export async function seedAssetRow(
       params.watermarkPosition ?? null,
     ],
   )
+}
+
+/** A PNG asset row inserted as the owner; returns its id. */
+export async function seedImageAsset(client: PoolClient, state = 'ready') {
+  const id = randomUUID()
+  await withOwner(client, () =>
+    seedAssetRow(client, {
+      id,
+      state,
+      storageKey: `test/${id}`,
+      contentType: 'image/png',
+      sizeBytes: 100,
+    }),
+  )
+  return id
 }

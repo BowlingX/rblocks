@@ -8,7 +8,7 @@ import { type MessageDescriptor, useIntl } from 'react-intl'
 import type { OauthClientRowFragment } from '#gql/graphql.js'
 import type { CellContext } from '#ui/data-grid'
 
-import { Badge } from '#ui/badge'
+import { Badge, BadgeList } from '#ui/badge'
 import {
   DataGrid,
   createActionsColumn,
@@ -18,7 +18,6 @@ import {
 } from '#ui/data-grid'
 import { EmptyState } from '#ui/empty-state'
 
-import { BadgeList } from '../badge-list.js'
 import { EnabledCell, IdCell } from '../cells.js'
 import { createDateColumn } from '../date-column.js'
 import { messages } from './clients.lang.js'

@@ -3,7 +3,6 @@
 import { type ReactNode, useCallback, useState } from 'react'
 
 import { AlertDialog } from '@base-ui/react/alert-dialog'
-import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
@@ -17,6 +16,7 @@ import {
 import { usePortalContainer } from '#ui/theme'
 
 import { messages } from './dialog-confirm.lang.js'
+import { popup } from './dialog-popup-variants.js'
 import styles from './styles.module.css'
 
 export interface ConfirmProps {
@@ -37,8 +37,8 @@ export interface ConfirmProps {
   banner?: ReactNode
   /** Extra body content below the description. */
   children?: ReactNode
-  /** Popup class, e.g. to widen it for a grid in the body. */
-  className?: string
+  /** `wide` fits a grid: the body gets the grid height of `Dialog.GridWindow`. */
+  size?: 'sm' | 'wide'
 }
 
 interface ConfirmFooterProps {
@@ -94,7 +94,7 @@ export function Confirm({
   confirmLoading,
   banner,
   children,
-  className,
+  size = 'sm',
 }: ConfirmProps) {
   const container = usePortalContainer()
   const [pending, setPending] = useState(false)
@@ -122,9 +122,7 @@ export function Confirm({
     >
       <AlertDialog.Portal container={container}>
         <AlertDialog.Backdrop forceRender className={styles['backdrop']} />
-        <AlertDialog.Popup
-          className={cx(styles['popup'], styles['sm'], className)}
-        >
+        <AlertDialog.Popup className={popup({ size })}>
           <div className={styles['content']}>
             <div className={styles['headerWrapper']}>
               <div className={surfaceHeader()}>
@@ -134,7 +132,12 @@ export function Confirm({
               </div>
             </div>
             {banner}
-            <div className={surfaceBody({ gap: 'sm' })}>
+            <div
+              className={surfaceBody({
+                gap: 'sm',
+                className: size === 'wide' && styles['gridBody'],
+              })}
+            >
               {description ? (
                 <AlertDialog.Description className={styles['description']}>
                   {description}

@@ -1,9 +1,6 @@
-import { ApolloProvider } from '@apollo/client/react'
-import { MemoryRouter } from 'react-router'
 import { expect, fn, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import { createStoryApolloClient } from '#cms/apollo/apollo.story-fixtures.js'
 
 import {
   ASSET_USAGES,
@@ -12,10 +9,12 @@ import {
   failingUsagesHandler,
   nodeUsagesHandler,
   pendingUsagesHandler,
+  serveUsages,
+  usagesStoryClient,
+  withUsageProviders,
 } from './references.story-fixtures.js'
 import { UsageConfirm } from './usage-confirm.js'
 
-const client = createStoryApolloClient()
 const onConfirm = fn()
 const onOpenChange = fn()
 
@@ -38,17 +37,9 @@ const meta = preview.meta({
   async beforeEach() {
     onConfirm.mockClear()
     onOpenChange.mockClear()
-    await client.clearStore()
+    await usagesStoryClient.clearStore()
   },
-  decorators: [
-    (Story) => (
-      <MemoryRouter>
-        <ApolloProvider client={client}>
-          <Story />
-        </ApolloProvider>
-      </MemoryRouter>
-    ),
-  ],
+  decorators: [withUsageProviders],
 })
 
 /** Confirming waits until the usage check finished. */
@@ -71,9 +62,7 @@ export const NoUsages = meta.story({
 })
 
 export const WithUsages = meta.story({
-  beforeEach({ msw }) {
-    msw.use(nodeUsagesHandler(ASSET_USAGES))
-  },
+  beforeEach: serveUsages(ASSET_USAGES),
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await body.findByText('Used in 3 places')
@@ -87,9 +76,7 @@ export const SubtreeTargets = meta.story({
     title: 'Delete folder "Brand"?',
     description: 'The folder and its assets are removed from the library.',
   },
-  beforeEach({ msw }) {
-    msw.use(nodeUsagesHandler(SUBTREE_USAGES))
-  },
+  beforeEach: serveUsages(SUBTREE_USAGES),
 })
 
 /** Links recover with a restore, symbol embeds do not; the notice names what applies. */
@@ -100,9 +87,7 @@ export const PageReferences = meta.story({
     description:
       'It moves to the trash together with its children and can be restored from there.',
   },
-  beforeEach({ msw }) {
-    msw.use(nodeUsagesHandler(DOCUMENT_USAGES))
-  },
+  beforeEach: serveUsages(DOCUMENT_USAGES),
 })
 
 export const CheckFailed = meta.story({

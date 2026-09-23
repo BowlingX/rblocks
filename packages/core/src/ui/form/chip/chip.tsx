@@ -34,7 +34,7 @@ export function Chip({
   )
 
   return (
-    <span data-chip className={cx(styles['chip'], className)}>
+    <span className={cx(styles['chip'], className)}>
       <span className={styles['chipLabel']}>{children}</span>
       {onRemove && (
         <button

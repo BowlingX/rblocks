@@ -20,19 +20,3 @@ export function useTreeNodeLabel() {
     [intl],
   )
 }
-
-interface LabelSource {
-  getNode: (nodeId: string) => LabelledNode | null
-}
-
-/** Label of the node with the given id; empty while it is not loaded. */
-export function useTreeNodeLabelById(source: LabelSource | null) {
-  const nodeLabel = useTreeNodeLabel()
-  return useCallback(
-    (nodeId: string) => {
-      const node = source?.getNode(nodeId)
-      return node ? nodeLabel(node) : ''
-    },
-    [source, nodeLabel],
-  )
-}

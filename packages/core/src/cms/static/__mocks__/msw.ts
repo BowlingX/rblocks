@@ -2451,6 +2451,8 @@ export type Document = Node & {
    * resolved content.
    */
   inlinedSymbolIds: Array<Scalars['UUID']['output']>;
+  /** Reads a single `DocumentLocation` that is related to this `Document`. */
+  location?: Maybe<DocumentLocation>;
   /** Reads and enables pagination through a set of `PublishedTree`. */
   publishedTrees: PublishedTreeConnection;
   /**
@@ -2700,6 +2702,21 @@ export type DocumentLinkReference = DocumentVariantRef & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The variant whose content holds the reference. */
   variantId: Scalars['UUID']['output'];
+};
+
+/** Where a document lives: its tree and the node that holds it, pages before symbols before templates. Null for a document no tree node holds, e.g. one in the trash. */
+export type DocumentLocation = {
+  __typename?: 'DocumentLocation';
+  /** Reads a single `Document` that is related to this `DocumentLocation`. */
+  document?: Maybe<Document>;
+  documentId: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+  /** Row id of the tree node, as used in editor URLs. */
+  nodeRowId: Scalars['UUID']['output'];
+  /** Slug path of the node. Null for page nodes without a slug. */
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** The tree holding the document: `document` for pages, `symbol` or `template`. */
+  tree: TreeKind;
 };
 
 /** Methods to use when ordering `Document`. */
@@ -5797,7 +5814,7 @@ export type Query = Node & {
   templateTrees?: Maybe<TemplateTreeConnection>;
   /** Returns the direct children of a page node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
   treeChildren?: Maybe<DocumentTreeConnection>;
-  /** The references that deleting the given page, symbol, template or asset tree node (with its subtree) would leave dangling, ordered by referencing variant. Skips targets another tree node keeps alive and references from documents inside the subtree or in the trash. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes. */
+  /** The references to the given page, symbol, template or asset tree node (with its subtree), ordered by referencing variant. With `pDanglingOnly` (default) only those a delete would break: targets another tree node keeps alive are skipped. References from documents inside the subtree or in the trash are always skipped. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes. */
   treeNodeUsages?: Maybe<DocumentVariantRefConnection>;
   /** The variants whose published content places any of the given assets, each once. Works for callers that may not read the assets themselves, such as a cache invalidation client with `content_read_published`. */
   variantsPublishingAssets?: Maybe<DocumentVariantConnection>;
@@ -6739,6 +6756,7 @@ export type QueryTreeNodeUsagesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
+  pDanglingOnly?: InputMaybe<Scalars['Boolean']['input']>;
   pNodeId: Scalars['UUID']['input'];
 };
 
@@ -9959,71 +9977,17 @@ export type HydratePublishQuery = { __typename?: 'Query', publish?: { __typename
            | null }
        | null> } } | null };
 
-export type UsageDocumentFragment = { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
-      | { __typename?: 'DocumentFolder', rowId: string, name: string }
-      | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
-     | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
-      | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
-      | { __typename?: 'SymbolFolder', rowId: string, name: string }
-     | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
-      | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
-      | { __typename?: 'TemplateFolder', rowId: string, name: string }
-     | null> } };
+export type UsageDocumentFragment = { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null };
 
 type UsageReference_AssetReference_Fragment = { __typename?: 'AssetReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, asset?:
     | { __typename?: 'FileAsset', rowId: string, originalFilename: string }
     | { __typename?: 'ImageAsset', rowId: string, originalFilename: string }
     | { __typename?: 'VideoAsset', rowId: string, originalFilename: string }
-   | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
-          | { __typename?: 'DocumentFolder', rowId: string, name: string }
-          | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
-         | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
-          | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
-          | { __typename?: 'SymbolFolder', rowId: string, name: string }
-         | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
-          | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
-          | { __typename?: 'TemplateFolder', rowId: string, name: string }
-         | null> } } | null } | null };
+   | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null } | null };
 
-type UsageReference_DocumentLinkReference_Fragment = { __typename?: 'DocumentLinkReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
-        | { __typename?: 'DocumentFolder', rowId: string, name: string }
-        | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
-       | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
-        | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
-        | { __typename?: 'SymbolFolder', rowId: string, name: string }
-       | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
-        | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
-        | { __typename?: 'TemplateFolder', rowId: string, name: string }
-       | null> } } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
-          | { __typename?: 'DocumentFolder', rowId: string, name: string }
-          | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
-         | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
-          | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
-          | { __typename?: 'SymbolFolder', rowId: string, name: string }
-         | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
-          | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
-          | { __typename?: 'TemplateFolder', rowId: string, name: string }
-         | null> } } | null } | null };
+type UsageReference_DocumentLinkReference_Fragment = { __typename?: 'DocumentLinkReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null } | null };
 
-type UsageReference_SymbolReference_Fragment = { __typename?: 'SymbolReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
-        | { __typename?: 'DocumentFolder', rowId: string, name: string }
-        | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
-       | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
-        | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
-        | { __typename?: 'SymbolFolder', rowId: string, name: string }
-       | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
-        | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
-        | { __typename?: 'TemplateFolder', rowId: string, name: string }
-       | null> } } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
-          | { __typename?: 'DocumentFolder', rowId: string, name: string }
-          | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
-         | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
-          | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
-          | { __typename?: 'SymbolFolder', rowId: string, name: string }
-         | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
-          | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
-          | { __typename?: 'TemplateFolder', rowId: string, name: string }
-         | null> } } | null } | null };
+type UsageReference_SymbolReference_Fragment = { __typename?: 'SymbolReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null } | null };
 
 export type UsageReferenceFragment =
   | UsageReference_AssetReference_Fragment
@@ -10033,6 +9997,7 @@ export type UsageReferenceFragment =
 
 export type NodeUsagesQueryVariables = Exact<{
   nodeId: Scalars['UUID']['input'];
+  danglingOnly: Scalars['Boolean']['input'];
   first: Scalars['Int']['input'];
   after?: InputMaybe<Scalars['Cursor']['input']>;
 }>;
@@ -10043,54 +10008,9 @@ export type NodeUsagesQuery = { __typename?: 'Query', treeNodeUsages?: { __typen
           | { __typename?: 'FileAsset', rowId: string, originalFilename: string }
           | { __typename?: 'ImageAsset', rowId: string, originalFilename: string }
           | { __typename?: 'VideoAsset', rowId: string, originalFilename: string }
-         | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
-                | { __typename?: 'DocumentFolder', rowId: string, name: string }
-                | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
-               | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
-                | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
-                | { __typename?: 'SymbolFolder', rowId: string, name: string }
-               | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
-                | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
-                | { __typename?: 'TemplateFolder', rowId: string, name: string }
-               | null> } } | null } | null }
-      | { __typename?: 'DocumentLinkReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
-              | { __typename?: 'DocumentFolder', rowId: string, name: string }
-              | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
-             | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
-              | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
-              | { __typename?: 'SymbolFolder', rowId: string, name: string }
-             | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
-              | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
-              | { __typename?: 'TemplateFolder', rowId: string, name: string }
-             | null> } } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
-                | { __typename?: 'DocumentFolder', rowId: string, name: string }
-                | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
-               | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
-                | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
-                | { __typename?: 'SymbolFolder', rowId: string, name: string }
-               | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
-                | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
-                | { __typename?: 'TemplateFolder', rowId: string, name: string }
-               | null> } } | null } | null }
-      | { __typename?: 'SymbolReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
-              | { __typename?: 'DocumentFolder', rowId: string, name: string }
-              | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
-             | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
-              | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
-              | { __typename?: 'SymbolFolder', rowId: string, name: string }
-             | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
-              | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
-              | { __typename?: 'TemplateFolder', rowId: string, name: string }
-             | null> } } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
-                | { __typename?: 'DocumentFolder', rowId: string, name: string }
-                | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
-               | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
-                | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
-                | { __typename?: 'SymbolFolder', rowId: string, name: string }
-               | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
-                | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
-                | { __typename?: 'TemplateFolder', rowId: string, name: string }
-               | null> } } | null } | null }
+         | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null } | null }
+      | { __typename?: 'DocumentLinkReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null } | null }
+      | { __typename?: 'SymbolReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null } | null }
      | null>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } | null };
 
 export type AssetDeliveryQueryVariables = Exact<{
@@ -12018,7 +11938,7 @@ export const mockHydratePublishQueryBlocks = (resolver: GraphQLResponseResolver<
  * @example
  * mockNodeUsagesQueryBlocks(
  *   ({ query, variables }) => {
- *     const { nodeId, first, after } = variables;
+ *     const { nodeId, danglingOnly, first, after } = variables;
  *     return HttpResponse.json({
  *       data: { treeNodeUsages }
  *     })

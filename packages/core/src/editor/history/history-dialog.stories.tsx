@@ -30,6 +30,8 @@ const meta = preview.meta({
 
 export const WithVersions = meta.story({
   args: {
+    totalCount: 3,
+    loadedCount: 3,
     groups: groupHistoryByVariant(
       [
         entry({

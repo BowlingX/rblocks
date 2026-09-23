@@ -8,7 +8,6 @@ export {
   restoreConfirmCopy,
   restoreRowAction,
 } from './restore-row-action.js'
-export { RestoreGridDialog } from './restore-grid-dialog.js'
 export {
   type VariantRestoreConflict,
   type VariantRestoreResult,

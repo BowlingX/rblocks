@@ -9,10 +9,7 @@ begin
   -- On a recursive parent_id cascade this fires once per removed node; the
   -- deleted_at-is-null guard keeps repeated fires idempotent. Deliberately does
   -- NOT read current_user_id, so system / cascade sessions still mark correctly.
-  if exists (select 1 from app_public.document_tree where document_id = OLD.document_id)
-     or exists (select 1 from app_public.symbol_tree where document_id = OLD.document_id)
-     or exists (select 1 from app_public.template_tree where document_id = OLD.document_id)
-  then
+  if exists (select 1 from app_private.content_tree_node where document_id = OLD.document_id) then
     return OLD;
   end if;
 

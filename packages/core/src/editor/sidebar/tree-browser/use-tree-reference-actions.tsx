@@ -2,18 +2,16 @@
 
 import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
-import { UsageConfirm, UsageDialog, useUsageConfirm } from '#cms/references'
+import { UsageConfirm, UsageDialog } from '#cms/references'
 import {
   type ConfirmCopy,
   type ConfirmFollowUp,
+  useConfirmAction,
   useDialogSubject,
 } from '#ui/dialog'
 
 import { messages } from './tree-browser.lang.js'
-import {
-  type LabelledNode,
-  useTreeNodeLabelById,
-} from './use-tree-node-label.js'
+import { type LabelledNode, useTreeNodeLabel } from './use-tree-node-label.js'
 
 const DELETE_COPY: ConfirmCopy = {
   title: messages.confirmDeleteTitle,
@@ -22,32 +20,31 @@ const DELETE_COPY: ConfirmCopy = {
   destructive: true,
 }
 
-const identity = (nodeId: string) => nodeId
-
 interface NodeSource {
   getNode: (nodeId: string) => (TreeNode & LabelledNode) | null
 }
 
-/**
- * Node actions that depend on references: "Delete" confirms with the
- * references it would break, "Referenced by…" lists them. Returns the triggers
- * and the dialogs to render as panel siblings.
- */
+/** "Delete" confirms with the references it would break, "Referenced by…" lists them; render `dialogs` as panel siblings. */
 export function useTreeReferenceActions(
   source: NodeSource | null,
   onDelete: (nodeId: string) => Promise<ConfirmFollowUp>,
 ) {
-  const labelOf = useTreeNodeLabelById(source)
-  const deleteConfirm = useUsageConfirm(
-    DELETE_COPY,
-    onDelete,
-    (nodeId) => ({ name: labelOf(nodeId) }),
-    { nodeIdOf: identity, impact: 'document' },
-  )
+  const nodeLabel = useTreeNodeLabel()
+  const labelOf = (nodeId: string) => {
+    const node = source?.getNode(nodeId)
+    return node ? nodeLabel(node) : ''
+  }
+  const deleteConfirm = useConfirmAction(DELETE_COPY, onDelete, (nodeId) => ({
+    name: labelOf(nodeId),
+  }))
   const referencedBy = useDialogSubject<string>()
   const dialogs = (
     <>
-      <UsageConfirm {...deleteConfirm.dialog} />
+      <UsageConfirm
+        {...deleteConfirm.dialog}
+        nodeId={deleteConfirm.subject}
+        impact="document"
+      />
       <UsageDialog
         nodeId={referencedBy.subject}
         variant="referencedBy"

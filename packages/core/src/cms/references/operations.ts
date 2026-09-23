@@ -3,32 +3,12 @@ import { graphql } from '#gql'
 export const UsageDocumentFragment = graphql(`
   fragment UsageDocument on Document {
     rowId
-    documentTrees(first: 1) {
-      nodes {
-        rowId
-        name
-        ... on PageNode {
-          slugPath
-        }
-      }
-    }
-    symbolTrees(first: 1) {
-      nodes {
-        rowId
-        name
-        ... on Symbol {
-          slugPath
-        }
-      }
-    }
-    templateTrees(first: 1) {
-      nodes {
-        rowId
-        name
-        ... on Template {
-          slugPath
-        }
-      }
+    location {
+      documentId
+      tree
+      nodeRowId
+      name
+      slugPath
     }
   }
 `)
@@ -67,8 +47,18 @@ export const UsageReferenceFragment = graphql(`
 `)
 
 export const NodeUsagesQuery = graphql(`
-  query NodeUsages($nodeId: UUID!, $first: Int!, $after: Cursor) {
-    treeNodeUsages(pNodeId: $nodeId, first: $first, after: $after) {
+  query NodeUsages(
+    $nodeId: UUID!
+    $danglingOnly: Boolean!
+    $first: Int!
+    $after: Cursor
+  ) {
+    treeNodeUsages(
+      pNodeId: $nodeId
+      pDanglingOnly: $danglingOnly
+      first: $first
+      after: $after
+    ) {
       nodes {
         ...UsageReference
       }

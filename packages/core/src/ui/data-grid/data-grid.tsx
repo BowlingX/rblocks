@@ -1,6 +1,6 @@
 'use client'
 
-import { type HTMLAttributes, type ReactNode, memo, useMemo } from 'react'
+import { type HTMLAttributes, type ReactNode, memo } from 'react'
 
 import { cx } from 'cva'
 
@@ -147,17 +147,6 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
 
   const phase = rows.length > 0 ? 'rows' : isLoading ? 'loading' : 'empty'
   const showRows = phase === 'rows'
-  const totalSize = table.getTotalSize()
-  const skeleton = useMemo(
-    () => ({
-      rowHeight: estimateRowSize,
-      width: totalSize,
-      columnIds: leafColumnIds,
-      gridTemplate,
-      columnSizeVars,
-    }),
-    [estimateRowSize, totalSize, leafColumnIds, gridTemplate, columnSizeVars],
-  )
 
   return (
     <div className={cx(styles['frame'], fill && styles['fill'], className)}>
@@ -194,7 +183,11 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
         <DataGridStates
           phase={phase}
           isLoadingMore={isLoadingMore}
-          skeleton={skeleton}
+          rowHeight={estimateRowSize}
+          width={table.getTotalSize()}
+          columnIds={leafColumnIds}
+          gridTemplate={gridTemplate}
+          columnSizeVars={columnSizeVars}
           loadingState={loadingState}
           skeletonRows={skeletonRows}
           emptyState={emptyState}
@@ -205,7 +198,7 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
       </div>
       <DataGridFooter
         count={count}
-        rowCount={showRows ? rows.length : 0}
+        rowCount={rows.length}
         actions={footerActions}
       />
     </div>

@@ -7,9 +7,3 @@
     width: 100%;
   }
 }
-
-@layer blocks.modifiers {
-  .window {
-    width: min(64rem, 92vw);
-  }
-}

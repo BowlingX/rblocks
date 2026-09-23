@@ -485,7 +485,6 @@ export const AsyncDefaultExpanded = meta.story({
 /**
  * Consumer-driven infinite scroll. The grid calls `onLoadMore` near the end;
  * the consumer appends a page and toggles `isLoadingMore` / `hasNextPage`.
- * With a `total` the footer reads "30 of 120 people" until all pages loaded.
  */
 export const InfiniteScroll = meta.story({
   render: function Render() {
@@ -705,8 +704,7 @@ export const Truncation = meta.story({
 })
 
 /**
- * Empty state shown when there is no data and nothing is loading. The footer
- * counter stays hidden; the empty state speaks for itself.
+ * Empty state shown when there is no data and nothing is loading.
  */
 export const Empty = meta.story({
   render: () => (

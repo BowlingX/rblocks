@@ -11,7 +11,7 @@ export interface ListToolbarProps {
   actions?: ReactNode
 }
 
-/** Row above a list: search and trailing actions. Counts belong in the grid footer. */
+/** Row above a list: search and trailing actions. */
 export function ListToolbar({ search, actions }: ListToolbarProps) {
   return (
     <div className={styles['toolbar']}>

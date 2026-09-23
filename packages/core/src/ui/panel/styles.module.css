@@ -6,7 +6,7 @@
   .header {
   }
 
-  /* A scroll-state container, so nested sections can tell when the body is scrolled to its end. */
+  /* Lets nested sections detect the scrolled-to-end state. */
   .body {
     container-type: scroll-state;
   }
@@ -49,7 +49,7 @@
   .body :last-child > .root:last-child {
     margin-bottom: -1px;
 
-    /* Scrolled to its end, a scroller clips that overlap, so the frame's edge alone closes the last section. */
+    /* A scroller clips the overlap; the frame edge closes it. */
     @container scroll-state(scrollable: block-start) and (not scroll-state(scrollable: block-end)) {
       border-bottom-color: transparent;
     }

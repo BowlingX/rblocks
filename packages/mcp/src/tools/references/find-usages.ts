@@ -10,13 +10,15 @@ import type { ToolServer } from '#tools/guard.js'
 import { NodeUsagesQuery } from '#graphql/operations.js'
 import { PAGE_INPUT, nextCursorOf } from '#tools/paging.js'
 import { jsonResult } from '#tools/result.js'
+import { TreeKindSchema, treeKindOf } from '#tools/tree-kind.js'
+import { VariantSummarySchema } from '#tools/variants/resolve.js'
 
 const DESCRIPTION = [
   'Find what references an asset, page, symbol or template: where an asset is',
   'placed, which documents link to a page, which embed a symbol. Pass the',
   '`nodeRowId` from find_assets or find_documents; a folder covers everything',
-  'inside it. Lists the references that deleting the node would break, one per',
-  'referencing variant and target, with `inDraft`/`inPublished` telling whether',
+  'inside it. Lists every reference, one per referencing variant and target,',
+  'with `inDraft`/`inPublished` telling whether',
   'the draft or the live content holds it. References between documents inside',
   'the same subtree are left out. Empty for an unknown or unused node.',
 ].join(' ')
@@ -34,7 +36,7 @@ const InputSchema = z.object({
 export type FindUsagesInput = z.infer<typeof InputSchema>
 
 const LocationSchema = z.object({
-  treeKind: z.enum(['page', 'symbol', 'template']),
+  treeKind: TreeKindSchema,
   nodeRowId: z.string(),
   name: z.string(),
   slugPath: z.string().nullable(),
@@ -45,9 +47,11 @@ const UsageSchema = z.object({
   inDraft: z.boolean(),
   inPublished: z.boolean(),
   referencedBy: LocationSchema.nullable(),
-  variant: z
-    .object({ rowId: z.string(), displayName: z.string(), status: z.string() })
-    .nullable(),
+  variant: VariantSummarySchema.pick({
+    variantId: true,
+    displayName: true,
+    status: true,
+  }).nullable(),
   target: z.object({
     assetId: z.string().nullable(),
     location: LocationSchema.nullable(),
@@ -66,21 +70,13 @@ type UsageNode = NonNullable<
 >
 
 function locationOf(document: McpUsageLocationFragment | null | undefined) {
-  if (!document) return null
-  const [kind, node] =
-    (
-      [
-        ['page', document.documentTrees.nodes[0]],
-        ['symbol', document.symbolTrees.nodes[0]],
-        ['template', document.templateTrees.nodes[0]],
-      ] as const
-    ).find(([, candidate]) => candidate) ?? []
-  if (!kind || !node) return null
+  const location = document?.location
+  if (!location || location.tree === 'asset') return null
   return {
-    treeKind: kind,
-    nodeRowId: node.rowId,
-    name: node.name,
-    slugPath: 'slugPath' in node ? (node.slugPath ?? null) : null,
+    treeKind: treeKindOf(location.tree),
+    nodeRowId: location.nodeRowId,
+    name: location.name,
+    slugPath: location.slugPath ?? null,
   }
 }
 
@@ -105,7 +101,7 @@ function usageOf(node: UsageNode) {
     referencedBy: locationOf(variant?.document),
     variant: variant
       ? {
-          rowId: variant.rowId,
+          variantId: variant.rowId,
           displayName: variant.displayName,
           status: variant.status,
         }

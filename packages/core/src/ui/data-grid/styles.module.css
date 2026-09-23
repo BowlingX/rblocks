@@ -58,7 +58,7 @@
     flex-shrink: 0;
   }
 
-  /* Grows into the space below the last row and draws its closing line there; when the rows reach the frame or footer edge it has no height and draws nothing. */
+  /* Closing line; zero height once rows fill the scroller. */
   .scroller::after {
     content: '';
     position: sticky;
@@ -278,7 +278,7 @@
     }
   }
 
-  /* Sticky overlays inside the scroller, so the fade never covers its scrollbars. */
+  /* Inside the scroller, so fades never cover its scrollbars. */
   .blockFadeStart,
   .blockFadeEnd {
     position: sticky;
@@ -394,6 +394,10 @@
 
   .skeleton {
     display: block;
+  }
+
+  .skeletonContinues {
+    border-block-start: 1px solid var(--blocks-border);
   }
 
   .skeletonRow {
