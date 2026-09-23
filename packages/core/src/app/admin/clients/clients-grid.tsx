@@ -14,10 +14,10 @@ import {
   createActionsColumn,
   createDataGridColumns,
   createUserColumn,
+  useDataGridCount,
 } from '#ui/data-grid'
 import { EmptyState } from '#ui/empty-state'
 
-import layout from '../admin-layout.module.css'
 import { BadgeList } from '../badge-list.js'
 import { EnabledCell, IdCell } from '../cells.js'
 import { createDateColumn } from '../date-column.js'
@@ -180,23 +180,25 @@ export function ClientsGrid({
     [intl, onEdit, onRotate, onToggle, onDelete],
   )
 
+  const count = useDataGridCount(messages.clientCount)
+
   return (
-    <div className={layout['grid']}>
-      <DataGrid.Root<OauthClientRowFragment>
-        aria-label={intl.formatMessage(messages.gridLabel)}
-        columns={columns}
-        data={clients as OauthClientRowFragment[]}
-        getRowId={rowId}
-        fluidColumnId="redirectUris"
-        isLoading={loading}
-        emptyState={
-          <EmptyState
-            title={intl.formatMessage(messages.emptyTitle)}
-            description={intl.formatMessage(messages.emptyDescription)}
-            action={emptyAction}
-          />
-        }
-      />
-    </div>
+    <DataGrid.Root<OauthClientRowFragment>
+      fill
+      count={count}
+      aria-label={intl.formatMessage(messages.gridLabel)}
+      columns={columns}
+      data={clients as OauthClientRowFragment[]}
+      getRowId={rowId}
+      fluidColumnId="redirectUris"
+      isLoading={loading}
+      emptyState={
+        <EmptyState
+          title={intl.formatMessage(messages.emptyTitle)}
+          description={intl.formatMessage(messages.emptyDescription)}
+          action={emptyAction}
+        />
+      }
+    />
   )
 }

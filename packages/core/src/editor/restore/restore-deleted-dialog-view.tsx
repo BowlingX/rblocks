@@ -14,6 +14,7 @@ import {
   ExpandToggle,
   createDataGridColumns,
   createUserColumn,
+  useDataGridCount,
 } from '#ui/data-grid'
 import { truncate } from '#ui/shared/truncate.js'
 import {
@@ -26,6 +27,7 @@ import { messages } from './restore-deleted-dialog.lang.js'
 import styles from './restore-deleted-dialog.module.css'
 import { isFolder, orphanLabel } from './restore-deleted-format.js'
 import { RestoreGridDialog } from './restore-grid-dialog.js'
+import gridStyles from './restore-grid.module.css'
 import { restoreActionsColumn } from './restore-row-action.js'
 
 const getRowId = (row: OrphanedTreeRow) => row.nodeId ?? row.documentId ?? ''
@@ -98,6 +100,8 @@ export interface RestoreDeletedDialogViewProps {
   loadingMore: boolean
   hasNextPage: boolean
   onLoadMore: () => void
+  /** Deleted items on the server, counted in the footer. */
+  totalCount: number
   onRestore: (row: OrphanedDocumentRow) => void
   children?: ReactNode
 }
@@ -110,6 +114,7 @@ export function RestoreDeletedDialogView({
   loadingMore,
   hasNextPage,
   onLoadMore,
+  totalCount,
   onRestore,
   children,
 }: RestoreDeletedDialogViewProps) {
@@ -162,6 +167,8 @@ export function RestoreDeletedDialogView({
     [intl, onRestore],
   )
 
+  const count = useDataGridCount(messages.deletedCount, totalCount, rows.length)
+
   return (
     <RestoreGridDialog
       open={open}
@@ -171,7 +178,8 @@ export function RestoreDeletedDialogView({
     >
       <DataGrid.Root<OrphanedTreeRow>
         aria-label={intl.formatMessage(messages.gridLabel)}
-        className={styles['grid']}
+        className={gridStyles['grid']}
+        count={count}
         columns={columns}
         data={treeRows}
         getRowId={getRowId}

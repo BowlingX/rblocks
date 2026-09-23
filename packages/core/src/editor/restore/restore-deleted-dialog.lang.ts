@@ -3,6 +3,10 @@ import { defineMessages } from 'react-intl'
 export const messages = defineMessages({
   title: { defaultMessage: 'Restore deleted items' },
   gridLabel: { defaultMessage: 'Deleted items' },
+  deletedCount: {
+    defaultMessage:
+      '{count, plural, one {# deleted item} other {# deleted items}}',
+  },
   colName: { defaultMessage: 'Name' },
   colPath: { defaultMessage: 'Path' },
   colKind: { defaultMessage: 'Type' },

@@ -69,7 +69,7 @@ interface PublishOpsGridProps {
   /** When provided together with `onSelectionChange`, rows are selectable via a checkbox column. */
   selection?: RowSelectionState
   onSelectionChange?: (selection: RowSelectionState) => void
-  /** When provided, `delete` rows gain a "Restore" row action that un-deletes the node. */
+  /** When provided, `delete` rows gain a "Restore" row action that un-deletes the node; without delete rows no actions column is shown. */
   onRestoreDelete?: (op: PublishOp) => void
 }
 
@@ -81,6 +81,8 @@ export function PublishOpsGrid({
   onRestoreDelete,
 }: PublishOpsGridProps) {
   const intl = useIntl()
+
+  const restorable = onRestoreDelete != null && ops.some((op) => isDeleteOp(op))
 
   const columns = useMemo(
     () =>
@@ -118,11 +120,11 @@ export function PublishOpsGrid({
           size: 150,
           user: (op) => op.createdByUser,
         }),
-        ...(onRestoreDelete
+        ...(restorable
           ? [restoreActionsColumn(intl, isDeleteOp, onRestoreDelete)]
           : []),
       ]),
-    [intl, onRestoreDelete],
+    [intl, restorable, onRestoreDelete],
   )
 
   return (

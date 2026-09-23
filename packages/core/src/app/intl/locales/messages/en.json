@@ -587,40 +587,6 @@
       "value": "Allowed email domains"
     }
   ],
-  "3+ejuI": [
-    {
-      "type": 1,
-      "value": "applied"
-    },
-    {
-      "type": 0,
-      "value": " applied, "
-    },
-    {
-      "type": 1,
-      "value": "failed"
-    },
-    {
-      "type": 0,
-      "value": " failed, "
-    },
-    {
-      "type": 1,
-      "value": "skipped"
-    },
-    {
-      "type": 0,
-      "value": " skipped of "
-    },
-    {
-      "type": 1,
-      "value": "total"
-    },
-    {
-      "type": 0,
-      "value": " operations"
-    }
-  ],
   "36hnGt": [
     {
       "type": 0,
@@ -1057,6 +1023,38 @@
       "value": "Unchanged"
     }
   ],
+  "6ncRZl": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " deleted item"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " deleted items"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "6xQg6j": [
     {
       "type": 0,
@@ -1091,6 +1089,12 @@
     {
       "type": 0,
       "value": "Please enter your current password."
+    }
+  ],
+  "7TnI0F": [
+    {
+      "type": 0,
+      "value": "Show usage"
     }
   ],
   "7UOvbT": [
@@ -1249,6 +1253,12 @@
     {
       "type": 0,
       "value": "Viewport width"
+    }
+  ],
+  "9/QEeD": [
+    {
+      "type": 0,
+      "value": "Nothing references this."
     }
   ],
   "9B4ofi": [
@@ -1479,6 +1489,38 @@
     {
       "type": 0,
       "value": "Reload application"
+    }
+  ],
+  "BEhfUA": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " client"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " clients"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "BI+2D1": [
@@ -2025,6 +2067,16 @@
       "value": "Desktop preview"
     }
   ],
+  "HdZdru": [
+    {
+      "type": 0,
+      "value": "Usage of "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
   "HhJ8RP": [
     {
       "type": 6,
@@ -2425,6 +2477,12 @@
     {
       "type": 0,
       "value": "Could not rename the document. Please try again."
+    }
+  ],
+  "L11NPD": [
+    {
+      "type": 0,
+      "value": "Deleting may break references in other documents. Try again later to see them."
     }
   ],
   "L1PHmX": [
@@ -2899,6 +2957,12 @@
       "value": "This link is invalid or has expired."
     }
   ],
+  "Q+mrOI": [
+    {
+      "type": 0,
+      "value": "Could not check usage"
+    }
+  ],
   "Q2TFRd": [
     {
       "type": 0,
@@ -2933,6 +2997,38 @@
       "value": "Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app."
     }
   ],
+  "QKR9Sm": [
+    {
+      "type": 5,
+      "value": "affects",
+      "options": {
+        "links": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Links to it stop working until it is restored from the trash."
+            }
+          ]
+        },
+        "embeds": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Its symbol embeds are removed from these drafts, and restoring it from the trash does not bring them back."
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Links to it stop working until it is restored from the trash. Its symbol embeds are removed from these drafts and do not come back with a restore."
+            }
+          ]
+        }
+      }
+    }
+  ],
   "QZRsyl": [
     {
       "type": 0,
@@ -2949,6 +3045,16 @@
     {
       "type": 0,
       "value": "Filter by action"
+    }
+  ],
+  "Qk4HSt": [
+    {
+      "type": 0,
+      "value": "Referenced by "
+    },
+    {
+      "type": 1,
+      "value": "name"
     }
   ],
   "Qlfpsz": [
@@ -3705,6 +3811,12 @@
       "value": "Could not load options"
     }
   ],
+  "XnPGTX": [
+    {
+      "type": 0,
+      "value": "Found in"
+    }
+  ],
   "XtUrMc": [
     {
       "type": 0,
@@ -3895,6 +4007,38 @@
     {
       "type": 0,
       "value": "Save provider"
+    }
+  ],
+  "a0Vmlb": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " version"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " versions"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "a5msuh": [
@@ -4245,6 +4389,21 @@
       "value": "Back"
     }
   ],
+  "d1kiIJ": [
+    {
+      "type": 2,
+      "value": "loaded",
+      "style": null
+    },
+    {
+      "type": 0,
+      "value": " of "
+    },
+    {
+      "type": 1,
+      "value": "items"
+    }
+  ],
   "d1uESJ": [
     {
       "type": 0,
@@ -4421,6 +4580,39 @@
     {
       "type": 0,
       "value": "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
+    }
+  ],
+  "eyKBaC": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Used in one place"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Used in "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " places"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "f+sh2j": [
@@ -4941,6 +5133,12 @@
       "value": "Align left"
     }
   ],
+  "jg9/iQ": [
+    {
+      "type": 0,
+      "value": "Copy document IDs"
+    }
+  ],
   "jjKqbm": [
     {
       "type": 0,
@@ -4965,10 +5163,98 @@
       "value": "Scopes"
     }
   ],
+  "joLrlg": [
+    {
+      "type": 1,
+      "value": "applied"
+    },
+    {
+      "type": 0,
+      "value": " applied, "
+    },
+    {
+      "type": 1,
+      "value": "failed"
+    },
+    {
+      "type": 0,
+      "value": " failed, "
+    },
+    {
+      "type": 1,
+      "value": "skipped"
+    },
+    {
+      "type": 0,
+      "value": " skipped of "
+    },
+    {
+      "type": 6,
+      "value": "total",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " operation"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " operations"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "jp9i9N": [
     {
       "type": 0,
       "value": "Copy the secret now. It is shown only once and cannot be recovered later."
+    }
+  ],
+  "jsZzya": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " reference"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " references"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "jvo0vs": [
@@ -5241,6 +5527,12 @@
       "value": "This document has no content yet."
     }
   ],
+  "mcUhhf": [
+    {
+      "type": 0,
+      "value": "Reference"
+    }
+  ],
   "miQtaX": [
     {
       "type": 0,
@@ -5273,6 +5565,12 @@
     {
       "type": 0,
       "value": " (missing)"
+    }
+  ],
+  "nCQY4D": [
+    {
+      "type": 0,
+      "value": "References"
     }
   ],
   "nMwGMj": [
@@ -5309,6 +5607,12 @@
     {
       "type": 0,
       "value": "Setting…"
+    }
+  ],
+  "nyKsM6": [
+    {
+      "type": 0,
+      "value": "Every placement of this asset stays empty until someone picks a replacement."
     }
   ],
   "o1ZNnE": [
@@ -5549,6 +5853,38 @@
     {
       "type": 0,
       "value": "A slug is required."
+    }
+  ],
+  "qF/s5a": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " identity provider"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " identity providers"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "qFhOiV": [
@@ -5913,6 +6249,12 @@
     {
       "type": 0,
       "value": "No sign-in methods are available. Please contact an administrator."
+    }
+  ],
+  "tsKaUq": [
+    {
+      "type": 0,
+      "value": "Referenced by…"
     }
   ],
   "tsx/60": [

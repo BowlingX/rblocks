@@ -1,11 +1,8 @@
 'use client'
 
-import { type HTMLAttributes, type ReactNode, memo } from 'react'
+import { type HTMLAttributes, type ReactNode, memo, useMemo } from 'react'
 
 import { cx } from 'cva'
-import { useIntl } from 'react-intl'
-
-import { scrollFade } from '#ui/shared/scroll-fade.js'
 
 import type { DataGridColumn } from './data-grid-columns.js'
 import type {
@@ -18,9 +15,9 @@ import type {
 } from './table-features.js'
 
 import { DataGridBody } from './data-grid-body.js'
+import { type DataGridCount, DataGridFooter } from './data-grid-footer.js'
 import { DataGridHeader } from './data-grid-header.js'
-import { DataGridSkeleton } from './data-grid-skeleton.js'
-import { messages } from './data-grid.lang.js'
+import { DataGridStates } from './data-grid-states.js'
 import styles from './styles.module.css'
 import { useDataGrid } from './use-data-grid.js'
 
@@ -105,14 +102,19 @@ export interface DataGridProps<TData extends RowData> {
   loadingMoreSkeletonRows?: number
   /** Extra attributes merged onto a row's `<tr>`, e.g. `draggable` + `onDragStart` to make rows drag sources. Positioning styles and row classes always win over returned values. */
   getRowProps?: (row: TData) => HTMLAttributes<HTMLTableRowElement> | undefined
+  /** Shows a footer that counts the rows, e.g. "50 of 120 users" while more pages remain. */
+  count?: DataGridCount
+  /** Right-aligned footer content, e.g. a copy or export action. */
+  footerActions?: ReactNode
+  /** Grows to fill the remaining height of a flex column. */
+  fill?: boolean
   /** Accessible label for the grid. */
   'aria-label'?: string
-  /** Additional class name on the scroll container. */
+  /** Additional class name on the framed grid, e.g. to set its height. */
   className?: string
 }
 
 function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
-  const intl = useIntl()
   const {
     stickyHeader = true,
     isLoading = false,
@@ -123,6 +125,9 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
     loadingMoreState,
     loadingMoreSkeletonRows = LOADING_MORE_SKELETON_ROWS,
     getRowProps,
+    count,
+    footerActions,
+    fill = false,
     'aria-label': ariaLabel,
     className,
   } = props
@@ -140,73 +145,69 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
     isResizing,
   } = useDataGrid(props)
 
-  const showInitialLoading = isLoading && rows.length === 0
-  const showEmpty = !isLoading && rows.length === 0
-  const showRows = !showInitialLoading && !showEmpty
+  const phase = rows.length > 0 ? 'rows' : isLoading ? 'loading' : 'empty'
+  const showRows = phase === 'rows'
+  const totalSize = table.getTotalSize()
+  const skeleton = useMemo(
+    () => ({
+      rowHeight: estimateRowSize,
+      width: totalSize,
+      columnIds: leafColumnIds,
+      gridTemplate,
+      columnSizeVars,
+    }),
+    [estimateRowSize, totalSize, leafColumnIds, gridTemplate, columnSizeVars],
+  )
 
   return (
-    <div
-      ref={handleScrollRef}
-      className={cx(
-        styles['scroller'],
-        scrollFade({ blockStart: !stickyHeader, blockEnd: true }),
-        className,
-      )}
-    >
-      <table
-        className={styles['table']}
-        style={columnSizeVars}
-        aria-label={ariaLabel}
-        aria-rowcount={rows.length}
-        aria-busy={isLoading || isLoadingMore || undefined}
-      >
-        <DataGridHeader
-          headerGroups={table.getHeaderGroups()}
-          gridTemplate={gridTemplate}
-          sticky={stickyHeader}
-          enableColumnResizing={enableColumnResizing}
-        />
-        {showRows && (
-          <DataGridBody
-            rows={rows}
-            virtualItems={rowVirtualizer.getVirtualItems()}
-            totalSize={rowVirtualizer.getTotalSize()}
-            gridTemplate={gridTemplate}
-            rowHeight={estimateRowSize}
-            isResizing={isResizing}
-            getRowProps={getRowProps}
-          />
+    <div className={cx(styles['frame'], fill && styles['fill'], className)}>
+      <div ref={handleScrollRef} className={styles['scroller']}>
+        {stickyHeader ? null : (
+          <div aria-hidden className={styles['blockFadeStart']} />
         )}
-      </table>
+        <table
+          className={styles['table']}
+          style={columnSizeVars}
+          aria-label={ariaLabel}
+          aria-rowcount={rows.length}
+          aria-busy={isLoading || isLoadingMore || undefined}
+        >
+          <DataGridHeader
+            headerGroups={table.getHeaderGroups()}
+            gridTemplate={gridTemplate}
+            sticky={stickyHeader}
+            enableColumnResizing={enableColumnResizing}
+          />
+          {showRows && (
+            <DataGridBody
+              rows={rows}
+              virtualItems={rowVirtualizer.getVirtualItems()}
+              totalSize={rowVirtualizer.getTotalSize()}
+              gridTemplate={gridTemplate}
+              rowHeight={estimateRowSize}
+              isResizing={isResizing}
+              getRowProps={getRowProps}
+            />
+          )}
+        </table>
 
-      {showInitialLoading &&
-        (loadingState ?? (
-          <DataGridSkeleton
-            rowHeight={estimateRowSize}
-            width={table.getTotalSize()}
-            columnIds={leafColumnIds}
-            gridTemplate={gridTemplate}
-            columnSizeVars={columnSizeVars}
-            rows={skeletonRows}
-          />
-        ))}
-      {showEmpty && (
-        <div className={styles['empty']}>
-          {emptyState ?? intl.formatMessage(messages.empty)}
-        </div>
-      )}
-      {showRows &&
-        isLoadingMore &&
-        (loadingMoreState ?? (
-          <DataGridSkeleton
-            rowHeight={estimateRowSize}
-            width={table.getTotalSize()}
-            columnIds={leafColumnIds}
-            gridTemplate={gridTemplate}
-            columnSizeVars={columnSizeVars}
-            rows={loadingMoreSkeletonRows}
-          />
-        ))}
+        <DataGridStates
+          phase={phase}
+          isLoadingMore={isLoadingMore}
+          skeleton={skeleton}
+          loadingState={loadingState}
+          skeletonRows={skeletonRows}
+          emptyState={emptyState}
+          loadingMoreState={loadingMoreState}
+          loadingMoreSkeletonRows={loadingMoreSkeletonRows}
+        />
+        <div aria-hidden className={styles['blockFadeEnd']} />
+      </div>
+      <DataGridFooter
+        count={count}
+        rowCount={showRows ? rows.length : 0}
+        actions={footerActions}
+      />
     </div>
   )
 }

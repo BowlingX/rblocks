@@ -19,6 +19,7 @@ import {
   type SortingState,
   createCustomActionsColumn,
   createDataGridColumns,
+  useDataGridCount,
 } from '#ui/data-grid'
 import { DRAG_TYPE_ASSET_MOVE, useLabelDragImage } from '#ui/dnd-constants'
 
@@ -95,6 +96,8 @@ export interface AssetGridProps {
   items: AssetGalleryItemData[]
   /** Server-side total for the current query; sizes the loading skeletons. Null while unknown. */
   totalCount?: number | null
+  /** Counts the rows as search results instead of assets. */
+  searching?: boolean
   /** In-flight uploads appended after the asset rows. */
   uploadRows?: GalleryUploadRow[]
   /** Whether the initial page is loading. */
@@ -113,6 +116,8 @@ export interface AssetGridProps {
   onEdit?: (item: AssetGalleryItemData) => void
   /** Shows a delete action per row. */
   onDelete?: (item: AssetGalleryItemData) => void
+  /** Shows a "Show usage" action per row. */
+  onShowUsage?: (item: AssetGalleryItemData) => void
   /** Shows a cancel action on queued and uploading rows. */
   onCancelUpload?: (row: GalleryUploadRow) => void
   /** Shows a retry action on retryable failed upload rows. */
@@ -138,6 +143,7 @@ export interface AssetGridProps {
 export function AssetGrid({
   items,
   totalCount,
+  searching = false,
   uploadRows,
   loading,
   loadingMore,
@@ -147,6 +153,7 @@ export function AssetGrid({
   onSortChange,
   onEdit,
   onDelete,
+  onShowUsage,
   onCancelUpload,
   onRetryUpload,
   onActivate,
@@ -158,7 +165,8 @@ export function AssetGrid({
   const intl = useIntl()
 
   const showActions =
-    !readOnly && Boolean(onEdit || onDelete || uploadRows?.length)
+    !readOnly &&
+    Boolean(onEdit || onDelete || onShowUsage || uploadRows?.length)
 
   const data = useMemo<AssetGridRow[]>(
     () => (uploadRows?.length ? [...items, ...uploadRows] : items),
@@ -271,8 +279,17 @@ export function AssetGrid({
   )
 
   const actions = useMemo<AssetGridActions>(
-    () => (readOnly ? {} : { onEdit, onDelete, onCancelUpload, onRetryUpload }),
-    [readOnly, onEdit, onDelete, onCancelUpload, onRetryUpload],
+    () =>
+      readOnly
+        ? {}
+        : { onEdit, onDelete, onShowUsage, onCancelUpload, onRetryUpload },
+    [readOnly, onEdit, onDelete, onShowUsage, onCancelUpload, onRetryUpload],
+  )
+
+  const count = useDataGridCount(
+    searching ? messages.searchResultCount : messages.assetCount,
+    totalCount,
+    items.length,
   )
 
   return (
@@ -299,6 +316,7 @@ export function AssetGrid({
         )}
         emptyState={emptyState ?? intl.formatMessage(messages.empty)}
         getRowProps={getRowProps}
+        count={count}
       />
     </AssetGridActionsContext>
   )

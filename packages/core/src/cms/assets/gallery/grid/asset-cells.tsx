@@ -2,7 +2,7 @@
 
 import { use, useMemo } from 'react'
 
-import { Pencil, Trash2 } from 'lucide-react'
+import { Link2, Pencil, Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment as AssetGalleryItemData } from '#gql/graphql.js'
@@ -68,7 +68,7 @@ export function CreatedCell({ item }: AssetCellProps) {
 
 export function ActionsCell({ item }: AssetCellProps) {
   const intl = useIntl()
-  const { onEdit, onDelete } = use(AssetGridActionsContext)
+  const { onEdit, onDelete, onShowUsage } = use(AssetGridActionsContext)
   const actions = useMemo<RowAction[]>(
     () => [
       ...(onEdit
@@ -78,6 +78,16 @@ export function ActionsCell({ item }: AssetCellProps) {
               label: intl.formatMessage(messages.edit),
               icon: <Pencil />,
               onSelect: () => onEdit(item),
+            },
+          ]
+        : []),
+      ...(onShowUsage
+        ? [
+            {
+              id: 'usage',
+              label: intl.formatMessage(messages.showUsage),
+              icon: <Link2 />,
+              onSelect: () => onShowUsage(item),
             },
           ]
         : []),
@@ -93,7 +103,7 @@ export function ActionsCell({ item }: AssetCellProps) {
           ]
         : []),
     ],
-    [intl, item, onEdit, onDelete],
+    [intl, item, onEdit, onDelete, onShowUsage],
   )
   return <DataGrid.RowActions actions={actions} />
 }

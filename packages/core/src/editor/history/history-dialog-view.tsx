@@ -20,6 +20,7 @@ import {
   createActionsColumn,
   createDataGridColumns,
   createUserColumn,
+  useDataGridCount,
 } from '#ui/data-grid'
 import { inlineRow } from '#ui/shared/inline-row.js'
 import { truncate } from '#ui/shared/truncate.js'
@@ -28,6 +29,7 @@ import {
   DATETIME_DISPLAY_FORMAT,
 } from '#utils/format-datetime.js'
 
+import gridStyles from '../restore/restore-grid.module.css'
 import { messages } from './history-dialog.lang.js'
 import styles from './history-dialog.module.css'
 
@@ -96,6 +98,9 @@ export interface HistoryDialogViewProps {
   loadingMore: boolean
   hasNextPage: boolean
   onLoadMore: () => void
+  /** Versions on the server and loaded so far, counted in the footer. */
+  totalCount: number
+  loadedCount: number
   onRestore: (row: HistoryEntryRow) => void
   onCompare: (row: HistoryEntryRow) => void
   children?: ReactNode
@@ -109,6 +114,8 @@ export function HistoryDialogView({
   loadingMore,
   hasNextPage,
   onLoadMore,
+  totalCount,
+  loadedCount,
   onRestore,
   onCompare,
   children,
@@ -168,6 +175,8 @@ export function HistoryDialogView({
     [intl, onRestore, onCompare],
   )
 
+  const count = useDataGridCount(messages.versionCount, totalCount, loadedCount)
+
   return (
     <RestoreGridDialog
       open={open}
@@ -177,7 +186,8 @@ export function HistoryDialogView({
     >
       <DataGrid.Root<HistoryGridRow>
         aria-label={intl.formatMessage(messages.gridLabel)}
-        className={styles['grid']}
+        className={gridStyles['grid']}
+        count={count}
         columns={columns}
         data={groups}
         getRowId={getRowId}

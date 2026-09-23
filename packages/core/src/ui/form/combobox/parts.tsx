@@ -15,6 +15,7 @@ function Chip({
 }: ComponentProps<typeof BaseCombobox.Chip>) {
   return (
     <BaseCombobox.Chip
+      data-chip
       className={cx(chipStyles['chip'], className)}
       {...props}
     />

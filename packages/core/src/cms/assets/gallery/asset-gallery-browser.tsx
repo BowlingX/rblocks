@@ -42,6 +42,8 @@ export interface AssetGalleryBrowserProps {
   onEditAsset?: (item: AssetGalleryItemFragment) => void
   /** Shows a delete action per row. */
   onDeleteAsset?: (item: AssetGalleryItemFragment) => void
+  /** Shows a "Show usage" action per row. */
+  onShowAssetUsage?: (item: AssetGalleryItemFragment) => void
   /** Called when a row is clicked, e.g. to open the asset or pick it. */
   onActivateAsset?: (item: AssetGalleryItemFragment) => void
   /** Picker selection wiring; enables checkbox selection (multi) and disables non-matching rows. */
@@ -74,6 +76,7 @@ export function AssetGalleryBrowser({
   onDropAsset,
   onEditAsset,
   onDeleteAsset,
+  onShowAssetUsage,
   onActivateAsset,
   selection,
   readOnly,
@@ -97,8 +100,6 @@ export function AssetGalleryBrowser({
         <AssetGalleryToolbar
           search={state.search}
           onSearchChange={onSearchChange}
-          totalCount={totalCount}
-          isSearching={isSearching}
           actions={toolbarActions}
         />
         <GalleryGridSection
@@ -112,6 +113,7 @@ export function AssetGalleryBrowser({
           onSortChange={onSortChange}
           onEditAsset={onEditAsset}
           onDeleteAsset={onDeleteAsset}
+          onShowAssetUsage={onShowAssetUsage}
           onActivateAsset={onActivateAsset}
           selection={selection}
           readOnly={readOnly}

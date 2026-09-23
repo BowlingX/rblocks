@@ -21,6 +21,8 @@ const meta = preview.meta({
     loadingMore: false,
     hasNextPage: false,
     onLoadMore: fn(),
+    totalCount: 0,
+    loadedCount: 0,
     onRestore: fn(),
     onCompare: fn(),
   },

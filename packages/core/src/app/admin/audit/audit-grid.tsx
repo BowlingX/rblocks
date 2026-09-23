@@ -14,12 +14,12 @@ import {
   createActionsColumn,
   createDataGridColumns,
   createUserColumn,
+  useDataGridCount,
 } from '#ui/data-grid'
 import { inlineRow } from '#ui/shared/inline-row.js'
 import { truncate } from '#ui/shared/truncate.js'
 import { Text } from '#ui/text'
 
-import layout from '../admin-layout.module.css'
 import { createDateColumn } from '../date-column.js'
 import {
   actionMessages,
@@ -39,6 +39,8 @@ export interface AuditGridProps {
   events: readonly AuditEventRowFragment[]
   loading: boolean
   loadingMore: boolean
+  /** Server total, counted in the footer. */
+  totalCount: number
   hasNextPage: boolean
   onLoadMore: () => void
   sorting: SortingState
@@ -158,6 +160,7 @@ export function AuditGrid({
   events,
   loading,
   loadingMore,
+  totalCount,
   hasNextPage,
   onLoadMore,
   sorting,
@@ -211,24 +214,26 @@ export function AuditGrid({
     [intl, onShowChanges],
   )
 
+  const count = useDataGridCount(messages.eventCount, totalCount)
+
   return (
-    <div className={layout['grid']}>
-      <DataGrid.Root<AuditEventRowFragment>
-        aria-label={intl.formatMessage(messages.gridLabel)}
-        columns={columns}
-        data={events as AuditEventRowFragment[]}
-        getRowId={rowId}
-        fluidColumnId="target"
-        manualSorting
-        sorting={sorting}
-        onSortingChange={onSortingChange}
-        isLoading={loading}
-        isLoadingMore={loadingMore}
-        hasNextPage={hasNextPage}
-        onLoadMore={onLoadMore}
-        estimateRowSize={ESTIMATE_ROW_SIZE}
-        emptyState={intl.formatMessage(messages.empty)}
-      />
-    </div>
+    <DataGrid.Root<AuditEventRowFragment>
+      fill
+      count={count}
+      aria-label={intl.formatMessage(messages.gridLabel)}
+      columns={columns}
+      data={events as AuditEventRowFragment[]}
+      getRowId={rowId}
+      fluidColumnId="target"
+      manualSorting
+      sorting={sorting}
+      onSortingChange={onSortingChange}
+      isLoading={loading}
+      isLoadingMore={loadingMore}
+      hasNextPage={hasNextPage}
+      onLoadMore={onLoadMore}
+      estimateRowSize={ESTIMATE_ROW_SIZE}
+      emptyState={intl.formatMessage(messages.empty)}
+    />
   )
 }

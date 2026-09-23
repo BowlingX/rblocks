@@ -1,0 +1,5 @@
+@layer blocks.modifiers {
+  .grid {
+    height: 22rem;
+  }
+}

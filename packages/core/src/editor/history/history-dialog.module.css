@@ -12,10 +12,4 @@
   .window {
     width: min(48rem, 92vw);
   }
-
-  .grid {
-    height: 22rem;
-    border: 1px solid var(--blocks-border);
-    border-radius: var(--blocks-radius-sm);
-  }
 }

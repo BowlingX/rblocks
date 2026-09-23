@@ -7,11 +7,24 @@
   }
 
   .body {
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-block-size: 0;
     min-inline-size: 0;
     overflow: auto;
     background-color: var(--blocks-card);
+
+    & > * {
+      flex-shrink: 0;
+    }
+
+    /* Grows into the space below the last panel and draws its closing line there; at zero height it draws nothing. */
+    &::after {
+      content: '';
+      flex: 1 0 0;
+      background: linear-gradient(var(--blocks-border) 1px, transparent 1px);
+    }
 
     /* A form wraps its panels, which hides them from the sibling rule of `framelessPanels`. */
     & > :not(:first-child) {

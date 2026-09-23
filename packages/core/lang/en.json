@@ -236,9 +236,6 @@
   "2xzKzs": {
     "defaultMessage": "Allowed email domains"
   },
-  "3+ejuI": {
-    "defaultMessage": "{applied} applied, {failed} failed, {skipped} skipped of {total} operations"
-  },
   "36hnGt": {
     "defaultMessage": "Loading form"
   },
@@ -434,6 +431,9 @@
   "6kdJPp": {
     "defaultMessage": "Unchanged"
   },
+  "6ncRZl": {
+    "defaultMessage": "{count, plural, one {# deleted item} other {# deleted items}}"
+  },
   "6xQg6j": {
     "defaultMessage": "Ban user"
   },
@@ -451,6 +451,9 @@
   },
   "7TiA6s": {
     "defaultMessage": "Please enter your current password."
+  },
+  "7TnI0F": {
+    "defaultMessage": "Show usage"
   },
   "7UOvbT": {
     "defaultMessage": "Offline"
@@ -526,6 +529,9 @@
   },
   "9+b1sa": {
     "defaultMessage": "Viewport width"
+  },
+  "9/QEeD": {
+    "defaultMessage": "Nothing references this."
   },
   "9B4ofi": {
     "defaultMessage": "Could not create the folder. Please try again."
@@ -622,6 +628,9 @@
   },
   "B8ZKI1": {
     "defaultMessage": "Reload application"
+  },
+  "BEhfUA": {
+    "defaultMessage": "{count, plural, one {# client} other {# clients}}"
   },
   "BI+2D1": {
     "defaultMessage": "You cannot apply this action to your own account."
@@ -881,6 +890,9 @@
   "HaRPzJ": {
     "defaultMessage": "Desktop preview"
   },
+  "HdZdru": {
+    "defaultMessage": "Usage of {name}"
+  },
   "HhJ8RP": {
     "defaultMessage": "{count, plural, one {# event} other {# events}}"
   },
@@ -1045,6 +1057,9 @@
   },
   "KwuGp1": {
     "defaultMessage": "Could not rename the document. Please try again."
+  },
+  "L11NPD": {
+    "defaultMessage": "Deleting may break references in other documents. Try again later to see them."
   },
   "L1PHmX": {
     "defaultMessage": "Search tree"
@@ -1262,6 +1277,9 @@
   "PypmE/": {
     "defaultMessage": "This link is invalid or has expired."
   },
+  "Q+mrOI": {
+    "defaultMessage": "Could not check usage"
+  },
   "Q2TFRd": {
     "defaultMessage": "The password could not be set. Please try again."
   },
@@ -1277,6 +1295,9 @@
   "QJPa8m": {
     "defaultMessage": "Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app."
   },
+  "QKR9Sm": {
+    "defaultMessage": "{affects, select, links {Links to it stop working until it is restored from the trash.} embeds {Its symbol embeds are removed from these drafts, and restoring it from the trash does not bring them back.} other {Links to it stop working until it is restored from the trash. Its symbol embeds are removed from these drafts and do not come back with a restore.}}"
+  },
   "QZRsyl": {
     "defaultMessage": "Please enter a name."
   },
@@ -1285,6 +1306,9 @@
   },
   "QinKCt": {
     "defaultMessage": "Filter by action"
+  },
+  "Qk4HSt": {
+    "defaultMessage": "Referenced by {name}"
   },
   "Qlfpsz": {
     "defaultMessage": "New slug"
@@ -1619,6 +1643,9 @@
   "XmmG72": {
     "defaultMessage": "Could not load options"
   },
+  "XnPGTX": {
+    "defaultMessage": "Found in"
+  },
   "XtUrMc": {
     "defaultMessage": "Ban"
   },
@@ -1708,6 +1735,9 @@
   },
   "a/Y/S1": {
     "defaultMessage": "Save provider"
+  },
+  "a0Vmlb": {
+    "defaultMessage": "{count, plural, one {# version} other {# versions}}"
   },
   "a5msuh": {
     "defaultMessage": "Yes"
@@ -1871,6 +1901,9 @@
   "cyR7Kh": {
     "defaultMessage": "Back"
   },
+  "d1kiIJ": {
+    "defaultMessage": "{loaded, number} of {items}"
+  },
   "d1uESJ": {
     "defaultMessage": "Assets"
   },
@@ -1957,6 +1990,9 @@
   },
   "eqFqRj": {
     "defaultMessage": "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
+  },
+  "eyKBaC": {
+    "defaultMessage": "{count, plural, one {Used in one place} other {Used in # places}}"
   },
   "f+sh2j": {
     "defaultMessage": "Administration"
@@ -2177,6 +2213,9 @@
   "jWDuFc": {
     "defaultMessage": "Align left"
   },
+  "jg9/iQ": {
+    "defaultMessage": "Copy document IDs"
+  },
   "jjKqbm": {
     "defaultMessage": "Invite expired"
   },
@@ -2189,8 +2228,14 @@
   "joDyyj": {
     "defaultMessage": "Scopes"
   },
+  "joLrlg": {
+    "defaultMessage": "{applied} applied, {failed} failed, {skipped} skipped of {total, plural, one {# operation} other {# operations}}"
+  },
   "jp9i9N": {
     "defaultMessage": "Copy the secret now. It is shown only once and cannot be recovered later."
+  },
+  "jsZzya": {
+    "defaultMessage": "{count, plural, one {# reference} other {# references}}"
   },
   "jvo0vs": {
     "defaultMessage": "Save"
@@ -2306,6 +2351,9 @@
   "mLvo/E": {
     "defaultMessage": "This document has no content yet."
   },
+  "mcUhhf": {
+    "defaultMessage": "Reference"
+  },
   "miQtaX": {
     "defaultMessage": "Not published yet"
   },
@@ -2320,6 +2368,9 @@
   },
   "nAC6CH": {
     "defaultMessage": "{path} (missing)"
+  },
+  "nCQY4D": {
+    "defaultMessage": "References"
   },
   "nMwGMj": {
     "defaultMessage": "Captured"
@@ -2338,6 +2389,9 @@
   },
   "ntfspd": {
     "defaultMessage": "Setting…"
+  },
+  "nyKsM6": {
+    "defaultMessage": "Every placement of this asset stays empty until someone picks a replacement."
   },
   "o1ZNnE": {
     "defaultMessage": "Could not reorder the folder. Please try again."
@@ -2458,6 +2512,9 @@
   },
   "qENDOK": {
     "defaultMessage": "A slug is required."
+  },
+  "qF/s5a": {
+    "defaultMessage": "{count, plural, one {# identity provider} other {# identity providers}}"
   },
   "qFhOiV": {
     "defaultMessage": "Toggle fullscreen"
@@ -2617,6 +2674,9 @@
   },
   "tpwxn3": {
     "defaultMessage": "No sign-in methods are available. Please contact an administrator."
+  },
+  "tsKaUq": {
+    "defaultMessage": "Referenced by…"
   },
   "tsx/60": {
     "defaultMessage": "Could not delete the asset. Please try again."

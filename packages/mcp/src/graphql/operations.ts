@@ -817,3 +817,77 @@ export const ListAuditLogQuery = graphql(`
     }
   }
 `)
+
+export const UsageLocationFragment = graphql(`
+  fragment McpUsageLocation on Document {
+    rowId
+    documentTrees(first: 1) {
+      nodes {
+        rowId
+        name
+        ... on PageNode {
+          slugPath
+        }
+      }
+    }
+    symbolTrees(first: 1) {
+      nodes {
+        rowId
+        name
+        ... on Symbol {
+          slugPath
+        }
+      }
+    }
+    templateTrees(first: 1) {
+      nodes {
+        rowId
+        name
+        ... on Template {
+          slugPath
+        }
+      }
+    }
+  }
+`)
+
+export const NodeUsagesQuery = graphql(`
+  query McpNodeUsages($nodeId: UUID!, $first: Int!, $after: Cursor) {
+    treeNodeUsages(pNodeId: $nodeId, first: $first, after: $after) {
+      nodes {
+        kind
+        inDraft
+        inPublished
+        variant {
+          rowId
+          displayName
+          status
+          document {
+            ...McpUsageLocation
+          }
+        }
+        ... on AssetReference {
+          assetId
+          asset {
+            originalFilename
+          }
+        }
+        ... on SymbolReference {
+          document {
+            ...McpUsageLocation
+          }
+        }
+        ... on DocumentLinkReference {
+          document {
+            ...McpUsageLocation
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      totalCount
+    }
+  }
+`)

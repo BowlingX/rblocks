@@ -7,6 +7,7 @@ import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
+import { Spinner } from '#ui/spinner'
 import {
   surfaceBody,
   surfaceFooter,
@@ -30,6 +31,50 @@ export interface ConfirmProps {
   variant?: 'default' | 'destructive'
   /** Disables both buttons while the confirmed action runs; the dialog stays open until it settles. */
   onConfirm: () => void | Promise<void>
+  /** Disables the confirm button behind a spinner, e.g. while the impact of the action is still loading. */
+  confirmLoading?: boolean
+  /** Rendered between header and body, usually a `Dialog.Banner`. */
+  banner?: ReactNode
+  /** Extra body content below the description. */
+  children?: ReactNode
+  /** Popup class, e.g. to widen it for a grid in the body. */
+  className?: string
+}
+
+interface ConfirmFooterProps {
+  pending: boolean
+  confirmLoading?: boolean
+  confirmLabel?: ReactNode
+  variant: NonNullable<ConfirmProps['variant']>
+  onConfirm: () => void
+}
+
+function ConfirmFooter({
+  pending,
+  confirmLoading,
+  confirmLabel,
+  variant,
+  onConfirm,
+}: ConfirmFooterProps) {
+  const intl = useIntl()
+  return (
+    <div className={surfaceFooter()}>
+      <AlertDialog.Close disabled={pending} render={<Button variant="ghost" />}>
+        {intl.formatMessage(messages.cancel)}
+      </AlertDialog.Close>
+      <Button
+        variant={variant === 'destructive' ? 'danger' : 'primary'}
+        disabled={pending || confirmLoading}
+        startIcon={
+          confirmLoading ? <Spinner tone="current" aria-hidden /> : undefined
+        }
+        aria-busy={confirmLoading || undefined}
+        onClick={onConfirm}
+      >
+        {confirmLabel ?? intl.formatMessage(messages.confirm)}
+      </Button>
+    </div>
+  )
 }
 
 /**
@@ -46,8 +91,11 @@ export function Confirm({
   confirmLabel,
   variant = 'default',
   onConfirm,
+  confirmLoading,
+  banner,
+  children,
+  className,
 }: ConfirmProps) {
-  const intl = useIntl()
   const container = usePortalContainer()
   const [pending, setPending] = useState(false)
 
@@ -74,7 +122,9 @@ export function Confirm({
     >
       <AlertDialog.Portal container={container}>
         <AlertDialog.Backdrop forceRender className={styles['backdrop']} />
-        <AlertDialog.Popup className={cx(styles['popup'], styles['sm'])}>
+        <AlertDialog.Popup
+          className={cx(styles['popup'], styles['sm'], className)}
+        >
           <div className={styles['content']}>
             <div className={styles['headerWrapper']}>
               <div className={surfaceHeader()}>
@@ -83,28 +133,22 @@ export function Confirm({
                 </AlertDialog.Title>
               </div>
             </div>
+            {banner}
             <div className={surfaceBody({ gap: 'sm' })}>
               {description ? (
                 <AlertDialog.Description className={styles['description']}>
                   {description}
                 </AlertDialog.Description>
               ) : null}
+              {children}
             </div>
-            <div className={surfaceFooter()}>
-              <AlertDialog.Close
-                disabled={pending}
-                render={<Button variant="ghost" />}
-              >
-                {intl.formatMessage(messages.cancel)}
-              </AlertDialog.Close>
-              <Button
-                variant={variant === 'destructive' ? 'danger' : 'primary'}
-                disabled={pending}
-                onClick={handleConfirm}
-              >
-                {confirmLabel ?? intl.formatMessage(messages.confirm)}
-              </Button>
-            </div>
+            <ConfirmFooter
+              pending={pending}
+              confirmLoading={confirmLoading}
+              confirmLabel={confirmLabel}
+              variant={variant}
+              onConfirm={handleConfirm}
+            />
           </div>
         </AlertDialog.Popup>
       </AlertDialog.Portal>

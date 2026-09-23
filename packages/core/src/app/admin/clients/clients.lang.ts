@@ -1,6 +1,9 @@
 import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
+  clientCount: {
+    defaultMessage: '{count, plural, one {# client} other {# clients}}',
+  },
   gridLabel: { defaultMessage: 'OAuth clients' },
   emptyTitle: { defaultMessage: 'No OAuth clients' },
   emptyDescription: {

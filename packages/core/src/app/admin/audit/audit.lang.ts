@@ -58,7 +58,7 @@ export const messages = defineMessages({
   detailNoComment: { defaultMessage: 'No publish comment' },
   detailCounts: {
     defaultMessage:
-      '{applied} applied, {failed} failed, {skipped} skipped of {total} operations',
+      '{applied} applied, {failed} failed, {skipped} skipped of {total, plural, one {# operation} other {# operations}}',
   },
   detailTreeChanges: {
     defaultMessage:

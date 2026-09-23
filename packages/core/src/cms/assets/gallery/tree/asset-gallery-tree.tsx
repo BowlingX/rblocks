@@ -6,7 +6,9 @@ import { cx } from 'cva'
 import { Folder, Images } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
+import type { ConfirmCopy } from '#ui/dialog'
+
+import { UsageConfirm, useUsageConfirm } from '#cms/references'
 import { acceptAssetMoveDrag, DRAG_TYPE_ASSET_MOVE } from '#ui/dnd-constants'
 import { flushDivider } from '#ui/shared/flush-divider.js'
 import { Text } from '#ui/text'
@@ -42,6 +44,7 @@ export interface AssetGalleryTreeProps {
 }
 
 const canRenameFolder = (node: GalleryTreeNode) => node.nodeType === 'folder'
+const identity = (nodeId: string) => nodeId
 
 const DELETE_COPY: ConfirmCopy = {
   title: messages.confirmDeleteTitle,
@@ -102,10 +105,11 @@ export function AssetGalleryTree({
     },
     [deleteNode],
   )
-  const deleteConfirm = useConfirmAction(
+  const deleteConfirm = useUsageConfirm(
     DELETE_COPY,
     deleteConfirmed,
     (nodeId) => ({ name: dataSource?.getNode(nodeId)?.name }),
+    { nodeIdOf: identity, impact: 'asset' },
   )
 
   const renderNodeActions = useCallback(
@@ -176,7 +180,7 @@ export function AssetGalleryTree({
           </Text>
         )
       )}
-      <Dialog.Confirm {...deleteConfirm.dialog} />
+      <UsageConfirm {...deleteConfirm.dialog} />
     </section>
   )
 }

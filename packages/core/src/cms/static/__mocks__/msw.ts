@@ -2065,39 +2065,6 @@ export type CreateDocumentPayloadDocumentEdgeArgs = {
   orderBy?: Array<DocumentOrderBy>;
 };
 
-/** All input for the create `DocumentPublishHistory` mutation. */
-export type CreateDocumentPublishHistoryInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** The `DocumentPublishHistory` to be created by this mutation. */
-  documentPublishHistory: DocumentPublishHistoryInput;
-};
-
-/** The output of our create `DocumentPublishHistory` mutation. */
-export type CreateDocumentPublishHistoryPayload = {
-  __typename?: 'CreateDocumentPublishHistoryPayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** The `DocumentPublishHistory` that was created by this mutation. */
-  documentPublishHistory?: Maybe<DocumentPublishHistory>;
-  /** An edge for our `DocumentPublishHistory`. May be used by Relay 1. */
-  documentPublishHistoryEdge?: Maybe<DocumentPublishHistoryEdge>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-};
-
-
-/** The output of our create `DocumentPublishHistory` mutation. */
-export type CreateDocumentPublishHistoryPayloadDocumentPublishHistoryEdgeArgs = {
-  orderBy?: Array<DocumentPublishHistoryOrderBy>;
-};
-
 /** All input for the `createDocumentVariant` mutation. */
 export type CreateDocumentVariantInput = {
   /**
@@ -2172,64 +2139,6 @@ export type CreateFromTemplateResult = {
   type?: Maybe<Scalars['String']['output']>;
 };
 
-/** All input for the create `OauthClientProfile` mutation. */
-export type CreateOauthClientProfileInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** The `OauthClientProfile` to be created by this mutation. */
-  oauthClientProfile: OauthClientProfileInput;
-};
-
-/** The output of our create `OauthClientProfile` mutation. */
-export type CreateOauthClientProfilePayload = {
-  __typename?: 'CreateOauthClientProfilePayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** The `OauthClientProfile` that was created by this mutation. */
-  oauthClientProfile?: Maybe<OauthClientProfile>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-};
-
-/** All input for the create `PublishedTree` mutation. */
-export type CreatePublishedTreeInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** The `PublishedTree` to be created by this mutation. */
-  publishedTree: PublishedTreeInput;
-};
-
-/** The output of our create `PublishedTree` mutation. */
-export type CreatePublishedTreePayload = {
-  __typename?: 'CreatePublishedTreePayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** The `PublishedTree` that was created by this mutation. */
-  publishedTree?: Maybe<PublishedTree>;
-  /** An edge for our `PublishedTree`. May be used by Relay 1. */
-  publishedTreeEdge?: Maybe<PublishedTreeEdge>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-};
-
-
-/** The output of our create `PublishedTree` mutation. */
-export type CreatePublishedTreePayloadPublishedTreeEdgeArgs = {
-  orderBy?: Array<PublishedTreeOrderBy>;
-};
-
 /** All input for the `createSymbolWithDocument` mutation. */
 export type CreateSymbolWithDocumentInput = {
   /**
@@ -2264,31 +2173,6 @@ export type CreateSymbolWithDocumentPayload = {
 /** The output of our `createSymbolWithDocument` mutation. */
 export type CreateSymbolWithDocumentPayloadSymbolTreeEdgeArgs = {
   orderBy?: Array<SymbolTreeOrderBy>;
-};
-
-/** All input for the create `UserProfile` mutation. */
-export type CreateUserProfileInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** The `UserProfile` to be created by this mutation. */
-  userProfile: UserProfileInput;
-};
-
-/** The output of our create `UserProfile` mutation. */
-export type CreateUserProfilePayload = {
-  __typename?: 'CreateUserProfilePayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-  /** The `UserProfile` that was created by this mutation. */
-  userProfile?: Maybe<UserProfile>;
 };
 
 /** All input for the `currentDraftPublish` mutation. */
@@ -2388,50 +2272,6 @@ export type DeleteDocumentPayloadDocumentEdgeArgs = {
   orderBy?: Array<DocumentOrderBy>;
 };
 
-/** All input for the `deleteDocumentPublishHistoryById` mutation. */
-export type DeleteDocumentPublishHistoryByIdInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** The globally unique `ID` which will identify a single `DocumentPublishHistory` to be deleted. */
-  id: Scalars['ID']['input'];
-};
-
-/** All input for the `deleteDocumentPublishHistory` mutation. */
-export type DeleteDocumentPublishHistoryInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  rowId: Scalars['UUID']['input'];
-};
-
-/** The output of our delete `DocumentPublishHistory` mutation. */
-export type DeleteDocumentPublishHistoryPayload = {
-  __typename?: 'DeleteDocumentPublishHistoryPayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  deletedDocumentPublishHistoryId?: Maybe<Scalars['ID']['output']>;
-  /** The `DocumentPublishHistory` that was deleted by this mutation. */
-  documentPublishHistory?: Maybe<DocumentPublishHistory>;
-  /** An edge for our `DocumentPublishHistory`. May be used by Relay 1. */
-  documentPublishHistoryEdge?: Maybe<DocumentPublishHistoryEdge>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-};
-
-
-/** The output of our delete `DocumentPublishHistory` mutation. */
-export type DeleteDocumentPublishHistoryPayloadDocumentPublishHistoryEdgeArgs = {
-  orderBy?: Array<DocumentPublishHistoryOrderBy>;
-};
-
 /** All input for the `deleteDocumentVariant` mutation. */
 export type DeleteDocumentVariantInput = {
   /**
@@ -2498,51 +2338,6 @@ export type DeleteOauthClientPayload = {
   /** Our root query field type. Allows us to run any query from our mutation payload. */
   query?: Maybe<Query>;
   result?: Maybe<Scalars['Boolean']['output']>;
-};
-
-/** All input for the `deletePublishedTreeById` mutation. */
-export type DeletePublishedTreeByIdInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** The globally unique `ID` which will identify a single `PublishedTree` to be deleted. */
-  id: Scalars['ID']['input'];
-};
-
-/** All input for the `deletePublishedTree` mutation. */
-export type DeletePublishedTreeInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** Matches the `rowId` of the corresponding `DocumentTree` node (1:1). */
-  rowId: Scalars['UUID']['input'];
-};
-
-/** The output of our delete `PublishedTree` mutation. */
-export type DeletePublishedTreePayload = {
-  __typename?: 'DeletePublishedTreePayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  deletedPublishedTreeId?: Maybe<Scalars['ID']['output']>;
-  /** The `PublishedTree` that was deleted by this mutation. */
-  publishedTree?: Maybe<PublishedTree>;
-  /** An edge for our `PublishedTree`. May be used by Relay 1. */
-  publishedTreeEdge?: Maybe<PublishedTreeEdge>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-};
-
-
-/** The output of our delete `PublishedTree` mutation. */
-export type DeletePublishedTreePayloadPublishedTreeEdgeArgs = {
-  orderBy?: Array<PublishedTreeOrderBy>;
 };
 
 /** All input for the `deleteSymbolNode` mutation. */
@@ -2882,10 +2677,7 @@ export type DocumentFolderChildDocumentTreesArgs = {
 /** An input for mutations affecting `Document` */
 export type DocumentInput = {
   createdAt?: InputMaybe<Scalars['Datetime']['input']>;
-  /** Set when the document is orphaned (no longer referenced by any tree node). The content is retained and restorable. */
-  deletedAt?: InputMaybe<Scalars['Datetime']['input']>;
   rowId?: InputMaybe<Scalars['UUID']['input']>;
-  updatedAt?: InputMaybe<Scalars['Datetime']['input']>;
 };
 
 /** One thing a document variant references, typed by what it points at. Maintained by the server from the variant's content; read it through `DocumentVariant.references`, `Asset.usages` and `Document.usages`. */
@@ -2920,10 +2712,6 @@ export type DocumentOrderBy =
 
 /** Represents an update to a `Document`. Fields that are set will be updated. */
 export type DocumentPatch = {
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
-  /** Set when the document is orphaned (no longer referenced by any tree node). The content is retained and restorable. */
-  deletedAt?: InputMaybe<Scalars['Datetime']['input']>;
-  rowId?: InputMaybe<Scalars['UUID']['input']>;
   updatedAt?: InputMaybe<Scalars['Datetime']['input']>;
 };
 
@@ -2999,28 +2787,6 @@ export type DocumentPublishHistoryEdge = {
   node?: Maybe<DocumentPublishHistory>;
 };
 
-/** An input for mutations affecting `DocumentPublishHistory` */
-export type DocumentPublishHistoryInput = {
-  action: PublishHistoryAction;
-  /** The static content (root tree + props) that was published in this entry. */
-  content?: InputMaybe<Scalars['JSON']['input']>;
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
-  /** The user who made the change this entry published or unpublished. Null once the user was deleted. */
-  createdBy?: InputMaybe<Scalars['String']['input']>;
-  /** Binary snapshot of the document at publish time, used to restore it to this state. Null for unpublish entries. */
-  data?: InputMaybe<Scalars['Base64EncodedBinary']['input']>;
-  documentId: Scalars['UUID']['input'];
-  /** Metadata snapshot (name, type, custom fields) at the moment of publish. */
-  metadata?: InputMaybe<Scalars['JSON']['input']>;
-  /** The publish (if any) that produced this history row. Null for unpublish entries. */
-  publishId?: InputMaybe<Scalars['UUID']['input']>;
-  /** The user who submitted the publish that produced this entry. */
-  publishedBy: Scalars['String']['input'];
-  rowId?: InputMaybe<Scalars['UUID']['input']>;
-  /** The specific variant this history entry covers. Nullable for unpublish rows that don't target a specific variant. */
-  variantId?: InputMaybe<Scalars['UUID']['input']>;
-};
-
 /** Methods to use when ordering `DocumentPublishHistory`. */
 export type DocumentPublishHistoryOrderBy =
   | 'CREATED_AT_ASC'
@@ -3032,28 +2798,6 @@ export type DocumentPublishHistoryOrderBy =
   | 'PRIMARY_KEY_DESC'
   | 'ROW_ID_ASC'
   | 'ROW_ID_DESC';
-
-/** Represents an update to a `DocumentPublishHistory`. Fields that are set will be updated. */
-export type DocumentPublishHistoryPatch = {
-  action?: InputMaybe<PublishHistoryAction>;
-  /** The static content (root tree + props) that was published in this entry. */
-  content?: InputMaybe<Scalars['JSON']['input']>;
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
-  /** The user who made the change this entry published or unpublished. Null once the user was deleted. */
-  createdBy?: InputMaybe<Scalars['String']['input']>;
-  /** Binary snapshot of the document at publish time, used to restore it to this state. Null for unpublish entries. */
-  data?: InputMaybe<Scalars['Base64EncodedBinary']['input']>;
-  documentId?: InputMaybe<Scalars['UUID']['input']>;
-  /** Metadata snapshot (name, type, custom fields) at the moment of publish. */
-  metadata?: InputMaybe<Scalars['JSON']['input']>;
-  /** The publish (if any) that produced this history row. Null for unpublish entries. */
-  publishId?: InputMaybe<Scalars['UUID']['input']>;
-  /** The user who submitted the publish that produced this entry. */
-  publishedBy?: InputMaybe<Scalars['String']['input']>;
-  rowId?: InputMaybe<Scalars['UUID']['input']>;
-  /** The specific variant this history entry covers. Nullable for unpublish rows that don't target a specific variant. */
-  variantId?: InputMaybe<Scalars['UUID']['input']>;
-};
 
 export type DocumentStatus =
   | 'changed'
@@ -4227,8 +3971,6 @@ export type Mutation = {
   createDocument?: Maybe<CreateDocumentPayload>;
   /** Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type. */
   createDocumentFromTemplate?: Maybe<CreateDocumentFromTemplatePayload>;
-  /** Creates a single `DocumentPublishHistory`. */
-  createDocumentPublishHistory?: Maybe<CreateDocumentPublishHistoryPayload>;
   /** Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document's existing variants. A key at or below the baseline's makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline's. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way. */
   createDocumentVariant?: Maybe<CreateDocumentVariantPayload>;
   /** Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document's id, so a collaboration room keyed by that id resolves to it; later variants do not. */
@@ -4237,14 +3979,8 @@ export type Mutation = {
   createIdentityProvider?: Maybe<IdentityProviderPayload>;
   /** Creates a machine or app OAuth client. Requires the `user_manage` permission. */
   createOauthClient?: Maybe<OauthClientSecretPayload>;
-  /** Creates a single `OauthClientProfile`. */
-  createOauthClientProfile?: Maybe<CreateOauthClientProfilePayload>;
-  /** Creates a single `PublishedTree`. */
-  createPublishedTree?: Maybe<CreatePublishedTreePayload>;
   /** Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; compute it from the target parent's existing children, since the `a0` default collides with every other symbol created without one. */
   createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
-  /** Creates a single `UserProfile`. */
-  createUserProfile?: Maybe<CreateUserProfilePayload>;
   /** Returns the caller's open draft publish, creating one if none exists. */
   currentDraftPublish?: Maybe<CurrentDraftPublishPayload>;
   /** Deletes an asset tree node. Descendants are removed via cascade; unreferenced assets are soft-deleted. */
@@ -4253,20 +3989,12 @@ export type Mutation = {
   deleteDocument?: Maybe<DeleteDocumentPayload>;
   /** Deletes a single `Document` using its globally unique id. */
   deleteDocumentById?: Maybe<DeleteDocumentPayload>;
-  /** Deletes a single `DocumentPublishHistory` using a unique key. */
-  deleteDocumentPublishHistory?: Maybe<DeleteDocumentPublishHistoryPayload>;
-  /** Deletes a single `DocumentPublishHistory` using its globally unique id. */
-  deleteDocumentPublishHistoryById?: Maybe<DeleteDocumentPublishHistoryPayload>;
   /** Deletes a variant; refuses to remove a document's last remaining variant. */
   deleteDocumentVariant?: Maybe<DeleteDocumentVariantPayload>;
   /** Removes a provider and unlinks every account that used it. Refused when password sign-in is off and this was the last provider an admin can use. Requires the `user_manage` permission. */
   deleteIdentityProvider?: Maybe<DeleteIdentityProviderPayload>;
   /** Deletes a client together with its tokens and consents. Requires the `user_manage` permission. */
   deleteOauthClient?: Maybe<DeleteOauthClientPayload>;
-  /** Deletes a single `PublishedTree` using a unique key. */
-  deletePublishedTree?: Maybe<DeletePublishedTreePayload>;
-  /** Deletes a single `PublishedTree` using its globally unique id. */
-  deletePublishedTreeById?: Maybe<DeletePublishedTreePayload>;
   /** Deletes a symbol tree node. All descendant nodes are removed via cascade. */
   deleteSymbolNode?: Maybe<DeleteSymbolNodePayload>;
   /** Deletes a template tree node. All descendant nodes are removed via cascade. */
@@ -4369,20 +4097,12 @@ export type Mutation = {
   updateDocument?: Maybe<UpdateDocumentPayload>;
   /** Updates a single `Document` using its globally unique id and a patch. */
   updateDocumentById?: Maybe<UpdateDocumentPayload>;
-  /** Updates a single `DocumentPublishHistory` using a unique key and a patch. */
-  updateDocumentPublishHistory?: Maybe<UpdateDocumentPublishHistoryPayload>;
-  /** Updates a single `DocumentPublishHistory` using its globally unique id and a patch. */
-  updateDocumentPublishHistoryById?: Maybe<UpdateDocumentPublishHistoryPayload>;
   /** Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`. */
   updateDocumentVariantSettings?: Maybe<UpdateDocumentVariantSettingsPayload>;
   /** Rewrites a provider's configuration. Requires the `user_manage` permission. */
   updateIdentityProvider?: Maybe<IdentityProviderPayload>;
   /** Changes an existing client's name, scopes, redirect URIs or consent handling. Requires the `user_manage` permission. */
   updateOauthClient?: Maybe<OauthClientPayload>;
-  /** Updates a single `PublishedTree` using a unique key and a patch. */
-  updatePublishedTree?: Maybe<UpdatePublishedTreePayload>;
-  /** Updates a single `PublishedTree` using its globally unique id and a patch. */
-  updatePublishedTreeById?: Maybe<UpdatePublishedTreePayload>;
 };
 
 
@@ -4455,12 +4175,6 @@ export type MutationCreateDocumentFromTemplateArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationCreateDocumentPublishHistoryArgs = {
-  input: CreateDocumentPublishHistoryInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateDocumentVariantArgs = {
   input: CreateDocumentVariantInput;
 };
@@ -4485,26 +4199,8 @@ export type MutationCreateOauthClientArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationCreateOauthClientProfileArgs = {
-  input: CreateOauthClientProfileInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationCreatePublishedTreeArgs = {
-  input: CreatePublishedTreeInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateSymbolWithDocumentArgs = {
   input: CreateSymbolWithDocumentInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationCreateUserProfileArgs = {
-  input: CreateUserProfileInput;
 };
 
 
@@ -4533,18 +4229,6 @@ export type MutationDeleteDocumentByIdArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationDeleteDocumentPublishHistoryArgs = {
-  input: DeleteDocumentPublishHistoryInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationDeleteDocumentPublishHistoryByIdArgs = {
-  input: DeleteDocumentPublishHistoryByIdInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteDocumentVariantArgs = {
   input: DeleteDocumentVariantInput;
 };
@@ -4559,18 +4243,6 @@ export type MutationDeleteIdentityProviderArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteOauthClientArgs = {
   input: DeleteOauthClientInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationDeletePublishedTreeArgs = {
-  input: DeletePublishedTreeInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationDeletePublishedTreeByIdArgs = {
-  input: DeletePublishedTreeByIdInput;
 };
 
 
@@ -4865,18 +4537,6 @@ export type MutationUpdateDocumentByIdArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationUpdateDocumentPublishHistoryArgs = {
-  input: UpdateDocumentPublishHistoryInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationUpdateDocumentPublishHistoryByIdArgs = {
-  input: UpdateDocumentPublishHistoryByIdInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
 export type MutationUpdateDocumentVariantSettingsArgs = {
   input: UpdateDocumentVariantSettingsInput;
 };
@@ -4893,18 +4553,6 @@ export type MutationUpdateIdentityProviderArgs = {
 export type MutationUpdateOauthClientArgs = {
   clientId: Scalars['String']['input'];
   input: OauthClientUpdateInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationUpdatePublishedTreeArgs = {
-  input: UpdatePublishedTreeInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationUpdatePublishedTreeByIdArgs = {
-  input: UpdatePublishedTreeByIdInput;
 };
 
 /** An object with a globally unique `ID`. */
@@ -4953,12 +4601,6 @@ export type OauthClientProfile = {
   __typename?: 'OauthClientProfile';
   clientId?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
-};
-
-/** An input for mutations affecting `OauthClientProfile` */
-export type OauthClientProfileInput = {
-  clientId?: InputMaybe<Scalars['String']['input']>;
-  name?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** The secret is returned exactly once and never stored in clear; it is null for a public client. */
@@ -5835,29 +5477,6 @@ export type PublishedTreeEdge = {
   node?: Maybe<PublishedTree>;
 };
 
-/** An input for mutations affecting `PublishedTree` */
-export type PublishedTreeInput = {
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
-  documentId?: InputMaybe<Scalars['UUID']['input']>;
-  name?: InputMaybe<Scalars['String']['input']>;
-  nodeType?: InputMaybe<DocumentTreeNodeType>;
-  orderIndex?: InputMaybe<Scalars['String']['input']>;
-  parentId?: InputMaybe<Scalars['UUID']['input']>;
-  path: Scalars['LTree']['input'];
-  /** When this node was last applied to the mirror. */
-  publishedAt?: InputMaybe<Scalars['Datetime']['input']>;
-  /** The user whose publish caused the last apply. */
-  publishedBy?: InputMaybe<Scalars['String']['input']>;
-  /** Matches the `rowId` of the corresponding `DocumentTree` node (1:1). */
-  rowId: Scalars['UUID']['input'];
-  slug?: InputMaybe<Scalars['String']['input']>;
-  /** Folders are URL-transparent, so folder rows have a null `slugPath`. */
-  slugPath?: InputMaybe<Scalars['String']['input']>;
-  sortPath?: InputMaybe<Scalars['String']['input']>;
-  type?: InputMaybe<Scalars['String']['input']>;
-  updatedAt?: InputMaybe<Scalars['Datetime']['input']>;
-};
-
 /** Methods to use when ordering `PublishedTree`. */
 export type PublishedTreeOrderBy =
   | 'DOCUMENT_ID_ASC'
@@ -5875,29 +5494,6 @@ export type PublishedTreeOrderBy =
   | 'ROW_ID_DESC'
   | 'SORT_PATH_ASC'
   | 'SORT_PATH_DESC';
-
-/** Represents an update to a `PublishedTree`. Fields that are set will be updated. */
-export type PublishedTreePatch = {
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
-  documentId?: InputMaybe<Scalars['UUID']['input']>;
-  name?: InputMaybe<Scalars['String']['input']>;
-  nodeType?: InputMaybe<DocumentTreeNodeType>;
-  orderIndex?: InputMaybe<Scalars['String']['input']>;
-  parentId?: InputMaybe<Scalars['UUID']['input']>;
-  path?: InputMaybe<Scalars['LTree']['input']>;
-  /** When this node was last applied to the mirror. */
-  publishedAt?: InputMaybe<Scalars['Datetime']['input']>;
-  /** The user whose publish caused the last apply. */
-  publishedBy?: InputMaybe<Scalars['String']['input']>;
-  /** Matches the `rowId` of the corresponding `DocumentTree` node (1:1). */
-  rowId?: InputMaybe<Scalars['UUID']['input']>;
-  slug?: InputMaybe<Scalars['String']['input']>;
-  /** Folders are URL-transparent, so folder rows have a null `slugPath`. */
-  slugPath?: InputMaybe<Scalars['String']['input']>;
-  sortPath?: InputMaybe<Scalars['String']['input']>;
-  type?: InputMaybe<Scalars['String']['input']>;
-  updatedAt?: InputMaybe<Scalars['Datetime']['input']>;
-};
 
 /** The root query type which gives access points into the data universe. */
 export type Query = Node & {
@@ -6201,6 +5797,8 @@ export type Query = Node & {
   templateTrees?: Maybe<TemplateTreeConnection>;
   /** Returns the direct children of a page node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
   treeChildren?: Maybe<DocumentTreeConnection>;
+  /** The references that deleting the given page, symbol, template or asset tree node (with its subtree) would leave dangling, ordered by referencing variant. Skips targets another tree node keeps alive and references from documents inside the subtree or in the trash. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes. */
+  treeNodeUsages?: Maybe<DocumentVariantRefConnection>;
   /** The variants whose published content places any of the given assets, each once. Works for callers that may not read the assets themselves, such as a cache invalidation client with `content_read_published`. */
   variantsPublishingAssets?: Maybe<DocumentVariantConnection>;
   /** Reads a single `VideoAsset` using its globally unique `ID`. */
@@ -7133,6 +6731,15 @@ export type QueryTreeChildrenArgs = {
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   pParentId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryTreeNodeUsagesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pNodeId: Scalars['UUID']['input'];
 };
 
 
@@ -8774,53 +8381,6 @@ export type UpdateDocumentPayloadDocumentEdgeArgs = {
   orderBy?: Array<DocumentOrderBy>;
 };
 
-/** All input for the `updateDocumentPublishHistoryById` mutation. */
-export type UpdateDocumentPublishHistoryByIdInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** The globally unique `ID` which will identify a single `DocumentPublishHistory` to be updated. */
-  id: Scalars['ID']['input'];
-  /** An object where the defined keys will be set on the `DocumentPublishHistory` being updated. */
-  patch: DocumentPublishHistoryPatch;
-};
-
-/** All input for the `updateDocumentPublishHistory` mutation. */
-export type UpdateDocumentPublishHistoryInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** An object where the defined keys will be set on the `DocumentPublishHistory` being updated. */
-  patch: DocumentPublishHistoryPatch;
-  rowId: Scalars['UUID']['input'];
-};
-
-/** The output of our update `DocumentPublishHistory` mutation. */
-export type UpdateDocumentPublishHistoryPayload = {
-  __typename?: 'UpdateDocumentPublishHistoryPayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** The `DocumentPublishHistory` that was updated by this mutation. */
-  documentPublishHistory?: Maybe<DocumentPublishHistory>;
-  /** An edge for our `DocumentPublishHistory`. May be used by Relay 1. */
-  documentPublishHistoryEdge?: Maybe<DocumentPublishHistoryEdge>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-};
-
-
-/** The output of our update `DocumentPublishHistory` mutation. */
-export type UpdateDocumentPublishHistoryPayloadDocumentPublishHistoryEdgeArgs = {
-  orderBy?: Array<DocumentPublishHistoryOrderBy>;
-};
-
 /** All input for the `updateDocumentVariantSettings` mutation. */
 export type UpdateDocumentVariantSettingsInput = {
   /**
@@ -8858,54 +8418,6 @@ export type UpdateDocumentVariantSettingsPayloadDocumentVariantEdgeArgs = {
   orderBy?: Array<DocumentVariantOrderBy>;
 };
 
-/** All input for the `updatePublishedTreeById` mutation. */
-export type UpdatePublishedTreeByIdInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** The globally unique `ID` which will identify a single `PublishedTree` to be updated. */
-  id: Scalars['ID']['input'];
-  /** An object where the defined keys will be set on the `PublishedTree` being updated. */
-  patch: PublishedTreePatch;
-};
-
-/** All input for the `updatePublishedTree` mutation. */
-export type UpdatePublishedTreeInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** An object where the defined keys will be set on the `PublishedTree` being updated. */
-  patch: PublishedTreePatch;
-  /** Matches the `rowId` of the corresponding `DocumentTree` node (1:1). */
-  rowId: Scalars['UUID']['input'];
-};
-
-/** The output of our update `PublishedTree` mutation. */
-export type UpdatePublishedTreePayload = {
-  __typename?: 'UpdatePublishedTreePayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** The `PublishedTree` that was updated by this mutation. */
-  publishedTree?: Maybe<PublishedTree>;
-  /** An edge for our `PublishedTree`. May be used by Relay 1. */
-  publishedTreeEdge?: Maybe<PublishedTreeEdge>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-};
-
-
-/** The output of our update `PublishedTree` mutation. */
-export type UpdatePublishedTreePayloadPublishedTreeEdgeArgs = {
-  orderBy?: Array<PublishedTreeOrderBy>;
-};
-
 /** Public profile of a referenced user. */
 export type UserProfile = {
   __typename?: 'UserProfile';
@@ -8934,13 +8446,6 @@ export type UserProfileEdge = {
   cursor?: Maybe<Scalars['Cursor']['output']>;
   /** The `UserProfile` at the end of the edge. */
   node?: Maybe<UserProfile>;
-};
-
-/** An input for mutations affecting `UserProfile` */
-export type UserProfileInput = {
-  image?: InputMaybe<Scalars['String']['input']>;
-  name?: InputMaybe<Scalars['String']['input']>;
-  rowId?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Application role of a user. Mirrors the roles in `src/lib/permissions.ts`. */
@@ -10453,6 +9958,140 @@ export type HydratePublishQuery = { __typename?: 'Query', publish?: { __typename
             | { __typename: 'PageNode', slugPath?: string | null }
            | null }
        | null> } } | null };
+
+export type UsageDocumentFragment = { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+      | { __typename?: 'DocumentFolder', rowId: string, name: string }
+      | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
+     | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
+      | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
+      | { __typename?: 'SymbolFolder', rowId: string, name: string }
+     | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
+      | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
+      | { __typename?: 'TemplateFolder', rowId: string, name: string }
+     | null> } };
+
+type UsageReference_AssetReference_Fragment = { __typename?: 'AssetReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, asset?:
+    | { __typename?: 'FileAsset', rowId: string, originalFilename: string }
+    | { __typename?: 'ImageAsset', rowId: string, originalFilename: string }
+    | { __typename?: 'VideoAsset', rowId: string, originalFilename: string }
+   | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+          | { __typename?: 'DocumentFolder', rowId: string, name: string }
+          | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
+         | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
+          | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
+          | { __typename?: 'SymbolFolder', rowId: string, name: string }
+         | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
+          | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
+          | { __typename?: 'TemplateFolder', rowId: string, name: string }
+         | null> } } | null } | null };
+
+type UsageReference_DocumentLinkReference_Fragment = { __typename?: 'DocumentLinkReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+        | { __typename?: 'DocumentFolder', rowId: string, name: string }
+        | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
+       | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
+        | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
+        | { __typename?: 'SymbolFolder', rowId: string, name: string }
+       | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
+        | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
+        | { __typename?: 'TemplateFolder', rowId: string, name: string }
+       | null> } } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+          | { __typename?: 'DocumentFolder', rowId: string, name: string }
+          | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
+         | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
+          | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
+          | { __typename?: 'SymbolFolder', rowId: string, name: string }
+         | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
+          | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
+          | { __typename?: 'TemplateFolder', rowId: string, name: string }
+         | null> } } | null } | null };
+
+type UsageReference_SymbolReference_Fragment = { __typename?: 'SymbolReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+        | { __typename?: 'DocumentFolder', rowId: string, name: string }
+        | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
+       | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
+        | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
+        | { __typename?: 'SymbolFolder', rowId: string, name: string }
+       | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
+        | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
+        | { __typename?: 'TemplateFolder', rowId: string, name: string }
+       | null> } } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+          | { __typename?: 'DocumentFolder', rowId: string, name: string }
+          | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
+         | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
+          | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
+          | { __typename?: 'SymbolFolder', rowId: string, name: string }
+         | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
+          | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
+          | { __typename?: 'TemplateFolder', rowId: string, name: string }
+         | null> } } | null } | null };
+
+export type UsageReferenceFragment =
+  | UsageReference_AssetReference_Fragment
+  | UsageReference_DocumentLinkReference_Fragment
+  | UsageReference_SymbolReference_Fragment
+;
+
+export type NodeUsagesQueryVariables = Exact<{
+  nodeId: Scalars['UUID']['input'];
+  first: Scalars['Int']['input'];
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+}>;
+
+
+export type NodeUsagesQuery = { __typename?: 'Query', treeNodeUsages?: { __typename?: 'DocumentVariantRefConnection', totalCount: number, nodes: Array<
+      | { __typename?: 'AssetReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, asset?:
+          | { __typename?: 'FileAsset', rowId: string, originalFilename: string }
+          | { __typename?: 'ImageAsset', rowId: string, originalFilename: string }
+          | { __typename?: 'VideoAsset', rowId: string, originalFilename: string }
+         | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+                | { __typename?: 'DocumentFolder', rowId: string, name: string }
+                | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
+               | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
+                | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
+                | { __typename?: 'SymbolFolder', rowId: string, name: string }
+               | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
+                | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
+                | { __typename?: 'TemplateFolder', rowId: string, name: string }
+               | null> } } | null } | null }
+      | { __typename?: 'DocumentLinkReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+              | { __typename?: 'DocumentFolder', rowId: string, name: string }
+              | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
+             | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
+              | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
+              | { __typename?: 'SymbolFolder', rowId: string, name: string }
+             | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
+              | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
+              | { __typename?: 'TemplateFolder', rowId: string, name: string }
+             | null> } } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+                | { __typename?: 'DocumentFolder', rowId: string, name: string }
+                | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
+               | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
+                | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
+                | { __typename?: 'SymbolFolder', rowId: string, name: string }
+               | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
+                | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
+                | { __typename?: 'TemplateFolder', rowId: string, name: string }
+               | null> } } | null } | null }
+      | { __typename?: 'SymbolReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+              | { __typename?: 'DocumentFolder', rowId: string, name: string }
+              | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
+             | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
+              | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
+              | { __typename?: 'SymbolFolder', rowId: string, name: string }
+             | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
+              | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
+              | { __typename?: 'TemplateFolder', rowId: string, name: string }
+             | null> } } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+                | { __typename?: 'DocumentFolder', rowId: string, name: string }
+                | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, name: string }
+               | null> }, symbolTrees: { __typename?: 'SymbolTreeConnection', nodes: Array<
+                | { __typename?: 'Symbol', slugPath: string, rowId: string, name: string }
+                | { __typename?: 'SymbolFolder', rowId: string, name: string }
+               | null> }, templateTrees: { __typename?: 'TemplateTreeConnection', nodes: Array<
+                | { __typename?: 'Template', slugPath: string, rowId: string, name: string }
+                | { __typename?: 'TemplateFolder', rowId: string, name: string }
+               | null> } } | null } | null }
+     | null>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } | null };
 
 export type AssetDeliveryQueryVariables = Exact<{
   requests: Array<AssetDeliveryRequest> | AssetDeliveryRequest;
@@ -12368,6 +12007,28 @@ export const mockLatestSubmittedPublishQueryBlocks = (resolver: GraphQLResponseR
 export const mockHydratePublishQueryBlocks = (resolver: GraphQLResponseResolver<HydratePublishQuery, HydratePublishQueryVariables>, options?: RequestHandlerOptions) =>
   blocks.query<HydratePublishQuery, HydratePublishQueryVariables>(
     'HydratePublish',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockNodeUsagesQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { nodeId, first, after } = variables;
+ *     return HttpResponse.json({
+ *       data: { treeNodeUsages }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockNodeUsagesQueryBlocks = (resolver: GraphQLResponseResolver<NodeUsagesQuery, NodeUsagesQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<NodeUsagesQuery, NodeUsagesQueryVariables>(
+    'NodeUsages',
     resolver,
     options
   )

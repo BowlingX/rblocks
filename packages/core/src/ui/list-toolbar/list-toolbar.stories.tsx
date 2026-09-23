@@ -21,13 +21,11 @@ export const Default = meta.story({
         aria-label="Search users"
       />
     ),
-    summary: '12 users',
     actions: <Button variant="primary">Invite user</Button>,
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByLabelText('Search users')).toBeInTheDocument()
-    await expect(canvas.getByText('12 users')).toBeInTheDocument()
     await expect(
       canvas.getByRole('button', { name: 'Invite user' }),
     ).toBeInTheDocument()

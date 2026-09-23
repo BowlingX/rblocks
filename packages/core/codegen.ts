@@ -20,6 +20,7 @@ const config: CodegenConfig = {
     'src/cms/document-variants/operations.ts',
     'src/cms/preview/operations.ts',
     'src/cms/publish/operations.ts',
+    'src/cms/references/operations.ts',
     'src/cms/resolvers/operations.ts',
     'src/cms/restore/operations.ts',
     'src/cms/static/operations.ts',

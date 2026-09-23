@@ -5,11 +5,46 @@
 }
 
 @layer blocks.components {
+  .frame {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: clip;
+    border: 1px solid var(--blocks-border);
+    border-radius: var(--blocks-radius-sm);
+    background-color: var(--blocks-card);
+  }
+
+  .fill {
+    flex: 1;
+    height: auto;
+  }
+
+  .footer {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+    min-height: 2.25rem;
+    padding-inline: var(--blocks-spacing-sm);
+    border-block-start: 1px solid var(--blocks-border);
+  }
+
+  .footerActions {
+    display: flex;
+    gap: var(--blocks-spacing-xs);
+    margin-inline-start: auto;
+  }
+
   .scroller {
     --row-surface: var(--blocks-card);
     position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
     width: 100%;
-    height: 100%;
     min-height: 0;
     overflow: auto;
     overscroll-behavior: none;
@@ -17,6 +52,29 @@
     color: var(--blocks-foreground);
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);
+  }
+
+  .scroller > * {
+    flex-shrink: 0;
+  }
+
+  /* Grows into the space below the last row and draws its closing line there; when the rows reach the frame or footer edge it has no height and draws nothing. */
+  .scroller::after {
+    content: '';
+    position: sticky;
+    inset-inline-start: 0;
+    flex: 1 0 0;
+    background: linear-gradient(var(--blocks-border) 1px, transparent 1px);
+  }
+
+  /* fallow-ignore-next-line css-selector-complexity -- an empty state has no last row to close */
+  .scroller:has(> .empty)::after {
+    content: none;
+  }
+
+  .row:last-child,
+  .skeletonRow:last-child {
+    border-block-end-color: transparent;
   }
 
   .table {
@@ -216,6 +274,56 @@
 
   @container scroll-state(scrollable: inline-end) {
     .edgeFadeEnd::after {
+      opacity: 1;
+    }
+  }
+
+  /* Sticky overlays inside the scroller, so the fade never covers its scrollbars. */
+  .blockFadeStart,
+  .blockFadeEnd {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    width: 100%;
+    height: 0;
+    pointer-events: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      height: 2.5rem;
+      opacity: 0;
+      transition: opacity var(--blocks-transition-fast);
+    }
+  }
+
+  .blockFadeStart {
+    inset-block-start: 0;
+
+    &::after {
+      inset-block-start: 0;
+      background: linear-gradient(to bottom, var(--row-surface), transparent);
+    }
+  }
+
+  .blockFadeEnd {
+    inset-block-end: 0;
+
+    &::after {
+      inset-block-end: 0;
+      background: linear-gradient(to top, var(--row-surface), transparent);
+    }
+  }
+
+  @container scroll-state(scrollable: block-start) {
+    .blockFadeStart::after {
+      opacity: 1;
+    }
+  }
+
+  @container scroll-state(scrollable: block-end) {
+    .blockFadeEnd::after {
       opacity: 1;
     }
   }

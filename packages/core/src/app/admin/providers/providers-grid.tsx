@@ -12,10 +12,10 @@ import {
   DataGrid,
   createActionsColumn,
   createDataGridColumns,
+  useDataGridCount,
 } from '#ui/data-grid'
 import { EmptyState } from '#ui/empty-state'
 
-import layout from '../admin-layout.module.css'
 import { BadgeList } from '../badge-list.js'
 import { EnabledCell, IdCell } from '../cells.js'
 import { messages } from './providers.lang.js'
@@ -142,23 +142,25 @@ export function ProvidersGrid({
     [intl, onEdit, onToggle, onDelete],
   )
 
+  const count = useDataGridCount(messages.providerCount)
+
   return (
-    <div className={layout['grid']}>
-      <DataGrid.Root<IdentityProviderRowFragment>
-        aria-label={intl.formatMessage(messages.gridLabel)}
-        columns={columns}
-        data={providers as IdentityProviderRowFragment[]}
-        getRowId={rowId}
-        fluidColumnId="issuer"
-        isLoading={loading}
-        emptyState={
-          <EmptyState
-            title={intl.formatMessage(messages.emptyTitle)}
-            description={intl.formatMessage(messages.emptyDescription)}
-            action={emptyAction}
-          />
-        }
-      />
-    </div>
+    <DataGrid.Root<IdentityProviderRowFragment>
+      fill
+      count={count}
+      aria-label={intl.formatMessage(messages.gridLabel)}
+      columns={columns}
+      data={providers as IdentityProviderRowFragment[]}
+      getRowId={rowId}
+      fluidColumnId="issuer"
+      isLoading={loading}
+      emptyState={
+        <EmptyState
+          title={intl.formatMessage(messages.emptyTitle)}
+          description={intl.formatMessage(messages.emptyDescription)}
+          action={emptyAction}
+        />
+      }
+    />
   )
 }

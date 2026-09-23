@@ -9,8 +9,9 @@ import { useIntl } from 'react-intl'
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import type { RowSelectionState } from '#ui/data-grid'
 
+import { UsageConfirm, UsageDialog, useUsageConfirm } from '#cms/references'
 import { Button } from '#ui/button'
-import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
+import { type ConfirmCopy, useDialogSubject } from '#ui/dialog'
 import { useToast } from '#ui/toast'
 
 import type {
@@ -44,6 +45,8 @@ const DELETE_COPY: ConfirmCopy = {
 const deleteValues = (item: AssetGalleryItemFragment) => ({
   name: itemLabel(item),
 })
+
+const nodeIdOf = (item: AssetGalleryItemFragment) => item.rowId
 
 export interface AssetGalleryDialogContentProps {
   subscribeToChanges?: boolean
@@ -138,11 +141,14 @@ export function AssetGalleryDialogContent({
     (item: AssetGalleryItemFragment) => deleteAsset(item.rowId),
     [deleteAsset],
   )
-  const deleteConfirm = useConfirmAction(
+  const deleteConfirm = useUsageConfirm(
     DELETE_COPY,
     deleteConfirmed,
     deleteValues,
+    { nodeIdOf, impact: 'asset' },
   )
+  const usage = useDialogSubject<AssetGalleryItemFragment>()
+  const { show: showUsage } = usage
 
   const pickerMaxSelectable = picker?.maxSelectable
   const pickerDisabledAssetIds = picker?.disabledAssetIds
@@ -235,6 +241,7 @@ export function AssetGalleryDialogContent({
         onDropAsset={moveAsset}
         onEditAsset={picker ? undefined : openEdit}
         onDeleteAsset={effectiveReadOnly ? undefined : deleteConfirm.request}
+        onShowAssetUsage={effectiveReadOnly ? undefined : showUsage}
         onActivateAsset={activateAsset}
         selection={selection}
         readOnly={effectiveReadOnly}
@@ -273,6 +280,7 @@ export function AssetGalleryDialogContent({
       selection,
       effectiveReadOnly,
       deleteConfirm.request,
+      showUsage,
       intl,
     ],
   )
@@ -326,7 +334,15 @@ export function AssetGalleryDialogContent({
         onOpenChange={setEditOpen}
         readOnly={effectiveReadOnly}
       />
-      <Dialog.Confirm {...deleteConfirm.dialog} />
+      <UsageConfirm {...deleteConfirm.dialog} />
+      <UsageDialog
+        nodeId={usage.subject?.rowId ?? null}
+        variant="assetUsage"
+        name={usage.subject ? itemLabel(usage.subject) : ''}
+        open={usage.open}
+        onOpenChange={usage.onOpenChange}
+        onOpenChangeComplete={usage.onOpenChangeComplete}
+      />
     </>
   )
 }

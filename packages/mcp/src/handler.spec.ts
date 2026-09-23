@@ -289,6 +289,7 @@ describe('createMcpRouteHandler tools', () => {
       'edit_document',
       'find_assets',
       'find_documents',
+      'find_usages',
       'finish_asset_upload',
       'get_document',
       'list_components',

@@ -91,3 +91,4 @@ create trigger _900_graphql_delete
 
 --!include functions/asset-tree.sql
 --!include functions/assets.sql
+--!include functions/reference-usages.sql

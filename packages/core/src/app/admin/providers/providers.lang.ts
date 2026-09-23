@@ -1,6 +1,10 @@
 import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
+  providerCount: {
+    defaultMessage:
+      '{count, plural, one {# identity provider} other {# identity providers}}',
+  },
   gridLabel: { defaultMessage: 'Identity providers' },
   emptyTitle: { defaultMessage: 'No identity providers' },
   emptyDescription: {

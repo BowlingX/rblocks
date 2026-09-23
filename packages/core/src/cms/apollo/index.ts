@@ -91,6 +91,11 @@ export function createCmsCache() {
       ],
       Asset: ['ImageAsset', 'VideoAsset', 'FileAsset'],
       AssetTree: ['AssetFolder', 'AssetNode'],
+      DocumentVariantRef: [
+        'AssetReference',
+        'SymbolReference',
+        'DocumentLinkReference',
+      ],
     },
     typePolicies: {
       ImageAsset: assetKeyFields,
@@ -123,6 +128,7 @@ export function createCmsCache() {
           assetSearchNodes: cursorConnection,
           searchManagedUsers: cursorConnection,
           auditEvents: cursorConnection,
+          treeNodeUsages: cursorConnection,
         },
       },
       ...Object.fromEntries(

@@ -10,6 +10,7 @@ import {
 } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { CopyTextButton } from '#ui/copy-button'
 
 import type {
   ColumnSizingState,
@@ -164,15 +165,14 @@ const orgColumns = createDataGridColumns<OrgRow>([
 const getOrgRowId = (row: OrgRow) => row.id
 const getOrgSubRows = (row: OrgRow) => row.subRows
 
+const people = (count: number) => (count === 1 ? '1 person' : `${count} people`)
+
 function GridFrame({ children }: { children: ReactNode }) {
   return (
     <div
       style={{
         width: 640,
         height: 360,
-        border: '1px solid var(--blocks-border)',
-        borderRadius: 'var(--blocks-radius-sm)',
-        overflow: 'hidden',
       }}
     >
       {children}
@@ -204,6 +204,50 @@ export const Default = meta.story({
         columns={columns}
         data={makeRows(200)}
         getRowId={getRowId}
+      />
+    </GridFrame>
+  ),
+})
+
+/** `count` adds a footer that counts the rows. */
+export const WithCount = meta.story({
+  render: () => (
+    <GridFrame>
+      <DataGrid.Root<DemoRow>
+        aria-label="People"
+        columns={columns}
+        data={makeRows(200)}
+        getRowId={getRowId}
+        count={{ label: people }}
+      />
+    </GridFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText('200 people')
+  },
+})
+
+/** `footerActions` sit at the end of the footer, e.g. to copy what the grid lists. */
+export const FooterActions = meta.story({
+  render: () => (
+    <GridFrame>
+      <DataGrid.Root<DemoRow>
+        aria-label="People"
+        columns={columns}
+        data={makeRows(12)}
+        getRowId={getRowId}
+        count={{ label: people }}
+        footerActions={
+          <CopyTextButton
+            size="sm"
+            variant="ghost"
+            value={makeRows(12)
+              .map((row) => row.email)
+              .join('\n')}
+          >
+            Copy emails
+          </CopyTextButton>
+        }
       />
     </GridFrame>
   ),
@@ -441,6 +485,7 @@ export const AsyncDefaultExpanded = meta.story({
 /**
  * Consumer-driven infinite scroll. The grid calls `onLoadMore` near the end;
  * the consumer appends a page and toggles `isLoadingMore` / `hasNextPage`.
+ * With a `total` the footer reads "30 of 120 people" until all pages loaded.
  */
 export const InfiniteScroll = meta.story({
   render: function Render() {
@@ -457,23 +502,18 @@ export const InfiniteScroll = meta.story({
     }, [])
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <span style={{ fontSize: 'var(--blocks-font-size-sm)' }}>
-          Loaded {rows.length}
-          {loading ? ' · fetching…' : ''}
-        </span>
-        <GridFrame>
-          <DataGrid.Root<DemoRow>
-            aria-label="People"
-            columns={columns}
-            data={rows}
-            getRowId={getRowId}
-            onLoadMore={loadMore}
-            hasNextPage={hasNextPage}
-            isLoadingMore={loading}
-          />
-        </GridFrame>
-      </div>
+      <GridFrame>
+        <DataGrid.Root<DemoRow>
+          aria-label="People"
+          columns={columns}
+          data={rows}
+          getRowId={getRowId}
+          onLoadMore={loadMore}
+          hasNextPage={hasNextPage}
+          isLoadingMore={loading}
+          count={{ label: people, total: 120 }}
+        />
+      </GridFrame>
     )
   },
   play: async ({ canvasElement }) => {
@@ -481,6 +521,7 @@ export const InfiniteScroll = meta.story({
     const table = canvas.getByRole('table')
     const scroller = table.parentElement as HTMLElement
     expect(table).toHaveAttribute('aria-rowcount', '30')
+    await canvas.findByText('30 of 120 people')
 
     scroller.scrollTop = scroller.scrollHeight
     fireEvent.scroll(scroller)
@@ -664,7 +705,8 @@ export const Truncation = meta.story({
 })
 
 /**
- * Empty state shown when there is no data and nothing is loading.
+ * Empty state shown when there is no data and nothing is loading. The footer
+ * counter stays hidden; the empty state speaks for itself.
  */
 export const Empty = meta.story({
   render: () => (
@@ -675,6 +717,7 @@ export const Empty = meta.story({
         data={[]}
         getRowId={getRowId}
         emptyState="No people yet."
+        count={{ label: people }}
       />
     </GridFrame>
   ),

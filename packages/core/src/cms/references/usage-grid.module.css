@@ -1,0 +1,22 @@
+@layer blocks.components {
+  .documentCell {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .badges {
+    display: inline-flex;
+    gap: var(--blocks-spacing-xs);
+  }
+}
+
+@layer blocks.modifiers {
+  .window {
+    width: min(56rem, calc(100vw - 2rem));
+  }
+
+  .grid {
+    height: 18rem;
+  }
+}
