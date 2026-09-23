@@ -587,40 +587,6 @@
       "value": "Erlaubte E-Mail-Domains"
     }
   ],
-  "3+ejuI": [
-    {
-      "type": 1,
-      "value": "applied"
-    },
-    {
-      "type": 0,
-      "value": " angewendet, "
-    },
-    {
-      "type": 1,
-      "value": "failed"
-    },
-    {
-      "type": 0,
-      "value": " fehlgeschlagen, "
-    },
-    {
-      "type": 1,
-      "value": "skipped"
-    },
-    {
-      "type": 0,
-      "value": " übersprungen von "
-    },
-    {
-      "type": 1,
-      "value": "total"
-    },
-    {
-      "type": 0,
-      "value": " Operationen"
-    }
-  ],
   "36hnGt": [
     {
       "type": 0,
@@ -1061,6 +1027,38 @@
       "value": "Unverändert"
     }
   ],
+  "6ncRZl": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " gelöschtes Element"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " gelöschte Elemente"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "6xQg6j": [
     {
       "type": 0,
@@ -1095,6 +1093,12 @@
     {
       "type": 0,
       "value": "Bitte gib dein aktuelles Passwort ein."
+    }
+  ],
+  "7TnI0F": [
+    {
+      "type": 0,
+      "value": "Verwendung anzeigen"
     }
   ],
   "7UOvbT": [
@@ -1253,6 +1257,12 @@
     {
       "type": 0,
       "value": "Viewport-Breite"
+    }
+  ],
+  "9/QEeD": [
+    {
+      "type": 0,
+      "value": "Nichts verweist hierauf."
     }
   ],
   "9B4ofi": [
@@ -1483,6 +1493,38 @@
     {
       "type": 0,
       "value": "Anwendung neu laden"
+    }
+  ],
+  "BEhfUA": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Client"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Clients"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "BI+2D1": [
@@ -2037,6 +2079,16 @@
       "value": "Desktop-Vorschau"
     }
   ],
+  "HdZdru": [
+    {
+      "type": 0,
+      "value": "Verwendung von "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
   "HhJ8RP": [
     {
       "type": 6,
@@ -2437,6 +2489,12 @@
     {
       "type": 0,
       "value": "Das Dokument konnte nicht umbenannt werden. Bitte versuche es erneut."
+    }
+  ],
+  "L11NPD": [
+    {
+      "type": 0,
+      "value": "Das Löschen kann Verweise in anderen Dokumenten beschädigen. Versuche es später erneut, um sie zu sehen."
     }
   ],
   "L1PHmX": [
@@ -2915,6 +2973,12 @@
       "value": "Dieser Link ist ungültig oder abgelaufen."
     }
   ],
+  "Q+mrOI": [
+    {
+      "type": 0,
+      "value": "Verwendung konnte nicht geprüft werden"
+    }
+  ],
   "Q2TFRd": [
     {
       "type": 0,
@@ -2949,6 +3013,38 @@
       "value": "Bewahre diese Backup-Codes an einem sicheren Ort auf. Jeder Code kann einmal zur Anmeldung verwendet werden, falls du den Zugriff auf deine Authenticator-App verlierst."
     }
   ],
+  "QKR9Sm": [
+    {
+      "type": 5,
+      "value": "affects",
+      "options": {
+        "links": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Links darauf funktionieren erst wieder, wenn es aus dem Papierkorb wiederhergestellt wird."
+            }
+          ]
+        },
+        "embeds": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Seine Symbol-Einbettungen werden aus diesen Entwürfen entfernt; eine Wiederherstellung aus dem Papierkorb bringt sie nicht zurück."
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Links darauf funktionieren erst wieder, wenn es aus dem Papierkorb wiederhergestellt wird. Seine Symbol-Einbettungen werden aus diesen Entwürfen entfernt und kehren mit einer Wiederherstellung nicht zurück."
+            }
+          ]
+        }
+      }
+    }
+  ],
   "QZRsyl": [
     {
       "type": 0,
@@ -2965,6 +3061,16 @@
     {
       "type": 0,
       "value": "Nach Aktion filtern"
+    }
+  ],
+  "Qk4HSt": [
+    {
+      "type": 0,
+      "value": "Verwiesen von "
+    },
+    {
+      "type": 1,
+      "value": "name"
     }
   ],
   "Qlfpsz": [
@@ -3717,6 +3823,12 @@
       "value": "Optionen konnten nicht geladen werden"
     }
   ],
+  "XnPGTX": [
+    {
+      "type": 0,
+      "value": "Gefunden in"
+    }
+  ],
   "XtUrMc": [
     {
       "type": 0,
@@ -3907,6 +4019,38 @@
     {
       "type": 0,
       "value": "Anbieter speichern"
+    }
+  ],
+  "a0Vmlb": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Version"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Versionen"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "a5msuh": [
@@ -4253,6 +4397,21 @@
       "value": "Zurück"
     }
   ],
+  "d1kiIJ": [
+    {
+      "type": 2,
+      "value": "loaded",
+      "style": null
+    },
+    {
+      "type": 0,
+      "value": " von "
+    },
+    {
+      "type": 1,
+      "value": "items"
+    }
+  ],
   "d1uESJ": [
     {
       "type": 0,
@@ -4315,6 +4474,12 @@
     {
       "type": 0,
       "value": "Vorlage verwenden"
+    }
+  ],
+  "dUKPqN": [
+    {
+      "type": 0,
+      "value": "Geladene Dokument-IDs kopieren"
     }
   ],
   "dcgyVs": [
@@ -4429,6 +4594,39 @@
     {
       "type": 0,
       "value": "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuche es erneut."
+    }
+  ],
+  "eyKBaC": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "An einer Stelle verwendet"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "An "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Stellen verwendet"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "f+sh2j": [
@@ -4945,6 +5143,12 @@
       "value": "Linksbündig"
     }
   ],
+  "jg9/iQ": [
+    {
+      "type": 0,
+      "value": "Dokument-IDs kopieren"
+    }
+  ],
   "jjKqbm": [
     {
       "type": 0,
@@ -4969,10 +5173,98 @@
       "value": "Scopes"
     }
   ],
+  "joLrlg": [
+    {
+      "type": 1,
+      "value": "applied"
+    },
+    {
+      "type": 0,
+      "value": " angewendet, "
+    },
+    {
+      "type": 1,
+      "value": "failed"
+    },
+    {
+      "type": 0,
+      "value": " fehlgeschlagen, "
+    },
+    {
+      "type": 1,
+      "value": "skipped"
+    },
+    {
+      "type": 0,
+      "value": " übersprungen von "
+    },
+    {
+      "type": 6,
+      "value": "total",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Operation"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Operationen"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "jp9i9N": [
     {
       "type": 0,
       "value": "Kopiere das Secret jetzt. Es wird nur einmal angezeigt und kann später nicht wiederhergestellt werden."
+    }
+  ],
+  "jsZzya": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Verweis"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Verweise"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "jvo0vs": [
@@ -5245,6 +5537,12 @@
       "value": "Dieses Dokument hat noch keinen Inhalt."
     }
   ],
+  "mcUhhf": [
+    {
+      "type": 0,
+      "value": "Verweis"
+    }
+  ],
   "miQtaX": [
     {
       "type": 0,
@@ -5277,6 +5575,12 @@
     {
       "type": 0,
       "value": " (fehlt)"
+    }
+  ],
+  "nCQY4D": [
+    {
+      "type": 0,
+      "value": "Verweise"
     }
   ],
   "nMwGMj": [
@@ -5313,6 +5617,12 @@
     {
       "type": 0,
       "value": "Wird festgelegt…"
+    }
+  ],
+  "nyKsM6": [
+    {
+      "type": 0,
+      "value": "Jede Platzierung dieses Assets bleibt leer, bis jemand einen Ersatz auswählt."
     }
   ],
   "o1ZNnE": [
@@ -5553,6 +5863,38 @@
     {
       "type": 0,
       "value": "Ein Slug ist erforderlich."
+    }
+  ],
+  "qF/s5a": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Identitätsanbieter"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Identitätsanbieter"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "qFhOiV": [
@@ -5917,6 +6259,12 @@
     {
       "type": 0,
       "value": "Es sind keine Anmeldemethoden verfügbar. Bitte wende dich an die Administration."
+    }
+  ],
+  "tsKaUq": [
+    {
+      "type": 0,
+      "value": "Verwiesen von…"
     }
   ],
   "tsx/60": [

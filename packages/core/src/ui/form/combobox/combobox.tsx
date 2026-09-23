@@ -162,9 +162,9 @@ export function Combobox<
     >
       <Field className={className} ref={chipsRef}>
         {multiple ? (
-          <Chips>
-            <BaseCombobox.Value>
-              {(selected: Value[]) => (
+          <BaseCombobox.Value>
+            {(selected: Value[]) => (
+              <Chips withChips={selected.length > 0}>
                 <SelectedChips
                   selected={selected}
                   items={flatItems}
@@ -172,9 +172,9 @@ export function Combobox<
                   placeholder={placeholder}
                   inputProps={inputProps}
                 />
-              )}
-            </BaseCombobox.Value>
-          </Chips>
+              </Chips>
+            )}
+          </BaseCombobox.Value>
         ) : (
           <Input single placeholder={placeholder} {...inputProps} />
         )}

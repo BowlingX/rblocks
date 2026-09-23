@@ -6,7 +6,9 @@
   .header {
   }
 
+  /* Lets nested sections detect the scrolled-to-end state. */
   .body {
+    container-type: scroll-state;
   }
 
   /*
@@ -46,6 +48,11 @@
   .body > .root:last-child,
   .body :last-child > .root:last-child {
     margin-bottom: -1px;
+
+    /* A scroller clips the overlap; the frame edge closes it. */
+    @container scroll-state(scrollable: block-start) and (not scroll-state(scrollable: block-end)) {
+      border-bottom-color: transparent;
+    }
   }
 
   .headerStatic ~ .body {

@@ -1,0 +1,12 @@
+@layer blocks.components {
+  .documentCell {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .badges {
+    display: inline-flex;
+    gap: var(--blocks-spacing-xs);
+  }
+}

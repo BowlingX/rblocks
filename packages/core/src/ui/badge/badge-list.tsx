@@ -1,8 +1,7 @@
 'use client'
 
-import { Badge } from '#ui/badge'
-
 import styles from './badge-list.module.css'
+import { Badge } from './badge.js'
 
 const VISIBLE = 2
 

@@ -63,8 +63,13 @@
     min-width: 0;
     min-height: var(--blocks-control-inner-height);
     padding: 0.25rem;
-    padding-inline-start: 0.625rem;
+    padding-inline-start: var(--blocks-field-padding-inline);
     padding-inline-end: 0;
+  }
+
+  /* fallow-ignore-next-line css-dead-surface -- consumed via the fieldChips cva `withChips` variant */
+  .inputAreaChips {
+    padding-inline-start: var(--blocks-spacing-xs);
   }
 
   .input {
@@ -99,7 +104,7 @@
     grid-column: 1;
     grid-row: 1;
     height: var(--blocks-control-inner-height);
-    padding-inline-start: 0.625rem;
+    padding-inline-start: var(--blocks-field-padding-inline);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -131,7 +136,7 @@
     grid-column: 1;
     grid-row: 1;
     height: var(--blocks-control-inner-height);
-    padding-inline-start: 0.625rem;
+    padding-inline-start: var(--blocks-field-padding-inline);
   }
 
   /* fallow-ignore-next-line css-dead-surface -- re-exported as fieldPlaceholderClass */

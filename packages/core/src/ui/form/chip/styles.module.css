@@ -4,9 +4,12 @@
     align-items: center;
     gap: 0.125rem;
     padding-block: 0.125rem;
-    padding-inline-start: var(--blocks-spacing-sm);
+    /* The chip row is inset by spacing-xs; the label lands on the field text start. */
+    padding-inline-start: calc(
+      var(--blocks-field-padding-inline) - var(--blocks-spacing-xs)
+    );
     padding-inline-end: 0.25rem;
-    border-radius: var(--blocks-radius-xs);
+    border-radius: var(--blocks-radius-sm);
     background-color: var(--blocks-accent);
     font-size: var(--blocks-font-size-sm);
     line-height: 1.25;

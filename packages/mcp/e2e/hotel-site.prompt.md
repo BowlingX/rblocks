@@ -407,8 +407,9 @@ A row per tool, with what you called it for and whether it worked:
 
 `list_components`, `describe_component`, `list_document_types`,
 `describe_asset_metadata`, `find_documents`, `get_document`, `find_assets`,
-`create_document`, `edit_document`, `create_variant`, `update_variant`,
-`manage_tree`, `upload_asset`, `finish_asset_upload`, `update_asset`.
+`find_usages`, `create_document`, `edit_document`, `create_variant`,
+`update_variant`, `manage_tree`, `upload_asset`, `finish_asset_upload`,
+`update_asset`.
 
 Mark anything you never managed to call, and why. If the server exposes a tool
 this list does not name, say so; the list is meant to be exhaustive and a gap

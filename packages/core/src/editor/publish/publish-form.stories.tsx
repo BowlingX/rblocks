@@ -132,6 +132,19 @@ export const WithPendingOps: Story = {
   },
 }
 
+/** Restore is offered for deletes only, so without one the grid has no actions column. */
+export const NoDeleteOps: Story = {
+  args: {
+    draft: draft([op({ operation: 'publish_content' })]),
+    onRestoreDelete: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Republished content')
+    expect(canvas.queryByRole('columnheader', { name: 'Actions' })).toBeNull()
+  },
+}
+
 export const PartialSelection: Story = {
   args: {
     draft: draft([

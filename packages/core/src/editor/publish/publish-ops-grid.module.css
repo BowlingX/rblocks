@@ -26,7 +26,5 @@
 @layer blocks.modifiers {
   .grid {
     max-height: 14rem;
-    border: 1px solid var(--blocks-border);
-    border-radius: var(--blocks-radius-sm);
   }
 }

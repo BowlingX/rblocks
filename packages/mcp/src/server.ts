@@ -40,6 +40,7 @@ import { registerDocumentTypesTool } from './tools/document-types.js'
 import { registerEditDocumentTool } from './tools/edit-document.js'
 import { ToolServer } from './tools/guard.js'
 import { readLiveDocument } from './tools/read-live.js'
+import { registerFindUsagesTool } from './tools/references/find-usages.js'
 import {
   type PreviewApp,
   preparePreviewApp,
@@ -109,6 +110,7 @@ function registerReadTools(
       }),
   })
   registerAssetTools(tools, gql)
+  registerFindUsagesTool(tools, gql)
   if (assetMetadata) {
     registerAssetMetadataTool(tools, assetMetadata)
   }

@@ -227,8 +227,23 @@
   "2xzKzs": {
     "defaultMessage": "Erlaubte E-Mail-Domains"
   },
-  "3+ejuI": {
-    "defaultMessage": "{applied} angewendet, {failed} fehlgeschlagen, {skipped} übersprungen von {total} Operationen"
+  "6ncRZl": {
+    "defaultMessage": "{count, plural, one {# gelöschtes Element} other {# gelöschte Elemente}}"
+  },
+  "a0Vmlb": {
+    "defaultMessage": "{count, plural, one {# Version} other {# Versionen}}"
+  },
+  "BEhfUA": {
+    "defaultMessage": "{count, plural, one {# Client} other {# Clients}}"
+  },
+  "d1kiIJ": {
+    "defaultMessage": "{loaded, number} von {items}"
+  },
+  "dUKPqN": {
+    "defaultMessage": "Geladene Dokument-IDs kopieren"
+  },
+  "joLrlg": {
+    "defaultMessage": "{applied} angewendet, {failed} fehlgeschlagen, {skipped} übersprungen von {total, plural, one {# Operation} other {# Operationen}}"
   },
   "38x6oD": {
     "defaultMessage": "Rollenzuordnung"
@@ -434,6 +449,9 @@
   "7TiA6s": {
     "defaultMessage": "Bitte gib dein aktuelles Passwort ein."
   },
+  "7TnI0F": {
+    "defaultMessage": "Verwendung anzeigen"
+  },
   "7UOvbT": {
     "defaultMessage": "Offline"
   },
@@ -508,6 +526,9 @@
   },
   "9+b1sa": {
     "defaultMessage": "Viewport-Breite"
+  },
+  "9/QEeD": {
+    "defaultMessage": "Nichts verweist hierauf."
   },
   "9B4ofi": {
     "defaultMessage": "Der Ordner konnte nicht erstellt werden. Bitte versuche es erneut."
@@ -641,6 +662,9 @@
   "C81/uG": {
     "defaultMessage": "Abmelden"
   },
+  "QKR9Sm": {
+    "defaultMessage": "{affects, select, links {Links darauf funktionieren erst wieder, wenn es aus dem Papierkorb wiederhergestellt wird.} embeds {Seine Symbol-Einbettungen werden aus diesen Entwürfen entfernt; eine Wiederherstellung aus dem Papierkorb bringt sie nicht zurück.} other {Links darauf funktionieren erst wieder, wenn es aus dem Papierkorb wiederhergestellt wird. Seine Symbol-Einbettungen werden aus diesen Entwürfen entfernt und kehren mit einer Wiederherstellung nicht zurück.}}"
+  },
   "CFzWm9": {
     "defaultMessage": "Bitte bestätige zuerst deine E-Mail-Adresse."
   },
@@ -773,6 +797,9 @@
   "F38z7A": {
     "defaultMessage": "Das Asset konnte nicht verschoben werden. Bitte versuche es erneut."
   },
+  "eyKBaC": {
+    "defaultMessage": "{count, plural, one {An einer Stelle verwendet} other {An # Stellen verwendet}}"
+  },
   "FDHrXx": {
     "defaultMessage": "Beginne mit einem leeren Dokumenttyp oder erstelle aus einer bestehenden Vorlage."
   },
@@ -847,6 +874,9 @@
   },
   "HAlOn1": {
     "defaultMessage": "Name"
+  },
+  "HdZdru": {
+    "defaultMessage": "Verwendung von {name}"
   },
   "HO922/": {
     "defaultMessage": "Details kopieren"
@@ -926,6 +956,9 @@
   "JBWS0c": {
     "defaultMessage": "Link"
   },
+  "jg9/iQ": {
+    "defaultMessage": "Dokument-IDs kopieren"
+  },
   "JJNc3c": {
     "defaultMessage": "Vorheriges"
   },
@@ -937,6 +970,9 @@
   },
   "JN6MSK": {
     "defaultMessage": "Neues Passwort festlegen"
+  },
+  "jsZzya": {
+    "defaultMessage": "{count, plural, one {# Verweis} other {# Verweise}}"
   },
   "JXdbo8": {
     "defaultMessage": "Fertig"
@@ -1022,6 +1058,9 @@
   "KwuGp1": {
     "defaultMessage": "Das Dokument konnte nicht umbenannt werden. Bitte versuche es erneut."
   },
+  "L11NPD": {
+    "defaultMessage": "Das Löschen kann Verweise in anderen Dokumenten beschädigen. Versuche es später erneut, um sie zu sehen."
+  },
   "L1PHmX": {
     "defaultMessage": "Baum durchsuchen"
   },
@@ -1060,6 +1099,9 @@
   },
   "MC0w4u": {
     "defaultMessage": "Bestätigen, wer Sie sind"
+  },
+  "mcUhhf": {
+    "defaultMessage": "Verweis"
   },
   "MED5Mq": {
     "defaultMessage": "Medien hochladen und ändern"
@@ -1102,6 +1144,9 @@
   },
   "N7ZHMN": {
     "defaultMessage": "Noch keine Tags. Tippe, um einen hinzuzufügen."
+  },
+  "nCQY4D": {
+    "defaultMessage": "Verweise"
   },
   "NDV5Mq": {
     "defaultMessage": "Optionen"
@@ -1235,6 +1280,9 @@
   "PypmE/": {
     "defaultMessage": "Dieser Link ist ungültig oder abgelaufen."
   },
+  "Q+mrOI": {
+    "defaultMessage": "Verwendung konnte nicht geprüft werden"
+  },
   "Q2TFRd": {
     "defaultMessage": "Das Passwort konnte nicht festgelegt werden. Bitte versuche es erneut."
   },
@@ -1244,11 +1292,17 @@
   "QBETcE": {
     "defaultMessage": "{name} überall abgemeldet"
   },
+  "qF/s5a": {
+    "defaultMessage": "{count, plural, one {# Identitätsanbieter} other {# Identitätsanbieter}}"
+  },
   "QG6+rR": {
     "defaultMessage": "Extern"
   },
   "QJPa8m": {
     "defaultMessage": "Bewahre diese Backup-Codes an einem sicheren Ort auf. Jeder Code kann einmal zur Anmeldung verwendet werden, falls du den Zugriff auf deine Authenticator-App verlierst."
+  },
+  "Qk4HSt": {
+    "defaultMessage": "Verwiesen von {name}"
   },
   "QZRsyl": {
     "defaultMessage": "Bitte gib einen Namen ein."
@@ -1412,6 +1466,9 @@
   "TREF5U": {
     "defaultMessage": "Kameradetails"
   },
+  "tsKaUq": {
+    "defaultMessage": "Verwiesen von…"
+  },
   "TWZdCI": {
     "defaultMessage": "Variante bearbeiten"
   },
@@ -1444,6 +1501,9 @@
   },
   "TwyMau": {
     "defaultMessage": "Konto"
+  },
+  "nyKsM6": {
+    "defaultMessage": "Jede Platzierung dieses Assets bleibt leer, bis jemand einen Ersatz auswählt."
   },
   "U6t0OS": {
     "defaultMessage": "Dokumentnavigation"
@@ -1567,6 +1627,9 @@
   },
   "XMUL1w": {
     "defaultMessage": "Objekt"
+  },
+  "XnPGTX": {
+    "defaultMessage": "Gefunden in"
   },
   "XOFG0H": {
     "defaultMessage": "Anker"

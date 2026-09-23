@@ -82,6 +82,8 @@ export function PublishOpsGrid({
 }: PublishOpsGridProps) {
   const intl = useIntl()
 
+  const restorable = onRestoreDelete != null && ops.some((op) => isDeleteOp(op))
+
   const columns = useMemo(
     () =>
       createDataGridColumns<PublishOp>([
@@ -118,11 +120,11 @@ export function PublishOpsGrid({
           size: 150,
           user: (op) => op.createdByUser,
         }),
-        ...(onRestoreDelete
+        ...(restorable
           ? [restoreActionsColumn(intl, isDeleteOp, onRestoreDelete)]
           : []),
       ]),
-    [intl, onRestoreDelete],
+    [intl, restorable, onRestoreDelete],
   )
 
   return (

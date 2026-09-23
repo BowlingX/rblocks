@@ -16,7 +16,7 @@
   .input {
     width: 100%;
     height: var(--blocks-control-height);
-    padding-inline: 0.625rem;
+    padding-inline: var(--blocks-field-padding-inline);
     margin: 0;
     outline: 0;
 
@@ -75,11 +75,11 @@
   }
 
   .startAdornment {
-    inset-inline-start: 0.625rem;
+    inset-inline-start: var(--blocks-field-padding-inline);
   }
 
   .endAdornment {
-    inset-inline-end: 0.625rem;
+    inset-inline-end: var(--blocks-field-padding-inline);
   }
 }
 

@@ -5,12 +5,6 @@
     gap: var(--blocks-spacing-xs);
   }
 
-  .scopeGrid {
-    max-height: 220px;
-    border: 1px solid var(--blocks-border);
-    border-radius: var(--blocks-radius-sm);
-  }
-
   .withheldSlot {
     display: flex;
     flex-shrink: 0;
@@ -30,5 +24,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--blocks-spacing-md);
+  }
+}
+
+@layer blocks.modifiers {
+  .scopeGrid {
+    max-height: 14rem;
   }
 }

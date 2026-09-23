@@ -13,7 +13,10 @@ import styles from './field-trigger.module.css'
 export const fieldRoot = cva({
   base: cx(fieldSurface(), styles['triggerWrapper']),
 })
-export const fieldChips = cva({ base: styles['inputArea'] })
+export const fieldChips = cva({
+  base: styles['inputArea'],
+  variants: { withChips: { true: styles['inputAreaChips'] } },
+})
 export const fieldTrigger = cva({ base: styles['triggerButton'] })
 export const fieldIcon = cva({ base: styles['icon'] })
 

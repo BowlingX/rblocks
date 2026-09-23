@@ -16,16 +16,15 @@ import { type IntlShape, useIntl } from 'react-intl'
 import type { ManagedUserRowFragment } from '#gql/graphql.js'
 import type { CellContext, RowAction, SortingState } from '#ui/data-grid'
 
-import { Badge } from '#ui/badge'
+import { Badge, BadgeList } from '#ui/badge'
 import {
   DataGrid,
   createActionsColumn,
   createDataGridColumns,
   createUserColumn,
+  useDataGridCount,
 } from '#ui/data-grid'
 
-import layout from '../admin-layout.module.css'
-import { BadgeList } from '../badge-list.js'
 import { createDateColumn } from '../date-column.js'
 import {
   isPendingInvite,
@@ -52,6 +51,8 @@ export interface UsersGridProps {
   currentUserId: string | null
   loading: boolean
   loadingMore: boolean
+  /** Server total, counted in the footer. */
+  totalCount: number
   hasNextPage: boolean
   onLoadMore: () => void
   sorting: SortingState
@@ -172,6 +173,7 @@ export function UsersGrid({
   currentUserId,
   loading,
   loadingMore,
+  totalCount,
   hasNextPage,
   onLoadMore,
   sorting,
@@ -231,24 +233,26 @@ export function UsersGrid({
     [intl, currentUserId, handlers],
   )
 
+  const count = useDataGridCount(messages.userCount, totalCount)
+
   return (
-    <div className={layout['grid']}>
-      <DataGrid.Root<ManagedUserRowFragment>
-        aria-label={intl.formatMessage(messages.gridLabel)}
-        columns={columns}
-        data={users as ManagedUserRowFragment[]}
-        getRowId={rowId}
-        fluidColumnId="name"
-        manualSorting
-        sorting={sorting}
-        onSortingChange={onSortingChange}
-        isLoading={loading}
-        isLoadingMore={loadingMore}
-        hasNextPage={hasNextPage}
-        onLoadMore={onLoadMore}
-        estimateRowSize={ESTIMATE_ROW_SIZE}
-        emptyState={intl.formatMessage(messages.empty)}
-      />
-    </div>
+    <DataGrid.Root<ManagedUserRowFragment>
+      fill
+      count={count}
+      aria-label={intl.formatMessage(messages.gridLabel)}
+      columns={columns}
+      data={users as ManagedUserRowFragment[]}
+      getRowId={rowId}
+      fluidColumnId="name"
+      manualSorting
+      sorting={sorting}
+      onSortingChange={onSortingChange}
+      isLoading={loading}
+      isLoadingMore={loadingMore}
+      hasNextPage={hasNextPage}
+      onLoadMore={onLoadMore}
+      estimateRowSize={ESTIMATE_ROW_SIZE}
+      emptyState={intl.formatMessage(messages.empty)}
+    />
   )
 }

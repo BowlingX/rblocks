@@ -45,6 +45,7 @@ const meta = preview.meta({
     loadingMore: false,
     hasNextPage: false,
     onLoadMore: fn(),
+    totalCount: 0,
     onRestore: fn(),
   },
 })
@@ -228,6 +229,7 @@ function ConfirmThenConflictHost() {
       open
       onOpenChange={fn()}
       rows={[orphan({ lastKnownName: 'Winter Campaign' })]}
+      totalCount={1}
       loading={false}
       loadingMore={false}
       hasNextPage={false}

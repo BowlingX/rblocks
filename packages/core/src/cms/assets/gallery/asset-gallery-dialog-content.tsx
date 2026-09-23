@@ -9,8 +9,13 @@ import { useIntl } from 'react-intl'
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import type { RowSelectionState } from '#ui/data-grid'
 
+import { UsageConfirm, UsageDialog } from '#cms/references'
 import { Button } from '#ui/button'
-import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
+import {
+  type ConfirmCopy,
+  useConfirmAction,
+  useDialogSubject,
+} from '#ui/dialog'
 import { useToast } from '#ui/toast'
 
 import type {
@@ -143,6 +148,8 @@ export function AssetGalleryDialogContent({
     deleteConfirmed,
     deleteValues,
   )
+  const usage = useDialogSubject<AssetGalleryItemFragment>()
+  const { show: showUsage } = usage
 
   const pickerMaxSelectable = picker?.maxSelectable
   const pickerDisabledAssetIds = picker?.disabledAssetIds
@@ -235,6 +242,7 @@ export function AssetGalleryDialogContent({
         onDropAsset={moveAsset}
         onEditAsset={picker ? undefined : openEdit}
         onDeleteAsset={effectiveReadOnly ? undefined : deleteConfirm.request}
+        onShowAssetUsage={effectiveReadOnly ? undefined : showUsage}
         onActivateAsset={activateAsset}
         selection={selection}
         readOnly={effectiveReadOnly}
@@ -273,6 +281,7 @@ export function AssetGalleryDialogContent({
       selection,
       effectiveReadOnly,
       deleteConfirm.request,
+      showUsage,
       intl,
     ],
   )
@@ -326,7 +335,19 @@ export function AssetGalleryDialogContent({
         onOpenChange={setEditOpen}
         readOnly={effectiveReadOnly}
       />
-      <Dialog.Confirm {...deleteConfirm.dialog} />
+      <UsageConfirm
+        {...deleteConfirm.dialog}
+        nodeId={deleteConfirm.subject?.rowId ?? null}
+        impact="asset"
+      />
+      <UsageDialog
+        nodeId={usage.subject?.rowId ?? null}
+        variant="assetUsage"
+        name={usage.subject ? itemLabel(usage.subject) : ''}
+        open={usage.open}
+        onOpenChange={usage.onOpenChange}
+        onOpenChangeComplete={usage.onOpenChangeComplete}
+      />
     </>
   )
 }

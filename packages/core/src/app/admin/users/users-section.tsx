@@ -37,10 +37,6 @@ export function UsersSection() {
     }),
     [confirm.handlers, dialogs.openRole, dialogs.openBan],
   )
-  const summary =
-    list.loading && list.users.length === 0
-      ? null
-      : intl.formatMessage(messages.userCount, { count: list.totalCount })
 
   return (
     <div className={layout['section']}>
@@ -53,7 +49,6 @@ export function UsersSection() {
             aria-label={intl.formatMessage(messages.searchLabel)}
           />
         }
-        summary={summary}
         actions={
           <Button
             variant="primary"
@@ -70,6 +65,7 @@ export function UsersSection() {
         currentUserId={session?.user.id ?? null}
         loading={list.loading}
         loadingMore={list.loadingMore}
+        totalCount={list.totalCount}
         hasNextPage={list.hasNextPage}
         onLoadMore={list.loadMore}
         sorting={list.sorting}

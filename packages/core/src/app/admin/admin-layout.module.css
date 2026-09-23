@@ -15,12 +15,6 @@
     padding: 0;
   }
 
-  .grid {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-  }
-
   .stack {
     display: flex;
     flex-direction: column;

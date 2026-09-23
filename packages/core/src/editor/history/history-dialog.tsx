@@ -29,8 +29,15 @@ export function HistoryDialog({
   onOpenChange,
 }: HistoryDialogProps) {
   const intl = useIntl()
-  const { rows, loading, loadingMore, hasNextPage, loadMore, refetch } =
-    useDocumentHistory(documentId)
+  const {
+    rows,
+    loading,
+    loadingMore,
+    hasNextPage,
+    loadMore,
+    refetch,
+    totalCount,
+  } = useDocumentHistory(documentId)
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
   const restore = useHistoryRestore(documentId, close)
   const [compareId, setCompareId] = useState<string | null>(null)
@@ -63,6 +70,8 @@ export function HistoryDialog({
       loadingMore={loadingMore}
       hasNextPage={hasNextPage}
       onLoadMore={loadMore}
+      totalCount={totalCount}
+      loadedCount={rows.length}
       onRestore={restore.request}
       onCompare={compare}
     >

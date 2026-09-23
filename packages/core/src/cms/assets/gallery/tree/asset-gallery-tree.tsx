@@ -6,7 +6,8 @@ import { cx } from 'cva'
 import { Folder, Images } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
+import { UsageConfirm } from '#cms/references'
+import { type ConfirmCopy, useConfirmAction } from '#ui/dialog'
 import { acceptAssetMoveDrag, DRAG_TYPE_ASSET_MOVE } from '#ui/dnd-constants'
 import { flushDivider } from '#ui/shared/flush-divider.js'
 import { Text } from '#ui/text'
@@ -105,7 +106,9 @@ export function AssetGalleryTree({
   const deleteConfirm = useConfirmAction(
     DELETE_COPY,
     deleteConfirmed,
-    (nodeId) => ({ name: dataSource?.getNode(nodeId)?.name }),
+    (nodeId) => ({
+      name: dataSource?.getNode(nodeId)?.name,
+    }),
   )
 
   const renderNodeActions = useCallback(
@@ -176,7 +179,11 @@ export function AssetGalleryTree({
           </Text>
         )
       )}
-      <Dialog.Confirm {...deleteConfirm.dialog} />
+      <UsageConfirm
+        {...deleteConfirm.dialog}
+        nodeId={deleteConfirm.subject}
+        impact="asset"
+      />
     </section>
   )
 }

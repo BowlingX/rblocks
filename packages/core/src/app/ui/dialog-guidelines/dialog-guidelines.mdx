@@ -27,6 +27,14 @@ import * as Patterns from './dialog-patterns.stories'
       <td>Deletes, restores</td>
     </tr>
     <tr>
+      <td>Confirm an action that affects other content</td>
+      <td>Confirm with impact</td>
+      <td>
+        <code>UsageConfirm</code>, <code>useConfirmAction</code>
+      </td>
+      <td>Asset, folder and page deletes</td>
+    </tr>
+    <tr>
       <td>Create or edit</td>
       <td>Form</td>
       <td>
@@ -178,6 +186,12 @@ import * as Patterns from './dialog-patterns.stories'
 ### Confirm
 
 <Canvas of={Patterns.Confirm} />
+
+### Confirm with impact
+
+Check what the action breaks before confirming: keep the confirm button disabled while the check loads, then list the affected documents under a `warning` banner. Warn, do not block.
+
+<Canvas of={Patterns.ConfirmWithImpact} />
 
 ### Form
 

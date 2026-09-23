@@ -3,6 +3,9 @@ import { defineMessages } from 'react-intl'
 export const messages = defineMessages({
   title: { defaultMessage: 'Version history' },
   gridLabel: { defaultMessage: 'Publish history' },
+  versionCount: {
+    defaultMessage: '{count, plural, one {# version} other {# versions}}',
+  },
   colWhen: { defaultMessage: 'When' },
   colStatus: { defaultMessage: 'Status' },
   colCreatedBy: { defaultMessage: 'Created by' },

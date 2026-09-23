@@ -101,8 +101,7 @@ from (
   union all
   select 'tree', po.id, po.id, po.created_at, app_private.publish_tree_target_kind(po.tree),
          app_private.publish_op_event_action(po.operation), null, po.created_by, po.publish_id, null, po.target_id,
-         nullif(coalesce(po.payload->>'document_id', po.before_tree_state->>'document_id', po.expected_prior_state->>'document_id'), '')::uuid,
-         po.operation, po.status, po.payload ? 'deleted_at'
+         po.document_ref, po.operation, po.status, po.payload ? 'deleted_at'
   from app_public.publish_operation po
   union all
   select 'cancel', po.id, md5(po.id::text || ':deleted')::uuid, (po.payload->>'deleted_at')::timestamptz,
@@ -216,11 +215,9 @@ begin
     from (select 1) x
     left join app_public.audit_publish_detail apd on apd.publish_id = po.publish_id
     left join lateral (
-      select t.name, t.slug, t.slug_path, t.node_type::text as node_type, t.document_id
-      from app_public.document_tree t where p_target_kind = 'page' and t.id = po.target_id
-      union all
-      select t.name, t.slug, t.slug_path, t.node_type::text, t.document_id
-      from app_public.symbol_tree t where p_target_kind = 'symbol' and t.id = po.target_id
+      select t.name, t.slug, t.slug_path, t.node_type, t.document_id
+      from app_private.content_tree_node t
+      where t.tree = po.tree::text::app_public.tree_kind and t.id = po.target_id
     ) n on true;
   elsif p_source = 'cancel' then
     select null, po.target_id::text, coalesce(nullif(po.payload->>'name', ''), po.payload->>'slug'), po.payload->>'slug',
@@ -244,12 +241,10 @@ begin
     left join app_public.audit_publish_detail apd on apd.publish_id = po.publish_id
     left join app_public.document_variant v on v.id = po.target_id
     left join lateral (
-      select t.id, t.name, t.slug, t.slug_path, t.node_type::text as node_type, t.document_id
-      from app_public.document_tree t where p_target_kind = 'page' and t.document_id = v.document_id
-      union all
-      select t.id, t.name, t.slug, t.slug_path, t.node_type::text, t.document_id
-      from app_public.symbol_tree t where p_target_kind = 'symbol' and t.document_id = v.document_id
-      order by 1 limit 1
+      select t.id, t.name, t.slug, t.slug_path, t.node_type, t.document_id
+      from app_private.content_tree_node t
+      where t.tree = po.tree::text::app_public.tree_kind and t.document_id = v.document_id
+      order by t.id limit 1
     ) n on true
     left join lateral (
       select h.id, h.document_id from app_public.document_publish_history h
@@ -413,14 +408,18 @@ language sql stable as $$
         or (c.source = 'log' and c.target_kind in ('user', 'oauth_client', 'identity_provider') and exists (
           select 1 from app_public.audit_admin_detail ad
           where ad.audit_id = c.id and p_target_id in (ad.target_user_id, ad.target_client_id, ad.target_provider_id))))
+      -- `is not null` folds each arm's null placeholders away, so every alternative stays an index lookup.
       and (p_document_id is null
-        or c.document_ref = p_document_id
-        or c.op_target_id in (select v.id from app_public.document_variant v where v.document_id = p_document_id)
-        or c.op_target_id in (select t.id from app_public.document_tree t where t.document_id = p_document_id
-                              union all select t.id from app_public.symbol_tree t where t.document_id = p_document_id)
-        or (c.source = 'log' and c.target_kind in ('template', 'variant') and exists (
-          select 1 from app_public.audit_template_detail d where d.audit_id = c.id and d.document_id = p_document_id
-          union all select 1 from app_public.audit_variant_detail d where d.audit_id = c.id and d.document_id = p_document_id)))
+        or (c.document_ref is not null and c.document_ref = p_document_id)
+        or (c.op_target_id is not null and c.op_target_id = any (array(
+          select v.id from app_public.document_variant v where v.document_id = p_document_id
+          union all
+          select t.id from app_private.content_tree_node t
+          where t.tree in ('document', 'symbol') and t.document_id = p_document_id)))
+        or (c.source = 'log' and c.target_kind in ('template', 'variant') and c.id = any (array(
+          select d.audit_id from app_public.audit_template_detail d where d.document_id = p_document_id
+          union all
+          select d.audit_id from app_public.audit_variant_detail d where d.document_id = p_document_id))))
     order by
       case when p_sort = 'actor' and not p_desc then actor.name end asc nulls last,
       case when p_sort = 'actor' and p_desc then actor.name end desc nulls last,

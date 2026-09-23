@@ -23,13 +23,13 @@ and based on your user's role, you may have access to different tools (see the t
 
 See [here](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/authorization) for more information on how authorization works.
 
-| Scope                         | Tools                                                                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content:read` + `asset:read` | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `find_assets`, `describe_asset_metadata`¹ |
-| `content:write`               | `create_document`, `edit_document`, `create_variant`, `update_variant`, `manage_tree` for pages, symbols and templates                      |
-| `asset:write`                 | `upload_asset`, `finish_asset_upload`, `update_asset`, `manage_tree` for assets                                                             |
-| `user:manage`                 | `list_users`, `invite_user`, `set_user_role` (admins only; the scope is withheld from everyone else)                                        |
-| `audit:read`                  | `list_audit_log`, the [audit timeline](/architecture/history-restore#the-audit-record) (admins only)                                        |
+| Scope                         | Tools                                                                                                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content:read` + `asset:read` | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `find_assets`, `find_usages`, `describe_asset_metadata`¹ |
+| `content:write`               | `create_document`, `edit_document`, `create_variant`, `update_variant`, `manage_tree` for pages, symbols and templates                                     |
+| `asset:write`                 | `upload_asset`, `finish_asset_upload`, `update_asset`, `manage_tree` for assets                                                                            |
+| `user:manage`                 | `list_users`, `invite_user`, `set_user_role` (admins only; the scope is withheld from everyone else)                                                       |
+| `audit:read`                  | `list_audit_log`, the [audit timeline](/architecture/history-restore#the-audit-record) (admins only)                                                       |
 
 ¹ When the workspace defines an [asset metadata schema](/schema/assets).
 

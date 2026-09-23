@@ -40,3 +40,4 @@ create index publish_operation_applied_action_idx
 create index publish_operation_applied_kind_idx
   on app_public.publish_operation ((app_private.publish_tree_target_kind(tree)), applied_at, id)
   where status = 'applied';
+

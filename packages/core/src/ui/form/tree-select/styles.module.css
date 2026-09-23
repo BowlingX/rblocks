@@ -21,7 +21,7 @@
     position: absolute;
     inset: 0;
     height: auto;
-    padding-inline-start: 0.625rem;
+    padding-inline-start: var(--blocks-field-padding-inline);
   }
 
   .trailing {

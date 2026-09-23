@@ -95,7 +95,12 @@ export function MultiValueTrigger({
 }) {
   return (
     <>
-      <div className={fieldChips({ class: styles['chipsArea'] })}>
+      <div
+        className={fieldChips({
+          class: styles['chipsArea'],
+          withChips: selectedIds.length > 0,
+        })}
+      >
         {selectedIds.map((nodeId) => (
           <TreeSelectChip
             key={nodeId}

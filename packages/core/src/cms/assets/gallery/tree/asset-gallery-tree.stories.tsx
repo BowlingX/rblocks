@@ -7,6 +7,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { createCmsCache } from '#cms/apollo'
+import { nodeUsagesHandler } from '#cms/references/references.story-fixtures.jsx'
 import { Toast } from '#ui/toast'
 
 import {
@@ -74,6 +75,7 @@ const deleteSpy = fn()
 const blocksLink = graphql.link('/api/graphql')
 
 const handlers = [
+  nodeUsagesHandler([]),
   mockFetchAssetFolderSubtreeQueryBlocks(() =>
     HttpResponse.json({
       data: {

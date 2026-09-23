@@ -88,7 +88,7 @@ export function useConfirmAction<T>(
       : ('default' as const),
   }
 
-  return { request, dialog }
+  return { request, dialog, subject: subject?.item ?? null }
 }
 
 interface KindSubject<K, T> {

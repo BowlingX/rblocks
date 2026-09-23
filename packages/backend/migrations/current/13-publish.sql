@@ -64,11 +64,16 @@ create table app_public.publish_operation (
   created_by                text references app_auth."user"(id) on delete set null,
   applied_by                text references app_auth."user"(id) on delete set null,
   created_at                timestamptz not null default now(),
-  updated_at                timestamptz not null default now()
+  updated_at                timestamptz not null default now(),
+  document_ref              uuid generated always as (nullif(coalesce(
+    payload ->> 'document_id',
+    before_tree_state ->> 'document_id',
+    expected_prior_state ->> 'document_id'), '')::uuid) stored
 );
 
 comment on table app_public.publish_operation is E'@interface mode:single type:operation\n@type add name:PublishOperationAdd\n@type move name:PublishOperationMove\n@type rename_slug name:PublishOperationRenameSlug\n@type update_metadata name:PublishOperationUpdateMetadata\n@type delete name:PublishOperationDelete\n@type publish_content name:PublishOperationPublishContent\n@type unpublish name:PublishOperationUnpublish\n@behavior -insert -update -delete\nOne operation within a publish.';
 comment on column app_public.publish_operation.target_id is 'For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.';
+comment on column app_public.publish_operation.document_ref is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nThe document a tree op concerns, from its payload or saved prior state. Null for content ops and when none was recorded.';
 comment on column app_public.publish_operation.applied_by is E'@behavior -attribute:select\nThe user who submitted the publish that applied this operation. Null for operations not applied and once the user was deleted.';
 comment on column app_public.publish_operation.payload is E'@behavior -attribute:select\nOp-specific input. Hidden from GraphQL; consumers use typed per-variant fields (e.g. PublishOperationRenameSlug.newSlug).';
 comment on column app_public.publish_operation.expected_prior_state is E'@behavior -attribute:select\nWorker-internal optimistic-concurrency snapshot.';
@@ -105,6 +110,8 @@ create index publish_operation_deleted_document_idx
 create index publish_operation_restore_source_idx
   on app_public.publish_operation (tree, target_id, publish_id desc, id desc)
   where operation in ('add', 'delete');
+create index publish_operation_document_ref_idx
+  on app_public.publish_operation (document_ref);
 
 
 alter table app_public.publish enable row level security;

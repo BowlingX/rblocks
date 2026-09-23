@@ -24,6 +24,7 @@ export interface GalleryGridSectionProps {
   onSortChange: (sort: AssetGallerySortState) => void
   onEditAsset?: (item: AssetGalleryItemFragment) => void
   onDeleteAsset?: (item: AssetGalleryItemFragment) => void
+  onShowAssetUsage?: (item: AssetGalleryItemFragment) => void
   onActivateAsset?: (item: AssetGalleryItemFragment) => void
   selection?: AssetGridSelection
   readOnly?: boolean
@@ -47,6 +48,7 @@ export function GalleryGridSection({
   onSortChange,
   onEditAsset,
   onDeleteAsset,
+  onShowAssetUsage,
   onActivateAsset,
   selection,
   readOnly,
@@ -62,6 +64,7 @@ export function GalleryGridSection({
       <AssetGrid
         items={activeUpload ? activeUpload.items : items}
         totalCount={totalCount}
+        searching={isSearching}
         loading={loading}
         loadingMore={loadingMore}
         hasNextPage={hasNextPage}
@@ -70,6 +73,7 @@ export function GalleryGridSection({
         onSortChange={onSortChange}
         onEdit={onEditAsset}
         onDelete={onDeleteAsset}
+        onShowUsage={onShowAssetUsage}
         onActivate={onActivateAsset}
         selection={selection}
         readOnly={readOnly}

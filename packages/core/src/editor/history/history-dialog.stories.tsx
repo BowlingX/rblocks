@@ -21,6 +21,8 @@ const meta = preview.meta({
     loadingMore: false,
     hasNextPage: false,
     onLoadMore: fn(),
+    totalCount: 0,
+    loadedCount: 0,
     onRestore: fn(),
     onCompare: fn(),
   },
@@ -28,6 +30,8 @@ const meta = preview.meta({
 
 export const WithVersions = meta.story({
   args: {
+    totalCount: 3,
+    loadedCount: 3,
     groups: groupHistoryByVariant(
       [
         entry({

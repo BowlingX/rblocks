@@ -4,11 +4,8 @@ import { type ReactNode, useCallback } from 'react'
 
 import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
-import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
-
 import { type NestingPolicy } from './nesting-policy.js'
 import { TreeBrowserPanel } from './tree-browser-panel.js'
-import { messages } from './tree-browser.lang.js'
 import { TreeNodeActions } from './tree-node-actions.js'
 import {
   type TreeController,
@@ -16,13 +13,7 @@ import {
 } from './use-tree-browser-view.js'
 import { useTreeHistory } from './use-tree-history.js'
 import { useTreeNodeLabel } from './use-tree-node-label.js'
-
-const DELETE_COPY: ConfirmCopy = {
-  title: messages.confirmDeleteTitle,
-  description: messages.confirmDeleteDescription,
-  action: messages.deleteNode,
-  destructive: true,
-}
+import { useTreeReferenceActions } from './use-tree-reference-actions.js'
 
 interface TreeBrowserScreenProps<
   TNode extends TreeNode & {
@@ -76,15 +67,10 @@ export function TreeBrowserScreen<
   const { openHistory, dialog } = useTreeHistory(tree.dataSource)
   const nodeLabel = useTreeNodeLabel()
   const { dataSource } = tree
-  const deleteConfirm = useConfirmAction(
-    DELETE_COPY,
+  const { requestDelete, showReferencedBy, dialogs } = useTreeReferenceActions(
+    dataSource,
     handleDelete,
-    (nodeId) => {
-      const node = dataSource?.getNode(nodeId)
-      return { name: node ? nodeLabel(node) : undefined }
-    },
   )
-  const { request: requestDelete } = deleteConfirm
 
   const renderNodeActions = useCallback(
     (nodeId: string) => (
@@ -93,9 +79,10 @@ export function TreeBrowserScreen<
         node={dataSource?.getNode(nodeId)}
         onDelete={requestDelete}
         onHistory={withHistory ? openHistory : undefined}
+        onReferencedBy={showReferencedBy}
       />
     ),
-    [dataSource, requestDelete, withHistory, openHistory],
+    [dataSource, requestDelete, withHistory, openHistory, showReferencedBy],
   )
 
   return (
@@ -114,7 +101,7 @@ export function TreeBrowserScreen<
       extraChildren={
         <>
           {withHistory ? dialog : null}
-          <Dialog.Confirm {...deleteConfirm.dialog} />
+          {dialogs}
         </>
       }
     />
