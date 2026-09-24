@@ -80,16 +80,11 @@ function useIframeMountNode(
 
 interface IFramePortalProps {
   mountNode: HTMLElement | null
-  contentWindow: Window | null | undefined
   children: React.ReactNode
 }
 
-function IFramePortal({
-  mountNode,
-  contentWindow,
-  children,
-}: IFramePortalProps) {
-  if (!mountNode || !contentWindow) return null
+function IFramePortal({ mountNode, children }: IFramePortalProps) {
+  if (!mountNode?.ownerDocument.defaultView) return null
   return createPortal(children, mountNode)
 }
 
@@ -132,7 +127,6 @@ export function IFrame({
   )
   const mountNode = useIframeMountNode(frameRef, onLoad)
   useMirrorColorScheme(mountNode)
-  const contentWindow = frameRef.current?.contentWindow
 
   return (
     <div className={cx(styles['root'], rootClassName)}>
@@ -145,10 +139,7 @@ export function IFrame({
         {...framePresentation(interactive, scrollable, className)}
         ref={mergeRefs(frameRef, ref)}
       >
-        <IFramePortal
-          mountNode={stylesReady ? mountNode : null}
-          contentWindow={contentWindow}
-        >
+        <IFramePortal mountNode={stylesReady ? mountNode : null}>
           {children}
         </IFramePortal>
       </iframe>

@@ -161,8 +161,7 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
         scrolling="no"
         style={frameStyle}
       />
-      {mountNode &&
-        iframeRef.current?.contentWindow &&
+      {mountNode?.ownerDocument.defaultView &&
         createPortal(
           <div ref={contentRefCallback} style={portalStyle}>
             <Component {...data} />

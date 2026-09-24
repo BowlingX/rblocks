@@ -140,6 +140,7 @@ export function ArrayFieldTemplate<
         title={resolvedTitle}
         description={
           resolvedDescription ? (
+            // oxlint-disable-next-line react/static-components -- stable RJSF registry template
             <DescriptionFieldTemplate
               id={descriptionId(fieldPathId)}
               description={resolvedDescription}
@@ -169,6 +170,7 @@ export function ArrayFieldTemplate<
   return (
     <Collapsible
       title={
+        // oxlint-disable-next-line react/static-components -- stable RJSF registry template
         <ArrayFieldTitleTemplate
           fieldPathId={fieldPathId}
           title={resolvedTitle}
@@ -184,6 +186,7 @@ export function ArrayFieldTemplate<
       suffix={suffix}
       contentClassName={styles['collapsibleContent']}
     >
+      {/* oxlint-disable-next-line react/static-components -- stable RJSF registry template */}
       <ArrayFieldDescriptionTemplate
         fieldPathId={fieldPathId}
         description={resolvedDescription}

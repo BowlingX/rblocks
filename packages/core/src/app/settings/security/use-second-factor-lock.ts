@@ -1,6 +1,6 @@
 'use client'
 
-import { useAuthClient, useSession } from '#app/auth/client.jsx'
+import { useListPasskeys, useSession } from '#app/auth/client.jsx'
 import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
 
 /**
@@ -9,8 +9,7 @@ import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js
  */
 export function useSecondFactorLock() {
   const { data: session } = useSession()
-  const authClient = useAuthClient()
-  const { data: passkeys } = authClient.useListPasskeys()
+  const { data: passkeys } = useListPasskeys()
   const { passkeySignInEnabled } = usePublicLoginOptions()
 
   const enforced = Boolean(session?.secondFactorEnforced)

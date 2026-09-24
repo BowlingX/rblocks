@@ -11,7 +11,7 @@ import {
   useAssetGone,
   useAssetRecord,
 } from '#cms/assets/asset-records-context.js'
-import { assetCategoryIcon } from '#cms/assets/gallery/asset-media.js'
+import { AssetCategoryIcon } from '#cms/assets/gallery/asset-category-icon.jsx'
 import { GoneAsset } from '#cms/assets/gone-asset.jsx'
 import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
 
@@ -63,10 +63,9 @@ export function AssetThumb({
     )
   }
 
-  const Icon = assetCategoryIcon(marker.kind)
   return (
     <div className={styles['thumbIcon']} aria-hidden>
-      <Icon />
+      <AssetCategoryIcon category={marker.kind} />
     </div>
   )
 }

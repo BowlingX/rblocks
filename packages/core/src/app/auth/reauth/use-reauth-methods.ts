@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from 'react'
 
-import { useAuthClient } from '#app/auth/client.jsx'
+import { useListPasskeys } from '#app/auth/client.jsx'
 import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
 import { useLinkedAccounts } from '#app/auth/use-linked-accounts.js'
 
@@ -18,7 +18,6 @@ export type ReauthMethodsState =
 
 /** Call only from inside the open dialog; mounting it starts the account and passkey requests. */
 export function useReauthMethods() {
-  const authClient = useAuthClient()
   const { ready, passwordSignInEnabled, passkeySignInEnabled, providers } =
     usePublicLoginOptions()
   const { accounts, failed, reload: reloadAccounts } = useLinkedAccounts()
@@ -27,7 +26,7 @@ export function useReauthMethods() {
     error: passkeyError,
     isPending: passkeysPending,
     refetch: reloadPasskeys,
-  } = authClient.useListPasskeys()
+  } = useListPasskeys()
 
   const reload = useCallback(async () => {
     await Promise.all([reloadAccounts(), reloadPasskeys()])

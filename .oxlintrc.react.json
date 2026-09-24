@@ -28,6 +28,7 @@
     "react-doctor/no-set-state-after-await-in-effect": "error",
     "react-doctor/tanstack-virtual-measure-element-requires-data-index": "error",
     "react-doctor/no-initialize-state": "error",
-    "react-doctor/no-prop-callback-in-render": "error"
+    "react-doctor/no-prop-callback-in-render": "error",
+    "react-doctor/prefer-use-effect-event": "error"
   }
 }

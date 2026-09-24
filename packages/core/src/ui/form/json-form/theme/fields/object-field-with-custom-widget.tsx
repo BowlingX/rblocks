@@ -54,6 +54,7 @@ function ObjectAsCustomWidget<
   )
 
   return (
+    // oxlint-disable-next-line react/static-components -- getWidget caches its wrapper per widget
     <Widget
       id={fieldPathId[ID_KEY]}
       name={name}

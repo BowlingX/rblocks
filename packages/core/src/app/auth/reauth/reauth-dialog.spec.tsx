@@ -37,11 +37,6 @@ vi.mock('#app/auth/client.jsx', () => ({
     refreshSession,
     signOut,
     signIn: { passkey: signInPasskey },
-    useListPasskeys: () => ({
-      data: passkeys,
-      error: null,
-      isPending: false,
-    }),
     useListAccounts: () => ({
       data: accounts,
       error: accountsError,
@@ -49,6 +44,7 @@ vi.mock('#app/auth/client.jsx', () => ({
       refetch: reloadAccounts,
     }),
   }),
+  useListPasskeys: () => ({ data: passkeys, error: null, isPending: false }),
   useSession: () => ({ data: { user: { id: USER_ID } } }),
 }))
 

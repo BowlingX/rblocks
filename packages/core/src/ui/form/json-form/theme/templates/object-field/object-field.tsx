@@ -83,6 +83,7 @@ export function ObjectFieldTemplate<
     const plainRoot = registry.formContext?.plainRoot
     const rootTitle =
       plainRoot && !title ? undefined : (
+        // oxlint-disable-next-line react/static-components -- stable RJSF registry template
         <TitleFieldTemplate
           id={titleId(fieldPathId)}
           // Callers override via `ui:title` (or JsonForm's `title` prop). The

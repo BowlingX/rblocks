@@ -1,6 +1,13 @@
 'use client'
 
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react'
 
 import type { Editor } from '@tiptap/core'
 import type { Transaction } from '@tiptap/pm/state'
@@ -85,16 +92,19 @@ export const LinkButton = memo(function LinkButton({
 
   // The mark flags the transaction; opening the picker on it is this button's
   // part, so it only happens where the button exists.
+  const onTransaction = useEffectEvent(
+    ({ transaction }: { transaction: Transaction }) => {
+      if (transaction.getMeta(LINK_EDIT_META)) handleOpenChange(true)
+    },
+  )
+
   useEffect(() => {
     if (!editor) return
-    const onTransaction = ({ transaction }: { transaction: Transaction }) => {
-      if (transaction.getMeta(LINK_EDIT_META)) handleOpenChange(true)
-    }
     editor.on('transaction', onTransaction)
     return () => {
       editor.off('transaction', onTransaction)
     }
-  }, [editor, handleOpenChange])
+  }, [editor])
 
   const handleSubmit = useCallback(
     (values: LinkFormValues) => {

@@ -69,7 +69,13 @@
     "max-depth": "off",
     "import/max-dependencies": "off",
     "no-negated-condition": "off",
-    "typescript/ban-types": "off"
+    "typescript/ban-types": "off",
+    "no-redeclare": "off",
+    "react/memo-dependencies": "off",
+    "react/exhaustive-effect-dependencies": "off",
+    "react/incompatible-library": "off",
+    "react/preserve-manual-memoization": "off",
+    "react/set-state-in-effect": "off"
   },
   "overrides": [
     {
@@ -106,7 +112,9 @@
         "promise/always-return": "off",
         "import/no-named-as-default": "off",
         "no-shadow": "off",
-        "require-await": "off"
+        "require-await": "off",
+        "react/immutability": "off",
+        "react/globals": "off"
       }
     },
     {

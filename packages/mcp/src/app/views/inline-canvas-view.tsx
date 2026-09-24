@@ -97,20 +97,29 @@ export interface InlineCanvasViewProps {
 /** The page at desktop width on a pan/zoom canvas, fitted into the chat's box. */
 export function InlineCanvasView({ preview }: InlineCanvasViewProps) {
   const canvasRef = useRef<InfiniteCanvasRef>(null)
-  const canvas = useInlineCanvas(canvasRef)
+  const {
+    rootRef,
+    topbarRef,
+    contentRef,
+    toolbarHeight,
+    contentHeight,
+    reset,
+    fit,
+    setReady,
+  } = useInlineCanvas(canvasRef)
   const viewportPadding = useMemo(
-    () => ({ top: canvas.toolbarHeight }),
-    [canvas.toolbarHeight],
+    () => ({ top: toolbarHeight }),
+    [toolbarHeight],
   )
   const pageStyle = useMemo(
-    () => ({ width: VIEWPORT_WIDTH, height: canvas.contentHeight ?? 0 }),
-    [canvas.contentHeight],
+    () => ({ width: VIEWPORT_WIDTH, height: contentHeight ?? 0 }),
+    [contentHeight],
   )
 
   return (
-    <div ref={canvas.rootRef} className={styles['inline']}>
+    <div ref={rootRef} className={styles['inline']}>
       <Topbar
-        ref={canvas.topbarRef}
+        ref={topbarRef}
         menubar={
           <>
             <Text variant="secondary">{preview.target.name}</Text>
@@ -118,11 +127,7 @@ export function InlineCanvasView({ preview }: InlineCanvasViewProps) {
           </>
         }
         actions={
-          <CanvasControls
-            preview={preview}
-            onReset={canvas.reset}
-            onFit={canvas.fit}
-          />
+          <CanvasControls preview={preview} onReset={reset} onFit={fit} />
         }
         trailing={<Actions target={preview.target} />}
       />
@@ -136,10 +141,10 @@ export function InlineCanvasView({ preview }: InlineCanvasViewProps) {
             >
               <div className={styles['page']} style={pageStyle}>
                 <IFrame rootClassName={styles['frameRoot']}>
-                  <div ref={canvas.contentRef}>
+                  <div ref={contentRef}>
                     <DocumentContent
                       document={document}
-                      onReadyChange={canvas.setReady}
+                      onReadyChange={setReady}
                       onError={preview.onRenderError}
                     />
                   </div>

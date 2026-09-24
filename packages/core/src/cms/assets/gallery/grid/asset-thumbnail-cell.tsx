@@ -3,7 +3,8 @@
 import type { AssetGalleryAssetFragment as AssetGalleryAssetData } from '#gql/graphql.js'
 
 import { thumbhashPlaceholderStyle } from '../../thumbhash-placeholder.js'
-import { assetCategoryIcon, assetThumbhash } from '../asset-media.js'
+import { AssetCategoryIcon } from '../asset-category-icon.js'
+import { assetThumbhash } from '../asset-media.js'
 import styles from './styles.module.css'
 
 export interface AssetThumbnailCellProps {
@@ -21,8 +22,6 @@ export function AssetThumbnailCell({ asset }: AssetThumbnailCellProps) {
     asset ? assetThumbhash(asset) : null,
   )
 
-  const Icon = assetCategoryIcon(asset?.category)
-
   return (
     <span className={styles['thumb']} style={placeholderStyle}>
       {thumbnailUrl ? (
@@ -35,7 +34,11 @@ export function AssetThumbnailCell({ asset }: AssetThumbnailCellProps) {
           className={styles['thumbImage']}
         />
       ) : (
-        <Icon aria-hidden="true" className={styles['thumbIcon']} />
+        <AssetCategoryIcon
+          category={asset?.category}
+          aria-hidden="true"
+          className={styles['thumbIcon']}
+        />
       )}
     </span>
   )

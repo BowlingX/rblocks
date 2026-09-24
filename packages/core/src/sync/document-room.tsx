@@ -118,15 +118,6 @@ const SubdocSync = ({ document, roomName }: SubdocProps) => {
     [websocket, roomName],
   )
 
-  const unsyncSubdoc = useCallback(
-    (subdoc: Y.Doc) => {
-      if (acquired.current.get(subdoc.guid) !== subdoc) return
-      releaseSubdocProvider(websocket, subdoc.guid)
-      acquired.current.delete(subdoc.guid)
-    },
-    [websocket],
-  )
-
   useHocuspocusEvent('synced', () => {
     for (const subdoc of document.getSubdocs()) {
       syncSubdoc(subdoc)
@@ -146,7 +137,9 @@ const SubdocSync = ({ document, roomName }: SubdocProps) => {
       removed: Set<Y.Doc>
     }) => {
       for (const subdoc of removed) {
-        unsyncSubdoc(subdoc)
+        if (acquired.current.get(subdoc.guid) !== subdoc) continue
+        releaseSubdocProvider(websocket, subdoc.guid)
+        acquired.current.delete(subdoc.guid)
       }
       for (const subdoc of added) {
         syncSubdoc(subdoc)
@@ -163,7 +156,7 @@ const SubdocSync = ({ document, roomName }: SubdocProps) => {
       }
       acquiredGuids.clear()
     }
-  }, [document, websocket, syncSubdoc, unsyncSubdoc])
+  }, [document, websocket, syncSubdoc])
 
   return null
 }

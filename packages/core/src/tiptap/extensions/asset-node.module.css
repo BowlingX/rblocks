@@ -38,7 +38,7 @@
     border: 1px dashed var(--blocks-border);
     border-radius: var(--blocks-radius-sm);
     color: var(--blocks-muted-foreground);
-    font-size: 0.875rem;
+    font-size: var(--blocks-font-size-lg);
 
     & > svg {
       inline-size: 1rem;

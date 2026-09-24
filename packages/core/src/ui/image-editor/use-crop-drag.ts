@@ -9,7 +9,7 @@ import {
   useRef,
 } from 'react'
 
-import type { Anchor } from '#cms/assets/anchor.js'
+import { type Anchor, ANCHORS } from '#cms/assets/anchor.js'
 
 import type { ImageTransform, NormPoint, NormRect } from './image-transform.js'
 
@@ -29,7 +29,13 @@ import {
 } from './image-transform.js'
 import { useDragSession } from './use-drag-session.js'
 
-export type CropDragKind = 'move' | 'resize' | 'focal'
+const CROP_DRAG_KINDS = ['move', 'resize', 'focal'] as const
+
+export type CropDragKind = (typeof CROP_DRAG_KINDS)[number]
+
+function handlerKey(kind: CropDragKind, anchor: Anchor | null) {
+  return `${kind}:${anchor ?? ''}`
+}
 
 export interface PointerHandlers {
   onPointerDown: (event: PointerEvent<HTMLElement>) => void
@@ -199,25 +205,28 @@ export function useCropDrag({
   })
 
   const start = useCallback(
-    (kind: CropDragKind, anchor: Anchor | null) =>
-      (event: PointerEvent<HTMLElement>) => {
-        const { blocked, value: current, snapPx: snap } = latest.current
-        const frame = dragFrame(frameRef, event, blocked)
-        if (!frame) return
-        event.preventDefault()
-        event.stopPropagation()
-        capturePointer(event)
-        setDrag(
-          dragStateFrom({
-            event,
-            frame,
-            kind,
-            anchor,
-            value: current,
-            snapPx: snap,
-          }),
-        )
-      },
+    (
+      kind: CropDragKind,
+      anchor: Anchor | null,
+      event: PointerEvent<HTMLElement>,
+    ) => {
+      const { blocked, value: current, snapPx: snap } = latest.current
+      const frame = dragFrame(frameRef, event, blocked)
+      if (!frame) return
+      event.preventDefault()
+      event.stopPropagation()
+      capturePointer(event)
+      setDrag(
+        dragStateFrom({
+          event,
+          frame,
+          kind,
+          anchor,
+          value: current,
+          snapPx: snap,
+        }),
+      )
+    },
     [frameRef, setDrag],
   )
 
@@ -249,23 +258,24 @@ export function useCropDrag({
     [commit],
   )
 
-  // Cached per target so the same handle always gets the same handler object,
-  // which is what lets the overlay elements memoize at all.
   const handlers = useMemo(() => {
-    const cache = new Map<string, PointerHandlers>()
-    return (kind: CropDragKind, anchor: Anchor | null = null) => {
-      const key = `${kind}:${anchor ?? ''}`
-      const cached = cache.get(key)
-      if (cached) return cached
-      const entry = {
-        onPointerDown: start(kind, anchor),
-        onPointerMove,
-        onPointerUp: onPointerEnd,
-        onPointerCancel: onPointerEnd,
-      }
-      cache.set(key, entry)
-      return entry
-    }
+    const entryFor = (kind: CropDragKind, anchor: Anchor | null) => ({
+      onPointerDown: (event: PointerEvent<HTMLElement>) =>
+        start(kind, anchor, event),
+      onPointerMove,
+      onPointerUp: onPointerEnd,
+      onPointerCancel: onPointerEnd,
+    })
+    const cache = new Map(
+      CROP_DRAG_KINDS.flatMap((kind) =>
+        [null, ...ANCHORS].map(
+          (anchor) =>
+            [handlerKey(kind, anchor), entryFor(kind, anchor)] as const,
+        ),
+      ),
+    )
+    return (kind: CropDragKind, anchor: Anchor | null = null) =>
+      cache.get(handlerKey(kind, anchor)) ?? entryFor(kind, anchor)
   }, [onPointerEnd, onPointerMove, start])
 
   return {

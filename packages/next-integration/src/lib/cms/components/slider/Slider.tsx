@@ -3,8 +3,8 @@
 import { useImperativeHandle, useMemo } from 'react'
 
 import { cx } from 'cva'
-import Autoplay from 'embla-carousel-autoplay'
-import Fade from 'embla-carousel-fade'
+import autoplayPlugin from 'embla-carousel-autoplay'
+import fadePlugin from 'embla-carousel-fade'
 import useEmblaCarousel from 'embla-carousel-react'
 
 import type { SliderProps } from '../../schemas/slider.schema'
@@ -20,7 +20,7 @@ export function Slider({
   editorApiRef,
 }: SliderProps) {
   const plugins = useMemo(
-    () => [Fade(), Autoplay({ delay: interval * 1000 })],
+    () => [fadePlugin(), autoplayPlugin({ delay: interval * 1000 })],
     [interval],
   )
   const [emblaRef, emblaApi] = useEmblaCarousel(

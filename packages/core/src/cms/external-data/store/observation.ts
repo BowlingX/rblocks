@@ -24,6 +24,14 @@ export function createValuesObservation(deps: {
     }
   }
 
+  function scheduleFetchForDoc(d: PageDocument<SchemaRegistry>) {
+    for (const nodeId of d.getAllNodeIds()) {
+      if (index.getNodeExternalFields(nodeId)) {
+        scheduleFetch(nodeId)
+      }
+    }
+  }
+
   function onValuesChange(events: Y.YEvent<Y.AbstractType<unknown>>[]) {
     if (deps.isDisposed()) return
 
@@ -62,14 +70,6 @@ export function createValuesObservation(deps: {
           observeAndWatch(child)
           scheduleFetchForDoc(child)
           break
-        }
-      }
-    }
-
-    function scheduleFetchForDoc(d: PageDocument<SchemaRegistry>) {
-      for (const nodeId of d.getAllNodeIds()) {
-        if (index.getNodeExternalFields(nodeId)) {
-          scheduleFetch(nodeId)
         }
       }
     }

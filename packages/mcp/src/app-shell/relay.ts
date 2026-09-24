@@ -42,6 +42,7 @@ export function installRelay(env: RelayEnv, config: RelayConfig) {
     watchdog: 0,
   }
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- installRelay is serialized and must stay self-contained
   function isRpc(data: unknown): data is RpcMessage {
     return (
       typeof data === 'object' &&
@@ -96,6 +97,7 @@ export function installRelay(env: RelayEnv, config: RelayConfig) {
     return blocks.find((block) => block.type === 'text')?.text
   }
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- installRelay is serialized and must stay self-contained
   function targetCard(params: Record<string, unknown>): Card | null {
     const target = params['structuredContent'] as
       | Partial<Card & { name: string }>

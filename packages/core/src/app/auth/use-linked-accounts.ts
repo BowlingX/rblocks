@@ -24,6 +24,7 @@ export function externalAccounts(accounts: readonly AccountRow[]) {
  */
 export function useLinkedAccounts() {
   const authClient = useAuthClient()
+  // oxlint-disable-next-line react/hooks -- authClient is a stable context instance
   const { data, error, isPending, refetch } = authClient.useListAccounts()
   const failed = Boolean(error)
   return {
