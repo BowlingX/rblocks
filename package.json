@@ -31,7 +31,7 @@
     "@vitest/browser": "^5.0.0",
     "@vitest/browser-playwright": "^5.0.0",
     "badge-maker": "^6.0.0",
-    "fallow": "^3.25.0",
+    "fallow": "^3.28.0",
     "oxfmt": "^0.63.0",
     "oxlint": "^1.85.0",
     "oxlint-plugin-react-doctor": "0.9.14",
