@@ -1,9 +1,10 @@
-import { useNextOrderIndex as useNextOrderIndexCore } from '#cms/tree-core'
+import {
+  ROOT_SUBTREE_VARS,
+  useNextOrderIndex as useNextOrderIndexCore,
+} from '#cms/tree-core'
 
 import { FetchSubtreeQuery } from './operations.js'
 import { type TreeNodes } from './use-document-tree-data.js'
-
-const ROOT_VARS = { rootId: null }
 
 function readRows(data: unknown) {
   const conn = (
@@ -13,5 +14,5 @@ function readRows(data: unknown) {
 }
 
 export function useNextOrderIndex() {
-  return useNextOrderIndexCore(FetchSubtreeQuery, readRows, ROOT_VARS)
+  return useNextOrderIndexCore(FetchSubtreeQuery, readRows, ROOT_SUBTREE_VARS)
 }

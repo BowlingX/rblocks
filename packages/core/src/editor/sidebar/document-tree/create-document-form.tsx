@@ -7,7 +7,11 @@ import type { IChangeEvent } from '@rjsf/core'
 import { useIntl } from 'react-intl'
 
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
-import { useCreateDocument } from '#cms/document-tree'
+import {
+  hasHomepage,
+  useCreateDocument,
+  useDocumentTreeData,
+} from '#cms/document-tree'
 import { templateTreeDescriptor } from '#cms/template-tree'
 import { useTreeData } from '#cms/tree-core'
 import {
@@ -16,7 +20,7 @@ import {
   useNodeErrorSchema,
   useNodeFormData,
 } from '#editor/create-node'
-import { CustomControlProvider } from '#ui/form/json-form'
+import { parentIdOf } from '#editor/tree-location'
 import { Spinner } from '#ui/spinner'
 
 import type { CreateNodeFormProps } from './create-node-popover.js'
@@ -30,12 +34,18 @@ import {
   initialSourceFormData,
   readSourceSelection,
 } from './create-document-source-schema.js'
+import { CreateLocationScope } from './create-location-scope.js'
 import { templateControls } from './template-tree-select-control.js'
 
 export interface CreateDocumentResult {
   documentTreeRowId: string
   documentId: string
   slug: string
+}
+
+function useHomepageExists() {
+  const { allNodes } = useDocumentTreeData(undefined, 'cache-first')
+  return useMemo(() => hasHomepage(allNodes), [allNodes])
 }
 
 function useHasTemplates() {
@@ -49,7 +59,6 @@ function useHasTemplates() {
 }
 
 export function CreateDocumentForm({
-  parentId,
   onCreated,
   onCancel,
 }: CreateNodeFormProps<CreateDocumentResult>) {
@@ -62,21 +71,30 @@ export function CreateDocumentForm({
     )
   }
   return (
-    <CreateDocumentFormInner
-      parentId={parentId}
-      onCreated={onCreated}
-      onCancel={onCancel}
-      hasTemplates={hasTemplates}
-    />
+    <CreateLocationScope
+      tree="document"
+      childNodeType="document"
+      controls={templateControls}
+    >
+      {(initialParent) => (
+        <CreateDocumentFormInner
+          initialParent={initialParent}
+          onCreated={onCreated}
+          onCancel={onCancel}
+          hasTemplates={hasTemplates}
+        />
+      )}
+    </CreateLocationScope>
   )
 }
 
 interface CreateDocumentFormInnerProps extends CreateNodeFormProps<CreateDocumentResult> {
+  initialParent: string
   hasTemplates: boolean
 }
 
 function CreateDocumentFormInner({
-  parentId,
+  initialParent,
   onCreated,
   onCancel,
   hasTemplates,
@@ -88,16 +106,29 @@ function CreateDocumentFormInner({
     [documentTypeRegistry],
   )
   const createDocument = useCreateDocument()
+  const homepageExists = useHomepageExists()
+  const autoSlug = useCallback(
+    ({ parent }: CreateDocumentSourceFormData) =>
+      homepageExists || parentIdOf(parent) !== null,
+    [homepageExists],
+  )
 
+  const { formData, applyChange } =
+    useNodeFormData<CreateDocumentSourceFormData>(
+      () => initialSourceFormData(documentTypes, hasTemplates, initialParent),
+      autoSlug,
+    )
+  const homepage = !autoSlug(formData)
   const schemaProps = useMemo(
     () =>
-      buildCreateDocumentSourceSchemaProps(intl, documentTypes, hasTemplates),
-    [intl, documentTypes, hasTemplates],
+      buildCreateDocumentSourceSchemaProps(
+        intl,
+        documentTypes,
+        hasTemplates,
+        homepage,
+      ),
+    [intl, documentTypes, hasTemplates, homepage],
   )
-  const { formData, applyChange } =
-    useNodeFormData<CreateDocumentSourceFormData>(() =>
-      initialSourceFormData(documentTypes, hasTemplates),
-    )
   const { extraErrors, submitting, clearExtraErrors, submit } =
     useCreateNodeForm()
   const errorSchema = useNodeErrorSchema(messages, formData.slug)
@@ -119,8 +150,8 @@ function CreateDocumentFormInner({
         () =>
           createDocument({
             name: values.name.trim(),
-            slug: values.slug,
-            parentId: parentId ?? null,
+            slug: values.slug ?? '',
+            parentId: parentIdOf(values.parent),
             type,
             templateId,
           }),
@@ -128,22 +159,20 @@ function CreateDocumentFormInner({
         errorSchema,
       )
     },
-    [createDocument, errorSchema, onCreated, parentId, submit],
+    [createDocument, errorSchema, onCreated, submit],
   )
 
   return (
-    <CustomControlProvider controls={templateControls}>
-      <CreateNodeJsonForm<CreateDocumentSourceFormData>
-        title={intl.formatMessage(messages.title)}
-        ariaLabel={intl.formatMessage(messages.ariaLabel)}
-        schemaProps={schemaProps}
-        formData={formData}
-        extraErrors={extraErrors}
-        submitting={submitting}
-        onChange={handleChange}
-        onSubmit={handleSubmit}
-        onCancel={onCancel}
-      />
-    </CustomControlProvider>
+    <CreateNodeJsonForm<CreateDocumentSourceFormData>
+      title={intl.formatMessage(messages.title)}
+      ariaLabel={intl.formatMessage(messages.ariaLabel)}
+      schemaProps={schemaProps}
+      formData={formData}
+      extraErrors={extraErrors}
+      submitting={submitting}
+      onChange={handleChange}
+      onSubmit={handleSubmit}
+      onCancel={onCancel}
+    />
   )
 }

@@ -7,7 +7,7 @@ import {
   renameVariables,
   reorderVariables,
   rowSlugPath,
-  type TreeDescriptor,
+  type CommandTreeDescriptor,
   treeRowBase,
 } from '#cms/tree-core'
 import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
@@ -25,6 +25,8 @@ import {
   ReorderTemplateNodeMutation,
   TemplateTreeChangedSubscription,
   TemplateTreeRowFragment,
+  DuplicateTemplateNodeMutation,
+  UpdateTemplateNodeMutation,
 } from './operations.js'
 import { messages } from './use-template-tree.lang.js'
 
@@ -66,7 +68,7 @@ function buildOptimisticRow(fields: OptimisticRowFields) {
   })
 }
 
-export const templateTreeDescriptor: TreeDescriptor<
+export const templateTreeDescriptor: CommandTreeDescriptor<
   typeof operations,
   TemplateTreeRow,
   TemplateTreeNode
@@ -140,4 +142,11 @@ export const templateTreeDescriptor: TreeDescriptor<
     },
   }),
   messages,
+  commands: {
+    update: UpdateTemplateNodeMutation,
+    duplicate: DuplicateTemplateNodeMutation,
+    readDuplicatedRow: (data) =>
+      (data?.duplicateTemplateNode?.result ??
+        null) as unknown as TemplateTreeRow | null,
+  },
 }

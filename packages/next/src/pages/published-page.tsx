@@ -26,12 +26,7 @@ export interface PublishedPageProps {
 }
 
 async function PublishedPageBody({ app, segments }: PublishedPageProps) {
-  return (
-    <CachedPageBody
-      appId={app.id}
-      slug={slugPathOf(app.homeSlug, await segments)}
-    />
-  )
+  return <CachedPageBody appId={app.id} slug={slugPathOf(await segments)} />
 }
 
 export function PublishedPage(props: PublishedPageProps) {
@@ -50,7 +45,7 @@ export async function publishedPageMetadata<
   map: DocumentMetadataMapper<TDocs>,
   segments?: PublishedSegments,
 ): Promise<Metadata> {
-  const slug = slugPathOf(app.homeSlug, await segments)
+  const slug = slugPathOf(await segments)
   const resolved = await cachedPageMeta(app.id, slug)
   if (!resolved) return {}
   return map(resolved.meta as ResolvedDocumentMeta<TDocs> | undefined, slug)

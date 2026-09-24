@@ -49,7 +49,8 @@ begin
         'node_type', OLD.node_type,
         'document_id', OLD.document_id,
         'order_index', OLD.order_index,
-        'type', OLD.type
+        'type', OLD.type,
+        'icon', OLD.icon
       )
     );
     return OLD;
@@ -78,11 +79,12 @@ begin
     );
   end if;
 
-  if OLD.name is distinct from NEW.name or OLD.type is distinct from NEW.type then
+  if OLD.name is distinct from NEW.name or OLD.type is distinct from NEW.type
+     or OLD.icon is distinct from NEW.icon then
     perform app_private.append_to_current_publish(
       v_tree, 'update_metadata', NEW.id,
-      jsonb_build_object('name', NEW.name, 'type', NEW.type),
-      jsonb_build_object('name', OLD.name, 'type', OLD.type)
+      jsonb_build_object('name', NEW.name, 'type', NEW.type, 'icon', NEW.icon),
+      jsonb_build_object('name', OLD.name, 'type', OLD.type, 'icon', OLD.icon)
     );
   end if;
 
@@ -166,7 +168,8 @@ begin
         'parent_id', OLD.parent_id,
         'node_type', OLD.node_type,
         'document_id', OLD.document_id,
-        'order_index', OLD.order_index
+        'order_index', OLD.order_index,
+        'icon', OLD.icon
       )
     );
     return OLD;
@@ -195,11 +198,11 @@ begin
     );
   end if;
 
-  if OLD.name is distinct from NEW.name then
+  if OLD.name is distinct from NEW.name or OLD.icon is distinct from NEW.icon then
     perform app_private.append_to_current_publish(
       v_tree, 'update_metadata', NEW.id,
-      jsonb_build_object('name', NEW.name),
-      jsonb_build_object('name', OLD.name)
+      jsonb_build_object('name', NEW.name, 'icon', NEW.icon),
+      jsonb_build_object('name', OLD.name, 'icon', OLD.icon)
     );
   end if;
 

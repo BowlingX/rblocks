@@ -1,38 +1,42 @@
 'use client'
 
-import { type ReactNode, useCallback } from 'react'
+import type {
+  CommandTreeDescriptor,
+  TreeOperations,
+  TreeRowLike,
+} from '#cms/tree-core'
 
-import type { TreeNode } from '#ui/tree/tree-data-source.js'
+import {
+  WORKSPACE_BASE_SEGMENT,
+  type WorkspaceKind,
+} from '#app/routes/editor/workspace-path.js'
 
 import { type NestingPolicy } from './nesting-policy.js'
-import { TreeBrowserPanel } from './tree-browser-panel.js'
-import { TreeNodeActions } from './tree-node-actions.js'
+import {
+  TreeBrowserPanel,
+  type TreeBrowserDisplayProps,
+} from './tree-browser-panel.js'
+import {
+  type BrowserNode,
+  useTreeBrowserActions,
+} from './use-tree-browser-actions.js'
 import {
   type TreeController,
   useTreeBrowserView,
 } from './use-tree-browser-view.js'
-import { useTreeHistory } from './use-tree-history.js'
 import { useTreeNodeLabel } from './use-tree-node-label.js'
-import { useTreeReferenceActions } from './use-tree-reference-actions.js'
 
 interface TreeBrowserScreenProps<
-  TNode extends TreeNode & {
-    nodeType: string
-    documentId: string | null
-    name: string
-    slug: string | null
-  },
-> {
+  TOps extends TreeOperations,
+  TRow extends TreeRowLike,
+  TNode extends BrowserNode,
+> extends TreeBrowserDisplayProps<TNode> {
   tree: TreeController<TNode>
-  stateKey: string
+  /** Supplies the settings and duplicate mutations of this tree. */
+  descriptor: CommandTreeDescriptor<TOps, TRow, TNode>
+  kind: WorkspaceKind
   canBeChildOf: NestingPolicy
-  getNodeIcon: (node: TNode) => ReactNode
-  dragMoveType: string
-  acceptDrag: (types: readonly string[]) => boolean
-  getNodeDragData?: (node: TNode) => Record<string, string>
-  onDragStartNode?: (nodeId: string) => void
-  onDragEnd?: () => void
-  emptyMessage: ReactNode
+  nestingTypeOf?: (node: TNode) => string
   /** Show a per-node "History…" action (documents + symbols; never templates). */
   withHistory?: boolean
   selectedId?: string | null
@@ -40,70 +44,46 @@ interface TreeBrowserScreenProps<
 }
 
 export function TreeBrowserScreen<
-  TNode extends TreeNode & {
-    nodeType: string
-    documentId: string | null
-    name: string
-    slug: string | null
-  },
+  TOps extends TreeOperations,
+  TRow extends TreeRowLike,
+  TNode extends BrowserNode,
 >({
   tree,
-  stateKey,
+  descriptor,
+  kind,
   canBeChildOf,
-  getNodeIcon,
-  dragMoveType,
-  acceptDrag,
-  getNodeDragData,
-  onDragStartNode,
-  onDragEnd,
-  emptyMessage,
+  nestingTypeOf,
   withHistory,
   selectedId,
   onSelect,
-}: TreeBrowserScreenProps<TNode>) {
-  const view = useTreeBrowserView({ tree, stateKey, onSelect, canBeChildOf })
-  const { handleDelete } = view
-
-  const { openHistory, dialog } = useTreeHistory(tree.dataSource)
+  ...display
+}: TreeBrowserScreenProps<TOps, TRow, TNode>) {
+  const view = useTreeBrowserView({
+    tree,
+    stateKey: WORKSPACE_BASE_SEGMENT[kind],
+    onSelect,
+    canBeChildOf,
+    nestingTypeOf,
+    selectedId,
+  })
   const nodeLabel = useTreeNodeLabel()
-  const { dataSource } = tree
-  const { requestDelete, showReferencedBy, dialogs } = useTreeReferenceActions(
-    dataSource,
-    handleDelete,
-  )
-
-  const renderNodeActions = useCallback(
-    (nodeId: string) => (
-      <TreeNodeActions
-        nodeId={nodeId}
-        node={dataSource?.getNode(nodeId)}
-        onDelete={requestDelete}
-        onHistory={withHistory ? openHistory : undefined}
-        onReferencedBy={showReferencedBy}
-      />
-    ),
-    [dataSource, requestDelete, withHistory, openHistory, showReferencedBy],
-  )
+  const { renderNodeActions, dialogs } = useTreeBrowserActions({
+    dataSource: tree.dataSource,
+    descriptor,
+    kind,
+    withHistory,
+    onDelete: view.handleDelete,
+    onSelect,
+  })
 
   return (
     <TreeBrowserPanel
+      {...display}
       view={view}
       selectedId={selectedId}
       getNodeLabel={nodeLabel}
-      getNodeIcon={getNodeIcon}
-      dragMoveType={dragMoveType}
-      acceptDrag={acceptDrag}
-      getNodeDragData={getNodeDragData}
-      onDragStartNode={onDragStartNode}
-      onDragEnd={onDragEnd}
       renderNodeActions={renderNodeActions}
-      emptyMessage={emptyMessage}
-      extraChildren={
-        <>
-          {withHistory ? dialog : null}
-          {dialogs}
-        </>
-      }
+      extraChildren={dialogs}
     />
   )
 }

@@ -7,18 +7,16 @@ import { useMutation } from '@apollo/client/react'
 import type { AssetTreeRowFragment as AssetTreeRow } from '#gql/graphql.js'
 
 import {
+  ROOT_SUBTREE_VARS,
   requireCreatedRowId,
   throwFolderCreateError,
   useNextOrderIndex,
 } from '#cms/tree-core'
-import { slugifyOrRandom } from '#editor/create-node/slugify.js'
 
 import {
   AddAssetFolderMutation,
   FetchAssetFolderSubtreeQuery,
 } from './operations.js'
-
-const ROOT_VARS = { rootId: null }
 
 function readRows(data: unknown): AssetTreeRow[] {
   const conn = (
@@ -41,7 +39,7 @@ export function useCreateAssetFolder() {
   const nextOrderIndex = useNextOrderIndex(
     FetchAssetFolderSubtreeQuery,
     readRows,
-    ROOT_VARS,
+    ROOT_SUBTREE_VARS,
   )
 
   return useCallback(
@@ -51,15 +49,11 @@ export function useCreateAssetFolder() {
       const result = await addFolderMutation({
         variables: {
           parentId,
-          slug: slugifyOrRandom(input.name),
           name: input.name,
           orderIndex: nextOrderIndex(parentId),
         },
         refetchQueries: [
-          {
-            query: FetchAssetFolderSubtreeQuery,
-            variables: { rootId: parentId },
-          },
+          { query: FetchAssetFolderSubtreeQuery, variables: ROOT_SUBTREE_VARS },
         ],
         awaitRefetchQueries: true,
       }).catch((error) => throwFolderCreateError(error, input.name))

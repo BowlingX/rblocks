@@ -156,12 +156,13 @@ begin
       v_type := v_src->>'type';
       perform app_private.add_document_node_with_id_impl(
         v_id, v_parent, v_slug, v_node_type::app_public.document_tree_node_type,
-        v_ref, v_order, v_name, v_type
+        v_ref, v_order, v_name, v_type, v_src->>'icon'
       );
     else
       perform app_private.add_tree_node_with_id_impl(
         v_table, v_id, v_parent, v_slug, v_ref, v_order, v_node_type, v_name,
-        p_ref_column => v_ref_column, p_permission => v_permission
+        p_ref_column => v_ref_column, p_permission => v_permission,
+        p_icon => v_src->>'icon'
       );
       -- Symbol inserts queue no publish_content (see symbol_tree_publish_op_trigger)
       -- and the published delete cleared published_data, so re-queue it here.
@@ -328,7 +329,7 @@ begin
     when 'update_metadata' then
       perform app_public.rename_tree_node_name(v_op.target_id, coalesce(v_before->>'name', ''));
       update app_public.document_tree
-      set type = v_before->>'type', updated_at = now()
+      set type = v_before->>'type', icon = v_before->>'icon', updated_at = now()
       where id = v_op.target_id;
     else
       raise exception 'Operation % (%) cannot be reverted', p_op_id, v_op.operation;

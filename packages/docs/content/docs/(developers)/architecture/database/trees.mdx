@@ -16,9 +16,12 @@ The editor organizes everything into four self-referencing tables: `document_tre
 | `order_index`, `sort_path` | Fractional sort keys, `text collate "C"`                                         |
 | `name`                     | Display name; empty string when unset, the UI falls back to the slug             |
 | `node_type`                | Per-tree enum discriminator: `folder` or the leaf kind                           |
+| `icon`                     | Optional editor icon key (not on `asset_tree`); null uses the type default       |
 | `created_by`, `updated_by` | → `app_auth."user"`, `on delete set null`                                        |
 
 Slugs share one format everywhere: chars `[a-z0-9._~-]`, starting and ending alphanumeric (`^[a-z0-9](?:[a-z0-9._~\-]*[a-z0-9])?$`). Per parent, slugs are unique (`nulls not distinct`, so two root nodes cannot share a slug); `document_tree` additionally keeps folder names unique per parent (case-insensitive).
+
+The one exception to the format is the homepage: a root-level `document_tree` page with an empty slug (`slug_path` is `''`, so `resolve_tree_path('/')` returns it). The per-parent uniqueness allows only one, `document_tree_root_document` keeps it at the root, and the parent-shape trigger rejects children under it.
 
 <Callout>
   `path` and `slug_path` are different columns. `path` is `ltree` and exists for
@@ -75,6 +78,8 @@ Structural edits go through SQL functions surfaced as GraphQL mutations; they ma
 | Add                | `add_tree_node`                       | `add_symbol_node`, `create_symbol_with_document` | `add_template_node`                           | `add_asset_node`                        |
 | Move / reorder     | `move_tree_node`, `reorder_tree_node` | `move_symbol_node`, `reorder_symbol_node`        | `move_template_node`, `reorder_template_node` | `move_asset_node`, `reorder_asset_node` |
 | Rename             | `rename_tree_node_slug`, `…_name`     | `rename_symbol_node_slug`, `…_name`              | `rename_template_node_slug`, `…_name`         | `rename_asset_node_slug`, `…_name`      |
+| Update settings    | `update_tree_node`                    | `update_symbol_node`                             | `update_template_node`                        | -                                       |
+| Duplicate          | `duplicate_tree_node`                 | `duplicate_symbol_node`                          | `duplicate_template_node`                     | -                                       |
 | Delete             | `delete_tree_node`                    | `delete_symbol_node`                             | `delete_template_node`                        | `delete_asset_node`                     |
 | Children / subtree | `tree_children`, `fetch_subtree`      | `symbol_children`, `fetch_symbol_subtree`        | `template_children`, `fetch_template_subtree` | `asset_children`, `fetch_asset_subtree` |
 | Resolve path       | `resolve_tree_path`                   | `resolve_symbol_path`                            | `resolve_template_path`                       | `resolve_asset_path`                    |

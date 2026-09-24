@@ -89,6 +89,9 @@
   "/TJQCc": {
     "defaultMessage": "Add {count, plural, =0 {assets} one {# asset} other {# assets}}"
   },
+  "/UG880": {
+    "defaultMessage": "Could not duplicate {name}."
+  },
   "/bRQvf": {
     "defaultMessage": "Its subfolders are removed and assets no longer referenced elsewhere are deleted."
   },
@@ -560,8 +563,14 @@
   "9mePq4": {
     "defaultMessage": "Loading new document…"
   },
+  "9pP/6a": {
+    "defaultMessage": "The homepage stays at the top level and cannot contain other pages."
+  },
   "9rLJkS": {
     "defaultMessage": "Pick a color"
+  },
+  "9vqPaF": {
+    "defaultMessage": "Root"
   },
   "9zmFMv": {
     "defaultMessage": "New document"
@@ -785,6 +794,9 @@
   "EYIw2M": {
     "defaultMessage": "Clear selection"
   },
+  "EYNe7E": {
+    "defaultMessage": "Globe"
+  },
   "EnxHjQ": {
     "defaultMessage": "Access granted"
   },
@@ -856,6 +868,9 @@
   },
   "GlRxTV": {
     "defaultMessage": "Consent"
+  },
+  "GsBRWL": {
+    "defaultMessage": "Languages"
   },
   "Gts8j+": {
     "defaultMessage": "No published versions yet."
@@ -1264,6 +1279,9 @@
   },
   "PfxzLv": {
     "defaultMessage": "Checking…"
+  },
+  "PiKY2M": {
+    "defaultMessage": "Follows {prefix}"
   },
   "PiZbK/": {
     "defaultMessage": "File type"
@@ -1685,6 +1703,9 @@
   "Yg0L8+": {
     "defaultMessage": "Renamed"
   },
+  "Ym81M4": {
+    "defaultMessage": "Leave empty to make this page the homepage (/)."
+  },
   "YtxGgO": {
     "defaultMessage": "Connecting…"
   },
@@ -1795,6 +1816,9 @@
   },
   "b0W2NK": {
     "defaultMessage": "Edit image"
+  },
+  "bGBZN0": {
+    "defaultMessage": "empty creates the homepage"
   },
   "bIPJB0": {
     "defaultMessage": "Preview {name} viewport"
@@ -1960,6 +1984,9 @@
   },
   "e5x8FT": {
     "defaultMessage": "Kind"
+  },
+  "e6Ph5+": {
+    "defaultMessage": "Address"
   },
   "e9nmYn": {
     "defaultMessage": "This device is already registered with a passkey for this account."
@@ -2156,9 +2183,6 @@
   "iHN12u": {
     "defaultMessage": "Admin"
   },
-  "iMPZ/6": {
-    "defaultMessage": "Top level"
-  },
   "iMo1MH": {
     "defaultMessage": "Asset metadata"
   },
@@ -2276,6 +2300,9 @@
   "kfby99": {
     "defaultMessage": "This password is too long."
   },
+  "kk4TVW": {
+    "defaultMessage": "Icon"
+  },
   "kpbabF": {
     "defaultMessage": "Client type"
   },
@@ -2311,6 +2338,9 @@
   },
   "lJEnpw": {
     "defaultMessage": "Left"
+  },
+  "lKv8ex": {
+    "defaultMessage": "Default"
   },
   "lRpHBD": {
     "defaultMessage": "Follow your browser’s prompt to create the passkey…"
@@ -2591,6 +2621,9 @@
   "rvz7Q7": {
     "defaultMessage": "Leave empty to keep the stored secret."
   },
+  "rxNddi": {
+    "defaultMessage": "Homepage"
+  },
   "rxehLG": {
     "defaultMessage": "Processing failed on the server."
   },
@@ -2740,6 +2773,9 @@
   },
   "uqBy7y": {
     "defaultMessage": "Enter a name"
+  },
+  "uqDtrJ": {
+    "defaultMessage": "Edit…"
   },
   "uvOOhc": {
     "defaultMessage": "No document open."

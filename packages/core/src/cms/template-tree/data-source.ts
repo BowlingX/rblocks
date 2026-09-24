@@ -16,6 +16,7 @@ export interface TemplateTreeNode extends TreeNode {
   name: string
   documentId: string | null
   nodeType: TemplateTreeNodeKind
+  icon: string | null
 }
 
 function mapTemplateRow(node: TemplateTreeRow): TemplateTreeNode {
@@ -28,6 +29,7 @@ function mapTemplateRow(node: TemplateTreeRow): TemplateTreeNode {
     orderIndex: node.orderIndex,
     sortPath: node.sortPath,
     name: node.name,
+    icon: node.icon ?? null,
     documentId:
       node.__typename === 'Template' ? (node.documentId ?? null) : null,
     nodeType: node.nodeType === 'folder' ? 'folder' : 'template',

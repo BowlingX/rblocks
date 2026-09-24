@@ -12,12 +12,14 @@ import {
   useNodeErrorSchema,
   useNodeFormData,
 } from '#editor/create-node'
+import { parentIdOf } from '#editor/tree-location'
 
 import {
   buildCreateDocumentSchemaProps,
   type CreateDocumentFormData,
   type DocumentTypeOption,
 } from './create-document-schema.js'
+import { CreateLocationScope } from './create-location-scope.js'
 
 export interface CreateTypedNodeMessages {
   title: MessageDescriptor
@@ -30,9 +32,11 @@ export interface CreateTypedNodeValues {
   name: string
   slug: string
   type: string | null
+  parentId: string | null
 }
 
 interface CreateTypedNodeFormProps<TResult> {
+  tree: 'symbol' | 'template'
   onCreated?: (result: TResult) => void
   onCancel?: () => void
   documentTypes: readonly DocumentTypeOption[]
@@ -46,12 +50,33 @@ interface CreateTypedNodeFormProps<TResult> {
  * (symbols). The caller supplies the create mutation via `onCreate`.
  */
 export function CreateTypedNodeForm<TResult>({
+  tree,
+  ...props
+}: CreateTypedNodeFormProps<TResult>) {
+  return (
+    <CreateLocationScope tree={tree} childNodeType={tree}>
+      {(initialParent) => (
+        <CreateTypedNodeFormInner {...props} initialParent={initialParent} />
+      )}
+    </CreateLocationScope>
+  )
+}
+
+interface CreateTypedNodeFormInnerProps<TResult> extends Omit<
+  CreateTypedNodeFormProps<TResult>,
+  'tree'
+> {
+  initialParent: string
+}
+
+function CreateTypedNodeFormInner<TResult>({
   onCreated,
   onCancel,
   documentTypes,
   onCreate,
   messages,
-}: CreateTypedNodeFormProps<TResult>) {
+  initialParent,
+}: CreateTypedNodeFormInnerProps<TResult>) {
   const intl = useIntl()
   const requiresType = documentTypes.length > 0
   const schemaProps = useMemo(
@@ -61,6 +86,7 @@ export function CreateTypedNodeForm<TResult>({
   const { formData, applyChange } = useNodeFormData<CreateDocumentFormData>(
     () => ({
       name: '',
+      parent: initialParent,
       slug: '',
       ...(requiresType ? { type: documentTypes[0]!.type } : {}),
     }),
@@ -85,7 +111,8 @@ export function CreateTypedNodeForm<TResult>({
         () =>
           onCreate({
             name: values.name.trim(),
-            slug: values.slug,
+            slug: values.slug ?? '',
+            parentId: parentIdOf(values.parent),
             type: requiresType
               ? ((values as { type?: string }).type ?? null)
               : null,

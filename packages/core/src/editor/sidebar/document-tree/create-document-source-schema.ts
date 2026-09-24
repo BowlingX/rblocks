@@ -2,6 +2,7 @@ import type { IntlShape } from 'react-intl'
 
 import { z } from 'zod'
 
+import { locationField } from '#editor/tree-location'
 import { type PropsOf, defineComponent, field } from '#schema'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
@@ -19,15 +20,17 @@ export function buildCreateDocumentSourceDefinition(
   intl: IntlShape,
   documentTypes: readonly DocumentTypeOption[],
   hasTemplates: boolean,
+  homepage = false,
 ) {
   const type = documentTypeField(intl, documentTypes)
   // Templates are typed presets, so the toggle needs both templates and types.
   if (!hasTemplates || !type) {
-    return buildCreateDocumentDefinition(intl, documentTypes)
+    return buildCreateDocumentDefinition(intl, documentTypes, homepage)
   }
 
   const name = documentNameField(intl)
-  const slug = documentSlugField(intl)
+  const parent = locationField(intl)
+  const slug = documentSlugField(intl, homepage)
 
   const templateId = templateCustomField(
     field.string().min(1, {
@@ -55,7 +58,7 @@ export function buildCreateDocumentSourceDefinition(
 
   return defineComponent({
     type: 'createDocumentFromTemplate',
-    props: field.object({ name, slug, source }),
+    props: field.object({ name, parent, slug, source }),
   })
 }
 
@@ -63,9 +66,15 @@ export function buildCreateDocumentSourceSchemaProps(
   intl: IntlShape,
   documentTypes: readonly DocumentTypeOption[],
   hasTemplates: boolean,
+  homepage = false,
 ) {
   return componentSchemaToFormSchemaProps(
-    buildCreateDocumentSourceDefinition(intl, documentTypes, hasTemplates),
+    buildCreateDocumentSourceDefinition(
+      intl,
+      documentTypes,
+      hasTemplates,
+      homepage,
+    ),
   )
 }
 
@@ -76,11 +85,13 @@ export type CreateDocumentSourceFormData = PropsOf<
 export function initialSourceFormData(
   documentTypes: readonly DocumentTypeOption[],
   hasTemplates: boolean,
+  parent: string,
 ): CreateDocumentSourceFormData {
   const firstType = documentTypes[0]?.type
   if (hasTemplates) {
     return {
       name: '',
+      parent,
       slug: '',
       source: firstType
         ? { useTemplate: false, type: firstType }
@@ -89,6 +100,7 @@ export function initialSourceFormData(
   }
   return {
     name: '',
+    parent,
     slug: '',
     ...(firstType ? { type: firstType } : {}),
   } as CreateDocumentSourceFormData

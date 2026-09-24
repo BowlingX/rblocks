@@ -22,6 +22,7 @@ export const ErrorCode = {
   InvalidSlug: 'INVALID_SLUG',
   FolderNameConflict: 'FOLDER_NAME_CONFLICT',
   InvalidTreeParent: 'INVALID_TREE_PARENT',
+  HomepageNesting: 'HOMEPAGE_NESTING',
   PublishedUrlConflict: 'PUBLISHED_URL_CONFLICT',
   PublishOpConflict: 'PUBLISH_OP_CONFLICT',
   RestoreParentMissing: 'RESTORE_PARENT_MISSING',
@@ -126,6 +127,13 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
       'This item can only be placed inside a folder or at the top level.',
   },
   {
+    sqlstate: '23514',
+    constraint: 'document_tree_root_document',
+    code: ErrorCode.HomepageNesting,
+    message:
+      'The homepage stays at the top level and cannot contain other pages.',
+  },
+  {
     sqlstate: '23503',
     messageIncludes: 'no longer exists; pass a target parent',
     code: ErrorCode.RestoreParentMissing,
@@ -179,6 +187,12 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     sqlstate: 'BL009',
     code: ErrorCode.NotInvited,
     message: 'Only pending invitations can be revoked.',
+  },
+  {
+    sqlstate: 'BL010',
+    code: ErrorCode.HomepageNesting,
+    message:
+      'The homepage stays at the top level and cannot contain other pages.',
   },
   {
     sqlstate: '23514',

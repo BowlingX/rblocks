@@ -12,6 +12,7 @@ import {
   useRestoreActions,
 } from '#cms/restore'
 import { hasGraphQLErrorCode } from '#cms/tree-core'
+import { useTreeLocationSource } from '#editor/tree-location'
 import { ErrorCode } from '#errors'
 import { useErrorMessage } from '#errors/use-error-message.js'
 import { useFailureToast } from '#errors/use-failure-toast.js'
@@ -30,7 +31,6 @@ import { RestoreDeletedDialogView } from './restore-deleted-dialog-view.js'
 import { messages } from './restore-deleted-dialog.lang.js'
 import { orphanLabel } from './restore-deleted-format.js'
 import { restoreConfirmCopy } from './restore-row-action.js'
-import { useRestoreLocationSource } from './use-restore-location-source.js'
 
 interface RestoreDeletedDialogProps {
   open: boolean
@@ -40,7 +40,10 @@ interface RestoreDeletedDialogProps {
 }
 
 function classifyConflict(error: unknown): RestoreConflictKind | 'error' {
-  if (hasGraphQLErrorCode(error, ErrorCode.RestoreParentMissing))
+  if (
+    hasGraphQLErrorCode(error, ErrorCode.RestoreParentMissing) ||
+    hasGraphQLErrorCode(error, ErrorCode.HomepageNesting)
+  )
     return 'parent'
   if (hasGraphQLErrorCode(error, ErrorCode.SlugConflict)) return 'slug'
   if (hasGraphQLErrorCode(error, ErrorCode.FolderNameConflict)) return 'name'
@@ -74,6 +77,15 @@ function toMutationVars(
   }
 }
 
+/** A parent conflict needs a new location in the tree the deleted row came from. */
+function useConflictLocation(conflict: RestoreConflict | null) {
+  const row = conflict?.kind === 'parent' ? conflict.row : null
+  return useTreeLocationSource(
+    row?.tree ?? null,
+    row?.nodeType ?? row?.tree ?? 'document',
+  )
+}
+
 export function RestoreDeletedDialog({
   open,
   onOpenChange,
@@ -86,7 +98,7 @@ export function RestoreDeletedDialog({
   const resolveError = useErrorMessage()
   const failRestore = useFailureToast(conflictMessages.errorTitle)
   const [conflict, setConflict] = useState<RestoreConflict | null>(null)
-  const { location, locationError } = useRestoreLocationSource(conflict)
+  const { location, locationError } = useConflictLocation(conflict)
   const resolutionRef = useRef<ResolveOptions>({})
 
   const runRestore = useCallback(

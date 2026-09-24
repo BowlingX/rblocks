@@ -23,6 +23,9 @@ import {
   DeleteSymbolNodeMutation,
   DeleteTemplateNodeMutation,
   DocumentSubtreeQuery,
+  DuplicateDocumentNodeMutation,
+  DuplicateSymbolNodeMutation,
+  DuplicateTemplateNodeMutation,
   MoveAssetNodeMutation,
   MoveDocumentNodeMutation,
   MoveSymbolNodeMutation,
@@ -37,6 +40,9 @@ import {
   ReslugTemplateNodeMutation,
   SymbolSubtreeQuery,
   TemplateSubtreeQuery,
+  UpdateDocumentNodeMutation,
+  UpdateSymbolNodeMutation,
+  UpdateTemplateNodeMutation,
 } from './operations.js'
 
 export const TREE_KINDS = ['page', 'symbol', 'template', 'asset'] as const
@@ -50,6 +56,7 @@ export const TreeRowSchema = z.object({
   slugPath: z.string().nullable(),
   parentId: z.string().nullable(),
   orderIndex: z.string(),
+  icon: z.string().nullable(),
   isFolder: z.boolean(),
   ...STAMP_SHAPE,
 })
@@ -67,19 +74,30 @@ type RawRow =
   | NodesOf<ResultOf<typeof TemplateSubtreeQuery>['fetchTemplateSubtree']>
   | NodesOf<ResultOf<typeof AssetSubtreeQuery>['fetchAssetSubtree']>
 
-type FolderOf<T> = T extends { result?: infer R } ? NonNullable<R> : never
+type Duplicated =
+  | ResultRowOf<
+      ResultOf<typeof DuplicateDocumentNodeMutation>['duplicateTreeNode']
+    >
+  | ResultRowOf<
+      ResultOf<typeof DuplicateSymbolNodeMutation>['duplicateSymbolNode']
+    >
+  | ResultRowOf<
+      ResultOf<typeof DuplicateTemplateNodeMutation>['duplicateTemplateNode']
+    >
+
+type ResultRowOf<T> = T extends { result?: infer R } ? NonNullable<R> : never
 
 type AddedFolder =
-  | FolderOf<ResultOf<typeof AddDocumentFolderMutation>['addTreeNode']>
-  | FolderOf<ResultOf<typeof AddSymbolFolderMutation>['addSymbolNode']>
-  | FolderOf<ResultOf<typeof AddTemplateFolderMutation>['addTemplateNode']>
-  | FolderOf<ResultOf<typeof AddAssetFolderMutation>['addAssetNode']>
+  | ResultRowOf<ResultOf<typeof AddDocumentFolderMutation>['addTreeNode']>
+  | ResultRowOf<ResultOf<typeof AddSymbolFolderMutation>['addSymbolNode']>
+  | ResultRowOf<ResultOf<typeof AddTemplateFolderMutation>['addTemplateNode']>
+  | ResultRowOf<ResultOf<typeof AddAssetFolderMutation>['addAssetNode']>
 
 /** The page tree's mutations stand in for all four: each tree's document declares the same variables, and a drift fails to typecheck below. */
 interface TreeDescriptor {
   scope: 'content' | 'asset'
-  /** Page folders are URL-transparent and take none; the other trees require one. */
-  folderSlug: 'required' | 'forbidden'
+  /** Page folders are URL-transparent and take none; the other trees derive one from the name unless given. */
+  folderSlug: 'optional' | 'forbidden'
   subtree: (
     gql: GraphQLClient,
     rootId: string | null,
@@ -108,6 +126,16 @@ interface TreeDescriptor {
     gql: GraphQLClient,
     args: VariablesOf<typeof AddDocumentFolderMutation>,
   ) => Promise<AddedFolder | null>
+  /** Absent on the asset tree, whose nodes carry no icon. */
+  update?: (
+    gql: GraphQLClient,
+    args: VariablesOf<typeof UpdateDocumentNodeMutation>,
+  ) => Promise<unknown>
+  /** Absent on the asset tree; assets are uploaded, never copied. */
+  duplicate?: (
+    gql: GraphQLClient,
+    args: VariablesOf<typeof DuplicateDocumentNodeMutation>,
+  ) => Promise<Duplicated | null>
 }
 
 function orders(nodes: readonly ({ orderIndex: string } | null)[]) {
@@ -131,10 +159,14 @@ export const TREES: Record<TreeName, TreeDescriptor> = {
     remove: (gql, args) => gql(DeleteDocumentNodeMutation, args),
     addFolder: async (gql, args) =>
       (await gql(AddDocumentFolderMutation, args)).addTreeNode?.result ?? null,
+    update: (gql, args) => gql(UpdateDocumentNodeMutation, args),
+    duplicate: async (gql, args) =>
+      (await gql(DuplicateDocumentNodeMutation, args)).duplicateTreeNode
+        ?.result ?? null,
   },
   symbol: {
     scope: 'content',
-    folderSlug: 'required',
+    folderSlug: 'optional',
     subtree: async (gql, rootId) =>
       (await gql(SymbolSubtreeQuery, { rootId })).fetchSymbolSubtree?.nodes ??
       [],
@@ -149,10 +181,14 @@ export const TREES: Record<TreeName, TreeDescriptor> = {
     remove: (gql, args) => gql(DeleteSymbolNodeMutation, args),
     addFolder: async (gql, args) =>
       (await gql(AddSymbolFolderMutation, args)).addSymbolNode?.result ?? null,
+    update: (gql, args) => gql(UpdateSymbolNodeMutation, args),
+    duplicate: async (gql, args) =>
+      (await gql(DuplicateSymbolNodeMutation, args)).duplicateSymbolNode
+        ?.result ?? null,
   },
   template: {
     scope: 'content',
-    folderSlug: 'required',
+    folderSlug: 'optional',
     subtree: async (gql, rootId) =>
       (await gql(TemplateSubtreeQuery, { rootId })).fetchTemplateSubtree
         ?.nodes ?? [],
@@ -168,10 +204,14 @@ export const TREES: Record<TreeName, TreeDescriptor> = {
     addFolder: async (gql, args) =>
       (await gql(AddTemplateFolderMutation, args)).addTemplateNode?.result ??
       null,
+    update: (gql, args) => gql(UpdateTemplateNodeMutation, args),
+    duplicate: async (gql, args) =>
+      (await gql(DuplicateTemplateNodeMutation, args)).duplicateTemplateNode
+        ?.result ?? null,
   },
   asset: {
     scope: 'asset',
-    folderSlug: 'required',
+    folderSlug: 'optional',
     subtree: async (gql, rootId) =>
       (await gql(AssetSubtreeQuery, { rootId })).fetchAssetSubtree?.nodes ?? [],
     childOrders: async (gql, parentId) =>
@@ -206,6 +246,7 @@ export function projectRows(nodes: readonly (RawRow | null)[]) {
             slugPath: node.slugPath ?? null,
             parentId: node.parentId ?? null,
             orderIndex: node.orderIndex,
+            icon: 'icon' in node ? (node.icon ?? null) : null,
             isFolder: FOLDER_TYPENAMES.has(node.__typename),
             ...stampOf(node),
           },

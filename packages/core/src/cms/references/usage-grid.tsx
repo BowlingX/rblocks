@@ -81,11 +81,11 @@ function DocumentCell({ row }: Cell) {
           name
         )}
       </span>
-      {location?.slugPath ? (
+      {location?.slugPath == null ? null : (
         <Text variant="mono-secondary" size="sm" truncate>
-          {location.slugPath}
+          {location.slugPath || '/'}
         </Text>
-      ) : null}
+      )}
     </span>
   )
 }

@@ -23,6 +23,7 @@ export interface TreeRowLike {
   nodeType: string
   type?: string | null
   documentId?: string | null
+  icon?: string | null
 }
 
 export interface AddNodeOpts {
@@ -53,6 +54,7 @@ export interface OptimisticRowFields {
   slugPath: string | null
   type: string | null
   documentId: string | null
+  icon?: string | null
 }
 
 export interface TreeChange<TRow> {
@@ -133,6 +135,22 @@ export interface TreeDescriptor<
   buildRenameOptimistic: (row: TRow, name: string) => ResultOf<TOps['rename']>
   messages: TreeMutationMessages
 }
+
+export interface TreeNodeCommands<TRow> {
+  /** Variables: `rowId`, `name`, `slug` (null keeps it), `icon`. */
+  update: AnyTreeDocument
+  /** Variables: `rowId`, `orderIndex`. */
+  duplicate: AnyTreeDocument
+  // oxlint-disable-next-line typescript/no-explicit-any
+  readDuplicatedRow: (data: any) => TRow | null
+}
+
+/** A tree whose nodes can be edited in the settings dialog and duplicated (pages, symbols, templates). */
+export type CommandTreeDescriptor<
+  TOps extends TreeOperations,
+  TRow extends TreeRowLike,
+  TNode extends TreeNode,
+> = TreeDescriptor<TOps, TRow, TNode> & { commands: TreeNodeCommands<TRow> }
 
 export function defineTreeDescriptor<
   TOps extends TreeOperations,

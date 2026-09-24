@@ -16,6 +16,7 @@ export interface SymbolTreeNode extends TreeNode {
   name: string
   documentId: string | null
   nodeType: SymbolTreeNodeKind
+  icon: string | null
 }
 
 function mapSymbolRow(node: SymbolTreeRow): SymbolTreeNode {
@@ -28,6 +29,7 @@ function mapSymbolRow(node: SymbolTreeRow): SymbolTreeNode {
     orderIndex: node.orderIndex,
     sortPath: node.sortPath,
     name: node.name,
+    icon: node.icon ?? null,
     documentId: node.__typename === 'Symbol' ? (node.documentId ?? null) : null,
     nodeType: node.nodeType === 'folder' ? 'folder' : 'symbol',
   }

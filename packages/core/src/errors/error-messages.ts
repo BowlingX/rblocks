@@ -22,6 +22,10 @@ export const errorMessages: Record<ErrorCode | 'generic', MessageDescriptor> =
       defaultMessage:
         'This item can only be placed inside a folder or at the top level.',
     },
+    HOMEPAGE_NESTING: {
+      defaultMessage:
+        'The homepage stays at the top level and cannot contain other pages.',
+    },
     PUBLISHED_URL_CONFLICT: {
       defaultMessage:
         'Publishing this would create a duplicate URL on the live site.',

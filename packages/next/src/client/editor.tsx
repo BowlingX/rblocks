@@ -1,7 +1,6 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useMemo } from 'react'
 
 import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
 import type { DocumentTypeRegistry } from '@rblocks/core/schema'
@@ -11,8 +10,6 @@ import { WebMcpServer } from '@rblocks/mcp/web'
 
 import type { EditorProps } from '../pages/app-page.js'
 import type { DocumentHrefResolver } from '../routing.js'
-
-import { documentHrefResolver } from '../routing.js'
 
 type MainProps = ComponentProps<typeof Main>
 
@@ -32,7 +29,6 @@ export function Editor<TSchemas extends SchemaRegistry>({
   baseURL,
   resolve,
   serviceWorker,
-  homeSlug,
   componentRegistry,
   documentTypeRegistry,
   assetMetadataSchema,
@@ -41,10 +37,6 @@ export function Editor<TSchemas extends SchemaRegistry>({
   loadMessages,
   webMcp = true,
 }: EditorProps & ClientOptions<TSchemas>) {
-  const hrefResolver = useMemo(
-    () => resolveDocumentHref ?? documentHrefResolver(homeSlug),
-    [resolveDocumentHref, homeSlug],
-  )
   return (
     <Main
       baseURL={baseURL}
@@ -53,7 +45,7 @@ export function Editor<TSchemas extends SchemaRegistry>({
       resolve={resolve}
       assetMetadataSchema={assetMetadataSchema}
       customControls={customControls}
-      resolveDocumentHref={hrefResolver}
+      resolveDocumentHref={resolveDocumentHref}
       loadMessages={loadMessages}
       serviceWorker={serviceWorker}
     >

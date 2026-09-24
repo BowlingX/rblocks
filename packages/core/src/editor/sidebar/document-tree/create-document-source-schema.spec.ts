@@ -65,24 +65,27 @@ describe('buildCreateDocumentSourceDefinition', () => {
 
 describe('initialSourceFormData', () => {
   test('flat shape with the first type when no templates exist', () => {
-    expect(initialSourceFormData(documentTypes, false)).toEqual({
+    expect(initialSourceFormData(documentTypes, false, 'root')).toEqual({
       name: '',
+      parent: 'root',
       slug: '',
       type: 'page',
     })
   })
 
   test('nested source defaulting to the blank branch when templates exist', () => {
-    expect(initialSourceFormData(documentTypes, true)).toEqual({
+    expect(initialSourceFormData(documentTypes, true, 'root')).toEqual({
       name: '',
+      parent: 'root',
       slug: '',
       source: { useTemplate: false, type: 'page' },
     })
   })
 
   test('omits the type when there are no document types', () => {
-    expect(initialSourceFormData([], true)).toEqual({
+    expect(initialSourceFormData([], true, 'root')).toEqual({
       name: '',
+      parent: 'root',
       slug: '',
       source: { useTemplate: false },
     })
@@ -94,6 +97,7 @@ describe('readSourceSelection', () => {
     expect(
       readSourceSelection({
         name: 'a',
+        parent: 'root',
         slug: 'a',
         type: 'page',
       } as CreateDocumentSourceFormData),
@@ -104,6 +108,7 @@ describe('readSourceSelection', () => {
     expect(
       readSourceSelection({
         name: 'a',
+        parent: 'root',
         slug: 'a',
         source: { useTemplate: false, type: 'post' },
       } as CreateDocumentSourceFormData),
@@ -114,6 +119,7 @@ describe('readSourceSelection', () => {
     expect(
       readSourceSelection({
         name: 'a',
+        parent: 'root',
         slug: 'a',
         source: { useTemplate: true, templateId: 'doc-1' },
       } as CreateDocumentSourceFormData),

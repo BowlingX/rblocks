@@ -52,6 +52,7 @@ export const applyPublish: Task<'applyPublish'> = async (payload, helpers) => {
   }
 
   helpers.logger.info(`applyPublish: applying ${publishId}`)
+  await helpers.query(`select app_private.apply_tree_ops($1)`, [publishId])
 
   const { rows: ops } = await helpers.query<PendingOp>(
     `select id, operation, tree, target_id, payload

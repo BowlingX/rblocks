@@ -1,16 +1,16 @@
 import { expect, fn, screen, userEvent, waitFor } from 'storybook/test'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
+import type {
+  TreeLocationNode,
+  TreeLocationSource,
+} from '#editor/tree-location'
 import type { TreeKind } from '#gql/graphql.js'
 import type { TreeDataSource } from '#ui/tree'
 
 import preview from '#.storybook/preview'
 
 import type { RestoreOutcome } from './restore-conflict.types.js'
-import type {
-  RestoreLocationNode,
-  RestoreLocationSource,
-} from './restore-location-context.js'
 
 import {
   type RestoreConflict,
@@ -24,7 +24,7 @@ function node(
   name: string,
   parentId: string | null,
   nodeType: string,
-): RestoreLocationNode {
+): TreeLocationNode {
   return {
     id,
     parentId,
@@ -35,9 +35,7 @@ function node(
   }
 }
 
-function treeOf(
-  nodes: RestoreLocationNode[],
-): TreeDataSource<RestoreLocationNode> {
+function treeOf(nodes: TreeLocationNode[]): TreeDataSource<TreeLocationNode> {
   return {
     getChildren: (parentId) =>
       nodes.filter((n) => (n.parentId ?? 'root') === parentId).map((n) => n.id),
@@ -46,13 +44,14 @@ function treeOf(
   }
 }
 
-function locationOf(foldersOnly: boolean): RestoreLocationSource {
+function locationOf(foldersOnly: boolean): TreeLocationSource {
   return {
     dataSource: treeOf([
       node('section', 'Section', null, 'folder'),
       node('home', 'Home', 'section', 'document'),
       node('about', 'About', 'section', 'document'),
     ]),
+    rootIcon: null,
     getNodeIcon: () => null,
     isNodeSelectable: foldersOnly ? isFolder : () => true,
   }
@@ -115,7 +114,7 @@ export const RestoreToTopLevel = meta.story({
   play: async ({ args }) => {
     await userEvent.click(await screen.findByText('Location'))
     await userEvent.click(
-      await screen.findByRole('treeitem', { name: /top level/iu }),
+      await screen.findByRole('treeitem', { name: /root/iu }),
     )
     await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
     await waitFor(() =>

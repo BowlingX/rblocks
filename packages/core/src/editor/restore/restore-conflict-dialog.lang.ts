@@ -5,11 +5,9 @@ export const messages = defineMessages({
   slugTitle: { defaultMessage: 'Choose a new slug' },
   nameTitle: { defaultMessage: 'Choose a new name' },
   errorTitle: { defaultMessage: 'Couldn’t restore' },
-  rootOption: { defaultMessage: 'Top level' },
   loadingTree: { defaultMessage: 'Loading…' },
   restore: { defaultMessage: 'Restore' },
   restoring: { defaultMessage: 'Restoring…' },
   cancel: { defaultMessage: 'Cancel' },
   close: { defaultMessage: 'Close' },
-  untitled: { defaultMessage: 'Untitled' },
 })

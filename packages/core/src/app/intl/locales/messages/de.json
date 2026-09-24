@@ -229,6 +229,16 @@
       "pluralType": "cardinal"
     }
   ],
+  "/UG880": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " konnte nicht dupliziert werden."
+    }
+  ],
   "/bRQvf": [
     {
       "type": 0,
@@ -1319,10 +1329,22 @@
       "value": "Neues Dokument wird geladen…"
     }
   ],
+  "9pP/6a": [
+    {
+      "type": 0,
+      "value": "Die Startseite bleibt auf oberster Ebene und kann keine weiteren Seiten enthalten."
+    }
+  ],
   "9rLJkS": [
     {
       "type": 0,
       "value": "Farbe auswählen"
+    }
+  ],
+  "9vqPaF": [
+    {
+      "type": 0,
+      "value": "Stammebene"
     }
   ],
   "9zmFMv": [
@@ -1861,6 +1883,12 @@
       "value": "Auswahl aufheben"
     }
   ],
+  "EYNe7E": [
+    {
+      "type": 0,
+      "value": "Globus"
+    }
+  ],
   "EnxHjQ": [
     {
       "type": 0,
@@ -2011,6 +2039,12 @@
     {
       "type": 0,
       "value": "Zustimmung"
+    }
+  ],
+  "GsBRWL": [
+    {
+      "type": 0,
+      "value": "Sprachen"
     }
   ],
   "Gts8j+": [
@@ -2947,6 +2981,16 @@
     {
       "type": 0,
       "value": "Wird geprüft…"
+    }
+  ],
+  "PiKY2M": [
+    {
+      "type": 0,
+      "value": "Folgt auf "
+    },
+    {
+      "type": 1,
+      "value": "prefix"
     }
   ],
   "PiZbK/": [
@@ -3911,6 +3955,12 @@
       "value": "Umbenannt"
     }
   ],
+  "Ym81M4": [
+    {
+      "type": 0,
+      "value": "Leer lassen, um diese Seite zur Startseite (/) zu machen."
+    }
+  ],
   "YtxGgO": [
     {
       "type": 0,
@@ -4173,6 +4223,12 @@
     {
       "type": 0,
       "value": "Bild bearbeiten"
+    }
+  ],
+  "bGBZN0": [
+    {
+      "type": 0,
+      "value": "leer erstellt die Startseite"
     }
   ],
   "bIPJB0": [
@@ -4528,6 +4584,12 @@
     {
       "type": 0,
       "value": "Art"
+    }
+  ],
+  "e6Ph5+": [
+    {
+      "type": 0,
+      "value": "Adresse"
     }
   ],
   "e9nmYn": [
@@ -5007,12 +5069,6 @@
       "value": "Admin"
     }
   ],
-  "iMPZ/6": [
-    {
-      "type": 0,
-      "value": "Oberste Ebene"
-    }
-  ],
   "iMo1MH": [
     {
       "type": 0,
@@ -5339,6 +5395,12 @@
       "value": "Dieses Passwort ist zu lang."
     }
   ],
+  "kk4TVW": [
+    {
+      "type": 0,
+      "value": "Symbol"
+    }
+  ],
   "kpbabF": [
     {
       "type": 0,
@@ -5443,6 +5505,12 @@
     {
       "type": 0,
       "value": "Links"
+    }
+  ],
+  "lKv8ex": [
+    {
+      "type": 0,
+      "value": "Standard"
     }
   ],
   "lRpHBD": [
@@ -6041,6 +6109,12 @@
       "value": "Leer lassen, um das gespeicherte Secret zu behalten."
     }
   ],
+  "rxNddi": [
+    {
+      "type": 0,
+      "value": "Startseite"
+    }
+  ],
   "rxehLG": [
     {
       "type": 0,
@@ -6393,6 +6467,12 @@
     {
       "type": 0,
       "value": "Bitte einen Namen eingeben"
+    }
+  ],
+  "uqDtrJ": [
+    {
+      "type": 0,
+      "value": "Bearbeiten…"
     }
   ],
   "uvOOhc": [

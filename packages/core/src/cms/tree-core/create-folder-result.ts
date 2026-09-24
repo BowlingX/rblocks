@@ -1,10 +1,10 @@
-import { ErrorCode } from '#errors'
-
-import { FolderNameConflictError } from './folder-errors.js'
-import { hasGraphQLErrorCode } from './has-graphql-error-code.js'
+import {
+  FolderNameConflictError,
+  isFolderNameConflict,
+} from './folder-errors.js'
 
 export function throwFolderCreateError(error: unknown, name: string): never {
-  if (hasGraphQLErrorCode(error, ErrorCode.FolderNameConflict)) {
+  if (isFolderNameConflict(error)) {
     throw new FolderNameConflictError(name)
   }
   throw error

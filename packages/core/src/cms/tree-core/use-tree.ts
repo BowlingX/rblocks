@@ -7,6 +7,7 @@ import type { TreeDropEvent } from '#ui/tree/tree-context.jsx'
 import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
 import { nextOrderIndex } from '#cms/tree-order'
+import { errorMessages } from '#errors/error-messages.js'
 import { useToast } from '#ui/toast'
 
 import {
@@ -15,6 +16,7 @@ import {
   getSiblings,
 } from './compute-drop-target.js'
 import { computeSortPath } from './compute-sort-path.js'
+import { isFolderNameConflict } from './folder-errors.js'
 import {
   type AddNodeOpts,
   type TreeDescriptor,
@@ -158,6 +160,7 @@ export function useTree<
                 null,
               type: currentNode.type ?? null,
               documentId: currentNode.documentId ?? null,
+              icon: currentNode.icon ?? null,
             })
           : undefined,
         refetchQueries: [
@@ -246,8 +249,12 @@ export function useTree<
         optimisticResponse: current
           ? descriptor.buildRenameOptimistic(current, name)
           : undefined,
-        onError() {
-          notifyError(descriptor.messages.renameFailed)
+        onError(error) {
+          notifyError(
+            isFolderNameConflict(error)
+              ? errorMessages.FOLDER_NAME_CONFLICT
+              : descriptor.messages.renameFailed,
+          )
         },
       })
     },

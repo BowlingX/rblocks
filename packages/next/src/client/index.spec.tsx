@@ -19,13 +19,11 @@ const registry = {}
 const editorProps = {
   baseURL: 'http://localhost:9005',
   resolve,
-  homeSlug: 'index',
   serviceWorker: { url: '/sw.js', scope: '/rblocks/editor', enabled: false },
 }
 const previewProps = {
   resolve,
   editorPath: '/rblocks/editor',
-  homeSlug: 'index',
   verifyUrl: '/api/rblocks/mcp-app/verify',
 }
 
@@ -49,15 +47,12 @@ describe('createClient', () => {
     })
   })
 
-  it('renders Main with the WebMCP server and a default href resolver', () => {
+  it('renders Main with the WebMCP server', () => {
     renderToStaticMarkup(
       <Editor {...editorProps} componentRegistry={registry} />,
     )
     const props = vi.mocked(Main).mock.calls[0]?.[0]
     expect(props?.serviceWorker).toEqual(editorProps.serviceWorker)
-    expect(props?.resolveDocumentHref?.({ slugPath: 'index' } as never)).toBe(
-      '/',
-    )
     expect(props?.children).not.toBeNull()
     renderToStaticMarkup(
       <Editor {...editorProps} componentRegistry={registry} webMcp={false} />,

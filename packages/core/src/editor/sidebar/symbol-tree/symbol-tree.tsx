@@ -6,6 +6,7 @@ import { FormattedMessage } from 'react-intl'
 
 import {
   getSymbolNodeIcon,
+  symbolTreeDescriptor,
   type SymbolTreeNode,
   useSymbolTree,
 } from '#cms/symbol-tree'
@@ -60,7 +61,8 @@ export const SymbolTree = memo(function SymbolTree({
   return (
     <TreeBrowserScreen
       tree={tree}
-      stateKey="symbols"
+      descriptor={symbolTreeDescriptor}
+      kind="symbol"
       canBeChildOf={folderOnlyNesting}
       getNodeIcon={getSymbolNodeIcon}
       dragMoveType={DRAG_TYPE_SYMBOL_MOVE}

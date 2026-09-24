@@ -4,12 +4,17 @@ import { useCallback } from 'react'
 
 import type { CustomControlProps } from '#ui/form/json-form'
 
+import { createCustomField } from '#schema'
 import { defineCustomControls } from '#ui/form/json-form'
 import { TreeSelect } from '#ui/form/tree-select'
 
-import { useRestoreLocation } from './restore-location-context.js'
+import { useTreeLocation } from './tree-location-context.js'
 
-export const ROOT_OPTION_ID = '__restore_root__'
+export const TREE_ROOT_OPTION_ID = '__tree_root__'
+
+/** The parent row id a location value stands for; the root option is `null`. */
+export const parentIdOf = (value: string) =>
+  !value || value === TREE_ROOT_OPTION_ID ? null : value
 
 function LocationControl({
   value,
@@ -20,7 +25,7 @@ function LocationControl({
   placeholder,
 }: CustomControlProps<string>) {
   const { source, getNodeLabel, getNodeIcon, isNodeSelectable } =
-    useRestoreLocation()
+    useTreeLocation()
   const handleValueChange = useCallback(
     (next: string | null) => onChange(next ?? ''),
     [onChange],
@@ -41,6 +46,9 @@ function LocationControl({
   )
 }
 
-export const restoreControls = defineCustomControls({
-  restoreLocation: LocationControl,
+export const treeLocationControls = defineCustomControls({
+  treeLocation: LocationControl,
 })
+
+export const treeLocationField =
+  createCustomField<typeof treeLocationControls>()

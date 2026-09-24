@@ -91,7 +91,7 @@ const handlers = [
     const created = folderRowFixture({
       rowId: 'folder-created',
       parentId: variables.parentId ?? null,
-      slug: String(variables.slug ?? ''),
+      slug: 'created',
       orderIndex: String(variables.orderIndex ?? 'a2'),
       name: String(variables.name ?? ''),
     })
@@ -403,7 +403,6 @@ export const CreateFolder = meta.story({
       expect(addSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           parentId: null,
-          slug: 'campaigns',
           name: 'Campaigns',
         }),
       ),

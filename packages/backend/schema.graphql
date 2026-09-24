@@ -694,7 +694,7 @@ interface DocumentTree implements Node {
   path: LTree!
 
   """
-  URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). An empty string marks the root document (homepage), only allowed at the root and never with children.
   """
   slug: String
 
@@ -723,6 +723,11 @@ interface DocumentTree implements Node {
   Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.
   """
   nodeType: DocumentTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the document type default.
+  """
+  icon: String
 
   """User who created this node."""
   createdBy: String
@@ -870,6 +875,11 @@ interface SymbolTree implements Node {
 
   """Node type discriminator: `folder` or `symbol`."""
   nodeType: SymbolTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the default symbol or folder icon.
+  """
+  icon: String
 
   """User who created this node."""
   createdBy: String
@@ -1020,6 +1030,11 @@ interface TemplateTree implements Node {
 
   """Node type discriminator: `folder` or `template`."""
   nodeType: TemplateTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the default template or folder icon.
+  """
+  icon: String
 
   """User who created this node."""
   createdBy: String
@@ -1177,6 +1192,7 @@ type PublishedTree implements Node {
   name: String!
   type: String
   nodeType: DocumentTreeNodeType!
+  icon: String
 
   """When this node was last applied to the mirror."""
   publishedAt: Datetime!
@@ -1254,6 +1270,9 @@ input PublishedTreeCondition {
   """Checks for equality with the object’s `path` field."""
   path: LTree
 
+  """Checks for equality with the object’s `slugPath` field."""
+  slugPath: String
+
   """Checks for equality with the object’s `orderIndex` field."""
   orderIndex: String
 
@@ -1274,6 +1293,8 @@ enum PublishedTreeOrderBy {
   DOCUMENT_ID_DESC
   PATH_ASC
   PATH_DESC
+  SLUG_PATH_ASC
+  SLUG_PATH_DESC
   ORDER_INDEX_ASC
   ORDER_INDEX_DESC
   SORT_PATH_ASC
@@ -4322,6 +4343,38 @@ input RevertSymbolPublishOperationInput {
   pOpId: UUID
 }
 
+"""The output of our `duplicateSymbolNode` mutation."""
+type DuplicateSymbolNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: SymbolTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `SymbolTree`. May be used by Relay 1."""
+  symbolTreeEdge(
+    """The method to use when ordering `SymbolTree`."""
+    orderBy: [SymbolTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): SymbolTreeEdge
+}
+
+"""All input for the `duplicateSymbolNode` mutation."""
+input DuplicateSymbolNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID!
+  pOrderIndex: String!
+}
+
 """The output of our `renameSymbolNodeName` mutation."""
 type RenameSymbolNodeNamePayload {
   """
@@ -4451,6 +4504,40 @@ input MoveSymbolNodeInput {
   pNewOrderIndex: String
 }
 
+"""The output of our `updateSymbolNode` mutation."""
+type UpdateSymbolNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: SymbolTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `SymbolTree`. May be used by Relay 1."""
+  symbolTreeEdge(
+    """The method to use when ordering `SymbolTree`."""
+    orderBy: [SymbolTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): SymbolTreeEdge
+}
+
+"""All input for the `updateSymbolNode` mutation."""
+input UpdateSymbolNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID
+  pName: String
+  pSlug: String
+  pIcon: String
+}
+
 """The output of our `restoreDeletedSymbolNode` mutation."""
 type RestoreDeletedSymbolNodePayload {
   """
@@ -4556,6 +4643,38 @@ input CreateSymbolWithDocumentInput {
   pSlug: String
   pParentId: UUID
   pOrderIndex: String
+}
+
+"""The output of our `duplicateTemplateNode` mutation."""
+type DuplicateTemplateNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: TemplateTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `TemplateTree`. May be used by Relay 1."""
+  templateTreeEdge(
+    """The method to use when ordering `TemplateTree`."""
+    orderBy: [TemplateTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): TemplateTreeEdge
+}
+
+"""All input for the `duplicateTemplateNode` mutation."""
+input DuplicateTemplateNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID!
+  pOrderIndex: String!
 }
 
 """The output of our `renameTemplateNodeName` mutation."""
@@ -4687,6 +4806,40 @@ input MoveTemplateNodeInput {
   pNewOrderIndex: String
 }
 
+"""The output of our `updateTemplateNode` mutation."""
+type UpdateTemplateNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: TemplateTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `TemplateTree`. May be used by Relay 1."""
+  templateTreeEdge(
+    """The method to use when ordering `TemplateTree`."""
+    orderBy: [TemplateTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): TemplateTreeEdge
+}
+
+"""All input for the `updateTemplateNode` mutation."""
+input UpdateTemplateNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID
+  pName: String
+  pSlug: String
+  pIcon: String
+}
+
 """The output of our `restoreDeletedTemplateNode` mutation."""
 type RestoreDeletedTemplateNodePayload {
   """
@@ -4787,6 +4940,38 @@ input RevertPublishOperationInput {
   """
   clientMutationId: String
   pOpId: UUID
+}
+
+"""The output of our `duplicateTreeNode` mutation."""
+type DuplicateTreeNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentTree`. May be used by Relay 1."""
+  documentTreeEdge(
+    """The method to use when ordering `DocumentTree`."""
+    orderBy: [DocumentTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentTreeEdge
+}
+
+"""All input for the `duplicateTreeNode` mutation."""
+input DuplicateTreeNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID!
+  pOrderIndex: String!
 }
 
 """The output of our `renameTreeNodeName` mutation."""
@@ -4916,6 +5101,40 @@ input MoveTreeNodeInput {
   pNodeId: UUID
   pNewParentId: UUID
   pNewOrderIndex: String
+}
+
+"""The output of our `updateTreeNode` mutation."""
+type UpdateTreeNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentTree`. May be used by Relay 1."""
+  documentTreeEdge(
+    """The method to use when ordering `DocumentTree`."""
+    orderBy: [DocumentTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentTreeEdge
+}
+
+"""All input for the `updateTreeNode` mutation."""
+input UpdateTreeNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID
+  pName: String
+  pSlug: String
+  pIcon: String
 }
 
 """The output of our `restoreDeletedTreeNode` mutation."""
@@ -7522,7 +7741,7 @@ type Mutation {
   ): SetOauthClientDisabledPayload
 
   """
-  Updates the display name of an asset tree node (folder or asset) without affecting its slug.
+  Updates the display name of an asset tree node. Folders also take a slug derived from the new name (kept when the name has no URL-safe characters); assets keep the slug of their uploaded file.
   """
   renameAssetNodeName(
     """
@@ -7572,7 +7791,7 @@ type Mutation {
   ): RestoreDeletedAssetNodePayload
 
   """
-  Creates a new asset tree node (folder or asset) under the given parent. Asset nodes are normally created by the upload mutations.
+  Creates a new asset tree node (folder or asset) under the given parent. A folder without `pSlug` takes one derived from `pName`. Asset nodes are normally created by the upload mutations.
   """
   addAssetNode(
     """
@@ -7620,6 +7839,16 @@ type Mutation {
   ): RevertSymbolPublishOperationPayload
 
   """
+  Copies a symbol and the draft of its baseline variant to a new sibling at `pOrderIndex`. The copy gets the name suffix `(copy)` and a free slug derived as `<slug>-copy`, `<slug>-copy-2` and so on. Folders cannot be duplicated.
+  """
+  duplicateSymbolNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DuplicateSymbolNodeInput!
+  ): DuplicateSymbolNodePayload
+
+  """
   Updates the display name of a symbol tree node (folder or symbol) without affecting its slug.
   """
   renameSymbolNodeName(
@@ -7660,6 +7889,16 @@ type Mutation {
   ): MoveSymbolNodePayload
 
   """
+  Updates the name, slug and icon of a symbol tree node in one step. A null `pName` or `pSlug` keeps the current value. A null `pIcon` resets to the default icon.
+  """
+  updateSymbolNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdateSymbolNodeInput!
+  ): UpdateSymbolNodePayload
+
+  """
   Restores a deleted symbol node or folder and its subtree, relinking the surviving documents. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`.
   """
   restoreDeletedSymbolNode(
@@ -7670,7 +7909,7 @@ type Mutation {
   ): RestoreDeletedSymbolNodePayload
 
   """
-  Creates a new symbol tree node (folder or symbol) under the given parent.
+  Creates a new symbol tree node (folder or symbol) under the given parent. A folder without `pSlug` takes one derived from `pName`.
   """
   addSymbolNode(
     """
@@ -7688,6 +7927,16 @@ type Mutation {
     """
     input: CreateSymbolWithDocumentInput!
   ): CreateSymbolWithDocumentPayload
+
+  """
+  Copies a template and the draft of its baseline variant to a new sibling at `pOrderIndex`. The copy gets the name suffix `(copy)` and a free slug derived as `<slug>-copy`, `<slug>-copy-2` and so on. Folders cannot be duplicated.
+  """
+  duplicateTemplateNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DuplicateTemplateNodeInput!
+  ): DuplicateTemplateNodePayload
 
   """
   Updates the display name of a template tree node (folder or template) without affecting its slug.
@@ -7730,6 +7979,16 @@ type Mutation {
   ): MoveTemplateNodePayload
 
   """
+  Updates the name, slug and icon of a template tree node in one step. A null `pName` or `pSlug` keeps the current value. A null `pIcon` resets to the default icon.
+  """
+  updateTemplateNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdateTemplateNodeInput!
+  ): UpdateTemplateNodePayload
+
+  """
   Restores a deleted template node or folder and its subtree from the deletion audit log, relinking the surviving documents. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`.
   """
   restoreDeletedTemplateNode(
@@ -7740,7 +7999,7 @@ type Mutation {
   ): RestoreDeletedTemplateNodePayload
 
   """
-  Creates a new template tree node (folder or template) under the given parent.
+  Creates a new template tree node (folder or template) under the given parent. A folder without `pSlug` takes one derived from `pName`.
   """
   addTemplateNode(
     """
@@ -7758,6 +8017,16 @@ type Mutation {
     """
     input: RevertPublishOperationInput!
   ): RevertPublishOperationPayload
+
+  """
+  Copies a page and the draft of its baseline variant to a new sibling at `pOrderIndex`. The copy gets the name suffix `(copy)` and a free slug derived as `<slug>-copy`, `<slug>-copy-2` and so on. Folders cannot be duplicated.
+  """
+  duplicateTreeNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DuplicateTreeNodeInput!
+  ): DuplicateTreeNodePayload
 
   """
   Updates the display name of a tree node (folder or document) without affecting its slug.
@@ -7798,6 +8067,16 @@ type Mutation {
     """
     input: MoveTreeNodeInput!
   ): MoveTreeNodePayload
+
+  """
+  Updates the name, slug and icon of a page tree node in one step. A null `pName` or `pSlug` keeps the current value; folders never take a slug. A null `pIcon` resets to the default icon.
+  """
+  updateTreeNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdateTreeNodeInput!
+  ): UpdateTreeNodePayload
 
   """
   Restores a deleted page node or folder and its subtree, re-creating the rows with their original ids; relinking clears the documents' soft-delete marker. Pass `targetParentId` to re-home when the original parent is gone, `newSlug` on a slug collision, `newName` on a folder-name collision, or `restoreToRoot` to re-home at the top level.
@@ -8330,7 +8609,7 @@ type DocumentFolder implements DocumentTree & Node {
   path: LTree!
 
   """
-  URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). An empty string marks the root document (homepage), only allowed at the root and never with children.
   """
   slug: String
 
@@ -8359,6 +8638,11 @@ type DocumentFolder implements DocumentTree & Node {
   Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.
   """
   nodeType: DocumentTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the document type default.
+  """
+  icon: String
 
   """User who created this node."""
   createdBy: String
@@ -8439,7 +8723,7 @@ type PageNode implements DocumentTree & Node {
   path: LTree!
 
   """
-  URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). An empty string marks the root document (homepage), only allowed at the root and never with children.
   """
   slug: String
 
@@ -8468,6 +8752,11 @@ type PageNode implements DocumentTree & Node {
   Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.
   """
   nodeType: DocumentTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the document type default.
+  """
+  icon: String
 
   """User who created this node."""
   createdBy: String
@@ -8586,6 +8875,11 @@ type SymbolFolder implements SymbolTree & Node {
   """Node type discriminator: `folder` or `symbol`."""
   nodeType: SymbolTreeNodeType!
 
+  """
+  Optional icon key from the editor icon registry. Null uses the default symbol or folder icon.
+  """
+  icon: String
+
   """User who created this node."""
   createdBy: String
 
@@ -8687,6 +8981,11 @@ type Symbol implements SymbolTree & Node {
 
   """Node type discriminator: `folder` or `symbol`."""
   nodeType: SymbolTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the default symbol or folder icon.
+  """
+  icon: String
 
   """User who created this node."""
   createdBy: String
@@ -8794,6 +9093,11 @@ type TemplateFolder implements TemplateTree & Node {
   """Node type discriminator: `folder` or `template`."""
   nodeType: TemplateTreeNodeType!
 
+  """
+  Optional icon key from the editor icon registry. Null uses the default template or folder icon.
+  """
+  icon: String
+
   """User who created this node."""
   createdBy: String
 
@@ -8888,6 +9192,11 @@ type Template implements TemplateTree & Node {
 
   """Node type discriminator: `folder` or `template`."""
   nodeType: TemplateTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the default template or folder icon.
+  """
+  icon: String
 
   """User who created this node."""
   createdBy: String

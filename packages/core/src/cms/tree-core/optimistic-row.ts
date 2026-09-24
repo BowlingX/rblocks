@@ -9,8 +9,21 @@ export function treeRowBase(fields: OptimisticRowFields) {
     orderIndex: fields.orderIndex,
     sortPath: fields.sortPath,
     name: fields.name,
+    icon: fields.icon ?? null,
   }
 }
+
+/** Slug path of the parent a row's own slug is appended to; empty at the root. */
+export const parentSlugPath = ({
+  slug,
+  slugPath,
+}: {
+  slug: string | null
+  slugPath: string | null
+}) =>
+  slug !== null && slugPath
+    ? slugPath.slice(0, slugPath.length - slug.length)
+    : ''
 
 /** A row the server has not answered for yet stands in with its own slug. */
 export const rowSlugPath = (fields: OptimisticRowFields) =>

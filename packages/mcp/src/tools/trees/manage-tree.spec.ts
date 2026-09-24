@@ -12,13 +12,17 @@ import type { ManageTreeInput } from './manage-tree.js'
 
 import { registerManageTreeTool } from './manage-tree.js'
 import {
+  AddAssetFolderMutation,
   AddDocumentFolderMutation,
   AssetSubtreeQuery,
   DeleteDocumentNodeMutation,
   DocumentSubtreeQuery,
+  DuplicateDocumentNodeMutation,
   MoveDocumentNodeMutation,
   RenameDocumentNodeMutation,
   ReslugDocumentNodeMutation,
+  SymbolSubtreeQuery,
+  UpdateDocumentNodeMutation,
 } from './operations.js'
 
 const SCOPES = [CONTENT_WRITE_SCOPE, ASSET_WRITE_SCOPE]
@@ -49,6 +53,7 @@ function node(
     slugPath: overrides.slugPath === undefined ? rowId : overrides.slugPath,
     parentId: overrides.parentId ?? null,
     orderIndex: overrides.orderIndex ?? 'a0',
+    icon: null,
     ...STAMPS,
   }
 }
@@ -247,17 +252,19 @@ describe('manage_tree create_folder', () => {
     expect(result.content[0]!.text).toContain('carry no slug')
   })
 
-  it('still requires a slug in the trees whose folders have one', async () => {
-    client.queue(assetSubtree)
+  it('leaves the slug of other folders to the server when omitted', async () => {
+    client.queue(
+      assetSubtree,
+      answer(AddAssetFolderMutation, {
+        addAssetNode: {
+          result: { rowId: 'f', name: 'Hotels', slug: 'hotels' },
+        },
+      }),
+    )
 
-    const result = await manageTree({
-      tree: 'asset',
-      action: 'create_folder',
-      name: 'Hotels',
-    })
+    await manageTree({ tree: 'asset', action: 'create_folder', name: 'Hotels' })
 
-    expect(result.isError).toBe(true)
-    expect(result.content[0]!.text).toContain('`slug` is required')
+    expect(client.lastCall().variables).toMatchObject({ slug: null })
   })
 })
 
@@ -323,6 +330,99 @@ describe('manage_tree rename_slug', () => {
     })
 
     expect(result.structuredContent!['note']).toContain('published')
+  })
+})
+
+describe('manage_tree homepage', () => {
+  it('turns a root page into the homepage with an empty slug', async () => {
+    client.queue(subtree([node('p')]), reslugged)
+
+    await manageTree({
+      tree: 'page',
+      action: 'rename_slug',
+      node: 'p',
+      slug: '',
+    })
+
+    expect(client.lastCall().variables).toMatchObject({ nodeId: 'p', slug: '' })
+  })
+
+  it('refuses an empty slug outside the page tree', async () => {
+    client.queue(
+      answer(SymbolSubtreeQuery, { fetchSymbolSubtree: { nodes: [] } }),
+    )
+
+    const result = await manageTree({
+      tree: 'symbol',
+      action: 'rename_slug',
+      node: 's',
+      slug: '',
+    })
+
+    expect(result.isError).toBe(true)
+    expect(result.content[0]!.text).toContain('homepage')
+  })
+
+  it('addresses the homepage as /', async () => {
+    client.queue(
+      subtree([node('home', { slugPath: '' })]),
+      answer(UpdateDocumentNodeMutation, {}),
+    )
+
+    await manageTree({
+      tree: 'page',
+      action: 'set_icon',
+      node: '/',
+      icon: 'home',
+    })
+
+    expect(client.lastCall().variables).toEqual({
+      nodeId: 'home',
+      icon: 'home',
+    })
+  })
+})
+
+describe('manage_tree duplicate', () => {
+  it('places the copy directly after the original', async () => {
+    client.queue(
+      subtree([
+        node('a', { orderIndex: 'a0' }),
+        node('b', { orderIndex: 'a2' }),
+      ]),
+      answer(DuplicateDocumentNodeMutation, {
+        duplicateTreeNode: {
+          result: { rowId: 'copy', slug: 'a-copy', slugPath: 'a-copy' },
+        },
+      }),
+    )
+
+    const result = await manageTree({
+      tree: 'page',
+      action: 'duplicate',
+      node: 'a',
+    })
+
+    const key = String(client.lastCall().variables['orderIndex'])
+    expect(key > 'a0' && key < 'a2').toBe(true)
+    expect(result.structuredContent).toMatchObject({
+      nodeId: 'copy',
+      sourceId: 'a',
+      slugPath: 'a-copy',
+    })
+  })
+
+  it('refuses the asset tree', async () => {
+    client.queue(assetSubtree)
+
+    const result = await manageTree({
+      tree: 'asset',
+      action: 'duplicate',
+      node: 'x',
+    })
+
+    expect(result.isError).toBe(true)
+    expect(result.content[0]!.text).toContain('cannot be duplicated')
   })
 })
 

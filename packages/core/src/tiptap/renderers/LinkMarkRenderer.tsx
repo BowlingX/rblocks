@@ -7,6 +7,7 @@ import type { DocumentHrefResolver } from '#tiptap/extensions'
 
 export type { DocumentHrefResolver }
 
+import { documentHref } from '#fields/link/helpers.js'
 import {
   composeHref,
   linkRel,
@@ -14,7 +15,6 @@ import {
 } from '#tiptap/extensions/link-mark-schema.js'
 import {
   type LinkMarkAttrs,
-  documentHref,
   readLinkMarkAttrs,
 } from '#tiptap/extensions/link-mark.js'
 

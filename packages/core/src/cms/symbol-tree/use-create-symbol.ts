@@ -6,6 +6,7 @@ import { useMutation } from '@apollo/client/react'
 import * as Y from 'yjs'
 
 import { encodeBlankDocBase64, encodeUpdateBase64 } from '#cms/encode-doc.js'
+import { ROOT_SUBTREE_VARS } from '#cms/tree-core'
 
 import { symbolTreeDescriptor } from './descriptor.js'
 import { CreateSymbolMutation } from './operations.js'
@@ -61,7 +62,7 @@ export function useCreateSymbol() {
           cache.updateQuery(
             {
               query: symbolTreeDescriptor.operations.fetchSubtree,
-              variables: { rootId: null },
+              variables: ROOT_SUBTREE_VARS,
             },
             (prev) => {
               if (!prev) return prev

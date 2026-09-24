@@ -20,7 +20,6 @@ import {
 import { messages } from './create-symbol-tree-form.lang.js'
 
 export interface CreateSymbolPopoverProps {
-  parentId?: string | null
   onCreated?: (result: CreateSymbolTreeResult) => void
   triggerRender?: ReactElement
   triggerContent?: ReactNode
@@ -30,7 +29,6 @@ export interface CreateSymbolPopoverProps {
 const DEFAULT_TRIGGER_CONTENT = <Plus />
 
 export function CreateSymbolPopover({
-  parentId,
   onCreated,
   triggerRender,
   triggerContent = DEFAULT_TRIGGER_CONTENT,
@@ -52,7 +50,6 @@ export function CreateSymbolPopover({
       triggerRender={triggerRender ?? defaultTriggerRender}
       triggerContent={triggerContent}
       FormComponent={CreateSymbolTreeForm}
-      parentId={parentId}
       onCreated={onCreated}
       anchor={anchor}
     />

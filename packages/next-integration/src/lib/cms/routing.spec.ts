@@ -24,8 +24,8 @@ describe('linkHref', () => {
     expect(linkHref(linkTo('products/widgets'))).toBe('/products/widgets')
   })
 
-  it('maps the homepage slug back to the root URL', () => {
-    expect(linkHref(linkTo('index'))).toBe('/')
+  it('maps the empty homepage slug path to the root URL', () => {
+    expect(linkHref(linkTo(''))).toBe('/')
   })
 
   it('returns null for empty values', () => {

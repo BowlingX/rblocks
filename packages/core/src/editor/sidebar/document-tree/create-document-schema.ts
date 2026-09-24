@@ -1,7 +1,7 @@
 import type { IntlShape } from 'react-intl'
 
-import { SLUG_PATTERN } from '#cms/tree-core'
-import { errorMessages } from '#errors/error-messages.js'
+import { slugField } from '#editor/create-node'
+import { locationField } from '#editor/tree-location'
 import { type PropsOf, defineComponent, field } from '#schema'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
@@ -21,16 +21,14 @@ export function documentNameField(intl: IntlShape) {
     .min(1, { message: intl.formatMessage(messages.nameRequired) })
 }
 
-export function documentSlugField(intl: IntlShape) {
-  return field
-    .string({
-      label: intl.formatMessage(messages.slugLabel),
-      placeholder: intl.formatMessage(messages.slugPlaceholder),
-    })
-    .min(1, { message: intl.formatMessage(messages.slugRequired) })
-    .regex(SLUG_PATTERN, {
-      message: intl.formatMessage(errorMessages.INVALID_SLUG),
-    })
+/** With `homepage`, an empty slug is allowed and creates the homepage. */
+export function documentSlugField(intl: IntlShape, homepage = false) {
+  return slugField(intl, {
+    allowEmpty: homepage,
+    placeholder: intl.formatMessage(
+      homepage ? messages.slugHomepagePlaceholder : messages.slugPlaceholder,
+    ),
+  })
 }
 
 export function documentTypeField(
@@ -51,30 +49,33 @@ export function documentTypeField(
 export function buildCreateDocumentDefinition(
   intl: IntlShape,
   documentTypes: readonly DocumentTypeOption[],
+  homepage = false,
 ) {
   const name = documentNameField(intl)
-  const slug = documentSlugField(intl)
+  const parent = locationField(intl)
+  const slug = documentSlugField(intl, homepage)
   const type = documentTypeField(intl, documentTypes)
 
   if (!type) {
     return defineComponent({
       type: 'createDocument',
-      props: field.object({ name, slug }),
+      props: field.object({ name, parent, slug }),
     })
   }
 
   return defineComponent({
     type: 'createDocument',
-    props: field.object({ name, slug, type }),
+    props: field.object({ name, parent, slug, type }),
   })
 }
 
 export function buildCreateDocumentSchemaProps(
   intl: IntlShape,
   documentTypes: readonly DocumentTypeOption[],
+  homepage = false,
 ) {
   return componentSchemaToFormSchemaProps(
-    buildCreateDocumentDefinition(intl, documentTypes),
+    buildCreateDocumentDefinition(intl, documentTypes, homepage),
   )
 }
 

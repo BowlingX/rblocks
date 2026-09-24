@@ -8,10 +8,9 @@ import { useIntl } from 'react-intl'
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { useCreateAssetFolder } from '#cms/asset-tree'
-import { FolderNameConflictError, hasGraphQLErrorCode } from '#cms/tree-core'
+import { isFolderNameConflict } from '#cms/tree-core'
 import { CreateNodeJsonForm, useCreateNodeForm } from '#editor/create-node'
 import { type CreateNodeFormProps } from '#editor/sidebar/document-tree'
-import { ErrorCode } from '#errors'
 import { CustomControlProvider, fieldErrorSchema } from '#ui/form/json-form'
 
 import { GALLERY_ROOT_ID } from '../gallery-state.js'
@@ -25,13 +24,6 @@ import {
 export interface CreateAssetFolderResult {
   assetTreeRowId: string
   parentId: string | null
-}
-
-function isNameConflict(error: unknown) {
-  return (
-    error instanceof FolderNameConflictError ||
-    hasGraphQLErrorCode(error, ErrorCode.FolderNameConflict)
-  )
 }
 
 export function CreateAssetFolderForm({
@@ -53,7 +45,9 @@ export function CreateAssetFolderForm({
     (error: unknown) =>
       fieldErrorSchema(
         intl.formatMessage(
-          isNameConflict(error) ? messages.nameConflict : messages.createFailed,
+          isFolderNameConflict(error)
+            ? messages.nameConflict
+            : messages.createFailed,
         ),
         'name',
       ),

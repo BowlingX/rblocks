@@ -7,18 +7,16 @@ import { useMutation } from '@apollo/client/react'
 import type { TemplateTreeRowFragment as TemplateTreeRow } from '#gql/graphql.js'
 
 import {
+  ROOT_SUBTREE_VARS,
   requireCreatedRowId,
   throwFolderCreateError,
   useNextOrderIndex,
 } from '#cms/tree-core'
-import { slugifyOrRandom } from '#editor/create-node/slugify.js'
 
 import {
   AddTemplateFolderMutation,
   FetchTemplateSubtreeQuery,
 } from './operations.js'
-
-const ROOT_VARS = { rootId: null }
 
 function readRows(data: unknown): TemplateTreeRow[] {
   const conn = (
@@ -41,7 +39,7 @@ export function useCreateTemplateFolder() {
   const nextOrderIndex = useNextOrderIndex(
     FetchTemplateSubtreeQuery,
     readRows,
-    ROOT_VARS,
+    ROOT_SUBTREE_VARS,
   )
 
   return useCallback(
@@ -53,12 +51,11 @@ export function useCreateTemplateFolder() {
       const result = await addFolderMutation({
         variables: {
           parentId,
-          slug: slugifyOrRandom(input.name),
           name: input.name,
           orderIndex: nextOrderIndex(parentId),
         },
         refetchQueries: [
-          { query: FetchTemplateSubtreeQuery, variables: { rootId: parentId } },
+          { query: FetchTemplateSubtreeQuery, variables: ROOT_SUBTREE_VARS },
         ],
         awaitRefetchQueries: true,
       }).catch((error) => throwFolderCreateError(error, input.name))

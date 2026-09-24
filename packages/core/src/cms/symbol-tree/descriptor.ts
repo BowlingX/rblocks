@@ -7,7 +7,7 @@ import {
   renameVariables,
   reorderVariables,
   rowSlugPath,
-  type TreeDescriptor,
+  type CommandTreeDescriptor,
   treeRowBase,
 } from '#cms/tree-core'
 import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
@@ -25,6 +25,8 @@ import {
   ReorderSymbolNodeMutation,
   SymbolTreeChangedSubscription,
   SymbolTreeRowFragment,
+  DuplicateSymbolNodeMutation,
+  UpdateSymbolNodeMutation,
 } from './operations.js'
 import { messages } from './use-symbol-tree.lang.js'
 
@@ -66,7 +68,7 @@ function buildOptimisticRow(fields: OptimisticRowFields) {
   })
 }
 
-export const symbolTreeDescriptor: TreeDescriptor<
+export const symbolTreeDescriptor: CommandTreeDescriptor<
   typeof operations,
   SymbolTreeRow,
   SymbolTreeNode
@@ -139,4 +141,11 @@ export const symbolTreeDescriptor: TreeDescriptor<
     },
   }),
   messages,
+  commands: {
+    update: UpdateSymbolNodeMutation,
+    duplicate: DuplicateSymbolNodeMutation,
+    readDuplicatedRow: (data) =>
+      (data?.duplicateSymbolNode?.result ??
+        null) as unknown as SymbolTreeRow | null,
+  },
 }

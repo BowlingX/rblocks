@@ -1,4 +1,9 @@
-import { nextOrderIndex, orderIndexBetween } from '@rblocks/core/cms/tree-order'
+import {
+  nextOrderIndex,
+  orderIndexAfter,
+  orderIndexBetween,
+} from '@rblocks/core/cms/tree-order'
+import { TREE_ICON_KEYS } from '@rblocks/core/internal/cms/tree-core/tree-icon-keys.js'
 import { isUuid } from '@rblocks/core/utils/uuid'
 import { z } from 'zod'
 
@@ -7,7 +12,11 @@ import type { ToolServer } from '#tools/guard.js'
 
 import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '#scopes.js'
 import { jsonResult } from '#tools/result.js'
-import { SLUG_DESCRIPTION, SLUG_PATTERN } from '#tools/slug.js'
+import {
+  HOMEPAGE_SLUG_RULE,
+  pageSlugSchema,
+  SLUG_DESCRIPTION,
+} from '#tools/slug.js'
 import { STAMP_NOTE } from '#tools/stamps.js'
 import { ToolError } from '#tools/tool-error.js'
 
@@ -18,12 +27,16 @@ import { projectRows, TREE_KINDS, TREES, TreeRowSchema } from './descriptors.js'
 const DESCRIPTION = [
   'Read and restructure the page, symbol, template and asset trees. `list`',
   'reports a tree and is the only way to discover folder ids; the rest move,',
-  'rename, re-slug, delete and create folders, addressing a node by row id or',
-  'slug path. `move` takes a `parent` (omit to keep, null for the root) and',
-  'optionally `before` or `after` a sibling.',
+  'rename, re-slug, set icons, duplicate, delete and create folders, addressing',
+  'a node by row id or slug path (`/` is the homepage). `move` takes a `parent`',
+  '(omit to keep, null for the root) and optionally `before` or `after` a sibling.',
+  'A root page with an empty slug is the homepage (`/`); there is at most one and',
+  'nothing can be nested under it. `duplicate` copies a page, symbol or template',
+  'next to the original with a derived `-copy` slug.',
   'A new slug reaches the live URL only when someone publishes. Page-tree',
   "folders take a `name` but no `slug` and leave a page's path single-segment;",
-  'folders in the other trees take a slug that is part of the path.',
+  'folders in the other trees take a slug that is part of the path; renaming',
+  'an asset folder also re-derives its slug from the new name.',
   '`delete` removes a node and everything under it; without `confirm` it only',
   'reports what would go. Structural changes queue a publish operation, as the',
   'editor does.',
@@ -33,7 +46,16 @@ const DESCRIPTION = [
 const InputSchema = z.object({
   tree: z.enum(TREE_KINDS).describe('Which tree to act on.'),
   action: z
-    .enum(['list', 'move', 'rename', 'rename_slug', 'delete', 'create_folder'])
+    .enum([
+      'list',
+      'move',
+      'rename',
+      'rename_slug',
+      'set_icon',
+      'duplicate',
+      'delete',
+      'create_folder',
+    ])
     .describe('What to do. Each uses a different subset of the fields below.'),
   node: z
     .string()
@@ -60,12 +82,17 @@ const InputSchema = z.object({
     .string()
     .optional()
     .describe('Display name, for `rename` and `create_folder`.'),
-  slug: z
-    .string()
-    .regex(SLUG_PATTERN)
+  slug: pageSlugSchema
     .optional()
     .describe(
-      `For \`rename_slug\`, and for \`create_folder\` everywhere except the page tree. ${SLUG_DESCRIPTION}`,
+      `For \`rename_slug\`, and optionally for \`create_folder\` outside the page tree (derived from \`name\` when omitted). ${SLUG_DESCRIPTION} An empty slug is only valid for a root page and makes it the homepage.`,
+    ),
+  icon: z
+    .enum(TREE_ICON_KEYS)
+    .nullable()
+    .optional()
+    .describe(
+      'For `set_icon`: the editor tree icon of a page, symbol, template or folder; null restores the default.',
     ),
   confirm: z
     .boolean()
@@ -97,6 +124,17 @@ const OutputSchema = z.union([
     note: z.string(),
   }),
   ActedOnSchema.extend({
+    action: z.literal('set_icon'),
+    icon: z.string().nullable(),
+  }),
+  ActedOnSchema.extend({
+    action: z.literal('duplicate'),
+    sourceId: z.string(),
+    slug: z.string(),
+    slugPath: z.string(),
+    note: z.string(),
+  }),
+  ActedOnSchema.extend({
     action: z.literal('create_folder'),
     name: z.string(),
     parentId: z.string().nullable(),
@@ -125,8 +163,9 @@ function requireField<K extends keyof ManageTreeInput>(
 }
 
 function findRow(rows: readonly TreeRow[], reference: string): TreeRow {
+  const slugPath = reference.replaceAll(/^\/+|\/+$/gu, '')
   const match = rows.find(
-    (row) => row.nodeId === reference || row.slugPath === reference,
+    (row) => row.nodeId === reference || row.slugPath === slugPath,
   )
   if (match) return match
   throw new ToolError(
@@ -170,8 +209,7 @@ function placementIndex(
     const lower = keys.findLast((key) => key < pivot.orderIndex) ?? null
     return orderIndexBetween(lower, pivot.orderIndex)
   }
-  const upper = keys.find((key) => key > pivot.orderIndex) ?? null
-  return orderIndexBetween(pivot.orderIndex, upper)
+  return orderIndexAfter(keys, pivot.orderIndex)
 }
 
 function descendantsOf(rows: readonly TreeRow[], rootId: string): TreeRow[] {
@@ -201,8 +239,9 @@ async function runMove(
   gql: GraphQLClient,
   tree: TreeName,
   input: ManageTreeInput,
-  rows: readonly TreeRow[],
+  loadRows: LoadRows,
 ): Promise<ManageTreeOutput> {
+  const rows = await loadRows()
   const target = findRow(rows, requireField(input, 'node'))
   const parentId = resolveParent(rows, input.parent, target.parentId)
   if (parentId === target.nodeId) {
@@ -221,8 +260,9 @@ async function runDelete(
   gql: GraphQLClient,
   tree: TreeName,
   input: ManageTreeInput,
-  rows: readonly TreeRow[],
+  loadRows: LoadRows,
 ): Promise<ManageTreeOutput> {
+  const rows = await loadRows()
   const target = findRow(rows, requireField(input, 'node'))
   const descendants = descendantsOf(rows, target.nodeId)
   const affected = [target, ...descendants]
@@ -235,7 +275,7 @@ async function runDelete(
       nodeId: target.nodeId,
       wouldDelete: affected.length,
       slugPaths: affected.flatMap((row) =>
-        row.slugPath ? [row.slugPath] : [],
+        row.slugPath == null ? [] : [row.slugPath],
       ),
       hint: 'Nothing was changed. Call again with "confirm": true to delete these.',
     }
@@ -253,7 +293,7 @@ async function runDelete(
 
 /** `document_tree_shape_check` rejects a page folder that carries a slug. */
 function folderSlug(tree: TreeName, input: ManageTreeInput): string | null {
-  if (TREES[tree].folderSlug === 'required') return requireField(input, 'slug')
+  if (TREES[tree].folderSlug === 'optional') return input.slug || null
   if (input.slug === undefined) return null
   throw new ToolError(
     `Folders in the ${tree} tree carry no slug and never appear in the URL. Omit \`slug\` and give the folder a \`name\`.`,
@@ -264,8 +304,9 @@ async function runCreateFolder(
   gql: GraphQLClient,
   tree: TreeName,
   input: ManageTreeInput,
-  rows: readonly TreeRow[],
+  loadRows: LoadRows,
 ): Promise<ManageTreeOutput> {
+  const rows = await loadRows()
   const parentId = resolveParent(rows, input.parent, null)
   const created = await TREES[tree].addFolder(gql, {
     parentId,
@@ -301,40 +342,98 @@ function assertScope(deps: ManageTreeDeps, input: ManageTreeInput) {
 }
 
 /** A row id needs no lookup; renames would otherwise refetch the tree per node. */
-async function resolveNodeId(
-  gql: GraphQLClient,
-  tree: TreeName,
-  reference: string,
-) {
+async function resolveNodeId(reference: string, loadRows: LoadRows) {
   if (isUuid(reference)) return reference
-  const rows = projectRows(await TREES[tree].subtree(gql, null))
-  return findRow(rows, reference).nodeId
+  return findRow(await loadRows(), reference).nodeId
 }
 
 async function runRename(
   gql: GraphQLClient,
   tree: TreeName,
   input: ManageTreeInput,
+  loadRows: LoadRows,
 ): Promise<ManageTreeOutput> {
-  const nodeId = await resolveNodeId(gql, tree, requireField(input, 'node'))
+  const reference = requireField(input, 'node')
   const name = requireField(input, 'name')
+  const nodeId = await resolveNodeId(reference, loadRows)
   await TREES[tree].rename(gql, { nodeId, name })
   return { tree, action: 'rename', nodeId, name }
+}
+
+function reslugValue(tree: TreeName, input: ManageTreeInput) {
+  if (input.slug !== '') return requireField(input, 'slug')
+  if (tree === 'page') return ''
+  throw new ToolError(HOMEPAGE_SLUG_RULE)
+}
+
+async function runSetIcon(
+  gql: GraphQLClient,
+  tree: TreeName,
+  input: ManageTreeInput,
+  loadRows: LoadRows,
+): Promise<ManageTreeOutput> {
+  const update = TREES[tree].update
+  if (!update) throw new ToolError(`Nodes in the ${tree} tree carry no icon.`)
+  if (input.icon === undefined) {
+    throw new ToolError(
+      '`icon` is required for action "set_icon"; pass null to restore the default.',
+    )
+  }
+  const target = findRow(await loadRows(), requireField(input, 'node'))
+  await update(gql, { nodeId: target.nodeId, icon: input.icon })
+  return { tree, action: 'set_icon', nodeId: target.nodeId, icon: input.icon }
+}
+
+async function runDuplicate(
+  gql: GraphQLClient,
+  tree: TreeName,
+  input: ManageTreeInput,
+  loadRows: LoadRows,
+): Promise<ManageTreeOutput> {
+  const duplicate = TREES[tree].duplicate
+  if (!duplicate) {
+    throw new ToolError(`Nodes in the ${tree} tree cannot be duplicated.`)
+  }
+  const rows = await loadRows()
+  const target = findRow(rows, requireField(input, 'node'))
+  if (target.isFolder) {
+    throw new ToolError('Only documents can be duplicated, not folders.')
+  }
+  const copy = await duplicate(gql, {
+    nodeId: target.nodeId,
+    orderIndex: orderIndexAfter(
+      siblingsOf(rows, target.parentId).map((row) => row.orderIndex),
+      target.orderIndex,
+    ),
+  })
+  if (!copy?.slug || copy.slugPath == null) {
+    throw new ToolError('The copy was not created; nothing changed.')
+  }
+  return {
+    tree,
+    action: 'duplicate',
+    nodeId: copy.rowId,
+    sourceId: target.nodeId,
+    slug: copy.slug,
+    slugPath: copy.slugPath,
+    note: 'The copy carries the draft of the original; it goes live only when published.',
+  }
 }
 
 async function runReslug(
   gql: GraphQLClient,
   tree: TreeName,
   input: ManageTreeInput,
-  rows: readonly TreeRow[],
+  loadRows: LoadRows,
 ): Promise<ManageTreeOutput> {
+  const slug = reslugValue(tree, input)
+  const rows = await loadRows()
   const target = findRow(rows, requireField(input, 'node'))
   if (target.isFolder) {
     throw new ToolError(
       'Folders carry no slug. Rename its display name instead.',
     )
   }
-  const slug = requireField(input, 'slug')
   await TREES[tree].reslug(gql, { nodeId: target.nodeId, slug })
   return {
     tree,
@@ -345,24 +444,36 @@ async function runReslug(
   }
 }
 
-async function run(deps: ManageTreeDeps, input: ManageTreeInput) {
+type LoadRows = () => Promise<readonly TreeRow[]>
+
+type RowAction = (
+  gql: GraphQLClient,
+  tree: TreeName,
+  input: ManageTreeInput,
+  loadRows: LoadRows,
+) => Promise<ManageTreeOutput>
+
+const ROW_ACTIONS: Record<
+  Exclude<ManageTreeInput['action'], 'list'>,
+  RowAction
+> = {
+  move: runMove,
+  delete: runDelete,
+  create_folder: runCreateFolder,
+  set_icon: runSetIcon,
+  duplicate: runDuplicate,
+  rename_slug: runReslug,
+  rename: runRename,
+}
+
+function run(deps: ManageTreeDeps, input: ManageTreeInput) {
   const gql = deps.gql
   const tree = input.tree
   assertScope(deps, input)
   if (input.action === 'list') return runList(gql, tree, input)
-  if (input.action === 'rename') return runRename(gql, tree, input)
 
-  const rows = projectRows(await TREES[tree].subtree(gql, null))
-  switch (input.action) {
-    case 'move':
-      return runMove(gql, tree, input, rows)
-    case 'delete':
-      return runDelete(gql, tree, input, rows)
-    case 'create_folder':
-      return runCreateFolder(gql, tree, input, rows)
-    default:
-      return runReslug(gql, tree, input, rows)
-  }
+  const loadRows = async () => projectRows(await TREES[tree].subtree(gql, null))
+  return ROW_ACTIONS[input.action](gql, tree, input, loadRows)
 }
 
 export interface ManageTreeDeps {

@@ -64,16 +64,17 @@ create or replace function app_private.add_document_node_impl(
   p_document_id uuid default null,
   p_order_index text default 'a0',
   p_name text default '',
-  p_type text default null
+  p_type text default null,
+  p_icon text default null
 ) returns uuid as $$
 begin
   return app_private.add_document_node_with_id_impl(
-    uuidv7(), p_parent_id, p_slug, p_node_type, p_document_id, p_order_index, p_name, p_type
+    uuidv7(), p_parent_id, p_slug, p_node_type, p_document_id, p_order_index, p_name, p_type, p_icon
   );
 end;
 $$ language plpgsql volatile security definer;
 
-grant execute on function app_private.add_document_node_impl(uuid, text, app_public.document_tree_node_type, uuid, text, text, text) to ":DB_ROLE_USER";
+grant execute on function app_private.add_document_node_impl(uuid, text, app_public.document_tree_node_type, uuid, text, text, text, text) to ":DB_ROLE_USER";
 
 
 create or replace function app_private.add_document_node_with_id_impl(
@@ -84,7 +85,8 @@ create or replace function app_private.add_document_node_with_id_impl(
   p_document_id uuid,
   p_order_index text,
   p_name text,
-  p_type text
+  p_type text,
+  p_icon text default null
 ) returns uuid as $$
 declare
   id_label text := replace(p_id::text, '-', '_');
@@ -112,16 +114,16 @@ begin
   new_slug_path := app_private.compose_document_slug_path(p_parent_id, p_slug, p_node_type);
 
   insert into app_public.document_tree
-    (id, parent_id, document_id, path, slug, slug_path, order_index, sort_path, name, type, node_type, created_by, updated_by)
+    (id, parent_id, document_id, path, slug, slug_path, order_index, sort_path, name, type, node_type, icon, created_by, updated_by)
   values
-    (p_id, p_parent_id, p_document_id, new_path, p_slug, new_slug_path, p_order_index, new_sort_path, p_name, p_type, p_node_type, user_id, user_id)
+    (p_id, p_parent_id, p_document_id, new_path, p_slug, new_slug_path, p_order_index, new_sort_path, p_name, p_type, p_node_type, p_icon, user_id, user_id)
   on conflict (id) do nothing;
 
   return p_id;
 end;
 $$ language plpgsql volatile security definer;
 
-grant execute on function app_private.add_document_node_with_id_impl(uuid, uuid, text, app_public.document_tree_node_type, uuid, text, text, text) to ":DB_ROLE_USER";
+grant execute on function app_private.add_document_node_with_id_impl(uuid, uuid, text, app_public.document_tree_node_type, uuid, text, text, text, text) to ":DB_ROLE_USER";
 
 
 create or replace function app_private.move_document_node_impl(

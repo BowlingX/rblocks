@@ -10,15 +10,13 @@ async function rules(config: ReturnType<typeof createNextConfig>) {
 }
 
 describe('createNextConfig', () => {
-  test('enables cache components, the profiles, the home redirect and the well-known rewrite', async () => {
+  test('enables cache components, the profiles and the well-known rewrite', async () => {
     const config = createNextConfig({ output: 'standalone' })
     expect(config.output).toBe('standalone')
     expect(config.cacheComponents).toBe(true)
     expect(config.cacheLife).toEqual(CACHE_LIFE)
     const { redirects, rewrites } = await rules(config)
-    expect(redirects).toEqual([
-      { source: '/index', destination: '/', permanent: true },
-    ])
+    expect(redirects).toBeUndefined()
     expect(rewrites).toEqual({
       beforeFiles: [
         {
@@ -44,7 +42,7 @@ describe('createNextConfig', () => {
           ]),
         rewrites: () => Promise.resolve([{ source: '/a', destination: '/b' }]),
       },
-      { paths: { api: '/api/cms' }, homeSlug: 'home' },
+      { paths: { api: '/api/cms' } },
     )
     expect(config.cacheLife).toMatchObject({
       'cms-absent': { revalidate: 10 },
@@ -52,7 +50,7 @@ describe('createNextConfig', () => {
       mine: { revalidate: 1 },
     })
     const { redirects, rewrites } = await rules(config)
-    expect(redirects?.map((rule) => rule.source)).toEqual(['/home', '/old'])
+    expect(redirects?.map((rule) => rule.source)).toEqual(['/old'])
     expect(rewrites).toEqual({
       beforeFiles: [
         {

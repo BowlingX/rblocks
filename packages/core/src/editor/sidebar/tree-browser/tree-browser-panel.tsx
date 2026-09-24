@@ -10,18 +10,24 @@ import { Tree } from '#ui/tree'
 import styles from './styles.module.css'
 import { type TreeBrowserView } from './use-tree-browser-view.js'
 
-interface TreeBrowserPanelProps<TNode extends TreeNode> {
-  view: TreeBrowserView<TNode>
-  selectedId?: string | null
-  getNodeLabel: (node: TNode) => string
+/** How a tree renders and drags its rows; passed through unchanged by `TreeBrowserScreen`. */
+export interface TreeBrowserDisplayProps<TNode extends TreeNode> {
   getNodeIcon: (node: TNode) => ReactNode
   dragMoveType: string
   acceptDrag: (types: readonly string[]) => boolean
   getNodeDragData?: (node: TNode) => Record<string, string>
   onDragStartNode?: (nodeId: string) => void
   onDragEnd?: () => void
-  renderNodeActions?: (nodeId: string) => ReactNode
   emptyMessage: ReactNode
+}
+
+interface TreeBrowserPanelProps<
+  TNode extends TreeNode,
+> extends TreeBrowserDisplayProps<TNode> {
+  view: TreeBrowserView<TNode>
+  selectedId?: string | null
+  getNodeLabel: (node: TNode) => string
+  renderNodeActions?: (nodeId: string) => ReactNode
   extraChildren?: ReactNode
 }
 

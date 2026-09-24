@@ -1,4 +1,5 @@
 create extension if not exists ltree;
+create extension if not exists unaccent;
 
 --!include functions/tree-helpers.sql
 --!include functions/graphql-subscription.sql
@@ -17,6 +18,7 @@ create table app_public.document_tree (
   name        text not null default '',
   type        text,
   node_type   app_public.document_tree_node_type not null default 'document',
+  icon        text,
   created_by  text references app_auth."user"(id) on delete set null,
   updated_by  text references app_auth."user"(id) on delete set null,
   created_at  timestamptz not null default now(),
@@ -26,7 +28,8 @@ create table app_public.document_tree (
     setweight(app_private.search_vector(replace(slug_path, '/', ' ')), 'B')
   ) stored,
 
-  constraint document_tree_slug_format check (slug is null or slug ~ '^[a-z0-9](?:[a-z0-9._~\-]*[a-z0-9])?$'),
+  constraint document_tree_slug_format check (slug is null or slug = '' or slug ~ '^[a-z0-9](?:[a-z0-9._~\-]*[a-z0-9])?$'),
+  constraint document_tree_root_document check (slug <> '' or parent_id is null),
   constraint document_tree_shape_check check (
     (node_type = 'folder' and document_id is null and type is null and slug_path is null and slug is null) or
     (node_type = 'document' and document_id is not null and slug_path is not null and slug is not null)
@@ -38,11 +41,12 @@ comment on column app_public.document_tree.id is 'Unique identifier for the tree
 comment on column app_public.document_tree.parent_id is 'Reference to the parent node. Null for root-level nodes.';
 comment on column app_public.document_tree.document_id is 'Reference to the associated document. Required for document nodes, null for folders.';
 comment on column app_public.document_tree.path is E'@behavior -insert -update\nHierarchical path identifier for tree traversal.';
-comment on column app_public.document_tree.slug is 'URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).';
+comment on column app_public.document_tree.slug is 'URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). An empty string marks the root document (homepage), only allowed at the root and never with children.';
 comment on column app_public.document_tree.slug_path is E'@behavior -insert -update\nSlug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes.';
 comment on column app_public.document_tree.order_index is 'Fractional index string for sibling ordering, computed client-side.';
 comment on column app_public.document_tree.sort_path is E'@behavior -insert -update\nSort key for stable tree ordering.';
 comment on column app_public.document_tree.name is 'Display name of the document. Empty string when unset; UI falls back to the slug.';
+comment on column app_public.document_tree.icon is 'Optional icon key from the editor icon registry. Null uses the document type default.';
 comment on column app_public.document_tree.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the node name and slug path. Server-side only.';
 comment on column app_public.document_tree.type is 'Document type identifier from the workspace document-type registry. Null for folder nodes and when no registry is configured.';
 comment on column app_public.document_tree.node_type is 'Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.';
@@ -75,7 +79,7 @@ create unique index document_tree_folder_name_unique_per_parent
 --!include functions/document-tree-guards.sql
 
 create trigger enforce_document_tree_parent_shape
-  before insert or update of parent_id, node_type on app_public.document_tree
+  before insert or update of parent_id, node_type, slug on app_public.document_tree
   for each row execute function app_private.enforce_document_tree_parent_shape();
 
 alter table app_public.document_tree enable row level security;

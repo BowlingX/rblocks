@@ -20,7 +20,6 @@ import {
 import { messages } from './create-symbol-folder-form.lang.js'
 
 export interface CreateSymbolFolderPopoverProps {
-  parentId?: string | null
   onCreated?: (result: CreateSymbolFolderResult) => void
   triggerRender?: ReactElement
   triggerContent?: ReactNode
@@ -30,7 +29,6 @@ export interface CreateSymbolFolderPopoverProps {
 const DEFAULT_TRIGGER_CONTENT = <FolderPlus />
 
 export function CreateSymbolFolderPopover({
-  parentId,
   onCreated,
   triggerRender,
   triggerContent = DEFAULT_TRIGGER_CONTENT,
@@ -52,7 +50,6 @@ export function CreateSymbolFolderPopover({
       triggerRender={triggerRender ?? defaultTriggerRender}
       triggerContent={triggerContent}
       FormComponent={CreateSymbolFolderForm}
-      parentId={parentId}
       onCreated={onCreated}
       anchor={anchor}
     />

@@ -17,7 +17,7 @@ import type { ToolServer } from './guard.js'
 
 import { documentIdOf, resolveTreeRow } from './resolve-row.js'
 import { errorResult, jsonResult } from './result.js'
-import { SLUG_DESCRIPTION, SLUG_PATTERN } from './slug.js'
+import { HOMEPAGE_SLUG_RULE, pageSlugSchema, SLUG_DESCRIPTION } from './slug.js'
 import { ToolError } from './tool-error.js'
 import { TREES } from './trees/descriptors.js'
 
@@ -25,7 +25,8 @@ const DESCRIPTION = [
   'Create an empty page, symbol or template in its tree and return the row id',
   'for get_document and edit_document. Pages and templates carry a `type` from',
   'list_document_types; symbols have none. `fromTemplate` starts a page as a',
-  'copy of that template, inheriting its type.',
+  'copy of that template, inheriting its type. A root page with an empty `slug`',
+  'becomes the homepage (`/`).',
 ].join(' ')
 
 const InputSchema = z.object({
@@ -33,7 +34,9 @@ const InputSchema = z.object({
     .enum(['page', 'symbol', 'template'])
     .describe('Which tree the document belongs to.'),
   name: z.string().min(1).describe('Display name shown in the editor tree.'),
-  slug: z.string().regex(SLUG_PATTERN).describe(SLUG_DESCRIPTION),
+  slug: pageSlugSchema.describe(
+    `${SLUG_DESCRIPTION} Empty only for the homepage: a page without \`parentId\`.`,
+  ),
   parentId: z
     .string()
     .optional()
@@ -53,6 +56,13 @@ const InputSchema = z.object({
 })
 
 export type CreateDocumentInput = z.infer<typeof InputSchema>
+
+function validateSlug(input: CreateDocumentInput) {
+  if (input.slug !== '' || (input.kind === 'page' && !input.parentId)) {
+    return null
+  }
+  return HOMEPAGE_SLUG_RULE
+}
 
 function validateType(
   input: CreateDocumentInput,
@@ -186,14 +196,15 @@ export function registerCreateDocumentTool(
       annotations: { readOnlyHint: false, openWorldHint: false },
     },
     async (input) => {
-      const typeError = validateType(input, documentTypes)
-      if (typeError) return errorResult(typeError)
+      const inputError =
+        validateSlug(input) ?? validateType(input, documentTypes)
+      if (inputError) return errorResult(inputError)
 
       // The content row must commit before anything opens its collaboration
       // room: the server refuses a room whose variant row does not exist.
       const created = await CREATE_BY_KIND[input.kind](gql, input)
       const node = created.node
-      if (!node?.slug || !node.slugPath) {
+      if (node?.slug == null || node.slugPath == null) {
         return errorResult(
           `Created the ${input.kind} content but the tree node was not returned; it may be orphaned.`,
         )
