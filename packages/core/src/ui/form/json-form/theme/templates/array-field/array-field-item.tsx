@@ -69,6 +69,7 @@ function ArrayFieldItemTemplateImpl<
     <SortableItem
       id={itemKey}
       orderable={orderable}
+      // oxlint-disable-next-line react/static-components -- stable RJSF registry template
       actions={<ArrayFieldItemButtonsTemplate {...buttonsProps} />}
     >
       {useLazy ? (

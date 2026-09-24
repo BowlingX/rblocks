@@ -28,7 +28,7 @@ export function PreferencesSection() {
   const authClient = useAuthClient()
   const toast = useToast()
   const { timeZone, setLocale } = useLanguage()
-  const timeZoneOptions = useMemo(getTimeZoneOptions, [])
+  const timeZoneOptions = useMemo(() => getTimeZoneOptions(), [])
 
   const showError = useCallback(() => {
     toast.add({

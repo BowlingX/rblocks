@@ -7,7 +7,7 @@ import { Trash2 } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import { toAuthError } from '#app/auth/auth-error-messages.js'
-import { useAuthClient } from '#app/auth/client.jsx'
+import { useAuthClient, useListPasskeys } from '#app/auth/client.jsx'
 import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
 import { useActionToast } from '#errors/use-action-toast.js'
 import { Alert } from '#ui/alert'
@@ -85,11 +85,7 @@ export function PasskeySection() {
   const [wizardOpen, setWizardOpen] = useState(false)
   const { passkeySignInEnabled } = usePublicLoginOptions()
   const { lastFactor } = useSecondFactorLock()
-  const {
-    data: passkeys,
-    error: listError,
-    refetch,
-  } = authClient.useListPasskeys()
+  const { data: passkeys, error: listError, refetch } = useListPasskeys()
 
   const openWizard = useCallback(() => setWizardOpen(true), [])
 

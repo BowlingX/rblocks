@@ -172,6 +172,7 @@ function EditOpenDocumentTool({
       readOnlyHint: false,
       openWorldHint: false,
     },
+    // oxlint-disable-next-line react/refs -- guarded only wraps the handler; the ref is read when the tool runs
     execute: guarded('edit_open_document', (input) =>
       runOpenDocumentEdit(
         {

@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 
@@ -25,7 +26,6 @@ export interface ExitTransitionOptions<T> {
 
 interface ExitingEntry<T> {
   item: T
-  deadline: number
 }
 
 interface TransitionState<T> {
@@ -40,7 +40,6 @@ function reconcileExiting<T>(
   state: TransitionState<T>,
   items: readonly T[],
   keyOf: (item: T) => string,
-  deadline: number,
 ): ReadonlyMap<string, ExitingEntry<T>> {
   const active = new Set(items.map((item) => keyOf(item)))
   const exiting = new Map<string, ExitingEntry<T>>()
@@ -53,7 +52,7 @@ function reconcileExiting<T>(
     for (const item of state.items) {
       const key = keyOf(item)
       if (active.has(key) || exiting.has(key)) continue
-      exiting.set(key, { item, deadline })
+      exiting.set(key, { item })
       changed = true
     }
   }
@@ -71,21 +70,15 @@ function withoutKey<T>(
   return { ...prev, exiting: next.size === 0 ? NO_EXITING : next }
 }
 
-function withoutExpired<T>(prev: TransitionState<T>): TransitionState<T> {
-  const now = Date.now()
+function withoutEntries<T>(
+  prev: TransitionState<T>,
+  expired: ReadonlySet<ExitingEntry<T>>,
+): TransitionState<T> {
   const kept = new Map(
-    [...prev.exiting].filter(([, entry]) => entry.deadline > now),
+    [...prev.exiting].filter(([, entry]) => !expired.has(entry)),
   )
   if (kept.size === prev.exiting.size) return prev
   return { ...prev, exiting: kept.size === 0 ? NO_EXITING : kept }
-}
-
-function earliestDeadline<T>(exiting: ReadonlyMap<string, ExitingEntry<T>>) {
-  let nextAt = Number.POSITIVE_INFINITY
-  for (const entry of exiting.values()) {
-    if (entry.deadline < nextAt) nextAt = entry.deadline
-  }
-  return nextAt
 }
 
 function toEntries<T>(
@@ -117,14 +110,7 @@ export function useExitTransition<T>(
 
   let exiting = state.exiting
   if (state.items !== items || state.enabled !== enabled) {
-    exiting = enabled
-      ? reconcileExiting(
-          state,
-          items,
-          keyOf,
-          Date.now() + exitMs + EXIT_GRACE_MS,
-        )
-      : NO_EXITING
+    exiting = enabled ? reconcileExiting(state, items, keyOf) : NO_EXITING
     setState({ items, enabled, exiting })
   }
 
@@ -132,15 +118,29 @@ export function useExitTransition<T>(
     setState((prev) => withoutKey(prev, key))
   }, [])
 
-  const nextAt = earliestDeadline(exiting)
+  const deadlines = useRef(new WeakMap<ExitingEntry<T>, number>())
   useEffect(() => {
-    if (nextAt === Number.POSITIVE_INFINITY) return
-    const timer = setTimeout(
-      () => setState(withoutExpired),
-      Math.max(0, nextAt - Date.now()),
-    )
+    if (exiting.size === 0) return
+    const now = Date.now()
+    let nextAt = Number.POSITIVE_INFINITY
+    for (const entry of exiting.values()) {
+      let deadline = deadlines.current.get(entry)
+      if (deadline === undefined) {
+        deadline = now + exitMs + EXIT_GRACE_MS
+        deadlines.current.set(entry, deadline)
+      }
+      nextAt = Math.min(nextAt, deadline)
+    }
+    const timer = setTimeout(() => {
+      const expired = new Set(
+        [...exiting.values()].filter(
+          (entry) => (deadlines.current.get(entry) ?? 0) <= nextAt,
+        ),
+      )
+      setState((prev) => withoutEntries(prev, expired))
+    }, nextAt - now)
     return () => clearTimeout(timer)
-  }, [nextAt])
+  }, [exiting, exitMs])
 
   const entries = useMemo(
     () => toEntries(items, keyOf, exiting),

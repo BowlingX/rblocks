@@ -90,6 +90,11 @@ function maxBytesForMimeFrom(config: AssetUploadConfigValue, mime: string) {
   return null
 }
 
+function randomSlug(fileName: string) {
+  const [stem, extension] = splitExtension(slugify(fileName) || 'file')
+  return `${stem}-${Math.random().toString(36).slice(2, 8)}${extension}`
+}
+
 export function createAssetUppy({
   client,
   config,
@@ -123,11 +128,6 @@ export function createAssetUppy({
         : lastOrderIndex
     lastOrderIndex = generateKeyBetween(after, null)
     return lastOrderIndex
-  }
-
-  function randomSlug(fileName: string) {
-    const [stem, extension] = splitExtension(slugify(fileName) || 'file')
-    return `${stem}-${Math.random().toString(36).slice(2, 8)}${extension}`
   }
 
   async function createAsset<TResult>(

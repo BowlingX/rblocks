@@ -6,7 +6,7 @@ import { cx } from 'cva'
 import { CircleUser, Settings2, ShieldCheck } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { useAuthClient } from '#app/auth/client.jsx'
+import { useListPasskeys } from '#app/auth/client.jsx'
 import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
 import { Tabs } from '#ui/layout/tabs'
 
@@ -22,10 +22,9 @@ const SECURITY_TAB = 'security'
 
 export function SettingsDialogContent() {
   const intl = useIntl()
-  const authClient = useAuthClient()
   const { ready, passwordSignInEnabled, passkeySignInEnabled, providers } =
     usePublicLoginOptions()
-  const { data: passkeys } = authClient.useListPasskeys()
+  const { data: passkeys } = useListPasskeys()
   const [tab, setTab] = useState('account')
   const goToSecurity = useCallback(() => setTab(SECURITY_TAB), [])
   if (!ready) return null

@@ -10,7 +10,7 @@ import { assetCacheId } from '#cms/apollo'
 import { useFragment as unmask } from '#gql/fragment-masking.js'
 import { Tabs } from '#ui/layout/tabs'
 
-import { assetCategoryIcon } from '../asset-media.js'
+import { AssetCategoryIcon } from '../asset-category-icon.js'
 import {
   AssetGalleryAssetFragment,
   AssetGalleryItemFragment,
@@ -53,14 +53,12 @@ export function AssetEditDialogContent({
   const name = useLiveName(item)
   if (!asset) return null
 
-  const AssetIcon = assetCategoryIcon(asset.category)
-
   return (
     <Tabs.Root orientation="vertical" defaultValue="asset">
       <Tabs.Item
         value="asset"
         label={intl.formatMessage(messages.tabAsset)}
-        icon={<AssetIcon />}
+        icon={<AssetCategoryIcon category={asset.category} />}
         padded
       >
         <AssetPanel asset={asset} />

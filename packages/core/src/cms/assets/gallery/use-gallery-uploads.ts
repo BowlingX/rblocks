@@ -50,6 +50,25 @@ function isSwappedOut(
   return listed != null && pipelineSettled(listed)
 }
 
+function withoutUploadedAssets(
+  items: readonly AssetGalleryItemFragment[],
+  assets: readonly ListedAsset[],
+  uploadAssetIds: ReadonlySet<string>,
+) {
+  const visible: AssetGalleryItemFragment[] = []
+  let assetIndex = 0
+  for (const item of items) {
+    if (item.asset == null) {
+      visible.push(item)
+      continue
+    }
+    const asset = assets[assetIndex]
+    assetIndex += 1
+    if (!asset || !uploadAssetIds.has(asset.rowId)) visible.push(item)
+  }
+  return visible
+}
+
 function listedProcessingEntry(
   listed: ListedAsset | undefined,
 ): AssetProcessingEntry | undefined {
@@ -155,15 +174,10 @@ export function useGalleryUploads({
     return ids
   }, [rows])
 
-  const visibleItems = useMemo(() => {
-    let assetIndex = 0
-    return items.filter((item) => {
-      if (item.asset == null) return true
-      const asset = assets[assetIndex]
-      assetIndex += 1
-      return !asset || !uploadAssetIds.has(asset.rowId)
-    })
-  }, [items, assets, uploadAssetIds])
+  const visibleItems = useMemo(
+    () => withoutUploadedAssets(items, assets, uploadAssetIds),
+    [items, assets, uploadAssetIds],
+  )
 
   const cancelUpload = useCallback(
     (row: GalleryUploadRow) => {

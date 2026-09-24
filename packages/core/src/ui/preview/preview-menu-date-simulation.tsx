@@ -4,7 +4,6 @@ import {
   type ChangeEvent,
   type KeyboardEvent,
   useCallback,
-  useEffect,
   useState,
 } from 'react'
 
@@ -33,10 +32,11 @@ export function MenuDateSimulation({
 }: PreviewMenuDateSimulationProps) {
   const intl = useIntl()
   const [draft, setDraft] = useState(() => isoToDateTimeLocalInput(value))
-
-  useEffect(() => {
+  const [syncedValue, setSyncedValue] = useState(value)
+  if (syncedValue !== value) {
+    setSyncedValue(value)
     setDraft(isoToDateTimeLocalInput(value))
-  }, [value])
+  }
 
   const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     setDraft(event.target.value)

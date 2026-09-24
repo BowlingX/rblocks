@@ -117,6 +117,7 @@ function NavigablePopover({
     }>
     const originalOnClick = triggerElement.props.onClick
     const originalOnKeyDown = triggerElement.props.onKeyDown
+    // oxlint-disable-next-line react/refs -- cloneElement only forwards the ref and ref-touching handlers as props
     return cloneElement(triggerElement, {
       id: fieldId,
       ref: triggerRef as unknown as React.Ref<HTMLElement>,

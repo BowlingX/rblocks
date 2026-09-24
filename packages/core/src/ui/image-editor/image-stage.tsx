@@ -1,12 +1,6 @@
 'use client'
 
-import {
-  type CSSProperties,
-  type RefObject,
-  useEffect,
-  useMemo,
-  useRef,
-} from 'react'
+import { type CSSProperties, type RefObject, useMemo, useState } from 'react'
 
 import type { ImageTransform, PixelSize } from './image-transform.js'
 import type { useCropDrag } from './use-crop-drag.js'
@@ -44,11 +38,9 @@ export function ImageStage({
 }: ImageStageProps) {
   // Carrying the last rendered count forward is what makes a rotation animate
   // the short way round; re-rendering the same value resolves to the same count.
-  const turnsRef = useRef(0)
-  const visual = visualOrientation(value, turnsRef.current)
-  useEffect(() => {
-    turnsRef.current = visual.turns
-  }, [visual.turns])
+  const [turns, setTurns] = useState(0)
+  const visual = visualOrientation(value, turns)
+  if (visual.turns !== turns) setTurns(visual.turns)
 
   const frameStyle = useMemo(
     () =>

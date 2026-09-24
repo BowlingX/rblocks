@@ -13,7 +13,7 @@ import { Text } from '#ui/text'
 
 import type { GalleryUploadRow } from '../gallery-upload-row.js'
 
-import { assetCategoryIcon } from '../asset-media.js'
+import { AssetCategoryIcon } from '../asset-category-icon.js'
 import { AssetGridActionsContext } from './asset-grid-actions.js'
 import { messages as gridMessages } from './asset-grid.lang.js'
 import styles from './styles.module.css'
@@ -33,14 +33,17 @@ const STATUS_LABELS = {
 } as const
 
 export function ThumbnailCell({ row }: UploadCellProps) {
-  const Icon = assetCategoryIcon(assetCategoryForMime(row.mimeType))
   return (
     <span className={styles['thumb']}>
       {row.previewUrl ? (
         // oxlint-disable-next-line next/no-img-element
         <img alt="" src={row.previewUrl} className={styles['thumbImage']} />
       ) : (
-        <Icon aria-hidden="true" className={styles['thumbIcon']} />
+        <AssetCategoryIcon
+          category={assetCategoryForMime(row.mimeType)}
+          aria-hidden="true"
+          className={styles['thumbIcon']}
+        />
       )}
     </span>
   )

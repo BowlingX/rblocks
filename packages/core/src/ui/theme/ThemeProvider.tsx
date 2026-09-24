@@ -94,6 +94,31 @@ export function usePortalContainer() {
   return context.portalContainer
 }
 
+function applyRootAttributes(
+  element: HTMLElement,
+  {
+    className,
+    direction,
+    colorScheme,
+  }: {
+    className: string
+    direction: ThemeProviderProps['direction']
+    colorScheme: string | undefined
+  },
+) {
+  element.className = className
+  if (direction) {
+    element.dir = direction
+  } else {
+    element.removeAttribute('dir')
+  }
+  if (colorScheme) {
+    element.dataset['colorScheme'] = colorScheme
+  } else {
+    delete element.dataset['colorScheme']
+  }
+}
+
 /**
  * ThemeProvider wraps the blocks editor and provides:
  * - Scoped CSS reset (only affects children)
@@ -145,17 +170,11 @@ export function ThemeProvider({
 
   useLayoutEffect(() => {
     if (!portalContainer) return
-    portalContainer.className = rootClassName
-    if (direction) {
-      portalContainer.dir = direction
-    } else {
-      portalContainer.removeAttribute('dir')
-    }
-    if (dataColorScheme) {
-      portalContainer.dataset['colorScheme'] = dataColorScheme
-    } else {
-      delete portalContainer.dataset['colorScheme']
-    }
+    applyRootAttributes(portalContainer, {
+      className: rootClassName,
+      direction,
+      colorScheme: dataColorScheme,
+    })
   }, [portalContainer, rootClassName, direction, dataColorScheme])
 
   const content = (

@@ -94,6 +94,7 @@ function ObjectDescription<
     F
   >('DescriptionFieldTemplate', registry, uiOptions)
   return (
+    // oxlint-disable-next-line react/static-components -- stable RJSF registry template
     <DescriptionFieldTemplate
       id={descriptionId(fieldPathId)}
       description={description}

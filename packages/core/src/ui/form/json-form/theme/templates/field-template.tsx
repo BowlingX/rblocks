@@ -68,6 +68,7 @@ export function FieldTemplate<
   ] as 'side' | 'top' | undefined
 
   return (
+    // oxlint-disable-next-line react/static-components -- stable RJSF registry template
     <WrapIfAdditionalTemplate
       classNames={classNames}
       style={style}
