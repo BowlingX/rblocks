@@ -316,6 +316,36 @@ describe('create_document', () => {
     await client.close()
   })
 
+  it('creates the homepage from a root page with an empty slug', async () => {
+    gql.queue(pageOrders([]), seeded, treeNode('home', ''))
+    const client = await connect(WRITER)
+
+    const result = await createDocument(client, {
+      kind: 'page',
+      name: 'Home',
+      slug: '',
+    })
+
+    expect(result.structuredContent).toMatchObject({
+      rowId: 'home',
+      slugPath: '',
+    })
+    await client.close()
+  })
+
+  it('refuses an empty slug below the root before writing anything', async () => {
+    const client = await connect(WRITER)
+    const result = await createDocument(client, {
+      kind: 'page',
+      name: 'X',
+      slug: '',
+      parentId: 'folder',
+    })
+    expect(result.isError).toBe(true)
+    expect(gql.sent).toHaveLength(0)
+    await client.close()
+  })
+
   it('rejects a slug the tree constraint would reject', async () => {
     const client = await connect(WRITER)
     const result = await createDocument(client, {

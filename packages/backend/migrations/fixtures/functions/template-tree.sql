@@ -18,7 +18,7 @@ begin
 end;
 $$ language plpgsql volatile;
 
-comment on function app_public.add_template_node(uuid, text, app_public.template_tree_node_type, uuid, text, text) is 'Creates a new template tree node (folder or template) under the given parent.';
+comment on function app_public.add_template_node(uuid, text, app_public.template_tree_node_type, uuid, text, text) is 'Creates a new template tree node (folder or template) under the given parent. A folder without `pSlug` takes one derived from `pName`.';
 
 grant execute on function app_public.add_template_node(uuid, text, app_public.template_tree_node_type, uuid, text, text) to ":DB_ROLE_USER";
 
@@ -109,6 +109,46 @@ $$ language plpgsql volatile strict security definer;
 comment on function app_public.rename_template_node_name(uuid, text) is 'Updates the display name of a template tree node (folder or template) without affecting its slug.';
 
 grant execute on function app_public.rename_template_node_name(uuid, text) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.update_template_node(
+  p_node_id uuid,
+  p_name text default null,
+  p_slug text default null,
+  p_icon text default null
+) returns app_public.template_tree as $$
+declare
+  result_id uuid;
+  result app_public.template_tree;
+begin
+  result_id := app_private.update_tree_node_impl('app_public.template_tree', p_node_id, p_name, p_slug, p_icon);
+  select * into result from app_public.template_tree where id = result_id;
+  return result;
+end;
+$$ language plpgsql volatile;
+
+comment on function app_public.update_template_node(uuid, text, text, text) is 'Updates the name, slug and icon of a template tree node in one step. A null `pName` or `pSlug` keeps the current value. A null `pIcon` resets to the default icon.';
+
+grant execute on function app_public.update_template_node(uuid, text, text, text) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.duplicate_template_node(
+  p_node_id uuid,
+  p_order_index text
+) returns app_public.template_tree as $$
+declare
+  result_id uuid;
+  result app_public.template_tree;
+begin
+  result_id := app_private.duplicate_tree_node_impl('app_public.template_tree', p_node_id, p_order_index);
+  select * into result from app_public.template_tree where id = result_id;
+  return result;
+end;
+$$ language plpgsql volatile strict;
+
+comment on function app_public.duplicate_template_node(uuid, text) is 'Copies a template and the draft of its baseline variant to a new sibling at `pOrderIndex`. The copy gets the name suffix `(copy)` and a free slug derived as `<slug>-copy`, `<slug>-copy-2` and so on. Folders cannot be duplicated.';
+
+grant execute on function app_public.duplicate_template_node(uuid, text) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.delete_template_node(

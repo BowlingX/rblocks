@@ -19,6 +19,7 @@ export function CreateSymbolFolderForm(
   return (
     <CreateFolderFormBase<CreateSymbolFolderResult>
       {...props}
+      tree="symbol"
       onCreate={onCreate}
       messages={messages}
     />

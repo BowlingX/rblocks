@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { SLUG_PATTERN } from '#cms/tree-core'
-
-import { slugify, slugifyOrRandom } from './slugify.js'
+import { slugify } from './slugify.js'
 
 describe('slugify', () => {
   it('keeps file extensions', () => {
@@ -26,12 +24,5 @@ describe('slugify', () => {
     expect(slugify('')).toBe('')
     expect(slugify(null)).toBe('')
     expect(slugify('***')).toBe('')
-  })
-
-  it('falls back to a valid random slug when nothing URL-safe is left', () => {
-    expect(slugifyOrRandom('My Folder')).toBe('my-folder')
-    for (const name of ['!!!', '日本語', '']) {
-      expect(slugifyOrRandom(name)).toMatch(SLUG_PATTERN)
-    }
   })
 })

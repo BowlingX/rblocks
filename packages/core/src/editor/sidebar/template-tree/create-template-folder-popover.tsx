@@ -20,7 +20,6 @@ import {
 import { messages } from './create-template-folder-form.lang.js'
 
 export interface CreateTemplateFolderPopoverProps {
-  parentId?: string | null
   onCreated?: (result: CreateTemplateFolderResult) => void
   triggerRender?: ReactElement
   triggerContent?: ReactNode
@@ -30,7 +29,6 @@ export interface CreateTemplateFolderPopoverProps {
 const DEFAULT_TRIGGER_CONTENT = <FolderPlus />
 
 export function CreateTemplateFolderPopover({
-  parentId,
   onCreated,
   triggerRender,
   triggerContent = DEFAULT_TRIGGER_CONTENT,
@@ -52,7 +50,6 @@ export function CreateTemplateFolderPopover({
       triggerRender={triggerRender ?? defaultTriggerRender}
       triggerContent={triggerContent}
       FormComponent={CreateTemplateFolderForm}
-      parentId={parentId}
       onCreated={onCreated}
       anchor={anchor}
     />

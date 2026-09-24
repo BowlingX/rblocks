@@ -4,6 +4,8 @@ import { type ReactNode } from 'react'
 
 import { useIntl } from 'react-intl'
 
+import type { TreeLocationSource } from '#editor/tree-location'
+
 import { useErrorMessage } from '#errors/use-error-message.js'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
@@ -11,7 +13,6 @@ import { Dialog } from '#ui/dialog'
 import { Text } from '#ui/text'
 
 import type { RestoreConflict, ResolveFn } from './restore-conflict.types.js'
-import type { RestoreLocationSource } from './restore-location-context.js'
 
 import { ConflictDialogShell } from './conflict-dialog-shell.js'
 import styles from './conflict-form-shell.module.css'
@@ -28,7 +29,7 @@ export type {
 interface RestoreConflictDialogProps {
   conflict: RestoreConflict | null
   /** Tree of the conflicting row for the location picker; null while it loads. */
-  location: RestoreLocationSource | null
+  location: TreeLocationSource | null
   /** Why the tree could not be loaded, if it failed. */
   locationError?: unknown
   onResolve: ResolveFn
@@ -66,7 +67,7 @@ function ParentContent({
   onCancel,
 }: {
   conflict: RestoreConflict
-  location: RestoreLocationSource | null
+  location: TreeLocationSource | null
   locationError: unknown
   onResolve: ResolveFn
   onCancel: () => void
@@ -112,7 +113,7 @@ function ConflictContent({
   onCancel,
 }: {
   conflict: RestoreConflict
-  location: RestoreLocationSource | null
+  location: TreeLocationSource | null
   locationError: unknown
   onResolve: ResolveFn
   onCancel: () => void

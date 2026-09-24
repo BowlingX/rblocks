@@ -20,7 +20,6 @@ export interface CreateTemplateResult {
 }
 
 export function CreateTemplateForm({
-  parentId,
   onCreated,
   onCancel,
 }: CreateNodeFormProps<CreateTemplateResult>) {
@@ -36,14 +35,15 @@ export function CreateTemplateForm({
       createTemplate({
         name: values.name,
         slug: values.slug,
-        parentId: parentId ?? null,
+        parentId: values.parentId,
         type: values.type,
       }),
-    [createTemplate, parentId],
+    [createTemplate],
   )
 
   return (
     <CreateTypedNodeForm<CreateTemplateResult>
+      tree="template"
       onCreated={onCreated}
       onCancel={onCancel}
       documentTypes={documentTypes}

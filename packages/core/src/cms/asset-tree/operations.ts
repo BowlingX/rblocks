@@ -53,16 +53,10 @@ export const AddAssetNodeMutation = graphql(`
 `)
 
 export const AddAssetFolderMutation = graphql(`
-  mutation AddAssetFolder(
-    $parentId: UUID
-    $slug: String
-    $name: String
-    $orderIndex: String
-  ) {
+  mutation AddAssetFolder($parentId: UUID, $name: String, $orderIndex: String) {
     addAssetNode(
       input: {
         pParentId: $parentId
-        pSlug: $slug
         pName: $name
         pNodeType: folder
         pOrderIndex: $orderIndex

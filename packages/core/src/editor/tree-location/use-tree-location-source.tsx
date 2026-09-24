@@ -2,35 +2,40 @@
 
 import { useMemo } from 'react'
 
-import { Folder } from 'lucide-react'
+import { Folder, FolderRoot, House } from 'lucide-react'
+
+import type { TreeKind } from '#gql/graphql.js'
 
 import { assetTreeDescriptor } from '#cms/asset-tree'
-import { useDocumentNodeIcon, useDocumentTreeData } from '#cms/document-tree'
+import {
+  isHomepage,
+  useDocumentNodeIcon,
+  useDocumentTreeData,
+} from '#cms/document-tree'
 import { getSymbolNodeIcon, symbolTreeDescriptor } from '#cms/symbol-tree'
 import { getTemplateNodeIcon, templateTreeDescriptor } from '#cms/template-tree'
 import { useTreeData } from '#cms/tree-core'
 import {
   documentNesting,
+  documentNestingType,
   folderOnlyNesting,
 } from '#editor/sidebar/tree-browser/nesting-policy.js'
+import { withoutNodes } from '#ui/tree'
 
-import type { RestoreConflict } from './restore-conflict.types.js'
-import type { RestoreLocationSource } from './restore-location-context.js'
+import type { TreeLocationSource } from './tree-location-context.js'
 
 const folderIcon = () => <Folder />
 
-export interface RestoreLocationState {
-  location: RestoreLocationSource | null
+interface TreeLocationState {
+  location: TreeLocationSource | null
   locationError: unknown
 }
 
-/** Loads the tree of the conflicting row so the location picker offers only valid parents. */
-export function useRestoreLocationSource(
-  conflict: RestoreConflict | null,
-): RestoreLocationState {
-  const row = conflict?.kind === 'parent' ? conflict.row : null
-  const tree = row?.tree ?? null
-  const rowNodeType = row?.nodeType ?? tree ?? 'document'
+/** Loads `tree` so a location picker offers only the parents a `childNodeType` node may live under. */
+export function useTreeLocationSource(
+  tree: TreeKind | null,
+  childNodeType: string,
+): TreeLocationState {
   const document = useDocumentTreeData(
     undefined,
     'cache-first',
@@ -59,24 +64,32 @@ export function useRestoreLocationSource(
   return useMemo(() => {
     if (!tree) return { location: null, locationError: undefined }
     const { dataSource, getNodeIcon, error } = {
-      document: { ...document, getNodeIcon: getDocumentNodeIcon },
+      document: {
+        ...document,
+        dataSource:
+          document.dataSource && withoutNodes(document.dataSource, isHomepage),
+        getNodeIcon: getDocumentNodeIcon,
+      },
       symbol: { ...symbol, getNodeIcon: getSymbolNodeIcon },
       template: { ...template, getNodeIcon: getTemplateNodeIcon },
       asset: { ...asset, getNodeIcon: folderIcon },
     }[tree]
     if (!dataSource) return { location: null, locationError: error }
-    const nesting = tree === 'document' ? documentNesting : folderOnlyNesting
+    const isDocument = tree === 'document'
+    const nesting = isDocument ? documentNesting : folderOnlyNesting
     return {
       location: {
         dataSource,
+        rootIcon: isDocument ? <House /> : <FolderRoot />,
         getNodeIcon,
-        isNodeSelectable: (node) => nesting(rowNodeType, node.nodeType),
+        isNodeSelectable: (node) =>
+          nesting(childNodeType, documentNestingType(node)),
       },
       locationError: undefined,
     }
   }, [
     tree,
-    rowNodeType,
+    childNodeType,
     document,
     symbol,
     template,

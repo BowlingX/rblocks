@@ -37,7 +37,7 @@ Under **Administration › Identity providers** in the editor, add a provider wi
 
 ## Your first page
 
-In the editor, create a page document with the slug `index`; it becomes the homepage (`/`). Every other slug maps to `/<slug>`. Add a Hello World component, publish the page, and open http://localhost:3000.
+In the editor, create a page at the root and leave its slug empty; it becomes the homepage (`/`). Every other slug maps to `/<slug>`. Add a Hello World component, publish the page, and open http://localhost:3000.
 
 ## Schemas
 

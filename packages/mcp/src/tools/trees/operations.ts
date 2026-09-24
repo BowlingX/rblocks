@@ -12,6 +12,7 @@ export const DocumentSubtreeQuery = graphql(`
         slugPath
         parentId
         orderIndex
+        icon
         createdAt
         updatedAt
         createdBy
@@ -32,6 +33,7 @@ export const SymbolSubtreeQuery = graphql(`
         slugPath
         parentId
         orderIndex
+        icon
         createdAt
         updatedAt
         createdBy
@@ -52,6 +54,7 @@ export const TemplateSubtreeQuery = graphql(`
         slugPath
         parentId
         orderIndex
+        icon
         createdAt
         updatedAt
         createdBy
@@ -399,6 +402,79 @@ export const AssetChildOrdersQuery = graphql(`
     assetChildren(pParentId: $parentId, first: 500) {
       nodes {
         orderIndex
+      }
+    }
+  }
+`)
+
+export const UpdateDocumentNodeMutation = graphql(`
+  mutation McpUpdateDocumentNode($nodeId: UUID!, $name: String, $icon: String) {
+    updateTreeNode(input: { pNodeId: $nodeId, pName: $name, pIcon: $icon }) {
+      result {
+        rowId
+        icon
+      }
+    }
+  }
+`)
+
+export const DuplicateDocumentNodeMutation = graphql(`
+  mutation McpDuplicateDocumentNode($nodeId: UUID!, $orderIndex: String!) {
+    duplicateTreeNode(input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }) {
+      result {
+        rowId
+        slug
+        slugPath
+      }
+    }
+  }
+`)
+
+export const UpdateSymbolNodeMutation = graphql(`
+  mutation McpUpdateSymbolNode($nodeId: UUID!, $name: String, $icon: String) {
+    updateSymbolNode(input: { pNodeId: $nodeId, pName: $name, pIcon: $icon }) {
+      result {
+        rowId
+        icon
+      }
+    }
+  }
+`)
+
+export const DuplicateSymbolNodeMutation = graphql(`
+  mutation McpDuplicateSymbolNode($nodeId: UUID!, $orderIndex: String!) {
+    duplicateSymbolNode(input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }) {
+      result {
+        rowId
+        slug
+        slugPath
+      }
+    }
+  }
+`)
+
+export const UpdateTemplateNodeMutation = graphql(`
+  mutation McpUpdateTemplateNode($nodeId: UUID!, $name: String, $icon: String) {
+    updateTemplateNode(
+      input: { pNodeId: $nodeId, pName: $name, pIcon: $icon }
+    ) {
+      result {
+        rowId
+        icon
+      }
+    }
+  }
+`)
+
+export const DuplicateTemplateNodeMutation = graphql(`
+  mutation McpDuplicateTemplateNode($nodeId: UUID!, $orderIndex: String!) {
+    duplicateTemplateNode(
+      input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }
+    ) {
+      result {
+        rowId
+        slug
+        slugPath
       }
     }
   }

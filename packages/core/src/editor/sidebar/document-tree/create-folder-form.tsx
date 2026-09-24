@@ -18,6 +18,7 @@ export function CreateFolderForm(
   return (
     <CreateFolderFormBase<CreateFolderResult>
       {...props}
+      tree="document"
       onCreate={onCreate}
       messages={messages}
     />

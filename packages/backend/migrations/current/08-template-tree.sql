@@ -11,6 +11,7 @@ create table app_public.template_tree (
   sort_path   text collate "C" not null default 'a0',
   name        text not null default '',
   node_type   app_public.template_tree_node_type not null default 'folder',
+  icon        text,
   created_by  text references app_auth."user"(id) on delete set null,
   updated_by  text references app_auth."user"(id) on delete set null,
   created_at  timestamptz not null default now(),
@@ -39,6 +40,7 @@ comment on column app_public.template_tree.order_index is 'Fractional index stri
 comment on column app_public.template_tree.sort_path is E'@behavior -insert -update\nSort key for stable tree ordering.';
 comment on column app_public.template_tree.node_type is 'Node type discriminator: `folder` or `template`.';
 comment on column app_public.template_tree.name is 'Display name of the template or folder. Empty string when unset; UI falls back to the slug.';
+comment on column app_public.template_tree.icon is 'Optional icon key from the editor icon registry. Null uses the default template or folder icon.';
 comment on column app_public.template_tree.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the node name and slug path. Server-side only.';
 comment on column app_public.template_tree.created_by is 'User who created this node.';
 comment on column app_public.template_tree.updated_by is 'User who last modified this node.';

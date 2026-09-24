@@ -29,6 +29,7 @@ export function symbolRow(fields: {
     sortPath: orderIndex,
     name: fields.name,
     nodeType: 'symbol',
+    icon: null,
     documentId: fields.documentId,
   }
 }

@@ -19,6 +19,7 @@ export function CreateTemplateFolderForm(
   return (
     <CreateFolderFormBase<CreateTemplateFolderResult>
       {...props}
+      tree="template"
       onCreate={onCreate}
       messages={messages}
     />

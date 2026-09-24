@@ -20,7 +20,6 @@ import {
 import { messages } from './create-template-form.lang.js'
 
 export interface CreateTemplatePopoverProps {
-  parentId?: string | null
   onCreated?: (result: CreateTemplateResult) => void
   triggerRender?: ReactElement
   triggerContent?: ReactNode
@@ -30,7 +29,6 @@ export interface CreateTemplatePopoverProps {
 const DEFAULT_TRIGGER_CONTENT = <Plus />
 
 export function CreateTemplatePopover({
-  parentId,
   onCreated,
   triggerRender,
   triggerContent = DEFAULT_TRIGGER_CONTENT,
@@ -52,7 +50,6 @@ export function CreateTemplatePopover({
       triggerRender={triggerRender ?? defaultTriggerRender}
       triggerContent={triggerContent}
       FormComponent={CreateTemplateForm}
-      parentId={parentId}
       onCreated={onCreated}
       anchor={anchor}
     />

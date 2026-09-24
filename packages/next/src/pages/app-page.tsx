@@ -16,14 +16,12 @@ import { SEGMENTS } from '../paths.js'
 export interface EditorProps {
   baseURL: string
   resolve: ResolveAction
-  homeSlug: string
   serviceWorker: ServiceWorkerOptions
 }
 
 export interface McpAppProps {
   resolve: ResolveAction
   editorPath: string
-  homeSlug: string
   verifyUrl: string
 }
 
@@ -61,7 +59,6 @@ async function Dispatch({
       <Editor
         baseURL={app.env.BLOCKS_BASE_URL}
         resolve={app.resolve}
-        homeSlug={app.homeSlug}
         serviceWorker={app.serviceWorker}
       />
     )
@@ -71,7 +68,6 @@ async function Dispatch({
       <McpApp
         resolve={app.resolve}
         editorPath={app.paths.editor}
-        homeSlug={app.homeSlug}
         verifyUrl={app.paths.mcpAppVerify}
       />
     )

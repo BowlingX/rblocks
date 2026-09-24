@@ -2627,6 +2627,8 @@ export type DocumentFolder = DocumentTree & Node & {
   createdByUser?: Maybe<UserProfile>;
   /** The active variant for this page right now, falling back to the baseline if nothing is currently published. Null for folder rows. */
   defaultVariant?: Maybe<DocumentVariant>;
+  /** Optional icon key from the editor icon registry. Null uses the document type default. */
+  icon?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /** Display name of the document. Empty string when unset; UI falls back to the slug. */
@@ -2643,7 +2645,7 @@ export type DocumentFolder = DocumentTree & Node & {
   path: Scalars['LTree']['output'];
   /** Unique identifier for the tree node. */
   rowId: Scalars['UUID']['output'];
-  /** URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  /** URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). An empty string marks the root document (homepage), only allowed at the root and never with children. */
   slug?: Maybe<Scalars['String']['output']>;
   /** Slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes. */
   slugPath?: Maybe<Scalars['String']['output']>;
@@ -2829,6 +2831,8 @@ export type DocumentTree = {
   createdAt: Scalars['Datetime']['output'];
   /** User who created this node. */
   createdBy?: Maybe<Scalars['String']['output']>;
+  /** Optional icon key from the editor icon registry. Null uses the document type default. */
+  icon?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /** Display name of the document. Empty string when unset; UI falls back to the slug. */
@@ -2845,7 +2849,7 @@ export type DocumentTree = {
   path: Scalars['LTree']['output'];
   /** Unique identifier for the tree node. */
   rowId: Scalars['UUID']['output'];
-  /** URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  /** URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). An empty string marks the root document (homepage), only allowed at the root and never with children. */
   slug?: Maybe<Scalars['String']['output']>;
   /** Slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes. */
   slugPath?: Maybe<Scalars['String']['output']>;
@@ -3096,6 +3100,102 @@ export type DocumentVariantRefOrderBy =
   | 'ROW_ID_DESC'
   | 'VARIANT_ID_ASC'
   | 'VARIANT_ID_DESC';
+
+/** All input for the `duplicateSymbolNode` mutation. */
+export type DuplicateSymbolNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId: Scalars['UUID']['input'];
+  pOrderIndex: Scalars['String']['input'];
+};
+
+/** The output of our `duplicateSymbolNode` mutation. */
+export type DuplicateSymbolNodePayload = {
+  __typename?: 'DuplicateSymbolNodePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<SymbolTree>;
+  /** An edge for our `SymbolTree`. May be used by Relay 1. */
+  symbolTreeEdge?: Maybe<SymbolTreeEdge>;
+};
+
+
+/** The output of our `duplicateSymbolNode` mutation. */
+export type DuplicateSymbolNodePayloadSymbolTreeEdgeArgs = {
+  orderBy?: Array<SymbolTreeOrderBy>;
+};
+
+/** All input for the `duplicateTemplateNode` mutation. */
+export type DuplicateTemplateNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId: Scalars['UUID']['input'];
+  pOrderIndex: Scalars['String']['input'];
+};
+
+/** The output of our `duplicateTemplateNode` mutation. */
+export type DuplicateTemplateNodePayload = {
+  __typename?: 'DuplicateTemplateNodePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<TemplateTree>;
+  /** An edge for our `TemplateTree`. May be used by Relay 1. */
+  templateTreeEdge?: Maybe<TemplateTreeEdge>;
+};
+
+
+/** The output of our `duplicateTemplateNode` mutation. */
+export type DuplicateTemplateNodePayloadTemplateTreeEdgeArgs = {
+  orderBy?: Array<TemplateTreeOrderBy>;
+};
+
+/** All input for the `duplicateTreeNode` mutation. */
+export type DuplicateTreeNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId: Scalars['UUID']['input'];
+  pOrderIndex: Scalars['String']['input'];
+};
+
+/** The output of our `duplicateTreeNode` mutation. */
+export type DuplicateTreeNodePayload = {
+  __typename?: 'DuplicateTreeNodePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `DocumentTree`. May be used by Relay 1. */
+  documentTreeEdge?: Maybe<DocumentTreeEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentTree>;
+};
+
+
+/** The output of our `duplicateTreeNode` mutation. */
+export type DuplicateTreeNodePayloadDocumentTreeEdgeArgs = {
+  orderBy?: Array<DocumentTreeOrderBy>;
+};
 
 /** A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata. */
 export type FileAsset = Asset & Node & {
@@ -3959,11 +4059,11 @@ export type Mutation = {
    * transferred bytes.
    */
   abortAssetUpload?: Maybe<AbortAssetUploadPayload>;
-  /** Creates a new asset tree node (folder or asset) under the given parent. Asset nodes are normally created by the upload mutations. */
+  /** Creates a new asset tree node (folder or asset) under the given parent. A folder without `pSlug` takes one derived from `pName`. Asset nodes are normally created by the upload mutations. */
   addAssetNode?: Maybe<AddAssetNodePayload>;
-  /** Creates a new symbol tree node (folder or symbol) under the given parent. */
+  /** Creates a new symbol tree node (folder or symbol) under the given parent. A folder without `pSlug` takes one derived from `pName`. */
   addSymbolNode?: Maybe<AddSymbolNodePayload>;
-  /** Creates a new template tree node (folder or template) under the given parent. */
+  /** Creates a new template tree node (folder or template) under the given parent. A folder without `pSlug` takes one derived from `pName`. */
   addTemplateNode?: Maybe<AddTemplateNodePayload>;
   /** Creates a new tree node under the given parent. Pass `null` as parent to create a root-level node. `pNodeType` must be `document` (default) or `folder`. Folders are URL-transparent and do not contribute to descendant `slugPath`s. */
   addTreeNode?: Maybe<AddTreeNodePayload>;
@@ -4021,6 +4121,12 @@ export type Mutation = {
   deleteTreeNode?: Maybe<DeleteTreeNodePayload>;
   /** Permanently deletes a user together with their sessions, linked accounts and passkeys; content they created keeps its data but loses the attribution. Refused for your own account and for the last active admin. Requires the `user_manage` permission. */
   deleteUser?: Maybe<DeleteUserPayload>;
+  /** Copies a symbol and the draft of its baseline variant to a new sibling at `pOrderIndex`. The copy gets the name suffix `(copy)` and a free slug derived as `<slug>-copy`, `<slug>-copy-2` and so on. Folders cannot be duplicated. */
+  duplicateSymbolNode?: Maybe<DuplicateSymbolNodePayload>;
+  /** Copies a template and the draft of its baseline variant to a new sibling at `pOrderIndex`. The copy gets the name suffix `(copy)` and a free slug derived as `<slug>-copy`, `<slug>-copy-2` and so on. Folders cannot be duplicated. */
+  duplicateTemplateNode?: Maybe<DuplicateTemplateNodePayload>;
+  /** Copies a page and the draft of its baseline variant to a new sibling at `pOrderIndex`. The copy gets the name suffix `(copy)` and a free slug derived as `<slug>-copy`, `<slug>-copy-2` and so on. Folders cannot be duplicated. */
+  duplicateTreeNode?: Maybe<DuplicateTreeNodePayload>;
   /**
    * Verifies the uploaded bytes and moves the asset to `uploaded`,
    * enqueueing processing. Idempotent.
@@ -4044,7 +4150,7 @@ export type Mutation = {
   queueVariantPublishContent?: Maybe<QueueVariantPublishContentPayload>;
   /** Adds an unpublish op for the given document variant to the caller's draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant. */
   queueVariantUnpublish?: Maybe<QueueVariantUnpublishPayload>;
-  /** Updates the display name of an asset tree node (folder or asset) without affecting its slug. */
+  /** Updates the display name of an asset tree node. Folders also take a slug derived from the new name (kept when the name has no URL-safe characters); assets keep the slug of their uploaded file. */
   renameAssetNodeName?: Maybe<RenameAssetNodeNamePayload>;
   /** Renames the slug of an asset tree node. Updates the `slugPath` for the node and all its descendants. */
   renameAssetNodeSlug?: Maybe<RenameAssetNodeSlugPayload>;
@@ -4121,6 +4227,12 @@ export type Mutation = {
   updateIdentityProvider?: Maybe<IdentityProviderPayload>;
   /** Changes an existing client's name, scopes, redirect URIs or consent handling. Requires the `user_manage` permission. */
   updateOauthClient?: Maybe<OauthClientPayload>;
+  /** Updates the name, slug and icon of a symbol tree node in one step. A null `pName` or `pSlug` keeps the current value. A null `pIcon` resets to the default icon. */
+  updateSymbolNode?: Maybe<UpdateSymbolNodePayload>;
+  /** Updates the name, slug and icon of a template tree node in one step. A null `pName` or `pSlug` keeps the current value. A null `pIcon` resets to the default icon. */
+  updateTemplateNode?: Maybe<UpdateTemplateNodePayload>;
+  /** Updates the name, slug and icon of a page tree node in one step. A null `pName` or `pSlug` keeps the current value; folders never take a slug. A null `pIcon` resets to the default icon. */
+  updateTreeNode?: Maybe<UpdateTreeNodePayload>;
 };
 
 
@@ -4285,6 +4397,24 @@ export type MutationDeleteTreeNodeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteUserArgs = {
   input: DeleteUserInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationDuplicateSymbolNodeArgs = {
+  input: DuplicateSymbolNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationDuplicateTemplateNodeArgs = {
+  input: DuplicateTemplateNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationDuplicateTreeNodeArgs = {
+  input: DuplicateTreeNodeInput;
 };
 
 
@@ -4573,6 +4703,24 @@ export type MutationUpdateOauthClientArgs = {
   input: OauthClientUpdateInput;
 };
 
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpdateSymbolNodeArgs = {
+  input: UpdateSymbolNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpdateTemplateNodeArgs = {
+  input: UpdateTemplateNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpdateTreeNodeArgs = {
+  input: UpdateTreeNodeInput;
+};
+
 /** An object with a globally unique `ID`. */
 export type Node = {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
@@ -4731,6 +4879,8 @@ export type PageNode = DocumentTree & Node & {
   document?: Maybe<Document>;
   /** Reference to the associated document. Required for document nodes, null for folders. */
   documentId?: Maybe<Scalars['UUID']['output']>;
+  /** Optional icon key from the editor icon registry. Null uses the document type default. */
+  icon?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /**
@@ -4762,7 +4912,7 @@ export type PageNode = DocumentTree & Node & {
   resolvedDocument?: Maybe<Scalars['JSON']['output']>;
   /** Unique identifier for the tree node. */
   rowId: Scalars['UUID']['output'];
-  /** URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  /** URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). An empty string marks the root document (homepage), only allowed at the root and never with children. */
   slug?: Maybe<Scalars['String']['output']>;
   /** Slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes. */
   slugPath?: Maybe<Scalars['String']['output']>;
@@ -5375,6 +5525,7 @@ export type PublishedTree = Node & {
   /** Reads a single `Document` that is related to this `PublishedTree`. */
   document?: Maybe<Document>;
   documentId?: Maybe<Scalars['UUID']['output']>;
+  icon?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /**
@@ -5469,6 +5620,8 @@ export type PublishedTreeCondition = {
   path?: InputMaybe<Scalars['LTree']['input']>;
   /** Checks for equality with the object’s `rowId` field. */
   rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `slugPath` field. */
+  slugPath?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `sortPath` field. */
   sortPath?: InputMaybe<Scalars['String']['input']>;
 };
@@ -5510,6 +5663,8 @@ export type PublishedTreeOrderBy =
   | 'PRIMARY_KEY_DESC'
   | 'ROW_ID_ASC'
   | 'ROW_ID_DESC'
+  | 'SLUG_PATH_ASC'
+  | 'SLUG_PATH_DESC'
   | 'SORT_PATH_ASC'
   | 'SORT_PATH_DESC';
 
@@ -7748,6 +7903,8 @@ export type Symbol = Node & SymbolTree & {
   document?: Maybe<Document>;
   /** Reference to the symbol document. Required for symbol nodes, null for folders. */
   documentId?: Maybe<Scalars['UUID']['output']>;
+  /** Optional icon key from the editor icon registry. Null uses the default symbol or folder icon. */
+  icon?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /**
@@ -7837,6 +7994,8 @@ export type SymbolFolder = Node & SymbolTree & {
   createdByUser?: Maybe<UserProfile>;
   /** The active variant for this symbol right now, falling back to the baseline if nothing is currently published. Null for folder rows. */
   defaultVariant?: Maybe<DocumentVariant>;
+  /** Optional icon key from the editor icon registry. Null uses the default symbol or folder icon. */
+  icon?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /** Display name of the symbol or folder. Empty string when unset; UI falls back to the slug. */
@@ -7914,6 +8073,8 @@ export type SymbolTree = {
   createdAt: Scalars['Datetime']['output'];
   /** User who created this node. */
   createdBy?: Maybe<Scalars['String']['output']>;
+  /** Optional icon key from the editor icon registry. Null uses the default symbol or folder icon. */
+  icon?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /** Display name of the symbol or folder. Empty string when unset; UI falls back to the slug. */
@@ -8041,6 +8202,8 @@ export type Template = Node & TemplateTree & {
   document?: Maybe<Document>;
   /** Reference to the template document. Required for template nodes, null for folders. */
   documentId?: Maybe<Scalars['UUID']['output']>;
+  /** Optional icon key from the editor icon registry. Null uses the default template or folder icon. */
+  icon?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /** Display name of the template or folder. Empty string when unset; UI falls back to the slug. */
@@ -8094,6 +8257,8 @@ export type TemplateFolder = Node & TemplateTree & {
   createdByUser?: Maybe<UserProfile>;
   /** The baseline variant holding this template's content. Null for folder rows. */
   defaultVariant?: Maybe<DocumentVariant>;
+  /** Optional icon key from the editor icon registry. Null uses the default template or folder icon. */
+  icon?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /** Display name of the template or folder. Empty string when unset; UI falls back to the slug. */
@@ -8142,6 +8307,8 @@ export type TemplateTree = {
   createdAt: Scalars['Datetime']['output'];
   /** User who created this node. */
   createdBy?: Maybe<Scalars['String']['output']>;
+  /** Optional icon key from the editor icon registry. Null uses the default template or folder icon. */
+  icon?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /** Display name of the template or folder. Empty string when unset; UI falls back to the slug. */
@@ -8435,6 +8602,108 @@ export type UpdateDocumentVariantSettingsPayload = {
 /** The output of our `updateDocumentVariantSettings` mutation. */
 export type UpdateDocumentVariantSettingsPayloadDocumentVariantEdgeArgs = {
   orderBy?: Array<DocumentVariantOrderBy>;
+};
+
+/** All input for the `updateSymbolNode` mutation. */
+export type UpdateSymbolNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pIcon?: InputMaybe<Scalars['String']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `updateSymbolNode` mutation. */
+export type UpdateSymbolNodePayload = {
+  __typename?: 'UpdateSymbolNodePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<SymbolTree>;
+  /** An edge for our `SymbolTree`. May be used by Relay 1. */
+  symbolTreeEdge?: Maybe<SymbolTreeEdge>;
+};
+
+
+/** The output of our `updateSymbolNode` mutation. */
+export type UpdateSymbolNodePayloadSymbolTreeEdgeArgs = {
+  orderBy?: Array<SymbolTreeOrderBy>;
+};
+
+/** All input for the `updateTemplateNode` mutation. */
+export type UpdateTemplateNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pIcon?: InputMaybe<Scalars['String']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `updateTemplateNode` mutation. */
+export type UpdateTemplateNodePayload = {
+  __typename?: 'UpdateTemplateNodePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<TemplateTree>;
+  /** An edge for our `TemplateTree`. May be used by Relay 1. */
+  templateTreeEdge?: Maybe<TemplateTreeEdge>;
+};
+
+
+/** The output of our `updateTemplateNode` mutation. */
+export type UpdateTemplateNodePayloadTemplateTreeEdgeArgs = {
+  orderBy?: Array<TemplateTreeOrderBy>;
+};
+
+/** All input for the `updateTreeNode` mutation. */
+export type UpdateTreeNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pIcon?: InputMaybe<Scalars['String']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `updateTreeNode` mutation. */
+export type UpdateTreeNodePayload = {
+  __typename?: 'UpdateTreeNodePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `DocumentTree`. May be used by Relay 1. */
+  documentTreeEdge?: Maybe<DocumentTreeEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentTree>;
+};
+
+
+/** The output of our `updateTreeNode` mutation. */
+export type UpdateTreeNodePayloadDocumentTreeEdgeArgs = {
+  orderBy?: Array<DocumentTreeOrderBy>;
 };
 
 /** Public profile of a referenced user. */
@@ -9088,8 +9357,8 @@ export type McpDocumentSubtreeQueryVariables = Exact<{
 
 
 export type McpDocumentSubtreeQuery = { __typename?: 'Query', fetchSubtree?: { __typename?: 'DocumentTreeConnection', nodes: Array<
-      | { __typename: 'DocumentFolder', rowId: string, name: string, slug?: string | null, slugPath?: string | null, parentId?: string | null, orderIndex: string, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
-      | { __typename: 'PageNode', rowId: string, name: string, slug?: string | null, slugPath?: string | null, parentId?: string | null, orderIndex: string, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
+      | { __typename: 'DocumentFolder', rowId: string, name: string, slug?: string | null, slugPath?: string | null, parentId?: string | null, orderIndex: string, icon?: string | null, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
+      | { __typename: 'PageNode', rowId: string, name: string, slug?: string | null, slugPath?: string | null, parentId?: string | null, orderIndex: string, icon?: string | null, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
      | null> } | null };
 
 export type McpSymbolSubtreeQueryVariables = Exact<{
@@ -9098,8 +9367,8 @@ export type McpSymbolSubtreeQueryVariables = Exact<{
 
 
 export type McpSymbolSubtreeQuery = { __typename?: 'Query', fetchSymbolSubtree?: { __typename?: 'SymbolTreeConnection', nodes: Array<
-      | { __typename: 'Symbol', rowId: string, name: string, slug: string, slugPath: string, parentId?: string | null, orderIndex: string, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
-      | { __typename: 'SymbolFolder', rowId: string, name: string, slug: string, slugPath: string, parentId?: string | null, orderIndex: string, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
+      | { __typename: 'Symbol', rowId: string, name: string, slug: string, slugPath: string, parentId?: string | null, orderIndex: string, icon?: string | null, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
+      | { __typename: 'SymbolFolder', rowId: string, name: string, slug: string, slugPath: string, parentId?: string | null, orderIndex: string, icon?: string | null, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
      | null> } | null };
 
 export type McpTemplateSubtreeQueryVariables = Exact<{
@@ -9108,8 +9377,8 @@ export type McpTemplateSubtreeQueryVariables = Exact<{
 
 
 export type McpTemplateSubtreeQuery = { __typename?: 'Query', fetchTemplateSubtree?: { __typename?: 'TemplateTreeConnection', nodes: Array<
-      | { __typename: 'Template', rowId: string, name: string, slug: string, slugPath: string, parentId?: string | null, orderIndex: string, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
-      | { __typename: 'TemplateFolder', rowId: string, name: string, slug: string, slugPath: string, parentId?: string | null, orderIndex: string, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
+      | { __typename: 'Template', rowId: string, name: string, slug: string, slugPath: string, parentId?: string | null, orderIndex: string, icon?: string | null, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
+      | { __typename: 'TemplateFolder', rowId: string, name: string, slug: string, slugPath: string, parentId?: string | null, orderIndex: string, icon?: string | null, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
      | null> } | null };
 
 export type McpAssetSubtreeQueryVariables = Exact<{
@@ -9348,6 +9617,75 @@ export type McpAssetChildOrdersQuery = { __typename?: 'Query', assetChildren?: {
       | { __typename?: 'AssetNode', orderIndex: string }
      | null> } | null };
 
+export type McpUpdateDocumentNodeMutationVariables = Exact<{
+  nodeId: Scalars['UUID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  icon?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type McpUpdateDocumentNodeMutation = { __typename?: 'Mutation', updateTreeNode?: { __typename?: 'UpdateTreeNodePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string, icon?: string | null }
+      | { __typename?: 'PageNode', rowId: string, icon?: string | null }
+     | null } | null };
+
+export type McpDuplicateDocumentNodeMutationVariables = Exact<{
+  nodeId: Scalars['UUID']['input'];
+  orderIndex: Scalars['String']['input'];
+}>;
+
+
+export type McpDuplicateDocumentNodeMutation = { __typename?: 'Mutation', duplicateTreeNode?: { __typename?: 'DuplicateTreeNodePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string, slug?: string | null, slugPath?: string | null }
+      | { __typename?: 'PageNode', rowId: string, slug?: string | null, slugPath?: string | null }
+     | null } | null };
+
+export type McpUpdateSymbolNodeMutationVariables = Exact<{
+  nodeId: Scalars['UUID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  icon?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type McpUpdateSymbolNodeMutation = { __typename?: 'Mutation', updateSymbolNode?: { __typename?: 'UpdateSymbolNodePayload', result?:
+      | { __typename?: 'Symbol', rowId: string, icon?: string | null }
+      | { __typename?: 'SymbolFolder', rowId: string, icon?: string | null }
+     | null } | null };
+
+export type McpDuplicateSymbolNodeMutationVariables = Exact<{
+  nodeId: Scalars['UUID']['input'];
+  orderIndex: Scalars['String']['input'];
+}>;
+
+
+export type McpDuplicateSymbolNodeMutation = { __typename?: 'Mutation', duplicateSymbolNode?: { __typename?: 'DuplicateSymbolNodePayload', result?:
+      | { __typename?: 'Symbol', rowId: string, slug: string, slugPath: string }
+      | { __typename?: 'SymbolFolder', rowId: string, slug: string, slugPath: string }
+     | null } | null };
+
+export type McpUpdateTemplateNodeMutationVariables = Exact<{
+  nodeId: Scalars['UUID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  icon?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type McpUpdateTemplateNodeMutation = { __typename?: 'Mutation', updateTemplateNode?: { __typename?: 'UpdateTemplateNodePayload', result?:
+      | { __typename?: 'Template', rowId: string, icon?: string | null }
+      | { __typename?: 'TemplateFolder', rowId: string, icon?: string | null }
+     | null } | null };
+
+export type McpDuplicateTemplateNodeMutationVariables = Exact<{
+  nodeId: Scalars['UUID']['input'];
+  orderIndex: Scalars['String']['input'];
+}>;
+
+
+export type McpDuplicateTemplateNodeMutation = { __typename?: 'Mutation', duplicateTemplateNode?: { __typename?: 'DuplicateTemplateNodePayload', result?:
+      | { __typename?: 'Template', rowId: string, slug: string, slugPath: string }
+      | { __typename?: 'TemplateFolder', rowId: string, slug: string, slugPath: string }
+     | null } | null };
+
 export const McpVariantRowFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"McpVariantRow"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentVariant"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"startAt"}},{"kind":"Field","name":{"kind":"Name","value":"endAt"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]} as unknown as DocumentNode<McpVariantRowFragment, unknown>;
 export const McpAssetTreeHeadFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"McpAssetTreeHead"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetTree"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]} as unknown as DocumentNode<McpAssetTreeHeadFragment, unknown>;
 export const McpAssetTreeRowFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"McpAssetTreeRow"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetTree"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"FragmentSpread","name":{"kind":"Name","value":"McpAssetTreeHead"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"asset"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"category"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"contentType"}},{"kind":"Field","name":{"kind":"Name","value":"originalFilename"}},{"kind":"Field","name":{"kind":"Name","value":"altText"}},{"kind":"Field","name":{"kind":"Name","value":"caption"}},{"kind":"Field","name":{"kind":"Name","value":"watermark"}},{"kind":"Field","name":{"kind":"Name","value":"watermarkPosition"}},{"kind":"Field","name":{"kind":"Name","value":"tags"}},{"kind":"Field","name":{"kind":"Name","value":"customMetadata"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ImageAsset"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"thumbhash"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"VideoAsset"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"durationSeconds"}}]}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"McpAssetTreeHead"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetTree"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]} as unknown as DocumentNode<McpAssetTreeRowFragment, unknown>;
@@ -9394,9 +9732,9 @@ export const McpCreateAssetUploadDocument = {"kind":"Document","definitions":[{"
 export const McpFinalizeAssetUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpFinalizeAssetUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"finalizeAssetUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"assetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"asset"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"state"}}]}}]}}]}}]} as unknown as DocumentNode<McpFinalizeAssetUploadMutation, McpFinalizeAssetUploadMutationVariables>;
 export const McpAbortAssetUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpAbortAssetUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"abortAssetUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"assetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"asset"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"state"}}]}}]}}]}}]} as unknown as DocumentNode<McpAbortAssetUploadMutation, McpAbortAssetUploadMutationVariables>;
 export const McpAssetStateDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpAssetState"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assets"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"condition"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}}}]}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"contentType"}},{"kind":"Field","name":{"kind":"Name","value":"sizeBytes"}},{"kind":"Field","name":{"kind":"Name","value":"errorReason"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ImageAsset"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"thumbhash"}},{"kind":"Field","name":{"kind":"Name","value":"sha256"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"VideoAsset"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}}]}}]}}]}}]} as unknown as DocumentNode<McpAssetStateQuery, McpAssetStateQueryVariables>;
-export const McpDocumentSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpDocumentSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"fetchSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1000"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]}}]}}]} as unknown as DocumentNode<McpDocumentSubtreeQuery, McpDocumentSubtreeQueryVariables>;
-export const McpSymbolSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpSymbolSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"fetchSymbolSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1000"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]}}]}}]} as unknown as DocumentNode<McpSymbolSubtreeQuery, McpSymbolSubtreeQueryVariables>;
-export const McpTemplateSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpTemplateSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"fetchTemplateSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1000"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]}}]}}]} as unknown as DocumentNode<McpTemplateSubtreeQuery, McpTemplateSubtreeQueryVariables>;
+export const McpDocumentSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpDocumentSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"fetchSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1000"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"icon"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]}}]}}]} as unknown as DocumentNode<McpDocumentSubtreeQuery, McpDocumentSubtreeQueryVariables>;
+export const McpSymbolSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpSymbolSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"fetchSymbolSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1000"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"icon"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]}}]}}]} as unknown as DocumentNode<McpSymbolSubtreeQuery, McpSymbolSubtreeQueryVariables>;
+export const McpTemplateSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpTemplateSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"fetchTemplateSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1000"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"icon"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]}}]}}]} as unknown as DocumentNode<McpTemplateSubtreeQuery, McpTemplateSubtreeQueryVariables>;
 export const McpAssetSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpAssetSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"fetchAssetSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1000"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]}}]}}]} as unknown as DocumentNode<McpAssetSubtreeQuery, McpAssetSubtreeQueryVariables>;
 export const McpMoveDocumentNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpMoveDocumentNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpMoveDocumentNodeMutation, McpMoveDocumentNodeMutationVariables>;
 export const McpMoveSymbolNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpMoveSymbolNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveSymbolNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpMoveSymbolNodeMutation, McpMoveSymbolNodeMutationVariables>;
@@ -9419,3 +9757,9 @@ export const McpAddSymbolFolderDocument = {"kind":"Document","definitions":[{"ki
 export const McpAddTemplateFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpAddTemplateFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTemplateNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"folder"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}}]}}]}}]}}]} as unknown as DocumentNode<McpAddTemplateFolderMutation, McpAddTemplateFolderMutationVariables>;
 export const McpAddAssetFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpAddAssetFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addAssetNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"folder"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}}]}}]}}]}}]} as unknown as DocumentNode<McpAddAssetFolderMutation, McpAddAssetFolderMutationVariables>;
 export const McpAssetChildOrdersDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpAssetChildOrders"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assetChildren"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"500"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}}]}}]}}]}}]} as unknown as DocumentNode<McpAssetChildOrdersQuery, McpAssetChildOrdersQueryVariables>;
+export const McpUpdateDocumentNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpUpdateDocumentNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"icon"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pIcon"},"value":{"kind":"Variable","name":{"kind":"Name","value":"icon"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"icon"}}]}}]}}]}}]} as unknown as DocumentNode<McpUpdateDocumentNodeMutation, McpUpdateDocumentNodeMutationVariables>;
+export const McpDuplicateDocumentNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpDuplicateDocumentNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"duplicateTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpDuplicateDocumentNodeMutation, McpDuplicateDocumentNodeMutationVariables>;
+export const McpUpdateSymbolNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpUpdateSymbolNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"icon"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateSymbolNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pIcon"},"value":{"kind":"Variable","name":{"kind":"Name","value":"icon"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"icon"}}]}}]}}]}}]} as unknown as DocumentNode<McpUpdateSymbolNodeMutation, McpUpdateSymbolNodeMutationVariables>;
+export const McpDuplicateSymbolNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpDuplicateSymbolNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"duplicateSymbolNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpDuplicateSymbolNodeMutation, McpDuplicateSymbolNodeMutationVariables>;
+export const McpUpdateTemplateNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpUpdateTemplateNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"icon"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateTemplateNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pIcon"},"value":{"kind":"Variable","name":{"kind":"Name","value":"icon"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"icon"}}]}}]}}]}}]} as unknown as DocumentNode<McpUpdateTemplateNodeMutation, McpUpdateTemplateNodeMutationVariables>;
+export const McpDuplicateTemplateNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpDuplicateTemplateNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"duplicateTemplateNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpDuplicateTemplateNodeMutation, McpDuplicateTemplateNodeMutationVariables>;

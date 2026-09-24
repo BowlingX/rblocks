@@ -86,6 +86,9 @@
   "/TJQCc": {
     "defaultMessage": "{count, plural, =0 {Assets hinzufügen} one {# Asset hinzufügen} other {# Assets hinzufügen}}"
   },
+  "/UG880": {
+    "defaultMessage": "{name} konnte nicht dupliziert werden."
+  },
   "/bRQvf": {
     "defaultMessage": "Unterordner werden entfernt und Assets, die nirgendwo sonst referenziert sind, werden gelöscht."
   },
@@ -557,8 +560,14 @@
   "9mePq4": {
     "defaultMessage": "Neues Dokument wird geladen…"
   },
+  "9pP/6a": {
+    "defaultMessage": "Die Startseite bleibt auf oberster Ebene und kann keine weiteren Seiten enthalten."
+  },
   "9rLJkS": {
     "defaultMessage": "Farbe auswählen"
+  },
+  "9vqPaF": {
+    "defaultMessage": "Stammebene"
   },
   "9zmFMv": {
     "defaultMessage": "Neues Dokument"
@@ -782,6 +791,9 @@
   "EYIw2M": {
     "defaultMessage": "Auswahl aufheben"
   },
+  "EYNe7E": {
+    "defaultMessage": "Globus"
+  },
   "EnxHjQ": {
     "defaultMessage": "Zugriff gewährt"
   },
@@ -853,6 +865,9 @@
   },
   "GlRxTV": {
     "defaultMessage": "Zustimmung"
+  },
+  "GsBRWL": {
+    "defaultMessage": "Sprachen"
   },
   "Gts8j+": {
     "defaultMessage": "Noch keine veröffentlichten Versionen."
@@ -1267,6 +1282,9 @@
   },
   "PfxzLv": {
     "defaultMessage": "Wird geprüft…"
+  },
+  "PiKY2M": {
+    "defaultMessage": "Folgt auf {prefix}"
   },
   "PiZbK/": {
     "defaultMessage": "Dateityp"
@@ -1685,6 +1703,9 @@
   "Yg0L8+": {
     "defaultMessage": "Umbenannt"
   },
+  "Ym81M4": {
+    "defaultMessage": "Leer lassen, um diese Seite zur Startseite (/) zu machen."
+  },
   "YtxGgO": {
     "defaultMessage": "Verbindung wird hergestellt…"
   },
@@ -1786,6 +1807,9 @@
   },
   "b0W2NK": {
     "defaultMessage": "Bild bearbeiten"
+  },
+  "bGBZN0": {
+    "defaultMessage": "leer erstellt die Startseite"
   },
   "bIPJB0": {
     "defaultMessage": "Vorschau für den Viewport {name}"
@@ -1942,6 +1966,9 @@
   },
   "e5x8FT": {
     "defaultMessage": "Art"
+  },
+  "e6Ph5+": {
+    "defaultMessage": "Adresse"
   },
   "e9nmYn": {
     "defaultMessage": "Auf diesem Gerät ist bereits ein Passkey für dieses Konto registriert."
@@ -2126,9 +2153,6 @@
   "iHN12u": {
     "defaultMessage": "Admin"
   },
-  "iMPZ/6": {
-    "defaultMessage": "Oberste Ebene"
-  },
   "iMo1MH": {
     "defaultMessage": "Asset-Metadaten"
   },
@@ -2233,6 +2257,9 @@
   },
   "kfby99": {
     "defaultMessage": "Dieses Passwort ist zu lang."
+  },
+  "kk4TVW": {
+    "defaultMessage": "Symbol"
   },
   "kpbabF": {
     "defaultMessage": "Client-Typ"
@@ -2527,6 +2554,9 @@
   },
   "rvz7Q7": {
     "defaultMessage": "Leer lassen, um das gespeicherte Secret zu behalten."
+  },
+  "rxNddi": {
+    "defaultMessage": "Startseite"
   },
   "rxehLG": {
     "defaultMessage": "Die Verarbeitung auf dem Server ist fehlgeschlagen."
@@ -2927,11 +2957,17 @@
   "lJEnpw": {
     "defaultMessage": "Links"
   },
+  "lKv8ex": {
+    "defaultMessage": "Standard"
+  },
   "sq1btl": {
     "defaultMessage": "Bildunterschrift"
   },
   "uqBy7y": {
     "defaultMessage": "Bitte einen Namen eingeben"
+  },
+  "uqDtrJ": {
+    "defaultMessage": "Bearbeiten…"
   },
   "yI5QLG": {
     "defaultMessage": "Bildunterschrift hinzufügen"

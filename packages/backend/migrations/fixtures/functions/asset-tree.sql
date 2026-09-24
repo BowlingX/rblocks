@@ -23,7 +23,7 @@ begin
 end;
 $$ language plpgsql volatile;
 
-comment on function app_public.add_asset_node(uuid, text, app_public.asset_tree_node_type, uuid, text, text) is 'Creates a new asset tree node (folder or asset) under the given parent. Asset nodes are normally created by the upload mutations.';
+comment on function app_public.add_asset_node(uuid, text, app_public.asset_tree_node_type, uuid, text, text) is 'Creates a new asset tree node (folder or asset) under the given parent. A folder without `pSlug` takes one derived from `pName`. Asset nodes are normally created by the upload mutations.';
 
 grant execute on function app_public.add_asset_node(uuid, text, app_public.asset_tree_node_type, uuid, text, text) to ":DB_ROLE_USER";
 
@@ -101,9 +101,21 @@ create or replace function app_public.rename_asset_node_name(
 ) returns app_public.asset_tree as $$
 declare
   user_id text := current_setting('jwt.claims.user_id', true);
+  current_slug text;
+  current_type text;
+  derived_slug text := app_private.slugify(p_new_name);
   result app_public.asset_tree;
 begin
   perform app_private.assert_permission('asset_write');
+
+  select slug, node_type into strict current_slug, current_type
+  from app_public.asset_tree where id = p_node_id;
+
+  if current_type = 'folder' and derived_slug <> '' and derived_slug is distinct from current_slug then
+    perform app_private.rename_tree_node_slug_impl(
+      'app_public.asset_tree', p_node_id, derived_slug, p_permission => 'asset_write'
+    );
+  end if;
 
   update app_public.asset_tree
   set name = p_new_name, updated_by = user_id, updated_at = now()
@@ -114,7 +126,7 @@ begin
 end;
 $$ language plpgsql volatile strict security definer;
 
-comment on function app_public.rename_asset_node_name(uuid, text) is 'Updates the display name of an asset tree node (folder or asset) without affecting its slug.';
+comment on function app_public.rename_asset_node_name(uuid, text) is 'Updates the display name of an asset tree node. Folders also take a slug derived from the new name (kept when the name has no URL-safe characters); assets keep the slug of their uploaded file.';
 
 grant execute on function app_public.rename_asset_node_name(uuid, text) to ":DB_ROLE_USER";
 

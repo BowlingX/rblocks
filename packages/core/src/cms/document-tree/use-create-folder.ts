@@ -2,8 +2,7 @@ import { useCallback } from 'react'
 
 import { useMutation } from '@apollo/client/react'
 
-import { FolderNameConflictError, hasGraphQLErrorCode } from '#cms/tree-core'
-import { ErrorCode } from '#errors'
+import { ROOT_SUBTREE_VARS, throwFolderCreateError } from '#cms/tree-core'
 
 import { AddFolderMutation, FetchSubtreeQuery } from './operations.js'
 import { useNextOrderIndex } from './use-next-order-index.js'
@@ -15,10 +14,6 @@ interface CreateFolderInput {
 
 interface CreateFolderResult {
   documentTreeRowId: string
-}
-
-function isFolderNameConflict(error: unknown) {
-  return hasGraphQLErrorCode(error, ErrorCode.FolderNameConflict)
 }
 
 export function useCreateFolder() {
@@ -36,14 +31,10 @@ export function useCreateFolder() {
           orderIndex: nextOrderIndex(treeParentId),
         },
         refetchQueries: [
-          { query: FetchSubtreeQuery, variables: { rootId: treeParentId } },
+          { query: FetchSubtreeQuery, variables: ROOT_SUBTREE_VARS },
         ],
         awaitRefetchQueries: true,
-      }).catch((error) => {
-        if (isFolderNameConflict(error))
-          throw new FolderNameConflictError(input.name)
-        throw error
-      })
+      }).catch((error) => throwFolderCreateError(error, input.name))
 
       const rowId = (
         result.data?.addTreeNode?.result as

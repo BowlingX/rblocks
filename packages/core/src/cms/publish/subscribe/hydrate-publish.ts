@@ -90,12 +90,12 @@ function extractAffected(
         documentSource?: { __typename?: string; slugPath?: string | null }
       }
     ).documentSource
-    if (source?.__typename === 'PageNode' && source.slugPath) {
+    if (source?.__typename === 'PageNode' && source.slugPath != null) {
       slugs.add(source.slugPath)
     }
     const previous = (op as { previousSlugPath?: string | null })
       .previousSlugPath
-    if (previous) slugs.add(previous)
+    if (previous != null) slugs.add(previous)
     return
   }
   if (op.__typename === 'PublishOperationDelete') {
@@ -121,7 +121,7 @@ function addDeletedTargets(
   slugs: Set<string>,
 ) {
   const slugPath = op.deletedNode?.slugPath
-  if (slugPath) slugs.add(slugPath)
+  if (slugPath != null) slugs.add(slugPath)
 }
 
 function addVariantTargets(
@@ -138,6 +138,6 @@ function addVariantTargets(
     return
   }
   for (const slug of op.affectedSlugPaths ?? []) {
-    if (slug) slugs.add(slug)
+    if (slug != null) slugs.add(slug)
   }
 }

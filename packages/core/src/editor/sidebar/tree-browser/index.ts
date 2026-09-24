@@ -1,5 +1,6 @@
 export {
   documentNesting,
+  documentNestingType,
   folderOnlyNesting,
   type NestingPolicy,
 } from './nesting-policy.js'

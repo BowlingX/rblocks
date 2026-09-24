@@ -20,8 +20,6 @@ import { messages } from './create-document-popover.lang.js'
 import { CreateNodePopover } from './create-node-popover.js'
 
 export interface CreateDocumentPopoverProps {
-  /** Parent document-tree row ID. `null` (or omitted) creates a root document. */
-  parentId?: string | null
   /** Called with the new document-tree row id + document id on success. */
   onCreated?: (result: CreateDocumentResult) => void
   /**
@@ -46,7 +44,6 @@ const DEFAULT_TRIGGER_CONTENT = <Plus />
  * callback fires.
  */
 export function CreateDocumentPopover({
-  parentId,
   onCreated,
   triggerRender,
   triggerContent = DEFAULT_TRIGGER_CONTENT,
@@ -68,7 +65,6 @@ export function CreateDocumentPopover({
       triggerRender={triggerRender ?? defaultTriggerRender}
       triggerContent={triggerContent}
       FormComponent={CreateDocumentForm}
-      parentId={parentId}
       onCreated={onCreated}
       anchor={anchor}
     />

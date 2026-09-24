@@ -13,6 +13,12 @@ export function nextOrderIndex(siblingKeys: readonly string[]) {
   return generateKeyBetween(siblingKeys.toSorted().at(-1) ?? null, null)
 }
 
+/** Directly after `key`, before the nearest strictly greater sibling. */
+export function orderIndexAfter(siblingKeys: readonly string[], key: string) {
+  const upper = siblingKeys.toSorted().find((sibling) => sibling > key)
+  return orderIndexBetween(key, upper ?? null)
+}
+
 /** Appends when the bounds are equal or inverted, which duplicates produce. */
 export function orderIndexBetween(before: string | null, after: string | null) {
   if (before !== null && after !== null && before >= after) {

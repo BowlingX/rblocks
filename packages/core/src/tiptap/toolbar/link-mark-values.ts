@@ -8,9 +8,9 @@ import type {
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 
 import { assetDownloadUrl } from '#cms/assets/proxy-url.js'
+import { documentHref } from '#fields/link/helpers.js'
 import {
   composeHref,
-  documentHref,
   linkMarkAttrsFrom,
   resolveLinkHref,
 } from '#tiptap/extensions'

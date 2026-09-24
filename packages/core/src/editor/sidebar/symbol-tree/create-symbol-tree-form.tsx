@@ -18,7 +18,6 @@ export interface CreateSymbolTreeResult {
 const NO_TYPES: never[] = []
 
 export function CreateSymbolTreeForm({
-  parentId,
   onCreated,
   onCancel,
 }: CreateNodeFormProps<CreateSymbolTreeResult>) {
@@ -28,15 +27,16 @@ export function CreateSymbolTreeForm({
       const result = await createSymbol({
         name: values.name,
         slug: values.slug,
-        parentId: parentId ?? null,
+        parentId: values.parentId,
       })
       return { symbolTreeRowId: result.symbolTreeRowId }
     },
-    [createSymbol, parentId],
+    [createSymbol],
   )
 
   return (
     <CreateTypedNodeForm<CreateSymbolTreeResult>
+      tree="symbol"
       onCreated={onCreated}
       onCancel={onCancel}
       documentTypes={NO_TYPES}

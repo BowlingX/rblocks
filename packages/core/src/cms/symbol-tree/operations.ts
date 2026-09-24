@@ -10,6 +10,7 @@ export const SymbolTreeRowFragment = graphql(`
     sortPath
     name
     nodeType
+    icon
     ... on Symbol {
       documentId
     }
@@ -70,14 +71,12 @@ export const AddSymbolNodeMutation = graphql(`
 export const AddSymbolFolderMutation = graphql(`
   mutation AddSymbolFolder(
     $parentId: UUID
-    $slug: String
     $name: String
     $orderIndex: String
   ) {
     addSymbolNode(
       input: {
         pParentId: $parentId
-        pSlug: $slug
         pName: $name
         pNodeType: folder
         pOrderIndex: $orderIndex
@@ -173,6 +172,33 @@ export const CreateSymbolMutation = graphql(`
         pOrderIndex: $orderIndex
       }
     ) {
+      result {
+        ...SymbolTreeRow
+      }
+    }
+  }
+`)
+
+export const UpdateSymbolNodeMutation = graphql(`
+  mutation UpdateSymbolNode(
+    $rowId: UUID!
+    $name: String!
+    $slug: String
+    $icon: String
+  ) {
+    updateSymbolNode(
+      input: { pNodeId: $rowId, pName: $name, pSlug: $slug, pIcon: $icon }
+    ) {
+      result {
+        ...SymbolTreeRow
+      }
+    }
+  }
+`)
+
+export const DuplicateSymbolNodeMutation = graphql(`
+  mutation DuplicateSymbolNode($rowId: UUID!, $orderIndex: String!) {
+    duplicateSymbolNode(input: { pNodeId: $rowId, pOrderIndex: $orderIndex }) {
       result {
         ...SymbolTreeRow
       }

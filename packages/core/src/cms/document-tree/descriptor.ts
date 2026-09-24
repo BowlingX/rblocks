@@ -7,7 +7,7 @@ import {
   type OptimisticRowFields,
   renameVariables,
   reorderVariables,
-  type TreeDescriptor,
+  type CommandTreeDescriptor,
   treeRowBase,
   type TreeRows,
 } from '#cms/tree-core'
@@ -26,6 +26,8 @@ import {
   MoveTreeNodeMutation,
   RenameTreeNodeMutation,
   ReorderTreeNodeMutation,
+  DuplicateTreeNodeMutation,
+  UpdateTreeNodeMutation,
 } from './operations.js'
 import { messages } from './use-document-tree.lang.js'
 
@@ -86,7 +88,7 @@ function computeOptimisticSlugPath(
   return parts.join('/')
 }
 
-export const documentTreeDescriptor: TreeDescriptor<
+export const documentTreeDescriptor: CommandTreeDescriptor<
   typeof operations,
   DocumentTreeRow,
   DocumentTreeNode
@@ -161,4 +163,11 @@ export const documentTreeDescriptor: TreeDescriptor<
     },
   }),
   messages,
+  commands: {
+    update: UpdateTreeNodeMutation,
+    duplicate: DuplicateTreeNodeMutation,
+    readDuplicatedRow: (data) =>
+      (data?.duplicateTreeNode?.result ??
+        null) as unknown as DocumentTreeRow | null,
+  },
 }

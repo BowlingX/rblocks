@@ -11,12 +11,16 @@ export interface LabelledNode {
   slug: string | null
 }
 
-/** Row label: trimmed name, else slug, else "Untitled". */
+/** Row label: trimmed name, else slug, else "Homepage" for the empty root slug, else "Untitled". */
 export function useTreeNodeLabel() {
   const intl = useIntl()
   return useCallback(
     (node: LabelledNode) =>
-      node.name.trim() || node.slug || intl.formatMessage(messages.untitled),
+      node.name.trim() ||
+      node.slug ||
+      intl.formatMessage(
+        node.slug === '' ? messages.homepage : messages.untitled,
+      ),
     [intl],
   )
 }

@@ -12,3 +12,8 @@ export function linkMarker(
 ): LinkFieldValue {
   return { $link: true, id: documentId, slugPath }
 }
+
+/** Core's default href of a page link; integrations override it via `resolveDocumentHref`. */
+export function documentHref(value: LinkFieldValue) {
+  return `/${value.slugPath}`
+}

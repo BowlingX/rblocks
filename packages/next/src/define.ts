@@ -17,7 +17,6 @@ import type { DocumentHrefResolver } from './routing.js'
 import { registerApp } from './apps.js'
 import { parseEnv, type Env } from './env.js'
 import { resolvePaths } from './paths.js'
-import { DEFAULT_HOME_SLUG, documentHrefResolver } from './routing.js'
 
 export type McpOptions = Pick<
   McpEndpointsOptions,
@@ -44,7 +43,6 @@ export interface AppOptions<
   schemaRegistry?: TSchemas
   assetMetadataSchema?: AssetMetadataSchema
   paths?: PathsInput
-  homeSlug?: string
   resolveDocumentHref?: DocumentHrefResolver
   mcp?: McpOptions
   onDegraded?: DegradedReporter
@@ -58,13 +56,12 @@ export interface App<
   env: Env
   paths: Paths
   mcpResource: string
-  homeSlug: string
   componentRegistry: ComponentRegistry<TSchemas>
   schemaRegistry: TSchemas
   documentTypeRegistry: TDocs
   resolve: ResolveAction
   assetMetadataSchema: AssetMetadataSchema | undefined
-  resolveDocumentHref: DocumentHrefResolver
+  resolveDocumentHref: DocumentHrefResolver | undefined
   mcp: McpOptions
   serviceWorker: ServiceWorkerOptions
   onDegraded: DegradedReporter
@@ -90,22 +87,19 @@ export function defineApp<
 >(options: AppOptions<TSchemas, TDocs>) {
   const env = parseEnv()
   const paths = resolvePaths(options.paths)
-  const homeSlug = options.homeSlug ?? DEFAULT_HOME_SLUG
   const server: App<TSchemas, TDocs> = {
     id: options.id ?? 'default',
     env,
     paths,
     mcpResource:
       env.BLOCKS_MCP_RESOURCE ?? new URL(paths.mcp, env.BLOCKS_SELF_URL).href,
-    homeSlug,
     componentRegistry: options.componentRegistry,
     schemaRegistry:
       options.schemaRegistry ?? deriveSchemaRegistry(options.componentRegistry),
     documentTypeRegistry: options.documentTypeRegistry,
     resolve: options.resolve,
     assetMetadataSchema: options.assetMetadataSchema,
-    resolveDocumentHref:
-      options.resolveDocumentHref ?? documentHrefResolver(homeSlug),
+    resolveDocumentHref: options.resolveDocumentHref,
     mcp: options.mcp ?? {},
     serviceWorker: serviceWorkerOptions(env.BLOCKS_EDITOR_SW, paths.editor),
     onDegraded: options.onDegraded ?? logDegraded,

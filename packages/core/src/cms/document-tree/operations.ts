@@ -9,6 +9,7 @@ export const DocumentTreeRowFragment = graphql(`
     sortPath
     name
     nodeType
+    icon
     ... on PageNode {
       slugPath
       type
@@ -182,6 +183,33 @@ export const DocumentTreeChangedSubscription = graphql(`
       event
       id
       row {
+        ...DocumentTreeRow
+      }
+    }
+  }
+`)
+
+export const UpdateTreeNodeMutation = graphql(`
+  mutation UpdateTreeNode(
+    $rowId: UUID!
+    $name: String!
+    $slug: String
+    $icon: String
+  ) {
+    updateTreeNode(
+      input: { pNodeId: $rowId, pName: $name, pSlug: $slug, pIcon: $icon }
+    ) {
+      result {
+        ...DocumentTreeRow
+      }
+    }
+  }
+`)
+
+export const DuplicateTreeNodeMutation = graphql(`
+  mutation DuplicateTreeNode($rowId: UUID!, $orderIndex: String!) {
+    duplicateTreeNode(input: { pNodeId: $rowId, pOrderIndex: $orderIndex }) {
+      result {
         ...DocumentTreeRow
       }
     }

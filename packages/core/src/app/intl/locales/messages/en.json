@@ -233,6 +233,20 @@
       "pluralType": "cardinal"
     }
   ],
+  "/UG880": [
+    {
+      "type": 0,
+      "value": "Could not duplicate "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "."
+    }
+  ],
   "/bRQvf": [
     {
       "type": 0,
@@ -1315,10 +1329,22 @@
       "value": "Loading new document…"
     }
   ],
+  "9pP/6a": [
+    {
+      "type": 0,
+      "value": "The homepage stays at the top level and cannot contain other pages."
+    }
+  ],
   "9rLJkS": [
     {
       "type": 0,
       "value": "Pick a color"
+    }
+  ],
+  "9vqPaF": [
+    {
+      "type": 0,
+      "value": "Root"
     }
   ],
   "9zmFMv": [
@@ -1853,6 +1879,12 @@
       "value": "Clear selection"
     }
   ],
+  "EYNe7E": [
+    {
+      "type": 0,
+      "value": "Globe"
+    }
+  ],
   "EnxHjQ": [
     {
       "type": 0,
@@ -1999,6 +2031,12 @@
     {
       "type": 0,
       "value": "Consent"
+    }
+  ],
+  "GsBRWL": [
+    {
+      "type": 0,
+      "value": "Languages"
     }
   ],
   "Gts8j+": [
@@ -2931,6 +2969,16 @@
     {
       "type": 0,
       "value": "Checking…"
+    }
+  ],
+  "PiKY2M": [
+    {
+      "type": 0,
+      "value": "Follows "
+    },
+    {
+      "type": 1,
+      "value": "prefix"
     }
   ],
   "PiZbK/": [
@@ -3899,6 +3947,12 @@
       "value": "Renamed"
     }
   ],
+  "Ym81M4": [
+    {
+      "type": 0,
+      "value": "Leave empty to make this page the homepage (/)."
+    }
+  ],
   "YtxGgO": [
     {
       "type": 0,
@@ -4161,6 +4215,12 @@
     {
       "type": 0,
       "value": "Edit image"
+    }
+  ],
+  "bGBZN0": [
+    {
+      "type": 0,
+      "value": "empty creates the homepage"
     }
   ],
   "bIPJB0": [
@@ -4520,6 +4580,12 @@
     {
       "type": 0,
       "value": "Kind"
+    }
+  ],
+  "e6Ph5+": [
+    {
+      "type": 0,
+      "value": "Address"
     }
   ],
   "e9nmYn": [
@@ -5003,12 +5069,6 @@
       "value": "Admin"
     }
   ],
-  "iMPZ/6": [
-    {
-      "type": 0,
-      "value": "Top level"
-    }
-  ],
   "iMo1MH": [
     {
       "type": 0,
@@ -5335,6 +5395,12 @@
       "value": "This password is too long."
     }
   ],
+  "kk4TVW": [
+    {
+      "type": 0,
+      "value": "Icon"
+    }
+  ],
   "kpbabF": [
     {
       "type": 0,
@@ -5439,6 +5505,12 @@
     {
       "type": 0,
       "value": "Left"
+    }
+  ],
+  "lKv8ex": [
+    {
+      "type": 0,
+      "value": "Default"
     }
   ],
   "lRpHBD": [
@@ -6037,6 +6109,12 @@
       "value": "Leave empty to keep the stored secret."
     }
   ],
+  "rxNddi": [
+    {
+      "type": 0,
+      "value": "Homepage"
+    }
+  ],
   "rxehLG": [
     {
       "type": 0,
@@ -6389,6 +6467,12 @@
     {
       "type": 0,
       "value": "Enter a name"
+    }
+  ],
+  "uqDtrJ": [
+    {
+      "type": 0,
+      "value": "Edit…"
     }
   ],
   "uvOOhc": [

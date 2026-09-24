@@ -20,6 +20,7 @@ export interface DocumentTreeNode extends TreeNode {
   type: string | null
   documentId: string | null
   nodeType: DocumentTreeNodeKind
+  icon: string | null
 }
 
 function mapDocumentRow(node: DocumentTreeRow): DocumentTreeNode {
@@ -33,6 +34,7 @@ function mapDocumentRow(node: DocumentTreeRow): DocumentTreeNode {
     orderIndex: node.orderIndex,
     sortPath: node.sortPath,
     name: node.name,
+    icon: node.icon ?? null,
     type: isPage ? (node.type ?? null) : null,
     documentId: isPage ? (node.documentId ?? null) : null,
     nodeType: node.nodeType === 'folder' ? 'folder' : 'document',

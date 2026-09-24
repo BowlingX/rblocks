@@ -20,8 +20,6 @@ import { messages } from './create-folder-popover.lang.js'
 import { CreateNodePopover } from './create-node-popover.js'
 
 export interface CreateFolderPopoverProps {
-  /** Parent document-tree row ID. `null` (or omitted) creates a root folder. */
-  parentId?: string | null
   /** Called with the new folder-tree row id on success. */
   onCreated?: (result: CreateFolderResult) => void
   triggerRender?: ReactElement
@@ -36,7 +34,6 @@ export interface CreateFolderPopoverProps {
 const DEFAULT_TRIGGER_CONTENT = <FolderPlus />
 
 export function CreateFolderPopover({
-  parentId,
   onCreated,
   triggerRender,
   triggerContent = DEFAULT_TRIGGER_CONTENT,
@@ -58,7 +55,6 @@ export function CreateFolderPopover({
       triggerRender={triggerRender ?? defaultTriggerRender}
       triggerContent={triggerContent}
       FormComponent={CreateFolderForm}
-      parentId={parentId}
       onCreated={onCreated}
       anchor={anchor}
     />

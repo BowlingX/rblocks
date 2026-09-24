@@ -62,19 +62,19 @@ declare
 begin
   with recursive missing as (
     select dt.id, dt.parent_id, dt.slug, dt.node_type, dt.order_index,
-           dt.name, dt.type
+           dt.name, dt.type, dt.icon
     from app_public.document_tree dt
     where dt.id = (
       select parent_id from app_public.document_tree where id = p_draft_id
     )
     union all
-    select p.id, p.parent_id, p.slug, p.node_type, p.order_index, p.name, p.type
+    select p.id, p.parent_id, p.slug, p.node_type, p.order_index, p.name, p.type, p.icon
     from app_public.document_tree p
     inner join missing m on m.parent_id = p.id
   )
   insert into app_public.published_tree
     (id, parent_id, document_id, path, slug, slug_path, order_index, sort_path,
-     name, type, node_type, published_at, published_by)
+     name, type, node_type, icon, published_at, published_by)
   select
     m.id, m.parent_id, null,
     coalesce(
@@ -86,7 +86,7 @@ begin
       (select sort_path from app_public.published_tree where id = m.parent_id),
       ''
     ) || '/' || m.order_index,
-    m.name, null, 'folder',
+    m.name, null, 'folder', m.icon,
     now(), app_public.current_user_id()
   from missing m
   where m.node_type = 'folder'
@@ -183,10 +183,10 @@ begin
 
   insert into app_public.published_tree
     (id, parent_id, document_id, path, slug, slug_path, order_index, sort_path,
-     name, type, node_type, published_at, published_by)
+     name, type, node_type, icon, published_at, published_by)
   values
     (v_dt.id, v_dt.parent_id, v_dt.document_id, v_path, v_dt.slug, v_slug_path,
-     v_dt.order_index, v_sort_path, v_dt.name, v_dt.type, v_dt.node_type,
+     v_dt.order_index, v_sort_path, v_dt.name, v_dt.type, v_dt.node_type, v_dt.icon,
      now(), app_public.current_user_id())
   on conflict (id) do update set
     parent_id = excluded.parent_id,
@@ -199,6 +199,7 @@ begin
     name = excluded.name,
     type = excluded.type,
     node_type = excluded.node_type,
+    icon = excluded.icon,
     published_at = excluded.published_at,
     published_by = excluded.published_by,
     updated_at = now();
@@ -290,6 +291,7 @@ begin
   update app_public.published_tree
   set name = coalesce(p_op.payload->>'name', name),
       type = case when p_op.payload ? 'type' then p_op.payload->>'type' else type end,
+      icon = case when p_op.payload ? 'icon' then p_op.payload->>'icon' else icon end,
       updated_at = now()
   where id = p_op.target_id;
 end;
@@ -528,6 +530,34 @@ $$ language plpgsql volatile security definer;
 grant execute on function app_private.apply_tree_op(uuid) to ":DB_ROLE_USER";
 
 
+create or replace function app_private.apply_tree_ops(p_publish_id uuid) returns void as $$
+declare
+  v_op_ids uuid[] := array(
+    select id from app_private.list_pending_publish_ops(p_publish_id)
+    where operation not in ('publish_content', 'unpublish')
+  );
+  v_op_id uuid;
+begin
+  begin
+    set constraints app_public.published_tree_slug_path_unique deferred;
+    foreach v_op_id in array v_op_ids loop
+      perform app_private.apply_tree_op(v_op_id);
+    end loop;
+    set constraints app_public.published_tree_slug_path_unique immediate;
+  exception when unique_violation then
+    set constraints app_public.published_tree_slug_path_unique immediate;
+    foreach v_op_id in array v_op_ids loop
+      perform app_private.apply_tree_op(v_op_id);
+    end loop;
+  end;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_private.apply_tree_ops(uuid) is 'Applies every pending tree op of a publish together, checking URL uniqueness only for the final state (see `published_tree_slug_path_unique`). When that state still collides, the batch is rolled back and the ops apply one by one, so only the op that breaks uniqueness fails.';
+
+grant execute on function app_private.apply_tree_ops(uuid) to ":DB_ROLE_USER";
+
+
 create or replace function app_private.list_pending_publish_ops(
   p_publish_id uuid
 ) returns setof app_public.publish_operation as $$
@@ -590,6 +620,7 @@ begin
     'slug',        pt.slug,
     'name',        pt.name,
     'type',        pt.type,
+    'icon',        pt.icon,
     'node_type',   pt.node_type,
     'document_id', pt.document_id
   )
@@ -676,7 +707,7 @@ begin
 
     insert into app_public.published_tree
       (id, parent_id, document_id, path, slug, slug_path, order_index, sort_path,
-       name, type, node_type, published_at, published_by)
+       name, type, node_type, icon, published_at, published_by)
     values
       (v_tree_row.id,
        v_tree_row.parent_id,
@@ -692,7 +723,7 @@ begin
          (select sort_path from app_public.published_tree where id = v_tree_row.parent_id),
          ''
        ) || case when v_tree_row.parent_id is null then '' else '/' end || v_tree_row.order_index,
-       v_tree_row.name, v_tree_row.type, v_tree_row.node_type,
+       v_tree_row.name, v_tree_row.type, v_tree_row.node_type, v_tree_row.icon,
        now(), app_public.current_user_id())
     on conflict (id) do update set
       parent_id = excluded.parent_id,
@@ -705,6 +736,7 @@ begin
       name = excluded.name,
       type = excluded.type,
       node_type = excluded.node_type,
+      icon = excluded.icon,
       published_at = excluded.published_at,
       published_by = excluded.published_by,
       updated_at = now();

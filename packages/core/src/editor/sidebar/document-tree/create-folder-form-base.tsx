@@ -6,15 +6,18 @@ import type { IChangeEvent } from '@rjsf/core'
 
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
-import { FolderNameConflictError, hasGraphQLErrorCode } from '#cms/tree-core'
+import type { WorkspaceKind } from '#app/routes/editor/workspace-path.js'
+
+import { isFolderNameConflict } from '#cms/tree-core'
 import { CreateNodeJsonForm, useCreateNodeForm } from '#editor/create-node'
-import { ErrorCode } from '#errors'
+import { parentIdOf } from '#editor/tree-location'
 import { fieldErrorSchema } from '#ui/form/json-form'
 
 import {
   type CreateFolderFormData,
   useCreateFolderSchemaProps,
 } from './create-folder-schema.js'
+import { CreateLocationScope } from './create-location-scope.js'
 
 export interface CreateFolderMessages {
   title: MessageDescriptor
@@ -24,7 +27,7 @@ export interface CreateFolderMessages {
 }
 
 interface CreateFolderFormBaseProps<TResult> {
-  parentId?: string | null
+  tree: WorkspaceKind
   onCreated?: (result: TResult) => void
   onCancel?: () => void
   onCreate: (input: {
@@ -34,26 +37,40 @@ interface CreateFolderFormBaseProps<TResult> {
   messages: CreateFolderMessages
 }
 
-const INITIAL_DATA: CreateFolderFormData = { name: '' }
-
-function isNameConflict(error: unknown) {
+/** Shared "create a folder" form, parameterized by the create mutation. */
+export function CreateFolderFormBase<TResult>({
+  tree,
+  ...props
+}: CreateFolderFormBaseProps<TResult>) {
   return (
-    error instanceof FolderNameConflictError ||
-    hasGraphQLErrorCode(error, ErrorCode.FolderNameConflict)
+    <CreateLocationScope tree={tree} childNodeType="folder">
+      {(initialParent) => (
+        <CreateFolderForm {...props} initialParent={initialParent} />
+      )}
+    </CreateLocationScope>
   )
 }
 
-/** Shared "create a folder" form, parameterized by the create mutation. */
-export function CreateFolderFormBase<TResult>({
-  parentId,
+interface CreateFolderFormProps<TResult> extends Omit<
+  CreateFolderFormBaseProps<TResult>,
+  'tree'
+> {
+  initialParent: string
+}
+
+function CreateFolderForm<TResult>({
   onCreated,
   onCancel,
   onCreate,
   messages,
-}: CreateFolderFormBaseProps<TResult>) {
+  initialParent,
+}: CreateFolderFormProps<TResult>) {
   const intl = useIntl()
   const schemaProps = useCreateFolderSchemaProps()
-  const [formData, setFormData] = useState<CreateFolderFormData>(INITIAL_DATA)
+  const [formData, setFormData] = useState<CreateFolderFormData>(() => ({
+    name: '',
+    parent: initialParent,
+  }))
   const { extraErrors, submitting, clearExtraErrors, submit } =
     useCreateNodeForm()
 
@@ -61,7 +78,9 @@ export function CreateFolderFormBase<TResult>({
     (error: unknown) =>
       fieldErrorSchema(
         intl.formatMessage(
-          isNameConflict(error) ? messages.nameConflict : messages.createFailed,
+          isFolderNameConflict(error)
+            ? messages.nameConflict
+            : messages.createFailed,
         ),
         'name',
       ),
@@ -70,7 +89,7 @@ export function CreateFolderFormBase<TResult>({
 
   const handleChange = useCallback(
     (event: IChangeEvent<CreateFolderFormData>) => {
-      setFormData(event.formData ?? INITIAL_DATA)
+      setFormData((previous) => event.formData ?? previous)
       clearExtraErrors()
     },
     [clearExtraErrors],
@@ -79,13 +98,14 @@ export function CreateFolderFormBase<TResult>({
   const handleSubmit = useCallback(
     (event: IChangeEvent<CreateFolderFormData>) => {
       const name = (event.formData?.name ?? '').trim()
+      const parentId = parentIdOf(event.formData?.parent ?? '')
       return submit(
-        () => onCreate({ name, parentId: parentId ?? null }),
+        () => onCreate({ name, parentId }),
         onCreated,
         folderErrorSchema,
       )
     },
-    [onCreate, folderErrorSchema, onCreated, parentId, submit],
+    [onCreate, folderErrorSchema, onCreated, submit],
   )
 
   return (

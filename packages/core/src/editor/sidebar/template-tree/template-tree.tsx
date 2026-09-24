@@ -4,7 +4,11 @@ import { memo } from 'react'
 
 import { FormattedMessage } from 'react-intl'
 
-import { getTemplateNodeIcon, useTemplateTree } from '#cms/template-tree'
+import {
+  getTemplateNodeIcon,
+  templateTreeDescriptor,
+  useTemplateTree,
+} from '#cms/template-tree'
 import {
   folderOnlyNesting,
   TreeBrowserScreen,
@@ -31,7 +35,8 @@ export const TemplateTree = memo(function TemplateTree({
   return (
     <TreeBrowserScreen
       tree={tree}
-      stateKey="templates"
+      descriptor={templateTreeDescriptor}
+      kind="template"
       canBeChildOf={folderOnlyNesting}
       getNodeIcon={getTemplateNodeIcon}
       dragMoveType={DRAG_TYPE_TEMPLATE_MOVE}

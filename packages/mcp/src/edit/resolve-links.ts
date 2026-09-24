@@ -86,7 +86,7 @@ export async function fetchLinkTargets(gql: GraphQLClient, ids: string[]) {
   for (const data of settled) {
     for (const node of data.documentLinkTargets?.nodes ?? []) {
       if (!node || !('documentId' in node)) continue
-      if (!node.documentId || !node.slugPath) continue
+      if (!node.documentId || node.slugPath == null) continue
       byRowId.set(node.rowId, {
         documentId: node.documentId,
         slugPath: node.slugPath,

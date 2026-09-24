@@ -6,7 +6,10 @@ import type { DropPosition, TreeDropEvent } from '#ui/tree/tree-context.jsx'
 import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
 
 import { type NestingPolicy } from './nesting-policy.js'
-import { useWorkspaceTreeState } from './use-workspace-tree-state.js'
+import {
+  useWorkspaceTreeActiveId,
+  useWorkspaceTreeState,
+} from './use-workspace-tree-state.js'
 
 export interface TreeController<TNode extends TreeNode> {
   dataSource: TreeDataSource<TNode> | null
@@ -33,14 +36,19 @@ export interface TreeBrowserView<TNode extends TreeNode> {
   handleDelete: (nodeId: string) => Promise<void>
 }
 
+const nodeTypeOf = (node: { nodeType: string }) => node.nodeType
+
 function effectiveParentType<TNode extends TreeNode & { nodeType: string }>(
   dataSource: TreeDataSource<TNode> | null,
   targetNode: TNode,
   position: DropPosition,
+  typeOf: (node: TNode) => string,
 ) {
-  if (position === 'inside') return targetNode.nodeType
-  if (!targetNode.parentId) return 'root'
-  return dataSource?.getNode(targetNode.parentId)?.nodeType ?? 'root'
+  if (position === 'inside') return typeOf(targetNode)
+  const parent = targetNode.parentId
+    ? dataSource?.getNode(targetNode.parentId)
+    : null
+  return parent ? typeOf(parent) : 'root'
 }
 
 interface UseTreeBrowserViewArgs<
@@ -51,6 +59,9 @@ interface UseTreeBrowserViewArgs<
   onSelect?: (rowId: string | null) => void
   /** Rule deciding whether a dragged node may become a child of a parent. */
   canBeChildOf?: NestingPolicy
+  /** The type `canBeChildOf` sees for a node; defaults to its `nodeType`. */
+  nestingTypeOf?: (node: TNode) => string
+  selectedId?: string | null
 }
 
 /**
@@ -60,7 +71,14 @@ interface UseTreeBrowserViewArgs<
  */
 export function useTreeBrowserView<
   TNode extends TreeNode & { nodeType: string },
->({ tree, stateKey, onSelect, canBeChildOf }: UseTreeBrowserViewArgs<TNode>) {
+>({
+  tree,
+  stateKey,
+  onSelect,
+  canBeChildOf,
+  nestingTypeOf = nodeTypeOf,
+  selectedId,
+}: UseTreeBrowserViewArgs<TNode>) {
   const treeRef = useRef(tree)
   useEffect(() => {
     treeRef.current = tree
@@ -68,6 +86,11 @@ export function useTreeBrowserView<
 
   const { expandedIds, setExpandedIds } = useWorkspaceTreeState(stateKey)
   const [defaultExpandedIds] = useState(() => Array.from(expandedIds))
+  const { setActiveId } = useWorkspaceTreeActiveId(stateKey)
+
+  useEffect(() => {
+    if (selectedId) setActiveId(selectedId)
+  }, [selectedId, setActiveId])
 
   const canDrag = useCallback(
     (node: TNode) => !treeRef.current.isPending(node.id),
@@ -81,11 +104,11 @@ export function useTreeBrowserView<
       const draggedNode = dataSource?.getNode(draggedId)
       if (!draggedNode) return false
       return canBeChildOf(
-        draggedNode.nodeType,
-        effectiveParentType(dataSource, targetNode, position),
+        nestingTypeOf(draggedNode),
+        effectiveParentType(dataSource, targetNode, position, nestingTypeOf),
       )
     },
-    [canBeChildOf],
+    [canBeChildOf, nestingTypeOf],
   )
 
   const handleDrop = useCallback(
@@ -95,6 +118,7 @@ export function useTreeBrowserView<
 
   const handleSelect = useCallback(
     (id: string | null) => {
+      setActiveId(id)
       if (id === null) {
         onSelect?.(null)
         return
@@ -103,7 +127,7 @@ export function useTreeBrowserView<
       if (node?.nodeType === 'folder') return
       onSelect?.(id)
     },
-    [onSelect],
+    [onSelect, setActiveId],
   )
 
   const handleRename = useCallback((nodeId: string, newLabel: string) => {

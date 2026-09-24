@@ -45,11 +45,7 @@ export async function submitAndApplyDraft(
   await client.query(`select app_private.start_applying_publish($1)`, [
     publishId,
   ])
-  await client.query(
-    `select app_private.apply_tree_op(id) from app_private.list_pending_publish_ops($1)
-     where operation not in ('publish_content', 'unpublish')`,
-    [publishId],
-  )
+  await client.query(`select app_private.apply_tree_ops($1)`, [publishId])
   await client.query(
     `select app_private.apply_publish_content(id) from app_private.list_pending_publish_ops($1)
      where operation = 'publish_content'`,

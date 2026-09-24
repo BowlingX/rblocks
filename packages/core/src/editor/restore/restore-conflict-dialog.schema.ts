@@ -1,19 +1,12 @@
 import type { IntlShape } from 'react-intl'
 
 import { SLUG_PATTERN } from '#cms/tree-core'
+import { treeLocationField } from '#editor/tree-location'
 import { errorMessages } from '#errors/error-messages.js'
-import {
-  type PropsOf,
-  createCustomField,
-  defineComponent,
-  field,
-} from '#schema'
+import { type PropsOf, defineComponent, field } from '#schema'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import { messages } from './restore-conflict-dialog.schema.lang.js'
-import { restoreControls } from './restore-location-control.js'
-
-const locationField = createCustomField<typeof restoreControls>()
 
 export function buildSlugConflictDefinition(intl: IntlShape) {
   return defineComponent({
@@ -66,14 +59,14 @@ export function buildParentConflictDefinition(intl: IntlShape) {
   return defineComponent({
     type: 'restoreParentConflict',
     props: field.object({
-      targetParent: locationField(
+      targetParent: treeLocationField(
         field
           .string()
           .min(1, { message: intl.formatMessage(messages.locationRequired) }),
         {
           label: intl.formatMessage(messages.locationLabel),
           placeholder: intl.formatMessage(messages.locationPlaceholder),
-          control: { name: 'restoreLocation' },
+          control: { name: 'treeLocation' },
         },
       ),
     }),

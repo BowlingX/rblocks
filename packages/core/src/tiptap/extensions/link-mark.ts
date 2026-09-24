@@ -7,7 +7,7 @@ import type { LinkFieldValue } from '#fields/link/types.js'
 
 import { assetDownloadUrl } from '#cms/assets/proxy-url.js'
 import { assetMarker, isAssetValue } from '#fields/asset/helpers.js'
-import { isLinkValue, linkMarker } from '#fields/link/helpers.js'
+import { documentHref, isLinkValue, linkMarker } from '#fields/link/helpers.js'
 
 import type {
   DocumentHrefResolver,
@@ -95,11 +95,6 @@ export function readLinkMarkAttrs(raw: Record<string, unknown>): LinkMarkAttrs {
     anchor: toText(raw['anchor']),
     download: toFlag(raw['download']),
   }
-}
-
-/** Core's default; the integration layer overrides it via `resolveDocumentHref`. */
-export function documentHref(value: LinkFieldValue) {
-  return `/${value.slugPath}`
 }
 
 function editorHref(attrs: LinkMarkAttrs, options: LinkMarkOptions) {

@@ -1,10 +1,11 @@
 import type { SymbolTreeRowFragment as SymbolTreeRow } from '#gql/graphql.js'
 
-import { useNextOrderIndex as useNextOrderIndexCore } from '#cms/tree-core'
+import {
+  ROOT_SUBTREE_VARS,
+  useNextOrderIndex as useNextOrderIndexCore,
+} from '#cms/tree-core'
 
 import { FetchSymbolSubtreeQuery } from './operations.js'
-
-const ROOT_VARS = { rootId: null }
 
 function readRows(data: unknown): SymbolTreeRow[] {
   const conn = (
@@ -14,5 +15,9 @@ function readRows(data: unknown): SymbolTreeRow[] {
 }
 
 export function useNextOrderIndex() {
-  return useNextOrderIndexCore(FetchSymbolSubtreeQuery, readRows, ROOT_VARS)
+  return useNextOrderIndexCore(
+    FetchSymbolSubtreeQuery,
+    readRows,
+    ROOT_SUBTREE_VARS,
+  )
 }

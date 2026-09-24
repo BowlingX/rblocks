@@ -8,6 +8,7 @@ import type { TemplateTreeRowFragment as TemplateTreeRow } from '#gql/graphql.js
 
 import { encodeBlankDocBase64 } from '#cms/encode-doc.js'
 import {
+  ROOT_SUBTREE_VARS,
   hasGraphQLErrorCode,
   SlugConflictError,
   useNextOrderIndex,
@@ -19,8 +20,6 @@ import {
   CreateTemplateDocumentMutation,
   FetchTemplateSubtreeQuery,
 } from './operations.js'
-
-const ROOT_VARS = { rootId: null }
 
 function readRows(data: unknown): TemplateTreeRow[] {
   const conn = (
@@ -48,7 +47,7 @@ export function useCreateTemplate() {
   const nextOrderIndex = useNextOrderIndex(
     FetchTemplateSubtreeQuery,
     readRows,
-    ROOT_VARS,
+    ROOT_SUBTREE_VARS,
   )
 
   return useCallback(
@@ -73,7 +72,7 @@ export function useCreateTemplate() {
           orderIndex: nextOrderIndex(parentId),
         },
         refetchQueries: [
-          { query: FetchTemplateSubtreeQuery, variables: { rootId: parentId } },
+          { query: FetchTemplateSubtreeQuery, variables: ROOT_SUBTREE_VARS },
         ],
         awaitRefetchQueries: true,
       }).catch((error) => {

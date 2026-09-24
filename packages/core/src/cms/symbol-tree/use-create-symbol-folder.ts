@@ -4,8 +4,11 @@ import { useCallback } from 'react'
 
 import { useMutation } from '@apollo/client/react'
 
-import { requireCreatedRowId, throwFolderCreateError } from '#cms/tree-core'
-import { slugifyOrRandom } from '#editor/create-node/slugify.js'
+import {
+  ROOT_SUBTREE_VARS,
+  requireCreatedRowId,
+  throwFolderCreateError,
+} from '#cms/tree-core'
 
 import {
   AddSymbolFolderMutation,
@@ -35,12 +38,11 @@ export function useCreateSymbolFolder() {
       const result = await addFolderMutation({
         variables: {
           parentId,
-          slug: slugifyOrRandom(input.name),
           name: input.name,
           orderIndex: nextOrderIndex(parentId),
         },
         refetchQueries: [
-          { query: FetchSymbolSubtreeQuery, variables: { rootId: parentId } },
+          { query: FetchSymbolSubtreeQuery, variables: ROOT_SUBTREE_VARS },
         ],
         awaitRefetchQueries: true,
       }).catch((error) => throwFolderCreateError(error, input.name))

@@ -4,9 +4,14 @@ import { memo } from 'react'
 
 import { FormattedMessage } from 'react-intl'
 
-import { useDocumentNodeIcon, useDocumentTree } from '#cms/document-tree'
+import {
+  documentTreeDescriptor,
+  useDocumentNodeIcon,
+  useDocumentTree,
+} from '#cms/document-tree'
 import {
   documentNesting,
+  documentNestingType,
   TreeBrowserScreen,
 } from '#editor/sidebar/tree-browser'
 import { acceptDocMoveDrag, DRAG_TYPE_DOC_MOVE } from '#ui/dnd-constants'
@@ -29,8 +34,10 @@ export const DocumentTree = memo(function DocumentTree({
   return (
     <TreeBrowserScreen
       tree={tree}
-      stateKey="documents"
+      descriptor={documentTreeDescriptor}
+      kind="document"
       canBeChildOf={documentNesting}
+      nestingTypeOf={documentNestingType}
       getNodeIcon={getNodeIcon}
       dragMoveType={DRAG_TYPE_DOC_MOVE}
       acceptDrag={acceptDocMoveDrag}

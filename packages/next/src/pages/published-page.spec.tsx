@@ -30,7 +30,7 @@ describe('published page entry points', () => {
     ).toEqual({ title: '/a/b' })
     expect(cachedPageMeta).toHaveBeenLastCalledWith('default', '/a/b')
     expect(await publishedPageMetadata(site, titleOnly)).toEqual({
-      title: '/index',
+      title: '/',
     })
     expect(await publishedPageMetadata(site, titleOnly, ['missing'])).toEqual(
       {},

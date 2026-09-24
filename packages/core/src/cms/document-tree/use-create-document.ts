@@ -10,8 +10,11 @@ import type {
 } from '#gql/graphql.js'
 
 import { encodeBlankDocBase64 } from '#cms/encode-doc.js'
-import { hasGraphQLErrorCode, SlugConflictError } from '#cms/tree-core'
-import { ErrorCode } from '#errors'
+import {
+  ROOT_SUBTREE_VARS,
+  isSlugConflict,
+  SlugConflictError,
+} from '#cms/tree-core'
 
 import {
   AddTreeNodeMutation,
@@ -26,10 +29,6 @@ type DocumentTreeRowRef = FragmentType<typeof DocumentTreeRowFragment>
 
 function unmaskRow(ref: DocumentTreeRowRef): DocumentTreeRow {
   return ref as unknown as DocumentTreeRow
-}
-
-function isSlugConflict(error: unknown) {
-  return hasGraphQLErrorCode(error, ErrorCode.SlugConflict)
 }
 
 interface CreateDocumentInput {
@@ -99,7 +98,7 @@ export function useCreateDocument() {
           nextOrderIndex(treeParentId),
         ),
         refetchQueries: [
-          { query: FetchSubtreeQuery, variables: { rootId: treeParentId } },
+          { query: FetchSubtreeQuery, variables: ROOT_SUBTREE_VARS },
         ],
         awaitRefetchQueries: true,
       }).catch((error) => rethrowAsSlugConflict(error, input.slug))

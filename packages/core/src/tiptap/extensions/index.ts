@@ -1,7 +1,6 @@
 export { ASSET_NODE_NAME } from './asset-attrs.js'
 export { AssetNode, collectRichTextAssetMarkers } from './asset-node.js'
 export {
-  documentHref,
   LINK_EDIT_META,
   LINK_MARK_NAME,
   type LinkMarkAttrs,

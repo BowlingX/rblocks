@@ -50,7 +50,7 @@ export function useLinkTree() {
   const toLinkValue = useCallback(
     (rowId: string): LinkFieldValue | null => {
       const node = resolvedDataSource.getNode(rowId)
-      if (!node?.documentId || !node.slugPath) return null
+      if (!node?.documentId || node.slugPath == null) return null
       return linkMarker(node.documentId, node.slugPath)
     },
     [resolvedDataSource],

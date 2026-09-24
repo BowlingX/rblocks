@@ -1,3 +1,17 @@
+create or replace function app_private.slugify(p_text text) returns text
+language sql stable as $$
+  select regexp_replace(
+    regexp_replace(
+      lower(public.unaccent('public.unaccent'::regdictionary, coalesce(p_text, ''))),
+      '[^a-z0-9._~-]+', '-', 'g'
+    ),
+    '^[-._~]+|[-._~]+$', '', 'g'
+  )
+$$;
+
+comment on function app_private.slugify(text) is 'URL-safe slug of a display name: accents stripped, lowercased, runs of other characters collapsed to `-`. Empty when nothing URL-safe is left.';
+
+
 create or replace function app_private.add_tree_node_impl(
   p_table regclass,
   p_parent_id uuid,
@@ -7,12 +21,13 @@ create or replace function app_private.add_tree_node_impl(
   p_node_type text default null,
   p_name text default '',
   p_ref_column text default 'document_id',
-  p_permission app_public.permission default 'content_write'
+  p_permission app_public.permission default 'content_write',
+  p_icon text default null
 ) returns uuid as $$
 begin
   return app_private.add_tree_node_with_id_impl(
     p_table, uuidv7(), p_parent_id, p_slug, p_document_id, p_order_index, p_node_type, p_name,
-    p_ref_column, p_permission
+    p_ref_column, p_permission, p_icon
   );
 end;
 $$ language plpgsql volatile security definer;
@@ -28,7 +43,8 @@ create or replace function app_private.add_tree_node_with_id_impl(
   p_node_type text,
   p_name text,
   p_ref_column text default 'document_id',
-  p_permission app_public.permission default 'content_write'
+  p_permission app_public.permission default 'content_write',
+  p_icon text default null
 ) returns uuid as $$
 declare
   id_label text := replace(p_id::text, '-', '_');
@@ -41,6 +57,10 @@ declare
   user_id text := current_setting('jwt.claims.user_id', true);
 begin
   perform app_private.assert_permission(p_permission);
+
+  if p_node_type = 'folder' and coalesce(p_slug, '') = '' then
+    p_slug := coalesce(nullif(app_private.slugify(p_name), ''), substr(md5(random()::text), 1, 8));
+  end if;
 
   if p_parent_id is not null then
     execute format(
@@ -63,11 +83,14 @@ begin
 
   if p_node_type is not null then
     execute format(
-      'insert into %1$s (id, parent_id, %2$I, path, slug, slug_path, order_index, sort_path, node_type, name, created_by, updated_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::%1$s_node_type, $10, $11, $11)
+      'insert into %1$s (id, parent_id, %2$I, path, slug, slug_path, order_index, sort_path, node_type, name, created_by, updated_by%3$s)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::%1$s_node_type, $10, $11, $11%4$s)
        on conflict (id) do nothing',
-      p_table, p_ref_column
-    ) using p_id, p_parent_id, p_document_id, new_path, p_slug, new_slug_path, p_order_index, new_sort_path, p_node_type, p_name, user_id;
+      p_table, p_ref_column,
+      -- asset_tree has no icon column, so it is only named when one is set.
+      case when p_icon is null then '' else ', icon' end,
+      case when p_icon is null then '' else ', $12' end
+    ) using p_id, p_parent_id, p_document_id, new_path, p_slug, new_slug_path, p_order_index, new_sort_path, p_node_type, p_name, user_id, p_icon;
   else
     execute format(
       'insert into %1$s (id, parent_id, %2$I, path, slug, slug_path, order_index, sort_path, name, created_by, updated_by)
@@ -304,9 +327,130 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-grant execute on function app_private.add_tree_node_impl(regclass, uuid, text, uuid, text, text, text, text, app_public.permission) to ":DB_ROLE_USER";
-grant execute on function app_private.add_tree_node_with_id_impl(regclass, uuid, uuid, text, uuid, text, text, text, text, app_public.permission) to ":DB_ROLE_USER";
+create or replace function app_private.update_tree_node_impl(
+  p_table regclass,
+  p_node_id uuid,
+  p_name text,
+  p_slug text,
+  p_icon text
+) returns uuid as $$
+declare
+  current_slug text;
+begin
+  perform app_private.assert_content_write();
+
+  execute format('select slug from %s where id = $1', p_table)
+    into strict current_slug using p_node_id;
+
+  if p_slug is not null and current_slug is not null and p_slug is distinct from current_slug then
+    if p_table = 'app_public.document_tree'::regclass then
+      perform app_private.rename_document_node_slug_impl(p_node_id, p_slug);
+    else
+      perform app_private.rename_tree_node_slug_impl(p_table, p_node_id, p_slug);
+    end if;
+  end if;
+
+  execute format(
+    'update %s set name = coalesce($1, name), icon = $2, updated_by = $3, updated_at = now()
+     where id = $4 and (name, icon) is distinct from (coalesce($1, name), $2)',
+    p_table
+  ) using p_name, p_icon, current_setting('jwt.claims.user_id', true), p_node_id;
+
+  return p_node_id;
+end;
+$$ language plpgsql volatile security definer;
+
+
+create or replace function app_private.duplicate_tree_node_impl(
+  p_table regclass,
+  p_node_id uuid,
+  p_order_index text
+) returns uuid as $$
+declare
+  is_document_tree boolean := p_table = 'app_public.document_tree'::regclass;
+  src_parent_id uuid;
+  src_slug text;
+  src_name text;
+  src_icon text;
+  src_document_id uuid;
+  src_node_type text;
+  src_type text;
+  src_variant_id uuid;
+  new_document_id uuid := uuidv7();
+  new_id uuid;
+  new_name text;
+  slug_prefix text;
+  slug_base text;
+  candidate text;
+  suffix int := 1;
+  taken boolean;
+begin
+  perform app_private.assert_content_write();
+
+  execute format(
+    'select parent_id, slug, name, icon, document_id, node_type::text from %s where id = $1',
+    p_table
+  ) into strict src_parent_id, src_slug, src_name, src_icon, src_document_id, src_node_type
+  using p_node_id;
+
+  if src_document_id is null then
+    raise exception 'Only documents can be duplicated, not folders';
+  end if;
+
+  if is_document_tree then
+    select type into src_type from app_public.document_tree where id = p_node_id;
+    slug_prefix := app_private.compose_document_slug_prefix(src_parent_id);
+  else
+    execute format('select slug_path from %s where id = $1', p_table)
+      into slug_prefix using src_parent_id;
+    slug_prefix := coalesce(slug_prefix, '');
+  end if;
+
+  slug_base := coalesce(nullif(src_slug, ''), 'home') || '-copy';
+  candidate := slug_base;
+  loop
+    execute format('select exists(select 1 from %s where slug_path = $1)', p_table)
+      into taken
+      using case when slug_prefix = '' then candidate else slug_prefix || '/' || candidate end;
+    exit when not taken;
+    suffix := suffix + 1;
+    candidate := slug_base || '-' || suffix;
+  end loop;
+
+  new_name := case when src_name = '' then '' else src_name || ' (copy)' end;
+  src_variant_id := app_private.baseline_variant_id(src_document_id);
+
+  perform app_public.create_document_from_template(new_document_id, src_document_id);
+
+  if is_document_tree then
+    new_id := app_private.add_document_node_impl(
+      src_parent_id, candidate, 'document', new_document_id, p_order_index, new_name, src_type, src_icon
+    );
+  else
+    new_id := app_private.add_tree_node_impl(
+      p_table, src_parent_id, candidate, new_document_id, p_order_index, src_node_type, new_name,
+      p_icon => src_icon
+    );
+  end if;
+
+  -- After the tree insert so the content_hash change queues publish_content for the new node.
+  update app_public.document_variant nv
+  set current_content = ov.current_content,
+      current_metadata = ov.current_metadata,
+      content_hash = ov.content_hash
+  from app_public.document_variant ov
+  where nv.id = new_document_id and ov.id = src_variant_id;
+
+  return new_id;
+end;
+$$ language plpgsql volatile security definer;
+
+grant execute on function app_private.add_tree_node_impl(regclass, uuid, text, uuid, text, text, text, text, app_public.permission, text) to ":DB_ROLE_USER";
+grant execute on function app_private.add_tree_node_with_id_impl(regclass, uuid, uuid, text, uuid, text, text, text, text, app_public.permission, text) to ":DB_ROLE_USER";
 grant execute on function app_private.move_tree_node_impl(regclass, uuid, uuid, text, app_public.permission) to ":DB_ROLE_USER";
 grant execute on function app_private.reorder_tree_node_impl(regclass, uuid, text, app_public.permission) to ":DB_ROLE_USER";
 grant execute on function app_private.rename_tree_node_slug_impl(regclass, uuid, text, app_public.permission) to ":DB_ROLE_USER";
 grant execute on function app_private.delete_tree_node_impl(regclass, uuid, app_public.permission) to ":DB_ROLE_USER";
+grant execute on function app_private.update_tree_node_impl(regclass, uuid, text, text, text) to ":DB_ROLE_USER";
+grant execute on function app_private.duplicate_tree_node_impl(regclass, uuid, text) to ":DB_ROLE_USER";
+grant execute on function app_private.slugify(text) to ":DB_ROLE_USER";

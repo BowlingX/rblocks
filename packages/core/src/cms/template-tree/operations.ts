@@ -10,6 +10,7 @@ export const TemplateTreeRowFragment = graphql(`
     sortPath
     name
     nodeType
+    icon
     ... on Template {
       documentId
     }
@@ -65,14 +66,12 @@ export const AddTemplateNodeMutation = graphql(`
 export const AddTemplateFolderMutation = graphql(`
   mutation AddTemplateFolder(
     $parentId: UUID
-    $slug: String
     $name: String
     $orderIndex: String
   ) {
     addTemplateNode(
       input: {
         pParentId: $parentId
-        pSlug: $slug
         pName: $name
         pNodeType: folder
         pOrderIndex: $orderIndex
@@ -154,6 +153,35 @@ export const CreateTemplateDocumentMutation = graphql(`
     createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {
       result {
         documentId
+      }
+    }
+  }
+`)
+
+export const UpdateTemplateNodeMutation = graphql(`
+  mutation UpdateTemplateNode(
+    $rowId: UUID!
+    $name: String!
+    $slug: String
+    $icon: String
+  ) {
+    updateTemplateNode(
+      input: { pNodeId: $rowId, pName: $name, pSlug: $slug, pIcon: $icon }
+    ) {
+      result {
+        ...TemplateTreeRow
+      }
+    }
+  }
+`)
+
+export const DuplicateTemplateNodeMutation = graphql(`
+  mutation DuplicateTemplateNode($rowId: UUID!, $orderIndex: String!) {
+    duplicateTemplateNode(
+      input: { pNodeId: $rowId, pOrderIndex: $orderIndex }
+    ) {
+      result {
+        ...TemplateTreeRow
       }
     }
   }
