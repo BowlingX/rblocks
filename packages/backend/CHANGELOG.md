@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.0] - 2026-09-24
+
+### 🚀 Features
+
+- Added reference usage panel and confirmation alert (#94), reworked grid styles / panels / overflow / border behaviours, simplify queries, added usage MCP tool
 ## [0.5.0] - 2026-09-22
 
 ### 🚀 Features
