@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0] - 2026-09-25
+
+### 🚀 Features
+
+- Removed implicit "homepage/index" slug, made all slugs configurable, added missing error message propagation, added duplicate documents/symbols etc. #65, #66, #67, #68
+
+### 🐛 Bug Fixes
+
+- Additional linting rules, bumped oxlint
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped fallow
 ## [0.4.1] - 2026-09-24
 ## [0.4.0] - 2026-09-22
 
