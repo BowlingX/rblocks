@@ -37,22 +37,26 @@ export function zoomAtPoint(
   }
 }
 
-// Trackpad and mouse wheel report different scroll momentum, so each gets its
-// own zoom speed — tuned for a MacBook trackpad; other devices may need adjustment.
-const ZOOM_SPEED_TRACKPAD = 0.01
+const ZOOM_SPEED_PINCH = 0.01
 const ZOOM_SPEED_MOUSE_WHEEL = 0.0015
+const MAX_MOUSE_WHEEL_ZOOM_PER_MS = 0.009
 
-// FIXME: On chrome the `isTrackpad` detection does not work well in save-energy mode (it thinks we are using a mouse wheel);
-// However this is the best compromise that I found so far; Revisit in the future
+// Chrome sends trackpad pinches as ctrl+wheel with deltaY = 100 * ln(scale),
+// so the pinch speed inverts it exactly.
+// Smooth-scrolling mice emit hundreds of pixels per frame;
+// capping by elapsed time keeps them steady at any frame rate.
 export function computeWheelScale(
   deltaY: number,
   dt: number,
   currentScale: number,
+  isPinch: boolean,
 ) {
-  const clamped = clamp(deltaY, -300, 300)
-  const isTrackpad = Math.abs(clamped) < 25 && dt > 0 && dt < 20
-  const zoomSpeed = isTrackpad ? ZOOM_SPEED_TRACKPAD : ZOOM_SPEED_MOUSE_WHEEL
-  return currentScale * Math.exp(-clamped * zoomSpeed)
+  if (isPinch) return currentScale * Math.exp(-deltaY * ZOOM_SPEED_PINCH)
+  const step = Math.min(
+    Math.abs(clamp(deltaY, -300, 300)) * ZOOM_SPEED_MOUSE_WHEEL,
+    dt * MAX_MOUSE_WHEEL_ZOOM_PER_MS,
+  )
+  return currentScale * Math.exp(-Math.sign(deltaY) * step)
 }
 
 export function computePinchTransform(

@@ -65,9 +65,7 @@ export function useCanvasGestures({
     scale: initialScale,
   })
 
-  const wheelRef = useRef({
-    lastTime: 0,
-  })
+  const wheelRef = useRef({ lastTime: 0, ctrlHeld: false })
 
   const [dragModeEnabled, setDragModeEnabled] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
@@ -122,12 +120,16 @@ export function useCanvasGestures({
       if (params.ctrlKey || params.metaKey) {
         const pointX = params.clientX - rect.left
         const pointY = params.clientY - rect.top
-        const dt = params.timeStamp - wheelRef.current.lastTime
-        wheelRef.current.lastTime = params.timeStamp
+        const wheel = wheelRef.current
+        const dt = params.timeStamp - wheel.lastTime
+        wheel.lastTime = params.timeStamp
+        const isPinch =
+          params.ctrlKey && !wheel.ctrlHeld && !Number.isInteger(params.deltaY)
         const newScale = computeWheelScale(
           params.deltaY,
           dt,
           transformStateRef.current.scale,
+          isPinch,
         )
         zoomToPoint(newScale, pointX, pointY)
       } else {
@@ -156,6 +158,21 @@ export function useCanvasGestures({
       // detachment can't block wheel events on a different attachment site.
       let isInGesture = false
       let lastTouchCenter: { x: number; y: number } | null = null
+
+      const doc = target.ownerDocument ?? (target as Document)
+      const trackCtrl = (e: KeyboardEvent | PointerEvent) => {
+        wheelRef.current.ctrlHeld = e.ctrlKey
+      }
+      for (const type of ['keydown', 'keyup', 'pointermove'] as const) {
+        doc.addEventListener(type, trackCtrl, { signal, capture: true })
+      }
+      doc.defaultView?.addEventListener(
+        'blur',
+        () => {
+          wheelRef.current.ctrlHeld = false
+        },
+        { signal },
+      )
 
       const twoFingerGeometry = (touches: TouchList) => {
         const t1 = t(touches[0]!.clientX, touches[0]!.clientY)
