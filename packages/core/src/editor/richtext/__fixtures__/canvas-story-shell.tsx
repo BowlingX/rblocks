@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import type * as Y from 'yjs'
 
 import {
+  EditorDragWrapper,
   EditorEventLayer,
   EditorIframe,
   EditorVisualOverlay,
@@ -19,15 +20,16 @@ const iframeStyle = { width: 600 } as const
 const iframeBodyStyle = { padding: 24 } as const
 
 interface CanvasRichtextStoryShellProps {
-  doc: ComponentProps<typeof EditorEventLayer>['doc']
+  doc: ComponentProps<typeof EditorDragWrapper>['doc']
   undoManager: Y.UndoManager
   iframeId: string
   children: ReactNode
 }
 
 /**
- * Canvas harness shared by the inline-richtext play stories: editor canvas,
- * richtext overlay, event layer and a 600px iframe hosting the rendered page.
+ * Canvas harness shared by the inline-richtext play stories: drag wrapper,
+ * editor canvas, richtext overlay, event layer and a 600px iframe hosting the
+ * rendered page.
  */
 export function CanvasRichtextStoryShell({
   doc,
@@ -38,18 +40,20 @@ export function CanvasRichtextStoryShell({
   return (
     <UndoManagerProvider undoManager={undoManager}>
       <EditorCanvasProvider>
-        <EditorVisualOverlay doc={doc} />
-        <div style={shellStyle}>
-          <EditorCanvas>
-            <RichTextEditorOverlay />
-            <EditorEventLayer doc={doc} />
-            <div style={canvasPaddingStyle}>
-              <EditorIframe id={iframeId} style={iframeStyle}>
-                <div style={iframeBodyStyle}>{children}</div>
-              </EditorIframe>
-            </div>
-          </EditorCanvas>
-        </div>
+        <EditorDragWrapper doc={doc}>
+          <EditorVisualOverlay doc={doc} />
+          <div style={shellStyle}>
+            <EditorCanvas>
+              <RichTextEditorOverlay />
+              <EditorEventLayer doc={doc} />
+              <div style={canvasPaddingStyle}>
+                <EditorIframe id={iframeId} style={iframeStyle}>
+                  <div style={iframeBodyStyle}>{children}</div>
+                </EditorIframe>
+              </div>
+            </EditorCanvas>
+          </div>
+        </EditorDragWrapper>
       </EditorCanvasProvider>
     </UndoManagerProvider>
   )

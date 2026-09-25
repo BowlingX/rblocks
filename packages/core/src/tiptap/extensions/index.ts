@@ -20,7 +20,6 @@ export {
   resolveLinkHref,
   type LinkTarget,
 } from './link-mark-schema.js'
-export { syncCollaborationUndo } from './collaboration-sync.js'
 export {
   type BuildExtensionsOptions,
   buildExtensions,
@@ -29,3 +28,4 @@ export {
 } from './extensions.js'
 export { RemoteCaretFlags } from './remote-caret-flags.js'
 export { useTiptapExtensions } from './use-tiptap-extensions.js'
+export { useAssetDragLabel } from './use-asset-drag-label.js'

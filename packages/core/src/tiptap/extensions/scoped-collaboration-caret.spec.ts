@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import * as Y from 'yjs'
+
+import { appendParagraph } from '#tiptap/__fixtures__/collab-fragment.js'
 
 import {
   type AwarenessLike,
@@ -217,7 +220,7 @@ describe('scoped awareness change filtering', () => {
   })
 })
 
-function makeStatefulEmittingAwareness(clientID = 7) {
+function makeStatefulEmittingAwareness(clientID = 7, fragment?: Y.XmlFragment) {
   const listeners = new Map<string, Set<ChangeListener>>()
   const states = new Map<number, Record<string, unknown>>()
   const awareness = {
@@ -246,7 +249,7 @@ function makeStatefulEmittingAwareness(clientID = 7) {
       handler({ added: [], updated: [], removed: [clientId] }, origin)
     }
   }
-  const scoped = createScopedAwareness(awareness) as AwarenessLike & {
+  const scoped = createScopedAwareness(awareness, fragment) as AwarenessLike & {
     on: (event: string, handler: ChangeListener) => void
     off: (event: string, handler: ChangeListener) => void
   }
@@ -333,5 +336,44 @@ describe('scoped awareness caret-relevance filtering', () => {
     emitUpdated(12)
 
     expect(handler).toHaveBeenCalledTimes(callsAfterFirstSight)
+  })
+})
+
+describe('scoped awareness fragment filtering', () => {
+  const user = { name: 'Ada', color: '#111111' }
+
+  const ydoc = new Y.Doc()
+  const own = ydoc.getXmlFragment('own')
+  const other = ydoc.getXmlFragment('other')
+  const ownText = appendParagraph(own, 'hello world')
+  const otherText = appendParagraph(other, 'hello world')
+
+  function cursorIn(text: Y.XmlText, index: number) {
+    const anchor = Y.relativePositionToJSON(
+      Y.createRelativePositionFromTypeIndex(text, index),
+    )
+    return { anchor, head: anchor }
+  }
+
+  it('forwards caret moves into, within and out of its fragment', () => {
+    const { scoped, states, emitUpdated } = makeStatefulEmittingAwareness(
+      7,
+      own,
+    )
+    const handler = vi.fn()
+    scoped.on('change', handler)
+
+    states.set(12, { user, cursor: cursorIn(otherText, 1) })
+    emitUpdated(12)
+    states.set(12, { user, cursor: cursorIn(ownText, 1) })
+    emitUpdated(12)
+    states.set(12, { user, cursor: cursorIn(ownText, 2) })
+    emitUpdated(12)
+    states.set(12, { user, cursor: cursorIn(otherText, 3) })
+    emitUpdated(12)
+    states.set(12, { user, cursor: cursorIn(otherText, 4) })
+    emitUpdated(12)
+
+    expect(handler).toHaveBeenCalledTimes(4)
   })
 })

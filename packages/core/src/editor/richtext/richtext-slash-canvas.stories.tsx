@@ -18,6 +18,7 @@ import {
   withGalleryProviders,
 } from '#tiptap/__fixtures__/asset-gallery-story-fixtures.jsx'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
+import { dragWithDragImage } from '#ui/__fixtures__/drag-events.js'
 
 import { getActiveEditorStore } from '../editor-store-context.js'
 import {
@@ -53,12 +54,10 @@ const componentRegistry: ComponentRegistry<typeof schemaRegistry> = {
   slashRichTextBlock: { schema: slashSchema, component: SlashBlock },
 }
 
-function createSlashDocument() {
+function createSlashDocument(content = pm.doc(pm.p('Alpha'), pm.p(''))) {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: schemaRegistry })
-  const nodeId = doc.addNode('root', 'slashRichTextBlock', {
-    content: pm.doc(pm.p('Alpha'), pm.p('')),
-  })
+  const nodeId = doc.addNode('root', 'slashRichTextBlock', { content })
   return { ydoc, doc, nodeId }
 }
 
@@ -66,6 +65,9 @@ const insertSetup = createSlashDocument()
 const escapeSetup = createSlashDocument()
 const dialogSetup = createSlashDocument()
 const hoverSetup = createSlashDocument()
+const assetContent = pm.doc(pm.p('Alpha'), pm.asset('asset-sunset'))
+const activationSetup = createSlashDocument(assetContent)
+const assetDragSetup = createSlashDocument(assetContent)
 
 const undoManagerDoc = new Y.Doc()
 const storyUndoManager = new Y.UndoManager(undoManagerDoc.getMap('undo'))
@@ -244,5 +246,93 @@ export const HoverDetectsRichTextField = meta.story({
 
     getActiveEditorStore().getState().setHovered(null)
     getActiveRichTextEditingStore().getState().setRichTextHovered(null)
+  },
+})
+
+/**
+ * Activating and leaving inline editing keeps the rendered DOM, so media
+ * inside the field is never remounted.
+ */
+export const ActivationKeepsRenderedNodes = meta.story({
+  render: () => (
+    <StoryWrapper setup={activationSetup} iframeId="slash-canvas-e" />
+  ),
+  play: async ({ canvasElement }) => {
+    const iframeEl = await waitForCanvasIframe(canvasElement)
+    const iframeDoc = iframeEl.contentDocument!
+    const rendered = await waitFor(() => {
+      const paragraph = iframeDoc.querySelector(
+        '[data-richtext-field="content"] p',
+      )
+      const asset = iframeDoc.querySelector(
+        '[data-richtext-field="content"] [data-node-view-wrapper]',
+      )
+      if (!paragraph || !asset) throw new Error('field content missing')
+      return [paragraph, asset]
+    })
+
+    await startInlineEditing(canvasElement, iframeEl, 'content')
+    for (const node of rendered) expect(node.isConnected).toBe(true)
+
+    getActiveRichTextEditingStore().getState().stopEditing()
+    await waitFor(() => {
+      expect(
+        iframeDoc.querySelector(
+          '[data-richtext-field="content"] [contenteditable="true"]',
+        ),
+      ).toBeNull()
+    })
+    for (const node of rendered) expect(node.isConnected).toBe(true)
+    iframeEl.blur()
+  },
+})
+
+/**
+ * Dragging an asset uses the canvas label preview instead of an unscaled
+ * clone of the node, also after another editor (e.g. the sidebar) rebuilt the
+ * field content, and dropping it inside the field keeps the editing session.
+ */
+export const AssetDragUsesLabelPreview = meta.story({
+  render: () => (
+    <StoryWrapper setup={assetDragSetup} iframeId="slash-canvas-f" />
+  ),
+  play: async ({ canvasElement }) => {
+    const iframeEl = await waitForCanvasIframe(canvasElement)
+    await startInlineEditing(canvasElement, iframeEl, 'content')
+    const iframeDoc = iframeEl.contentDocument!
+    const dragHandle = await waitFor(() => {
+      const el = iframeDoc.querySelector<HTMLElement>(
+        '[data-richtext-field="content"] [data-drag-handle]',
+      )
+      if (!el) throw new Error('asset drag handle missing')
+      return el
+    })
+    const paragraph = iframeDoc.querySelector<HTMLElement>(
+      '[data-richtext-field="content"] p',
+    )!
+    getActiveEditorStore().getState().setSelected({
+      iframeId: 'slash-canvas-f',
+      nodeId: assetDragSetup.nodeId,
+      isSymbol: false,
+      rect: null,
+    })
+
+    expect((await dragWithDragImage(dragHandle, paragraph))?.textContent).toBe(
+      'Image',
+    )
+
+    const fragment = getActiveRichTextEditingStore().getState().fragment!
+    const firstText = (fragment.get(0) as Y.XmlElement).get(0) as Y.XmlText
+    firstText.insert(0, 'Remote ')
+    expect((await dragWithDragImage(dragHandle, paragraph))?.textContent).toBe(
+      'Image',
+    )
+    expect(getActiveEditorStore().getState().selectedNodeId).toBe(
+      assetDragSetup.nodeId,
+    )
+    expect(getActiveRichTextEditingStore().getState().isEditing).toBe(true)
+
+    getActiveRichTextEditingStore().getState().stopEditing()
+    iframeEl.blur()
   },
 })

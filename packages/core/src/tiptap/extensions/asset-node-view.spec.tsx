@@ -48,7 +48,11 @@ function Field({
     { extensions, immediatelyRender: true, injectCSS: false, editorProps },
     [extensions],
   )
-  return <EditorContent editor={editor} />
+  return (
+    <IntlProvider locale="en">
+      <EditorContent editor={editor} />
+    </IntlProvider>
+  )
 }
 
 const settle = () =>
@@ -154,11 +158,9 @@ describe('AssetNodeView record', () => {
       gone: () => true,
     }
     render(
-      <IntlProvider locale="en">
-        <AssetRecordsContext value={records}>
-          <Field fragment={fragment} />
-        </AssetRecordsContext>
-      </IntlProvider>,
+      <AssetRecordsContext value={records}>
+        <Field fragment={fragment} />
+      </AssetRecordsContext>,
     )
     await settle()
 
@@ -194,11 +196,7 @@ describe('AssetNodeView caption', () => {
   it('writes the caption typed into the figcaption on blur, and only when it changed', async () => {
     const { fragment } = createRichTextFragment('before')
     appendAssetNode(fragment)
-    render(
-      <IntlProvider locale="en">
-        <Field fragment={fragment} figure />
-      </IntlProvider>,
-    )
+    render(<Field fragment={fragment} figure />)
     act(() => editor?.setEditable(true))
     await settle()
     const caption = editor!.view.dom.querySelector('figcaption')!
@@ -224,11 +222,9 @@ describe('AssetNodeView caption', () => {
     const { fragment } = createRichTextFragment('before')
     appendAssetNode(fragment)
     render(
-      <IntlProvider locale="en">
-        <AssetRecordsContext value={records}>
-          <Field fragment={fragment} figure />
-        </AssetRecordsContext>
-      </IntlProvider>,
+      <AssetRecordsContext value={records}>
+        <Field fragment={fragment} figure />
+      </AssetRecordsContext>,
     )
     act(() => editor?.setEditable(true))
     await settle()
