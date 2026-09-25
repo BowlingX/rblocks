@@ -5,12 +5,8 @@ import { useTreeChangeSubscription, useTreeRows } from '#cms/tree-core'
 import { symbolTreeDescriptor } from './descriptor.js'
 
 export function useSymbolTreeSubscription() {
-  const { subscribeToMore } = useTreeRows(
-    symbolTreeDescriptor,
-    undefined,
-    'cache-first',
-  )
-  useTreeChangeSubscription(symbolTreeDescriptor, subscribeToMore)
+  useTreeRows(symbolTreeDescriptor, undefined, 'cache-first')
+  useTreeChangeSubscription(symbolTreeDescriptor)
 }
 
 export const SymbolTreeLiveCache = () => {

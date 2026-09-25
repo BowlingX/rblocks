@@ -144,12 +144,6 @@ create trigger _900_graphql_update
   after update of status on app_public.publish
   for each row execute function app_private.tg__graphql_subscription('update', 'publish:all');
 
-create trigger _900_graphql_insert
-  after insert on app_public.publish_operation
-  for each row execute function app_private.tg__graphql_subscription('create', 'publish_operation:all');
-create trigger _900_graphql_update
-  after update of status, payload on app_public.publish_operation
-  for each row execute function app_private.tg__graphql_subscription('update', 'publish_operation:all');
-create trigger _900_graphql_delete
-  after delete on app_public.publish_operation
-  for each row execute function app_private.tg__graphql_subscription('delete', 'publish_operation:all');
+create trigger _900_graphql_notify
+  after insert or update of status, payload or delete on app_public.publish_operation
+  for each row execute function app_private.tg__graphql_publish_operation();

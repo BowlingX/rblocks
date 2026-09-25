@@ -24,7 +24,8 @@ export const subscriptionsTypeDefs = gql`
   type PublishOperationChangedPayload {
     event: String!
     id: UUID
-    operation: PublishOperation
+    publish: Publish
+    affectsVariantOps: Boolean!
   }
   type DocumentVariantChangedPayload {
     event: String!
@@ -69,7 +70,8 @@ export const subscriptionsTypeDefs = gql`
     publishChanged: PublishChangedPayload
 
     """
-    Event stream for publish_operation rows.
+    Announces changed publish operations once per publish and transaction.
+    Content syncs of a pending draft op are not announced.
     """
     publishOperationChanged: PublishOperationChangedPayload
 

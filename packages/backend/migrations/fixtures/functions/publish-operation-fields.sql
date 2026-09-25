@@ -155,6 +155,7 @@ begin
     'slug',        v_slug,
     'slug_path',   case
       when v_state->>'node_type' <> 'document' or v_slug is null then null
+      when v_state ? 'slug_path' then v_state->>'slug_path'
       when app_private.compose_published_slug_prefix(v_parent) = '' then v_slug
       else app_private.compose_published_slug_prefix(v_parent) || '/' || v_slug
     end,

@@ -23,21 +23,29 @@ export interface DocumentTreeNode extends TreeNode {
   icon: string | null
 }
 
+function pageFields(node: DocumentTreeRow) {
+  if (node.__typename !== 'PageNode') {
+    return { slugPath: null, type: null, documentId: null }
+  }
+  return {
+    slugPath: node.slugPath ?? null,
+    type: node.type ?? null,
+    documentId: node.documentId ?? null,
+  }
+}
+
 function mapDocumentRow(node: DocumentTreeRow): DocumentTreeNode {
-  const isPage = node.__typename === 'PageNode'
   return {
     id: node.rowId,
     parentId: node.parentId ?? null,
     hasChildren: false,
     slug: node.slug ?? null,
-    slugPath: isPage ? (node.slugPath ?? null) : null,
     orderIndex: node.orderIndex,
     sortPath: node.sortPath,
     name: node.name,
     icon: node.icon ?? null,
-    type: isPage ? (node.type ?? null) : null,
-    documentId: isPage ? (node.documentId ?? null) : null,
     nodeType: node.nodeType === 'folder' ? 'folder' : 'document',
+    ...pageFields(node),
   }
 }
 

@@ -165,7 +165,6 @@ export const SubscriptionsPlugin = extendSchema((build) => {
   const templateTree = r['template_tree']
   const documentVariant = r['document_variant']
   const publish = r['publish']
-  const publishOperation = r['publish_operation']
   const asset = r['asset']
   const assetTree = r['asset_tree']
 
@@ -182,7 +181,12 @@ export const SubscriptionsPlugin = extendSchema((build) => {
       },
       PublishChangedPayload: { plans: makePayloadPlans(publish, 'publish') },
       PublishOperationChangedPayload: {
-        plans: makePayloadPlans(publishOperation, 'operation'),
+        plans: {
+          ...makePayloadPlans(publish, 'publish'),
+          affectsVariantOps(event: JSONParseStep<{ variantOps: boolean }>) {
+            return event.get('variantOps')
+          },
+        },
       },
       DocumentVariantChangedPayload: {
         plans: makePayloadPlans(documentVariant, 'variant'),

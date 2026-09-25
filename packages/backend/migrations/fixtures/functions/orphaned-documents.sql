@@ -53,7 +53,8 @@ language sql stable security definer as $$
         where s.tree <> 'asset' and s.src->>'document_id' = d.id::text
       )
   ) orphans
-  order by deleted_at desc nulls last, last_known_slug_path nulls last, node_id;
+  -- document_id breaks ties so cursor pages stay stable for rows without a node.
+  order by deleted_at desc nulls last, last_known_slug_path nulls last, node_id, document_id;
 $$;
 
 comment on function app_public.orphaned_documents(app_public.tree_kind[]) is 'Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees.';

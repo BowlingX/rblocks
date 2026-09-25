@@ -15,7 +15,6 @@ import { Spinner } from '#ui/spinner'
 import { messages } from './publish-button.lang.js'
 import styles from './publish-button.module.css'
 import { PublishForm } from './publish-form.js'
-import { pendingOps } from './use-ops-selection.js'
 import { usePublishPopover } from './use-publish-popover.js'
 import { useRestoreDeleteOp } from './use-restore-delete-op.js'
 
@@ -36,6 +35,7 @@ export function PublishButton({
 
   const {
     draft,
+    pagination,
     loading,
     submitting,
     inFlight,
@@ -62,7 +62,7 @@ export function PublishButton({
     [intl],
   )
 
-  const pendingCount = pendingOps(draft).length
+  const pendingCount = draft?.pendingCount ?? 0
   const loadingTrigger = inFlight || submitting || loading
 
   return (
@@ -78,6 +78,7 @@ export function PublishButton({
     >
       <PublishForm
         draft={draft}
+        pagination={pagination}
         loading={loading}
         submitting={submitting}
         error={error}

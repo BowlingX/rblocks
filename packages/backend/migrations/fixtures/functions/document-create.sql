@@ -45,6 +45,14 @@ $$;
 
 grant execute on function app_private.baseline_variant_id(uuid) to ":DB_ROLE_USER";
 
+create or replace function app_private.synced_baseline_variant_id(p_document_id uuid)
+returns uuid
+language sql stable as $$
+  select id from app_public.document_variant
+  where id = app_private.baseline_variant_id(p_document_id)
+    and current_content is not null;
+$$;
+
 create or replace function app_public.create_document_from_template(
   p_row_id uuid,
   p_template_id uuid

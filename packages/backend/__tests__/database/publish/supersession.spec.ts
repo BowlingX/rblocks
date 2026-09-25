@@ -10,6 +10,7 @@ import {
   withPublisher,
 } from '../../helpers/publish.js'
 import {
+  addSyncedTreeNode,
   addTreeFolder,
   addTreeNode,
   moveTreeNode,
@@ -200,7 +201,7 @@ describe('publish queue supersession', () => {
   describe('Rule C: delete of a document tree row cascades to publish_content', () => {
     test('C2 — add doc + delete doc → publish_content op also skipped', () =>
       withPublisher(async (client) => {
-        const node = await addTreeNode(client, null, 'c2')
+        const node = await addSyncedTreeNode(client, null, 'c2')
         const publishId = await currentDraftId(client)
         const { rows: variantRows } = await client.query<{ id: string }>(
           `select id from app_public.document_variant
@@ -263,7 +264,7 @@ describe('publish queue supersession', () => {
   describe('Rule D: publish_content and unpublish are mutually exclusive', () => {
     test('queueing unpublish skips a pending publish_content for the same variant', () =>
       withPublisher(async (client) => {
-        const node = await addTreeNode(client, null, 'd1')
+        const node = await addSyncedTreeNode(client, null, 'd1')
         const { rows: vrows } = await client.query<{ id: string }>(
           `select app_private.baseline_variant_id($1) as id`,
           [node.document_id],

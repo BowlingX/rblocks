@@ -2,11 +2,8 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test, vi } from 'vitest'
 
-import {
-  becomeOwner,
-  becomeUser,
-  openOwnerClient,
-} from '../helpers/pg-session.js'
+import { becomeOwner, openOwnerClient } from '../helpers/pg-session.js'
+import { becomePublisher } from '../helpers/publish.js'
 import { addTreeFolder } from '../helpers/tree.js'
 
 interface Notification {
@@ -119,13 +116,7 @@ describe('pg_notify subscription triggers', () => {
     const events = await observeNotifications(
       ['document_tree:all'],
       async (client) => {
-        await becomeUser(
-          client,
-          'sub-test-user',
-          'sub@test.com',
-          'Sub Test',
-          'publisher',
-        )
+        await becomePublisher(client)
         const folder = await addTreeFolder(client, null, 'Sub Trigger Test')
         treeId = folder.id
         await client.query(
@@ -152,6 +143,119 @@ describe('pg_notify subscription triggers', () => {
     await cleanup.client.query(
       `delete from app_public.document_tree where id = $1`,
       [treeId],
+    )
+  })
+
+  test('document_tree:all announces a moved subtree once', async () => {
+    const ids: string[] = []
+    let movedId = ''
+    const events = await observeNotifications(
+      ['document_tree:all'],
+      async (client) => {
+        await becomePublisher(client)
+        const source = await addTreeFolder(client, null, 'Sub Move Source')
+        const target = await addTreeFolder(client, null, 'Sub Move Target')
+        ids.push(source.id, target.id)
+        movedId = source.id
+        for (let index = 0; index < 5; index++) {
+          await addTreeFolder(client, source.id, `Sub Move Child ${index}`)
+        }
+        await client.query(`select app_public.move_tree_node($1, $2)`, [
+          source.id,
+          target.id,
+        ])
+      },
+      8,
+    )
+    const updates = events
+      .filter((e) => e.channel === 'document_tree:all')
+      .filter((e) => e.payload.event !== 'create')
+    expect(updates.map((e) => e.payload)).toEqual([
+      { event: 'subtree', id: movedId },
+    ])
+
+    await using cleanup = await openOwnerClient()
+    await cleanup.client.query(
+      `delete from app_public.document_tree where id = any($1)`,
+      [ids],
+    )
+  })
+
+  test('document_tree:all announces a deleted branch once', async () => {
+    let rootId = ''
+    const events = await observeNotifications(
+      ['document_tree:all'],
+      async (client) => {
+        await becomePublisher(client)
+        const root = await addTreeFolder(client, null, 'Sub Delete Root')
+        rootId = root.id
+        const child = await addTreeFolder(client, root.id, 'Sub Delete Child')
+        await addTreeFolder(client, child.id, 'Sub Delete Grandchild')
+        await client.query(`select app_public.delete_tree_node($1)`, [root.id])
+      },
+      4,
+    )
+    const deletes = events
+      .filter((e) => e.channel === 'document_tree:all')
+      .filter((e) => e.payload.event === 'delete')
+    expect(deletes.map((e) => e.payload)).toEqual([
+      { event: 'delete', id: rootId },
+    ])
+  })
+
+  test('document_tree:all announces a restored branch once', async () => {
+    let rootId = ''
+    const events = await observeNotifications(
+      ['document_tree:all'],
+      async (client) => {
+        await becomePublisher(client)
+        const root = await addTreeFolder(client, null, 'Sub Restore Root')
+        rootId = root.id
+        const child = await addTreeFolder(client, root.id, 'Sub Restore Child')
+        await addTreeFolder(client, child.id, 'Sub Restore Grandchild')
+        await client.query(`select app_public.delete_tree_node($1)`, [root.id])
+        await client.query(`select app_public.restore_deleted_tree_node($1)`, [
+          root.id,
+        ])
+      },
+      5,
+    )
+    const channel = events.filter((e) => e.channel === 'document_tree:all')
+    const afterDelete = channel.slice(
+      channel.findIndex((e) => e.payload.event === 'delete') + 1,
+    )
+    expect(afterDelete.map((e) => e.payload)).toEqual([
+      { event: 'subtree', id: rootId },
+    ])
+
+    await using cleanup = await openOwnerClient()
+    await cleanup.client.query(
+      `delete from app_public.document_tree where id = $1`,
+      [rootId],
+    )
+  })
+
+  test('publish_operation:all announces a bulk change once per publish', async () => {
+    let rootId = ''
+    const events = await observeNotifications(
+      ['publish_operation:all'],
+      async (client) => {
+        await becomePublisher(client)
+        const root = await addTreeFolder(client, null, 'Sub Ops Root')
+        rootId = root.id
+        await addTreeFolder(client, root.id, 'Sub Ops Child A')
+        await addTreeFolder(client, root.id, 'Sub Ops Child B')
+      },
+      1,
+    )
+    expect(events.map((e) => e.payload)).toEqual([
+      { event: 'changed', id: expect.any(String), variantOps: false },
+    ])
+
+    await using cleanup = await openOwnerClient()
+    await cleanup.client.query(
+      `delete from app_public.document_tree where id = $1`,
+      [rootId],
     )
   })
 

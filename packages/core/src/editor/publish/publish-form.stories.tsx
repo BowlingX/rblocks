@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
-import type { PublishOp, PublishSummary } from '#cms/publish'
+import type { OpsSelection, PublishOp, PublishSummary } from '#cms/publish'
 
 import { PublishForm } from './publish-form.js'
 
@@ -26,7 +26,10 @@ const op = (overrides: Partial<PublishOp>): PublishOp =>
     ...overrides,
   }) as PublishOp
 
-const draft = (ops: PublishOp[]): PublishSummary => ({
+const draft = (
+  ops: PublishOp[],
+  pendingCount = ops.length,
+): PublishSummary => ({
   rowId: 'pub-1',
   status: 'draft',
   comment: null,
@@ -34,6 +37,7 @@ const draft = (ops: PublishOp[]): PublishSummary => ({
   appliedAt: null,
   errorReason: null,
   ops,
+  pendingCount,
 })
 
 const meta = {
@@ -45,7 +49,9 @@ const meta = {
     submitting: false,
     error: null,
     latestFailed: null,
-    onSubmitNow: fn(async (_comment: string | null, _opIds: string[]) => true),
+    onSubmitNow: fn(
+      async (_comment: string | null, _selection: OpsSelection) => true,
+    ),
     onClose: fn(),
   },
 } satisfies Meta<typeof PublishForm>
@@ -57,7 +63,7 @@ type Story = StoryObj<typeof meta>
 async function selectRowsAndSubmit(
   canvasElement: HTMLElement,
   onSubmitNow: typeof meta.args.onSubmitNow,
-  options: { deselectIndex?: number; expected: number },
+  options: { deselectIndex?: number; expected: OpsSelection },
 ) {
   const canvas = within(canvasElement)
   const rowCheckboxes = await canvas.findAllByRole('checkbox', {
@@ -68,8 +74,8 @@ async function selectRowsAndSubmit(
 
   await userEvent.click(canvas.getByRole('button', { name: 'Publish now' }))
   await waitFor(() => expect(onSubmitNow).toHaveBeenCalled())
-  const [, opIds] = onSubmitNow.mock.calls[0]!
-  expect(opIds).toHaveLength(options.expected)
+  const [, selection] = onSubmitNow.mock.calls[0]!
+  expect(selection).toEqual(options.expected)
   return rowCheckboxes
 }
 
@@ -125,7 +131,7 @@ export const WithPendingOps: Story = {
     const rowCheckboxes = await selectRowsAndSubmit(
       canvasElement,
       args.onSubmitNow,
-      { expected: 4 },
+      { expected: { opIds: null, excludeOpIds: null } },
     )
     expect(rowCheckboxes).toHaveLength(4)
     for (const checkbox of rowCheckboxes) expect(checkbox).toBeChecked()
@@ -145,19 +151,25 @@ export const NoDeleteOps: Story = {
   },
 }
 
+const partialOps = [
+  op({ operation: 'add' }),
+  op({ operation: 'rename_slug' }),
+  op({ operation: 'move' }),
+]
+
+/** Unticking a row submits every other pending op, loaded or not, by excluding it. */
 export const PartialSelection: Story = {
   args: {
-    draft: draft([
-      op({ operation: 'add' }),
-      op({ operation: 'rename_slug' }),
-      op({ operation: 'move' }),
-    ]),
+    draft: draft(partialOps),
   },
   play: async ({ args, canvasElement }) => {
     const rowCheckboxes = await selectRowsAndSubmit(
       canvasElement,
       args.onSubmitNow,
-      { deselectIndex: 0, expected: 2 },
+      {
+        deselectIndex: 0,
+        expected: { opIds: null, excludeOpIds: [partialOps[0]!.rowId] },
+      },
     )
     expect(rowCheckboxes[0]).not.toBeChecked()
     const selectAll = within(canvasElement).getByRole('checkbox', {
@@ -190,17 +202,26 @@ export const SelectNoneDisablesSubmit: Story = {
   },
 }
 
-export const WithFailedOp: Story = {
+/** With more pending ops than loaded, unticking every loaded row selects none, not the unloaded rest. */
+export const SelectNoneWithUnloadedOps: Story = {
   args: {
-    draft: draft([
-      op({ operation: 'publish_content' }),
-      op({
-        operation: 'rename_slug',
-        status: 'failed',
-        errorReason: 'Slug already in use',
-      }),
-    ]),
-    error: 'One operation failed. Fix it and try again.',
+    draft: draft([op({ operation: 'add' }), op({ operation: 'move' })], 120),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole('checkbox', { name: 'Select all rows' }),
+    )
+
+    expect(canvas.getByRole('button', { name: 'Publish now' })).toBeDisabled()
+    expect(args.onSubmitNow).not.toHaveBeenCalled()
+  },
+}
+
+export const WithSubmitError: Story = {
+  args: {
+    draft: draft([op({ operation: 'publish_content' })]),
+    error: 'Publishing failed. Try again.',
   },
 }
 

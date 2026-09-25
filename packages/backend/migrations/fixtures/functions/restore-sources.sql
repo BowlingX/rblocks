@@ -100,7 +100,7 @@ create or replace function app_private.deleted_node_sources(
 ) language sql stable security definer as $$
   select 'document'::app_public.tree_kind, s.target_id, s.src,
          case when s.src->>'node_type' = 'document'
-           then coalesce((app_public.publish_operation_deleted_node(po)).slug_path, s.src->>'slug')
+           then coalesce((app_public.publish_operation_deleted_node(po)).slug_path, s.src->>'slug_path', s.src->>'slug')
          end,
          s.operation, s.op_id, s.created_by, s.deleted_at,
          po.deleted_subtree_snapshot is not null

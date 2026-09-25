@@ -115,6 +115,16 @@ export async function addTreeNode(
   )
 }
 
+export async function addSyncedTreeNode(
+  client: PoolClient,
+  parentId: string | null,
+  slug: string,
+) {
+  const documentId = await createDocumentWithContent(client)
+  await primeDefaultVariantCache(client, documentId)
+  return addTreeNode(client, parentId, slug, undefined, documentId)
+}
+
 export function addTreeFolder(
   client: PoolClient,
   parentId: string | null,

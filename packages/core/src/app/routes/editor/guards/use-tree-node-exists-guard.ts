@@ -2,15 +2,25 @@
 
 import { useCallback, useEffect } from 'react'
 
-import { useSubscription } from '@apollo/client/react'
+import { useApolloClient, useSubscription } from '@apollo/client/react'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 import { useNavigate } from 'react-router'
 
 import type { DocumentTreeChangedSubscription as DocumentTreeChangedResult } from '#gql/graphql.js'
 
-import { DocumentTreeChangedSubscription } from '#cms/document-tree'
-import { SymbolTreeChangedSubscription } from '#cms/symbol-tree'
-import { TemplateTreeChangedSubscription } from '#cms/template-tree'
+import {
+  DocumentTreeChangedSubscription,
+  documentTreeDescriptor,
+} from '#cms/document-tree'
+import {
+  SymbolTreeChangedSubscription,
+  symbolTreeDescriptor,
+} from '#cms/symbol-tree'
+import {
+  TemplateTreeChangedSubscription,
+  templateTreeDescriptor,
+} from '#cms/template-tree'
+import { ROOT_SUBTREE_VARS } from '#cms/tree-core'
 import { useToast } from '#ui/toast'
 
 import { type WorkspaceKind } from '../workspace-path.js'
@@ -27,11 +37,47 @@ const removedMessage: Record<WorkspaceKind, MessageDescriptor> = {
   template: messages.templateRemoved,
 }
 
-function deletesNode(
-  change: TreeChangePayload | null | undefined,
+const descriptors = {
+  document: documentTreeDescriptor,
+  symbol: symbolTreeDescriptor,
+  template: templateTreeDescriptor,
+}
+
+function isInDeletedBranch(
+  rows: readonly { rowId: string; parentId?: string | null }[],
+  nodeId: string,
+  deletedId: string,
+) {
+  const parentOf = new Map(rows.map((row) => [row.rowId, row.parentId]))
+  if (!parentOf.has(nodeId)) return true
+  for (let id: string | null | undefined = nodeId; id; id = parentOf.get(id)) {
+    if (id === deletedId) return true
+  }
+  return false
+}
+
+/** A `delete` names only the top of the deleted branch, so an ancestor of the open node counts too; an optimistic delete may already have dropped the open node from the cache. */
+function useDeletesOpenNode(
+  kind: WorkspaceKind | null,
   treeRowId: string | null,
 ) {
-  return change?.event === 'delete' && change.id === treeRowId
+  const client = useApolloClient()
+  return useCallback(
+    (change: TreeChangePayload | null | undefined) => {
+      if (change?.event !== 'delete' || !change.id || !kind || !treeRowId) {
+        return false
+      }
+      const descriptor = descriptors[kind]
+      const rows = descriptor.readSubtreeRows(
+        client.cache.readQuery({
+          query: descriptor.operations.fetchSubtree,
+          variables: ROOT_SUBTREE_VARS,
+        }),
+      )
+      return rows ? isInDeletedBranch(rows, treeRowId, change.id) : false
+    },
+    [client, kind, treeRowId],
+  )
 }
 
 function useRemovedNodeRedirect(kind: WorkspaceKind | null) {
@@ -59,25 +105,26 @@ export function useTreeNodeExistsGuard(
   kind: WorkspaceKind | null,
 ) {
   const redirect = useRemovedNodeRedirect(kind)
+  const deletesNode = useDeletesOpenNode(kind, treeRowId)
 
   useSubscription(DocumentTreeChangedSubscription, {
     skip: kind !== 'document' || !treeRowId,
     onData({ data }) {
-      if (deletesNode(data.data?.documentTreeChanged, treeRowId)) redirect()
+      if (deletesNode(data.data?.documentTreeChanged)) redirect()
     },
   })
 
   useSubscription(SymbolTreeChangedSubscription, {
     skip: kind !== 'symbol' || !treeRowId,
     onData({ data }) {
-      if (deletesNode(data.data?.symbolTreeChanged, treeRowId)) redirect()
+      if (deletesNode(data.data?.symbolTreeChanged)) redirect()
     },
   })
 
   useSubscription(TemplateTreeChangedSubscription, {
     skip: kind !== 'template' || !treeRowId,
     onData({ data }) {
-      if (deletesNode(data.data?.templateTreeChanged, treeRowId)) redirect()
+      if (deletesNode(data.data?.templateTreeChanged)) redirect()
     },
   })
 }

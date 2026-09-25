@@ -3950,6 +3950,7 @@ input SubmitPublishInput {
   pPublishId: UUID
   pComment: String
   pOpIds: [UUID]
+  pExcludeOpIds: [UUID]
 }
 
 """The output of our `setIdentityProviderEnabled` mutation."""
@@ -5693,7 +5694,8 @@ type PublishChangedPayload {
 type PublishOperationChangedPayload {
   event: String!
   id: UUID
-  operation: PublishOperation
+  publish: Publish
+  affectsVariantOps: Boolean!
 }
 
 type DocumentVariantChangedPayload {
@@ -7711,7 +7713,7 @@ type Mutation {
   ): CurrentDraftPublishPayload
 
   """
-  Submits a draft publish for immediate apply. `pOpIds` null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.
+  Submits a draft publish for immediate apply. Selects the pending ops in `pOpIds` (null: all of them) minus `pExcludeOpIds`, so a paged client can submit everything but a few deselected ops. Submitting every pending op transitions the draft; a subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.
   """
   submitPublish(
     """
@@ -8347,7 +8349,10 @@ type Subscription {
   """Event stream for publish status changes."""
   publishChanged: PublishChangedPayload
 
-  """Event stream for publish_operation rows."""
+  """
+  Announces changed publish operations once per publish and transaction.
+  Content syncs of a pending draft op are not announced.
+  """
   publishOperationChanged: PublishOperationChangedPayload
 
   """

@@ -6,7 +6,7 @@ import { useMutation } from '@apollo/client/react'
 import * as Y from 'yjs'
 
 import { encodeBlankDocBase64, encodeUpdateBase64 } from '#cms/encode-doc.js'
-import { ROOT_SUBTREE_VARS } from '#cms/tree-core'
+import { ROOT_SUBTREE_VARS, updateSubtreeRows } from '#cms/tree-core'
 
 import { symbolTreeDescriptor } from './descriptor.js'
 import { CreateSymbolMutation } from './operations.js'
@@ -32,6 +32,29 @@ type SymbolRow = NonNullable<
   ReturnType<typeof symbolTreeDescriptor.readSubtreeRows>
 >[number]
 
+type CreatedSymbolRow =
+  | { rowId?: string; documentId?: string; slug?: string }
+  | null
+  | undefined
+
+function encodeSymbolDoc(symbolDoc: Y.Doc | undefined) {
+  return symbolDoc
+    ? encodeUpdateBase64(Y.encodeStateAsUpdate(symbolDoc))
+    : encodeBlankDocBase64()
+}
+
+function toCreateSymbolResult(
+  row: CreatedSymbolRow,
+  symbolId: string,
+  slug: string,
+): CreateSymbolResult {
+  return {
+    symbolTreeRowId: row?.rowId ?? symbolId,
+    documentId: row?.documentId ?? symbolId,
+    slug: row?.slug ?? slug,
+  }
+}
+
 export function useCreateSymbol() {
   const [createSymbol] = useMutation(CreateSymbolMutation)
   const nextOrderIndex = useNextOrderIndex()
@@ -39,55 +62,39 @@ export function useCreateSymbol() {
     async ({
       name,
       slug,
-      parentId,
+      parentId = null,
       symbolDoc,
       symbolId = crypto.randomUUID(),
     }: CreateSymbolInput): Promise<CreateSymbolResult> => {
-      const data = symbolDoc
-        ? encodeUpdateBase64(Y.encodeStateAsUpdate(symbolDoc))
-        : encodeBlankDocBase64()
-
       const result = await createSymbol({
         variables: {
           symbolId,
-          data,
+          data: encodeSymbolDoc(symbolDoc),
           name,
           slug,
-          parentId: parentId ?? null,
-          orderIndex: nextOrderIndex(parentId ?? null),
+          parentId,
+          orderIndex: nextOrderIndex(parentId),
         },
         update(cache, { data: payload }) {
           const created = payload?.createSymbolWithDocument?.result
           if (!created) return
-          cache.updateQuery(
-            {
-              query: symbolTreeDescriptor.operations.fetchSubtree,
-              variables: ROOT_SUBTREE_VARS,
-            },
-            (prev) => {
-              if (!prev) return prev
-              const existing = symbolTreeDescriptor.readSubtreeRows(prev)
-              if (existing === undefined) return prev
-              const row = created as unknown as SymbolRow
-              if (existing.some((r) => r.rowId === row.rowId)) return prev
-              return symbolTreeDescriptor.writeSubtreeRows(prev, [
-                ...existing,
-                row,
-              ])
-            },
+          const row = created as unknown as SymbolRow
+          updateSubtreeRows(
+            cache,
+            symbolTreeDescriptor,
+            ROOT_SUBTREE_VARS,
+            (rows) =>
+              rows.some((r) => r.rowId === row.rowId) ? null : [...rows, row],
           )
         },
       })
 
-      const row = result.data?.createSymbolWithDocument?.result as unknown as
-        | { rowId?: string; documentId?: string; slug?: string }
-        | null
-        | undefined
-      return {
-        symbolTreeRowId: row?.rowId ?? symbolId,
-        documentId: row?.documentId ?? symbolId,
-        slug: row?.slug ?? slug,
-      }
+      return toCreateSymbolResult(
+        result.data?.createSymbolWithDocument
+          ?.result as unknown as CreatedSymbolRow,
+        symbolId,
+        slug,
+      )
     },
     [createSymbol, nextOrderIndex],
   )

@@ -22,8 +22,9 @@ begin
     );
     -- New document nodes need their content published too; queue against
     -- the baseline variant (target_id semantics: publish_content target = variant.id).
+    -- A never-synced variant queues it from the room sync instead (content_hash null->hash).
     if NEW.node_type = 'document' and NEW.document_id is not null then
-      v_baseline_variant_id := app_private.baseline_variant_id(NEW.document_id);
+      v_baseline_variant_id := app_private.synced_baseline_variant_id(NEW.document_id);
       if v_baseline_variant_id is not null then
         perform app_private.append_to_current_publish(
           v_tree, 'publish_content', v_baseline_variant_id, '{}'::jsonb, null
@@ -44,6 +45,7 @@ begin
       v_tree, 'delete', OLD.id, '{}'::jsonb,
       jsonb_build_object(
         'slug', OLD.slug,
+        'slug_path', OLD.slug_path,
         'name', OLD.name,
         'parent_id', OLD.parent_id,
         'node_type', OLD.node_type,
@@ -297,3 +299,28 @@ $$;
 create trigger _500_skip_publish_ops_on_variant_delete
   after delete on app_public.document_variant
   for each row execute function app_private.variant_delete_skip_publish_ops_trigger();
+
+
+-- pg_notify drops duplicate payloads within a transaction, so a bulk change
+-- announces each publish once.
+create or replace function app_private.tg__graphql_publish_operation()
+returns trigger language plpgsql as $$
+declare
+  v_op app_public.publish_operation := case when TG_OP = 'DELETE' then old else new end;
+begin
+  if TG_OP = 'UPDATE'
+    and new.operation = 'publish_content'
+    and old.status = 'pending' and new.status = 'pending'
+    and old.publish_id = new.publish_id then
+    return null;
+  end if;
+  perform pg_notify('publish_operation:all', json_build_object(
+    'event', 'changed',
+    'id', v_op.publish_id,
+    'variantOps', v_op.operation in ('publish_content', 'unpublish')
+  )::text);
+  return null;
+end;
+$$;
+
+comment on function app_private.tg__graphql_publish_operation() is 'Announces changed operations once per publish and transaction; `variantOps` is true when a `publish_content` or `unpublish` op changed. Content syncs re-upserting a pending draft op stay silent.';

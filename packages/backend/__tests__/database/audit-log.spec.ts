@@ -14,6 +14,7 @@ import {
   submitAndApplyDraft,
 } from '../helpers/publish.js'
 import {
+  addSyncedTreeNode,
   addTreeNode,
   createDocumentWithContent,
   primeDefaultVariantCache,
@@ -175,7 +176,7 @@ describe('audit_log', () => {
     test('a failed publish is audited as PUBLISH_FAILED', () =>
       withRootDb(async (client) => {
         await becomeUser(client)
-        await addTreeNode(client, null, 'broken')
+        await addSyncedTreeNode(client, null, 'broken')
         const publishId = await currentDraftId(client)
         await simulateFailedPublish(client, publishId)
         await client.query(`select app_private.write_publish_audit($1)`, [
