@@ -58,12 +58,12 @@
     flex-shrink: 0;
   }
 
-  /* Closing line; zero height once rows fill the scroller. */
   .scroller::after {
     content: '';
     position: sticky;
     inset-inline-start: 0;
     flex: 1 0 0;
+    translate: 0 -1px;
     background: linear-gradient(var(--blocks-border) 1px, transparent 1px);
   }
 
@@ -294,7 +294,17 @@
       inset-inline: 0;
       height: 2.5rem;
       opacity: 0;
+      scale: 1 0;
       transition: opacity var(--blocks-transition-fast);
+    }
+
+    /* Grows out of its edge while fading in, so it eases in as rows collapse. */
+    @media (prefers-reduced-motion: no-preference) {
+      &::after {
+        transition:
+          opacity var(--blocks-transition-slow),
+          scale var(--blocks-transition-slow);
+      }
     }
   }
 
@@ -303,15 +313,19 @@
 
     &::after {
       inset-block-start: 0;
+      transform-origin: top;
       background: linear-gradient(to bottom, var(--row-surface), transparent);
     }
   }
 
+  /* After the closing line, so short content still keeps it on the bottom edge. */
   .blockFadeEnd {
+    order: 1;
     inset-block-end: 0;
 
     &::after {
       inset-block-end: 0;
+      transform-origin: bottom;
       background: linear-gradient(to top, var(--row-surface), transparent);
     }
   }
@@ -319,12 +333,14 @@
   @container scroll-state(scrollable: block-start) {
     .blockFadeStart::after {
       opacity: 1;
+      scale: 1;
     }
   }
 
   @container scroll-state(scrollable: block-end) {
     .blockFadeEnd::after {
       opacity: 1;
+      scale: 1;
     }
   }
 
