@@ -2,48 +2,88 @@
 
 import { useCallback, useMemo, useState } from 'react'
 
-import type { PublishOp, PublishSummary } from '#cms/publish'
+import type { OpsSelection, PublishOp, PublishSummary } from '#cms/publish'
 import type { RowSelectionState } from '#ui/data-grid'
 
 const EMPTY_OPS: never[] = []
 
-export function pendingOps(draft: PublishSummary | null): PublishOp[] {
-  return draft?.ops.filter((op) => op.status === 'pending') ?? EMPTY_OPS
+/**
+ * `exclude`: every pending op but `ids`, including pages not loaded yet.
+ * `include`: only `ids`; entered once every loaded row is unticked, so
+ * "none" never submits the unloaded rest.
+ */
+interface SelectionState {
+  mode: 'exclude' | 'include'
+  ids: ReadonlySet<string>
+}
+
+const ALL: SelectionState = { mode: 'exclude', ids: new Set() }
+const NONE: SelectionState = { mode: 'include', ids: new Set() }
+
+/** Keeps the choices for rows not loaded right now; only loaded rows change. */
+function nextSelection(
+  current: SelectionState,
+  ops: PublishOp[],
+  next: RowSelectionState,
+  allLoaded: boolean,
+): SelectionState {
+  const checked = ops.filter((op) => next[op.rowId])
+  if (checked.length === 0) return NONE
+  if (checked.length === ops.length && allLoaded) return ALL
+  const loaded = new Set(ops.map((op) => op.rowId))
+  const kept = [...current.ids].filter((id) => !loaded.has(id))
+  const changed =
+    current.mode === 'include' ? checked : ops.filter((op) => !next[op.rowId])
+  return {
+    mode: current.mode,
+    ids: new Set([...kept, ...changed.map((op) => op.rowId)]),
+  }
 }
 
 export function useOpsSelection(
   draft: PublishSummary | null,
   readOnly = false,
 ) {
-  const ops = useMemo(() => pendingOps(draft), [draft])
+  const ops = draft?.ops ?? EMPTY_OPS
+  const pendingCount = draft?.pendingCount ?? 0
+  const [state, setState] = useState<SelectionState>(ALL)
 
-  const [deselected, setDeselected] = useState<Set<string>>(() => new Set())
-
-  const { selection, selectedIds } = useMemo(() => {
+  const selection = useMemo(() => {
     const map: RowSelectionState = {}
-    const ids: string[] = []
     for (const op of ops) {
-      if (deselected.has(op.rowId)) continue
-      map[op.rowId] = true
-      ids.push(op.rowId)
+      if (state.ids.has(op.rowId) === (state.mode === 'include')) {
+        map[op.rowId] = true
+      }
     }
-    return { selection: map, selectedIds: ids }
-  }, [ops, deselected])
+    return map
+  }, [ops, state])
 
+  const allLoaded = ops.length >= pendingCount
   const onSelectionChange = useCallback(
-    (next: RowSelectionState) => {
-      setDeselected(() => {
-        const d = new Set<string>()
-        for (const op of ops) if (!next[op.rowId]) d.add(op.rowId)
-        return d
-      })
-    },
-    [ops],
+    (next: RowSelectionState) =>
+      setState((current) => nextSelection(current, ops, next, allLoaded)),
+    [ops, allLoaded],
+  )
+
+  const listed = ops.filter((op) => state.ids.has(op.rowId)).length
+  const selectedCount =
+    state.mode === 'include' ? listed : pendingCount - listed
+
+  const submission = useMemo<OpsSelection>(
+    () =>
+      state.mode === 'include'
+        ? { opIds: [...state.ids], excludeOpIds: null }
+        : {
+            opIds: null,
+            excludeOpIds: state.ids.size > 0 ? [...state.ids] : null,
+          },
+    [state],
   )
 
   return {
     ops,
-    selectedIds,
+    selectedCount,
+    submission,
     selection: readOnly ? undefined : selection,
     onSelectionChange: readOnly ? undefined : onSelectionChange,
   }

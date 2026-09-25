@@ -87,10 +87,12 @@ create trigger _500_clear_document_orphan
 
 create trigger _900_graphql_insert
   after insert on app_public.template_tree
-  for each row execute function app_private.tg__graphql_subscription('create', 'template_tree:all');
+  for each row execute function app_private.tg__graphql_tree_insert('template_tree:all');
 create trigger _900_graphql_update
   after update on app_public.template_tree
-  for each row execute function app_private.tg__graphql_subscription('update', 'template_tree:all');
+  referencing new table as new_rows
+  for each statement execute function app_private.tg__graphql_tree_update('template_tree:all');
 create trigger _900_graphql_delete
   after delete on app_public.template_tree
-  for each row execute function app_private.tg__graphql_subscription('delete', 'template_tree:all');
+  referencing old table as old_rows
+  for each statement execute function app_private.tg__graphql_tree_delete('template_tree:all');

@@ -20,7 +20,7 @@ export function useTreeRows<
 ) {
   const queryVars = useMemo(() => ({ rootId: rootId ?? null }), [rootId])
 
-  const { data, loading, error, subscribeToMore, refetch } = useQuery(
+  const { data, loading, error, refetch } = useQuery(
     descriptor.operations.fetchSubtree,
     {
       variables: queryVars,
@@ -36,5 +36,5 @@ export function useTreeRows<
 
   const allNodes = useMemo<TRow[]>(() => rows ?? [], [rows])
 
-  return { queryVars, loading, error, rows, subscribeToMore, refetch, allNodes }
+  return { queryVars, loading, error, rows, refetch, allNodes }
 }

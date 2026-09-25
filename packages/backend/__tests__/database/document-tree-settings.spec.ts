@@ -465,3 +465,19 @@ describe('publishing path reuse', () => {
       })
     }))
 })
+
+describe('trash paths', () => {
+  test('a never-published nested page keeps its draft path', () =>
+    withPublisher(async (client) => {
+      const about = await addTreeNode(client, null, 'about')
+      const team = await addTreeNode(client, about.id, 'team')
+      await client.query(`select app_public.delete_tree_node($1)`, [team.id])
+
+      const { rows } = await client.query(
+        `select last_known_slug_path from app_public.orphaned_documents(null)
+         where node_id = $1`,
+        [team.id],
+      )
+      expect(rows[0]?.last_known_slug_path).toBe('about/team')
+    }))
+})

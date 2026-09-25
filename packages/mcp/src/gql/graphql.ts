@@ -4209,7 +4209,7 @@ export type Mutation = {
   setUserRole?: Maybe<SetUserRolePayload>;
   /** Presigns the upload of a single multipart part. */
   signAssetPart?: Maybe<SignAssetPartPayload>;
-  /** Submits a draft publish for immediate apply. `pOpIds` null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit. */
+  /** Submits a draft publish for immediate apply. Selects the pending ops in `pOpIds` (null: all of them) minus `pExcludeOpIds`, so a paged client can submit everything but a few deselected ops. Submitting every pending op transitions the draft; a subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit. */
   submitPublish?: Maybe<SubmitPublishPayload>;
   /** Lifts a ban. Requires the `user_manage` permission. */
   unbanUser?: Maybe<UnbanUserPayload>;
@@ -5216,9 +5216,10 @@ export type PublishOperationAdd = Node & PublishOperation & {
 
 export type PublishOperationChangedPayload = {
   __typename?: 'PublishOperationChangedPayload';
+  affectsVariantOps: Scalars['Boolean']['output'];
   event: Scalars['String']['output'];
   id?: Maybe<Scalars['UUID']['output']>;
-  operation?: Maybe<PublishOperation>;
+  publish?: Maybe<Publish>;
 };
 
 /**
@@ -7809,6 +7810,7 @@ export type SubmitPublishInput = {
    */
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
   pComment?: InputMaybe<Scalars['String']['input']>;
+  pExcludeOpIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
   pOpIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
   pPublishId?: InputMaybe<Scalars['UUID']['input']>;
 };
@@ -7859,7 +7861,10 @@ export type Subscription = {
   documentVariantChangedForDocument?: Maybe<DocumentVariantChangedPayload>;
   /** Event stream for publish status changes. */
   publishChanged?: Maybe<PublishChangedPayload>;
-  /** Event stream for publish_operation rows. */
+  /**
+   * Announces changed publish operations once per publish and transaction.
+   * Content syncs of a pending draft op are not announced.
+   */
   publishOperationChanged?: Maybe<PublishOperationChangedPayload>;
   /** Event stream for symbol_tree rows (insert/update/delete). */
   symbolTreeChanged?: Maybe<SymbolTreeChangedPayload>;

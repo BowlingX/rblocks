@@ -27,6 +27,7 @@ export {
 } from './folder-errors.js'
 export { isSlugConflict, SlugConflictError } from './slug-errors.js'
 export { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
+export { updateSubtreeRows } from './subtree-cache.js'
 export { PAGE_SLUG_PATTERN, SLUG_PATTERN } from './slug-pattern.js'
 export { TREE_ICON_KEYS } from './tree-icon-keys.js'
 export { TREE_ICONS, isTreeIconKey, storedTreeIcon } from './tree-icons.js'
@@ -53,6 +54,5 @@ export {
   type CommandTreeDescriptor,
   type TreeOperations,
   type TreeRowLike,
-  type TreeSubscribeToMore,
   type VariablesOf,
 } from './types.js'

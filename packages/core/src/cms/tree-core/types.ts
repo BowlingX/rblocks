@@ -81,16 +81,6 @@ export interface TreeOperations {
   subscription: AnyTreeDocument
 }
 
-export interface TreeSubscribeToMore<TOps extends TreeOperations> {
-  (options: {
-    document: TOps['subscription']
-    updateQuery: (
-      prev: ResultOf<TOps['fetchSubtree']>,
-      options: { subscriptionData: { data: ResultOf<TOps['subscription']> } },
-    ) => ResultOf<TOps['fetchSubtree']>
-  }): () => void
-}
-
 export interface TreeDescriptor<
   TOps extends TreeOperations,
   TRow extends TreeRowLike,

@@ -392,13 +392,14 @@ grant execute on function app_private.assert_publisher() to ":DB_ROLE_USER";
 create or replace function app_public.submit_publish(
   p_publish_id uuid,
   p_comment text default null,
-  p_op_ids uuid[] default null
+  p_op_ids uuid[] default null,
+  p_exclude_op_ids uuid[] default null
 ) returns app_public.publish as $$
 declare
   result app_public.publish;
   v_draft app_public.publish;
   v_pending_count int;
-  v_selected_count int;
+  v_selected_ids uuid[];
 begin
   perform app_private.assert_publisher();
 
@@ -419,8 +420,11 @@ begin
   -- Requested ids that became skipped (or never belonged) drop out silently.
   select
     count(*),
-    count(*) filter (where p_op_ids is null or id = any(p_op_ids))
-  into v_pending_count, v_selected_count
+    coalesce(array_agg(id) filter (
+      where (p_op_ids is null or id = any(p_op_ids))
+        and id <> all(coalesce(p_exclude_op_ids, '{}'))
+    ), '{}')
+  into v_pending_count, v_selected_ids
   from app_public.publish_operation
   where publish_id = p_publish_id and status = 'pending';
 
@@ -428,11 +432,11 @@ begin
     raise exception 'Publish % has no pending operations to submit', p_publish_id;
   end if;
 
-  if v_selected_count = 0 then
+  if cardinality(v_selected_ids) = 0 then
     raise exception 'No pending operations selected to submit for publish %', p_publish_id;
   end if;
 
-  if v_selected_count = v_pending_count then
+  if cardinality(v_selected_ids) = v_pending_count then
     -- Whole draft: transition it in place.
     update app_public.publish
     set status = 'pending',
@@ -455,9 +459,7 @@ begin
 
     update app_public.publish_operation
     set publish_id = result.id, updated_at = now()
-    where publish_id = p_publish_id
-      and status = 'pending'
-      and id = any(p_op_ids);
+    where id = any(v_selected_ids);
 
     perform app_private.cleanup_publish_ops(result.id);
   end if;
@@ -475,6 +477,6 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.submit_publish(uuid, text, uuid[]) is 'Submits a draft publish for immediate apply. `pOpIds` null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.';
-grant execute on function app_public.submit_publish(uuid, text, uuid[]) to ":DB_ROLE_USER";
+comment on function app_public.submit_publish(uuid, text, uuid[], uuid[]) is 'Submits a draft publish for immediate apply. Selects the pending ops in `pOpIds` (null: all of them) minus `pExcludeOpIds`, so a paged client can submit everything but a few deselected ops. Submitting every pending op transitions the draft; a subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.';
+grant execute on function app_public.submit_publish(uuid, text, uuid[], uuid[]) to ":DB_ROLE_USER";
 

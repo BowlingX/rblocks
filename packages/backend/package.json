@@ -20,6 +20,7 @@
     "email": "email dev --dir ./src/emails/preview",
     "build": "vite build",
     "start": "dotenvx run --convention=nextjs -f .env.local -- node dist/server.js",
+    "perf:seed": "dotenvx run --convention=nextjs -f .migrate.env --overload -- vite-node ./perf/seed.mts",
     "fixtures:import": "dotenvx run --convention=nextjs -f .migrate.env --overload -- sh -c 'vite-node ./src/scripts/load-auth-fixtures.ts && vite-node ./src/scripts/load-oauth-fixtures.ts && vite-node ./src/scripts/load-sso-fixtures.ts'",
     "auth:generate-schema": "dotenvx run -f .env -f .migrate.env -- npx auth@1.7.3 generate --config ./src/lib/auth.ts --output .generated/auth-schema.sql -y",
     "codegen": "vite-node ./src/scripts/codegen.ts",

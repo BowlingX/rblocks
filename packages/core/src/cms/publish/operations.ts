@@ -237,7 +237,7 @@ export const PublishOpFragment = graphql(`
 `)
 
 export const PublishFragment = graphql(`
-  fragment PublishWithOps on Publish {
+  fragment PublishSummary on Publish {
     rowId
     status
     comment
@@ -245,26 +245,49 @@ export const PublishFragment = graphql(`
     appliedAt
     errorReason
     createdAt
-    publishOperations(orderBy: PRIMARY_KEY_ASC) {
-      nodes {
-        ...PublishOp
+  }
+`)
+
+export const DraftPublishQuery = graphql(`
+  query DraftPublish($first: Int!, $after: Cursor) {
+    draftPublish {
+      rowId
+      ...PublishSummary
+      publishOperations(
+        condition: { status: pending }
+        orderBy: PRIMARY_KEY_ASC
+        first: $first
+        after: $after
+      ) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ...PublishOp
+        }
       }
     }
   }
 `)
 
-export const FetchPublishQuery = graphql(`
-  query FetchPublish($rowId: UUID!) {
-    publish(rowId: $rowId) {
-      ...PublishWithOps
-    }
-  }
-`)
-
-export const DraftPublishQuery = graphql(`
-  query DraftPublish {
+export const PendingVariantOpQuery = graphql(`
+  query PendingVariantOp($targetId: UUID!, $operation: PublishOpKind!) {
     draftPublish {
-      ...PublishWithOps
+      rowId
+      publishOperations(
+        condition: {
+          targetId: $targetId
+          operation: $operation
+          status: pending
+        }
+        first: 1
+      ) {
+        nodes {
+          rowId
+        }
+      }
     }
   }
 `)
@@ -273,15 +296,21 @@ export const SubmitPublishMutation = graphql(`
   mutation SubmitPublishUI(
     $publishId: UUID!
     $opIds: [UUID!]
+    $excludeOpIds: [UUID!]
     $comment: String
   ) {
     submitPublish(
-      input: { pPublishId: $publishId, pOpIds: $opIds, pComment: $comment }
+      input: {
+        pPublishId: $publishId
+        pOpIds: $opIds
+        pExcludeOpIds: $excludeOpIds
+        pComment: $comment
+      }
     ) {
       result {
         rowId
         submittedAt
-        ...PublishWithOps
+        ...PublishSummary
       }
     }
   }
@@ -315,16 +344,7 @@ export const PublishChangedSubscription = graphql(`
 export const PublishOperationChangedSubscription = graphql(`
   subscription PublishOperationChanged {
     publishOperationChanged {
-      event
-      operation {
-        __typename
-        rowId
-        status
-        publish {
-          status
-          ...PublishWithOps
-        }
-      }
+      affectsVariantOps
     }
   }
 `)

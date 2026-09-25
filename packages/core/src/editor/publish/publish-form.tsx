@@ -6,7 +6,13 @@ import { Form, type FormActions } from '@base-ui/react/form'
 import { Send, X } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import type { FailedPublish, PublishOp, PublishSummary } from '#cms/publish'
+import type {
+  FailedPublish,
+  OpsPagination,
+  OpsSelection,
+  PublishOp,
+  PublishSummary,
+} from '#cms/publish'
 import type { RowSelectionState } from '#ui/data-grid'
 
 import { Alert } from '#ui/alert'
@@ -27,11 +33,16 @@ interface PublishFormValues {
 
 interface PublishFormProps {
   draft: PublishSummary | null
+  /** Loads further pages of pending ops as the list scrolls. */
+  pagination?: OpsPagination
   loading: boolean
   submitting: boolean
   error: string | null
   latestFailed: FailedPublish | null
-  onSubmitNow: (comment: string | null, opIds: string[]) => Promise<boolean>
+  onSubmitNow: (
+    comment: string | null,
+    selection: OpsSelection,
+  ) => Promise<boolean>
   onClose: () => void
   /** When provided, `delete` rows gain a "Restore" row action. */
   onRestoreDelete?: (op: PublishOp) => void
@@ -50,6 +61,7 @@ export function PublishForm(props: PublishFormProps) {
   const intl = useIntl()
   const {
     draft,
+    pagination,
     loading,
     submitting,
     error,
@@ -62,23 +74,21 @@ export function PublishForm(props: PublishFormProps) {
   } = props
 
   const actionsRef = useRef<FormActions>(null)
-  const { ops, selection, selectedIds, onSelectionChange } = useOpsSelection(
-    draft,
-    readOnly,
-  )
+  const { ops, selection, selectedCount, submission, onSelectionChange } =
+    useOpsSelection(draft, readOnly)
 
   const showOps = ops.length > 0 || latestFailed === null
-  const canSubmit = !submitting && selectedIds.length > 0
+  const canSubmit = !submitting && selectedCount > 0
 
   const onFormSubmit = useCallback(
     async (values: PublishFormValues) => {
       const submitted = await onSubmitNow(
         nullIfEmpty(values.comment),
-        selectedIds,
+        submission,
       )
       if (submitted) onClose()
     },
-    [onSubmitNow, onClose, selectedIds],
+    [onSubmitNow, onClose, submission],
   )
 
   return (
@@ -101,6 +111,7 @@ export function PublishForm(props: PublishFormProps) {
           {showOps ? (
             <OpsSection
               ops={ops}
+              pagination={pagination}
               loading={loading}
               submitting={submitting}
               readOnly={readOnly}
@@ -119,6 +130,7 @@ export function PublishForm(props: PublishFormProps) {
 
 interface OpsSectionProps {
   ops: PublishOp[]
+  pagination?: OpsPagination
   loading: boolean
   submitting: boolean
   readOnly: boolean
@@ -129,6 +141,7 @@ interface OpsSectionProps {
 
 function OpsSection({
   ops,
+  pagination,
   loading,
   submitting,
   readOnly,
@@ -141,6 +154,7 @@ function OpsSection({
     <>
       <PublishOpsGrid
         ops={ops}
+        pagination={pagination}
         loading={loading}
         selection={selection}
         onSelectionChange={onSelectionChange}

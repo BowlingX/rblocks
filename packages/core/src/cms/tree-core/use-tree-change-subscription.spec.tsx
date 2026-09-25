@@ -20,12 +20,15 @@ const rowB = symbolRow({
   orderIndex: 'a1',
 })
 
-function renderSubscribedTree() {
-  const harness = createHarness([subtreeMock([rowA])])
+function renderSubscribedTree(
+  rows = [rowA],
+  refetches: ReturnType<typeof subtreeMock>[] = [],
+) {
+  const harness = createHarness([subtreeMock(rows), ...refetches])
   const view = renderHook(
     () => {
-      const { allNodes, subscribeToMore } = useTreeRows(symbolTreeDescriptor)
-      useTreeChangeSubscription(symbolTreeDescriptor, subscribeToMore)
+      const { allNodes } = useTreeRows(symbolTreeDescriptor)
+      useTreeChangeSubscription(symbolTreeDescriptor)
       return allNodes
     },
     { wrapper: harness.wrapper },
@@ -76,12 +79,37 @@ describe('useTreeChangeSubscription', () => {
     await waitFor(() => expect(result.current).toHaveLength(0))
   })
 
+  it('removes the descendants of a deleted row with it', async () => {
+    const child = { ...rowB, parentId: 'row-a' }
+    const { result, subscriptionLink } = renderSubscribedTree([rowA, child])
+    await waitFor(() => expect(result.current).toHaveLength(2))
+
+    simulate(subscriptionLink, changedData('delete', null, 'row-a'))
+    await waitFor(() => expect(result.current).toHaveLength(0))
+  })
+
   it('ignores unknown events', async () => {
     const { result, subscriptionLink } = renderSubscribedTree()
     await waitFor(() => expect(result.current).toHaveLength(1))
 
     simulate(subscriptionLink, changedData('touch', rowB))
     await flush()
+    expect(result.current.map((n) => n.rowId)).toEqual(['row-a'])
+  })
+
+  it('keeps a delete applied while a refresh fetch was in flight', async () => {
+    const { result, subscriptionLink } = renderSubscribedTree(
+      [rowA, rowB],
+      [subtreeMock([rowA, rowB], 200)],
+    )
+    await waitFor(() => expect(result.current).toHaveLength(2))
+
+    simulate(subscriptionLink, changedData('refresh', null, null))
+    await flush(80)
+    simulate(subscriptionLink, changedData('delete', null, 'row-b'))
+    await waitFor(() => expect(result.current).toHaveLength(1))
+
+    await flush(250)
     expect(result.current.map((n) => n.rowId)).toEqual(['row-a'])
   })
 })

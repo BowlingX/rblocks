@@ -5,7 +5,7 @@ import { useMemo } from 'react'
 import { FileEdit } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import type { PublishOp } from '#cms/publish'
+import type { OpsPagination, PublishOp } from '#cms/publish'
 
 import { restoreActionsColumn } from '#editor/restore'
 import {
@@ -65,6 +65,7 @@ function TreeCell({ row }: CellContext<PublishOp, unknown>) {
 
 interface PublishOpsGridProps {
   ops: PublishOp[]
+  pagination?: OpsPagination
   loading: boolean
   /** When provided together with `onSelectionChange`, rows are selectable via a checkbox column. */
   selection?: RowSelectionState
@@ -75,6 +76,7 @@ interface PublishOpsGridProps {
 
 export function PublishOpsGrid({
   ops,
+  pagination,
   loading,
   selection,
   onSelectionChange,
@@ -139,6 +141,9 @@ export function PublishOpsGrid({
       rowSelection={selection}
       onRowSelectionChange={onSelectionChange}
       isLoading={loading}
+      onLoadMore={pagination?.loadMore}
+      hasNextPage={pagination?.hasNextPage}
+      isLoadingMore={pagination?.loadingMore}
       emptyState={intl.formatMessage(messages.empty)}
       estimateRowSize={36}
     />

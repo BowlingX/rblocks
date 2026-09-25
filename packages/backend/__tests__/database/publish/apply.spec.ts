@@ -4,11 +4,13 @@ import { describe, expect, test } from 'vitest'
 
 import { becomeUser } from '../../helpers/pg-session.js'
 import {
+  baselineVariantId,
   currentDraftId,
   simulateFailedPublish,
   withPublisher,
 } from '../../helpers/publish.js'
 import {
+  addSyncedTreeNode,
   addTreeFolder,
   addTreeNode,
   createDocumentWithContent,
@@ -459,11 +461,37 @@ describe('apply_tree_op', () => {
   })
 
   describe('failure carry-forward', () => {
+    test('a content op for a never-synced variant is skipped, not failed', () =>
+      withPublisher(async (client) => {
+        const node = await addTreeNode(client, null, 'never-synced')
+        const variantId = await baselineVariantId(client, node.document_id!)
+        const {
+          rows: [op],
+        } = await client.query<{ id: string }>(
+          `select (app_public.queue_variant_publish_content($1)).id`,
+          [variantId],
+        )
+        await client.query(`select app_private.apply_publish_content($1)`, [
+          op!.id,
+        ])
+
+        const { rows } = await client.query(
+          `select status, error_reason from app_public.publish_operation where id = $1`,
+          [op!.id],
+        )
+        expect(rows).toEqual([
+          {
+            status: 'skipped',
+            error_reason: 'nothing to publish: variant never synced',
+          },
+        ])
+      }))
+
     test('failing a publish immediately opens a new draft with the failed ops (no edit needed)', () =>
       withPublisher(async (client) => {
         // Tree-add of a document triggers TWO ops in the draft:
         // one 'add' for the tree row, one 'publish_content' for the doc data.
-        const node = await addTreeNode(client, null, 'will-fail')
+        const node = await addSyncedTreeNode(client, null, 'will-fail')
         const failedPublishId = await currentDraftId(client)
         await simulateFailedPublish(client, failedPublishId)
 

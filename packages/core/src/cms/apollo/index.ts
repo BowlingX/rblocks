@@ -1,6 +1,6 @@
 import type { StoreObject } from '@apollo/client'
 
-import { InMemoryCache } from '@apollo/client'
+import { InMemoryCache, isReference } from '@apollo/client'
 
 import { publishTypePolicy } from '#cms/publish/publish-cache-policy.js'
 
@@ -44,15 +44,22 @@ const cursorConnection = {
   merge: mergeNodesConnection,
 }
 
+const nodeKey = (node: unknown) => (isReference(node) ? node.__ref : node)
+
+/** Appends a next page, skipping rows already listed: offset cursors shift when the list changes between pages. */
 function mergeNodesConnection(
   existing: NodesConnection | undefined,
   incoming: NodesConnection,
   { args }: { args: Record<string, unknown> | null },
 ) {
   if (!existing || !args?.['after']) return incoming
+  const listed = new Set(existing.nodes?.map(nodeKey))
   return {
     ...incoming,
-    nodes: [...(existing.nodes ?? []), ...(incoming.nodes ?? [])],
+    nodes: [
+      ...(existing.nodes ?? []),
+      ...(incoming.nodes ?? []).filter((node) => !listed.has(nodeKey(node))),
+    ],
   }
 }
 
@@ -120,7 +127,13 @@ export function createCmsCache() {
       },
       DocumentPublishHistory: { keyFields: ['rowId'] },
       OrphanedDocument: { keyFields: ['nodeId'] },
-      Publish: publishTypePolicy,
+      Publish: {
+        ...publishTypePolicy,
+        fields: {
+          ...publishTypePolicy.fields,
+          publishOperations: cursorConnection,
+        },
+      },
       Query: {
         fields: {
           orphanedDocuments: cursorConnection,

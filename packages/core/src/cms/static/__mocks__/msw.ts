@@ -4208,7 +4208,7 @@ export type Mutation = {
   setUserRole?: Maybe<SetUserRolePayload>;
   /** Presigns the upload of a single multipart part. */
   signAssetPart?: Maybe<SignAssetPartPayload>;
-  /** Submits a draft publish for immediate apply. `pOpIds` null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit. */
+  /** Submits a draft publish for immediate apply. Selects the pending ops in `pOpIds` (null: all of them) minus `pExcludeOpIds`, so a paged client can submit everything but a few deselected ops. Submitting every pending op transitions the draft; a subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit. */
   submitPublish?: Maybe<SubmitPublishPayload>;
   /** Lifts a ban. Requires the `user_manage` permission. */
   unbanUser?: Maybe<UnbanUserPayload>;
@@ -5215,9 +5215,10 @@ export type PublishOperationAdd = Node & PublishOperation & {
 
 export type PublishOperationChangedPayload = {
   __typename?: 'PublishOperationChangedPayload';
+  affectsVariantOps: Scalars['Boolean']['output'];
   event: Scalars['String']['output'];
   id?: Maybe<Scalars['UUID']['output']>;
-  operation?: Maybe<PublishOperation>;
+  publish?: Maybe<Publish>;
 };
 
 /**
@@ -7808,6 +7809,7 @@ export type SubmitPublishInput = {
    */
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
   pComment?: InputMaybe<Scalars['String']['input']>;
+  pExcludeOpIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
   pOpIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
   pPublishId?: InputMaybe<Scalars['UUID']['input']>;
 };
@@ -7858,7 +7860,10 @@ export type Subscription = {
   documentVariantChangedForDocument?: Maybe<DocumentVariantChangedPayload>;
   /** Event stream for publish status changes. */
   publishChanged?: Maybe<PublishChangedPayload>;
-  /** Event stream for publish_operation rows. */
+  /**
+   * Announces changed publish operations once per publish and transaction.
+   * Content syncs of a pending draft op are not announced.
+   */
   publishOperationChanged?: Maybe<PublishOperationChangedPayload>;
   /** Event stream for symbol_tree rows (insert/update/delete). */
   symbolTreeChanged?: Maybe<SymbolTreeChangedPayload>;
@@ -9676,58 +9681,15 @@ export type PublishOpFragment =
   | PublishOp_PublishOperationUpdateMetadata_Fragment
 ;
 
-export type PublishWithOpsFragment = { __typename?: 'Publish', rowId: string, status: PublishStatus, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
-      | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-          | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-          | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-         | null, symbolSource?:
-          | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-          | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-         | null }
-      | { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
-      | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-          | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-          | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-         | null, symbolSource?:
-          | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-          | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-         | null }
-      | { __typename?: 'PublishOperationPublishContent', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-          | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-          | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-         | null, symbolSource?:
-          | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-          | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-         | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-      | { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-          | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-          | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-         | null, symbolSource?:
-          | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-          | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-         | null }
-      | { __typename?: 'PublishOperationUnpublish', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-          | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-          | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-         | null, symbolSource?:
-          | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-          | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-         | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-      | { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-          | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-          | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-         | null, symbolSource?:
-          | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-          | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-         | null }
-     | null> } };
+export type PublishSummaryFragment = { __typename?: 'Publish', rowId: string, status: PublishStatus, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string };
 
-export type FetchPublishQueryVariables = Exact<{
-  rowId: Scalars['UUID']['input'];
+export type DraftPublishQueryVariables = Exact<{
+  first: Scalars['Int']['input'];
+  after?: InputMaybe<Scalars['Cursor']['input']>;
 }>;
 
 
-export type FetchPublishQuery = { __typename?: 'Query', publish?: { __typename?: 'Publish', rowId: string, status: PublishStatus, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+export type DraftPublishQuery = { __typename?: 'Query', draftPublish?: { __typename?: 'Publish', rowId: string, status: PublishStatus, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', totalCount: number, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null }, nodes: Array<
         | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
             | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
             | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
@@ -9773,107 +9735,31 @@ export type FetchPublishQuery = { __typename?: 'Query', publish?: { __typename?:
            | null }
        | null> } } | null };
 
-export type DraftPublishQueryVariables = Exact<{ [key: string]: never; }>;
+export type PendingVariantOpQueryVariables = Exact<{
+  targetId: Scalars['UUID']['input'];
+  operation: PublishOpKind;
+}>;
 
 
-export type DraftPublishQuery = { __typename?: 'Query', draftPublish?: { __typename?: 'Publish', rowId: string, status: PublishStatus, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
-        | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-            | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-            | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-           | null, symbolSource?:
-            | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-            | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-           | null }
-        | { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
-        | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-            | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-            | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-           | null, symbolSource?:
-            | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-            | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-           | null }
-        | { __typename?: 'PublishOperationPublishContent', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-            | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-            | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-           | null, symbolSource?:
-            | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-            | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-           | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-        | { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-            | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-            | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-           | null, symbolSource?:
-            | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-            | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-           | null }
-        | { __typename?: 'PublishOperationUnpublish', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-            | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-            | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-           | null, symbolSource?:
-            | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-            | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-           | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-        | { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-            | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-            | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-           | null, symbolSource?:
-            | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-            | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-           | null }
+export type PendingVariantOpQuery = { __typename?: 'Query', draftPublish?: { __typename?: 'Publish', rowId: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+        | { __typename?: 'PublishOperationAdd', rowId: string }
+        | { __typename?: 'PublishOperationDelete', rowId: string }
+        | { __typename?: 'PublishOperationMove', rowId: string }
+        | { __typename?: 'PublishOperationPublishContent', rowId: string }
+        | { __typename?: 'PublishOperationRenameSlug', rowId: string }
+        | { __typename?: 'PublishOperationUnpublish', rowId: string }
+        | { __typename?: 'PublishOperationUpdateMetadata', rowId: string }
        | null> } } | null };
 
 export type SubmitPublishUiMutationVariables = Exact<{
   publishId: Scalars['UUID']['input'];
   opIds?: InputMaybe<Array<Scalars['UUID']['input']> | Scalars['UUID']['input']>;
+  excludeOpIds?: InputMaybe<Array<Scalars['UUID']['input']> | Scalars['UUID']['input']>;
   comment?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 
-export type SubmitPublishUiMutation = { __typename?: 'Mutation', submitPublish?: { __typename?: 'SubmitPublishPayload', result?: { __typename?: 'Publish', rowId: string, submittedAt?: string | null, status: PublishStatus, comment?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
-          | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-              | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-              | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-             | null, symbolSource?:
-              | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-              | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-             | null }
-          | { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
-          | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-              | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-              | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-             | null, symbolSource?:
-              | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-              | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-             | null }
-          | { __typename?: 'PublishOperationPublishContent', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-              | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-              | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-             | null, symbolSource?:
-              | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-              | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-             | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-          | { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-              | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-              | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-             | null, symbolSource?:
-              | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-              | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-             | null }
-          | { __typename?: 'PublishOperationUnpublish', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-              | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-              | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-             | null, symbolSource?:
-              | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-              | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-             | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-          | { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-              | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-              | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-             | null, symbolSource?:
-              | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-              | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-             | null }
-         | null> } } | null } | null };
+export type SubmitPublishUiMutation = { __typename?: 'Mutation', submitPublish?: { __typename?: 'SubmitPublishPayload', result?: { __typename?: 'Publish', rowId: string, submittedAt?: string | null, status: PublishStatus, comment?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string } | null } | null };
 
 export type LatestSubmittedPublishQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -9888,323 +9774,7 @@ export type PublishChangedSubscription = { __typename?: 'Subscription', publishC
 export type PublishOperationChangedSubscriptionVariables = Exact<{ [key: string]: never; }>;
 
 
-export type PublishOperationChangedSubscription = { __typename?: 'Subscription', publishOperationChanged?: { __typename?: 'PublishOperationChangedPayload', event: string, operation?:
-      | { __typename: 'PublishOperationAdd', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
-              | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
-              | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationPublishContent', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationUnpublish', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-             | null> } } | null }
-      | { __typename: 'PublishOperationDelete', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
-              | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
-              | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationPublishContent', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationUnpublish', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-             | null> } } | null }
-      | { __typename: 'PublishOperationMove', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
-              | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
-              | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationPublishContent', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationUnpublish', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-             | null> } } | null }
-      | { __typename: 'PublishOperationPublishContent', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
-              | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
-              | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationPublishContent', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationUnpublish', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-             | null> } } | null }
-      | { __typename: 'PublishOperationRenameSlug', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
-              | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
-              | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationPublishContent', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationUnpublish', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-             | null> } } | null }
-      | { __typename: 'PublishOperationUnpublish', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
-              | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
-              | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationPublishContent', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationUnpublish', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-             | null> } } | null }
-      | { __typename: 'PublishOperationUpdateMetadata', rowId: string, status: PublishOpStatus, publish?: { __typename?: 'Publish', status: PublishStatus, rowId: string, comment?: string | null, submittedAt?: string | null, appliedAt?: string | null, errorReason?: string | null, createdAt: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
-              | { __typename?: 'PublishOperationAdd', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, addedName: string, addedSlug?: string | null, addedNodeType: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
-              | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationPublishContent', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-              | { __typename?: 'PublishOperationUnpublish', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-              | { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null, documentSource?:
-                  | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
-                  | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
-                 | null, symbolSource?:
-                  | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
-                  | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
-                 | null }
-             | null> } } | null }
-     | null } | null };
+export type PublishOperationChangedSubscription = { __typename?: 'Subscription', publishOperationChanged?: { __typename?: 'PublishOperationChangedPayload', affectsVariantOps: boolean } | null };
 
 type HydratedPublishOp_PublishOperationAdd_Fragment = { __typename: 'PublishOperationAdd', status: PublishOpStatus, tree: PublishTreeKind, documentSource?:
     | { __typename: 'DocumentFolder' }
@@ -12208,30 +11778,9 @@ export const mockFetchPreviewSnapshotQueryBlocks = (resolver: GraphQLResponseRes
  * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
  * @see https://mswjs.io/docs/basics/response-resolver
  * @example
- * mockFetchPublishQueryBlocks(
- *   ({ query, variables }) => {
- *     const { rowId } = variables;
- *     return HttpResponse.json({
- *       data: { publish }
- *     })
- *   },
- *   requestOptions
- * )
- */
-export const mockFetchPublishQueryBlocks = (resolver: GraphQLResponseResolver<FetchPublishQuery, FetchPublishQueryVariables>, options?: RequestHandlerOptions) =>
-  blocks.query<FetchPublishQuery, FetchPublishQueryVariables>(
-    'FetchPublish',
-    resolver,
-    options
-  )
-
-/**
- * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
- * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
- * @see https://mswjs.io/docs/basics/response-resolver
- * @example
  * mockDraftPublishQueryBlocks(
  *   ({ query, variables }) => {
+ *     const { first, after } = variables;
  *     return HttpResponse.json({
  *       data: { draftPublish }
  *     })
@@ -12251,9 +11800,31 @@ export const mockDraftPublishQueryBlocks = (resolver: GraphQLResponseResolver<Dr
  * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
  * @see https://mswjs.io/docs/basics/response-resolver
  * @example
+ * mockPendingVariantOpQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { targetId, operation } = variables;
+ *     return HttpResponse.json({
+ *       data: { draftPublish }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockPendingVariantOpQueryBlocks = (resolver: GraphQLResponseResolver<PendingVariantOpQuery, PendingVariantOpQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<PendingVariantOpQuery, PendingVariantOpQueryVariables>(
+    'PendingVariantOp',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
  * mockSubmitPublishUiMutationBlocks(
  *   ({ query, variables }) => {
- *     const { publishId, opIds, comment } = variables;
+ *     const { publishId, opIds, excludeOpIds, comment } = variables;
  *     return HttpResponse.json({
  *       data: { submitPublish }
  *     })

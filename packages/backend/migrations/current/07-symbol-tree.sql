@@ -91,10 +91,12 @@ create trigger _520_enqueue_symbol_ref_cleanup
 
 create trigger _900_graphql_insert
   after insert on app_public.symbol_tree
-  for each row execute function app_private.tg__graphql_subscription('create', 'symbol_tree:all');
+  for each row execute function app_private.tg__graphql_tree_insert('symbol_tree:all');
 create trigger _900_graphql_update
   after update on app_public.symbol_tree
-  for each row execute function app_private.tg__graphql_subscription('update', 'symbol_tree:all');
+  referencing new table as new_rows
+  for each statement execute function app_private.tg__graphql_tree_update('symbol_tree:all');
 create trigger _900_graphql_delete
   after delete on app_public.symbol_tree
-  for each row execute function app_private.tg__graphql_subscription('delete', 'symbol_tree:all');
+  referencing old table as old_rows
+  for each statement execute function app_private.tg__graphql_tree_delete('symbol_tree:all');

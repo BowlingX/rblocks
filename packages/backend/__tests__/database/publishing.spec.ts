@@ -143,7 +143,7 @@ describe('publishing', () => {
         await client.query('savepoint before_publish')
         await expect(
           client.query(`select app_public.publish_document($1)`, [documentId]),
-        ).rejects.toThrow(/no current_content/u)
+        ).rejects.toThrow(/never synced/u)
         await client.query('rollback to savepoint before_publish')
 
         const variant = await readVariant(client, documentId)

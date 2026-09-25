@@ -21,6 +21,23 @@ export function findNode(nodes: TreeRows, nodeId: string) {
   return nodes.find((n) => n?.rowId === nodeId)
 }
 
+export function collectBranchIds(nodes: TreeRows, rootId: string) {
+  const children = new Map<string, string[]>()
+  for (const n of nodes) {
+    if (!n?.parentId) continue
+    const list = children.get(n.parentId)
+    if (list) list.push(n.rowId)
+    else children.set(n.parentId, [n.rowId])
+  }
+  const ids = new Set<string>()
+  const stack = [rootId]
+  for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
+    ids.add(id)
+    stack.push(...(children.get(id) ?? []))
+  }
+  return ids
+}
+
 export function getSiblings(
   nodes: TreeRows,
   parentId: string | null,

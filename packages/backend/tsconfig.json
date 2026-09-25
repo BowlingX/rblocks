@@ -11,6 +11,7 @@
   "include": [
     "src",
     "__tests__",
+    "perf",
     "css-modules.d.ts",
     "nft-prune.ts",
     "vite-database-env.ts",

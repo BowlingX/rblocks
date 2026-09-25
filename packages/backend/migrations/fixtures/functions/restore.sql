@@ -91,6 +91,7 @@ declare
   v_type text;
   v_node_type text;
   v_ref uuid;
+  v_synced_variant uuid;
   v_ref_column text := case when p_tree = 'asset' then 'asset_id' else 'document_id' end;
   v_order text;
   v_is_root boolean;
@@ -112,6 +113,8 @@ begin
     raise exception 'No restore source found for node %', p_node_id
       using errcode = 'no_data_found';
   end if;
+
+  perform set_config('app.tree_events_deferred', 'on', true);
 
   for v_entry in select * from jsonb_array_elements(v_manifest)
   loop
@@ -166,11 +169,13 @@ begin
       );
       -- Symbol inserts queue no publish_content (see symbol_tree_publish_op_trigger)
       -- and the published delete cleared published_data, so re-queue it here.
-      if p_tree = 'symbol' and v_ref is not null then
-        perform app_private.append_to_current_publish(
-          'symbol', 'publish_content',
-          app_private.baseline_variant_id(v_ref), '{}'::jsonb, null
-        );
+      if p_tree = 'symbol' then
+        v_synced_variant := app_private.synced_baseline_variant_id(v_ref);
+        if v_synced_variant is not null then
+          perform app_private.append_to_current_publish(
+            'symbol', 'publish_content', v_synced_variant, '{}'::jsonb, null
+          );
+        end if;
       end if;
     end if;
 
@@ -195,6 +200,12 @@ begin
         and target_id = any(v_ids);
     end if;
   end if;
+
+  perform set_config('app.tree_events_deferred', '', true);
+  perform pg_notify(
+    format('%s_tree:all', p_tree),
+    json_build_object('event', 'subtree', 'id', p_node_id)::text
+  );
 
   return p_node_id;
 end;

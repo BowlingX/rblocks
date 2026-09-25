@@ -88,6 +88,26 @@ describe('publish lifecycle', () => {
       expect(leftover.length).toBe(pending.length - 1)
     }))
 
+  test('submit_publish with excluded ids submits every other pending op', () =>
+    withPublisher(async (client) => {
+      await addTreeNode(client, null, 'exclude-a')
+      await addTreeNode(client, null, 'exclude-b')
+      const draftId = await currentDraftId(client)
+      const pending = await pendingOpIds(client, draftId)
+      const excluded = [pending[0]!]
+
+      const {
+        rows: [submitted],
+      } = await client.query(
+        `select * from app_public.submit_publish($1, null, null, $2)`,
+        [draftId, excluded],
+      )
+
+      expect(submitted.id).not.toBe(draftId)
+      expect(await pendingOpIds(client, submitted.id)).toEqual(pending.slice(1))
+      expect(await pendingOpIds(client, draftId)).toEqual(excluded)
+    }))
+
   test('submit_publish with all pending op ids transitions the draft in place', () =>
     withPublisher(async (client) => {
       await addTreeNode(client, null, 'whole')

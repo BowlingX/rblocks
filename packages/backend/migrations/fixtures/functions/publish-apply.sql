@@ -759,6 +759,7 @@ declare
   v_ref_ids   uuid[];
   v_data      bytea;
   v_publisher text;
+  v_skip_reason text;
 begin
   select * into v_op from app_public.publish_operation where id = p_op_id;
   if v_op is null then return; end if;
@@ -770,13 +771,16 @@ begin
     from app_public.document_variant
     where id = v_op.target_id
     for update;
-    if v_variant is null then
-      -- Target deleted by another publish. Skip rather than fail so the
-      -- carry-on-failure trigger doesn't keep re-materialising the op into
-      -- new drafts forever; a skipped op is the terminal state.
+    -- Skip rather than fail so the carry-on-failure trigger doesn't keep
+    -- re-materialising the op into new drafts forever; a skipped op is the
+    -- terminal state. A never-synced variant queues its own op on first sync.
+    v_skip_reason := case
+      when v_variant is null then 'superseded: target deleted by another publish'
+      when v_variant.current_content is null then 'nothing to publish: variant never synced'
+    end;
+    if v_skip_reason is not null then
       update app_public.publish_operation
-      set status = 'skipped',
-          error_reason = 'superseded: target deleted by another publish',
+      set status = 'skipped', error_reason = v_skip_reason,
           applied_at = now(), updated_at = now()
       where id = v_op.id;
       return;
@@ -785,10 +789,6 @@ begin
     v_content  := v_variant.current_content;
     v_metadata := v_variant.current_metadata;
     v_data     := v_variant.data;
-
-    if v_content is null then
-      raise exception 'document_variant % has no current_content (never synced)', v_op.target_id;
-    end if;
 
     v_publisher := app_private.publish_submitter(v_op.publish_id);
 

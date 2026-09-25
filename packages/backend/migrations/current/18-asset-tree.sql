@@ -81,13 +81,15 @@ create trigger audit_asset_tree
 
 create trigger _900_graphql_insert
   after insert on app_public.asset_tree
-  for each row execute function app_private.tg__graphql_subscription('create', 'asset_tree:all');
+  for each row execute function app_private.tg__graphql_tree_insert('asset_tree:all');
 create trigger _900_graphql_update
   after update on app_public.asset_tree
-  for each row execute function app_private.tg__graphql_subscription('update', 'asset_tree:all');
+  referencing new table as new_rows
+  for each statement execute function app_private.tg__graphql_tree_update('asset_tree:all');
 create trigger _900_graphql_delete
   after delete on app_public.asset_tree
-  for each row execute function app_private.tg__graphql_subscription('delete', 'asset_tree:all');
+  referencing old table as old_rows
+  for each statement execute function app_private.tg__graphql_tree_delete('asset_tree:all');
 
 --!include functions/tree-views.sql
 --!include functions/asset-tree.sql

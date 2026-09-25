@@ -5,9 +5,11 @@ import { describe, expect, test } from 'vitest'
 import { becomeUser, withRootDb } from '../../helpers/pg-session.js'
 import { currentDraftId, withPublisher } from '../../helpers/publish.js'
 import {
+  addSyncedTreeNode,
   addTreeFolder,
   addTreeNode,
   createDocumentWithContent,
+  primeDefaultVariantCache,
 } from '../../helpers/tree.js'
 
 async function listOps(client: PoolClient, publishId: string) {
@@ -25,7 +27,7 @@ describe('publish triggers', () => {
   describe('document_tree', () => {
     test('insert records an add op + auto-queues publish_content for the new doc', () =>
       withPublisher(async (client) => {
-        const node = await addTreeNode(client, null, 'about')
+        const node = await addSyncedTreeNode(client, null, 'about')
         const publishId = await currentDraftId(client)
 
         const ops = await listOps(client, publishId)
@@ -49,6 +51,20 @@ describe('publish triggers', () => {
           [addOp!.payload.document_id],
         )
         expect(contentOp!.target_id).toBe(variantRows[0]!.id)
+      }))
+
+    test('insert of a never-synced doc defers publish_content to its first sync', () =>
+      withPublisher(async (client) => {
+        const node = await addTreeNode(client, null, 'unsynced')
+        const publishId = await currentDraftId(client)
+        const contentOps = async () =>
+          (await listOps(client, publishId)).filter(
+            (o) => o.operation === 'publish_content',
+          )
+        expect(await contentOps()).toEqual([])
+
+        await primeDefaultVariantCache(client, node.document_id!)
+        expect(await contentOps()).toHaveLength(1)
       }))
 
     test('insert for a document with zero variants skips publish_content instead of violating target_id NOT NULL', () =>
