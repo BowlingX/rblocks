@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.1] - 2026-09-25
+
+### 🐛 Bug Fixes
+
+- Reworked tiptap, plugins, presence state and optimized performance; Unified dragging of asset nodes, fixed placement of asset nodes (#162)
+- Fix slow trackpad zoom when in energy saving mode / low fps rendering; Adjusted mouse wheel speed for gestures
 ## [0.6.0] - 2026-09-25
 
 ### 🚀 Features

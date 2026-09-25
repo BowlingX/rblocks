@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.2] - 2026-09-25
+
+### 🐛 Bug Fixes
+
+- Reworked tiptap, plugins, presence state and optimized performance; Unified dragging of asset nodes, fixed placement of asset nodes (#162)
 ## [0.4.1] - 2026-09-25
 
 ### 🐛 Bug Fixes
