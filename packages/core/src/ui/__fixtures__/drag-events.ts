@@ -27,3 +27,17 @@ export function dispatchDragEvent(
   })
   return fireEvent(el, event)
 }
+
+/** Drags `source` onto `target` in their own window and resolves with the last drag image set. */
+export async function dragWithDragImage(source: Element, target: Element) {
+  const dataTransfer = new source.ownerDocument.defaultView!.DataTransfer()
+  const dragImages: Element[] = []
+  dataTransfer.setDragImage = (image) => {
+    dragImages.push(image)
+  }
+  const origin = { x: 0, y: 0 }
+  await dispatchDragEvent(source, 'dragStart', dataTransfer, origin)
+  await dispatchDragEvent(target, 'drop', dataTransfer, origin)
+  await dispatchDragEvent(source, 'dragEnd', dataTransfer, origin)
+  return dragImages.at(-1)
+}

@@ -462,8 +462,8 @@ export const DisablesActionsInCodeBlock = meta.story({
 })
 
 /**
- * With an asset block node selected, text-level actions cannot apply and are
- * disabled.
+ * With an asset block node selected, text-level actions are disabled while
+ * block wrappers such as lists still apply.
  */
 let nodeSelectionEditor: Editor | null = null
 
@@ -490,7 +490,10 @@ export const DisablesActionsOnAssetNodeSelection = meta.story({
     editor.commands.setNodeSelection(assetPos)
 
     await waitFor(() => expectMenuButtonsDisabled(/^link$/iu))
-    expectMenuButtonsDisabled(/align left/iu, /bullet list/iu)
+    expectMenuButtonsDisabled(/align left/iu)
+    expect(
+      inMenu().getByRole('button', { name: /bullet list/iu }),
+    ).toBeEnabled()
   },
 })
 

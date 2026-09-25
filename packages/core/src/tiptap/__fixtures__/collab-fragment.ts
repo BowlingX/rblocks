@@ -7,15 +7,20 @@ import * as Y from 'yjs'
 
 import { ASSET_NODE_NAME } from '#tiptap/extensions'
 
-/** A Y.Doc holding one `field` fragment with a single paragraph of `text`. */
-export function createRichTextFragment(text = 'Hello world') {
-  const ydoc = new Y.Doc()
-  const fragment = ydoc.getXmlFragment('field')
+export function appendParagraph(fragment: Y.XmlFragment, text: string) {
   const paragraph = new Y.XmlElement('paragraph')
   const content = new Y.XmlText()
   content.insert(0, text)
   paragraph.insert(0, [content])
   fragment.push([paragraph])
+  return content
+}
+
+/** A Y.Doc holding one `field` fragment with a single paragraph of `text`. */
+export function createRichTextFragment(text = 'Hello world') {
+  const ydoc = new Y.Doc()
+  const fragment = ydoc.getXmlFragment('field')
+  const content = appendParagraph(fragment, text)
   return { ydoc, fragment, content }
 }
 

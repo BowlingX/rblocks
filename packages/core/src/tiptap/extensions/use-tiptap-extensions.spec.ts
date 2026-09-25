@@ -23,7 +23,6 @@ import {
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 
 import { ASSET_NODE_NAME } from './asset-attrs.js'
-import { syncCollaborationUndo } from './collaboration-sync.js'
 import { useTiptapExtensions } from './use-tiptap-extensions.js'
 
 interface FieldEditorOptions {
@@ -81,9 +80,7 @@ describe('field editor extensions', () => {
     const dom = editor.view.dom
 
     editor.setEditable(true)
-    syncCollaborationUndo(editor)
     editor.setEditable(false)
-    syncCollaborationUndo(editor)
 
     expect(editor.isDestroyed).toBe(false)
     expect(editor.view.dom).toBe(dom)
@@ -113,18 +110,14 @@ describe('field editor extensions', () => {
     expect(afterTransactionHandlerCount(ydoc)).toBe(handlersBefore)
 
     editor.setEditable(true)
-    syncCollaborationUndo(editor)
     const attached = yUndoPluginKey.getState(editor.state)
 
     expect(attached).toBeDefined()
     expect(afterTransactionHandlerCount(ydoc)).toBeGreaterThan(handlersBefore)
 
-    syncCollaborationUndo(editor)
-
     expect(yUndoPluginKey.getState(editor.state)).toBe(attached)
 
     editor.setEditable(false)
-    syncCollaborationUndo(editor)
 
     expect(yUndoPluginKey.getState(editor.state)).toBeUndefined()
     expect(afterTransactionHandlerCount(ydoc)).toBe(handlersBefore)
@@ -141,7 +134,6 @@ describe('field editor extensions', () => {
     const { fragment } = createRichTextFragment()
     using editor = createFieldEditor(fragment)
     editor.setEditable(true)
-    syncCollaborationUndo(editor)
 
     editor.registerPlugin(new Plugin({ key: new PluginKey('probe') }))
 
@@ -156,7 +148,6 @@ describe('field editor extensions', () => {
     const { fragment } = createRichTextFragment()
     using editor = createFieldEditor(fragment)
     editor.setEditable(true)
-    syncCollaborationUndo(editor)
 
     editor.commands.insertContentAt(6, ' edited')
     stopCapturing(editor)
@@ -176,6 +167,22 @@ describe('field editor extensions', () => {
 
     expect(handled).toBe(true)
     expect(editor.getText()).toBe('Hello world')
+  })
+
+  it('attaches paste rules only while the field is active', () => {
+    using editor = createFieldEditor(createRichTextFragment().fragment)
+    const hasPasteRules = () =>
+      editor.state.plugins.some((plugin) =>
+        Boolean(plugin.props.handleDOMEvents?.paste),
+      )
+
+    expect(hasPasteRules()).toBe(false)
+
+    editor.setEditable(true)
+    expect(hasPasteRules()).toBe(true)
+
+    editor.setEditable(false)
+    expect(hasPasteRules()).toBe(false)
   })
 
   it('autolinks only while the editor is editable', () => {

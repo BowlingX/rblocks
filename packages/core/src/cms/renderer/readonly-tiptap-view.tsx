@@ -4,7 +4,7 @@ import { memo, useMemo } from 'react'
 
 import type * as Y from 'yjs'
 
-import { EditorContent } from '@tiptap/react'
+import { type Editor, EditorContent } from '@tiptap/react'
 
 import type {
   RichTextAssetsMeta,
@@ -19,7 +19,11 @@ import { useRichTextEditingStore } from '#editor/richtext/richtext-store-context
 import { richtextMenuKeys, RichtextBubbleMenu } from '#tiptap/bubble-menu'
 import bubbleStyles from '#tiptap/bubble-menu/styles.module.css'
 import editorResetStyles from '#tiptap/editor-reset.module.css'
-import { RemoteCaretFlags, useTiptapExtensions } from '#tiptap/extensions'
+import {
+  RemoteCaretFlags,
+  useAssetDragLabel,
+  useTiptapExtensions,
+} from '#tiptap/extensions'
 import { RichtextSlashMenu, useSlashPlaceholder } from '#tiptap/slash'
 import { usePortalContainer } from '#ui/theme'
 
@@ -52,16 +56,7 @@ const editorProps = {
   },
 }
 
-export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
-  fragment,
-  fieldPath,
-  nodeId,
-  nodeClasses,
-  singleBlock,
-  features,
-  assets,
-}: ReadonlyTiptapViewProps) {
-  const slashHint = useSlashPlaceholder({ singleBlock, assets })
+function useFieldActivation(nodeId: string, fieldPath: string) {
   const { doc, symbolPath } = useRendererContext()
   const editable = !isInsideSymbol(symbolPath)
   const iframeId = useIframeId()
@@ -72,7 +67,86 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
       s.nodeId === nodeId &&
       s.fieldPath === fieldPath,
   )
-  const isActive = editable && isActiveForField
+  return { doc, editable, iframeId, isActive: editable && isActiveForField }
+}
+
+interface ActiveRichtextChromeProps extends Pick<
+  ReadonlyTiptapViewProps,
+  'nodeId' | 'fieldPath' | 'singleBlock' | 'features' | 'assets'
+> {
+  editor: Editor
+  iframeId: string | null
+  doc: ReturnType<typeof useRendererContext>['doc']
+}
+
+/** Menus and canvas bindings of the field being edited; mounted only while it is active. */
+function ActiveRichtextChrome({
+  editor,
+  iframeId,
+  doc,
+  nodeId,
+  fieldPath,
+  singleBlock,
+  features,
+  assets,
+}: ActiveRichtextChromeProps) {
+  useAssetDragLabel(editor)
+  useActiveEditBlockers(editor, true)
+  const isCanvasTransforming = useEditorStore((s) => s.isCanvasTransforming)
+  const menuKeys = useMemo(
+    () => richtextMenuKeys(`${nodeId}-${fieldPath}`),
+    [nodeId, fieldPath],
+  )
+  useMenuPositionSync({
+    editor,
+    isActive: true,
+    isCanvasTransforming,
+    keys: menuKeys,
+  })
+  useRichTextOverlayPosition({ editor, isActive: true, iframeId, doc, nodeId })
+  const { getReferencedVirtualElement, getReferenceScale } =
+    useIframeVirtualReference(editor)
+  const portalContainer = usePortalContainer()
+  return (
+    <>
+      <RichtextBubbleMenu
+        editor={editor}
+        singleBlock={singleBlock}
+        features={features}
+        assets={assets}
+        appendTo={portalContainer}
+        getReferencedVirtualElement={getReferencedVirtualElement}
+        pluginKey={menuKeys.bubble}
+        className={isCanvasTransforming ? bubbleStyles['hidden'] : undefined}
+      />
+      <RichtextSlashMenu
+        editor={editor}
+        singleBlock={singleBlock}
+        assets={assets}
+        appendTo={portalContainer}
+        getReferencedVirtualElement={getReferencedVirtualElement}
+        pluginKey={menuKeys.slash}
+        hidden={isCanvasTransforming}
+        getReferenceScale={getReferenceScale}
+      />
+    </>
+  )
+}
+
+export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
+  fragment,
+  fieldPath,
+  nodeId,
+  nodeClasses,
+  singleBlock,
+  features,
+  assets,
+}: ReadonlyTiptapViewProps) {
+  const slashHint = useSlashPlaceholder({ singleBlock, assets })
+  const { doc, editable, iframeId, isActive } = useFieldActivation(
+    nodeId,
+    fieldPath,
+  )
   const extensions = useTiptapExtensions({
     nodeClasses,
     singleBlock,
@@ -81,32 +155,7 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
     assets,
     slashHint,
   })
-  const portalContainer = usePortalContainer()
-
   const editor = useActivatedEditor(extensions, editorProps, isActive)
-
-  const isCanvasTransforming = useEditorStore(
-    (s) => isActive && s.isCanvasTransforming,
-  )
-
-  useActiveEditBlockers(editor, isActive)
-
-  const menuKeys = useMemo(
-    () => richtextMenuKeys(`${nodeId}-${fieldPath}`),
-    [nodeId, fieldPath],
-  )
-
-  useMenuPositionSync({
-    editor,
-    isActive,
-    isCanvasTransforming,
-    keys: menuKeys,
-  })
-
-  useRichTextOverlayPosition({ editor, isActive, iframeId, doc, nodeId })
-
-  const { getReferencedVirtualElement, getReferenceScale } =
-    useIframeVirtualReference(editor)
 
   return (
     <>
@@ -116,31 +165,17 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
         style={isActive ? wrapperStyleActive : wrapperStyleInactive}
       />
       <RemoteCaretFlags editor={editor} />
-      {isActive && (
-        <>
-          <RichtextBubbleMenu
-            editor={editor}
-            singleBlock={singleBlock}
-            features={features}
-            assets={assets}
-            appendTo={portalContainer}
-            getReferencedVirtualElement={getReferencedVirtualElement}
-            pluginKey={menuKeys.bubble}
-            className={
-              isCanvasTransforming ? bubbleStyles['hidden'] : undefined
-            }
-          />
-          <RichtextSlashMenu
-            editor={editor}
-            singleBlock={singleBlock}
-            assets={assets}
-            appendTo={portalContainer}
-            getReferencedVirtualElement={getReferencedVirtualElement}
-            pluginKey={menuKeys.slash}
-            hidden={isCanvasTransforming}
-            getReferenceScale={getReferenceScale}
-          />
-        </>
+      {isActive && editor && (
+        <ActiveRichtextChrome
+          editor={editor}
+          iframeId={iframeId}
+          doc={doc}
+          nodeId={nodeId}
+          fieldPath={fieldPath}
+          singleBlock={singleBlock}
+          features={features}
+          assets={assets}
+        />
       )}
     </>
   )

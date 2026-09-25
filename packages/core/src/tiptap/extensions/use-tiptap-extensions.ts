@@ -149,6 +149,7 @@ export function useTiptapExtensions({
       exts.push(
         ScopedCollaborationCaret.configure({
           provider,
+          fragment,
           render: renderCollabCaret,
           selectionRender: renderCollabSelection,
         }),

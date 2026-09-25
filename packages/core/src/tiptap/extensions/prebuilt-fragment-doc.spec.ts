@@ -1,9 +1,13 @@
 import type { Editor } from '@tiptap/core'
 
-import { yXmlFragmentToProseMirrorRootNode } from '@tiptap/y-tiptap'
+import {
+  ySyncPluginKey,
+  yXmlFragmentToProseMirrorRootNode,
+} from '@tiptap/y-tiptap'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
+import { appendParagraph } from '#tiptap/__fixtures__/collab-fragment.js'
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 
 import { CollaborationSync } from './collaboration-sync.js'
@@ -12,14 +16,6 @@ import {
   type FragmentMapping,
   PrebuiltFragmentDoc,
 } from './prebuilt-fragment-doc.js'
-
-function appendParagraph(fragment: Y.XmlFragment, text: string) {
-  const paragraph = new Y.XmlElement('paragraph')
-  const content = new Y.XmlText()
-  content.insert(0, text)
-  paragraph.insert(0, [content])
-  fragment.push([paragraph])
-}
 
 function createFragmentDoc(texts: string[]) {
   const ydoc = new Y.Doc()
@@ -42,10 +38,11 @@ function paragraphJson(text: string) {
   }
 }
 
-function createCollaborativeEditor(fragment: Y.XmlFragment) {
+function createCollaborativeEditor(fragment: Y.XmlFragment, editable = true) {
   const mapping: FragmentMapping = new Map()
   let transactions = 0
   const editor = new DisposableEditor({
+    editable,
     extensions: [
       ...buildExtensions(),
       PrebuiltFragmentDoc.configure({ fragment, mapping }),
@@ -159,5 +156,49 @@ describe('PrebuiltFragmentDoc', () => {
       type: 'doc',
       content: [paragraphJson('first edited')],
     })
+  })
+})
+
+describe('CollaborationSync', () => {
+  function selectionSnapshotDuringTransaction(ydoc: Y.Doc, editor: Editor) {
+    const { binding } = ySyncPluginKey.getState(editor.state) as {
+      binding: { beforeTransactionSelection: unknown }
+    }
+    let snapshot: unknown = null
+    ydoc.transact(() => {
+      snapshot = binding.beforeTransactionSelection
+    })
+    return snapshot
+  }
+
+  it('skips the Yjs write-back for view updates without a doc change', () => {
+    const { ydoc, fragment } = createFragmentDoc(['first'])
+    using collab = createCollaborativeEditor(fragment)
+    const { editor } = collab
+    let transactions = 0
+    ydoc.on('beforeAllTransactions', () => {
+      transactions += 1
+    })
+
+    editor.view.dispatch(editor.state.tr.setMeta('decorations', true))
+
+    expect(transactions).toBe(0)
+  })
+
+  it('snapshots the selection only for editable or focused views', () => {
+    const ydoc = new Y.Doc()
+    const readonlyFragment = ydoc.getXmlFragment('readonly')
+    const editableFragment = ydoc.getXmlFragment('editable')
+    ydoc.transact(() => {
+      appendParagraph(readonlyFragment, 'first')
+      appendParagraph(editableFragment, 'second')
+    })
+    using readonly = createCollaborativeEditor(readonlyFragment, false)
+    using editable = createCollaborativeEditor(editableFragment)
+
+    expect(selectionSnapshotDuringTransaction(ydoc, readonly.editor)).toBeNull()
+    expect(
+      selectionSnapshotDuringTransaction(ydoc, editable.editor),
+    ).not.toBeNull()
   })
 })

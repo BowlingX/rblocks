@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 
 import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 import type { Extensions } from '@tiptap/core'
@@ -16,7 +16,7 @@ import type {
 
 import { richtextMenuKeys } from '#tiptap/bubble-menu'
 import editorResetStyles from '#tiptap/editor-reset.module.css'
-import { syncCollaborationUndo, useTiptapExtensions } from '#tiptap/extensions'
+import { useAssetDragLabel, useTiptapExtensions } from '#tiptap/extensions'
 import { editorContentFrom } from '#tiptap/json.js'
 import { useSlashPlaceholder } from '#tiptap/slash'
 import { fieldPathOf } from '#ui/form/json-form/theme/templates/object-field/utils.js'
@@ -135,10 +135,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     }),
     [extensions, disabled, readonly, fragment, id],
   )
-
-  useEffect(() => {
-    if (editor) syncCollaborationUndo(editor)
-  }, [editor])
+  useAssetDragLabel(editor)
 
   const { bubbleMenuRef, slashMenuRef } = useMenuBlurHide(editor, menuKeys)
   useFocusRestore(editor, focusStateRef, editorRef)

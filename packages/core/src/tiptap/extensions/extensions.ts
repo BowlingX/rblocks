@@ -5,6 +5,7 @@ import {
 } from '@tiptap/core'
 import { Highlight } from '@tiptap/extension-highlight'
 import { Image } from '@tiptap/extension-image'
+import { ListItem } from '@tiptap/extension-list'
 import { TextAlign } from '@tiptap/extension-text-align'
 import { StarterKit } from '@tiptap/starter-kit'
 
@@ -15,8 +16,16 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
+import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { AssetNode } from './asset-node.js'
 import { LinkMark } from './link-mark.js'
+
+// Image's addNodeView returns null without resize, which tiptap registers as an `undefined` node view that redraws each editor on mount.
+const StaticImage = Image.extend({ addNodeView: null })
+
+const AssetListItem = ListItem.extend({
+  content: `(paragraph | ${ASSET_NODE_NAME}) block*`,
+})
 
 function createInlineSpanNode(className?: string) {
   return TiptapNode.create({
@@ -159,6 +168,9 @@ export interface BuildExtensionsOptions {
   dropCursorClass?: string
 }
 
+const hasList = (features: EnabledFeatures) =>
+  features.bulletList || features.orderedList
+
 function whenEnabled<T>(enabled: boolean, value: T): T | false {
   return enabled ? value : false
 }
@@ -170,7 +182,6 @@ function buildStarterKitOptions(
   undoRedo: false | Record<string, never>,
   dropCursorClass: string | undefined,
 ) {
-  const hasList = features.bulletList || features.orderedList
   return {
     undoRedo,
     document: singleBlock ? (false as const) : undefined,
@@ -189,8 +200,8 @@ function buildStarterKitOptions(
       features.orderedList,
       classOrEmpty(nc.orderedList),
     ),
-    listItem: whenEnabled(hasList, classOrEmpty(nc.listItem)),
-    listKeymap: whenEnabled(hasList, {}),
+    listItem: false as const,
+    listKeymap: whenEnabled(hasList(features), {}),
     blockquote: whenEnabled(features.blockquote, classOrEmpty(nc.blockquote)),
     codeBlock: whenEnabled(features.codeBlock, classOrEmpty(nc.codeBlock)),
     hardBreak: classOrEmpty(nc.hardBreak),
@@ -200,8 +211,14 @@ function buildStarterKitOptions(
   }
 }
 
-function buildOptionalExtensions(features: EnabledFeatures): Extensions {
+function buildOptionalExtensions(
+  features: EnabledFeatures,
+  nc: RichTextNodeClasses,
+): Extensions {
   const exts: Extensions = []
+  if (hasList(features)) {
+    exts.push(AssetListItem.configure(classOrEmpty(nc.listItem)))
+  }
   if (features.textAlign) {
     exts.push(
       TextAlign.configure({
@@ -240,14 +257,14 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
   if (singleBlock) exts.push(createSingleBlockDocument(singleBlock))
   exts.push(
     createInlineSpanNode(nc.inlineSpan),
-    Image.configure({
+    StaticImage.configure({
       HTMLAttributes: nc.image ? { class: nc.image } : {},
     }),
     assetNode ?? AssetNode.configure(classOrEmpty(nc.asset)),
     // Unconditional, like the asset node: y-tiptap answers a mark missing from
     // the schema by deleting the item from the shared document.
     linkMark ?? LinkMark.configure(classOrEmpty(nc.link)),
-    ...buildOptionalExtensions(features),
+    ...buildOptionalExtensions(features, nc),
   )
   return exts
 }

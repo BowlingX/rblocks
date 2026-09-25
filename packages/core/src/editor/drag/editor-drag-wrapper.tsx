@@ -242,11 +242,12 @@ function useDragHandlers(doc: PageDocument<SchemaRegistry>) {
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
+      if (classifyDrag(e.dataTransfer.types, isDragging) === 'none') return
       e.preventDefault()
       applyDropFromEvent(store, doc, e)
       endDrag()
     },
-    [doc, store, endDrag],
+    [doc, store, endDrag, isDragging],
   )
 
   return {

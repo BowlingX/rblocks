@@ -1,16 +1,72 @@
-import type { Editor, RawCommands } from '@tiptap/core'
 import type {
   CollaborationOptions,
   CollaborationStorage,
 } from '@tiptap/extension-collaboration'
-import type { EditorState, Plugin } from '@tiptap/pm/state'
+import type { EditorView } from '@tiptap/pm/view'
 import type { UndoManager } from 'yjs'
 
+import {
+  type Editor,
+  type EditorOptions,
+  getExtensionField,
+  getSchemaTypeByName,
+  isExtensionRulesEnabled,
+  type PasteRule,
+  pasteRulesPlugin,
+  type RawCommands,
+  sortExtensions,
+} from '@tiptap/core'
 import { Collaboration } from '@tiptap/extension-collaboration'
-import { yUndoPluginKey } from '@tiptap/y-tiptap'
+import { type EditorState, Plugin } from '@tiptap/pm/state'
+import { ySyncPluginKey, yUndoPluginKey } from '@tiptap/y-tiptap'
 
 type CollaborationSyncStorage = CollaborationStorage & {
   undoPlugin: Plugin | null
+  pasteRulePlugins: Plugin[] | null
+  pasteRulesOption: EditorOptions['enablePasteRules']
+  editingAttached: boolean
+}
+
+interface SyncBinding {
+  prosemirrorView: EditorView | null
+  beforeAllTransactions: () => void
+}
+
+// Runs for every binding on the room doc per transaction; only focused or editable views restore a selection.
+function gateSelectionSnapshot(binding: SyncBinding) {
+  const snapshot = binding.beforeAllTransactions
+  binding.beforeAllTransactions = () => {
+    const view = binding.prosemirrorView
+    if (view && (view.editable || view.hasFocus())) snapshot()
+  }
+}
+
+// y-tiptap writes to Yjs on every view update, fanning out to all bindings; skip updates without a doc change.
+function withDocChangeGatedSync(plugin: Plugin) {
+  const createView = plugin.spec.view
+  if (!createView) return plugin
+  let isGated = false
+  return new Plugin({
+    ...plugin.spec,
+    view(view) {
+      if (!isGated) {
+        const { binding } = ySyncPluginKey.getState(view.state) as {
+          binding: SyncBinding
+        }
+        gateSelectionSnapshot(binding)
+        isGated = true
+      }
+      const pluginView = createView(view)
+      return {
+        ...pluginView,
+        update(updatedView, prevState) {
+          if (updatedView.state.doc !== prevState.doc) {
+            pluginView.update?.(updatedView, prevState)
+          }
+        },
+      }
+    },
+  })
 }
 
 function undoManagerOf(state: EditorState) {
@@ -26,13 +82,83 @@ const whenAttached =
   (props) =>
     undoManagerOf(props.state) ? (command?.()(props) ?? false) : false
 
-/** Collaboration with the Yjs undo plugin held back for `syncCollaborationUndo`. */
+function buildPasteRulePlugins(
+  editor: Editor,
+  enabled: EditorOptions['enablePasteRules'],
+) {
+  const extensions = sortExtensions(
+    editor.extensionManager.extensions.toReversed(),
+  )
+  const rules = extensions
+    .filter((extension) => isExtensionRulesEnabled(extension, enabled))
+    .flatMap(
+      (extension) =>
+        getExtensionField<() => PasteRule[]>(extension, 'addPasteRules', {
+          name: extension.name,
+          options: extension.options,
+          storage:
+            editor.storage[extension.name as keyof typeof editor.storage],
+          editor,
+          type: getSchemaTypeByName(extension.name, editor.schema),
+        })?.() ?? [],
+    )
+  return pasteRulesPlugin({ editor, rules })
+}
+
+// Paste rules add window listeners per rule and editor, so they are attached with the undo manager only while editable.
+function syncEditingPlugins(editor: Editor, storage: CollaborationSyncStorage) {
+  const { isEditable } = editor
+  if (editor.isDestroyed || storage.editingAttached === isEditable) return
+  storage.editingAttached = isEditable
+  if (isEditable) {
+    storage.pasteRulePlugins ??= buildPasteRulePlugins(
+      editor,
+      storage.pasteRulesOption,
+    )
+  }
+  const editingPlugins = [
+    storage.undoPlugin,
+    ...(storage.pasteRulePlugins ?? []),
+  ].filter((plugin) => plugin !== null)
+  if (editingPlugins.length === 0) return
+  const editingSet = new Set(editingPlugins)
+  const base = editor.state.plugins.filter((plugin) => !editingSet.has(plugin))
+  editor.view.updateState(
+    editor.state.reconfigure({
+      plugins: isEditable ? [...base, ...editingPlugins] : base,
+    }),
+  )
+}
+
+/** Collaboration that attaches the Yjs undo manager and paste rules only while the editor is editable, in one reconfigure that keeps the rendered DOM. */
 export const CollaborationSync = Collaboration.extend<
   CollaborationOptions,
   CollaborationSyncStorage
 >({
   addStorage() {
-    return { isDisabled: false, ...this.parent?.(), undoPlugin: null }
+    return {
+      isDisabled: false,
+      ...this.parent?.(),
+      undoPlugin: null,
+      pasteRulePlugins: null,
+      pasteRulesOption: false,
+      editingAttached: false,
+    }
+  },
+
+  onBeforeCreate(event) {
+    this.parent?.(event)
+    this.storage.pasteRulesOption = this.editor.options.enablePasteRules
+    this.editor.options.enablePasteRules = false
+  },
+
+  onCreate(event) {
+    this.parent?.(event)
+    syncEditingPlugins(this.editor, this.storage)
+  },
+
+  onUpdate() {
+    syncEditingPlugins(this.editor, this.storage)
   },
 
   addProseMirrorPlugins() {
@@ -41,7 +167,13 @@ export const CollaborationSync = Collaboration.extend<
       (plugin) => plugin.spec.key === yUndoPluginKey,
     )
     this.storage.undoPlugin = undoPlugin ?? null
-    return plugins.filter((plugin) => plugin !== undoPlugin)
+    return plugins
+      .filter((plugin) => plugin !== undoPlugin)
+      .map((plugin) =>
+        plugin.spec.key === ySyncPluginKey
+          ? withDocChangeGatedSync(plugin)
+          : plugin,
+      )
   },
 
   addCommands() {
@@ -52,19 +184,3 @@ export const CollaborationSync = Collaboration.extend<
     }
   },
 })
-
-/**
- * Attaches the Yjs undo manager only while a field is editable.
- */
-export function syncCollaborationUndo(editor: Editor) {
-  if (editor.isDestroyed) return
-  const storage = editor.storage.collaboration as
-    | CollaborationSyncStorage
-    | undefined
-  const undoPlugin = storage?.undoPlugin
-  if (!undoPlugin) return
-  const { isEditable } = editor
-  if (isEditable === Boolean(undoManagerOf(editor.state))) return
-  if (isEditable) editor.registerPlugin(undoPlugin)
-  else editor.unregisterPlugin(yUndoPluginKey)
-}

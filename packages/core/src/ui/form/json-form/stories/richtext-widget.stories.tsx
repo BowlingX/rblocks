@@ -5,10 +5,12 @@ import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 import { getSchema } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { prosemirrorJSONToYXmlFragment } from '@tiptap/y-tiptap'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
+import { pm } from '#tiptap/__fixtures__/pm-builder.js'
+import { dragWithDragImage } from '#ui/__fixtures__/drag-events.js'
 import { type ProxyConfig, createYMapProxy } from '#yjs'
 
 import { JsonForm, YjsFormProvider } from '../json-form.js'
@@ -298,6 +300,36 @@ export const StandaloneMode = meta.story({
     // Verify it's in standalone mode
     const container = canvasElement.querySelector('[data-mode="standalone"]')
     await expect(container).toBeInTheDocument()
+  },
+})
+
+/** Dragging an asset in the field editor shows the shared label drag preview, like the canvas. */
+export const AssetDragUsesLabelPreview = meta.story({
+  render: () => (
+    <JsonForm
+      schema={basicSchema}
+      uiSchema={{
+        content: {
+          'ui:field': 'RichTextField',
+          'ui:options': { assets: { accept: ['image'] } },
+        },
+      }}
+      formData={{ content: pm.doc(pm.p('Alpha'), pm.asset('asset-1')) }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const dragHandle = await waitFor(() => {
+      const el = canvasElement.querySelector<HTMLElement>('[data-drag-handle]')
+      if (!el) throw new Error('asset drag handle missing')
+      return el
+    })
+    const paragraph = canvasElement.querySelector<HTMLElement>(
+      '[contenteditable="true"] p',
+    )!
+
+    expect((await dragWithDragImage(dragHandle, paragraph))?.textContent).toBe(
+      'Image',
+    )
   },
 })
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
+import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
 import { buildExtensions, resolveEnabledFeatures } from './extensions.js'
 
@@ -75,6 +76,26 @@ describe('resolveEnabledFeatures', () => {
 })
 
 describe('buildExtensions', () => {
+  it('wraps a selected asset in a list item', () => {
+    using editor = new DisposableEditor({
+      extensions: buildExtensions(),
+      content: pm.doc(pm.asset('asset-1')),
+    })
+    editor.commands.setNodeSelection(0)
+
+    expect(editor.commands.toggleBulletList()).toBe(true)
+    expect(editor.getJSON().content?.[0]).toMatchObject({
+      type: 'bulletList',
+      content: [{ type: 'listItem', content: [{ type: 'asset' }] }],
+    })
+  })
+
+  it('registers no node views without a node view extension', () => {
+    using editor = new DisposableEditor({ extensions: buildExtensions() })
+
+    expect(Object.keys(editor.extensionManager.nodeViews)).toEqual([])
+  })
+
   it('does not append a trailing paragraph after a non-paragraph last node', () => {
     using editor = new DisposableEditor({
       extensions: buildExtensions(),
