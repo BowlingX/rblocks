@@ -1,6 +1,6 @@
 {
   "name": "@rblocks/mcp",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "MCP server, WebMCP tools and MCP Apps preview for rblocks: lets AI agents read and edit documents, assets and schemas alongside human editors.",
   "homepage": "https://bowlingx.github.io/rblocks",
   "license": "MPL-2.0",

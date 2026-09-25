@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.1] - 2026-09-25
+
+### 🐛 Bug Fixes
+
+- Additional linting rules, bumped oxlint
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped fallow
 ## [0.4.0] - 2026-09-22
 
 ### 🚀 Features
