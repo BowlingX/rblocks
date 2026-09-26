@@ -23,11 +23,9 @@ jobs:
         ports:
           - 5556:5432
     env:
-      MCPJAM_CLI: '@mcpjam/cli@5.11.3'
       MCP_URL: https://localhost:3000/api/rblocks/mcp
-      MCP_PROTOCOL: 2026-07-28
-      MCP_REDIRECT: http://localhost:6275/callback
       MCP_LOGIN_EMAIL: conformance@example.com
+      RBLOCKS_CLI: rblocks
     steps:
       - uses: actions/checkout@v7
 
@@ -68,8 +66,7 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
 
-      - name: Migrate and provision users and clients
-        id: provision
+      - name: Migrate and provision the app client
         run: |
           set -euo pipefail
           login_password=$(openssl rand -hex 16)
@@ -94,28 +91,18 @@ jobs:
           AUTH_RATE_LIMIT=false
           BETTER_AUTH_SECRET=$(openssl rand -hex 32)
           EOF
-          rblocks() {
-            docker run --rm -i --network host --env-file "$RUNNER_TEMP/backend.env" \
-              -v "$TLS_DIR:/tls:ro" rblocks-backend:smoke "$@"
-          }
-          client_secret() {
-            rblocks oauth-client create --json "$@" | tail -n 1 | jq -r '.clientSecret // empty'
-          }
+          mkdir -p "$RUNNER_TEMP/bin"
+          cat > "$RUNNER_TEMP/bin/rblocks" <<EOF
+          #!/bin/sh
+          exec docker run --rm -i --network host --env-file "$RUNNER_TEMP/backend.env" rblocks-backend:smoke "\$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/bin/rblocks"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/bin:$PATH"
           rblocks migrate --current
-          printf '%s' "$login_password" | rblocks user create --email "$MCP_LOGIN_EMAIL" --role admin --password-stdin
-          next_app_secret=$(client_secret --client-id next-app --scopes content:read_published,publish:read)
-          machine_secret=$(client_secret --client-id mcpjam-machine)
-          confidential_secret=$(client_secret --kind app --application-type native --client-id mcpjam-confidential \
-            --scopes content:read,asset:read --redirect-uri "$MCP_REDIRECT")
-          client_secret --kind app --public --application-type native --client-id mcpjam-public \
-            --scopes content:read,asset:read,offline_access --redirect-uri "$MCP_REDIRECT" > /dev/null
-          for secret in "$next_app_secret" "$machine_secret" "$confidential_secret"; do
-            echo "::add-mask::$secret"
-          done
-          {
-            echo "MACHINE_CLIENT_SECRET=$machine_secret"
-            echo "CONFIDENTIAL_CLIENT_SECRET=$confidential_secret"
-          } >> "$GITHUB_ENV"
+          next_app_secret=$(rblocks oauth-client create --json --client-id next-app \
+            --scopes content:read_published,publish:read | tail -n 1 | jq -r '.clientSecret')
+          echo "::add-mask::$next_app_secret"
           cat > "$RUNNER_TEMP/frontend.env" <<EOF
           PORT=3100
           NODE_EXTRA_CA_CERTS=/tls/rootCA.pem
@@ -154,74 +141,29 @@ jobs:
           wait_ok https://localhost:9005/healthz
           wait_ok https://localhost:3000/healthz
           test "$(curl -s -o /dev/null -w '%{http_code}' --cacert "$TLS_DIR/rootCA.pem" -X POST "$MCP_URL")" = 401
-          mkdir -p reports
 
-      - name: client_credentials (machine client, step-up)
-        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
-        run: >
-          npx -y "$MCPJAM_CLI" --no-telemetry oauth conformance --url "$MCP_URL" --protocol-version "$MCP_PROTOCOL"
-          --registration preregistered --auth-mode client_credentials
-          --client-id mcpjam-machine --client-secret "$MACHINE_CLIENT_SECRET"
-          --verify-call-tool list_audit_log --conformance-checks
-          --reporter junit-xml > reports/client-credentials.xml
+      - name: Conformance
+        run: pnpm test-e2e
 
-      - name: DCR (interactive)
-        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
-        run: >
-          node scripts/mcp-consent.mts npx -y "$MCPJAM_CLI" --no-telemetry oauth conformance
-          --url "$MCP_URL" --protocol-version "$MCP_PROTOCOL"
-          --registration dcr --auth-mode interactive --print-url
-          --redirect-url "$MCP_REDIRECT" --step-timeout 60000
-          --verify-tools --conformance-checks
-          --reporter junit-xml > reports/dcr.xml
-
-      - name: Pre-registered public PKCE client (interactive)
-        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
-        run: >
-          node scripts/mcp-consent.mts npx -y "$MCPJAM_CLI" --no-telemetry oauth conformance
-          --url "$MCP_URL" --protocol-version "$MCP_PROTOCOL"
-          --registration preregistered --client-id mcpjam-public
-          --auth-mode interactive --print-url
-          --redirect-url "$MCP_REDIRECT" --step-timeout 60000
-          --verify-tools --conformance-checks
-          --reporter junit-xml > reports/preregistered-public.xml
-
-      - name: Pre-registered confidential client, narrowed scopes (interactive)
-        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
-        run: >
-          node scripts/mcp-consent.mts npx -y "$MCPJAM_CLI" --no-telemetry oauth conformance
-          --url "$MCP_URL" --protocol-version "$MCP_PROTOCOL"
-          --registration preregistered --client-id mcpjam-confidential
-          --client-secret "$CONFIDENTIAL_CLIENT_SECRET"
-          --auth-mode interactive --print-url
-          --redirect-url "$MCP_REDIRECT" --step-timeout 60000
-          --verify-tools --conformance-checks
-          --reporter junit-xml > reports/preregistered-confidential.xml
-
-      - name: CIMD with the public MCPJam metadata document (interactive)
-        if: ${{ !cancelled() && steps.stack.outcome == 'success' && github.event_name != 'pull_request' }}
+      - name: Conformance with the public MCPJam client metadata document
+        if: github.event_name != 'pull_request'
         continue-on-error: true
-        run: >
-          node scripts/mcp-consent.mts npx -y "$MCPJAM_CLI" --no-telemetry oauth conformance
-          --url "$MCP_URL" --protocol-version "$MCP_PROTOCOL"
-          --registration cimd --auth-mode interactive --print-url
-          --redirect-url http://localhost:6274/callback --step-timeout 60000
-          --verify-tools --conformance-checks
-          --reporter junit-xml > reports/cimd.xml
+        run: pnpm test-e2e cimd
 
       - name: Conformance report
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         uses: dorny/test-reporter@v3
         with:
           name: MCP OAuth Conformance
-          path: reports/*.xml
+          path: reports/mcp-conformance/*.xml
           reporter: java-junit
+          fail-on-error: false
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         with:
           name: mcp-conformance-reports
-          path: reports/
+          path: reports/mcp-conformance/
           retention-days: 30
 
       - name: Service logs

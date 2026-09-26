@@ -120,6 +120,8 @@
     "//#qa-root": {
       "inputs": [
         "scripts/**",
+        "*.ts",
+        "*.mjs",
         "tsconfig.json",
         "tsconfig.base.json",
         ".oxlintrc.json",
@@ -133,7 +135,13 @@
       "outputs": []
     },
     "//#fix-root": {
-      "inputs": ["scripts/**", ".oxlintrc.json", ".oxfmtrc.json"],
+      "inputs": [
+        "scripts/**",
+        "*.ts",
+        "*.mjs",
+        ".oxlintrc.json",
+        ".oxfmtrc.json"
+      ],
       "outputs": [],
       "cache": false
     }

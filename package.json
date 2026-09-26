@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "qa": "turbo run qa qa-root",
-    "qa-root": "oxlint scripts && oxfmt --check scripts && tsc --noEmit",
+    "qa-root": "oxlint scripts *.ts *.mjs && oxfmt --check scripts *.ts *.mjs && tsc --noEmit",
     "fallow-audit": "fallow audit",
     "fallow:update-baselines": "fallow dead-code --save-baseline fallow-baselines/dead-code.json -q ; fallow dupes --save-baseline fallow-baselines/dupes.json -q ; fallow health --save-baseline fallow-baselines/health.json -q ; true",
     "fallow:snapshot": "fallow health --save-snapshot --min-score 0 -q",
@@ -14,9 +14,10 @@
     "test-ci": "turbo run test-ci",
     "test-db": "turbo run test-db",
     "test-db-ci": "turbo run test-db-ci",
+    "test-e2e": "NODE_OPTIONS=--use-system-ca node scripts/mcp-conformance.mts",
     "build": "turbo run build",
     "fix": "turbo run fix fix-root",
-    "fix-root": "oxfmt scripts && oxlint --fix scripts",
+    "fix-root": "oxfmt scripts *.ts *.mjs && oxlint --fix scripts *.ts *.mjs",
     "badges": "node scripts/generate-badges.mts",
     "release": "super-release",
     "release:dry": "super-release --dry-run"

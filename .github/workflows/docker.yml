@@ -67,7 +67,7 @@ jobs:
               - packages/backend/src/lib/cimd-fetch.ts
               - packages/backend/src/lib/allowed-host.ts
               - packages/backend/migrations/**
-              - scripts/mcp-consent.mts
+              - scripts/mcp-conformance.mts
               - .github/workflows/docker.yml
               - .github/workflows/mcp-conformance.yml
 
@@ -81,6 +81,49 @@ jobs:
     uses: ./.github/workflows/docker-backend.yml
     with:
       image_artifact: ${{ needs.changes.outputs.conformance == 'true' }}
+
+  backend-smoke:
+    name: Backend smoke test (amd64)
+    needs: backend
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: image-backend
+          path: /tmp/image
+
+      - run: docker load -i /tmp/image/rblocks-backend.tar
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Scaffold an app and bootstrap the stack with the smoke image
+        env:
+          RBLOCKS_ADMIN_EMAIL: admin@example.com
+        run: |
+          pnpm install --frozen-lockfile --filter @rblocks/create --filter @rblocks/cli-kit
+          pnpm --filter @rblocks/create run build-lib
+          RBLOCKS_ADMIN_PASSWORD=$(openssl rand -hex 12)
+          export RBLOCKS_ADMIN_PASSWORD
+          node packages/create/dist/cli.js "$RUNNER_TEMP/stack" --no-interaction --skip-install --backend-image rblocks-backend:smoke
+          cd "$RUNNER_TEMP/stack"
+          grep -q '^BLOCKS_OAUTH_CLIENT_ID=.' .env && grep -q '^BLOCKS_OAUTH_CLIENT_SECRET=.' .env
+          curl -fsS http://localhost:9005/healthz | grep -q "\"version\":\"${{ needs.backend.outputs.version }}\""
+          client_id=$(sed -n 's/^BLOCKS_OAUTH_CLIENT_ID=//p' .env)
+          client_secret=$(sed -n 's/^BLOCKS_OAUTH_CLIENT_SECRET=//p' .env)
+          curl -fsS -X POST http://localhost:9005/api/auth/oauth2/token -u "$client_id:$client_secret" \
+            -d grant_type=client_credentials \
+            -d scope=content:read_published -d resource=http://localhost:9005 | grep -q access_token
+          docker compose run --rm -T backend migrate --current
+          docker compose up -d
+          docker compose down -v
 
   frontend:
     name: Frontend image

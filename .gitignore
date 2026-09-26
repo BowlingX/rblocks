@@ -53,3 +53,5 @@ packages/backend/schema.graphql
 packages/next-integration/public/sw.js
 packages/next-integration/public/sw.js.map
 .swc/
+
+/reports/
