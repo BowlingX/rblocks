@@ -6,7 +6,8 @@ import path from 'node:path'
 const ID_INTERPOLATION_PATTERN = '[sha512:contenthash:base64:6]'
 const SOURCE_LOCALE = 'en'
 
-const [langDir, compiledDir, extractGlob, ...ignoreGlobs] = process.argv.slice(2)
+const [langDir, compiledDir, extractGlob, ...ignoreGlobs] =
+  process.argv.slice(2)
 
 if (!langDir || !compiledDir || !extractGlob) {
   console.error(
@@ -18,7 +19,8 @@ if (!langDir || !compiledDir || !extractGlob) {
 const formatjs = (args) =>
   execFileSync('formatjs', args, { stdio: ['ignore', 'inherit', 'inherit'] })
 
-const readJson = (file) => JSON.stringify(JSON.parse(readFileSync(file, 'utf8')))
+const readJson = (file) =>
+  JSON.stringify(JSON.parse(readFileSync(file, 'utf8')))
 
 const fail = (message) => {
   console.error(`intl-verify: ${message}`)
@@ -40,10 +42,14 @@ try {
     extracted,
   ])
   if (readJson(extracted) !== readJson(sourceFile)) {
-    fail(`${sourceFile} is out of date — run \`pnpm intl:extract\` (and translate new keys)`)
+    fail(
+      `${sourceFile} is out of date — run \`pnpm intl:extract\` (and translate new keys)`,
+    )
   }
 
-  const localeFiles = readdirSync(langDir).filter((file) => file.endsWith('.json'))
+  const localeFiles = readdirSync(langDir).filter((file) =>
+    file.endsWith('.json'),
+  )
   formatjs([
     'verify',
     '--source-locale',

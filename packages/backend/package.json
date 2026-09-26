@@ -15,6 +15,7 @@
     "migrate:watch": "dotenvx run -f .env -f .migrate.env -- graphile-migrate watch",
     "migrate-apply": "dotenvx run -f .env -f .migrate.env -- graphile-worker --schema-only && pnpm cli migrate --current",
     "cli": "dotenvx run --convention=nextjs -f .env.local -f .migrate.env -- vite-node ./src/cli.ts",
+    "cli-https": "dotenvx run -f .env.https -f .env.local -f .env -f .migrate.env -- vite-node ./src/cli.ts",
     "dev": "vite-node --watch ./src/server.ts",
     "dev-https": "vite-node --watch --mode https ./src/server.ts",
     "email": "email dev --dir ./src/emails/preview",
