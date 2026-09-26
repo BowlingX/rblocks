@@ -1,40 +1,16 @@
 name: Docker Frontend
 
 on:
-  push:
-    branches: [develop]
-    paths:
-      - packages/next-integration/**
-      - packages/core/**
-      - packages/mcp/**
-      - packages/next/**
-      - .dockerignore
-      - tsconfig.base.json
-      - tsconfig.lib.json
-      - next-config.blocks.mjs
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - turbo.json
-      - .github/workflows/docker-frontend.yml
-  pull_request:
-    branches: [develop, main]
-    paths:
-      - packages/next-integration/**
-      - packages/core/**
-      - packages/mcp/**
-      - packages/next/**
-      - .dockerignore
-      - tsconfig.base.json
-      - tsconfig.lib.json
-      - next-config.blocks.mjs
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - turbo.json
-      - .github/workflows/docker-frontend.yml
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      image_artifact:
+        description: Upload the amd64 runner image as the `image-frontend` artifact
+        type: boolean
+        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-frontend
   cancel-in-progress: true
 
 env:
@@ -129,6 +105,24 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           stats-path: bundle-stats/.next/diagnostics/route-bundle-stats.json
 
+      - uses: docker/build-push-action@v7
+        if: matrix.arch == 'amd64' && inputs.image_artifact
+        with:
+          context: .
+          file: packages/next-integration/Dockerfile
+          target: runner
+          platforms: ${{ matrix.platform }}
+          tags: rblocks-frontend:smoke
+          outputs: type=docker,dest=${{ runner.temp }}/rblocks-frontend.tar
+          cache-from: type=gha,scope=frontend-${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.arch == 'amd64' && inputs.image_artifact
+        with:
+          name: image-frontend
+          path: ${{ runner.temp }}/rblocks-frontend.tar
+          retention-days: 1
+
       - name: Save digest
         if: github.event_name != 'pull_request'
         run: |
@@ -138,7 +132,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request'
         with:
-          name: digest-${{ matrix.arch }}
+          name: frontend-digest-${{ matrix.arch }}
           path: /tmp/digest/${{ matrix.arch }}.txt
           retention-days: 1
 
@@ -152,7 +146,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: digest-*
+          pattern: frontend-digest-*
           path: /tmp/digest
           merge-multiple: true
 
