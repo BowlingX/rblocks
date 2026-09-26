@@ -1,7 +1,8 @@
 import { createServer, type AddressInfo } from 'node:net'
 import { describe, expect, test } from 'vitest'
 
-import { takenPorts } from './ports.ts'
+import { pickPorts } from './ports.ts'
+import { DEFAULT_PORTS } from './stack.ts'
 
 function listen(host: string) {
   return new Promise<{ port: number; close: () => Promise<void> }>(
@@ -20,19 +21,41 @@ function listen(host: string) {
   )
 }
 
-describe('takenPorts', () => {
-  test('reports a port held on every interface as taken', async () => {
+const takenBy =
+  (ports: number[]) =>
+  (port: number): Promise<boolean> =>
+    Promise.resolve(ports.includes(port))
+
+describe('pickPorts', () => {
+  test('moves past a port held on every interface', async () => {
     const server = await listen('0.0.0.0')
     try {
-      expect(await takenPorts([server.port])).toEqual([server.port])
+      const defaults = { ...DEFAULT_PORTS, backend: server.port }
+      const ports = await pickPorts(defaults)
+      expect(ports.backend).not.toBe(server.port)
     } finally {
       await server.close()
     }
   })
 
-  test('reports a closed port as free', async () => {
-    const server = await listen('127.0.0.1')
-    await server.close()
-    expect(await takenPorts([server.port])).toEqual([])
+  test('keeps the defaults when they are free', async () => {
+    expect(await pickPorts(DEFAULT_PORTS, takenBy([]))).toEqual(DEFAULT_PORTS)
+  })
+
+  test('skips ports taken or already assigned to another service', async () => {
+    const defaults = { backend: 9005, s3: 9006, imgproxy: 9020, mail: 1080 }
+    const ports = await pickPorts(defaults, takenBy([9005, 9007]))
+    expect(ports).toEqual({
+      backend: 9006,
+      s3: 9008,
+      imgproxy: 9020,
+      mail: 1080,
+    })
+  })
+
+  test('gives up when no port in range is free', async () => {
+    await expect(
+      pickPorts(DEFAULT_PORTS, () => Promise.resolve(true)),
+    ).rejects.toThrow('No free port on 127.0.0.1 between 9005 and 9104')
   })
 })

@@ -6,10 +6,12 @@ import { describe, expect, test } from 'vitest'
 
 import { listFeatures } from './features.ts'
 import { appNameFrom, scaffold, templatesDir } from './scaffold.ts'
+import { DEFAULT_PORTS } from './stack.ts'
 
 const versions = { core: '0.3.0', next: '0.3.3', backend: '0.3.2' }
 const secrets = { BETTER_AUTH_SECRET: 'auth-secret', POSTGRES_PASSWORD: 'pgpw' }
 const backendImage = 'ghcr.io/bowlingx/rblocks-backend:0.3.2'
+const ports = { ...DEFAULT_PORTS, backend: 9006 }
 const allFeatures = () => listFeatures(path.join(templatesDir, 'features'))
 
 function files(dir: string) {
@@ -31,6 +33,7 @@ function scaffoldInto(features = allFeatures()) {
     versions,
     secrets,
     backendImage,
+    ports,
     features,
     packageManager: 'npm',
   })
@@ -66,6 +69,8 @@ describe('scaffold', () => {
     expect(env).toContain('BETTER_AUTH_SECRET=auth-secret')
     expect(env).toContain('# BLOCKS_OAUTH_CLIENT_ID=')
     expect(env).toContain('RBLOCKS_APP_NAME=my-site')
+    expect(env).toContain('RBLOCKS_BACKEND_PORT=9006')
+    expect(env).toContain('BLOCKS_BASE_URL=http://localhost:9006')
     expect(read(dir, '.env.example')).toContain(
       `RBLOCKS_BACKEND_IMAGE=${backendImage}`,
     )
@@ -120,6 +125,7 @@ describe('scaffold', () => {
         versions,
         secrets,
         backendImage,
+        ports,
         features: [],
         packageManager: 'npm',
       }),

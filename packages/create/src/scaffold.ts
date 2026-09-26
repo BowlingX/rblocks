@@ -14,6 +14,7 @@ import { z } from 'zod'
 
 import type { Admin, PackageManager } from './args.ts'
 import type { Feature } from './features.ts'
+import type { StackPorts } from './stack.ts'
 import type { Versions } from './versions.ts'
 
 import { renderEnv } from './env-file.ts'
@@ -41,6 +42,7 @@ export interface ScaffoldOptions {
   versions: Versions
   secrets: Record<string, string>
   backendImage: string
+  ports: StackPorts
   features: Feature[]
   packageManager: PackageManager
 }
@@ -157,6 +159,12 @@ export function scaffold(options: ScaffoldOptions) {
     '{{CORE_VERSION}}': options.versions.core,
     '{{RBLOCKS_NEXT_VERSION}}': options.versions.next,
     '{{BACKEND_IMAGE}}': options.backendImage,
+    ...Object.fromEntries(
+      Object.entries(options.ports).map(([service, port]) => [
+        `{{${service.toUpperCase()}_PORT}}`,
+        String(port),
+      ]),
+    ),
     '{{PM_RUN}}': runPrefix(options.packageManager),
     '{{PM}}': options.packageManager,
   })

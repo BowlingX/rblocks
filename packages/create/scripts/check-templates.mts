@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import { listFeatures } from '../src/features.ts'
 import { scaffold, templatesDir } from '../src/scaffold.ts'
 import { generateSecrets } from '../src/secrets.ts'
+import { DEFAULT_PORTS } from '../src/stack.ts'
 import { backendImageFor, packageDir } from '../src/versions.ts'
 
 const run = promisify(execFile)
@@ -65,6 +66,7 @@ await Promise.all(
       versions,
       secrets: generateSecrets(),
       backendImage: backendImageFor(versions),
+      ports: DEFAULT_PORTS,
       features: variant.features,
       packageManager: 'pnpm',
     })
