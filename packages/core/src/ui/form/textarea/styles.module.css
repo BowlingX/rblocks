@@ -1,0 +1,59 @@
+@layer blocks.components {
+  .textarea {
+    display: block;
+    width: 100%;
+    field-sizing: content;
+    min-block-size: calc(3lh + 2 * var(--blocks-spacing-sm) + 2px);
+    max-block-size: calc(12lh + 2 * var(--blocks-spacing-sm) + 2px);
+    padding-block: var(--blocks-spacing-sm);
+    padding-inline: var(--blocks-field-padding-inline);
+    margin: 0;
+    overflow-y: auto;
+    resize: vertical;
+    outline: 0;
+
+    &::placeholder {
+      color: var(--blocks-muted-foreground);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-ring);
+      outline-offset: -1px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    &[readonly] {
+      background-color: var(--blocks-muted);
+    }
+
+    /* Room for the error icon a `Field` overlays at the inline end. */
+    &[data-invalid] {
+      padding-inline-end: 2.5rem;
+    }
+  }
+
+  .mono {
+    font-family: var(--blocks-font-mono);
+  }
+
+  .wrapper {
+    position: relative;
+    width: 100%;
+  }
+
+  .withEndAction {
+    padding-inline-end: 2.5rem;
+  }
+
+  .endAction {
+    position: absolute;
+    inset-block-start: var(--blocks-spacing-xs);
+    inset-inline-end: 0.375rem;
+    display: flex;
+    align-items: center;
+  }
+}
