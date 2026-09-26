@@ -1,0 +1,105 @@
+name: Docker
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.backend == 'true' }}
+      frontend: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.frontend == 'true' }}
+      conformance: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.conformance == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name != 'workflow_dispatch'
+
+      - uses: dorny/paths-filter@v4
+        id: filter
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          filters: |
+            shared: &shared
+              - .dockerignore
+              - tsconfig.base.json
+              - tsconfig.lib.json
+              - pnpm-lock.yaml
+              - pnpm-workspace.yaml
+              - turbo.json
+              - .github/workflows/docker.yml
+            backend:
+              - *shared
+              - packages/backend/**
+              - packages/core/**
+              - .github/workflows/docker-backend.yml
+            frontend:
+              - *shared
+              - next-config.blocks.mjs
+              - packages/next-integration/**
+              - packages/core/**
+              - packages/mcp/**
+              - packages/next/**
+              - .github/workflows/docker-frontend.yml
+            conformance:
+              - packages/mcp/**
+              - packages/next/**
+              - packages/next-integration/**
+              - packages/core/src/auth-actions/**
+              - packages/core/src/app/auth/**
+              - packages/backend/src/lib/auth*.ts
+              - packages/backend/src/lib/oauth*
+              - packages/backend/src/lib/oauth*/**
+              - packages/backend/src/lib/cimd-fetch.ts
+              - packages/backend/src/lib/allowed-host.ts
+              - packages/backend/migrations/**
+              - scripts/mcp-consent.mts
+              - .github/workflows/docker.yml
+              - .github/workflows/mcp-conformance.yml
+
+  backend:
+    name: Backend image
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.conformance == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker-backend.yml
+    with:
+      image_artifact: ${{ needs.changes.outputs.conformance == 'true' }}
+
+  frontend:
+    name: Frontend image
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.conformance == 'true'
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+      pull-requests: write
+    uses: ./.github/workflows/docker-frontend.yml
+    with:
+      image_artifact: ${{ needs.changes.outputs.conformance == 'true' }}
+
+  conformance:
+    name: MCP OAuth conformance
+    needs: [changes, backend, frontend]
+    if: needs.changes.outputs.conformance == 'true'
+    permissions:
+      contents: read
+      checks: write
+    uses: ./.github/workflows/mcp-conformance.yml
