@@ -22,6 +22,7 @@
     "packages/backend/nft-prune.ts",
     "packages/next-integration/src/sw.ts",
     "scripts/generate-third-party-notices.mts",
+    "scripts/mcp-consent.mts",
     "dev-import-loader.mjs",
     "packages/create/templates/**",
     "packages/create/scripts/check-templates.mts"

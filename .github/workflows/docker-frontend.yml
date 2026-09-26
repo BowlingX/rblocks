@@ -21,6 +21,8 @@ on:
     paths:
       - packages/next-integration/**
       - packages/core/**
+      - packages/mcp/**
+      - packages/next/**
       - .dockerignore
       - tsconfig.base.json
       - tsconfig.lib.json

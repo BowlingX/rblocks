@@ -1,0 +1,295 @@
+name: MCP OAuth Conformance
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - packages/mcp/**
+      - packages/next/**
+      - packages/next-integration/**
+      - packages/core/src/auth-actions/**
+      - packages/core/src/app/auth/**
+      - packages/backend/src/lib/auth*.ts
+      - packages/backend/src/lib/oauth*
+      - packages/backend/src/lib/oauth*/**
+      - packages/backend/src/lib/cimd-fetch.ts
+      - packages/backend/src/lib/allowed-host.ts
+      - packages/backend/migrations/**
+      - scripts/mcp-consent.mts
+      - .github/workflows/mcp-conformance.yml
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  images:
+    name: Image (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: backend
+            file: packages/backend/Dockerfile
+            scope: amd64
+          - name: frontend
+            file: packages/next-integration/Dockerfile
+            scope: frontend-amd64
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          large-packages: false
+          swap-storage: false
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          target: runner
+          platforms: linux/amd64
+          tags: rblocks-${{ matrix.name }}:ci
+          outputs: type=docker,dest=${{ runner.temp }}/rblocks-${{ matrix.name }}.tar
+          cache-from: type=gha,scope=${{ matrix.scope }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image-${{ matrix.name }}
+          path: ${{ runner.temp }}/rblocks-${{ matrix.name }}.tar
+          retention-days: 1
+
+  conformance:
+    name: OAuth conformance
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    services:
+      postgres:
+        image: postgres:18.6-alpine@sha256:d3e1620b530c944afa6e887d22eb899824da68e19c52024bf98f5220c88a65b2
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5556:5432
+    env:
+      MCPJAM: npx -y @mcpjam/cli@5.11.3 --no-telemetry
+      MCP_URL: https://localhost:3000/api/rblocks/mcp
+      MCP_PROTOCOL: 2026-07-28
+      MCP_REDIRECT: http://localhost:6275/callback
+      MCP_LOGIN_EMAIL: conformance@example.com
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: image-*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+
+      - run: for image in "$RUNNER_TEMP"/images/*.tar; do docker load -i "$image"; done
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter @rblocks/root
+
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+
+      - name: Issue a localhost certificate
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq mkcert
+          tls="$RUNNER_TEMP/tls"
+          mkdir -p "$tls"
+          CAROOT="$tls" mkcert -cert-file "$tls/localhost.pem" -key-file "$tls/localhost-key.pem" localhost 127.0.0.1 ::1
+          chmod 644 "$tls"/*.pem
+          echo "TLS_DIR=$tls" >> "$GITHUB_ENV"
+          echo "NODE_EXTRA_CA_CERTS=$tls/rootCA.pem" >> "$GITHUB_ENV"
+
+      - name: Initialize database
+        run: psql -f postgres/init/01-backend.sql
+        env:
+          PGHOST: localhost
+          PGPORT: 5556
+          PGUSER: postgres
+          PGPASSWORD: postgres
+
+      - name: Migrate and provision users and clients
+        id: provision
+        run: |
+          set -euo pipefail
+          login_password=$(openssl rand -hex 16)
+          echo "::add-mask::$login_password"
+          echo "MCP_LOGIN_PASSWORD=$login_password" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/backend.env" <<EOF
+          PORT=9005
+          HTTPS_KEY_FILE=/tls/localhost-key.pem
+          HTTPS_CERT_FILE=/tls/localhost.pem
+          DATABASE_URL=postgres://rblocks_backend_client:rblocks_backend_client@localhost:5556/rblocks_backend_local
+          OWNER_DATABASE_URL=postgres://rblocks_backend_owner:rblocks_backend_owner@localhost:5556/rblocks_backend_local
+          DB_ROLE_CLIENT=rblocks_backend_client
+          DB_ROLE_CLIENT_PASSWORD=rblocks_backend_client
+          DB_ROLE_USER=app_user
+          DB_ROLE_ANON=app_anon
+          AUTH_ISSUER=https://localhost:9005/api/auth
+          AUTH_AUDIENCE=https://localhost:9005
+          APP_URL=https://localhost:3000/rblocks/editor
+          MCP_RESOURCES=["$MCP_URL"]
+          TRUSTED_ORIGINS=["https://localhost:3000"]
+          ALLOWED_HOSTS=["localhost","localhost:9005"]
+          AUTH_RATE_LIMIT=false
+          BETTER_AUTH_SECRET=$(openssl rand -hex 32)
+          EOF
+          rblocks() {
+            docker run --rm -i --network host --env-file "$RUNNER_TEMP/backend.env" \
+              -v "$TLS_DIR:/tls:ro" rblocks-backend:ci "$@"
+          }
+          client_secret() {
+            rblocks oauth-client create --json "$@" | tail -n 1 | jq -r '.clientSecret // empty'
+          }
+          rblocks migrate --current
+          printf '%s' "$login_password" | rblocks user create --email "$MCP_LOGIN_EMAIL" --role admin --password-stdin
+          next_app_secret=$(client_secret --client-id next-app --scopes content:read_published,publish:read)
+          machine_secret=$(client_secret --client-id mcpjam-machine)
+          confidential_secret=$(client_secret --kind app --client-id mcpjam-confidential \
+            --scopes content:read,asset:read --redirect-uri "$MCP_REDIRECT")
+          client_secret --kind app --public --application-type native --client-id mcpjam-public \
+            --scopes content:read,asset:read,offline_access --redirect-uri "$MCP_REDIRECT" > /dev/null
+          for secret in "$next_app_secret" "$machine_secret" "$confidential_secret"; do
+            echo "::add-mask::$secret"
+          done
+          {
+            echo "MACHINE_CLIENT_SECRET=$machine_secret"
+            echo "CONFIDENTIAL_CLIENT_SECRET=$confidential_secret"
+          } >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/frontend.env" <<EOF
+          PORT=3100
+          NODE_EXTRA_CA_CERTS=/tls/rootCA.pem
+          BLOCKS_BASE_URL=https://localhost:9005
+          BLOCKS_GRAPHQL_URL=https://localhost:9005/api/graphql
+          BLOCKS_AUTH_URL=https://localhost:9005/api/auth
+          BLOCKS_AUTH_ISSUER=https://localhost:9005/api/auth
+          BLOCKS_COLLAB_URL=wss://localhost:9005/api/collaboration
+          BLOCKS_SELF_URL=https://localhost:3000
+          BLOCKS_MCP_RESOURCE=$MCP_URL
+          BLOCKS_OAUTH_CLIENT_ID=next-app
+          BLOCKS_OAUTH_CLIENT_SECRET=$next_app_secret
+          BLOCKS_MCP_APP_SECRET=$(openssl rand -hex 16)
+          BLOCKS_REVALIDATE_SECRET=$(openssl rand -hex 16)
+          EOF
+
+      - name: Start backend, frontend and TLS proxy
+        id: stack
+        run: |
+          docker run -d --name backend --network host --env-file "$RUNNER_TEMP/backend.env" \
+            -v "$TLS_DIR:/tls:ro" rblocks-backend:ci
+          docker run -d --name frontend --network host --env-file "$RUNNER_TEMP/frontend.env" \
+            -v "$TLS_DIR:/tls:ro" rblocks-frontend:ci
+          cat > "$RUNNER_TEMP/Caddyfile" <<'EOF'
+          {
+            auto_https disable_redirects
+          }
+          https://localhost:3000 {
+            tls /tls/localhost.pem /tls/localhost-key.pem
+            reverse_proxy 127.0.0.1:3100
+          }
+          EOF
+          docker run -d --name tls --network host -v "$TLS_DIR:/tls:ro" \
+            -v "$RUNNER_TEMP/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine
+          wait_ok() { curl -fsS --cacert "$TLS_DIR/rootCA.pem" --retry 30 --retry-delay 2 --retry-all-errors "$1" > /dev/null; }
+          wait_ok https://localhost:9005/healthz
+          wait_ok https://localhost:3000/healthz
+          test "$(curl -s -o /dev/null -w '%{http_code}' --cacert "$TLS_DIR/rootCA.pem" -X POST "$MCP_URL")" = 401
+          mkdir -p reports
+
+      - name: client_credentials (machine client, step-up)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: >
+          $MCPJAM oauth conformance --url "$MCP_URL" --protocol-version "$MCP_PROTOCOL"
+          --registration preregistered --auth-mode client_credentials
+          --client-id mcpjam-machine --client-secret "$MACHINE_CLIENT_SECRET"
+          --verify-call-tool list_audit_log --conformance-checks
+          --reporter junit-xml > reports/client-credentials.xml
+
+      - name: DCR (interactive)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: >
+          node scripts/mcp-consent.mts $MCPJAM oauth conformance
+          --url "$MCP_URL" --protocol-version "$MCP_PROTOCOL"
+          --registration dcr --auth-mode interactive --print-url
+          --redirect-url "$MCP_REDIRECT" --step-timeout 60000
+          --verify-tools --conformance-checks
+          --reporter junit-xml > reports/dcr.xml
+
+      - name: Pre-registered public PKCE client (interactive)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: >
+          node scripts/mcp-consent.mts $MCPJAM oauth conformance
+          --url "$MCP_URL" --protocol-version "$MCP_PROTOCOL"
+          --registration preregistered --client-id mcpjam-public
+          --auth-mode interactive --print-url
+          --redirect-url "$MCP_REDIRECT" --step-timeout 60000
+          --verify-tools --conformance-checks
+          --reporter junit-xml > reports/preregistered-public.xml
+
+      - name: Pre-registered confidential client, narrowed scopes (interactive)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: >
+          node scripts/mcp-consent.mts $MCPJAM oauth conformance
+          --url "$MCP_URL" --protocol-version "$MCP_PROTOCOL"
+          --registration preregistered --client-id mcpjam-confidential
+          --client-secret "$CONFIDENTIAL_CLIENT_SECRET"
+          --auth-mode interactive --print-url
+          --redirect-url "$MCP_REDIRECT" --step-timeout 60000
+          --verify-tools --conformance-checks
+          --reporter junit-xml > reports/preregistered-confidential.xml
+
+      - name: CIMD with the public MCPJam metadata document (interactive)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' && github.event_name != 'pull_request' }}
+        continue-on-error: true
+        run: >
+          node scripts/mcp-consent.mts $MCPJAM oauth conformance
+          --url "$MCP_URL" --protocol-version "$MCP_PROTOCOL"
+          --registration cimd --auth-mode interactive --print-url
+          --redirect-url http://localhost:6274/callback --step-timeout 60000
+          --verify-tools --conformance-checks
+          --reporter junit-xml > reports/cimd.xml
+
+      - name: Conformance report
+        if: ${{ !cancelled() }}
+        uses: dorny/test-reporter@v3
+        with:
+          name: MCP OAuth Conformance
+          path: reports/*.xml
+          reporter: java-junit
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: mcp-conformance-reports
+          path: reports/
+          retention-days: 30
+
+      - name: Service logs
+        if: failure()
+        run: |
+          for name in backend frontend tls; do
+            echo "::group::$name"
+            docker logs "$name" 2>&1 | tail -n 300
+            echo "::endgroup::"
+          done
