@@ -17,6 +17,7 @@ export const OrphanedDocumentRowFragment = graphql(`
     deletedByUser {
       name
       image
+      kind
     }
   }
 `)
@@ -46,10 +47,12 @@ export const DocumentPublishHistoryRowFragment = graphql(`
     publishedByUser {
       name
       image
+      kind
     }
     createdByUser {
       name
       image
+      kind
     }
     createdAt
   }

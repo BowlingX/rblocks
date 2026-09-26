@@ -14,12 +14,7 @@ interface CreateSymbolCall {
 }
 
 function deferredCreateSymbol() {
-  let resolve!: () => void
-  let reject!: (error: unknown) => void
-  const gate = new Promise<void>((res, rej) => {
-    resolve = res
-    reject = rej
-  })
+  const { promise: gate, resolve, reject } = Promise.withResolvers<void>()
   const calls: CreateSymbolCall[] = []
   return {
     calls,

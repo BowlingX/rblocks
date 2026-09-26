@@ -12,6 +12,7 @@ import { IconButton } from '#ui/icon-button'
 import { Popover } from '#ui/popover'
 import { Text } from '#ui/text'
 import { Toolbar } from '#ui/toolbar'
+import { BOT_BADGE, machineClientName } from '#ui/user-badge'
 
 import type { ContentDiff, PublishDetail } from './publish-detail-types.js'
 
@@ -63,17 +64,27 @@ export function SummaryPopover({ detail }: { detail: PublishDetail }) {
   )
 }
 
+type Contributor = PublishDetail['contributorProfiles']['nodes'][number]
+
+function contributorItem(user: Contributor, intl: IntlShape) {
+  if (!user?.rowId || !user.name) return []
+  const machine = user.kind === 'machine'
+  return [
+    {
+      id: user.rowId,
+      name: machine ? machineClientName(intl, user.name) : user.name,
+      src: user.image ?? undefined,
+      ...(machine ? { badge: BOT_BADGE } : {}),
+    },
+  ]
+}
+
 export function ContributorAvatars({ detail }: { detail: PublishDetail }) {
   const intl = useIntl()
   const contributors = detail.contributorProfiles.nodes
   const items = useMemo(
-    () =>
-      contributors.flatMap((user) =>
-        user?.rowId && user.name
-          ? [{ id: user.rowId, name: user.name, src: user.image ?? undefined }]
-          : [],
-      ),
-    [contributors],
+    () => contributors.flatMap((user) => contributorItem(user, intl)),
+    [contributors, intl],
   )
   return (
     <AvatarStack

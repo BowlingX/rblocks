@@ -216,7 +216,7 @@ describe('asset gallery GraphQL', () => {
     )
     expect(
       descending.data!.assetFolderNodes!.nodes.map((node) => node!.rowId),
-    ).toEqual([...created].reverse())
+    ).toEqual(created.toReversed())
 
     const natural = await runAuthenticatedGraphQLQuery(
       AssetFolderNodesQuery,
@@ -234,7 +234,7 @@ describe('asset gallery GraphQL', () => {
     )
     expect(
       naturalDesc.data!.assetFolderNodes!.nodes.map((node) => node!.rowId),
-    ).toEqual([...created].reverse())
+    ).toEqual(created.toReversed())
   })
 
   test('search returns flat matches across folders', async () => {

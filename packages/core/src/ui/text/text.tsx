@@ -43,6 +43,9 @@ const text = cva({
     bold: {
       true: styles['bold'],
     },
+    leading: {
+      tight: styles['leadingTight'],
+    },
     truncate: {
       true: truncateStyle(),
     },
@@ -81,18 +84,22 @@ type HeadingVariantProps = {
   variant: Heading
   size?: never
   bold?: never
+  leading?: never
 }
 
 type CopyVariantProps = {
   variant?: Copy
   size?: TextSize
   bold?: boolean
+  /** `tight` for stacked lines, e.g. a name above an email. */
+  leading?: 'tight'
 }
 
 type MonospaceVariantProps = {
   variant: Monospace
   size?: TextSize
   bold?: never
+  leading?: 'tight'
 }
 
 type TextProps = CommonProps &
@@ -102,6 +109,7 @@ export function Text({
   variant = 'body',
   size,
   bold,
+  leading,
   truncate,
   render,
   className,
@@ -119,6 +127,7 @@ export function Text({
       variant,
       size: resolvedSize,
       bold: bold ? true : undefined,
+      leading,
       truncate: truncate ? true : undefined,
     }),
     className,

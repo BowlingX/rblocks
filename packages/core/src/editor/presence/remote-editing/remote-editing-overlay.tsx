@@ -16,7 +16,7 @@ import type { MeasuredEditingTarget } from './measure-editing-targets.js'
 import { useEditorStore } from '../../editor-store-context.js'
 import { useIframeLayoutMeasure } from '../../use-iframe-layout-measure.js'
 import { scheduleAfterDomUpdate } from '../../utils.js'
-import { messages as avatarMessages } from '../presence-avatars.lang.js'
+import { participantLabel } from '../participant-label.js'
 import { usePresenceDocKey } from '../use-presence-doc-key.js'
 import {
   measuredKey,
@@ -33,14 +33,7 @@ import { useRemoteEditing } from './use-remote-editing.js'
 
 function labelFor(held: HeldEditingTarget, intl: IntlShape) {
   if (held.parallel) return intl.formatMessage(messages.parallelEdits)
-  if (held.kind !== 'agent') return held.name
-  if (held.via) {
-    return intl.formatMessage(avatarMessages.agentVia, {
-      name: held.name,
-      client: held.via,
-    })
-  }
-  return intl.formatMessage(avatarMessages.agentUnnamed, { name: held.name })
+  return participantLabel(held, intl)
 }
 
 export interface RemoteEditingOverlayProps {

@@ -7,6 +7,7 @@ import { NumberField } from '#ui/form/number-field'
 import { RadioSegmentButtons } from '#ui/form/radio-segment-buttons'
 import { Select } from '#ui/form/select'
 import { Switch } from '#ui/form/switch'
+import { Textarea } from '#ui/form/textarea'
 import { TreeSelect } from '#ui/form/tree-select'
 import {
   type StaticDataSourceNode,
@@ -75,6 +76,10 @@ export const AllDisabled = meta.story({
     <div style={gridStyle}>
       <Field name="input" label="Input" style={fieldStyle}>
         <Input defaultValue="Disabled value" disabled />
+      </Field>
+
+      <Field name="textarea" label="Textarea" style={fieldStyle} multiline>
+        <Textarea defaultValue={'Disabled value\non two lines'} disabled />
       </Field>
 
       <Field name="number" label="Number Field" style={fieldStyle}>
@@ -168,6 +173,10 @@ export const AllErrors = meta.story({
         <Input defaultValue="Invalid value" />
       </Field>
 
+      <Field name="textarea" label="Textarea" error="Not valid JSON." multiline>
+        <Textarea mono defaultValue={'{ "keys": [\n  { "kty": "EC" }\n'} />
+      </Field>
+
       <Field
         name="number"
         label="Number Field"
@@ -245,6 +254,10 @@ export const AllReadonly = meta.story({
     <div style={gridStyle}>
       <Field name="input" label="Input" style={fieldStyle}>
         <Input defaultValue="Read-only value" readOnly />
+      </Field>
+
+      <Field name="textarea" label="Textarea" style={fieldStyle} multiline>
+        <Textarea defaultValue={'Read-only value\non two lines'} readOnly />
       </Field>
 
       <Field name="number" label="Number Field" style={fieldStyle}>

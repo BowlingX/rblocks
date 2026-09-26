@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test } from 'vitest'
 
 import { config } from '#config.js'
@@ -121,4 +123,36 @@ test('nothing in app_private is left on the public execute default', () =>
     const { rows } = await readRoutines(client)
 
     expect(rows.filter((row) => row.public).map((row) => row.name)).toEqual([])
+  }))
+
+const SRC = join(import.meta.dirname, '../../src')
+
+/** The worker connects as the owner, so its private calls need no grant. */
+function privateCallsFromTheClientPool() {
+  const names = new Set<string>()
+  for (const file of readdirSync(SRC, { recursive: true, encoding: 'utf8' })) {
+    if (!file.endsWith('.ts') || file.startsWith('worker')) continue
+    const source = readFileSync(join(SRC, file), 'utf8')
+    for (const [, name] of source.matchAll(/app_private\.(\w+)\(/gu)) {
+      names.add(name!)
+    }
+  }
+  return [...names]
+}
+
+test('every app_private routine the server calls through its pools runs as the backend client role', () =>
+  withRootDb(async (client) => {
+    const names = privateCallsFromTheClientPool()
+    const { rows } = await client.query<{ name: string }>(
+      `select distinct p.proname as name
+         from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'app_private'
+          and p.proname = any($2::text[])
+          and not has_function_privilege($1, p.oid, 'execute')`,
+      [process.env['DB_ROLE_CLIENT'], names],
+    )
+
+    expect(names.length).toBeGreaterThan(0)
+    expect(rows.map((row) => row.name)).toEqual([])
   }))

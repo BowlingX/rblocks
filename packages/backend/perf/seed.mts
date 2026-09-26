@@ -109,19 +109,23 @@ try {
     `select id from app_auth."user" where role = 'admin' order by "createdAt" limit 1`,
   )
   if (!rows[0]) throw new Error('No admin user; run fixtures:import first')
-  await withActor(pool, rows[0].id, async (client) => {
-    await client.query(
-      `select set_config('jwt.claims.permissions', $1, true),
+  await withActor(
+    pool,
+    { userId: rows[0].id, clientId: null },
+    async (client) => {
+      await client.query(
+        `select set_config('jwt.claims.permissions', $1, true),
               set_config('seed.blank_page', $2, true),
               set_config('seed.blank_symbol', $3, true)`,
-      [
-        permissionsForRole('admin').join(' '),
-        encodeBlankDocBase64('page'),
-        encodeBlankDocBase64('symbol'),
-      ],
-    )
-    await client.query(SEED_SQL)
-  })
+        [
+          permissionsForRole('admin').join(' '),
+          encodeBlankDocBase64('page'),
+          encodeBlankDocBase64('symbol'),
+        ],
+      )
+      await client.query(SEED_SQL)
+    },
+  )
   await pool.query(
     'analyze app_public.document_tree, app_public.document_variant, app_public.symbol_tree, app_public.template_tree',
   )

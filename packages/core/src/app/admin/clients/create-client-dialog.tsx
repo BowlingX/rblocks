@@ -85,6 +85,9 @@ export function CreateClientDialog({
             clientId: payload.client.clientId,
             name: payload.client.name || payload.client.clientId,
             clientSecret: payload.clientSecret ?? null,
+            signsWithKey:
+              data.config.kind === 'machine' &&
+              data.config.keys.source !== 'secret',
           })
         }
       })

@@ -10,7 +10,7 @@ const config = parseEnv(process.env, {
   FIXTURES_PASSWORD: z.string(),
 })
 
-await createVerifiedUser(createAuth(authPool), {
+await createVerifiedUser(createAuth(authPool), authPool, {
   email: config.FIXTURES_USERNAME,
   password: config.FIXTURES_PASSWORD,
   name: 'Test User',

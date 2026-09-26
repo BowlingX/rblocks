@@ -13,6 +13,7 @@ export const PublishOpFragment = graphql(`
       createdByUser {
         name
         image
+        kind
       }
       documentSource {
         __typename
@@ -47,6 +48,7 @@ export const PublishOpFragment = graphql(`
       createdByUser {
         name
         image
+        kind
       }
       documentSource {
         __typename
@@ -81,6 +83,7 @@ export const PublishOpFragment = graphql(`
       createdByUser {
         name
         image
+        kind
       }
       documentSource {
         __typename
@@ -114,6 +117,7 @@ export const PublishOpFragment = graphql(`
       createdByUser {
         name
         image
+        kind
       }
       documentSource {
         __typename
@@ -148,6 +152,7 @@ export const PublishOpFragment = graphql(`
       createdByUser {
         name
         image
+        kind
       }
       deletedNode {
         rowId
@@ -163,6 +168,7 @@ export const PublishOpFragment = graphql(`
       createdByUser {
         name
         image
+        kind
       }
       documentSource {
         __typename
@@ -200,6 +206,7 @@ export const PublishOpFragment = graphql(`
       createdByUser {
         name
         image
+        kind
       }
       documentSource {
         __typename

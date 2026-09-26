@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest'
 
-import { createClientCredentialsClient } from '#lib/oauth-clients/create-client.js'
+import {
+  createAuthorizationCodeClient,
+  createClientCredentialsClient,
+} from '#lib/oauth-clients/create-client.js'
+import { ClientFieldError } from '#lib/oauth-clients/errors.js'
 import {
   assertValidScopes,
   MACHINE_CLIENT_SCOPES,
@@ -9,7 +13,13 @@ import {
 import { hashClientSecret } from '#lib/oauth-secret.js'
 
 import { fetchClientCredentialsToken } from '../helpers/oauth.js'
-import { getAuthPool, getTestApp, setup, uniqueId } from '../helpers/utils.js'
+import {
+  createTestUser,
+  getAuthPool,
+  getTestApp,
+  setup,
+  uniqueId,
+} from '../helpers/utils.js'
 
 setup()
 
@@ -54,7 +64,7 @@ describe('createClientCredentialsClient', () => {
     )
     expect(rows[0].grantTypes).toEqual(['client_credentials'])
     expect(rows[0].responseTypes).toEqual(['code'])
-    expect(rows[0].tokenEndpointAuthMethod).toBe('client_secret_post')
+    expect(rows[0].tokenEndpointAuthMethod).toBe('client_secret_basic')
     expect(rows[0].scopes).toEqual(MACHINE_CLIENT_SCOPES)
     expect(rows[0].redirectUris).toEqual([])
     expect(rows[0].disabled).toBe(false)
@@ -96,6 +106,30 @@ describe('createClientCredentialsClient', () => {
     expect(rows[0].clientCredentialsScopes).toEqual([PUBLISH_READ_SCOPE])
   })
 
+  test('replaces an app client on request, so the returned secret is the stored one', async () => {
+    const clientId = uniqueId('cli-app-replace')
+    const app = {
+      clientId,
+      redirectUris: ['https://app.example.com/callback'],
+    }
+    await createAuthorizationCodeClient(getAuthPool(), app)
+    const replaced = await createAuthorizationCodeClient(getAuthPool(), {
+      ...app,
+      name: 'Renamed app',
+      replace: true,
+    })
+
+    expect(replaced.created).toBe(false)
+    const { rows } = await getAuthPool().query(
+      `select "clientSecret", name from "oauthClient" where "clientId" = $1`,
+      [clientId],
+    )
+    expect(rows[0].clientSecret).toBe(
+      await hashClientSecret(replaced.clientSecret!),
+    )
+    expect(rows[0].name).toBe('Renamed app')
+  })
+
   test('does not overwrite an existing client', async () => {
     const clientId = uniqueId('cli-oauth-dup')
 
@@ -116,6 +150,14 @@ describe('createClientCredentialsClient', () => {
     expect(rows[0].clientSecret).toBe(
       await hashClientSecret(first.clientSecret),
     )
+  })
+
+  test('refuses the id of a user account as a client id taken', async () => {
+    const { id } = await createTestUser(`${uniqueId('taken')}@example.com`)
+
+    await expect(
+      createClientCredentialsClient(getAuthPool(), { clientId: id }),
+    ).rejects.toThrow(ClientFieldError)
   })
 
   test('generated secret authenticates at the token endpoint', async () => {

@@ -123,15 +123,12 @@ export function useTreeCheckSelection(
   const toggle = useCallback(
     (nodeId: string) => {
       const turnOn = getState(nodeId) !== 'checked'
-      const next = new Set(leafSetRef.current)
-      for (const leaf of getLeafDescendants(dataSource, nodeId)) {
-        if (turnOn) {
-          next.add(leaf)
-        } else {
-          next.delete(leaf)
-        }
-      }
-      commit(next)
+      const leaves = new Set(getLeafDescendants(dataSource, nodeId))
+      commit(
+        turnOn
+          ? leafSetRef.current.union(leaves)
+          : leafSetRef.current.difference(leaves),
+      )
     },
     [getState, dataSource, commit],
   )

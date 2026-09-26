@@ -24,9 +24,11 @@ import { BLOCKS_MCP_ICONS } from './brand.js'
 import { createMcpRouteHandler } from './handler.js'
 import {
   ASSET_WRITE_SCOPE,
+  CLIENT_CREDENTIALS_EXTENSION,
   CONTENT_WRITE_SCOPE,
+  endpointScopes,
+  initialScopes,
   MCP_REQUIRED_SCOPES,
-  MCP_SUPPORTED_SCOPES,
   USER_MANAGE_SCOPE,
   AUDIT_READ_SCOPE,
 } from './scopes.js'
@@ -51,11 +53,13 @@ const schemaRegistry: SchemaRegistry = {
 }
 
 const VALID = 'valid-token'
+const READ = 'read-token'
 const NARROW = 'narrow-token'
 const ADMIN = 'admin-token'
 
 const verifier = stubVerifier({
   [VALID]: [...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE, ASSET_WRITE_SCOPE],
+  [READ]: [...MCP_REQUIRED_SCOPES],
   [NARROW]: ['content:read_published'],
   [ADMIN]: [...MCP_REQUIRED_SCOPES, USER_MANAGE_SCOPE, AUDIT_READ_SCOPE],
 })
@@ -66,17 +70,29 @@ const APP = {
   secret: 'spec-secret-long-enough',
 }
 
+function grantableScopes(scopes: string[] | null) {
+  return () =>
+    Promise.resolve(Response.json({ data: { currentGrantableScopes: scopes } }))
+}
+
 function createHandler(options: ConnectOptions = {}) {
   return createMcpRouteHandler({
     schemaRegistry,
     assetMetadataSchema: z.object({ credit: z.string().optional() }),
     ...ROUTE_OPTIONS,
     verifier,
+    fetchFn: grantableScopes(null),
     ...options,
   })
 }
 
-function post(handler: ReturnType<typeof createHandler>, token?: string) {
+const PING = { jsonrpc: '2.0', id: 1, method: 'ping' }
+
+function post(
+  handler: ReturnType<typeof createHandler>,
+  token?: string,
+  message: object = PING,
+) {
   return handler(
     new Request(RESOURCE, {
       method: 'POST',
@@ -86,13 +102,15 @@ function post(handler: ReturnType<typeof createHandler>, token?: string) {
         accept: 'application/json, text/event-stream',
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+      body: JSON.stringify(message),
     }),
   )
 }
 
 interface ConnectOptions {
   app?: typeof APP
+  fetchFn?: typeof fetch
+  requiredScopes?: readonly string[]
 }
 
 function connect(token: string, options: ConnectOptions = {}) {
@@ -112,11 +130,68 @@ describe('createMcpRouteHandler authorization', () => {
     )
   })
 
-  it('advertises every requestable scope in the challenge', async () => {
+  it('asks only for the read scopes and a refresh token up front', async () => {
     const response = await post(createHandler())
     expect(response.headers.get('www-authenticate')).toContain(
-      `scope="${MCP_SUPPORTED_SCOPES.join(' ')}"`,
+      `scope="${initialScopes(MCP_REQUIRED_SCOPES).join(' ')}"`,
     )
+  })
+
+  it('asks for the scopes a tool needs when it is first called', async () => {
+    const response = await post(createHandler(), READ, {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: { name: 'edit_document', arguments: {} },
+    })
+    expect(response.status).toBe(403)
+    const challenge = response.headers.get('www-authenticate')
+    expect(challenge).toContain('error="insufficient_scope"')
+    expect(challenge).toContain(
+      `scope="${[...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE].join(' ')}"`,
+    )
+  })
+
+  it('asks for the write scope of the tree manage_tree changes, not for a listing', async () => {
+    const manageTree = (args: object) =>
+      post(createHandler(), READ, {
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: { name: 'manage_tree', arguments: args },
+      })
+
+    const write = await manageTree({
+      tree: 'asset',
+      action: 'rename',
+      node: 'a',
+      name: 'x',
+    })
+    expect(write.status).toBe(403)
+    expect(write.headers.get('www-authenticate')).toContain(
+      `scope="${[...MCP_REQUIRED_SCOPES, ASSET_WRITE_SCOPE].join(' ')}"`,
+    )
+
+    const list = await manageTree({ tree: 'asset', action: 'list' })
+    expect(list.status).toBe(200)
+  })
+
+  it('requires the scopes a deployment adds and builds the tool schemes on them', async () => {
+    const requiredScopes = endpointScopes([CONTENT_WRITE_SCOPE])
+    const refused = await post(createHandler({ requiredScopes }), READ)
+    expect(refused.status).toBe(403)
+    expect(refused.headers.get('www-authenticate')).toContain(
+      `scope="${initialScopes(requiredScopes).join(' ')}"`,
+    )
+
+    const client = await connect(VALID, { requiredScopes })
+    const { tools } = await client.listTools()
+    const manageTree = tools.find((tool) => tool.name === 'manage_tree')
+    expect(manageTree?._meta?.['securitySchemes']).toEqual([
+      { type: 'oauth2', scopes: requiredScopes },
+      { type: 'oauth2', scopes: [...requiredScopes, ASSET_WRITE_SCOPE] },
+    ])
+    await client.close()
   })
 
   it('enforces only the required scopes', async () => {
@@ -302,6 +377,27 @@ describe('createMcpRouteHandler tools', () => {
     await client.close()
   })
 
+  it('lists the tools the caller could obtain, naming the scopes they need', async () => {
+    const client = await connect(READ, {
+      fetchFn: grantableScopes([...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE]),
+    })
+    const { tools } = await client.listTools()
+    const editDocument = tools.find((tool) => tool.name === 'edit_document')
+    expect(editDocument?._meta?.['securitySchemes']).toEqual([
+      {
+        type: 'oauth2',
+        scopes: [...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE],
+      },
+    ])
+    const manageTree = tools.find((tool) => tool.name === 'manage_tree')
+    expect(manageTree?._meta?.['securitySchemes']).toContainEqual({
+      type: 'oauth2',
+      scopes: [...MCP_REQUIRED_SCOPES],
+    })
+    expect(tools.map((tool) => tool.name)).not.toContain('list_users')
+    await client.close()
+  })
+
   it('adds the account tools only for a user:manage token', async () => {
     const admin = await connect(ADMIN)
     const adminTools = (await admin.listTools()).tools.map((tool) => tool.name)
@@ -437,6 +533,18 @@ describe('createMcpRouteHandler tools', () => {
   })
 })
 
+describe('createMcpRouteHandler capabilities', () => {
+  it('advertises the client credentials authorization extension', async () => {
+    const client = await connect(VALID)
+    expect(
+      client.getServerCapabilities()?.extensions?.[
+        CLIENT_CREDENTIALS_EXTENSION
+      ],
+    ).toEqual({})
+    await client.close()
+  })
+})
+
 describe('createMcpRouteHandler MCP Apps', () => {
   it('hides the preview surface until an app is mounted', async () => {
     const client = await connect(VALID)
@@ -450,7 +558,7 @@ describe('createMcpRouteHandler MCP Apps', () => {
     const client = await connect(VALID, { app: APP })
     const { tools } = await client.listTools()
     const byName = new Map(tools.map((tool) => [tool.name, tool]))
-    expect(byName.get('render_document')?._meta).toEqual({
+    expect(byName.get('render_document')?._meta).toMatchObject({
       ui: { resourceUri: 'ui://rblocks/preview', visibility: ['model', 'app'] },
     })
     expect(byName.get('preview_component')?._meta).toMatchObject({

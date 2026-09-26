@@ -1,7 +1,7 @@
 import { parseEnv } from '@henriquecarv/znv'
 import { z } from 'zod'
 
-import { MACHINE_SCOPES } from '#lib/auth.js'
+import { PUBLISH_CLIENT_SCOPES } from '#lib/auth.js'
 import {
   linkConfiguredResources,
   PROVISIONED_METADATA,
@@ -26,13 +26,14 @@ await authPool.query(
       "createdAt", "updatedAt")
    values
      ($1, $1, $2, false,
-      $3::jsonb, $4::jsonb, 'client_secret_post',
+      $3::jsonb, $4::jsonb, 'client_secret_basic',
       '["code"]'::jsonb, $5::jsonb, $5::jsonb, $6::jsonb,
       now(), now())
    on conflict ("clientId") do update
      set "clientSecret" = excluded."clientSecret",
          disabled = false,
          "grantTypes" = excluded."grantTypes",
+         "tokenEndpointAuthMethod" = excluded."tokenEndpointAuthMethod",
          scopes = excluded.scopes,
          "clientCredentialsScopes" = excluded."clientCredentialsScopes",
          metadata = excluded.metadata,
@@ -42,7 +43,7 @@ await authPool.query(
     hashedSecret,
     JSON.stringify(['http://localhost:3000/oauth/callback']),
     JSON.stringify(['client_credentials']),
-    JSON.stringify(MACHINE_SCOPES),
+    JSON.stringify(PUBLISH_CLIENT_SCOPES),
     JSON.stringify(PROVISIONED_METADATA),
   ],
 )

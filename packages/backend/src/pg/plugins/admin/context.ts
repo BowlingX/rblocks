@@ -4,10 +4,11 @@ import { sideEffectWithPgClient } from 'postgraphile/@dataplan/pg'
 import { context, type Step } from 'postgraphile/grafast'
 
 import type { AuditAction } from '#gql-types.js'
+import type { Actor } from '#lib/pg-actor.js'
 
 export type AdminServices = Pick<Grafast.Context, 'auth' | 'authPool'> & {
   /** The acting admin, for writes on the auth pool: it carries no session of its own. */
-  actorUserId: string | null
+  actor: Actor | null
 }
 
 export type AdminAction<TIn, TOut> = (
@@ -28,12 +29,17 @@ export function createWithAdmin(executor: PgExecutor): WithAdmin {
       executor,
       [$input, context()],
       async (client, [input, { auth, authPool }]) => {
-        const { rows } = await client.query<{ actor: string | null }>({
+        const { rows } = await client.query<{
+          userId: string | null
+          clientId: string | null
+        }>({
           text: `select app_private.assert_permission('user_manage'),
-                        app_public.current_user_id() as actor`,
+                        app_public.current_user_id() as "userId",
+                        app_public.current_client_id() as "clientId"`,
         })
-        const actorUserId = rows[0]?.actor ?? null
-        return run(client, input, { auth, authPool, actorUserId })
+        const { userId = null, clientId = null } = rows[0] ?? {}
+        const actor = userId ? { userId, clientId } : null
+        return run(client, input, { auth, authPool, actor })
       },
     )
 }

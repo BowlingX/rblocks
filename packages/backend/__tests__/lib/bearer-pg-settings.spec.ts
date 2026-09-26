@@ -4,14 +4,18 @@ import { config } from '#config.js'
 import { updateAuthSettings } from '#lib/auth-settings.js'
 import {
   CONTENT_READ_SCOPE,
+  CONTENT_WRITE_SCOPE,
   MACHINE_CLIENT_SCOPES,
   USER_GRANTABLE_SCOPES,
   USER_MANAGE_SCOPE,
 } from '#lib/auth.js'
+import { setOauthClientDisabled } from '#lib/oauth-clients/set-disabled.js'
+import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
+import { SERVICE_ROLE } from '#lib/permissions.js'
 import {
   bearerPgSettings,
+  INVALID_BEARER_MESSAGE,
   SECOND_FACTOR_REQUIRED_MESSAGE,
-  SERVICE_ROLE,
 } from '#pg/pg-settings.js'
 
 import {
@@ -84,9 +88,12 @@ describe('machine tokens', () => {
     expect(settings?.['jwt.claims.role']).toBe(SERVICE_ROLE)
   })
 
-  test('never carry write permissions', async () => {
+  test('carry what the client was granted, under its name', async () => {
     const client = await createTestOAuthClient({
       scopes: [...MACHINE_CLIENT_SCOPES],
+    })
+    await updateOauthClient(getAuthPool(), client.clientId, {
+      name: 'Nightly importer',
     })
     const { access_token: token } = await fetchClientCredentialsToken(
       getTestApp(),
@@ -94,7 +101,50 @@ describe('machine tokens', () => {
     )
     const settings = await settingsFor(token)
 
-    expect(settings?.['jwt.claims.permissions']).not.toContain('content_write')
+    expect(settings?.['jwt.claims.permissions']?.split(' ')).toEqual(
+      expect.arrayContaining(['content_write', 'asset_write', 'audit_read']),
+    )
+    expect(settings?.['jwt.claims.permissions']).not.toContain('user_manage')
+    expect(settings?.['jwt.claims.name']).toBe('Nightly importer')
+    expect(settings?.['jwt.claims.grantable_scopes']?.split(' ')).toEqual(
+      expect.arrayContaining([CONTENT_WRITE_SCOPE, 'audit:read']),
+    )
+  })
+
+  test('lose a permission as soon as the grant narrows, before the token expires', async () => {
+    const client = await createTestOAuthClient({
+      scopes: [CONTENT_READ_SCOPE, CONTENT_WRITE_SCOPE],
+    })
+    const { access_token: token } = await fetchClientCredentialsToken(
+      getTestApp(),
+      client,
+    )
+    await updateOauthClient(getAuthPool(), client.clientId, {
+      scopes: [CONTENT_READ_SCOPE],
+    })
+
+    expect((await settingsFor(token))?.['jwt.claims.permissions']).toBe(
+      'content_read',
+    )
+  })
+
+  test('are refused once the client is disabled or deleted', async () => {
+    const disabled = await createTestOAuthClient()
+    const deleted = await createTestOAuthClient()
+    const tokens = await Promise.all(
+      [disabled, deleted].map((client) =>
+        fetchClientCredentialsToken(getTestApp(), client),
+      ),
+    )
+    await setOauthClientDisabled(getAuthPool(), disabled.clientId, true)
+    await getAuthPool().query(
+      `delete from "oauthClient" where "clientId" = $1`,
+      [deleted.clientId],
+    )
+
+    for (const { access_token: token } of tokens) {
+      await expect(settingsFor(token)).rejects.toThrow(INVALID_BEARER_MESSAGE)
+    }
   })
 
   test('keep their permissions while second factor enforcement is on', async () => {
@@ -142,6 +192,24 @@ describe('delegated tokens', () => {
     const settings = await settingsFor(accessToken)
 
     expect(settings?.['jwt.claims.permissions']).toBe('content_read')
+  })
+
+  test('name what the user could hold through the client, beyond the granted scope', async () => {
+    const user = await newUser('admin')
+    const { accessToken, clientId } = await delegatedToken(
+      user.id,
+      CONTENT_READ_SCOPE,
+    )
+    await getAuthPool().query(
+      `update app_auth."oauthClient" set scopes = $2::jsonb where "clientId" = $1`,
+      [clientId, JSON.stringify([CONTENT_READ_SCOPE, CONTENT_WRITE_SCOPE])],
+    )
+    const settings = await settingsFor(accessToken)
+
+    expect(settings?.['jwt.claims.permissions']).toBe('content_read')
+    expect(
+      settings?.['jwt.claims.grantable_scopes']?.split(' ').toSorted(),
+    ).toEqual([CONTENT_READ_SCOPE, CONTENT_WRITE_SCOPE].toSorted())
   })
 
   test('cannot exceed the permissions the role carries', async () => {

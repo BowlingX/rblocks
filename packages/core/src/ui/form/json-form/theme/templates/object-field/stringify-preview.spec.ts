@@ -1,3 +1,5 @@
+import type { RJSFSchema } from '@rjsf/utils'
+
 import { describe, expect, it } from 'vitest'
 
 import { ITEM_ID_KEY } from '#yjs'
@@ -40,6 +42,19 @@ describe('stringifyPreview', () => {
 
   it('returns an empty string when the only value is empty', () => {
     expect(stringifyPreview({ label: null })).toBe('')
+  })
+
+  it('shows the option label of an enum value', () => {
+    const schema: RJSFSchema = {
+      type: 'object',
+      properties: { source: { type: 'string', enum: ['secret', 'url'] } },
+    }
+    const uiSchema = {
+      source: { 'ui:enumNames': ['Client secret', 'Key URL'] },
+    }
+    expect(stringifyPreview({ source: 'url' }, { schema, uiSchema })).toBe(
+      'Key URL',
+    )
   })
 
   describe('schema order', () => {

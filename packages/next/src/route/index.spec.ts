@@ -14,12 +14,13 @@ function call(
   method: keyof typeof handlers,
   path: string,
   init: RequestInit = {},
+  target = handlers,
 ) {
   const segments = path
     .replace(/^\/api\/rblocks\//u, '')
     .replace(/\?.*$/u, '')
     .split('/')
-  return handlers[method](
+  return target[method](
     new Request(`${origin}${path}`, {
       method,
       headers: { host: 'localhost:3000' },
@@ -59,6 +60,29 @@ describe('createRouteHandler', () => {
     expect(challengeScopes(challenge)).toEqual(metadata.scopes_supported)
     expect(challengeScopes(challenge)).toContain('offline_access')
     expect(metadata.resource).toBe('http://localhost:3000/api/rblocks/mcp')
+  })
+
+  it('asks for the scopes the app requires on top of the read pair', async () => {
+    const scoped = createRouteHandler(
+      defineTestApp({
+        id: 'scoped',
+        mcp: { requiredScopes: ['content:write'] },
+      }),
+    )
+    const metadata = (await (
+      await call(
+        'GET',
+        '/api/rblocks/oauth-protected-resource/api/rblocks/mcp',
+        {},
+        scoped,
+      )
+    ).json()) as { scopes_supported: string[] }
+    expect(metadata.scopes_supported).toEqual([
+      'content:read',
+      'asset:read',
+      'content:write',
+      'offline_access',
+    ])
   })
 
   it('answers browser preflight on the MCP endpoint', async () => {

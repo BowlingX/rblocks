@@ -8,6 +8,7 @@ import {
   LogOut,
   Mail,
   MailX,
+  ScrollText,
   ShieldCheck,
   Trash2,
 } from 'lucide-react'
@@ -42,6 +43,8 @@ export interface UserRowHandlers {
   onResendInvite: (user: ManagedUserRowFragment) => void
   onRevokeInvite: (user: ManagedUserRowFragment) => void
   onDelete: (user: ManagedUserRowFragment) => void
+  /** Opens the audit timeline filtered to the user; hidden when absent. */
+  onShowActivity?: (user: ManagedUserRowFragment) => void
 }
 
 export interface UsersGridProps {
@@ -103,13 +106,31 @@ function ProvidersCell({ row }: Cell) {
   return <BadgeList values={values} />
 }
 
+function activityActions(
+  user: ManagedUserRowFragment,
+  handlers: UserRowHandlers,
+  intl: IntlShape,
+): RowAction[] {
+  const { onShowActivity } = handlers
+  if (!onShowActivity) return []
+  return [
+    {
+      id: 'activity',
+      label: intl.formatMessage(messages.actionActivity),
+      icon: <ScrollText />,
+      onSelect: () => onShowActivity(user),
+    },
+  ]
+}
+
 function rowActions(
   user: ManagedUserRowFragment,
   self: boolean,
   handlers: UserRowHandlers,
   intl: IntlShape,
 ): RowAction[] {
-  if (self) return []
+  const activity = activityActions(user, handlers, intl)
+  if (self) return activity
   const changeRole: RowAction = {
     id: 'role',
     label: intl.formatMessage(messages.actionChangeRole),
@@ -136,6 +157,7 @@ function rowActions(
   }
   return [
     changeRole,
+    ...activity,
     {
       id: 'sessions',
       label: intl.formatMessage(messages.actionRevokeSessions),

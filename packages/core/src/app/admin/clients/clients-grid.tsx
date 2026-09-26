@@ -2,8 +2,8 @@
 
 import { type ReactNode, useMemo } from 'react'
 
-import { Pencil, Power, RefreshCw, Trash2 } from 'lucide-react'
-import { type MessageDescriptor, useIntl } from 'react-intl'
+import { Pencil, Power, RefreshCw, ScrollText, Trash2 } from 'lucide-react'
+import { type IntlShape, type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { OauthClientRowFragment } from '#gql/graphql.js'
 import type { CellContext } from '#ui/data-grid'
@@ -37,7 +37,69 @@ export interface ClientsGridProps {
   onRotate: (client: OauthClientRowFragment) => void
   onToggle: (client: OauthClientRowFragment) => void
   onDelete: (client: OauthClientRowFragment) => void
+  /** Opens the audit timeline of a machine client; hidden when absent. */
+  onShowActivity?: (client: OauthClientRowFragment) => void
   emptyAction?: ReactNode
+}
+
+type ClientHandlers = Pick<
+  ClientsGridProps,
+  'onEdit' | 'onRotate' | 'onToggle' | 'onDelete' | 'onShowActivity'
+>
+
+function clientActions(
+  client: OauthClientRowFragment,
+  intl: IntlShape,
+  handlers: ClientHandlers,
+) {
+  const { onEdit, onRotate, onToggle, onDelete, onShowActivity } = handlers
+  return [
+    ...(client.kind === 'self_registered'
+      ? []
+      : [
+          {
+            id: 'edit',
+            label: intl.formatMessage(messages.actionEdit),
+            icon: <Pencil />,
+            onSelect: () => onEdit(client),
+          },
+        ]),
+    ...(onShowActivity && client.kind === 'machine'
+      ? [
+          {
+            id: 'activity',
+            label: intl.formatMessage(messages.actionActivity),
+            icon: <ScrollText />,
+            onSelect: () => onShowActivity(client),
+          },
+        ]
+      : []),
+    ...(client.hasSecret
+      ? [
+          {
+            id: 'rotate',
+            label: intl.formatMessage(messages.actionRotate),
+            icon: <RefreshCw />,
+            onSelect: () => onRotate(client),
+          },
+        ]
+      : []),
+    {
+      id: 'toggle',
+      label: intl.formatMessage(
+        client.disabled ? messages.actionEnable : messages.actionDisable,
+      ),
+      icon: <Power />,
+      onSelect: () => onToggle(client),
+    },
+    {
+      id: 'delete',
+      label: intl.formatMessage(messages.actionDelete),
+      icon: <Trash2 />,
+      tone: 'destructive' as const,
+      onSelect: () => onDelete(client),
+    },
+  ]
 }
 
 type Cell = CellContext<OauthClientRowFragment, unknown>
@@ -80,6 +142,7 @@ export function ClientsGrid({
   onRotate,
   onToggle,
   onDelete,
+  onShowActivity,
   emptyAction,
 }: ClientsGridProps) {
   const intl = useIntl()
@@ -138,45 +201,17 @@ export function ClientsGrid({
           accessorFn: (client) => client.createdAt,
           header: intl.formatMessage(messages.colCreated),
         }),
-        createActionsColumn<OauthClientRowFragment>((client) => [
-          ...(client.kind === 'self_registered'
-            ? []
-            : [
-                {
-                  id: 'edit',
-                  label: intl.formatMessage(messages.actionEdit),
-                  icon: <Pencil />,
-                  onSelect: () => onEdit(client),
-                },
-              ]),
-          ...(client.hasSecret
-            ? [
-                {
-                  id: 'rotate',
-                  label: intl.formatMessage(messages.actionRotate),
-                  icon: <RefreshCw />,
-                  onSelect: () => onRotate(client),
-                },
-              ]
-            : []),
-          {
-            id: 'toggle',
-            label: intl.formatMessage(
-              client.disabled ? messages.actionEnable : messages.actionDisable,
-            ),
-            icon: <Power />,
-            onSelect: () => onToggle(client),
-          },
-          {
-            id: 'delete',
-            label: intl.formatMessage(messages.actionDelete),
-            icon: <Trash2 />,
-            tone: 'destructive' as const,
-            onSelect: () => onDelete(client),
-          },
-        ]),
+        createActionsColumn<OauthClientRowFragment>((client) =>
+          clientActions(client, intl, {
+            onEdit,
+            onRotate,
+            onToggle,
+            onDelete,
+            onShowActivity,
+          }),
+        ),
       ]),
-    [intl, onEdit, onRotate, onToggle, onDelete],
+    [intl, onEdit, onRotate, onToggle, onDelete, onShowActivity],
   )
 
   const count = useDataGridCount(messages.clientCount)

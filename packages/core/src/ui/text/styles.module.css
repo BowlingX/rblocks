@@ -70,4 +70,9 @@
   .bold {
     font-weight: 600;
   }
+
+  /* After the sizes, so it overrides their line height. */
+  .leadingTight {
+    line-height: var(--blocks-line-height-tight);
+  }
 }

@@ -1,21 +1,17 @@
 @layer blocks.components {
+  /* Keeps the overhanging avatar badge from being clipped in grid cells. */
+  .badged {
+    padding-block: 4px;
+  }
+
+  /* Keeps the text gap clear of the overhanging badge. */
+  .badged > :first-child {
+    margin-inline-end: var(--blocks-spacing-xs);
+  }
+
   .text {
     display: flex;
     flex-direction: column;
     min-width: 0;
-  }
-
-  .secondary {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--blocks-muted-foreground);
-    font-size: var(--blocks-font-size-xs);
-  }
-
-  .name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }

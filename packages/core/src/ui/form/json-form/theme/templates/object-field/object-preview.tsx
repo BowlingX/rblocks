@@ -1,6 +1,10 @@
 import { type ComponentProps, type ReactNode, useMemo } from 'react'
 
-import type { RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
+import type {
+  GenericObjectType,
+  RJSFSchema,
+  StrictRJSFSchema,
+} from '@rjsf/utils'
 
 import { Field as BaseField } from '@base-ui/react/field'
 
@@ -32,6 +36,8 @@ type ObjectPreviewProps<
   /** Custom preview string or function to generate preview from formData */
   preview?: string | ((data: unknown) => string)
   schema?: S
+  /** Supplies the option labels an enum value previews as */
+  uiSchema?: GenericObjectType
 }
 
 export function ObjectPreview({
@@ -43,6 +49,7 @@ export function ObjectPreview({
   suffix,
   preview: customPreview,
   schema,
+  uiSchema,
 }: ObjectPreviewProps) {
   const preview = useMemo(() => {
     if (typeof customPreview === 'string') {
@@ -51,8 +58,8 @@ export function ObjectPreview({
     if (typeof customPreview === 'function') {
       return customPreview(formData)
     }
-    return stringifyPreview(formData, { schema })
-  }, [formData, customPreview, schema])
+    return stringifyPreview(formData, { schema, uiSchema })
+  }, [formData, customPreview, schema, uiSchema])
 
   return (
     <BaseField.Root className={fieldGrid()}>

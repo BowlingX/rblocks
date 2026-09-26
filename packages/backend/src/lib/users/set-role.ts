@@ -9,7 +9,9 @@ export async function setUserRoleByEmail(
   role: RoleName,
 ) {
   const { rows } = await pool.query<{ id: string; role: string | null }>(
-    `with previous as (select id, role from app_auth."user" where email = $1)
+    `with previous as (
+       select id, role from app_auth."user" where email = $1 and role is distinct from 'service'
+     )
      update app_auth."user" u set role = $2, "updatedAt" = now()
      from previous where u.id = previous.id
      returning u.id, previous.role`,

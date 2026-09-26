@@ -11,8 +11,9 @@ import { messages } from './clients.lang.js'
 export interface IssuedSecret {
   clientId: string
   name: string
-  /** Null for a public client, which authenticates with PKCE alone. */
+  /** Null for public (PKCE) and private key JWT clients. */
   clientSecret: string | null
+  signsWithKey?: boolean
 }
 
 /** Shows a freshly issued secret exactly once; it lives in component state only. */
@@ -41,7 +42,9 @@ export function ClientSecretDialog({
           </Dialog.Banner>
         ) : (
           <Dialog.Banner variant="info">
-            {intl.formatMessage(messages.publicClient)}
+            {intl.formatMessage(
+              secret?.signsWithKey ? messages.keyClient : messages.publicClient,
+            )}
           </Dialog.Banner>
         )}
         <Dialog.Body gap="md">

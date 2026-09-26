@@ -28,9 +28,8 @@ type PublishedFetch = (
 
 export class PublishedDocumentUnavailableError extends Error {
   constructor(cause: unknown) {
-    super('Failed to load published document from the CMS')
+    super('Failed to load published document from the CMS', { cause })
     this.name = 'PublishedDocumentUnavailableError'
-    this.cause = cause
   }
 }
 

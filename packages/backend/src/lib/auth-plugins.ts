@@ -54,6 +54,7 @@ function oauthProviderPlugin() {
     clientRegistrationDefaultResources: OAUTH_RESOURCE_IDENTIFIERS,
     accessTokenExpiresIn: 300,
     m2mAccessTokenExpiresIn: 300,
+    assertionMaxLifetime: 360,
     // Pinned because the consent screen states this window; every refresh
     // opens a fresh one, so it bounds inactivity, not an active grant's lifetime.
     refreshTokenExpiresIn: 2_592_000,

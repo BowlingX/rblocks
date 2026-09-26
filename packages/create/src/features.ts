@@ -45,10 +45,10 @@ export function listFeatures(featuresDir: string): Feature[] {
 export function resolveFeatures(names: string[], available: Feature[]) {
   const availableNames = new Set(available.map((feature) => feature.name))
   const requested = new Set(names)
-  const unknown = names.filter((name) => !availableNames.has(name))
-  if (unknown.length > 0) {
+  const unknown = requested.difference(availableNames)
+  if (unknown.size > 0) {
     throw new UsageError(
-      `Unknown feature(s): ${unknown.join(', ')}. Available: ${available.map((feature) => feature.name).join(', ') || 'none'}`,
+      `Unknown feature(s): ${[...unknown].join(', ')}. Available: ${available.map((feature) => feature.name).join(', ') || 'none'}`,
     )
   }
   return available.filter((feature) => requested.has(feature.name))

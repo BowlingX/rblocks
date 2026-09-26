@@ -43,9 +43,9 @@ create view app_public.managed_user as
     from app_auth."verification" v
     where v.value = u.id and v.identifier like 'reset-password:%'
   ) inv on true
-  where app_private.require_permission('user_manage');
+  where u.role is distinct from 'service' and app_private.require_permission('user_manage');
 
-comment on view app_public.managed_user is E'@primaryKey id\n@behavior -insert -update -delete\nA user as seen by an administrator. Requires the `user_manage` permission (raises otherwise).';
+comment on view app_public.managed_user is E'@primaryKey id\n@behavior -insert -update -delete\nA user as seen by an administrator, excluding machine clients. Requires the `user_manage` permission (raises otherwise).';
 comment on column app_public.managed_user.email is E'@behavior +attribute:filterBy +attribute:orderBy\nSign-in email address.';
 comment on column app_public.managed_user.name is E'@behavior +attribute:orderBy\nDisplay name.';
 comment on column app_public.managed_user.role is E'@behavior +attribute:filterBy +attribute:orderBy\nApplication role. Null when the stored role is not one of the known roles.';

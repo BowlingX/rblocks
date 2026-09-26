@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react'
 import type { IChangeEvent } from '@rjsf/core'
 
 import { useMutation } from '@apollo/client/react'
+import { isEqual } from 'es-toolkit'
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { OauthClientRowFragment } from '#gql/graphql.js'
@@ -23,7 +24,15 @@ import {
 import { useToast } from '#ui/toast'
 
 import { UpdateOauthClientMutation } from '../operations.js'
-import { redirectUriList } from './client-form-schema.js'
+import {
+  type KeySource,
+  jwksBranch,
+  jwksUriBranch,
+  keyFieldPath,
+  keyInput,
+  keySourceMeta,
+  redirectUriList,
+} from './client-form-schema.js'
 import { messages } from './clients.lang.js'
 import { clientControls, clientCustomField } from './scope-checklist.js'
 import { clientName } from './use-client-actions.js'
@@ -37,36 +46,84 @@ interface ClientEditFormData {
   scopes: string[]
   redirectUris?: string[]
   skipConsent?: boolean
+  keys?: Exclude<KeySource, { source: 'secret' }>
 }
 
-function createEditDefinition(intl: IntlShape, app: boolean) {
+type EditShape = 'app' | 'keys' | 'machine'
+
+function shapeOf(client: OauthClientRowFragment): EditShape {
+  if (client.kind === 'app') return 'app'
+  return client.tokenEndpointAuthMethod === 'private_key_jwt'
+    ? 'keys'
+    : 'machine'
+}
+
+function editProps(intl: IntlShape, shape: EditShape) {
   const scopes = clientCustomField(field.array(field.string()).min(1), {
     label: intl.formatMessage(messages.scopesLabel),
-    control: { name: 'scopes', options: { app } },
+    control: { name: 'scopes', options: { app: shape === 'app' } },
   })
   const name = field
     .string({ label: intl.formatMessage(messages.nameLabel) })
     .min(1)
+  if (shape === 'keys') {
+    return field.object({
+      name,
+      scopes,
+      keys: field.discriminatedUnion(
+        'source',
+        [jwksBranch(intl), jwksUriBranch(intl)],
+        keySourceMeta(intl),
+      ),
+    })
+  }
+  if (shape === 'machine') return field.object({ name, scopes })
+  return field.object({
+    name,
+    scopes,
+    redirectUris: clientCustomField(redirectUriList, {
+      label: intl.formatMessage(messages.redirectUrisLabel),
+      description: intl.formatMessage(messages.redirectUrisDescription),
+      control: { name: 'tags', options: { domains: false } },
+    }),
+    skipConsent: field.boolean({
+      widget: 'switch',
+      label: intl.formatMessage(messages.skipConsentLabel),
+      placeholder: intl.formatMessage(messages.skipConsentPlaceholder),
+      description: intl.formatMessage(messages.skipConsentDescription),
+    }),
+  })
+}
+
+function createEditDefinition(intl: IntlShape, shape: EditShape) {
   return defineComponent({
     type: 'oauthClientEdit',
-    props: app
-      ? field.object({
-          name,
-          scopes,
-          redirectUris: clientCustomField(redirectUriList, {
-            label: intl.formatMessage(messages.redirectUrisLabel),
-            description: intl.formatMessage(messages.redirectUrisDescription),
-            control: { name: 'tags', options: { domains: false } },
-          }),
-          skipConsent: field.boolean({
-            widget: 'switch',
-            label: intl.formatMessage(messages.skipConsentLabel),
-            placeholder: intl.formatMessage(messages.skipConsentPlaceholder),
-            description: intl.formatMessage(messages.skipConsentDescription),
-          }),
-        })
-      : field.object({ name, scopes }),
+    props: editProps(intl, shape),
   })
+}
+
+function initialValues(
+  client: OauthClientRowFragment,
+  shape: EditShape,
+): ClientEditFormData {
+  const common = {
+    name: clientName(client),
+    scopes: (client.scopes ?? []).filter((scope) => scope !== null),
+  }
+  if (shape === 'keys') {
+    return {
+      ...common,
+      keys: client.jwksUri
+        ? { source: 'jwksUri', jwksUri: client.jwksUri }
+        : { source: 'jwks', jwks: JSON.stringify(client.jwks, null, 2) },
+    }
+  }
+  if (shape === 'machine') return common
+  return {
+    ...common,
+    redirectUris: (client.redirectUris ?? []).filter((uri) => uri !== null),
+    skipConsent: client.skipConsent ?? false,
+  }
 }
 
 interface EditClientFormProps {
@@ -78,29 +135,15 @@ interface EditClientFormProps {
 function EditClientForm({ client, title, onClose }: EditClientFormProps) {
   const intl = useIntl()
   const toast = useToast()
-  const isApp = client.kind === 'app'
+  const shape = shapeOf(client)
   const schemaProps = useFormSchemaProps(
     useCallback(
-      (shape: IntlShape) => createEditDefinition(shape, isApp),
-      [isApp],
+      (formIntl: IntlShape) => createEditDefinition(formIntl, shape),
+      [shape],
     ),
   )
-  const toErrorSchema = useErrorSchema()
-  const initial = useMemo<ClientEditFormData>(
-    () => ({
-      name: clientName(client),
-      scopes: (client.scopes ?? []).filter((scope) => scope !== null),
-      ...(isApp
-        ? {
-            redirectUris: (client.redirectUris ?? []).filter(
-              (uri) => uri !== null,
-            ),
-            skipConsent: client.skipConsent ?? false,
-          }
-        : {}),
-    }),
-    [client, isApp],
-  )
+  const toErrorSchema = useErrorSchema(undefined, keyFieldPath)
+  const initial = useMemo(() => initialValues(client, shape), [client, shape])
   const { extraErrors, submitting, clearExtraErrors, submit } =
     useFormSubmit(toErrorSchema)
   const { formData, handleChange, formKey } = useJsonFormState(
@@ -122,6 +165,9 @@ function EditClientForm({ client, title, onClose }: EditClientFormProps) {
               scopes: data.scopes,
               redirectUris: data.redirectUris ?? null,
               skipConsent: data.skipConsent ?? null,
+              ...(data.keys && !isEqual(data.keys, initial.keys)
+                ? keyInput(data.keys)
+                : {}),
             },
           },
         }),
@@ -133,7 +179,7 @@ function EditClientForm({ client, title, onClose }: EditClientFormProps) {
       })
       onClose()
     },
-    [update, client.clientId, submit, toast, intl, onClose],
+    [update, client.clientId, initial.keys, submit, toast, intl, onClose],
   )
 
   return (

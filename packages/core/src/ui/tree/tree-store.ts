@@ -100,12 +100,9 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
 
     expandAncestors: (nodeIds) =>
       set((state) => {
-        if (nodeIds.every((id) => state.expandedIds.has(id))) return state
-        const newSet = new Set(state.expandedIds)
-        for (const id of nodeIds) {
-          newSet.add(id)
-        }
-        return { expandedIds: newSet }
+        const next = state.expandedIds.union(new Set(nodeIds))
+        if (next.size === state.expandedIds.size) return state
+        return { expandedIds: next }
       }),
 
     setSelectedId: (nodeId) =>

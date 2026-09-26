@@ -40,6 +40,10 @@
     }
   }
 
+  .mono {
+    font-family: var(--blocks-font-mono);
+  }
+
   /* Input with start adornment padding */
   .inputWithStartAdornment {
     padding-inline-start: 2rem;

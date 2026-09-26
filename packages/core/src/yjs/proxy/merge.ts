@@ -111,9 +111,7 @@ export function mergeIntoList(
     nextOrder.push(key)
   }
 
-  for (const key of previousKeys) {
-    if (!usedKeys.has(key)) items.delete(key)
-  }
+  for (const key of previousKeys.difference(usedKeys)) items.delete(key)
 
   const orderUnchanged =
     nextOrder.length === previousOrder.length &&

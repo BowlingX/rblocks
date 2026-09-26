@@ -71,9 +71,7 @@ export function DocumentVariants({ documentId, children }: Props) {
             n && useFragment(DocumentVariantFragment, n).rowId === variantId,
         )
         if (existingIdx === -1) return withNodes([...nodes, variantRef])
-        const next = [...nodes]
-        next[existingIdx] = variantRef
-        return withNodes(next)
+        return withNodes(nodes.with(existingIdx, variantRef))
       },
     })
   }, [documentId, subscribeToMore])

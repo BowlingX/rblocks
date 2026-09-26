@@ -60,7 +60,11 @@ export interface BaseFieldMeta extends JsonSchemaAnnotations {
 }
 
 export interface TextFieldMeta extends BaseFieldMeta {
-  widget?: 'text' | 'password' | 'hidden' | 'copy'
+  widget?: 'text' | 'password' | 'hidden' | 'textarea'
+  /** Monospaced text, for ids, keys or JSON. */
+  mono?: boolean
+  /** Adds a copy button; pair with `readonly` for ids, URLs or one-time secrets. */
+  copy?: boolean
   /** Autocomplete hint forwarded to the input element (e.g. `new-password`) */
   autocomplete?: AutoFill
   /** For password fields: a value is already stored, so the input starts as a "replace" affordance. */

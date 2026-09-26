@@ -1147,12 +1147,6 @@
       "value": "Zeitzone"
     }
   ],
-  "7oTP/p": [
-    {
-      "type": 0,
-      "value": "Nach Person filtern"
-    }
-  ],
   "7tSUe8": [
     {
       "type": 0,
@@ -1713,6 +1707,12 @@
       "value": "In Warteschlange"
     }
   ],
+  "CtZMCP": [
+    {
+      "type": 0,
+      "value": "Secret"
+    }
+  ],
   "Cv8/kZ": [
     {
       "type": 0,
@@ -2081,6 +2081,12 @@
     {
       "type": 0,
       "value": "Zuschnittbreite"
+    }
+  ],
+  "H9e8CH": [
+    {
+      "type": 0,
+      "value": "JWK Set"
     }
   ],
   "HAlOn1": [
@@ -2579,6 +2585,12 @@
       "value": "Wohin der Anbieter nach der Anmeldung zurückleitet. Exakt abgeglichen, außer beim Port einer Loopback-URI."
     }
   ],
+  "LnLGzU": [
+    {
+      "type": 0,
+      "value": "JWKS-URL"
+    }
+  ],
   "LwdDVa": [
     {
       "type": 0,
@@ -2893,6 +2905,12 @@
     {
       "type": 0,
       "value": "Wird autorisiert…"
+    }
+  ],
+  "P9Qnez": [
+    {
+      "type": 0,
+      "value": "JWKS"
     }
   ],
   "PAMzPO": [
@@ -3613,6 +3631,16 @@
       "value": "Beschreibe das Asset für Screenreader"
     }
   ],
+  "Uw1i6r": [
+    {
+      "type": 0,
+      "value": "über "
+    },
+    {
+      "type": 1,
+      "value": "client"
+    }
+  ],
   "Uzzhfy": [
     {
       "type": 0,
@@ -3795,6 +3823,12 @@
       "value": "Oben rechts"
     }
   ],
+  "WnNRS6": [
+    {
+      "type": 0,
+      "value": "Nach Akteur filtern"
+    }
+  ],
   "WvWTsM": [
     {
       "type": 0,
@@ -3949,6 +3983,12 @@
       "value": "Gelöscht von"
     }
   ],
+  "YeKWbP": [
+    {
+      "type": 0,
+      "value": "Authentifizierung"
+    }
+  ],
   "Yg0L8+": [
     {
       "type": 0,
@@ -4053,6 +4093,12 @@
       "value": "Überall abmelden"
     }
   ],
+  "ZmlNQ3": [
+    {
+      "type": 0,
+      "value": "Aktivität"
+    }
+  ],
   "Zmrie7": [
     {
       "type": 0,
@@ -4101,6 +4147,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "a3B0sU": [
+    {
+      "type": 0,
+      "value": "Signiert mit seinen Schlüsseln; es gibt kein Secret."
     }
   ],
   "a5msuh": [
@@ -4253,6 +4305,12 @@
       "value": "Die Auslieferung wählt den passenden Bildausschnitt. Ausschalten, um den Punkt selbst zu setzen."
     }
   ],
+  "bPiyu7": [
+    {
+      "type": 0,
+      "value": "Keine https-URL."
+    }
+  ],
   "bWjdfa": [
     {
       "type": 0,
@@ -4305,6 +4363,12 @@
     {
       "type": 0,
       "value": "Passkey verwenden"
+    }
+  ],
+  "by1NCG": [
+    {
+      "type": 0,
+      "value": "Maschinen-Client"
     }
   ],
   "byP6IC": [
@@ -4453,6 +4517,12 @@
       "value": "Zurück"
     }
   ],
+  "d/C52e": [
+    {
+      "type": 0,
+      "value": "Kein gültiges JSON."
+    }
+  ],
   "d1kiIJ": [
     {
       "type": 2,
@@ -4548,12 +4618,6 @@
     {
       "type": 0,
       "value": "Die benutzerdefinierten Metadaten dieses Assets sind zu groß."
-    }
-  ],
-  "dhTx9z": [
-    {
-      "type": 0,
-      "value": "Maschinen-Clients erlauben Skripten und Diensten den API-Zugriff, Anwendungs-Clients melden Personen mit ihrem rblocks-Konto an, und Konnektoren registrieren sich selbst, wenn jemand sie verbindet."
     }
   ],
   "doTRpC": [
@@ -4865,6 +4929,12 @@
     {
       "type": 0,
       "value": "Rechts"
+    }
+  ],
+  "gDF4ND": [
+    {
+      "type": 0,
+      "value": "Skripte, Apps und Konnektoren mit rblocks verbinden."
     }
   ],
   "gEixIH": [
@@ -6303,6 +6373,16 @@
     {
       "type": 0,
       "value": "Fokuspunkt horizontal"
+    }
+  ],
+  "tc2wVL": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " (Maschinen-Client)"
     }
   ],
   "tf1lIh": [

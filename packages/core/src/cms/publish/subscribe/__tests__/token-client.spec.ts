@@ -8,14 +8,19 @@ interface MockFetchOptions {
 }
 
 function makeMockFetch(options: MockFetchOptions = {}) {
-  const calls: { url: string; body: string }[] = []
+  const calls: { url: string; body: string; authorization: string | null }[] =
+    []
   const responses = options.responses
   let i = 0
   const fetchFn = vi.fn(async (url: string | URL, init?: RequestInit) => {
     const token = responses ? responses[i++]! : `tok-${calls.length + 1}`
     const body =
       init?.body instanceof URLSearchParams ? init.body.toString() : ''
-    calls.push({ url: String(url), body })
+    calls.push({
+      url: String(url),
+      body,
+      authorization: new Headers(init?.headers).get('authorization'),
+    })
     return new Response(
       JSON.stringify({
         access_token: token,
@@ -29,12 +34,12 @@ function makeMockFetch(options: MockFetchOptions = {}) {
 }
 
 describe('createOAuthTokenClient', () => {
-  test('first call POSTs to the token endpoint with client_credentials grant', async () => {
+  test('first call POSTs the client_credentials grant with client_secret_basic', async () => {
     const { fetchFn, calls } = makeMockFetch()
     const client = createOAuthTokenClient({
       endpoint: 'https://example/oauth2/token',
       clientId: 'c1',
-      clientSecret: 's1',
+      clientSecret: 's 1:+',
       resource: 'https://api.example',
       fetchFn: fetchFn as unknown as typeof fetch,
     })
@@ -43,8 +48,8 @@ describe('createOAuthTokenClient', () => {
     expect(token).toBe('tok-1')
     expect(calls).toHaveLength(1)
     expect(calls[0]!.body).toContain('grant_type=client_credentials')
-    expect(calls[0]!.body).toContain('client_id=c1')
-    expect(calls[0]!.body).toContain('client_secret=s1')
+    expect(calls[0]!.body).not.toContain('client_secret')
+    expect(calls[0]!.authorization).toBe(`Basic ${btoa('c1:s+1%3A%2B')}`)
   })
 
   test('second call within expiry uses cache (no extra POST)', async () => {

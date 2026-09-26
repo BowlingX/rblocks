@@ -3,9 +3,9 @@ import { formatHex } from 'culori'
 export interface AwarenessUser {
   name: string
   color: string
-  /** Present when the participant is an agent acting for `name`, not a person. */
-  kind?: 'agent'
-  /** Display name of the OAuth client the agent connected through. */
+  /** `agent` acts for the person `name`; `machine` is the OAuth machine client `name`. Absent for a person. */
+  kind?: 'agent' | 'machine'
+  /** Display name of the OAuth client an agent connected through; never set for `machine`. */
   via?: string
 }
 

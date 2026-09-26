@@ -1,5 +1,3 @@
-import { difference } from 'es-toolkit'
-
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 
 import type { EditOp, RichTextEditStep } from './ops.js'
@@ -39,7 +37,8 @@ function checkSeededSlots(
 ) {
   if (!Array.isArray(op.seedDefaultSlots)) return []
   const declared = descriptor.slots.map((slot) => slot.name)
-  return difference(op.seedDefaultSlots, declared).map((name) => ({
+  const unknown = new Set(op.seedDefaultSlots).difference(new Set(declared))
+  return Array.from(unknown, (name) => ({
     index,
     op: op.op,
     message:

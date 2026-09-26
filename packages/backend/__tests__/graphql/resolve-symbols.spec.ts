@@ -263,7 +263,7 @@ describe('resolve symbols e2e', () => {
 
   afterAll(async () => {
     const pool = getDbPool()
-    for (const { table, id } of cleanupIds.reverse()) {
+    for (const { table, id } of cleanupIds.toReversed()) {
       await pool.query(`delete from app_public.${table} where id = $1`, [id])
     }
   })

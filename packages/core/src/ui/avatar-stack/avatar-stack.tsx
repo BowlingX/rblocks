@@ -62,28 +62,17 @@ const StackedAvatar = memo(function StackedAvatar({
     () => ({ ...TRIGGER_PROPS, 'aria-label': item.name }),
     [item.name],
   )
-  const avatar = (
-    <Avatar
-      size={size}
-      src={item.src}
-      alt={item.name}
-      className={styles['avatar']}
-      style={style}
-    />
-  )
   return (
     <Tooltip
       trigger={
-        item.badge ? (
-          <span className={styles['badged']}>
-            {avatar}
-            <span className={styles['badge']} aria-hidden="true">
-              {item.badge}
-            </span>
-          </span>
-        ) : (
-          avatar
-        )
+        <Avatar
+          size={size}
+          src={item.src}
+          alt={item.name}
+          badge={item.badge}
+          className={styles['avatar']}
+          style={style}
+        />
       }
       triggerProps={triggerProps}
     >

@@ -34,14 +34,16 @@ export async function withPublisher<T>(
 /**
  * Applies the current draft synchronously in the test session, the way the
  * worker would: tree ops, then content, then the publish is finished and,
- * when asked, audited. Returns the publish id and the audit row id.
+ * when asked, audited. `applyAsWorker` applies without the submitter's claims.
+ * Returns the publish id and the audit row id.
  */
 export async function submitAndApplyDraft(
   client: PoolClient,
-  options: { audit?: boolean } = {},
+  options: { audit?: boolean; applyAsWorker?: boolean } = {},
 ) {
   const publishId = await currentDraftId(client)
   await client.query(`select app_public.submit_publish($1)`, [publishId])
+  if (options.applyAsWorker) await becomeOwner(client)
   await client.query(`select app_private.start_applying_publish($1)`, [
     publishId,
   ])
@@ -126,7 +128,7 @@ export function createPublishTestContext(userId: string) {
       await using handle = await openTestClient()
       const { client } = handle
       await becomeOwner(client)
-      for (const { table, id } of [...tracked].reverse()) {
+      for (const { table, id } of tracked.toReversed()) {
         await client.query(`delete from app_public.${table} where id = $1`, [
           id,
         ])

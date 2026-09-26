@@ -29,13 +29,19 @@ describe('usage helpers', () => {
     expect(usageError('boom').message).toBe('boom')
   })
 
-  test('formatRows pads the left column to the widest entry', () => {
+  test('formatRows pads every column but the last to its widest entry', () => {
     expect(
       formatRows([
         ['a', 'one'],
         ['bbb', 'two'],
       ]),
     ).toEqual(['  a    one', '  bbb  two'])
+    expect(
+      formatRows([
+        ['a', 'long name', 'x'],
+        ['bbb', 'n', 'y'],
+      ]),
+    ).toEqual(['  a    long name  x', '  bbb  n          y'])
   })
 
   test('splitList trims and drops empty items', () => {

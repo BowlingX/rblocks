@@ -45,6 +45,11 @@ export type AbortAssetUploadPayload = {
   asset?: Maybe<Asset>;
 };
 
+/** `machine` for an OAuth machine client acting as itself, `user` for a person. */
+export type ActorKind =
+  | 'machine'
+  | 'user';
+
 /** All input for the `addAssetNode` mutation. */
 export type AddAssetNodeInput = {
   /**
@@ -760,6 +765,7 @@ export type AuditAction =
   | 'TEMPLATE_RENAMED'
   | 'TEMPLATE_UPDATED'
   | 'USER_BANNED'
+  | 'USER_CREATED'
   | 'USER_DELETED'
   | 'USER_INVITED'
   | 'USER_ROLE_CHANGED'
@@ -774,6 +780,8 @@ export type AuditAdminDetail = AuditLog & Node & {
   __typename?: 'AuditAdminDetail';
   /** The action that was performed. */
   action: AuditAction;
+  /** The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions. */
+  clientId?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['Datetime']['output'];
   /** Action-specific summary such as the previous and new role. Null when the action carries no extra data. */
   detail?: Maybe<Scalars['JSON']['output']>;
@@ -860,6 +868,8 @@ export type AuditAssetDetail = AuditLog & Node & {
   action: AuditAction;
   /** The linked asset. Null for folder nodes. */
   assetId?: Maybe<Scalars['UUID']['output']>;
+  /** The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions. */
+  clientId?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['Datetime']['output'];
   /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
@@ -988,6 +998,10 @@ export type AuditAssetEvent = AuditEvent & Node & {
   templateNode?: Maybe<TemplateTree>;
   /** The variant of a variant or content event. Null once the variant was deleted. */
   variant?: Maybe<DocumentVariant>;
+  /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
+  viaClient?: Maybe<OauthClientProfile>;
+  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
 /** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
@@ -1033,6 +1047,10 @@ export type AuditAuthSettingsEvent = AuditEvent & Node & {
   templateNode?: Maybe<TemplateTree>;
   /** The variant of a variant or content event. Null once the variant was deleted. */
   variant?: Maybe<DocumentVariant>;
+  /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
+  viaClient?: Maybe<OauthClientProfile>;
+  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
 /**
@@ -1084,6 +1102,10 @@ export type AuditEvent = {
   /** Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings. */
   targetId?: Maybe<Scalars['String']['output']>;
   targetKind?: Maybe<AuditTargetKind>;
+  /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
+  viaClient?: Maybe<OauthClientProfile>;
+  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
 /** What happened, normalised across target kinds so one filter covers the whole timeline. */
@@ -1183,12 +1205,18 @@ export type AuditIdentityProviderEvent = AuditEvent & Node & {
   templateNode?: Maybe<TemplateTree>;
   /** The variant of a variant or content event. Null once the variant was deleted. */
   variant?: Maybe<DocumentVariant>;
+  /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
+  viaClient?: Maybe<OauthClientProfile>;
+  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
 /** Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates, asset tree nodes, asset uploads and variant settings are audited on direct edits; user, identity-provider, OAuth-client, OAuth-consent and login-settings changes are audited as `admin` rows. `auditEvents` flattens all of it into one timeline. */
 export type AuditLog = {
   /** The action that was performed. */
   action: AuditAction;
+  /** The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions. */
+  clientId?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['Datetime']['output'];
   /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
@@ -1301,6 +1329,10 @@ export type AuditOauthClientEvent = AuditEvent & Node & {
   templateNode?: Maybe<TemplateTree>;
   /** The variant of a variant or content event. Null once the variant was deleted. */
   variant?: Maybe<DocumentVariant>;
+  /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
+  viaClient?: Maybe<OauthClientProfile>;
+  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
 /** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
@@ -1362,6 +1394,10 @@ export type AuditPageEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The affected variant: the changed variant for variant events, the published or unpublished variant for content events. Null for tree events. */
   variantId?: Maybe<Scalars['UUID']['output']>;
+  /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
+  viaClient?: Maybe<OauthClientProfile>;
+  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
 /** One row per applied publish. Summarises which docs were affected, who contributed, and a diff for content publishes. */
@@ -1371,6 +1407,8 @@ export type AuditPublishDetail = AuditLog & Node & {
   action: AuditAction;
   affectedDocs: Array<Maybe<Scalars['UUID']['output']>>;
   appliedCount: Scalars['Int']['output'];
+  /** The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions. */
+  clientId?: Maybe<Scalars['String']['output']>;
   /** The publish comment at the time it was applied. */
   comment?: Maybe<Scalars['String']['output']>;
   /** Per-variant content + metadata diffs that landed in this publish. */
@@ -1505,6 +1543,10 @@ export type AuditPublishEvent = AuditEvent & Node & {
   templateNode?: Maybe<TemplateTree>;
   /** The variant of a variant or content event. Null once the variant was deleted. */
   variant?: Maybe<DocumentVariant>;
+  /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
+  viaClient?: Maybe<OauthClientProfile>;
+  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
 /** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
@@ -1566,6 +1608,10 @@ export type AuditSymbolEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The affected variant: the changed variant for variant events, the published or unpublished variant for content events. Null for tree events. */
   variantId?: Maybe<Scalars['UUID']['output']>;
+  /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
+  viaClient?: Maybe<OauthClientProfile>;
+  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
 /**
@@ -1589,6 +1635,8 @@ export type AuditTemplateDetail = AuditLog & Node & {
   __typename?: 'AuditTemplateDetail';
   /** The action that was performed. */
   action: AuditAction;
+  /** The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions. */
+  clientId?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['Datetime']['output'];
   documentId?: Maybe<Scalars['UUID']['output']>;
   /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
@@ -1722,6 +1770,10 @@ export type AuditTemplateEvent = AuditEvent & Node & {
   templateNode?: Maybe<TemplateTree>;
   /** The variant of a variant or content event. Null once the variant was deleted. */
   variant?: Maybe<DocumentVariant>;
+  /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
+  viaClient?: Maybe<OauthClientProfile>;
+  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
 /** A single tree-shape change captured in a publish (rename, move, etc). */
@@ -1787,6 +1839,10 @@ export type AuditUserEvent = AuditEvent & Node & {
   templateNode?: Maybe<TemplateTree>;
   /** The variant of a variant or content event. Null once the variant was deleted. */
   variant?: Maybe<DocumentVariant>;
+  /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
+  viaClient?: Maybe<OauthClientProfile>;
+  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
 /** Detail data for variant settings audit entries: the name, schedule window and order of the variant after the action, plus the previous values for updates. */
@@ -1794,6 +1850,8 @@ export type AuditVariantDetail = AuditLog & Node & {
   __typename?: 'AuditVariantDetail';
   /** The action that was performed. */
   action: AuditAction;
+  /** The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions. */
+  clientId?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['Datetime']['output'];
   displayName: Scalars['String']['output'];
   /** The document the variant belongs to. Kept as a plain id so the row outlives the document. */
@@ -1925,6 +1983,10 @@ export type AuditVariantEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The affected variant: the changed variant for variant events, the published or unpublished variant for content events. Null for tree events. */
   variantId?: Maybe<Scalars['UUID']['output']>;
+  /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
+  viaClient?: Maybe<OauthClientProfile>;
+  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
 /** Site-wide login settings. */
@@ -3570,6 +3632,10 @@ export type ManagedOauthClient = Node & {
   hasSecret?: Maybe<Scalars['Boolean']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
+  /** The public JWK Set a `private_key_jwt` client signs its assertions with. Null for every other client and when the set is fetched from `jwks_uri`. */
+  jwks?: Maybe<Scalars['JSON']['output']>;
+  /** The https URL a `private_key_jwt` client's public JWK Set is fetched from. Null when the set is stored in `jwks`, and for every other client. */
+  jwksUri?: Maybe<Scalars['String']['output']>;
   /** How the client obtains tokens. */
   kind?: Maybe<OauthClientKind>;
   /** Display name. Chosen by the client itself for self-registered clients and not verified. */
@@ -3583,7 +3649,7 @@ export type ManagedOauthClient = Node & {
   scopes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Whether the client is trusted to sign people in without showing the consent screen. */
   skipConsent?: Maybe<Scalars['Boolean']['output']>;
-  /** How the client authenticates at the token endpoint; `none` for public clients. */
+  /** How the client authenticates at the token endpoint; `none` for public clients, `private_key_jwt` for clients that sign assertions. */
   tokenEndpointAuthMethod?: Maybe<Scalars['String']['output']>;
   updatedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Homepage declared by the client. Null when not declared. */
@@ -3605,6 +3671,8 @@ export type ManagedOauthClientCondition = {
   disabled?: InputMaybe<Scalars['Boolean']['input']>;
   /** Checks for equality with the object’s `hasSecret` field. */
   hasSecret?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Checks for equality with the object’s `jwksUri` field. */
+  jwksUri?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `kind` field. */
   kind?: InputMaybe<OauthClientKind>;
   /** Checks for equality with the object’s `name` field. */
@@ -3655,6 +3723,8 @@ export type ManagedOauthClientOrderBy =
   | 'DISABLED_DESC'
   | 'HAS_SECRET_ASC'
   | 'HAS_SECRET_DESC'
+  | 'JWKS_URI_ASC'
+  | 'JWKS_URI_DESC'
   | 'KIND_ASC'
   | 'KIND_DESC'
   | 'NAME_ASC'
@@ -3760,7 +3830,7 @@ export type ManagedSessionOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
-/** A user as seen by an administrator. Requires the `user_manage` permission (raises otherwise). */
+/** A user as seen by an administrator, excluding machine clients. Requires the `user_manage` permission (raises otherwise). */
 export type ManagedUser = Node & {
   __typename?: 'ManagedUser';
   /** When a temporary ban ends. Null for permanent bans and unbanned users. */
@@ -3797,7 +3867,7 @@ export type ManagedUser = Node & {
 };
 
 
-/** A user as seen by an administrator. Requires the `user_manage` permission (raises otherwise). */
+/** A user as seen by an administrator, excluding machine clients. Requires the `user_manage` permission (raises otherwise). */
 export type ManagedUserManagedSessionsByUserIdArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -4738,6 +4808,10 @@ export type OauthClientInput = {
   clientId?: InputMaybe<Scalars['String']['input']>;
   /** App clients only. A confidential client gets a secret; a public one authenticates with PKCE alone. */
   confidential?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Machine clients only. Public JWK Set (or single JWK) for `private_key_jwt` assertions; the client then gets no secret. */
+  jwks?: InputMaybe<Scalars['JSON']['input']>;
+  /** Machine clients only. An https URL on a trusted origin serving the JWK Set. Excludes `jwks`. */
+  jwksUri?: InputMaybe<Scalars['String']['input']>;
   kind: OauthClientKind;
   name?: InputMaybe<Scalars['String']['input']>;
   /** App clients only. Matched exactly at sign-in, apart from the port of a loopback URI. */
@@ -4762,14 +4836,14 @@ export type OauthClientPayload = {
   client?: Maybe<ManagedOauthClient>;
 };
 
-/** Public profile of an OAuth client. `name` is chosen by the client at registration and is not verified. */
+/** Public profile of an OAuth client, including deleted clients the audit log still refers to. `name` is chosen by the client at registration and is not verified. */
 export type OauthClientProfile = {
   __typename?: 'OauthClientProfile';
   clientId?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
 };
 
-/** The secret is returned exactly once and never stored in clear; it is null for a public client. */
+/** The secret is returned exactly once and never stored in clear; it is null for a public or `private_key_jwt` client. */
 export type OauthClientSecretPayload = {
   __typename?: 'OauthClientSecretPayload';
   client?: Maybe<ManagedOauthClient>;
@@ -4778,6 +4852,10 @@ export type OauthClientSecretPayload = {
 
 /** Fields of an existing client an admin may change. The secret is untouched. */
 export type OauthClientUpdateInput = {
+  /** Replaces the public keys of a `private_key_jwt` client; include the old key while clients switch over. */
+  jwks?: InputMaybe<Scalars['JSON']['input']>;
+  /** Replaces the key source of a `private_key_jwt` client with a URL serving its JWK Set. Excludes `jwks`. */
+  jwksUri?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   redirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
   scopes?: InputMaybe<Array<Scalars['String']['input']>>;
@@ -5768,12 +5846,16 @@ export type Query = Node & {
   auditVariantDetails?: Maybe<AuditVariantDetailConnection>;
   /** Reads a single `AuditVariantEvent` using its globally unique `ID`. */
   auditVariantEventById?: Maybe<AuditVariantEvent>;
+  /** Whether the request acts as a person or as a machine client. Null when not authenticated. */
+  currentActorKind?: Maybe<ActorKind>;
   /** The site login settings. Requires the `user_manage` permission (raises otherwise). */
   currentAuthSettings?: Maybe<AuthSetting>;
   /** The OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token. */
   currentClient?: Maybe<OauthClientProfile>;
   /** Returns the OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token. */
   currentClientId?: Maybe<Scalars['String']['output']>;
+  /** The OAuth scopes the caller could hold through its current client: a person's role within what the client may request, or a machine client's grant. Null outside bearer requests. */
+  currentGrantableScopes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Returns the email address of the currently authenticated user, or null if not authenticated. */
   currentUserEmail?: Maybe<Scalars['String']['output']>;
   /** Returns the ID of the currently authenticated user, or null if not authenticated. */
@@ -5949,6 +6031,8 @@ export type Query = Node & {
   resolveTemplatePath?: Maybe<TemplateTree>;
   /** Resolves a URL path (e.g. `/products/widgets`) to a page node. Leading and trailing slashes are stripped; the remainder matches `slugPath` verbatim (URL-form text). */
   resolveTreePath?: Maybe<DocumentTree>;
+  /** People and machine clients that can appear as an audit actor, matched by the start of their name or email words; includes banned users and deleted clients. Requires the `audit_read` permission (raises otherwise). */
+  searchActors?: Maybe<UserProfileConnection>;
   /** Users whose name or email starts with the given words (every word must match), optionally narrowed by role and status. Requires the `user_manage` permission (raises otherwise). */
   searchManagedUsers?: Maybe<ManagedUserConnection>;
   /** Reads a single `Symbol` using its globally unique `ID`. */
@@ -6811,6 +6895,15 @@ export type QueryResolveTemplatePathArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryResolveTreePathArgs = {
   pUrlPath: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QuerySearchActorsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pQuery?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -8715,6 +8808,8 @@ export type UpdateTreeNodePayloadDocumentTreeEdgeArgs = {
 export type UserProfile = {
   __typename?: 'UserProfile';
   image?: Maybe<Scalars['String']['output']>;
+  /** Whether the profile is a person or a machine client; a machine client's profile carries the client's name. */
+  kind: ActorKind;
   name?: Maybe<Scalars['String']['output']>;
   rowId?: Maybe<Scalars['String']['output']>;
 };
@@ -9488,6 +9583,16 @@ export type CurrentUserNameQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type CurrentUserNameQuery = { __typename?: 'Query', currentUserName?: string | null };
 
+export type MachineAddFolderMutationVariables = Exact<{
+  name: Scalars['String']['input'];
+}>;
+
+
+export type MachineAddFolderMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string }
+      | { __typename?: 'PageNode', rowId: string }
+     | null } | null };
+
 export type SvcHydrateCreateDocMutationVariables = Exact<{
   rowId: Scalars['UUID']['input'];
   data: Scalars['Base64EncodedBinary']['input'];
@@ -10141,6 +10246,7 @@ export const AddDocumentForErrorTestDocument = {"kind":"Document","definitions":
 export const CreateDocumentForErrorTestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateDocumentForErrorTest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<CreateDocumentForErrorTestMutation, CreateDocumentForErrorTestMutationVariables>;
 export const FetchSubtreeForErrorTestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"FetchSubtreeForErrorTest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"fetchSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<FetchSubtreeForErrorTestQuery, FetchSubtreeForErrorTestQueryVariables>;
 export const CurrentUserNameDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"CurrentUserName"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"currentUserName"}}]}}]} as unknown as DocumentNode<CurrentUserNameQuery, CurrentUserNameQueryVariables>;
+export const MachineAddFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"MachineAddFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"folder"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<MachineAddFolderMutation, MachineAddFolderMutationVariables>;
 export const SvcHydrateCreateDocDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SvcHydrateCreateDoc"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydrateCreateDocMutation, SvcHydrateCreateDocMutationVariables>;
 export const SvcHydrateAddPageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SvcHydrateAddPage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"document"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydrateAddPageMutation, SvcHydrateAddPageMutationVariables>;
 export const SvcHydrateQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SvcHydrateQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"queuePublishContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydrateQueueMutation, SvcHydrateQueueMutationVariables>;

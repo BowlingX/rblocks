@@ -113,7 +113,7 @@ function mergeTags(
   const kept = current.filter(
     (tag): tag is string => typeof tag === 'string' && !removed.has(tag),
   )
-  return [...new Set([...kept, ...(input.addTags ?? [])])]
+  return [...new Set(kept).union(new Set(input.addTags ?? []))]
 }
 
 function mergeCustomMetadata(

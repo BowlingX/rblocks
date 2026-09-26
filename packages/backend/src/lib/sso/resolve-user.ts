@@ -10,7 +10,7 @@ import { SsoSignInError } from '@rblocks/core/auth-actions'
 
 import type { RoleName } from '../permissions.js'
 
-import { banInForce } from '../permissions.js'
+import { banInForce, SERVICE_ROLE } from '../permissions.js'
 import {
   ROLE_PRECEDENCE,
   type RoleMapping,
@@ -174,7 +174,7 @@ async function admit(
   }
   const user = await findLinkedUser(database, input, claims)
   if (user && 'action' in user) return user
-  if (!user) {
+  if (!user || user.role === SERVICE_ROLE) {
     return reject(
       SsoSignInError.NoMatchingAccount,
       'No account matches this identity. Ask an administrator to invite you.',

@@ -133,6 +133,19 @@ describe('PresenceAvatars', () => {
     ).toBeInTheDocument()
   })
 
+  it('names a machine client as such, never as acting through a client', () => {
+    const { wrapper, setRemoteState } = createHarness()
+    render(<PresenceAvatars />, { wrapper })
+
+    setRemoteState(2, {
+      user: { name: 'Nightly importer', color: '#111111', kind: 'machine' },
+    })
+
+    expect(
+      screen.getByRole('button', { name: 'Nightly importer (machine client)' }),
+    ).toBeInTheDocument()
+  })
+
   it('leaves a human participant unlabelled', () => {
     const { wrapper, setRemoteState } = createHarness()
     render(<PresenceAvatars />, { wrapper })

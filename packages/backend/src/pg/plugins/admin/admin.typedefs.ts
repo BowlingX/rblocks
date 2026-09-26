@@ -64,6 +64,14 @@ export const adminTypeDefs = gql`
     App clients only. Skips the consent screen; for first-party apps.
     """
     skipConsent: Boolean
+    """
+    Machine clients only. Public JWK Set (or single JWK) for \`private_key_jwt\` assertions; the client then gets no secret.
+    """
+    jwks: JSON
+    """
+    Machine clients only. An https URL on a trusted origin serving the JWK Set. Excludes \`jwks\`.
+    """
+    jwksUri: String
   }
 
   """
@@ -74,10 +82,18 @@ export const adminTypeDefs = gql`
     scopes: [String!]
     redirectUris: [String!]
     skipConsent: Boolean
+    """
+    Replaces the public keys of a \`private_key_jwt\` client; include the old key while clients switch over.
+    """
+    jwks: JSON
+    """
+    Replaces the key source of a \`private_key_jwt\` client with a URL serving its JWK Set. Excludes \`jwks\`.
+    """
+    jwksUri: String
   }
 
   """
-  The secret is returned exactly once and never stored in clear; it is null for a public client.
+  The secret is returned exactly once and never stored in clear; it is null for a public or \`private_key_jwt\` client.
   """
   type OauthClientSecretPayload {
     client: ManagedOauthClient

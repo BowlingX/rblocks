@@ -16,8 +16,8 @@ import {
   mockAdminAuditEventsQueryBlocks,
   mockAdminAuthSettingsQueryBlocks,
   mockAdminIdentityProvidersQueryBlocks,
+  mockAdminActorOptionsQueryBlocks,
   mockAdminOauthClientsQueryBlocks,
-  mockAdminUserOptionsQueryBlocks,
   mockAdminUsersQueryBlocks,
   mockAuditPublishDetailQueryBlocks,
 } from '#cms/static/__mocks__/msw.js'
@@ -155,7 +155,7 @@ export function storyClient(
     redirectUris: [],
     applicationType: null,
     skipConsent: false,
-    tokenEndpointAuthMethod: 'client_secret_post',
+    tokenEndpointAuthMethod: 'client_secret_basic',
     createdAt: '2026-05-01T09:00:00Z',
     owner: null,
     ...overrides,
@@ -184,6 +184,7 @@ export const SAMPLE_CLIENTS: StoryClient[] = [
       rowId: 'user-grace',
       name: 'Grace Editor',
       image: null,
+      kind: 'user',
     },
   }),
 ]
@@ -202,6 +203,7 @@ const GRACE = {
   rowId: 'user-grace',
   name: 'Grace Editor',
   image: null,
+  kind: 'user' as const,
 }
 
 const ADA = {
@@ -209,6 +211,15 @@ const ADA = {
   rowId: 'user-admin',
   name: 'Ada Admin',
   image: null,
+  kind: 'user' as const,
+}
+
+const DEPLOY_HOOK = {
+  __typename: 'UserProfile' as const,
+  rowId: 'deploy-hook',
+  name: 'Deploy hook',
+  image: null,
+  kind: 'machine' as const,
 }
 
 export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
@@ -286,6 +297,8 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     variantId: null,
     summary: { newSlug: 'site-header', previousSlug: 'header' },
     actor: GRACE,
+    viaClientId: 'claude-desktop',
+    viaClient: { __typename: 'OauthClientProfile', name: 'Claude' },
   },
   {
     __typename: 'AuditPageEvent',
@@ -342,6 +355,24 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     nodeType: 'asset',
     summary: null,
     actor: ADA,
+  },
+  {
+    __typename: 'AuditAssetEvent',
+    id: 'node:audit-asset-import',
+    rowId: 'audit-asset-import',
+    occurredAt: '2026-08-30T15:10:00Z',
+    targetKind: 'asset',
+    action: 'uploaded',
+    auditAction: 'ASSET_UPLOADED',
+    targetId: 'asset-banner',
+    name: 'banner.png',
+    auditId: 'audit-asset-import',
+    assetId: 'asset-banner',
+    nodeId: null,
+    slugPath: 'campaign/banner.png',
+    nodeType: 'asset',
+    summary: null,
+    actor: DEPLOY_HOOK,
   },
   {
     __typename: 'AuditUserEvent',
@@ -520,20 +551,29 @@ export function adminHandlers(
         data: { currentAuthSettings: data.settings?.() ?? SAMPLE_SETTINGS },
       }),
     ),
-    mockAdminUserOptionsQueryBlocks(({ variables }) => {
+    mockAdminActorOptionsQueryBlocks(({ variables }) => {
       const query = (variables.query ?? '').toLowerCase()
-      const nodes = SAMPLE_USERS.filter((user) =>
-        `${user.name} ${user.email}`.toLowerCase().includes(query),
-      ).map((user) => ({
-        __typename: 'ManagedUser' as const,
-        rowId: user.rowId,
-        name: user.name,
-        email: user.email,
-      }))
+      const actors = [
+        ...SAMPLE_USERS.map((user) => ({
+          rowId: user.rowId,
+          name: user.name,
+          kind: 'user' as const,
+          search: `${user.name} ${user.email}`,
+        })),
+        { ...DEPLOY_HOOK, search: DEPLOY_HOOK.name },
+      ]
+      const nodes = actors
+        .filter((actor) => actor.search.toLowerCase().includes(query))
+        .map(({ rowId, name, kind }) => ({
+          __typename: 'UserProfile' as const,
+          rowId,
+          name,
+          kind,
+        }))
       return HttpResponse.json({
         data: {
-          searchManagedUsers: {
-            __typename: 'ManagedUserConnection' as const,
+          searchActors: {
+            __typename: 'UserProfileConnection' as const,
             nodes,
           },
         },

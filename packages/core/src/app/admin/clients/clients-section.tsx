@@ -51,7 +51,12 @@ const clientValues = (client: OauthClientRowFragment) => ({
   name: clientName(client),
 })
 
-export function ClientsSection() {
+export interface ClientsSectionProps {
+  /** Opens the audit timeline of a machine client; hidden when absent. */
+  onShowActivity?: (client: OauthClientRowFragment) => void
+}
+
+export function ClientsSection({ onShowActivity }: ClientsSectionProps) {
   const intl = useIntl()
   const { data, loading } = useQuery(AdminOauthClientsQuery, {
     fetchPolicy: 'cache-and-network',
@@ -98,6 +103,7 @@ export function ClientsSection() {
         onRotate={requestRotate}
         onToggle={actions.toggle}
         onDelete={requestDelete}
+        onShowActivity={onShowActivity}
         emptyAction={createButton}
       />
       <CreateClientDialog

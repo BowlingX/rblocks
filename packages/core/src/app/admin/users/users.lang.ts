@@ -34,6 +34,7 @@ export const messages = defineMessages({
   },
   roleLabel: { defaultMessage: 'Role' },
   actionChangeRole: { defaultMessage: 'Change role' },
+  actionActivity: { defaultMessage: 'Activity' },
   actionBan: { defaultMessage: 'Ban' },
   actionUnban: { defaultMessage: 'Lift ban' },
   actionRevokeSessions: { defaultMessage: 'Sign out everywhere' },

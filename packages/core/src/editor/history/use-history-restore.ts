@@ -40,7 +40,7 @@ export function useHistoryRestore(
 
   const variantOptions = useMemo<VariantOption[]>(
     () =>
-      [...variants].toSorted(byOrderIndexAsc).map((variant) => ({
+      variants.toSorted(byOrderIndexAsc).map((variant) => ({
         value: variant.rowId,
         label: variant.displayName,
       })),

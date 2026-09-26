@@ -595,13 +595,18 @@ describe('componentSchemaToFormSchemaProps', () => {
     })
   })
 
-  describe('hidden and copy widgets', () => {
-    it('maps widget meta to the rjsf hidden alias and the copy widget', () => {
+  describe('hidden widget and copy option', () => {
+    it('maps the hidden widget to the rjsf alias and forwards copy and mono as options', () => {
       const schema = defineComponent({
         type: 'test',
         props: field.object({
           rowId: field.string({ widget: 'hidden' }).optional(),
-          token: field.string({ label: 'Token', widget: 'copy' }),
+          token: field.string({
+            label: 'Token',
+            copy: true,
+            mono: true,
+            readonly: true,
+          }),
         }),
       })
 
@@ -611,7 +616,34 @@ describe('componentSchemaToFormSchemaProps', () => {
         expect.objectContaining({ 'ui:widget': 'hidden' }),
       )
       expect(uiSchema['token']).toEqual(
-        expect.objectContaining({ 'ui:widget': 'CopyWidget' }),
+        expect.objectContaining({
+          'ui:readonly': true,
+          'ui:options': expect.objectContaining({ copy: true, mono: true }),
+        }),
+      )
+    })
+  })
+
+  describe('textarea widget', () => {
+    it('maps widget meta to the textarea widget and forwards the mono option', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          notes: field.string({ label: 'Notes', widget: 'textarea' }),
+          keys: field.string({ label: 'Keys', widget: 'textarea', mono: true }),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['notes']).toEqual(
+        expect.objectContaining({ 'ui:widget': 'TextareaWidget' }),
+      )
+      expect(uiSchema['notes']?.['ui:options']?.['mono']).toBeUndefined()
+      expect(uiSchema['keys']).toEqual(
+        expect.objectContaining({
+          'ui:options': expect.objectContaining({ mono: true }),
+        }),
       )
     })
   })

@@ -37,6 +37,15 @@ interface TokenResponse {
 /** Refresh `EXPIRY_SKEW_MS` before the JWT's `exp` to absorb clock skew. */
 const EXPIRY_SKEW_MS = 60_000
 
+function formEncode(value: string) {
+  return new URLSearchParams({ v: value }).toString().slice('v='.length)
+}
+
+/** `client_secret_basic` as RFC 6749 §2.3.1 spells it: both parts form-encoded before base64. */
+function basicAuthorization(clientId: string, clientSecret: string) {
+  return `Basic ${btoa(`${formEncode(clientId)}:${formEncode(clientSecret)}`)}`
+}
+
 export function createOAuthTokenClient(options: OAuthTokenClientOptions) {
   const fetchFn = options.fetchFn ?? fetch
   const now = options.now ?? Date.now
@@ -47,14 +56,16 @@ export function createOAuthTokenClient(options: OAuthTokenClientOptions) {
   async function fetchNewToken() {
     const body = new URLSearchParams({
       grant_type: 'client_credentials',
-      client_id: options.clientId,
-      client_secret: options.clientSecret,
       resource: options.resource,
     })
     if (options.scope) body.set('scope', options.scope)
     const response = await fetchFn(options.endpoint, {
       method: 'POST',
       headers: {
+        authorization: basicAuthorization(
+          options.clientId,
+          options.clientSecret,
+        ),
         'content-type': 'application/x-www-form-urlencoded',
         accept: 'application/json',
       },

@@ -2,7 +2,6 @@ import type {
   CallToolResult,
   McpServer,
   ReadResourceCallback,
-  RegisteredTool,
   ResourceMetadata,
   ServerContext,
   StandardSchemaWithJSON,
@@ -10,6 +9,9 @@ import type {
 } from '@modelcontextprotocol/server'
 
 import { isCallToolResult } from '@modelcontextprotocol/server'
+
+import { MCP_REQUIRED_SCOPES } from '#scopes.js'
+import { coversTool, securitySchemesFor } from '#tool-scopes.js'
 
 import { toolFailure } from './failure-text.js'
 import { errorResult } from './result.js'
@@ -71,8 +73,24 @@ export function guardToolCallback(name: string, cb: AnyToolHandler) {
   }
 }
 
+interface ToolScopes {
+  /** What every token holds; the base of each tool's `securitySchemes`. */
+  required?: readonly string[]
+  /** Leaves out the tools these do not reach; absent offers every tool. */
+  offered?: readonly string[] | undefined
+}
+
 export class ToolServer {
-  constructor(private readonly server: McpServer) {}
+  private readonly required: readonly string[]
+  private readonly offered: ReadonlySet<string> | null
+
+  constructor(
+    private readonly server: McpServer,
+    { required = MCP_REQUIRED_SCOPES, offered }: ToolScopes = {},
+  ) {
+    this.required = required
+    this.offered = offered ? new Set(offered) : null
+  }
 
   readonly registerTool = <
     Output extends StandardSchemaWithJSON = StandardSchemaWithJSON,
@@ -81,12 +99,20 @@ export class ToolServer {
     name: string,
     config: ToolConfig<Output> & { inputSchema?: Input },
     cb: ToolHandler<Input, Output>,
-  ): RegisteredTool =>
+  ) => {
+    if (this.offered && !coversTool(name, this.offered)) return
     this.server.registerTool<StandardSchemaWithJSON, StandardSchemaWithJSON>(
       name,
-      config,
+      {
+        ...config,
+        _meta: {
+          ...config._meta,
+          securitySchemes: securitySchemesFor(name, this.required),
+        },
+      },
       guardToolCallback(name, cb),
     )
+  }
 
   readonly registerResource = (
     name: string,

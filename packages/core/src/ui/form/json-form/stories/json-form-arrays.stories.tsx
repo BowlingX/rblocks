@@ -126,7 +126,8 @@ export const NonOrderableArrayCannotReorder = meta.story({
 
 /**
  * `previewField` names the item property shown on the collapsed row, so the
- * label does not depend on which property happens to come first.
+ * label does not depend on which property happens to come first. An enum
+ * value previews as its option label.
  */
 export const PreviewFieldLabelsRows = meta.story({
   args: {
@@ -148,7 +149,7 @@ export const PreviewFieldLabelsRows = meta.story({
   play: ({ canvasElement }) =>
     waitFor(() => {
       expect(
-        within(canvasElement).getByDisplayValue('high'),
+        within(canvasElement).getByDisplayValue('High'),
       ).toBeInTheDocument()
     }),
 })

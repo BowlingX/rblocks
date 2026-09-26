@@ -64,6 +64,7 @@ export async function openTestClient(): Promise<TestClient> {
     async [Symbol.asyncDispose]() {
       try {
         await client.query('reset all')
+        await client.query('reset role')
       } finally {
         client.release()
       }

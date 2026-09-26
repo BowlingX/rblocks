@@ -54,18 +54,22 @@ export function ObjectFieldTemplate<
   const depth = getDepth(fieldPathId)
   const renderFlat = useRenderObjectFlat()
   const schemaProperties = schema.properties || EMPTY_SCHEMA_PROPERTIES
+  const objectProps = {
+    registry,
+    schema,
+    uiSchema,
+    fieldPathId,
+    required,
+    readonly,
+    disabled,
+    ...rest,
+  }
 
   // When inside an ExternalField, render as flat fields (NestedObject) and reset context
   if (renderFlat) {
     return (
       <RenderObjectFlatContext value={false}>
-        <NestedObject<T, S, F>
-          registry={registry}
-          schema={schema}
-          uiSchema={uiSchema}
-          fieldPathId={fieldPathId}
-          {...rest}
-        />
+        <NestedObject<T, S, F> {...objectProps} />
       </RenderObjectFlatContext>
     )
   }
@@ -117,25 +121,14 @@ export function ObjectFieldTemplate<
 
   // Depth 1 (inside collapsible): render fields directly
   if (depth === 1) {
-    return (
-      <NestedObject<T, S, F>
-        registry={registry}
-        schema={schema}
-        uiSchema={uiSchema}
-        fieldPathId={fieldPathId}
-        {...rest}
-      />
-    )
+    return <NestedObject<T, S, F> {...objectProps} />
   }
 
   // Depth 2+: render as a popover with preview
   return (
     <DeepNestedObject<T, S, F>
       title={title || intl.formatMessage(messages.object)}
-      schema={schema}
-      registry={registry}
-      fieldPathId={fieldPathId}
-      {...rest}
+      {...objectProps}
     />
   )
 }

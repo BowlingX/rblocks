@@ -236,6 +236,9 @@
   "a0Vmlb": {
     "defaultMessage": "{count, plural, one {# Version} other {# Versionen}}"
   },
+  "a3B0sU": {
+    "defaultMessage": "Signiert mit seinen Schlüsseln; es gibt kein Secret."
+  },
   "BEhfUA": {
     "defaultMessage": "{count, plural, one {# Client} other {# Clients}}"
   },
@@ -472,9 +475,6 @@
   },
   "7nUCu9": {
     "defaultMessage": "Zeitzone"
-  },
-  "7oTP/p": {
-    "defaultMessage": "Nach Person filtern"
   },
   "7tSUe8": {
     "defaultMessage": "Zurück zur Anmeldung"
@@ -716,6 +716,9 @@
   "Cnm0QA": {
     "defaultMessage": "In Warteschlange"
   },
+  "CtZMCP": {
+    "defaultMessage": "Secret"
+  },
   "Cv8/kZ": {
     "defaultMessage": "Setzt die Rolle bei jeder Anmeldung über diesen Anbieter anhand eines Claims im ID-Token. Am besten als einzige Anmeldemethode verwenden."
   },
@@ -886,6 +889,9 @@
   },
   "H84yg5": {
     "defaultMessage": "Zuschnittbreite"
+  },
+  "H9e8CH": {
+    "defaultMessage": "JWK Set"
   },
   "HAlOn1": {
     "defaultMessage": "Name"
@@ -1100,6 +1106,9 @@
   "LiUej0": {
     "defaultMessage": "Wohin der Anbieter nach der Anmeldung zurückleitet. Exakt abgeglichen, außer beim Port einer Loopback-URI."
   },
+  "LnLGzU": {
+    "defaultMessage": "JWKS-URL"
+  },
   "LwdDVa": {
     "defaultMessage": "Hochgeladen"
   },
@@ -1246,6 +1255,9 @@
   },
   "P8aU1j": {
     "defaultMessage": "Wird autorisiert…"
+  },
+  "P9Qnez": {
+    "defaultMessage": "JWKS"
   },
   "PAMzPO": {
     "defaultMessage": "Du bist als {email} angemeldet. Melde dich ab, um diese Einladung anzunehmen."
@@ -1553,6 +1565,9 @@
   "Us7LYd": {
     "defaultMessage": "Beschreibe das Asset für Screenreader"
   },
+  "Uw1i6r": {
+    "defaultMessage": "über {client}"
+  },
   "Uzzhfy": {
     "defaultMessage": "Dunkelmodus umschalten"
   },
@@ -1700,6 +1715,9 @@
   "YcZ6AO": {
     "defaultMessage": "Gelöscht von"
   },
+  "YeKWbP": {
+    "defaultMessage": "Authentifizierung"
+  },
   "Yg0L8+": {
     "defaultMessage": "Umbenannt"
   },
@@ -1741,6 +1759,9 @@
   },
   "ZmIH8d": {
     "defaultMessage": "Überall abmelden"
+  },
+  "ZmlNQ3": {
+    "defaultMessage": "Aktivität"
   },
   "Zmrie7": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung"
@@ -1820,6 +1841,9 @@
   "bNaRBv": {
     "defaultMessage": "Die Auslieferung wählt den passenden Bildausschnitt. Ausschalten, um den Punkt selbst zu setzen."
   },
+  "bPiyu7": {
+    "defaultMessage": "Keine https-URL."
+  },
   "bWjdfa": {
     "defaultMessage": "URL"
   },
@@ -1846,6 +1870,9 @@
   },
   "bvrOBB": {
     "defaultMessage": "Passkey verwenden"
+  },
+  "by1NCG": {
+    "defaultMessage": "Maschinen-Client"
   },
   "byP6IC": {
     "defaultMessage": "Ausgewählt"
@@ -1913,6 +1940,9 @@
   "cyR7Kh": {
     "defaultMessage": "Zurück"
   },
+  "d/C52e": {
+    "defaultMessage": "Kein gültiges JSON."
+  },
   "d1uESJ": {
     "defaultMessage": "Assets"
   },
@@ -1948,9 +1978,6 @@
   },
   "dgPRmw": {
     "defaultMessage": "Die benutzerdefinierten Metadaten dieses Assets sind zu groß."
-  },
-  "dhTx9z": {
-    "defaultMessage": "Maschinen-Clients erlauben Skripten und Diensten den API-Zugriff, Anwendungs-Clients melden Personen mit ihrem rblocks-Konto an, und Konnektoren registrieren sich selbst, wenn jemand sie verbindet."
   },
   "doTRpC": {
     "defaultMessage": "Passkey konnte nicht entfernt werden"
@@ -2633,6 +2660,9 @@
   "tYTYvX": {
     "defaultMessage": "Fokuspunkt horizontal"
   },
+  "tc2wVL": {
+    "defaultMessage": "{name} (Maschinen-Client)"
+  },
   "tf1lIh": {
     "defaultMessage": "Frei"
   },
@@ -2936,6 +2966,9 @@
   "Wcr1kq": {
     "defaultMessage": "Oben rechts"
   },
+  "WnNRS6": {
+    "defaultMessage": "Nach Akteur filtern"
+  },
   "X/9XdX": {
     "defaultMessage": "Oben"
   },
@@ -2947,6 +2980,9 @@
   },
   "gAnLDP": {
     "defaultMessage": "Rechts"
+  },
+  "gDF4ND": {
+    "defaultMessage": "Skripte, Apps und Konnektoren mit rblocks verbinden."
   },
   "gFsbd3": {
     "defaultMessage": "Bildunterschrift des Assets"

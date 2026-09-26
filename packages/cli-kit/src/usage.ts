@@ -66,9 +66,14 @@ export function definedOnly<T extends object>(value: T) {
   ) as Partial<T>
 }
 
-export function formatRows(rows: readonly (readonly [string, string])[]) {
-  const width = Math.max(0, ...rows.map(([left]) => left.length))
-  return rows.map(([left, right]) => `  ${left.padEnd(width)}  ${right}`)
+/** Pads every column but the last to its widest entry. */
+export function formatRows(rows: readonly (readonly string[])[]) {
+  const widths = (rows[0] ?? []).map((_, column) =>
+    Math.max(...rows.map((row) => row[column]?.length ?? 0)),
+  )
+  return rows.map((row) =>
+    `  ${row.map((cell, column) => cell.padEnd(widths[column] ?? 0)).join('  ')}`.trimEnd(),
+  )
 }
 
 export function reportError(error: unknown, usageHint: string) {

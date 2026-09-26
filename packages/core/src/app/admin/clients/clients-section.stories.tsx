@@ -1,6 +1,8 @@
 import { HttpResponse } from 'msw'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import type { OauthClientInput } from '#gql/graphql.js'
+
 import preview from '#.storybook/preview'
 import {
   ADMIN_SESSION,
@@ -26,6 +28,12 @@ const createSpy = fn()
 const rotateSpy = fn()
 const updateSpy = fn()
 
+function issuedSecret(input: OauthClientInput) {
+  return input.confidential === false || input.jwks || input.jwksUri
+    ? null
+    : 'one-time-secret'
+}
+
 const handlers = [
   sessionHandler(ADMIN_SESSION),
   ...adminHandlers(),
@@ -35,8 +43,7 @@ const handlers = [
       data: {
         createOauthClient: {
           __typename: 'OauthClientSecretPayload' as const,
-          clientSecret:
-            variables.input.confidential === false ? null : 'one-time-secret',
+          clientSecret: issuedSecret(variables.input),
           client: {
             ...sampleClient({
               clientId: variables.input.clientId ?? 'generated-id',
@@ -114,6 +121,100 @@ async function chooseAppBranch(
 
 const submitCreate = (form: ReturnType<typeof within>) =>
   userEvent.click(form.getByRole('button', { name: 'Create client' }))
+
+const PUBLIC_JWK = {
+  kty: 'EC',
+  crv: 'P-256',
+  x: 'x-coordinate',
+  y: 'y-coordinate',
+}
+
+const JWKS_URI = 'https://keys.example.com/jwks.json'
+
+async function openKeySource(form: ReturnType<typeof within>) {
+  const trigger = form.getByRole('button', { name: 'Authentication' })
+  await userEvent.click(trigger)
+  return within(trigger.ownerDocument.body)
+}
+
+async function chooseKeySource(
+  form: ReturnType<typeof within>,
+  source: 'JWKS' | 'URL',
+) {
+  const popover = await openKeySource(form)
+  await userEvent.click(await popover.findByRole('radio', { name: source }))
+  return popover.findByLabelText(source === 'URL' ? 'JWKS URL' : 'JWK Set')
+}
+
+async function expectKeyClientIssued(body: ReturnType<typeof within>) {
+  const issued = await body.findByRole('dialog', {
+    name: 'Client secret for Importer',
+  })
+  await expect(
+    within(issued).getByText('Signs with its keys; there is no secret.'),
+  ).toBeInTheDocument()
+  await expect(within(issued).queryByLabelText('Client secret')).toBeNull()
+}
+
+async function createWithPastedKeys(canvasElement: HTMLElement, keys: string) {
+  const dialog = await openCreateDialog(canvasElement, 'Importer')
+  await userEvent.click(await chooseKeySource(dialog.form, 'JWKS'))
+  await userEvent.paste(keys)
+  await submitCreate(dialog.form)
+  return dialog
+}
+
+/** A machine client with public keys gets no secret. */
+export const CreateKeyClient = meta.story({
+  play: async ({ canvasElement }) => {
+    const { body } = await createWithPastedKeys(
+      canvasElement,
+      JSON.stringify({ keys: [PUBLIC_JWK] }),
+    )
+    await waitFor(() =>
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'machine',
+          jwks: { keys: [PUBLIC_JWK] },
+          jwksUri: null,
+        }),
+      ),
+    )
+    await expectKeyClientIssued(body)
+  },
+})
+
+/** A machine client can name a JWKS URL instead. */
+export const CreateKeyUrlClient = meta.story({
+  play: async ({ canvasElement }) => {
+    const { body, form } = await openCreateDialog(canvasElement, 'Importer')
+    await userEvent.type(await chooseKeySource(form, 'URL'), JWKS_URI)
+    await submitCreate(form)
+    await waitFor(() =>
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ jwks: null, jwksUri: JWKS_URI }),
+      ),
+    )
+    await expectKeyClientIssued(body)
+  },
+})
+
+/** Non-JSON public keys are refused before submit. */
+export const CreateKeyClientInvalidJson = meta.story({
+  play: async ({ canvasElement }) => {
+    const { body, form } = await createWithPastedKeys(canvasElement, 'not json')
+    await openKeySource(form)
+    const keys = body.getByLabelText('JWK Set')
+    await waitFor(() => expect(keys).toHaveAttribute('aria-invalid', 'true'))
+    await userEvent.hover(
+      within(keys.parentElement!).getByRole('button', {
+        name: 'Error message',
+      }),
+    )
+    await body.findByText('Not valid JSON.')
+    expect(createSpy).not.toHaveBeenCalled()
+  },
+})
 
 /** Machine and self-registered clients with their scopes and owner. */
 export const List = meta.story({
@@ -262,19 +363,19 @@ export const RedirectUriRejected = meta.story({
   },
 })
 
+async function openEditDialog(canvasElement: HTMLElement, name: string) {
+  const body = within(canvasElement.ownerDocument.body)
+  const cell = await within(canvasElement).findByText(name)
+  await userEvent.click(rowActionsButton(cell.closest('tr')!))
+  await userEvent.click(await body.findByRole('menuitem', { name: 'Edit' }))
+  return within(await body.findByRole('dialog', { name: `Edit ${name}` }))
+}
+
 /** Editing an app client starts from what it already has. */
 export const EditAppClient = meta.story({
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-    const cell = await canvas.findByText('Intranet')
-    await userEvent.click(rowActionsButton(cell.closest('tr')!))
-    await userEvent.click(await body.findByRole('menuitem', { name: 'Edit' }))
-
-    const dialog = await body.findByRole('dialog', { name: 'Edit Intranet' })
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: 'Save client' }),
-    )
+    const form = await openEditDialog(canvasElement, 'Intranet')
+    await userEvent.click(form.getByRole('button', { name: 'Save client' }))
     await waitFor(() =>
       expect(updateSpy).toHaveBeenCalledWith({
         clientId: 'intranet',
@@ -283,6 +384,54 @@ export const EditAppClient = meta.story({
           redirectUris: ['https://intranet.example.com/callback'],
           skipConsent: true,
         }),
+      }),
+    )
+  },
+})
+
+const KEY_CLIENT_HANDLERS = adminHandlers({
+  clients: () => [
+    sampleClient({
+      clientId: 'importer',
+      name: 'Importer',
+      hasSecret: false,
+      tokenEndpointAuthMethod: 'private_key_jwt',
+      jwks: { keys: [PUBLIC_JWK] },
+    }),
+  ],
+})
+
+/** Renaming a private key JWT client leaves its keys alone. */
+export const EditKeyClientName = meta.story({
+  beforeEach({ msw }) {
+    msw.use(...KEY_CLIENT_HANDLERS)
+  },
+  play: async ({ canvasElement }) => {
+    const form = await openEditDialog(canvasElement, 'Importer')
+    await userEvent.type(form.getByLabelText('Name'), ' 2')
+    await userEvent.click(form.getByRole('button', { name: 'Save client' }))
+    await waitFor(() => expect(updateSpy).toHaveBeenCalled())
+    await expect(updateSpy.mock.calls[0]?.[0]?.input).not.toHaveProperty('jwks')
+  },
+})
+
+/** Switching a private key JWT client to a URL clears the stored set. */
+export const EditKeyClientToUrl = meta.story({
+  beforeEach({ msw }) {
+    msw.use(...KEY_CLIENT_HANDLERS)
+  },
+  play: async ({ canvasElement }) => {
+    const form = await openEditDialog(canvasElement, 'Importer')
+    await expect(form.getByLabelText('JWK Set')).toHaveValue(
+      JSON.stringify({ keys: [PUBLIC_JWK] }, null, 2),
+    )
+    await userEvent.click(form.getByRole('radio', { name: 'URL' }))
+    await userEvent.type(await form.findByLabelText('JWKS URL'), JWKS_URI)
+    await userEvent.click(form.getByRole('button', { name: 'Save client' }))
+    await waitFor(() =>
+      expect(updateSpy).toHaveBeenCalledWith({
+        clientId: 'importer',
+        input: expect.objectContaining({ jwks: null, jwksUri: JWKS_URI }),
       }),
     )
   },

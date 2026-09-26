@@ -12,8 +12,12 @@ import {
 } from '@rjsf/utils'
 import { uniq } from 'es-toolkit'
 
+import { CopyButton } from '#ui/copy-button'
 import { Input } from '#ui/form/input'
-import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
+import {
+  resolveEmptyValue,
+  type TextWidgetOptions,
+} from '#ui/form/json-form/theme/widget-utils.js'
 import { NumberField } from '#ui/form/number-field'
 import { SecretInput } from '#ui/form/secret-input'
 
@@ -23,6 +27,13 @@ function datalistExamples(schema: StrictRJSFSchema) {
   return uniq(
     schema.default ? [...examples, schema.default as string] : examples,
   )
+}
+
+function textOptionProps({ mono, copy }: TextWidgetOptions, value: unknown) {
+  return {
+    mono,
+    endAction: copy ? <CopyButton value={String(value ?? '')} /> : undefined,
+  }
 }
 
 /**
@@ -128,7 +139,9 @@ export function BaseInputTemplate<
   const isSecret = inputProps.type === 'password'
   const examples = datalistExamples(schema)
   const TextInput = isSecret ? SecretInput : Input
-  const secretProps = isSecret ? { isSet: Boolean(options['secretIsSet']) } : {}
+  const variantProps = isSecret
+    ? { isSet: Boolean(options['secretIsSet']) }
+    : textOptionProps(options as TextWidgetOptions, value)
 
   return (
     <>
@@ -144,7 +157,7 @@ export function BaseInputTemplate<
         clearable={clearable && !readonly}
         onClear={_onClear}
         list={schema.examples ? examplesId(id) : undefined}
-        {...secretProps}
+        {...variantProps}
         {...inputProps}
         value={value || value === 0 ? value : ''}
         onChange={onChangeOverride || _onChange}

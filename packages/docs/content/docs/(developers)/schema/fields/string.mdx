@@ -9,6 +9,7 @@ import { DefaultValueStringExample } from '@/components/examples/fields/string-d
 import { PasswordStringExample } from '@/components/examples/fields/string-password'
 import { SecretIsSetExample } from '@/components/examples/fields/string-secret-is-set'
 import { CopyStringExample } from '@/components/examples/fields/string-copy'
+import { TextareaStringExample } from '@/components/examples/fields/string-textarea'
 import { HiddenStringExample } from '@/components/examples/fields/string-hidden'
 
 <Tabs items={['Preview', 'Typescript']}>
@@ -92,8 +93,8 @@ sent to the client, and leaving the field untouched keeps it as it is.
 
 ### Copyable values
 
-`widget: 'copy'` renders the value read-only in a monospace input with a copy button, for ids,
-URLs and one-time secrets the user needs to take away.
+`copy: true` adds a copy button to a text or textarea field. Pair it with `readonly` and `mono`
+for ids, URLs and one-time secrets the user needs to take away.
 
 <Tabs items={['Preview', 'Typescript']}>
   <Tab value="Typescript">
@@ -103,6 +104,23 @@ URLs and one-time secrets the user needs to take away.
   </Tab>
   <Tab value="Preview">
     <CopyStringExample />
+  </Tab>
+</Tabs>
+
+### Multi-line text
+
+`widget: 'textarea'` renders a text area that grows with its content from three up to twelve
+lines, then scrolls. `mono: true` sets it in a monospace font, for pasted code such as keys or
+JSON.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Typescript">
+    <include lang="ts" cwd meta="twoslash">
+      src/components/examples/fields/string-textarea-snippet.ts
+    </include>
+  </Tab>
+  <Tab value="Preview">
+    <TextareaStringExample />
   </Tab>
 </Tabs>
 

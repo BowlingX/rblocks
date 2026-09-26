@@ -8,13 +8,17 @@ export interface RemoteParticipant {
   clientId: number
   name: string
   color: string
-  kind?: 'agent'
+  kind?: 'agent' | 'machine'
   via?: string
 }
 
+type ActorFields = Pick<RemoteParticipant, 'kind' | 'via'>
+
 export const NO_PARTICIPANTS: RemoteParticipant[] = []
 
-export function readAgentFields(user: AwarenessUser) {
+/** A machine client is its own actor, so a `via` it sends is dropped. */
+export function readActorFields(user: AwarenessUser): ActorFields {
+  if (user.kind === 'machine') return { kind: 'machine' }
   if (user.kind !== 'agent') return {}
   const via = typeof user.via === 'string' ? user.via.trim() : ''
   return {
@@ -35,11 +39,11 @@ export function computeRemoteParticipants(awareness: PresenceAwareness) {
     if (clientId === awareness.clientID) continue
     const { user } = state
     if (!isAwarenessUser(user)) continue
-    const agent = readAgentFields(user)
+    const actor = readActorFields(user)
     const identity = participantKey({
       name: user.name,
       color: user.color,
-      ...agent,
+      ...actor,
     })
     const existing = byIdentity.get(identity)
     if (!existing || clientId < existing.clientId) {
@@ -47,7 +51,7 @@ export function computeRemoteParticipants(awareness: PresenceAwareness) {
         clientId,
         name: user.name,
         color: user.color,
-        ...agent,
+        ...actor,
       })
     }
   }

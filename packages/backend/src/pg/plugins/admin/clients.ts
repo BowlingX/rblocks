@@ -1,4 +1,3 @@
-import { RedirectUriError } from '@rblocks/core/auth-actions'
 import { ErrorCode } from '@rblocks/core/errors'
 import { lambda, SafeError, type Step } from 'postgraphile/grafast'
 
@@ -8,39 +7,44 @@ import type {
   MutationUpdateOauthClientArgs,
 } from '#gql-types.js'
 import type { OauthClientSpec } from '#lib/oauth-clients/schema.js'
+import type { Actor } from '#lib/pg-actor.js'
 import type { TypedFieldArgs } from '#pg/types.js'
 
 import {
   createAuthorizationCodeClient,
-  createClientCredentialsClient,
+  createMachineClient,
 } from '#lib/oauth-clients/create-client.js'
+import {
+  ClientFieldError,
+  isClientInputError,
+} from '#lib/oauth-clients/errors.js'
 import { rotateClientSecret } from '#lib/oauth-clients/rotate-secret.js'
 import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
-import { ScopeError } from '#lib/oauth-scopes.js'
 
 import type { WithAdmin } from './context.js'
 
-import { audit } from './context.js'
 import {
+  invalidInput,
   validateOauthClientInput,
   validateOauthClientUpdate,
 } from './validation.js'
 
 /** Only the validation failures are safe to surface; anything else would leak driver internals. */
 function asSafeError(error: unknown) {
-  return error instanceof ScopeError || error instanceof RedirectUriError
-    ? new SafeError(error.message)
-    : error
+  if (error instanceof ClientFieldError) {
+    return invalidInput([{ path: error.field, message: error.message }])
+  }
+  return isClientInputError(error) ? new SafeError(error.message) : error
 }
 
 function createClient(
-  pool: Parameters<typeof createClientCredentialsClient>[0],
+  pool: Parameters<typeof createMachineClient>[0],
   input: OauthClientSpec,
-  actorUserId: string | null,
+  actor: Actor | null,
 ) {
-  return input.kind === 'machine'
-    ? createClientCredentialsClient(pool, { ...input, actorUserId })
-    : createAuthorizationCodeClient(pool, { ...input, actorUserId })
+  return input.kind === 'app'
+    ? createAuthorizationCodeClient(pool, { ...input, actor })
+    : createMachineClient(pool, { ...input, actor })
 }
 
 export function clientMutations(withAdmin: WithAdmin) {
@@ -51,15 +55,13 @@ export function clientMutations(withAdmin: WithAdmin) {
     ) {
       return withAdmin(
         fieldArgs.getRaw('input'),
-        async (_client, raw, { authPool, actorUserId }) => {
+        async (_client, raw, { authPool, actor }) => {
           const input = validateOauthClientInput(raw)
-          const created = await createClient(
-            authPool,
-            input,
-            actorUserId,
-          ).catch((error: unknown) => {
-            throw asSafeError(error)
-          })
+          const created = await createClient(authPool, input, actor).catch(
+            (error: unknown) => {
+              throw asSafeError(error)
+            },
+          )
           if (!created.created) {
             throw new SafeError(
               'An OAuth client with this id already exists.',
@@ -81,17 +83,17 @@ export function clientMutations(withAdmin: WithAdmin) {
           [fieldArgs.getRaw('clientId'), fieldArgs.getRaw('input')],
           ([clientId, input]) => ({ clientId, input }),
         ),
-        async (client, { clientId, input: raw }, { authPool }) => {
+        async (_client, { clientId, input: raw }, { authPool, actor }) => {
           const input = validateOauthClientUpdate(raw)
           const updated = await updateOauthClient(
             authPool,
             clientId,
             input,
+            actor,
           ).catch((error: unknown) => {
             throw asSafeError(error)
           })
           if (!updated) throw new SafeError('OAuth client not found.')
-          await audit(client, 'OAUTH_CLIENT_UPDATED', { clientId })
           return { clientId }
         },
       )
@@ -102,15 +104,11 @@ export function clientMutations(withAdmin: WithAdmin) {
     ) {
       return withAdmin(
         fieldArgs.getRaw('clientId'),
-        async (_client, clientId, { authPool, actorUserId }) => {
-          const rotation = await rotateClientSecret(
-            authPool,
-            clientId,
-            actorUserId,
-          )
+        async (_client, clientId, { authPool, actor }) => {
+          const rotation = await rotateClientSecret(authPool, clientId, actor)
           if (rotation.status !== 'rotated') {
             throw new SafeError(
-              rotation.status === 'public'
+              rotation.status === 'no_secret'
                 ? 'This client has no secret to rotate.'
                 : 'OAuth client not found.',
             )

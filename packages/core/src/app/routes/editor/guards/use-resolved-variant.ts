@@ -32,7 +32,7 @@ export function resolveVariantId({
   }
   if (activeVariant) return variantId
   const preferred = variants.find((v) => v.rowId === defaultVariantIdFromDb)
-  const fallback = preferred ?? [...variants].toSorted(byOrderIndexDesc)[0]
+  const fallback = preferred ?? variants.toSorted(byOrderIndexDesc)[0]
   return fallback?.rowId ?? null
 }
 

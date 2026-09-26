@@ -6,7 +6,7 @@ import type { AgentAwarenessUser } from './awareness.js'
 
 import { agentAwarenessUser } from './awareness.js'
 
-/** `name` stays the user's own so the room shows who the agent acts for; `via` is the OAuth client. */
+/** `name` is the user the agent acts for and `via` the OAuth client; a machine client shows under its own name. */
 export async function agentIdentity(
   gql: GraphQLClient,
 ): Promise<AgentAwarenessUser> {
@@ -15,5 +15,6 @@ export async function agentIdentity(
     userName: data.currentUserName ?? 'Unknown user',
     clientId: data.currentClientId ?? 'unknown-client',
     clientName: data.currentClient?.name ?? null,
+    machine: data.currentActorKind === 'machine',
   })
 }

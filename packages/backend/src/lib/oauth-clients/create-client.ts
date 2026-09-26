@@ -14,24 +14,23 @@ import {
   MACHINE_CLIENT_SCOPES,
 } from '../oauth-scopes.js'
 import { hashClientSecret } from '../oauth-secret.js'
-import { withActor } from '../pg-actor.js'
+import { type Actor, withActor } from '../pg-actor.js'
+import { clientKeysOf, hasClientKeys } from './client-keys.js'
+import { clientIdTaken } from './errors.js'
 
-/** The validated client spec, plus what provisioning adds on top of it. */
-export type CreateOAuthClientInput = Omit<MachineClientSpec, 'kind'> & {
-  redirectUris?: string[] | null
+interface ProvisionOptions {
   /** Provisioning supplies its own secret so a repeated run does not rotate it. */
   clientSecret?: string
   replace?: boolean
   /** Whom the audit trigger records. Null for the ops CLI, which has no account. */
-  actorUserId?: string | null
+  actor?: Actor | null
 }
 
-export type CreateAppClientInput = Omit<AppClientSpec, 'kind'> & {
-  /** Provisioning supplies its own secret so a repeated run does not rotate it. */
-  clientSecret?: string
-  /** Whom the audit trigger records. Null for the ops CLI, which has no account. */
-  actorUserId?: string | null
-}
+export type CreateOAuthClientInput = Omit<MachineClientSpec, 'kind'> &
+  ProvisionOptions & { redirectUris?: string[] | null }
+
+export type CreateAppClientInput = Omit<AppClientSpec, 'kind'> &
+  ProvisionOptions
 
 export interface CreateAppClientResult {
   clientId: string
@@ -42,6 +41,8 @@ export interface CreateAppClientResult {
 
 const ON_CONFLICT_REPLACE = `do update set
         "clientSecret" = excluded."clientSecret",
+        jwks = excluded.jwks,
+        "jwksUri" = excluded."jwksUri",
         name = excluded.name,
         "redirectUris" = excluded."redirectUris",
         scopes = excluded.scopes,
@@ -51,6 +52,7 @@ const ON_CONFLICT_REPLACE = `do update set
         "applicationType" = excluded."applicationType",
         "requirePKCE" = excluded."requirePKCE",
         "skipConsent" = excluded."skipConsent",
+        metadata = excluded.metadata,
         "updatedAt" = now()`
 
 /** 1.7 stamps nothing that separates a provisioned client from a self-registered one. */
@@ -59,6 +61,8 @@ export const PROVISIONED_METADATA = { provisioned: true } as const
 interface ClientRow {
   clientId: string
   hashedSecret: string | null
+  jwks: string | null
+  jwksUri: string | null
   name: string
   redirectUris: string[]
   grantTypes: string[]
@@ -70,21 +74,31 @@ interface ClientRow {
   skipConsent: boolean | null
 }
 
+const UNIQUE_VIOLATION = '23505'
+
+/** A unique violation past `on conflict` is the service identity colliding with a user account. */
+function takenIdOr(error: unknown, clientId: string) {
+  const code = typeof error === 'object' && error !== null && 'code' in error
+  return code && error.code === UNIQUE_VIOLATION
+    ? clientIdTaken(clientId)
+    : error
+}
+
 function insertClient(
   pool: Pool,
   row: ClientRow,
-  options: { replace?: boolean; actorUserId?: string | null } = {},
+  options: { replace?: boolean; actor?: Actor | null } = {},
 ) {
-  return withActor(pool, options.actorUserId, async (client) => {
+  return withActor(pool, options.actor, async (client) => {
     const { rows } = await client.query<{ created: boolean }>(
       `insert into app_auth."oauthClient"
-       (id, "clientId", "clientSecret", disabled, name,
+       (id, "clientId", "clientSecret", jwks, "jwksUri", disabled, name,
         "redirectUris", "grantTypes", "tokenEndpointAuthMethod",
         "responseTypes", scopes, "clientCredentialsScopes",
         "applicationType", "requirePKCE", "skipConsent", metadata,
         "createdAt", "updatedAt")
      values
-       ($1, $1, $2, false, $3,
+       ($1, $1, $2, $13, $14, false, $3,
         $4::jsonb, $5::jsonb, $6,
         '["code"]'::jsonb, $7::jsonb, $8::jsonb,
         $9, $10, $11, $12::jsonb,
@@ -104,33 +118,40 @@ function insertClient(
         row.requirePkce,
         row.skipConsent,
         JSON.stringify(PROVISIONED_METADATA),
+        row.jwks,
+        row.jwksUri,
       ],
     )
 
     await linkConfiguredResources(client, row.clientId)
 
     return rows[0]?.created ?? false
+  }).catch((error: unknown) => {
+    throw takenIdOr(error, row.clientId)
   })
 }
 
-export async function createClientCredentialsClient(
+type MachineAuth = Pick<
+  ClientRow,
+  'hashedSecret' | 'jwks' | 'jwksUri' | 'tokenEndpointAuthMethod'
+>
+
+function insertMachineClient(
   pool: Pool,
-  input: CreateOAuthClientInput = {},
+  clientId: string,
+  input: CreateOAuthClientInput,
+  auth: MachineAuth,
 ) {
   const scopes = [...(input.scopes ?? MACHINE_CLIENT_SCOPES)]
   assertValidScopes(scopes)
-  const clientId = input.clientId ?? generateClientId()
-  const clientSecret = input.clientSecret ?? generateClientSecret()
-
-  const created = await insertClient(
+  return insertClient(
     pool,
     {
       clientId,
-      hashedSecret: await hashClientSecret(clientSecret),
+      ...auth,
       name: input.name ?? clientId,
       redirectUris: input.redirectUris ?? [],
       grantTypes: ['client_credentials'],
-      tokenEndpointAuthMethod: 'client_secret_post',
       scopes,
       // A machine token needs this second list; the delegated one stays in step.
       clientCredentialsScopes: scopes,
@@ -138,10 +159,46 @@ export async function createClientCredentialsClient(
       requirePkce: null,
       skipConsent: null,
     },
-    { replace: input.replace, actorUserId: input.actorUserId },
+    { replace: input.replace, actor: input.actor },
   )
+}
 
+export async function createClientCredentialsClient(
+  pool: Pool,
+  input: CreateOAuthClientInput = {},
+) {
+  const clientId = input.clientId ?? generateClientId()
+  const clientSecret = input.clientSecret ?? generateClientSecret()
+  const created = await insertMachineClient(pool, clientId, input, {
+    hashedSecret: await hashClientSecret(clientSecret),
+    jwks: null,
+    jwksUri: null,
+    tokenEndpointAuthMethod: 'client_secret_basic',
+  })
   return { clientId, clientSecret, created }
+}
+
+export async function createPrivateKeyJwtClient(
+  pool: Pool,
+  input: CreateOAuthClientInput,
+) {
+  const clientId = input.clientId ?? generateClientId()
+  const created = await insertMachineClient(pool, clientId, input, {
+    hashedSecret: null,
+    ...clientKeysOf(input),
+    tokenEndpointAuthMethod: 'private_key_jwt',
+  })
+  return { clientId, clientSecret: null, created }
+}
+
+/** Signs with its keys when given any, and holds a secret otherwise. */
+export function createMachineClient(
+  pool: Pool,
+  input: CreateOAuthClientInput = {},
+) {
+  return hasClientKeys(input)
+    ? createPrivateKeyJwtClient(pool, input)
+    : createClientCredentialsClient(pool, input)
 }
 
 /**
@@ -169,17 +226,19 @@ export async function createAuthorizationCodeClient(
     {
       clientId,
       hashedSecret: clientSecret ? await hashClientSecret(clientSecret) : null,
+      jwks: null,
+      jwksUri: null,
       name: input.name ?? clientId,
       redirectUris: [...input.redirectUris],
       grantTypes: ['authorization_code', 'refresh_token'],
-      tokenEndpointAuthMethod: confidential ? 'client_secret_post' : 'none',
+      tokenEndpointAuthMethod: confidential ? 'client_secret_basic' : 'none',
       scopes,
       clientCredentialsScopes: [],
       applicationType,
       requirePkce: true,
       skipConsent: input.skipConsent ?? false,
     },
-    { actorUserId: input.actorUserId },
+    { replace: input.replace, actor: input.actor },
   )
 
   return { clientId, clientSecret, created }

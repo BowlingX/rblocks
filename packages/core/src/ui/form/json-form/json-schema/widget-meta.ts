@@ -27,17 +27,24 @@ export function applyBaseMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
   }
 }
 
+const PASSTHROUGH_OPTIONS = [
+  'labelPosition',
+  'unit',
+  'descriptionVariant',
+  'secretIsSet',
+  'mono',
+  'copy',
+] as const
+
 function uiOptionsOf(meta: CMSFieldMeta) {
-  return {
-    ...('labelPosition' in meta &&
-      meta.labelPosition && { labelPosition: meta.labelPosition }),
-    ...('unit' in meta && meta.unit && { unit: meta.unit }),
-    ...('descriptionVariant' in meta &&
-      meta.descriptionVariant && {
-        descriptionVariant: meta.descriptionVariant,
-      }),
-    ...('secretIsSet' in meta && meta.secretIsSet && { secretIsSet: true }),
-  }
+  const source = meta as Partial<
+    Record<(typeof PASSTHROUGH_OPTIONS)[number], unknown>
+  >
+  return Object.fromEntries(
+    PASSTHROUGH_OPTIONS.flatMap((key) =>
+      source[key] ? [[key, source[key]]] : [],
+    ),
+  )
 }
 
 export function applyControlMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
@@ -68,8 +75,8 @@ export function applyWidgetMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
       // rjsf resolves this to its built-in HiddenWidget and suppresses the row.
       uiSchema['ui:widget'] = 'hidden'
       return 'terminal'
-    case 'copy':
-      uiSchema['ui:widget'] = 'CopyWidget'
+    case 'textarea':
+      uiSchema['ui:widget'] = 'TextareaWidget'
       return 'continue'
     case 'combobox':
       uiSchema['ui:widget'] = 'ComboboxWidget'

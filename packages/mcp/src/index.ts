@@ -3,7 +3,7 @@ export {
   type McpEndpoints,
   type McpEndpointsOptions,
 } from './endpoints.js'
-export { MCP_REQUIRED_SCOPES } from './scopes.js'
+export { MCP_REQUIRED_SCOPES, type McpScope } from './scopes.js'
 export {
   createMcpRouteHandler,
   type McpRouteHandlerOptions,

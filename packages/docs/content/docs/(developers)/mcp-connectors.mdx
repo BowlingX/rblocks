@@ -21,6 +21,29 @@ with how your components will look.
 rblocks implements the latest protocol version `2026-07-28` of the MCP server spec. `rblocks` permissions are mapped to OAuth scopes
 and based on your user's role, you may have access to different tools (see the table below.)
 
+A client first asks only for `content:read`, `asset:read` and `offline_access`, yet lists every tool your role allows through it. The first call to a tool that needs more
+is answered with a `403 insufficient_scope` challenge naming the scopes; the client asks you for them and retries the call
+([step-up authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#step-up-authorization-flow)).
+Each tool names its scopes in `_meta.securitySchemes`.
+
+Claude asks for the extra access in the conversation. Claude Code reports that the server needs additional permissions; run `/mcp` to re-authenticate,
+or pin the scopes when adding the server:
+
+```bash
+claude mcp add-json rblocks '{"type":"http","url":"http://localhost:3000/api/rblocks/mcp","oauth":{"scopes":"content:read content:write asset:read asset:write"}}'
+```
+
+To have every client ask for more up front, require scopes on top of the read pair in your app:
+
+```ts
+export const app = defineApp({
+  // ...
+  mcp: { requiredScopes: ['content:write', 'asset:write'] },
+})
+```
+
+A token lacking one of them is refused, so `user:manage` and `audit:read` leave the MCP server to admins.
+
 See [here](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/authorization) for more information on how authorization works.
 
 | Scope                         | Tools                                                                                                                                                      |
@@ -35,6 +58,32 @@ See [here](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/au
 
 Changes follow the editor's [publish flow](/architecture/publish-flow).
 MCP tools currently do not support any publishing.
+
+## Machine clients
+
+Scripts and automations connect without a user through the [client credentials extension](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials).
+Create a [machine client](/self-hosting/auth#machine-clients) with at least `content:read` and `asset:read`, and add the scopes of the tools it needs.
+It works under its own name, and the audit log and editor presence show that name with a machine badge.
+The SDK starts with the read scopes and steps up within the client's grant when a tool needs more.
+
+```ts
+import {
+  ClientCredentialsProvider,
+  StreamableHTTPClientTransport,
+} from '@modelcontextprotocol/client'
+
+const transport = new StreamableHTTPClientTransport(
+  new URL('https://your-app.example.com/api/rblocks/mcp'),
+  {
+    authProvider: new ClientCredentialsProvider({
+      clientId: 'importer',
+      clientSecret: process.env.RBLOCKS_CLIENT_SECRET!,
+    }),
+  },
+)
+```
+
+A client registered with public keys uses `PrivateKeyJwtProvider` with its private key and algorithm (for example `ES256`) instead of a secret.
 
 ## In the browser (WebMCP)
 

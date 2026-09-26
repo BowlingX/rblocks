@@ -50,7 +50,7 @@ export function registerAppOnlyTool<
   const guarded = (...args: unknown[]) =>
     uiClientOnly(args.at(-1) as Partial<ServerContext>) ??
     Reflect.apply(cb, undefined, args)
-  return server.registerTool(
+  server.registerTool(
     name,
     { ...config, _meta: uiToolMeta(['app']) },
     guarded as ToolHandler<Input, Output>,

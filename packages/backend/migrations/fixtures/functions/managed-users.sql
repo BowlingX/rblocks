@@ -80,9 +80,24 @@ $$;
 
 grant execute on function app_private.consume_invite_tokens(text) to ":DB_ROLE_USER";
 
+create or replace function app_private.assert_managed_user(p_user_id text) returns void
+language plpgsql stable set search_path = pg_catalog, public as $$
+begin
+  perform 1 from app_auth."user" where id = p_user_id and role is distinct from 'service';
+  if not found then
+    raise exception 'User not found' using errcode = 'no_data_found';
+  end if;
+end;
+$$;
+
+comment on function app_private.assert_managed_user(text) is 'Raises unless the id is a user account; machine client identities are managed through their OAuth client.';
+
+grant execute on function app_private.assert_managed_user(text) to ":DB_ROLE_CLIENT";
+
 create or replace function app_private.set_user_role(p_user_id text, p_role app_public.user_role) returns void
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin
+  perform app_private.assert_managed_user(p_user_id);
   if p_role <> 'admin' then
     perform app_private.assert_admin_stays(p_user_id);
   end if;
@@ -100,11 +115,6 @@ language plpgsql volatile security definer set search_path = pg_catalog, public 
 begin
   perform app_private.assert_permission('user_manage');
   perform app_private.assert_not_self(p_user_id);
-
-  perform 1 from app_auth."user" where id = p_user_id;
-  if not found then
-    raise exception 'User not found' using errcode = 'no_data_found';
-  end if;
   perform app_private.set_user_role(p_user_id, p_role);
 
   return m from app_public.managed_user m where m.id = p_user_id;
@@ -123,6 +133,7 @@ create or replace function app_public.ban_user(
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin
   perform app_private.assert_permission('user_manage');
+  perform app_private.assert_managed_user(p_user_id);
   perform app_private.assert_not_self(p_user_id);
   perform app_private.assert_admin_stays(p_user_id);
   if p_expires_at is not null and p_expires_at <= now() then
@@ -152,6 +163,7 @@ create or replace function app_public.unban_user(p_user_id text) returns app_pub
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin
   perform app_private.assert_permission('user_manage');
+  perform app_private.assert_managed_user(p_user_id);
 
   update app_auth."user"
   set banned = false, "banReason" = null, "banExpires" = null, "updatedAt" = now()
@@ -176,6 +188,7 @@ declare
   v_count int;
 begin
   perform app_private.assert_permission('user_manage');
+  perform app_private.assert_managed_user(p_user_id);
   v_count := app_private.revoke_user_access(p_user_id);
   perform app_private.audit_admin('USER_SESSIONS_REVOKED', p_user_id, null, null,
     jsonb_build_object('sessions', v_count));
@@ -197,7 +210,8 @@ begin
   perform app_private.assert_admin_stays(p_user_id);
 
   perform app_private.consume_invite_tokens(p_user_id);
-  delete from app_auth."user" where id = p_user_id returning email, name into v_email, v_name;
+  delete from app_auth."user" where id = p_user_id and role is distinct from 'service'
+  returning email, name into v_email, v_name;
   if not found then
     return false;
   end if;

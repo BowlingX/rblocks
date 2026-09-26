@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps, Ref } from 'react'
+import type { ComponentProps, ReactNode, Ref } from 'react'
 
 import { Avatar as BaseAvatar } from '@base-ui/react/avatar'
 import { cva, cx, type VariantProps } from 'cva'
@@ -31,6 +31,8 @@ interface AvatarProps
   alt?: string
   /** Fallback text (initials) when image fails to load */
   fallback?: string
+  /** Small decorative marker pinned to the lower corner, e.g. a bot glyph */
+  badge?: ReactNode
   ref?: Ref<HTMLSpanElement>
 }
 
@@ -39,11 +41,12 @@ function Avatar({
   alt,
   fallback,
   size,
+  badge,
   className,
   ref,
   ...rest
 }: AvatarProps) {
-  return (
+  const root = (
     <BaseAvatar.Root
       ref={ref}
       className={cx(avatar({ size }), className)}
@@ -56,6 +59,15 @@ function Avatar({
         {fallback || alt?.charAt(0).toUpperCase() || '?'}
       </BaseAvatar.Fallback>
     </BaseAvatar.Root>
+  )
+  if (!badge) return root
+  return (
+    <span className={styles['badged']}>
+      {root}
+      <span className={styles['badge']} aria-hidden="true">
+        {badge}
+      </span>
+    </span>
   )
 }
 

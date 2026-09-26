@@ -90,6 +90,31 @@ describe('computeRemoteParticipants', () => {
     expect(unnamed).not.toHaveProperty('via')
   })
 
+  it('keeps a machine client as its own actor and drops any client name it sends', () => {
+    const states = new Map<number, PresenceAwarenessState>([
+      [
+        2,
+        {
+          user: {
+            name: 'Nightly importer',
+            color: '#111111',
+            kind: 'machine',
+            via: 'Spoofed',
+          },
+        },
+      ],
+    ])
+
+    expect(computeRemoteParticipants(makeAwareness(states))).toEqual([
+      {
+        clientId: 2,
+        name: 'Nightly importer',
+        color: '#111111',
+        kind: 'machine',
+      },
+    ])
+  })
+
   it('ignores kind and via unless the participant is an agent', () => {
     const states = new Map<number, PresenceAwarenessState>([
       [

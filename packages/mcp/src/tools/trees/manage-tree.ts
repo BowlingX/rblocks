@@ -10,7 +10,6 @@ import { z } from 'zod'
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
-import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '#scopes.js'
 import { jsonResult } from '#tools/result.js'
 import {
   HOMEPAGE_SLUG_RULE,
@@ -328,19 +327,6 @@ async function runCreateFolder(
   }
 }
 
-/** The backend rejects it anyway; naming the scope makes the refusal actionable. */
-function assertScope(deps: ManageTreeDeps, input: ManageTreeInput) {
-  if (input.action === 'list') return
-  const required =
-    TREES[input.tree].scope === 'asset'
-      ? ASSET_WRITE_SCOPE
-      : CONTENT_WRITE_SCOPE
-  if (deps.scopes.includes(required)) return
-  throw new ToolError(
-    `Changing the ${input.tree} tree needs the ${required} scope, which this token does not carry.`,
-  )
-}
-
 /** A row id needs no lookup; renames would otherwise refetch the tree per node. */
 async function resolveNodeId(reference: string, loadRows: LoadRows) {
   if (isUuid(reference)) return reference
@@ -466,26 +452,15 @@ const ROW_ACTIONS: Record<
   rename: runRename,
 }
 
-function run(deps: ManageTreeDeps, input: ManageTreeInput) {
-  const gql = deps.gql
+function run(gql: GraphQLClient, input: ManageTreeInput) {
   const tree = input.tree
-  assertScope(deps, input)
   if (input.action === 'list') return runList(gql, tree, input)
 
   const loadRows = async () => projectRows(await TREES[tree].subtree(gql, null))
   return ROW_ACTIONS[input.action](gql, tree, input, loadRows)
 }
 
-export interface ManageTreeDeps {
-  gql: GraphQLClient
-  /** Scopes the caller's token carries, for the per-tree write gate. */
-  scopes: readonly string[]
-}
-
-export function registerManageTreeTool(
-  server: ToolServer,
-  deps: ManageTreeDeps,
-) {
+export function registerManageTreeTool(server: ToolServer, gql: GraphQLClient) {
   server.registerTool(
     'manage_tree',
     {
@@ -499,6 +474,6 @@ export function registerManageTreeTool(
         openWorldHint: false,
       },
     },
-    async (input) => jsonResult(await run(deps, input)),
+    async (input) => jsonResult(await run(gql, input)),
   )
 }

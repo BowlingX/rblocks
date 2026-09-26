@@ -640,23 +640,43 @@ describe('JsonForm Widgets', () => {
     })
   })
 
-  describe('Copy Widget', () => {
+  describe('copy option', () => {
     const copySchema: RJSFSchema = {
       type: 'object',
-      properties: { token: { type: 'string', title: 'Token' } },
+      properties: {
+        token: { type: 'string', title: 'Token' },
+        notes: { type: 'string', title: 'Notes' },
+      },
     }
-    const copyUiSchema: UiSchema = { token: { 'ui:widget': 'CopyWidget' } }
 
-    it('renders the value read-only with a copy button', () => {
+    it('adds a copy button to a read-only text field', () => {
       renderJsonForm({
         schema: copySchema,
-        uiSchema: copyUiSchema,
+        uiSchema: {
+          token: { 'ui:readonly': true, 'ui:options': { copy: true } },
+        },
         formData: { token: 'secret-value' },
       })
 
       const input = screen.getByLabelText('Token')
       expect(input).toHaveValue('secret-value')
       expect(input).toHaveAttribute('readonly')
+      expect(screen.getByRole('button', { name: 'Copy' })).toBeVisible()
+    })
+
+    it('adds a copy button to an editable textarea', () => {
+      const copyUiSchema: UiSchema = {
+        notes: { 'ui:widget': 'TextareaWidget', 'ui:options': { copy: true } },
+      }
+      renderJsonForm({
+        schema: copySchema,
+        uiSchema: copyUiSchema,
+        formData: { notes: 'first line' },
+      })
+
+      const textarea = screen.getByLabelText('Notes')
+      expect(textarea).toHaveValue('first line')
+      expect(textarea).not.toHaveAttribute('readonly')
       expect(screen.getByRole('button', { name: 'Copy' })).toBeVisible()
     })
   })

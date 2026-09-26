@@ -15,6 +15,8 @@ create view app_public.managed_oauth_client as
     coalesce(array(select jsonb_array_elements_text(c."grantTypes")), '{}'::text[]) as grant_types,
     coalesce(array(select jsonb_array_elements_text(c."redirectUris")), '{}'::text[]) as redirect_uris,
     c."tokenEndpointAuthMethod" as token_endpoint_auth_method,
+    c.jwks::jsonb as jwks,
+    c."jwksUri" as jwks_uri,
     c."applicationType" as application_type,
     coalesce(c."skipConsent", false) as skip_consent,
     c."clientSecret" is not null as has_secret,
@@ -30,7 +32,9 @@ comment on column app_public.managed_oauth_client.name is E'@behavior +attribute
 comment on column app_public.managed_oauth_client.kind is E'@behavior +attribute:filterBy +attribute:orderBy\nHow the client obtains tokens.';
 comment on column app_public.managed_oauth_client.disabled is E'@behavior +attribute:filterBy\nDisabled clients cannot obtain or refresh tokens.';
 comment on column app_public.managed_oauth_client.scopes is 'Scopes the client may request; delegated grants are further limited by the consenting user''s role.';
-comment on column app_public.managed_oauth_client.token_endpoint_auth_method is 'How the client authenticates at the token endpoint; `none` for public clients.';
+comment on column app_public.managed_oauth_client.token_endpoint_auth_method is 'How the client authenticates at the token endpoint; `none` for public clients, `private_key_jwt` for clients that sign assertions.';
+comment on column app_public.managed_oauth_client.jwks is 'The public JWK Set a `private_key_jwt` client signs its assertions with. Null for every other client and when the set is fetched from `jwks_uri`.';
+comment on column app_public.managed_oauth_client.jwks_uri is 'The https URL a `private_key_jwt` client''s public JWK Set is fetched from. Null when the set is stored in `jwks`, and for every other client.';
 comment on column app_public.managed_oauth_client.application_type is 'Whether the client redirects to a `web` or a `native` target. Null for clients that never redirect.';
 comment on column app_public.managed_oauth_client.skip_consent is 'Whether the client is trusted to sign people in without showing the consent screen.';
 comment on column app_public.managed_oauth_client.has_secret is 'Whether the client holds a secret that can be rotated.';
@@ -56,3 +60,22 @@ create trigger _900_audit_secret
 create trigger _900_audit_consent
   after insert or update of scopes or delete on app_auth."oauthConsent"
   for each row execute function app_private.tg__audit_oauth_consent();
+
+
+--!include functions/service-identity.sql
+
+create trigger _100_service_identity
+  after insert or update of name, metadata, "grantTypes" or delete on app_auth."oauthClient"
+  for each row execute function app_private.tg__sync_service_identity();
+
+create trigger _100_refuse_service_sign_in
+  before insert on app_auth."session"
+  for each row execute function app_private.tg__refuse_service_sign_in();
+
+create trigger _100_refuse_service_sign_in
+  before insert on app_auth."account"
+  for each row execute function app_private.tg__refuse_service_sign_in();
+
+create trigger _100_refuse_service_sign_in
+  before insert on app_auth."passkey"
+  for each row execute function app_private.tg__refuse_service_sign_in();

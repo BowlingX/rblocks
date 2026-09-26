@@ -160,8 +160,11 @@ export async function run(argv: string[]) {
     : requiredIdentity(flags)
   const password = await resolvePassword(flags, interactive)
 
-  await withAuth(async (auth) => {
-    const result = await createVerifiedUser(auth, { ...identity, password })
+  await withAuth(async (auth, authPool) => {
+    const result = await createVerifiedUser(auth, authPool, {
+      ...identity,
+      password,
+    })
     printResult(result, identity, flags.existsOk)
   })
 }

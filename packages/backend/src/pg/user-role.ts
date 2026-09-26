@@ -8,24 +8,33 @@ export interface UserIdentity {
   name: string
   /** Enforcement blocks this user until they enrol a second factor. */
   secondFactorPending: boolean
+  /** Scopes of the delegating client; null without one or once it is deleted. */
+  clientScopes: string[] | null
 }
 
 // Null when the user no longer exists or a ban is in force; an expired
 // temporary ban must not keep rejecting tokens.
-export async function currentUserIdentity(pool: Pool, userId: string) {
+export async function currentUserIdentity(
+  pool: Pool,
+  userId: string,
+  clientId: string | null = null,
+) {
   const { rows } = await pool.query<{
     role: string | null
     email: string | null
     name: string | null
     banned: boolean
     second_factor_pending: boolean
+    client_scopes: string[] | null
   }>(
     `select role, email, name,
             app_private.user_is_banned(banned, "banExpires") as banned,
-            app_private.second_factor_pending(id) as second_factor_pending
+            app_private.second_factor_pending(id) as second_factor_pending,
+            (select c.scopes from app_auth."oauthClient" c
+              where c."clientId" = $2) as client_scopes
        from app_auth."user"
       where id = $1`,
-    [userId],
+    [userId, clientId],
   )
   const row = rows[0]
   if (!row || row.banned) return null
@@ -34,6 +43,7 @@ export async function currentUserIdentity(pool: Pool, userId: string) {
     email: row.email ?? '',
     name: row.name ?? '',
     secondFactorPending: row.second_factor_pending,
+    clientScopes: row.client_scopes,
   }
 }
 

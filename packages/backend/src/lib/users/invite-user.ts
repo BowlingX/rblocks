@@ -120,7 +120,8 @@ export async function resendInvite(
   const user = await internalAdapter.findUserById(userId)
   if (!user) throw new Error('User not found')
   const { rows } = await pool.query<{ signedUp: boolean }>(
-    'select app_private.user_has_sign_in_method($1) as "signedUp"',
+    `select app_private.assert_managed_user($1),
+            app_private.user_has_sign_in_method($1) as "signedUp"`,
     [user.id],
   )
   if (rows[0]?.signedUp) throw notInvited()

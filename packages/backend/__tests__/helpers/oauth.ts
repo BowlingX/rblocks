@@ -1,5 +1,10 @@
 import type { Hono } from 'hono'
 
+import {
+  encodeBasicCredentials,
+  signPrivateKeyJwtClientAssertion,
+} from '@better-auth/core/oauth2'
+import { exportJWK, generateKeyPair } from 'jose'
 import { createHash, randomBytes } from 'node:crypto'
 
 import { config } from '#config.js'
@@ -51,21 +56,69 @@ export interface TokenResponse {
   scope?: string
 }
 
-export async function fetchClientCredentialsToken(
+/** Token request authenticated with `client_secret_basic`. */
+export function requestClientToken(
   app: Hono,
   client: OAuthTestClient,
-  options: { resource?: string } = {},
-): Promise<TokenResponse> {
-  const resource = options.resource ?? config.AUTH_AUDIENCE
-  const response = await app.request('/api/auth/oauth2/token', {
+  params: Record<string, string>,
+) {
+  return app.request('/api/auth/oauth2/token', {
+    method: 'POST',
+    headers: {
+      authorization: encodeBasicCredentials(
+        client.clientId,
+        client.clientSecret,
+      ),
+      'content-type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams(params),
+  })
+}
+
+export async function generateSigningKeys() {
+  const { publicKey, privateKey } = await generateKeyPair('ES256', {
+    extractable: true,
+  })
+  return {
+    publicJwk: await exportJWK(publicKey),
+    privateJwk: await exportJWK(privateKey),
+  }
+}
+
+/** Addresses the assertion to the issuer, as the MCP SDK does. */
+export async function requestPrivateKeyJwtToken(
+  app: Hono,
+  clientId: string,
+  privateJwk: JsonWebKey,
+) {
+  const assertion = await signPrivateKeyJwtClientAssertion({
+    clientId,
+    tokenEndpoint: config.AUTH_ISSUER,
+    privateKeyJwk: privateJwk,
+    algorithm: 'ES256',
+  })
+  return app.request('/api/auth/oauth2/token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'client_credentials',
-      client_id: client.clientId,
-      client_secret: client.clientSecret,
-      resource,
+      client_assertion_type:
+        'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+      client_assertion: assertion,
+      resource: config.AUTH_AUDIENCE,
     }),
+  })
+}
+
+export async function fetchClientCredentialsToken(
+  app: Hono,
+  client: OAuthTestClient,
+  options: { resource?: string; scope?: string } = {},
+): Promise<TokenResponse> {
+  const response = await requestClientToken(app, client, {
+    grant_type: 'client_credentials',
+    resource: options.resource ?? config.AUTH_AUDIENCE,
+    ...(options.scope ? { scope: options.scope } : {}),
   })
   const body = await response.text()
   if (!response.ok) {

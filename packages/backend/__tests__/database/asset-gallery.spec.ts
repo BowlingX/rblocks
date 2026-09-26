@@ -252,7 +252,7 @@ describe('asset_folder_nodes / asset_search_nodes', () => {
 
       const byTreeOrder = [named, unnamed, last, unsized]
       expect(await list('natural', false)).toEqual(byTreeOrder)
-      expect(await list('natural', true)).toEqual([...byTreeOrder].reverse())
+      expect(await list('natural', true)).toEqual(byTreeOrder.toReversed())
 
       const { rows: bareRows } = await client.query<{ id: string }>(
         `select id from app_public.asset_folder_nodes($1)`,
@@ -262,7 +262,7 @@ describe('asset_folder_nodes / asset_search_nodes', () => {
 
       const byName = [named, unnamed, unsized, last]
       expect(await list('name', false)).toEqual(byName)
-      expect(await list('name', true)).toEqual([...byName].reverse())
+      expect(await list('name', true)).toEqual(byName.toReversed())
 
       expect(await list('size', false)).toEqual([unnamed, last, named, unsized])
       expect(await list('size', true)).toEqual([named, last, unnamed, unsized])
@@ -276,7 +276,7 @@ describe('asset_folder_nodes / asset_search_nodes', () => {
 
       const byCreation = [named, last, unnamed, unsized]
       expect(await list('created_at', false)).toEqual(byCreation)
-      expect(await list('created_at', true)).toEqual([...byCreation].reverse())
+      expect(await list('created_at', true)).toEqual(byCreation.toReversed())
     }))
 
   test('search returns flat matches across folders and ignores the parent filter', () =>

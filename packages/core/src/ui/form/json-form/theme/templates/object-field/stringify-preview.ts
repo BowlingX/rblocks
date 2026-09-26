@@ -1,9 +1,15 @@
-import { type StrictRJSFSchema, orderProperties } from '@rjsf/utils'
+import {
+  type GenericObjectType,
+  type StrictRJSFSchema,
+  optionsList,
+  orderProperties,
+} from '@rjsf/utils'
 
 import { ITEM_ID_KEY } from '#yjs'
 
 interface PreviewOptions {
   schema?: StrictRJSFSchema
+  uiSchema?: GenericObjectType
   previewField?: unknown
 }
 
@@ -18,23 +24,32 @@ function previewCandidateKeys(
   return orderProperties(keys, [...new Set(order), '*'])
 }
 
+function optionLabel(
+  key: string,
+  value: string,
+  { schema, uiSchema }: PreviewOptions = {},
+) {
+  const property = schema?.properties?.[key]
+  if (typeof property !== 'object' || !property.enum) return value
+  const options = optionsList(property, uiSchema?.[key])
+  return options?.find((option) => option.value === value)?.label ?? value
+}
+
 export function stringifyPreview(data: unknown, options?: PreviewOptions) {
   if (!data || typeof data !== 'object') {
     return ''
   }
 
   const record = data as Record<string, unknown>
-  const values = previewCandidateKeys(record, options).map((key) => record[key])
+  const keys = previewCandidateKeys(record, options)
 
-  const label = values.find(
-    (value) => typeof value === 'string' && value !== '',
-  )
-  if (typeof label === 'string') {
-    return label
+  for (const key of keys) {
+    const value = record[key]
+    if (typeof value === 'string' && value !== '') {
+      return optionLabel(key, value, options)
+    }
   }
 
-  const hasValue = values.some(
-    (value) => value !== null && value !== undefined && value !== '',
-  )
+  const hasValue = keys.some((key) => (record[key] ?? '') !== '')
   return hasValue ? '{…}' : ''
 }

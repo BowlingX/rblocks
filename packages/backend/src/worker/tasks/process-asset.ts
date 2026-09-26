@@ -65,7 +65,7 @@ async function processContent(
 ): Promise<ProcessedContent | null> {
   const declaredMime = asset.content_type
   const category = assetCategoryForMime(declaredMime) ?? 'other'
-  const extension = asset.storage_key.split('.').pop() ?? 'bin'
+  const extension = asset.storage_key.split('.').at(-1) ?? 'bin'
 
   if (category === 'video') {
     return processVideoContent(asset, extension)

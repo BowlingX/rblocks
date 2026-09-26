@@ -18,7 +18,7 @@ import {
 const DESCRIPTION = [
   'List the accounts of this workspace, newest first, with their role and',
   'status. Filter by a name or email search, a role or a status; page with',
-  'the returned cursor. Requires the user:manage scope.',
+  'the returned cursor.',
 ].join(' ')
 
 const InputSchema = z.object({

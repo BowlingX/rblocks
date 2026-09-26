@@ -40,6 +40,9 @@ describe('symbol reference cleanup', () => {
   test('deleting a symbol orphans its document and enqueues cleanupSymbolReferences', () =>
     withRootDb(async (client) => {
       await becomeUser(client, 'sym-clean', 'symclean@test.com', 'User', 'user')
+      await client.query(
+        `select set_config('jwt.claims.client_id', 'connector-x', true)`,
+      )
       const { nodeId, symbolId } = await createSymbol(client, 'cleanup-me')
 
       await client.query(`select app_public.delete_symbol_node($1)`, [nodeId])
@@ -54,7 +57,7 @@ describe('symbol reference cleanup', () => {
 
       await client.query('RESET role')
       const { rows: jobs } = await client.query<{
-        payload: { symbolId: string }
+        payload: { symbolId: string; actor: { clientId: string | null } }
       }>(
         `select jobs.payload from graphile_worker._private_jobs as jobs
          join graphile_worker._private_tasks as tasks on tasks.id = jobs.task_id
@@ -64,6 +67,7 @@ describe('symbol reference cleanup', () => {
       )
       expect(jobs).toHaveLength(1)
       expect(jobs[0]?.payload.symbolId).toBe(symbolId)
+      expect(jobs[0]?.payload.actor.clientId).toBe('connector-x')
     }))
 
   test('reverse lookup finds live embedders, symbols first, and excludes trashed ones', () =>

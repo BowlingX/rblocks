@@ -6,11 +6,13 @@ declare
   v_audit_id uuid := uuidv7();
   v_action app_public.audit_action;
   v_actor text;
+  v_via text := app_public.current_client_id();
   v_node record;
 begin
   if NEW.state = 'ready' and OLD.state is distinct from 'ready' then
     v_action := 'ASSET_UPLOADED';
     v_actor := coalesce(app_public.current_user_id(), NEW.created_by);
+    if app_public.current_user_id() is null then v_via := NEW.created_via; end if;
   elsif OLD.alt_text is distinct from NEW.alt_text
      or OLD.caption is distinct from NEW.caption
      or OLD.watermark is distinct from NEW.watermark
@@ -30,8 +32,8 @@ begin
   order by created_at, id
   limit 1;
 
-  insert into app_public.audit_log (id, action, entity_type, entity_id, user_id)
-  values (v_audit_id, v_action, 'asset', NEW.id, v_actor);
+  insert into app_public.audit_log (id, action, entity_type, entity_id, user_id, client_id)
+  values (v_audit_id, v_action, 'asset', NEW.id, v_actor, v_via);
 
   insert into app_public.audit_asset_detail
     (audit_id, slug, slug_path, parent_id, node_type, asset_id, name)

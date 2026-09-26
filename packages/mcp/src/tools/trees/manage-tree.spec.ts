@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '#scopes.js'
 import { STAMPS } from '#tools/__fixtures__/stamps.js'
 import {
   answer,
@@ -25,15 +24,10 @@ import {
   UpdateDocumentNodeMutation,
 } from './operations.js'
 
-const SCOPES = [CONTENT_WRITE_SCOPE, ASSET_WRITE_SCOPE]
-
 let client = recordingClient()
 
-function manageTree(args: ManageTreeInput, scopes: readonly string[] = SCOPES) {
-  return callTool(
-    (server) => registerManageTreeTool(server, { gql: client.gql, scopes }),
-    args,
-  )
+function manageTree(args: ManageTreeInput) {
+  return callTool((server) => registerManageTreeTool(server, client.gql), args)
 }
 
 function node(
@@ -434,24 +428,5 @@ describe('manage_tree validation', () => {
 
     expect(result.isError).toBe(true)
     expect(result.content[0]!.text).toContain('`node` is required')
-  })
-
-  it('names the scope a write is missing, without touching the tree', async () => {
-    const result = await manageTree(
-      { tree: 'asset', action: 'rename', node: 'a', name: 'x' },
-      [CONTENT_WRITE_SCOPE],
-    )
-
-    expect(result.isError).toBe(true)
-    expect(result.content[0]!.text).toContain(ASSET_WRITE_SCOPE)
-    expect(client.sent).toHaveLength(0)
-  })
-
-  it('still lists a tree the token cannot write', async () => {
-    client.queue(assetSubtree)
-
-    const result = await manageTree({ tree: 'asset', action: 'list' }, [])
-
-    expect(result.isError).toBeUndefined()
   })
 })

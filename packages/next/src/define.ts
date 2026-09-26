@@ -20,7 +20,11 @@ import { resolvePaths } from './paths.js'
 
 export type McpOptions = Pick<
   McpEndpointsOptions,
-  'resourceName' | 'uploadAllowedHosts' | 'serverInfo' | 'allowedHosts'
+  | 'resourceName'
+  | 'uploadAllowedHosts'
+  | 'serverInfo'
+  | 'allowedHosts'
+  | 'requiredScopes'
 > & { watchdogMs?: number }
 
 export type AssetMetadataSchema = NonNullable<

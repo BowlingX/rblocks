@@ -33,7 +33,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  const reversed = [...cleanup].reverse()
+  const reversed = cleanup.toReversed()
   await using handle = await openTestClient()
   const { client } = handle
   await becomeOwner(client)

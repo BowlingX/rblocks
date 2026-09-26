@@ -75,10 +75,12 @@ async function findHashImportTargets(relPath: string): Promise<string[]> {
     readFile(absPath, 'utf8'),
     loadPkgJson(pkgRoot),
   ])
-  return [...content.matchAll(HASH_IMPORT_RE)]
+  return content
+    .matchAll(HASH_IMPORT_RE)
     .map((m) => resolveHashSpecifier(pkg, m[1] ?? ''))
     .filter((target) => target != null)
     .map((target) => join(pkgRoot, target))
+    .toArray()
 }
 
 async function traceRound(
@@ -92,7 +94,7 @@ async function traceRound(
   for (const f of fileList) allFiles.add(f)
 
   const candidates = await Promise.all(
-    [...fileList].map((relPath) => findHashImportTargets(relPath)),
+    fileList.values().map((relPath) => findHashImportTargets(relPath)),
   )
   const newEntries: string[] = []
   for (const resolvedAbs of candidates.flat()) {
@@ -108,10 +110,12 @@ function traceUntilStable(seedEntries: Set<string>): Promise<Set<string>> {
   return traceRound([...seedEntries], new Set(seedEntries), new Set())
 }
 
-const entries = new Set<string>()
-for await (const f of glob('dist/**/*.js', { cwd: packageDir })) {
-  entries.add(`${packageDir}/${f}`)
-}
+const entries = new Set(
+  await Array.fromAsync(
+    glob('dist/**/*.js', { cwd: packageDir }),
+    (f) => `${packageDir}/${f}`,
+  ),
+)
 
 const fileList = await traceUntilStable(entries)
 
@@ -135,7 +139,7 @@ async function copyTracedFile(relPath: string): Promise<void> {
   }
 }
 
-await Promise.all([...fileList].map((file) => copyTracedFile(file)))
+await Promise.all(fileList.values().map((file) => copyTracedFile(file)))
 
 async function unionPackage(pkgAbsPath: string): Promise<void> {
   const st = await lstat(pkgAbsPath).catch(() => null)
@@ -163,11 +167,10 @@ await Promise.all(
   manualPackages.map(async ({ package: pkgName, siblingGlob }) => {
     const pkgReal = await realpath(join(packageDir, 'node_modules', pkgName))
     const siblingsDir = dirname(pkgReal)
-    const selfName = pkgName.split('/').pop()
-    const siblings: string[] = []
-    for await (const entry of glob(siblingGlob, { cwd: siblingsDir })) {
-      if (entry !== selfName) siblings.push(entry)
-    }
+    const selfName = pkgName.split('/').at(-1)
+    const siblings = (
+      await Array.fromAsync(glob(siblingGlob, { cwd: siblingsDir }))
+    ).filter((entry) => entry !== selfName)
     await Promise.all(
       siblings.map((entry) => unionPackage(join(siblingsDir, entry))),
     )

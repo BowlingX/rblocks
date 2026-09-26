@@ -54,15 +54,14 @@ const DESCRIPTION = [
   'Read the audit timeline of this workspace, newest first: who changed',
   'which page, symbol, variant, template, asset, account, client or setting,',
   'and when. Filter by actor, target kind, action, target or document id and',
-  'a time window; page with the returned cursor. Requires the audit:read',
-  'scope.',
+  'a time window; page with the returned cursor.',
 ].join(' ')
 
 const InputSchema = z.object({
   actorUserId: z
     .string()
     .optional()
-    .describe('Only events performed by this user.'),
+    .describe('Only events by this user id or machine client id.'),
   targetKind: z.enum(TARGET_KINDS).optional(),
   action: z.enum(ACTIONS).optional(),
   targetId: z
@@ -119,7 +118,21 @@ const AuditEventSchema = z.object({
   ...(Object.fromEntries(
     NULLABLE_FIELDS.map((field) => [field, z.string().nullable()]),
   ) as Record<NullableField, z.ZodNullable<z.ZodString>>),
-  actor: z.object({ userId: z.string(), name: z.string() }).nullable(),
+  actor: z
+    .object({
+      userId: z.string(),
+      name: z.string(),
+      kind: z
+        .enum(['user', 'machine'])
+        .describe('`machine` for a machine client acting as itself.'),
+    })
+    .nullable(),
+  via: z
+    .object({ clientId: z.string(), name: z.string().nullable() })
+    .nullable()
+    .describe(
+      'The client the actor acted through, such as a connector; `name` is null once the client is deleted. Null for first-party sessions and machine clients.',
+    ),
   summary: z.record(z.string(), z.unknown()).nullable(),
 })
 
@@ -152,6 +165,16 @@ function listVariables(input: ListAuditLogInput) {
   }
 }
 
+function actorOf(actor: AuditEventSummaryFragment['actor']) {
+  if (!actor?.rowId) return null
+  return { userId: actor.rowId, name: actor.name ?? '', kind: actor.kind }
+}
+
+function viaOf(event: AuditEventSummaryFragment) {
+  if (!event.viaClientId) return null
+  return { clientId: event.viaClientId, name: event.viaClient?.name ?? null }
+}
+
 function auditEvent(event: AuditEventSummaryFragment) {
   const fields = event as Partial<Record<NullableField, string | null>>
   return {
@@ -162,9 +185,8 @@ function auditEvent(event: AuditEventSummaryFragment) {
     ...(Object.fromEntries(
       NULLABLE_FIELDS.map((field) => [field, fields[field] ?? null]),
     ) as Record<NullableField, string | null>),
-    actor: event.actor?.rowId
-      ? { userId: event.actor.rowId, name: event.actor.name ?? '' }
-      : null,
+    actor: actorOf(event.actor),
+    via: viaOf(event),
     summary: isPlainObject(event.summary) ? event.summary : null,
   }
 }

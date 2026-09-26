@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { CircleAlert, CircleCheck, Mail, Search } from 'lucide-react'
 
 import preview from '#.storybook/preview'
+import { CopyButton } from '#ui/copy-button'
 
 import { Input } from './input.js'
 
@@ -179,6 +180,17 @@ export const Disabled = meta.story({
     placeholder: 'Disabled input',
     disabled: true,
     startAdornment: <Search />,
+  },
+})
+
+/** Monospaced, read-only and copyable, for ids and one-time secrets. */
+export const MonoWithCopy = meta.story({
+  args: {
+    'aria-label': 'Client id',
+    mono: true,
+    readOnly: true,
+    value: 'client-8f3k2j',
+    endAction: <CopyButton value="client-8f3k2j" />,
   },
 })
 

@@ -3,24 +3,38 @@ import { describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
 import { graphql } from '#gql/gql.js'
-import { MACHINE_CLIENT_SCOPES, PUBLISH_READ_SCOPE } from '#lib/auth.js'
+import {
+  ASSET_READ_SCOPE,
+  CONTENT_READ_SCOPE,
+  CONTENT_WRITE_SCOPE,
+  MACHINE_CLIENT_SCOPES,
+  PUBLISH_READ_SCOPE,
+} from '#lib/auth.js'
 
 import {
   bearerHeaders,
   createTestOAuthClient,
   disableOAuthClient,
   fetchClientCredentialsToken,
+  requestClientToken,
 } from '../helpers/oauth.js'
 import {
   createTestUser,
+  getAuthPool,
   getTestApp,
   loginTestUser,
   runAuthenticatedGraphQLQuery,
   setUserRole,
   setup,
+  uniqueId,
 } from '../helpers/utils.js'
 
 setup()
+
+const MCP_RESOURCE = config.MCP_RESOURCES[0]!
+
+const MCP_CHALLENGE_SCOPE =
+  'content:read content:write asset:read asset:write user:manage audit:read offline_access'
 
 const IsAuthenticatedQuery = graphql(`
   query IsAuthenticated {
@@ -37,6 +51,16 @@ const CurrentUserIdQuery = graphql(`
 const CurrentUserNameQuery = graphql(`
   query CurrentUserName {
     currentUserName
+  }
+`)
+
+const MachineAddFolderMutation = graphql(`
+  mutation MachineAddFolder($name: String!) {
+    addTreeNode(input: { pName: $name, pNodeType: folder }) {
+      result {
+        rowId
+      }
+    }
   }
 `)
 
@@ -63,6 +87,17 @@ describe('oauth client_credentials grant', () => {
     const client = await createTestOAuthClient()
     await disableOAuthClient(client.clientId)
 
+    const response = await requestClientToken(getTestApp(), client, {
+      grant_type: 'client_credentials',
+    })
+
+    expect(response.ok).toBe(false)
+    expect(response.status).toBeGreaterThanOrEqual(400)
+  })
+
+  test('refuses credentials in the body, since machine clients use client_secret_basic', async () => {
+    const client = await createTestOAuthClient()
+
     const response = await getTestApp().request('/api/auth/oauth2/token', {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -73,8 +108,24 @@ describe('oauth client_credentials grant', () => {
       }),
     })
 
-    expect(response.ok).toBe(false)
-    expect(response.status).toBeGreaterThanOrEqual(400)
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: 'invalid_client' })
+  })
+
+  test('narrows the scope an MCP client copies from the resource challenge to the grant', async () => {
+    const client = await createTestOAuthClient({
+      scopes: [CONTENT_READ_SCOPE, ASSET_READ_SCOPE, CONTENT_WRITE_SCOPE],
+    })
+
+    const response = await fetchClientCredentialsToken(getTestApp(), client, {
+      resource: MCP_RESOURCE,
+      scope: MCP_CHALLENGE_SCOPE,
+    })
+
+    expect(response.scope).toBe('content:read content:write asset:read')
+    const claims = decodeJwt(response.access_token)
+    expect(claims.aud).toBe(MCP_RESOURCE)
+    expect(claims['scope']).toBe(response.scope)
   })
 })
 
@@ -105,7 +156,7 @@ describe('bearer-token authenticated GraphQL', () => {
     expect(result.data?.currentUserId).toBe(client.clientId)
   })
 
-  test('bearer token does not set a user name (machine identity)', async () => {
+  test('bearer token names the machine client as the acting user', async () => {
     const client = await createTestOAuthClient()
     const token = await fetchClientCredentialsToken(getTestApp(), client)
 
@@ -115,7 +166,27 @@ describe('bearer-token authenticated GraphQL', () => {
     )
 
     expect(result.errors).toBeUndefined()
-    expect(result.data?.currentUserName).toBeNull()
+    expect(result.data?.currentUserName).toBe(client.clientId)
+  })
+
+  test('a machine client granted content:write writes as its service identity', async () => {
+    const client = await createTestOAuthClient({
+      scopes: [CONTENT_READ_SCOPE, CONTENT_WRITE_SCOPE],
+    })
+    const token = await fetchClientCredentialsToken(getTestApp(), client)
+
+    const result = await runAuthenticatedGraphQLQuery(
+      MachineAddFolderMutation,
+      bearerHeaders(token.access_token),
+      { name: uniqueId('machine-folder') },
+    )
+
+    expect(result.errors).toBeUndefined()
+    const { rows } = await getAuthPool().query<{ created_by: string }>(
+      `select created_by from app_public.document_tree where id = $1`,
+      [result.data?.addTreeNode?.result?.rowId],
+    )
+    expect(rows[0]?.created_by).toBe(client.clientId)
   })
 
   test('invalid bearer token fails closed with UNAUTHENTICATED (no silent anon fallthrough)', async () => {

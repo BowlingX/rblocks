@@ -2,6 +2,13 @@ import type { EnumOptionsType, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
 
 import type { EmptyValue } from '#ui/form/json-form/json-schema'
 
+/** `ui:options` read by the text and textarea widgets. */
+export interface TextWidgetOptions {
+  mono?: boolean
+  copy?: boolean
+  emptyValue?: EmptyValue
+}
+
 export function resolveEmptyValue(value: EmptyValue | undefined) {
   if (!value) return
   if (value.type === 'null') return null

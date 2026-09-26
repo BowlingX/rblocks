@@ -8,6 +8,7 @@ import {
   MACHINE_CLIENT_SCOPES as SHARED_MACHINE_CLIENT_SCOPES,
   type OAuthScope,
   OFFLINE_ACCESS_SCOPE,
+  permissionsForScopeString,
   scopeForPermission,
   scopesForPermissions,
 } from '@rblocks/core/auth-actions'
@@ -31,14 +32,11 @@ export const ASSET_READ_SCOPE = scopeForPermission('asset_read')
 export const ASSET_WRITE_SCOPE = scopeForPermission('asset_write')
 export const USER_MANAGE_SCOPE = scopeForPermission('user_manage')
 
-// Fixed rather than derived from a role: no user sits behind a machine token.
-export const MACHINE_PERMISSIONS: readonly Permission[] = [
+/** What the host app's publish subscription needs. */
+export const PUBLISH_CLIENT_SCOPES: OAuthScope[] = scopesForPermissions([
   'content_read_published',
   'publish_read',
-]
-
-export const MACHINE_SCOPES: OAuthScope[] =
-  scopesForPermissions(MACHINE_PERMISSIONS)
+])
 
 // Upper bound only: effective grant is this ∩ the user's own permissions, re-checked per use.
 export const USER_GRANTABLE_SCOPES: OAuthScope[] = [...ALL_OAUTH_SCOPES]
@@ -48,6 +46,10 @@ export const OAUTH_SCOPES: OAuthScope[] = [...ALL_OAUTH_SCOPES]
 export const MACHINE_CLIENT_SCOPES: OAuthScope[] = [
   ...SHARED_MACHINE_CLIENT_SCOPES,
 ]
+
+/** The ceiling of a machine token; within it, the client's current grant decides. */
+export const MACHINE_CLIENT_PERMISSIONS: readonly Permission[] =
+  permissionsForScopeString(MACHINE_CLIENT_SCOPES.join(' '))
 
 /** Scopes an authorization-code client may hold, identity included. */
 export const APP_CLIENT_SCOPES: string[] = [...SHARED_APP_CLIENT_SCOPES]

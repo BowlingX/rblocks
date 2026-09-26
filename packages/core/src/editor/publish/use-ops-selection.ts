@@ -31,12 +31,13 @@ function nextSelection(
   if (checked.length === 0) return NONE
   if (checked.length === ops.length && allLoaded) return ALL
   const loaded = new Set(ops.map((op) => op.rowId))
-  const kept = [...current.ids].filter((id) => !loaded.has(id))
   const changed =
     current.mode === 'include' ? checked : ops.filter((op) => !next[op.rowId])
   return {
     mode: current.mode,
-    ids: new Set([...kept, ...changed.map((op) => op.rowId)]),
+    ids: current.ids
+      .difference(loaded)
+      .union(new Set(changed.map((op) => op.rowId))),
   }
 }
 
