@@ -11,12 +11,14 @@ import {
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 
-import { bearerAuth, type BearerAuthEnv } from './auth/bearer-auth.js'
+import { bearerAuth } from './auth/bearer-auth.js'
+import { grantableScopesLoader } from './auth/grantable-scopes.js'
+import { stepUpGate, type StepUpEnv } from './auth/step-up.js'
 import { createJwksVerifier } from './auth/verifier.js'
 import { type McpAssetMetadataSchema } from './registry/asset-metadata.js'
 import { projectDocumentTypeRegistry } from './registry/document-types.js'
 import { projectSchemaRegistry } from './registry/project-schema.js'
-import { MCP_SUPPORTED_SCOPES } from './scopes.js'
+import { initialScopes } from './scopes.js'
 import { buildMcpServerFactory } from './server.js'
 import {
   type McpAppOptions,
@@ -55,8 +57,8 @@ export interface McpRouteHandlerOptions<
 > extends McpServerOptions<TRegistry, TDocumentTypes> {
   issuer: string
   jwksUrl: string
-  /** Enforced on every request. Keep to the minimum a read-only client needs. */
-  requiredScopes: string[]
+  /** Enforced on every request and asked for up front; includes `MCP_REQUIRED_SCOPES`. */
+  requiredScopes: readonly string[]
   verifier?: OAuthTokenVerifier
   /** Overrides global `fetch` for the GraphQL-backed tools. Tests only. */
   fetchFn?: typeof fetch
@@ -70,6 +72,7 @@ function serverFactoryOptions(options: McpRouteHandlerOptions) {
     ),
     graphqlEndpoint: options.graphqlEndpoint,
     collabUrl: options.collabUrl,
+    requiredScopes: options.requiredScopes,
     schemaRegistry: options.schemaRegistry,
     documentTypeRegistry: options.documentTypeRegistry ?? {},
     ...(options.assetMetadataSchema
@@ -113,27 +116,36 @@ export function createMcpRouteHandler<
       issuer: options.issuer,
       audience: options.resource,
     })
-  // The challenge names every requestable scope, not just the enforced ones: clients
-  // request its `scope` verbatim, so anything missing here is never asked for or granted.
+  const resourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(resourceUrl)
   const gate = bearerAuth(
-    { verifier, requiredScopes: options.requiredScopes },
+    { verifier, requiredScopes: [...options.requiredScopes] },
     {
-      requiredScopes: [...MCP_SUPPORTED_SCOPES],
-      resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(resourceUrl),
+      requiredScopes: initialScopes(options.requiredScopes),
+      resourceMetadataUrl,
     },
   )
+  const stepUp = stepUpGate({
+    resourceMetadataUrl,
+    loadGrantableScopes: grantableScopesLoader(options),
+  })
   const mcp = createMcpHandler(
     buildMcpServerFactory(serverFactoryOptions(options)),
   )
 
-  const app = new Hono<BearerAuthEnv>()
+  const app = new Hono<StepUpEnv>()
   app.use('*', corsPolicy)
   app.use(
     '*',
     hostHeaderValidation(options.allowedHosts ?? [resourceUrl.hostname]),
   )
   app.use('*', gate)
-  app.all('*', (c) => mcp.fetch(c.req.raw, { authInfo: c.get('authInfo') }))
+  app.use('*', stepUp)
+  app.all('*', (c) =>
+    mcp.fetch(c.req.raw, {
+      authInfo: c.get('authInfo'),
+      parsedBody: c.get('parsedBody'),
+    }),
+  )
 
   return (request) => Promise.resolve(app.fetch(request))
 }

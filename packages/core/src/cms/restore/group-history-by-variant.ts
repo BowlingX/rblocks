@@ -35,18 +35,12 @@ export function groupHistoryByVariant(
     variants.map((variant) => [variant.rowId, variant]),
   )
   const orderRank = new Map(
-    [...variants]
+    variants
       .toSorted(byOrderIndexAsc)
       .map((variant, index) => [variant.rowId, index] as const),
   )
 
-  const buckets = new Map<string, DocumentHistoryRow[]>()
-  for (const row of rows) {
-    const key = row.variantId ?? NULL_GROUP_KEY
-    const bucket = buckets.get(key)
-    if (bucket) bucket.push(row)
-    else buckets.set(key, [row])
-  }
+  const buckets = Map.groupBy(rows, (row) => row.variantId ?? NULL_GROUP_KEY)
 
   const groups = [...buckets].map(([key, bucketRows]): HistoryGroupRow => {
     const variant = key === NULL_GROUP_KEY ? undefined : variantById.get(key)

@@ -10,11 +10,25 @@ function uniqueEmail(prefix: string): string {
   return `${uniqueId(prefix)}@example.com`
 }
 
+async function creationAudit(userId: string) {
+  const { rows } = await getAuthPool().query<{
+    user_id: string | null
+    detail: Record<string, unknown>
+  }>(
+    `select al.user_id, d.detail
+     from app_public.audit_log al
+     join app_public.audit_admin_detail d on d.audit_id = al.id
+     where al.action = 'USER_CREATED' and d.target_user_id = $1`,
+    [userId],
+  )
+  return rows
+}
+
 describe('createVerifiedUser', () => {
   test('creates a verified user with the requested role', async () => {
     const email = uniqueEmail('cli-user')
 
-    const result = await createVerifiedUser(getTestAuth(), {
+    const result = await createVerifiedUser(getTestAuth(), getAuthPool(), {
       email,
       password: 'cli-password-123',
       role: 'publisher',
@@ -37,18 +51,25 @@ describe('createVerifiedUser', () => {
       body: { email, password: 'cli-password-123' },
     })
     expect(session.user.id).toBe(result.userId)
+
+    expect(await creationAudit(result.userId)).toEqual([
+      {
+        user_id: null,
+        detail: { role: 'publisher', email, name: 'CLI User' },
+      },
+    ])
   })
 
   test('returns created=false for an existing email and changes nothing', async () => {
     const email = uniqueEmail('cli-user-existing')
 
-    const first = await createVerifiedUser(getTestAuth(), {
+    const first = await createVerifiedUser(getTestAuth(), getAuthPool(), {
       email,
       password: 'cli-password-123',
       role: 'user',
       name: 'First',
     })
-    const second = await createVerifiedUser(getTestAuth(), {
+    const second = await createVerifiedUser(getTestAuth(), getAuthPool(), {
       email,
       password: 'other-password-123',
       role: 'admin',
@@ -66,5 +87,6 @@ describe('createVerifiedUser', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0].role).toBe('user')
     expect(rows[0].name).toBe('First')
+    expect(await creationAudit(first.userId)).toHaveLength(1)
   })
 })

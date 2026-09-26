@@ -19,13 +19,13 @@ import type { AdminServices, WithAdmin } from './context.js'
 import { validateIdentityProviderInput } from './validation.js'
 
 async function saveProvider(
-  { authPool, actorUserId }: AdminServices,
+  { authPool, actor }: AdminServices,
   input: IdentityProviderSpec,
   stored: ProviderRow | null,
 ) {
   const { id } = await upsertIdentityProvider(authPool, input, stored, {
     replace: stored !== null,
-    actorUserId,
+    actor,
   })
   if (!id) {
     throw new SafeError('An identity provider with this id already exists.', {

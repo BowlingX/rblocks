@@ -14,8 +14,7 @@ import {
 
 const DESCRIPTION = [
   'Change the role of an account by the id list_users returned. Your own',
-  'account and the last active admin are refused. Requires the user:manage',
-  'scope.',
+  'account and the last active admin are refused.',
 ].join(' ')
 
 const InputSchema = z.object({

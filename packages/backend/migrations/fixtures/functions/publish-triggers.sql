@@ -255,10 +255,10 @@ begin
   -- concurrently).
   insert into app_public.publish_operation
     (publish_id, tree, operation, target_id, payload, expected_prior_state,
-     created_by, status, attempt_count)
+     created_by, created_via, status, attempt_count)
   select
     v_draft_id, tree, operation, target_id, payload, expected_prior_state,
-    created_by, 'pending', attempt_count + 1
+    created_by, created_via, 'pending', attempt_count + 1
   from app_public.publish_operation
   where publish_id = NEW.id
     and status = 'failed'

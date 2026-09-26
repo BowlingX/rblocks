@@ -13,7 +13,8 @@ export const help = `Usage: ${PROG} oauth-client rotate-secret --client-id <id> 
 
 Issue a new secret for a machine or confidential app client. The old secret
 stops working at once, and the new one is printed exactly once.
-Public clients authenticate with PKCE alone and have no secret to rotate.
+Public clients authenticate with PKCE alone and private key JWT clients with
+their keys, so neither has a secret to rotate.
 
 Options:
   --client-id <id>  Client id to rotate the secret of
@@ -40,10 +41,8 @@ export async function run(argv: string[]) {
     if (rotation.status === 'not_found') {
       throw new Error(`No OAuth client with id "${clientId}"`)
     }
-    if (rotation.status === 'public') {
-      throw new Error(
-        `OAuth client "${clientId}" is public and has no secret to rotate`,
-      )
+    if (rotation.status === 'no_secret') {
+      throw new Error(`OAuth client "${clientId}" has no secret to rotate`)
     }
     status(`Rotated the secret of OAuth client ${clientId}`)
     if (values.json) {

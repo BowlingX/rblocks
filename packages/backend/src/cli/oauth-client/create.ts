@@ -5,6 +5,7 @@ import {
   ConflictError,
   emit,
   emitJson,
+  exclusiveFlagsError,
   isInteractive,
   oneOfError,
   parseCliArgs,
@@ -17,6 +18,8 @@ import {
 import type { CreateAppClientResult } from '#lib/oauth-clients/create-client.js'
 import type { OauthClientSpec } from '#lib/oauth-clients/schema.js'
 
+import { isClientInputError } from '#lib/oauth-clients/errors.js'
+import { CLIENT_ID_PATTERN } from '#lib/oauth-clients/schema.js'
 import { generateClientId } from '#lib/oauth-ids.js'
 import {
   APP_CLIENT_SCOPES,
@@ -27,6 +30,7 @@ import {
 
 import { withAuthPool } from '../lib/db.js'
 import { PROG } from '../lib/prog.js'
+import { KEY_FLAG_OPTIONS, readKeyFlags } from './key-flags.js'
 
 export const help = `Usage: ${PROG} oauth-client create [options]
 
@@ -34,7 +38,9 @@ Create an OAuth client. A machine client uses the client_credentials grant; an
 app client signs users in through the authorization-code flow and needs at
 least one redirect URI. The client secret is generated and printed exactly
 once; store it securely. A public app client has no secret at all.
-Fails with exit code 3 if the client id already exists, unless --replace is given.
+Fails with exit code 3 if the client id already exists, unless --exists-ok or
+--replace is given. To change a client without rotating its secret, use
+\`${PROG} oauth-client update\`.
 
 Options:
   --kind <machine|app>  Client kind (default: machine)
@@ -44,12 +50,18 @@ Options:
   --redirect-uri <uri>  Redirect URI, repeatable (required for --kind app)
   --application-type <web|native>  App clients: redirect policy (default: web)
   --public              App clients: no secret, PKCE only
+  --jwks-file <path>    Machine clients: public JWK Set to sign private_key_jwt assertions with, instead of a secret
+  --jwks-uri <url>      Machine clients: https URL serving that JWK Set instead; its origin must be in TRUSTED_ORIGINS
   --skip-consent        App clients: skip the consent screen (first-party apps)
-  --replace             Rotate the secret and update an existing client instead of failing
-  --json                Print {"clientId","clientSecret"} as JSON on stdout
+  --exists-ok           Exit successfully if the client id exists; nothing changes and no secret is printed
+  --replace             Overwrite an existing client's configuration and rotate its secret
+  --json                Print {"clientId","clientSecret","created"} as JSON on stdout
 
 Status messages go to stderr; only the secret (or JSON) is written to stdout:
   SECRET=$(${PROG} oauth-client create --client-id frontend)
+
+Safe to repeat in a provisioning job; the secret is printed on the first run only:
+  ${PROG} oauth-client create --client-id importer --exists-ok --json
 
 Requires the full backend environment (database configuration).
 `
@@ -82,24 +94,30 @@ export function resolveApplicationType(raw?: string): ApplicationType {
   throw oneOfError('--application-type', ['web', 'native'])
 }
 
-function printClient(
-  result: CreateAppClientResult,
-  scopes: string[],
-  json: boolean,
-) {
+function printExisting(clientId: string, json: boolean) {
+  status(`OAuth client ${clientId} already exists; nothing to do`)
+  if (json) emitJson({ clientId, clientSecret: null, created: false })
+}
+
+function printClient(result: CreateAppClientResult, request: ClientRequest) {
+  const { clientId, clientSecret, created } = result
   status(
-    `${result.created ? 'Created' : 'Replaced'} OAuth client ${result.clientId} with scopes ${scopes.join(', ')}`,
+    `${created ? 'Created' : 'Replaced'} OAuth client ${clientId} with scopes ${request.scopes.join(', ')}`,
   )
-  if (json) {
-    emitJson({ clientId: result.clientId, clientSecret: result.clientSecret })
+  if (request.json) {
+    emitJson({ clientId, clientSecret, created })
     return
   }
-  if (!result.clientSecret) {
-    status('Public client: it authenticates with PKCE alone.')
+  if (!clientSecret) {
+    status(
+      request.kind === 'app'
+        ? 'Public client: it authenticates with PKCE alone.'
+        : 'Private key JWT client: it signs its assertions and has no secret.',
+    )
     return
   }
   status('Client secret (shown once, store it now):')
-  emit(result.clientSecret)
+  emit(clientSecret)
 }
 
 function parseValues(argv: string[]) {
@@ -114,6 +132,8 @@ function parseValues(argv: string[]) {
       'application-type': { type: 'string' },
       public: { type: 'boolean' },
       'skip-consent': { type: 'boolean' },
+      ...KEY_FLAG_OPTIONS,
+      'exists-ok': { type: 'boolean' },
       replace: { type: 'boolean' },
       json: { type: 'boolean' },
     },
@@ -131,33 +151,70 @@ interface ClientRequest {
   applicationType: ApplicationType
   confidential: boolean
   skipConsent: boolean
+  jwks: unknown
+  jwksUri: string | undefined
+  existsOk: boolean
   replace: boolean
   json: boolean
 }
 
-// Resolved before the database is touched, so a bad value is a usage error.
-async function readRequest(values: Values): Promise<ClientRequest> {
+function readMachineKeys(values: Values, kind: ClientKind) {
+  const hasKeys =
+    values['jwks-file'] !== undefined || values['jwks-uri'] !== undefined
+  if (kind === 'app' && hasKeys) {
+    throw usageError(
+      new Error('--jwks-file and --jwks-uri are for --kind machine only'),
+    )
+  }
+  return readKeyFlags(values)
+}
+
+function readClientId(raw: string | undefined) {
+  if (!raw) return
+  if (!CLIENT_ID_PATTERN.test(raw)) {
+    throw usageError(
+      new Error(
+        '--client-id takes 2 to 63 lowercase letters, digits, ".", "_" or "-"',
+      ),
+    )
+  }
+  return raw
+}
+
+function readRequest(values: Values): ClientRequest {
+  if (values['exists-ok'] && values.replace) {
+    throw exclusiveFlagsError(['--exists-ok', '--replace'])
+  }
   const kind = resolveKind(values.kind)
   const redirectUris = values['redirect-uri'] ?? []
   if (kind === 'app' && redirectUris.length === 0) {
     throw usageError(new Error('--kind app needs at least one --redirect-uri'))
   }
-  let clientId = values['client-id']
-  if (!clientId && isInteractive()) {
-    clientId = await promptText('Client id', generateClientId())
-  }
   return {
     kind,
-    clientId: clientId || undefined,
+    clientId: readClientId(values['client-id']),
     name: values.name,
     scopes: resolveScopes(values.scopes, kind),
     redirectUris,
     applicationType: resolveApplicationType(values['application-type']),
     confidential: values.public !== true,
     skipConsent: values['skip-consent'] === true,
+    ...readMachineKeys(values, kind),
+    existsOk: values['exists-ok'] === true,
     replace: values.replace === true,
     json: values.json === true,
   }
+}
+
+/** Resolved before the database is touched, so a bad value is a usage error. */
+export function parseCreateArgs(argv: string[]) {
+  return readRequest(parseValues(argv))
+}
+
+async function withPromptedClientId(request: ClientRequest) {
+  if (request.clientId || !isInteractive()) return request
+  const clientId = await promptText('Client id', generateClientId())
+  return { ...request, clientId: readClientId(clientId) }
 }
 
 async function createClient(
@@ -165,10 +222,10 @@ async function createClient(
   request: ClientRequest,
 ): Promise<CreateAppClientResult> {
   // Deferred: the writers reach `config.ts` through the configured OAuth resources.
-  const { createAuthorizationCodeClient, createClientCredentialsClient } =
+  const { createAuthorizationCodeClient, createMachineClient } =
     await import('#lib/oauth-clients/create-client.js')
-  const { clientId, name, scopes, redirectUris } = request
-  const common = { clientId, name, scopes, redirectUris }
+  const { clientId, name, scopes, redirectUris, replace } = request
+  const common = { clientId, name, scopes, redirectUris, replace }
   if (request.kind === 'app') {
     return createAuthorizationCodeClient(authPool, {
       ...common,
@@ -177,22 +234,31 @@ async function createClient(
       skipConsent: request.skipConsent,
     })
   }
-  return createClientCredentialsClient(authPool, {
+  return createMachineClient(authPool, {
     ...common,
-    replace: request.replace,
+    jwks: request.jwks,
+    jwksUri: request.jwksUri,
   })
 }
 
 export async function run(argv: string[]) {
-  const request = await readRequest(parseValues(argv))
+  const request = await withPromptedClientId(parseCreateArgs(argv))
 
   await withAuthPool(async (authPool) => {
-    const result = await createClient(authPool, request)
-    if (!result.created && !request.replace) {
+    const result = await createClient(authPool, request).catch(
+      (error: unknown) => {
+        throw isClientInputError(error) ? usageError(error) : error
+      },
+    )
+    if (result.created || request.replace) {
+      printClient(result, request)
+      return
+    }
+    if (!request.existsOk) {
       throw new ConflictError(
-        `OAuth client "${result.clientId}" already exists; choose a different --client-id`,
+        `OAuth client "${result.clientId}" already exists; pass --exists-ok to accept it, or change it with \`${PROG} oauth-client update\``,
       )
     }
-    printClient(result, request.scopes, request.json)
+    printExisting(result.clientId, request.json)
   })
 }

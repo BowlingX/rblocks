@@ -67,6 +67,9 @@ export type RoleName = keyof typeof roles
 
 export const DEFAULT_ROLE: RoleName = 'user'
 
+/** Role of a machine client's own identity: never signs in, never managed as a user. */
+export const SERVICE_ROLE = 'service'
+
 export interface BannableUser {
   banned?: boolean | null
   banExpires?: Date | string | null

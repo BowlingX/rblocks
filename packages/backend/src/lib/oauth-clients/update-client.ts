@@ -12,28 +12,29 @@ import {
   assertValidScopes,
   MACHINE_CLIENT_SCOPES,
 } from '../oauth-scopes.js'
+import { type Actor, type Queryable, withActor } from '../pg-actor.js'
+import { clientKeysOf, hasClientKeys } from './client-keys.js'
+import { ClientFieldError } from './errors.js'
 
 interface ClientRow {
   grant_types: string[] | null
   application_type: string | null
+  auth_method: string | null
 }
 
-/** Changes the fields an admin may edit; the secret, id and grants stay as they are. */
-export async function updateOauthClient(
+/** Changes the fields an admin may edit; the secret, id and grants stay as they are. Audited as `actor`, null for the ops CLI. */
+export function updateOauthClient(
   pool: Pool,
   clientId: string,
   input: OauthClientUpdate,
+  actor?: Actor | null,
 ) {
-  const { rows } = await pool.query<ClientRow>(
-    `select
-       array(select jsonb_array_elements_text("grantTypes"))::text[] as grant_types,
-       "applicationType" as application_type
-     from app_auth."oauthClient" where "clientId" = $1`,
-    [clientId],
+  return withActor(pool, actor, (client) =>
+    updateClientRow(client, clientId, input),
   )
-  const existing = rows[0]
-  if (!existing) return false
+}
 
+function checkedChanges(existing: ClientRow, input: OauthClientUpdate) {
   const isMachine = (existing.grant_types ?? []).includes('client_credentials')
   if (input.scopes) {
     assertValidScopes(
@@ -49,8 +50,42 @@ export async function updateOauthClient(
       (existing.application_type as ApplicationType | null) ?? 'web',
     )
   }
+  return { isMachine, redirectUris, keys: checkedKeys(existing, input) }
+}
 
-  await pool.query(
+function checkedKeys(existing: ClientRow, input: OauthClientUpdate) {
+  if (!hasClientKeys(input)) return null
+  if (existing.auth_method !== 'private_key_jwt') {
+    throw new ClientFieldError(
+      input.jwks == null ? 'jwksUri' : 'jwks',
+      'Only a private key JWT client has public keys',
+    )
+  }
+  return clientKeysOf(input)
+}
+
+function jsonOrNull(value: unknown) {
+  return value ? JSON.stringify(value) : null
+}
+
+async function updateClientRow(
+  db: Queryable,
+  clientId: string,
+  input: OauthClientUpdate,
+) {
+  const { rows } = await db.query<ClientRow>(
+    `select
+       array(select jsonb_array_elements_text("grantTypes"))::text[] as grant_types,
+       "applicationType" as application_type,
+       "tokenEndpointAuthMethod" as auth_method
+     from app_auth."oauthClient" where "clientId" = $1`,
+    [clientId],
+  )
+  const existing = rows[0]
+  if (!existing) return false
+  const { isMachine, redirectUris, keys } = checkedChanges(existing, input)
+
+  await db.query(
     `update app_auth."oauthClient"
      set name = coalesce($2, name),
          scopes = coalesce($3::jsonb, scopes),
@@ -59,16 +94,25 @@ export async function updateOauthClient(
            else "clientCredentialsScopes" end,
          "redirectUris" = coalesce($5::jsonb, "redirectUris"),
          "skipConsent" = coalesce($6, "skipConsent"),
+         jwks = case when $7 then $8 else jwks end,
+         "jwksUri" = case when $7 then $9 else "jwksUri" end,
          "updatedAt" = now()
      where "clientId" = $1`,
     [
       clientId,
       input.name ?? null,
-      input.scopes ? JSON.stringify(input.scopes) : null,
+      jsonOrNull(input.scopes),
       isMachine,
-      redirectUris ? JSON.stringify(redirectUris) : null,
+      jsonOrNull(redirectUris),
       input.skipConsent ?? null,
+      keys !== null,
+      keys?.jwks ?? null,
+      keys?.jwksUri ?? null,
     ],
+  )
+  await db.query(
+    `select app_private.audit_admin('OAUTH_CLIENT_UPDATED', null, $1)`,
+    [clientId],
   )
   return true
 }

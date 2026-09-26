@@ -207,11 +207,14 @@ export const OauthClientRowFragment = graphql(`
     applicationType
     skipConsent
     tokenEndpointAuthMethod
+    jwks
+    jwksUri
     createdAt
     owner {
       rowId
       name
       image
+      kind
     }
   }
 `)
@@ -338,6 +341,11 @@ export const AuditEventRowFragment = graphql(`
       rowId
       name
       image
+      kind
+    }
+    viaClientId
+    viaClient {
+      name
     }
     ... on AuditPageEvent {
       documentId
@@ -424,13 +432,13 @@ export const AdminAuditEventsQuery = graphql(`
   }
 `)
 
-export const AdminUserOptionsQuery = graphql(`
-  query AdminUserOptions($query: String, $first: Int) {
-    searchManagedUsers(pQuery: $query, pSort: name, first: $first) {
+export const AdminActorOptionsQuery = graphql(`
+  query AdminActorOptions($query: String, $first: Int) {
+    searchActors(pQuery: $query, first: $first) {
       nodes {
         rowId
         name
-        email
+        kind
       }
     }
   }
@@ -451,6 +459,7 @@ export const AuditPublishDetailQuery = graphql(`
           rowId
           name
           image
+          kind
         }
       }
       treeChangesDetail {

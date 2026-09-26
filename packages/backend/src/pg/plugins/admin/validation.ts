@@ -17,14 +17,20 @@ import {
 import { identityProviderSchema } from '#lib/sso/schema.js'
 import { localPart } from '#lib/users/local-part.js'
 
-function throwInvalidInput(error: z.ZodError): never {
-  throw new SafeError('Invalid input', {
+export function invalidInput(fieldErrors: { path: string; message: string }[]) {
+  return new SafeError('Invalid input', {
     code: ErrorCode.InvalidInput,
-    fieldErrors: error.issues.map((issue) => ({
+    fieldErrors,
+  })
+}
+
+function throwInvalidInput(error: z.ZodError): never {
+  throw invalidInput(
+    error.issues.map((issue) => ({
       path: issue.path.join('.'),
       message: issue.message,
     })),
-  })
+  )
 }
 
 function parse<S extends z.ZodType>(schema: S, input: unknown) {

@@ -1,5 +1,6 @@
 import type { Auth } from '../auth.js'
 import type { RoleName } from '../permissions.js'
+import type { Queryable } from '../pg-actor.js'
 
 type BaseContext = Awaited<Auth['$context']>
 
@@ -25,8 +26,10 @@ export interface CreateUserResult {
   created: boolean
 }
 
+/** The CLI and fixtures path; audited without an actor. */
 export async function createVerifiedUser(
   auth: AppAuth,
+  pool: Queryable,
   input: CreateUserInput,
 ) {
   const ctx = await auth.$context
@@ -43,5 +46,9 @@ export async function createVerifiedUser(
     },
   })
   await ctx.internalAdapter.updateUser(user.id, { emailVerified: true })
+  await pool.query(
+    `select app_private.audit_admin('USER_CREATED', $1, null, null, $2::jsonb)`,
+    [user.id, JSON.stringify({ role: input.role })],
+  )
   return { userId: user.id, created: true }
 }

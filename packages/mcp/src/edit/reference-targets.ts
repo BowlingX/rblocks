@@ -108,10 +108,7 @@ function narrowToBranch(
   targets: ReferenceTarget[],
   props: Record<string, unknown>,
 ): { targets: ReferenceTarget[]; ambiguous: ReferenceTarget[][] } {
-  const byPath = new Map<string, ReferenceTarget[]>()
-  for (const target of targets) {
-    byPath.set(target.path, [...(byPath.get(target.path) ?? []), target])
-  }
+  const byPath = Map.groupBy(targets, (target) => target.path)
 
   const resolved: ReferenceTarget[] = []
   const ambiguous: ReferenceTarget[][] = []

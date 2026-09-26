@@ -36,7 +36,7 @@ function toFormItem(v: DocumentVariantData): VariantFormItem {
 function variantsToFormData(
   variants: DocumentVariantData[],
 ): VariantsArrayFormData {
-  const sorted = [...variants].toSorted(byOrderIndexAsc)
+  const sorted = variants.toSorted(byOrderIndexAsc)
   return { variants: sorted.map((v) => toFormItem(v)) }
 }
 

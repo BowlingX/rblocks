@@ -28,6 +28,8 @@ export interface InputProps extends BaseInput.Props {
   onClear?: () => void
   /** Wrapper class name for the container */
   wrapperClassName?: string
+  /** Monospaced text, for ids, keys or JSON */
+  mono?: boolean
 }
 
 function AdornmentSlot({
@@ -48,6 +50,7 @@ export function Input({
   endAction,
   clearable,
   onClear,
+  mono,
   value,
   defaultValue,
   ref,
@@ -77,6 +80,7 @@ export function Input({
         fieldSurface(),
         fieldText(),
         styles['input'],
+        mono && styles['mono'],
         startAdornment && styles['inputWithStartAdornment'],
         hasEndAdornment && styles['inputWithEndAdornment'],
         className,

@@ -21,11 +21,13 @@ export function withAuthPool<T>(body: (authPool: Pool) => Promise<T>) {
   return withPools(({ authPool }) => body(authPool))
 }
 
-export function withAuth<T>(body: (auth: AppAuthInstance) => Promise<T>) {
+export function withAuth<T>(
+  body: (auth: AppAuthInstance, authPool: Pool) => Promise<T>,
+) {
   return withPools(async ({ authPool }) => {
     const { createAuth } = await import('#lib/auth.js')
     const auth = createAuth(authPool)
     await auth.$context
-    return body(auth)
+    return body(auth, authPool)
   })
 }

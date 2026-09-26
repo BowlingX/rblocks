@@ -9,8 +9,18 @@ export const historyEntry = (
   publishId: crypto.randomUUID(),
   action: 'publish',
   publishedBy: 'jane@example.com',
-  publishedByUser: { __typename: 'UserProfile', name: 'Jane Doe', image: null },
-  createdByUser: { __typename: 'UserProfile', name: 'Sam Editor', image: null },
+  publishedByUser: {
+    __typename: 'UserProfile',
+    name: 'Jane Doe',
+    image: null,
+    kind: 'user',
+  },
+  createdByUser: {
+    __typename: 'UserProfile',
+    name: 'Sam Editor',
+    image: null,
+    kind: 'user',
+  },
   createdAt: new Date('2026-06-10T09:00:00Z').toISOString(),
   ...overrides,
 })

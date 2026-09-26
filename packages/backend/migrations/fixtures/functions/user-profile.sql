@@ -161,3 +161,15 @@ grant execute on function app_public.publish_operation_created_by_user(app_publi
 grant execute on function app_public.publish_contributor_profiles(app_public.publish) to ":DB_ROLE_USER";
 grant execute on function app_public.audit_publish_detail_contributor_profiles(app_public.audit_publish_detail) to ":DB_ROLE_USER";
 grant execute on function app_public.orphaned_document_deleted_by_user(app_public.orphaned_document) to ":DB_ROLE_USER";
+
+create or replace function app_public.current_actor_kind() returns app_public.actor_kind
+stable parallel safe
+begin atomic
+  select (case when app_public.current_user_role() = 'service' then 'machine' else 'user' end)::app_public.actor_kind
+  where app_public.is_authenticated();
+end;
+
+comment on function app_public.current_actor_kind() is 'Whether the request acts as a person or as a machine client. Null when not authenticated.';
+
+grant execute on function app_public.current_actor_kind() to ":DB_ROLE_USER";
+grant execute on function app_public.current_actor_kind() to ":DB_ROLE_ANON";

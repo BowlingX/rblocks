@@ -42,17 +42,13 @@ export function collectMarkerKeys(value: unknown, out: Set<string>) {
 
 export function collectSymbolRefs(nodes: StaticNode[]): string[] {
   const ids: string[] = []
-  const stack: StaticNode[] = []
-  for (let i = nodes.length - 1; i >= 0; i--) stack.push(nodes[i]!)
+  const stack = nodes.toReversed()
   while (stack.length > 0) {
     const node = stack.pop()!
     if (node.type === NODE_TYPE_SYMBOL_REF && node.symbolId) {
       ids.push(node.symbolId)
     }
-    if (node.children) {
-      for (let i = node.children.length - 1; i >= 0; i--)
-        stack.push(node.children[i]!)
-    }
+    if (node.children) stack.push(...node.children.toReversed())
   }
   return ids
 }

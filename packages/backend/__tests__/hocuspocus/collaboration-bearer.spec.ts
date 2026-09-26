@@ -6,7 +6,7 @@ import * as Y from 'yjs'
 import { config } from '#config.js'
 import {
   CONTENT_READ_SCOPE,
-  MACHINE_SCOPES,
+  PUBLISH_CLIENT_SCOPES,
   USER_GRANTABLE_SCOPES,
 } from '#lib/auth.js'
 
@@ -22,6 +22,7 @@ import {
 import {
   bearerHeaders,
   createTestOAuthClient,
+  disableOAuthClient,
   fetchClientCredentialsToken,
   fetchDelegatedToken,
 } from '../helpers/oauth.js'
@@ -47,6 +48,16 @@ async function delegated(userId: string, scope: string) {
     resource: MCP_RESOURCE,
     grantableScopes: USER_GRANTABLE_SCOPES,
   })
+}
+
+async function machineToken(scopes: string[]) {
+  const client = await createTestOAuthClient({ scopes })
+  const { access_token: token } = await fetchClientCredentialsToken(
+    getTestApp(),
+    client,
+    { resource: MCP_RESOURCE },
+  )
+  return { clientId: client.clientId, token }
 }
 
 async function readVariantData(variantId: string): Promise<Buffer> {
@@ -184,21 +195,66 @@ describe('collaboration bearer auth', () => {
     ).toContain('401')
   })
 
-  test('rejects the upgrade for a machine (client_credentials) token', async () => {
-    const client = await createTestOAuthClient({ scopes: MACHINE_SCOPES })
-    const { access_token: token } = await fetchClientCredentialsToken(
-      getTestApp(),
-      client,
-      { resource: MCP_RESOURCE },
-    )
+  test('a machine client granted content:write edits the room', async () => {
+    const { variantId, docId } = await seedVariantWithContent({ id: writerId })
+    docIds.push(docId)
+    const { token } = await machineToken([
+      CONTENT_READ_SCOPE,
+      CONTENT_WRITE_SCOPE,
+    ])
 
-    expect(await upgradeOutcome(server.port, bearerHeaders(token))).toContain(
-      '401',
+    await using client = await openCollabClient({
+      port: server.port,
+      headers: bearerHeaders(token),
+      room: variantId,
+    })
+    await providerEvent(client.provider, 'synced')
+    expect(client.provider.authorizedScope).toBe('read-write')
+
+    client.doc.getMap('structure').set('machine', 'wrote')
+    await untilServerDocValue(
+      server.hocuspocus,
+      variantId,
+      'structure',
+      'machine',
+      'wrote',
     )
+    await resetCollaboration(server.hocuspocus)
+
+    expect(markerOf(await readVariantData(variantId), 'machine')).toBe('wrote')
+  })
+
+  test('a machine client without content:write connects read-only', async () => {
+    const { variantId, docId } = await seedVariantWithContent({ id: writerId })
+    docIds.push(docId)
+    const { token } = await machineToken([CONTENT_READ_SCOPE])
+
+    await using client = await openCollabClient({
+      port: server.port,
+      headers: bearerHeaders(token),
+      room: variantId,
+    })
+    await providerEvent(client.provider, 'synced')
+    expect(client.provider.authorizedScope).toBe('readonly')
+  })
+
+  test('refuses a machine client that reads published content only, or was disabled', async () => {
+    const published = await machineToken(PUBLISH_CLIENT_SCOPES)
+    const disabled = await machineToken([CONTENT_READ_SCOPE])
+    await disableOAuthClient(disabled.clientId)
+
+    expect(
+      await upgradeOutcome(server.port, bearerHeaders(published.token)),
+    ).toContain('401')
+    expect(
+      await upgradeOutcome(server.port, bearerHeaders(disabled.token)),
+    ).toContain('401')
   })
 
   test('a rejected bearer does not fall back to a session cookie sent alongside it', async () => {
-    const client = await createTestOAuthClient({ scopes: MACHINE_SCOPES })
+    const client = await createTestOAuthClient({
+      scopes: PUBLISH_CLIENT_SCOPES,
+    })
     const { access_token: token } = await fetchClientCredentialsToken(
       getTestApp(),
       client,

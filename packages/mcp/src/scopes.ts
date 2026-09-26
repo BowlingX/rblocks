@@ -1,35 +1,45 @@
 import {
   OFFLINE_ACCESS_SCOPE,
-  scopeForPermission,
+  SCOPE_BY_PERMISSION,
 } from '@rblocks/core/auth-actions'
 
-const CONTENT_READ_SCOPE = scopeForPermission('content_read')
-const ASSET_READ_SCOPE = scopeForPermission('asset_read')
+const CONTENT_READ_SCOPE = SCOPE_BY_PERMISSION.content_read
+const ASSET_READ_SCOPE = SCOPE_BY_PERMISSION.asset_read
 
-export const CONTENT_WRITE_SCOPE = scopeForPermission('content_write')
-export const ASSET_WRITE_SCOPE = scopeForPermission('asset_write')
-export const USER_MANAGE_SCOPE = scopeForPermission('user_manage')
-export const AUDIT_READ_SCOPE = scopeForPermission('audit_read')
+export const CONTENT_WRITE_SCOPE = SCOPE_BY_PERMISSION.content_write
+export const ASSET_WRITE_SCOPE = SCOPE_BY_PERMISSION.asset_write
+export const USER_MANAGE_SCOPE = SCOPE_BY_PERMISSION.user_manage
+export const AUDIT_READ_SCOPE = SCOPE_BY_PERMISSION.audit_read
+
+/** A scope a tool needs beyond `MCP_REQUIRED_SCOPES`. */
+export type McpScope =
+  | typeof CONTENT_WRITE_SCOPE
+  | typeof ASSET_WRITE_SCOPE
+  | typeof USER_MANAGE_SCOPE
+  | typeof AUDIT_READ_SCOPE
 
 /**
- * The endpoint gate (AND). Read scopes only, so a token without the write ones still connects;
- * `asset:read` up front so an unreachable library shows at connect time, not on first `find_assets`.
+ * The endpoint gate (AND); a tool needing more steps up with a `403` challenge on
+ * first call. Includes `asset:read` so an unreachable library shows at connect time.
  */
 export const MCP_REQUIRED_SCOPES: readonly string[] = [
   CONTENT_READ_SCOPE,
   ASSET_READ_SCOPE,
 ]
 
+/** `MCP_REQUIRED_SCOPES` plus the ones a deployment requires on top. */
+export function endpointScopes(extra: readonly McpScope[] = []) {
+  return [...new Set(MCP_REQUIRED_SCOPES).union(new Set(extra))]
+}
+
 /**
- * Advertised by the protected-resource document and the `401` challenge; clients copy it verbatim.
- * Write scopes missing here means agents connect read-only; `offline_access` missing means no refresh token.
+ * What a client is asked for up front, by the `401` challenge and `scopes_supported`.
+ * Names `offline_access` since some clients (MCPJam) request exactly the challenged scope.
  */
-export const MCP_SUPPORTED_SCOPES: readonly string[] = [
-  CONTENT_READ_SCOPE,
-  CONTENT_WRITE_SCOPE,
-  ASSET_READ_SCOPE,
-  ASSET_WRITE_SCOPE,
-  USER_MANAGE_SCOPE,
-  AUDIT_READ_SCOPE,
-  OFFLINE_ACCESS_SCOPE,
-]
+export function initialScopes(required: readonly string[]) {
+  return [...required, OFFLINE_ACCESS_SCOPE]
+}
+
+/** SEP-1046 extension: the server accepts client_credentials tokens from machine clients. */
+export const CLIENT_CREDENTIALS_EXTENSION =
+  'io.modelcontextprotocol/oauth-client-credentials'

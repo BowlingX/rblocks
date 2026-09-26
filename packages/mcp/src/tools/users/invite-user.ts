@@ -15,8 +15,7 @@ import {
 const DESCRIPTION = [
   'Invite a person by email. They receive a link to set their password, or',
   'to sign in through an identity provider when password sign-in is off.',
-  'Fails when an account with that email already exists. Requires the',
-  'user:manage scope.',
+  'Fails when an account with that email already exists.',
 ].join(' ')
 
 const InputSchema = z.object({

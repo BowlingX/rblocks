@@ -5,6 +5,8 @@ import { useMemo } from 'react'
 import { UserPlus } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import type { ManagedUserRowFragment } from '#gql/graphql.js'
+
 import { useSession } from '#app/auth/client.jsx'
 import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
@@ -22,7 +24,12 @@ import { useUserDialogs } from './use-user-dialogs.js'
 import { UsersGrid } from './users-grid.js'
 import { messages } from './users.lang.js'
 
-export function UsersSection() {
+export interface UsersSectionProps {
+  /** Opens the audit timeline filtered to a user; hidden when absent. */
+  onShowActivity?: (user: ManagedUserRowFragment) => void
+}
+
+export function UsersSection({ onShowActivity }: UsersSectionProps) {
   const intl = useIntl()
   const { data: session } = useSession()
   const list = useAdminUsers()
@@ -34,8 +41,9 @@ export function UsersSection() {
       ...confirm.handlers,
       onChangeRole: dialogs.openRole,
       onBan: dialogs.openBan,
+      onShowActivity,
     }),
-    [confirm.handlers, dialogs.openRole, dialogs.openBan],
+    [confirm.handlers, dialogs.openRole, dialogs.openBan, onShowActivity],
   )
 
   return (

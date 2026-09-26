@@ -14,6 +14,13 @@
     gap: var(--blocks-spacing-xs);
   }
 
+  /** Side label lines up with the first line of a multi-line control. */
+  /* fallow-ignore-next-line css-dead-surface -- used by the fieldGrid `multiline` variant */
+  .multilineSide > label {
+    align-self: start;
+    min-height: var(--blocks-control-height);
+  }
+
   /** Control column. Consumers add their own child rules. */
   .controlWrapper {
     position: relative;

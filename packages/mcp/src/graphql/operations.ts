@@ -385,9 +385,16 @@ export const AddTemplateNodeMutation = graphql(`
   }
 `)
 
+export const GrantableScopesQuery = graphql(`
+  query McpGrantableScopes {
+    currentGrantableScopes
+  }
+`)
+
 export const AgentIdentityQuery = graphql(`
   query McpAgentIdentity {
     currentUserName
+    currentActorKind
     currentClientId
     currentClient {
       name
@@ -731,6 +738,11 @@ export const AuditEventSummaryFragment = graphql(`
     summary
     actor {
       rowId
+      name
+      kind
+    }
+    viaClientId
+    viaClient {
       name
     }
     ... on AuditPageEvent {

@@ -103,6 +103,7 @@ export function FieldTemplate<
           // NOTE: Potentially revisit this
           controlId={isCustomControl ? id : undefined}
           labelPosition={labelPosition}
+          multiline={uiOptions.widget === 'TextareaWidget'}
           onBlur={handleBlur}
           suffix={
             isExternalField ? (

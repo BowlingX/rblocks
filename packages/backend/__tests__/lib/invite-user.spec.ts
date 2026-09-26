@@ -41,7 +41,7 @@ async function inviteJobsFor(email: string) {
 }
 
 function tokenFrom(url: string) {
-  return new URL(url).pathname.split('/').pop()!
+  return new URL(url).pathname.split('/').at(-1)!
 }
 
 describe('inviteUser', () => {
@@ -127,6 +127,18 @@ describe('inviteUser', () => {
         role: 'user',
       }),
     ).rejects.toMatchObject({ code: ErrorCode.UserExists })
+  })
+
+  test('never mails a set-up link to a machine client identity', async () => {
+    const { createClientCredentialsClient } =
+      await import('#lib/oauth-clients/create-client.js')
+    const { clientId } = await createClientCredentialsClient(getAuthPool(), {
+      clientId: uniqueId('invite-machine'),
+    })
+    await expect(
+      resendInvite(getTestAuth(), getAuthPool(), clientId),
+    ).rejects.toThrow('User not found')
+    expect(await inviteJobsFor(`${clientId}@machine.invalid`)).toEqual([])
   })
 
   test('resending replaces the previous link', async () => {

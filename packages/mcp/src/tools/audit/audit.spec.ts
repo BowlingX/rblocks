@@ -30,7 +30,7 @@ const PUBLISHED_PAGE = {
   publishId: 'pub-1',
   auditId: 'audit-1',
   summary: { draftedAt: '2026-09-01T09:00:00.000Z' },
-  actor: { rowId: 'u-grace', name: 'Grace Editor' },
+  actor: { rowId: 'u-grace', name: 'Grace Editor', kind: 'user' as const },
 }
 
 beforeEach(() => {
@@ -90,12 +90,39 @@ describe('list_audit_log', () => {
           targetClientId: null,
           targetProviderId: null,
           auditId: 'audit-1',
-          actor: { userId: 'u-grace', name: 'Grace Editor' },
+          actor: { userId: 'u-grace', name: 'Grace Editor', kind: 'user' },
+          via: null,
           summary: { draftedAt: '2026-09-01T09:00:00.000Z' },
         },
       ],
       totalCount: 3,
       nextCursor: 'c2',
+    })
+  })
+
+  it('names the client an actor went through, by id once the client is gone', async () => {
+    client.respondWith(
+      answer(ListAuditLogQuery, {
+        auditEvents: {
+          nodes: [
+            {
+              ...PUBLISHED_PAGE,
+              viaClientId: 'claude',
+              viaClient: { name: 'Claude' },
+            },
+            { ...PUBLISHED_PAGE, viaClientId: 'gone', viaClient: null },
+          ],
+          pageInfo: { hasNextPage: false, endCursor: 'c9' },
+          totalCount: 2,
+        },
+      }),
+    )
+    const result = await listAuditLog({})
+    expect(result.structuredContent).toMatchObject({
+      events: [
+        { via: { clientId: 'claude', name: 'Claude' } },
+        { via: { clientId: 'gone', name: null } },
+      ],
     })
   })
 

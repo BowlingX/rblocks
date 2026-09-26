@@ -94,6 +94,7 @@ function DeepNestedObjectComponent<
       required={required}
       fieldId={fieldId}
       schema={schema}
+      uiSchema={uiSchema}
     >
       <div className={styles['nested']}>
         <PropertyFields properties={properties} />

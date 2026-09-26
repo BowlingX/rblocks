@@ -12,10 +12,15 @@ import {
 import { documentIdOf, publishIdOf, variantIdOf } from './audit-event-format.js'
 import { AuditFilters } from './audit-filters.js'
 import { AuditGrid } from './audit-grid.js'
-import { useAuditEvents } from './use-audit-events.js'
+import { type AuditActorPreset, useAuditEvents } from './use-audit-events.js'
 
-export function AuditSection() {
-  const list = useAuditEvents()
+export interface AuditSectionProps {
+  /** Starts the timeline filtered to this actor. */
+  preset?: AuditActorPreset | null
+}
+
+export function AuditSection({ preset }: AuditSectionProps) {
+  const list = useAuditEvents(preset)
   const [subject, setSubject] = useState<AuditDetailSubject | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
 
@@ -32,7 +37,11 @@ export function AuditSection() {
 
   return (
     <div className={layout['section']}>
-      <AuditFilters filters={list.filters} onChange={list.updateFilters} />
+      <AuditFilters
+        filters={list.filters}
+        onChange={list.updateFilters}
+        preset={preset}
+      />
       <AuditGrid
         events={list.events}
         loading={list.loading}

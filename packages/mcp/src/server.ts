@@ -13,6 +13,7 @@ import type { ComponentDescriptor } from './registry/project-schema.js'
 import type { McpAppOptions } from './tools/render/app-options.js'
 
 import packageJson from '../package.json' with { type: 'json' }
+import { listedScopes } from './auth/grantable-scopes.js'
 import { BLOCKS_MCP_ICONS } from './brand.js'
 import { agentIdentity } from './collab/identity.js'
 import { createGraphQLClient } from './graphql/client.js'
@@ -21,12 +22,7 @@ import {
   projectAssetMetadataSchema,
   type McpAssetMetadataSchema,
 } from './registry/asset-metadata.js'
-import {
-  ASSET_WRITE_SCOPE,
-  CONTENT_WRITE_SCOPE,
-  USER_MANAGE_SCOPE,
-  AUDIT_READ_SCOPE,
-} from './scopes.js'
+import { CLIENT_CREDENTIALS_EXTENSION } from './scopes.js'
 import { registerAssetMetadataTool } from './tools/assets/describe-metadata.js'
 import { registerAssetTools } from './tools/assets/find-assets.js'
 import { registerFinishUploadTool } from './tools/assets/finish-upload.js'
@@ -65,6 +61,8 @@ export interface McpServerFactoryOptions {
   graphqlEndpoint: string
   /** Websocket URL of the collaboration endpoint, for the editing tools. */
   collabUrl: string
+  /** What every token holds; the base of each tool's `securitySchemes`. */
+  requiredScopes: readonly string[]
   /** The live schemas, needed to materialise and validate node props. */
   schemaRegistry: SchemaRegistry
   /** The live document-type schemas, needed to validate document metadata. */
@@ -123,38 +121,23 @@ function registerReadTools(
   }
 }
 
-/**
- * The gate requires only the read pair, so write scopes are checked here; the
- * backend re-derives the user's live permissions on every request anyway.
- */
 function registerWriteTools(
   tools: ToolServer,
   options: McpServerFactoryOptions,
   gql: GraphQLClient,
   token: string,
-  scopes: readonly string[],
 ) {
-  if (scopes.includes(ASSET_WRITE_SCOPE)) {
-    registerUpdateAssetTool(tools, gql, options.assetMetadataSchema)
-    registerUploadAssetTool(tools, {
-      gql,
-      ...(options.uploadAllowedHosts
-        ? { allowedHosts: options.uploadAllowedHosts }
-        : {}),
-    })
-    registerFinishUploadTool(tools, gql)
-  }
-  // One tool spans all four trees, and the asset tree answers to another scope.
-  if (
-    scopes.includes(CONTENT_WRITE_SCOPE) ||
-    scopes.includes(ASSET_WRITE_SCOPE)
-  ) {
-    registerManageTreeTool(tools, { gql, scopes })
-  }
-  if (scopes.includes(USER_MANAGE_SCOPE)) registerUserTools(tools, gql)
-  if (scopes.includes(AUDIT_READ_SCOPE)) registerAuditTools(tools, gql)
-  if (!scopes.includes(CONTENT_WRITE_SCOPE)) return
-
+  registerManageTreeTool(tools, gql)
+  registerUpdateAssetTool(tools, gql, options.assetMetadataSchema)
+  registerUploadAssetTool(tools, {
+    gql,
+    ...(options.uploadAllowedHosts
+      ? { allowedHosts: options.uploadAllowedHosts }
+      : {}),
+  })
+  registerFinishUploadTool(tools, gql)
+  registerUserTools(tools, gql)
+  registerAuditTools(tools, gql)
   registerCreateDocumentTool(tools, gql, options.documentTypes)
   registerCreateVariantTool(tools, gql)
   registerUpdateVariantTool(tools, gql)
@@ -176,14 +159,19 @@ export function buildMcpServerFactory(
   return (ctx) => {
     const server = new McpServer(serverInfo, {
       instructions: SERVER_INSTRUCTIONS,
+      capabilities: { extensions: { [CLIENT_CREDENTIALS_EXTENSION]: {} } },
     })
-    const tools = new ToolServer(server)
+    const auth = ctx.authInfo
+    const tools = new ToolServer(server, {
+      required: options.requiredScopes,
+      offered: auth && listedScopes(auth),
+    })
     registerComponentTools(tools, options.components)
     registerDocumentTypesTool(tools, options.documentTypes)
 
     // Content tools act as the caller, so they exist only where a token does; the
     // endpoint gate already rejects unauthenticated requests, this guards other paths.
-    const token = ctx.authInfo?.token
+    const token = auth?.token
     if (token) {
       const gql = createGraphQLClient({
         endpoint: options.graphqlEndpoint,
@@ -191,7 +179,7 @@ export function buildMcpServerFactory(
         ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
       })
       registerReadTools(tools, options, gql, token, preview, assetMetadata)
-      registerWriteTools(tools, options, gql, token, ctx.authInfo?.scopes ?? [])
+      registerWriteTools(tools, options, gql, token)
     }
     return server
   }

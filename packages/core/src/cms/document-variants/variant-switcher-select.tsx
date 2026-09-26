@@ -28,7 +28,7 @@ export function VariantSwitcherSelect({
 
   const options = useMemo<SelectOption<string>[]>(() => {
     const activeNowId = resolveActiveVariantAt(variants)?.rowId ?? null
-    return [...variants].toSorted(byOrderIndexAsc).map((v) => ({
+    return variants.toSorted(byOrderIndexAsc).map((v) => ({
       value: v.rowId,
       label: v.displayName,
       description:

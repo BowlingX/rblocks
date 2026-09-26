@@ -23,10 +23,8 @@ describe('memoizedSnapshot', () => {
   })
 
   it('keeps a newer build when an older one fails late', async () => {
-    let failFirst!: (error: Error) => void
-    const first = new Promise<typeof document>((_, reject) => {
-      failFirst = reject
-    })
+    const { promise: first, reject: failFirst } =
+      Promise.withResolvers<typeof document>()
     const build = vi
       .fn<() => Promise<typeof document>>()
       .mockReturnValueOnce(first)

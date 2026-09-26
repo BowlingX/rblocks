@@ -184,6 +184,10 @@ export function AuditGrid({
           header: intl.formatMessage(messages.colActor),
           user: (event) => event.actor ?? null,
           fallbackLabel: () => intl.formatMessage(messages.system),
+          via: (event) =>
+            event.viaClientId
+              ? event.viaClient?.name || event.viaClientId
+              : null,
           accessorFn: (event) => event.actor?.name,
         }),
         {

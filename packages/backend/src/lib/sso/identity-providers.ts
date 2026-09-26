@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import type { RoleMapping } from './config.js'
 import type { IdentityProviderSpec } from './schema.js'
 
-import { withActor } from '../pg-actor.js'
+import { type Actor, withActor } from '../pg-actor.js'
 import { buildOidcConfig, clientOidcSettings } from './oidc-config.js'
 
 type OidcConfig = Record<string, unknown>
@@ -92,7 +92,7 @@ async function providerConfig(
 }
 
 /**
- * The one write path for providers: the editor, the CLI and the fixtures. `actorUserId` is
+ * The one write path for providers: the editor, the CLI and the fixtures. `actor` is
  * whom the audit trigger records; null for the ops CLI, which has no account.
  */
 export async function upsertIdentityProvider(
@@ -101,12 +101,12 @@ export async function upsertIdentityProvider(
   stored: ProviderRow | null,
   {
     replace = true,
-    actorUserId = null,
-  }: { replace?: boolean; actorUserId?: string | null } = {},
+    actor = null,
+  }: { replace?: boolean; actor?: Actor | null } = {},
 ) {
   const domains = input.allowedDomains ?? []
   const config = await providerConfig(input, stored?.cfg ?? null)
-  const { rows } = await withActor(pool, actorUserId, (client) =>
+  const { rows } = await withActor(pool, actor, (client) =>
     client.query<ProviderRow & { created: boolean }>(
       `insert into app_auth."ssoProvider"
          (id, "providerId", "displayName", issuer, domain, "oidcConfig", "allowedDomains", "roleMapping", enabled, "createdBy")
@@ -123,7 +123,7 @@ export async function upsertIdentityProvider(
         input.roleMapping ? JSON.stringify(input.roleMapping) : null,
         input.enabled ?? true,
         randomUUID(),
-        actorUserId,
+        actor?.userId ?? null,
       ],
     ),
   )

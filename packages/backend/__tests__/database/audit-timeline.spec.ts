@@ -32,6 +32,7 @@ interface EventRow extends Record<string, unknown> {
   variant_id: string | null
   node_id: string | null
   actor_user_id: string | null
+  via_client_id: string | null
   audit_id: string | null
   publish_id: string | null
   summary: Record<string, unknown>
@@ -60,11 +61,15 @@ async function applyDraftAndAudit(client: PoolClient) {
   return submitAndApplyDraft(client, { audit: true })
 }
 
-async function seedUploadedAsset(client: PoolClient) {
+async function beginUpload(client: PoolClient) {
   const { rows } = await client.query<{ id: string }>(
     `select id from app_private.begin_asset_upload(null, 'photo.png', 'Photo', 'photo.png', 'image/png', 'image', 'png', 50, 'a0', 3600, 20)`,
   )
-  const assetId = rows[0]!.id
+  return rows[0]!.id
+}
+
+async function seedUploadedAsset(client: PoolClient) {
+  const assetId = await beginUpload(client)
   await client.query(`select app_private.mark_asset_uploaded($1, 50, 'etag')`, [
     assetId,
   ])
@@ -75,6 +80,37 @@ async function seedUploadedAsset(client: PoolClient) {
     [assetId],
   )
   return assetId
+}
+
+async function actThrough(client: PoolClient, clientId: string) {
+  await client.query(`select set_config('jwt.claims.client_id', $1, true)`, [
+    clientId,
+  ])
+}
+
+async function addTemplateFolder(
+  client: PoolClient,
+  name: string,
+  orderIndex: string,
+) {
+  await client.query(
+    `select app_public.add_template_node(null, $1, 'folder', null, $2, $1)`,
+    [name, orderIndex],
+  )
+}
+
+async function seedOauthClient(
+  client: PoolClient,
+  clientId: string,
+  grantTypes: string[] = ['authorization_code'],
+) {
+  await becomeOwner(client)
+  await client.query(
+    `insert into app_auth."oauthClient"
+       (id, "clientId", name, "redirectUris", "grantTypes", scopes, metadata, "createdAt", "updatedAt")
+     values ($1, $1, $1, '[]'::jsonb, $2::jsonb, '[]'::jsonb, '{"provisioned": true}'::jsonb, now(), now())`,
+    [clientId, JSON.stringify(grantTypes)],
+  )
 }
 
 describe('audit timeline', () => {
@@ -249,6 +285,119 @@ describe('audit timeline', () => {
         expect(events[1]!.summary).toMatchObject({
           previousDisplayName: 'Summer',
         })
+      }))
+  })
+
+  describe('acting client', () => {
+    test('names the connector a user acted through, never a first-party session or a machine acting as itself', () =>
+      withRootDb(async (client) => {
+        await becomeUser(client)
+        await actThrough(client, 'connector-a')
+        await addTemplateFolder(client, 'via-connector', 'a0')
+        await becomeOwner(client)
+        await becomeUser(client)
+        await addTemplateFolder(client, 'first-party', 'a1')
+        await seedOauthClient(client, 'importer', ['client_credentials'])
+        await becomeUser(client, 'importer', 'importer@machine.invalid')
+        await client.query(
+          `select set_config('jwt.claims.permissions', 'content_read content_write', true)`,
+        )
+        await actThrough(client, 'importer')
+        await addTemplateFolder(client, 'machine', 'a2')
+
+        const events = await readEvents(client, `target_kind = 'template'`)
+        expect(
+          Object.fromEntries(
+            events.map((e) => [e.name, [e.actor_user_id, e.via_client_id]]),
+          ),
+        ).toEqual({
+          'via-connector': ['test-user-id-000', 'connector-a'],
+          'first-party': ['test-user-id-000', null],
+          machine: ['importer', null],
+        })
+      }))
+
+    test('keeps the author and the submitter clients through a publish the worker applies without claims', () =>
+      withRootDb(async (client) => {
+        await becomeUser(client)
+        await actThrough(client, 'author-app')
+        const node = await addTreeNode(client, null, 'via-page')
+        await primeDefaultVariantCache(client, node.document_id!, {
+          hash: 'via-page',
+        })
+        await asPublisher(client)
+        await actThrough(client, 'publisher-app')
+        const { publishId } = await submitAndApplyDraft(client, {
+          audit: true,
+          applyAsWorker: true,
+        })
+
+        const events = await readEvents(client, `publish_id = $1`, [publishId])
+        expect(
+          events.map((e) => [e.target_kind, e.action, e.via_client_id]),
+        ).toEqual([
+          ['publish', 'publish_applied', 'publisher-app'],
+          ['page', 'published', 'publisher-app'],
+          ['page', 'created', 'author-app'],
+        ])
+      }))
+
+    test('keeps the uploader client when the worker finishes the upload', () =>
+      withRootDb(async (client) => {
+        await becomeUser(client)
+        await actThrough(client, 'connector-a')
+        const assetId = await seedUploadedAsset(client)
+
+        const events = await readEvents(
+          client,
+          `target_kind = 'asset' and target_id = $1`,
+          [assetId],
+        )
+        expect(events.map((e) => [e.action, e.via_client_id])).toEqual([
+          ['uploaded', 'connector-a'],
+        ])
+      }))
+
+    test('remembers the name of a deleted client the timeline still refers to', () =>
+      withRootDb(async (client) => {
+        await seedOauthClient(client, 'connector-a')
+        await seedOauthClient(client, 'unused')
+        await becomeUser(client)
+        await actThrough(client, 'connector-a')
+        await addTemplateFolder(client, 'via-connector', 'a0')
+        await becomeOwner(client)
+        await client.query(
+          `delete from app_auth."oauthClient" where "clientId" in ('connector-a', 'unused')`,
+        )
+
+        await becomeAdmin(client)
+        const { rows } = await client.query<{ name: string | null }>(
+          `select (app_public.audit_event_via_client(e)).name
+             from app_public.audit_events() e where e.target_kind = 'template'`,
+        )
+        expect(rows).toEqual([{ name: 'connector-a' }])
+        await becomeOwner(client)
+        const remembered = await client.query<{ client_id: string }>(
+          `select client_id from app_private.deleted_oauth_client order by client_id`,
+        )
+        expect(remembered.rows).toEqual([{ client_id: 'connector-a' }])
+      }))
+
+    test('remembers a client whose upload the worker has yet to finish', () =>
+      withRootDb(async (client) => {
+        await seedOauthClient(client, 'connector-b')
+        await becomeUser(client)
+        await actThrough(client, 'connector-b')
+        await beginUpload(client)
+        await becomeOwner(client)
+        await client.query(
+          `delete from app_auth."oauthClient" where "clientId" = 'connector-b'`,
+        )
+
+        const { rows } = await client.query<{ client_id: string }>(
+          `select client_id from app_private.deleted_oauth_client`,
+        )
+        expect(rows).toEqual([{ client_id: 'connector-b' }])
       }))
   })
 

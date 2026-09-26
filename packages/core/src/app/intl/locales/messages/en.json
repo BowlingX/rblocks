@@ -1147,12 +1147,6 @@
       "value": "Timezone"
     }
   ],
-  "7oTP/p": [
-    {
-      "type": 0,
-      "value": "Filter by user"
-    }
-  ],
   "7tSUe8": [
     {
       "type": 0,
@@ -1709,6 +1703,12 @@
       "value": "Queued"
     }
   ],
+  "CtZMCP": [
+    {
+      "type": 0,
+      "value": "Secret"
+    }
+  ],
   "Cv8/kZ": [
     {
       "type": 0,
@@ -2073,6 +2073,12 @@
     {
       "type": 0,
       "value": "Crop width"
+    }
+  ],
+  "H9e8CH": [
+    {
+      "type": 0,
+      "value": "JWK Set"
     }
   ],
   "HAlOn1": [
@@ -2571,6 +2577,12 @@
       "value": "Where the provider sends people back after sign-in. Matched exactly, apart from the port of a loopback URI."
     }
   ],
+  "LnLGzU": [
+    {
+      "type": 0,
+      "value": "JWKS URL"
+    }
+  ],
   "LwdDVa": [
     {
       "type": 0,
@@ -2881,6 +2893,12 @@
     {
       "type": 0,
       "value": "Authorizing…"
+    }
+  ],
+  "P9Qnez": [
+    {
+      "type": 0,
+      "value": "JWKS"
     }
   ],
   "PAMzPO": [
@@ -3605,6 +3623,16 @@
       "value": "Describe the asset for screen readers"
     }
   ],
+  "Uw1i6r": [
+    {
+      "type": 0,
+      "value": "via "
+    },
+    {
+      "type": 1,
+      "value": "client"
+    }
+  ],
   "Uzzhfy": [
     {
       "type": 0,
@@ -3787,6 +3815,12 @@
       "value": "Top right"
     }
   ],
+  "WnNRS6": [
+    {
+      "type": 0,
+      "value": "Filter by actor"
+    }
+  ],
   "WvWTsM": [
     {
       "type": 0,
@@ -3941,6 +3975,12 @@
       "value": "Deleted by"
     }
   ],
+  "YeKWbP": [
+    {
+      "type": 0,
+      "value": "Authentication"
+    }
+  ],
   "Yg0L8+": [
     {
       "type": 0,
@@ -4045,6 +4085,12 @@
       "value": "Sign out everywhere"
     }
   ],
+  "ZmlNQ3": [
+    {
+      "type": 0,
+      "value": "Activity"
+    }
+  ],
   "Zmrie7": [
     {
       "type": 0,
@@ -4093,6 +4139,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "a3B0sU": [
+    {
+      "type": 0,
+      "value": "Signs with its keys; there is no secret."
     }
   ],
   "a5msuh": [
@@ -4249,6 +4301,12 @@
       "value": "Delivery picks the region worth keeping. Switch off to place the point yourself."
     }
   ],
+  "bPiyu7": [
+    {
+      "type": 0,
+      "value": "Not an https URL."
+    }
+  ],
   "bWjdfa": [
     {
       "type": 0,
@@ -4301,6 +4359,12 @@
     {
       "type": 0,
       "value": "Use a passkey"
+    }
+  ],
+  "by1NCG": [
+    {
+      "type": 0,
+      "value": "Machine client"
     }
   ],
   "byP6IC": [
@@ -4449,6 +4513,12 @@
       "value": "Back"
     }
   ],
+  "d/C52e": [
+    {
+      "type": 0,
+      "value": "Not valid JSON."
+    }
+  ],
   "d1kiIJ": [
     {
       "type": 2,
@@ -4544,12 +4614,6 @@
     {
       "type": 0,
       "value": "The custom metadata for this asset is too large."
-    }
-  ],
-  "dhTx9z": [
-    {
-      "type": 0,
-      "value": "Machine clients let scripts and services call the API, application clients let people sign in with their rblocks account, and connectors register themselves when someone connects them."
     }
   ],
   "doTRpC": [
@@ -4865,6 +4929,12 @@
     {
       "type": 0,
       "value": "Right"
+    }
+  ],
+  "gDF4ND": [
+    {
+      "type": 0,
+      "value": "Let scripts, apps and connectors use rblocks."
     }
   ],
   "gEixIH": [
@@ -6303,6 +6373,16 @@
     {
       "type": 0,
       "value": "Focus point horizontal"
+    }
+  ],
+  "tc2wVL": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " (machine client)"
     }
   ],
   "tf1lIh": [

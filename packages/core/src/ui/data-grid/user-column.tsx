@@ -21,6 +21,8 @@ interface UserColumnOptions<TData extends RowData> {
   fallbackLabel?: (row: TData) => string | null | undefined
   /** Resolves a muted second line, e.g. the email address. */
   secondary?: (row: TData) => string | null | undefined
+  /** Resolves the OAuth client the user acted through, shown when there is no second line. */
+  via?: (row: TData) => string | null | undefined
   /** Sort key for the column; sorting stays off when omitted. */
   accessorFn?: (row: TData) => string | null | undefined
 }
@@ -34,6 +36,7 @@ export function createUserColumn<TData extends RowData>({
   user,
   fallbackLabel,
   secondary,
+  via,
   accessorFn,
 }: UserColumnOptions<TData>): ColumnDef<TData, unknown> {
   return {
@@ -48,6 +51,7 @@ export function createUserColumn<TData extends RowData>({
         user={user(row.original)}
         fallbackLabel={fallbackLabel?.(row.original)}
         secondary={secondary?.(row.original)}
+        via={via?.(row.original)}
       />
     ),
   }

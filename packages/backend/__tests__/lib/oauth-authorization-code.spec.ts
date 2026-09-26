@@ -10,12 +10,13 @@ import {
   CLIENT_REGISTRATION_DEFAULT_SCOPES,
   CONTENT_READ_SCOPE,
   CONTENT_WRITE_SCOPE,
-  MACHINE_SCOPES,
+  MACHINE_CLIENT_SCOPES,
   OAUTH_SCOPES,
   OFFLINE_ACCESS_SCOPE,
   USER_GRANTABLE_SCOPES,
 } from '#lib/auth.js'
 
+import { requestClientToken } from '../helpers/oauth.js'
 import {
   createTestUser,
   getTestApp,
@@ -29,10 +30,9 @@ setup()
 
 // 1.7 persists the union of both lists; a registration `scope` never narrows it.
 const REGISTERED_SCOPES = [
-  ...new Set([
-    ...CLIENT_REGISTRATION_DEFAULT_SCOPES,
-    ...CLIENT_REGISTRATION_ALLOWED_SCOPES,
-  ]),
+  ...new Set(CLIENT_REGISTRATION_DEFAULT_SCOPES).union(
+    new Set(CLIENT_REGISTRATION_ALLOWED_SCOPES),
+  ),
 ].toSorted()
 
 const MCP_RESOURCE = config.MCP_RESOURCES[0]!
@@ -710,13 +710,7 @@ describe('scope vocabulary', () => {
   test('offline_access is not part of the permission vocabulary', () => {
     expect(USER_GRANTABLE_SCOPES).not.toContain(OFFLINE_ACCESS_SCOPE)
     expect(OAUTH_SCOPES).not.toContain(OFFLINE_ACCESS_SCOPE)
-    expect(MACHINE_SCOPES).not.toContain(OFFLINE_ACCESS_SCOPE)
-  })
-
-  test('machine clients stay pinned to the read-only pair', () => {
-    expect(MACHINE_SCOPES.toSorted()).toEqual(
-      ['content:read_published', 'publish:read'].toSorted(),
-    )
+    expect(MACHINE_CLIENT_SCOPES).not.toContain(OFFLINE_ACCESS_SCOPE)
   })
 })
 
@@ -740,18 +734,23 @@ describe('admin-created app clients', () => {
     code: string,
     verifier: string,
   ) {
-    const body = new URLSearchParams({
+    const params = {
       grant_type: 'authorization_code',
-      client_id: clientId,
       code,
       code_verifier: verifier,
       redirect_uri: APP_REDIRECT,
-    })
-    if (clientSecret) body.set('client_secret', clientSecret)
+    }
+    if (clientSecret) {
+      return requestClientToken(
+        getTestApp(),
+        { clientId, clientSecret },
+        params,
+      )
+    }
     return getTestApp().request('/api/auth/oauth2/token', {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body,
+      body: new URLSearchParams({ ...params, client_id: clientId }),
     })
   }
 
@@ -784,6 +783,31 @@ describe('admin-created app clients', () => {
     const { permissionsForScopeString } =
       await import('@rblocks/core/auth-actions')
     expect(permissionsForScopeString('openid profile email')).toEqual([])
+  })
+
+  test('narrows a request for more than the client was created with to its scopes', async () => {
+    const { clientId, clientSecret } = await createApp({
+      scopes: [CONTENT_READ_SCOPE, ASSET_READ_SCOPE],
+    })
+    const { verifier, challenge } = pkcePair()
+    const authorized = await authorize(
+      clientId,
+      challenge,
+      [...OAUTH_SCOPES, OFFLINE_ACCESS_SCOPE].join(' '),
+      APP_REDIRECT,
+    )
+    expect(authorized.status).toBe(302)
+    const query = new URL(
+      authorized.headers.get('location')!,
+    ).searchParams.toString()
+    const granted = await consent(query)
+    const code = new URL(granted.url).searchParams.get('code')!
+
+    const token = await appExchange(clientId, clientSecret, code, verifier)
+    const issued = (await token.json()) as { scope: string }
+    expect(issued.scope.split(' ').toSorted()).toEqual(
+      [ASSET_READ_SCOPE, CONTENT_READ_SCOPE].toSorted(),
+    )
   })
 
   test('refuses a redirect URI the client was not created with', async () => {
@@ -833,16 +857,11 @@ describe('admin-created app clients', () => {
 
   test('cannot mint a machine token', async () => {
     const { clientId, clientSecret } = await createApp()
-    const response = await getTestApp().request('/api/auth/oauth2/token', {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'client_credentials',
-        client_id: clientId,
-        client_secret: clientSecret!,
-        scope: 'openid',
-      }),
-    })
+    const response = await requestClientToken(
+      getTestApp(),
+      { clientId, clientSecret: clientSecret! },
+      { grant_type: 'client_credentials', scope: 'openid' },
+    )
     expect(response.status).not.toBe(200)
   })
 })

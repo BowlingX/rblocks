@@ -12,9 +12,12 @@ import { AsyncCombobox } from '#ui/form/combobox'
 import { Input } from '#ui/form/input'
 import { Select } from '#ui/form/select'
 
-import type { AuditFilters as Filters } from './use-audit-events.js'
+import type {
+  AuditActorPreset,
+  AuditFilters as Filters,
+} from './use-audit-events.js'
 
-import { AdminUserOptionsQuery } from '../operations.js'
+import { AdminActorOptionsQuery } from '../operations.js'
 import { actionOptions, kindOptions } from './audit-event-format.js'
 import { KindLabel } from './audit-kind-icon.js'
 import { messages } from './audit.lang.js'
@@ -23,29 +26,44 @@ import styles from './audit.module.css'
 export interface AuditFiltersProps {
   filters: Filters
   onChange: (patch: Partial<Filters>) => void
+  /** Names the preset actor before any search has run. */
+  preset?: AuditActorPreset | null
 }
 
 const ACTOR_OPTION_LIMIT = 10
 
-function useActorSearch() {
+function useActorSearch(preset: AuditActorPreset | null | undefined) {
   const client = useApolloClient()
-  const labels = useRef(new Map<string, string>())
+  const intl = useIntl()
+  const labels = useRef(
+    new Map<string, string>(
+      preset ? [[preset.actorUserId, preset.actorLabel]] : [],
+    ),
+  )
   const search = useCallback<AsyncSearchFn<string>>(
     async (query, signal) => {
       const { data } = await client.query({
-        query: AdminUserOptionsQuery,
+        query: AdminActorOptionsQuery,
         variables: { query: query || null, first: ACTOR_OPTION_LIMIT },
         context: { fetchOptions: { signal } },
       })
-      const nodes = data?.searchManagedUsers?.nodes ?? []
+      const nodes = data?.searchActors?.nodes ?? []
       return nodes.flatMap((node) => {
-        if (!node) return []
-        const label = node.name || node.email || node.rowId
+        if (!node?.rowId) return []
+        const label = node.name || node.rowId
         labels.current.set(node.rowId, label)
-        return [{ value: node.rowId, label }]
+        return [
+          {
+            value: node.rowId,
+            label,
+            ...(node.kind === 'machine'
+              ? { description: intl.formatMessage(messages.actorMachine) }
+              : {}),
+          },
+        ]
       })
     },
-    [client],
+    [client, intl],
   )
   const resolve = useCallback(
     (values: string[]) =>
@@ -80,7 +98,7 @@ function useFilterHandlers(onChange: AuditFiltersProps['onChange']) {
   )
 }
 
-export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
+export function AuditFilters({ filters, onChange, preset }: AuditFiltersProps) {
   const intl = useIntl()
   const kinds = useMemo(
     () =>
@@ -94,7 +112,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
     () => actionOptions(intl, filters.targetKind),
     [intl, filters.targetKind],
   )
-  const actor = useActorSearch()
+  const actor = useActorSearch(preset)
   const handle = useFilterHandlers(onChange)
   const labels = useMemo(
     () => ({

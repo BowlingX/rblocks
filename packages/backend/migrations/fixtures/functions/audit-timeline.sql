@@ -16,6 +16,7 @@ language sql immutable parallel safe as $$
     when 'ASSET_DELETED' then 'deleted'
     when 'ASSET_UPLOADED' then 'uploaded'
     when 'ASSET_METADATA_UPDATED' then 'updated'
+    when 'USER_CREATED' then 'created'
     when 'USER_INVITED' then 'invited'
     when 'INVITE_RESENT' then 'invite_resent'
     when 'INVITE_REVOKED' then 'invite_revoked'
@@ -58,7 +59,7 @@ create or replace function app_private.admin_audit_target_kind(p app_public.audi
 returns app_public.audit_target_kind
 language sql immutable parallel safe as $$
   select case
-    when p in ('USER_INVITED', 'INVITE_RESENT', 'INVITE_REVOKED', 'USER_ROLE_CHANGED',
+    when p in ('USER_CREATED', 'USER_INVITED', 'INVITE_RESENT', 'INVITE_REVOKED', 'USER_ROLE_CHANGED',
                'USER_BANNED', 'USER_UNBANNED', 'USER_SESSIONS_REVOKED', 'USER_DELETED') then 'user'
     when p in ('IDENTITY_PROVIDER_CREATED', 'IDENTITY_PROVIDER_UPDATED', 'IDENTITY_PROVIDER_DELETED') then 'identity_provider'
     when p = 'AUTH_SETTINGS_UPDATED' then 'auth_settings'
@@ -89,30 +90,32 @@ $$;
 -- indexes; `row_id` keys the detail lookup.
 create or replace view app_private.audit_event_core as
 select s.source, s.row_id, s.id, s.occurred_at, s.target_kind, s.action, s.audit_action,
-       s.actor_user_id, s.publish_id, s.entity_id, s.op_target_id, s.document_ref
+       s.actor_user_id, s.actor_client_id, s.publish_id, s.entity_id, s.op_target_id, s.document_ref
 from (
   select 'log'::text as source, l.id as row_id, l.id, l.created_at as occurred_at,
          app_private.audit_log_target_kind(l.entity_type, l.action) as target_kind,
          app_private.audit_event_action(l.action) as action, l.action as audit_action, l.user_id as actor_user_id,
+         l.client_id as actor_client_id,
          case when l.entity_type = 'publish' then l.entity_id end as publish_id,
          l.entity_id, null::uuid as op_target_id, null::uuid as document_ref,
          null::app_public.publish_op_kind as operation, null::app_public.publish_op_status as status, false as cancelled
   from app_public.audit_log l
   union all
   select 'tree', po.id, po.id, po.created_at, app_private.publish_tree_target_kind(po.tree),
-         app_private.publish_op_event_action(po.operation), null, po.created_by, po.publish_id, null, po.target_id,
-         po.document_ref, po.operation, po.status, po.payload ? 'deleted_at'
+         app_private.publish_op_event_action(po.operation), null, po.created_by, po.created_via, po.publish_id, null,
+         po.target_id, po.document_ref, po.operation, po.status, po.payload ? 'deleted_at'
   from app_public.publish_operation po
   union all
   select 'cancel', po.id, md5(po.id::text || ':deleted')::uuid, (po.payload->>'deleted_at')::timestamptz,
-         app_private.publish_tree_target_kind(po.tree), 'deleted', null, nullif(po.payload->>'deleted_by', ''), po.publish_id,
+         app_private.publish_tree_target_kind(po.tree), 'deleted', null, nullif(po.payload->>'deleted_by', ''),
+         nullif(po.payload->>'deleted_via', ''), po.publish_id,
          null, po.target_id, nullif(po.payload->>'document_id', '')::uuid,
          po.operation, po.status, po.payload ? 'deleted_at'
   from app_public.publish_operation po
   union all
   select 'content', po.id, po.id, po.applied_at, app_private.publish_tree_target_kind(po.tree),
-         app_private.publish_op_event_action(po.operation), null, po.applied_by, po.publish_id, null, po.target_id, null,
-         po.operation, po.status, false
+         app_private.publish_op_event_action(po.operation), null, po.applied_by, po.applied_via, po.publish_id, null,
+         po.target_id, null, po.operation, po.status, false
   from app_public.publish_operation po
 ) s
 where (s.source <> 'tree' or (
@@ -266,6 +269,7 @@ $$;
 
 create or replace view app_public.audit_event as
 select c.id, c.occurred_at, c.target_kind, c.action, c.audit_action, c.actor_user_id,
+       nullif(c.actor_client_id, c.actor_user_id) as via_client_id,
        d.audit_id, d.target_id, d.name, d.slug_path, d.node_type, d.document_id, d.node_id,
        d.variant_id, d.asset_id, c.publish_id, d.publish_operation_id, d.history_id,
        d.target_user_id, d.target_client_id, d.target_provider_id, d.summary
@@ -278,6 +282,7 @@ comment on column app_public.audit_event.id is 'The `AuditLog` row id, or the `P
 comment on column app_public.audit_event.occurred_at is 'When the change took effect.';
 comment on column app_public.audit_event.audit_action is 'The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.';
 comment on column app_public.audit_event.actor_user_id is 'Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.';
+comment on column app_public.audit_event.via_client_id is 'The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.';
 comment on column app_public.audit_event.audit_id is 'The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.';
 comment on column app_public.audit_event.target_id is 'Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.';
 comment on column app_public.audit_event.name is 'Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.';
@@ -299,6 +304,12 @@ create or replace function app_public.audit_event_actor(e app_public.audit_event
 returns app_public.user_profile stable
 begin atomic
   select up.* from app_public.user_profile up where up.id = e.actor_user_id;
+end;
+
+create or replace function app_public.audit_event_via_client(e app_public.audit_event)
+returns app_public.oauth_client_profile stable
+begin atomic
+  select p.* from app_public.oauth_client_profile p where p."clientId" = e.via_client_id;
 end;
 
 create or replace function app_public.audit_event_page_node(e app_public.audit_event)
@@ -357,6 +368,7 @@ begin atomic
 end;
 
 comment on function app_public.audit_event_actor(app_public.audit_event) is 'The user who performed the action. Null for system actions.';
+comment on function app_public.audit_event_via_client(app_public.audit_event) is 'The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is.';
 comment on function app_public.audit_event_page_node(app_public.audit_event) is 'The live page tree node of a page event. Null once the node was deleted.';
 comment on function app_public.audit_event_symbol_node(app_public.audit_event) is 'The live symbol tree node of a symbol event. Null once the node was deleted.';
 comment on function app_public.audit_event_template_node(app_public.audit_event) is 'The live template tree node of a template event. Null once the node was deleted.';
@@ -387,12 +399,13 @@ create or replace function app_public.audit_events(
 ) returns setof app_public.audit_event
 language sql stable as $$
   select x.id, x.occurred_at, x.target_kind, x.action, x.audit_action, x.actor_user_id,
+         nullif(x.actor_client_id, x.actor_user_id),
          (x.d).audit_id, (x.d).target_id, (x.d).name, (x.d).slug_path, (x.d).node_type, (x.d).document_id, (x.d).node_id,
          (x.d).variant_id, (x.d).asset_id, x.publish_id, (x.d).publish_operation_id, (x.d).history_id,
          (x.d).target_user_id, (x.d).target_client_id, (x.d).target_provider_id, (x.d).summary
   from (
-    select c.id, c.occurred_at, c.target_kind, c.action, c.audit_action, c.actor_user_id, c.publish_id,
-           app_private.audit_event_detail_of(c.source, c.target_kind, c.row_id) as d
+    select c.id, c.occurred_at, c.target_kind, c.action, c.audit_action, c.actor_user_id, c.actor_client_id,
+           c.publish_id, app_private.audit_event_detail_of(c.source, c.target_kind, c.row_id) as d
     from app_private.audit_event_core c
     left join app_public.user_profile actor on p_sort = 'actor' and actor.id = c.actor_user_id
     where app_private.require_permission('audit_read')
@@ -436,6 +449,22 @@ $$;
 
 comment on function app_public.audit_events(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz, app_public.audit_event_sort, boolean) is 'The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the event id in the same direction. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise).';
 
+create or replace function app_public.search_actors(p_query text default null)
+returns setof app_public.user_profile
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select p.*
+  from app_auth."user" u
+  join app_public.user_profile p on p.id = u.id
+  where app_private.require_permission('audit_read')
+    and (p_query is null or p_query = ''
+      or (app_private.search_vector(u.name) || app_private.search_vector(u.email::text)) @@ app_private.prefix_search_query(p_query))
+  order by u.name, u.id;
+$$;
+
+comment on function app_public.search_actors(text) is 'People and machine clients that can appear as an audit actor, matched by the start of their name or email words; includes banned users and deleted clients. Requires the `audit_read` permission (raises otherwise).';
+
+grant execute on function app_public.search_actors(text) to ":DB_ROLE_USER";
+
 -- Function privileges inside a view are checked as the caller.
 grant execute on function app_private.audit_event_action(app_public.audit_action) to ":DB_ROLE_USER";
 grant execute on function app_private.admin_audit_target_kind(app_public.audit_action) to ":DB_ROLE_USER";
@@ -446,6 +475,7 @@ grant execute on function app_private.audit_event_detail_of(text, app_public.aud
 grant select on app_private.audit_event_core to ":DB_ROLE_USER";
 
 grant execute on function app_public.audit_event_actor(app_public.audit_event) to ":DB_ROLE_USER";
+grant execute on function app_public.audit_event_via_client(app_public.audit_event) to ":DB_ROLE_USER";
 grant execute on function app_public.audit_event_page_node(app_public.audit_event) to ":DB_ROLE_USER";
 grant execute on function app_public.audit_event_symbol_node(app_public.audit_event) to ":DB_ROLE_USER";
 grant execute on function app_public.audit_event_template_node(app_public.audit_event) to ":DB_ROLE_USER";

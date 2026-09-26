@@ -72,6 +72,24 @@ describe('computeRemoteEditingTargets', () => {
     ])
   })
 
+  it('keeps a machine client its own actor even on a claim naming a via', () => {
+    const awareness = awarenessOf({
+      99: {
+        user: { ...USER, kind: 'machine' },
+        editing: { doc: 'root', targets: [{ node: 'a', via: 'WebMCP' }] },
+      },
+    })
+    expect(computeRemoteEditingTargets(awareness, 'root')).toEqual([
+      {
+        name: 'Agent',
+        color: '#123456',
+        kind: 'machine',
+        node: 'a',
+        parallel: false,
+      },
+    ])
+  })
+
   it('skips the own client', () => {
     const awareness = awarenessOf({
       1: {

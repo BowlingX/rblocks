@@ -8,7 +8,13 @@ import styles from './field-layout.module.css'
 
 export const fieldGrid = cva({
   base: styles['grid'],
-  variants: { labelPosition: { side: '', top: styles['labelTop'] } },
-  defaultVariants: { labelPosition: 'side' },
+  variants: {
+    labelPosition: { side: '', top: styles['labelTop'] },
+    multiline: { true: '', false: '' },
+  },
+  compoundVariants: [
+    { labelPosition: 'side', multiline: true, class: styles['multilineSide'] },
+  ],
+  defaultVariants: { labelPosition: 'side', multiline: false },
 })
 export const fieldControlWrapper = cva({ base: styles['controlWrapper'] })

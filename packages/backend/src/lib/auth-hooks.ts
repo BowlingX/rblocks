@@ -16,6 +16,13 @@ import {
 
 import { config } from '../config.js'
 import { readAuthSettings } from './auth-settings.js'
+import {
+  AUTHORIZE_PATH,
+  claimedClientId,
+  narrowedScope,
+  TOKEN_PATH,
+  type TokenRequestBody,
+} from './oauth-clients/narrow-scope.js'
 import { SET_PASSWORD_PATH } from './set-password.js'
 import { findInvitee, findLiveResetToken } from './users/invite-passkey.js'
 
@@ -38,11 +45,12 @@ const PASSKEY_REGISTRATION_PATHS = new Set([
 ])
 
 /** Registration and authentication; listing and deleting passkeys stay available. */
-const PASSKEY_PATHS = new Set([
-  ...PASSKEY_REGISTRATION_PATHS,
-  '/passkey/generate-authenticate-options',
-  '/passkey/verify-authentication',
-])
+const PASSKEY_PATHS = PASSKEY_REGISTRATION_PATHS.union(
+  new Set([
+    '/passkey/generate-authenticate-options',
+    '/passkey/verify-authentication',
+  ]),
+)
 
 const TWO_FACTOR_PATH_PREFIX = '/two-factor/'
 
@@ -181,19 +189,60 @@ function isHiddenRoute(path: string, overHttp: boolean) {
   return overHttp && path.startsWith(ADMIN_PATH_PREFIX)
 }
 
+async function assertRouteAllowed(pool: Pool, ctx: GenericEndpointContext) {
+  const path = ctx.path
+  if (PASSWORD_PATHS.has(path)) {
+    await assertPasswordSignInEnabled(pool, ctx)
+  }
+  if (PASSKEY_PATHS.has(path)) await assertPasskeySignInEnabled(pool)
+  if (PASSKEY_REGISTRATION_PATHS.has(path)) await assertFreshWhenSignedIn(ctx)
+  if (path === SSO_SIGN_IN_PATH) await assertSsoSignInAllowed(pool, ctx.body)
+  if (managesTwoFactor(path)) await assertFreshWhenPasswordless(ctx)
+  if (isHiddenRoute(path, Boolean(ctx.request))) {
+    throw new APIError('NOT_FOUND')
+  }
+}
+
+async function narrowTokenRequest(pool: Pool, ctx: GenericEndpointContext) {
+  const body: TokenRequestBody = ctx.body ?? {}
+  if (body.grant_type !== 'client_credentials') return
+  const clientId = claimedClientId(body, ctx.headers?.get('authorization'))
+  const scope = await narrowedScope(
+    pool,
+    'client_credentials',
+    clientId,
+    body.scope,
+  )
+  return scope ? { context: { body: { ...body, scope } } } : undefined
+}
+
+async function narrowAuthorizeRequest(pool: Pool, ctx: GenericEndpointContext) {
+  const query: Record<string, unknown> = ctx.query ?? {}
+  const clientId =
+    typeof query['client_id'] === 'string' ? query['client_id'] : null
+  const scope = await narrowedScope(
+    pool,
+    'authorization_code',
+    clientId,
+    query['scope'],
+  )
+  return scope ? { context: { query: { ...query, scope } } } : undefined
+}
+
+type NarrowRequest = (
+  pool: Pool,
+  ctx: GenericEndpointContext,
+) => Promise<{ context: Record<string, unknown> } | undefined>
+
+const NARROW_REQUEST: Record<string, NarrowRequest | undefined> = {
+  [TOKEN_PATH]: narrowTokenRequest,
+  [AUTHORIZE_PATH]: narrowAuthorizeRequest,
+}
+
 export function createBeforeHook(pool: Pool) {
   return createAuthMiddleware(async (ctx) => {
-    const path = ctx.path
-    if (PASSWORD_PATHS.has(path)) {
-      await assertPasswordSignInEnabled(pool, ctx)
-    }
-    if (PASSKEY_PATHS.has(path)) await assertPasskeySignInEnabled(pool)
-    if (PASSKEY_REGISTRATION_PATHS.has(path)) await assertFreshWhenSignedIn(ctx)
-    if (path === SSO_SIGN_IN_PATH) await assertSsoSignInAllowed(pool, ctx.body)
-    if (managesTwoFactor(path)) await assertFreshWhenPasswordless(ctx)
-    if (isHiddenRoute(path, Boolean(ctx.request))) {
-      throw new APIError('NOT_FOUND')
-    }
+    await assertRouteAllowed(pool, ctx)
+    return NARROW_REQUEST[ctx.path]?.(pool, ctx)
   })
 }
 

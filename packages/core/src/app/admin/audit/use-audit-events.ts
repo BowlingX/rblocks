@@ -52,8 +52,16 @@ function dayStart(day: string | null, plusDays = 0) {
   return date ? addDays(date, plusDays).toISOString() : null
 }
 
-export function useAuditEvents() {
-  const [filters, setFilters] = useState<AuditFilters>(EMPTY_FILTERS)
+export interface AuditActorPreset {
+  actorUserId: string
+  actorLabel: string
+}
+
+export function useAuditEvents(preset?: AuditActorPreset | null) {
+  const [filters, setFilters] = useState<AuditFilters>(() => ({
+    ...EMPTY_FILTERS,
+    actorUserId: preset?.actorUserId ?? null,
+  }))
   const [sorting, setSorting] = useState<SortingState>([
     { id: 'occurred_at', desc: true },
   ])

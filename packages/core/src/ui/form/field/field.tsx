@@ -35,6 +35,8 @@ export interface Props extends Omit<BaseField.Root.Props, 'children'> {
   error?: string | null
   /** Where the label is placed relative to the control */
   labelPosition?: 'side' | 'top'
+  /** Aligns label and error icon with the first line, e.g. for a textarea */
+  multiline?: boolean
   suffix?: ReactNode
   children?: ReactNode
 }
@@ -216,6 +218,7 @@ export function Field({
   children,
   error,
   labelPosition = 'side',
+  multiline = false,
   suffix,
   ...rest
 }: Props) {
@@ -226,7 +229,7 @@ export function Field({
   return (
     <BaseField.Root
       render={rootRenderer}
-      className={fieldGrid({ labelPosition, class: className })}
+      className={fieldGrid({ labelPosition, multiline, class: className })}
       {...(hasControlledError ? { invalid: !!error } : {})}
       {...rest}
     >
@@ -236,7 +239,14 @@ export function Field({
       >
         {label}
       </BaseField.Label>
-      <div className={fieldControlWrapper({ class: styles['controlWrapper'] })}>
+      <div
+        className={fieldControlWrapper({
+          class: [
+            styles['controlWrapper'],
+            multiline && styles['multilineControl'],
+          ],
+        })}
+      >
         {children ? (
           children
         ) : (

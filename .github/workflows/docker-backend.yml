@@ -241,8 +241,8 @@ jobs:
           curl -fsS http://localhost:9005/healthz | grep -q "\"version\":\"${{ needs.version.outputs.version }}\""
           client_id=$(sed -n 's/^BLOCKS_OAUTH_CLIENT_ID=//p' .env)
           client_secret=$(sed -n 's/^BLOCKS_OAUTH_CLIENT_SECRET=//p' .env)
-          curl -fsS -X POST http://localhost:9005/api/auth/oauth2/token \
-            -d grant_type=client_credentials -d "client_id=$client_id" -d "client_secret=$client_secret" \
+          curl -fsS -X POST http://localhost:9005/api/auth/oauth2/token -u "$client_id:$client_secret" \
+            -d grant_type=client_credentials \
             -d scope=content:read_published -d resource=http://localhost:9005 | grep -q access_token
           docker compose run --rm -T backend migrate --current
           docker compose up -d

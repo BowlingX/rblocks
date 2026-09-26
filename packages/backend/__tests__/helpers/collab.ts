@@ -124,14 +124,8 @@ export function withCollabExtension(
 }
 
 export function blockableUnload() {
-  let release!: () => void
-  const gate = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  let enter!: (documentName: string) => void
-  const entered = new Promise<string>((resolve) => {
-    enter = resolve
-  })
+  const { promise: gate, resolve: release } = Promise.withResolvers<void>()
+  const { promise: entered, resolve: enter } = Promise.withResolvers<string>()
   const extension: Extension = {
     async beforeUnloadDocument({ documentName }) {
       enter(documentName)

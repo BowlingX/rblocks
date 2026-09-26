@@ -64,6 +64,16 @@ comment on function app_public.current_client_id() is 'Returns the OAuth client 
 grant execute on function app_public.current_client_id() to ":DB_ROLE_USER";
 grant execute on function app_public.current_client_id() to ":DB_ROLE_ANON";
 
+create or replace function app_public.current_grantable_scopes() returns text[]
+stable parallel safe
+begin atomic
+  select string_to_array(nullif(current_setting('jwt.claims.grantable_scopes', true), ''), ' ');
+end;
+
+comment on function app_public.current_grantable_scopes() is 'The OAuth scopes the caller could hold through its current client: a person''s role within what the client may request, or a machine client''s grant. Null outside bearer requests.';
+
+grant execute on function app_public.current_grantable_scopes() to ":DB_ROLE_USER";
+
 create or replace function app_private.current_actor_json() returns json
 stable parallel safe
 begin atomic
@@ -73,11 +83,11 @@ begin atomic
     'name', current_setting('jwt.claims.name', true),
     'role', current_setting('jwt.claims.role', true),
     'permissions', current_setting('jwt.claims.permissions', true),
-    'client_id', current_setting('jwt.claims.client_id', true)
+    'clientId', nullif(current_setting('jwt.claims.client_id', true), '')
   );
 end;
 
-comment on function app_private.current_actor_json() is 'JSON actor envelope (id/email/name/role/permissions/client_id from jwt.claims) handed to worker jobs that act on behalf of the current user (forceReloadRoom, cleanupSymbolReferences).';
+comment on function app_private.current_actor_json() is 'Actor envelope for worker jobs that act on behalf of the current user.';
 
 grant execute on function app_private.current_actor_json() to ":DB_ROLE_USER";
 

@@ -16,6 +16,7 @@ import { RadioGroup } from '@base-ui/react/radio-group'
 import { cx } from 'cva'
 
 import { fieldSurface } from '#ui/form/field-surface.js'
+import { truncate } from '#ui/shared/truncate.js'
 import { VisuallyHidden } from '#ui/visually-hidden'
 
 import styles from './styles.module.css'
@@ -24,6 +25,15 @@ type Option<Value> = {
   readonly value: Value
   readonly label: ReactNode
   readonly disabled?: boolean
+}
+
+function SegmentLabel({ label }: { label: ReactNode }) {
+  if (typeof label !== 'string') return label
+  return (
+    <span className={truncate()} title={label}>
+      {label}
+    </span>
+  )
 }
 
 type ExtractValue<T> = T extends Option<infer V> ? V : never
@@ -219,7 +229,9 @@ export function RadioSegmentButtons<
               >
                 <Radio.Indicator className={styles['radioIndicator']} />
               </VisuallyHidden>
-              <span className={styles['labelText']}>{option.label}</span>
+              <span className={styles['labelText']}>
+                <SegmentLabel label={option.label} />
+              </span>
             </>
           ),
         })

@@ -157,6 +157,7 @@ const ACTIONS_BY_KIND: Record<AuditTargetKind, readonly AuditEventAction[]> = {
   asset: [...TREE_ACTIONS, 'uploaded'],
   publish: ['publish_applied', 'publish_failed'],
   user: [
+    'created',
     'invited',
     'invite_resent',
     'invite_revoked',

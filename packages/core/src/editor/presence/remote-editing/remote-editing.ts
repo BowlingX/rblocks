@@ -8,13 +8,13 @@ import {
   normalizeEditingTargets,
 } from '#sync/editing-awareness.js'
 
-import { readAgentFields } from '../participants.js'
+import { readActorFields } from '../participants.js'
 import { isAwarenessUser, type PresenceAwareness } from '../pointer-presence.js'
 
 export interface RemoteEditingTarget {
   name: string
   color: string
-  kind?: 'agent'
+  kind?: 'agent' | 'machine'
   via?: string
   node: string
   path?: string
@@ -28,9 +28,9 @@ interface GroupedTarget {
   target: RemoteEditingTarget
 }
 
-function agentFieldsOf(user: AwarenessUser, target: EditingTarget) {
-  if (!target.via) return readAgentFields(user)
-  return { kind: 'agent', via: target.via.slice(0, MAX_VIA_LENGTH) }
+function actorFieldsOf(user: AwarenessUser, target: EditingTarget) {
+  if (!target.via || user.kind === 'machine') return readActorFields(user)
+  return { kind: 'agent' as const, via: target.via.slice(0, MAX_VIA_LENGTH) }
 }
 
 function targetOf(
@@ -41,7 +41,7 @@ function targetOf(
   return {
     name: user.name,
     color: user.color,
-    ...agentFieldsOf(user, target),
+    ...actorFieldsOf(user, target),
     node: target.node,
     ...(target.path === undefined ? {} : { path: target.path }),
     parallel,

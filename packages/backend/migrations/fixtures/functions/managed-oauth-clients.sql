@@ -8,14 +8,12 @@ comment on function app_public.managed_oauth_client_owner(app_public.managed_oau
 
 grant execute on function app_public.managed_oauth_client_owner(app_public.managed_oauth_client) to ":DB_ROLE_USER";
 
-create or replace function app_public.set_oauth_client_disabled(p_client_id text, p_disabled boolean) returns app_public.managed_oauth_client
+create or replace function app_private.set_oauth_client_disabled_row(p_client_id text, p_disabled boolean) returns boolean
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin
-  perform app_private.assert_permission('user_manage');
-
   update app_auth."oauthClient" set disabled = p_disabled, "updatedAt" = now() where "clientId" = p_client_id;
   if not found then
-    raise exception 'OAuth client not found' using errcode = 'no_data_found';
+    return false;
   end if;
   if p_disabled then
     update app_auth."oauthRefreshToken" set revoked = now() where "clientId" = p_client_id and revoked is null;
@@ -24,7 +22,21 @@ begin
 
   perform app_private.audit_admin('OAUTH_CLIENT_UPDATED', null, p_client_id, null,
     jsonb_build_object('disabled', p_disabled));
+  return true;
+end;
+$$;
 
+comment on function app_private.set_oauth_client_disabled_row(text, boolean) is 'Disables or re-enables a client, revoking its tokens on disable; false when the client does not exist. Callers, the ops CLI included, check permissions themselves.';
+
+grant execute on function app_private.set_oauth_client_disabled_row(text, boolean) to ":DB_ROLE_CLIENT";
+
+create or replace function app_public.set_oauth_client_disabled(p_client_id text, p_disabled boolean) returns app_public.managed_oauth_client
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
+begin
+  perform app_private.assert_permission('user_manage');
+  if not app_private.set_oauth_client_disabled_row(p_client_id, p_disabled) then
+    raise exception 'OAuth client not found' using errcode = 'no_data_found';
+  end if;
   return c from app_public.managed_oauth_client c where c.client_id = p_client_id;
 end;
 $$;

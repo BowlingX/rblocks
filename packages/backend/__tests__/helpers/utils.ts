@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { print } from 'postgraphile/graphql'
 import { beforeAll, expect } from 'vitest'
 
+import { PUBLISH_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 import { RESET_PASSWORD_PREFIX } from '#lib/users/invite-passkey.js'
 
 import {
@@ -191,7 +192,7 @@ export function runAnonymousGraphQLQuery<TData, TVariables>(
  * lockdown.
  */
 export async function serviceBearerHeaders(): Promise<Record<string, string>> {
-  const client = await createTestOAuthClient()
+  const client = await createTestOAuthClient({ scopes: PUBLISH_CLIENT_SCOPES })
   const token = await fetchClientCredentialsToken(getTestApp(), client)
   return bearerHeaders(token.access_token)
 }

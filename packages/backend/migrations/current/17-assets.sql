@@ -53,6 +53,7 @@ create table app_public.asset (
   search_text             tsvector not null default '',
   deleted_at              timestamptz,
   created_by              text references app_auth."user"(id) on delete set null,
+  created_via             text default app_public.current_client_id(),
   updated_by              text references app_auth."user"(id) on delete set null,
   created_at              timestamptz not null default now(),
   updated_at              timestamptz not null default now(),
@@ -94,6 +95,7 @@ comment on column app_public.asset.error_reason is 'Machine-readable failure rea
 comment on column app_public.asset.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nTrigger-maintained full-text search document over tree node names, tags, filename and alt text. Server-side only.';
 comment on column app_public.asset.deleted_at is E'@behavior +attribute:filterBy\nSoft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window.';
 comment on column app_public.asset.created_by is 'User who started the upload.';
+comment on column app_public.asset.created_via is E'@behavior -attribute:select\nThe OAuth client the upload was started through. Null for first-party sessions.';
 comment on column app_public.asset.updated_by is 'User who last modified the asset.';
 comment on column app_public.asset.created_at is E'@behavior +attribute:orderBy\nWhen the upload was started.';
 
@@ -104,6 +106,7 @@ create index asset_created_at_idx on app_public.asset (created_at desc);
 create index asset_search_text_gin_idx on app_public.asset using gin (search_text);
 create index asset_sha256_idx on app_public.asset (sha256) where sha256 is not null;
 create index asset_deleted_at_idx on app_public.asset (deleted_at) where deleted_at is not null;
+create index asset_created_via_idx on app_public.asset (created_via) where created_via is not null;
 
 alter table app_public.asset enable row level security;
 

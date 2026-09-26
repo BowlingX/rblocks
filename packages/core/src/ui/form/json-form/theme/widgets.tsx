@@ -8,11 +8,11 @@ import type {
 import { CheckboxWidget } from './widgets/checkbox-widget.js'
 import { ColorWidget } from './widgets/color-widget.js'
 import { ComboboxWidget } from './widgets/combobox-widget.js'
-import { CopyWidget } from './widgets/copy-widget.js'
 import { CustomControlWidget } from './widgets/custom-control-widget.js'
 import { DateWidget, DatetimeWidget } from './widgets/datetime-widget.js'
 import { RadioWidget } from './widgets/radio-widget.js'
 import { SelectWidget } from './widgets/select-widget.js'
+import { TextareaWidget } from './widgets/textarea-widget.js'
 
 export function generateWidgets<
   T,
@@ -25,10 +25,10 @@ export function generateWidgets<
     CheckboxWidget,
     ColorWidget,
     ComboboxWidget,
-    CopyWidget,
     CustomControlWidget,
     DatetimeWidget,
     DateWidget,
+    TextareaWidget,
   }
 }
 

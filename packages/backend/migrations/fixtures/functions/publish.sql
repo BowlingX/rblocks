@@ -106,7 +106,8 @@ begin
       -- skipped add's payload for restore and the audit timeline.
       update app_public.publish_operation
       set payload = payload || coalesce(p_expected_prior_state, '{}'::jsonb)
-            || jsonb_build_object('deleted_by', app_public.current_user_id(), 'deleted_at', now()),
+            || jsonb_build_object('deleted_by', app_public.current_user_id(),
+                 'deleted_via', app_public.current_client_id(), 'deleted_at', now()),
           updated_at = now()
       where publish_id = v_publish_id and tree = p_tree
         and target_id = p_target_id and operation = 'add';
@@ -166,6 +167,7 @@ begin
     status = excluded.status,
     error_reason = excluded.error_reason,
     created_by = excluded.created_by,
+    created_via = excluded.created_via,
     updated_at = now();
 
   -- Track every editor who participated, even if dedup overrode their op.
@@ -443,6 +445,7 @@ begin
         comment = coalesce(p_comment, comment),
         submitted_at = now(),
         submitted_by = app_public.current_user_id(),
+        submitted_via = app_public.current_client_id(),
         updated_at = now()
     where id = p_publish_id
     returning * into result;
@@ -451,10 +454,10 @@ begin
     -- unselected pending ops (and any skipped audit rows) stay in the draft so
     -- get_or_create_current_publish keeps listing them for a later submit.
     insert into app_public.publish
-      (status, comment, created_by, submitted_by, submitted_at, contributors)
+      (status, comment, created_by, submitted_by, submitted_via, submitted_at, contributors)
     values
       ('pending', p_comment, v_draft.created_by, app_public.current_user_id(),
-       now(), v_draft.contributors)
+       app_public.current_client_id(), now(), v_draft.contributors)
     returning * into result;
 
     update app_public.publish_operation

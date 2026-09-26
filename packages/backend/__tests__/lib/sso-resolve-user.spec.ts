@@ -132,6 +132,17 @@ describe('resolveUser', () => {
     })
   })
 
+  test('never signs anyone in as a machine client identity', async () => {
+    const { result } = await resolve({
+      ssoProvider: [provider],
+      user: [{ ...ada, role: 'service' }],
+    })
+    expect(result).toMatchObject({
+      action: 'reject',
+      code: SsoSignInError.NoMatchingAccount,
+    })
+  })
+
   test('rejects disabled providers', async () => {
     const { result } = await resolve({
       ssoProvider: [{ ...provider, enabled: false }],

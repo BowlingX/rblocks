@@ -26,6 +26,21 @@ describe('setUserRoleByEmail', () => {
     expect(rows[0]?.role).toBe('admin')
   })
 
+  test('leaves a machine client identity alone', async () => {
+    const { createClientCredentialsClient } =
+      await import('#lib/oauth-clients/create-client.js')
+    const { clientId } = await createClientCredentialsClient(getAuthPool(), {
+      clientId: uniqueId('role-machine'),
+    })
+    expect(
+      await setUserRoleByEmail(
+        getAuthPool(),
+        `${clientId}@machine.invalid`,
+        'admin',
+      ),
+    ).toBeNull()
+  })
+
   test('returns null for unknown emails', async () => {
     expect(
       await setUserRoleByEmail(getAuthPool(), 'nobody@example.com', 'user'),

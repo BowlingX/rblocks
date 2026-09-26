@@ -35,13 +35,12 @@ export async function run(argv: string[]) {
       status('No identity providers are registered.')
       return
     }
-    const rows = providers.map(
-      (provider) =>
-        [
-          provider.providerId,
-          `${provider.displayName}  ${provider.issuer}  ${provider.enabled ? 'enabled' : 'disabled'}`,
-        ] as const,
-    )
+    const rows = providers.map((provider) => [
+      provider.providerId,
+      provider.displayName,
+      provider.issuer,
+      provider.enabled ? 'enabled' : 'disabled',
+    ])
     emit(formatRows(rows).join('\n'))
   })
 }

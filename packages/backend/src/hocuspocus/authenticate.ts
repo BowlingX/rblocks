@@ -1,3 +1,4 @@
+import type { JWTPayload } from 'jose'
 import type { Pool } from 'pg'
 
 import type { AuthApi } from '../lib/auth.js'
@@ -27,16 +28,23 @@ async function contextFromSession(headers: Headers, deps: CollabAuthDeps) {
   }
 }
 
-/** Resolves the collab identity from the pre-upgrade headers; a presented bearer is authoritative and throws when verification fails. */
+async function contextFromBearer(claims: JWTPayload, deps: CollabAuthDeps) {
+  const identity = await resolveBearerIdentity(claims, deps.pool)
+  return identity && !identity.secondFactorPending ? identity : null
+}
+
+/**
+ * Resolves the collab identity from the pre-upgrade headers; a presented bearer is
+ * authoritative and throws when verification fails. Machine clients edit as their
+ * service identity, within their grant.
+ */
 export async function resolveCollabContext(
   headers: Headers,
   deps: CollabAuthDeps,
 ) {
   const claims = await verifiedBearerClaims(headers, deps.auth)
-  // Machine tokens have no user behind them; GraphQL admits them under
-  // MACHINE_PERMISSIONS, but no one consented to them editing content in a room.
   const context = claims
-    ? await resolveBearerIdentity(claims, deps.pool)
+    ? await contextFromBearer(claims, deps)
     : await contextFromSession(headers, deps)
   if (!context) return null
 

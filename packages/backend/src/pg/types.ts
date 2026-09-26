@@ -2,9 +2,9 @@ import type { Pool } from 'pg'
 import type { Step } from 'postgraphile/grafast'
 
 import type { AppAuthInstance } from '#lib/auth.js'
-import type { RoleName } from '#lib/permissions.js'
+import type { RoleName, SERVICE_ROLE } from '#lib/permissions.js'
 
-export type SessionRole = RoleName | 'service'
+export type SessionRole = RoleName | typeof SERVICE_ROLE
 
 // Not grafast's FieldArgs<TArgs>: its `$arg` sugar properties make it
 // unassignable from the untyped FieldArgs the plans map provides.
@@ -21,6 +21,8 @@ export interface AppPgSettings extends Record<string, string | undefined> {
   'jwt.claims.permissions'?: string
   /** OAuth client acting on the user's behalf, absent for first-party sessions. */
   'jwt.claims.client_id'?: string
+  /** `BearerIdentity.grantable` as scopes; bearer requests only. */
+  'jwt.claims.grantable_scopes'?: string
 }
 
 declare global {

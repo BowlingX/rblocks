@@ -43,6 +43,11 @@
     flex-shrink: 0;
   }
 
+  .multilineControl > .error {
+    align-items: flex-start;
+    padding-block-start: var(--blocks-spacing-sm);
+  }
+
   /* fallow-ignore-next-line css-selector-complexity -- a grouped control lays out differently from the error slot */
   .controlWrapper > :is([role='group'], [role='radiogroup']):not(.error) {
     flex: initial;

@@ -24,8 +24,8 @@ begin
     raise exception 'document % has no variants', p_document_id;
   end if;
 
-  insert into app_public.publish (status, created_by, submitted_by, submitted_at, contributors)
-  values ('applying', user_id, user_id, now(), array[user_id])
+  insert into app_public.publish (status, created_by, submitted_by, submitted_via, submitted_at, contributors)
+  values ('applying', user_id, user_id, app_public.current_client_id(), now(), array[user_id])
   returning id into publish_id;
 
   insert into app_public.publish_operation

@@ -1,15 +1,18 @@
 import { validateRedirectUris } from '@rblocks/core/auth-actions'
 import { z } from 'zod'
 
+/** Lower case, so a client id cannot differ from its service identity's email only by case. */
+export const CLIENT_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{1,62}$/u
+
 const clientBase = {
-  clientId: z
-    .string()
-    .trim()
-    .regex(/^[a-z0-9][a-z0-9._-]{1,62}$/u)
-    .nullish(),
+  clientId: z.string().trim().regex(CLIENT_ID_PATTERN).nullish(),
   name: z.string().trim().min(1).max(80).nullish(),
   scopes: z.array(z.string().trim().min(1)).nullish(),
 }
+
+const noKeys = z
+  .null({ error: 'Only machine clients sign with keys' })
+  .optional()
 
 export const appClientSchema = z
   .object({
@@ -19,6 +22,8 @@ export const appClientSchema = z
     confidential: z.boolean().nullish(),
     skipConsent: z.boolean().nullish(),
     redirectUris: z.array(z.string().trim().min(1)).min(1),
+    jwks: noKeys,
+    jwksUri: noKeys,
   })
   .superRefine((input, ctx) => {
     try {
@@ -33,8 +38,14 @@ export const appClientSchema = z
     }
   })
 
+const clientKeyFields = {
+  jwks: z.unknown().nullish(),
+  jwksUri: z.string().trim().min(1).nullish(),
+}
+
 export const machineClientSchema = z.object({
   ...clientBase,
+  ...clientKeyFields,
   kind: z.literal('machine'),
 })
 
@@ -48,6 +59,7 @@ export const clientUpdateSchema = z.object({
   scopes: z.array(z.string().trim().min(1)).nullish(),
   redirectUris: z.array(z.string().trim().min(1)).nullish(),
   skipConsent: z.boolean().nullish(),
+  ...clientKeyFields,
 })
 
 export type OauthClientSpec = z.infer<typeof oauthClientSchema>

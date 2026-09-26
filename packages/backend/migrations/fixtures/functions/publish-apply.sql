@@ -3,6 +3,13 @@ returns text as $$
   select coalesce(submitted_by, created_by) from app_public.publish where id = p_publish_id;
 $$ language sql stable;
 
+create or replace function app_private.publish_submitter_via(p_publish_id uuid)
+returns text as $$
+  select case when submitted_by is not null then submitted_via end from app_public.publish where id = p_publish_id;
+$$ language sql stable;
+
+comment on function app_private.publish_submitter_via(uuid) is 'The OAuth client the submitter of a publish acted through; null for first-party sessions and when no submitter is recorded.';
+
 create or replace function app_private.compose_published_slug_prefix(
   p_parent_id uuid
 ) returns text as $$
@@ -514,7 +521,8 @@ begin
     end case;
 
     update app_public.publish_operation
-    set status = 'applied', applied_at = now(), applied_by = app_private.publish_submitter(v_op.publish_id), updated_at = now()
+    set status = 'applied', applied_at = now(), applied_by = app_private.publish_submitter(v_op.publish_id),
+        applied_via = app_private.publish_submitter_via(v_op.publish_id), updated_at = now()
     where id = v_op.id;
   exception when others then
     update app_public.publish_operation
@@ -674,7 +682,8 @@ create or replace function app_private.mark_op_applied(
   p_op_id uuid
 ) returns void as $$
   update app_public.publish_operation
-  set status = 'applied', applied_at = now(), applied_by = app_private.publish_submitter(publish_id), updated_at = now()
+  set status = 'applied', applied_at = now(), applied_by = app_private.publish_submitter(publish_id),
+      applied_via = app_private.publish_submitter_via(publish_id), updated_at = now()
   where id = p_op_id;
 $$ language sql volatile security definer;
 
@@ -813,7 +822,8 @@ begin
     values (v_variant.document_id, v_variant.id, v_op.publish_id, v_content, v_metadata, v_data, v_ref_kinds, v_ref_ids, 'publish', v_op.created_by, v_publisher);
 
     update app_public.publish_operation
-    set status = 'applied', applied_at = now(), applied_by = v_publisher, updated_at = now()
+    set status = 'applied', applied_at = now(), applied_by = v_publisher,
+        applied_via = app_private.publish_submitter_via(v_op.publish_id), updated_at = now()
     where id = v_op.id;
   exception when others then
     update app_public.publish_operation
@@ -872,7 +882,8 @@ begin
             null, null, null, 'unpublish', v_op.created_by, v_publisher);
 
     update app_public.publish_operation
-    set status = 'applied', applied_at = now(), applied_by = v_publisher, updated_at = now()
+    set status = 'applied', applied_at = now(), applied_by = v_publisher,
+        applied_via = app_private.publish_submitter_via(v_op.publish_id), updated_at = now()
     where id = v_op.id;
   exception when others then
     update app_public.publish_operation
@@ -907,10 +918,11 @@ begin
     return null;
   end if;
 
-  insert into app_public.audit_log (id, action, entity_type, entity_id, user_id)
+  insert into app_public.audit_log (id, action, entity_type, entity_id, user_id, client_id)
   values (v_audit_id,
           case when v_pub.status = 'failed' then 'PUBLISH_FAILED' else 'PUBLISH_APPLIED' end::app_public.audit_action,
-          'publish', p_publish_id, app_private.publish_submitter(p_publish_id));
+          'publish', p_publish_id, app_private.publish_submitter(p_publish_id),
+          app_private.publish_submitter_via(p_publish_id));
 
   insert into app_public.audit_publish_detail
     (audit_id, publish_id, comment, contributors,

@@ -120,16 +120,14 @@ export async function resolveEditInputs(ctx: EditContext, ops: EditOp[]) {
   const [symbols, assets, links] = await Promise.all([
     resolveSymbolRefs(ctx.gql, ops),
     fetchAssets(ctx.gql, [
-      ...new Set([
-        ...embeddedIdsOf(ops, embeddedAssetIds),
-        ...referenced.assets,
-      ]),
+      ...new Set(embeddedIdsOf(ops, embeddedAssetIds)).union(
+        new Set(referenced.assets),
+      ),
     ]),
     fetchLinkTargets(ctx.gql, [
-      ...new Set([
-        ...embeddedIdsOf(ops, embeddedLinkRowIds),
-        ...referenced.links,
-      ]),
+      ...new Set(embeddedIdsOf(ops, embeddedLinkRowIds)).union(
+        new Set(referenced.links),
+      ),
     ]),
   ])
   return {

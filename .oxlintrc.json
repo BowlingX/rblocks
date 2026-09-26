@@ -75,7 +75,9 @@
     "react/exhaustive-effect-dependencies": "off",
     "react/incompatible-library": "off",
     "react/preserve-manual-memoization": "off",
-    "react/set-state-in-effect": "off"
+    "react/set-state-in-effect": "off",
+    "eslint/prefer-object-has-own": "error",
+    "unicorn/prefer-structured-clone": "error"
   },
   "overrides": [
     {

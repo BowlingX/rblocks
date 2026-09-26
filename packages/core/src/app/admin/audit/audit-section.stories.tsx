@@ -29,7 +29,7 @@ const meta = preview.meta({
   decorators: adminSectionDecorators,
 })
 
-/** Publish, page, symbol, asset, user and settings events in one list; page and symbol targets link into the editor. */
+/** Publish, page, symbol, asset, user and settings events in one list; page and symbol targets link into the editor; machine clients are marked. */
 export const List = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -38,12 +38,16 @@ export const List = meta.story({
     await expect(canvas.getByText('Role changed')).toBeInTheDocument()
     await expect(canvas.getByText('System')).toBeInTheDocument()
     await expect(
+      canvas.getByTitle('Deploy hook (machine client)'),
+    ).toBeInTheDocument()
+    await expect(canvas.getByText('via Claude')).toBeInTheDocument()
+    await expect(
       canvas.getByRole('link', { name: 'About us · Default' }),
     ).toHaveAttribute('href', '#/documents/node-about')
     await expect(canvas.getAllByText('company/about-us')).toHaveLength(2)
     await expect(canvas.getByLabelText('Folder')).toBeInTheDocument()
     await expect(canvas.getByText('Draft')).toBeInTheDocument()
-    await expect(canvas.getByText('9 events')).toBeInTheDocument()
+    await expect(canvas.getByText('10 events')).toBeInTheDocument()
   },
 })
 

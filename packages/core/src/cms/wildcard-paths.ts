@@ -30,9 +30,7 @@ export function expandWildcardPaths(
     if (segment === '*') {
       if (Array.isArray(current)) {
         for (let i = 0; i < current.length; i++) {
-          const expanded = [...segments]
-          expanded[index] = String(i)
-          walk(current[i], expanded, index + 1)
+          walk(current[i], segments.with(index, String(i)), index + 1)
         }
       }
     } else {

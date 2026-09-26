@@ -19,6 +19,7 @@ const op = (overrides: Partial<PublishOp>): PublishOp =>
       __typename: 'UserProfile',
       name: 'Ada Lovelace',
       image: null,
+      kind: 'user',
     },
     documentSource: null,
     symbolSource: null,

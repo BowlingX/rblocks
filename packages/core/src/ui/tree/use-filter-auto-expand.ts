@@ -21,15 +21,15 @@ export function useFilterAutoExpand({
 
   useEffect(() => {
     if (filterExpandedIds.size > 0) {
-      const needsExpansion = Array.from(filterExpandedIds).filter(
-        (id) => !expandedIds.has(id) && !filterExpandedIdsRef.current.has(id),
-      )
+      const needsExpansion = filterExpandedIds
+        .difference(expandedIds)
+        .difference(filterExpandedIdsRef.current)
 
-      if (needsExpansion.length > 0) {
+      if (needsExpansion.size > 0) {
         for (const id of needsExpansion) {
           filterExpandedIdsRef.current.add(id)
         }
-        store.getState().expandAncestors(needsExpansion)
+        store.getState().expandAncestors(Array.from(needsExpansion))
       }
     } else {
       filterExpandedIdsRef.current.clear()

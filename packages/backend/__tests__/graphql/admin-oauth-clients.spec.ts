@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from 'vitest'
 
 import { graphql } from '#gql/gql.js'
 
+import { requestClientToken } from '../helpers/oauth.js'
 import {
   createTestUser,
   getAuthPool,
@@ -14,6 +15,15 @@ import {
 } from '../helpers/utils.js'
 
 setup()
+
+function invalidField(result: { errors?: readonly unknown[] }) {
+  expect(result.errors).toHaveLength(1)
+  const [error] = result.errors as Array<{
+    extensions?: { code?: string; fieldErrors?: { path: string }[] }
+  }>
+  expect(error?.extensions?.code).toBe('INVALID_INPUT')
+  return error?.extensions?.fieldErrors?.[0]?.path
+}
 
 const CreateClient = graphql(`
   mutation AdminCreateOauthClient($input: OauthClientInput!) {
@@ -113,16 +123,11 @@ async function clientAudit(clientId: string) {
 }
 
 async function tokenStatus(clientId: string, clientSecret: string) {
-  const response = await getTestApp().request('/api/auth/oauth2/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'client_credentials',
-      client_id: clientId,
-      client_secret: clientSecret,
-      scope: 'publish:read',
-    }),
-  })
+  const response = await requestClientToken(
+    getTestApp(),
+    { clientId, clientSecret },
+    { grant_type: 'client_credentials', scope: 'publish:read' },
+  )
   return response.status
 }
 
@@ -245,7 +250,7 @@ describe('OAuth client administration', () => {
       kind: 'app',
       scopes: ['openid', 'profile', 'email'],
       redirectUris: ['https://intranet.example.com/callback'],
-      tokenEndpointAuthMethod: 'client_secret_post',
+      tokenEndpointAuthMethod: 'client_secret_basic',
       hasSecret: true,
     })
     expect(
@@ -287,12 +292,22 @@ describe('OAuth client administration', () => {
         },
       },
     )
-    expect(result.errors).toHaveLength(1)
-    const [error] = result.errors as Array<{
-      extensions?: { code?: string; fieldErrors?: { path: string }[] }
-    }>
-    expect(error?.extensions?.code).toBe('INVALID_INPUT')
-    expect(error?.extensions?.fieldErrors?.[0]?.path).toBe('redirectUris')
+    expect(invalidField(result)).toBe('redirectUris')
+  })
+
+  test('refuses a JWKS URL the token endpoint would not fetch', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      CreateClient,
+      adminHeaders,
+      {
+        input: {
+          kind: 'machine',
+          name: 'Untrusted keys',
+          jwksUri: 'https://keys.example.com/jwks.json',
+        },
+      },
+    )
+    expect(invalidField(result)).toBe('jwksUri')
   })
 
   test('editing replaces the redirect URIs without touching the secret', async () => {

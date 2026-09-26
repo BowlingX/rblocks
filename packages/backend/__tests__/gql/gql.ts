@@ -80,6 +80,7 @@ type Documents = {
     "\n  mutation CreateDocumentForErrorTest(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": typeof types.CreateDocumentForErrorTestDocument,
     "\n  query FetchSubtreeForErrorTest($rootId: UUID) {\n    fetchSubtree(pRootId: $rootId) {\n      nodes {\n        rowId\n      }\n    }\n  }\n": typeof types.FetchSubtreeForErrorTestDocument,
     "\n  query CurrentUserName {\n    currentUserName\n  }\n": typeof types.CurrentUserNameDocument,
+    "\n  mutation MachineAddFolder($name: String!) {\n    addTreeNode(input: { pName: $name, pNodeType: folder }) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.MachineAddFolderDocument,
     "\n      mutation SvcHydrateCreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n        createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n          result {\n            documentId\n          }\n        }\n      }\n    ": typeof types.SvcHydrateCreateDocDocument,
     "\n      mutation SvcHydrateAddPage($slug: String!, $documentId: UUID!) {\n        addTreeNode(\n          input: { pSlug: $slug, pDocumentId: $documentId, pNodeType: document }\n        ) {\n          result {\n            rowId\n          }\n        }\n      }\n    ": typeof types.SvcHydrateAddPageDocument,
     "\n      mutation SvcHydrateQueue($documentId: UUID!) {\n        queuePublishContent(input: { pDocumentId: $documentId }) {\n          result {\n            rowId\n          }\n        }\n      }\n    ": typeof types.SvcHydrateQueueDocument,
@@ -207,6 +208,7 @@ const documents: Documents = {
     "\n  mutation CreateDocumentForErrorTest(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": types.CreateDocumentForErrorTestDocument,
     "\n  query FetchSubtreeForErrorTest($rootId: UUID) {\n    fetchSubtree(pRootId: $rootId) {\n      nodes {\n        rowId\n      }\n    }\n  }\n": types.FetchSubtreeForErrorTestDocument,
     "\n  query CurrentUserName {\n    currentUserName\n  }\n": types.CurrentUserNameDocument,
+    "\n  mutation MachineAddFolder($name: String!) {\n    addTreeNode(input: { pName: $name, pNodeType: folder }) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.MachineAddFolderDocument,
     "\n      mutation SvcHydrateCreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n        createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n          result {\n            documentId\n          }\n        }\n      }\n    ": types.SvcHydrateCreateDocDocument,
     "\n      mutation SvcHydrateAddPage($slug: String!, $documentId: UUID!) {\n        addTreeNode(\n          input: { pSlug: $slug, pDocumentId: $documentId, pNodeType: document }\n        ) {\n          result {\n            rowId\n          }\n        }\n      }\n    ": types.SvcHydrateAddPageDocument,
     "\n      mutation SvcHydrateQueue($documentId: UUID!) {\n        queuePublishContent(input: { pDocumentId: $documentId }) {\n          result {\n            rowId\n          }\n        }\n      }\n    ": types.SvcHydrateQueueDocument,
@@ -546,6 +548,10 @@ export function graphql(source: "\n  query FetchSubtreeForErrorTest($rootId: UUI
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query CurrentUserName {\n    currentUserName\n  }\n"): (typeof documents)["\n  query CurrentUserName {\n    currentUserName\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MachineAddFolder($name: String!) {\n    addTreeNode(input: { pName: $name, pNodeType: folder }) {\n      result {\n        rowId\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation MachineAddFolder($name: String!) {\n    addTreeNode(input: { pName: $name, pNodeType: folder }) {\n      result {\n        rowId\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -33,6 +33,74 @@ export const redirectUriList = field
     }
   })
 
+function isJson(value: string) {
+  try {
+    JSON.parse(value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** A pasted JWK Set or single JWK; the server validates the keys. */
+export function jwksBranch(intl: IntlShape) {
+  return z.object({
+    source: z.literal('jwks'),
+    jwks: field
+      .string({
+        label: intl.formatMessage(messages.jwksLabel),
+        widget: 'textarea',
+        mono: true,
+      })
+      .refine(isJson, { error: intl.formatMessage(messages.jwksInvalid) }),
+  })
+}
+
+/** The server fetches the keys from this URL and checks its origin on save. */
+export function jwksUriBranch(intl: IntlShape) {
+  return z.object({
+    source: z.literal('jwksUri'),
+    jwksUri: field.url(
+      { label: intl.formatMessage(messages.jwksUriLabel) },
+      {
+        protocol: /^https$/u,
+        error: intl.formatMessage(messages.jwksUriInvalid),
+      },
+    ),
+  })
+}
+
+function radioUnionMeta(label: string, optionLabels: Record<string, string>) {
+  return {
+    widget: 'plain',
+    label,
+    discriminatorLabel: label,
+    discriminatorWidget: 'radio',
+    optionLabels,
+  } as const
+}
+
+export function keySourceMeta(intl: IntlShape) {
+  return radioUnionMeta(intl.formatMessage(messages.keySourceLabel), {
+    secret: intl.formatMessage(messages.keySourceSecret),
+    jwks: intl.formatMessage(messages.keySourceJwks),
+    jwksUri: intl.formatMessage(messages.keySourceJwksUri),
+  })
+}
+
+export type KeySource = Extract<
+  ClientFormData['config'],
+  { kind: 'machine' }
+>['keys']
+
+/** Both null means the client authenticates with a secret. */
+export function keyInput(keys: KeySource) {
+  return {
+    jwks: keys.source === 'jwks' ? (JSON.parse(keys.jwks) as unknown) : null,
+    jwksUri: keys.source === 'jwksUri' ? keys.jwksUri : null,
+  }
+}
+
 /**
  * Both branches would share one ui-schema entry under the same property name,
  * so the app branch names its scopes apart from the machine one.
@@ -59,6 +127,15 @@ export function createClientDefinition(intl: IntlShape) {
               label: intl.formatMessage(messages.scopesLabel),
               control: { name: 'scopes', options: { app: false } },
             }),
+            keys: field.discriminatedUnion(
+              'source',
+              [
+                z.object({ source: z.literal('secret') }),
+                jwksBranch(intl),
+                jwksUriBranch(intl),
+              ],
+              keySourceMeta(intl),
+            ),
           }),
           z.object({
             kind: z.literal('app'),
@@ -111,16 +188,10 @@ export function createClientDefinition(intl: IntlShape) {
               .default(false),
           }),
         ],
-        {
-          widget: 'plain',
-          label: intl.formatMessage(messages.kindLabel),
-          discriminatorLabel: intl.formatMessage(messages.kindLabel),
-          discriminatorWidget: 'radio',
-          optionLabels: {
-            machine: intl.formatMessage(messages.kindMachine),
-            app: intl.formatMessage(messages.kindApp),
-          },
-        },
+        radioUnionMeta(intl.formatMessage(messages.kindLabel), {
+          machine: intl.formatMessage(messages.kindMachine),
+          app: intl.formatMessage(messages.kindApp),
+        }),
       ),
     }),
   })
@@ -136,7 +207,24 @@ export const INITIAL_CLIENT: ClientFormData = {
   config: {
     kind: 'machine',
     scopes: ['publish:read', 'content:read_published'],
+    keys: { source: 'secret' },
   },
+}
+
+const KEY_FIELD_PATHS: Record<string, string> = {
+  jwks: 'keys.jwks',
+  jwksUri: 'keys.jwksUri',
+}
+
+/** Server key field names are flat; both forms nest them under `keys`. */
+export function keyFieldPath(path: string) {
+  return KEY_FIELD_PATHS[path] ?? path
+}
+
+function machineFieldPath(path: string) {
+  if (path === 'scopes') return 'config.scopes'
+  const keyPath = KEY_FIELD_PATHS[path]
+  return keyPath ? `config.${keyPath}` : path
 }
 
 const APP_FIELD_PATHS: Record<string, string> = {
@@ -149,15 +237,17 @@ const APP_FIELD_PATHS: Record<string, string> = {
 
 /** Server field names are flat; the form nests each branch under `config`. */
 export function clientFieldPath(kind: ClientKind, path: string) {
-  if (kind === 'machine') return path === 'scopes' ? 'config.scopes' : path
-  return APP_FIELD_PATHS[path] ?? path
+  return kind === 'machine'
+    ? machineFieldPath(path)
+    : (APP_FIELD_PATHS[path] ?? path)
 }
 
 /** The mutation input the chosen branch describes. */
 export function clientInput(data: ClientFormData): OauthClientInput {
   const common = { name: data.name, clientId: data.clientId || null }
   if (data.config.kind === 'machine') {
-    return { ...common, kind: 'machine', scopes: data.config.scopes }
+    const { scopes, keys } = data.config
+    return { ...common, kind: 'machine', scopes, ...keyInput(keys) }
   }
   const {
     redirectUris,

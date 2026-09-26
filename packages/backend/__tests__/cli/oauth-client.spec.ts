@@ -2,10 +2,12 @@ import { UsageError } from '@rblocks/cli-kit'
 import { describe, expect, test } from 'vitest'
 
 import {
+  parseCreateArgs,
   resolveApplicationType,
   resolveKind,
   resolveScopes,
 } from '#cli/oauth-client/create.js'
+import { parseUpdateArgs } from '#cli/oauth-client/update.js'
 import {
   MACHINE_CLIENT_SCOPES,
   PUBLISH_READ_SCOPE,
@@ -53,5 +55,79 @@ describe('client kinds', () => {
     expect(() => resolveApplicationType('desktop')).toThrow(UsageError)
     expect(resolveKind()).toBe('machine')
     expect(resolveApplicationType('native')).toBe('native')
+  })
+})
+
+const JWKS_URI = 'https://keys.example.com/jwks.json'
+
+describe('create flags', () => {
+  test('accepts an existing client or replaces it, never both', () => {
+    expect(
+      parseCreateArgs(['--client-id', 'importer', '--exists-ok']),
+    ).toMatchObject({
+      clientId: 'importer',
+      existsOk: true,
+      replace: false,
+    })
+    expect(() => parseCreateArgs(['--exists-ok', '--replace'])).toThrow(
+      UsageError,
+    )
+  })
+
+  test('takes the client ids the admin API takes', () => {
+    expect(() => parseCreateArgs(['--client-id', 'Importer'])).toThrow(
+      UsageError,
+    )
+  })
+
+  test('reads public keys for machine clients only', () => {
+    const app = ['--kind', 'app', '--redirect-uri', 'https://app.example/cb']
+    expect(() => parseCreateArgs([...app, '--jwks-uri', JWKS_URI])).toThrow(
+      '--jwks-file and --jwks-uri are for --kind machine only',
+    )
+    expect(() =>
+      parseCreateArgs(['--jwks-file', '/nonexistent/keys.json']),
+    ).toThrow(UsageError)
+    expect(() =>
+      parseCreateArgs(['--jwks-file', 'keys.json', '--jwks-uri', JWKS_URI]),
+    ).toThrow(UsageError)
+    expect(parseCreateArgs(['--jwks-uri', JWKS_URI])).toMatchObject({
+      jwks: undefined,
+      jwksUri: JWKS_URI,
+    })
+  })
+})
+
+describe('parseUpdateArgs', () => {
+  test('carries only the named changes', () => {
+    expect(
+      parseUpdateArgs([
+        '--client-id',
+        'importer',
+        '--scopes',
+        'content:read, asset:read',
+        '--skip-consent',
+        'off',
+      ]),
+    ).toEqual({
+      clientId: 'importer',
+      update: { scopes: ['content:read', 'asset:read'], skipConsent: false },
+    })
+  })
+
+  test('requires a client id and at least one change', () => {
+    expect(() => parseUpdateArgs(['--name', 'x'])).toThrow(UsageError)
+    expect(() => parseUpdateArgs(['--client-id', 'importer'])).toThrow(
+      UsageError,
+    )
+  })
+
+  test('rejects an empty name and a switch that is neither on nor off', () => {
+    expect(() =>
+      parseUpdateArgs(['--client-id', 'importer', '--name', '']),
+    ).toThrow(UsageError)
+    expect(() =>
+      parseUpdateArgs(['--client-id', 'importer', '--skip-consent', 'yes']),
+    ).toThrow(UsageError)
   })
 })

@@ -7,8 +7,7 @@ export const messages = defineMessages({
   gridLabel: { defaultMessage: 'OAuth clients' },
   emptyTitle: { defaultMessage: 'No OAuth clients' },
   emptyDescription: {
-    defaultMessage:
-      'Machine clients let scripts and services call the API, application clients let people sign in with their rblocks account, and connectors register themselves when someone connects them.',
+    defaultMessage: 'Let scripts, apps and connectors use rblocks.',
   },
   create: { defaultMessage: 'Create client' },
   colName: { defaultMessage: 'Name' },
@@ -63,8 +62,18 @@ export const messages = defineMessages({
   saving: { defaultMessage: 'Saving…' },
   saved: { defaultMessage: '{name} saved' },
   actionEdit: { defaultMessage: 'Edit' },
+  actionActivity: { defaultMessage: 'Activity' },
   colRedirects: { defaultMessage: 'Redirect URIs' },
   publicClient: { defaultMessage: 'Public client: it needs no secret.' },
+  keyClient: { defaultMessage: 'Signs with its keys; there is no secret.' },
+  keySourceLabel: { defaultMessage: 'Authentication' },
+  keySourceSecret: { defaultMessage: 'Secret' },
+  keySourceJwks: { defaultMessage: 'JWKS' },
+  keySourceJwksUri: { defaultMessage: 'URL' },
+  jwksLabel: { defaultMessage: 'JWK Set' },
+  jwksInvalid: { defaultMessage: 'Not valid JSON.' },
+  jwksUriLabel: { defaultMessage: 'JWKS URL' },
+  jwksUriInvalid: { defaultMessage: 'Not an https URL.' },
   secretWarning: {
     defaultMessage:
       'Copy the secret now. It is shown only once and cannot be recovered later.',

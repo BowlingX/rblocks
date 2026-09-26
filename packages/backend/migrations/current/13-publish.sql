@@ -22,6 +22,7 @@ create table app_public.publish (
   error_reason text,
   created_by   text references app_auth."user"(id) on delete set null,
   submitted_by text references app_auth."user"(id) on delete set null,
+  submitted_via text,
   contributors text[] not null default '{}',
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
@@ -30,6 +31,7 @@ create table app_public.publish (
 comment on table app_public.publish is E'@behavior -insert -update -delete\nThe unit of editor intent that groups operations to apply atomically, like a git commit.';
 comment on column app_public.publish.status is 'Lifecycle: draft → pending → applying → applied | failed.';
 comment on column app_public.publish.comment is 'Optional human description ("Q3 release", "Fix typo on /about").';
+comment on column app_public.publish.submitted_via is E'@behavior -attribute:select\nThe OAuth client the submitter acted through. Null for first-party sessions.';
 
 -- One global draft publish at a time. Anyone with the publisher role can
 -- submit it. `created_by` is informational only (first author who touched
@@ -62,7 +64,9 @@ create table app_public.publish_operation (
   -- pill doesn't reappear in every draft forever.
   attempt_count             int not null default 0,
   created_by                text references app_auth."user"(id) on delete set null,
+  created_via               text default app_public.current_client_id(),
   applied_by                text references app_auth."user"(id) on delete set null,
+  applied_via               text,
   created_at                timestamptz not null default now(),
   updated_at                timestamptz not null default now(),
   document_ref              uuid generated always as (nullif(coalesce(
@@ -75,6 +79,8 @@ comment on table app_public.publish_operation is E'@interface mode:single type:o
 comment on column app_public.publish_operation.target_id is 'For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.';
 comment on column app_public.publish_operation.document_ref is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nThe document a tree op concerns, from its payload or saved prior state. Null for content ops and when none was recorded.';
 comment on column app_public.publish_operation.applied_by is E'@behavior -attribute:select\nThe user who submitted the publish that applied this operation. Null for operations not applied and once the user was deleted.';
+comment on column app_public.publish_operation.created_via is E'@behavior -attribute:select\nThe OAuth client the author of this operation acted through. Null for first-party sessions.';
+comment on column app_public.publish_operation.applied_via is E'@behavior -attribute:select\nThe OAuth client the submitter of the applying publish acted through. Null for first-party sessions and operations not applied.';
 comment on column app_public.publish_operation.payload is E'@behavior -attribute:select\nOp-specific input. Hidden from GraphQL; consumers use typed per-variant fields (e.g. PublishOperationRenameSlug.newSlug).';
 comment on column app_public.publish_operation.expected_prior_state is E'@behavior -attribute:select\nWorker-internal optimistic-concurrency snapshot.';
 comment on column app_public.publish_operation.before_published_content is E'@behavior -attribute:select\nPre-apply audit snapshot, internal.';
@@ -101,6 +107,12 @@ create index publish_operation_author_idx
 create index publish_operation_applier_idx
   on app_public.publish_operation (applied_by, applied_at desc, id desc)
   where status = 'applied' and operation in ('publish_content', 'unpublish');
+create index publish_operation_via_idx
+  on app_public.publish_operation (created_via) where created_via is not null;
+create index publish_operation_applied_via_idx
+  on app_public.publish_operation (applied_via) where applied_via is not null;
+create index publish_submitted_via_idx
+  on app_public.publish (submitted_via) where submitted_via is not null;
 create index publish_operation_target_text_idx
   on app_public.publish_operation ((target_id::text))
   where status <> 'failed';

@@ -476,9 +476,6 @@
   "7nUCu9": {
     "defaultMessage": "Timezone"
   },
-  "7oTP/p": {
-    "defaultMessage": "Filter by user"
-  },
   "7tSUe8": {
     "defaultMessage": "Back to login"
   },
@@ -719,6 +716,9 @@
   "Cnm0QA": {
     "defaultMessage": "Queued"
   },
+  "CtZMCP": {
+    "defaultMessage": "Secret"
+  },
   "Cv8/kZ": {
     "defaultMessage": "Sets the role from an ID token claim on every sign-in through this provider. Best used as the only sign-in method."
   },
@@ -889,6 +889,9 @@
   },
   "H84yg5": {
     "defaultMessage": "Crop width"
+  },
+  "H9e8CH": {
+    "defaultMessage": "JWK Set"
   },
   "HAlOn1": {
     "defaultMessage": "Name"
@@ -1100,6 +1103,9 @@
   "LiUej0": {
     "defaultMessage": "Where the provider sends people back after sign-in. Matched exactly, apart from the port of a loopback URI."
   },
+  "LnLGzU": {
+    "defaultMessage": "JWKS URL"
+  },
   "LwdDVa": {
     "defaultMessage": "Uploaded"
   },
@@ -1243,6 +1249,9 @@
   },
   "P8aU1j": {
     "defaultMessage": "Authorizing…"
+  },
+  "P9Qnez": {
+    "defaultMessage": "JWKS"
   },
   "PAMzPO": {
     "defaultMessage": "You are signed in as {email}. Sign out to accept this invitation."
@@ -1550,6 +1559,9 @@
   "Us7LYd": {
     "defaultMessage": "Describe the asset for screen readers"
   },
+  "Uw1i6r": {
+    "defaultMessage": "via {client}"
+  },
   "Uzzhfy": {
     "defaultMessage": "Toggle dark mode"
   },
@@ -1624,6 +1636,9 @@
   },
   "Wcr1kq": {
     "defaultMessage": "Top right"
+  },
+  "WnNRS6": {
+    "defaultMessage": "Filter by actor"
   },
   "WvWTsM": {
     "defaultMessage": "History…"
@@ -1700,6 +1715,9 @@
   "YcZ6AO": {
     "defaultMessage": "Deleted by"
   },
+  "YeKWbP": {
+    "defaultMessage": "Authentication"
+  },
   "Yg0L8+": {
     "defaultMessage": "Renamed"
   },
@@ -1748,6 +1766,9 @@
   "ZmIH8d": {
     "defaultMessage": "Sign out everywhere"
   },
+  "ZmlNQ3": {
+    "defaultMessage": "Activity"
+  },
   "Zmrie7": {
     "defaultMessage": "Two-factor authentication"
   },
@@ -1759,6 +1780,9 @@
   },
   "a0Vmlb": {
     "defaultMessage": "{count, plural, one {# version} other {# versions}}"
+  },
+  "a3B0sU": {
+    "defaultMessage": "Signs with its keys; there is no secret."
   },
   "a5msuh": {
     "defaultMessage": "Yes"
@@ -1829,6 +1853,9 @@
   "bNaRBv": {
     "defaultMessage": "Delivery picks the region worth keeping. Switch off to place the point yourself."
   },
+  "bPiyu7": {
+    "defaultMessage": "Not an https URL."
+  },
   "bWjdfa": {
     "defaultMessage": "URL"
   },
@@ -1855,6 +1882,9 @@
   },
   "bvrOBB": {
     "defaultMessage": "Use a passkey"
+  },
+  "by1NCG": {
+    "defaultMessage": "Machine client"
   },
   "byP6IC": {
     "defaultMessage": "Selected"
@@ -1925,6 +1955,9 @@
   "cyR7Kh": {
     "defaultMessage": "Back"
   },
+  "d/C52e": {
+    "defaultMessage": "Not valid JSON."
+  },
   "d1kiIJ": {
     "defaultMessage": "{loaded, number} of {items}"
   },
@@ -1966,9 +1999,6 @@
   },
   "dgPRmw": {
     "defaultMessage": "The custom metadata for this asset is too large."
-  },
-  "dhTx9z": {
-    "defaultMessage": "Machine clients let scripts and services call the API, application clients let people sign in with their rblocks account, and connectors register themselves when someone connects them."
   },
   "doTRpC": {
     "defaultMessage": "Could not remove passkey"
@@ -2092,6 +2122,9 @@
   },
   "gAnLDP": {
     "defaultMessage": "Right"
+  },
+  "gDF4ND": {
+    "defaultMessage": "Let scripts, apps and connectors use rblocks."
   },
   "gEixIH": {
     "defaultMessage": "The current secret stops working immediately; you get the new one once."
@@ -2701,6 +2734,9 @@
   },
   "tYTYvX": {
     "defaultMessage": "Focus point horizontal"
+  },
+  "tc2wVL": {
+    "defaultMessage": "{name} (machine client)"
   },
   "tf1lIh": {
     "defaultMessage": "Free"

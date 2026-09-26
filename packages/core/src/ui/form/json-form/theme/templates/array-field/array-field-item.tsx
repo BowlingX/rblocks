@@ -38,6 +38,17 @@ function shouldLazyMount(childProps: ChildFieldProps | null) {
   return true
 }
 
+function itemPreview(
+  childProps: ChildFieldProps | null,
+  previewField: unknown,
+) {
+  return stringifyPreview(childProps?.formData, {
+    schema: childProps?.schema,
+    uiSchema: childProps?.uiSchema,
+    previewField,
+  })
+}
+
 function ArrayFieldItemTemplateImpl<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
@@ -77,10 +88,7 @@ function ArrayFieldItemTemplateImpl<
           fieldId={childProps?.fieldPathId?.$id ?? itemKey}
           title={childProps?.title}
           description={childProps?.schema?.description}
-          preview={stringifyPreview(childProps?.formData, {
-            schema: childProps?.schema,
-            previewField,
-          })}
+          preview={itemPreview(childProps, previewField)}
         >
           {children}
         </LazyArrayItem>

@@ -6,7 +6,7 @@ import type { McpServerOptions } from './handler.js'
 import { createMcpAppVerifyHandler } from './app-verify.js'
 import { createMcpRouteHandler } from './handler.js'
 import { createProtectedResourceMetadataHandler } from './protected-resource.js'
-import { MCP_REQUIRED_SCOPES, MCP_SUPPORTED_SCOPES } from './scopes.js'
+import { endpointScopes, initialScopes, type McpScope } from './scopes.js'
 
 export interface McpEndpointsOptions<
   TRegistry extends SchemaRegistry = SchemaRegistry,
@@ -17,6 +17,8 @@ export interface McpEndpointsOptions<
   /** Expected `iss` claim. Defaults to `authUrl`. */
   issuer?: string
   resourceName?: string
+  /** Scopes every request needs on top of `MCP_REQUIRED_SCOPES`; `user:manage` or `audit:read` limit the endpoint to admins. */
+  requiredScopes?: readonly McpScope[]
 }
 
 export interface McpEndpoints {
@@ -35,6 +37,7 @@ export function createMcpEndpoints<
   TRegistry extends SchemaRegistry,
   TDocumentTypes extends DocumentTypeRegistry,
 >(options: McpEndpointsOptions<TRegistry, TDocumentTypes>): McpEndpoints {
+  const required = endpointScopes(options.requiredScopes)
   return {
     mcp: createMcpRouteHandler({
       schemaRegistry: options.schemaRegistry,
@@ -53,14 +56,14 @@ export function createMcpEndpoints<
       resource: options.resource,
       issuer: options.issuer ?? options.authUrl,
       jwksUrl: `${options.authUrl}/jwks`,
-      requiredScopes: [...MCP_REQUIRED_SCOPES],
+      requiredScopes: required,
       ...(options.serverInfo ? { serverInfo: options.serverInfo } : {}),
       ...(options.allowedHosts ? { allowedHosts: options.allowedHosts } : {}),
     }),
     protectedResource: createProtectedResourceMetadataHandler({
       resource: options.resource,
       authorizationServers: [options.authUrl],
-      scopesSupported: [...MCP_SUPPORTED_SCOPES],
+      scopesSupported: initialScopes(required),
       ...(options.resourceName ? { resourceName: options.resourceName } : {}),
     }),
     appVerify: options.app ? createMcpAppVerifyHandler(options.app) : notFound,

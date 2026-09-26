@@ -57,6 +57,31 @@ export const Fallback = meta.story({
   },
 })
 
+/** A machine client gets a bot badge and a screen reader label. */
+export const Machine = meta.story({
+  args: {
+    user: { name: 'Nightly importer', kind: 'machine' },
+  },
+  play: async () => {
+    await expect(screen.getByText('Nightly importer')).toBeInTheDocument()
+    await expect(screen.getByText('Machine client')).toBeInTheDocument()
+    await expect(
+      screen.getByTitle('Nightly importer (machine client)'),
+    ).toBeInTheDocument()
+  },
+})
+
+/** A person acting through an OAuth client, such as an MCP connector. */
+export const ViaClient = meta.story({
+  args: {
+    user: { name: 'Ada Lovelace', kind: 'user' },
+    via: 'Claude',
+  },
+  play: async () => {
+    await expect(screen.getByText('via Claude')).toBeInTheDocument()
+  },
+})
+
 /**
  * Nothing to show — renders empty when there is neither a name nor a fallback.
  */
