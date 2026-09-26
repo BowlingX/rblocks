@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
+import { DEFAULT_PORTS } from './stack.ts'
 import { summaryLines } from './summary.ts'
 
 describe('summaryLines', () => {
@@ -10,9 +11,12 @@ describe('summaryLines', () => {
       admin: { email: 'admin@example.com', password: 'hunter22' },
       skipInstall: false,
       skipDocker: false,
+      ports: { ...DEFAULT_PORTS, backend: 9006 },
       backendVersion: '0.3.2',
     }).join('\n')
-    expect(lines).toContain('Backend 0.3.2 is running')
+    expect(lines).toContain(
+      'Backend 0.3.2 is running at http://localhost:9006.',
+    )
     expect(lines).toContain('  pnpm dev')
     expect(lines).toContain('Login:   admin@example.com')
     expect(lines).toContain('Editor:  http://localhost:3000/rblocks/editor')
@@ -26,6 +30,7 @@ describe('summaryLines', () => {
       packageManager: 'npm',
       skipInstall: true,
       skipDocker: true,
+      ports: DEFAULT_PORTS,
     }).join('\n')
     expect(lines).toContain('  npm install')
     expect(lines).toContain('README.md')

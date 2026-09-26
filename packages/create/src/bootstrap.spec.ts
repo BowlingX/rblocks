@@ -6,6 +6,7 @@ import { describe, expect, test } from 'vitest'
 import type { RunOptions, Runner } from './run.ts'
 
 import { bootstrap, parseClientJson } from './bootstrap.ts'
+import { DEFAULT_PORTS } from './stack.ts'
 
 interface Call {
   args: string[]
@@ -50,6 +51,7 @@ function options(dir: string, run: Runner, fetchFn = healthy) {
     appName: 'my-site',
     admin: { email: 'admin@example.com', password: 'hunter22' },
     oauthClientId: 'my-site-web',
+    ports: DEFAULT_PORTS,
     run,
     log: () => {},
     fetchFn: fetchFn as unknown as typeof fetch,

@@ -1,18 +1,18 @@
 import type { ResolvedOptions } from './options.ts'
 
 import { devCommand } from './package-manager.ts'
-import { APP_URL, BACKEND_URL, MAIL_URL } from './stack.ts'
+import { APP_URL, localUrl } from './stack.ts'
 
 type SummaryOptions = Pick<
   ResolvedOptions,
-  'dir' | 'packageManager' | 'admin' | 'skipInstall' | 'skipDocker'
+  'dir' | 'packageManager' | 'admin' | 'skipInstall' | 'skipDocker' | 'ports'
 > & { backendVersion?: string }
 
 export function summaryLines(options: SummaryOptions) {
   const lines = ['', `Your rblocks site is ready in ${options.dir}.`, '']
   if (options.backendVersion) {
     lines.push(
-      `Backend ${options.backendVersion} is running at ${BACKEND_URL}.`,
+      `Backend ${options.backendVersion} is running at ${localUrl(options.ports.backend)}.`,
     )
   }
   lines.push('Next steps:', `  cd ${options.dir}`)
@@ -27,7 +27,7 @@ export function summaryLines(options: SummaryOptions) {
     '',
     `Editor:  ${APP_URL}/rblocks/editor`,
     `Login:   ${options.admin?.email ?? 'the admin account you create'}`,
-    `Mail:    ${MAIL_URL}`,
+    `Mail:    ${localUrl(options.ports.mail)}`,
     `MCP:     ${APP_URL}/api/rblocks/mcp`,
     '',
   )

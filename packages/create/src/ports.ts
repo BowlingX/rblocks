@@ -1,8 +1,13 @@
 import { connect } from 'node:net'
 
-import { REQUIRED_PORTS } from './stack.ts'
+import type { StackPorts } from './stack.ts'
+
+import { DEFAULT_PORTS } from './stack.ts'
 
 const CONNECT_TIMEOUT_MS = 500
+const MAX_ATTEMPTS = 100
+
+type IsTaken = (port: number) => Promise<boolean>
 
 function isPortTaken(port: number, host = '127.0.0.1') {
   return new Promise<boolean>((resolve) => {
@@ -17,7 +22,36 @@ function isPortTaken(port: number, host = '127.0.0.1') {
   })
 }
 
-export async function takenPorts(ports = REQUIRED_PORTS) {
-  const taken = await Promise.all(ports.map((port) => isPortTaken(port)))
-  return ports.filter((_, index) => taken[index])
+async function firstFree(
+  port: number,
+  last: number,
+  assigned: number[],
+  isTaken: IsTaken,
+): Promise<number> {
+  if (port > last) {
+    throw new Error(
+      `No free port on 127.0.0.1 between ${last - MAX_ATTEMPTS + 1} and ${last}; stop the processes holding them and rerun.`,
+    )
+  }
+  if (!assigned.includes(port) && !(await isTaken(port))) return port
+  return firstFree(port + 1, last, assigned, isTaken)
+}
+
+export async function pickPorts(
+  defaults: StackPorts = DEFAULT_PORTS,
+  isTaken: IsTaken = isPortTaken,
+) {
+  const services = Object.keys(defaults) as (keyof StackPorts)[]
+  const ports = await services.reduce(async (previous, service) => {
+    const assigned = await previous
+    const start = defaults[service]
+    const port = await firstFree(
+      start,
+      start + MAX_ATTEMPTS - 1,
+      Object.values(assigned),
+      isTaken,
+    )
+    return { ...assigned, [service]: port }
+  }, Promise.resolve<Partial<StackPorts>>({}))
+  return ports as StackPorts
 }

@@ -3,13 +3,13 @@ import { z } from 'zod'
 
 import type { Admin } from './args.ts'
 import type { Runner, RunOptions } from './run.ts'
+import type { StackPorts } from './stack.ts'
 
 import { upsertEnv } from './env-file.ts'
 import { runChecked } from './run.ts'
-import { BACKEND_URL, INFRA_SERVICES } from './stack.ts'
+import { INFRA_SERVICES, localUrl } from './stack.ts'
 
 const OAUTH_SCOPES = 'content:read_published,publish:read'
-const HEALTHZ_URL = `${BACKEND_URL}/healthz`
 const HEALTH_TIMEOUT_MS = 120_000
 const HEALTH_INTERVAL_MS = 2_000
 const BACKEND_RUN = ['run', '--rm', '-T', 'backend']
@@ -41,6 +41,7 @@ export interface BootstrapOptions extends Partial<Clock> {
   appName: string
   admin: Admin
   oauthClientId: string
+  ports: StackPorts
   run: Runner
   log: (line: string) => void
 }
@@ -101,22 +102,26 @@ function createOAuthClient(options: BootstrapOptions): OAuthClient {
   throw new Error(`create-oauth-client failed:\n${result.stderr.trim()}`)
 }
 
-async function healthVersion(fetchFn: typeof fetch) {
-  const response = await fetchFn(HEALTHZ_URL).catch(() => null)
+async function healthVersion(fetchFn: typeof fetch, url: string) {
+  const response = await fetchFn(url).catch(() => null)
   if (!response?.ok) return null
   return Health.parse(await response.json()).version
 }
 
-async function waitForBackend(clock: Clock, deadline: number): Promise<string> {
-  const version = await healthVersion(clock.fetchFn)
+async function waitForBackend(
+  clock: Clock,
+  url: string,
+  deadline: number,
+): Promise<string> {
+  const version = await healthVersion(clock.fetchFn, url)
   if (version !== null) return version
   if (clock.now() >= deadline) {
     throw new Error(
-      `The backend did not become healthy at ${HEALTHZ_URL} within ${HEALTH_TIMEOUT_MS / 1000}s; check "docker compose logs backend".`,
+      `The backend did not become healthy at ${url} within ${HEALTH_TIMEOUT_MS / 1000}s; check "docker compose logs backend".`,
     )
   }
   await clock.sleep(HEALTH_INTERVAL_MS)
-  return waitForBackend(clock, deadline)
+  return waitForBackend(clock, url, deadline)
 }
 
 export async function bootstrap(options: BootstrapOptions) {
@@ -158,6 +163,10 @@ export async function bootstrap(options: BootstrapOptions) {
   })
   options.log('Starting the backend')
   compose(options, ['up', '-d', 'backend'])
-  const version = await waitForBackend(clock, clock.now() + HEALTH_TIMEOUT_MS)
+  const version = await waitForBackend(
+    clock,
+    `${localUrl(options.ports.backend)}/healthz`,
+    clock.now() + HEALTH_TIMEOUT_MS,
+  )
   return { client, version }
 }

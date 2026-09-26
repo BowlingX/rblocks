@@ -1,7 +1,7 @@
 import { parseEnv } from '@henriquecarv/znv'
 import { z } from 'zod'
 
-import { MACHINE_CLIENT_SCOPES } from '#lib/auth.js'
+import { MACHINE_SCOPES } from '#lib/auth.js'
 import {
   linkConfiguredResources,
   PROVISIONED_METADATA,
@@ -42,7 +42,7 @@ await authPool.query(
     hashedSecret,
     JSON.stringify(['http://localhost:3000/oauth/callback']),
     JSON.stringify(['client_credentials']),
-    JSON.stringify(MACHINE_CLIENT_SCOPES),
+    JSON.stringify(MACHINE_SCOPES),
     JSON.stringify(PROVISIONED_METADATA),
   ],
 )

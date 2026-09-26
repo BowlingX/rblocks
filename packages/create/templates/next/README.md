@@ -1,8 +1,10 @@
 # {{APP_NAME}}
 
-A [rblocks](https://github.com/BowlingX/rblocks) site: a Next.js app that renders published pages and hosts the editor at `/rblocks/editor`, plus a Docker Compose stack with the rblocks backend (http://localhost:9005), PostgreSQL, RustFS, imgproxy and Mailcrab (http://localhost:1080, catches outgoing mail).
+A [rblocks](https://github.com/BowlingX/rblocks) site: a Next.js app that renders published pages and hosts the editor at `/rblocks/editor`, plus a Docker Compose stack with the rblocks backend (http://localhost:{{BACKEND_PORT}}), PostgreSQL, RustFS, imgproxy and Mailcrab (http://localhost:{{MAIL_PORT}}, catches outgoing mail).
 
 Open the app at `http://localhost:3000`, not `127.0.0.1`: the backend and the S3 store only trust that exact origin.
+
+The stack's host ports were picked when the project was created. They live in `.env` as `RBLOCKS_BACKEND_PORT`, `RBLOCKS_S3_PORT`, `RBLOCKS_IMGPROXY_PORT` and `RBLOCKS_MAIL_PORT`; when you change the backend port, update the `BLOCKS_*` URLs there too.
 
 ## Start
 
@@ -29,11 +31,11 @@ After changing `POSTGRES_PASSWORD`, `DB_OWNER_PASSWORD` or `DB_CLIENT_PASSWORD` 
 
 ## Log in
 
-Go to http://localhost:3000/rblocks/editor and sign in with the admin email and password you chose during setup. Password reset and verification mails land in Mailcrab at http://localhost:1080.
+Go to http://localhost:3000/rblocks/editor and sign in with the admin email and password you chose during setup. Password reset and verification mails land in Mailcrab at http://localhost:{{MAIL_PORT}}.
 
 ## Sign in with Google or another identity provider
 
-Under **Administration › Identity providers** in the editor, add a provider with its client id and secret and register the callback URL `${BLOCKS_AUTH_ISSUER}/sso/callback/<providerId>` (for example `http://localhost:9005/api/auth/sso/callback/google`) at the provider. Accounts are still invite-only; the provider only signs in people who already exist.
+Under **Administration › Identity providers** in the editor, add a provider with its client id and secret and register the callback URL `${BLOCKS_AUTH_ISSUER}/sso/callback/<providerId>` (for example `http://localhost:{{BACKEND_PORT}}/api/auth/sso/callback/google`) at the provider. Accounts are still invite-only; the provider only signs in people who already exist.
 
 ## Your first page
 

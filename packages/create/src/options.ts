@@ -2,12 +2,14 @@ import path from 'node:path'
 
 import type { Admin, CliInput, PackageManager } from './args.ts'
 import type { Feature } from './features.ts'
+import type { StackPorts } from './stack.ts'
 import type { Versions } from './versions.ts'
 
 import { requireAdmin } from './args.ts'
 import { resolveFeatures } from './features.ts'
 import { detectPackageManager } from './package-manager.ts'
 import { appNameFrom } from './scaffold.ts'
+import { DEFAULT_PORTS } from './stack.ts'
 import { backendImageFor, readVersions } from './versions.ts'
 
 export interface ResolvedOptions {
@@ -18,6 +20,7 @@ export interface ResolvedOptions {
   features: Feature[]
   versions: Versions
   backendImage: string
+  ports: StackPorts
   packageManager: PackageManager
   skipInstall: boolean
   skipDocker: boolean
@@ -48,6 +51,7 @@ export function resolveOptions(
     features: resolveFeatures(input.with, available),
     versions,
     backendImage: input.backendImage ?? backendImageFor(versions),
+    ports: DEFAULT_PORTS,
     packageManager:
       input.packageManager ?? defaults.packageManager ?? detectPackageManager(),
     skipInstall: input.skipInstall,

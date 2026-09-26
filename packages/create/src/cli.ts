@@ -29,11 +29,11 @@ import {
 } from './docker.ts'
 import { listFeatures } from './features.ts'
 import { resolveOptions } from './options.ts'
-import { takenPorts } from './ports.ts'
+import { pickPorts } from './ports.ts'
 import { runChecked, runCommand } from './run.ts'
 import { appNameFrom, scaffold, templatesDir } from './scaffold.ts'
 import { generateSecrets } from './secrets.ts'
-import { REQUIRED_PORTS } from './stack.ts'
+import { DEFAULT_PORTS } from './stack.ts'
 import { summaryLines } from './summary.ts'
 import { ownVersion } from './versions.ts'
 
@@ -87,18 +87,12 @@ function complete(input: CliInput, available: Feature[]) {
   return promptMissing(input, available)
 }
 
-async function preflight(options: ResolvedOptions) {
+function preflight(options: ResolvedOptions) {
   const cwd = process.cwd()
   ensureDockerCompose(runCommand, cwd)
   if (stopLeftoverStack(runCommand, cwd, options.appName)) {
     log(
       `Stopped the earlier stack named ${options.appName}; its volumes are kept`,
-    )
-  }
-  const taken = await takenPorts()
-  if (taken.length > 0) {
-    throw new Error(
-      `Port(s) ${taken.join(', ')} on 127.0.0.1 are already in use; stop the other process (the rblocks stack needs ${REQUIRED_PORTS.join(', ')}) or rerun with --skip-docker.`,
     )
   }
   log(`Checking access to ${options.backendImage}`)
@@ -116,6 +110,17 @@ function install(options: ResolvedOptions) {
   runChecked(runCommand, options.packageManager, ['install'], {
     cwd: options.dir,
   })
+}
+
+async function choosePorts() {
+  const ports = await pickPorts()
+  for (const service of Object.keys(ports) as (keyof typeof ports)[]) {
+    if (ports[service] === DEFAULT_PORTS[service]) continue
+    log(
+      `Port ${DEFAULT_PORTS[service]} is in use; ${service} uses ${ports[service]}`,
+    )
+  }
+  return ports
 }
 
 async function provision(options: ResolvedOptions, admin: Admin) {
@@ -155,8 +160,8 @@ async function main(argv: string[]) {
   const available = listFeatures(path.join(templatesDir, 'features'))
   const input = await complete(parsed, available)
   const options = resolveOptions(input, available)
-  if (!options.skipDocker) await preflight(options)
-  await create(options)
+  if (!options.skipDocker) preflight(options)
+  await create({ ...options, ports: await choosePorts() })
 }
 
 try {
