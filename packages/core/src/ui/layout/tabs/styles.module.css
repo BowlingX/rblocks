@@ -69,6 +69,7 @@
     }
 
     @media (hover: hover) {
+      /* fallow-ignore-next-line css-selector-complexity -- hover tint skips disabled and active tabs */
       &:hover:not([data-disabled]):not([data-active]) {
         color: color-mix(
           in oklab,
@@ -78,6 +79,7 @@
       }
     }
 
+    /* fallow-ignore-next-line css-selector-complexity -- press tint skips disabled and active tabs */
     &:active:not([data-disabled]):not([data-active]) {
       color: color-mix(
         in oklab,

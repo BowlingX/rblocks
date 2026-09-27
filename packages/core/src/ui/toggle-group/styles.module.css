@@ -27,11 +27,13 @@
     color: var(--blocks-muted-foreground);
 
     @media (hover: hover) {
+      /* fallow-ignore-next-line css-selector-complexity -- hover skips disabled, pressed and pressing items */
       &:hover:not([data-disabled]):not([data-pressed]):not(:active) {
         background-color: var(--blocks-accent);
         color: var(--blocks-secondary-foreground);
       }
 
+      /* fallow-ignore-next-line css-selector-complexity -- pressed hover skips disabled and pressing items */
       &[data-pressed]:hover:not([data-disabled]):not(:active) {
         background-color: color-mix(
           in oklab,
