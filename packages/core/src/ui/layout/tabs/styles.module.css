@@ -68,24 +68,24 @@
       color: var(--blocks-foreground);
     }
 
-    @media (hover: hover) {
-      /* fallow-ignore-next-line css-selector-complexity -- hover tint skips disabled and active tabs */
-      &:hover:not([data-disabled]):not([data-active]) {
+    &:not([data-disabled], [data-active]) {
+      @media (hover: hover) {
+        &:hover {
+          color: color-mix(
+            in oklab,
+            var(--blocks-muted-foreground),
+            black var(--blocks-hover-color-mix)
+          );
+        }
+      }
+
+      &:active {
         color: color-mix(
           in oklab,
           var(--blocks-muted-foreground),
-          black var(--blocks-hover-color-mix)
+          black var(--blocks-active-color-mix)
         );
       }
-    }
-
-    /* fallow-ignore-next-line css-selector-complexity -- press tint skips disabled and active tabs */
-    &:active:not([data-disabled]):not([data-active]) {
-      color: color-mix(
-        in oklab,
-        var(--blocks-muted-foreground),
-        black var(--blocks-active-color-mix)
-      );
     }
 
     &[data-disabled] {
