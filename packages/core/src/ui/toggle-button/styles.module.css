@@ -27,20 +27,20 @@
       height: 1rem;
     }
 
-    @media (hover: hover) {
-      /* fallow-ignore-next-line css-selector-complexity -- hover skips disabled, pressed standalone and pressing buttons */
-      &:hover:not([data-disabled]):not(.standalone[data-pressed]):not(:active) {
-        background-color: var(--blocks-accent);
-        color: var(--blocks-accent-foreground);
-      }
+    &:not([data-disabled], :active) {
+      @media (hover: hover) {
+        &:hover {
+          background-color: var(--blocks-accent);
+          color: var(--blocks-accent-foreground);
+        }
 
-      /* fallow-ignore-next-line css-selector-complexity -- pressed standalone hover skips disabled and pressing buttons */
-      &.standalone[data-pressed]:hover:not([data-disabled]):not(:active) {
-        background-color: color-mix(
-          in oklab,
-          var(--blocks-border),
-          black var(--blocks-hover-mix)
-        );
+        &.standalone[data-pressed]:hover {
+          background-color: color-mix(
+            in oklab,
+            var(--blocks-border),
+            black var(--blocks-hover-mix)
+          );
+        }
       }
     }
 

@@ -64,10 +64,11 @@
     block-size: 1.25rem;
   }
 
-  @media (hover: hover) {
-    /* fallow-ignore-next-line css-selector-complexity -- reveals the thumbnail action only while hovering an enabled thumb */
-    .thumbButton:not([data-disabled]):hover .thumbAction {
-      opacity: 1;
+  .thumbButton:not([data-disabled]) {
+    @media (hover: hover) {
+      &:hover .thumbAction {
+        opacity: 1;
+      }
     }
   }
 
