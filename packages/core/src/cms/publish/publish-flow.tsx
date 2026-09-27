@@ -31,7 +31,12 @@ function usePublishRefresh() {
       () => {
         refetchDraftPublish(client).catch(noop)
         if (variantOps) {
-          client.refetchQueries({ include: ['PendingVariantOp'] }).catch(noop)
+          client
+            .refetchQueries({
+              include: 'active',
+              onQueryUpdated: (oq) => oq.queryName === 'PendingVariantOp',
+            })
+            .catch(noop)
         }
         variantOps = false
       },

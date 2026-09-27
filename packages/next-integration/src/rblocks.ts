@@ -12,5 +12,13 @@ export const app = defineApp({
   documentTypeRegistry,
   resolve,
   assetMetadataSchema,
-  mcp: { resourceName: 'rblocks CMS' },
+  mcp: {
+    resourceName: 'rblocks CMS',
+    requiredScopes: [
+      'asset:write',
+      'audit:read',
+      'content:write',
+      'user:manage',
+    ],
+  },
 })
