@@ -27,7 +27,7 @@ export interface CapabilityProbe {
 }
 
 export function probeEditor(editor: Editor | null): CapabilityProbe {
-  if (!editor) {
+  if (!editor?.schema) {
     return {
       hasMark: () => true,
       hasNode: () => true,

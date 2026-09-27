@@ -39,7 +39,6 @@ export {
   useYjsFormContext,
   type YjsFormContextValue,
 } from './theme/yjs-form-context.js'
-export { YjsFormProvider } from './theme/yjs-form-provider.js'
 
 interface JsonFormProps<T = unknown> extends Omit<
   FormProps<T, RJSFSchema, FormContextType>,

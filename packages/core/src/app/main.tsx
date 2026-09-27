@@ -1,6 +1,13 @@
 'use client'
 
-import { ComponentProps, type ReactNode, Suspense, lazy, useMemo } from 'react'
+import {
+  ComponentProps,
+  type ReactNode,
+  Suspense,
+  lazy,
+  useEffect,
+  useMemo,
+} from 'react'
 
 import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
@@ -14,7 +21,7 @@ import type { DocumentTypeRegistry } from '#schema'
 import type { CustomControls } from '#ui/form/json-form'
 
 import { ApolloClientProvider } from '#app/apollo'
-import { AuthClientProvider } from '#app/auth/client.jsx'
+import { AuthClientProvider, useSession } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { EditorExtensionsProvider } from '#app/editor-extensions.jsx'
@@ -23,6 +30,7 @@ import {
   type RegistryInput,
   resolveRegistryInput,
 } from '#app/registry-input.js'
+import { preloadWorkspace } from '#app/routes/editor/lazy.js'
 import { SessionExpired } from '#app/session-expired'
 import { AppLoader } from '#app/ui/app-loader'
 import { AppSkeleton } from '#app/ui/app-skeleton'
@@ -53,6 +61,14 @@ const ServiceWorkerManager = lazy(() =>
 const Provider = lazy(() =>
   import('#app/routes.jsx').then((m) => ({ default: m.Provider })),
 )
+
+function PreloadWorkspace() {
+  const signedIn = Boolean(useSession().data?.session)
+  useEffect(() => {
+    if (signedIn) preloadWorkspace()
+  }, [signedIn])
+  return null
+}
 
 type Props = ComponentProps<typeof AuthClientProvider> & {
   /** GraphQL endpoint override. Defaults to `<baseURL origin>/api/graphql`, else `/api/graphql`. */
@@ -196,6 +212,7 @@ export const Main = ({
           <ThemeProvider>
             <Toast.Provider>
               <AppLoader>
+                <PreloadWorkspace />
                 <LanguageProvider
                   loadMessages={loadMessages}
                   fallback={<AppSkeleton />}

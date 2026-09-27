@@ -9,11 +9,15 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
+// Warm up lazy chunks
+// oxlint-disable-next-line import/no-unassigned-import
+import '#ui/form/json-form/theme/fields/richtext-field/richtext-field.jsx'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 import { dragWithDragImage } from '#ui/__fixtures__/drag-events.js'
 import { type ProxyConfig, createYMapProxy } from '#yjs'
 
-import { JsonForm, YjsFormProvider } from '../json-form.js'
+import { JsonForm } from '../json-form.js'
+import { YjsFormProvider } from '../theme/yjs-form-provider.js'
 
 function findEditor(canvasElement: HTMLElement) {
   return waitFor(() => {

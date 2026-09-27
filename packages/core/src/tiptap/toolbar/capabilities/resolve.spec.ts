@@ -1,4 +1,7 @@
+import { Editor } from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
+
+import { buildExtensions } from '#tiptap/extensions'
 
 import type { CapabilitiesParams } from './availability.js'
 
@@ -40,5 +43,18 @@ describe('editImage availability', () => {
 
   it('comes last, so appearing on selection does not re-flow the toolbar', () => {
     expect(autoItems({ assets: IMAGES }).at(-1)).toBe('editImage')
+  })
+})
+
+describe('destroyed editor', () => {
+  it('resolves like no editor instead of reading the dropped schema', () => {
+    const editor = new Editor({
+      element: document.createElement('div'),
+      extensions: buildExtensions(),
+    })
+    editor.destroy()
+    expect(getRichtextCapabilities(editor, {})).toEqual(
+      getRichtextCapabilities(null, {}),
+    )
   })
 })
