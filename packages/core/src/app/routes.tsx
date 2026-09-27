@@ -8,7 +8,7 @@ import { AuthorizeAppRoute } from '#app/auth/authorize-app'
 import { EmailChangedRoute } from '#app/auth/email-changed-screen.jsx'
 import { ResetPasswordRoute } from '#app/auth/reset-password-screen.jsx'
 import { AppLayout } from '#app/layouts/app-layout'
-import { DocumentRoute } from '#app/routes/editor/documents/document-route.jsx'
+import { LazyDocumentRoute } from '#app/routes/editor/lazy.js'
 import { EmptyState } from '#app/routes/empty-state'
 import {
   RootErrorBoundary,
@@ -48,15 +48,15 @@ const routes = [
               { index: true, Component: EmptyState },
               {
                 path: 'documents/:documentTreeId/*',
-                Component: DocumentRoute,
+                Component: LazyDocumentRoute,
               },
               {
                 path: 'symbols/:symbolTreeId/*',
-                Component: DocumentRoute,
+                Component: LazyDocumentRoute,
               },
               {
                 path: 'templates/:templateTreeId/*',
-                Component: DocumentRoute,
+                Component: LazyDocumentRoute,
               },
               { path: '*', Component: EmptyState },
             ],

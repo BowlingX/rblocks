@@ -10,8 +10,8 @@ export {
   useExternalDataContext,
   useYjsFormContext,
   type YjsFormContextValue,
-  YjsFormProvider,
 } from './json-form.js'
+export { YjsFormProvider } from './theme/yjs-form-provider.js'
 export { fieldErrorSchema, fieldErrorsSchema } from './field-error-schema.js'
 export { useErrorSchema } from './use-error-schema.js'
 export { useFormSubmit } from './use-form-submit.js'

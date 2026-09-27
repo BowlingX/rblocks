@@ -5,7 +5,7 @@ import {
   orderProperties,
 } from '@rjsf/utils'
 
-import { ITEM_ID_KEY } from '#yjs'
+import { ITEM_ID_KEY } from '#yjs/proxy/types.js'
 
 interface PreviewOptions {
   schema?: StrictRJSFSchema
