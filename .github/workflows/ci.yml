@@ -27,6 +27,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm qa --concurrency=50%
+
+      - uses: raven-actions/actionlint@v2
+        if: ${{ !cancelled() }}
+        with:
+          version: 1.7.12
   test:
     name: Tests
     runs-on: ubuntu-latest
