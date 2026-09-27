@@ -1,17 +1,17 @@
 import { SSO_ERROR } from '#auth-actions'
 
+import { parseUrlWithoutRedirect } from '../parse-url-without-redirect.js'
 import { withAction } from './auth-action-url.js'
-
-interface SsoStart {
-  url: string
-  redirect: boolean
-}
 
 export interface SsoClient {
   $fetch: (
     path: string,
-    options: { method: 'POST'; body: Record<string, string> },
-  ) => Promise<{ data: SsoStart | null; error: unknown }>
+    options: {
+      method: 'POST'
+      body: Record<string, string>
+      jsonParser: (text: string) => unknown
+    },
+  ) => Promise<{ data: { url?: string } | null; error: unknown }>
 }
 
 interface SsoStartRequest extends Record<string, string> {
@@ -28,6 +28,7 @@ export async function requestSsoStartUrl(
   const { data, error } = await authClient.$fetch('/sign-in/sso', {
     method: 'POST',
     body,
+    jsonParser: parseUrlWithoutRedirect,
   })
   return error || !data?.url ? null : data.url
 }

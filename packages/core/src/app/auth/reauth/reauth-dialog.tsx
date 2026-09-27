@@ -6,9 +6,10 @@ import { useIntl } from 'react-intl'
 
 import { Dialog } from '#ui/dialog'
 import { framelessPanels } from '#ui/panel'
-import { Spinner } from '#ui/spinner'
 
 import { messages } from './reauth-dialog.lang.js'
+import { ReauthLoadingStep } from './reauth-loading-step.js'
+import { ReauthNotice } from './reauth-notice.js'
 import { useReauthStore } from './reauth-store.js'
 
 const ReauthMethods = lazy(() =>
@@ -46,7 +47,14 @@ export function ReauthDialog() {
         aria-label={intl.formatMessage(messages.title)}
         className={framelessPanels}
       >
-        <Suspense fallback={<Spinner />}>
+        <Suspense
+          fallback={
+            <>
+              <ReauthNotice />
+              <ReauthLoadingStep />
+            </>
+          }
+        >
           {open ? (
             <ReauthMethods
               onBusyChange={setBusy}

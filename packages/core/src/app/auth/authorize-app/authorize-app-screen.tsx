@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 import { FormattedMessage, useIntl } from 'react-intl'
 
@@ -23,6 +23,8 @@ import {
 import { RequestedScopes } from './requested-scopes.js'
 import styles from './styles.module.css'
 
+const NO_SCOPES: readonly string[] = []
+
 export interface AuthorizeAppClient {
   clientId: string
   clientName?: string | null
@@ -34,12 +36,14 @@ interface AuthorizeAppScreenProps {
   client: AuthorizeAppClient
   /** Requested scopes paired with whether this user is able to grant them. */
   grants: ScopeGrant[]
+  /** Scopes the user may grant beyond the request, offered unticked. */
+  extras?: readonly string[]
   /** Signed redirect target the flow returns to. */
   redirect?: RedirectTarget | null
   submitting?: boolean
   /** Message shown above the request when authorization could not be completed. */
   error?: string | null
-  /** Receives every requested scope this user is able to delegate. */
+  /** Receives every requested scope this user is able to delegate, plus the ticked extras. */
   onAccept: (scopes: string[]) => void
   onDeny: () => void
 }
@@ -79,11 +83,13 @@ function ConsentActions({
  * Consent screen for the OAuth authorization-code flow. The decision is
  * all-or-nothing: a resource requires its scopes together, so granting a subset
  * would yield a token that is refused rather than one with narrower reach.
- * Scopes the user does not hold are listed as withheld and left out.
+ * Scopes the user does not hold are listed as withheld and left out. Extras are
+ * granted on top only when ticked.
  */
 export function AuthorizeAppScreen({
   client,
   grants,
+  extras = NO_SCOPES,
   redirect,
   submitting = false,
   error,
@@ -96,17 +102,19 @@ export function AuthorizeAppScreen({
   const signInOnly = !conveysAuthority(grants)
   const keepsConnection = grants.some((grant) => grant.kind === 'session')
 
+  const [selectedExtras, setSelectedExtras] = useState<string[]>([])
+
   const handleAccept = useCallback(
-    () => onAccept(grantableScopes(grants)),
-    [onAccept, grants],
+    () => onAccept([...grantableScopes(grants), ...selectedExtras]),
+    [onAccept, grants, selectedExtras],
   )
 
   return (
     <AnonymousLayout>
+      {error && <Alert variant="destructive">{error}</Alert>}
       <Panel.Root>
         <Panel.Header title={intl.formatMessage(messages.title)} />
         <Panel.Body className={styles['body']}>
-          {error && <Alert variant="destructive">{error}</Alert>}
           <ClientIdentity
             name={name}
             uri={client.clientUri}
@@ -118,6 +126,9 @@ export function AuthorizeAppScreen({
                 name={name}
                 grants={grants}
                 signInOnly={signInOnly}
+                extras={extras}
+                selectedExtras={selectedExtras}
+                onSelectedExtrasChange={setSelectedExtras}
               />
               {keepsConnection && (
                 <Text variant="secondary" size="sm">

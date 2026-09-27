@@ -89,23 +89,21 @@ export function ResetPasswordInvalidPanel({
 }: ResetPasswordInvalidPanelProps) {
   return (
     <AnonymousLayout>
-      <div className={styles['screenStack']}>
-        <Alert variant="destructive">
-          <FormattedMessage
-            {...(invite ? messages.inviteInvalid : messages.resetInvalid)}
-          />
-        </Alert>
-        {invite ? null : <ForgotPasswordForm {...props} />}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={styles['belowCardAction']}
-          nativeButton={false}
-          render={<Link to="/" />}
-        >
-          <FormattedMessage defaultMessage="Back to login" />
-        </Button>
-      </div>
+      <Alert variant="destructive">
+        <FormattedMessage
+          {...(invite ? messages.inviteInvalid : messages.resetInvalid)}
+        />
+      </Alert>
+      {invite ? null : <ForgotPasswordForm {...props} />}
+      <Button
+        variant="ghost"
+        size="sm"
+        className={styles['belowCardAction']}
+        nativeButton={false}
+        render={<Link to="/" />}
+      >
+        <FormattedMessage defaultMessage="Back to login" />
+      </Button>
     </AnonymousLayout>
   )
 }
@@ -140,34 +138,28 @@ export function ResetPasswordFormPanel({
   ) : null
   return (
     <AnonymousLayout>
-      <div className={styles['screenStack']}>
-        {invite ? (
-          <Alert variant="info">
-            <FormattedMessage {...messages.inviteWelcome} />
-          </Alert>
-        ) : null}
-        {providerError ? (
-          <Alert variant="destructive">{providerError}</Alert>
-        ) : null}
-        {invite && !passwordSignIn ? (
-          <SignInMethodsCard
-            title={intl.formatMessage(messages.setUpAccountTitle)}
-            providers={providers}
-            onProviderSignIn={formProps.onProviderSignIn}
-            submitting={formProps.submitting ?? false}
-          >
-            {passkeyAction}
-          </SignInMethodsCard>
-        ) : (
-          <ResetPasswordForm
-            invite={invite}
-            providers={providers}
-            {...formProps}
-          >
-            {passkeyAction}
-          </ResetPasswordForm>
-        )}
-      </div>
+      {invite ? (
+        <Alert variant="info">
+          <FormattedMessage {...messages.inviteWelcome} />
+        </Alert>
+      ) : null}
+      {providerError ? (
+        <Alert variant="destructive">{providerError}</Alert>
+      ) : null}
+      {invite && !passwordSignIn ? (
+        <SignInMethodsCard
+          title={intl.formatMessage(messages.setUpAccountTitle)}
+          providers={providers}
+          onProviderSignIn={formProps.onProviderSignIn}
+          submitting={formProps.submitting ?? false}
+        >
+          {passkeyAction}
+        </SignInMethodsCard>
+      ) : (
+        <ResetPasswordForm invite={invite} providers={providers} {...formProps}>
+          {passkeyAction}
+        </ResetPasswordForm>
+      )}
     </AnonymousLayout>
   )
 }

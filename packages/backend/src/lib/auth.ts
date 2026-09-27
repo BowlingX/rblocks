@@ -56,6 +56,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
       fallback: config.AUTH_AUDIENCE,
     },
     database: pool,
+    session: { freshAge: config.SESSION_FRESH_AGE },
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,

@@ -9,7 +9,7 @@ import { ExternalField } from './fields/external-field.js'
 import { NullableAnyOfField } from './fields/nullable-any-of-field.js'
 import { NumberField } from './fields/number-field.js'
 import { ObjectFieldWithCustomWidget } from './fields/object-field-with-custom-widget.js'
-import { RichTextField } from './fields/richtext-field/index.js'
+import { RichTextField } from './fields/richtext-field/lazy-richtext-field.js'
 
 export function generateFields<
   T,

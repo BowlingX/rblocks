@@ -50,7 +50,6 @@ export function ReauthActiveMethod({
     return (
       <PasswordConfirmForm
         title={intl.formatMessage(dialogMessages.passwordTitle)}
-        notice={intl.formatMessage(dialogMessages.notice)}
         label={intl.formatMessage(dialogMessages.confirm)}
         submittingLabel={intl.formatMessage(dialogMessages.confirming)}
         leading={

@@ -19,7 +19,7 @@ export interface ReauthActionStepProps {
   /** Primary button label while the proof is in flight */
   runningLabel?: string
   running?: boolean
-  /** Outcome of the previous attempt */
+  /** Outcome of the previous attempt, shown above the dialog */
   error?: PasskeyErrorMessage | null
   /** Ghost action in the footer, e.g. switching to another method */
   secondaryLabel?: string
@@ -43,12 +43,16 @@ export function ReauthActionStep({
 }: ReauthActionStepProps) {
   return (
     <>
+      {error ? (
+        <Dialog.Above>
+          <Alert variant={error.variant}>{error.message}</Alert>
+        </Dialog.Above>
+      ) : null}
       <Dialog.Header title={title} />
       <Dialog.Body>
         <Text variant="secondary" size="sm">
           {description}
         </Text>
-        {error ? <Alert variant={error.variant}>{error.message}</Alert> : null}
       </Dialog.Body>
       <Dialog.Footer>
         {secondaryLabel && onSecondary ? (

@@ -1,3 +1,4 @@
+import { widenedAuthorizeQuery } from '@rblocks/core/auth-actions'
 import { decodeJwt } from 'jose'
 import { createHash, randomBytes } from 'node:crypto'
 import { beforeAll, describe, expect, test } from 'vitest'
@@ -157,6 +158,19 @@ async function exchange(
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body,
+  })
+}
+
+function refresh(clientId: string, refreshToken: string) {
+  return getTestApp().request('/api/auth/oauth2/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      client_id: clientId,
+      refresh_token: refreshToken,
+      resource: MCP_RESOURCE,
+    }),
   })
 }
 
@@ -445,42 +459,33 @@ describe('authorization code flow', () => {
   })
 })
 
+const OFFLINE_REQUEST = `${CONTENT_READ_SCOPE} ${OFFLINE_ACCESS_SCOPE}`
+
+async function grant(
+  requestedScope: string,
+  consentedScope?: string,
+  resign: (query: string) => Promise<string> = async (query) => query,
+) {
+  const client = await registerMcpClient()
+  const { verifier, challenge } = pkcePair()
+  const { query } = await signedConsentQuery(
+    client.client_id,
+    challenge,
+    requestedScope,
+  )
+  const { url } = await consent(await resign(query), consentedScope)
+  const code = new URL(url).searchParams.get('code')!
+
+  const response = await exchange(client.client_id, code, verifier)
+  const body = await response.text()
+  expect(response.status, `token request failed: ${body}`).toBe(200)
+  return {
+    clientId: client.client_id,
+    token: JSON.parse(body) as TokenResponse,
+  }
+}
+
 describe('refresh tokens', () => {
-  const OFFLINE_REQUEST = `${CONTENT_READ_SCOPE} ${OFFLINE_ACCESS_SCOPE}`
-
-  async function grant(requestedScope: string, consentedScope?: string) {
-    const client = await registerMcpClient()
-    const { verifier, challenge } = pkcePair()
-    const { query } = await signedConsentQuery(
-      client.client_id,
-      challenge,
-      requestedScope,
-    )
-    const { url } = await consent(query, consentedScope)
-    const code = new URL(url).searchParams.get('code')!
-
-    const response = await exchange(client.client_id, code, verifier)
-    const body = await response.text()
-    expect(response.status, `token request failed: ${body}`).toBe(200)
-    return {
-      clientId: client.client_id,
-      token: JSON.parse(body) as TokenResponse,
-    }
-  }
-
-  function refresh(clientId: string, refreshToken: string) {
-    return getTestApp().request('/api/auth/oauth2/token', {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'refresh_token',
-        client_id: clientId,
-        refresh_token: refreshToken,
-        resource: MCP_RESOURCE,
-      }),
-    })
-  }
-
   test('a granted offline_access returns a refresh token', async () => {
     const { token } = await grant(OFFLINE_REQUEST)
 
@@ -578,6 +583,81 @@ describe('refresh tokens', () => {
     expect(((await response.json()) as { error?: string }).error).toBe(
       'unauthorized_client',
     )
+  })
+})
+
+describe('widening a grant at consent', () => {
+  const WIDENED = `${OFFLINE_REQUEST} ${CONTENT_WRITE_SCOPE}`
+
+  async function resignForWidened(query: string) {
+    const widened = widenedAuthorizeQuery(query, WIDENED.split(' '))
+    const response = await getTestApp().request(
+      `/api/auth/oauth2/authorize?${widened}`,
+      { headers: { ...sessionRequestHeaders(), accept: 'application/json' } },
+    )
+    const { url } = (await response.json()) as { url: string }
+    return new URL(url).searchParams.toString()
+  }
+
+  test('grants scopes the client did not request and keeps them on refresh', async () => {
+    const { clientId, token } = await grant(
+      OFFLINE_REQUEST,
+      WIDENED,
+      resignForWidened,
+    )
+    expect(token.scope.split(' ')).toContain(CONTENT_WRITE_SCOPE)
+
+    const refreshed = (await (
+      await refresh(clientId, token.refresh_token!)
+    ).json()) as TokenResponse
+    expect(scopeClaim(refreshed.access_token)).toContain(CONTENT_WRITE_SCOPE)
+  })
+})
+
+describe('client scopes', () => {
+  function clientScopes(
+    clientId: string,
+    headers: HeadersInit = sessionHeaders,
+  ) {
+    return getTestApp().request(
+      `/api/auth/client-scopes?${new URLSearchParams({ client_id: clientId })}`,
+      { headers },
+    )
+  }
+
+  test('lists the scopes a client is registered for', async () => {
+    const client = await registerMcpClient()
+
+    const response = await clientScopes(client.client_id)
+
+    expect(response.status).toBe(200)
+    const { scopes } = (await response.json()) as { scopes: string[] }
+    expect(scopes.toSorted()).toEqual(REGISTERED_SCOPES)
+  })
+
+  test('is empty for an unknown client', async () => {
+    const response = await clientScopes(uniqueId('missing'))
+
+    expect(await response.json()).toEqual({ scopes: [] })
+  })
+
+  test('is empty for a disabled client', async () => {
+    const client = await registerMcpClient()
+    const { setOauthClientDisabled } =
+      await import('#lib/oauth-clients/set-disabled.js')
+    await setOauthClientDisabled(getAuthPool(), client.client_id, true)
+
+    const response = await clientScopes(client.client_id)
+
+    expect(await response.json()).toEqual({ scopes: [] })
+  })
+
+  test('requires a session', async () => {
+    const client = await registerMcpClient()
+
+    const response = await clientScopes(client.client_id, {})
+
+    expect(response.status).toBe(401)
   })
 })
 

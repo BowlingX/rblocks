@@ -1,51 +1,79 @@
+import type { Decorator } from '@storybook/react-vite'
+
 import { HttpResponse, http } from 'msw'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { adminStoryDecorators } from '#app/admin/__fixtures__/admin-story-providers.jsx'
 import {
   ADMIN_SESSION,
-  loginOptionsHandler,
+  confirmReauthPassword,
+  continueReauthWith,
+  reauthenticateHandler,
+  serveAccountSetup,
   sessionHandler,
+  ssoStartHandler,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
+import { ReauthDialog } from '#app/auth/reauth/index.js'
+import { SESSION_NOT_FRESH } from '#app/auth/reauth/with-fresh-session.js'
+import {
+  REAUTH_POPUP_MESSAGE,
+  type ReauthPopupMessage,
+  readReauthCallback,
+} from '#app/auth/sso/reauth-popup-contract.js'
 
 import { SettingsDialogContent } from './settings-dialog-content.js'
 
-const NOW = '2026-06-01T10:00:00.000Z'
+const unlinkRequests = fn()
 
-function storyHandlers(
-  withPassword: boolean,
-  { passwordSignInEnabled = true, withProvider = true } = {},
-) {
-  return [
-    sessionHandler(ADMIN_SESSION),
-    loginOptionsHandler({ passwordSignInEnabled }),
-    ...accountHandlers(withPassword, withProvider),
-  ]
+function staleSessionUnlinkHandler() {
+  return http.post('*/api/auth/unlink-account', () => {
+    unlinkRequests()
+    return unlinkRequests.mock.calls.length === 1
+      ? HttpResponse.json(
+          { code: SESSION_NOT_FRESH, message: 'Session is not fresh' },
+          { status: 403 },
+        )
+      : HttpResponse.json({ status: true })
+  })
 }
 
-function account(id: string, providerId: string, accountId: string) {
-  return {
-    id,
-    providerId,
-    accountId,
-    createdAt: NOW,
-    updatedAt: NOW,
-    scopes: [],
-  }
+const popupPages: string[] = []
+
+function providerPopupHandler() {
+  return ssoStartHandler(async ({ request }) => {
+    const { callbackURL } = (await request.json()) as { callbackURL: string }
+    const message: ReauthPopupMessage = {
+      type: REAUTH_POPUP_MESSAGE,
+      ...readReauthCallback(new URL(callbackURL).search)!,
+    }
+    const page = `<script>opener.postMessage(${JSON.stringify(message)}, ${JSON.stringify(window.location.origin)});close()</script>`
+    const url = URL.createObjectURL(new Blob([page], { type: 'text/html' }))
+    popupPages.push(url)
+    return HttpResponse.json({ url, redirect: true })
+  })
 }
 
-function accountHandlers(withPassword: boolean, withProvider = true) {
-  const accounts = withProvider ? [account('acc-google', 'google', 'g-1')] : []
-  if (withPassword) {
-    accounts.push(account('acc-credential', 'credential', 'user-admin'))
-  }
-  return [
-    http.get('*/api/auth/list-accounts', () => HttpResponse.json(accounts)),
-    http.get('*/api/auth/passkey/list-user-passkeys', () =>
-      HttpResponse.json([]),
-    ),
-  ]
+const withReauthDialog: Decorator = (Story) => (
+  <>
+    <Story />
+    <ReauthDialog />
+  </>
+)
+
+async function disconnectGoogle(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  const [google] = await canvas.findAllByRole('button', { name: 'Disconnect' })
+  await userEvent.click(google!)
+  const confirm = await within(document.body).findByRole('alertdialog')
+  await userEvent.click(
+    within(confirm).getByRole('button', { name: 'Disconnect' }),
+  )
+}
+
+async function expectDisconnectRetried(reauth: HTMLElement) {
+  await waitFor(() => expect(unlinkRequests).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(reauth).not.toBeInTheDocument())
 }
 
 /**
@@ -56,14 +84,12 @@ const meta = preview.meta({
   title: 'App/Settings/SettingsDialogContent',
   component: SettingsDialogContent,
   parameters: { layout: 'padded' },
-  decorators: adminStoryDecorators,
+  decorators: [withReauthDialog, ...adminStoryDecorators],
 })
 
 /** Password sign-in on: the Account tab holds email, password and linked accounts. */
 export const Default = meta.story({
-  beforeEach({ msw }) {
-    msw.use(...storyHandlers(true))
-  },
+  beforeEach: serveAccountSetup({ password: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
@@ -80,9 +106,7 @@ export const Default = meta.story({
 
 /** An account with no password is offered one instead of the change form. */
 export const WithoutPassword = meta.story({
-  beforeEach({ msw }) {
-    msw.use(...storyHandlers(false))
-  },
+  beforeEach: serveAccountSetup(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
@@ -96,9 +120,7 @@ export const WithoutPassword = meta.story({
 
 /** Password sign-in off: the forms give way to a note and the only provider is locked. */
 export const PasswordSignInDisabled = meta.story({
-  beforeEach({ msw }) {
-    msw.use(...storyHandlers(false, { passwordSignInEnabled: false }))
-  },
+  beforeEach: serveAccountSetup({ passwordSignInEnabled: false }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
@@ -115,9 +137,7 @@ export const PasswordSignInDisabled = meta.story({
 
 /** The Security tab holds passkeys and two-factor authentication. */
 export const SecurityTab = meta.story({
-  beforeEach({ msw }) {
-    msw.use(...storyHandlers(true))
-  },
+  beforeEach: serveAccountSetup({ password: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('tab', { name: 'Security' }))
@@ -132,17 +152,14 @@ export const SecurityTab = meta.story({
 
 /** The site requires a factor, so the only one on the account cannot be removed. */
 export const SecondFactorEnforced = meta.story({
-  beforeEach({ msw }) {
-    msw.use(
-      sessionHandler({
-        ...ADMIN_SESSION,
-        user: { ...ADMIN_SESSION.user, twoFactorEnabled: true },
-        secondFactorEnforced: true,
-      }),
-      loginOptionsHandler({}),
-      ...accountHandlers(true),
-    )
-  },
+  beforeEach: serveAccountSetup(
+    { password: true },
+    sessionHandler({
+      ...ADMIN_SESSION,
+      user: { ...ADMIN_SESSION.user, twoFactorEnabled: true },
+      secondFactorEnforced: true,
+    }),
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('tab', { name: 'Security' }))
@@ -155,9 +172,7 @@ export const SecondFactorEnforced = meta.story({
 
 /** Nothing but a password guards the account, so the Security tab is offered. */
 export const SecondFactorReminder = meta.story({
-  beforeEach({ msw }) {
-    msw.use(...storyHandlers(true, { withProvider: false }))
-  },
+  beforeEach: serveAccountSetup({ password: true, linked: [] }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const goToSecurity = await canvas.findByRole('button', {
@@ -167,5 +182,44 @@ export const SecondFactorReminder = meta.story({
     await expect(
       await canvas.findByRole('button', { name: 'Add passkey' }),
     ).toBeInTheDocument()
+  },
+})
+
+/** A stale session confirms through a linked provider in a pop-up, then retries the disconnect in place. */
+export const DisconnectAfterProviderReauth = meta.story({
+  beforeEach: [
+    serveAccountSetup(
+      { linked: ['google', 'okta'] },
+      staleSessionUnlinkHandler(),
+      providerPopupHandler(),
+    ),
+    () => {
+      unlinkRequests.mockClear()
+      return () => {
+        for (const url of popupPages.splice(0)) URL.revokeObjectURL(url)
+      }
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    await disconnectGoogle(canvasElement)
+    await expectDisconnectRetried(await continueReauthWith('Google'))
+  },
+})
+
+/** A stale session confirms with the account password, then retries the disconnect. */
+export const DisconnectAfterPasswordReauth = meta.story({
+  beforeEach: [
+    serveAccountSetup(
+      { password: true },
+      staleSessionUnlinkHandler(),
+      reauthenticateHandler(() => HttpResponse.json({ status: true })),
+    ),
+    () => {
+      unlinkRequests.mockClear()
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    await disconnectGoogle(canvasElement)
+    await expectDisconnectRetried(await confirmReauthPassword())
   },
 })

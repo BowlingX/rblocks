@@ -35,7 +35,7 @@
     &:not([data-disabled], [data-readonly]) {
       &[data-checked]:active {
         background-color: color-mix(
-          in oklch,
+          in oklab,
           var(--blocks-primary),
           black var(--blocks-hover-mix)
         );

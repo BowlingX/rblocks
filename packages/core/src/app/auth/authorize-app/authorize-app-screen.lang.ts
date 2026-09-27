@@ -10,6 +10,10 @@ export const messages = defineMessages({
     defaultMessage: '{name} wants to sign you in. It will be able to:',
   },
   scopeColumn: { defaultMessage: 'Requested access' },
+  accessColumn: { defaultMessage: 'Access' },
+  extrasHint: {
+    defaultMessage: "Tick more now so {name} won't have to ask again.",
+  },
   withheldHint: {
     defaultMessage: 'Your account does not have the permission to grant this.',
   },

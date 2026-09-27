@@ -16,6 +16,7 @@ import {
 import { usePortalContainer } from '#ui/theme'
 
 import { messages } from './dialog-confirm.lang.js'
+import { PopupSurface } from './dialog-popup-surface.js'
 import { popup } from './dialog-popup-variants.js'
 import styles from './styles.module.css'
 
@@ -123,7 +124,7 @@ export function Confirm({
       <AlertDialog.Portal container={container}>
         <AlertDialog.Backdrop forceRender className={styles['backdrop']} />
         <AlertDialog.Popup className={popup({ size })}>
-          <div className={styles['content']}>
+          <PopupSurface>
             <div className={styles['headerWrapper']}>
               <div className={surfaceHeader()}>
                 <AlertDialog.Title className={surfaceTitle()}>
@@ -152,7 +153,7 @@ export function Confirm({
               variant={variant}
               onConfirm={handleConfirm}
             />
-          </div>
+          </PopupSurface>
         </AlertDialog.Popup>
       </AlertDialog.Portal>
     </AlertDialog.Root>

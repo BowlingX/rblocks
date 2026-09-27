@@ -29,6 +29,6 @@
 
 @layer blocks.modifiers {
   .scopeGrid {
-    max-height: 14rem;
+    max-height: 20rem;
   }
 }

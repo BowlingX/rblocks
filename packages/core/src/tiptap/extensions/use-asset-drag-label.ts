@@ -9,6 +9,7 @@ import { useIntl } from 'react-intl'
 import { useLabelDragImage } from '#ui/dnd-constants'
 
 import { messages } from './asset-node-view.lang.js'
+import { onEditorView } from './on-editor-view.js'
 import { selectedAssetNode } from './selected-asset-node.js'
 
 const DRAG_LABELS = {
@@ -28,8 +29,6 @@ export function useAssetDragLabel(editor: Editor | null) {
 
   useEffect(() => {
     if (!editor) return
-    const frameWindow = editor.view.dom.ownerDocument.defaultView
-    if (!frameWindow) return
     const onDragStart = (event: DragEvent) => {
       const asset = selectedAssetNode(editor)
       if (!asset || !event.dataTransfer || !editor.isEditable) return
@@ -38,10 +37,16 @@ export function useAssetDragLabel(editor: Editor | null) {
       const label = intl.formatMessage(DRAG_LABELS[asset.attrs.kind])
       setLabelDragImage(event.dataTransfer, label)
     }
-    const controller = new AbortController()
-    frameWindow.addEventListener('dragstart', onDragStart, {
-      signal: controller.signal,
+    return onEditorView(editor, (dom) => {
+      const controller = new AbortController()
+      dom.ownerDocument.defaultView?.addEventListener(
+        'dragstart',
+        onDragStart,
+        {
+          signal: controller.signal,
+        },
+      )
+      return () => controller.abort()
     })
-    return () => controller.abort()
   }, [editor, intl, setLabelDragImage])
 }

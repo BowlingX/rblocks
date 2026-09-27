@@ -15,7 +15,6 @@ import { LoginForm, LoginFormValues } from '#app/auth/login-form.jsx'
 import { ssoErrorMessage } from '#app/auth/sso/sso-error-message.js'
 import { useProviderSignIn } from '#app/auth/sso/use-provider-sign-in.js'
 import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
-import authStyles from '#app/auth/styles.module.css'
 import { TwoFactorLoginForm } from '#app/auth/two-factor-login-form'
 import { useAuthForm } from '#app/auth/use-auth-form.js'
 import { usePasskeySignIn } from '#app/auth/use-passkey-sign-in.js'
@@ -164,7 +163,7 @@ function CredentialsStep({
   if (!loginOptions.ready) return null
 
   return (
-    <div className={authStyles['screenStack']}>
+    <>
       {routedState?.invite ? (
         <Alert variant="info">
           {intl.formatMessage(
@@ -186,7 +185,7 @@ function CredentialsStep({
         providers={loginOptions.providers}
         onProviderSignIn={onProviderSignIn}
       />
-    </div>
+    </>
   )
 }
 

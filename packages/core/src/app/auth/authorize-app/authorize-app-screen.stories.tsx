@@ -1,10 +1,11 @@
 import { expect, fn, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { ALL_OAUTH_SCOPES } from '#auth-actions'
 
 import { withAuthCardWidth } from '../auth-card.story-fixtures.js'
 import { AuthorizeAppScreen } from './authorize-app-screen.js'
-import { resolveScopeGrants } from './granted-scopes.js'
+import { extraScopes, resolveScopeGrants } from './granted-scopes.js'
 
 /**
  * Consent screen for the OAuth authorization-code flow — where an MCP client
@@ -84,6 +85,48 @@ export const WithOfflineAccess = meta.story({
 
     expect(canvas.queryAllByRole('checkbox')).toHaveLength(0)
     expect(canvas.getByRole('button', { name: /^authorize$/iu })).toBeEnabled()
+  },
+})
+
+const MCP_REQUEST = ['content:read', 'asset:read', 'offline_access']
+const EDITOR_PERMISSIONS = [
+  'content_read',
+  'content_write',
+  'asset_read',
+  'asset_write',
+] as const
+
+/** An MCP client asks for read access; ticking more spares it a later step-up. */
+export const WithExtras = meta.story({
+  args: {
+    client: { clientId: 'abc123', clientName: 'Claude Code' },
+    grants: resolveScopeGrants(MCP_REQUEST, EDITOR_PERMISSIONS),
+    extras: extraScopes(
+      resolveScopeGrants(MCP_REQUEST, EDITOR_PERMISSIONS),
+      EDITOR_PERMISSIONS,
+      ALL_OAUTH_SCOPES,
+    ),
+  },
+  play: async ({ args, canvasElement, userEvent }) => {
+    const canvas = within(canvasElement)
+    const checkboxIn = (label: RegExp) =>
+      within(canvas.getByText(label).closest('tr')!).getByRole('checkbox')
+
+    await canvas.findByText(/won't have to ask again/iu)
+    expect(checkboxIn(/read your content/iu)).toBeChecked()
+    expect(checkboxIn(/read your content/iu)).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(checkboxIn(/create and change your content/iu)).not.toBeChecked()
+
+    await userEvent.click(checkboxIn(/create and change your content/iu))
+    await userEvent.click(canvas.getByRole('button', { name: /^authorize$/iu }))
+
+    expect(args.onAccept).toHaveBeenCalledWith([
+      ...MCP_REQUEST,
+      'content:write',
+    ])
   },
 })
 

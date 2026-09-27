@@ -13,17 +13,12 @@ import { withFreshSession } from '#app/auth/reauth/with-fresh-session.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { type PropsOf, defineComponent, field } from '#schema'
-import { Alert } from '#ui/alert'
-import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 import { framelessPanels } from '#ui/panel'
-import { Spinner } from '#ui/spinner'
 import { useToast } from '#ui/toast'
 
-import layout from '../settings-layout.module.css'
 import { messages } from './passkey-wizard.lang.js'
-import styles from './passkey-wizard.module.css'
 
 function createPasskeyNameDefinition(intl: IntlShape) {
   return defineComponent({
@@ -157,39 +152,24 @@ export function PasskeyWizard({
             />
           </JsonForm>
         )}
+        {step.id !== 'name' && (
+          <Dialog.Header title={intl.formatMessage(messages.addPasskey)} />
+        )}
         {step.id === 'registering' && (
-          <>
-            <Dialog.Header title={intl.formatMessage(messages.addPasskey)} />
-            <Dialog.Body>
-              <div className={styles['wizardSpinner']}>
-                <Spinner />
-                <p className={layout['emptyText']}>
-                  <FormattedMessage defaultMessage="Follow your browser’s prompt to create the passkey…" />
-                </p>
-              </div>
-            </Dialog.Body>
-          </>
+          <Dialog.Body>
+            <Dialog.Loading>
+              <FormattedMessage defaultMessage="Follow your browser’s prompt to create the passkey…" />
+            </Dialog.Loading>
+          </Dialog.Body>
         )}
         {step.id === 'error' && (
-          <>
-            <Dialog.Header title={intl.formatMessage(messages.addPasskey)} />
-            <Dialog.Body>
-              <Alert variant={step.variant}>{step.message}</Alert>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <Button type="button" variant="ghost" size="sm" onClick={close}>
-                <FormattedMessage defaultMessage="Cancel" />
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={backToName}
-              >
-                <FormattedMessage defaultMessage="Try again" />
-              </Button>
-            </Dialog.Footer>
-          </>
+          <Dialog.StepFailure
+            variant={step.variant}
+            onRetry={backToName}
+            onCancel={close}
+          >
+            {step.message}
+          </Dialog.StepFailure>
         )}
       </Dialog.Window>
     </Dialog.Root>

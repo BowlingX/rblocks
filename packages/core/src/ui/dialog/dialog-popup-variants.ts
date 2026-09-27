@@ -12,18 +12,8 @@ export const popup = cva({
       wide: styles['wide'],
       xl: styles['xl'],
     },
-    variant: {
-      surface: '',
-      bare: styles['bare'],
-    },
-    overflow: {
-      clip: '',
-      visible: styles['overflowVisible'],
-    },
   },
   defaultVariants: {
     size: 'md',
-    variant: 'surface',
-    overflow: 'clip',
   },
 })

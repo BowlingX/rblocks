@@ -42,18 +42,6 @@ export const Default = meta.story({
 })
 
 /**
- * Re-authentication prompt raised when the session is no longer fresh. The
- * notice explains why the password is being asked for again.
- */
-export const Reauthentication = meta.story({
-  args: {
-    notice:
-      'You have been signed in for a while. Please confirm your password to continue with this security-sensitive action.',
-    action: accept,
-  },
-})
-
-/**
  * A rejected password is surfaced as an inline field error.
  */
 export const WrongPassword = meta.story({

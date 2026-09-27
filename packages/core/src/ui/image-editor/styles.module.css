@@ -106,7 +106,7 @@
 
   .mask {
     box-shadow: 0 0 0 100vmax
-      color-mix(in oklch, var(--blocks-background) 62%, transparent);
+      color-mix(in oklab, var(--blocks-background) 62%, transparent);
     pointer-events: none;
   }
 
@@ -124,7 +124,7 @@
     opacity: 0;
     pointer-events: none;
     --thirds-line: color-mix(
-      in oklch,
+      in oklab,
       var(--blocks-primary-foreground) 55%,
       transparent
     );

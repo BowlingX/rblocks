@@ -41,7 +41,7 @@
 
     &:hover {
       background-color: color-mix(
-        in oklch,
+        in oklab,
         var(--blocks-popover-foreground) var(--blocks-hover-mix),
         transparent
       );
@@ -107,8 +107,8 @@
     pointer-events: none;
     background: repeating-linear-gradient(
       45deg,
-      color-mix(in oklch, var(--overlay-accent) 28%, transparent) 0 2px,
-      color-mix(in oklch, var(--overlay-accent) 10%, transparent) 2px 8px
+      color-mix(in oklab, var(--overlay-accent) 28%, transparent) 0 2px,
+      color-mix(in oklab, var(--overlay-accent) 10%, transparent) 2px 8px
     );
   }
 }

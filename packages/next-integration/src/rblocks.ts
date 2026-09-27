@@ -14,11 +14,5 @@ export const app = defineApp({
   assetMetadataSchema,
   mcp: {
     resourceName: 'rblocks CMS',
-    requiredScopes: [
-      'asset:write',
-      'audit:read',
-      'content:write',
-      'user:manage',
-    ],
   },
 })

@@ -656,3 +656,27 @@ export const RenameFailure = meta.story({
     await expect(updateSpy).toHaveBeenCalledOnce()
   },
 })
+
+/** A save the server rejects is reported above the dialog; the edits stay. */
+export const SaveFailure = meta.story({
+  render: () => <DialogHost />,
+  async beforeEach({ msw }) {
+    msw.use(
+      mockUpdateAssetMetadataMutationBlocks(() =>
+        HttpResponse.json({ errors: [{ message: 'Storage is unavailable.' }] }),
+      ),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const { body, save } = await awaitSaveForm(canvasElement)
+
+    await userEvent.type(
+      body.getByRole('textbox', { name: 'Alternative text' }),
+      'Golden hour',
+    )
+    await userEvent.click(save)
+
+    await body.findByText('Saving the asset metadata failed.')
+    await expect(save).toBeEnabled()
+  },
+})

@@ -4,6 +4,7 @@ import {
   type CSSProperties,
   type ComponentProps,
   useCallback,
+  useEffect,
   useMemo,
 } from 'react'
 
@@ -11,6 +12,7 @@ import type { ViewportPresetId } from '#ui/viewport-presets'
 
 import { PageRenderer } from '#cms'
 import { EditorCanvas, useEditorCanvasContext } from '#editor/canvas'
+import { preloadRichTextField } from '#ui/form/json-form/theme/fields/richtext-field/load-richtext-field.js'
 
 import { CanvasContextMenu } from './canvas-context-menu.js'
 import { useRegisterEditorApi } from './canvas-controls/use-register-editor-api.js'
@@ -43,6 +45,7 @@ export function EditorCanvasArea({
   suspendKeyBindings,
   onPlay,
 }: EditorCanvasAreaProps = {}) {
+  useEffect(preloadRichTextField, [])
   const navigation = useDocumentNavigation()
   const frameList = useEditorFrameList()
   const registerEditorApi = useRegisterEditorApi()

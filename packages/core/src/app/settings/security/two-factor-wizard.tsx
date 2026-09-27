@@ -1,17 +1,14 @@
 'use client'
 
-import { useCallback, useLayoutEffect } from 'react'
+import { useCallback } from 'react'
 
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import { useAuthClient } from '#app/auth/client.jsx'
 import { PasswordConfirmForm } from '#app/auth/password-confirm-form.jsx'
-import { Alert } from '#ui/alert'
-import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { useOtpVerify } from '#ui/form/otp-field'
 import { framelessPanels } from '#ui/panel'
-import { Spinner } from '#ui/spinner'
 import { useToast } from '#ui/toast'
 
 import { DoneStep, ScanStep, VerifyStep } from './two-factor-steps.js'
@@ -32,49 +29,15 @@ const STEP_TITLES: Record<TwoFactorStep['id'], MessageDescriptor> = {
   error: messages.enableTwoFactor,
 }
 
-interface TwoFactorWizardProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** Whether the account has a password; null while that is still loading */
-  withPassword: boolean | null
-  onEnabled?: () => void
-}
-
-export function TwoFactorWizard({
-  open,
-  onOpenChange,
-  withPassword,
-  onEnabled,
-}: TwoFactorWizardProps) {
+function PasswordStep({
+  onEnrolled,
+  onCancel,
+}: {
+  onEnrolled: (data: TotpSetupData) => void
+  onCancel: () => void
+}) {
   const intl = useIntl()
   const authClient = useAuthClient()
-  const toast = useToast()
-
-  const { step, enrolled, retry, goToVerify, goToScan, finish } =
-    useTotpEnrollment(open, withPassword)
-
-  const verifyCode = useCallback(
-    async (code: string) => {
-      const { error } = await authClient.twoFactor.verifyTotp({ code })
-      if (error) return intl.formatMessage(messages.codeInvalid)
-      toast.add({
-        title: intl.formatMessage(messages.twoFactorEnabled),
-        type: 'success',
-      })
-      onEnabled?.()
-      finish()
-      return null
-    },
-    [authClient, finish, intl, onEnabled, toast],
-  )
-  const totp = useOtpVerify(verifyCode)
-  const resetTotp = totp.reset
-
-  useLayoutEffect(() => {
-    if (open) resetTotp()
-  }, [open, resetTotp])
-
-  const close = useCallback(() => onOpenChange(false), [onOpenChange])
 
   const enable = useCallback(
     async (password: string) => {
@@ -94,67 +57,144 @@ export function TwoFactorWizard({
   )
 
   return (
+    <PasswordConfirmForm<TotpSetupData>
+      title={intl.formatMessage(messages.enableTwoFactor)}
+      label={intl.formatMessage(messages.continueLabel)}
+      submittingLabel={intl.formatMessage(messages.checking)}
+      onCancel={onCancel}
+      action={enable}
+      onSuccess={onEnrolled}
+    />
+  )
+}
+
+function TotpVerifyStep({
+  onVerified,
+  onBack,
+  onCancel,
+}: {
+  onVerified: () => void
+  onBack: () => void
+  onCancel: () => void
+}) {
+  const intl = useIntl()
+  const authClient = useAuthClient()
+
+  const verifyCode = useCallback(
+    async (code: string) => {
+      const { error } = await authClient.twoFactor.verifyTotp({ code })
+      if (error) return intl.formatMessage(messages.codeInvalid)
+      onVerified()
+      return null
+    },
+    [authClient, intl, onVerified],
+  )
+  const totp = useOtpVerify(verifyCode)
+
+  return (
+    <VerifyStep
+      verifying={totp.verifying}
+      error={totp.error}
+      attempt={totp.attempt}
+      onComplete={totp.onComplete}
+      onBack={onBack}
+      onCancel={onCancel}
+    />
+  )
+}
+
+type Enrollment = Omit<ReturnType<typeof useTotpEnrollment>, 'step' | 'finish'>
+
+function TwoFactorStepContent({
+  step,
+  enrollment,
+  onVerified,
+  onClose,
+}: {
+  step: TwoFactorStep
+  enrollment: Enrollment
+  onVerified: () => void
+  onClose: () => void
+}) {
+  const intl = useIntl()
+  switch (step.id) {
+    case 'loading':
+    case 'starting':
+      return (
+        <Dialog.Body>
+          <Dialog.Loading />
+        </Dialog.Body>
+      )
+    case 'error':
+      return (
+        <Dialog.StepFailure onRetry={enrollment.retry} onCancel={onClose}>
+          {intl.formatMessage(messages.enableFailed)}
+        </Dialog.StepFailure>
+      )
+    case 'password':
+      return (
+        <PasswordStep onEnrolled={enrollment.enrolled} onCancel={onClose} />
+      )
+    case 'scan':
+      return (
+        <ScanStep
+          totpURI={step.totpURI}
+          onNext={enrollment.goToVerify}
+          onCancel={onClose}
+        />
+      )
+    case 'verify':
+      return (
+        <TotpVerifyStep
+          onVerified={onVerified}
+          onBack={enrollment.goToScan}
+          onCancel={onClose}
+        />
+      )
+    case 'done':
+      return <DoneStep backupCodes={step.backupCodes} onClose={onClose} />
+  }
+}
+
+interface TwoFactorWizardProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Whether the account has a password; null while that is still loading */
+  withPassword: boolean | null
+  onEnabled?: () => void
+}
+
+export function TwoFactorWizard({
+  open,
+  onOpenChange,
+  withPassword,
+  onEnabled,
+}: TwoFactorWizardProps) {
+  const intl = useIntl()
+  const toast = useToast()
+  const { step, finish, ...enrollment } = useTotpEnrollment(open, withPassword)
+
+  const close = useCallback(() => onOpenChange(false), [onOpenChange])
+  const verified = useCallback(() => {
+    toast.add({
+      title: intl.formatMessage(messages.twoFactorEnabled),
+      type: 'success',
+    })
+    onEnabled?.()
+    finish()
+  }, [finish, intl, onEnabled, toast])
+
+  const title = intl.formatMessage(STEP_TITLES[step.id])
+  return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Window
-        size="sm"
-        aria-label={intl.formatMessage(STEP_TITLES[step.id])}
-        className={framelessPanels}
-      >
-        {step.id !== 'password' && (
-          <Dialog.Header title={intl.formatMessage(STEP_TITLES[step.id])} />
-        )}
-        {(step.id === 'loading' || step.id === 'starting') && (
-          <Dialog.Body>
-            <Spinner />
-          </Dialog.Body>
-        )}
-        {step.id === 'error' && (
-          <>
-            <Dialog.Body>
-              <Alert variant="destructive">
-                {intl.formatMessage(messages.enableFailed)}
-              </Alert>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <Button type="button" variant="ghost" size="sm" onClick={close}>
-                {intl.formatMessage(messages.cancel)}
-              </Button>
-              <Button type="button" variant="primary" size="sm" onClick={retry}>
-                {intl.formatMessage(messages.tryAgain)}
-              </Button>
-            </Dialog.Footer>
-          </>
-        )}
-        {step.id === 'password' && (
-          <PasswordConfirmForm<TotpSetupData>
-            title={intl.formatMessage(messages.enableTwoFactor)}
-            label={intl.formatMessage(messages.continueLabel)}
-            submittingLabel={intl.formatMessage(messages.checking)}
-            onCancel={close}
-            action={enable}
-            onSuccess={enrolled}
-          />
-        )}
-        {step.id === 'scan' && (
-          <ScanStep
-            totpURI={step.totpURI}
-            onNext={goToVerify}
-            onCancel={close}
-          />
-        )}
-        {step.id === 'verify' && (
-          <VerifyStep
-            verifying={totp.verifying}
-            error={totp.error}
-            attempt={totp.attempt}
-            onComplete={totp.onComplete}
-            onBack={goToScan}
-            onCancel={close}
-          />
-        )}
-        {step.id === 'done' && (
-          <DoneStep backupCodes={step.backupCodes} onClose={close} />
-        )}
+      <Dialog.Window size="sm" aria-label={title} className={framelessPanels}>
+        {step.id !== 'password' && <Dialog.Header title={title} />}
+        <TwoFactorStepContent
+          step={step}
+          enrollment={enrollment}
+          onVerified={verified}
+          onClose={close}
+        />
       </Dialog.Window>
     </Dialog.Root>
   )

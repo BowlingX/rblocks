@@ -161,10 +161,8 @@ Create a template named `Hotel Landing`, slug `hotel-landing`
 (`create_document`, `kind: "template"`), and give it a `hero` plus a `textBlock`
 with placeholder copy, so it is a usable starting point for a property page.
 
-Pass it an explicit `type` from `list_document_types`. Phase 4 asserts that a
-page built from this template inherits that type, and a template created without
-one makes that assertion vacuous: `null` inheriting `null` proves nothing.
-Record the type you set.
+Pass it a `type` from `list_document_types`; Phase 4 asserts that a page built
+from this template inherits it. Record the type you set.
 
 Record the template's row id; Phase 4 builds a page from it.
 

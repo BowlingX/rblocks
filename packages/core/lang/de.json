@@ -1799,6 +1799,9 @@
   "aK9E+b": {
     "defaultMessage": "Das Konto, seine Sitzungen und Passkeys werden dauerhaft entfernt. Erstellte Inhalte bleiben erhalten."
   },
+  "aLJR0Q": {
+    "defaultMessage": "Wähle jetzt mehr aus, damit {name} nicht erneut fragen muss."
+  },
   "aPMmc8": {
     "defaultMessage": "Wird bestätigt…"
   },
@@ -2542,6 +2545,9 @@
   },
   "qn+YpM": {
     "defaultMessage": "verschoben"
+  },
+  "qxg3uo": {
+    "defaultMessage": "Zugriff"
   },
   "qyKNtc": {
     "defaultMessage": "Vertikal spiegeln"

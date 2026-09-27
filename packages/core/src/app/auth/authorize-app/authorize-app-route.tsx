@@ -15,7 +15,7 @@ import {
   type AuthorizeRequest,
   parseAuthorizeRequest,
 } from './authorize-request.js'
-import { resolveScopeGrants } from './granted-scopes.js'
+import { extraScopes, resolveScopeGrants } from './granted-scopes.js'
 import { InvalidAuthorizeRequest } from './invalid-authorize-request.js'
 import { useClientMetadata } from './use-client-metadata.js'
 import { useConsentDecision } from './use-consent-decision.js'
@@ -29,6 +29,13 @@ function AuthorizeConsent({ request }: { request: AuthorizeRequest }) {
     () => resolveScopeGrants(request.scopes, permissions),
     [permissions, request.scopes],
   )
+  const extras = useMemo(
+    () =>
+      request.widenable
+        ? extraScopes(grants, permissions, client?.scopes ?? [])
+        : [],
+    [client, grants, permissions, request.widenable],
+  )
 
   if (isInitialPending) return <AppSkeleton />
   if (!session) return <LoginScreen />
@@ -38,6 +45,7 @@ function AuthorizeConsent({ request }: { request: AuthorizeRequest }) {
     <AuthorizeAppScreen
       client={client}
       grants={grants}
+      extras={extras}
       redirect={request.redirect}
       {...decision}
     />

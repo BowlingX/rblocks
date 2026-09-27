@@ -8,8 +8,6 @@ export const messages = defineMessages({
   codeInvalid: { defaultMessage: 'That code didn’t work. Please try again.' },
   twoFactorEnabled: { defaultMessage: 'Two-factor authentication enabled' },
   continueLabel: { defaultMessage: 'Continue' },
-  cancel: { defaultMessage: 'Cancel' },
-  tryAgain: { defaultMessage: 'Try again' },
   checking: { defaultMessage: 'Checking…' },
   enableFailed: {
     defaultMessage: 'Could not start authenticator setup. Please try again.',

@@ -6,10 +6,10 @@
     max-width: 100%;
     vertical-align: middle;
     padding: 0 var(--blocks-spacing-sm);
-    border: 1px solid color-mix(in oklch, var(--badge-accent) 35%, transparent);
+    border: 1px solid color-mix(in oklab, var(--badge-accent) 35%, transparent);
     border-radius: var(--blocks-radius-sm);
     background-color: color-mix(
-      in oklch,
+      in oklab,
       var(--badge-accent) 14%,
       var(--blocks-card)
     );

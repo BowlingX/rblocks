@@ -21,12 +21,11 @@ import {
   useNodeFormData,
 } from '#editor/create-node'
 import { parentIdOf } from '#editor/tree-location'
-import { Spinner } from '#ui/spinner'
+import { LazyFallback } from '#ui/surface'
 
 import type { CreateNodeFormProps } from './create-node-popover.js'
 
 import { messages } from './create-document-form.lang.js'
-import styles from './create-document-form.module.css'
 import { type DocumentTypeOption } from './create-document-schema.js'
 import {
   buildCreateDocumentSourceSchemaProps,
@@ -64,11 +63,7 @@ export function CreateDocumentForm({
 }: CreateNodeFormProps<CreateDocumentResult>) {
   const { hasTemplates, loading } = useHasTemplates()
   if (loading) {
-    return (
-      <div className={styles['loading']}>
-        <Spinner />
-      </div>
-    )
+    return <LazyFallback />
   }
   return (
     <CreateLocationScope

@@ -31,7 +31,11 @@ import { registerUploadAssetTool } from './tools/assets/upload-asset.js'
 import { registerAuditTools } from './tools/audit/register.js'
 import { registerComponentTools } from './tools/components.js'
 import { registerContentReadTools } from './tools/content-read.js'
-import { registerCreateDocumentTool } from './tools/create-document.js'
+import {
+  type CreateDocumentInputSchema,
+  createDocumentInputSchema,
+  registerCreateDocumentTool,
+} from './tools/create-document.js'
 import { registerDocumentTypesTool } from './tools/document-types.js'
 import { registerEditDocumentTool } from './tools/edit-document.js'
 import { ToolServer } from './tools/guard.js'
@@ -126,6 +130,7 @@ function registerWriteTools(
   options: McpServerFactoryOptions,
   gql: GraphQLClient,
   token: string,
+  createDocumentInput: CreateDocumentInputSchema,
 ) {
   registerManageTreeTool(tools, gql)
   registerUpdateAssetTool(tools, gql, options.assetMetadataSchema)
@@ -138,7 +143,7 @@ function registerWriteTools(
   registerFinishUploadTool(tools, gql)
   registerUserTools(tools, gql)
   registerAuditTools(tools, gql)
-  registerCreateDocumentTool(tools, gql, options.documentTypes)
+  registerCreateDocumentTool(tools, gql, createDocumentInput)
   registerCreateVariantTool(tools, gql)
   registerUpdateVariantTool(tools, gql)
   registerEditDocumentTool(tools, {
@@ -156,6 +161,7 @@ export function buildMcpServerFactory(
   const assetMetadata = options.assetMetadataSchema
     ? projectAssetMetadataSchema(options.assetMetadataSchema)
     : null
+  const createDocumentInput = createDocumentInputSchema(options.documentTypes)
   return (ctx) => {
     const server = new McpServer(serverInfo, {
       instructions: SERVER_INSTRUCTIONS,
@@ -179,7 +185,7 @@ export function buildMcpServerFactory(
         ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
       })
       registerReadTools(tools, options, gql, token, preview, assetMetadata)
-      registerWriteTools(tools, options, gql, token)
+      registerWriteTools(tools, options, gql, token, createDocumentInput)
     }
     return server
   }

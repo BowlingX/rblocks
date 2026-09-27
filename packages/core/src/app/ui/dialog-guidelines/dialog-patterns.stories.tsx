@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { lazy, useId, useState } from 'react'
 
 import { LayoutDashboard, Settings2 } from 'lucide-react'
 import { MemoryRouter } from 'react-router'
@@ -8,7 +8,6 @@ import preview from '#.storybook/preview'
 import { FormActions } from '#app/ui/form-actions'
 import { UsageGrid } from '#cms/references'
 import { SAMPLE_USAGES } from '#cms/references/references.story-fixtures.jsx'
-import { ConflictDialogShell } from '#editor/restore/conflict-dialog-shell.jsx'
 import { ConflictFormShell } from '#editor/restore/conflict-form-shell.jsx'
 import { defineComponent, field } from '#schema'
 import { Alert } from '#ui/alert'
@@ -152,11 +151,7 @@ export const FormWithContext = meta.story({
     const [open, setOpen] = useState(true)
     const cancel = () => setOpen(false)
     return (
-      <ConflictDialogShell
-        open={open}
-        ariaLabel="Resolve slug conflict"
-        onCancel={cancel}
-      >
+      <FormDialog open={open} label="Resolve slug conflict" onClose={cancel}>
         <ConflictFormShell
           title="Choose a new slug"
           message='Another page already uses "/pricing". Pick a different slug to restore this page.'
@@ -167,7 +162,7 @@ export const FormWithContext = meta.story({
           onSubmit={cancel}
           onCancel={cancel}
         />
-      </ConflictDialogShell>
+      </FormDialog>
     )
   },
 })
@@ -229,23 +224,9 @@ export const StepFailure = meta.story({
     <Dialog.Root defaultOpen>
       <Dialog.Window size="sm">
         <Dialog.Header title="Add a passkey" />
-        <Dialog.Body>
-          <Alert variant="destructive" title="Passkey not saved">
-            The browser cancelled the request. Try again or use another device.
-          </Alert>
-        </Dialog.Body>
-        <Dialog.Footer>
-          <Dialog.Close
-            render={
-              <Button variant="ghost" size="sm">
-                Cancel
-              </Button>
-            }
-          />
-          <Button variant="primary" size="sm">
-            Try again
-          </Button>
-        </Dialog.Footer>
+        <Dialog.StepFailure onRetry={() => {}} onCancel={() => {}}>
+          The browser cancelled the request. Try again or use another device.
+        </Dialog.StepFailure>
       </Dialog.Window>
     </Dialog.Root>
   ),
@@ -278,6 +259,77 @@ export const Browse = meta.story({
       </Dialog.Window>
     </Dialog.Root>
   ),
+})
+
+/** Wizard step that explains itself and reports a retryable failure above the dialog. */
+export const StepWithContext = meta.story({
+  parameters: iframe(420),
+  render: () => (
+    <Dialog.Root defaultOpen>
+      <Dialog.Window size="sm">
+        <Dialog.Above>
+          <Alert variant="info">
+            You have been signed in for a while. Please confirm it’s you.
+          </Alert>
+          <Alert variant="destructive">
+            Sign-in with your identity provider failed. Please try again.
+          </Alert>
+        </Dialog.Above>
+        <Dialog.Header title="Confirm with Google" />
+        <Dialog.Body>
+          <Text variant="secondary" size="sm">
+            A window opens so you can sign in with Google again.
+          </Text>
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Dialog.Close
+            render={
+              <Button variant="ghost" size="sm">
+                Cancel
+              </Button>
+            }
+          />
+          <Button variant="primary" size="sm">
+            Continue with Google
+          </Button>
+        </Dialog.Footer>
+      </Dialog.Window>
+    </Dialog.Root>
+  ),
+})
+
+/** Wizard step waiting for something without a known shape. */
+export const StepLoading = meta.story({
+  render: () => (
+    <Dialog.Root defaultOpen>
+      <Dialog.Window size="sm">
+        <Dialog.Header title="Add a passkey" />
+        <Dialog.Body>
+          <Dialog.Loading>Follow your browser’s prompt.</Dialog.Loading>
+        </Dialog.Body>
+      </Dialog.Window>
+    </Dialog.Root>
+  ),
+})
+
+const StillLoading = lazy(() => new Promise<never>(() => {}))
+
+/** Feature window while its lazy content loads. */
+export const LargeWindowLoading = meta.story({
+  parameters: iframe(720),
+  render: function Render() {
+    const [open, setOpen] = useState(true)
+    return (
+      <Dialog.LazyWindow
+        open={open}
+        onOpenChange={setOpen}
+        title="Settings"
+        fill
+      >
+        <StillLoading />
+      </Dialog.LazyWindow>
+    )
+  },
 })
 
 /** Hosts a whole feature. */

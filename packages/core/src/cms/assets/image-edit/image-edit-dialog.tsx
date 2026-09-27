@@ -66,6 +66,11 @@ export function ImageEditDialog({
       open={open && editable}
       onOpenChange={onOpenChange}
       title={intl.formatMessage(messages.title)}
+      banner={
+        <Dialog.Banner variant="info">
+          {intl.formatMessage(messages.placementNotice)}
+        </Dialog.Banner>
+      }
       size={intrinsicSize ? 'xl' : 'md'}
       bodyClassName={styles['body']}
     >

@@ -12,7 +12,6 @@ import type { AssetOverridesMeta } from '#schema'
 
 import { useAssetWatermarkConfig } from '#cms/assets/use-asset-watermark-config.js'
 import { assetWatermarkSetting } from '#cms/assets/watermark.js'
-import { Dialog } from '#ui/dialog'
 import { FormPane } from '#ui/form/form-pane'
 
 import type { ImageEditValue } from './image-edit-value.js'
@@ -129,9 +128,6 @@ export function ImageEditForm({
 
   return (
     <FormPane.Body className={styles['details']}>
-      <Dialog.Banner variant="info">
-        {intl.formatMessage(messages.placementNotice)}
-      </Dialog.Banner>
       {loading ? (
         <FormPane.Skeleton />
       ) : (

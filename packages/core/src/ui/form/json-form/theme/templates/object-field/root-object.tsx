@@ -18,6 +18,7 @@ import {
   getUiOptions,
 } from '@rjsf/utils'
 
+import { Above } from '#ui/dialog/dialog-above.jsx'
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
 import { NodeStaleIndicator } from '#ui/form/json-form/theme/fields/node-stale-indicator.jsx'
 import {
@@ -287,7 +288,9 @@ function RootObjectComponent<
     <FormAnchorProvider formRef={rootRef} position={popoverPosition}>
       <div ref={rootRef} className={styles['root']}>
         {errorsAbove && (
-          <RootErrors errors={rootErrors} className={styles['errorsAbove']} />
+          <Above>
+            <RootErrors errors={rootErrors} />
+          </Above>
         )}
         {plainRoot ? (
           <PlainRootShell {...shell} />

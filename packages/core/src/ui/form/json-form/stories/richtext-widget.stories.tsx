@@ -15,6 +15,16 @@ import { type ProxyConfig, createYMapProxy } from '#yjs'
 
 import { JsonForm, YjsFormProvider } from '../json-form.js'
 
+function findEditor(canvasElement: HTMLElement) {
+  return waitFor(() => {
+    const editor = canvasElement.querySelector<HTMLElement>(
+      '[contenteditable="true"]',
+    )
+    if (!editor) throw new Error('The richtext editor has not mounted yet.')
+    return editor
+  })
+}
+
 const pmSchema = getSchema([StarterKit])
 
 // Augment Window interface for test utilities
@@ -129,10 +139,10 @@ export const Default = meta.story({
     const canvas = within(canvasElement)
 
     // Verify content renders
-    await expect(canvas.getByText(/Hello world/u)).toBeInTheDocument()
+    await expect(await canvas.findByText(/Hello world/u)).toBeInTheDocument()
 
     // Verify editor is editable
-    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    const editor = await findEditor(canvasElement)
     await expect(editor).toBeInTheDocument()
   },
 })
@@ -168,9 +178,15 @@ export const WithMultipleParagraphs = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
-    await expect(canvas.getByText(/First paragraph/u)).toBeInTheDocument()
-    await expect(canvas.getByText(/Second paragraph/u)).toBeInTheDocument()
-    await expect(canvas.getByText(/Third paragraph/u)).toBeInTheDocument()
+    await expect(
+      await canvas.findByText(/First paragraph/u),
+    ).toBeInTheDocument()
+    await expect(
+      await canvas.findByText(/Second paragraph/u),
+    ).toBeInTheDocument()
+    await expect(
+      await canvas.findByText(/Third paragraph/u),
+    ).toBeInTheDocument()
   },
 })
 
@@ -194,7 +210,7 @@ export const EmptyContent = meta.story({
   },
   play: async ({ canvasElement }) => {
     // Verify editor is present even with empty content
-    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    const editor = await findEditor(canvasElement)
     await expect(editor).toBeInTheDocument()
   },
 })
@@ -223,7 +239,7 @@ export const EditableInteraction = meta.story({
     const user = userEvent.setup()
 
     // Find and click the editor
-    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    const editor = await findEditor(canvasElement)
     await expect(editor).toBeInTheDocument()
 
     if (editor) {
@@ -281,7 +297,7 @@ export const NestedFieldPath = meta.story({
     const canvas = within(canvasElement)
 
     // Verify nested content renders
-    await expect(canvas.getByText(/Nested content/u)).toBeInTheDocument()
+    await expect(await canvas.findByText(/Nested content/u)).toBeInTheDocument()
   },
 })
 
@@ -294,7 +310,7 @@ export const StandaloneMode = meta.story({
   },
   play: async ({ canvasElement }) => {
     // Verify editor is present and functional in standalone mode
-    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    const editor = await findEditor(canvasElement)
     await expect(editor).toBeInTheDocument()
 
     // Verify it's in standalone mode
@@ -368,7 +384,7 @@ export const WithFormattedText = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
-    await expect(canvas.getByText(/Normal text/u)).toBeInTheDocument()
+    await expect(await canvas.findByText(/Normal text/u)).toBeInTheDocument()
 
     const boldElement = canvasElement.querySelector('strong')
     await expect(boldElement).toBeInTheDocument()
@@ -420,11 +436,13 @@ export const WithUiSchemaOptions = meta.story({
     const canvas = within(canvasElement)
 
     // Verify content renders correctly
-    await expect(canvas.getByText(/Text content/u)).toBeInTheDocument()
-    await expect(canvas.getByText(/Heading content/u)).toBeInTheDocument()
+    await expect(await canvas.findByText(/Text content/u)).toBeInTheDocument()
+    await expect(
+      await canvas.findByText(/Heading content/u),
+    ).toBeInTheDocument()
 
     // Verify editor is present and functional
-    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    const editor = await findEditor(canvasElement)
     await expect(editor).toBeInTheDocument()
   },
 })
@@ -464,10 +482,12 @@ export const WithSingleBlockMode = meta.story({
     const canvas = within(canvasElement)
 
     // Verify content renders
-    await expect(canvas.getByText(/Single paragraph only/u)).toBeInTheDocument()
+    await expect(
+      await canvas.findByText(/Single paragraph only/u),
+    ).toBeInTheDocument()
 
     // Verify editor is present and functional
-    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    const editor = await findEditor(canvasElement)
     await expect(editor).toBeInTheDocument()
 
     // In single block mode, the editor only allows one paragraph
@@ -518,11 +538,13 @@ export const WithCustomField = meta.story({
   },
   play: async ({ canvasElement }) => {
     // Verify the TipTap editor renders
-    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    const editor = await findEditor(canvasElement)
     await expect(editor).toBeInTheDocument()
 
     // Verify content renders
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/Testing custom field/u)).toBeInTheDocument()
+    await expect(
+      await canvas.findByText(/Testing custom field/u),
+    ).toBeInTheDocument()
   },
 })

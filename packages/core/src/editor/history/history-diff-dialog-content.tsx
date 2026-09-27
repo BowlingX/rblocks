@@ -12,8 +12,8 @@ import {
   DocumentDiff,
 } from '#cms/content-diff'
 import { DocumentPublishHistoryDiffQuery } from '#cms/restore/operations.js'
+import { Dialog } from '#ui/dialog'
 import { EmptyState } from '#ui/empty-state'
-import { LazyFallback } from '#ui/surface'
 import { Text } from '#ui/text'
 import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
 
@@ -39,7 +39,7 @@ export function HistoryDiffDialogContent({ historyId }: { historyId: string }) {
     [version],
   )
 
-  if (loading && !version) return <LazyFallback />
+  if (loading && !version) return <Dialog.Loading />
   if (!version || !diff) {
     return <EmptyState title={intl.formatMessage(messages.diffUnavailable)} />
   }

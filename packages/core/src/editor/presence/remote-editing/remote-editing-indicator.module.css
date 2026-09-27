@@ -4,7 +4,7 @@
     pointer-events: none;
     box-sizing: border-box;
     outline: 1px solid
-      color-mix(in oklch, var(--blocks-collab-color) 35%, transparent);
+      color-mix(in oklab, var(--blocks-collab-color) 35%, transparent);
     z-index: var(--blocks-z-overlay);
 
     &::before {
@@ -12,7 +12,7 @@
       position: absolute;
       inset: 0;
       background: color-mix(
-        in oklch,
+        in oklab,
         var(--blocks-collab-color) 14%,
         transparent
       );

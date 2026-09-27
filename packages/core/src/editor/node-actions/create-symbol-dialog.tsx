@@ -8,9 +8,8 @@ import { useIntl } from 'react-intl'
 
 import { useCreateSymbol } from '#cms/symbol-tree'
 import { CreateNodeFormActions, useCreateNodeForm } from '#editor/create-node'
-import { Dialog } from '#ui/dialog'
+import { FormDialog } from '#ui/form/form-dialog'
 import { JsonForm, fieldErrorSchema } from '#ui/form/json-form'
-import { framelessPanels } from '#ui/panel'
 
 import { useDocumentNavigation } from '../document-navigation.js'
 import { convertNodeToSymbol } from './convert-node-to-symbol.js'
@@ -41,19 +40,6 @@ export function CreateSymbolDialog() {
     setFormData(INITIAL_DATA)
     clearExtraErrors()
   }, [open, clearExtraErrors])
-
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (next) return
-      close()
-    },
-    [close],
-  )
-
-  const handleCancel = useCallback(
-    () => handleOpenChange(false),
-    [handleOpenChange],
-  )
 
   const handleChange = useCallback(
     (event: IChangeEvent<CreateSymbolFormData>) => {
@@ -94,30 +80,23 @@ export function CreateSymbolDialog() {
   )
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Backdrop />
-        <Dialog.Popup
-          aria-label={intl.formatMessage(messages.createSymbol)}
-          className={framelessPanels}
-        >
-          <JsonForm<CreateSymbolFormData>
-            title={intl.formatMessage(messages.createSymbol)}
-            schema={schemaProps.jsonSchema}
-            uiSchema={schemaProps.uiSchema}
-            validator={schemaProps.validator}
-            formData={formData}
-            extraErrors={extraErrors}
-            onChange={handleChange}
-            onSubmit={handleSubmit}
-          >
-            <CreateNodeFormActions
-              submitting={submitting}
-              onCancel={handleCancel}
-            />
-          </JsonForm>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <FormDialog
+      open={open}
+      label={intl.formatMessage(messages.createSymbol)}
+      onClose={close}
+    >
+      <JsonForm<CreateSymbolFormData>
+        title={intl.formatMessage(messages.createSymbol)}
+        schema={schemaProps.jsonSchema}
+        uiSchema={schemaProps.uiSchema}
+        validator={schemaProps.validator}
+        formData={formData}
+        extraErrors={extraErrors}
+        onChange={handleChange}
+        onSubmit={handleSubmit}
+      >
+        <CreateNodeFormActions submitting={submitting} onCancel={close} />
+      </JsonForm>
+    </FormDialog>
   )
 }

@@ -75,6 +75,14 @@ describe('parseAuthorizeRequest', () => {
     ).toBeNull()
   })
 
+  it('is widenable unless the request demands a fresh sign-in', () => {
+    expect(parseAuthorizeRequest(SIGNED)?.widenable).toBe(true)
+    expect(
+      parseAuthorizeRequest(`${SIGNED}&prompt=login+consent`)?.widenable,
+    ).toBe(false)
+    expect(parseAuthorizeRequest(`${SIGNED}&max_age=60`)?.widenable).toBe(false)
+  })
+
   it('returns null for a query that is not an authorization redirect', () => {
     expect(parseAuthorizeRequest('?client_id=abc')).toBeNull()
   })

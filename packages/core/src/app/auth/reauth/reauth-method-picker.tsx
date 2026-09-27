@@ -12,7 +12,6 @@ import {
   reauthMethodKey,
 } from './available-reauth-methods.js'
 import { messages } from './reauth-methods.lang.js'
-import styles from './styles.module.css'
 
 function methodLabel(intl: IntlShape, method: ReauthMethod) {
   if (method.kind === 'password') {
@@ -58,16 +57,14 @@ export function ReauthMethodPicker({
   return (
     <>
       <Dialog.Header title={intl.formatMessage(messages.chooseTitle)} />
-      <Dialog.Body>
-        <div className={styles['choices']}>
-          {methods.map((method) => (
-            <MethodButton
-              key={reauthMethodKey(method)}
-              method={method}
-              onPick={onPick}
-            />
-          ))}
-        </div>
+      <Dialog.Body gap="sm">
+        {methods.map((method) => (
+          <MethodButton
+            key={reauthMethodKey(method)}
+            method={method}
+            onPick={onPick}
+          />
+        ))}
       </Dialog.Body>
       <Dialog.Footer>
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>

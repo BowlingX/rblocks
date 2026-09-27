@@ -41,5 +41,4 @@ export const messages = defineMessages({
     defaultMessage:
       'Your sign-in methods could not be loaded. Check your connection and try again.',
   },
-  tryAgain: { defaultMessage: 'Try again' },
 })

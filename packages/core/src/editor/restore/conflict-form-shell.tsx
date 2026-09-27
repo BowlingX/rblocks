@@ -5,22 +5,20 @@ import type { ReactNode } from 'react'
 import type { IChangeEvent } from '@rjsf/core'
 import type { ErrorSchema } from '@rjsf/utils'
 
-import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import type { ConvertedSchema } from '#ui/form/json-form/json-schema'
 
+import { FormActions } from '#app/ui/form-actions'
 import { Alert } from '#ui/alert'
-import { Button } from '#ui/button'
+import { Dialog } from '#ui/dialog'
 import { JsonForm } from '#ui/form/json-form'
-import { framelessPanels, Panel } from '#ui/panel'
 
-import styles from './conflict-form-shell.module.css'
 import { messages } from './restore-conflict-dialog.lang.js'
 
 interface ConflictFormShellProps<T> {
   title: string
-  /** The conflict reason, shown as an info alert above the form card. */
+  /** The conflict reason, shown as an info alert above the dialog. */
   message: string
   schemaProps: ConvertedSchema
   formData: T
@@ -48,7 +46,6 @@ export function ConflictFormShell<T>({
   const intl = useIntl()
   const form = (
     <JsonForm<T>
-      className={cx(styles['card'], framelessPanels)}
       title={title}
       aria-label={title}
       schema={schemaProps.jsonSchema}
@@ -59,23 +56,22 @@ export function ConflictFormShell<T>({
       onChange={onChange}
       onSubmit={onSubmit}
     >
-      <Panel.Footer>
-        <Button variant="ghost" onClick={onCancel} disabled={submitting}>
-          {intl.formatMessage(messages.cancel)}
-        </Button>
-        <Button type="submit" variant="primary" disabled={submitting}>
-          {intl.formatMessage(
-            submitting ? messages.restoring : messages.restore,
-          )}
-        </Button>
-      </Panel.Footer>
+      <FormActions
+        panel
+        submitting={submitting}
+        label={intl.formatMessage(messages.restore)}
+        submittingLabel={intl.formatMessage(messages.restoring)}
+        onCancel={onCancel}
+      />
     </JsonForm>
   )
 
   return (
-    <div className={styles['stack']}>
-      <Alert variant="info">{message}</Alert>
+    <>
+      <Dialog.Above>
+        <Alert variant="info">{message}</Alert>
+      </Dialog.Above>
       {wrap ? wrap(form) : form}
-    </div>
+    </>
   )
 }

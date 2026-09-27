@@ -10,12 +10,10 @@ import { useErrorMessage } from '#errors/use-error-message.js'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
-import { Text } from '#ui/text'
+import { FormDialog } from '#ui/form/form-dialog'
 
 import type { RestoreConflict, ResolveFn } from './restore-conflict.types.js'
 
-import { ConflictDialogShell } from './conflict-dialog-shell.js'
-import styles from './conflict-form-shell.module.css'
 import { NameConflictForm } from './name-conflict-form.js'
 import { ParentConflictForm } from './parent-conflict-form.js'
 import { messages } from './restore-conflict-dialog.lang.js'
@@ -47,15 +45,15 @@ function Notice({
 }) {
   const intl = useIntl()
   return (
-    <div className={styles['card']}>
+    <>
       <Dialog.Header title={title} />
       <Dialog.Body>{body}</Dialog.Body>
       <Dialog.Footer>
-        <Button variant="ghost" onClick={onCancel}>
+        <Button variant="ghost" size="sm" onClick={onCancel}>
           {intl.formatMessage(messages.close)}
         </Button>
       </Dialog.Footer>
-    </div>
+    </>
   )
 }
 
@@ -90,7 +88,7 @@ function ParentContent({
     return (
       <Notice
         title={intl.formatMessage(messages.parentTitle)}
-        body={<Text>{intl.formatMessage(messages.loadingTree)}</Text>}
+        body={<Dialog.Loading />}
         onCancel={onCancel}
       />
     )
@@ -163,10 +161,10 @@ export function RestoreConflictDialog({
   const intl = useIntl()
 
   return (
-    <ConflictDialogShell
+    <FormDialog
       open={conflict !== null}
-      ariaLabel={intl.formatMessage(TITLE_BY_KIND[conflict?.kind ?? 'parent'])}
-      onCancel={onCancel}
+      label={intl.formatMessage(TITLE_BY_KIND[conflict?.kind ?? 'parent'])}
+      onClose={onCancel}
     >
       {conflict && (
         <ConflictContent
@@ -178,6 +176,6 @@ export function RestoreConflictDialog({
           onCancel={onCancel}
         />
       )}
-    </ConflictDialogShell>
+    </FormDialog>
   )
 }
