@@ -13,7 +13,7 @@ export function useHasPendingVariantOp(
 ) {
   const { data } = useQuery(PendingVariantOpQuery, {
     variables: { targetId: variantId, operation },
-    fetchPolicy: 'cache-first',
+    fetchPolicy: 'cache-and-network',
   })
   return (data?.draftPublish?.publishOperations.nodes.length ?? 0) > 0
 }
