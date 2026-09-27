@@ -6,13 +6,13 @@ import type { IChangeEvent } from '@rjsf/core'
 
 import { useIntl } from 'react-intl'
 
+import { FormDialog } from '#ui/form/form-dialog'
 import {
   fieldErrorSchema,
   useFormSubmitState,
   useJsonFormState,
 } from '#ui/form/json-form'
 
-import { ConflictDialogShell } from './conflict-dialog-shell.js'
 import { ConflictFormShell } from './conflict-form-shell.js'
 import { messages } from './variant-restore-conflict-dialog.lang.js'
 import {
@@ -114,10 +114,10 @@ export function VariantRestoreConflictDialog({
   const intl = useIntl()
 
   return (
-    <ConflictDialogShell
+    <FormDialog
       open={conflict !== null}
-      ariaLabel={intl.formatMessage(messages.title)}
-      onCancel={onCancel}
+      label={intl.formatMessage(messages.title)}
+      onClose={onCancel}
     >
       {conflict && (
         <ConflictForm
@@ -128,6 +128,6 @@ export function VariantRestoreConflictDialog({
           onCancel={onCancel}
         />
       )}
-    </ConflictDialogShell>
+    </FormDialog>
   )
 }

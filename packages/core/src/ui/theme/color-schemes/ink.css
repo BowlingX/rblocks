@@ -64,7 +64,7 @@
       var(--blocks-brand-ink-paper)
     );
     --blocks-accent-active: color-mix(
-      in oklch,
+      in oklab,
       var(--blocks-accent),
       black var(--blocks-hover-mix)
     );

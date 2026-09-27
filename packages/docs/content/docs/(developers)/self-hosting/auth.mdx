@@ -53,7 +53,7 @@ Users connect and disconnect providers themselves under **Settings › Linked ac
 
 ## Confirming a sensitive action
 
-Adding a passkey, disconnecting a provider, setting a password and turning two-factor authentication on or off all need a session that was started recently. When it is older than a day the server answers `SESSION_NOT_FRESH` and the editor asks the person to confirm who they are, then retries the action on its own.
+Adding a passkey, disconnecting a provider, setting a password and turning two-factor authentication on or off all need a session that was started recently. When it is older than `SESSION_FRESH_AGE` seconds (default a day; `0` turns the check off) the server answers `SESSION_NOT_FRESH` and the editor asks the person to confirm who they are, then retries the action on its own.
 
 The prompt offers whatever the account can actually produce: its password, one of its registered passkeys, or a fresh sign-in with a provider it has already connected. The provider round trip runs in a pop-up so the editor stays open, so pop-ups must not be blocked for the app's own address. Do not serve the editor with a `Cross-Origin-Opener-Policy: same-origin` header either, since it cuts the pop-up off from the page that opened it.
 

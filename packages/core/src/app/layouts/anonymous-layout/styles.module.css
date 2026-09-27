@@ -10,6 +10,9 @@
   }
 
   .centered {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-md);
     width: 100%;
     max-width: 360px;
   }

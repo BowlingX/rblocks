@@ -9,7 +9,7 @@
     border: 1.5px dashed var(--blocks-border);
     border-radius: var(--blocks-radius-lg);
     background-color: color-mix(
-      in oklch,
+      in oklab,
       var(--blocks-muted-foreground) 4%,
       transparent
     );
@@ -22,7 +22,7 @@
   .root[data-dragging] {
     border-color: var(--blocks-primary);
     background-color: color-mix(
-      in oklch,
+      in oklab,
       var(--blocks-primary) 10%,
       transparent
     );

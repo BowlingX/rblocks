@@ -78,7 +78,7 @@
       /* fallow-ignore-next-line css-selector-complexity -- hover state needs both the group and the option enabled */
       .root:not([data-readonly]) &:not(.disabled):hover .labelText {
         color: color-mix(
-          in oklch,
+          in oklab,
           var(--blocks-muted-foreground),
           black var(--blocks-hover-color-mix)
         );
@@ -88,7 +88,7 @@
     /* fallow-ignore-next-line css-selector-complexity -- press state needs both the group and the option enabled */
     .root:not([data-readonly]) &:not(.disabled):active .labelText {
       color: color-mix(
-        in oklch,
+        in oklab,
         var(--blocks-muted-foreground),
         black var(--blocks-active-color-mix)
       );

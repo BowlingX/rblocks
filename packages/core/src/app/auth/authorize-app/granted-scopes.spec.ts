@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Permission } from '#gql/graphql.js'
+
 import { permissionsForScopeString } from '#auth-actions'
 
 import {
   canGrant,
   conveysAuthority,
+  extraScopes,
   grantableScopes,
   resolveScopeGrants,
 } from './granted-scopes.js'
@@ -137,5 +140,38 @@ describe('grantableScopes', () => {
     expect(
       grantableScopes(resolveScopeGrants(['audit:read'], ['content_read'])),
     ).toEqual([])
+  })
+})
+
+describe('extraScopes', () => {
+  const CLIENT = [
+    'content:read',
+    'content:write',
+    'user:manage',
+    'openid',
+    'offline_access',
+  ]
+  const EDITOR: Permission[] = ['content_read', 'content_write']
+
+  it('offers held permission scopes the client may receive but did not request', () => {
+    const grants = resolveScopeGrants(['content:read'], EDITOR)
+    expect(extraScopes(grants, EDITOR, CLIENT)).toEqual(['content:write'])
+  })
+
+  it('never offers scopes the user does not hold', () => {
+    const grants = resolveScopeGrants(['content:read'], ['content_read'])
+    expect(extraScopes(grants, ['content_read'], CLIENT)).toEqual([])
+  })
+
+  it('never offers identity or refresh scopes', () => {
+    const grants = resolveScopeGrants(['content:read'], EDITOR)
+    expect(extraScopes(grants, EDITOR, ['openid', 'offline_access'])).toEqual(
+      [],
+    )
+  })
+
+  it('offers nothing on a sign-in', () => {
+    const grants = resolveScopeGrants(['openid', 'profile'], EDITOR)
+    expect(extraScopes(grants, EDITOR, CLIENT)).toEqual([])
   })
 })

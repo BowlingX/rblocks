@@ -9,8 +9,8 @@ import { CopyField, CopyTextButton } from '#ui/copy-button'
 import { Dialog } from '#ui/dialog'
 import { Field } from '#ui/form/field'
 import { OtpInput } from '#ui/form/otp-field'
+import { Text } from '#ui/text'
 
-import layout from '../settings-layout.module.css'
 import { TotpQrCode } from './totp-qr-code.js'
 import { messages } from './two-factor-steps.lang.js'
 import styles from './two-factor-steps.module.css'
@@ -29,24 +29,22 @@ export function ScanStep({ totpURI, onNext, onCancel }: ScanStepProps) {
   const secret = totpSecret(totpURI)
   return (
     <>
-      <Dialog.Body>
-        <div className={styles['wizardBody']}>
-          <p className={layout['emptyText']}>
-            <FormattedMessage defaultMessage="Scan this QR code with your preferred authenticator app (e.g. 1Password, Google Authenticator)." />
-          </p>
-          <div className={styles['qrWrapper']}>
-            <TotpQrCode value={totpURI} />
-          </div>
-          {secret && (
-            <CopyField
-              labelPosition="top"
-              label={
-                <FormattedMessage defaultMessage="Can’t scan? Enter this secret manually:" />
-              }
-              value={secret}
-            />
-          )}
+      <Dialog.Body gap="md">
+        <Text variant="secondary" size="sm">
+          <FormattedMessage defaultMessage="Scan this QR code with your preferred authenticator app (e.g. 1Password, Google Authenticator)." />
+        </Text>
+        <div className={styles['qrWrapper']}>
+          <TotpQrCode value={totpURI} />
         </div>
+        {secret && (
+          <CopyField
+            labelPosition="top"
+            label={
+              <FormattedMessage defaultMessage="Can’t scan? Enter this secret manually:" />
+            }
+            value={secret}
+          />
+        )}
       </Dialog.Body>
       <Dialog.Footer>
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
@@ -80,27 +78,25 @@ export function VerifyStep({
   const intl = useIntl()
   return (
     <>
-      <Dialog.Body>
-        <div className={styles['wizardBody']}>
-          <p className={layout['emptyText']}>
-            <FormattedMessage defaultMessage="Enter the six-digit code from your authenticator app to confirm the setup." />
-          </p>
-          <Field
-            name="code"
-            label={intl.formatMessage(messages.authenticatorCode)}
-            labelPosition="top"
-            error={error}
-          >
-            <OtpInput
-              key={attempt}
-              length={6}
-              initialFocus
-              autoSubmit={false}
-              disabled={verifying}
-              onValueComplete={onComplete}
-            />
-          </Field>
-        </div>
+      <Dialog.Body gap="md">
+        <Text variant="secondary" size="sm">
+          <FormattedMessage defaultMessage="Enter the six-digit code from your authenticator app to confirm the setup." />
+        </Text>
+        <Field
+          name="code"
+          label={intl.formatMessage(messages.authenticatorCode)}
+          labelPosition="top"
+          error={error}
+        >
+          <OtpInput
+            key={attempt}
+            length={6}
+            initialFocus
+            autoSubmit={false}
+            disabled={verifying}
+            onValueComplete={onComplete}
+          />
+        </Field>
       </Dialog.Body>
       <Dialog.Footer>
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
@@ -126,20 +122,18 @@ export function DoneStep({ backupCodes, onClose }: DoneStepProps) {
       <Dialog.Banner variant="warning">
         <FormattedMessage defaultMessage="Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app." />
       </Dialog.Banner>
-      <Dialog.Body>
-        <div className={styles['wizardBody']}>
-          <ul className={styles['backupCodes']}>
-            {backupCodes.map((code) => (
-              <li key={code}>
-                <code>{code}</code>
-              </li>
-            ))}
-          </ul>
-          <div>
-            <CopyTextButton variant="ghost" size="sm" value={codes}>
-              <FormattedMessage defaultMessage="Copy codes" />
-            </CopyTextButton>
-          </div>
+      <Dialog.Body gap="md">
+        <ul className={styles['backupCodes']}>
+          {backupCodes.map((code) => (
+            <li key={code}>
+              <code>{code}</code>
+            </li>
+          ))}
+        </ul>
+        <div>
+          <CopyTextButton variant="ghost" size="sm" value={codes}>
+            <FormattedMessage defaultMessage="Copy codes" />
+          </CopyTextButton>
         </div>
       </Dialog.Body>
       <Dialog.Footer>

@@ -8,7 +8,7 @@ import { useAuthClient } from '#app/auth/client.jsx'
 import { PasswordConfirmForm } from '#app/auth/password-confirm-form.jsx'
 import { withFreshSession } from '#app/auth/reauth/with-fresh-session.js'
 import { Dialog } from '#ui/dialog'
-import { framelessPanels } from '#ui/panel'
+import { FormDialog } from '#ui/form/form-dialog'
 
 import { messages } from './two-factor-section.lang.js'
 
@@ -67,22 +67,20 @@ export function TwoFactorDisableDialog({
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Window
-        size="sm"
-        aria-label={intl.formatMessage(messages.disableTwoFactor)}
-        className={framelessPanels}
-      >
-        <PasswordConfirmForm
-          title={intl.formatMessage(messages.disableTwoFactor)}
-          label={intl.formatMessage(messages.disable)}
-          submittingLabel={intl.formatMessage(messages.disabling)}
-          submitVariant="danger"
-          onCancel={close}
-          action={disableWithPassword}
-          onSuccess={onDisabled}
-        />
-      </Dialog.Window>
-    </Dialog.Root>
+    <FormDialog
+      open={open}
+      label={intl.formatMessage(messages.disableTwoFactor)}
+      onClose={close}
+    >
+      <PasswordConfirmForm
+        title={intl.formatMessage(messages.disableTwoFactor)}
+        label={intl.formatMessage(messages.disable)}
+        submittingLabel={intl.formatMessage(messages.disabling)}
+        submitVariant="danger"
+        onCancel={close}
+        action={disableWithPassword}
+        onSuccess={onDisabled}
+      />
+    </FormDialog>
   )
 }

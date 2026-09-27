@@ -136,13 +136,17 @@ describe('create_document', () => {
     await client.close()
   })
 
-  it('advertises the output schema its structured content is validated against', async () => {
+  it('advertises a flat input schema with the configured types, and its output schema', async () => {
     const client = await connect(WRITER)
 
     const tool = (await client.listTools()).tools.find(
       (entry) => entry.name === 'create_document',
     )
 
+    expect(tool?.inputSchema).toMatchObject({
+      type: 'object',
+      properties: { type: { enum: ['page'] } },
+    })
     expect(tool?.outputSchema).toMatchObject({ type: 'object' })
     expect(tool?.outputSchema?.['required']).toEqual([
       'kind',
@@ -285,18 +289,36 @@ describe('create_document', () => {
     })
 
     expect(result.isError).toBe(true)
-    expect(JSON.stringify(result.content)).toContain('Only a page')
+    expect(JSON.stringify(result.content)).toContain('fromTemplate')
     await client.close()
   })
 
-  it('rejects a type on a symbol, which has none', async () => {
+  it.each<[string, CreateDocumentInput]>([
+    ['a page without type or template', { kind: 'page', name: 'X', slug: 'x' }],
+    [
+      'a page with both type and template',
+      { kind: 'page', name: 'X', slug: 'x', type: 'page', fromTemplate: 't' },
+    ],
+    ['a template without type', { kind: 'template', name: 'X', slug: 'x' }],
+    [
+      'an empty template id standing in for the type',
+      { kind: 'page', name: 'X', slug: 'x', fromTemplate: '' },
+    ],
+    [
+      'a type on a symbol, which has none',
+      { kind: 'symbol', name: 'X', slug: 'x', type: 'page' },
+    ],
+    [
+      'an empty slug below the root',
+      { kind: 'page', name: 'X', slug: '', parentId: 'f', type: 'page' },
+    ],
+    [
+      'a slug the tree constraint would reject',
+      { kind: 'page', name: 'X', slug: 'Not A Slug', type: 'page' },
+    ],
+  ])('rejects %s before writing anything', async (_, args) => {
     const client = await connect(WRITER)
-    const result = await createDocument(client, {
-      kind: 'symbol',
-      name: 'Footer',
-      slug: 'footer',
-      type: 'page',
-    })
+    const result = await createDocument(client, args)
     expect(result.isError).toBe(true)
     expect(gql.sent).toHaveLength(0)
     await client.close()
@@ -324,37 +346,13 @@ describe('create_document', () => {
       kind: 'page',
       name: 'Home',
       slug: '',
+      type: 'page',
     })
 
     expect(result.structuredContent).toMatchObject({
       rowId: 'home',
       slugPath: '',
     })
-    await client.close()
-  })
-
-  it('refuses an empty slug below the root before writing anything', async () => {
-    const client = await connect(WRITER)
-    const result = await createDocument(client, {
-      kind: 'page',
-      name: 'X',
-      slug: '',
-      parentId: 'folder',
-    })
-    expect(result.isError).toBe(true)
-    expect(gql.sent).toHaveLength(0)
-    await client.close()
-  })
-
-  it('rejects a slug the tree constraint would reject', async () => {
-    const client = await connect(WRITER)
-    const result = await createDocument(client, {
-      kind: 'page',
-      name: 'X',
-      slug: 'Not A Slug',
-    })
-    expect(result.isError).toBe(true)
-    expect(gql.sent).toHaveLength(0)
     await client.close()
   })
 })

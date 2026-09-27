@@ -5,18 +5,40 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { usePointerHideExemption } from './use-pointer-hide-exemption.js'
 
-function setup() {
+function fakeEditor(dom: HTMLElement, mounted: boolean) {
+  const onMount = new Set<() => void>()
+  let isMounted = mounted
+  const editor = {
+    get isDestroyed() {
+      return !isMounted
+    },
+    get view() {
+      if (!isMounted) throw new Error('The editor view is not available.')
+      return { dom }
+    },
+    on: (_event: string, listener: () => void) => onMount.add(listener),
+    off: (_event: string, listener: () => void) => onMount.delete(listener),
+  }
+  const mount = () => {
+    isMounted = true
+    for (const listener of onMount) listener()
+  }
+  return { editor: editor as unknown as Editor, mount }
+}
+
+function setup(mounted = true) {
   const editorDom = document.createElement('div')
   const menu = document.createElement('div')
   document.body.append(editorDom, menu)
 
-  const editor = { view: { dom: editorDom } } as unknown as Editor
+  const { editor, mount } = fakeEditor(editorDom, mounted)
   renderHook(() => usePointerHideExemption(editor, { current: menu }))
 
   const downstream = vi.fn()
   editorDom.addEventListener('blur', downstream)
 
   return {
+    mount,
     downstream,
     enter: () => menu.dispatchEvent(new PointerEvent('pointerenter')),
     leave: () => menu.dispatchEvent(new PointerEvent('pointerleave')),
@@ -30,6 +52,15 @@ afterEach(() => {
 })
 
 describe('usePointerHideExemption', () => {
+  it('waits for the view to mount before exempting the pointer', () => {
+    const { mount, downstream, enter, blur } = setup(false)
+
+    mount()
+    enter()
+    blur()
+    expect(downstream).not.toHaveBeenCalled()
+  })
+
   it('withholds a targetless blur while the pointer is over the menu', () => {
     const { downstream, enter, blur } = setup()
 

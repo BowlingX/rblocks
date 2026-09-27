@@ -21,6 +21,7 @@ import {
   DRAFT_PUBLISH_VARS,
   refetchDraftPublish,
 } from './use-draft-publish-ops.js'
+import { evictPendingVariantOps } from './use-pending-variant-op.js'
 
 /** Refetches the draft (and variant-op probes when `variantOps` is set) once per burst of publish events. */
 function usePublishRefresh() {
@@ -30,14 +31,7 @@ function usePublishRefresh() {
     const scheduler = createBurstScheduler(
       () => {
         refetchDraftPublish(client).catch(noop)
-        if (variantOps) {
-          client
-            .refetchQueries({
-              include: 'active',
-              onQueryUpdated: (oq) => oq.queryName === 'PendingVariantOp',
-            })
-            .catch(noop)
-        }
+        if (variantOps) evictPendingVariantOps(client.cache)
         variantOps = false
       },
       { quietMs: 150, maxWaitMs: 1000 },

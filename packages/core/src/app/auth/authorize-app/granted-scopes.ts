@@ -1,9 +1,11 @@
 import type { Permission } from '#gql/graphql.js'
 
 import {
+  ALL_OAUTH_SCOPES,
   IDENTITY_SCOPES,
   OFFLINE_ACCESS_SCOPE,
   permissionForScope,
+  scopesForPermissions,
 } from '#auth-actions'
 
 const IDENTITY_SCOPE_SET = new Set<string>(IDENTITY_SCOPES)
@@ -42,6 +44,22 @@ export function resolveScopeGrants(
       kind: 'permission',
     }
   })
+}
+
+/**
+ * Permission scopes the client may receive and the user holds, beyond those it
+ * requested. None for a sign-in, which should not be nudged into delegating authority.
+ */
+export function extraScopes(
+  grants: readonly ScopeGrant[],
+  permissions: readonly Permission[],
+  clientScopes: readonly string[],
+) {
+  if (!conveysAuthority(grants)) return []
+  const offered = new Set<string>(scopesForPermissions(permissions))
+    .intersection(new Set(clientScopes))
+    .difference(new Set(grants.map((grant) => grant.scope)))
+  return ALL_OAUTH_SCOPES.filter((scope) => offered.has(scope))
 }
 
 export function grantableScopes(grants: readonly ScopeGrant[]): string[] {

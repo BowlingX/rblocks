@@ -7,11 +7,11 @@ import { X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
-import { LazyFallback } from '#ui/surface'
 
 import { Body } from './dialog-body.js'
 import { Header } from './dialog-header.js'
 import { messages } from './dialog-lazy-window.lang.js'
+import { Loading } from './dialog-loading.js'
 import { Root } from './dialog-root.js'
 import { Close } from './dialog-title.js'
 import { Window } from './dialog-window.js'
@@ -21,6 +21,8 @@ export interface LazyWindowProps {
   onOpenChange: (open: boolean) => void
   /** Dialog heading, also announced as the accessible title. */
   title: ReactNode
+  /** `Dialog.Banner` below the header, for a notice about the whole dialog. */
+  banner?: ReactNode
   size?: ComponentProps<typeof Window>['size']
   /** Class applied to the dialog body, e.g. for scroll constraints. */
   bodyClassName?: string
@@ -33,13 +35,14 @@ export interface LazyWindowProps {
 
 /**
  * Controlled dialog window for lazily loaded content: a titled header with a
- * close button and a body that mounts `children` behind a spinner fallback
+ * close button and a body that mounts `children` behind a centered loader
  * only once the dialog first opens.
  */
 export function LazyWindow({
   open,
   onOpenChange,
   title,
+  banner,
   size = 'lg',
   bodyClassName,
   fill,
@@ -72,8 +75,9 @@ export function LazyWindow({
             />
           }
         />
+        {banner}
         <Body className={bodyClassName} fill={fill}>
-          <Suspense fallback={<LazyFallback />}>
+          <Suspense fallback={<Loading />}>
             {hasOpened ? children : null}
           </Suspense>
         </Body>

@@ -3,7 +3,7 @@
     position: fixed;
     inset: 0;
     z-index: var(--blocks-z-popup);
-    background-color: color-mix(in oklch, black 50%, transparent);
+    background-color: color-mix(in oklab, black 50%, transparent);
     transition: opacity var(--blocks-transition-fast);
 
     &[data-starting-style],
@@ -22,13 +22,11 @@
     min-width: 22rem;
     max-width: calc(100vw - 2rem);
     max-height: calc(100vh - 2rem);
-    border: 1px solid var(--blocks-border);
-    border-radius: var(--blocks-radius-md);
-    background-color: var(--blocks-popover);
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
     color: var(--blocks-popover-foreground);
-    box-shadow: var(--blocks-shadow-popup);
     outline: none;
-    overflow: clip;
     transition:
       transform var(--blocks-transition-fast),
       opacity var(--blocks-transition-fast);
@@ -48,26 +46,34 @@
   .content {
     display: flex;
     flex-direction: column;
-    max-height: inherit;
-    border-radius: calc(var(--blocks-radius-md) - 1px);
+    min-block-size: 0;
+    border: 1px solid var(--blocks-border);
+    border-radius: var(--blocks-radius-md);
+    background-color: var(--blocks-popover);
+    box-shadow: var(--blocks-shadow-popup);
     overflow: clip auto;
     isolation: isolate;
   }
 
-  /** Lets a form's error banner sit on the backdrop above the surface. */
-  .overflowVisible {
-    overflow: visible;
+  .loading {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--blocks-spacing-md);
+    min-block-size: 8rem;
+    text-align: center;
   }
 
-  .bare {
-    border: none;
-    background-color: transparent;
-    box-shadow: none;
-    overflow: visible;
+  .aboveRegion {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: var(--blocks-spacing-sm);
 
-    & .content {
-      border-radius: 0;
-      overflow: visible;
+    &:empty {
+      display: none;
     }
   }
 
@@ -105,7 +111,7 @@
     height: calc(100vh - 6rem);
 
     & .content {
-      height: 100%;
+      flex: 1;
     }
   }
 }

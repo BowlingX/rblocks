@@ -10,6 +10,7 @@ import { FormActions } from '#app/ui/form-actions'
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { useAssetWatermarkConfig } from '#cms/assets/use-asset-watermark-config.js'
 import { Alert } from '#ui/alert'
+import { Dialog } from '#ui/dialog'
 import { FormPane } from '#ui/form/form-pane'
 import { useJsonFormState } from '#ui/form/json-form'
 
@@ -92,13 +93,14 @@ export function AssetEditForm({
         )}
       </FormPane.Body>
       {submitState.submitError && (
-        <Alert
-          variant="destructive"
-          layout="banner"
-          title={intl.formatMessage(messages.saveFailed)}
-        >
-          {submitState.submitError}
-        </Alert>
+        <Dialog.Above>
+          <Alert
+            variant="destructive"
+            title={intl.formatMessage(messages.saveFailed)}
+          >
+            {submitState.submitError}
+          </Alert>
+        </Dialog.Above>
       )}
       <FormActions
         panel

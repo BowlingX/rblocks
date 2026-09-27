@@ -4209,6 +4209,20 @@
       "value": "Das Konto, seine Sitzungen und Passkeys werden dauerhaft entfernt. Erstellte Inhalte bleiben erhalten."
     }
   ],
+  "aLJR0Q": [
+    {
+      "type": 0,
+      "value": "Wähle jetzt mehr aus, damit "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " nicht erneut fragen muss."
+    }
+  ],
   "aPMmc8": [
     {
       "type": 0,
@@ -6093,6 +6107,12 @@
     {
       "type": 0,
       "value": "verschoben"
+    }
+  ],
+  "qxg3uo": [
+    {
+      "type": 0,
+      "value": "Zugriff"
     }
   ],
   "qyKNtc": [

@@ -16,6 +16,11 @@ interface RequestedScopesProps {
   grants: ScopeGrant[]
   /** True when the request asks for an identity only, delegating no authority. */
   signInOnly?: boolean
+  /** Scopes the user may grant beyond the request, offered unticked. */
+  extras: readonly string[]
+  /** The ticked `extras`. */
+  selectedExtras: readonly string[]
+  onSelectedExtrasChange: (scopes: string[]) => void
 }
 
 /** The "{app} will be able to …" block of the consent card. */
@@ -23,6 +28,9 @@ export function RequestedScopes({
   name,
   grants,
   signInOnly = false,
+  extras,
+  selectedExtras,
+  onSelectedExtrasChange,
 }: RequestedScopesProps) {
   const intl = useIntl()
   return (
@@ -33,7 +41,17 @@ export function RequestedScopes({
           { name },
         )}
       </Text>
-      <ScopeGrid grants={grants} />
+      <ScopeGrid
+        grants={grants}
+        extras={extras}
+        selectedExtras={selectedExtras}
+        onSelectedExtrasChange={onSelectedExtrasChange}
+      />
+      {extras.length > 0 ? (
+        <Text variant="secondary" size="sm">
+          {intl.formatMessage(messages.extrasHint, { name })}
+        </Text>
+      ) : null}
     </>
   )
 }

@@ -160,7 +160,7 @@
       oklch(95% 0.004 264)
     );
     --blocks-accent-active: color-mix(
-      in oklch,
+      in oklab,
       var(--blocks-accent),
       black var(--blocks-hover-mix)
     );

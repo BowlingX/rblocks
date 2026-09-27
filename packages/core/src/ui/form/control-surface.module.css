@@ -22,7 +22,7 @@
       @media (hover: hover) {
         &:hover {
           background-color: color-mix(
-            in oklch,
+            in oklab,
             var(--control-surface),
             black var(--blocks-hover-mix)
           );
@@ -31,7 +31,7 @@
         &[data-checked]:hover,
         &[data-indeterminate]:hover {
           background-color: color-mix(
-            in oklch,
+            in oklab,
             var(--blocks-primary),
             white var(--blocks-hover-mix)
           );
@@ -40,7 +40,7 @@
 
       &:active {
         background-color: color-mix(
-          in oklch,
+          in oklab,
           var(--control-surface),
           black var(--blocks-active-mix)
         );

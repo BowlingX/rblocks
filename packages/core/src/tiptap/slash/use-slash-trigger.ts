@@ -3,8 +3,11 @@
 import { useEffect, useMemo } from 'react'
 
 import type { Editor } from '@tiptap/core'
+import type { Plugin } from '@tiptap/pm/state'
 
 import { useEditorState } from '@tiptap/react'
+
+import { onEditorView } from '#tiptap/extensions/on-editor-view.js'
 
 import {
   type SlashKeyHandler,
@@ -17,6 +20,19 @@ interface UseSlashTriggerParams {
   menuKey: string
   enabled: boolean
   getHandler: () => SlashKeyHandler | null
+}
+
+/**
+ * Adds or removes the trigger plugin. Tiptap's `unregisterPlugin` does nothing while the view is
+ * unmounted, and a remount rebuilds the plugins without it, so it is installed per mounted view.
+ */
+function installTrigger(editor: Editor, plugin: Plugin, installed: boolean) {
+  const others = editor.state.plugins.filter((existing) => existing !== plugin)
+  editor.view.updateState(
+    editor.state.reconfigure({
+      plugins: installed ? [plugin, ...others] : others,
+    }),
+  )
 }
 
 export function useSlashTrigger({
@@ -32,13 +48,10 @@ export function useSlashTrigger({
 
   useEffect(() => {
     if (!editor || !enabled) return
-    editor.registerPlugin(trigger.plugin, (plugin, plugins) => [
-      plugin,
-      ...plugins,
-    ])
-    return () => {
-      if (!editor.isDestroyed) editor.unregisterPlugin(trigger.key)
-    }
+    return onEditorView(editor, () => {
+      installTrigger(editor, trigger.plugin, true)
+      return () => installTrigger(editor, trigger.plugin, false)
+    })
   }, [editor, enabled, trigger])
 
   const state = useEditorState({

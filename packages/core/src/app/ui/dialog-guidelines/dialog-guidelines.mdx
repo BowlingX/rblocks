@@ -46,7 +46,7 @@ import * as Patterns from './dialog-patterns.stories'
       <td>Explain why a form dialog is shown</td>
       <td>Form with context</td>
       <td>
-        <code>ConflictDialogShell</code>, <code>ConflictFormShell</code>
+        <code>FormDialog</code>, <code>Dialog.Above</code>
       </td>
       <td>Restore conflicts</td>
     </tr>
@@ -104,6 +104,7 @@ import * as Patterns from './dialog-patterns.stories'
 
 - **Header**: title and accessible name; no `aria-label` on the window. Close button only in large windows.
 - **Banner**: optional notice for the whole dialog and its accessible description. `warning` to act now, `info` for context.
+- **Above**: `Dialog.Above` places alerts on the backdrop above the surface, inside the dialog's height. It works from anywhere inside the window or `Dialog.Confirm`, and several stack in render order.
 - **Body**: content, spaced with `gap`.
 - **Footer**: `size="sm"` buttons. Ghost "Cancel", then one primary action (`danger` if destructive). Single-outcome dialogs have only the primary action.
 
@@ -128,11 +129,13 @@ import * as Patterns from './dialog-patterns.stories'
       <td>As description</td>
     </tr>
     <tr>
-      <td>Why a form dialog is shown</td>
+      <td>Why the dialog is shown</td>
       <td>
         <code>Alert</code> <code>info</code>
       </td>
-      <td>Above the form</td>
+      <td>
+        Above the dialog (<code>Dialog.Above</code>)
+      </td>
       <td>
         <code>role="status"</code>
       </td>
@@ -160,7 +163,10 @@ import * as Patterns from './dialog-patterns.stories'
       <td>
         <code>Alert</code> <code>destructive</code>
       </td>
-      <td>Body</td>
+      <td>
+        Above the dialog while the step stays usable; the body when it replaces
+        the step
+      </td>
       <td>
         <code>role="alert"</code>
       </td>
@@ -173,6 +179,12 @@ import * as Patterns from './dialog-patterns.stories'
     </tr>
   </tbody>
 </table>
+
+## Loading
+
+- Content with a known shape (grids, forms) loads behind its skeleton.
+- Everything else, including lazy chunks, shows `Dialog.Loading`: a centered spinner that holds the body open, with an optional line below. `Dialog.LazyWindow` uses it as its fallback; step dialogs keep their header and put it in `Dialog.Body`.
+- Never place a bare `Spinner` in a window: it collapses the dialog and jumps once the content arrives.
 
 ## Behaviour
 
@@ -217,7 +229,15 @@ Use `FormDialog` when the form is the whole dialog. When it is one region of a l
 
 ### Wizard
 
+A step that fails renders `Dialog.StepFailure`: the reason replaces the step, with cancel and retry.
+
 <Canvas of={Patterns.StepFailure} />
+
+A step that stays usable keeps its context and failures above the dialog.
+
+<Canvas of={Patterns.StepWithContext} />
+
+<Canvas of={Patterns.StepLoading} />
 
 ### Browse
 
@@ -226,3 +246,5 @@ Use `FormDialog` when the form is the whole dialog. When it is one region of a l
 ### Large window
 
 <Canvas of={Patterns.LargeWindow} />
+
+<Canvas of={Patterns.LargeWindowLoading} />

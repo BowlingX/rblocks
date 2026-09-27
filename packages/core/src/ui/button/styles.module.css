@@ -51,7 +51,7 @@
     @media (hover: hover) {
       &:not([data-disabled]):hover {
         background-color: color-mix(
-          in oklch,
+          in oklab,
           var(--blocks-primary),
           white var(--blocks-hover-mix)
         );
@@ -60,7 +60,7 @@
 
     &:active:not([data-disabled]) {
       background-color: color-mix(
-        in oklch,
+        in oklab,
         var(--blocks-primary),
         black var(--blocks-hover-mix)
       );
@@ -75,7 +75,7 @@
     @media (hover: hover) {
       &:not([data-disabled]):hover {
         background-color: color-mix(
-          in oklch,
+          in oklab,
           var(--blocks-secondary),
           black var(--blocks-hover-mix)
         );
@@ -84,7 +84,7 @@
 
     &:active:not([data-disabled]) {
       background-color: color-mix(
-        in oklch,
+        in oklab,
         var(--blocks-secondary),
         black var(--blocks-active-mix)
       );
@@ -119,7 +119,7 @@
     @media (hover: hover) {
       &:not([data-disabled]):hover {
         background-color: color-mix(
-          in oklch,
+          in oklab,
           var(--blocks-destructive),
           white var(--blocks-hover-mix)
         );
@@ -128,7 +128,7 @@
 
     &:active:not([data-disabled]) {
       background-color: color-mix(
-        in oklch,
+        in oklab,
         var(--blocks-destructive),
         black var(--blocks-hover-mix)
       );

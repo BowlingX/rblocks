@@ -15,6 +15,7 @@ import {
 import { config } from '../config.js'
 import { type AppUser, userAdditionalFields } from './auth-fields.js'
 import { secondFactorState } from './auth-settings.js'
+import { clientScopes } from './client-scopes.js'
 import {
   OAUTH_RESOURCE_IDENTIFIERS,
   OAUTH_RESOURCES,
@@ -75,6 +76,7 @@ export function createAuthPlugins(
   pool: Pool,
   clientMetadataFetch: ClientMetadataResourceFetch,
 ) {
+  const provider = oauthProviderPlugin()
   return [
     openAPI(),
     twoFactor({ allowPasswordless: true }),
@@ -97,7 +99,8 @@ export function createAuthPlugins(
       },
       disableSettingJwtHeader: true,
     }),
-    oauthProviderPlugin(),
+    provider,
+    clientScopes(provider.options),
     createSsoPlugin(pool),
     ...(config.CIMD_ENABLED
       ? [

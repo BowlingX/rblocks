@@ -147,7 +147,7 @@
   /* fallow-ignore-next-line css-selector-complexity -- press state only on an interactive, enabled header */
   .headerWrapper:not(.headerStatic) .header:active:not([data-disabled]) {
     background-color: color-mix(
-      in oklch,
+      in oklab,
       var(--blocks-muted),
       black var(--blocks-hover-mix)
     );

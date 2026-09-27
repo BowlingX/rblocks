@@ -38,6 +38,8 @@ export const REAUTH_CALLBACK_SEGMENT = 'reauth'
 export const OAUTH_SIGNATURE_PARAM = 'sig'
 export const OAUTH_CLIENT_ID_PARAM = 'client_id'
 
+export const OAUTH_CLIENT_SCOPES_PATH = '/client-scopes'
+
 export {
   ALL_OAUTH_SCOPES,
   APP_CLIENT_SCOPES,
@@ -55,6 +57,8 @@ export {
 } from './scopes.js'
 
 export { ROLE_NAMES, type RoleName } from './roles.js'
+
+export { widenedAuthorizeQuery } from './authorize-query.js'
 
 export {
   type ApplicationType,

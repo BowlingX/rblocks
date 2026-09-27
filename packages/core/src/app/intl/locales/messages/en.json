@@ -4201,6 +4201,20 @@
       "value": "The account, its sessions and passkeys are removed permanently. Content they created stays."
     }
   ],
+  "aLJR0Q": [
+    {
+      "type": 0,
+      "value": "Tick more now so "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " won't have to ask again."
+    }
+  ],
   "aPMmc8": [
     {
       "type": 0,
@@ -6093,6 +6107,12 @@
     {
       "type": 0,
       "value": "moved"
+    }
+  ],
+  "qxg3uo": [
+    {
+      "type": 0,
+      "value": "Access"
     }
   ],
   "qyKNtc": [

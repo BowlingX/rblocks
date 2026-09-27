@@ -43,7 +43,6 @@ export function FormDialog({
         <Dialog.Popup
           aria-label={label}
           size={size}
-          overflow="visible"
           className={framelessPanels}
         >
           <FormContextProvider value={FORM_CONTEXT}>

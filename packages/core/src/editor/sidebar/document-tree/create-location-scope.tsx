@@ -15,9 +15,7 @@ import {
   useTreeLocationValue,
 } from '#editor/tree-location'
 import { type CustomControls, CustomControlProvider } from '#ui/form/json-form'
-import { Spinner } from '#ui/spinner'
-
-import styles from './create-document-form.module.css'
+import { LazyFallback } from '#ui/surface'
 
 const NO_CONTROLS: CustomControls = {}
 
@@ -45,11 +43,7 @@ export function CreateLocationScope({
     [controls],
   )
   if (!value) {
-    return (
-      <div className={styles['loading']}>
-        <Spinner />
-      </div>
-    )
+    return <LazyFallback />
   }
   return (
     <CustomControlProvider controls={merged}>

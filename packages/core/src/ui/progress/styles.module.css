@@ -9,7 +9,7 @@
     overflow: hidden;
     border-radius: var(--blocks-radius-full);
     background-color: color-mix(
-      in oklch,
+      in oklab,
       var(--blocks-muted-foreground) 18%,
       transparent
     );

@@ -1811,6 +1811,9 @@
   "aK9E+b": {
     "defaultMessage": "The account, its sessions and passkeys are removed permanently. Content they created stays."
   },
+  "aLJR0Q": {
+    "defaultMessage": "Tick more now so {name} won't have to ask again."
+  },
   "aPMmc8": {
     "defaultMessage": "Confirming…"
   },
@@ -2611,6 +2614,9 @@
   },
   "qn+YpM": {
     "defaultMessage": "moved"
+  },
+  "qxg3uo": {
+    "defaultMessage": "Access"
   },
   "qyKNtc": {
     "defaultMessage": "Flip vertically"

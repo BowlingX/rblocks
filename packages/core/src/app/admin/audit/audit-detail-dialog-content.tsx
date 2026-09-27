@@ -10,8 +10,8 @@ import {
   type DiffLayout,
   DocumentDiff,
 } from '#cms/content-diff'
+import { Dialog } from '#ui/dialog'
 import { EmptyState } from '#ui/empty-state'
-import { LazyFallback } from '#ui/surface'
 
 import type { PublishDetail } from './publish-detail-types.js'
 
@@ -95,7 +95,7 @@ export function AuditDetailDialogContent({
   const names = usePublishedDocumentNames(publishId)
   const detail = data?.auditPublishDetail ?? null
 
-  if (loading && !detail) return <LazyFallback />
+  if (loading && !detail) return <Dialog.Loading />
   if (!detail) {
     return <EmptyState title={intl.formatMessage(messages.detailUnavailable)} />
   }

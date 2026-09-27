@@ -17,6 +17,8 @@ export interface AuthorizeRequest {
   redirect: RedirectTarget | null
   /** The signed query, forwarded verbatim — its signature covers every parameter. */
   oauthQuery: string
+  /** False when the request demands a fresh sign-in, which re-issuing it for more scopes would skip. */
+  widenable: boolean
 }
 
 const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -48,5 +50,8 @@ export function parseAuthorizeRequest(search: string) {
     scopes: (params.get('scope') ?? '').split(' ').filter(Boolean),
     redirect: parseRedirectTarget(params),
     oauthQuery: search.startsWith('?') ? search.slice(1) : search,
+    widenable:
+      !(params.get('prompt') ?? '').split(' ').includes('login') &&
+      !params.has('max_age'),
   }
 }

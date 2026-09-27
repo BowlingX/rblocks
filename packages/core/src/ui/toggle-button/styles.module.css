@@ -35,7 +35,7 @@
 
       &.standalone[data-pressed]:hover:not([data-disabled]):not(:active) {
         background-color: color-mix(
-          in oklch,
+          in oklab,
           var(--blocks-border),
           black var(--blocks-hover-mix)
         );
