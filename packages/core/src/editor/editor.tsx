@@ -13,7 +13,7 @@ import {
   type SchemaRegistry,
 } from '#cms'
 import { CanvasFloatingBar, EditorCanvasProvider } from '#editor/canvas'
-import { type Insets } from '#ui/canvas'
+import { type InitialView, type Insets } from '#ui/canvas'
 import { EditorLayout } from '#ui/layout/editor-layout'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 
@@ -39,8 +39,8 @@ export interface EditorProps {
    * avoid. Defaults to measuring `[data-blocks-topbar]` and the sidebars.
    */
   viewportPadding?: Insets | (() => Insets)
-  /** `'fit'` zooms the initial view so all canvas pages are visible. */
-  initialView?: 'fit'
+  /** `'fit'` shows all canvas pages; `'fit-width'` (the default) fits the primary page's width. */
+  initialView?: InitialView
   /** Opens the preview for the given canvas frame viewport. */
   onPlay?: (presetId: ViewportPresetId) => void
   /** Ignores canvas keyboard shortcuts, e.g. while an overlay covers the canvas. */

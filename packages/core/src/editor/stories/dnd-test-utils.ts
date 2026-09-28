@@ -1,4 +1,4 @@
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, waitFor, within } from 'storybook/test'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
@@ -19,7 +19,7 @@ export async function awaitCanvasReady(
   expectedNodeId?: string,
 ) {
   const canvas = within(canvasElement)
-  const iframe = canvas.getByTestId<HTMLIFrameElement>('canvas-iframe')
+  const iframe = await canvas.findByTestId<HTMLIFrameElement>('canvas-iframe')
   const canvasContent = canvas.getByTestId<HTMLDivElement>(
     'infinite-canvas-content',
   )
@@ -32,6 +32,25 @@ export async function awaitCanvasReady(
     expect(pos).toBeTruthy()
   })
   return { iframe, canvasContent }
+}
+
+/** Clicks `nodeId` on the canvas until the editor selects it. */
+export async function selectNodeOnCanvas(
+  canvasElement: HTMLElement,
+  nodeId: string,
+) {
+  const { iframe, canvasContent } = await awaitCanvasReady(
+    canvasElement,
+    nodeId,
+  )
+  await waitFor(() => {
+    const pos = getNodeScreenPosition(canvasContent, iframe, nodeId)
+    expect(pos).toBeTruthy()
+    const target =
+      canvasElement.ownerDocument.elementFromPoint(pos!.x, pos!.y) ?? window
+    fireEvent.click(target, { clientX: pos!.x, clientY: pos!.y })
+    expect(getActiveEditorStore().getState().selectedNodeId).toBe(nodeId)
+  })
 }
 
 export async function waitForAppendedChild(

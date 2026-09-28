@@ -50,6 +50,16 @@ describe('getChromeInsets', () => {
 
     expect(getChromeInsets().right).toBe(300 + GAP)
   })
+
+  it('measures the bottom inset from the floating bottom bar top edge', () => {
+    const bar = document.createElement('div')
+    bar.dataset['blocksBottomBar'] = ''
+    bar.getBoundingClientRect = () =>
+      new DOMRect(400, window.innerHeight - 80, 300, 48)
+    document.body.append(bar)
+
+    expect(getChromeInsets().bottom).toBe(80 + GAP)
+  })
 })
 
 describe('getCachedChromeInsets', () => {

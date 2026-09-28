@@ -24,7 +24,7 @@ export const Default = meta.story({
       <Menu.Portal>
         <Menu.Positioner>
           <Menu.Popup>
-            <Menu.Item shortcut="⌘E" onClick={() => onSelect('edit')}>
+            <Menu.Item shortcut="Mod+E" onClick={() => onSelect('edit')}>
               Edit
             </Menu.Item>
             <Menu.Item onClick={() => onSelect('duplicate')}>

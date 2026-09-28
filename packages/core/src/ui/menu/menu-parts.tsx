@@ -2,8 +2,14 @@
 
 import type { ComponentProps, ReactNode } from 'react'
 
-import { Menu as BaseMenu } from '@base-ui/react/menu'
+import type { Hotkey } from '@tanstack/react-hotkeys'
 
+import { Menu as BaseMenu } from '@base-ui/react/menu'
+import { useIntl } from 'react-intl'
+
+import type { ShortcutDefinition } from '#ui/shortcuts'
+
+import { Shortcut } from '#ui/kbd'
 import { usePortalContainer } from '#ui/theme'
 
 import { menuItemSurface } from './item-surface.js'
@@ -61,8 +67,8 @@ export function Popup({ children, className, ...props }: PopupProps) {
 }
 
 export interface ItemProps extends ComponentProps<typeof BaseMenu.Item> {
-  /** Keyboard shortcut to display */
-  shortcut?: string
+  /** Keyboard shortcut to display, e.g. `Mod+Shift+Z` */
+  shortcut?: Hotkey
   /** Leading icon, sized to the text */
   icon?: ReactNode
   /** `destructive` colors the item for delete-like actions. */
@@ -87,8 +93,26 @@ export function Item({
         {icon ? <span className={styles['icon']}>{icon}</span> : null}
         {children}
       </span>
-      {shortcut && <span className={styles['shortcut']}>{shortcut}</span>}
+      {shortcut && <Shortcut keys={shortcut} className={styles['shortcut']} />}
     </BaseMenu.Item>
+  )
+}
+
+export interface ShortcutItemProps extends Omit<
+  ItemProps,
+  'shortcut' | 'children'
+> {
+  /** Catalog entry supplying the label and the displayed keys */
+  shortcut: ShortcutDefinition
+}
+
+/** An item labelled and annotated by a shortcut catalog entry. */
+export function ShortcutItem({ shortcut, ...props }: ShortcutItemProps) {
+  const intl = useIntl()
+  return (
+    <Item shortcut={shortcut.keys} {...props}>
+      {intl.formatMessage(shortcut.label)}
+    </Item>
   )
 }
 

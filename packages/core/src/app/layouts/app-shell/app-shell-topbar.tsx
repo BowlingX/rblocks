@@ -14,6 +14,7 @@ import {
 import { PreviewSlot } from '#app/routes/preview/preview-slot.jsx'
 import { useOpenPreview } from '#app/routes/preview/use-open-preview.js'
 import { useIsPreviewRoute } from '#app/routes/preview/use-preview-mode.js'
+import { ShortcutsDialog } from '#app/shortcuts'
 import { AssetGalleryDialog } from '#cms/assets/gallery'
 import { PresenceAvatars } from '#editor/presence/presence-avatars.jsx'
 import { PublishButton } from '#editor/publish'
@@ -21,6 +22,7 @@ import { Logo } from '#ui/layout/logo'
 import { Menubar, type MenubarMenu } from '#ui/layout/menubar'
 import { Topbar } from '#ui/layout/topbar'
 import { Preview } from '#ui/preview'
+import { shortcuts, useShortcut } from '#ui/shortcuts'
 
 import { AppShellSyncStatus } from './app-shell-sync-status.js'
 import { messages } from './app-shell-topbar.lang.js'
@@ -35,7 +37,10 @@ export const AppShellTopbar = () => {
   const openGallery = useCallback(() => setGalleryOpen(true), [])
   const [adminOpen, setAdminOpen] = useState(false)
   const openAdmin = useCallback(() => setAdminOpen(true), [])
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const openShortcuts = useCallback(() => setShortcutsOpen(true), [])
   const isPreview = useIsPreviewRoute()
+  useShortcut(shortcuts.showShortcuts, openShortcuts, { enabled: !isPreview })
   const openPreview = useOpenPreview()
   const handlePlay = useCallback(() => {
     openPreview?.()
@@ -44,7 +49,7 @@ export const AppShellTopbar = () => {
   const logoMenus = useMemo<MenubarMenu[]>(
     () => [
       {
-        label: 'rblocks',
+        label: intl.formatMessage(messages.mainMenu),
         trigger: <Logo size={20} />,
         items: [
           {
@@ -59,8 +64,8 @@ export const AppShellTopbar = () => {
           },
           {
             label: intl.formatMessage(messages.keyboardShortcuts),
-            onClick: noop,
-            disabled: true,
+            shortcut: shortcuts.showShortcuts.keys,
+            onClick: openShortcuts,
           },
           {
             label: intl.formatMessage(messages.about),
@@ -70,7 +75,7 @@ export const AppShellTopbar = () => {
         ],
       },
     ],
-    [intl, can, openGallery, openAdmin],
+    [intl, can, openGallery, openAdmin, openShortcuts],
   )
 
   return (
@@ -115,6 +120,7 @@ export const AppShellTopbar = () => {
         readOnly={!can('asset_write')}
       />
       <AdminDialog open={adminOpen} onOpenChange={setAdminOpen} />
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </>
   )
 }

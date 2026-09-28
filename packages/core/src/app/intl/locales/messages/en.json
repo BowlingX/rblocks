@@ -349,6 +349,12 @@
       "value": "You sign in with an identity provider. Add a password so you can also sign in with your email address."
     }
   ],
+  "0oLj/t": [
+    {
+      "type": 0,
+      "value": "Expand"
+    }
+  ],
   "0oes+1": [
     {
       "type": 0,
@@ -745,6 +751,12 @@
     {
       "type": 0,
       "value": "This reset link is invalid or has expired. Please request a new one."
+    }
+  ],
+  "43A5B+": [
+    {
+      "type": 0,
+      "value": "Select parent"
     }
   ],
   "47FYwb": [
@@ -1153,6 +1165,12 @@
       "value": "Back to login"
     }
   ],
+  "7thI9m": [
+    {
+      "type": 0,
+      "value": "Deselect"
+    }
+  ],
   "83nTSd": [
     {
       "type": 0,
@@ -1441,6 +1459,12 @@
     {
       "type": 1,
       "value": "date"
+    }
+  ],
+  "AoU3tB": [
+    {
+      "type": 0,
+      "value": "Select first child"
     }
   ],
   "AyGauy": [
@@ -1885,6 +1909,12 @@
       "value": "Globe"
     }
   ],
+  "EiQu6C": [
+    {
+      "type": 0,
+      "value": "Hold to pan"
+    }
+  ],
   "EnxHjQ": [
     {
       "type": 0,
@@ -2099,6 +2129,20 @@
       "value": "Administration…"
     }
   ],
+  "HSiTPe": [
+    {
+      "type": 0,
+      "value": "Copied “"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "”"
+    }
+  ],
   "HWhnps": [
     {
       "type": 0,
@@ -2169,6 +2213,12 @@
     {
       "type": 0,
       "value": "Replace"
+    }
+  ],
+  "HxjFMF": [
+    {
+      "type": 0,
+      "value": "Select previous sibling"
     }
   ],
   "I7jgKq": [
@@ -2795,6 +2845,12 @@
       "value": "Save client"
     }
   ],
+  "O+JdMg": [
+    {
+      "type": 0,
+      "value": "Previous device"
+    }
+  ],
   "O/7OKm": [
     {
       "type": 0,
@@ -3051,6 +3107,12 @@
       "value": " signed out everywhere"
     }
   ],
+  "QCv9lw": [
+    {
+      "type": 0,
+      "value": "Main menu"
+    }
+  ],
   "QG6+rR": [
     {
       "type": 0,
@@ -3185,6 +3247,16 @@
     {
       "type": 0,
       "value": "Drag node"
+    }
+  ],
+  "RIa8J3": [
+    {
+      "type": 0,
+      "value": "Rename "
+    },
+    {
+      "type": 1,
+      "value": "label"
     }
   ],
   "RKRuF7": [
@@ -3755,6 +3827,12 @@
       "value": "Something went wrong. Please try again."
     }
   ],
+  "W/V6+Y": [
+    {
+      "type": 0,
+      "value": "Collapse"
+    }
+  ],
   "W6nwjo": [
     {
       "type": 0,
@@ -4045,6 +4123,12 @@
       "value": "Contributors"
     }
   ],
+  "ZMgm9u": [
+    {
+      "type": 0,
+      "value": "Cut"
+    }
+  ],
   "ZN00al": [
     {
       "type": 0,
@@ -4061,6 +4145,12 @@
     {
       "type": 0,
       "value": "Two-factor authentication is enabled. Signing in with your password requires a code from your authenticator app."
+    }
+  ],
+  "ZQbg51": [
+    {
+      "type": 0,
+      "value": "Paste"
     }
   ],
   "ZWE86l": [
@@ -4419,6 +4509,12 @@
       "value": "First published version"
     }
   ],
+  "cCrcaO": [
+    {
+      "type": 0,
+      "value": "Keyboard shortcuts…"
+    }
+  ],
   "cFPphZ": [
     {
       "type": 0,
@@ -4455,12 +4551,6 @@
       "value": "Endpoints"
     }
   ],
-  "cSpGb7": [
-    {
-      "type": 0,
-      "value": "Fit to Content"
-    }
-  ],
   "cWW2tS": [
     {
       "type": 0,
@@ -4483,6 +4573,12 @@
     {
       "type": 0,
       "value": "Resize viewport height"
+    }
+  ],
+  "cgsTn1": [
+    {
+      "type": 0,
+      "value": "Select next sibling"
     }
   ],
   "cl4pKG": [
@@ -4634,6 +4730,12 @@
     {
       "type": 0,
       "value": "Could not remove passkey"
+    }
+  ],
+  "dpK5n9": [
+    {
+      "type": 0,
+      "value": "Exit fullscreen or preview"
     }
   ],
   "drh2NU": [
@@ -5467,6 +5569,20 @@
       "value": "Your email address is also your login. A confirmation link will be sent to your current address before the change takes effect."
     }
   ],
+  "kPxsJc": [
+    {
+      "type": 0,
+      "value": "Too large to keep after a reload. Press "
+    },
+    {
+      "type": 1,
+      "value": "keys"
+    },
+    {
+      "type": 0,
+      "value": " to paste."
+    }
+  ],
   "kYC75T": [
     {
       "type": 0,
@@ -5727,6 +5843,12 @@
     {
       "type": 0,
       "value": " (missing)"
+    }
+  ],
+  "nBzjeI": [
+    {
+      "type": 0,
+      "value": "Canvas"
     }
   ],
   "nCQY4D": [
@@ -6311,6 +6433,20 @@
       "value": "Sign in again"
     }
   ],
+  "sgVbgu": [
+    {
+      "type": 0,
+      "value": "“"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "” cannot be pasted here"
+    }
+  ],
   "sq+2Tt": [
     {
       "type": 0,
@@ -6635,6 +6771,20 @@
       "value": "unique-slug"
     }
   ],
+  "vhNPbj": [
+    {
+      "type": 0,
+      "value": "Cut “"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "”"
+    }
+  ],
   "vhZkNO": [
     {
       "type": 0,
@@ -6785,10 +6935,78 @@
       "value": "OAuth clients"
     }
   ],
+  "x4Lh+c": [
+    {
+      "type": 5,
+      "value": "position",
+      "options": {
+        "left": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Resize left sidebar"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Resize right sidebar"
+            }
+          ]
+        }
+      }
+    }
+  ],
   "x8GwKg": [
     {
       "type": 0,
       "value": "Enter the code from your app"
+    }
+  ],
+  "xGRhEU": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " component"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " components"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    },
+    {
+      "type": 0,
+      "value": ". Press "
+    },
+    {
+      "type": 1,
+      "value": "keys"
+    },
+    {
+      "type": 0,
+      "value": " to paste."
     }
   ],
   "xGb4Yf": [
@@ -7019,6 +7237,12 @@
     {
       "type": 0,
       "value": "The connection lapses after 30 days without use."
+    }
+  ],
+  "zwVAP2": [
+    {
+      "type": 0,
+      "value": "Next device"
     }
   ],
   "zz6ObK": [

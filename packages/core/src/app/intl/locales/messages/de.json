@@ -341,6 +341,12 @@
       "value": "Du meldest dich über einen Identitätsanbieter an. Lege ein Passwort fest, damit du dich auch mit deiner E-Mail-Adresse anmelden kannst."
     }
   ],
+  "0oLj/t": [
+    {
+      "type": 0,
+      "value": "Ausklappen"
+    }
+  ],
   "0oes+1": [
     {
       "type": 0,
@@ -741,6 +747,12 @@
     {
       "type": 0,
       "value": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordere einen neuen an."
+    }
+  ],
+  "43A5B+": [
+    {
+      "type": 0,
+      "value": "Übergeordneten Knoten auswählen"
     }
   ],
   "47FYwb": [
@@ -1153,6 +1165,12 @@
       "value": "Zurück zur Anmeldung"
     }
   ],
+  "7thI9m": [
+    {
+      "type": 0,
+      "value": "Auswahl aufheben"
+    }
+  ],
   "83nTSd": [
     {
       "type": 0,
@@ -1441,6 +1459,12 @@
     {
       "type": 1,
       "value": "date"
+    }
+  ],
+  "AoU3tB": [
+    {
+      "type": 0,
+      "value": "Ersten Kindknoten auswählen"
     }
   ],
   "AyGauy": [
@@ -1889,6 +1913,12 @@
       "value": "Globus"
     }
   ],
+  "EiQu6C": [
+    {
+      "type": 0,
+      "value": "Gedrückt halten zum Verschieben"
+    }
+  ],
   "EnxHjQ": [
     {
       "type": 0,
@@ -2107,6 +2137,20 @@
       "value": "Administration…"
     }
   ],
+  "HSiTPe": [
+    {
+      "type": 0,
+      "value": "„"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "“ kopiert"
+    }
+  ],
   "HWhnps": [
     {
       "type": 0,
@@ -2177,6 +2221,12 @@
     {
       "type": 0,
       "value": "Ersetzen"
+    }
+  ],
+  "HxjFMF": [
+    {
+      "type": 0,
+      "value": "Vorherigen Geschwisterknoten auswählen"
     }
   ],
   "I7jgKq": [
@@ -2803,6 +2853,12 @@
       "value": "Client speichern"
     }
   ],
+  "O+JdMg": [
+    {
+      "type": 0,
+      "value": "Vorheriges Gerät"
+    }
+  ],
   "O/7OKm": [
     {
       "type": 0,
@@ -3063,6 +3119,12 @@
       "value": " überall abgemeldet"
     }
   ],
+  "QCv9lw": [
+    {
+      "type": 0,
+      "value": "Hauptmenü"
+    }
+  ],
   "QG6+rR": [
     {
       "type": 0,
@@ -3197,6 +3259,16 @@
     {
       "type": 0,
       "value": "Knoten ziehen"
+    }
+  ],
+  "RIa8J3": [
+    {
+      "type": 1,
+      "value": "label"
+    },
+    {
+      "type": 0,
+      "value": " umbenennen"
     }
   ],
   "RKRuF7": [
@@ -3763,6 +3835,12 @@
       "value": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
     }
   ],
+  "W/V6+Y": [
+    {
+      "type": 0,
+      "value": "Einklappen"
+    }
+  ],
   "W6nwjo": [
     {
       "type": 0,
@@ -4053,6 +4131,12 @@
       "value": "Mitwirkende"
     }
   ],
+  "ZMgm9u": [
+    {
+      "type": 0,
+      "value": "Ausschneiden"
+    }
+  ],
   "ZN00al": [
     {
       "type": 0,
@@ -4069,6 +4153,12 @@
     {
       "type": 0,
       "value": "Zwei-Faktor-Authentifizierung ist aktiviert. Für die Anmeldung mit Passwort ist ein Code aus deiner Authenticator-App erforderlich."
+    }
+  ],
+  "ZQbg51": [
+    {
+      "type": 0,
+      "value": "Einfügen"
     }
   ],
   "ZWE86l": [
@@ -4423,6 +4513,12 @@
       "value": "Erste veröffentlichte Version"
     }
   ],
+  "cCrcaO": [
+    {
+      "type": 0,
+      "value": "Tastaturkürzel…"
+    }
+  ],
   "cFPphZ": [
     {
       "type": 0,
@@ -4459,12 +4555,6 @@
       "value": "Endpunkte"
     }
   ],
-  "cSpGb7": [
-    {
-      "type": 0,
-      "value": "An Inhalt anpassen"
-    }
-  ],
   "cWW2tS": [
     {
       "type": 0,
@@ -4487,6 +4577,12 @@
     {
       "type": 0,
       "value": "Viewport-Höhe anpassen"
+    }
+  ],
+  "cgsTn1": [
+    {
+      "type": 0,
+      "value": "Nächsten Geschwisterknoten auswählen"
     }
   ],
   "cl4pKG": [
@@ -4638,6 +4734,12 @@
     {
       "type": 0,
       "value": "Passkey konnte nicht entfernt werden"
+    }
+  ],
+  "dpK5n9": [
+    {
+      "type": 0,
+      "value": "Vollbild oder Vorschau beenden"
     }
   ],
   "drh2NU": [
@@ -5467,6 +5569,20 @@
       "value": "Deine E-Mail-Adresse ist zugleich dein Login. Bevor die Änderung wirksam wird, senden wir einen Bestätigungslink an deine aktuelle Adresse."
     }
   ],
+  "kPxsJc": [
+    {
+      "type": 0,
+      "value": "Zu groß, um nach dem Neuladen erhalten zu bleiben. Mit "
+    },
+    {
+      "type": 1,
+      "value": "keys"
+    },
+    {
+      "type": 0,
+      "value": " einfügen."
+    }
+  ],
   "kYC75T": [
     {
       "type": 0,
@@ -5727,6 +5843,12 @@
     {
       "type": 0,
       "value": " (fehlt)"
+    }
+  ],
+  "nBzjeI": [
+    {
+      "type": 0,
+      "value": "Arbeitsfläche"
     }
   ],
   "nCQY4D": [
@@ -6311,6 +6433,20 @@
       "value": "Erneut anmelden"
     }
   ],
+  "sgVbgu": [
+    {
+      "type": 0,
+      "value": "„"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "“ kann hier nicht eingefügt werden"
+    }
+  ],
   "sq+2Tt": [
     {
       "type": 0,
@@ -6635,6 +6771,20 @@
       "value": "eindeutiger-slug"
     }
   ],
+  "vhNPbj": [
+    {
+      "type": 0,
+      "value": "„"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "“ ausgeschnitten"
+    }
+  ],
   "vhZkNO": [
     {
       "type": 0,
@@ -6789,10 +6939,78 @@
       "value": "OAuth-Clients"
     }
   ],
+  "x4Lh+c": [
+    {
+      "type": 5,
+      "value": "position",
+      "options": {
+        "left": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Größe der linken Seitenleiste ändern"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Größe der rechten Seitenleiste ändern"
+            }
+          ]
+        }
+      }
+    }
+  ],
   "x8GwKg": [
     {
       "type": 0,
       "value": "Gib den Code aus deiner App ein"
+    }
+  ],
+  "xGRhEU": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Komponente"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Komponenten"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    },
+    {
+      "type": 0,
+      "value": ". Mit "
+    },
+    {
+      "type": 1,
+      "value": "keys"
+    },
+    {
+      "type": 0,
+      "value": " einfügen."
     }
   ],
   "xGb4Yf": [
@@ -7027,6 +7245,12 @@
     {
       "type": 0,
       "value": "Die Verbindung erlischt nach 30 Tagen ohne Nutzung."
+    }
+  ],
+  "zwVAP2": [
+    {
+      "type": 0,
+      "value": "Nächstes Gerät"
     }
   ],
   "zz6ObK": [

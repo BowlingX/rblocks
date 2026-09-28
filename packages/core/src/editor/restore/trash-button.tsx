@@ -7,7 +7,7 @@ import { useIntl } from 'react-intl'
 
 import type { TreeKind } from '#gql/graphql.js'
 
-import { IconButton } from '#ui/icon-button'
+import { TooltipIconButton } from '#ui/icon-button'
 
 import { RestoreDeletedDialog } from './restore-deleted-dialog.js'
 import { messages } from './trash-button.lang.js'
@@ -24,14 +24,13 @@ export function TrashButton({ trees }: TrashButtonProps) {
 
   return (
     <>
-      <IconButton
+      <TooltipIconButton
         variant="ghost"
         size="sm"
-        aria-label={intl.formatMessage(messages.trash)}
+        label={intl.formatMessage(messages.trash)}
+        icon={<Trash2 size={16} />}
         onClick={handleOpen}
-      >
-        <Trash2 size={16} />
-      </IconButton>
+      />
       <RestoreDeletedDialog open={open} onOpenChange={setOpen} trees={trees} />
     </>
   )

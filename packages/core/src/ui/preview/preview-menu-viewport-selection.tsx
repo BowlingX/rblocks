@@ -8,6 +8,7 @@ import { useIntl } from 'react-intl'
 
 import { NumberField } from '#ui/form/number-field'
 import { Menu } from '#ui/menu'
+import { shortcuts } from '#ui/shortcuts'
 import { VIEWPORT_PRESETS, type ViewportPresetId } from '#ui/viewport-presets'
 
 import { CheckableMenuItem } from './preview-checkable-menu-item.js'
@@ -66,10 +67,16 @@ function DeviceMenu() {
               )
             })}
             <Menu.Separator />
-            <Menu.Item onClick={nextDevice} shortcut="⌘.">
+            <Menu.Item
+              onClick={nextDevice}
+              shortcut={shortcuts.nextDevice.keys}
+            >
               {intl.formatMessage(messages.nextDevice)}
             </Menu.Item>
-            <Menu.Item onClick={previousDevice} shortcut="⌘,">
+            <Menu.Item
+              onClick={previousDevice}
+              shortcut={shortcuts.previousDevice.keys}
+            >
               {intl.formatMessage(messages.previousDevice)}
             </Menu.Item>
           </Menu.Popup>

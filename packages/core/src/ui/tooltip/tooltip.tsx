@@ -21,6 +21,7 @@ const Tooltip = memo(function InnerTooltip({
   trigger,
   triggerProps,
   portalProps,
+  positionerProps,
   popupProps,
   ...rest
 }: TooltipProps) {
@@ -32,7 +33,11 @@ const Tooltip = memo(function InnerTooltip({
       >
         {trigger}
       </BaseTooltip.Trigger>
-      <TooltipPopup portalProps={portalProps} popupProps={popupProps}>
+      <TooltipPopup
+        portalProps={portalProps}
+        positionerProps={positionerProps}
+        popupProps={popupProps}
+      >
         {children}
       </TooltipPopup>
     </BaseTooltip.Root>

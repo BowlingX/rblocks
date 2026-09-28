@@ -27,6 +27,7 @@ import {
 import { useEditorStore } from '../editor-store-context.js'
 import { rectsEqual } from '../store.js'
 import { useIframeLayoutMeasure } from '../use-iframe-layout-measure.js'
+import { FRAME_LABEL_SPACE } from './frame-label.js'
 import { useOverlayGesturePassthrough } from './use-overlay-gesture-passthrough.js'
 import styles from './viewport-info-overlay.module.css'
 
@@ -76,7 +77,12 @@ function ViewportInfoBar({
   }, [onPlay, viewport])
 
   const style = useMemo<CSSProperties>(
-    () => ({ top: rect.top, left: rect.left, width: rect.width }),
+    () => ({
+      top: rect.top - FRAME_LABEL_SPACE,
+      left: rect.left,
+      width: rect.width,
+      height: FRAME_LABEL_SPACE,
+    }),
     [rect],
   )
 

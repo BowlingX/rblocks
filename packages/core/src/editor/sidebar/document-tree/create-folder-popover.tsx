@@ -1,16 +1,9 @@
 'use client'
 
-import {
-  type ReactElement,
-  type ReactNode,
-  type RefObject,
-  useMemo,
-} from 'react'
+import { type RefObject } from 'react'
 
 import { FolderPlus } from 'lucide-react'
 import { useIntl } from 'react-intl'
-
-import { IconButton } from '#ui/icon-button'
 
 import {
   CreateFolderForm,
@@ -22,8 +15,6 @@ import { CreateNodePopover } from './create-node-popover.js'
 export interface CreateFolderPopoverProps {
   /** Called with the new folder-tree row id on success. */
   onCreated?: (result: CreateFolderResult) => void
-  triggerRender?: ReactElement
-  triggerContent?: ReactNode
   /**
    * Shared positioner anchor. When set, the popover opens at this element's
    * position instead of the trigger — used to align multiple sibling popovers.
@@ -31,29 +22,18 @@ export interface CreateFolderPopoverProps {
   anchor?: RefObject<HTMLElement | null>
 }
 
-const DEFAULT_TRIGGER_CONTENT = <FolderPlus />
+const TRIGGER_ICON = <FolderPlus />
 
 export function CreateFolderPopover({
   onCreated,
-  triggerRender,
-  triggerContent = DEFAULT_TRIGGER_CONTENT,
   anchor,
 }: CreateFolderPopoverProps) {
   const intl = useIntl()
-  const defaultTriggerRender = useMemo(
-    () => (
-      <IconButton
-        size="sm"
-        aria-label={intl.formatMessage(messages.addFolder)}
-      />
-    ),
-    [intl],
-  )
   return (
     <CreateNodePopover<CreateFolderResult>
       title={intl.formatMessage(messages.newFolder)}
-      triggerRender={triggerRender ?? defaultTriggerRender}
-      triggerContent={triggerContent}
+      label={intl.formatMessage(messages.addFolder)}
+      icon={TRIGGER_ICON}
       FormComponent={CreateFolderForm}
       onCreated={onCreated}
       anchor={anchor}

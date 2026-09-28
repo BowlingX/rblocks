@@ -137,6 +137,9 @@
   "0dgxWM": {
     "defaultMessage": "You sign in with an identity provider. Add a password so you can also sign in with your email address."
   },
+  "0oLj/t": {
+    "defaultMessage": "Expand"
+  },
   "0oes+1": {
     "defaultMessage": "The document could not be loaded."
   },
@@ -298,6 +301,9 @@
   },
   "42vyuV": {
     "defaultMessage": "This reset link is invalid or has expired. Please request a new one."
+  },
+  "43A5B+": {
+    "defaultMessage": "Select parent"
   },
   "47FYwb": {
     "defaultMessage": "Cancel"
@@ -479,6 +485,9 @@
   "7tSUe8": {
     "defaultMessage": "Back to login"
   },
+  "7thI9m": {
+    "defaultMessage": "Deselect"
+  },
   "83nTSd": {
     "defaultMessage": "Send invitation"
   },
@@ -613,6 +622,9 @@
   },
   "AnykoJ": {
     "defaultMessage": "Until {date}"
+  },
+  "AoU3tB": {
+    "defaultMessage": "Select first child"
   },
   "AyGauy": {
     "defaultMessage": "Login"
@@ -797,6 +809,9 @@
   "EYNe7E": {
     "defaultMessage": "Globe"
   },
+  "EiQu6C": {
+    "defaultMessage": "Hold to pan"
+  },
   "EnxHjQ": {
     "defaultMessage": "Access granted"
   },
@@ -902,6 +917,9 @@
   "HQjenJ": {
     "defaultMessage": "Administration…"
   },
+  "HSiTPe": {
+    "defaultMessage": "Copied “{name}”"
+  },
   "HWhnps": {
     "defaultMessage": "Symbols"
   },
@@ -922,6 +940,9 @@
   },
   "Hvp+/6": {
     "defaultMessage": "Replace"
+  },
+  "HxjFMF": {
+    "defaultMessage": "Select previous sibling"
   },
   "I7jgKq": {
     "defaultMessage": "New symbol"
@@ -1202,6 +1223,9 @@
   "NyGy9P": {
     "defaultMessage": "Save client"
   },
+  "O+JdMg": {
+    "defaultMessage": "Previous device"
+  },
   "O/7OKm": {
     "defaultMessage": "Could not queue the unpublish. Please try again."
   },
@@ -1316,6 +1340,9 @@
   "QBETcE": {
     "defaultMessage": "{name} signed out everywhere"
   },
+  "QCv9lw": {
+    "defaultMessage": "Main menu"
+  },
   "QG6+rR": {
     "defaultMessage": "External"
   },
@@ -1366,6 +1393,9 @@
   },
   "RDKpQX": {
     "defaultMessage": "Drag node"
+  },
+  "RIa8J3": {
+    "defaultMessage": "Rename {label}"
   },
   "RKRuF7": {
     "defaultMessage": "Start typing to search"
@@ -1607,6 +1637,9 @@
   "W/5hwr": {
     "defaultMessage": "Something went wrong. Please try again."
   },
+  "W/V6+Y": {
+    "defaultMessage": "Collapse"
+  },
   "W6nwjo": {
     "defaultMessage": "Draft"
   },
@@ -1748,6 +1781,9 @@
   "ZLmyG9": {
     "defaultMessage": "Contributors"
   },
+  "ZMgm9u": {
+    "defaultMessage": "Cut"
+  },
   "ZN00al": {
     "defaultMessage": "Could not disconnect the account."
   },
@@ -1756,6 +1792,9 @@
   },
   "ZQJoRa": {
     "defaultMessage": "Two-factor authentication is enabled. Signing in with your password requires a code from your authenticator app."
+  },
+  "ZQbg51": {
+    "defaultMessage": "Paste"
   },
   "ZWE86l": {
     "defaultMessage": "The simulated date determines the rendered variant: {variant}"
@@ -1904,6 +1943,9 @@
   "c82t0Y": {
     "defaultMessage": "First published version"
   },
+  "cCrcaO": {
+    "defaultMessage": "Keyboard shortcuts…"
+  },
   "cFPphZ": {
     "defaultMessage": "Signed out everywhere"
   },
@@ -1922,9 +1964,6 @@
   "cQyKR1": {
     "defaultMessage": "Endpoints"
   },
-  "cSpGb7": {
-    "defaultMessage": "Fit to Content"
-  },
   "cWW2tS": {
     "defaultMessage": "Block type"
   },
@@ -1936,6 +1975,9 @@
   },
   "cbcf2z": {
     "defaultMessage": "Resize viewport height"
+  },
+  "cgsTn1": {
+    "defaultMessage": "Select next sibling"
   },
   "cl4pKG": {
     "defaultMessage": "Toggle popup"
@@ -2005,6 +2047,9 @@
   },
   "doTRpC": {
     "defaultMessage": "Could not remove passkey"
+  },
+  "dpK5n9": {
+    "defaultMessage": "Exit fullscreen or preview"
   },
   "drh2NU": {
     "defaultMessage": "Bullet list"
@@ -2330,6 +2375,9 @@
   "kO3T8e": {
     "defaultMessage": "Your email address is also your login. A confirmation link will be sent to your current address before the change takes effect."
   },
+  "kPxsJc": {
+    "defaultMessage": "Too large to keep after a reload. Press {keys} to paste."
+  },
   "kYC75T": {
     "defaultMessage": "Read your email address"
   },
@@ -2437,6 +2485,9 @@
   },
   "nAC6CH": {
     "defaultMessage": "{path} (missing)"
+  },
+  "nBzjeI": {
+    "defaultMessage": "Canvas"
   },
   "nCQY4D": {
     "defaultMessage": "References"
@@ -2699,6 +2750,9 @@
   "scfgdM": {
     "defaultMessage": "Sign in again"
   },
+  "sgVbgu": {
+    "defaultMessage": "“{name}” cannot be pasted here"
+  },
   "sq+2Tt": {
     "defaultMessage": "Edit link"
   },
@@ -2849,6 +2903,9 @@
   "vf+RDs": {
     "defaultMessage": "unique-slug"
   },
+  "vhNPbj": {
+    "defaultMessage": "Cut “{name}”"
+  },
   "vhZkNO": {
     "defaultMessage": "Use another way to confirm"
   },
@@ -2918,8 +2975,14 @@
   "x+n3Id": {
     "defaultMessage": "OAuth clients"
   },
+  "x4Lh+c": {
+    "defaultMessage": "{position, select, left {Resize left sidebar} other {Resize right sidebar}}"
+  },
   "x8GwKg": {
     "defaultMessage": "Enter the code from your app"
+  },
+  "xGRhEU": {
+    "defaultMessage": "{count, plural, one {# component} other {# components}}. Press {keys} to paste."
   },
   "xGb4Yf": {
     "defaultMessage": "Expand row"
@@ -3019,6 +3082,9 @@
   },
   "zqm/WX": {
     "defaultMessage": "The connection lapses after 30 days without use."
+  },
+  "zwVAP2": {
+    "defaultMessage": "Next device"
   },
   "zz6ObK": {
     "defaultMessage": "Restore"

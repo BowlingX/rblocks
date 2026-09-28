@@ -1,0 +1,47 @@
+@layer blocks.components {
+  .kbd {
+    --kbd-size: 1.125rem;
+
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--kbd-size);
+    height: var(--kbd-size);
+    margin-block: calc((var(--blocks-line-height-tight) - var(--kbd-size)) / 2);
+    padding-inline: var(--blocks-spacing-xs);
+    font-family: var(--blocks-font-sans);
+    border: 1px solid color-mix(in oklab, currentColor 20%, transparent);
+    border-radius: var(--blocks-radius-xs);
+    background-color: color-mix(in oklab, currentColor 8%, transparent);
+    white-space: nowrap;
+    user-select: none;
+
+    /* fallow-ignore-next-line css-selector-complexity -- icon caps drop their padding to stay square */
+    &:has(> svg) {
+      padding-inline: 0;
+    }
+
+    & > svg {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+  }
+
+  .mirrored {
+    transform: scaleX(-1);
+  }
+
+  .group {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--blocks-spacing-xs) / 2);
+  }
+}
+
+/* Follows the surrounding text, so key caps keep their contrast on highlighted menu rows. */
+@layer blocks.modifiers {
+  .kbd {
+    color: color-mix(in oklab, currentColor 65%, transparent);
+  }
+}

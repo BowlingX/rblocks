@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { createPortal } from 'react-dom'
 import { FormattedMessage } from 'react-intl'
@@ -11,9 +11,9 @@ import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { usePreviewSnapshot } from '#cms/preview'
 import { ClientStaticRenderer } from '#cms/static/client-renderer.jsx'
 import { Preview, usePreviewStore } from '#ui/preview'
+import { shortcuts, useShortcut } from '#ui/shortcuts'
 import { Text } from '#ui/text'
 import { usePortalContainer } from '#ui/theme'
-import { isEditingText } from '#utils/is-editing-text.js'
 
 import {
   PreviewErrorState,
@@ -25,24 +25,6 @@ import styles from './styles.module.css'
 import { usePreviewExit } from './use-preview-mode.js'
 import { usePreviewResolution } from './use-preview-resolution.js'
 import { usePreviewTarget } from './use-preview-target.js'
-
-// The frame binds Escape itself (incl. inside its iframe); this covers the
-// frame-less states so Escape always leaves the preview.
-function useEscape(onEscape: () => void) {
-  const escape = useEffectEvent(onEscape)
-  useEffect(() => {
-    const controller = new AbortController()
-    window.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key !== 'Escape' || isEditingText()) return
-        escape()
-      },
-      { signal: controller.signal },
-    )
-    return () => controller.abort()
-  }, [])
-}
 
 function useReload(refetch: () => Promise<void>) {
   const frameKey = usePreviewStore((state) => state.frameKey)
@@ -71,7 +53,7 @@ function PreviewStateView({
   onRetry: () => void
   onExit: () => void
 }) {
-  useEscape(onExit)
+  useShortcut(shortcuts.exitPreview, onExit)
   if (state === 'error') return <PreviewErrorState onRetry={onRetry} />
   if (state === 'no-live') return <PreviewNoLiveState />
   return <PreviewNotFoundState />

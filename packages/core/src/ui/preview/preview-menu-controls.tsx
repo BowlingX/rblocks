@@ -5,8 +5,9 @@ import { ChevronLeft, Maximize, Minimize, RotateCw } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
-import { IconButton } from '#ui/icon-button'
+import { TooltipIconButton } from '#ui/icon-button'
 import { ToggleButton } from '#ui/toggle-button'
+import { WithTooltip } from '#ui/tooltip'
 
 import { usePreviewStore } from './preview-context.js'
 import { messages } from './preview.lang.js'
@@ -38,18 +39,22 @@ export function MenuControls({ onBack, className }: PreviewMenuControlsProps) {
           {intl.formatMessage(messages.back)}
         </Button>
       )}
-      <IconButton
-        aria-label={intl.formatMessage(messages.reload)}
+      <TooltipIconButton
+        label={intl.formatMessage(messages.reload)}
+        icon={<RotateCw />}
         onClick={reload}
-      >
-        <RotateCw />
-      </IconButton>
-      <ToggleButton
-        icon={<Maximize />}
-        activeIcon={<Minimize />}
-        pressed={fullscreen}
-        onPressedChange={setFullscreen}
-        aria-label={intl.formatMessage(messages.fullscreen)}
+      />
+      <WithTooltip
+        label={intl.formatMessage(messages.fullscreen)}
+        render={
+          <ToggleButton
+            icon={<Maximize />}
+            activeIcon={<Minimize />}
+            pressed={fullscreen}
+            onPressedChange={setFullscreen}
+            aria-label={intl.formatMessage(messages.fullscreen)}
+          />
+        }
       />
     </div>
   )

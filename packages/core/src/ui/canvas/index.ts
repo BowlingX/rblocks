@@ -4,7 +4,11 @@ export {
   computeWheelScale,
   getRenderedScale,
   getTouchCenter,
+  type InitialView,
   type Insets,
+  nearestDelta,
+  resolveInsets,
+  type RevealAlign,
   type Transform,
   zoomAtPoint,
 } from './geometry.js'

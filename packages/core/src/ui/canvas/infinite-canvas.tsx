@@ -14,7 +14,12 @@ import {
 
 import { cx } from 'cva'
 
-import type { ViewportPadding } from './geometry.js'
+import type {
+  InitialView,
+  RevealAlign,
+  ScreenRect,
+  ViewportPadding,
+} from './geometry.js'
 
 import { useCameraTransform } from './hooks/useCameraTransform.js'
 import { useCanvasAnimation } from './hooks/useCanvasAnimation.js'
@@ -41,6 +46,8 @@ export interface CanvasControls {
   ) => void
   fitToContent: (options?: { padding?: number; immediate?: boolean }) => void
   resetView: (immediate?: boolean) => void
+  /** Brings a client rect into the safe area; `'nearest'` (the default) pans the shortest way at the current zoom. */
+  revealRect: (rect: ScreenRect, options?: { align?: RevealAlign }) => void
   zoomTo: (scale: number, immediate?: boolean) => void
   zoomIn: () => void
   zoomOut: () => void
@@ -72,10 +79,12 @@ interface InfiniteCanvasProps {
   center?: boolean | 'horizontal' | 'vertical' | 'both'
   /**
    * `'fit'` zooms and centers the initial view so the whole content fits the
-   * safe area (viewport minus `viewportPadding`), overriding `center` and
-   * `initialScale`.
+   * safe area (viewport minus `viewportPadding`); `'fit-width'` scales the
+   * element marked `data-canvas-fit` (or the content) to the safe area's width,
+   * never above 100%, with its top at the top. Both override `center` and
+   * `initialScale`, and `resetView` returns to them.
    */
-  initialView?: 'fit'
+  initialView?: InitialView
   /**
    * Skip camera animations and jump straight to the target. Defaults to the
    * user's `prefers-reduced-motion` setting; pass `false` to always animate.
@@ -184,6 +193,7 @@ function InfiniteCanvas({
     minZoom,
     maxZoom,
     initialTransform,
+    initialView,
     centerX,
     centerY,
   })
@@ -197,7 +207,7 @@ function InfiniteCanvas({
     centerX,
     centerY,
     setTransform,
-    fitToContent: navigation.fitToContent,
+    resetView: navigation.resetView,
   })
 
   const setDragMode = useCallback(

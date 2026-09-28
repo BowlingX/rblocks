@@ -11,6 +11,11 @@ export {
   type ValidateNodePropsResult,
   validateNodeProps,
 } from './document/node-factory.js'
+export {
+  type NodeSnapshot,
+  decodeNodeSnapshot,
+  isSnapshotCompatible,
+} from './document/node-snapshot.js'
 export { reachableComponentTypes } from './document/reachable-types.js'
 export type { PreparedSymbol } from './document/symbol-from-node.js'
 export type { SymbolStore } from './document/symbol-runtime.js'

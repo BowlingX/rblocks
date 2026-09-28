@@ -15,6 +15,7 @@ import { ASSET_NODE_NAME } from '../extensions/asset-attrs.js'
 import { selectedAssetNode } from '../extensions/selected-asset-node.js'
 import { messages } from './asset-caption-toggle.lang.js'
 import { liveEditor } from './live-editor.js'
+import { ToolbarTooltip } from './toolbar-tooltip.js'
 
 const CAPTION_ICON = <Captions />
 
@@ -51,14 +52,19 @@ export const AssetCaptionToggle = memo(function AssetCaptionToggle({
 
   if (!state) return null
   return (
-    <Toolbar.Button
+    <ToolbarTooltip
+      label={intl.formatMessage(messages.showCaption)}
       render={
-        <ToggleButton
-          icon={CAPTION_ICON}
-          aria-label={intl.formatMessage(messages.showCaption)}
-          pressed={state.shown}
-          disabled={!state.editable}
-          onPressedChange={onPressedChange}
+        <Toolbar.Button
+          render={
+            <ToggleButton
+              icon={CAPTION_ICON}
+              aria-label={intl.formatMessage(messages.showCaption)}
+              pressed={state.shown}
+              disabled={!state.editable}
+              onPressedChange={onPressedChange}
+            />
+          }
         />
       }
     />

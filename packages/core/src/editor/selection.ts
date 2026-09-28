@@ -1,6 +1,11 @@
 import type { RefObject } from 'react'
 
-import type { OverlayRect, RegisteredIframe } from './store.js'
+import type {
+  EditorStore,
+  OverlayRect,
+  RegisteredIframe,
+  SelectedElement,
+} from './store.js'
 
 import { getElementRect, getScale, toScreenRect } from './utils.js'
 
@@ -80,4 +85,21 @@ export function getSelectionInfo(
     isSymbol: 'symbolRef' in element.dataset,
     parent,
   }
+}
+
+/** Selection of `nodeId` in `iframeId`, measured when the node renders there and rect-less otherwise. */
+export function selectionFor(
+  state: Pick<EditorStore, 'transformedElementRef' | 'iframes'>,
+  iframeId: string,
+  nodeId: string,
+): SelectedElement {
+  const info =
+    state.transformedElementRef &&
+    getSelectionInfo(
+      state.transformedElementRef,
+      state.iframes,
+      iframeId,
+      nodeId,
+    )
+  return info || { iframeId, nodeId, rect: null, isSymbol: false }
 }

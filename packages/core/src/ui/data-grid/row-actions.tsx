@@ -5,7 +5,6 @@ import type { MouseEvent, ReactNode } from 'react'
 import { Ellipsis } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { IconButton } from '#ui/icon-button'
 import { Menu } from '#ui/menu'
 
 import { messages } from './row-actions.lang.js'
@@ -31,18 +30,14 @@ export function RowActions({ actions }: RowActionsProps) {
   if (actions.length === 0) return null
   return (
     <Menu.Root>
-      <Menu.Trigger
-        render={
-          <IconButton
-            variant="ghost"
-            size="sm"
-            aria-label={intl.formatMessage(messages.actions)}
-            onClick={stop}
-          >
-            <Ellipsis />
-          </IconButton>
-        }
-      />
+      <Menu.IconTrigger
+        variant="ghost"
+        size="sm"
+        label={intl.formatMessage(messages.actions)}
+        onClick={stop}
+      >
+        <Ellipsis />
+      </Menu.IconTrigger>
       <Menu.Portal>
         <Menu.Positioner align="end">
           <Menu.Popup onClick={stop}>

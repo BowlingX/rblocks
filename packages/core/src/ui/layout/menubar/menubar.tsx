@@ -2,6 +2,8 @@
 
 import { Fragment, type ReactNode } from 'react'
 
+import type { Hotkey } from '@tanstack/react-hotkeys'
+
 import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { Menubar as BaseMenubar } from '@base-ui/react/menubar'
 import { cx } from 'cva'
@@ -9,14 +11,15 @@ import { cx } from 'cva'
 import { Menu } from '#ui/menu'
 import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 import { menuItemRow } from '#ui/shared/menu-item-row.js'
+import { WithTooltip } from '#ui/tooltip'
 
 import styles from './styles.module.css'
 
 interface MenubarMenuItem {
   /** Display label for the menu item */
   label: string
-  /** Keyboard shortcut to display */
-  shortcut?: string
+  /** Keyboard shortcut to display, e.g. `Mod+Shift+Z` */
+  shortcut?: Hotkey
   /** Click handler */
   onClick?: () => void
   /** Whether the item is disabled */
@@ -28,7 +31,7 @@ interface MenubarMenuItem {
 }
 
 interface MenubarMenu {
-  /** Label for the trigger, and its accessible name when `trigger` is set */
+  /** Label for the trigger; its accessible name and tooltip when `trigger` is set */
   label: string
   /** Renders in place of the label, e.g. a logo */
   trigger?: ReactNode
@@ -84,17 +87,33 @@ function MenuItemContent({ item }: { item: MenubarMenuItem }) {
   )
 }
 
+function MenubarTrigger({ menu }: { menu: MenubarMenu }) {
+  if (!menu.trigger) {
+    return (
+      <Menu.Trigger className={styles['trigger']}>{menu.label}</Menu.Trigger>
+    )
+  }
+  return (
+    <WithTooltip
+      label={menu.label}
+      render={
+        <Menu.Trigger
+          className={cx(styles['trigger'], styles['slot'])}
+          aria-label={menu.label}
+        >
+          {menu.trigger}
+        </Menu.Trigger>
+      }
+    />
+  )
+}
+
 function Menubar({ menus, className }: MenubarProps) {
   return (
     <BaseMenubar className={cx(styles['root'], className)}>
       {menus.map((menu) => (
         <Menu.Root key={menu.label}>
-          <Menu.Trigger
-            className={cx(styles['trigger'], menu.trigger && styles['slot'])}
-            aria-label={menu.trigger ? menu.label : undefined}
-          >
-            {menu.trigger ?? menu.label}
-          </Menu.Trigger>
+          <MenubarTrigger menu={menu} />
           <Menu.Portal>
             <Menu.Positioner sideOffset={4}>
               <Menu.Popup>

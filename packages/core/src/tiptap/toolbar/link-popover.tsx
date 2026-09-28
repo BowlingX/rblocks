@@ -114,6 +114,7 @@ export function LinkPopover({
       open={open}
       onOpenChange={onOpenChange}
       renderTrigger={trigger}
+      tooltip={title}
       popupProps={popupProps}
       positionerProps={positionerProps}
       {...(portalProps ? { portalProps } : {})}

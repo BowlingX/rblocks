@@ -138,6 +138,23 @@ export const SelectionOpensMenuAndTogglesBold = meta.story({
 })
 
 /**
+ * Toolbar tooltips name the button with its shortcut and render inside the
+ * menu, so pointing at them keeps the menu open.
+ */
+export const TooltipsStayInsideMenu = meta.story({
+  args: {},
+  play: async ({ canvasElement }) => {
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    const bold = await inMenu().findByRole('button', { name: /^bold$/iu })
+    await userEvent.hover(bold)
+    const menu = await menuElement()
+    await waitFor(() =>
+      expect(within(menu!).getByText('B', { selector: 'kbd' })).toBeTruthy(),
+    )
+  },
+})
+
+/**
  * Multi-block (no `singleBlock`): every group is available — heading select,
  * marks, alignment, lists, blockquote, code-block.
  */

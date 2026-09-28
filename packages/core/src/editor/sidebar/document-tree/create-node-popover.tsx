@@ -2,7 +2,6 @@
 
 import {
   type ComponentType,
-  type ReactElement,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -12,6 +11,7 @@ import {
 
 import { cx } from 'cva'
 
+import { IconButton } from '#ui/icon-button'
 import { framelessPanels } from '#ui/panel'
 import { Popover } from '#ui/popover'
 
@@ -33,8 +33,9 @@ export interface CreateNodeFormProps<TResult> {
 export interface CreateNodePopoverProps<TResult> {
   /** Accessible name for the popup dialog (also the visible title shown by the form). */
   title: string
-  triggerRender: ReactElement
-  triggerContent: ReactNode
+  /** Name of the icon trigger, shown as its tooltip */
+  label: string
+  icon: ReactNode
   FormComponent: ComponentType<CreateNodeFormProps<TResult>>
   parentId?: string | null
   onCreated?: (result: TResult) => void
@@ -43,8 +44,8 @@ export interface CreateNodePopoverProps<TResult> {
 
 export function CreateNodePopover<TResult>({
   title,
-  triggerRender,
-  triggerContent,
+  label,
+  icon,
   FormComponent,
   parentId,
   onCreated,
@@ -73,13 +74,18 @@ export function CreateNodePopover<TResult>({
   )
 
   const handleCancel = useCallback(() => setOpen(false), [])
+  const iconTrigger = useMemo(
+    () => <IconButton size="sm" aria-label={label} />,
+    [label],
+  )
 
   return (
     <Popover
       open={open}
       onOpenChange={setOpen}
-      renderTrigger={triggerRender}
-      triggerContent={triggerContent}
+      renderTrigger={iconTrigger}
+      triggerContent={icon}
+      tooltip={label}
       popupProps={popupProps}
       positionerProps={positionerProps}
     >

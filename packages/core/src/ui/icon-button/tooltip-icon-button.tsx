@@ -1,25 +1,24 @@
 'use client'
 
-import {
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-  useMemo,
-} from 'react'
+import type { ComponentProps, ReactElement, ReactNode } from 'react'
 
-import { Tooltip } from '#ui/tooltip'
+import type { Hotkey } from '@tanstack/react-hotkeys'
+
+import { WithTooltip } from '#ui/tooltip'
 
 import { IconButton } from './icon-button.js'
 
 interface TooltipIconButtonProps extends Pick<
   ComponentProps<typeof IconButton>,
-  'size' | 'variant' | 'disabled' | 'onClick'
+  'size' | 'variant' | 'disabled' | 'onClick' | 'className'
 > {
   /** Accessible name; also the tooltip unless `tooltip` says more */
   label: string
   icon: ReactNode
   /** Richer tooltip content, e.g. the label with a hint */
   tooltip?: ReactNode
+  /** Keys shown next to the label in the tooltip */
+  shortcut?: Hotkey
   /** Wraps the button in a composition parent such as `Toolbar.Button` */
   wrapTrigger?: (button: ReactElement) => ReactElement
 }
@@ -29,27 +28,20 @@ export function TooltipIconButton({
   label,
   icon,
   tooltip,
+  shortcut,
   wrapTrigger,
-  size,
-  variant,
-  disabled,
-  onClick,
+  ...buttonProps
 }: TooltipIconButtonProps) {
-  const triggerProps = useMemo(() => {
-    const button = (
-      <IconButton
-        aria-label={label}
-        size={size}
-        variant={variant}
-        disabled={disabled}
-        onClick={onClick}
-      />
-    )
-    return { render: wrapTrigger ? wrapTrigger(button) : button }
-  }, [label, size, variant, disabled, onClick, wrapTrigger])
+  const button = (
+    <IconButton aria-label={label} {...buttonProps}>
+      {icon}
+    </IconButton>
+  )
   return (
-    <Tooltip trigger={icon} triggerProps={triggerProps}>
-      {tooltip ?? label}
-    </Tooltip>
+    <WithTooltip
+      label={tooltip ?? label}
+      shortcut={shortcut}
+      render={wrapTrigger ? wrapTrigger(button) : button}
+    />
   )
 }

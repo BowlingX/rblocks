@@ -79,6 +79,7 @@ function pageRow(
     sortPath: parentId ? `a1.${orderIndex}` : orderIndex,
     name,
     nodeType: 'document',
+    icon: null,
     slugPath,
     type: null,
     documentId: `20000000-0000-4000-8000-00000000000${documentIdCounter}`,
@@ -96,6 +97,7 @@ const documentTreeRows: DocumentTreeRows = [
     sortPath: 'a1',
     name: 'Products',
     nodeType: 'folder',
+    icon: null,
   },
   pageRow('products/widgets', 'Widgets', 'a0', 'row-products'),
   pageRow('products/gadgets', 'Gadgets', 'a1', 'row-products'),
@@ -363,6 +365,7 @@ function previewMocks(doc: PageDocument<SchemaRegistry>) {
             sortPath: 'a0',
             name: 'rblocks demo',
             nodeType: 'document' as const,
+            icon: null,
             type: null,
             documentId: DEMO_DOCUMENT_ID,
             defaultVariant: {

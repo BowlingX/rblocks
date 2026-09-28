@@ -6,7 +6,7 @@ import { fn } from 'storybook/test'
 import preview from '#.storybook/preview'
 import { Logo } from '#ui/layout/logo'
 
-import { Menubar } from './menubar.js'
+import { Menubar, type MenubarMenu } from './menubar.js'
 
 /**
  * Menubar component for application menus with keyboard navigation.
@@ -46,7 +46,7 @@ export const Default = meta.story({
           { label: 'Paste', onClick: handleClick },
         ],
       },
-    ],
+    ] satisfies MenubarMenu[],
   },
 })
 
@@ -63,7 +63,7 @@ export const WithTriggerSlot = meta.story({
           { label: 'About', separator: true, onClick: handleClick },
         ],
       },
-    ],
+    ] satisfies MenubarMenu[],
   },
 })
 
@@ -76,13 +76,17 @@ export const WithShortcuts = meta.story({
       {
         label: 'File',
         items: [
-          { label: 'New', shortcut: '⌘N', onClick: handleClick },
-          { label: 'Open', shortcut: '⌘O', onClick: handleClick },
-          { label: 'Save', shortcut: '⌘S', onClick: handleClick },
-          { label: 'Save As...', shortcut: '⇧⌘S', onClick: handleClick },
+          { label: 'New', shortcut: 'Mod+N', onClick: handleClick },
+          { label: 'Open', shortcut: 'Mod+O', onClick: handleClick },
+          { label: 'Save', shortcut: 'Mod+S', onClick: handleClick },
+          {
+            label: 'Save As...',
+            shortcut: 'Mod+Shift+S',
+            onClick: handleClick,
+          },
           {
             label: 'Close',
-            shortcut: '⌘W',
+            shortcut: 'Mod+W',
             separator: true,
             onClick: handleClick,
           },
@@ -91,25 +95,25 @@ export const WithShortcuts = meta.story({
       {
         label: 'Edit',
         items: [
-          { label: 'Undo', shortcut: '⌘Z', onClick: handleClick },
-          { label: 'Redo', shortcut: '⇧⌘Z', onClick: handleClick },
+          { label: 'Undo', shortcut: 'Mod+Z', onClick: handleClick },
+          { label: 'Redo', shortcut: 'Mod+Shift+Z', onClick: handleClick },
           {
             label: 'Cut',
-            shortcut: '⌘X',
+            shortcut: 'Mod+X',
             separator: true,
             onClick: handleClick,
           },
-          { label: 'Copy', shortcut: '⌘C', onClick: handleClick },
-          { label: 'Paste', shortcut: '⌘V', onClick: handleClick },
+          { label: 'Copy', shortcut: 'Mod+C', onClick: handleClick },
+          { label: 'Paste', shortcut: 'Mod+V', onClick: handleClick },
           {
             label: 'Select All',
-            shortcut: '⌘A',
+            shortcut: 'Mod+A',
             separator: true,
             onClick: handleClick,
           },
         ],
       },
-    ],
+    ] satisfies MenubarMenu[],
   },
 })
 
@@ -122,7 +126,7 @@ export const WithSubmenus = meta.story({
       {
         label: 'File',
         items: [
-          { label: 'New', shortcut: '⌘N', onClick: handleClick },
+          { label: 'New', shortcut: 'Mod+N', onClick: handleClick },
           {
             label: 'Open Recent',
             items: [
@@ -132,7 +136,7 @@ export const WithSubmenus = meta.story({
               { label: 'Clear Recent', separator: true, onClick: handleClick },
             ],
           },
-          { label: 'Save', shortcut: '⌘S', onClick: handleClick },
+          { label: 'Save', shortcut: 'Mod+S', onClick: handleClick },
           {
             label: 'Export',
             separator: true,
@@ -150,20 +154,20 @@ export const WithSubmenus = meta.story({
           {
             label: 'Zoom',
             items: [
-              { label: 'Zoom In', shortcut: '⌘+', onClick: handleClick },
-              { label: 'Zoom Out', shortcut: '⌘-', onClick: handleClick },
-              { label: 'Reset Zoom', shortcut: '⌘0', onClick: handleClick },
+              { label: 'Zoom In', shortcut: 'Mod++', onClick: handleClick },
+              { label: 'Zoom Out', shortcut: 'Mod+-', onClick: handleClick },
+              { label: 'Reset Zoom', shortcut: 'Mod+0', onClick: handleClick },
             ],
           },
           {
             label: 'Full Screen',
-            shortcut: '⌃⌘F',
+            shortcut: 'Control+Meta+F',
             separator: true,
             onClick: handleClick,
           },
         ],
       },
-    ],
+    ] satisfies MenubarMenu[],
   },
 })
 
@@ -176,11 +180,11 @@ export const FullExample = meta.story({
       {
         label: 'File',
         items: [
-          { label: 'New Document', shortcut: '⌘N', onClick: handleClick },
+          { label: 'New Document', shortcut: 'Mod+N', onClick: handleClick },
           { label: 'New from Template...', onClick: handleClick },
           {
             label: 'Open...',
-            shortcut: '⌘O',
+            shortcut: 'Mod+O',
             separator: true,
             onClick: handleClick,
           },
@@ -194,11 +198,15 @@ export const FullExample = meta.story({
           },
           {
             label: 'Save',
-            shortcut: '⌘S',
+            shortcut: 'Mod+S',
             separator: true,
             onClick: handleClick,
           },
-          { label: 'Save As...', shortcut: '⇧⌘S', onClick: handleClick },
+          {
+            label: 'Save As...',
+            shortcut: 'Mod+Shift+S',
+            onClick: handleClick,
+          },
           { label: 'Revert to Saved', disabled: true, onClick: handleClick },
           {
             label: 'Export',
@@ -211,7 +219,7 @@ export const FullExample = meta.story({
           },
           {
             label: 'Close',
-            shortcut: '⌘W',
+            shortcut: 'Mod+W',
             separator: true,
             onClick: handleClick,
           },
@@ -222,43 +230,47 @@ export const FullExample = meta.story({
         items: [
           {
             label: 'Undo',
-            shortcut: '⌘Z',
+            shortcut: 'Mod+Z',
             disabled: true,
             onClick: handleClick,
           },
           {
             label: 'Redo',
-            shortcut: '⇧⌘Z',
+            shortcut: 'Mod+Shift+Z',
             disabled: true,
             onClick: handleClick,
           },
           {
             label: 'Cut',
-            shortcut: '⌘X',
+            shortcut: 'Mod+X',
             separator: true,
             onClick: handleClick,
           },
-          { label: 'Copy', shortcut: '⌘C', onClick: handleClick },
-          { label: 'Paste', shortcut: '⌘V', onClick: handleClick },
+          { label: 'Copy', shortcut: 'Mod+C', onClick: handleClick },
+          { label: 'Paste', shortcut: 'Mod+V', onClick: handleClick },
           {
             label: 'Paste and Match Style',
-            shortcut: '⌥⇧⌘V',
+            shortcut: 'Mod+Alt+Shift+V',
             onClick: handleClick,
           },
           { label: 'Delete', separator: true, onClick: handleClick },
-          { label: 'Select All', shortcut: '⌘A', onClick: handleClick },
+          { label: 'Select All', shortcut: 'Mod+A', onClick: handleClick },
           {
             label: 'Find',
             separator: true,
             items: [
-              { label: 'Find...', shortcut: '⌘F', onClick: handleClick },
+              { label: 'Find...', shortcut: 'Mod+F', onClick: handleClick },
               {
                 label: 'Find and Replace...',
-                shortcut: '⌥⌘F',
+                shortcut: 'Mod+Alt+F',
                 onClick: handleClick,
               },
-              { label: 'Find Next', shortcut: '⌘G', onClick: handleClick },
-              { label: 'Find Previous', shortcut: '⇧⌘G', onClick: handleClick },
+              { label: 'Find Next', shortcut: 'Mod+G', onClick: handleClick },
+              {
+                label: 'Find Previous',
+                shortcut: 'Mod+Shift+G',
+                onClick: handleClick,
+              },
             ],
           },
         ],
@@ -266,7 +278,7 @@ export const FullExample = meta.story({
       {
         label: 'View',
         items: [
-          { label: 'Preview', shortcut: '⌘P', onClick: handleClick },
+          { label: 'Preview', shortcut: 'Mod+P', onClick: handleClick },
           {
             label: 'Zoom',
             separator: true,
@@ -281,13 +293,13 @@ export const FullExample = meta.story({
           },
           {
             label: 'Toggle Sidebar',
-            shortcut: '⌘\\',
+            shortcut: 'Mod+\\',
             separator: true,
             onClick: handleClick,
           },
           {
             label: 'Toggle Full Screen',
-            shortcut: '⌃⌘F',
+            shortcut: 'Control+Meta+F',
             onClick: handleClick,
           },
         ],
@@ -296,10 +308,14 @@ export const FullExample = meta.story({
         label: 'Help',
         items: [
           { label: 'Documentation', onClick: handleClick },
-          { label: 'Keyboard Shortcuts', shortcut: '⌘/', onClick: handleClick },
+          {
+            label: 'Keyboard Shortcuts',
+            shortcut: 'Mod+/',
+            onClick: handleClick,
+          },
           { label: 'About', separator: true, onClick: handleClick },
         ],
       },
-    ],
+    ] satisfies MenubarMenu[],
   },
 })

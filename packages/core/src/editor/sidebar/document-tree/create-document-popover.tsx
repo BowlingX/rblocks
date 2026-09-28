@@ -1,16 +1,9 @@
 'use client'
 
-import {
-  type ReactElement,
-  type ReactNode,
-  type RefObject,
-  useMemo,
-} from 'react'
+import { type RefObject } from 'react'
 
 import { Plus } from 'lucide-react'
 import { useIntl } from 'react-intl'
-
-import { IconButton } from '#ui/icon-button'
 
 import {
   CreateDocumentForm,
@@ -26,8 +19,6 @@ export interface CreateDocumentPopoverProps {
    * Optional trigger element. The Popover always renders a button — pass JSX
    * here only if you want a custom trigger (e.g. `<IconButton/>`).
    */
-  triggerRender?: ReactElement
-  triggerContent?: ReactNode
   /**
    * Shared positioner anchor. When set, the popover opens at this element's
    * position instead of the trigger — used to align multiple sibling popovers.
@@ -35,7 +26,7 @@ export interface CreateDocumentPopoverProps {
   anchor?: RefObject<HTMLElement | null>
 }
 
-const DEFAULT_TRIGGER_CONTENT = <Plus />
+const TRIGGER_ICON = <Plus />
 
 /**
  * Thin popover wrapper around {@link CreateDocumentForm}. Owns the open/close
@@ -45,25 +36,14 @@ const DEFAULT_TRIGGER_CONTENT = <Plus />
  */
 export function CreateDocumentPopover({
   onCreated,
-  triggerRender,
-  triggerContent = DEFAULT_TRIGGER_CONTENT,
   anchor,
 }: CreateDocumentPopoverProps) {
   const intl = useIntl()
-  const defaultTriggerRender = useMemo(
-    () => (
-      <IconButton
-        size="sm"
-        aria-label={intl.formatMessage(messages.addDocument)}
-      />
-    ),
-    [intl],
-  )
   return (
     <CreateNodePopover<CreateDocumentResult>
       title={intl.formatMessage(messages.newDocument)}
-      triggerRender={triggerRender ?? defaultTriggerRender}
-      triggerContent={triggerContent}
+      label={intl.formatMessage(messages.addDocument)}
+      icon={TRIGGER_ICON}
       FormComponent={CreateDocumentForm}
       onCreated={onCreated}
       anchor={anchor}

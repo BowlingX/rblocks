@@ -6,6 +6,7 @@ import { Tabs as BaseTabs } from '@base-ui/react/tabs'
 import { cx } from 'cva'
 
 import { iconBox } from '#ui/shared/icon-box.js'
+import { WithTooltip } from '#ui/tooltip'
 
 import styles from './styles.module.css'
 import { Item, type TabsItemProps } from './tabs-item.js'
@@ -21,28 +22,39 @@ interface TabItemData {
   content: ReactNode
 }
 
-const ariaLabelOf = (label: ReactNode, iconOnly: boolean) =>
-  iconOnly && typeof label === 'string' ? label : undefined
-
 interface TabTriggerProps {
   tab: TabItemData
   iconOnly: boolean
 }
 
+function IconTabTrigger({ tab }: { tab: TabItemData }) {
+  return (
+    <WithTooltip
+      label={tab.label}
+      render={
+        <BaseTabs.Tab
+          value={tab.value}
+          disabled={tab.disabled}
+          className={styles['tab']}
+          aria-label={typeof tab.label === 'string' ? tab.label : undefined}
+        >
+          <span className={iconBox({ size: 'md' })}>{tab.icon}</span>
+        </BaseTabs.Tab>
+      }
+    />
+  )
+}
+
 function TabTrigger({ tab, iconOnly }: TabTriggerProps) {
+  if (iconOnly) return <IconTabTrigger tab={tab} />
   return (
     <BaseTabs.Tab
       value={tab.value}
       disabled={tab.disabled}
       className={styles['tab']}
-      aria-label={ariaLabelOf(tab.label, iconOnly)}
     >
-      {tab.icon && (
-        <span className={iconBox({ size: iconOnly ? 'md' : 'sm' })}>
-          {tab.icon}
-        </span>
-      )}
-      {!iconOnly && <span className={styles['label']}>{tab.label}</span>}
+      {tab.icon && <span className={iconBox({ size: 'sm' })}>{tab.icon}</span>}
+      <span className={styles['label']}>{tab.label}</span>
     </BaseTabs.Tab>
   )
 }

@@ -1,11 +1,14 @@
+import type { ReactNode } from 'react'
+
 import { getCanvasParts, parseScale } from '@rblocks/fixtures/canvas'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { nextFrame } from '#ui/__fixtures__/pointer-events.js'
 import { Button } from '#ui/button'
+import { Text } from '#ui/text'
 
-import { getRenderedScale } from './geometry.js'
+import { type Insets, getRenderedScale } from './geometry.js'
 import {
   InfiniteCanvas,
   type InfiniteCanvasRef,
@@ -115,6 +118,37 @@ export const FoldBakesZoomAtSettle = meta.story({
   },
 })
 
+const zoomRef: { current: InfiniteCanvasRef | null } = { current: null }
+
+/** Zoom steps keep the point under the pointer in place while it is over the canvas, like wheel zoom. */
+export const ZoomStepKeepsPointer = meta.story({
+  render: () => (
+    <InfiniteCanvas ref={zoomRef} center>
+      <Button>This is a Button</Button>
+    </InfiniteCanvas>
+  ),
+  play: async ({ canvasElement }) => {
+    const { root, camera } = getCanvasParts(canvasElement)
+    const button = await within(canvasElement).findByRole('button', {
+      name: 'This is a Button',
+    })
+    await awaitCameraIdle(camera)
+    const before = button.getBoundingClientRect()
+    const pointer = { clientX: before.left + 10, clientY: before.top + 5 }
+    fireEvent.pointerMove(root, pointer)
+    const share = (rect: DOMRect) => (pointer.clientX - rect.left) / rect.width
+
+    zoomRef.current!.zoomIn()
+    await waitFor(() =>
+      expect(button.getBoundingClientRect().width).toBeGreaterThan(
+        before.width * 1.1,
+      ),
+    )
+    await sleep(400)
+    expect(share(button.getBoundingClientRect())).toBeCloseTo(share(before), 2)
+  },
+})
+
 const dragRef: { current: InfiniteCanvasRef | null } = { current: null }
 
 export const DragModeExitFoldsZoom = meta.story({
@@ -156,5 +190,126 @@ export const AnimationFoldsAtSettle = meta.story({
       },
       { timeout: 2000 },
     )
+  },
+})
+
+const PANELS = { top: 48, right: 280, bottom: 0, left: 240 } satisfies Insets
+
+const panelsStyle = {
+  position: 'absolute',
+  inset: 0,
+  pointerEvents: 'none',
+  borderStyle: 'solid',
+  borderColor: 'color-mix(in oklab, var(--blocks-foreground) 12%, transparent)',
+  borderWidth: `${PANELS.top}px ${PANELS.right}px ${PANELS.bottom}px ${PANELS.left}px`,
+} as const
+
+function PanelsFrame({ children }: { children: ReactNode }) {
+  return (
+    <div style={{ position: 'relative', height: '100vh' }}>
+      {children}
+      <div aria-hidden style={panelsStyle} />
+    </div>
+  )
+}
+
+function Page({
+  label,
+  width,
+  height,
+  fit,
+}: {
+  label: string
+  width: number
+  height: number
+  fit?: boolean
+}) {
+  return (
+    <div
+      data-canvas-fit={fit || undefined}
+      style={{
+        boxSizing: 'border-box',
+        width,
+        height,
+        padding: 24,
+        border: '1px solid var(--blocks-border)',
+        backgroundColor: 'var(--blocks-card)',
+      }}
+    >
+      <Text variant="heading2">{label}</Text>
+    </div>
+  )
+}
+
+function Pages() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 64 }}>
+      <Page label="Desktop 1024" width={1024} height={1400} fit />
+      <Page label="Mobile 375" width={375} height={800} />
+    </div>
+  )
+}
+
+/** Without `initialView` the camera opens at 100%, the content centered between the panels (shaded). */
+export const InitialCentered = meta.story({
+  render: () => (
+    <PanelsFrame>
+      <InfiniteCanvas center="horizontal" viewportPadding={PANELS}>
+        <Pages />
+      </InfiniteCanvas>
+    </PanelsFrame>
+  ),
+})
+
+/** `initialView="fit"` zooms out until all content fits between the panels. */
+export const InitialFit = meta.story({
+  render: () => (
+    <PanelsFrame>
+      <InfiniteCanvas initialView="fit" viewportPadding={PANELS}>
+        <Pages />
+      </InfiniteCanvas>
+    </PanelsFrame>
+  ),
+})
+
+const fitWidthRef: { current: InfiniteCanvasRef | null } = { current: null }
+
+/**
+ * `initialView="fit-width"` scales the element marked `data-canvas-fit` to the
+ * width between the panels (never above 100%) with its top at the top; Reset
+ * View returns here.
+ */
+export const InitialFitWidth = meta.story({
+  render: () => (
+    <PanelsFrame>
+      <InfiniteCanvas
+        ref={fitWidthRef}
+        initialView="fit-width"
+        viewportPadding={PANELS}
+      >
+        <Pages />
+      </InfiniteCanvas>
+    </PanelsFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    const { root } = getCanvasParts(canvasElement)
+    const page = canvasElement.querySelector<HTMLElement>('[data-canvas-fit]')!
+    const expectFitted = () =>
+      waitFor(() => {
+        const bounds = root.getBoundingClientRect()
+        const rect = page.getBoundingClientRect()
+        expect(rect.left).toBeCloseTo(bounds.left + PANELS.left, 0)
+        expect(rect.right).toBeCloseTo(bounds.right - PANELS.right, 0)
+        expect(rect.top).toBeCloseTo(bounds.top + PANELS.top, 0)
+      })
+
+    await expectFitted()
+    const fittedWidth = page.getBoundingClientRect().width
+    fitWidthRef.current!.zoomIn()
+    await waitFor(() =>
+      expect(page.getBoundingClientRect().width).toBeGreaterThan(fittedWidth),
+    )
+    fitWidthRef.current!.resetView()
+    await expectFitted()
   },
 })

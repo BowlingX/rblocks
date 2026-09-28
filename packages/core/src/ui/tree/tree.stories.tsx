@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 
-import { File, Folder } from 'lucide-react'
+import { Ellipsis, File, Folder } from 'lucide-react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { PageDocumentTreeNode } from '#ui/tree/adapters'
@@ -10,6 +10,7 @@ import { dispatchDragEvent } from '#ui/__fixtures__/drag-events.js'
 import { centerOf } from '#ui/__fixtures__/pointer-events.js'
 import { Button } from '#ui/button'
 import { Checkbox } from '#ui/form/checkbox'
+import { Menu } from '#ui/menu'
 
 import type { TreeDropEvent } from './tree-context.js'
 
@@ -303,6 +304,56 @@ export const LargeTree = meta.story({
         />
       </div>
     )
+  },
+})
+
+const rowActionNodes = Array.from({ length: 1000 }, (_, index) => ({
+  id: `row-${index}`,
+  label: `Row ${index}`,
+}))
+
+function RowActionsMenu() {
+  return (
+    <Menu.Root>
+      <Menu.IconTrigger variant="ghost" size="sm" label="Row actions">
+        <Ellipsis size={14} />
+      </Menu.IconTrigger>
+      <Menu.Portal>
+        <Menu.Positioner>
+          <Menu.Popup>
+            <Menu.Item>Rename</Menu.Item>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  )
+}
+
+const renderRowActions = () => <RowActionsMenu />
+
+/** A thousand rows, each with an actions menu; all rows share one tooltip, which names the hovered trigger. */
+export const LargeTreeWithRowActions = meta.story({
+  render: function LargeTreeWithRowActionsStory() {
+    const dataSource = useMemo(() => createStaticDataSource(rowActionNodes), [])
+    return (
+      <div style={{ height: 600, width: 400 }}>
+        <Tree
+          dataSource={dataSource}
+          getNodeLabel={staticNodeLabel}
+          getNodeIcon={staticNodeIcon}
+          renderNodeActions={renderRowActions}
+        />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const [first] = await canvas.findAllByRole('button', {
+      name: 'Row actions',
+    })
+    await userEvent.hover(first!)
+    await body.findByText('Row actions', {}, { timeout: 3000 })
   },
 })
 

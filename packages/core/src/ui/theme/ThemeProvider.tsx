@@ -12,6 +12,7 @@ import {
 } from 'react'
 
 import { DirectionProvider } from '@base-ui/react/direction-provider'
+import { Tooltip } from '@base-ui/react/tooltip'
 import { cx } from 'cva'
 
 import { withReactViewTransition } from '#utils/view-transition.js'
@@ -184,7 +185,7 @@ export function ThemeProvider({
       data-theme={theme}
       data-color-scheme={dataColorScheme}
     >
-      {children}
+      <Tooltip.Provider>{children}</Tooltip.Provider>
     </div>
   )
 

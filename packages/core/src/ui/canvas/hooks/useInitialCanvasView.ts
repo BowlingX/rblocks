@@ -3,6 +3,7 @@
 import { type RefObject, useRef, useLayoutEffect } from 'react'
 
 import {
+  type InitialView,
   type Transform,
   type ViewportPadding,
   centeredTransform,
@@ -13,15 +14,15 @@ interface UseInitialCanvasViewOptions {
   canvasRef: RefObject<HTMLDivElement | null>
   contentRef: RefObject<HTMLDivElement | null>
   viewportPaddingRef: RefObject<ViewportPadding | undefined>
-  initialView?: 'fit'
+  initialView: InitialView | undefined
   initialTransform: Transform
   centerX: boolean
   centerY: boolean
   setTransform: (transform: Transform) => void
-  fitToContent: (options: { immediate: boolean }) => void
+  resetView: (immediate: boolean) => void
 }
 
-/** Places the camera once before the first paint: fitted to the content, or centered on the requested axes. */
+/** Places the camera once before the first paint: the `initialView` fit, or centered on the requested axes. */
 export function useInitialCanvasView({
   canvasRef,
   contentRef,
@@ -31,7 +32,7 @@ export function useInitialCanvasView({
   centerX,
   centerY,
   setTransform,
-  fitToContent,
+  resetView,
 }: UseInitialCanvasViewOptions) {
   const placedRef = useRef(false)
 
@@ -39,9 +40,9 @@ export function useInitialCanvasView({
     const canvas = canvasRef.current
     const content = contentRef.current
     if (placedRef.current || !canvas || !content) return
-    if (initialView === 'fit') {
+    if (initialView) {
       placedRef.current = true
-      fitToContent({ immediate: true })
+      resetView(true)
       return
     }
     if (!centerX && !centerY) return
@@ -66,6 +67,6 @@ export function useInitialCanvasView({
     centerX,
     centerY,
     setTransform,
-    fitToContent,
+    resetView,
   ])
 }

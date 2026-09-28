@@ -1,5 +1,6 @@
 import type { InputPropsForType, SchemaRegistry } from '#cms'
 import type { ProseMirrorJSON } from '#schema'
+import type { RevealAlign } from '#ui/canvas'
 
 export type NodeRef = string
 
@@ -59,6 +60,8 @@ export interface PointerAwayAction {
 export interface RevealAction {
   type: 'reveal'
   node: NodeRef
+  /** `'start'` zooms to the node (at most 100%) with its top in view; `'nearest'` (the default) only pans */
+  align?: RevealAlign
 }
 
 export interface FitAction {

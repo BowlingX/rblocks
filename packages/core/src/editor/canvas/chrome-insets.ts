@@ -27,9 +27,11 @@ export function getChromeInsets(root: ParentNode = document) {
   const topbar = queryChrome(root, '[data-blocks-topbar]')
   const leftSidebar = queryChrome(root, '[data-position="left"]')
   const rightSidebar = queryChrome(root, '[data-position="right"]')
-  if (!topbar && !leftSidebar && !rightSidebar) return ZERO
+  const bottomBar = queryChrome(root, '[data-blocks-bottom-bar]')
+  if (!topbar && !leftSidebar && !rightSidebar && !bottomBar) return ZERO
 
   const viewportWidth = window.innerWidth
+  const viewportHeight = window.innerHeight
 
   const top = (topbar ? topbar.getBoundingClientRect().bottom : 0) + GAP
   const left =
@@ -41,7 +43,14 @@ export function getChromeInsets(root: ParentNode = document) {
         (rightSidebar?.getBoundingClientRect().left ?? viewportWidth),
     ) + GAP
 
-  return { top, right, bottom: GAP, left }
+  const bottom =
+    Math.max(
+      0,
+      viewportHeight -
+        (bottomBar?.getBoundingClientRect().top ?? viewportHeight),
+    ) + GAP
+
+  return { top, right, bottom, left }
 }
 
 export function getChromeInsetsFor(

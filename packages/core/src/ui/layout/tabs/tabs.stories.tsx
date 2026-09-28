@@ -9,6 +9,7 @@ import {
   Shapes,
   User,
 } from 'lucide-react'
+import { expect, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { Text } from '#ui/text'
@@ -119,11 +120,20 @@ export const VerticalWithLabels = meta.story({
       </Tabs.Root>
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const pages = canvas.getByRole('tab', { name: 'Pages' })
+    await userEvent.hover(pages)
+    await body.findByText('Pages', {}, { timeout: 3000 })
+    await userEvent.click(pages)
+    await expect(pages).toHaveAttribute('aria-selected', 'true')
+  },
 })
 
 /**
- * Vertical icon-only strip, suitable for narrow sidebars (label is exposed
- * via aria-label on the tab trigger).
+ * Vertical icon-only strip, suitable for narrow sidebars. The label is the
+ * tab's accessible name and shows as a tooltip; clicking still switches tabs.
  */
 export const VerticalIconOnly = meta.story({
   render: () => (

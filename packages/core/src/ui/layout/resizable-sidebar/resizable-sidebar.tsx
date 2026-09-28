@@ -2,10 +2,12 @@
 
 import { type CSSProperties, type ReactNode, type Ref, useMemo } from 'react'
 
-import { cx } from 'cva'
+import { cva, cx } from 'cva'
+import { useIntl } from 'react-intl'
 
 import { Panel } from '#ui/panel'
 
+import { messages } from './resizable-sidebar.lang.js'
 import styles from './styles.module.css'
 import { useResize } from './use-resize.js'
 
@@ -43,6 +45,48 @@ interface ResizableSidebarProps {
   ref?: Ref<HTMLElement>
 }
 
+const wrapper = cva({
+  base: styles['wrapper'],
+  variants: {
+    position: { left: styles['left'], right: styles['right'] },
+    open: { true: '', false: styles['closed'] },
+    resizing: { true: styles['resizing'], false: '' },
+    collapsed: { true: styles['collapsed'], false: '' },
+  },
+})
+
+interface ResizeHandleProps extends Pick<
+  ResizableSidebarProps,
+  'position' | 'minWidth' | 'maxWidth'
+> {
+  handleProps: ReturnType<typeof useResize>['handleProps']
+  width: number
+}
+
+function ResizeHandle({
+  position,
+  handleProps,
+  minWidth,
+  maxWidth,
+  width,
+}: ResizeHandleProps) {
+  const intl = useIntl()
+  return (
+    <div
+      className={cx(styles['handle'], styles[`handle-${position}`])}
+      {...handleProps}
+      tabIndex={0}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- custom pointer-driven resize handle; an <input type="range"> would not work here
+      role="slider"
+      aria-orientation="horizontal"
+      aria-label={intl.formatMessage(messages.resize, { position })}
+      aria-valuemin={minWidth}
+      aria-valuemax={maxWidth}
+      aria-valuenow={width}
+    />
+  )
+}
+
 function ResizableSidebar({
   position,
   open = true,
@@ -78,14 +122,13 @@ function ResizableSidebar({
 
   return (
     <div
-      className={cx(
-        styles['wrapper'],
-        styles[position],
-        !open && styles['closed'],
-        isResizing && styles['resizing'],
-        isCollapsed && styles['collapsed'],
-        className,
-      )}
+      className={wrapper({
+        position,
+        open,
+        resizing: isResizing,
+        collapsed: isCollapsed,
+        class: className,
+      })}
       style={wrapperStyle}
       data-position={position}
       data-open={open}
@@ -99,17 +142,12 @@ function ResizableSidebar({
         {header && <Panel.Header title={header} suffix={headerSuffix} />}
         <Panel.Body className={styles['content']}>{children}</Panel.Body>
       </Panel.Root>
-      <div
-        className={cx(styles['handle'], styles[`handle-${position}`])}
-        {...handleProps}
-        tabIndex={0}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- custom pointer-driven resize handle; an <input type="range"> would not work here
-        role="slider"
-        aria-orientation="horizontal"
-        aria-label={`Resize ${position} sidebar`}
-        aria-valuemin={minWidth}
-        aria-valuemax={maxWidth}
-        aria-valuenow={width}
+      <ResizeHandle
+        position={position}
+        handleProps={handleProps}
+        minWidth={minWidth}
+        maxWidth={maxWidth}
+        width={width}
       />
     </div>
   )

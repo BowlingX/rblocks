@@ -12,12 +12,14 @@ import type { ViewportPresetId } from '#ui/viewport-presets'
 
 import { PageRenderer } from '#cms'
 import { EditorCanvas, useEditorCanvasContext } from '#editor/canvas'
+import { resolveInsets } from '#ui/canvas'
 import { preloadRichTextField } from '#ui/form/json-form/theme/fields/richtext-field/load-richtext-field.js'
 
 import { CanvasContextMenu } from './canvas-context-menu.js'
 import { useRegisterEditorApi } from './canvas-controls/use-register-editor-api.js'
 import { useRegisterRenderError } from './canvas-controls/use-register-render-error.js'
 import { getChromeInsetsFor } from './canvas/chrome-insets.js'
+import { NodeClipboardToast } from './clipboard/node-clipboard-toast.js'
 import { useDocumentNavigation } from './document-navigation.js'
 import { EditorDragWrapper } from './drag/editor-drag-wrapper.js'
 import { useEditorFrameList } from './editor-frames-context.js'
@@ -25,6 +27,8 @@ import styles from './editor.module.css'
 import { EmptyCanvasPlaceholder } from './empty-canvas-placeholder.js'
 import { EditorEventLayer } from './event-layer/editor-event-layer.js'
 import { EditorIframe } from './iframe/editor-iframe.js'
+import { NodeShortcuts } from './node-keys/node-shortcuts.js'
+import { FRAME_LABEL_SPACE } from './overlays/frame-label.js'
 import { ViewportInfoOverlay } from './overlays/viewport-info-overlay.js'
 import { EditorVisualOverlay } from './overlays/visual-overlay.js'
 import { RemoteCursorLayer } from './presence/remote-cursor-layer.js'
@@ -41,7 +45,7 @@ export interface EditorCanvasAreaProps extends Pick<
 
 export function EditorCanvasArea({
   viewportPadding: viewportPaddingProp,
-  initialView,
+  initialView = 'fit-width',
   suspendKeyBindings,
   onPlay,
 }: EditorCanvasAreaProps = {}) {
@@ -51,10 +55,13 @@ export function EditorCanvasArea({
   const registerEditorApi = useRegisterEditorApi()
   const registerRenderError = useRegisterRenderError()
   const { canvasRef } = useEditorCanvasContext()
-  const chromePadding = useCallback(
-    () => getChromeInsetsFor(canvasRef.current?.canvasElement ?? null),
-    [canvasRef],
-  )
+  const viewportPadding = useCallback(() => {
+    const insets = resolveInsets(
+      viewportPaddingProp ??
+        getChromeInsetsFor(canvasRef.current?.canvasElement ?? null),
+    )
+    return { ...insets, top: insets.top + FRAME_LABEL_SPACE }
+  }, [viewportPaddingProp, canvasRef])
   const frameStyles = useMemo(
     () =>
       new Map<string, CSSProperties>(
@@ -62,12 +69,13 @@ export function EditorCanvasArea({
       ),
     [frameList],
   )
-  const viewportPadding = viewportPaddingProp ?? chromePadding
   if (!navigation) return null
   const { currentDoc, registry, externalDataStore } = navigation
 
   return (
     <CanvasContextMenu doc={currentDoc}>
+      <NodeShortcuts doc={currentDoc} suspended={suspendKeyBindings} />
+      <NodeClipboardToast />
       <EditorDragWrapper doc={currentDoc}>
         {/* First overlay in DOM order: equal z-overlay surfaces (selection
             toolbar, presence) must paint above the ambient viewport bars. */}
@@ -75,7 +83,6 @@ export function EditorCanvasArea({
         <EditorVisualOverlay doc={currentDoc} />
         <RemoteEditingOverlay doc={currentDoc} />
         <EditorCanvas
-          center="horizontal"
           viewportPadding={viewportPadding}
           initialView={initialView}
           suspendKeyBindings={suspendKeyBindings}
@@ -90,6 +97,7 @@ export function EditorCanvasArea({
                 data-testid={
                   frame.role === 'primary' ? 'canvas-iframe' : undefined
                 }
+                data-canvas-fit={frame.role === 'primary' || undefined}
                 style={frameStyles.get(frame.id)}
               >
                 <PageRenderer

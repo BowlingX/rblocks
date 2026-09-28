@@ -6,37 +6,40 @@ import type { Editor } from '@tiptap/core'
 
 import { useEditorState } from '@tiptap/react'
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight } from 'lucide-react'
-import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { RichTextAlignItem } from '#schema'
 
+import { type ShortcutDefinition, shortcuts } from '#ui/shortcuts'
 import { ToggleGroup } from '#ui/toggle-group'
-import { Toolbar } from '#ui/toolbar'
 
 import { liveEditor } from './live-editor.js'
-import { messages } from './text-align-toggle-group.lang.js'
+import { ShortcutToggle } from './shortcut-toggle.js'
 
 type AlignValue = 'left' | 'center' | 'right' | 'justify'
 
 const ALIGN_BUTTONS: Record<
   RichTextAlignItem,
-  { value: AlignValue; icon: ReactNode; label: MessageDescriptor }
+  { value: AlignValue; icon: ReactNode; shortcut: ShortcutDefinition }
 > = {
-  alignLeft: { value: 'left', icon: <AlignLeft />, label: messages.alignLeft },
+  alignLeft: {
+    value: 'left',
+    icon: <AlignLeft />,
+    shortcut: shortcuts.alignLeft,
+  },
   alignCenter: {
     value: 'center',
     icon: <AlignCenter />,
-    label: messages.alignCenter,
+    shortcut: shortcuts.alignCenter,
   },
   alignRight: {
     value: 'right',
     icon: <AlignRight />,
-    label: messages.alignRight,
+    shortcut: shortcuts.alignRight,
   },
   alignJustify: {
     value: 'justify',
     icon: <AlignJustify />,
-    label: messages.justify,
+    shortcut: shortcuts.justify,
   },
 }
 
@@ -57,7 +60,6 @@ export const TextAlignToggleGroup = memo(function TextAlignToggleGroup({
   editor,
   items = DEFAULT_ALIGN_ITEMS,
 }: TextAlignToggleGroupProps) {
-  const intl = useIntl()
   const allowed = useMemo(
     () => new Set(items.map((i) => ALIGN_BUTTONS[i].value)),
     [items],
@@ -97,16 +99,12 @@ export const TextAlignToggleGroup = memo(function TextAlignToggleGroup({
       {items.map((item) => {
         const cfg = ALIGN_BUTTONS[item]
         return (
-          <Toolbar.Button
+          <ShortcutToggle
             key={cfg.value}
-            render={
-              <ToggleGroup.Item
-                value={cfg.value}
-                icon={cfg.icon}
-                aria-label={intl.formatMessage(cfg.label)}
-                disabled={!state?.canAlign}
-              />
-            }
+            value={cfg.value}
+            icon={cfg.icon}
+            shortcut={cfg.shortcut}
+            disabled={!state?.canAlign}
           />
         )
       })}

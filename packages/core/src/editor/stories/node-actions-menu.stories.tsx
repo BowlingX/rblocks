@@ -3,6 +3,7 @@
 // fallow-ignore-file code-duplication
 // story demo shares node setup with document.spec.ts by coincidence
 
+import { expect, userEvent, within } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
@@ -12,6 +13,8 @@ import { Menu } from '#ui/menu'
 
 import type { SchemaRegistry } from '../../cms/document.js'
 
+import { EditorCanvasProvider } from '../canvas/editor-canvas-context.js'
+import { useNodeClipboardStore } from '../clipboard/node-clipboard-store.js'
 import { DocumentNavigation } from '../document-navigation.js'
 import { NodeActionsMenuItems } from '../node-actions/node-actions-menu.js'
 
@@ -59,7 +62,7 @@ function createDoc() {
   return doc
 }
 
-const doc = createDoc()
+let doc = createDoc()
 
 function MenuForNode({ nodeId, label }: { nodeId: string; label: string }) {
   return (
@@ -92,6 +95,10 @@ const meta = preview.meta({
   parameters: {
     layout: 'centered',
   },
+  beforeEach: () => {
+    doc = createDoc()
+    useNodeClipboardStore.getState().clear()
+  },
 })
 
 export const Default = meta.story({
@@ -100,19 +107,46 @@ export const Default = meta.story({
     const [textId, stackId, symbolRefId] = rootChildren
 
     return (
-      <DocumentNavigation
-        doc={doc}
-        registry={{
-          text: { schema: textSchema, component: () => null },
-          stack: { schema: stackSchema, component: () => null },
-        }}
-      >
-        <div style={{ display: 'flex', gap: 12 }}>
-          <MenuForNode nodeId={textId!} label="Text Node" />
-          <MenuForNode nodeId={stackId!} label="Stack (with children)" />
-          <MenuForNode nodeId={symbolRefId!} label="Symbol Ref" />
-        </div>
-      </DocumentNavigation>
+      <EditorCanvasProvider>
+        <DocumentNavigation
+          doc={doc}
+          registry={{
+            text: { schema: textSchema, component: () => null },
+            stack: { schema: stackSchema, component: () => null },
+          }}
+        >
+          <div style={{ display: 'flex', gap: 12 }}>
+            <MenuForNode nodeId={textId!} label="Text Node" />
+            <MenuForNode nodeId={stackId!} label="Stack (with children)" />
+            <MenuForNode nodeId={symbolRefId!} label="Symbol Ref" />
+          </div>
+        </DocumentNavigation>
+      </EditorCanvasProvider>
     )
+  },
+})
+
+/** Copy on one node and Paste on another inserts the copy right after the second. */
+export const CopyPaste = meta.story({
+  ...Default.input,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const [, stackId] = doc.getChildren('root')
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Text Node' }))
+    await userEvent.click(await body.findByRole('menuitem', { name: /^Copy/u }))
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Stack (with children)' }),
+    )
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: /^Paste/u }),
+    )
+
+    const children = doc.getChildren('root')
+    const pasted = children[children.indexOf(stackId!) + 1]!
+    await expect(doc.getNodeProps(pasted)).toMatchObject({
+      content: 'Simple text node',
+    })
   },
 })
