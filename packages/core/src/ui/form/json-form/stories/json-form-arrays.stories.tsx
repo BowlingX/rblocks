@@ -416,6 +416,67 @@ export const PageScrolledArrayTracksWindowScroll = meta.story({
   },
 })
 
+const collapsibleAboveForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'collapsibleAbove',
+    props: field.object({
+      navItems: field.array(
+        field.object({ label: field.string({ label: 'Label' }) }),
+        { label: 'Navigation items' },
+      ),
+      topBar: field.object(
+        {
+          phone: field.string({ label: 'Phone' }),
+          email: field.string({ label: 'Email' }),
+          bookingLabel: field.string({ label: 'Booking label' }),
+          bookingUrl: field.string({ label: 'Booking URL' }),
+          language: field.string({ label: 'Language' }),
+        },
+        { label: 'Top bar' },
+      ),
+    }),
+  }),
+)
+
+/** Collapsing a panel above the array re-windows its rows against the list's new position. */
+export const CollapsingPanelAboveRewindowsRows = meta.story({
+  args: {
+    schema: collapsibleAboveForm.jsonSchema,
+    uiSchema: collapsibleAboveForm.uiSchema,
+    validator: collapsibleAboveForm.validator,
+    formData: {
+      navItems: Array.from({ length: 5 }, (_, i) => ({
+        label: `Item ${i + 1}`,
+      })),
+    },
+    onChange: fn(),
+  },
+  decorators: [
+    (Story) => (
+      <div data-testid="scroller" style={{ height: 200, overflow: 'auto' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => {
+      expect(canvasElement.querySelector('[data-index="0"]')).toBeTruthy()
+    })
+    expect(canvasElement.querySelector('[data-index="4"]')).toBeNull()
+
+    await userEvent.click(canvas.getByRole('button', { name: /top bar/iu }))
+    await waitFor(() => expect(canvas.queryByLabelText('Phone')).toBeNull())
+
+    const scroller = canvas.getByTestId('scroller')
+    scroller.scrollTop = scroller.scrollHeight
+
+    await waitFor(() => {
+      expect(canvasElement.querySelector('[data-index="4"]')).toBeTruthy()
+    })
+  },
+})
+
 const virtualizedNavForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'virtualizedNav',

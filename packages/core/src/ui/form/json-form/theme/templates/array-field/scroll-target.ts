@@ -40,6 +40,17 @@ export const WINDOW_TARGET_OPTIONS = {
   useFlushSync: false,
 } as unknown as Partial<VirtualizerOptions<HTMLElement, Element>>
 
+function observeLayoutPath(
+  ro: ResizeObserver,
+  container: HTMLElement,
+  target: ScrollTarget,
+) {
+  for (let el: HTMLElement | null = container; el; el = el.parentElement) {
+    ro.observe(el)
+    if (el === target) return
+  }
+}
+
 function scrollMarginFor(container: HTMLElement, target: ScrollTarget) {
   const cr = container.getBoundingClientRect()
   if (isWindowTarget(target)) return cr.top + target.scrollY
@@ -76,12 +87,7 @@ export function useScrollTargetMargin(itemCount: number) {
     const container = containerRef.current
     if (!container || !scrollTarget) return
     const ro = new ResizeObserver(recomputeScrollMargin)
-    ro.observe(container)
-    ro.observe(
-      isWindowTarget(scrollTarget)
-        ? scrollTarget.document.documentElement
-        : scrollTarget,
-    )
+    observeLayoutPath(ro, container, scrollTarget)
     return () => ro.disconnect()
   }, [scrollTarget, recomputeScrollMargin])
 
