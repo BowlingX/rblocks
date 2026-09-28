@@ -24,6 +24,7 @@ export const storyTreeRows: MockTreeRow[] = [
     sortPath: 'a0',
     name: 'Home',
     nodeType: 'document',
+    icon: null,
     slugPath: 'home',
     type: null,
     documentId: HOME_DOCUMENT_ID,
@@ -37,6 +38,7 @@ export const storyTreeRows: MockTreeRow[] = [
     sortPath: 'a1',
     name: 'Products',
     nodeType: 'folder',
+    icon: null,
   },
   {
     __typename: 'PageNode',
@@ -47,6 +49,7 @@ export const storyTreeRows: MockTreeRow[] = [
     sortPath: 'a1.a0',
     name: 'Widgets',
     nodeType: 'document',
+    icon: null,
     slugPath: 'products/widgets',
     type: null,
     documentId: WIDGETS_DOCUMENT_ID,

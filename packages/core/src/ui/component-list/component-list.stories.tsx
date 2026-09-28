@@ -20,11 +20,12 @@ const meta = preview.meta({
  */
 export const Default = meta.story({
   parameters: { a11y: { test: 'todo' } },
-  args: {
-    registry: mockComponentRegistry,
-
-    style: { width: 480, height: 600 },
-  },
+  render: () => (
+    <ComponentList
+      registry={mockComponentRegistry}
+      style={{ width: 480, height: 600 }}
+    />
+  ),
 })
 
 /**
@@ -32,9 +33,10 @@ export const Default = meta.story({
  */
 export const Narrow = meta.story({
   parameters: { a11y: { test: 'todo' } },
-  args: {
-    registry: mockComponentRegistry,
-
-    style: { width: 320, height: 500 },
-  },
+  render: () => (
+    <ComponentList
+      registry={mockComponentRegistry}
+      style={{ width: 320, height: 500 }}
+    />
+  ),
 })

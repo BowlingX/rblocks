@@ -200,7 +200,7 @@ export const MultiSelect = meta.story({
 })
 
 /**
- * Shows "Searching…" indicator while loading
+ * Shows "Searching…" indicator until the results arrive
  */
 export const LoadingState = meta.story({
   render: () => (
@@ -224,6 +224,7 @@ export const LoadingState = meta.story({
       },
       { timeout: 3000 },
     )
+    await expectOption(body, 'United States')
   },
 })
 
