@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0] - 2026-09-28
+
+### 🚀 Features
+
+- Editor shortcuts, tooltips, node clipboard and canvas reveal #70 #72 #73 #74 #75
+- Added machine token client handling for mcp, closed audit gaps, cleanup
+- Auto pick free ports on bootstrapping, use only required scopes
+
+### 🐛 Bug Fixes
+
+- Optimized, linting / fmt
 ## [0.5.1] - 2026-09-25
 
 ### 🐛 Bug Fixes

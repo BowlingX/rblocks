@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0] - 2026-09-28
+
+### 🚀 Features
+
+- Editor shortcuts, tooltips, node clipboard and canvas reveal #70 #72 #73 #74 #75
+- Added missing stories for reauthentication, unified more dialogs / error messages, fixed theme colors, added scope extension
+- Added e2e mcp tests
+- Added machine token client handling for mcp, closed audit gaps, cleanup
+
+### 🐛 Bug Fixes
+
+- Optimized, linting / fmt
 ## [0.6.1] - 2026-09-25
 
 ### 🐛 Bug Fixes
