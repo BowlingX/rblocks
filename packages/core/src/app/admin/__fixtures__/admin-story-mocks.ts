@@ -156,6 +156,8 @@ export function storyClient(
     applicationType: null,
     skipConsent: false,
     tokenEndpointAuthMethod: 'client_secret_basic',
+    jwks: null,
+    jwksUri: null,
     createdAt: '2026-05-01T09:00:00Z',
     owner: null,
     ...overrides,
@@ -237,6 +239,8 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     publishId: 'publish-1',
     summary: { opCount: 4, appliedCount: 4, failedCount: 0, skippedCount: 0 },
     actor: GRACE,
+    viaClientId: null,
+    viaClient: null,
   },
   {
     __typename: 'AuditPageEvent',
@@ -257,6 +261,8 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     variantId: 'doc-about',
     summary: { variantName: 'Default' },
     actor: GRACE,
+    viaClientId: null,
+    viaClient: null,
   },
   {
     __typename: 'AuditPageEvent',
@@ -277,6 +283,8 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     variantId: 'variant-about-autumn',
     summary: { variantName: 'Autumn' },
     actor: GRACE,
+    viaClientId: null,
+    viaClient: null,
   },
   {
     __typename: 'AuditSymbolEvent',
@@ -319,6 +327,8 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     variantId: null,
     summary: { draft: true },
     actor: GRACE,
+    viaClientId: null,
+    viaClient: null,
   },
   {
     __typename: 'AuditAssetEvent',
@@ -337,6 +347,8 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     nodeType: 'folder',
     summary: null,
     actor: ADA,
+    viaClientId: null,
+    viaClient: null,
   },
   {
     __typename: 'AuditAssetEvent',
@@ -355,6 +367,8 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     nodeType: 'asset',
     summary: null,
     actor: ADA,
+    viaClientId: null,
+    viaClient: null,
   },
   {
     __typename: 'AuditAssetEvent',
@@ -373,6 +387,8 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     nodeType: 'asset',
     summary: null,
     actor: DEPLOY_HOOK,
+    viaClientId: null,
+    viaClient: null,
   },
   {
     __typename: 'AuditUserEvent',
@@ -392,6 +408,8 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
       email: 'linus@example.com',
     },
     actor: ADA,
+    viaClientId: null,
+    viaClient: null,
   },
   {
     __typename: 'AuditAuthSettingsEvent',
@@ -406,6 +424,8 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     auditId: 'audit-settings',
     summary: { passwordSignInEnabled: false },
     actor: null,
+    viaClientId: null,
+    viaClient: null,
   },
 ]
 

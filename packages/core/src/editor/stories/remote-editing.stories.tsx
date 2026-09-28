@@ -71,9 +71,6 @@ const centeredQuoteComponentRegistry = quoteRegistryFor(CenteredQuote)
 const meta = preview.meta({
   title: 'Editor/Remote Editing',
   parameters: { layout: 'fullscreen' },
-  render: ({ doc, registry }) => (
-    <CollabEditorStory doc={doc} registry={registry} />
-  ),
 })
 
 const nodeDoc = createBannerDoc()
@@ -85,7 +82,7 @@ const nodeDoc = createBannerDoc()
  * minimum display time before it fades out.
  */
 export const NodeMarkerAppearsAndLingers = meta.story({
-  args: { doc: nodeDoc },
+  render: () => <CollabEditorStory doc={nodeDoc} />,
   play: async ({ canvasElement }) => {
     const [bannerId] = nodeDoc.getChildren('root')
     const { iframe, canvasContent } = await awaitCanvasReady(
@@ -155,7 +152,9 @@ const fieldDoc = createFieldDoc()
  * the `data-richtext-field` element instead of the whole node.
  */
 export const FieldMarkerOutlinesRichtextField = meta.story({
-  args: { doc: fieldDoc, registry: quoteComponentRegistry },
+  render: () => (
+    <CollabEditorStory doc={fieldDoc} registry={quoteComponentRegistry} />
+  ),
   play: async ({ canvasElement }) => {
     const [quoteId] = fieldDoc.getChildren('root')
     const { iframe, canvasContent } = await awaitCanvasReady(
@@ -218,7 +217,12 @@ const reflowDoc = createCenteredDoc()
  * text shifts everything but the body height stays constant.
  */
 export const MarkerTracksContentReflow = meta.story({
-  args: { doc: reflowDoc, registry: centeredQuoteComponentRegistry },
+  render: () => (
+    <CollabEditorStory
+      doc={reflowDoc}
+      registry={centeredQuoteComponentRegistry}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const [quoteId] = reflowDoc.getChildren('root')
     await awaitCanvasReady(canvasElement, quoteId!)
@@ -267,7 +271,9 @@ const nestedDoc = createFieldDoc()
  * popping — but another participant's claim on the same node still shows.
  */
 export const NestedTargetsCollapseForSameUser = meta.story({
-  args: { doc: nestedDoc, registry: quoteComponentRegistry },
+  render: () => (
+    <CollabEditorStory doc={nestedDoc} registry={quoteComponentRegistry} />
+  ),
   play: async ({ canvasElement }) => {
     const [quoteId] = nestedDoc.getChildren('root')
     const { iframe, canvasContent } = await awaitCanvasReady(

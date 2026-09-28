@@ -68,6 +68,7 @@ const treeNodeHandler = mockFetchDocumentTreeNodeQueryBlocks(() =>
             sortPath: 'a0',
             name: 'Landing',
             nodeType: 'document' as const,
+            icon: null,
             type: null,
             documentId: DOC_ID,
             defaultVariant: {

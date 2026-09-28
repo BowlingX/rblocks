@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { detectPlatform } from '@tanstack/react-hotkeys'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -7,6 +8,7 @@ import { Topbar } from '#ui/layout/topbar'
 
 import * as Preview from './namespace.js'
 
+const mod = detectPlatform() === 'mac' ? 'Meta' : 'Control'
 const handleBack = fn()
 const handlePlay = fn()
 
@@ -190,12 +192,12 @@ export const DeviceSwitching = meta.story({
       expectNear(Number(widthInput.value), clampedTo(768))
     })
 
-    await userEvent.keyboard('{Meta>}.{/Meta}')
+    await userEvent.keyboard(`{${mod}>}.{/${mod}}`)
     await waitFor(() => {
       expectNear(Number(widthInput.value), clampedTo(375))
     })
 
-    await userEvent.keyboard('{Meta>},{/Meta}')
+    await userEvent.keyboard(`{${mod}>},{/${mod}}`)
     await waitFor(() => {
       expectNear(Number(widthInput.value), clampedTo(768))
     })
