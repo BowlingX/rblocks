@@ -13,6 +13,7 @@ import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import { usePortalContainer } from '#ui/theme'
+import { SharedTooltip } from '#ui/tooltip'
 
 import type { TreeDataSource, TreeNode } from './tree-data-source.js'
 
@@ -370,46 +371,50 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
       treeRef={treeRef}
       handleDragStart={handleDragStart}
     >
-      <div className={styles['container']}>
-        {showSearch && (
-          <TreeSearch
-            onNavigateKeyDown={handleSearchKeyDown}
-            controlsId={treeListId}
-            activeDescendantId={activeDescendantId}
-          />
-        )}
-        <div
-          ref={treeRef}
-          id={treeListId}
-          className={cx(styles['tree'], className)}
-          role="tree"
-          aria-label={intl.formatMessage(messages.treeLabel)}
-          tabIndex={0}
-          onKeyDown={handleKeyDown}
-          onFocus={handleFocus}
-          {...dropTargetProps}
-        >
-          <div className={styles['listContainer']} style={listContainerStyle}>
-            {virtualItems.map((virtualItem) => {
-              const node = nodes[virtualItem.index]
-              if (!node) return null
-              return (
-                <TreeItem
-                  key={node.id}
-                  node={node}
-                  offsetY={virtualItem.start}
-                />
-              )
-            })}
+      <SharedTooltip>
+        <div className={styles['container']}>
+          {showSearch && (
+            <TreeSearch
+              onNavigateKeyDown={handleSearchKeyDown}
+              controlsId={treeListId}
+              activeDescendantId={activeDescendantId}
+            />
+          )}
+          <div
+            ref={treeRef}
+            id={treeListId}
+            className={cx(styles['tree'], className)}
+            role="tree"
+            aria-label={intl.formatMessage(messages.treeLabel)}
+            tabIndex={0}
+            onKeyDown={handleKeyDown}
+            onFocus={handleFocus}
+            {...dropTargetProps}
+          >
+            <div className={styles['listContainer']} style={listContainerStyle}>
+              {virtualItems.map((virtualItem) => {
+                const node = nodes[virtualItem.index]
+                if (!node) return null
+                return (
+                  <TreeItem
+                    key={node.id}
+                    node={node}
+                    offsetY={virtualItem.start}
+                  />
+                )
+              })}
 
-            {/* Drop indicator */}
-            {dropIndicator && <TreeDropIndicator indicator={dropIndicator} />}
+              {/* Drop indicator */}
+              {dropIndicator && <TreeDropIndicator indicator={dropIndicator} />}
+            </div>
+
+            {nodes.length === 0 &&
+              (emptyState ?? (
+                <TreeEmptyState filtering={Boolean(filterText)} />
+              ))}
           </div>
-
-          {nodes.length === 0 &&
-            (emptyState ?? <TreeEmptyState filtering={Boolean(filterText)} />)}
         </div>
-      </div>
+      </SharedTooltip>
     </TreeProvider>
   )
 }

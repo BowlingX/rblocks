@@ -17,7 +17,6 @@ import {
 
 import { createNodeFactory } from './node-factory.js'
 import {
-  type NodeMap,
   type NodeValues,
   type PropsMap,
   createSymbolRefNodeMap,
@@ -28,9 +27,14 @@ import {
   symbolRefId,
 } from './node-map.js'
 import { createNodePlacement } from './node-placement.js'
+import {
+  type NodeSnapshot,
+  encodeNodeSnapshot,
+  isSnapshotCompatible,
+} from './node-snapshot.js'
 import { resolveRootAllowedTypes } from './reachable-types.js'
 import { createReferenceIndex } from './reference-index.js'
-import { remapSubtreeIds } from './remap-subtree.js'
+import { cloneSubtree, openNodeTree } from './remap-subtree.js'
 import { type TypeConstraint, createSlotRules } from './slot-rules.js'
 import {
   type PreparedSymbol,
@@ -98,6 +102,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     meta.set('type', initialType)
   }
   const tree = new Ytree(structure, values)
+  const nodes = { tree, values }
 
   const selfDocumentId = config.documentId ?? ydoc.guid
 
@@ -210,14 +215,13 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     createNode: (parentId: string) => string,
   ) {
     return ydoc.transact(() => {
-      const targetParent = tree.getNodeParentFromKey(targetId)
-      if (!targetParent) {
-        throw new Error(`Target node "${targetId}" has no parent`)
-      }
       const tempParent =
         position === 'inside'
           ? slotRules.resolveInsideMoveTarget(targetId, slotName)
-          : targetParent
+          : tree.getNodeParentFromKey(targetId)
+      if (!tempParent) {
+        throw new Error(`Target node "${targetId}" has no parent`)
+      }
       const nodeId = createNode(tempParent)
       doc.moveNodeRelativeTo(nodeId, targetId, position, slotName)
       return nodeId
@@ -521,15 +525,49 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         const parentId = tree.getNodeParentFromKey(nodeId)
         if (!parentId) throw new Error(`Node "${nodeId}" has no parent`)
 
-        const newNodeId = tree.generateNodeKey()
-        tree.createNode(parentId, newNodeId, null)
-
-        remapSubtreeIds(tree, values, nodeId, tree, values, newNodeId)
-
+        const newNodeId = cloneSubtree(nodes, nodeId, nodes, parentId)
         tree.setNodeAfter(newNodeId, nodeId)
 
         return newNodeId
       })
+    },
+
+    /** The node and its descendants as a standalone snapshot, e.g. for the clipboard. */
+    copyNode(nodeId: string) {
+      if (requireNodeType(nodeId) === NODE_TYPE_SLOT) {
+        throw new Error('Cannot copy a slot node')
+      }
+      return encodeNodeSnapshot(tree, values, nodeId)
+    },
+
+    /** Whether {@link pasteNode} accepts `snapshot` relative to `targetId`. */
+    canPasteNode(
+      snapshot: NodeSnapshot,
+      targetId: string,
+      position: 'before' | 'after' | 'inside',
+      slotName?: string,
+    ) {
+      return (
+        isSnapshotCompatible(snapshot, registry, selfDocumentId) &&
+        doc.canDropType(snapshot.rootType, targetId, position, slotName)
+      )
+    },
+
+    /** Inserts a copy of `snapshot` with fresh ids; `inside` the root appends at the top level. */
+    pasteNode(
+      snapshot: NodeSnapshot,
+      targetId: string,
+      position: 'before' | 'after' | 'inside',
+      slotName?: string,
+    ) {
+      if (!doc.canPasteNode(snapshot, targetId, position, slotName)) {
+        throw new Error(
+          `Cannot paste "${snapshot.rootType}" ${position} "${targetId}"`,
+        )
+      }
+      return placeRelativeTo(targetId, position, slotName, (parentId) =>
+        cloneSubtree(snapshot, snapshot.rootId, nodes, parentId),
+      )
     },
 
     addSymbolRef(parentId: string, symbolId: string, name?: string) {
@@ -596,19 +634,17 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         const symbolYdoc = symbols.get(symId)
         if (!symbolYdoc) throw new Error(`Symbol "${symId}" not found`)
 
-        const symbolStructure = symbolYdoc.getMap<Y.Map<string>>('structure')
-        const symbolValues = symbolYdoc.getMap<NodeMap | null>('values')
-        const symbolTree = new Ytree(symbolStructure, symbolValues)
+        const symbol = openNodeTree(symbolYdoc)
 
         const position = placement.captureNodePosition(refNodeId)
         if (!position) throw new Error(`Node "${refNodeId}" has no parent`)
 
-        const symbolRootChildren = symbolTree.getNodeChildrenFromKey('root')
+        const symbolRootChildren = symbol.tree.getNodeChildrenFromKey('root')
         if (symbolRootChildren.length === 0)
           throw new Error(`Symbol "${symId}" has no content`)
 
         for (const childId of symbolRootChildren) {
-          const childMap = symbolValues.get(childId)
+          const childMap = symbol.values.get(childId)
           if (!childMap) continue
           slotRules.validateAllowedType(
             position.parentId,
@@ -621,17 +657,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         const newNodeIds: string[] = []
 
         for (const childId of symbolRootChildren) {
-          const newId = tree.generateNodeKey()
-          tree.createNode(position.parentId, newId, null)
-
-          remapSubtreeIds(
-            symbolTree,
-            symbolValues,
-            childId,
-            tree,
-            values,
-            newId,
-          )
+          const newId = cloneSubtree(symbol, childId, nodes, position.parentId)
 
           if (newNodeIds.length === 0) {
             placement.restoreNodePosition(newId, position)

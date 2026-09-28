@@ -7,3 +7,11 @@ export function isEditingText(doc: Document = document) {
     el.closest('[contenteditable="true"]') != null
   )
 }
+
+const typeaheadWidgets =
+  '[role="tree"],[role="menu"],[role="menubar"],[role="listbox"],[role="grid"],[role="dialog"],[role="alertdialog"]'
+
+/** Whether focus sits in a widget that reads letter keys itself (typeahead) or in a dialog. */
+export function isTypeaheadFocus(doc: Document = document) {
+  return doc.activeElement?.closest(typeaheadWidgets) != null
+}

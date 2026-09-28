@@ -16,8 +16,9 @@ import { Minimize } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { IFrame, useIframeReveal } from '#frame'
-import { IconButton } from '#ui/icon-button'
+import { TooltipIconButton } from '#ui/icon-button'
 import { useContainerSize } from '#ui/shared/use-container-size.js'
+import { shortcuts } from '#ui/shortcuts'
 
 import {
   useFrameGeometry,
@@ -150,14 +151,14 @@ function ExitFullscreenButton() {
     setFullscreen(false)
   }, [setFullscreen])
   return (
-    <IconButton
+    <TooltipIconButton
       className={styles['exitFullscreen']}
       variant="secondary"
-      aria-label={intl.formatMessage(messages.exitFullscreen)}
+      label={intl.formatMessage(messages.exitFullscreen)}
+      shortcut={shortcuts.exitPreview.keys}
+      icon={<Minimize />}
       onClick={handleClick}
-    >
-      <Minimize />
-    </IconButton>
+    />
   )
 }
 

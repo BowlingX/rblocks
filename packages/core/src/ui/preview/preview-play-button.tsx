@@ -6,6 +6,7 @@ import { Play } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
+import { WithTooltip } from '#ui/tooltip'
 
 import { messages } from './preview.lang.js'
 
@@ -22,12 +23,15 @@ export function PlayButton({
   ...props
 }: PreviewPlayButtonProps) {
   const intl = useIntl()
+  const label = ariaLabel ?? intl.formatMessage(messages.play)
   return (
-    <IconButton
-      aria-label={ariaLabel ?? intl.formatMessage(messages.play)}
-      {...props}
-    >
-      <Play />
-    </IconButton>
+    <WithTooltip
+      label={label}
+      render={
+        <IconButton aria-label={label} {...props}>
+          <Play />
+        </IconButton>
+      }
+    />
   )
 }

@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useEffectEvent } from 'react'
 
+import { matchesShortcut, shortcuts } from '#ui/shortcuts'
 import { isEditingText } from '#utils/is-editing-text.js'
 
 interface UsePreviewShortcutsOptions {
@@ -16,31 +17,25 @@ interface UsePreviewShortcutsOptions {
   onEscape?: () => void
 }
 
-function hasCycleModifiers(e: KeyboardEvent) {
-  return (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey
-}
-
-function isCycleShortcut(e: KeyboardEvent) {
-  return hasCycleModifiers(e) && (e.key === '.' || e.key === ',')
-}
-
 export function usePreviewShortcuts(options: UsePreviewShortcutsOptions) {
   const { frameRef, frameEpoch } = options
 
   const onKeydown = useEffectEvent((win: Window, e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (matchesShortcut(shortcuts.exitPreview, e)) {
       if (options.fullscreen) {
         options.onExitFullscreen()
       } else if (!isEditingText(win.document)) {
         options.onEscape?.()
       }
-    } else if (isCycleShortcut(e) && !isEditingText(win.document)) {
+      return
+    }
+    if (isEditingText(win.document)) return
+    if (matchesShortcut(shortcuts.nextDevice, e)) {
       e.preventDefault()
-      if (e.key === '.') {
-        options.onNextDevice()
-      } else {
-        options.onPreviousDevice()
-      }
+      options.onNextDevice()
+    } else if (matchesShortcut(shortcuts.previousDevice, e)) {
+      e.preventDefault()
+      options.onPreviousDevice()
     }
   })
 

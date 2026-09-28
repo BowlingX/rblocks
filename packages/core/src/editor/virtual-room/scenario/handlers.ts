@@ -191,7 +191,9 @@ export const HANDLERS: {
       selectionRectForNode(nodeId),
     )
     if (!rect) return
-    getActiveEditorCanvasStore()?.store.getState().scrollToRect(rect)
+    getActiveEditorCanvasStore()
+      ?.store.getState()
+      .scrollToRect(rect, { align: action.align })
   },
 
   fit() {

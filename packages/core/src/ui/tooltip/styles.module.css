@@ -14,6 +14,12 @@
   .positioner {
     z-index: var(--blocks-z-popup);
   }
+
+  .hint {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+  }
 }
 
 @layer blocks.modifiers {

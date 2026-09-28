@@ -9,6 +9,7 @@ import { SettingsDialog } from '#app/settings'
 import { Avatar } from '#ui/avatar'
 import { Menu } from '#ui/menu'
 import { useToast } from '#ui/toast'
+import { WithTooltip } from '#ui/tooltip'
 
 import { messages } from './app-shell-user-menu.lang.js'
 import styles from './styles.module.css'
@@ -63,12 +64,17 @@ export const AppShellUserMenu = () => {
   return (
     <>
       <Menu.Root>
-        <Menu.Trigger
-          className={styles['avatarTrigger']}
-          aria-label={intl.formatMessage(messages.accountMenu)}
-        >
-          <Avatar fallback={initialOf(user)} alt={email ?? ''} size="sm" />
-        </Menu.Trigger>
+        <WithTooltip
+          label={intl.formatMessage(messages.accountMenu)}
+          render={
+            <Menu.Trigger
+              className={styles['avatarTrigger']}
+              aria-label={intl.formatMessage(messages.accountMenu)}
+            >
+              <Avatar fallback={initialOf(user)} alt={email ?? ''} size="sm" />
+            </Menu.Trigger>
+          }
+        />
         <Menu.Portal>
           <Menu.Positioner sideOffset={4} align="end">
             <Menu.Popup>

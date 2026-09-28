@@ -18,6 +18,7 @@ import type {
   SortingState,
 } from './index.js'
 
+import { createActionsColumn } from './actions-column.js'
 import { createDataGridColumns } from './data-grid-columns.js'
 import { ExpandToggle } from './expand-toggle.js'
 import * as DataGrid from './namespace.js'
@@ -203,6 +204,27 @@ export const Default = meta.story({
         aria-label="People"
         columns={columns}
         data={makeRows(200)}
+        getRowId={getRowId}
+      />
+    </GridFrame>
+  ),
+})
+
+const actionColumns = [
+  ...columns,
+  createActionsColumn<DemoRow>(() => [
+    { id: 'edit', label: 'Edit', onSelect: () => {} },
+  ]),
+]
+
+/** A thousand rows, each with an actions menu; all rows share one tooltip. */
+export const LargeWithRowActions = meta.story({
+  render: () => (
+    <GridFrame>
+      <DataGrid.Root<DemoRow>
+        aria-label="People"
+        columns={actionColumns}
+        data={makeRows(1000)}
         getRowId={getRowId}
       />
     </GridFrame>

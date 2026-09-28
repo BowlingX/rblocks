@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { fn } from 'storybook/test'
+import { expect, fn, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
@@ -26,7 +26,7 @@ const meta = preview.meta({
 })
 
 /**
- * Default bottom bar
+ * Default bottom bar. Tool and history buttons name their shortcut in a tooltip.
  */
 export const Default = meta.story({
   args: {
@@ -41,6 +41,15 @@ export const Default = meta.story({
       </div>
     ),
   ],
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const hand = canvas.getByRole('button', { name: 'Hand tool' })
+    await userEvent.hover(hand)
+    await body.findByText('H', { selector: 'kbd' }, { timeout: 3000 })
+    await userEvent.click(hand)
+    await expect(args.onToolChange).toHaveBeenCalledWith('hand')
+  },
 })
 
 /**

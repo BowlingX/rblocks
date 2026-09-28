@@ -18,7 +18,7 @@ import { symbolTreeDescriptor } from '#cms/symbol-tree'
 import { useTreeData } from '#cms/tree-core'
 import { documentHref, linkMarker } from '#fields/link/helpers.js'
 import { CopyField } from '#ui/copy-button'
-import { IconButton } from '#ui/icon-button'
+import { TooltipIconButton } from '#ui/icon-button'
 import { Panel } from '#ui/panel'
 
 import type { SettingsNode } from './use-tree-node-settings.js'
@@ -75,14 +75,13 @@ function AddressPanel<
       <Panel.Header
         title={intl.formatMessage(messages.addressTitle)}
         suffix={
-          <IconButton
+          <TooltipIconButton
             size="sm"
-            aria-label={intl.formatMessage(messages.edit)}
+            label={intl.formatMessage(messages.edit)}
+            icon={<Pencil />}
             // oxlint-disable-next-line react-perf/jsx-no-new-function-as-prop
             onClick={() => openSettings(rowId)}
-          >
-            <Pencil />
-          </IconButton>
+          />
         }
       />
       <Panel.Body gap="lg">

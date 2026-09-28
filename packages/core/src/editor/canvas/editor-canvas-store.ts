@@ -2,11 +2,9 @@ import type { RefObject } from 'react'
 
 import { createStore, type StoreApi } from 'zustand'
 
-import { getRenderedScale, type InfiniteCanvasRef } from '#ui/canvas'
+import type { InfiniteCanvasRef, RevealAlign } from '#ui/canvas'
 
 import type { OverlayRect } from '../store.js'
-
-import { getChromeInsetsFor } from './chrome-insets.js'
 
 type Tool = 'select' | 'hand'
 
@@ -25,8 +23,8 @@ interface EditorCanvasActions {
   zoomTo100: () => void
   resetView: (immediate?: boolean) => void
   fitToContent: () => void
-  /** Scroll (and zoom if needed) to bring a screen-space rect into view. */
-  scrollToRect: (rect: OverlayRect) => void
+  /** Brings a screen-space rect into the unobstructed canvas area, by default the shortest way at the current zoom. */
+  scrollToRect: (rect: OverlayRect, options?: { align?: RevealAlign }) => void
 }
 
 export type EditorCanvasStore = EditorCanvasState & EditorCanvasActions
@@ -74,39 +72,8 @@ export function createEditorCanvasStore() {
       canvasRef.current?.fitToContent()
     },
 
-    scrollToRect: (rect) => {
-      const canvas = canvasRef.current
-      if (!canvas?.canvasElement || !canvas.contentElement) return
-
-      // rect is in screen coordinates (accounts for iframe offset + canvas scale).
-      // Derive current transform from DOM rects (transform-origin is 0 0).
-      const canvasRect = canvas.canvasElement.getBoundingClientRect()
-      const contentRect = canvas.contentElement.getBoundingClientRect()
-      const currentY = contentRect.top - canvasRect.top
-      const contentW = canvas.contentElement.offsetWidth
-      const currentScale = getRenderedScale(canvas.contentElement, contentRect)
-
-      const { top, right, bottom, left } = getChromeInsetsFor(
-        canvas.canvasElement,
-      )
-      const safeWidth = canvasRect.width - left - right
-      const safeHeight = canvasRect.height - top - bottom
-
-      // Element dimensions in content-space (un-scaled)
-      const elW = rect.width / currentScale
-      const elH = rect.height / currentScale
-
-      const newScale = Math.min(1, safeWidth / elW, safeHeight / elH)
-
-      // Horizontal: position the document like the initial/reset state —
-      // centered in the safe area, clamped to its left edge when wider.
-      const centeredOffset = (safeWidth - contentW * newScale) / 2
-      const offsetX = left > 0 ? Math.max(0, centeredOffset) : centeredOffset
-
-      // Vertical: top-align the node within the safe area
-      const contentElTop = (rect.top - canvasRect.top - currentY) / currentScale
-
-      canvas.animateTo(left + offsetX, top - contentElTop * newScale, newScale)
+    scrollToRect: (rect, options) => {
+      canvasRef.current?.revealRect(rect, options)
     },
   }))
 

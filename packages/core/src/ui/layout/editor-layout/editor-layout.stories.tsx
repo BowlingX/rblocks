@@ -23,7 +23,7 @@ import { JsonForm } from '#ui/form/json-form'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 import { IconButton } from '#ui/icon-button'
 import { FloatingBottomBar } from '#ui/layout/floating-bottom-bar'
-import { Menubar } from '#ui/layout/menubar'
+import { Menubar, type MenubarMenu } from '#ui/layout/menubar'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { Tabs } from '#ui/layout/tabs'
 import { Topbar } from '#ui/layout/topbar'
@@ -322,30 +322,35 @@ const meta = preview.meta({
 
 const handleClick = fn()
 
-const defaultMenus = [
+const defaultMenus: MenubarMenu[] = [
   {
     label: 'File',
     items: [
-      { label: 'New', shortcut: '⌘N', onClick: handleClick },
-      { label: 'Open', shortcut: '⌘O', onClick: handleClick },
-      { label: 'Save', shortcut: '⌘S', onClick: handleClick },
+      { label: 'New', shortcut: 'Mod+N', onClick: handleClick },
+      { label: 'Open', shortcut: 'Mod+O', onClick: handleClick },
+      { label: 'Save', shortcut: 'Mod+S', onClick: handleClick },
     ],
   },
   {
     label: 'Edit',
     items: [
-      { label: 'Undo', shortcut: '⌘Z', onClick: handleClick },
-      { label: 'Redo', shortcut: '⇧⌘Z', onClick: handleClick },
-      { label: 'Cut', shortcut: '⌘X', separator: true, onClick: handleClick },
-      { label: 'Copy', shortcut: '⌘C', onClick: handleClick },
-      { label: 'Paste', shortcut: '⌘V', onClick: handleClick },
+      { label: 'Undo', shortcut: 'Mod+Z', onClick: handleClick },
+      { label: 'Redo', shortcut: 'Mod+Shift+Z', onClick: handleClick },
+      {
+        label: 'Cut',
+        shortcut: 'Mod+X',
+        separator: true,
+        onClick: handleClick,
+      },
+      { label: 'Copy', shortcut: 'Mod+C', onClick: handleClick },
+      { label: 'Paste', shortcut: 'Mod+V', onClick: handleClick },
     ],
   },
   {
     label: 'View',
     items: [
-      { label: 'Preview', shortcut: '⌘P', onClick: handleClick },
-      { label: 'Toggle Sidebar', shortcut: '⌘\\', onClick: handleClick },
+      { label: 'Preview', shortcut: 'Mod+P', onClick: handleClick },
+      { label: 'Toggle Sidebar', shortcut: 'Mod+\\', onClick: handleClick },
     ],
   },
 ]

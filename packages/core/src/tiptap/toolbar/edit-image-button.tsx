@@ -30,6 +30,7 @@ import {
 import { selectedAssetNode } from '../extensions/selected-asset-node.js'
 import { messages } from './edit-image-button.lang.js'
 import { liveEditor } from './live-editor.js'
+import { ToolbarTooltip } from './toolbar-tooltip.js'
 
 const CROP_ICON = <Crop />
 
@@ -122,16 +123,21 @@ export const EditImageButton = memo(function EditImageButton({
   return (
     <>
       {imageId !== null && (
-        <Toolbar.Button
+        <ToolbarTooltip
+          label={intl.formatMessage(messages.editImage)}
           render={
-            <IconButton
-              size="md"
-              disabled={gone}
-              aria-label={intl.formatMessage(messages.editImage)}
-              onClick={openDialog}
-            >
-              {CROP_ICON}
-            </IconButton>
+            <Toolbar.Button
+              render={
+                <IconButton
+                  size="md"
+                  disabled={gone}
+                  aria-label={intl.formatMessage(messages.editImage)}
+                  onClick={openDialog}
+                >
+                  {CROP_ICON}
+                </IconButton>
+              }
+            />
           }
         />
       )}

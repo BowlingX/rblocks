@@ -7,9 +7,11 @@ import { Hand, Moon, MousePointer2, Redo2, Sun, Undo2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
+import { shortcuts } from '#ui/shortcuts'
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
 import { Toolbar } from '#ui/toolbar'
+import { WithTooltip } from '#ui/tooltip'
 import { ZoomIndicator } from '#ui/zoom-indicator'
 
 import { messages } from './floating-bottom-bar.lang.js'
@@ -82,23 +84,36 @@ function FloatingBottomBar({
       ref={ref}
       className={cx(styles['root'], className)}
       aria-label={intl.formatMessage(messages.editorToolbar)}
+      data-blocks-bottom-bar
     >
       <ToggleGroup.Root value={toolValue} onValueChange={handleToolChange}>
-        <Toolbar.Button
+        <WithTooltip
+          label={intl.formatMessage(shortcuts.selectTool.label)}
+          shortcut={shortcuts.selectTool.keys}
           render={
-            <ToggleGroup.Item
-              value="select"
-              icon={<MousePointer2 />}
-              aria-label={intl.formatMessage(messages.selectTool)}
+            <Toolbar.Button
+              render={
+                <ToggleGroup.Item
+                  value="select"
+                  icon={<MousePointer2 />}
+                  aria-label={intl.formatMessage(shortcuts.selectTool.label)}
+                />
+              }
             />
           }
         />
-        <Toolbar.Button
+        <WithTooltip
+          label={intl.formatMessage(shortcuts.handTool.label)}
+          shortcut={shortcuts.handTool.keys}
           render={
-            <ToggleGroup.Item
-              value="hand"
-              icon={<Hand />}
-              aria-label={intl.formatMessage(messages.handTool)}
+            <Toolbar.Button
+              render={
+                <ToggleGroup.Item
+                  value="hand"
+                  icon={<Hand />}
+                  aria-label={intl.formatMessage(shortcuts.handTool.label)}
+                />
+              }
             />
           }
         />
@@ -106,22 +121,40 @@ function FloatingBottomBar({
 
       <Toolbar.Separator />
 
-      <Toolbar.Button
-        disabled={!canUndo}
-        onClick={onUndo}
+      <WithTooltip
+        label={intl.formatMessage(shortcuts.undo.label)}
+        shortcut={shortcuts.undo.keys}
         render={
-          <IconButton size="md" aria-label={intl.formatMessage(messages.undo)}>
-            <Undo2 />
-          </IconButton>
+          <Toolbar.Button
+            disabled={!canUndo}
+            onClick={onUndo}
+            render={
+              <IconButton
+                size="md"
+                aria-label={intl.formatMessage(shortcuts.undo.label)}
+              >
+                <Undo2 />
+              </IconButton>
+            }
+          />
         }
       />
-      <Toolbar.Button
-        disabled={!canRedo}
-        onClick={onRedo}
+      <WithTooltip
+        label={intl.formatMessage(shortcuts.redo.label)}
+        shortcut={shortcuts.redo.keys}
         render={
-          <IconButton size="md" aria-label={intl.formatMessage(messages.redo)}>
-            <Redo2 />
-          </IconButton>
+          <Toolbar.Button
+            disabled={!canRedo}
+            onClick={onRedo}
+            render={
+              <IconButton
+                size="md"
+                aria-label={intl.formatMessage(shortcuts.redo.label)}
+              >
+                <Redo2 />
+              </IconButton>
+            }
+          />
         }
       />
 
@@ -139,14 +172,19 @@ function FloatingBottomBar({
 
       <Toolbar.Separator />
 
-      <Toolbar.Button
+      <WithTooltip
+        label={intl.formatMessage(messages.toggleDarkMode)}
         render={
-          <ToggleButton
-            icon={<Sun />}
-            activeIcon={<Moon />}
-            pressed={darkMode}
-            onPressedChange={onDarkModeChange}
-            aria-label={intl.formatMessage(messages.toggleDarkMode)}
+          <Toolbar.Button
+            render={
+              <ToggleButton
+                icon={<Sun />}
+                activeIcon={<Moon />}
+                pressed={darkMode}
+                onPressedChange={onDarkModeChange}
+                aria-label={intl.formatMessage(messages.toggleDarkMode)}
+              />
+            }
           />
         }
       />

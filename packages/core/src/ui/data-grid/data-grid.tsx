@@ -4,6 +4,8 @@ import { type HTMLAttributes, type ReactNode, memo } from 'react'
 
 import { cx } from 'cva'
 
+import { SharedTooltip } from '#ui/tooltip'
+
 import type { DataGridColumn } from './data-grid-columns.js'
 import type {
   ColumnSizingState,
@@ -149,59 +151,61 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
   const showRows = phase === 'rows'
 
   return (
-    <div className={cx(styles['frame'], fill && styles['fill'], className)}>
-      <div ref={handleScrollRef} className={styles['scroller']}>
-        {stickyHeader ? null : (
-          <div aria-hidden className={styles['blockFadeStart']} />
-        )}
-        <table
-          className={styles['table']}
-          style={columnSizeVars}
-          aria-label={ariaLabel}
-          aria-rowcount={rows.length}
-          aria-busy={isLoading || isLoadingMore || undefined}
-        >
-          <DataGridHeader
-            headerGroups={table.getHeaderGroups()}
-            gridTemplate={gridTemplate}
-            sticky={stickyHeader}
-            enableColumnResizing={enableColumnResizing}
-          />
-          {showRows && (
-            <DataGridBody
-              rows={rows}
-              virtualItems={rowVirtualizer.getVirtualItems()}
-              totalSize={rowVirtualizer.getTotalSize()}
-              gridTemplate={gridTemplate}
-              rowHeight={estimateRowSize}
-              isResizing={isResizing}
-              getRowProps={getRowProps}
-            />
+    <SharedTooltip>
+      <div className={cx(styles['frame'], fill && styles['fill'], className)}>
+        <div ref={handleScrollRef} className={styles['scroller']}>
+          {stickyHeader ? null : (
+            <div aria-hidden className={styles['blockFadeStart']} />
           )}
-        </table>
+          <table
+            className={styles['table']}
+            style={columnSizeVars}
+            aria-label={ariaLabel}
+            aria-rowcount={rows.length}
+            aria-busy={isLoading || isLoadingMore || undefined}
+          >
+            <DataGridHeader
+              headerGroups={table.getHeaderGroups()}
+              gridTemplate={gridTemplate}
+              sticky={stickyHeader}
+              enableColumnResizing={enableColumnResizing}
+            />
+            {showRows && (
+              <DataGridBody
+                rows={rows}
+                virtualItems={rowVirtualizer.getVirtualItems()}
+                totalSize={rowVirtualizer.getTotalSize()}
+                gridTemplate={gridTemplate}
+                rowHeight={estimateRowSize}
+                isResizing={isResizing}
+                getRowProps={getRowProps}
+              />
+            )}
+          </table>
 
-        <DataGridStates
-          phase={phase}
-          isLoadingMore={isLoadingMore}
-          rowHeight={estimateRowSize}
-          width={table.getTotalSize()}
-          columnIds={leafColumnIds}
-          gridTemplate={gridTemplate}
-          columnSizeVars={columnSizeVars}
-          loadingState={loadingState}
-          skeletonRows={skeletonRows}
-          emptyState={emptyState}
-          loadingMoreState={loadingMoreState}
-          loadingMoreSkeletonRows={loadingMoreSkeletonRows}
+          <DataGridStates
+            phase={phase}
+            isLoadingMore={isLoadingMore}
+            rowHeight={estimateRowSize}
+            width={table.getTotalSize()}
+            columnIds={leafColumnIds}
+            gridTemplate={gridTemplate}
+            columnSizeVars={columnSizeVars}
+            loadingState={loadingState}
+            skeletonRows={skeletonRows}
+            emptyState={emptyState}
+            loadingMoreState={loadingMoreState}
+            loadingMoreSkeletonRows={loadingMoreSkeletonRows}
+          />
+          <div aria-hidden className={styles['blockFadeEnd']} />
+        </div>
+        <DataGridFooter
+          count={count}
+          rowCount={rows.length}
+          actions={footerActions}
         />
-        <div aria-hidden className={styles['blockFadeEnd']} />
       </div>
-      <DataGridFooter
-        count={count}
-        rowCount={rows.length}
-        actions={footerActions}
-      />
-    </div>
+    </SharedTooltip>
   )
 }
 

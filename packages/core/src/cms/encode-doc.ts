@@ -8,6 +8,10 @@ export function encodeUpdateBase64(update: Uint8Array) {
   return btoa(binary)
 }
 
+export function decodeUpdateBase64(encoded: string) {
+  return Uint8Array.from(atob(encoded), (char) => char.codePointAt(0)!)
+}
+
 export function encodeBlankDocBase64(type?: string | null) {
   using ydoc = makeYDoc()
   if (type) {

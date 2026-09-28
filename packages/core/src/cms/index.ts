@@ -17,8 +17,15 @@ export {
   type ValidateNodePropsResult,
   validateNodeProps,
   reachableComponentTypes,
+  type NodeSnapshot,
+  decodeNodeSnapshot,
+  isSnapshotCompatible,
 } from './document.js'
-export { encodeBlankDocBase64, encodeUpdateBase64 } from './encode-doc.js'
+export {
+  decodeUpdateBase64,
+  encodeBlankDocBase64,
+  encodeUpdateBase64,
+} from './encode-doc.js'
 export { isRefAddress, parseRefAddress, type RefAddress } from './node-ref.js'
 export {
   executeGraphQL,

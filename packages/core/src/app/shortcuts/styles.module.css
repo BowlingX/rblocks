@@ -1,0 +1,40 @@
+@layer blocks.components {
+  .groups {
+    columns: 2 16rem;
+    column-gap: calc(var(--blocks-spacing-lg) * 2);
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
+    break-inside: avoid;
+    padding-block-end: var(--blocks-spacing-lg);
+  }
+
+  .groupTitle {
+    margin: 0;
+    font-size: var(--blocks-font-size-sm);
+    font-weight: 600;
+  }
+
+  .list {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--blocks-spacing-xs) var(--blocks-spacing-md);
+    margin: 0;
+  }
+
+  .row {
+    display: contents;
+  }
+
+  .keys {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--blocks-spacing-xs);
+    margin: 0;
+  }
+}

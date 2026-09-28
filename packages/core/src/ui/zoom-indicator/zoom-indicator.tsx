@@ -7,6 +7,7 @@ import { ChevronDown } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { Menu } from '#ui/menu'
+import { shortcuts } from '#ui/shortcuts'
 
 import styles from './styles.module.css'
 import { messages } from './zoom-indicator.lang.js'
@@ -61,19 +62,20 @@ function ZoomIndicator({
       <Menu.Portal>
         <Menu.Positioner sideOffset={sideOffset}>
           <Menu.Popup>
-            <Menu.Item onClick={onZoomIn} shortcut="⌘+">
-              {intl.formatMessage(messages.zoomIn)}
-            </Menu.Item>
-            <Menu.Item onClick={onZoomOut} shortcut="⌘−">
-              {intl.formatMessage(messages.zoomOut)}
-            </Menu.Item>
+            <Menu.ShortcutItem shortcut={shortcuts.zoomIn} onClick={onZoomIn} />
+            <Menu.ShortcutItem
+              shortcut={shortcuts.zoomOut}
+              onClick={onZoomOut}
+            />
             <Menu.Separator />
-            <Menu.Item onClick={onZoomTo100} shortcut="⌘0">
-              {intl.formatMessage(messages.zoomTo100)}
-            </Menu.Item>
-            <Menu.Item onClick={onZoomToFit} shortcut="⌘1">
-              {intl.formatMessage(messages.zoomToFit)}
-            </Menu.Item>
+            <Menu.ShortcutItem
+              shortcut={shortcuts.zoomTo100}
+              onClick={onZoomTo100}
+            />
+            <Menu.ShortcutItem
+              shortcut={shortcuts.zoomToFit}
+              onClick={onZoomToFit}
+            />
             <Menu.Separator />
             <Menu.Item onClick={onResetView}>
               {intl.formatMessage(messages.resetView)}

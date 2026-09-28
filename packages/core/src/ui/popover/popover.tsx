@@ -57,8 +57,9 @@ function CustomTrigger({
   triggerContent,
   triggerProps,
   tooltip,
+  portalProps,
 }: Pick<WithRenderTrigger, 'renderTrigger' | 'triggerContent' | 'tooltip'> &
-  Pick<BaseProps, 'triggerProps'>) {
+  Pick<BaseProps, 'triggerProps' | 'portalProps'>) {
   if (!tooltip) {
     return (
       <BasePopover.Trigger render={renderTrigger} {...triggerProps}>
@@ -79,7 +80,7 @@ function CustomTrigger({
       >
         {triggerContent}
       </BasePopover.Trigger>
-      <TooltipPopup>{tooltip}</TooltipPopup>
+      <TooltipPopup portalProps={portalProps}>{tooltip}</TooltipPopup>
     </BaseTooltip.Root>
   )
 }
@@ -108,6 +109,7 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
           triggerContent={props.triggerContent}
           triggerProps={triggerProps}
           tooltip={props.tooltip}
+          portalProps={portalProps}
         />
       ) : (
         <BasePopover.Trigger

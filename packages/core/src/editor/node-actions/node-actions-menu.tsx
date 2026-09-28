@@ -11,8 +11,11 @@ import {
   type SchemaRegistry,
 } from '#cms'
 import { Menu } from '#ui/menu'
+import { shortcuts } from '#ui/shortcuts'
 
+import { ClipboardMenuItems } from '../clipboard/clipboard-menu-items.js'
 import { useDocumentNavigation } from '../document-navigation.js'
+import { useRemoveNode } from '../node-keys/use-node-selection.js'
 import { useCreateSymbolDialog } from './create-symbol-store.js'
 
 interface NodeActionsMenuItemsProps {
@@ -32,10 +35,11 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
   const isSlot = nodeType === NODE_TYPE_SLOT
   const isSymbolRef = nodeType === NODE_TYPE_SYMBOL_REF
 
+  const removeNode = useRemoveNode(doc)
   const handleDelete = useCallback(() => {
-    doc.deleteNode(nodeId)
+    removeNode(nodeId)
     onAction?.()
-  }, [doc, nodeId, onAction])
+  }, [removeNode, nodeId, onAction])
 
   const handleDuplicate = useCallback(() => {
     doc.duplicateNode(nodeId)
@@ -66,12 +70,15 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
 
   return (
     <>
+      <ClipboardMenuItems doc={doc} nodeId={nodeId} onAction={onAction} />
+      <Menu.Separator />
       <Menu.Item onClick={handleDuplicate}>
         <FormattedMessage defaultMessage="Duplicate" />
       </Menu.Item>
-      <Menu.Item onClick={handleDelete}>
-        <FormattedMessage defaultMessage="Delete" />
-      </Menu.Item>
+      <Menu.ShortcutItem
+        shortcut={shortcuts.deleteNode}
+        onClick={handleDelete}
+      />
       <Menu.Separator />
       {isSymbolRef ? (
         <>

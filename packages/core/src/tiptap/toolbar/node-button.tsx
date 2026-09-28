@@ -6,20 +6,18 @@ import type { Editor } from '@tiptap/core'
 
 import { useEditorState } from '@tiptap/react'
 import { Code2, Quote } from 'lucide-react'
-import { useIntl } from 'react-intl'
 
-import { ToggleButton } from '#ui/toggle-button'
-import { Toolbar } from '#ui/toolbar'
+import { type ShortcutDefinition, shortcuts } from '#ui/shortcuts'
 
 import { liveEditor } from './live-editor.js'
-import { messages } from './node-button.lang.js'
+import { ShortcutToggle } from './shortcut-toggle.js'
 
 type NodeButtonCommand = 'toggleBlockquote' | 'toggleCodeBlock'
 
 interface NodeButtonProps {
   editor: Editor | null
   node: string
-  label: string
+  shortcut: ShortcutDefinition
   icon: ReactNode
   command: NodeButtonCommand
 }
@@ -27,7 +25,7 @@ interface NodeButtonProps {
 const NodeButton = memo(function NodeButton({
   editor,
   node,
-  label,
+  shortcut,
   icon,
   command,
 }: NodeButtonProps) {
@@ -47,16 +45,12 @@ const NodeButton = memo(function NodeButton({
   }, [editor, command])
 
   return (
-    <Toolbar.Button
-      render={
-        <ToggleButton
-          icon={icon}
-          aria-label={label}
-          pressed={state?.isActive ?? false}
-          disabled={!state?.canToggle}
-          onPressedChange={onPressedChange}
-        />
-      }
+    <ShortcutToggle
+      shortcut={shortcut}
+      icon={icon}
+      pressed={state?.isActive ?? false}
+      disabled={!state?.canToggle}
+      onPressedChange={onPressedChange}
     />
   )
 })
@@ -65,12 +59,11 @@ const QUOTE_ICON = <Quote />
 const CODE_BLOCK_ICON = <Code2 />
 
 export function BlockquoteButton({ editor }: { editor: Editor | null }) {
-  const intl = useIntl()
   return (
     <NodeButton
       editor={editor}
       node="blockquote"
-      label={intl.formatMessage(messages.blockquote)}
+      shortcut={shortcuts.blockquote}
       icon={QUOTE_ICON}
       command="toggleBlockquote"
     />
@@ -78,12 +71,11 @@ export function BlockquoteButton({ editor }: { editor: Editor | null }) {
 }
 
 export function CodeBlockButton({ editor }: { editor: Editor | null }) {
-  const intl = useIntl()
   return (
     <NodeButton
       editor={editor}
       node="codeBlock"
-      label={intl.formatMessage(messages.codeBlock)}
+      shortcut={shortcuts.codeBlock}
       icon={CODE_BLOCK_ICON}
       command="toggleCodeBlock"
     />

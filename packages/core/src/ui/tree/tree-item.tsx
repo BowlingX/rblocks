@@ -36,6 +36,7 @@ function TreeItemExpander({
   node: FlatTreeNode
   onClick: (event: MouseEvent) => void
 }) {
+  const intl = useIntl()
   if (!node.hasChildren) {
     return <div className={styles['expandPlaceholder']} />
   }
@@ -44,7 +45,9 @@ function TreeItemExpander({
       className={styles['expandButton']}
       onClick={onClick}
       data-expanded={node.isExpanded || undefined}
-      aria-label={node.isExpanded ? 'Collapse' : 'Expand'}
+      aria-label={intl.formatMessage(
+        node.isExpanded ? messages.collapse : messages.expand,
+      )}
       tabIndex={-1}
       variant="ghost"
       size="sm"
@@ -164,7 +167,7 @@ export const TreeItem = memo(function TreeItem({
           initialLabel={label}
           onCommit={handleRenameCommit}
           onCancel={handleRenameCancel}
-          ariaLabel={`Rename ${label}`}
+          ariaLabel={intl.formatMessage(messages.rename, { label })}
         />
       ) : (
         <span className={cx(styles['label'], truncate())}>

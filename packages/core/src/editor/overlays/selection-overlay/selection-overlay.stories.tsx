@@ -43,8 +43,7 @@ import type { OverlayRect } from '../../store.js'
 import { getActiveEditorCanvasStore } from '../../canvas/active-editor-canvas-store.js'
 import { EditorCanvasProvider } from '../../canvas/editor-canvas-context.js'
 import { getActiveEditorStore } from '../../editor-store-context.js'
-import { awaitCanvasReady } from '../../stories/dnd-test-utils.js'
-import { getNodeScreenPosition } from '../../utils.js'
+import { selectNodeOnCanvas } from '../../stories/dnd-test-utils.js'
 import { OverlayStoryShell } from '../__fixtures__/overlay-story-shell.js'
 import { SelectionOverlay } from './selection-overlay.js'
 
@@ -347,18 +346,7 @@ async function setupSelectedNode(
 ) {
   const doc = parameters['doc'] as PageDocument<SchemaRegistry>
   const nodeId = parameters['nodeId'] as string
-  const { iframe, canvasContent } = await awaitCanvasReady(
-    canvasElement,
-    nodeId,
-  )
-  await waitFor(() => {
-    const pos = getNodeScreenPosition(canvasContent, iframe, nodeId)
-    expect(pos).toBeTruthy()
-    const target =
-      canvasElement.ownerDocument.elementFromPoint(pos!.x, pos!.y) ?? window
-    fireEvent.click(target, { clientX: pos!.x, clientY: pos!.y })
-    expect(getActiveEditorStore().getState().selectedNodeId).toBe(nodeId)
-  })
+  await selectNodeOnCanvas(canvasElement, nodeId)
   return { doc, nodeId }
 }
 

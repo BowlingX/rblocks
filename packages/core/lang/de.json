@@ -1907,9 +1907,6 @@
   "cQyKR1": {
     "defaultMessage": "Endpunkte"
   },
-  "cSpGb7": {
-    "defaultMessage": "An Inhalt anpassen"
-  },
   "cWW2tS": {
     "defaultMessage": "Blocktyp"
   },
@@ -3022,5 +3019,74 @@
   },
   "uSfV3h": {
     "defaultMessage": "Änderungen in diesem Formular betreffen nur diese Asset-Instanz."
+  },
+  "0oLj/t": {
+    "defaultMessage": "Ausklappen"
+  },
+  "43A5B+": {
+    "defaultMessage": "Übergeordneten Knoten auswählen"
+  },
+  "7thI9m": {
+    "defaultMessage": "Auswahl aufheben"
+  },
+  "AoU3tB": {
+    "defaultMessage": "Ersten Kindknoten auswählen"
+  },
+  "EiQu6C": {
+    "defaultMessage": "Gedrückt halten zum Verschieben"
+  },
+  "HSiTPe": {
+    "defaultMessage": "„{name}“ kopiert"
+  },
+  "HxjFMF": {
+    "defaultMessage": "Vorherigen Geschwisterknoten auswählen"
+  },
+  "O+JdMg": {
+    "defaultMessage": "Vorheriges Gerät"
+  },
+  "QCv9lw": {
+    "defaultMessage": "Hauptmenü"
+  },
+  "RIa8J3": {
+    "defaultMessage": "{label} umbenennen"
+  },
+  "W/V6+Y": {
+    "defaultMessage": "Einklappen"
+  },
+  "ZMgm9u": {
+    "defaultMessage": "Ausschneiden"
+  },
+  "ZQbg51": {
+    "defaultMessage": "Einfügen"
+  },
+  "cCrcaO": {
+    "defaultMessage": "Tastaturkürzel…"
+  },
+  "cgsTn1": {
+    "defaultMessage": "Nächsten Geschwisterknoten auswählen"
+  },
+  "dpK5n9": {
+    "defaultMessage": "Vollbild oder Vorschau beenden"
+  },
+  "kPxsJc": {
+    "defaultMessage": "Zu groß, um nach dem Neuladen erhalten zu bleiben. Mit {keys} einfügen."
+  },
+  "nBzjeI": {
+    "defaultMessage": "Arbeitsfläche"
+  },
+  "sgVbgu": {
+    "defaultMessage": "„{name}“ kann hier nicht eingefügt werden"
+  },
+  "vhNPbj": {
+    "defaultMessage": "„{name}“ ausgeschnitten"
+  },
+  "x4Lh+c": {
+    "defaultMessage": "{position, select, left {Größe der linken Seitenleiste ändern} other {Größe der rechten Seitenleiste ändern}}"
+  },
+  "xGRhEU": {
+    "defaultMessage": "{count, plural, one {# Komponente} other {# Komponenten}}. Mit {keys} einfügen."
+  },
+  "zwVAP2": {
+    "defaultMessage": "Nächstes Gerät"
   }
 }

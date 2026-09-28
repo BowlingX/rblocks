@@ -1,3 +1,6 @@
 export { Tooltip, type TooltipProps } from './tooltip.js'
 export { TooltipPopup, type TooltipPopupProps } from './tooltip-parts.js'
+export { TooltipSideOffset } from './side-offset.js'
 export { tooltipTriggerClassName } from './trigger-class.js'
+export { WithTooltip } from './with-tooltip.js'
+export { SharedTooltip } from './shared-tooltip.js'

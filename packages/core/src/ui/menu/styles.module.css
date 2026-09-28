@@ -60,8 +60,6 @@
   }
 
   .shortcut {
-    font-size: var(--blocks-font-size-xs);
-    opacity: 0.5;
     margin-inline-start: auto;
   }
 

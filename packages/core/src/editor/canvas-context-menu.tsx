@@ -10,7 +10,9 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 import { useEditorCanvasStore } from '#editor/canvas'
 import { NodeActionsMenuItems } from '#editor/node-actions'
 import { ContextMenu } from '#ui/menu'
+import { shortcuts } from '#ui/shortcuts'
 
+import { ClipboardMenuItems } from './clipboard/clipboard-menu-items.js'
 import { useEditorStoreApi } from './editor-store-context.js'
 import { useRichTextEditingStore } from './richtext/richtext-store-context.js'
 import { getSelectionInfo } from './selection.js'
@@ -127,40 +129,57 @@ function CanvasContextMenuContent({
   if (nodeId) {
     return <NodeActionsMenuItems doc={doc} nodeId={nodeId} />
   }
-  return <CanvasMenuItems />
+  return <CanvasMenuItems doc={doc} />
 }
 
-const CanvasMenuItems = memo(function CanvasMenuItems() {
+const CanvasMenuItems = memo(function CanvasMenuItems({
+  doc,
+}: {
+  doc: PageDocument<SchemaRegistry>
+}) {
   const { undo, redo, canUndo, canRedo } = useUndoManager()
-  const { zoomIn, zoomOut, zoomTo100, fitToContent } = useEditorCanvasStore(
-    useShallow((s) => ({
-      zoomIn: s.zoomIn,
-      zoomOut: s.zoomOut,
-      zoomTo100: s.zoomTo100,
-      fitToContent: s.fitToContent,
-    })),
-  )
+  const { zoomIn, zoomOut, zoomTo100, fitToContent, resetView } =
+    useEditorCanvasStore(
+      useShallow((s) => ({
+        zoomIn: s.zoomIn,
+        zoomOut: s.zoomOut,
+        zoomTo100: s.zoomTo100,
+        fitToContent: s.fitToContent,
+        resetView: s.resetView,
+      })),
+    )
+  const handleResetView = useCallback(() => resetView(), [resetView])
 
   return (
     <>
-      <ContextMenu.Item onClick={undo} disabled={!canUndo}>
-        <FormattedMessage defaultMessage="Undo" />
-      </ContextMenu.Item>
-      <ContextMenu.Item onClick={redo} disabled={!canRedo}>
-        <FormattedMessage defaultMessage="Redo" />
-      </ContextMenu.Item>
+      <ContextMenu.ShortcutItem
+        shortcut={shortcuts.undo}
+        onClick={undo}
+        disabled={!canUndo}
+      />
+      <ContextMenu.ShortcutItem
+        shortcut={shortcuts.redo}
+        onClick={redo}
+        disabled={!canRedo}
+      />
+      <ClipboardMenuItems doc={doc} nodeId={null} />
       <ContextMenu.Separator />
-      <ContextMenu.Item onClick={zoomIn}>
-        <FormattedMessage defaultMessage="Zoom In" />
-      </ContextMenu.Item>
-      <ContextMenu.Item onClick={zoomOut}>
-        <FormattedMessage defaultMessage="Zoom Out" />
-      </ContextMenu.Item>
-      <ContextMenu.Item onClick={zoomTo100}>
-        <FormattedMessage defaultMessage="Zoom to 100%" />
-      </ContextMenu.Item>
-      <ContextMenu.Item onClick={fitToContent}>
-        <FormattedMessage defaultMessage="Fit to Content" />
+      <ContextMenu.ShortcutItem shortcut={shortcuts.zoomIn} onClick={zoomIn} />
+      <ContextMenu.ShortcutItem
+        shortcut={shortcuts.zoomOut}
+        onClick={zoomOut}
+      />
+      <ContextMenu.ShortcutItem
+        shortcut={shortcuts.zoomTo100}
+        onClick={zoomTo100}
+      />
+      <ContextMenu.ShortcutItem
+        shortcut={shortcuts.zoomToFit}
+        onClick={fitToContent}
+      />
+      <ContextMenu.Separator />
+      <ContextMenu.Item onClick={handleResetView}>
+        <FormattedMessage defaultMessage="Reset View" />
       </ContextMenu.Item>
     </>
   )

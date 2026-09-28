@@ -12,14 +12,13 @@ import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 
 import { InfiniteCanvas } from '#ui/canvas'
-import { useCanvasKeyBindings } from '#ui/canvas/hooks'
+import { useCanvasSpaceHold } from '#ui/canvas/hooks'
 
-import { useEditorInstanceId } from '../editor-instance-context.js'
-import { isEditorInstanceActive } from '../editor-instance-registry.js'
 import { useEditorStore } from '../editor-store-context.js'
-import { useUndoManager } from '../undo-context.js'
 import { isCanvasOverlayElement } from '../utils.js'
 import { useEditorCanvasContext } from './editor-canvas-context.js'
+import { useCanvasShortcuts } from './use-canvas-shortcuts.js'
+import { useKeyBindingGate } from './use-key-binding-gate.js'
 
 type EditorCanvasProps = Omit<
   ComponentProps<typeof InfiniteCanvas>,
@@ -39,7 +38,6 @@ export const EditorCanvas = memo(function EditorCanvas({
   ...canvasProps
 }: EditorCanvasProps) {
   const { store, canvasRef } = useEditorCanvasContext()
-  const instanceId = useEditorInstanceId()
 
   const {
     setIsCanvasTransforming,
@@ -66,10 +64,7 @@ export const EditorCanvas = memo(function EditorCanvas({
     }
   }, [setTransformedElementRef, setCanvasElement, canvasRef])
 
-  const isKeyBindingTarget = useCallback(
-    () => !suspendKeyBindings && isEditorInstanceActive(instanceId),
-    [suspendKeyBindings, instanceId],
-  )
+  const isKeyBindingTarget = useKeyBindingGate(suspendKeyBindings)
 
   const handleScaleChange = useCallback(
     (scale: number) => {
@@ -110,28 +105,23 @@ export const EditorCanvas = memo(function EditorCanvas({
     [canvasRef],
   )
 
-  const { tool, setTool, setSpaceDragActive } = useStore(
+  const { tool, setSpaceDragActive } = useStore(
     store,
     useShallow((s) => ({
       tool: s.tool,
-      setTool: s.setTool,
       setSpaceDragActive: s.setSpaceDragActive,
     })),
   )
 
-  const { undo, redo } = useUndoManager()
-
-  useCanvasKeyBindings({
+  useCanvasSpaceHold({
     controlsRef,
     tool,
     canvasRef: canvasElementRef,
     isActive: isKeyBindingTarget,
     isAuxiliaryCanvasElement: isCanvasOverlayElement,
     onSpaceHoldChange: setSpaceDragActive,
-    onToolChange: setTool,
-    onUndo: undo,
-    onRedo: redo,
   })
+  useCanvasShortcuts(suspendKeyBindings)
 
   return (
     <InfiniteCanvas

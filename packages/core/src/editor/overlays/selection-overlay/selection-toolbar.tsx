@@ -6,8 +6,9 @@ import { CornerLeftUp, Ellipsis, GripVertical } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
-import { IconButton } from '#ui/icon-button'
+import { IconButton, TooltipIconButton } from '#ui/icon-button'
 import { Menu } from '#ui/menu'
+import { shortcuts } from '#ui/shortcuts'
 import { Toolbar } from '#ui/toolbar'
 import { Tooltip } from '#ui/tooltip'
 
@@ -59,6 +60,8 @@ export interface SelectionToolbarProps {
   nodeLabel?: string
 }
 
+const PARENT_ICON = <CornerLeftUp />
+
 export const SelectionToolbar = memo(function SelectionToolbar({
   actions,
   onSelectParent,
@@ -74,21 +77,6 @@ export const SelectionToolbar = memo(function SelectionToolbar({
     ? intl.formatMessage(messages.dragNodeNamed, { name: nodeLabel })
     : intl.formatMessage(messages.dragNode)
 
-  const parentTriggerProps = useMemo(
-    () =>
-      onSelectParent
-        ? {
-            render: (
-              <IconButton aria-label={parentLabel} onClick={onSelectParent} />
-            ),
-          }
-        : undefined,
-    [onSelectParent, parentLabel],
-  )
-  const overflowTrigger = useMemo(
-    () => <IconButton aria-label={intl.formatMessage(messages.moreActions)} />,
-    [intl],
-  )
   const dragTriggerProps = useMemo(
     () => ({
       render: (
@@ -108,10 +96,13 @@ export const SelectionToolbar = memo(function SelectionToolbar({
 
   return (
     <Toolbar.Root className={styles['toolbarSurface']}>
-      {parentTriggerProps && (
-        <Tooltip trigger={<CornerLeftUp />} triggerProps={parentTriggerProps}>
-          {parentLabel}
-        </Tooltip>
+      {onSelectParent && (
+        <TooltipIconButton
+          label={parentLabel}
+          icon={PARENT_ICON}
+          shortcut={shortcuts.selectParent.keys}
+          onClick={onSelectParent}
+        />
       )}
       {onSelectParent && hasActions && <Toolbar.Separator />}
       {visible.map((action) => (
@@ -119,9 +110,9 @@ export const SelectionToolbar = memo(function SelectionToolbar({
       ))}
       {overflow.length > 0 && (
         <Menu.Root>
-          <Menu.Trigger render={overflowTrigger}>
+          <Menu.IconTrigger label={intl.formatMessage(messages.moreActions)}>
             <Ellipsis />
-          </Menu.Trigger>
+          </Menu.IconTrigger>
           <Menu.Portal>
             <Menu.Positioner>
               <Menu.Popup>

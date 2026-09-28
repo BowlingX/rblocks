@@ -2,21 +2,18 @@
 
 import { memo, useCallback, useMemo } from 'react'
 
-import { Atom, Component, Ellipsis } from 'lucide-react'
-import { type IntlShape, useIntl } from 'react-intl'
+import { Atom, Component } from 'lucide-react'
+import { useIntl } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
 import {
   NODE_TYPE_SLOT,
-  NODE_TYPE_SYMBOL_REF,
   type NodeData,
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
 import { useEditorCanvasStore } from '#editor/canvas'
 import { NodeActionsMenuItems } from '#editor/node-actions'
-import { IconButton } from '#ui/icon-button'
-import { Menu } from '#ui/menu'
 import { type DropPosition, Tree, type TreeDropEvent } from '#ui/tree'
 import {
   type PageDocumentTreeNode,
@@ -28,10 +25,14 @@ import {
   useEditorStore,
   useEditorStoreApi,
 } from '../../editor-store-context.js'
-import { getSelectionInfo } from '../../selection.js'
+import { getNodeLabel } from '../../node-label.js'
+import { getSelectionInfo, selectionFor } from '../../selection.js'
+import { NodeActionsMenu } from '../tree-browser/node-actions-menu.js'
 import { canDropOnNode } from './can-drop.js'
 import { EmptyStructureDropZone } from './empty-structure-drop-zone.js'
-import { messages } from './structure-tree.lang.js'
+import styles from './structure-tree.module.css'
+
+type Doc = PageDocument<SchemaRegistry>
 
 /** Default icon for slot nodes */
 const slotIcon = <Atom />
@@ -40,63 +41,18 @@ const slotIcon = <Atom />
 const defaultIcon = <Component />
 
 interface StructureTreeProps {
-  doc: PageDocument<SchemaRegistry>
+  doc: Doc
 }
 
-function slotLabel(node: NodeData, intl: IntlShape) {
-  return intl.formatMessage(messages.slotLabel, {
-    name: node.slotName || 'slot',
-  })
-}
-
-function symbolRefLabel(
-  nodeId: string,
-  doc: PageDocument<SchemaRegistry>,
-  intl: IntlShape,
-) {
-  const symbolId = doc.getSymbolRefId(nodeId)
-  if (!symbolId) return intl.formatMessage(messages.symbol)
-  return doc.getSymbolName(symbolId) ?? intl.formatMessage(messages.symbol)
-}
-
-function fallbackLabel(node: NodeData, registry: SchemaRegistry) {
-  return registry[node.type]?.displayLabel ?? node.type
-}
-
-function schemaSlots(doc: PageDocument<SchemaRegistry>, node: NodeData) {
+function schemaSlots(doc: Doc, node: NodeData) {
   return doc.registry[node.type]?.slots ?? null
 }
 
-function firstSlotName(doc: PageDocument<SchemaRegistry>, nodeId: string) {
+function firstSlotName(doc: Doc, nodeId: string) {
   const node = doc.getNode(nodeId)
   if (!node || node.type === NODE_TYPE_SLOT) return
   const slots = schemaSlots(doc, node)
   return slots ? Object.keys(slots)[0] : undefined
-}
-
-function typedLabel(
-  nodeId: string,
-  node: NodeData,
-  registry: SchemaRegistry,
-  doc: PageDocument<SchemaRegistry>,
-  intl: IntlShape,
-) {
-  if (node.type === NODE_TYPE_SYMBOL_REF)
-    return symbolRefLabel(nodeId, doc, intl)
-  return fallbackLabel(node, registry)
-}
-
-function getNodeLabel(
-  nodeId: string,
-  node: NodeData,
-  registry: SchemaRegistry,
-  doc: PageDocument<SchemaRegistry>,
-  intl: IntlShape,
-) {
-  if (node.type === NODE_TYPE_SLOT) return slotLabel(node, intl)
-  return (
-    doc.getNodeName(nodeId) ?? typedLabel(nodeId, node, registry, doc, intl)
-  )
 }
 
 /**
@@ -111,111 +67,99 @@ function getNodeIcon(node: NodeData, registry: SchemaRegistry) {
   return schema?.treeIcon ?? defaultIcon
 }
 
-export const StructureTree = memo(function StructureTree({
-  doc,
-}: StructureTreeProps) {
+const isComponentNode = (node: PageDocumentTreeNode) =>
+  node.data.type !== NODE_TYPE_SLOT
+
+function useNodePresentation(doc: Doc) {
   const intl = useIntl()
-  const iframeId = useEditorFrames().primary
-  const {
-    selectedNodeId,
-    hoveredNodeId,
-    draggedNodeId,
-    transformedElementRef,
-    iframes,
-  } = useEditorStore(
-    useShallow((s) => ({
-      selectedNodeId: s.selectedNodeId,
-      hoveredNodeId: s.hoveredNodeId,
-      draggedNodeId: s.draggedNodeId,
-      transformedElementRef: s.transformedElementRef,
-      iframes: s.iframes,
-    })),
-  )
-  const store = useEditorStoreApi()
-  const setSelected = useEditorStore((s) => s.setSelected)
-  const setHovered = useEditorStore((s) => s.setHovered)
-  const setDragState = useEditorStore((s) => s.setDragState)
-  const scrollToRect = useEditorCanvasStore((s) => s.scrollToRect)
-
-  const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc])
-
-  const getNodeLabelFromTreeNode = useCallback(
-    (node: PageDocumentTreeNode) =>
-      getNodeLabel(node.id, node.data, doc.registry, doc, intl),
+  const getLabel = useCallback(
+    (node: PageDocumentTreeNode) => getNodeLabel(node.id, node.data, doc, intl),
     [doc, intl],
   )
-
-  const getNodeIconFromTreeNode = useCallback(
+  const getIcon = useCallback(
     (node: PageDocumentTreeNode) => getNodeIcon(node.data, doc.registry),
     [doc.registry],
   )
+  const rename = useCallback(
+    (nodeId: string, newLabel: string) => {
+      const type = doc.getNodeType(nodeId)
+      if (!type || type === NODE_TYPE_SLOT) return
+      doc.setNodeName(nodeId, newLabel)
+    },
+    [doc],
+  )
+  const renderActions = useCallback(
+    (nodeId: string) => {
+      const node = doc.getNode(nodeId)
+      if (!node || node.type === NODE_TYPE_SLOT) return null
+      return (
+        <NodeActionsMenu>
+          <NodeActionsMenuItems doc={doc} nodeId={nodeId} />
+        </NodeActionsMenu>
+      )
+    },
+    [doc],
+  )
+  return { getLabel, getIcon, rename, renderActions }
+}
 
-  const handleSelectChange = useCallback(
+/** Mirrors outline selection and hover onto the canvas frame `iframeId`. */
+function useCanvasHighlight(iframeId: string) {
+  const { transformedElementRef, iframes, setSelected, setHovered } =
+    useEditorStore(
+      useShallow((s) => ({
+        transformedElementRef: s.transformedElementRef,
+        iframes: s.iframes,
+        setSelected: s.setSelected,
+        setHovered: s.setHovered,
+      })),
+    )
+  const scrollToRect = useEditorCanvasStore((s) => s.scrollToRect)
+
+  const select = useCallback(
     (id: string | null) => {
       if (!id) {
         setSelected(null)
         return
       }
-
-      if (!transformedElementRef) {
-        setSelected({ iframeId, nodeId: id, rect: null, isSymbol: false })
-        return
-      }
-
-      const selectionInfo = getSelectionInfo(
-        transformedElementRef,
-        iframes,
+      const selection = selectionFor(
+        { transformedElementRef, iframes },
         iframeId,
         id,
       )
-
-      if (selectionInfo) {
-        setSelected(selectionInfo)
-        scrollToRect(selectionInfo.rect)
-      } else {
-        setSelected({ iframeId, nodeId: id, rect: null, isSymbol: false })
-      }
+      setSelected(selection)
+      if (selection.rect) scrollToRect(selection.rect)
     },
     [setSelected, iframes, iframeId, transformedElementRef, scrollToRect],
   )
 
-  const handleHoverChange = useCallback(
+  const hover = useCallback(
     (id: string | null) => {
-      if (!id) {
-        setHovered(null)
-        return
-      }
-
-      if (!transformedElementRef) {
-        setHovered(null)
-        return
-      }
-
-      const info = getSelectionInfo(
-        transformedElementRef,
-        iframes,
-        iframeId,
-        id,
-      )
-      if (info) {
-        setHovered({
+      const info =
+        id && transformedElementRef
+          ? getSelectionInfo(transformedElementRef, iframes, iframeId, id)
+          : null
+      setHovered(
+        info && {
           iframeId: info.iframeId,
           nodeId: info.nodeId,
           rect: info.rect,
           element: info.element,
           isSymbol: info.isSymbol,
           source: 'node',
-        })
-      } else {
-        setHovered(null)
-      }
+        },
+      )
     },
     [setHovered, iframes, iframeId, transformedElementRef],
   )
 
-  const canDrag = useCallback((node: PageDocumentTreeNode) => {
-    return node.data.type !== NODE_TYPE_SLOT
-  }, [])
+  return { select, hover }
+}
+
+/** Drag and drop within the outline, and drops of new components from the panel. */
+function useOutlineDrop(doc: Doc, iframeId: string) {
+  const store = useEditorStoreApi()
+  const setDragState = useEditorStore((s) => s.setDragState)
 
   const canDrop = useCallback(
     (
@@ -236,19 +180,11 @@ export const StructureTree = memo(function StructureTree({
     [doc, store],
   )
 
-  const resolveInsideTarget = useCallback(
-    (targetId: string) => {
-      const slot = firstSlotName(doc, targetId)
-      return slot ? `${targetId}:${slot}` : targetId
-    },
-    [doc],
-  )
-
-  const handleDrop = useCallback(
+  const drop = useCallback(
     (event: TreeDropEvent) => {
       const { targetId, position } = event
-      const finalTargetId =
-        position === 'inside' ? resolveInsideTarget(targetId) : targetId
+      const slot = position === 'inside' ? firstSlotName(doc, targetId) : null
+      const finalTargetId = slot ? `${targetId}:${slot}` : targetId
 
       try {
         if (event.kind === 'move') {
@@ -263,86 +199,60 @@ export const StructureTree = memo(function StructureTree({
         )
       }
     },
-    [doc, resolveInsideTarget],
-  )
-
-  const handleDragStartNode = useCallback(
-    (nodeId: string) => {
-      setDragState(true, iframeId, nodeId)
-    },
-    [setDragState, iframeId],
-  )
-
-  const handleDragEnd = useCallback(() => {
-    setDragState(false, null, null)
-  }, [setDragState])
-
-  const canRename = useCallback(
-    (node: PageDocumentTreeNode) => node.data.type !== NODE_TYPE_SLOT,
-    [],
-  )
-
-  const handleRename = useCallback(
-    (nodeId: string, newLabel: string) => {
-      const type = doc.getNodeType(nodeId)
-      if (!type || type === NODE_TYPE_SLOT) return
-      doc.setNodeName(nodeId, newLabel)
-    },
     [doc],
   )
 
-  const renderNodeActions = useCallback(
-    (nodeId: string) => {
-      const node = doc.getNode(nodeId)
-      if (!node || node.type === NODE_TYPE_SLOT) return null
-
-      return (
-        <Menu.Root>
-          <Menu.Trigger
-            render={
-              <IconButton
-                variant="ghost"
-                size="sm"
-                aria-label={intl.formatMessage(messages.nodeActions)}
-              />
-            }
-          >
-            <Ellipsis size={14} />
-          </Menu.Trigger>
-          <Menu.Portal>
-            <Menu.Positioner>
-              <Menu.Popup>
-                <NodeActionsMenuItems doc={doc} nodeId={nodeId} />
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>
-      )
-    },
-    [doc, intl],
+  const dragStart = useCallback(
+    (nodeId: string) => setDragState(true, iframeId, nodeId),
+    [setDragState, iframeId],
+  )
+  const dragEnd = useCallback(
+    () => setDragState(false, null, null),
+    [setDragState],
   )
 
+  return { canDrop, drop, dragStart, dragEnd }
+}
+
+export const StructureTree = memo(function StructureTree({
+  doc,
+}: StructureTreeProps) {
+  const iframeId = useEditorFrames().primary
+  const { selectedNodeId, hoveredNodeId, draggedNodeId } = useEditorStore(
+    useShallow((s) => ({
+      selectedNodeId: s.selectedNodeId,
+      hoveredNodeId: s.hoveredNodeId,
+      draggedNodeId: s.draggedNodeId,
+    })),
+  )
+  const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc])
+  const nodes = useNodePresentation(doc)
+  const highlight = useCanvasHighlight(iframeId)
+  const dnd = useOutlineDrop(doc, iframeId)
+
   return (
-    <Tree
-      dataSource={dataSource}
-      getNodeLabel={getNodeLabelFromTreeNode}
-      getNodeIcon={getNodeIconFromTreeNode}
-      selectedId={selectedNodeId}
-      onSelectChange={handleSelectChange}
-      hoveredId={hoveredNodeId}
-      onHoverChange={handleHoverChange}
-      onRename={handleRename}
-      canRename={canRename}
-      showSearch
-      enableDragDrop
-      canDrag={canDrag}
-      canDrop={canDrop}
-      onDrop={handleDrop}
-      onDragStartNode={handleDragStartNode}
-      onDragEnd={handleDragEnd}
-      externalDraggedId={draggedNodeId}
-      renderNodeActions={renderNodeActions}
-      emptyState={<EmptyStructureDropZone doc={doc} />}
-    />
+    <div className={styles['scope']} data-node-keys>
+      <Tree
+        dataSource={dataSource}
+        getNodeLabel={nodes.getLabel}
+        getNodeIcon={nodes.getIcon}
+        selectedId={selectedNodeId}
+        onSelectChange={highlight.select}
+        hoveredId={hoveredNodeId}
+        onHoverChange={highlight.hover}
+        onRename={nodes.rename}
+        canRename={isComponentNode}
+        showSearch
+        enableDragDrop
+        canDrag={isComponentNode}
+        canDrop={dnd.canDrop}
+        onDrop={dnd.drop}
+        onDragStartNode={dnd.dragStart}
+        onDragEnd={dnd.dragEnd}
+        externalDraggedId={draggedNodeId}
+        renderNodeActions={nodes.renderActions}
+        emptyState={<EmptyStructureDropZone doc={doc} />}
+      />
+    </div>
   )
 })

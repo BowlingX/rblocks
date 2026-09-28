@@ -7,7 +7,7 @@ import { useIntl } from 'react-intl'
 
 import { assetCategoryForMime } from '#cms/assets'
 import { formatBytes } from '#ui/format-bytes'
-import { IconButton } from '#ui/icon-button'
+import { TooltipIconButton } from '#ui/icon-button'
 import { Progress } from '#ui/progress'
 import { Text } from '#ui/text'
 
@@ -18,6 +18,9 @@ import { AssetGridActionsContext } from './asset-grid-actions.js'
 import { messages as gridMessages } from './asset-grid.lang.js'
 import styles from './styles.module.css'
 import { messages } from './upload-cells.lang.js'
+
+const CANCEL_ICON = <X />
+const RETRY_ICON = <RefreshCw />
 
 interface UploadCellProps {
   row: GalleryUploadRow
@@ -146,20 +149,18 @@ export function ActionsCell({ row }: UploadCellProps) {
   return (
     <>
       {cancellable && onCancelUpload ? (
-        <IconButton
-          aria-label={intl.formatMessage(messages.cancelUpload)}
+        <TooltipIconButton
+          label={intl.formatMessage(messages.cancelUpload)}
+          icon={CANCEL_ICON}
           onClick={handleCancel}
-        >
-          <X />
-        </IconButton>
+        />
       ) : null}
       {row.status === 'failed' && row.canRetry && onRetryUpload ? (
-        <IconButton
-          aria-label={intl.formatMessage(messages.retry)}
+        <TooltipIconButton
+          label={intl.formatMessage(messages.retry)}
+          icon={RETRY_ICON}
           onClick={handleRetry}
-        >
-          <RefreshCw />
-        </IconButton>
+        />
       ) : null}
     </>
   )

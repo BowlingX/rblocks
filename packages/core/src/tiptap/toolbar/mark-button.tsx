@@ -6,27 +6,25 @@ import type { Editor } from '@tiptap/core'
 
 import { useEditorState } from '@tiptap/react'
 import { Bold, Code, Highlighter, Italic, Strikethrough } from 'lucide-react'
-import { useIntl } from 'react-intl'
 
-import { ToggleButton } from '#ui/toggle-button'
-import { Toolbar } from '#ui/toolbar'
+import { type ShortcutDefinition, shortcuts } from '#ui/shortcuts'
 
 import { liveEditor } from './live-editor.js'
-import { messages } from './mark-button.lang.js'
+import { ShortcutToggle } from './shortcut-toggle.js'
 
 interface MarkButtonProps {
   editor: Editor | null
   /** TipTap mark name (e.g. `bold`, `italic`). */
   mark: string
-  /** Accessible label and tooltip. */
-  label: string
+  /** Supplies the accessible label and the tooltip's keys. */
+  shortcut: ShortcutDefinition
   icon: ReactNode
 }
 
 const MarkButton = memo(function MarkButton({
   editor,
   mark,
-  label,
+  shortcut,
   icon,
 }: MarkButtonProps) {
   const state = useEditorState({
@@ -45,16 +43,12 @@ const MarkButton = memo(function MarkButton({
   }, [editor, mark])
 
   return (
-    <Toolbar.Button
-      render={
-        <ToggleButton
-          icon={icon}
-          aria-label={label}
-          pressed={state?.isActive ?? false}
-          disabled={!state?.canToggle}
-          onPressedChange={onPressedChange}
-        />
-      }
+    <ShortcutToggle
+      shortcut={shortcut}
+      icon={icon}
+      pressed={state?.isActive ?? false}
+      disabled={!state?.canToggle}
+      onPressedChange={onPressedChange}
     />
   )
 })
@@ -68,60 +62,55 @@ const CODE_ICON = <Code />
 const HIGHLIGHT_ICON = <Highlighter />
 
 export function BoldButton({ editor }: { editor: Editor | null }) {
-  const intl = useIntl()
   return (
     <MarkButton
       editor={editor}
       mark="bold"
-      label={intl.formatMessage(messages.bold)}
+      shortcut={shortcuts.bold}
       icon={BOLD_ICON}
     />
   )
 }
 
 export function ItalicButton({ editor }: { editor: Editor | null }) {
-  const intl = useIntl()
   return (
     <MarkButton
       editor={editor}
       mark="italic"
-      label={intl.formatMessage(messages.italic)}
+      shortcut={shortcuts.italic}
       icon={ITALIC_ICON}
     />
   )
 }
 
 export function StrikeButton({ editor }: { editor: Editor | null }) {
-  const intl = useIntl()
   return (
     <MarkButton
       editor={editor}
       mark="strike"
-      label={intl.formatMessage(messages.strikethrough)}
+      shortcut={shortcuts.strike}
       icon={STRIKE_ICON}
     />
   )
 }
 
 export function InlineCodeButton({ editor }: { editor: Editor | null }) {
-  const intl = useIntl()
   return (
     <MarkButton
       editor={editor}
       mark="code"
-      label={intl.formatMessage(messages.inlineCode)}
+      shortcut={shortcuts.code}
       icon={CODE_ICON}
     />
   )
 }
 
 export function HighlightButton({ editor }: { editor: Editor | null }) {
-  const intl = useIntl()
   return (
     <MarkButton
       editor={editor}
       mark="highlight"
-      label={intl.formatMessage(messages.highlight)}
+      shortcut={shortcuts.highlight}
       icon={HIGHLIGHT_ICON}
     />
   )

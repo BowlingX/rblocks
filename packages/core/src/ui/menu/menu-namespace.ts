@@ -5,4 +5,12 @@ export const Trigger = BaseMenu.Trigger
 export const SubmenuRoot = BaseMenu.SubmenuRoot
 export const SubmenuTrigger = BaseMenu.SubmenuTrigger
 
-export { Portal, Positioner, Popup, Item, Separator } from './menu-parts.js'
+export {
+  Portal,
+  Positioner,
+  Popup,
+  Item,
+  ShortcutItem,
+  Separator,
+} from './menu-parts.js'
+export { IconTrigger } from './icon-trigger.js'

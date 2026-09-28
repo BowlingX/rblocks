@@ -1,19 +1,16 @@
 import * as Y from 'yjs'
 
-import { Ytree } from '#yjs'
-
 import type { NodePlacement } from './node-placement.js'
 import type { SlotRules } from './slot-rules.js'
 
 import {
-  type NodeMap,
   type NodeTree,
   type NodeValues,
   createSymbolRefNodeMap,
   nodeMapMeta,
   nodeMapType,
 } from './node-map.js'
-import { remapSubtreeIds } from './remap-subtree.js'
+import { writeSubtreeDoc } from './remap-subtree.js'
 import { NODE_TYPE_SLOT, NODE_TYPE_SYMBOL_REF } from './types.js'
 
 export interface PreparedSymbol {
@@ -52,22 +49,7 @@ export function createSymbolFromNodeOps({
     if (parentId) validateAllowedType(parentId, NODE_TYPE_SYMBOL_REF)
 
     const symbolDoc = new Y.Doc({ guid: crypto.randomUUID() })
-    const symbolStructure = symbolDoc.getMap<Y.Map<string>>('structure')
-    const symbolValues = symbolDoc.getMap<NodeMap | null>('values')
-    const symbolTree = new Ytree(symbolStructure, symbolValues)
-
-    symbolDoc.transact(() => {
-      const symbolNodeId = symbolTree.generateNodeKey()
-      symbolTree.createNode('root', symbolNodeId, null)
-      remapSubtreeIds(
-        tree,
-        values,
-        nodeId,
-        symbolTree,
-        symbolValues,
-        symbolNodeId,
-      )
-    })
+    writeSubtreeDoc(symbolDoc, { tree, values }, nodeId)
 
     return { symbolId: symbolDoc.guid, symbolDoc }
   }

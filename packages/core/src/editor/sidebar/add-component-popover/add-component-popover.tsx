@@ -102,6 +102,7 @@ export const AddComponentPopover = memo(function AddComponentPopover<
       onOpenChange={handleOpenChange}
       renderTrigger={triggerRender}
       triggerContent={<Plus />}
+      tooltip={intl.formatMessage(messages.addComponent)}
       positionerProps={positionerProps}
       popupProps={popupProps}
     >

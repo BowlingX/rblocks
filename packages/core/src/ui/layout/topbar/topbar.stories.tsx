@@ -6,7 +6,7 @@ import { fn } from 'storybook/test'
 import preview from '#.storybook/preview'
 import { Avatar } from '#ui/avatar'
 import { Button } from '#ui/button'
-import { Menubar } from '#ui/layout/menubar'
+import { Menubar, type MenubarMenu } from '#ui/layout/menubar'
 
 import { Topbar } from './topbar.js'
 
@@ -23,20 +23,20 @@ const meta = preview.meta({
 
 const handleClick = fn()
 
-const defaultMenus = [
+const defaultMenus: MenubarMenu[] = [
   {
     label: 'File',
     items: [
-      { label: 'New', shortcut: '⌘N', onClick: handleClick },
-      { label: 'Open', shortcut: '⌘O', onClick: handleClick },
-      { label: 'Save', shortcut: '⌘S', onClick: handleClick },
+      { label: 'New', shortcut: 'Mod+N', onClick: handleClick },
+      { label: 'Open', shortcut: 'Mod+O', onClick: handleClick },
+      { label: 'Save', shortcut: 'Mod+S', onClick: handleClick },
     ],
   },
   {
     label: 'Edit',
     items: [
-      { label: 'Undo', shortcut: '⌘Z', onClick: handleClick },
-      { label: 'Redo', shortcut: '⇧⌘Z', onClick: handleClick },
+      { label: 'Undo', shortcut: 'Mod+Z', onClick: handleClick },
+      { label: 'Redo', shortcut: 'Mod+Shift+Z', onClick: handleClick },
     ],
   },
 ]

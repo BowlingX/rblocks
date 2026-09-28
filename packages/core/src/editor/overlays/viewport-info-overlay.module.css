@@ -1,7 +1,9 @@
 @layer blocks.components {
   .bar {
     position: fixed;
-    translate: 0 calc(-100% - var(--blocks-spacing-xs));
+    display: flex;
+    align-items: end;
+    padding-block-end: var(--blocks-spacing-xs);
     z-index: var(--blocks-z-overlay-ambient);
     pointer-events: none;
   }

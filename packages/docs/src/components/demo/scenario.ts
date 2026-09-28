@@ -32,7 +32,7 @@ function* agentScript(): ScenarioScript {
     },
   })
 
-  yield act.reveal({ node: '@hero' })
+  yield act.reveal({ node: '@hero', align: 'start' })
   yield act.type<'hero'>({
     node: '@hero',
     path: 'title',
@@ -93,6 +93,7 @@ function* agentScript(): ScenarioScript {
         body: rtEmpty('paragraph'),
       },
     })
+    yield act.reveal({ node: `@feature-${index}` })
     yield act.type<'feature'>({
       node: `@feature-${index}`,
       path: 'title',
