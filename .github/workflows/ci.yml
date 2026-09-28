@@ -154,14 +154,16 @@ jobs:
 
       - run: pnpm badges
 
-      - name: Commit badges
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .github/badges
-          git diff --cached --quiet && exit 0
-          git commit -m "chore: update badges [skip ci]"
-          git push || (git pull --rebase origin develop && git push)
+      - name: Publish badges
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ github.token }}
+          publish_branch: badges
+          publish_dir: coverage/badges
+          force_orphan: true
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_message: 'chore: update badges'
 
   smell:
     permissions:

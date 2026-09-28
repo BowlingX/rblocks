@@ -19,7 +19,7 @@ const readCoverageMap = (file: string): Record<string, unknown> =>
 
 const root = path.join(import.meta.dirname, '..')
 const packagesDir = path.join(root, 'packages')
-const badgesDir = path.join(root, '.github', 'badges')
+const badgesDir = path.join(root, 'coverage', 'badges')
 
 const coverageByPackage = new Map<
   string,

@@ -101,7 +101,7 @@ jobs:
           for attempt in 1 2; do
             git fetch origin develop main
             git reset --hard origin/develop
-            git merge --no-ff origin/main -m "chore: merge main into develop [skip ci]"
+            git merge --no-ff origin/main -m "chore: merge main into develop"
             if git push origin develop; then exit 0; fi
             echo "push rejected on attempt $attempt, retrying"
           done

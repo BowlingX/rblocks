@@ -1,6 +1,6 @@
 # rblocks
 
-![Health](.github/badges/health.svg) ![Styling](.github/badges/styling.svg)
+![Health](https://github.com/BowlingX/rblocks/raw/badges/health.svg) ![Styling](https://github.com/BowlingX/rblocks/raw/badges/styling.svg)
 
 > A schema-first, real-time collaborative React CMS — self-hostable and AI-native.
 
@@ -22,15 +22,15 @@ This scaffolds a Next.js site with the editor, public page rendering and the MCP
 
 ## Repository layout
 
-| Package                                                  | Description                                                                | Health                                                | Coverage                                                  |
-| -------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------- |
-| [`packages/core`](packages/core)                         | The framework: schema system, visual editor, collaboration runtime, UI kit | ![Health](.github/badges/health-core.svg)             | ![Coverage](.github/badges/coverage-core.svg)             |
-| [`packages/backend`](packages/backend)                   | GraphQL API, collaboration server, asset pipeline, workers, ops CLI        | ![Health](.github/badges/health-backend.svg)          | ![Coverage](.github/badges/coverage-backend.svg)          |
-| [`packages/mcp`](packages/mcp)                           | MCP server exposing documents, assets, and schemas to AI agents            | ![Health](.github/badges/health-mcp.svg)              | ![Coverage](.github/badges/coverage-mcp.svg)              |
-| [`packages/next`](packages/next)                         | Next.js integration: `@rblocks/next` wires pages, editor, API and caching  | ![Health](.github/badges/health-next.svg)             | ![Coverage](.github/badges/coverage-next.svg)             |
-| [`packages/next-integration`](packages/next-integration) | Reference DEMO Next.js host app (editor + public rendering)                | ![Health](.github/badges/health-next-integration.svg) | ![Coverage](.github/badges/coverage-next-integration.svg) |
-| [`packages/create`](packages/create)                     | `pnpm create @rblocks`: scaffolds a Next.js site plus the Docker stack     | ![Health](.github/badges/health-create.svg)           | ![Coverage](.github/badges/coverage-create.svg)           |
-| [`packages/docs`](packages/docs)                         | Documentation site                                                         | —                                                     | —                                                         |
+| Package                                                  | Description                                                                | Health                                                                                | Coverage                                                                                  |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [`packages/core`](packages/core)                         | The framework: schema system, visual editor, collaboration runtime, UI kit | ![Health](https://github.com/BowlingX/rblocks/raw/badges/health-core.svg)             | ![Coverage](https://github.com/BowlingX/rblocks/raw/badges/coverage-core.svg)             |
+| [`packages/backend`](packages/backend)                   | GraphQL API, collaboration server, asset pipeline, workers, ops CLI        | ![Health](https://github.com/BowlingX/rblocks/raw/badges/health-backend.svg)          | ![Coverage](https://github.com/BowlingX/rblocks/raw/badges/coverage-backend.svg)          |
+| [`packages/mcp`](packages/mcp)                           | MCP server exposing documents, assets, and schemas to AI agents            | ![Health](https://github.com/BowlingX/rblocks/raw/badges/health-mcp.svg)              | ![Coverage](https://github.com/BowlingX/rblocks/raw/badges/coverage-mcp.svg)              |
+| [`packages/next`](packages/next)                         | Next.js integration: `@rblocks/next` wires pages, editor, API and caching  | ![Health](https://github.com/BowlingX/rblocks/raw/badges/health-next.svg)             | ![Coverage](https://github.com/BowlingX/rblocks/raw/badges/coverage-next.svg)             |
+| [`packages/next-integration`](packages/next-integration) | Reference DEMO Next.js host app (editor + public rendering)                | ![Health](https://github.com/BowlingX/rblocks/raw/badges/health-next-integration.svg) | ![Coverage](https://github.com/BowlingX/rblocks/raw/badges/coverage-next-integration.svg) |
+| [`packages/create`](packages/create)                     | `pnpm create @rblocks`: scaffolds a Next.js site plus the Docker stack     | ![Health](https://github.com/BowlingX/rblocks/raw/badges/health-create.svg)           | ![Coverage](https://github.com/BowlingX/rblocks/raw/badges/coverage-create.svg)           |
+| [`packages/docs`](packages/docs)                         | Documentation site                                                         | —                                                                                     | —                                                                                         |
 
 ## Development
 
