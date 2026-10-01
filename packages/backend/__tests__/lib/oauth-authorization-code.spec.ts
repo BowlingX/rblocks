@@ -7,13 +7,12 @@ import { config } from '#config.js'
 import {
   ASSET_READ_SCOPE,
   ASSET_WRITE_SCOPE,
-  CLIENT_REGISTRATION_ALLOWED_SCOPES,
-  CLIENT_REGISTRATION_DEFAULT_SCOPES,
   CONTENT_READ_SCOPE,
   CONTENT_WRITE_SCOPE,
   MACHINE_CLIENT_SCOPES,
   OAUTH_SCOPES,
   OFFLINE_ACCESS_SCOPE,
+  SELF_REGISTERED_CLIENT_SCOPES,
   USER_GRANTABLE_SCOPES,
 } from '#lib/auth.js'
 
@@ -29,12 +28,7 @@ import {
 
 setup()
 
-// 1.7 persists the union of both lists; a registration `scope` never narrows it.
-const REGISTERED_SCOPES = [
-  ...new Set(CLIENT_REGISTRATION_DEFAULT_SCOPES).union(
-    new Set(CLIENT_REGISTRATION_ALLOWED_SCOPES),
-  ),
-].toSorted()
+const REGISTERED_SCOPES = SELF_REGISTERED_CLIENT_SCOPES.toSorted()
 
 const MCP_RESOURCE = config.MCP_RESOURCES[0]!
 const REDIRECT_URI = 'http://localhost:6274/oauth/callback'
@@ -224,6 +218,18 @@ describe('dynamic client registration', () => {
       application_type: 'native',
       scope: USER_GRANTABLE_SCOPES.join(' '),
     })
+    const client = (await response.json()) as RegisteredClient
+    expect(client.scope.split(' ').toSorted()).toEqual(REGISTERED_SCOPES)
+  })
+
+  test('drops identity scopes a client asks to register with', async () => {
+    const response = await register({
+      client_name: uniqueId('oidc-client'),
+      redirect_uris: [REDIRECT_URI],
+      application_type: 'native',
+      scope: `openid profile email ${CONTENT_READ_SCOPE}`,
+    })
+    expect(response.status).toBe(201)
     const client = (await response.json()) as RegisteredClient
     expect(client.scope.split(' ').toSorted()).toEqual(REGISTERED_SCOPES)
   })

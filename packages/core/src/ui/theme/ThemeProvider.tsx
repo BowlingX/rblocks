@@ -7,7 +7,6 @@ import {
   use,
   useMemo,
   useState,
-  useSyncExternalStore,
   useLayoutEffect,
 } from 'react'
 
@@ -15,6 +14,7 @@ import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { cx } from 'cva'
 
+import { useMediaQuery } from '#ui/shared/use-media-query.js'
 import { withReactViewTransition } from '#utils/view-transition.js'
 
 import styles from './blocks.module.css'
@@ -55,28 +55,15 @@ export function useOptionalTheme() {
   return use(ThemeContext)
 }
 
-const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)'
-
-function subscribeToSchemeChange(onChange: () => void) {
-  const media = window.matchMedia(DARK_SCHEME_QUERY)
-  media.addEventListener('change', onChange)
-  return () => media.removeEventListener('change', onChange)
-}
-
 /**
  * The theme with `system` resolved against the user agent's color-scheme
  * preference. Works without a ThemeProvider, where it follows the user agent.
  */
 export function useResolvedColorScheme() {
   const theme = useOptionalTheme()?.theme ?? 'system'
-  return useSyncExternalStore(
-    subscribeToSchemeChange,
-    () => {
-      if (theme !== 'system') return theme
-      return window.matchMedia(DARK_SCHEME_QUERY).matches ? 'dark' : 'light'
-    },
-    () => (theme === 'dark' ? 'dark' : 'light'),
-  )
+  const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
+  if (theme !== 'system') return theme
+  return prefersDark ? 'dark' : 'light'
 }
 
 /**

@@ -6,10 +6,12 @@ import { cva, cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import { Panel } from '#ui/panel'
+import { useMediaQuery } from '#ui/shared/use-media-query.js'
+import { useWindowWidth } from '#ui/shared/use-window-width.js'
 
 import { messages } from './resizable-sidebar.lang.js'
 import styles from './styles.module.css'
-import { useResize } from './use-resize.js'
+import { COLLAPSED_WIDTH, useResize } from './use-resize.js'
 
 interface ResizableSidebarProps {
   /** Position of the sidebar */
@@ -44,6 +46,17 @@ interface ResizableSidebarProps {
   className?: string
   ref?: Ref<HTMLElement>
 }
+
+const COMPACT_VIEWPORT = {
+  left: '(width <= 440px)',
+  right: '(width < 768px)',
+} as const
+
+const VIEWPORT_SHARE = 0.3
+
+const SPACING_MD = 12
+
+const OPPOSITE_STRIP = COLLAPSED_WIDTH + SPACING_MD
 
 const wrapper = cva({
   base: styles['wrapper'],
@@ -87,6 +100,12 @@ function ResizeHandle({
   )
 }
 
+/**
+ * Until the user resizes it, takes 30% of the viewport between `minWidth` and
+ * `defaultWidth`, and starts collapsed on narrow viewports (left up to 440px,
+ * right below 768px). Leaves room for the opposite sidebar's collapsed strip,
+ * with the same gap on every side.
+ */
 function ResizableSidebar({
   position,
   open = true,
@@ -104,14 +123,29 @@ function ResizableSidebar({
   ref,
   title,
 }: ResizableSidebarProps) {
-  const { width, isResizing, isCollapsed, handleProps } = useResize({
+  const compact = useMediaQuery(COMPACT_VIEWPORT[position])
+  const fluidWidth = useWindowWidth(
+    (viewport) =>
+      Math.round(
+        Math.min(defaultWidth, Math.max(minWidth, viewport * VIEWPORT_SHARE)),
+      ),
     defaultWidth,
-    minWidth,
+  )
+  const fittedMaxWidth = useWindowWidth(
+    (viewport) =>
+      Math.min(maxWidth, viewport - 2 * SPACING_MD - OPPOSITE_STRIP),
     maxWidth,
+  )
+  const fittedMinWidth = Math.min(minWidth, fittedMaxWidth)
+  const { width, isResizing, isCollapsed, handleProps } = useResize({
+    defaultWidth: fluidWidth,
+    minWidth: fittedMinWidth,
+    maxWidth: fittedMaxWidth,
     width: controlledWidth,
     onWidthChange,
     position,
     collapsed: controlledCollapsed,
+    defaultCollapsed: compact,
     onCollapsedChange,
   })
 
@@ -145,8 +179,8 @@ function ResizableSidebar({
       <ResizeHandle
         position={position}
         handleProps={handleProps}
-        minWidth={minWidth}
-        maxWidth={maxWidth}
+        minWidth={fittedMinWidth}
+        maxWidth={fittedMaxWidth}
         width={width}
       />
     </div>

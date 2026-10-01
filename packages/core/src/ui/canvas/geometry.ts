@@ -161,6 +161,7 @@ interface TopAlignOptions {
   insets: ReturnType<typeof resolveInsets>
   target: CanvasBox
   base: Transform
+  minZoom: number
 }
 
 /** Places `target` at the top of the safe area at `base.scale`, with `content` centered horizontally. */
@@ -184,14 +185,15 @@ function topAlignedTransform(
 }
 
 /**
- * Scales `target` to the safe area's width, never above 1, centered
- * horizontally with its top at the top of the safe area.
+ * Scales `target` to the safe area's width, between `minZoom` and 1,
+ * centered horizontally with its top at the top of the safe area.
  */
 export function fitWidthTransform(options: TopAlignOptions) {
-  const { canvasRect, insets, target, base } = options
-  const scale = Math.min(
-    1,
+  const { canvasRect, insets, target, base, minZoom } = options
+  const scale = clamp(
     getSafeArea(canvasRect, insets).width / target.width,
+    minZoom,
+    1,
   )
   return topAlignedTransform({ ...options, base: { ...base, scale } }, target)
 }
@@ -200,18 +202,18 @@ export function fitWidthTransform(options: TopAlignOptions) {
 export type RevealAlign = 'nearest' | 'start'
 
 /**
- * Scales `target` to fit the safe area, never above 1, with its top at the
- * top of the safe area and `content` centered horizontally.
+ * Scales `target` to fit the safe area, between `minZoom` and 1, with its top
+ * at the top of the safe area and `content` centered horizontally.
  */
 export function revealStartTransform(
   options: TopAlignOptions & { content: CanvasBox },
 ) {
-  const { canvasRect, insets, target, base, content } = options
+  const { canvasRect, insets, target, base, content, minZoom } = options
   const safeArea = getSafeArea(canvasRect, insets)
-  const scale = Math.min(
+  const scale = clamp(
+    Math.min(safeArea.width / target.width, safeArea.height / target.height),
+    minZoom,
     1,
-    safeArea.width / target.width,
-    safeArea.height / target.height,
   )
   return topAlignedTransform({ ...options, base: { ...base, scale } }, content)
 }

@@ -179,6 +179,7 @@ export function useCanvasNavigation({
               insets,
               target: boxOf(content.querySelector(FIT_TARGET) ?? content),
               base: initialTransform,
+              minZoom,
             })
           : centeredTransform({
               canvasRect,
@@ -202,6 +203,7 @@ export function useCanvasNavigation({
       fitToContent,
       centerX,
       centerY,
+      minZoom,
     ],
   )
 
@@ -225,6 +227,7 @@ export function useCanvasNavigation({
               camera,
             ),
             base: initialTransform,
+            minZoom,
           }),
         )
         return
@@ -251,6 +254,7 @@ export function useCanvasNavigation({
       viewportPaddingRef,
       animateTransform,
       initialTransform,
+      minZoom,
     ],
   )
 

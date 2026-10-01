@@ -19,7 +19,9 @@ import { readAuthSettings } from './auth-settings.js'
 import {
   AUTHORIZE_PATH,
   claimedClientId,
+  narrowedRegistrationScope,
   narrowedScope,
+  REGISTER_PATH,
   TOKEN_PATH,
   type TokenRequestBody,
 } from './oauth-clients/narrow-scope.js'
@@ -229,14 +231,23 @@ async function narrowAuthorizeRequest(pool: Pool, ctx: GenericEndpointContext) {
   return scope ? { context: { query: { ...query, scope } } } : undefined
 }
 
+function narrowRegisterRequest(_pool: Pool, ctx: GenericEndpointContext) {
+  const body: Record<string, unknown> = ctx.body ?? {}
+  const scope = narrowedRegistrationScope(body['scope'])
+  return scope ? { context: { body: { ...body, scope } } } : undefined
+}
+
+type NarrowedRequest = { context: Record<string, unknown> } | undefined
+
 type NarrowRequest = (
   pool: Pool,
   ctx: GenericEndpointContext,
-) => Promise<{ context: Record<string, unknown> } | undefined>
+) => NarrowedRequest | Promise<NarrowedRequest>
 
 const NARROW_REQUEST: Record<string, NarrowRequest | undefined> = {
   [TOKEN_PATH]: narrowTokenRequest,
   [AUTHORIZE_PATH]: narrowAuthorizeRequest,
+  [REGISTER_PATH]: narrowRegisterRequest,
 }
 
 export function createBeforeHook(pool: Pool) {

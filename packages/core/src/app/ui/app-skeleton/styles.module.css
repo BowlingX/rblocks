@@ -13,7 +13,7 @@
     position: fixed;
     top: calc(var(--blocks-topbar-height) + var(--blocks-spacing-md));
     bottom: calc(var(--blocks-spacing-md) + var(--blocks-topbar-height));
-    width: 280px;
+    width: clamp(200px, 30vw, 280px);
     z-index: var(--blocks-z-overlay);
     background-color: var(--blocks-card);
     border: 1px solid var(--blocks-border);
@@ -21,12 +21,21 @@
     opacity: 0.6;
   }
 
+  /* Width and breakpoints mirror ResizableSidebar's fluid width and COMPACT_VIEWPORT */
   .left {
     left: var(--blocks-spacing-md);
+
+    @media (width <= 440px) {
+      display: none;
+    }
   }
 
   .right {
     right: var(--blocks-spacing-md);
+
+    @media (width < 768px) {
+      display: none;
+    }
   }
 
   .canvas {

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { nearestDelta, revealStartTransform } from './geometry.js'
+import {
+  fitWidthTransform,
+  nearestDelta,
+  revealStartTransform,
+} from './geometry.js'
 
 describe('nearestDelta', () => {
   it('keeps a span that already fits in place', () => {
@@ -27,14 +31,42 @@ describe('revealStartTransform', () => {
   it('zooms a large target to fit with its top at the top of the safe area', () => {
     const target = { x: 100, y: 300, width: 1200, height: 400 }
     expect(
-      revealStartTransform({ canvasRect, insets, target, content, base }),
+      revealStartTransform({
+        canvasRect,
+        insets,
+        target,
+        content,
+        base,
+        minZoom: 0.1,
+      }),
     ).toEqual({ x: 200, y: -50, scale: 0.5 })
   })
 
   it('never zooms past 100%', () => {
     const target = { x: 100, y: 300, width: 300, height: 100 }
     expect(
-      revealStartTransform({ canvasRect, insets, target, content, base }),
+      revealStartTransform({
+        canvasRect,
+        insets,
+        target,
+        content,
+        base,
+        minZoom: 0.1,
+      }),
     ).toMatchObject({ y: -200, scale: 1 })
+  })
+})
+
+describe('fitWidthTransform', () => {
+  it('keeps the scale at minZoom when the chrome covers the canvas', () => {
+    expect(
+      fitWidthTransform({
+        canvasRect: { left: 0, top: 0, width: 390, height: 800 } as DOMRect,
+        insets: { top: 60, right: 308, bottom: 0, left: 308 },
+        target: { x: 0, y: 0, width: 1024, height: 2000 },
+        base: { x: 0, y: 0, scale: 1 },
+        minZoom: 0.1,
+      }).scale,
+    ).toBe(0.1)
   })
 })
