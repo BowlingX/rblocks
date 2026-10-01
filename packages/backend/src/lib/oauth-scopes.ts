@@ -79,11 +79,11 @@ export const CLIENT_REGISTRATION_DEFAULT_SCOPES: ProviderScope[] = [
 ]
 
 /**
- * What a self-registered client (DCR or CIMD) is stored with, whatever its registration asked for
+ * What a self-registered client (DCR or CIMD) is stored with, whatever its registration asked for.
  *
- * Note: Codex asks for all available scopes instead of the ones provided via the ones described in
- * `/.well-known/oauth-protected-resource` (works for claude correctly). But we do not allow `IDENTITY_SCOPES`
- * for mcp
+ * Note: Codex requests every scope of the authorization server metadata, `IDENTITY_SCOPES` included,
+ * where Claude requests the ones in `/.well-known/oauth-protected-resource`. Self-registered clients
+ * never get `IDENTITY_SCOPES`, so narrowing drops them.
  */
 export const SELF_REGISTERED_CLIENT_SCOPES: ProviderScope[] = [
   ...new Set(CLIENT_REGISTRATION_DEFAULT_SCOPES).union(

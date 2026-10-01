@@ -23,37 +23,29 @@ describe('nearestDelta', () => {
 })
 
 describe('revealStartTransform', () => {
-  const canvasRect = { left: 0, top: 0, width: 1000, height: 800 } as DOMRect
-  const insets = { top: 100, right: 200, bottom: 0, left: 200 }
-  const content = { x: 0, y: 0, width: 1500, height: 2000 }
-  const base = { x: 0, y: 0, scale: 1 }
+  const options = {
+    canvasRect: { left: 0, top: 0, width: 1000, height: 800 } as DOMRect,
+    insets: { top: 100, right: 200, bottom: 0, left: 200 },
+    content: { x: 0, y: 0, width: 1500, height: 2000 },
+    base: { x: 0, y: 0, scale: 1 },
+    minZoom: 0.1,
+  }
 
   it('zooms a large target to fit with its top at the top of the safe area', () => {
     const target = { x: 100, y: 300, width: 1200, height: 400 }
-    expect(
-      revealStartTransform({
-        canvasRect,
-        insets,
-        target,
-        content,
-        base,
-        minZoom: 0.1,
-      }),
-    ).toEqual({ x: 200, y: -50, scale: 0.5 })
+    expect(revealStartTransform({ ...options, target })).toEqual({
+      x: 200,
+      y: -50,
+      scale: 0.5,
+    })
   })
 
   it('never zooms past 100%', () => {
     const target = { x: 100, y: 300, width: 300, height: 100 }
-    expect(
-      revealStartTransform({
-        canvasRect,
-        insets,
-        target,
-        content,
-        base,
-        minZoom: 0.1,
-      }),
-    ).toMatchObject({ y: -200, scale: 1 })
+    expect(revealStartTransform({ ...options, target })).toMatchObject({
+      y: -200,
+      scale: 1,
+    })
   })
 })
 

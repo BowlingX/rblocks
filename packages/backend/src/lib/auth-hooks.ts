@@ -205,7 +205,7 @@ async function assertRouteAllowed(pool: Pool, ctx: GenericEndpointContext) {
   }
 }
 
-async function narrowTokenRequest(pool: Pool, ctx: GenericEndpointContext) {
+async function narrowTokenRequest(ctx: GenericEndpointContext, pool: Pool) {
   const body: TokenRequestBody = ctx.body ?? {}
   if (body.grant_type !== 'client_credentials') return
   const clientId = claimedClientId(body, ctx.headers?.get('authorization'))
@@ -218,7 +218,7 @@ async function narrowTokenRequest(pool: Pool, ctx: GenericEndpointContext) {
   return scope ? { context: { body: { ...body, scope } } } : undefined
 }
 
-async function narrowAuthorizeRequest(pool: Pool, ctx: GenericEndpointContext) {
+async function narrowAuthorizeRequest(ctx: GenericEndpointContext, pool: Pool) {
   const query: Record<string, unknown> = ctx.query ?? {}
   const clientId =
     typeof query['client_id'] === 'string' ? query['client_id'] : null
@@ -231,7 +231,7 @@ async function narrowAuthorizeRequest(pool: Pool, ctx: GenericEndpointContext) {
   return scope ? { context: { query: { ...query, scope } } } : undefined
 }
 
-function narrowRegisterRequest(_pool: Pool, ctx: GenericEndpointContext) {
+function narrowRegisterRequest(ctx: GenericEndpointContext) {
   const body: Record<string, unknown> = ctx.body ?? {}
   const scope = narrowedRegistrationScope(body['scope'])
   return scope ? { context: { body: { ...body, scope } } } : undefined
@@ -240,8 +240,8 @@ function narrowRegisterRequest(_pool: Pool, ctx: GenericEndpointContext) {
 type NarrowedRequest = { context: Record<string, unknown> } | undefined
 
 type NarrowRequest = (
-  pool: Pool,
   ctx: GenericEndpointContext,
+  pool: Pool,
 ) => NarrowedRequest | Promise<NarrowedRequest>
 
 const NARROW_REQUEST: Record<string, NarrowRequest | undefined> = {
@@ -253,7 +253,7 @@ const NARROW_REQUEST: Record<string, NarrowRequest | undefined> = {
 export function createBeforeHook(pool: Pool) {
   return createAuthMiddleware(async (ctx) => {
     await assertRouteAllowed(pool, ctx)
-    return NARROW_REQUEST[ctx.path]?.(pool, ctx)
+    return NARROW_REQUEST[ctx.path]?.(ctx, pool)
   })
 }
 

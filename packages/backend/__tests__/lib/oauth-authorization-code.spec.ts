@@ -211,28 +211,26 @@ describe('dynamic client registration', () => {
     )
   })
 
-  test('an explicit scope does not narrow the stored ceiling', async () => {
-    const response = await register({
-      client_name: uniqueId('writer-client'),
-      redirect_uris: [REDIRECT_URI],
-      application_type: 'native',
-      scope: USER_GRANTABLE_SCOPES.join(' '),
-    })
-    const client = (await response.json()) as RegisteredClient
-    expect(client.scope.split(' ').toSorted()).toEqual(REGISTERED_SCOPES)
-  })
-
-  test('drops identity scopes a client asks to register with', async () => {
-    const response = await register({
-      client_name: uniqueId('oidc-client'),
-      redirect_uris: [REDIRECT_URI],
-      application_type: 'native',
+  test.each([
+    { asked: 'every grantable scope', scope: USER_GRANTABLE_SCOPES.join(' ') },
+    {
+      asked: 'identity scopes',
       scope: `openid profile email ${CONTENT_READ_SCOPE}`,
-    })
-    expect(response.status).toBe(201)
-    const client = (await response.json()) as RegisteredClient
-    expect(client.scope.split(' ').toSorted()).toEqual(REGISTERED_SCOPES)
-  })
+    },
+  ])(
+    'stores the self-registered scopes when asked for $asked',
+    async ({ scope }) => {
+      const response = await register({
+        client_name: uniqueId('scoped-client'),
+        redirect_uris: [REDIRECT_URI],
+        application_type: 'native',
+        scope,
+      })
+      expect(response.status).toBe(201)
+      const client = (await response.json()) as RegisteredClient
+      expect(client.scope.split(' ').toSorted()).toEqual(REGISTERED_SCOPES)
+    },
+  )
 
   test('refuses a loopback redirect URI for a web client', async () => {
     const response = await register({
@@ -447,13 +445,19 @@ describe('authorization code flow', () => {
     )
   })
 
-  test('a scope outside the vocabulary is refused', async () => {
+  test.each([
+    {
+      refused: 'a scope outside the vocabulary',
+      scope: `${CONTENT_READ_SCOPE} root:everything`,
+    },
+    { refused: 'identity scopes', scope: 'openid profile email' },
+  ])('refuses $refused', async ({ scope }) => {
     const client = await registerMcpClient()
     const query = new URLSearchParams({
       client_id: client.client_id,
       redirect_uri: REDIRECT_URI,
       response_type: 'code',
-      scope: `${CONTENT_READ_SCOPE} root:everything`,
+      scope,
       code_challenge: pkcePair().challenge,
       code_challenge_method: 'S256',
     })

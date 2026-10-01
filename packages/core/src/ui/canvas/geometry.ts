@@ -164,24 +164,22 @@ interface TopAlignOptions {
   minZoom: number
 }
 
-/** Places `target` at the top of the safe area at `base.scale`, with `content` centered horizontally. */
+/** Places `target` at the top of the safe area at `fit` clamped between `minZoom` and 1, with `content` centered horizontally. */
 function topAlignedTransform(
-  { canvasRect, insets, target, base }: TopAlignOptions,
+  { canvasRect, insets, target, base, minZoom }: TopAlignOptions,
+  fit: number,
   content: CanvasBox,
 ) {
+  const scale = clamp(fit, minZoom, 1)
   const { x } = centeredTransform({
     canvasRect,
     insets,
     content,
-    base,
+    base: { ...base, scale },
     centerX: true,
     centerY: false,
   })
-  return {
-    x,
-    y: insets.top + base.y - target.y * base.scale,
-    scale: base.scale,
-  }
+  return { x, y: insets.top + base.y - target.y * scale, scale }
 }
 
 /**
@@ -189,13 +187,9 @@ function topAlignedTransform(
  * centered horizontally with its top at the top of the safe area.
  */
 export function fitWidthTransform(options: TopAlignOptions) {
-  const { canvasRect, insets, target, base, minZoom } = options
-  const scale = clamp(
-    getSafeArea(canvasRect, insets).width / target.width,
-    minZoom,
-    1,
-  )
-  return topAlignedTransform({ ...options, base: { ...base, scale } }, target)
+  const { canvasRect, insets, target } = options
+  const fit = getSafeArea(canvasRect, insets).width / target.width
+  return topAlignedTransform(options, fit, target)
 }
 
 /** How a revealed rect lands: the shortest pan at the current zoom, or zoomed to fit (at most 100%) with its top at the top of the safe area. */
@@ -208,14 +202,13 @@ export type RevealAlign = 'nearest' | 'start'
 export function revealStartTransform(
   options: TopAlignOptions & { content: CanvasBox },
 ) {
-  const { canvasRect, insets, target, base, content, minZoom } = options
+  const { canvasRect, insets, target, content } = options
   const safeArea = getSafeArea(canvasRect, insets)
-  const scale = clamp(
-    Math.min(safeArea.width / target.width, safeArea.height / target.height),
-    minZoom,
-    1,
+  const fit = Math.min(
+    safeArea.width / target.width,
+    safeArea.height / target.height,
   )
-  return topAlignedTransform({ ...options, base: { ...base, scale } }, content)
+  return topAlignedTransform(options, fit, content)
 }
 
 export function centeredTransform({
