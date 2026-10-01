@@ -54,25 +54,30 @@ export function claimedClientId(
   return typeof body.client_id === 'string' ? body.client_id : null
 }
 
-function keptScope(scope: unknown, granted: ReadonlySet<string>) {
+function requestedScopes(scope: unknown) {
   if (typeof scope !== 'string') return null
   const requested = new Set(scope.split(' ').filter(Boolean))
-  if (!requested.isSubsetOf(VOCABULARY)) return null
+  return requested.isSubsetOf(VOCABULARY) ? requested : null
+}
+
+function keptScope(
+  requested: ReadonlySet<string>,
+  granted: ReadonlySet<string>,
+) {
   const kept = requested.intersection(granted)
   if (kept.size === 0 || kept.size === requested.size) return null
   return [...kept].join(' ')
 }
 
-/** A registration `scope` never narrows the stored ceiling, so trimming it only spares the validation. */
 export function narrowedRegistrationScope(scope: unknown) {
-  return keptScope(scope, SELF_REGISTERED)
+  const requested = requestedScopes(scope)
+  return requested && keptScope(requested, SELF_REGISTERED)
 }
 
 /**
  * The granted part of a requested `scope`, or null to leave the request as is. MCP
  * clients request the scope a resource challenges with; RFC 6749 §3.3 lets the
- * server issue less. A CIMD client is only stored by the authorize handler, so its
- * first request narrows to what that handler is about to store.
+ * server issue less. A CIMD client not stored yet narrows to the self-registered scopes.
  */
 export async function narrowedScope(
   pool: Pool,
@@ -80,7 +85,8 @@ export async function narrowedScope(
   clientId: string | null,
   scope: unknown,
 ) {
-  if (!clientId || typeof scope !== 'string') return null
+  const requested = requestedScopes(scope)
+  if (!clientId || !requested) return null
 
   const { rows } = await pool.query<{
     scopes: string[] | null
@@ -91,12 +97,10 @@ export async function narrowedScope(
     [clientId],
   )
   const row = rows[0]
-  if (!row) {
-    return grant === 'authorization_code'
-      ? keptScope(scope, SELF_REGISTERED)
-      : null
+  if (!row && grant === 'authorization_code') {
+    return keptScope(requested, SELF_REGISTERED)
   }
   const granted =
-    (grant === 'client_credentials' ? row.machine : row.scopes) ?? []
-  return keptScope(scope, new Set(granted))
+    (grant === 'client_credentials' ? row?.machine : row?.scopes) ?? []
+  return keptScope(requested, new Set(granted))
 }

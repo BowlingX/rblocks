@@ -5,6 +5,7 @@ import { type CSSProperties, type ReactNode, type Ref, useMemo } from 'react'
 import { cva, cx } from 'cva'
 import { useIntl } from 'react-intl'
 
+import { clamp } from '#ui/canvas/geometry.js'
 import { Panel } from '#ui/panel'
 import { useMediaQuery } from '#ui/shared/use-media-query.js'
 import { useWindowWidth } from '#ui/shared/use-window-width.js'
@@ -20,7 +21,7 @@ interface ResizableSidebarProps {
   open?: boolean
   /** Callback when open state changes */
   onOpenChange?: (open: boolean) => void
-  /** Default width when uncontrolled */
+  /** Width until resized, shrinking on narrow viewports down to `minWidth` */
   defaultWidth?: number
   /** Minimum width constraint */
   minWidth?: number
@@ -56,7 +57,46 @@ const VIEWPORT_SHARE = 0.3
 
 const SPACING_MD = 12
 
-const OPPOSITE_STRIP = COLLAPSED_WIDTH + SPACING_MD
+type FittedResizeOptions = Required<
+  Pick<
+    ResizableSidebarProps,
+    'position' | 'defaultWidth' | 'minWidth' | 'maxWidth'
+  >
+> &
+  Pick<
+    ResizableSidebarProps,
+    'width' | 'onWidthChange' | 'collapsed' | 'onCollapsedChange'
+  >
+
+function useFittedResize({
+  position,
+  defaultWidth,
+  minWidth,
+  maxWidth,
+  ...options
+}: FittedResizeOptions) {
+  const fluidWidth = useWindowWidth(
+    (viewport) =>
+      Math.round(clamp(viewport * VIEWPORT_SHARE, minWidth, defaultWidth)),
+    defaultWidth,
+  )
+  const fittedMaxWidth = useWindowWidth(
+    (viewport) =>
+      Math.min(maxWidth, viewport - 3 * SPACING_MD - COLLAPSED_WIDTH),
+    maxWidth,
+  )
+  const fittedMinWidth = Math.min(minWidth, fittedMaxWidth)
+  const compact = useMediaQuery(COMPACT_VIEWPORT[position])
+  const resize = useResize({
+    ...options,
+    position,
+    defaultWidth: fluidWidth,
+    minWidth: fittedMinWidth,
+    maxWidth: fittedMaxWidth,
+    defaultCollapsed: compact,
+  })
+  return { ...resize, minWidth: fittedMinWidth, maxWidth: fittedMaxWidth }
+}
 
 const wrapper = cva({
   base: styles['wrapper'],
@@ -100,12 +140,7 @@ function ResizeHandle({
   )
 }
 
-/**
- * Until the user resizes it, takes 30% of the viewport between `minWidth` and
- * `defaultWidth`, and starts collapsed on narrow viewports (left up to 440px,
- * right below 768px). Leaves room for the opposite sidebar's collapsed strip,
- * with the same gap on every side.
- */
+/** Takes 30% of the viewport until resized and starts collapsed on narrow viewports. */
 function ResizableSidebar({
   position,
   open = true,
@@ -123,31 +158,17 @@ function ResizableSidebar({
   ref,
   title,
 }: ResizableSidebarProps) {
-  const compact = useMediaQuery(COMPACT_VIEWPORT[position])
-  const fluidWidth = useWindowWidth(
-    (viewport) =>
-      Math.round(
-        Math.min(defaultWidth, Math.max(minWidth, viewport * VIEWPORT_SHARE)),
-      ),
-    defaultWidth,
-  )
-  const fittedMaxWidth = useWindowWidth(
-    (viewport) =>
-      Math.min(maxWidth, viewport - 2 * SPACING_MD - OPPOSITE_STRIP),
-    maxWidth,
-  )
-  const fittedMinWidth = Math.min(minWidth, fittedMaxWidth)
-  const { width, isResizing, isCollapsed, handleProps } = useResize({
-    defaultWidth: fluidWidth,
-    minWidth: fittedMinWidth,
-    maxWidth: fittedMaxWidth,
-    width: controlledWidth,
-    onWidthChange,
-    position,
-    collapsed: controlledCollapsed,
-    defaultCollapsed: compact,
-    onCollapsedChange,
-  })
+  const { width, isResizing, isCollapsed, handleProps, ...bounds } =
+    useFittedResize({
+      position,
+      defaultWidth,
+      minWidth,
+      maxWidth,
+      width: controlledWidth,
+      onWidthChange,
+      collapsed: controlledCollapsed,
+      onCollapsedChange,
+    })
 
   const wrapperStyle = useMemo(
     () => ({ '--sidebar-width': `${width}px` }) as CSSProperties,
@@ -179,8 +200,8 @@ function ResizableSidebar({
       <ResizeHandle
         position={position}
         handleProps={handleProps}
-        minWidth={fittedMinWidth}
-        maxWidth={fittedMaxWidth}
+        minWidth={bounds.minWidth}
+        maxWidth={bounds.maxWidth}
         width={width}
       />
     </div>

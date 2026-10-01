@@ -36,17 +36,37 @@ function cannedTransport(documents: Map<string, unknown>) {
   }
 }
 
+function resolvingAuth(
+  clientId: string,
+  document: unknown = metadataDocument(clientId),
+) {
+  return createAuth(getAuthPool(), {
+    clientMetadataFetch: cannedTransport(new Map([[clientId, document]])),
+  })
+}
+
+function authorizeRequest(clientId: string, scope = 'content:read') {
+  const verifier = randomBytes(32).toString('base64url')
+  const query = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: `${CLIENT_ORIGIN}/callback`,
+    response_type: 'code',
+    scope,
+    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    code_challenge_method: 'S256',
+  })
+  return new Request(
+    `${config.AUTH_AUDIENCE}/api/auth/oauth2/authorize?${query}`,
+  )
+}
+
 describe('client id metadata documents', () => {
   let clientId: string
   let auth: ReturnType<typeof createAuth>
 
   beforeAll(() => {
     clientId = `${CLIENT_ORIGIN}/${uniqueId('metadata')}`
-    auth = createAuth(getAuthPool(), {
-      clientMetadataFetch: cannedTransport(
-        new Map([[clientId, metadataDocument(clientId)]]),
-      ),
-    })
+    auth = resolvingAuth(clientId)
   })
 
   test('advertises support in the authorization server metadata', async () => {
@@ -58,18 +78,7 @@ describe('client id metadata documents', () => {
   })
 
   test('resolves a client_id URL into a discovery-owned client', async () => {
-    const verifier = randomBytes(32).toString('base64url')
-    const query = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: `${CLIENT_ORIGIN}/callback`,
-      response_type: 'code',
-      scope: 'content:read',
-      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-      code_challenge_method: 'S256',
-    })
-    await auth.handler(
-      new Request(`${config.AUTH_AUDIENCE}/api/auth/oauth2/authorize?${query}`),
-    )
+    await auth.handler(authorizeRequest(clientId))
 
     const { rows } = await getAuthPool().query<{
       clientDiscoveryId: string | null
@@ -85,55 +94,28 @@ describe('client id metadata documents', () => {
 
   test('drops identity scopes from a first authorize instead of refusing it', async () => {
     const fresh = `${CLIENT_ORIGIN}/${uniqueId('identity')}`
-    const resolving = createAuth(getAuthPool(), {
-      clientMetadataFetch: cannedTransport(
-        new Map([[fresh, metadataDocument(fresh)]]),
+    const response = await resolvingAuth(fresh).handler(
+      authorizeRequest(
+        fresh,
+        'openid profile email content:read offline_access',
       ),
-    })
-    const verifier = randomBytes(32).toString('base64url')
-    const query = new URLSearchParams({
-      client_id: fresh,
-      redirect_uri: `${CLIENT_ORIGIN}/callback`,
-      response_type: 'code',
-      scope: 'openid profile email content:read offline_access',
-      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-      code_challenge_method: 'S256',
-    })
-    const response = await resolving.handler(
-      new Request(`${config.AUTH_AUDIENCE}/api/auth/oauth2/authorize?${query}`),
     )
 
     const location = new URL(response.headers.get('location')!)
     expect(location.searchParams.get('error')).toBeNull()
-    expect(location.searchParams.get('scope')).toBe(
-      'content:read offline_access',
-    )
+    expect(location.searchParams.get('scope')?.split(' ').toSorted()).toEqual([
+      'content:read',
+      'offline_access',
+    ])
   })
 
   test('does not let a document forge the provisioned purge exemption', async () => {
     const forging = `${CLIENT_ORIGIN}/${uniqueId('forged')}`
-    const forged = createAuth(getAuthPool(), {
-      clientMetadataFetch: cannedTransport(
-        new Map([
-          [
-            forging,
-            {
-              ...metadataDocument(forging),
-              metadata: { provisioned: true },
-            },
-          ],
-        ]),
-      ),
+    const forged = resolvingAuth(forging, {
+      ...metadataDocument(forging),
+      metadata: { provisioned: true },
     })
-    const query = new URLSearchParams({
-      client_id: forging,
-      redirect_uri: `${CLIENT_ORIGIN}/callback`,
-      response_type: 'code',
-      scope: 'content:read',
-    })
-    await forged.handler(
-      new Request(`${config.AUTH_AUDIENCE}/api/auth/oauth2/authorize?${query}`),
-    )
+    await forged.handler(authorizeRequest(forging))
 
     const { rows } = await getAuthPool().query<{ metadata: unknown }>(
       `select metadata from app_auth."oauthClient" where "clientId" = $1`,
@@ -145,15 +127,7 @@ describe('client id metadata documents', () => {
 
   test('refuses a client_id URL whose document is missing', async () => {
     const missing = `${CLIENT_ORIGIN}/${uniqueId('absent')}`
-    const query = new URLSearchParams({
-      client_id: missing,
-      redirect_uri: `${CLIENT_ORIGIN}/callback`,
-      response_type: 'code',
-      scope: 'content:read',
-    })
-    const response = await auth.handler(
-      new Request(`${config.AUTH_AUDIENCE}/api/auth/oauth2/authorize?${query}`),
-    )
+    const response = await auth.handler(authorizeRequest(missing))
     expect(
       response.headers.get('location') ?? (await response.text()),
     ).toContain('invalid_client')
