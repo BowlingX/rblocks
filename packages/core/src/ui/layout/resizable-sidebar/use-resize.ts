@@ -4,7 +4,7 @@ import type React from 'react'
 import { useCallback, useRef, useState } from 'react'
 
 /** Width of the collapsed sidebar in pixels */
-const COLLAPSED_WIDTH = 12
+export const COLLAPSED_WIDTH = 12
 
 /** How far past minWidth (in "virtual" pixels) to trigger snap-to-collapse */
 const SNAP_THRESHOLD = 80
@@ -99,7 +99,7 @@ function snapAfterDragFromCollapsed(
 }
 
 interface UseResizeOptions {
-  /** Initial width */
+  /** Width until the user resizes the sidebar */
   defaultWidth?: number
   /** Minimum width constraint */
   minWidth?: number
@@ -113,8 +113,23 @@ interface UseResizeOptions {
   position?: 'left' | 'right'
   /** Controlled collapsed state */
   collapsed?: boolean
+  /** Collapsed state until the user collapses or expands the sidebar */
+  defaultCollapsed?: boolean
   /** Callback when collapsed state changes */
   onCollapsedChange?: (collapsed: boolean) => void
+}
+
+function useControllableState<T>(
+  controlled: T | undefined,
+  fallback: T,
+  onChange: ((value: T) => void) | undefined,
+) {
+  const [internal, setInternal] = useState<T>()
+  const setValue = useCallback(
+    (value: T) => (onChange ?? setInternal)(value),
+    [onChange],
+  )
+  return [controlled ?? internal ?? fallback, setValue] as const
 }
 
 export function useResize({
@@ -125,40 +140,26 @@ export function useResize({
   onWidthChange,
   position = 'left',
   collapsed: controlledCollapsed,
+  defaultCollapsed = false,
   onCollapsedChange,
 }: UseResizeOptions = {}) {
-  const [internalWidth, setInternalWidth] = useState(defaultWidth)
-  const [internalCollapsed, setInternalCollapsed] = useState(false)
+  const [storedWidth, setWidth] = useControllableState(
+    controlledWidth,
+    defaultWidth,
+    onWidthChange,
+  )
+  const [isCollapsed, setCollapsed] = useControllableState(
+    controlledCollapsed,
+    defaultCollapsed,
+    onCollapsedChange,
+  )
   const [isResizing, setIsResizing] = useState(false)
   const startXRef = useRef(0)
   const startWidthRef = useRef(0)
   const previousWidthRef = useRef(defaultWidth)
   const rawWidthRef = useRef(0)
 
-  const width = controlledWidth ?? internalWidth
-  const isCollapsed = controlledCollapsed ?? internalCollapsed
-
-  const setWidth = useCallback(
-    (newWidth: number) => {
-      if (onWidthChange) {
-        onWidthChange(newWidth)
-      } else {
-        setInternalWidth(newWidth)
-      }
-    },
-    [onWidthChange],
-  )
-
-  const setCollapsed = useCallback(
-    (collapsed: boolean) => {
-      if (onCollapsedChange) {
-        onCollapsedChange(collapsed)
-      } else {
-        setInternalCollapsed(collapsed)
-      }
-    },
-    [onCollapsedChange],
-  )
+  const width = isResizing ? storedWidth : Math.min(storedWidth, maxWidth)
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {

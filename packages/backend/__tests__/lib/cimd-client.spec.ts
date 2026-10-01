@@ -83,6 +83,33 @@ describe('client id metadata documents', () => {
     expect(rows[0]?.name).toBe('CIMD Test Client')
   })
 
+  test('drops identity scopes from a first authorize instead of refusing it', async () => {
+    const fresh = `${CLIENT_ORIGIN}/${uniqueId('identity')}`
+    const resolving = createAuth(getAuthPool(), {
+      clientMetadataFetch: cannedTransport(
+        new Map([[fresh, metadataDocument(fresh)]]),
+      ),
+    })
+    const verifier = randomBytes(32).toString('base64url')
+    const query = new URLSearchParams({
+      client_id: fresh,
+      redirect_uri: `${CLIENT_ORIGIN}/callback`,
+      response_type: 'code',
+      scope: 'openid profile email content:read offline_access',
+      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+      code_challenge_method: 'S256',
+    })
+    const response = await resolving.handler(
+      new Request(`${config.AUTH_AUDIENCE}/api/auth/oauth2/authorize?${query}`),
+    )
+
+    const location = new URL(response.headers.get('location')!)
+    expect(location.searchParams.get('error')).toBeNull()
+    expect(location.searchParams.get('scope')).toBe(
+      'content:read offline_access',
+    )
+  })
+
   test('does not let a document forge the provisioned purge exemption', async () => {
     const forging = `${CLIENT_ORIGIN}/${uniqueId('forged')}`
     const forged = createAuth(getAuthPool(), {

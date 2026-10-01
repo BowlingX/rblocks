@@ -78,6 +78,19 @@ export const CLIENT_REGISTRATION_DEFAULT_SCOPES: ProviderScope[] = [
   OFFLINE_ACCESS_SCOPE,
 ]
 
+/**
+ * What a self-registered client (DCR or CIMD) is stored with, whatever its registration asked for
+ *
+ * Note: Codex asks for all available scopes instead of the ones provided via the ones described in
+ * `/.well-known/oauth-protected-resource` (works for claude correctly). But we do not allow `IDENTITY_SCOPES`
+ * for mcp
+ */
+export const SELF_REGISTERED_CLIENT_SCOPES: ProviderScope[] = [
+  ...new Set(CLIENT_REGISTRATION_DEFAULT_SCOPES).union(
+    new Set(CLIENT_REGISTRATION_ALLOWED_SCOPES),
+  ),
+]
+
 export class ScopeError extends Error {}
 
 export function assertValidScopes(
