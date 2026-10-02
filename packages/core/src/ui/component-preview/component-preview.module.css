@@ -2,9 +2,15 @@
   .root {
     position: relative;
     overflow: hidden;
-    pointer-events: none;
     border-radius: var(--blocks-radius-md);
     transition: opacity 200ms ease-in;
+
+    /* Safari hit-tests the iframe below directly, without the pseudo element, it does not register the drag */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
   }
 
   .frame {
