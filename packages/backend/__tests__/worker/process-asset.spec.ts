@@ -115,6 +115,20 @@ describe('processAsset task', () => {
     expect(asset?.sha256).toMatch(/^[0-9a-f]{64}$/u)
   })
 
+  test('accepts zip containers carrying the declared type entries', async () => {
+    const id = await seedUploadedAsset(
+      'tiny.lottie',
+      'application/zip+dotlottie',
+      'lottie',
+    )
+    await processAsset({ assetId: id }, buildPoolHelpers(getDbPool()))
+
+    expect(await readAsset(id)).toMatchObject({
+      state: 'ready',
+      content_type: 'application/zip+dotlottie',
+    })
+  })
+
   test('fails assets whose magic bytes do not match the declared category', async () => {
     const id = await seedUploadedAsset('tiny.pdf', 'image/png', 'png')
     await processAsset({ assetId: id }, buildPoolHelpers(getDbPool()))

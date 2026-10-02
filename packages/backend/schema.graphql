@@ -5782,12 +5782,15 @@ input AssetUploadPartInput {
   etag: String!
 }
 
+type AcceptedAssetType {
+  mimeType: String!
+
+  """Largest accepted upload of this type, in bytes."""
+  maxBytes: BigInt!
+}
+
 type AssetUploadConfig {
-  acceptedMimeTypes: [String!]!
-  maxBytesImage: BigInt!
-  maxBytesVideo: BigInt!
-  maxBytesOther: BigInt!
-  maxBytesSvg: BigInt!
+  acceptedTypes: [AcceptedAssetType!]!
 }
 
 type AssetUploadPart {
@@ -7615,7 +7618,7 @@ type Query implements Node {
   """
   resolveSymbol(slugPath: String!, variantId: UUID): SymbolTree
 
-  """Accepted MIME types and per-category size limits in bytes."""
+  """Accepted upload types with their size limits."""
   assetUploadConfig: AssetUploadConfig!
 
   """Parts uploaded so far for a resumable multipart upload."""

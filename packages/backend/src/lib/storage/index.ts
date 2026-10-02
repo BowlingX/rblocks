@@ -12,7 +12,8 @@ export type {
   StorageObjectStat,
 } from './types.js'
 export {
-  maxBytesForCategory,
+  ACCEPTED_ASSET_TYPES,
+  isAcceptedAssetMime,
   maxBytesForMime,
   storageUploadContentType,
 } from './mime.js'

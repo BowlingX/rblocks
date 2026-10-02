@@ -1,5 +1,7 @@
+import { maxBytesByMimeType } from '@rblocks/core/cms/assets'
 import { beforeAll, describe, expect, test } from 'vitest'
 
+import { config } from '#config.js'
 import { graphql } from '#gql/gql.js'
 
 import {
@@ -153,10 +155,10 @@ const AssetQuery = graphql(`
 const AssetUploadConfigQuery = graphql(`
   query AssetUploadConfig {
     assetUploadConfig {
-      acceptedMimeTypes
-      maxBytesImage
-      maxBytesVideo
-      maxBytesOther
+      acceptedTypes {
+        mimeType
+        maxBytes
+      }
     }
   }
 `)
@@ -276,18 +278,12 @@ describe('asset upload GraphQL API', () => {
   test('assetUploadConfig exposes whitelist and caps', async () => {
     const result = await runAnonymousGraphQLQuery(AssetUploadConfigQuery)
     expect(result.errors).toBeUndefined()
-    expect(result.data?.assetUploadConfig.acceptedMimeTypes).toContain(
-      'image/png',
+    const maxBytes = maxBytesByMimeType(
+      result.data?.assetUploadConfig.acceptedTypes ?? [],
     )
-    expect(result.data?.assetUploadConfig.acceptedMimeTypes).toContain(
-      'image/svg+xml',
-    )
-    expect(result.data?.assetUploadConfig.acceptedMimeTypes).not.toContain(
-      'application/zip',
-    )
-    expect(
-      Number(result.data?.assetUploadConfig.maxBytesImage),
-    ).toBeGreaterThan(0)
+    expect(maxBytes.get('image/png')).toBe(config.ASSET_MAX_BYTES_IMAGE)
+    expect(maxBytes.get('image/svg+xml')).toBe(config.ASSET_MAX_BYTES_SVG)
+    expect(maxBytes.has('application/zip')).toBe(false)
   })
 
   test('assetWatermarkConfig exposes the switch and the positions', async () => {

@@ -1,6 +1,5 @@
 import type { PgClient, PgExecutor } from 'postgraphile/@dataplan/pg'
 
-import { ALLOWED_ASSET_MIME_TYPES } from '@rblocks/core/cms/assets'
 import {
   loadOneWithPgClient,
   sideEffectWithPgClient,
@@ -21,6 +20,7 @@ import type { TypedFieldArgs } from '#pg/types.js'
 
 import { config } from '#config.js'
 import {
+  ACCEPTED_ASSET_TYPES,
   getStorage,
   maxBytesForMime,
   storageUploadContentType,
@@ -141,14 +141,7 @@ function assetUploadPartsPlan(executor: PgExecutor) {
 
 export function uploadQueryPlans(executor: PgExecutor) {
   return {
-    assetUploadConfig: () =>
-      constant({
-        acceptedMimeTypes: ALLOWED_ASSET_MIME_TYPES,
-        maxBytesImage: config.ASSET_MAX_BYTES_IMAGE,
-        maxBytesVideo: config.ASSET_MAX_BYTES_VIDEO,
-        maxBytesOther: config.ASSET_MAX_BYTES_OTHER,
-        maxBytesSvg: config.ASSET_MAX_BYTES_SVG,
-      }),
+    assetUploadConfig: () => constant({ acceptedTypes: ACCEPTED_ASSET_TYPES }),
     assetUploadParts: assetUploadPartsPlan(executor),
   }
 }

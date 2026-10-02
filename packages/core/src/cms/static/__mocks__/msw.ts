@@ -44,6 +44,13 @@ export type AbortAssetUploadPayload = {
   asset?: Maybe<Asset>;
 };
 
+export type AcceptedAssetType = {
+  __typename?: 'AcceptedAssetType';
+  /** Largest accepted upload of this type, in bytes. */
+  maxBytes: Scalars['BigInt']['output'];
+  mimeType: Scalars['String']['output'];
+};
+
 /** `machine` for an OAuth machine client acting as itself, `user` for a person. */
 export type ActorKind =
   | 'machine'
@@ -706,11 +713,7 @@ export type AssetTreeOrderBy =
 
 export type AssetUploadConfig = {
   __typename?: 'AssetUploadConfig';
-  acceptedMimeTypes: Array<Scalars['String']['output']>;
-  maxBytesImage: Scalars['BigInt']['output'];
-  maxBytesOther: Scalars['BigInt']['output'];
-  maxBytesSvg: Scalars['BigInt']['output'];
-  maxBytesVideo: Scalars['BigInt']['output'];
+  acceptedTypes: Array<AcceptedAssetType>;
 };
 
 export type AssetUploadPart = {
@@ -5783,7 +5786,7 @@ export type Query = Node & {
   assetSubtreeNodes?: Maybe<AssetTreeConnection>;
   /** Reads and enables pagination through a set of `AssetTree`. */
   assetTrees?: Maybe<AssetTreeConnection>;
-  /** Accepted MIME types and per-category size limits in bytes. */
+  /** Accepted upload types with their size limits. */
   assetUploadConfig: AssetUploadConfig;
   /** Parts uploaded so far for a resumable multipart upload. */
   assetUploadParts: Array<AssetUploadPart>;
@@ -9365,7 +9368,7 @@ export type AssetUploadAssetFragment =
 export type AssetUploadConfigQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type AssetUploadConfigQuery = { __typename?: 'Query', assetUploadConfig: { __typename?: 'AssetUploadConfig', acceptedMimeTypes: Array<string>, maxBytesImage: string, maxBytesVideo: string, maxBytesOther: string, maxBytesSvg: string } };
+export type AssetUploadConfigQuery = { __typename?: 'Query', assetUploadConfig: { __typename?: 'AssetUploadConfig', acceptedTypes: Array<{ __typename?: 'AcceptedAssetType', mimeType: string, maxBytes: string }> } };
 
 export type AssetUploadPartsQueryVariables = Exact<{
   assetId: Scalars['UUID']['input'];

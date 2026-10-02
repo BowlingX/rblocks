@@ -12,11 +12,10 @@ export const AssetUploadAssetFragment = graphql(`
 export const AssetUploadConfigQuery = graphql(`
   query AssetUploadConfig {
     assetUploadConfig {
-      acceptedMimeTypes
-      maxBytesImage
-      maxBytesVideo
-      maxBytesOther
-      maxBytesSvg
+      acceptedTypes {
+        mimeType
+        maxBytes
+      }
     }
   }
 `)

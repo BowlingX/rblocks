@@ -12,7 +12,12 @@ import type {
   CreateAssetUploadInput,
 } from '#gql/graphql.js'
 
-import { assetCategoryForMime } from '#cms/assets'
+import {
+  assetExtensionForMime,
+  maxBytesByMimeType,
+  resolveAssetMime,
+  splitExtension,
+} from '#cms/assets'
 import { hasGraphQLErrorCode } from '#cms/tree-core/has-graphql-error-code.js'
 import { slugify } from '#editor/create-node/slugify.js'
 import { ErrorCode } from '#errors'
@@ -57,12 +62,6 @@ export interface CreateAssetUppyOptions {
 
 const SLUG_RETRY_LIMIT = 3
 
-function splitExtension(slug: string) {
-  const dot = slug.lastIndexOf('.')
-  if (dot <= 0) return [slug, '']
-  return [slug.slice(0, dot), slug.slice(dot)]
-}
-
 function uploadInputFor(
   file: AssetUppyFile,
   slug: string,
@@ -81,13 +80,11 @@ function uploadInputFor(
   }
 }
 
-function maxBytesForMimeFrom(config: AssetUploadConfigValue, mime: string) {
-  if (mime === 'image/svg+xml') return Number(config.maxBytesSvg)
-  const category = assetCategoryForMime(mime)
-  if (category === 'image') return Number(config.maxBytesImage)
-  if (category === 'video') return Number(config.maxBytesVideo)
-  if (category === 'other') return Number(config.maxBytesOther)
-  return null
+function allowedFileTypesFrom(config: AssetUploadConfigValue) {
+  return config.acceptedTypes.flatMap(({ mimeType }) => {
+    const extension = assetExtensionForMime(mimeType)
+    return extension ? [mimeType, `.${extension}`] : [mimeType]
+  })
 }
 
 function randomSlug(fileName: string) {
@@ -103,6 +100,7 @@ export function createAssetUppy({
   getParentId,
   getSeedOrderIndex,
 }: CreateAssetUppyOptions) {
+  const maxBytesByMime = maxBytesByMimeType(config.acceptedTypes)
   const usedSlugs = new Set<string>()
   const handledAssetIds = new Set<string>()
   let lastOrderIndex: string | null = null
@@ -183,11 +181,12 @@ export function createAssetUppy({
       pluralize: (count) => (count === 1 ? 0 : 1),
     },
     restrictions: {
-      allowedFileTypes: [...config.acceptedMimeTypes],
+      allowedFileTypes: allowedFileTypesFrom(config),
     },
     onBeforeFileAdded(file) {
-      const maxBytes = maxBytesForMimeFrom(config, file.type)
-      if (maxBytes != null && (file.size ?? 0) > maxBytes) {
+      const type = resolveAssetMime(file.type, file.name)
+      const maxBytes = maxBytesByMime.get(type) ?? Infinity
+      if ((file.size ?? 0) > maxBytes) {
         throw new RestrictionError(
           intl.formatMessage(messages.fileTooLarge, {
             name: file.name,
@@ -195,7 +194,7 @@ export function createAssetUppy({
           }),
         )
       }
-      return true
+      return { ...file, type }
     },
   })
 

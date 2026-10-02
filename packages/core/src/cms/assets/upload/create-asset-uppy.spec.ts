@@ -4,25 +4,13 @@ import { CombinedGraphQLErrors } from '@apollo/client'
 import { createIntl } from 'react-intl'
 import { describe, expect, it, vi } from 'vitest'
 
-import {
-  createAssetUppy,
-  type AssetUploadConfigValue,
-  type AssetUppy,
-} from './create-asset-uppy.js'
+import { createAssetUppy, type AssetUppy } from './create-asset-uppy.js'
 import {
   AbortAssetUploadMutation,
   CreateAssetUploadMutation,
   FinalizeAssetUploadMutation,
 } from './operations.js'
-
-const config: AssetUploadConfigValue = {
-  __typename: 'AssetUploadConfig',
-  acceptedMimeTypes: ['image/png', 'image/jpeg', 'application/pdf'],
-  maxBytesImage: String(50 * 1024 * 1024),
-  maxBytesVideo: String(2 * 1024 * 1024 * 1024),
-  maxBytesOther: String(100 * 1024 * 1024),
-  maxBytesSvg: String(2 * 1024 * 1024),
-}
+import { assetUploadConfigFixture } from './upload-config-fixture.js'
 
 const intl = createIntl({ locale: 'en', defaultLocale: 'en' })
 
@@ -123,7 +111,7 @@ function createHarness({
   const client = { mutate, query: vi.fn() } as unknown as ApolloClient
   const uppy = createAssetUppy({
     client,
-    config,
+    config: assetUploadConfigFixture,
     intl,
     autoProceed: false,
     getParentId,

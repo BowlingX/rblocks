@@ -57,11 +57,12 @@ function progressContext() {
 
 const limits = answer(AssetUploadConfigQuery, {
   assetUploadConfig: {
-    acceptedMimeTypes: ['image/png', 'image/svg+xml', 'video/mp4'],
-    maxBytesImage: '1000',
-    maxBytesVideo: '5000',
-    maxBytesOther: '500',
-    maxBytesSvg: '200',
+    acceptedTypes: [
+      { mimeType: 'image/png', maxBytes: '1000' },
+      { mimeType: 'image/svg+xml', maxBytes: '200' },
+      { mimeType: 'video/mp4', maxBytes: '5000' },
+      { mimeType: 'application/pdf', maxBytes: '500' },
+    ],
   },
 })
 
