@@ -219,129 +219,23 @@
     }
   }
 
-  /* Pinned to a scroll edge, so the content sliding underneath dissolves
-     while the row keeps its background and separator. The inset steps aside
-     for the pinned columns, whose total width the grid publishes per edge. */
-  .edgeFade {
-    position: sticky;
-    width: 0;
-    padding: 0;
-    align-self: stretch;
-    pointer-events: none;
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset-block: 0 1px;
-      width: 2rem;
-      opacity: 0;
-      transition: opacity var(--blocks-transition-fast);
-    }
+  /* Follows the row surface and skips the pinned columns. */
+  .edgeFadeStart,
+  .edgeFadeEnd {
+    --scroll-fade-surface: var(--row-surface);
   }
 
   .edgeFadeStart {
-    inset-inline-start: var(--pinned-start-size);
-
-    &::after {
-      inset-inline-start: 0;
-      background: linear-gradient(to left, transparent, var(--row-surface) 85%);
-    }
+    --scroll-fade-offset: var(--pinned-start-size);
   }
 
   .edgeFadeEnd {
-    inset-inline-end: var(--pinned-end-size);
-
-    &::after {
-      inset-inline-end: 0;
-      background: linear-gradient(
-        to right,
-        transparent,
-        var(--row-surface) 85%
-      );
-    }
-  }
-
-  /* Header cells are positioned, so the fade needs to outrank them here. */
-  .headerRow .edgeFade {
-    z-index: 1;
-  }
-
-  @container scroll-state(scrollable: inline-start) {
-    .edgeFadeStart::after {
-      opacity: 1;
-    }
-  }
-
-  @container scroll-state(scrollable: inline-end) {
-    .edgeFadeEnd::after {
-      opacity: 1;
-    }
-  }
-
-  /* Inside the scroller, so fades never cover its scrollbars. */
-  .blockFadeStart,
-  .blockFadeEnd {
-    position: sticky;
-    inset-inline-start: 0;
-    z-index: 1;
-    width: 100%;
-    height: 0;
-    pointer-events: none;
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset-inline: 0;
-      height: 2.5rem;
-      opacity: 0;
-      scale: 1 0;
-      transition: opacity var(--blocks-transition-fast);
-    }
-
-    /* Grows out of its edge while fading in, so it eases in as rows collapse. */
-    @media (prefers-reduced-motion: no-preference) {
-      &::after {
-        transition:
-          opacity var(--blocks-transition-slow),
-          scale var(--blocks-transition-slow);
-      }
-    }
-  }
-
-  .blockFadeStart {
-    inset-block-start: 0;
-
-    &::after {
-      inset-block-start: 0;
-      transform-origin: top;
-      background: linear-gradient(to bottom, var(--row-surface), transparent);
-    }
+    --scroll-fade-offset: var(--pinned-end-size);
   }
 
   /* After the closing line, so short content still keeps it on the bottom edge. */
   .blockFadeEnd {
     order: 1;
-    inset-block-end: 0;
-
-    &::after {
-      inset-block-end: 0;
-      transform-origin: bottom;
-      background: linear-gradient(to top, var(--row-surface), transparent);
-    }
-  }
-
-  @container scroll-state(scrollable: block-start) {
-    .blockFadeStart::after {
-      opacity: 1;
-      scale: 1;
-    }
-  }
-
-  @container scroll-state(scrollable: block-end) {
-    .blockFadeEnd::after {
-      opacity: 1;
-      scale: 1;
-    }
   }
 
   .cell {

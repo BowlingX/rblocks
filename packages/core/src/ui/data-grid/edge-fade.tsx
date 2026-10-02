@@ -2,6 +2,8 @@
 
 import { cx } from 'cva'
 
+import { scrollFade } from '#ui/shared/scroll-fade.js'
+
 import styles from './styles.module.css'
 
 interface EdgeFadeProps {
@@ -10,14 +12,11 @@ interface EdgeFadeProps {
   as?: 'td' | 'div'
 }
 
+const edgeClassName = {
+  start: cx(scrollFade({ edge: 'inlineStart' }), styles['edgeFadeStart']),
+  end: cx(scrollFade({ edge: 'inlineEnd' }), styles['edgeFadeEnd']),
+}
+
 export function EdgeFade({ edge, as: Tag = 'td' }: EdgeFadeProps) {
-  return (
-    <Tag
-      aria-hidden
-      className={cx(
-        styles['edgeFade'],
-        edge === 'start' ? styles['edgeFadeStart'] : styles['edgeFadeEnd'],
-      )}
-    />
-  )
+  return <Tag aria-hidden className={edgeClassName[edge]} />
 }
