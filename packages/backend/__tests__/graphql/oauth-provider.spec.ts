@@ -122,9 +122,12 @@ describe('oauth client_credentials grant', () => {
       scope: MCP_CHALLENGE_SCOPE,
     })
 
-    expect(response.scope?.split(' ').toSorted()).toEqual(
-      [ASSET_READ_SCOPE, CONTENT_READ_SCOPE, CONTENT_WRITE_SCOPE].toSorted(),
-    )
+    expect(response.scope).toBe([
+      ASSET_READ_SCOPE,
+      CONTENT_READ_SCOPE,
+      CONTENT_WRITE_SCOPE,
+    ])
+
     const claims = decodeJwt(response.access_token)
     expect(claims.aud).toBe(MCP_RESOURCE)
     expect(claims['scope']).toBe(response.scope)
