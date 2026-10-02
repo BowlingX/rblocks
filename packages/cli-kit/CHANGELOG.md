@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.0] - 2026-10-02
+
+### 🚀 Features
+
+- Added generic support to sniff `zip` files/containers, added support for dot-lottie files, cleanup
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped fallow
 ## [0.5.0] - 2026-09-28
 
 ### 🚀 Features
