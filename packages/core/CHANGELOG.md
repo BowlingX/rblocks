@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0] - 2026-10-02
+
+### 🚀 Features
+
+- Added generic support to sniff `zip` files/containers, added support for dot-lottie files, cleanup
+
+### 🐛 Bug Fixes
+
+- Fixed tab's missing overflow; added scroll fade to tabs, unified scroll fades (+ added safari support); fixed tab shrinking
+- Fixed d+d for component previews in safari
+- Fixed initial oauth self registration scopes, made sidebars responsive, fixed negative canvas / rotations
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped fallow
+- Cleanup
 ## [0.7.0] - 2026-09-28
 
 ### 🚀 Features
