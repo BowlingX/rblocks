@@ -113,8 +113,9 @@ describe('oauth client_credentials grant', () => {
   })
 
   test('narrows the scope an MCP client copies from the resource challenge to the grant', async () => {
+    const scopes = [CONTENT_READ_SCOPE, ASSET_READ_SCOPE, CONTENT_WRITE_SCOPE]
     const client = await createTestOAuthClient({
-      scopes: [CONTENT_READ_SCOPE, ASSET_READ_SCOPE, CONTENT_WRITE_SCOPE],
+      scopes,
     })
 
     const response = await fetchClientCredentialsToken(getTestApp(), client, {
@@ -122,11 +123,7 @@ describe('oauth client_credentials grant', () => {
       scope: MCP_CHALLENGE_SCOPE,
     })
 
-    expect(response.scope).toBe([
-      ASSET_READ_SCOPE,
-      CONTENT_READ_SCOPE,
-      CONTENT_WRITE_SCOPE,
-    ])
+    expect(response.scope).toBe(scopes.join(' '))
 
     const claims = decodeJwt(response.access_token)
     expect(claims.aud).toBe(MCP_RESOURCE)
