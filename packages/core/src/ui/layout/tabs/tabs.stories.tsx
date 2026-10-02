@@ -9,12 +9,54 @@ import {
   Shapes,
   User,
 } from 'lucide-react'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { Text } from '#ui/text'
 
 import { Tabs } from './index.js'
+
+const verticalTabs = [
+  {
+    value: 'tree',
+    label: 'Tree',
+    icon: <ListTree />,
+    text: 'Hierarchical layer tree.',
+  },
+  {
+    value: 'pages',
+    label: 'Pages',
+    icon: <FileText />,
+    text: 'Page navigation.',
+  },
+  {
+    value: 'symbols',
+    label: 'Symbols',
+    icon: <Shapes />,
+    text: 'Reusable symbol library.',
+  },
+  {
+    value: 'templates',
+    label: 'Templates',
+    icon: <LayoutTemplate />,
+    text: 'Page templates.',
+  },
+  { value: 'files', label: 'Files', icon: <File />, text: 'File browser.' },
+  {
+    value: 'settings',
+    label: 'Settings',
+    icon: <Settings />,
+    text: 'Settings.',
+  },
+]
+
+function verticalItems(count = verticalTabs.length) {
+  return verticalTabs.slice(0, count).map(({ text, ...tab }) => (
+    <Tabs.Item key={tab.value} {...tab}>
+      <Text>{text}</Text>
+    </Tabs.Item>
+  ))
+}
 
 /**
  * Tabs component for organizing content into switchable panels.
@@ -100,24 +142,7 @@ export const WithDisabled = meta.story({
 export const VerticalWithLabels = meta.story({
   render: () => (
     <div style={{ width: '320px', height: '260px' }}>
-      <Tabs.Root orientation="vertical">
-        <Tabs.Item value="tree" label="Tree" icon={<ListTree />}>
-          <Text>Hierarchical layer tree.</Text>
-        </Tabs.Item>
-        <Tabs.Item value="pages" label="Pages" icon={<FileText />}>
-          <Text>Page navigation.</Text>
-        </Tabs.Item>
-        <Tabs.Item value="symbols" label="Symbols" icon={<Shapes />}>
-          <Text>Reusable symbol library.</Text>
-        </Tabs.Item>
-        <Tabs.Item
-          value="templates"
-          label="Templates"
-          icon={<LayoutTemplate />}
-        >
-          <Text>Page templates.</Text>
-        </Tabs.Item>
-      </Tabs.Root>
+      <Tabs.Root orientation="vertical">{verticalItems(4)}</Tabs.Root>
     </div>
   ),
   play: async ({ canvasElement }) => {
@@ -139,22 +164,7 @@ export const VerticalIconOnly = meta.story({
   render: () => (
     <div style={{ width: '260px', height: '260px' }}>
       <Tabs.Root orientation="vertical" iconOnly>
-        <Tabs.Item value="tree" label="Tree" icon={<ListTree />}>
-          <Text>Hierarchical layer tree.</Text>
-        </Tabs.Item>
-        <Tabs.Item value="pages" label="Pages" icon={<FileText />}>
-          <Text>Page navigation.</Text>
-        </Tabs.Item>
-        <Tabs.Item value="symbols" label="Symbols" icon={<Shapes />}>
-          <Text>Reusable symbol library.</Text>
-        </Tabs.Item>
-        <Tabs.Item
-          value="templates"
-          label="Templates"
-          icon={<LayoutTemplate />}
-        >
-          <Text>Page templates.</Text>
-        </Tabs.Item>
+        {verticalItems(4)}
       </Tabs.Root>
     </div>
   ),
@@ -195,5 +205,64 @@ export const Controlled = meta.story({
         </div>
       </div>
     )
+  },
+})
+
+/** Overflowing tabs scroll with edge fades. */
+export const HorizontalOverflow = meta.story({
+  render: function HorizontalOverflowStory() {
+    const [value, setValue] = useState('Selection')
+
+    return (
+      <div style={{ width: '200px', background: 'var(--blocks-card)' }}>
+        <Tabs.Root value={value} onValueChange={setValue}>
+          {['Selection', 'Document', 'Settings', 'History', 'Access'].map(
+            (label) => (
+              <Tabs.Item key={label} value={label} label={label}>
+                <Text>{label} content</Text>
+              </Tabs.Item>
+            ),
+          )}
+        </Tabs.Root>
+        <button type="button" onClick={() => setValue('Access')}>
+          Select last
+        </button>
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const list = canvas.getByRole('tablist')
+    await expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
+    await userEvent.click(canvas.getByRole('button', { name: 'Select last' }))
+    const last = canvas.getByRole('tab', { name: 'Access' })
+    await waitFor(() =>
+      expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(
+        list.getBoundingClientRect().right,
+      ),
+    )
+  },
+})
+
+/** A short icon-only strip keeps its tab size and scrolls. */
+export const VerticalIconOnlyOverflow = meta.story({
+  render: () => (
+    <div
+      style={{
+        width: '260px',
+        height: '120px',
+        background: 'var(--blocks-card)',
+      }}
+    >
+      <Tabs.Root orientation="vertical" iconOnly>
+        {verticalItems()}
+      </Tabs.Root>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const heights = within(canvasElement)
+      .getAllByRole('tab')
+      .map((tab) => tab.getBoundingClientRect().height)
+    await expect(new Set(heights)).toEqual(new Set([32]))
   },
 })

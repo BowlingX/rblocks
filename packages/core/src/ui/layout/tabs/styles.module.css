@@ -20,24 +20,37 @@
   }
 
   .list {
+    --scroll-fade-size: 1.5rem;
     display: flex;
     position: relative;
     z-index: 0;
     gap: var(--blocks-spacing-xs);
+    overscroll-behavior: contain;
+    container-type: scroll-state;
+    scrollbar-width: thin;
+    scrollbar-color: var(--blocks-border) transparent;
+
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
   }
 
+  /* Sticky fades stop at padding, so the gap after the fade hosts insets the tabs. */
   .list-horizontal {
     flex-direction: row;
-    padding-inline: var(--blocks-spacing-xs);
     box-shadow: inset 0 -1px var(--blocks-border);
+    overflow: auto hidden;
+    scroll-padding-inline: var(--scroll-fade-size);
   }
 
   .list-vertical {
     flex-direction: column;
-    padding-block: var(--blocks-spacing-xs);
     padding-inline: var(--blocks-spacing-xs);
     border-inline-end: 1px solid var(--blocks-border);
     flex-shrink: 0;
+    min-height: 0;
+    overflow: hidden auto;
+    scroll-padding-block: var(--scroll-fade-size);
   }
 
   .tab {
@@ -61,6 +74,7 @@
     padding-inline: var(--blocks-spacing-sm);
     padding-block: 0;
     height: 2rem;
+    flex-shrink: 0;
     cursor: pointer;
     transition: color var(--blocks-transition-fast);
 

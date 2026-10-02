@@ -1,0 +1,183 @@
+@layer blocks.components {
+  .fade {
+    position: sticky;
+    z-index: 1;
+    padding: 0;
+    pointer-events: none;
+    --fade-surface: var(--scroll-fade-surface, var(--blocks-card));
+    /* WebKit greys gradients towards `transparent`. */
+    --fade-clear: rgb(from var(--fade-surface) r g b / 0);
+
+    &::after {
+      content: '';
+      position: absolute;
+      opacity: 0;
+      transition: opacity var(--blocks-transition-fast);
+    }
+  }
+
+  .inlineStart,
+  .inlineEnd {
+    --fade-size: var(--scroll-fade-size, 2rem);
+    width: 0;
+    align-self: stretch;
+
+    /* Keeps the bottom separator visible. */
+    &::after {
+      inset-block: 0 1px;
+      width: var(--fade-size);
+    }
+  }
+
+  .inlineStart {
+    inset-inline-start: var(--scroll-fade-offset, 0px);
+
+    &::after {
+      inset-inline-start: 0;
+      background: linear-gradient(
+        to left,
+        var(--fade-clear),
+        var(--fade-surface) 85%
+      );
+    }
+  }
+
+  .inlineEnd {
+    inset-inline-end: var(--scroll-fade-offset, 0px);
+
+    &::after {
+      inset-inline-end: 0;
+      background: linear-gradient(
+        to right,
+        var(--fade-clear),
+        var(--fade-surface) 85%
+      );
+    }
+  }
+
+  .blockStart,
+  .blockEnd {
+    --fade-size: var(--scroll-fade-size, 2.5rem);
+    inset-inline-start: 0;
+    width: 100%;
+    height: 0;
+
+    &::after {
+      inset-inline: 0;
+      height: var(--fade-size);
+      scale: 1 0;
+    }
+
+    /* Grows out of its edge while fading in. */
+    @media (prefers-reduced-motion: no-preference) {
+      &::after {
+        transition:
+          opacity var(--blocks-transition-slow),
+          scale var(--blocks-transition-slow);
+      }
+    }
+  }
+
+  .blockStart {
+    inset-block-start: 0;
+
+    &::after {
+      inset-block-start: 0;
+      transform-origin: top;
+      background: linear-gradient(
+        to bottom,
+        var(--fade-surface),
+        var(--fade-clear)
+      );
+    }
+  }
+
+  .blockEnd {
+    inset-block-end: 0;
+
+    &::after {
+      inset-block-end: 0;
+      transform-origin: bottom;
+      background: linear-gradient(
+        to top,
+        var(--fade-surface),
+        var(--fade-clear)
+      );
+    }
+  }
+
+  @container scroll-state(scrollable: inline-start) {
+    .inlineStart::after {
+      opacity: 1;
+    }
+  }
+
+  @container scroll-state(scrollable: inline-end) {
+    .inlineEnd::after {
+      opacity: 1;
+    }
+  }
+
+  @container scroll-state(scrollable: block-start) {
+    .blockStart::after {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  @container scroll-state(scrollable: block-end) {
+    .blockEnd::after {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  /* Safari has no scroll-state queries, so a scroll timeline drives the fades. */
+  @supports (animation-timeline: scroll()) and
+    (not (container-type: scroll-state)) {
+    .fade::after {
+      animation-duration: 1ms;
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+    }
+
+    .blockStart::after,
+    .blockEnd::after {
+      scale: 1;
+    }
+
+    .inlineStart::after,
+    .blockStart::after {
+      animation-name: fadeIn;
+      animation-range: 0 var(--fade-size);
+    }
+
+    .inlineEnd::after,
+    .blockEnd::after {
+      animation-name: fadeOut;
+      animation-range: calc(100% - var(--fade-size)) 100%;
+    }
+
+    .inlineStart::after,
+    .inlineEnd::after {
+      animation-timeline: scroll(nearest inline);
+    }
+
+    .blockStart::after,
+    .blockEnd::after {
+      animation-timeline: scroll(nearest block);
+    }
+  }
+
+  @keyframes fadeIn {
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes fadeOut {
+    from {
+      opacity: 1;
+    }
+  }
+}

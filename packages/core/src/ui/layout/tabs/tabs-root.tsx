@@ -1,11 +1,22 @@
 'use client'
 
-import { Children, type ReactNode, isValidElement, useMemo } from 'react'
+import {
+  Children,
+  type ReactNode,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react'
 
 import { Tabs as BaseTabs } from '@base-ui/react/tabs'
+import { useControlled } from '@base-ui/utils/useControlled'
 import { cx } from 'cva'
 
+import { nearestDelta } from '#ui/canvas/geometry.js'
 import { iconBox } from '#ui/shared/icon-box.js'
+import { scrollFade } from '#ui/shared/scroll-fade.js'
 import { WithTooltip } from '#ui/tooltip'
 
 import styles from './styles.module.css'
@@ -59,6 +70,40 @@ function TabTrigger({ tab, iconOnly }: TabTriggerProps) {
   )
 }
 
+const fadeClassNames = {
+  horizontal: [
+    scrollFade({ edge: 'inlineStart' }),
+    scrollFade({ edge: 'inlineEnd' }),
+  ],
+  vertical: [
+    scrollFade({ edge: 'blockStart' }),
+    scrollFade({ edge: 'blockEnd' }),
+  ],
+}
+
+// oxlint-disable-next-line unicorn/prefer-number-coercion -- lengths carry a unit
+const px = (value: string) => Number.parseFloat(value) || 0
+
+function revealTab(list: HTMLElement, tab: HTMLElement) {
+  const padding = getComputedStyle(list)
+  const listRect = list.getBoundingClientRect()
+  const tabRect = tab.getBoundingClientRect()
+  list.scrollBy({
+    left: -nearestDelta(
+      tabRect.left - listRect.left - list.clientLeft,
+      tabRect.width,
+      px(padding.scrollPaddingLeft),
+      list.clientWidth - px(padding.scrollPaddingRight),
+    ),
+    top: -nearestDelta(
+      tabRect.top - listRect.top - list.clientTop,
+      tabRect.height,
+      px(padding.scrollPaddingTop),
+      list.clientHeight - px(padding.scrollPaddingBottom),
+    ),
+  })
+}
+
 export interface TabsRootProps {
   /** Default active tab value */
   defaultValue?: string
@@ -79,7 +124,8 @@ export interface TabsRootProps {
 /**
  * Tabs.Root renders a tabbed interface from Tabs.Item children.
  * Supports horizontal and vertical orientations; vertical tabs work well with
- * the `iconOnly` flag for narrow side strips.
+ * the `iconOnly` flag for narrow side strips. Overflowing lists scroll with
+ * edge fades in `--scroll-fade-surface`.
  */
 export function Root({
   defaultValue,
@@ -108,13 +154,33 @@ export function Root({
     return result
   }, [children])
 
-  const initialValue = defaultValue ?? items[0]?.value
+  const [activeValue, setActiveValue] = useControlled({
+    controlled: value,
+    default: defaultValue ?? items[0]?.value,
+    name: 'Tabs',
+    state: 'value',
+  })
+  const handleValueChange = useCallback(
+    (next: string) => {
+      setActiveValue(next)
+      onValueChange?.(next)
+    },
+    [onValueChange, setActiveValue],
+  )
+
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const list = listRef.current
+    const tab = list?.querySelector<HTMLElement>('[role="tab"][data-active]')
+    if (list && tab) revealTab(list, tab)
+  }, [activeValue])
+
+  const [fadeStart, fadeEnd] = fadeClassNames[orientation]
 
   return (
     <BaseTabs.Root
-      defaultValue={initialValue}
-      value={value}
-      onValueChange={onValueChange}
+      value={activeValue ?? null}
+      onValueChange={handleValueChange}
       orientation={orientation}
       className={cx(
         styles['root'],
@@ -124,12 +190,15 @@ export function Root({
       )}
     >
       <BaseTabs.List
+        ref={listRef}
         className={cx(styles['list'], styles[`list-${orientation}`])}
       >
+        <span aria-hidden className={fadeStart} />
         {items.map((tab) => (
           <TabTrigger key={tab.value} tab={tab} iconOnly={iconOnly} />
         ))}
         <BaseTabs.Indicator className={styles['indicator']} />
+        <span aria-hidden className={fadeEnd} />
       </BaseTabs.List>
       <div className={styles['panels']}>
         {items.map((tab) => (

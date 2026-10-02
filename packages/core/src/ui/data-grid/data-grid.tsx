@@ -4,6 +4,7 @@ import { type HTMLAttributes, type ReactNode, memo } from 'react'
 
 import { cx } from 'cva'
 
+import { scrollFade } from '#ui/shared/scroll-fade.js'
 import { SharedTooltip } from '#ui/tooltip'
 
 import type { DataGridColumn } from './data-grid-columns.js'
@@ -155,7 +156,7 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
       <div className={cx(styles['frame'], fill && styles['fill'], className)}>
         <div ref={handleScrollRef} className={styles['scroller']}>
           {stickyHeader ? null : (
-            <div aria-hidden className={styles['blockFadeStart']} />
+            <div aria-hidden className={scrollFade({ edge: 'blockStart' })} />
           )}
           <table
             className={styles['table']}
@@ -197,7 +198,13 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
             loadingMoreState={loadingMoreState}
             loadingMoreSkeletonRows={loadingMoreSkeletonRows}
           />
-          <div aria-hidden className={styles['blockFadeEnd']} />
+          <div
+            aria-hidden
+            className={cx(
+              scrollFade({ edge: 'blockEnd' }),
+              styles['blockFadeEnd'],
+            )}
+          />
         </div>
         <DataGridFooter
           count={count}
