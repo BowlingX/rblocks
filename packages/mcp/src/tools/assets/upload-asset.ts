@@ -1,4 +1,5 @@
 import { GraphQLRequestError } from '@rblocks/core/cms'
+import { resolveAssetMime } from '@rblocks/core/cms/assets'
 import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
 import { ErrorCode } from '@rblocks/core/errors'
 import { z } from 'zod'
@@ -23,7 +24,6 @@ import {
   slugFromFilename,
   uploadLimits,
   waitForReady,
-  widestLimit,
   withSlugSuffix,
   storeUpload,
 } from './upload-lifecycle.js'
@@ -177,9 +177,7 @@ async function uploadFromSource(
   const limits = await uploadLimits(gql)
   // Capped by the workspace limit so an oversized source is refused mid-stream, not buffered whole.
   const cap = Math.min(
-    input.contentType
-      ? limitForContentType(limits, input.contentType)
-      : widestLimit(limits),
+    limitForContentType(limits, input.contentType),
     MAX_PROXIED_BYTES,
   )
 
@@ -190,7 +188,9 @@ async function uploadFromSource(
       Math.min(limitForContentType(limits, served), MAX_PROXIED_BYTES),
     ...(allowedHosts ? { allowedHosts } : {}),
   })
-  const contentType = input.contentType ?? fetched.contentType
+  const filename = input.filename ?? fetched.filename ?? 'upload'
+  const contentType =
+    input.contentType ?? resolveAssetMime(fetched.contentType ?? '', filename)
   if (!contentType) {
     throw new ToolError(
       'The source did not report a media type; pass `contentType`.',
@@ -198,7 +198,6 @@ async function uploadFromSource(
   }
   assertAcceptedMime(limits, contentType)
 
-  const filename = input.filename ?? fetched.filename ?? 'upload'
   const created = await createUpload(gql, input, {
     filename,
     contentType,

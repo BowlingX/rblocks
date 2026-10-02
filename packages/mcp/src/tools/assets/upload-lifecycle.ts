@@ -1,6 +1,6 @@
 import type { ServerContext } from '@modelcontextprotocol/server'
 
-import { assetCategoryForMime } from '@rblocks/core/cms/assets'
+import { maxBytesByMimeType } from '@rblocks/core/cms/assets'
 import { z } from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
@@ -57,38 +57,23 @@ export function withSlugSuffix(slug: string, attempt: number): string {
 
 export async function uploadLimits(gql: GraphQLClient) {
   const data = await gql(AssetUploadConfigQuery, {})
-  return data.assetUploadConfig
+  return maxBytesByMimeType(data.assetUploadConfig.acceptedTypes)
 }
 
 export function limitForContentType(
-  limits: Awaited<ReturnType<typeof uploadLimits>>,
-  contentType: string,
-): number {
-  if (contentType === 'image/svg+xml') return Number(limits.maxBytesSvg)
-  const category = assetCategoryForMime(contentType)
-  if (category === 'image') return Number(limits.maxBytesImage)
-  if (category === 'video') return Number(limits.maxBytesVideo)
-  return Number(limits.maxBytesOther)
-}
-
-export function widestLimit(
-  limits: Awaited<ReturnType<typeof uploadLimits>>,
-): number {
-  return Math.max(
-    Number(limits.maxBytesImage),
-    Number(limits.maxBytesVideo),
-    Number(limits.maxBytesOther),
-    Number(limits.maxBytesSvg),
-  )
+  limits: ReadonlyMap<string, number>,
+  contentType?: string,
+) {
+  return limits.get(contentType ?? '') ?? Math.max(...limits.values())
 }
 
 export function assertAcceptedMime(
-  limits: Awaited<ReturnType<typeof uploadLimits>>,
+  limits: ReadonlyMap<string, number>,
   contentType: string,
 ) {
-  if (limits.acceptedMimeTypes.includes(contentType)) return
+  if (limits.has(contentType)) return
   throw new ToolError(
-    `"${contentType}" is not an accepted media type. This project accepts: ${limits.acceptedMimeTypes.join(', ')}.`,
+    `"${contentType}" is not an accepted media type. This project accepts: ${Array.from(limits.keys()).join(', ')}.`,
   )
 }
 

@@ -7,6 +7,8 @@ export interface AssetMimeEntry {
   extension: string
   /** False for types magic-byte sniffing cannot verify (content is validated by a postprocessor instead). */
   sniffable?: boolean
+  /** Entries identifying a zip container that magic-byte sniffing only reports as plain zip. */
+  zipEntries?: readonly string[]
 }
 
 export const ASSET_MIME_TYPES = {
@@ -20,20 +22,65 @@ export const ASSET_MIME_TYPES = {
   'video/webm': { category: 'video', extension: 'webm' },
   'video/quicktime': { category: 'video', extension: 'mov' },
   'application/pdf': { category: 'other', extension: 'pdf' },
+  'application/zip+dotlottie': {
+    category: 'other',
+    extension: 'lottie',
+    zipEntries: ['manifest.json'],
+  },
 } as const satisfies Record<string, AssetMimeEntry>
 
 export type AssetMimeType = keyof typeof ASSET_MIME_TYPES
 
-export const ALLOWED_ASSET_MIME_TYPES = Object.keys(
+export const KNOWN_ASSET_MIME_TYPES = Object.keys(
   ASSET_MIME_TYPES,
 ) as AssetMimeType[]
 
-export function isAllowedAssetMime(mime: string): mime is AssetMimeType {
+function isKnownAssetMime(mime: string): mime is AssetMimeType {
   return Object.hasOwn(ASSET_MIME_TYPES, mime)
 }
 
 export function assetMimeEntry(mime: string): AssetMimeEntry | null {
-  return isAllowedAssetMime(mime) ? ASSET_MIME_TYPES[mime] : null
+  return isKnownAssetMime(mime) ? ASSET_MIME_TYPES[mime] : null
+}
+
+function matchesMimePattern(pattern: string, mime: string) {
+  return pattern.endsWith('/*')
+    ? mime.startsWith(pattern.slice(0, -1))
+    : pattern === mime
+}
+
+export function assetMimeTypesMatching(patterns: readonly string[]) {
+  return KNOWN_ASSET_MIME_TYPES.filter((mime) =>
+    patterns.some((pattern) => matchesMimePattern(pattern, mime)),
+  )
+}
+
+export function maxBytesByMimeType(
+  acceptedTypes: readonly { mimeType: string; maxBytes: string }[],
+) {
+  return new Map(
+    acceptedTypes.map(
+      ({ mimeType, maxBytes }) => [mimeType, Number(maxBytes)] as const,
+    ),
+  )
+}
+
+export function splitExtension(fileName: string): [string, string] {
+  const dot = fileName.lastIndexOf('.')
+  if (dot <= 0) return [fileName, '']
+  return [fileName.slice(0, dot), fileName.slice(dot)]
+}
+
+const UNRESOLVED_FILE_TYPES = new Set(['', 'application/octet-stream'])
+
+export function resolveAssetMime(type: string, fileName: string) {
+  if (!UNRESOLVED_FILE_TYPES.has(type)) return type
+  const extension = splitExtension(fileName)[1].toLowerCase()
+  return (
+    KNOWN_ASSET_MIME_TYPES.find(
+      (mime) => `.${ASSET_MIME_TYPES[mime].extension}` === extension,
+    ) ?? type
+  )
 }
 
 export function assetCategoryForMime(mime: string): AssetCategory | null {

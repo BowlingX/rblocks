@@ -19,12 +19,16 @@ export const assetsTypeDefs = gql`
     etag: String!
   }
 
+  type AcceptedAssetType {
+    mimeType: String!
+    """
+    Largest accepted upload of this type, in bytes.
+    """
+    maxBytes: BigInt!
+  }
+
   type AssetUploadConfig {
-    acceptedMimeTypes: [String!]!
-    maxBytesImage: BigInt!
-    maxBytesVideo: BigInt!
-    maxBytesOther: BigInt!
-    maxBytesSvg: BigInt!
+    acceptedTypes: [AcceptedAssetType!]!
   }
 
   type AssetUploadPart {
@@ -73,7 +77,7 @@ export const assetsTypeDefs = gql`
 
   extend type Query {
     """
-    Accepted MIME types and per-category size limits in bytes.
+    Accepted upload types with their size limits.
     """
     assetUploadConfig: AssetUploadConfig!
 

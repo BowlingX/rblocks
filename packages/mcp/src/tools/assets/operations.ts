@@ -3,11 +3,10 @@ import { graphql } from '#gql/gql.js'
 export const AssetUploadConfigQuery = graphql(`
   query McpAssetUploadConfig {
     assetUploadConfig {
-      acceptedMimeTypes
-      maxBytesImage
-      maxBytesVideo
-      maxBytesOther
-      maxBytesSvg
+      acceptedTypes {
+        mimeType
+        maxBytes
+      }
     }
   }
 `)

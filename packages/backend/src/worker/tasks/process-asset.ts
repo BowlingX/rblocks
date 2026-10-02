@@ -10,7 +10,8 @@ import { extractFileMetadata } from '#lib/assets/metadata/file.js'
 import { extractImageMetadata } from '#lib/assets/metadata/image.js'
 import { createTempFileFromStream } from '#lib/assets/metadata/temp-file.js'
 import { extractVideoMetadata } from '#lib/assets/metadata/video.js'
-import { getStorage } from '#lib/storage/index.js'
+import { zipContainerMime } from '#lib/assets/zip-entries.js'
+import { getStorage, isAcceptedAssetMime } from '#lib/storage/index.js'
 
 interface AssetProcessingRow {
   storage_key: string
@@ -19,18 +20,20 @@ interface AssetProcessingRow {
 
 const SNIFF_BYTES = 4096
 
-async function sniffContentType(
-  head: Uint8Array,
-  declaredMime: string,
-): Promise<string | null> {
-  const detected = await fileTypeFromBuffer(head)
-  if (!detected) return null
-  const declaredCategory = assetCategoryForMime(declaredMime)
-  const detectedCategory = assetCategoryForMime(detected.mime)
-  if (detectedCategory == null || detectedCategory !== declaredCategory) {
-    return null
-  }
-  return detected.mime
+async function detectMime(bytes: Uint8Array) {
+  const detected = (await fileTypeFromBuffer(bytes.subarray(0, SNIFF_BYTES)))
+    ?.mime
+  return detected === 'application/zip'
+    ? (zipContainerMime(bytes) ?? detected)
+    : detected
+}
+
+async function sniffContentType(bytes: Uint8Array, declaredMime: string) {
+  const detected = await detectMime(bytes)
+  if (!detected || !isAcceptedAssetMime(detected)) return null
+  return assetCategoryForMime(detected) === assetCategoryForMime(declaredMime)
+    ? detected
+    : null
 }
 
 interface ProcessedContent {
@@ -76,10 +79,7 @@ async function processContent(
   // Non-sniffable types (svg) skip magic-byte detection; the metadata
   // extraction itself rejects content sharp cannot parse as the type.
   if (assetMimeEntry(declaredMime)?.sniffable !== false) {
-    const detected = await sniffContentType(
-      bytes.subarray(0, SNIFF_BYTES),
-      declaredMime,
-    )
+    const detected = await sniffContentType(bytes, declaredMime)
     if (!detected) return null
     contentType = detected
   }

@@ -1,4 +1,4 @@
-import { ASSET_MIME_TYPES, isAllowedAssetMime } from '@rblocks/core/cms/assets'
+import { ASSET_MIME_TYPES, resolveAssetMime } from '@rblocks/core/cms/assets'
 import { ErrorCode } from '@rblocks/core/errors'
 import { SafeError } from 'postgraphile/grafast'
 
@@ -7,7 +7,11 @@ import type {
   CreateAssetUploadInput,
 } from '#gql-types.js'
 
-import { isStorageConfigured, maxBytesForMime } from '#lib/storage/index.js'
+import {
+  isAcceptedAssetMime,
+  isStorageConfigured,
+  maxBytesForMime,
+} from '#lib/storage/index.js'
 
 import type { AssetUploadInfo } from './sql.js'
 
@@ -22,8 +26,11 @@ export function assertStorageConfigured() {
 }
 
 export function validateUploadInput(input: CreateAssetUploadInput) {
-  const contentType = input.contentType.toLowerCase()
-  if (!isAllowedAssetMime(contentType)) {
+  const contentType = resolveAssetMime(
+    input.contentType.toLowerCase(),
+    input.filename,
+  )
+  if (!isAcceptedAssetMime(contentType)) {
     throw new SafeError(`File type ${input.contentType} is not accepted.`, {
       code: ErrorCode.AssetMimeForbidden,
     })

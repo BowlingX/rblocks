@@ -1,6 +1,10 @@
 import { findInvalidTrustedProxies } from '@better-auth/core/utils/ip'
 import { parseEnv } from '@henriquecarv/znv'
-import { anchorSchema } from '@rblocks/core/cms/assets'
+import {
+  anchorSchema,
+  assetMimeTypesMatching,
+  KNOWN_ASSET_MIME_TYPES,
+} from '@rblocks/core/cms/assets'
 import { z } from 'zod'
 
 /** http(s) with any host: `z.httpUrl()` demands a public domain, which rules out localhost. */
@@ -121,6 +125,17 @@ export const config = parseEnv(process.env, {
     .int()
     .positive()
     .default(2 * 1024 * 1024),
+  /** Upload types to accept, as exact types or `type/*` patterns over the built-in registry. */
+  ASSET_ACCEPTED_MIME_TYPES: z
+    .array(
+      z
+        .string()
+        .refine((pattern) => assetMimeTypesMatching([pattern]).length > 0, {
+          error: `ASSET_ACCEPTED_MIME_TYPES entries must match a known type: ${KNOWN_ASSET_MIME_TYPES.join(', ')}`,
+        }),
+    )
+    .default(KNOWN_ASSET_MIME_TYPES)
+    .transform(assetMimeTypesMatching),
   ASSET_PENDING_TTL_HOURS: z.coerce.number().int().positive().default(24),
   ASSET_MAX_PENDING_PER_USER: z.coerce.number().int().positive().default(20),
   ASSET_TRASH_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
