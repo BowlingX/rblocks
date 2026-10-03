@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.1] - 2026-10-03
+
+### 🐛 Bug Fixes
+
+- Bumped `super-release` properly
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped packages
+## [0.8.0] - 2026-10-03
+
+### 🚀 Features
+
+- Added screenshot tools for mcp apps and web-mcp, made `caption` optional and optionally hidden for overwrites
+
+### 🐛 Bug Fixes
+
+- Adjusted zod imports to be tree-shakable with turbopack
 ## [0.7.0] - 2026-10-02
 
 ### 🚀 Features
