@@ -3,7 +3,7 @@ import { asset, link } from '@rblocks/core/fields'
 import { type DocumentTypeRegistry, field } from '@rblocks/core/schema'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 

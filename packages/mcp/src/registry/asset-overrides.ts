@@ -1,6 +1,6 @@
 import type { AssetOverridesMeta } from '@rblocks/core/schema/meta'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 export interface OverridableConstraint {
   /** Dot paths of the asset metadata keys `metadata` may override on an image placed here. */

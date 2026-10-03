@@ -1,5 +1,5 @@
 import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'

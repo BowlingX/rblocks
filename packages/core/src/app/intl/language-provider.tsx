@@ -14,7 +14,7 @@ import {
 
 import { browser } from 'react-dom'
 import { IntlProvider, type ResolvedIntlConfig } from 'react-intl'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import {
   type AppLocale,

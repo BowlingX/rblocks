@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import path from 'node:path'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { Admin, PackageManager } from './args.ts'
 import type { Feature } from './features.ts'

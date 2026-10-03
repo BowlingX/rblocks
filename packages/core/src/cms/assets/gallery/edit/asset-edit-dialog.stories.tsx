@@ -4,7 +4,7 @@ import { ApolloClient, HttpLink } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
 import { delay, http, HttpResponse } from 'msw'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 

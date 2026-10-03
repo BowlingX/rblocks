@@ -5,7 +5,7 @@ import {
   assetMimeTypesMatching,
   KNOWN_ASSET_MIME_TYPES,
 } from '@rblocks/core/cms/assets'
-import { z } from 'zod'
+import * as z from 'zod'
 
 /** http(s) with any host: `z.httpUrl()` demands a public domain, which rules out localhost. */
 const httpUrl = z.url({ protocol: /^https?$/u })

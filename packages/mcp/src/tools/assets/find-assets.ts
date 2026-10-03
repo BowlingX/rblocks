@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { McpBrowseAssetsQuery } from '#gql/graphql.js'
 import type { GraphQLClient } from '#graphql/client.js'

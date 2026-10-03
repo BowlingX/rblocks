@@ -1,7 +1,7 @@
 import { createElement, type ComponentType, type ReactNode } from 'react'
 
 import { get, set } from 'es-toolkit/compat'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type {
   ComponentRegistry,

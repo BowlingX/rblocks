@@ -2,7 +2,7 @@
 // test intentionally mirrors the showcase schema shape
 
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { defineComponent, defineResolverInput, field } from '#schema'
 

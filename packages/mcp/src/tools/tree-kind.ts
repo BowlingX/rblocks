@@ -1,6 +1,6 @@
 import type { WorkspaceKind } from '@rblocks/core/app'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const TreeKindSchema = z
   .enum(['page', 'symbol', 'template'])

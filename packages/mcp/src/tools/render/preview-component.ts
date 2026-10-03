@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { EditContext } from '#tools/edit-core.js'
 import type { ToolServer } from '#tools/guard.js'

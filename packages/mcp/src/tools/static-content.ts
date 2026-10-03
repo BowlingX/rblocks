@@ -1,6 +1,6 @@
 import type { StaticDocument, StaticNode } from '@rblocks/core/cms/static'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 /** The resolver answers `{ root }` or nothing; the JSON scalar types it as opaque. */
 export function staticContentOf(value: unknown): StaticDocument | null {

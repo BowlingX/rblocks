@@ -3,7 +3,7 @@
 import { useWebMCP } from '@mcp-b/react-webmcp'
 import { useEditorStoreApi } from '@rblocks/core/editor'
 import { useEditorFrameList } from '@rblocks/core/internal/editor/editor-frames-context.jsx'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { ViewportSchema } from '#tools/render/target.js'
 import { imageResult } from '#tools/result.js'

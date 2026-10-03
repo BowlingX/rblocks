@@ -1,5 +1,5 @@
 import { get } from 'es-toolkit/compat'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { ResolveAction } from '#cms/external-data/types.js'
 

@@ -1,7 +1,7 @@
 // fallow-ignore-file code-duplication
 // spec-local component schemas intentionally match other spec shapes
 
-import type { z } from 'zod'
+import type * as z from 'zod'
 
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

@@ -5,7 +5,7 @@ import {
   freshSessionMiddleware,
   setPassword as setPasswordEndpoint,
 } from 'better-auth/api'
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const SET_PASSWORD_PATH = '/set-password'
 

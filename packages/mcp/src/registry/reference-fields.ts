@@ -11,7 +11,7 @@ import {
   LINK_LIST_CONTROL_NAME,
 } from '@rblocks/core/fields'
 import { collectFieldPaths, getFieldMeta } from '@rblocks/core/schema/meta'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import {
   type OverridableConstraint,

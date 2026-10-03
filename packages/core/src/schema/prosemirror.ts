@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 /** Minimal ProseMirror mark structure */
 export interface ProseMirrorMark {

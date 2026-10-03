@@ -1,7 +1,7 @@
 import { UsageError } from '@rblocks/cli-kit'
 import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { readJson, Strings } from './manifest.ts'
 

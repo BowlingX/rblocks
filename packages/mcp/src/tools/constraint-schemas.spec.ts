@@ -1,6 +1,6 @@
 import { registerCmsMeta } from '@rblocks/core/schema/meta'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
 import type { RichTextConstraint } from '#registry/richtext-constraints.js'

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { ResolverInput } from '../resolvers.js'
 import type { ZodExternalField } from '../type-utils.js'

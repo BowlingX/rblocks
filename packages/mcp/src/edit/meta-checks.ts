@@ -1,6 +1,6 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { RuntimeCheckContext } from './check-context.js'
 import type { EditOp } from './ops.js'

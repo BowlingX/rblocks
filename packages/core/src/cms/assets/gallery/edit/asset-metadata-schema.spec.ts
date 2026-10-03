@@ -2,7 +2,7 @@ import type { UiSchema } from '@rjsf/utils'
 
 import { createIntl } from 'react-intl'
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 

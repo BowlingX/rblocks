@@ -5,7 +5,7 @@ import {
   serializeDocument,
   serializeMetaFields,
 } from '@rblocks/core/cms/static'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { StaticNodeSchema } from './static-content.js'
 

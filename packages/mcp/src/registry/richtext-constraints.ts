@@ -13,7 +13,7 @@ import {
   LINK_MARK_NAME,
   resolveEnabledFeatures,
 } from '@rblocks/core/tiptap/schema'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import {
   type OverridableConstraint,

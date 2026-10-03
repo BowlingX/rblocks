@@ -1,6 +1,6 @@
 import type { ViewportPresetId } from '@rblocks/core/ui/viewport-presets'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { SeedDefaultSlotsSchema } from '#edit/seed-default-slots.js'
 import { StaticDocumentSchema } from '#tools/static-content.js'

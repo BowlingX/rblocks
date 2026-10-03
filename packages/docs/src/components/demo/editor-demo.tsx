@@ -15,6 +15,7 @@ import {
 import { Logo } from '@rblocks/core/ui/layout/logo'
 import { type MenubarMenu } from '@rblocks/core/ui/layout/menubar'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
+import { TooltipProvider } from '@rblocks/core/ui/tooltip'
 import { makeYDoc } from '@rblocks/core/yjs'
 import { useTheme as useSiteTheme } from 'next-themes'
 import { useRouter } from 'next/navigation'
@@ -103,7 +104,9 @@ export function EditorDemo() {
               visitor={VISITOR_USER}
               scenario={scenario}
             >
-              <RouterProvider router={memoryRouter} />
+              <TooltipProvider>
+                <RouterProvider router={memoryRouter} />
+              </TooltipProvider>
             </RoomVirtualizer>
           </WorkspaceConfigProvider>
         </MockCmsProvider>

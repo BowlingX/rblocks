@@ -1,5 +1,5 @@
 import { createPageDocument } from '@rblocks/core/cms'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { agentIdentity } from '#collab/identity.js'
 import { withDocumentRoom } from '#collab/pool.js'

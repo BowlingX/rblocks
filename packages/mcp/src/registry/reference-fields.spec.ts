@@ -1,6 +1,6 @@
 import { asset, link } from '@rblocks/core/fields'
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { collectReferenceFields } from './reference-fields.js'
 

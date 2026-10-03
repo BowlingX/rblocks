@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { Admin } from './args.ts'
 import type { Runner, RunOptions } from './run.ts'

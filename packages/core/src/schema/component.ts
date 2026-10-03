@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import type { Simplify } from 'type-fest'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { ComponentEditorConfig, EditorApiMethods } from './editor/index.js'
 import type { FieldPathScope } from './field-paths.js'

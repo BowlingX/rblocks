@@ -10,6 +10,7 @@ import {
 import { deLocaleModule } from '@rblocks/core/internal/app/intl/locales/de.js'
 import { enLocaleModule } from '@rblocks/core/internal/app/intl/locales/en.js'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
+import { TooltipProvider } from '@rblocks/core/ui/tooltip'
 import addonMsw from 'msw-storybook-addon'
 import { setupWorker } from 'msw/browser'
 
@@ -42,7 +43,9 @@ export const withThemeProvider: Decorator = (Story, context) => {
       theme={theme as 'light' | 'dark'}
       colorScheme={colorScheme}
     >
-      <Story />
+      <TooltipProvider>
+        <Story />
+      </TooltipProvider>
     </ThemeProvider>
   )
 }

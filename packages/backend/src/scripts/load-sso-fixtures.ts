@@ -1,5 +1,5 @@
 import { parseEnv } from '@henriquecarv/znv'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import {
   readProviderRow,

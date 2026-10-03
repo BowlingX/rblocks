@@ -1,7 +1,7 @@
 import type { ServerContext } from '@modelcontextprotocol/server'
 
 import { maxBytesByMimeType } from '@rblocks/core/cms/assets'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
 

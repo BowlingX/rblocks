@@ -1,5 +1,5 @@
 import { field } from '@rblocks/core/schema'
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const price = field.discriminatedUnion(
   'custom',

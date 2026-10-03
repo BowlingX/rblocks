@@ -1,6 +1,6 @@
 import type { RJSFSchema } from '@rjsf/utils'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { CMSFieldMetaWithControl } from '#schema/types.js'
 

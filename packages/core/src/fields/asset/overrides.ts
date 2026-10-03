@@ -1,5 +1,5 @@
 import { isPlainObject } from 'es-toolkit'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { AssetOverridesMeta } from '#schema'
 

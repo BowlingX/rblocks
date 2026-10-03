@@ -6,7 +6,7 @@ import React, { isValidElement } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { ComponentRegistry, ExternalResolver, SchemaRegistry } from '#cms'
 

@@ -1,6 +1,6 @@
 import type { RJSFSchema, UiSchema, ValidatorType } from '@rjsf/utils'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { ComponentSchemaInput } from '#schema'
 

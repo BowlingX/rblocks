@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { EnumBaseOptions, EnumFieldMeta, EnumOption } from '../types.js'
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import type { z } from 'zod'
+import type * as z from 'zod'
 
 import { getArrayElementSchema, getFieldSchemaAtPath } from '#schema'
 import { ITEM_ID_KEY } from '#yjs/proxy/types.js'

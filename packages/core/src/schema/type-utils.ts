@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react'
 
-import type { z } from 'zod'
+import type * as z from 'zod'
 
 import type { InferSlots, SlotDef } from './component.js'
 import type { ComponentEditorConfig, EditorApiMethods } from './editor/index.js'

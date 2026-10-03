@@ -1,5 +1,5 @@
 import { validateRedirectUris } from '@rblocks/core/auth-actions'
-import { z } from 'zod'
+import * as z from 'zod'
 
 /** Lower case, so a client id cannot differ from its service identity's email only by case. */
 export const CLIENT_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{1,62}$/u

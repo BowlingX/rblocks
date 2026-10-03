@@ -6,7 +6,7 @@ import {
   validateNodeProps,
 } from '@rblocks/core/cms'
 import { getSchemaAtPath } from '@rblocks/core/schema/meta'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 

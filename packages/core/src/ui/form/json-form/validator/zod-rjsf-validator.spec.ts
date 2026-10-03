@@ -2,7 +2,7 @@
 // test intentionally mirrors docs example schemas
 
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { field } from '#schema'
 

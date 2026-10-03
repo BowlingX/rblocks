@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import type { z } from 'zod'
+import type * as z from 'zod'
 
 import { isRichText } from '#yjs'
 

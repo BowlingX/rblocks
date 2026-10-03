@@ -2,7 +2,7 @@ import {
   PAGE_SLUG_PATTERN,
   SLUG_PATTERN,
 } from '@rblocks/core/internal/cms/tree-core/slug-pattern.js'
-import { z } from 'zod'
+import * as z from 'zod'
 
 export { SLUG_PATTERN }
 

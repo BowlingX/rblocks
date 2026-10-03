@@ -5,7 +5,7 @@ import {
   splitList,
   UsageError,
 } from '@rblocks/cli-kit'
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const PROG = 'create-rblocks'
 

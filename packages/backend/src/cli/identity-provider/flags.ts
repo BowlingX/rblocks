@@ -8,7 +8,7 @@ import {
   splitList,
   usageError,
 } from '@rblocks/cli-kit'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { IdentityProvider } from '#lib/sso/identity-providers.js'
 

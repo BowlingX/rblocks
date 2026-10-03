@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 /** Cursor paging inputs shared by the list tools. */
 export const PAGE_INPUT = {

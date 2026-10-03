@@ -1,7 +1,7 @@
 import 'server-only'
 import { parseEnv as parseEnvWith, type Schemas } from '@henriquecarv/znv'
 import { PHASE_PRODUCTION_BUILD } from 'next/constants'
-import { z } from 'zod'
+import * as z from 'zod'
 
 export function isProductionBuild() {
   return process.env['NEXT_PHASE'] === PHASE_PRODUCTION_BUILD

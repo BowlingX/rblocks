@@ -1,5 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
-import type { z } from 'zod'
+import type * as z from 'zod'
 
 import type { AssetResolverInput } from '#fields/asset/resolver.js'
 import type { AssetDeliveryRaw } from '#fields/asset/types.js'

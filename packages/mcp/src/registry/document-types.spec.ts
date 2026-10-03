@@ -1,7 +1,7 @@
 import { asset, link } from '@rblocks/core/fields'
 import { symbolRef } from '@rblocks/core/schema'
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { projectDocumentTypeRegistry } from './document-types.js'
 
