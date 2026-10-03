@@ -287,7 +287,7 @@ export const PlacementOverrides = meta.story({
   },
 })
 
-/** The caption text replaces the asset's own, shown as the placeholder; emptied it inherits again. */
+/** The caption text replaces the asset's own, shown as the placeholder; emptied it inherits again, Hidden shows none. */
 export const CaptionText = meta.story({
   args: {
     caption: true,
@@ -297,7 +297,7 @@ export const CaptionText = meta.story({
   render: (args) => <ImageEditDialog {...args} open />,
   async play({ args, canvasElement }) {
     const body = within(canvasElement.ownerDocument.body)
-    const caption = await body.findByRole('textbox', { name: 'Caption' })
+    const caption = await body.findByRole('textbox', { name: 'Text' })
     const apply = body.getByRole('button', { name: 'Apply' })
     await expect(caption).toHaveAttribute('placeholder', 'Harbour at dawn')
     await expect(
@@ -314,6 +314,41 @@ export const CaptionText = meta.story({
     )
 
     await userEvent.clear(caption)
+    await userEvent.click(apply)
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenLastCalledWith(
+        expect.objectContaining({ caption: null }),
+      ),
+    )
+
+    await userEvent.click(body.getByRole('combobox', { name: 'Caption' }))
+    await userEvent.click(await body.findByRole('option', { name: 'Hidden' }))
+    await userEvent.click(apply)
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenLastCalledWith(
+        expect.objectContaining({ caption: false }),
+      ),
+    )
+  },
+})
+
+/** Hidden is a caption option of its own; clearing the selector inherits the asset's caption again. */
+export const HiddenCaption = meta.story({
+  args: {
+    caption: true,
+    imageEdit: false,
+    value: { ...EMPTY_IMAGE_EDIT, caption: false },
+  },
+  render: (args) => <ImageEditDialog {...args} open />,
+  async play({ args, canvasElement }) {
+    const body = within(canvasElement.ownerDocument.body)
+    const selector = await body.findByRole('combobox', { name: 'Caption' })
+    const apply = body.getByRole('button', { name: 'Apply' })
+    await expect(selector).toHaveTextContent('Hidden')
+    await expect(body.queryByRole('textbox', { name: 'Text' })).toBeNull()
+
+    await userEvent.click(body.getByRole('button', { name: 'Clear' }))
+    await expect(selector).toHaveTextContent('Harbour at dawn')
     await userEvent.click(apply)
     await waitFor(() =>
       expect(args.onApply).toHaveBeenLastCalledWith(

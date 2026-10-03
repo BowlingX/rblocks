@@ -1,3 +1,4 @@
+import { VIEWPORT_WIDTHS } from '@rblocks/core/ui/viewport-presets'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -12,7 +13,10 @@ import {
   stateReport,
 } from './inline-size.js'
 
-const frame = { toolbarHeight: TOOLBAR_HEIGHT }
+const frame = {
+  toolbarHeight: TOOLBAR_HEIGHT,
+  pageWidth: VIEWPORT_WIDTHS.desktop,
+}
 
 describe('inlineHeight', () => {
   it('scales the content height to the container width', () => {
@@ -30,7 +34,7 @@ describe('inlineHeight', () => {
       inlinePlacement(
         { width: 512, height: MAX_INLINE_HEIGHT },
         3600,
-        TOOLBAR_HEIGHT,
+        frame,
         INITIAL_VISIBLE_FRACTION,
       ).scale,
     ).toBe(0.5)
@@ -44,16 +48,18 @@ describe('inlineHeight', () => {
 
 describe('inlinePlacement', () => {
   it('fits the page to the width when the height allows', () => {
-    expect(
-      inlinePlacement({ width: 512, height: 1000 }, 800, TOOLBAR_HEIGHT),
-    ).toEqual({ x: 0, y: TOOLBAR_HEIGHT, scale: 0.5 })
+    expect(inlinePlacement({ width: 512, height: 1000 }, 800, frame)).toEqual({
+      x: 0,
+      y: TOOLBAR_HEIGHT,
+      scale: 0.5,
+    })
   })
 
   it('fits a long page into the available height and centres it', () => {
     const placement = inlinePlacement(
       { width: 1024, height: TOOLBAR_HEIGHT + 400 },
       4000,
-      TOOLBAR_HEIGHT,
+      frame,
     )
     expect(placement.scale).toBe(0.1)
     expect(placement.x).toBe((1024 - 102.4) / 2)
@@ -62,25 +68,25 @@ describe('inlinePlacement', () => {
   it('keeps a third of a long page visible for the initial view', () => {
     const size = { width: 1024, height: TOOLBAR_HEIGHT + 400 }
     expect(
-      inlinePlacement(size, 4000, TOOLBAR_HEIGHT, INITIAL_VISIBLE_FRACTION)
-        .scale,
+      inlinePlacement(size, 4000, frame, INITIAL_VISIBLE_FRACTION).scale,
     ).toBeCloseTo(0.3)
     expect(
-      inlinePlacement(size, 600, TOOLBAR_HEIGHT, INITIAL_VISIBLE_FRACTION)
-        .scale,
+      inlinePlacement(size, 600, frame, INITIAL_VISIBLE_FRACTION).scale,
     ).toBe(1)
   })
 
   it('never scales below the canvas minimum', () => {
-    expect(
-      inlinePlacement({ width: 600, height: 40 }, 2000, TOOLBAR_HEIGHT).scale,
-    ).toBe(MIN_ZOOM)
+    expect(inlinePlacement({ width: 600, height: 40 }, 2000, frame).scale).toBe(
+      MIN_ZOOM,
+    )
   })
 
   it('centres a page narrower than the container at full scale', () => {
-    expect(
-      inlinePlacement({ width: 1224, height: 2000 }, 100, TOOLBAR_HEIGHT),
-    ).toEqual({ x: 100, y: TOOLBAR_HEIGHT, scale: 1 })
+    expect(inlinePlacement({ width: 1224, height: 2000 }, 100, frame)).toEqual({
+      x: 100,
+      y: TOOLBAR_HEIGHT,
+      scale: 1,
+    })
   })
 })
 

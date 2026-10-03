@@ -145,6 +145,11 @@ function applyExternalWidget(
   }
 }
 
+function isSingleLiteral(schema: z.ZodType) {
+  const unwrapped = unwrapZodSchema(schema)
+  return unwrapped instanceof z.ZodLiteral && unwrapped.values.size === 1
+}
+
 function applyUnionOptions(
   unwrapped: z.ZodType,
   meta: FieldMeta,
@@ -159,6 +164,9 @@ function applyUnionOptions(
 
   const optionUiSchemas = def.options.map((opt, i) => {
     const optUi = buildFieldUiSchema(opt, optionSchemas[i])
+    if (isSingleLiteral(opt)) {
+      optUi['ui:widget'] = 'hidden'
+    }
     if (unionMeta?.optionLabels?.[i]) {
       optUi['ui:title'] = unionMeta.optionLabels[i]
     }

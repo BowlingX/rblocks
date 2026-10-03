@@ -24,7 +24,7 @@ const STUBS: Record<string, StubDef> = {
   },
   [ASSET_REFERENCE_SCHEMA_ID]: {
     description:
-      'An asset reference. Write the field as an asset id from find_assets: `"<id>"` or `{ "id": "<id>", … }`. edit_document fills `$asset` and `kind` from the library row. Beside the id you may set `alt` (alt text for this placement), `caption` (replaces the caption derived from the asset or stored on it; `""` shows none, `null` inherits) and, on images, `priority` (above the fold), `image` (crop, focal point and orientation for this placement), `watermark` (`true` shows and `false` hides the watermark here whatever the asset says; `null` follows the asset), `watermarkPosition` (where the watermark sits here while it shows: nw, n, ne, e, se, s, sw or w; a position the server does not allow falls back to the default) and `metadata` (one flat object overriding the asset metadata keys listed under `overridable` for the path in `references`; a nested key is written as its dot path, e.g. `"credit.author"`; validated by its `schema`; refused where there is none). Anything else you send is dropped. `references` lists the paths that take one.',
+      'An asset reference. Write the field as an asset id from find_assets: `"<id>"` or `{ "id": "<id>", … }`. edit_document fills `$asset` and `kind` from the library row. Beside the id you may set the properties listed here. `metadata` is one flat object keyed by the metadata keys listed under `overridable` for the path in `references`; a nested key is written as its dot path, e.g. `"credit.author"`; validated by its `schema`; refused where there is none. Anything else you send is dropped. `references` lists the paths that take one.',
     keep: AUTHORED_ASSET_KEYS,
   },
   [LINK_REFERENCE_SCHEMA_ID]: {

@@ -516,7 +516,7 @@ export const DisablesActionsOnAssetNodeSelection = meta.story({
 
 let captionEditor: Editor | null = null
 
-/** In a `figure` field "Show caption" off stores `''` and hides the figcaption in place; on inherits the caption again. */
+/** In a `figure` field "Show caption" off stores `false` and hides the figcaption in place; on inherits the caption again. */
 export const TogglesAssetCaption = meta.story({
   decorators: [withLibraryRecord],
   args: {
@@ -547,7 +547,7 @@ export const TogglesAssetCaption = meta.story({
 
     toggle.focus()
     await userEvent.keyboard(' ')
-    await waitFor(() => expect(storedCaption()).toBe(''))
+    await waitFor(() => expect(storedCaption()).toBe(false))
     await expect(
       inMenu().getByRole('button', { name: 'Show caption' }),
     ).toHaveAttribute('aria-pressed', 'false')

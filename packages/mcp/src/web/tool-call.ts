@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { toolFailure } from '#tools/failure-text.js'
 import { errorResult } from '#tools/result.js'
 
+export const READ_ONLY = { readOnlyHint: true, idempotentHint: true } as const
+
 export function invalidArguments(error: z.ZodError) {
   return errorResult(`Invalid arguments: ${z.prettifyError(error)}`)
 }

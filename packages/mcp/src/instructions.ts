@@ -31,4 +31,6 @@ export const SERVER_INSTRUCTIONS = [
   '',
   'render_document and preview_component show a rendered preview where the',
   'client supports MCP Apps; elsewhere they answer with an editor preview link.',
+  'To see a render yourself, call screenshot_preview, then read_preview_screenshot',
+  'for the image; only clients that show MCP Apps can capture it.',
 ].join('\n')

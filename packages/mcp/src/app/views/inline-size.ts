@@ -1,10 +1,6 @@
 import type { Size } from '@rblocks/core/internal/ui/shared/use-container-size.js'
 
 import { clamp } from '@rblocks/core/ui/canvas'
-import { VIEWPORT_WIDTHS } from '@rblocks/core/ui/viewport-presets'
-
-export const VIEWPORT_WIDTH = VIEWPORT_WIDTHS.desktop
-
 /** Fallback until the topbar is measured: `--blocks-topbar-height` at a 16px root. */
 export const TOOLBAR_HEIGHT = 48
 
@@ -20,23 +16,24 @@ export const INITIAL_VISIBLE_FRACTION = 1 / 3
 
 export const WIDTH_BUCKET = 32
 
-function fitScale(containerWidth: number) {
-  return Math.min(1, containerWidth / VIEWPORT_WIDTH)
+function fitScale(containerWidth: number, pageWidth: number) {
+  return Math.min(1, containerWidth / pageWidth)
 }
 
 export interface InlineFrame {
   toolbarHeight: number
+  pageWidth: number
 }
 
 /** As tall as the page at fit scale, up to the cap; past it the initial view zooms out. */
 export function inlineHeight(
   containerWidth: number,
   contentHeight: number,
-  { toolbarHeight }: InlineFrame,
+  { toolbarHeight, pageWidth }: InlineFrame,
 ) {
   // Note: We do not restrict it to maxHeight, as it seems that ChatGPT reports the wrong height as maxHeight (it reports back the current height)
   // TODO: Revisit this in the future and compare with other mcp app hosts...
-  const pageHeight = contentHeight * fitScale(containerWidth)
+  const pageHeight = contentHeight * fitScale(containerWidth, pageWidth)
   return clamp(
     Math.round(pageHeight) + toolbarHeight,
     MIN_HEIGHT,
@@ -48,19 +45,19 @@ export function inlineHeight(
 export function inlinePlacement(
   { width, height }: Size,
   contentHeight: number,
-  toolbarHeight: number,
+  { toolbarHeight, pageWidth }: InlineFrame,
   visibleFraction = 1,
 ) {
   const available = Math.max(height - toolbarHeight, 0)
   const scale = Math.max(
     MIN_ZOOM,
     Math.min(
-      fitScale(width),
+      fitScale(width, pageWidth),
       contentHeight > 0 ? available / (contentHeight * visibleFraction) : 1,
     ),
   )
   return {
-    x: (width - VIEWPORT_WIDTH * scale) / 2,
+    x: (width - pageWidth * scale) / 2,
     y: toolbarHeight,
     scale,
   }

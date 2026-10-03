@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 
 import { getRenderedScale } from '@rblocks/core/ui/canvas'
+import { VIEWPORT_WIDTHS } from '@rblocks/core/ui/viewport-presets'
 import { getCanvasParts } from '@rblocks/fixtures/canvas'
 import { frameDocument } from '@rblocks/fixtures/frame'
 import { HttpResponse, http } from 'msw'
@@ -9,6 +10,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import type { HostContext } from '#app/bridge/host-types.js'
 
 import preview from '#.storybook/preview'
+import { decodePng } from '#app/__fixtures__/decode-png.js'
 import {
   storyComponentRegistry,
   storyDocument,
@@ -23,7 +25,7 @@ import {
   refreshResult,
   targetResult,
 } from '#app/__fixtures__/story-host.js'
-import { documentTarget } from '#app/__fixtures__/targets.js'
+import { componentTarget, documentTarget } from '#app/__fixtures__/targets.js'
 import {
   MIN_HEIGHT,
   WIDTH_BUCKET,
@@ -133,6 +135,7 @@ async function expectReportedSize(
       width: inline.clientWidth,
       height: inlineHeight(width, page.clientHeight, {
         toolbarHeight: topbar.clientHeight,
+        pageWidth: VIEWPORT_WIDTHS.desktop,
       }),
     })
   })
@@ -168,6 +171,29 @@ const meta = preview.meta({
         editorUrl="/editor"
       />
     )
+  },
+})
+
+/** A screenshot_preview target lays the page out at its viewport and, once rendered, sends it back to the server as a PNG. */
+export const CapturesScreenshot = meta.story({
+  play: async ({ canvasElement, loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(
+      targetResult(
+        componentTarget({ capture: { id: 'c1', viewport: 'mobile' } }),
+      ),
+    )
+    await frameDocument(canvasElement, 'Preview banner')
+    const { image } = await waitFor(() => {
+      const args = host.toolArguments.get('submit_preview_screenshot')
+      expect(args).toMatchObject({
+        captureId: 'c1',
+        image: { mimeType: 'image/png', width: 375 },
+      })
+      return args as { image: { data: string; height: number } }
+    })
+    const bitmap = await decodePng(image.data)
+    expect([bitmap.width, bitmap.height]).toEqual([375, image.height])
   },
 })
 

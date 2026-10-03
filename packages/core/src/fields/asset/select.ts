@@ -15,7 +15,11 @@ import type {
   AssetMapSource,
 } from './types.js'
 
-import { imageOptionsOf, toAssetMarkers } from './helpers.js'
+import {
+  imageOptionsOf,
+  MAP_PLACEMENT_KEYS,
+  toAssetMarkers,
+} from './helpers.js'
 import { effectiveMetadata } from './overrides.js'
 
 type ErasedAssetMap = NonNullable<RichTextAssetsMeta['map']>
@@ -34,9 +38,7 @@ function toSource(
 ): AssetMapSource {
   return {
     id: raw.id,
-    placement: value
-      ? pick(value, ['alt', 'caption', 'priority', 'image'])
-      : {},
+    placement: value ? pick(value, MAP_PLACEMENT_KEYS) : {},
     altText: raw.altText,
     caption: raw.caption,
     customMetadata: effectiveMetadata(
@@ -87,6 +89,7 @@ function resolveCaption(
   value: AssetFieldValue | null | undefined,
   mapped: ReturnType<AssetMap<unknown>>,
 ) {
+  if (value?.caption === false) return null
   const caption = value?.caption ?? mapped.caption ?? raw.caption
   return caption?.trim() || null
 }

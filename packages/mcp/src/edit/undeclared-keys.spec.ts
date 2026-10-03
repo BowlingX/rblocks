@@ -57,4 +57,22 @@ describe('patchProblems', () => {
     expect(message).toContain('"block.image" is undeclared.')
     expect(message).toContain('an earlier option matched this value first')
   })
+
+  it('refuses "" where the field clears to null', () => {
+    const card = z.object({
+      title: z.string().default(''),
+      note: z.string().optional(),
+      subtitle: z.string().nullable(),
+      tags: z.array(z.object({ label: z.string().nullish() })),
+    })
+    const lookup = (key: string) => card.shape[key as keyof typeof card.shape]
+    const problemsOf = (patch: Record<string, unknown>) =>
+      patchProblems(patch, lookup, (path) => path)
+
+    expect(problemsOf({ title: '', note: '' })).toEqual([])
+    expect(problemsOf({ subtitle: '', tags: [{ label: '' }] })).toEqual([
+      '"subtitle" cannot be "": write null to leave it empty.',
+      '"tags.0.label" cannot be "": write null to leave it empty.',
+    ])
+  })
 })

@@ -55,7 +55,8 @@ import {
   runOpenDocumentEdit,
 } from './edit-open-document.js'
 import { editorSnapshotOf, routeOf } from './editor-snapshot.js'
-import { guarded, invalidArguments } from './tool-call.js'
+import { ScreenshotTool } from './screenshot-tool.js'
+import { guarded, invalidArguments, READ_ONLY } from './tool-call.js'
 
 const CONTEXT_DESCRIPTION = [
   'Describe what the editor shows right now: the open document (id, variant,',
@@ -73,8 +74,6 @@ const OPEN_DOCUMENT_DESCRIPTION = [
   METADATA_NOTE,
   '`names` are editor-facing node labels by node id.',
 ].join(' ')
-
-const READ_ONLY = { readOnlyHint: true, idempotentHint: true } as const
 
 interface OpenDocument {
   target: WorkspaceTarget
@@ -202,6 +201,7 @@ function OpenDocumentTools({
   return (
     <>
       <OpenDocumentTool {...open} />
+      <ScreenshotTool />
       {canEdit === undefined ? (
         <SessionEditTool {...open} ctx={ctx} />
       ) : (

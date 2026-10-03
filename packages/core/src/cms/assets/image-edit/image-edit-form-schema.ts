@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import type { AssetWatermarkSetting } from '#cms/assets/watermark.js'
 import type { AssetMetadataOverride } from '#fields/asset/types.js'
+import type { TextFieldMeta } from '#schema'
 
 import {
   fromWatermarkFormValue,
@@ -13,9 +14,13 @@ import {
   watermarkField,
   type WatermarkFormValue,
 } from '#cms/assets/watermark-field.js'
-import { ASSET_CAPTION_MAX_LENGTH } from '#fields/asset/control-names.js'
 import { isOverrideValue } from '#fields/asset/overrides.js'
+import {
+  assetAltSchema,
+  assetCaptionSchema,
+} from '#fields/asset/placement-schema.js'
 import { field } from '#schema'
+import { withMeta } from '#schema/fields/register.js'
 import { createFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import type { ImageEditValue } from './image-edit-value.js'
@@ -25,7 +30,7 @@ import { messages } from './image-edit-dialog.lang.js'
 export interface ImageEditFormValues {
   alt?: string
   priority?: boolean
-  caption?: string
+  caption?: string | false
   watermark?: WatermarkFormValue
   metadata?: Record<string, unknown>
 }
@@ -86,12 +91,19 @@ function overridesUiSchema(
 }
 
 function captionField(intl: IntlShape, inherited: string | null) {
+  const placeholder =
+    inherited ?? intl.formatMessage(messages.captionPlaceholder)
+  const [text, hidden] = assetCaptionSchema.options
+  const textMeta: TextFieldMeta = { placeholder }
   return field
-    .string({
+    .union([withMeta(text.clone(), textMeta), hidden], {
       label: intl.formatMessage(messages.captionLabel),
-      placeholder: inherited ?? intl.formatMessage(messages.captionPlaceholder),
+      placeholder,
+      optionLabels: [
+        intl.formatMessage(messages.captionText),
+        intl.formatMessage(messages.captionHidden),
+      ],
     })
-    .max(ASSET_CAPTION_MAX_LENGTH)
     .optional()
 }
 
@@ -109,12 +121,10 @@ export function buildImageEditFormSchema(
 ) {
   const props = createFormSchemaProps(
     z.object({
-      alt: field
-        .string({
-          label: intl.formatMessage(messages.altLabel),
-          placeholder: alt ?? intl.formatMessage(messages.altPlaceholder),
-        })
-        .optional(),
+      alt: withMeta(assetAltSchema.clone(), {
+        label: intl.formatMessage(messages.altLabel),
+        placeholder: alt ?? intl.formatMessage(messages.altPlaceholder),
+      }).optional(),
       priority: field.boolean({
         label: intl.formatMessage(messages.priorityLabel),
         description: intl.formatMessage(messages.priorityHelp),
@@ -155,7 +165,7 @@ export function toImageEditFormValues(
   return {
     alt: alt ?? undefined,
     priority,
-    caption: caption || undefined,
+    caption: caption ?? undefined,
     watermark: watermark
       ? toWatermarkFormValue(
           value.watermark ?? watermark.show,
@@ -164,11 +174,6 @@ export function toImageEditFormValues(
       : undefined,
     metadata: pick(metadata ?? {}, [...visibleKeys]),
   }
-}
-
-// An emptied field keeps a caption the bubble menu switched off.
-function captionOf(text: string | undefined, previous: string | null) {
-  return text || (previous === '' ? '' : null)
 }
 
 function metadataOf(
@@ -208,9 +213,7 @@ export function fromImageEditFormValues(
   return {
     alt: form.alt ?? null,
     priority: form.priority ?? false,
-    caption: caption
-      ? captionOf(form.caption, previous.caption)
-      : previous.caption,
+    caption: caption ? (form.caption ?? null) : previous.caption,
     ...watermarkOf(form.watermark, previous, watermark),
     metadata: metadataOf(form.metadata, previous.metadata, visibleKeys),
   } satisfies Partial<ImageEditValue>

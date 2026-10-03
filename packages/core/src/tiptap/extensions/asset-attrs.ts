@@ -1,25 +1,22 @@
+import type { z } from 'zod'
+
 import { isPlainObject } from 'es-toolkit'
 
 import type { AssetKind } from '#cms/assets/delivery-config.js'
-import type { AssetImageOptions } from '#cms/assets/image-options.js'
+import type { assetNodePlacementSchema } from '#fields/asset/placement-schema.js'
 import type { AssetMetadataOverride } from '#fields/asset/types.js'
 
-import { type Anchor, toAnchor } from '#cms/assets/anchor.js'
+import { toAnchor } from '#cms/assets/anchor.js'
 import { assetImageOptionsSchema } from '#cms/assets/image-options-schema.js'
 import { isOverrideValue } from '#fields/asset/overrides.js'
 
 export const ASSET_NODE_NAME = 'asset'
 
-export interface AssetNodeAttrs {
+export interface AssetNodeAttrs extends Required<
+  z.output<typeof assetNodePlacementSchema>
+> {
   id: string | null
   kind: AssetKind
-  alt: string | null
-  caption: string | null
-  priority: boolean | null
-  image: AssetImageOptions | null
-  watermark: boolean | null
-  watermarkPosition: Anchor | null
-  metadata: AssetMetadataOverride | null
 }
 
 export function toKind(value: unknown) {
@@ -28,6 +25,11 @@ export function toKind(value: unknown) {
 
 export function toText(value: unknown) {
   return typeof value === 'string' ? value : null
+}
+
+/** `false` hides the caption; HTML carries it as an empty attribute. */
+export function toCaption(value: unknown) {
+  return value === false || value === '' ? false : toText(value)
 }
 
 // `true | null`, never `false`: `renderHTML` omits only nullish values, so a
@@ -64,13 +66,14 @@ export function dataAttribute(
   key: string,
   htmlName: string,
   parse: (raw: string | null) => unknown = (raw) => raw,
+  render: (value: unknown) => string = String,
 ) {
   return {
     default: null,
     parseHTML: (element: HTMLElement) => parse(element.getAttribute(htmlName)),
     renderHTML: (attributes: Record<string, unknown>) => {
       const value = attributes[key]
-      return value == null ? {} : { [htmlName]: String(value) }
+      return value == null ? {} : { [htmlName]: render(value) }
     },
   }
 }
@@ -110,7 +113,7 @@ export function readAssetNodeAttrs(
     id: toText(raw['id']),
     kind,
     alt: toText(raw['alt']),
-    caption: toText(raw['caption']),
+    caption: toCaption(raw['caption']),
     priority: isImage ? toFlag(raw['priority']) : null,
     image: isImage ? toImageOptions(raw['image']) : null,
     watermark: isImage ? toSwitch(raw['watermark']) : null,

@@ -108,6 +108,19 @@ export function clickInsideIframe(target: HTMLElement) {
   )
 }
 
+/** ArrowDown with the `keyCode` ProseMirror's arrow handling reads; `userEvent` sends 0. */
+export function pressArrowDownInIframe(target: HTMLElement) {
+  const view = target.ownerDocument.defaultView!
+  target.dispatchEvent(
+    new view.KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      keyCode: 40,
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+}
+
 /** Selects a range inside the iframe; `userEvent` cannot cross that boundary. */
 export function selectRangeInIframe(
   textNode: ChildNode,

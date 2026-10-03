@@ -99,8 +99,7 @@ export const articleSchema = defineComponent({
 })
 ```
 
-Asset fields expose the caption as `data.caption`. With `figure: true`, rich text wraps every asset
-in the same markup in the editor and in static output:
+Asset fields expose the caption as `data.caption`. With `figure: true`, rich text wraps every asset in a `figure`:
 
 ```html
 <figure class="figure">
@@ -109,13 +108,13 @@ in the same markup in the editor and in static output:
 </figure>
 ```
 
-The `figcaption` is always rendered and `hidden` while there is no caption, so the layout does not
-shift once the asset loads. Classes come from `nodeClasses.asset`, `assetFigure` and `assetCaption`.
+You can provide custom classes via `nodeClasses.asset`, `assetFigure` and `assetCaption`.
 
 ## Instance / Placement overrides
 
 <Callout type="info">
   The edit dialog is currently only supported for assets of the type `Image`.
+  Captions can be controlled inline.
 </Callout>
 
 An asset may override certain options for each placement.
@@ -153,11 +152,10 @@ export const heroSchema = defineComponent({
 })
 ```
 
-- `caption: true` adds a caption field to the image dialog. Left empty, the caption is inherited
-  from `map`, then from the asset. Rendering `data.caption` is up to the component.
+- `caption: true` adds a caption field to the image dialog that can be hidden, inherited or optionally mapped from `customMetadata`.
 
-  In `richtext` fields, `figure: true` implies the option
-  The caption is edited below the asset and can be toggled through the menu (which set's it to `''` when off).
+  In `richtext` fields, `figure: true` implies the option.
+  The `caption` is edited below the asset and can be toggled through the menu (which sets it to `false` when off).
   This works for both videos and images.
 
 - `overridable` defines custom metadata keys that can be overwritable per instance.
@@ -166,7 +164,7 @@ export const heroSchema = defineComponent({
 
 ## Built-in asset fields
 
-Every asset has an alt text, a caption, tags and, for images, a
+Every asset has an `alt` text, a `caption`, `tags` and, for images, a
 [watermark](/self-hosting/watermarks) switch with a position. Alt text and caption resolve in the
 same order: the placement's value, then `map`, then the asset's value.
 

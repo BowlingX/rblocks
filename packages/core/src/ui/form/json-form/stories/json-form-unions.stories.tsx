@@ -231,6 +231,11 @@ export const ZodUnion = meta.story({
     formData: { value: 'hello', label: null, setting: 'auto' },
     onChange: fn(),
   },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Auto')).toBeInTheDocument()
+    await expect(canvas.queryByRole('textbox', { name: 'Auto' })).toBeNull()
+  },
 })
 
 const objectUnionForm = componentSchemaToFormSchemaProps(

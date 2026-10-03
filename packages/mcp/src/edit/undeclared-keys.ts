@@ -1,6 +1,8 @@
 import { isPlainObject } from 'es-toolkit'
 import { z } from 'zod'
 
+import { blankStringProblems } from './blank-strings.js'
+
 function walk(
   written: unknown,
   parsed: unknown,
@@ -71,6 +73,7 @@ export function patchProblems(
     for (const dropped of droppedKeyPaths(value, result.data, key)) {
       messages.push(withUnionNote(undeclared(dropped)))
     }
+    messages.push(...blankStringProblems(field, value, key))
   }
 
   return messages

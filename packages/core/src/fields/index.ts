@@ -47,6 +47,7 @@ export {
   createEditorAssetPreview,
   createEditorAssetResolver,
 } from './asset/resolver.js'
+export { assetNodePlacementSchema } from './asset/placement-schema.js'
 export {
   assetMetadataOverrideSchema,
   type OverridableKey,

@@ -1,10 +1,4 @@
-import { anchorSchema } from '@rblocks/core/cms/assets'
-import {
-  ASSET_ALT_MAX_LENGTH,
-  ASSET_CAPTION_MAX_LENGTH,
-  assetMetadataOverrideSchema,
-} from '@rblocks/core/fields'
-import { assetImageOptionsSchema } from '@rblocks/core/internal/cms/assets/image-options-schema.js'
+import { assetNodePlacementSchema } from '@rblocks/core/fields'
 import {
   ASSET_NODE_NAME,
   buildFieldPmSchema,
@@ -45,17 +39,6 @@ function alignProblem(attrs: Record<string, unknown>) {
   return `unknown text alignment "${align}"`
 }
 
-/** Nullish, not optional: a node stores a cleared flag as `null` where the field value omits the key. */
-const authoredAssetAttrs = z.object({
-  alt: z.string().max(ASSET_ALT_MAX_LENGTH).nullish(),
-  caption: z.string().max(ASSET_CAPTION_MAX_LENGTH).nullish(),
-  priority: z.boolean().nullish(),
-  image: assetImageOptionsSchema.nullish(),
-  watermark: z.boolean().nullish(),
-  watermarkPosition: anchorSchema.nullish(),
-  metadata: assetMetadataOverrideSchema.nullish(),
-})
-
 const NO_ASSETS =
   'this field does not enable assets, so it cannot hold asset nodes or asset links'
 
@@ -65,7 +48,7 @@ function assetProblem(
   constraint: RichTextSchemaConstraint,
 ) {
   if (!constraint.assetKinds) return NO_ASSETS
-  const parsed = authoredAssetAttrs.safeParse(attrs)
+  const parsed = assetNodePlacementSchema.safeParse(attrs)
   if (!parsed.success) {
     return `an asset node takes \`alt\` and \`caption\` for this placement and, on an image, \`priority\`, \`image\`, \`watermark\`, \`watermarkPosition\` and \`metadata\`: ${z.prettifyError(parsed.error)}`
   }

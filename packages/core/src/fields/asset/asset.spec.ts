@@ -201,7 +201,7 @@ describe('asset() field', () => {
     expect(reference).not.toHaveProperty('oneOf')
     expect(reference?.properties).toHaveProperty('alt')
     expect(reference?.properties).toHaveProperty('priority')
-    expect(reference?.properties?.['image']).toEqual({
+    expect(reference?.properties?.['image']).toMatchObject({
       anyOf: [{ $ref: '#/$defs/AssetImageOptions' }, { type: 'null' }],
     })
   })

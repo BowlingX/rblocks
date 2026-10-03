@@ -1,3 +1,5 @@
+import type { ViewportPresetId } from '@rblocks/core/ui/viewport-presets'
+
 import { z } from 'zod'
 
 import { SeedDefaultSlotsSchema } from '#edit/seed-default-slots.js'
@@ -46,6 +48,18 @@ export const RenderOriginSchema = z.object({
 
 export type RenderOrigin = z.infer<typeof RenderOriginSchema>
 
+export const ViewportSchema = z.enum([
+  'mobile',
+  'tablet',
+  'desktop',
+] as const satisfies readonly ViewportPresetId[])
+
+const CaptureSchema = z
+  .object({ id: z.string(), viewport: ViewportSchema })
+  .describe('Set by screenshot_preview: the app captures this render once.')
+
+export type Capture = z.infer<typeof CaptureSchema>
+
 export const DocumentTargetSchema = z.object({
   kind: z.literal(['document', 'node']),
   name: z.string(),
@@ -56,6 +70,7 @@ export const DocumentTargetSchema = z.object({
   origin: RenderOriginSchema.describe(
     'What was asked for; re-resolved through resolve_render_target when the preview app refreshes.',
   ),
+  capture: CaptureSchema.optional(),
 })
 
 export type RenderDocumentTarget = z.infer<typeof DocumentTargetSchema>
@@ -66,6 +81,7 @@ export const ComponentTargetSchema = z.object({
   snapshot: ComponentSnapshotSchema.describe(
     'Passed verbatim to read_render_snapshot by the preview app.',
   ),
+  capture: CaptureSchema.optional(),
 })
 
 export type RenderComponentTarget = z.infer<typeof ComponentTargetSchema>
@@ -94,3 +110,17 @@ export const RefreshRenderSchema = z.object({
     .nullable()
     .describe('Null once the row is gone; the app keeps the target it holds.'),
 })
+
+const MAX_IMAGE_BASE64 = 6 * 1024 * 1024
+
+export const CapturedImageSchema = z.object({
+  data: z.base64().max(MAX_IMAGE_BASE64),
+  mimeType: z.literal('image/png'),
+  width: z.int().positive(),
+  height: z.int().positive(),
+  cropped: z.boolean().describe('The page is taller than the captured height.'),
+})
+
+export type CapturedImage = z.infer<typeof CapturedImageSchema>
+
+export type CaptureResult = { image: CapturedImage } | { error: string }

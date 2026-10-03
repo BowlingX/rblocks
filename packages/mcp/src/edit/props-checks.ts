@@ -15,6 +15,7 @@ import type { EditOp } from './ops.js'
 import type { OpProblem } from './static-checks.js'
 
 import { resolvedBagProblems } from './bag-checks.js'
+import { blankStringProblems } from './blank-strings.js'
 import { problems } from './check-context.js'
 import { isTouchedIssue, mergedProps } from './merged-props.js'
 import {
@@ -169,6 +170,7 @@ export function createPropsProblems(
       for (const dropped of droppedKeyPaths(props, parsed.parsedProps)) {
         messages.push(creationKeyProblem(dropped, props, op.type))
       }
+      messages.push(...blankStringProblems(schema.props, props))
     } else {
       messages.push(
         ...undeclaredPropProblems(props, schema, op.type),

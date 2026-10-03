@@ -110,8 +110,8 @@ describe('diffImageEdit', () => {
   )
 
   it('reports only the keys that changed', () => {
-    expect(diffImageEdit(opened, { ...opened, caption: '' })).toEqual({
-      caption: '',
+    expect(diffImageEdit(opened, { ...opened, caption: false })).toEqual({
+      caption: false,
     })
     expect(diffImageEdit(opened, { ...opened, caption: null })).toEqual({
       caption: null,

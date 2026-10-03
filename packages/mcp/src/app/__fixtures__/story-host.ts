@@ -66,6 +66,7 @@ export async function createStoryHost({
   )
   const sizes: SizeChange[] = []
   const toolCalls: string[] = []
+  const toolArguments = new Map<string, Record<string, unknown> | undefined>()
   const displayModes: DisplayMode[] = []
   const links: string[] = []
   const initialized = new Promise<void>((resolve) => {
@@ -74,8 +75,9 @@ export async function createStoryHost({
   host.addEventListener('sizechange', (params) => {
     sizes.push(params)
   })
-  host.oncalltool = async ({ name }) => {
+  host.oncalltool = async ({ name, arguments: args }) => {
     toolCalls.push(name)
+    toolArguments.set(name, args)
     if (name === 'preview_nonce') {
       return { content: [], structuredContent: { nonce: 'story' } }
     }
@@ -97,6 +99,7 @@ export async function createStoryHost({
     initialized,
     sizes,
     toolCalls,
+    toolArguments,
     displayModes,
     links,
     sendToolResult: (result: ToolResult) => host.sendToolResult(result),
