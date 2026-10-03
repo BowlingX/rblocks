@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.1] - 2026-10-03
+
+### 🐛 Bug Fixes
+
+- Bumped `super-release` properly
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped packages
 ## [0.7.0] - 2026-10-03
 
 ### 🚀 Features
