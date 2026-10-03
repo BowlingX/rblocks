@@ -66,6 +66,6 @@ minimumReleaseAgeExclude:
   - super-release-darwin-arm64@1.13.0 || 1.13.1
   - super-release-darwin-x64@1.13.0 || 1.13.1
   - super-release-linux-arm64@1.13.0 || 1.13.1
-  - super-release-linux-x64@1.13.0
+  - super-release-linux-x64@1.13.0 || 1.13.1
   - super-release-windows-x64@1.13.0 || 1.13.1
   - super-release@1.15.0 || 1.15.1

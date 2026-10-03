@@ -10924,6 +10924,12 @@ packages:
     os: [linux]
     hasBin: true
 
+  super-release-linux-x64@1.13.1:
+    resolution: {integrity: sha512-+LexGiMKFQqLs3dnH7fb0mVCEsJAyyJWO7Wwsd2kEyVWwzXFaKG2YamLsGMoA0UVKZb2hbMt6fxsiOLZ6Ek7Pw==}
+    cpu: [x64]
+    os: [linux]
+    hasBin: true
+
   super-release-windows-x64@1.13.1:
     resolution: {integrity: sha512-fEPJlGOC35Gvn4MDuLqTEZMh08poVhGHGSp/RZ54dX5P5PSipOiSSgiIWhQdDuWe7EhhOglDUxF3j2t2yeKxtg==}
     cpu: [x64]
@@ -21760,6 +21766,9 @@ snapshots:
   super-release-linux-arm64@1.13.1:
     optional: true
 
+  super-release-linux-x64@1.13.1:
+    optional: true
+
   super-release-windows-x64@1.13.1:
     optional: true
 
@@ -21768,6 +21777,7 @@ snapshots:
       super-release-darwin-arm64: 1.13.1
       super-release-darwin-x64: 1.13.1
       super-release-linux-arm64: 1.13.1
+      super-release-linux-x64: 1.13.1
       super-release-windows-x64: 1.13.1
 
   supports-color@10.2.2: {}
