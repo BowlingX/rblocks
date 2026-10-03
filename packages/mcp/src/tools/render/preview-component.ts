@@ -17,7 +17,7 @@ const DESCRIPTION = [
   'references are not supported here. Nothing is stored.',
 ].join(' ')
 
-const InputSchema = z.object({
+export const PreviewComponentInputSchema = z.object({
   type: z.string().min(1).describe('Component type from list_components.'),
   props: z
     .record(z.string(), z.unknown())
@@ -26,7 +26,7 @@ const InputSchema = z.object({
   seedDefaultSlots: SeedDefaultSlotsSchema.optional(),
 })
 
-type PreviewComponentInput = z.infer<typeof InputSchema>
+type PreviewComponentInput = z.infer<typeof PreviewComponentInputSchema>
 
 function snapshotOf(args: PreviewComponentInput): ComponentSnapshotArgs {
   return {
@@ -42,21 +42,17 @@ function labelOf(ctx: EditContext, type: string) {
 }
 
 /** Builds the snapshot here so invalid input fails for the model, not silently in the app. */
-async function previewComponent(
+export async function componentTarget(
   ctx: SnapshotDeps,
   args: PreviewComponentInput,
 ) {
   const snapshot = snapshotOf(args)
   await componentSnapshot(ctx, snapshot)
-  const target = {
+  return {
     kind: 'component' as const,
     name: labelOf(ctx, args.type),
     snapshot,
   }
-  return jsonResult(
-    target,
-    `Preview of component "${target.name}" is shown in the app view; without one, use describe_component and the editor.`,
-  )
 }
 
 export function registerPreviewComponentTool(
@@ -68,11 +64,17 @@ export function registerPreviewComponentTool(
     {
       title: 'Preview component',
       description: DESCRIPTION,
-      inputSchema: InputSchema,
+      inputSchema: PreviewComponentInputSchema,
       outputSchema: ComponentTargetSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
       _meta: uiToolMeta(['model', 'app']),
     },
-    (args) => previewComponent(ctx, args),
+    async (args) => {
+      const target = await componentTarget(ctx, args)
+      return jsonResult(
+        target,
+        `Preview of component "${target.name}" is shown in the app view; without one, use describe_component and the editor.`,
+      )
+    },
   )
 }

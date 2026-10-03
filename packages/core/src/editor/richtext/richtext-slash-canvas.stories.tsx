@@ -23,21 +23,30 @@ import { dragWithDragImage } from '#ui/__fixtures__/drag-events.js'
 import { getActiveEditorStore } from '../editor-store-context.js'
 import {
   dispatchPointerMoveAt,
+  pressArrowDownInIframe,
   screenCenter,
+  selectRangeInIframe,
   startInlineEditing,
   waitForCanvasIframe,
 } from './__fixtures__/canvas-play.js'
 import { CanvasRichtextStoryShell } from './__fixtures__/canvas-story-shell.js'
 import { getActiveRichTextEditingStore } from './richtext-store-context.js'
 
+const contentField = (figure?: boolean) =>
+  field.richtext({
+    label: 'Content',
+    assets: { accept: ['image'], image: { widths: [400, 800] } },
+    figure,
+  })
+
 const slashSchema = defineComponent({
   type: 'slashRichTextBlock',
-  props: field.object({
-    content: field.richtext({
-      label: 'Content',
-      assets: { accept: ['image'], image: { widths: [400, 800] } },
-    }),
-  }),
+  props: field.object({ content: contentField() }),
+})
+
+const figureSchema = defineComponent({
+  type: 'figureRichTextBlock',
+  props: field.object({ content: contentField(true) }),
 })
 
 type SlashProps = PropsOf<typeof slashSchema>
@@ -48,16 +57,21 @@ function SlashBlock({ content }: SlashProps) {
 
 const schemaRegistry = {
   slashRichTextBlock: slashSchema,
+  figureRichTextBlock: figureSchema,
 } satisfies SchemaRegistry
 
 const componentRegistry: ComponentRegistry<typeof schemaRegistry> = {
   slashRichTextBlock: { schema: slashSchema, component: SlashBlock },
+  figureRichTextBlock: { schema: figureSchema, component: SlashBlock },
 }
 
-function createSlashDocument(content = pm.doc(pm.p('Alpha'), pm.p(''))) {
+function createSlashDocument(
+  content = pm.doc(pm.p('Alpha'), pm.p('')),
+  type: keyof typeof schemaRegistry = 'slashRichTextBlock',
+) {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: schemaRegistry })
-  const nodeId = doc.addNode('root', 'slashRichTextBlock', { content })
+  const nodeId = doc.addNode('root', type, { content })
   return { ydoc, doc, nodeId }
 }
 
@@ -68,6 +82,17 @@ const hoverSetup = createSlashDocument()
 const assetContent = pm.doc(pm.p('Alpha'), pm.asset('asset-sunset'))
 const activationSetup = createSlashDocument(assetContent)
 const assetDragSetup = createSlashDocument(assetContent)
+const createCaptionDocument = (caption: string | false) =>
+  createSlashDocument(
+    pm.doc(
+      pm.p('Alpha'),
+      pm.asset('asset-sunset', 'image', { caption }),
+      pm.p('Omega'),
+    ),
+    'figureRichTextBlock',
+  )
+const captionSetup = createCaptionDocument('Harbour at dawn')
+const captionOffSetup = createCaptionDocument(false)
 
 const undoManagerDoc = new Y.Doc()
 const storyUndoManager = new Y.UndoManager(undoManagerDoc.getMap('undo'))
@@ -112,6 +137,24 @@ async function openSlashMenu(
   return { editable, innerUser }
 }
 
+async function selectAssetBelowFirstLine(
+  canvasElement: HTMLElement,
+  iframeEl: HTMLIFrameElement,
+) {
+  const editable = await startInlineEditing(canvasElement, iframeEl, 'content')
+  selectRangeInIframe(editable.querySelector('p')!.firstChild!, 5, 5)
+  pressArrowDownInIframe(editable)
+  await waitFor(() => {
+    expect(editable.querySelector('.ProseMirror-selectednode')).not.toBeNull()
+  })
+  return editable
+}
+
+function stopEditing(iframeEl: HTMLIFrameElement) {
+  getActiveRichTextEditingStore().getState().stopEditing()
+  iframeEl.blur()
+}
+
 async function expectSessionRestored(
   iframeEl: HTMLIFrameElement,
   editable: Element,
@@ -120,8 +163,7 @@ async function expectSessionRestored(
   await waitFor(() => {
     expect(iframeEl.contentDocument?.activeElement).toBe(editable)
   })
-  getActiveRichTextEditingStore().getState().stopEditing()
-  iframeEl.blur()
+  stopEditing(iframeEl)
 }
 
 /**
@@ -332,7 +374,39 @@ export const AssetDragUsesLabelPreview = meta.story({
     )
     expect(getActiveRichTextEditingStore().getState().isEditing).toBe(true)
 
-    getActiveRichTextEditingStore().getState().stopEditing()
-    iframeEl.blur()
+    stopEditing(iframeEl)
+  },
+})
+
+/** ArrowDown on a selected asset puts the caret at the end of its caption. */
+export const ArrowDownEntersAssetCaption = meta.story({
+  render: () => <StoryWrapper setup={captionSetup} iframeId="slash-canvas-g" />,
+  play: async ({ canvasElement }) => {
+    const iframeEl = await waitForCanvasIframe(canvasElement)
+    const editable = await selectAssetBelowFirstLine(canvasElement, iframeEl)
+    pressArrowDownInIframe(editable)
+
+    const caption = editable.querySelector('figcaption')!
+    const selection = caption.ownerDocument.getSelection()!
+    expect(selection.anchorNode).toBe(caption)
+    expect(selection.anchorOffset).toBe(caption.childNodes.length)
+    stopEditing(iframeEl)
+  },
+})
+
+/** With its caption off, ArrowDown on a selected asset moves on to the next line. */
+export const ArrowDownSkipsHiddenCaption = meta.story({
+  render: () => (
+    <StoryWrapper setup={captionOffSetup} iframeId="slash-canvas-h" />
+  ),
+  play: async ({ canvasElement }) => {
+    const iframeEl = await waitForCanvasIframe(canvasElement)
+    const editable = await selectAssetBelowFirstLine(canvasElement, iframeEl)
+    pressArrowDownInIframe(editable)
+
+    expect(
+      iframeEl.contentDocument!.getSelection()?.anchorNode?.textContent,
+    ).toBe('Omega')
+    stopEditing(iframeEl)
   },
 })

@@ -12,9 +12,7 @@ import type {
   ZodExternalField,
 } from '#schema'
 
-import { anchorSchema } from '#cms/assets/anchor-schema.js'
 import { serializeImageDeliveryConfig } from '#cms/assets/delivery-config.js'
-import { assetImageOptionsSchema } from '#cms/assets/image-options-schema.js'
 import { registerCmsMeta } from '#schema'
 import { uuidSchema } from '#utils/uuid'
 
@@ -26,19 +24,14 @@ import type {
 } from './types.js'
 
 import {
-  ASSET_ALT_MAX_LENGTH,
-  ASSET_CAPTION_MAX_LENGTH,
   ASSET_CONTROL_NAME,
   ASSET_FIELD_MAX_ITEMS,
   ASSET_LIST_CONTROL_NAME,
   ASSET_REFERENCE_SCHEMA_ID,
   ASSET_RESOLVER_NAME,
 } from './control-names.js'
-import {
-  assetMetadataOverrideSchema,
-  type OverridableKey,
-  pickOverridable,
-} from './overrides.js'
+import { type OverridableKey, pickOverridable } from './overrides.js'
+import { assetPlacementSchema } from './placement-schema.js'
 import { makeAssetSelect } from './select.js'
 
 /** The settings `asset()` and `field.richtext({ assets })` share, bundled by `asset.placement()`. */
@@ -110,13 +103,7 @@ const assetValueSchema = z
     $asset: z.literal(true),
     id: uuidSchema,
     kind: assetKindSchema,
-    alt: z.string().max(ASSET_ALT_MAX_LENGTH).nullish(),
-    caption: z.string().max(ASSET_CAPTION_MAX_LENGTH).nullish(),
-    priority: z.boolean().optional(),
-    image: assetImageOptionsSchema.nullish(),
-    watermark: z.boolean().nullish(),
-    watermarkPosition: anchorSchema.nullish(),
-    metadata: assetMetadataOverrideSchema.nullish(),
+    ...assetPlacementSchema.shape,
   })
   .refine(
     (value) =>

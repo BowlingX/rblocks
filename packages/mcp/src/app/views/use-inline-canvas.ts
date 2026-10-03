@@ -14,6 +14,7 @@ import { isEqual } from 'es-toolkit'
 import { useHostLink, useHostSignals } from '../bridge/host-provider.js'
 import {
   INITIAL_VISIBLE_FRACTION,
+  type InlineFrame,
   type SizeReport,
   TOOLBAR_HEIGHT,
   inlinePlacement,
@@ -25,29 +26,29 @@ function placeInline(
   canvas: InfiniteCanvasRef | null,
   size: Size,
   contentHeight: number,
-  toolbarHeight: number,
+  frame: InlineFrame,
   visibleFraction: number,
   immediate = false,
 ) {
   const { x, y, scale } = inlinePlacement(
     size,
     contentHeight,
-    toolbarHeight,
+    frame,
     visibleFraction,
   )
   canvas?.animateTo(x, y, scale, immediate)
 }
 
-function useReportInlineSize(
-  width: number,
-  contentHeight: number | null,
-  ready: boolean,
-  toolbarHeight: number,
-) {
+function useReportInlineSize(layout: Layout, ready: boolean) {
+  const width = layout.size?.width ?? 0
+  const { contentHeight, toolbarHeight, pageWidth } = layout
   const { reportSize } = useHostLink()
   const lastRef = useRef<SizeReport>(null)
   useEffect(() => {
-    const next = sizeReport(width, contentHeight, ready, { toolbarHeight })
+    const next = sizeReport(width, contentHeight, ready, {
+      toolbarHeight,
+      pageWidth,
+    })
     if (!next) {
       // A state box owns the frame while the canvas is gone; forget what it was sized to.
       lastRef.current = null
@@ -56,7 +57,7 @@ function useReportInlineSize(
     if (isEqual(lastRef.current, next)) return
     lastRef.current = next
     reportSize({ width, height: next.height })
-  }, [reportSize, width, contentHeight, ready, toolbarHeight])
+  }, [reportSize, width, contentHeight, ready, toolbarHeight, pageWidth])
 }
 
 export function useReportStateSize() {
@@ -95,10 +96,9 @@ export function useReportFullscreenSize() {
   }, [reportSize])
 }
 
-interface Layout {
+interface Layout extends InlineFrame {
   size: Size | null
   contentHeight: number | null
-  toolbarHeight: number
 }
 
 /** Places the camera from the latest layout without re-creating the callbacks that use it. */
@@ -112,13 +112,14 @@ function usePlacement(
   })
   return useCallback(
     (fraction: number, immediate = false) => {
-      const { size, contentHeight, toolbarHeight } = layoutRef.current
+      const frame = layoutRef.current
+      const { size, contentHeight } = frame
       if (!size || contentHeight === null) return
       placeInline(
         canvasRef.current,
         size,
         contentHeight,
-        toolbarHeight,
+        frame,
         fraction,
         immediate,
       )
@@ -163,13 +164,21 @@ function useInlineCamera(
 ) {
   const place = usePlacement(canvasRef, layout)
   const interactedRef = useInteracted(rootRef)
-  const { size, contentHeight, toolbarHeight } = layout
+  const { size, contentHeight, toolbarHeight, pageWidth } = layout
   useEffect(() => {
     canvasRef.current?.setDragModeEnabled(true)
   }, [canvasRef])
   useEffect(() => {
     if (ready && !interactedRef.current) place(INITIAL_VISIBLE_FRACTION, true)
-  }, [ready, size, contentHeight, toolbarHeight, place, interactedRef])
+  }, [
+    ready,
+    size,
+    contentHeight,
+    toolbarHeight,
+    pageWidth,
+    place,
+    interactedRef,
+  ])
   const reset = useCallback(() => place(INITIAL_VISIBLE_FRACTION), [place])
   const fit = useCallback(() => place(1), [place])
   return { reset, fit }
@@ -177,15 +186,11 @@ function useInlineCamera(
 
 export function useInlineCanvas(
   canvasRef: RefObject<InfiniteCanvasRef | null>,
+  pageWidth: number,
 ) {
-  const layout = useInlineLayout()
+  const layout = { ...useInlineLayout(), pageWidth }
   const [ready, setReady] = useState(false)
-  useReportInlineSize(
-    layout.size?.width ?? 0,
-    layout.contentHeight,
-    ready,
-    layout.toolbarHeight,
-  )
+  useReportInlineSize(layout, ready)
   const camera = useInlineCamera(canvasRef, layout.rootRef, layout, ready)
-  return { ...layout, ...camera, setReady }
+  return { ...layout, ...camera, ready, setReady }
 }

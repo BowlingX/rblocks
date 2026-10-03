@@ -15,8 +15,8 @@ import { DEFAULT_IMAGE_TRANSFORM } from '#ui/image-editor/image-transform.js'
 export interface ImageEditValue {
   transform: ImageTransform
   alt: string | null
-  /** `null` inherits the caption, `''` shows none. */
-  caption: string | null
+  /** `null` inherits the caption, `false` shows none. */
+  caption: string | false | null
   priority: boolean
   /** `null` shows the watermark when the asset does. */
   watermark: boolean | null
@@ -40,9 +40,9 @@ export function normalizeAlt(raw: string) {
   return raw.trim() || null
 }
 
-/** Trims a caption override, keeping `''` (none) apart from `null` (inherit). */
-export function normalizeCaption(raw: string | null) {
-  return raw && (raw.trim() || null)
+/** Trims a caption override; blank text inherits. */
+export function normalizeCaption(raw: string | false | null) {
+  return typeof raw === 'string' ? raw.trim() || null : raw
 }
 
 /** The edit as the keys a placement stores; an untouched geometry stores no `image`. */

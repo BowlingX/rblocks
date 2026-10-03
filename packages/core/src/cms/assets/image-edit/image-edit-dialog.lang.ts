@@ -13,6 +13,8 @@ export const messages = defineMessages({
   altPlaceholder: { defaultMessage: 'Describe the image' },
   captionLabel: { defaultMessage: 'Caption' },
   captionPlaceholder: { defaultMessage: 'Caption of the asset' },
+  captionText: { defaultMessage: 'Text' },
+  captionHidden: { defaultMessage: 'Hidden' },
   overridesLabel: { defaultMessage: 'Metadata' },
   priorityLabel: { defaultMessage: 'Load with high priority' },
   priorityHelp: {

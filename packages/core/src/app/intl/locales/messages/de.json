@@ -3579,6 +3579,12 @@
       "value": " löschen?"
     }
   ],
+  "ThUvIL": [
+    {
+      "type": 0,
+      "value": "Ausgeblendet"
+    }
+  ],
   "ThZMaA": [
     {
       "type": 0,
@@ -4249,6 +4255,12 @@
     {
       "type": 0,
       "value": "Ja"
+    }
+  ],
+  "aA8bDw": [
+    {
+      "type": 0,
+      "value": "Text"
     }
   ],
   "aAxvB2": [

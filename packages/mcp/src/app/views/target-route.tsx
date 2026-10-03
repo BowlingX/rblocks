@@ -29,7 +29,7 @@ function LoadedTarget({ target }: { target: RenderTarget }) {
   return hostContext.displayMode === 'fullscreen' ? (
     <FullscreenView preview={preview} onExit={exitFullscreen} />
   ) : (
-    <InlineCanvasView preview={preview} />
+    <InlineCanvasView preview={preview} capture={target.capture} />
   )
 }
 

@@ -1,0 +1,42 @@
+import { z } from 'zod'
+
+import type { ToolServer } from '#tools/guard.js'
+
+import { errorResult, jsonResult } from '#tools/result.js'
+
+import { fulfilCapture } from './capture-store.js'
+import { CapturedImageSchema } from './target.js'
+import { registerAppOnlyTool } from './ui-meta.js'
+
+const InputSchema = z.object({
+  captureId: z.string(),
+  image: CapturedImageSchema.optional(),
+  error: z.string().max(500).optional(),
+})
+
+type SubmitInput = z.infer<typeof InputSchema>
+
+function submit(owner: string, { captureId, image, error }: SubmitInput) {
+  const result = image ? { image } : { error: error ?? 'No image was sent.' }
+  return fulfilCapture(owner, captureId, result)
+    ? jsonResult({ captureId }, 'Screenshot delivered.')
+    : errorResult('Unknown or expired captureId.')
+}
+
+export function registerSubmitScreenshotTool(
+  server: ToolServer,
+  owner: string,
+) {
+  registerAppOnlyTool(
+    server,
+    'submit_preview_screenshot',
+    {
+      title: 'Submit preview screenshot',
+      description:
+        'Used by the preview app to hand over the image screenshot_preview asked for. Not for the model.',
+      inputSchema: InputSchema,
+      annotations: { readOnlyHint: false, openWorldHint: false },
+    },
+    (args) => submit(owner, args),
+  )
+}

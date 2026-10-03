@@ -19,9 +19,9 @@ import { ASSET_CAPTION_MAX_LENGTH } from '#fields/asset/control-names.js'
 
 import { selectedAssetNode } from './selected-asset-node.js'
 
-const CAPTION_SELECTOR = 'figcaption[contenteditable]'
+const CAPTION_SELECTOR = 'figcaption[contenteditable]:not([hidden])'
 
-/** Moves the caret into the caption of the selected asset node, if it has an editable one. */
+/** Moves the caret into the caption of the selected asset node, if it shows an editable one. */
 export function focusSelectedCaption(editor: Editor) {
   const selected = selectedAssetNode(editor)
   if (!selected) return false
@@ -32,8 +32,9 @@ export function focusSelectedCaption(editor: Editor) {
       : null
   if (!caption) return false
   caption.focus()
-  window.getSelection()?.selectAllChildren(caption)
-  window.getSelection()?.collapseToEnd()
+  caption.ownerDocument
+    .getSelection()
+    ?.collapse(caption, caption.childNodes.length)
   return true
 }
 
@@ -75,7 +76,9 @@ export function useAssetCaptionEdit(
     if (!typedRef.current) return
     typedRef.current = false
     const text = captionText(elementRef.current)
-    updateAttributes({ caption: text.slice(0, ASSET_CAPTION_MAX_LENGTH) })
+    updateAttributes({
+      caption: text.slice(0, ASSET_CAPTION_MAX_LENGTH) || false,
+    })
   }, [updateAttributes])
 
   const handleFocus = useCallback(() => setFocused({ caption }), [caption])

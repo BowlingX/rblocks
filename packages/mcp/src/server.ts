@@ -1,4 +1,5 @@
 import type {
+  AuthInfo,
   Implementation,
   McpServerFactory,
 } from '@modelcontextprotocol/server'
@@ -41,6 +42,7 @@ import { registerEditDocumentTool } from './tools/edit-document.js'
 import { ToolServer } from './tools/guard.js'
 import { readLiveDocument } from './tools/read-live.js'
 import { registerFindUsagesTool } from './tools/references/find-usages.js'
+import { captureOwnerOf } from './tools/render/capture-store.js'
 import {
   type PreviewApp,
   preparePreviewApp,
@@ -95,10 +97,11 @@ function registerReadTools(
   tools: ToolServer,
   options: McpServerFactoryOptions,
   gql: GraphQLClient,
-  token: string,
+  auth: AuthInfo,
   preview: PreviewApp | null,
   assetMetadata: Record<string, unknown> | null,
 ) {
+  const { token } = auth
   registerContentReadTools(tools, {
     gql,
     readLive: async (target) =>
@@ -121,6 +124,7 @@ function registerReadTools(
       ...editContextOf(options, gql),
       preview,
       snapshotScope: snapshotScopeOf(token),
+      captureOwner: captureOwnerOf(auth),
     })
   }
 }
@@ -177,14 +181,14 @@ export function buildMcpServerFactory(
 
     // Content tools act as the caller, so they exist only where a token does; the
     // endpoint gate already rejects unauthenticated requests, this guards other paths.
-    const token = auth?.token
-    if (token) {
+    if (auth?.token) {
+      const { token } = auth
       const gql = createGraphQLClient({
         endpoint: options.graphqlEndpoint,
         token,
         ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
       })
-      registerReadTools(tools, options, gql, token, preview, assetMetadata)
+      registerReadTools(tools, options, gql, auth, preview, assetMetadata)
       registerWriteTools(tools, options, gql, token, createDocumentInput)
     }
     return server

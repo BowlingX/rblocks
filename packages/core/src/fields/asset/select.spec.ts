@@ -196,7 +196,7 @@ describe('caption', () => {
   const select = makeAssetSelect(({ customMetadata }) => ({
     caption: customMetadata?.['copyright'] as string,
   }))
-  const captionOf = (caption?: string | null) =>
+  const captionOf = (caption?: string | false | null) =>
     (
       select(raw, {
         $asset: true,
@@ -206,29 +206,31 @@ describe('caption', () => {
       }) as AssetDelivery
     ).caption
 
-  it('inherits the mapped caption, replaces it with text and drops it for an empty string', () => {
+  it('inherits the mapped caption, replaces it with text and drops it when hidden', () => {
     expect(captionOf()).toBe('© me')
     expect(captionOf(null)).toBe('© me')
     expect(captionOf('On the roof')).toBe('On the roof')
-    expect(captionOf('')).toBeNull()
+    expect(captionOf(false)).toBeNull()
   })
 
   it('falls back to the asset caption below the mapped one', () => {
     const library = { ...raw, caption: 'Library caption' }
     const plain = makeAssetSelect()
-    const placed = (caption?: string | null): AssetFieldValue => ({
+    const placed = (caption?: string | false | null): AssetFieldValue => ({
       $asset: true,
       id: 'a',
       kind: 'image',
       caption,
     })
-    const captionWith = (project: typeof plain, caption?: string | null) =>
-      (project(library, placed(caption)) as AssetDelivery).caption
+    const captionWith = (
+      project: typeof plain,
+      caption?: string | false | null,
+    ) => (project(library, placed(caption)) as AssetDelivery).caption
 
     expect(captionWith(plain)).toBe('Library caption')
     expect(captionWith(select)).toBe('© me')
     expect(captionWith(plain, 'Placed')).toBe('Placed')
-    expect(captionWith(plain, '')).toBeNull()
+    expect(captionWith(plain, false)).toBeNull()
   })
 })
 

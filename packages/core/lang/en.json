@@ -1535,6 +1535,9 @@
   "TfT4Hq": {
     "defaultMessage": "Delete folder {name}?"
   },
+  "ThUvIL": {
+    "defaultMessage": "Hidden"
+  },
   "ThZMaA": {
     "defaultMessage": "Dimensions"
   },
@@ -1825,6 +1828,9 @@
   },
   "a5msuh": {
     "defaultMessage": "Yes"
+  },
+  "aA8bDw": {
+    "defaultMessage": "Text"
   },
   "aAxvB2": {
     "defaultMessage": "Only accounts with these email domains may sign in. Empty allows any domain."

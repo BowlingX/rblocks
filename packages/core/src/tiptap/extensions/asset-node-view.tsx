@@ -134,7 +134,7 @@ export function AssetNodeView(props: NodeViewProps) {
       selected={selected}
       classes={nodeClasses}
       caption={delivery?.caption ?? null}
-      captionOff={attrs.caption === ''}
+      captionOff={attrs.caption === false}
       className={wrapperClass}
     >
       {media}

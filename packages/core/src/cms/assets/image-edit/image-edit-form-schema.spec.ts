@@ -9,10 +9,14 @@ import { EMPTY_IMAGE_EDIT } from './image-edit-value.js'
 const WATERMARK = { position: 'se', positions: ['se', 'sw'] } as const
 
 describe('fromImageEditFormValues', () => {
-  it('keeps a caption that was switched off while the text stays empty', () => {
+  it('keeps a hidden caption until it is cleared', () => {
     const fields = { caption: { inherited: null }, visibleKeys: [] }
-    const off = { ...EMPTY_IMAGE_EDIT, caption: '' }
-    expect(fromImageEditFormValues({}, off, fields).caption).toBe('')
+    const off = { ...EMPTY_IMAGE_EDIT, caption: false as const }
+    expect(
+      fromImageEditFormValues(toImageEditFormValues(off, fields), off, fields)
+        .caption,
+    ).toBe(false)
+    expect(fromImageEditFormValues({}, off, fields).caption).toBeNull()
     expect(
       fromImageEditFormValues({ caption: 'Dusk' }, off, fields).caption,
     ).toBe('Dusk')

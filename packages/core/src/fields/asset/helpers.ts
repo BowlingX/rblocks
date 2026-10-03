@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import { pick } from 'es-toolkit/compat'
 
 import type { AssetKind } from '#cms/assets/delivery-config.js'
@@ -8,6 +10,8 @@ import { watermarkPlacement } from '#cms/assets/imgproxy.js'
 import { isReferenceMarker } from '#cms/reference-marker.js'
 
 import type { AssetFieldValue } from './types.js'
+
+import { assetPlacementSchema } from './placement-schema.js'
 
 export function isAssetValue(value: unknown): value is AssetFieldValue {
   return isReferenceMarker(value, '$asset')
@@ -40,16 +44,18 @@ export function markerVariantKey(marker: AssetFieldValue) {
   return assetVariantKey(marker.id, placementEditChain(marker))
 }
 
+type AuthoredAssetKey = keyof z.output<typeof assetPlacementSchema>
+
 /** Keys an author may write beside the id; the rest is rebuilt from the library row. */
-export const AUTHORED_ASSET_KEYS = [
+export const AUTHORED_ASSET_KEYS = assetPlacementSchema.keyof().options
+
+/** Of those, the ones a field's `map` reads off the placement. */
+export const MAP_PLACEMENT_KEYS = [
   'alt',
   'caption',
   'priority',
   'image',
-  'watermark',
-  'watermarkPosition',
-  'metadata',
-] as const
+] as const satisfies readonly AuthoredAssetKey[]
 
 /** Of those, the ones describing the slot rather than the photo. */
 export const ASSET_SLOT_KEYS = ['priority'] as const

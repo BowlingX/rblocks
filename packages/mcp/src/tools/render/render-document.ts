@@ -2,7 +2,8 @@ import { z } from 'zod'
 
 import type { ToolServer } from '#tools/guard.js'
 
-import { errorResult, jsonResult } from '#tools/result.js'
+import { jsonResult } from '#tools/result.js'
+import { ToolError } from '#tools/tool-error.js'
 import { TreeKindSchema } from '#tools/tree-kind.js'
 
 import type { RenderDocumentTarget, RenderOrigin } from './target.js'
@@ -24,7 +25,7 @@ const DESCRIPTION = [
   'get_document narrows the preview to that node. Nothing is modified.',
 ].join(' ')
 
-const InputSchema = z.object({
+export const RenderDocumentInputSchema = z.object({
   rowId: z.string().describe('Tree row id, as returned by find_documents.'),
   kind: TreeKindSchema.optional(),
   variant: z
@@ -46,7 +47,7 @@ const InputSchema = z.object({
     .describe('Node or slot id from get_document; renders only that subtree.'),
 })
 
-type RenderDocumentInput = z.infer<typeof InputSchema>
+type RenderDocumentInput = z.infer<typeof RenderDocumentInputSchema>
 
 function previewText(target: RenderDocumentTarget) {
   return `Preview of "${target.name}" (${target.origin.source}) is shown in the app view. Without one, open ${target.editorUrl}.`
@@ -63,17 +64,16 @@ function originOf(args: RenderDocumentInput): RenderOrigin {
   }
 }
 
-async function renderDocument(
+export async function documentTarget(
   deps: RenderDocumentDeps,
   args: RenderDocumentInput,
 ) {
   const origin = originOf(args)
   if (args.at && origin.source === 'draft') {
-    return errorResult('`at` applies to `source: "published"` only.')
+    throw new ToolError('`at` applies to `source: "published"` only.')
   }
   const row = await renderRow(deps.gql, origin.rowId, origin.tree)
-  const target = buildRenderTarget(deps, origin, row)
-  return jsonResult(target, previewText(target))
+  return buildRenderTarget(deps, origin, row)
 }
 
 export function registerRenderDocumentTool(
@@ -85,11 +85,14 @@ export function registerRenderDocumentTool(
     {
       title: 'Render document',
       description: DESCRIPTION,
-      inputSchema: InputSchema,
+      inputSchema: RenderDocumentInputSchema,
       outputSchema: DocumentTargetSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
       _meta: uiToolMeta(['model', 'app']),
     },
-    (args) => renderDocument(deps, args),
+    async (args) => {
+      const target = await documentTarget(deps, args)
+      return jsonResult(target, previewText(target))
+    },
   )
 }

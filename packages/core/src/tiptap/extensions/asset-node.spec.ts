@@ -108,7 +108,7 @@ describe('per-placement attributes', () => {
     attrs: {
       ...assetJson(UUID).attrs,
       alt: 'A goat on a roof',
-      caption: '',
+      caption: false,
       priority: true,
       image: { rotate: 90 },
       watermark: false,
@@ -121,7 +121,7 @@ describe('per-placement attributes', () => {
     const back = generateJSON(html, extensions) as JSONContent
     expect(back.content?.[0]?.attrs).toMatchObject({
       alt: 'A goat on a roof',
-      caption: '',
+      caption: false,
       priority: true,
       image: { rotate: 90 },
       watermark: false,

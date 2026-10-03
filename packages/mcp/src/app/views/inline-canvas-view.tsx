@@ -3,22 +3,25 @@
 import { useCallback, useMemo, useRef } from 'react'
 
 import { IFrame } from '@rblocks/core/frame'
+import { mergeRefs } from '@rblocks/core/internal/utils/merge-refs.js'
 import { Button } from '@rblocks/core/ui/button'
 import { InfiniteCanvas, type InfiniteCanvasRef } from '@rblocks/core/ui/canvas'
 import { TooltipIconButton } from '@rblocks/core/ui/icon-button'
 import { Topbar } from '@rblocks/core/ui/layout/topbar'
 import { Text } from '@rblocks/core/ui/text'
+import { VIEWPORT_WIDTHS } from '@rblocks/core/ui/viewport-presets'
 import { RotateCcw, Scan } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import type { RenderTarget } from '#tools/render/target.js'
+import type { Capture, RenderTarget } from '#tools/render/target.js'
 
 import type { PreviewState } from '../snapshot/use-preview.js'
 
 import { messages } from '../app.lang.js'
 import { useHostLink, useHostSignals } from '../bridge/host-provider.js'
+import { usePreviewCapture } from '../capture/use-preview-capture.js'
 import { DocumentContent } from './document-content.js'
-import { MIN_ZOOM, VIEWPORT_WIDTH } from './inline-size.js'
+import { MIN_ZOOM } from './inline-size.js'
 import {
   DeletedBadge,
   PreviewBody,
@@ -92,11 +95,14 @@ function Actions({ target }: { target: RenderTarget }) {
 
 export interface InlineCanvasViewProps {
   preview: PreviewState
+  /** Set by screenshot_preview; kept from the tool result, since a refresh replaces the target */
+  capture?: Capture | undefined
 }
 
-/** The page at desktop width on a pan/zoom canvas, fitted into the chat's box. */
-export function InlineCanvasView({ preview }: InlineCanvasViewProps) {
+/** The page at its viewport width (desktop unless a screenshot asked otherwise) on a pan/zoom canvas, fitted into the chat's box. */
+export function InlineCanvasView({ preview, capture }: InlineCanvasViewProps) {
   const canvasRef = useRef<InfiniteCanvasRef>(null)
+  const pageWidth = VIEWPORT_WIDTHS[capture?.viewport ?? 'desktop']
   const {
     rootRef,
     topbarRef,
@@ -105,15 +111,21 @@ export function InlineCanvasView({ preview }: InlineCanvasViewProps) {
     contentHeight,
     reset,
     fit,
+    ready,
     setReady,
-  } = useInlineCanvas(canvasRef)
+  } = useInlineCanvas(canvasRef, pageWidth)
+  const captureRef = usePreviewCapture(capture, ready)
+  const pageRef = useMemo(
+    () => mergeRefs<HTMLDivElement | null>(contentRef, captureRef),
+    [contentRef, captureRef],
+  )
   const viewportPadding = useMemo(
     () => ({ top: toolbarHeight }),
     [toolbarHeight],
   )
   const pageStyle = useMemo(
-    () => ({ width: VIEWPORT_WIDTH, height: contentHeight ?? 0 }),
-    [contentHeight],
+    () => ({ width: pageWidth, height: contentHeight ?? 0 }),
+    [pageWidth, contentHeight],
   )
 
   return (
@@ -141,7 +153,7 @@ export function InlineCanvasView({ preview }: InlineCanvasViewProps) {
             >
               <div className={styles['page']} style={pageStyle}>
                 <IFrame rootClassName={styles['frameRoot']}>
-                  <div ref={contentRef}>
+                  <div ref={pageRef}>
                     <DocumentContent
                       document={document}
                       onReadyChange={setReady}

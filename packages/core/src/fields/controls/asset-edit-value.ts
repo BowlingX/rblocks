@@ -1,6 +1,8 @@
+import type { z } from 'zod'
+
 import { isEqual } from 'es-toolkit'
 
-import type { Anchor, AssetImageOptions, AssetKind } from '#cms/assets'
+import type { AssetKind } from '#cms/assets'
 import type { ImageEditFeatures, ImageEditValue } from '#cms/assets/image-edit'
 import type { StoredEdit } from '#cms/assets/image-edit/image-edit-value.js'
 import type { RichTextAssetsMeta } from '#schema'
@@ -8,18 +10,14 @@ import type { RichTextAssetsMeta } from '#schema'
 import { toEditorValue } from '#cms/assets'
 import { toStoredEdit } from '#cms/assets/image-edit/image-edit-value.js'
 
+import type { assetNodePlacementSchema } from '../asset/placement-schema.js'
 import type { AssetFieldValue, AssetMetadataOverride } from '../asset/types.js'
 
 /** What the dialog reads, held alike by a stored marker and a richtext node. */
-export interface ImagePlacement {
+export interface ImagePlacement extends z.output<
+  typeof assetNodePlacementSchema
+> {
   kind: AssetKind
-  alt?: string | null
-  caption?: string | null
-  priority?: boolean | null
-  image?: AssetImageOptions | null
-  watermark?: boolean | null
-  watermarkPosition?: Anchor | null
-  metadata?: AssetMetadataOverride | null
 }
 
 /** What the image dialog offers for a richtext field's assets; a `figure` implies the caption. */

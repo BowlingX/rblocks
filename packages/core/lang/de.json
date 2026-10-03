@@ -1514,6 +1514,9 @@
   "TfT4Hq": {
     "defaultMessage": "Ordner {name} löschen?"
   },
+  "ThUvIL": {
+    "defaultMessage": "Ausgeblendet"
+  },
   "ThZMaA": {
     "defaultMessage": "Abmessungen"
   },
@@ -1774,6 +1777,9 @@
   },
   "a5msuh": {
     "defaultMessage": "Ja"
+  },
+  "aA8bDw": {
+    "defaultMessage": "Text"
   },
   "aAxvB2": {
     "defaultMessage": "Nur Konten mit diesen E-Mail-Domains dürfen sich anmelden. Leer erlaubt jede Domain."

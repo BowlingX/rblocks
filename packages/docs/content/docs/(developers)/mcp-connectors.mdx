@@ -95,6 +95,7 @@ A client registered with public keys uses `PrivateKeyJwtProvider` with its priva
 | `get_open_document`                     | Read the live document while it is open.                         |
 | `list_components`, `describe_component` | Discover available components and their schemas.                 |
 | `edit_open_document`                    | Apply edits as one undo step. Requires `content:write`.          |
+| `screenshot_open_document`              | Capture the canvas as an image: the document or a single node.   |
 
 Tools run as the signed-in user and need a browser with WebMCP support.
 
@@ -105,7 +106,7 @@ Tools run as the signed-in user and need a browser with WebMCP support.
 
 ## Rendered previews (MCP Apps)
 
-`render_document` and `preview_component` show pages, nodes or components inline in clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps), using your components, styles and resolvers.
+`render_document` and `preview_component` show pages, nodes or components inline in clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps), using your components, styles and resolvers. `screenshot_preview` renders the same way at a chosen viewport and lets the model read the result back as an image through `read_preview_screenshot`.
 
 <Callout type="info">
   We use **nested iframes** to render components, this is currently only

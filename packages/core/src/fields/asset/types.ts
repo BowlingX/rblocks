@@ -1,9 +1,11 @@
 import type { z } from 'zod'
 
-import type { Anchor } from '#cms/assets/anchor.js'
 import type { AssetKind } from '#cms/assets/delivery-config.js'
-import type { AssetImageOptions } from '#cms/assets/image-options.js'
 import type { NormPoint } from '#ui/image-editor/image-transform.js'
+
+import type { MAP_PLACEMENT_KEYS } from './helpers.js'
+import type { assetMetadataOverrideSchema } from './overrides.js'
+import type { assetPlacementSchema } from './placement-schema.js'
 
 /** A workspace's custom asset-metadata schema, as passed to `createAssetField`. */
 export type AssetMetadataSchema = z.ZodObject<z.ZodRawShape>
@@ -13,31 +15,17 @@ export type AssetMetadataSchema = z.ZodObject<z.ZodRawShape>
  * every other key describes this one placement. Dimensions, placeholder and
  * metadata live on the asset and are read at render time.
  */
-export interface AssetFieldValue {
+export interface AssetFieldValue extends z.output<typeof assetPlacementSchema> {
   /** Marker that identifies asset values inside content JSON, always `true`. */
   $asset: true
   /** Stable id of the referenced asset. */
   id: string
   /** Asset category, fixed at upload. */
   kind: AssetKind
-  /** Alt text for this placement only. Beats the field's `map`, which beats the asset's own alt text. */
-  alt?: string | null
-  /** Caption for this placement only: `null` or absent inherits the field's `map` and then the asset's caption, `''` shows none, text replaces it. */
-  caption?: string | null
-  /** Marks an above-the-fold image, so delivery loads it eagerly at high priority. Images only. */
-  priority?: boolean
-  /** Crop, focal point and orientation for this placement only. Images only. */
-  image?: AssetImageOptions | null
-  /** Shows or hides the watermark for this placement only; `null` or absent follows the asset. Images only. */
-  watermark?: boolean | null
-  /** Where the watermark sits for this placement only, honoured inside the positions the server allows. Images only. */
-  watermarkPosition?: Anchor | null
-  /** Overrides of the field's `overridable` asset metadata keys for this placement only. Images only. */
-  metadata?: AssetMetadataOverride | null
 }
 
 /** Per-placement overrides of asset metadata keys; a key that is not overridden is omitted. */
-export type AssetMetadataOverride = Record<string, string | number>
+export type AssetMetadataOverride = z.output<typeof assetMetadataOverrideSchema>
 
 /** One srcset entry produced by the image proxy. */
 export interface AssetDeliverySource {
@@ -52,19 +40,16 @@ export interface AssetDeliverySource {
  * fills a `.default()` at read time. It is `null` while the asset record is
  * still loading in the editor and when the asset is gone.
  */
-export interface AssetMapSource<TCustomMetadata = Record<string, unknown>> {
-  id: string
+export interface AssetMapSource<
+  TCustomMetadata = Record<string, unknown>,
+> extends Pick<
+  AssetDeliveryRaw,
+  'id' | 'kind' | 'mimeType' | 'width' | 'height' | 'altText' | 'caption'
+> {
   /** What the author set on this one placement. */
-  placement: Pick<AssetFieldValue, 'alt' | 'caption' | 'priority' | 'image'>
-  altText: string | null
-  /** The asset's own caption; `null` when it has none. */
-  caption: string | null
+  placement: Pick<AssetFieldValue, (typeof MAP_PLACEMENT_KEYS)[number]>
   /** The asset's metadata with this placement's `overridable` overrides applied. */
   customMetadata: Partial<TCustomMetadata> | null
-  width: number | null
-  height: number | null
-  kind: AssetKind
-  mimeType: string | null
 }
 
 /**
@@ -79,7 +64,7 @@ export interface AssetDelivery<TMeta = Record<string, never>> {
   height: number | null
   thumbhash: string | null
   alt: string | null
-  /** The placement's caption, else the one derived by the field's `map`, else the asset's; `null` when there is none. */
+  /** The placement's caption, else the one derived by the field's `map`, else the asset's; `null` when there is none or the placement hides it. */
   caption: string | null
   /** Default image URL; `null` for video/other. */
   src: string | null
@@ -111,7 +96,7 @@ export type AssetDeliveryRaw = Omit<
   'alt' | 'caption' | 'meta' | 'priority' | 'focus'
 > & {
   altText: string | null
-  /** The asset's own caption. */
+  /** The asset's own caption; `null` when it has none. */
   caption: string | null
   customMetadata: Record<string, unknown> | null
   /** The edit chain that produced this rendition set, echoed back for pairing. */

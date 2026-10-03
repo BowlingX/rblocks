@@ -11,9 +11,12 @@ import {
 } from '#tools/__fixtures__/tool-harness.js'
 
 import { registerPreviewComponentTool } from './preview-component.js'
+import { registerReadScreenshotTool } from './read-screenshot.js'
 import { registerReadSnapshotTool } from './read-snapshot.js'
 import { registerRefreshTargetTool } from './refresh-target.js'
 import { registerRenderDocumentTool } from './render-document.js'
+import { registerScreenshotPreviewTool } from './screenshot-preview.js'
+import { registerSubmitScreenshotTool } from './submit-screenshot.js'
 
 const editorUrl = 'https://app.example.com/editor'
 
@@ -221,5 +224,63 @@ describe('read_render_snapshot', () => {
     expect(result.structuredContent).toMatchObject({
       document: { root: [{ type: 'hero', props: { title: 'Seeded title' } }] },
     })
+  })
+})
+
+describe('screenshot_preview', () => {
+  const owner = 'client:user'
+
+  function screenshot(args: Record<string, unknown>) {
+    const { deps } = snapshotDeps()
+    return callTool(
+      (server) =>
+        registerScreenshotPreviewTool(server, {
+          ...deps,
+          editorUrl,
+          captureOwner: owner,
+        }),
+      args,
+    )
+  }
+
+  it('opens a capture that read_preview_screenshot returns as an image', async () => {
+    const shot = await screenshot({
+      component: { type: 'hero' },
+      viewport: 'mobile',
+    })
+    expect(shot.structuredContent).toMatchObject({
+      kind: 'component',
+      name: 'Hero',
+      capture: { id: expect.any(String), viewport: 'mobile' },
+    })
+    const captureId = (shot.structuredContent as { capture: { id: string } })
+      .capture.id
+    const image = {
+      data: 'iVBORw0KGgo=',
+      mimeType: 'image/png',
+      width: 1024,
+      height: 4096,
+      cropped: true,
+    }
+    await callTool((server) => registerSubmitScreenshotTool(server, owner), {
+      captureId,
+      image,
+    })
+    const read = await callTool(
+      (server) => registerReadScreenshotTool(server, owner),
+      { captureId },
+    )
+    expect(read.content).toEqual([
+      { type: 'image', data: image.data, mimeType: 'image/png' },
+      { type: 'text', text: '1024×4096 px, cropped at the bottom.' },
+    ])
+  })
+
+  it('refuses a call naming both targets', async () => {
+    const result = await screenshot({
+      component: { type: 'hero' },
+      document: { rowId: 'r1' },
+    })
+    expect(result.content[0]?.text).toContain('exactly one')
   })
 })

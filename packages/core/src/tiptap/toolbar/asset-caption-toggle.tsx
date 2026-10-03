@@ -19,7 +19,7 @@ import { ToolbarTooltip } from './toolbar-tooltip.js'
 
 const CAPTION_ICON = <Captions />
 
-/** Shows or hides the caption of the selected asset: on inherits it again, off stores the explicit "none". */
+/** Shows or hides the caption of the selected asset: on inherits it again, off stores `false`. */
 export const AssetCaptionToggle = memo(function AssetCaptionToggle({
   editor,
 }: {
@@ -32,7 +32,7 @@ export const AssetCaptionToggle = memo(function AssetCaptionToggle({
       const selected = selectedAssetNode(current)
       return (
         selected && {
-          shown: selected.attrs.caption !== '',
+          shown: selected.attrs.caption !== false,
           editable: current?.isEditable ?? false,
         }
       )
@@ -44,7 +44,7 @@ export const AssetCaptionToggle = memo(function AssetCaptionToggle({
       liveEditor(editor)
         ?.chain()
         .focus()
-        .updateAttributes(ASSET_NODE_NAME, { caption: pressed ? null : '' })
+        .updateAttributes(ASSET_NODE_NAME, { caption: pressed ? null : false })
         .run()
     },
     [editor],
