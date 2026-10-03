@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.0] - 2026-10-03
+
+### 🚀 Features
+
+- Added screenshot tools for mcp apps and web-mcp, made `caption` optional and optionally hidden for overwrites
 ## [0.6.0] - 2026-10-02
 
 ### 🚀 Features
