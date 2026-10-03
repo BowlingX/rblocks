@@ -4,7 +4,7 @@
 import type { RJSFValidationError } from '@rjsf/utils'
 
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { defineComponent, field } from '#schema'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'

@@ -22,6 +22,9 @@ export interface TooltipPopupProps {
   popupProps?: React.ComponentProps<typeof BaseTooltip.Popup>
 }
 
+/** Shares the open delay of the tooltips inside, so neighbours open instantly once one shows. */
+export const TooltipProvider = BaseTooltip.Provider
+
 /** The portaled bubble of a `BaseTooltip.Root`, for triggers composed outside {@link Tooltip}. */
 export function TooltipPopup({
   children,

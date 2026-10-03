@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from 'better-auth'
 import type { UserWithRole } from 'better-auth/plugins/admin'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { RoleName } from './permissions.js'
 

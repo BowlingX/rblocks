@@ -19,6 +19,7 @@ import {
   OAUTH_AUTHORIZE_PATH,
   RESET_PASSWORD_PATH,
 } from '#auth-actions'
+import { TooltipProvider } from '#ui/tooltip'
 
 const routes = [
   {
@@ -69,4 +70,8 @@ const routes = [
 
 const router = createHashRouter(routes)
 
-export const Provider = () => <RouterProvider router={router} />
+export const Provider = () => (
+  <TooltipProvider>
+    <RouterProvider router={router} />
+  </TooltipProvider>
+)

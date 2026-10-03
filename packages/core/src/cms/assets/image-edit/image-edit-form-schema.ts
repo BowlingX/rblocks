@@ -2,7 +2,7 @@ import type { UiSchema } from '@rjsf/utils'
 import type { IntlShape } from 'react-intl'
 
 import { pick } from 'es-toolkit'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { AssetWatermarkSetting } from '#cms/assets/watermark.js'
 import type { AssetMetadataOverride } from '#fields/asset/types.js'

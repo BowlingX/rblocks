@@ -1,7 +1,7 @@
 import type { RJSFSchema } from '@rjsf/utils'
 
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { asset } from '#fields'
 import { field, registerCmsMeta } from '#schema'

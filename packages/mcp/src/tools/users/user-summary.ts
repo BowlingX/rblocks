@@ -1,5 +1,5 @@
 import { ROLE_NAMES } from '@rblocks/core/auth-actions'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type {
   ManagedUserStatus,

@@ -1,5 +1,5 @@
 import { anchorSchema } from '@rblocks/core/cms/assets'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type {
   AssetCategory,

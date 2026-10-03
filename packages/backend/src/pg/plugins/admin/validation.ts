@@ -1,7 +1,7 @@
 import { ROLE_NAMES } from '@rblocks/core/auth-actions'
 import { ErrorCode } from '@rblocks/core/errors'
 import { SafeError } from 'postgraphile/grafast'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type {
   IdentityProviderConfigInput,

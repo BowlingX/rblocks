@@ -1,6 +1,6 @@
 import type { IntlShape } from 'react-intl'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { RichTextAssetsMeta } from '#schema'
 

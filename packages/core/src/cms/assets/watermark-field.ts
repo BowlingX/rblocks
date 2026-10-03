@@ -1,6 +1,6 @@
 import type { IntlShape } from 'react-intl'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { anchor } from '#fields/asset/anchor.js'
 import { field } from '#schema'

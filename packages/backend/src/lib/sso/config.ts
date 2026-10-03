@@ -1,7 +1,7 @@
 import type { DBFieldAttribute } from '@better-auth/core/db'
 
 import { ROLE_NAMES, type RoleName } from '@rblocks/core/auth-actions'
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const ssoProviderAdditionalFields = {
   displayName: { type: 'string', required: true },

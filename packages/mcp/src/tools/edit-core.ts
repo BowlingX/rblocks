@@ -5,7 +5,7 @@ import type {
 } from '@rblocks/core/sync/awareness'
 
 import { NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { RuntimeCheckContext } from '#edit/check-context.js'
 import type { OpProblem } from '#edit/static-checks.js'

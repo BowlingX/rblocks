@@ -14,7 +14,7 @@ import {
   unwrapErrorHandler,
 } from '@rjsf/utils'
 import ajvValidator from '@rjsf/validator-ajv8'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { UnionFieldMeta } from '#schema/types.js'
 

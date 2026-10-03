@@ -1,6 +1,6 @@
 import { anchorSchema } from '@rblocks/core/cms/assets'
 import { pick } from 'es-toolkit'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
 import type { McpAssetMetadataSchema } from '#registry/asset-metadata.js'

@@ -5,7 +5,7 @@ import { type SchemaRegistry, createPageDocument } from '@rblocks/core/cms'
 import { asset } from '@rblocks/core/fields'
 import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 

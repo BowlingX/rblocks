@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 const StampSchema = z.object({
   createdAt: z.string().nullish(),

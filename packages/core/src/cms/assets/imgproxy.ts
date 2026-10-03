@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { FRACTION_PRECISION, roundFraction } from '#utils/fraction.js'
 

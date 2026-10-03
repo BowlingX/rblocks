@@ -1,4 +1,4 @@
-import type { z } from 'zod'
+import type * as z from 'zod'
 
 import { defineComponent } from '@rblocks/core/schema'
 import { componentSchemaToFormSchemaProps } from '@rblocks/core/ui/form/json-form/json-schema'

@@ -4,7 +4,7 @@ import type {
   EditingTarget,
 } from '@rblocks/core/sync/awareness'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { staticOpProblems } from '#edit/static-checks.js'
 import {

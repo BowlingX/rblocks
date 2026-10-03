@@ -2,7 +2,7 @@ import { GraphQLRequestError } from '@rblocks/core/cms'
 import { resolveAssetMime } from '@rblocks/core/cms/assets'
 import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
 import { ErrorCode } from '@rblocks/core/errors'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'

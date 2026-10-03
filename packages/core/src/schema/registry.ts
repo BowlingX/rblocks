@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { BaseFieldMeta, CMSFieldMeta } from './types.js'
 

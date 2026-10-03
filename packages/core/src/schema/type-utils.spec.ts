@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { assertType, describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { SlotContent } from './component.js'
 import type { PropsOf } from './type-utils.js'

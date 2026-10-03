@@ -7,7 +7,7 @@ import {
   status,
   usageError,
 } from '@rblocks/cli-kit'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { isClientInputError } from '#lib/oauth-clients/errors.js'
 import { clientUpdateSchema } from '#lib/oauth-clients/schema.js'

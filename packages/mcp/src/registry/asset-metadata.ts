@@ -1,6 +1,6 @@
 import type { AssetMetadataSchema } from '@rblocks/core/fields'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { stubSchemaDefs } from './stub-defs.js'
 

@@ -8,6 +8,7 @@ import {
   appLocaleOf,
 } from '@rblocks/core/app/intl'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
+import { TooltipProvider } from '@rblocks/core/ui/tooltip'
 import { browser } from 'react-dom'
 import { RouterProvider } from 'react-router/dom'
 
@@ -44,7 +45,7 @@ function HostAdapted({
         loadMessages={load}
         locale={hostContext.locale ? appLocaleOf(hostContext.locale) : null}
       >
-        {children}
+        <TooltipProvider>{children}</TooltipProvider>
       </LanguageProviderBase>
     </ThemeProvider>
   )

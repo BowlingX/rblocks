@@ -1,6 +1,6 @@
 import { encodeBlankDocBase64 } from '@rblocks/core/cms'
 import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
 import type { DocumentTypeDescriptor } from '#registry/document-types.js'

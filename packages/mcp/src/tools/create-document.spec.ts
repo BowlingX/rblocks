@@ -4,7 +4,7 @@ import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { connectClient, ROUTE_OPTIONS } from '#__fixtures__/handler.js'
 import { stubVerifier } from '#auth/__fixtures__/verifier.js'

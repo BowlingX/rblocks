@@ -7,7 +7,7 @@ import {
 } from '@better-auth/oauth-provider'
 import { OAUTH_CLIENT_SCOPES_PATH } from '@rblocks/core/auth-actions'
 import { createAuthEndpoint, sessionMiddleware } from 'better-auth/api'
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const clientScopes = (providerOptions: OAuthOptions<Scope[]>) =>
   ({

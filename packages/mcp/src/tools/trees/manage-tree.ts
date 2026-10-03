@@ -5,7 +5,7 @@ import {
 } from '@rblocks/core/cms/tree-order'
 import { TREE_ICON_KEYS } from '@rblocks/core/internal/cms/tree-core/tree-icon-keys.js'
 import { isUuid } from '@rblocks/core/utils/uuid'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'

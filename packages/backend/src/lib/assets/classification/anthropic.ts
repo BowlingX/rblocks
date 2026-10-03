@@ -1,6 +1,6 @@
 import Anthropic, { APIError } from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { AssetClassifier, ClassificationResult } from './types.js'
 

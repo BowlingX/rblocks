@@ -1,7 +1,7 @@
 import type { IntlShape } from 'react-intl'
 
 import { isEqual, isPlainObject } from 'es-toolkit'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { Anchor } from '#cms/assets/anchor.js'
 import type { AssetWatermarkConfig } from '#cms/assets/watermark.js'

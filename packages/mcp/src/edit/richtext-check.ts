@@ -8,7 +8,7 @@ import {
   linkMarkAttrsSchema,
 } from '@rblocks/core/tiptap/schema'
 import { Node as PmNode, type Schema } from '@tiptap/pm/model'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js'
 

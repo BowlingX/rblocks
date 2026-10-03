@@ -1,4 +1,4 @@
-import type { z } from 'zod'
+import type * as z from 'zod'
 
 import type { AssetKind } from '#cms/assets/delivery-config.js'
 import type { NormPoint } from '#ui/image-editor/image-transform.js'

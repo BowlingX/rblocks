@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 /** `$defs` key the per-value image options are emitted under by every JSON Schema consumer. */
 export const ASSET_IMAGE_OPTIONS_SCHEMA_ID = 'AssetImageOptions'

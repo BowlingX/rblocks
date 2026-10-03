@@ -2,7 +2,7 @@
 // small resolver-input fixtures repeated across specs for isolation
 
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import {
   collectExternalFields,

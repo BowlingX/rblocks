@@ -1,6 +1,6 @@
 import type { SchemaRegistry } from '@rblocks/core/cms'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { projectSchemaRegistry } from '#registry/project-schema.js'
 

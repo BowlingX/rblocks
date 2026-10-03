@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
-import type { z } from 'zod'
+import type * as z from 'zod'
 
 import { get } from 'es-toolkit/compat'
 import { useIntl } from 'react-intl'

@@ -1,5 +1,5 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import preview from '#.storybook/preview'
 import { defineComponent, field } from '#schema'

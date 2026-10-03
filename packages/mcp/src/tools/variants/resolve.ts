@@ -1,6 +1,6 @@
 import type { ResultOf } from '@graphql-typed-document-node/core'
 
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { DocumentStatus } from '#gql/graphql.js'
 import type { ResolvedTreeRow } from '#tools/resolve-row.js'

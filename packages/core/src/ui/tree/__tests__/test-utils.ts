@@ -1,5 +1,5 @@
 import * as Y from 'yjs'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { type SchemaRegistry, createPageDocument } from '#cms'
 import { defineComponent } from '#schema'

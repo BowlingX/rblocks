@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { DocumentTypeDescriptor } from '#registry/document-types.js'
 

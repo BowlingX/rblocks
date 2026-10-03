@@ -7,7 +7,7 @@ import {
   field,
 } from '@rblocks/core/schema'
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import {
   projectComponentSchema,

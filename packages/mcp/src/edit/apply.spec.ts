@@ -1,7 +1,7 @@
 import { createPageDocument, type SchemaRegistry } from '@rblocks/core/cms'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { ApplyContext } from './apply.js'
 import type { EditOp } from './ops.js'

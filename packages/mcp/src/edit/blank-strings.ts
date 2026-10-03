@@ -4,7 +4,7 @@ import {
   unwrapZodSchema,
 } from '@rblocks/core/schema/meta'
 import { isPlainObject } from 'es-toolkit'
-import { z } from 'zod'
+import * as z from 'zod'
 
 function childPath(path: string, key: string) {
   return path ? `${path}.${key}` : key

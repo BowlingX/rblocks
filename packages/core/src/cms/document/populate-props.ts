@@ -1,5 +1,5 @@
 import type * as Y from 'yjs'
-import type { z } from 'zod'
+import type * as z from 'zod'
 
 import { getFieldMeta } from '#schema/meta'
 import { type ConversionContext, processPendingFragments, toYjs } from '#yjs'

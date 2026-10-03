@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { toolFailure } from '#tools/failure-text.js'
 import { errorResult } from '#tools/result.js'

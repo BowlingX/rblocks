@@ -1,5 +1,6 @@
+import type * as z from 'zod'
+
 import { type IntlShape } from 'react-intl'
-import { type z } from 'zod'
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { type PropsOf, defineComponent, field } from '#schema'

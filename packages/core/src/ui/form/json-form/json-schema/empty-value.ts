@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { walkZodWrappers } from '#schema/schema-utils.js'
 

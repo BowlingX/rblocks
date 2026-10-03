@@ -10,6 +10,7 @@ import { localeLoaders } from '@rblocks/core/app/intl/locales'
 import { JsonForm } from '@rblocks/core/ui/form/json-form'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { Toast, Toaster } from '@rblocks/core/ui/toast'
+import { TooltipProvider } from '@rblocks/core/ui/tooltip'
 import { IntlProvider } from 'react-intl'
 
 import { useResolvedScheme } from '../use-resolved-scheme'
@@ -50,7 +51,7 @@ export function PreviewTheme({ children }: { children: ReactNode }) {
   const theme = useResolvedScheme()
   return (
     <ThemeProvider theme={theme} className="blocks-docs-portal not-prose">
-      {children}
+      <TooltipProvider>{children}</TooltipProvider>
     </ThemeProvider>
   )
 }

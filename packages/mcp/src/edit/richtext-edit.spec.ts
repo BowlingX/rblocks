@@ -2,7 +2,7 @@ import { createPageDocument, type SchemaRegistry } from '@rblocks/core/cms'
 import { isRichText } from '@rblocks/core/yjs'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 import type { RichTextConstraint } from '#registry/richtext-constraints.js'

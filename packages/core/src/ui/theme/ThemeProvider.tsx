@@ -11,7 +11,6 @@ import {
 } from 'react'
 
 import { DirectionProvider } from '@base-ui/react/direction-provider'
-import { Tooltip } from '@base-ui/react/tooltip'
 import { cx } from 'cva'
 
 import { useMediaQuery } from '#ui/shared/use-media-query.js'
@@ -172,7 +171,7 @@ export function ThemeProvider({
       data-theme={theme}
       data-color-scheme={dataColorScheme}
     >
-      <Tooltip.Provider>{children}</Tooltip.Provider>
+      {children}
     </div>
   )
 

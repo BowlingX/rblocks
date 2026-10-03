@@ -1,6 +1,6 @@
 import type { Locale } from 'date-fns'
 import type { ResolvedIntlConfig } from 'react-intl'
-import type { z } from 'zod'
+import type * as z from 'zod'
 
 export const SUPPORTED_LOCALES = ['en', 'de'] as const
 

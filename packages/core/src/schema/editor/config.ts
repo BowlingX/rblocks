@@ -1,4 +1,4 @@
-import type { z } from 'zod'
+import type * as z from 'zod'
 
 import type { EditorAction } from './actions.js'
 import type { EditorApiDecl, EditorApiMethods } from './api.js'
