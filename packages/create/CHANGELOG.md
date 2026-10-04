@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.8.2] - 2026-10-04
+
+Released because its dependency `@rblocks/backend` was updated.
 ## [0.8.1] - 2026-10-03
 
 ### 🐛 Bug Fixes
