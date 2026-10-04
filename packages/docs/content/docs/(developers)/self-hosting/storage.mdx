@@ -1,0 +1,77 @@
+---
+title: Asset storage
+description: Requirements and configuration
+---
+
+Amazon S3 compatible storage is currently the only supported storage backend.
+We use [Uppy](https://uppy.io/) under the hood, so in general you can follow [this guide](https://uppy.io/docs/aws-s3/#setting-up-your-s3-bucket) to review the required setup.
+
+If you don't want to use Amazon S3 directly, we recommend [DigitalOcean's](https://www.digitalocean.com/products/spaces) spaces, which
+provides S3 compatible storage.
+
+You just have to make sure to configure the [CORS](#cors) settings properly so signed uploads work from your origin.
+
+### Visibility
+
+Note that your files are never exposed directly through the bucket's URL, but always proxied either through the image proxy OR
+the local download API (for everything else but images). That means the bucket can be configured without public access.
+
+Make sure you use a CDN in front of the image-proxy and the backend application, to cache managed assets.
+
+### Configuration
+
+You have to configure the following env variables on the backend container.
+
+```bash
+S3_ENDPOINT
+S3_REGION
+S3_BUCKET
+S3_ACCESS_KEY_ID
+S3_SECRET_ACCESS_KEY
+S3_FORCE_PATH_STYLE
+S3_PUBLIC_URL
+```
+
+#### CORS
+
+Besides the envs, you have to configure CORS so we can upload the files directly to the bucket with a presigned URL.
+
+```bash
+aws s3api put-bucket-cors \
+  --endpoint-url https://fra1.digitaloceanspaces.com \
+  --region us-east-1 \
+  --bucket $YOUR_BUCKET \
+  --cors-configuration '{
+    "CORSRules": [
+      {
+        "AllowedOrigins": ["https://$YOUR_ORIGIN"],
+        "AllowedMethods": ["GET", "PUT"],
+        "AllowedHeaders": [
+          "Authorization",
+          "x-amz-date",
+          "x-amz-content-sha256",
+          "content-type"
+        ],
+        "ExposeHeaders": ["ETag", "Location"],
+        "MaxAgeSeconds": 3000
+      }
+    ]
+  }'
+```
+
+### Other providers
+
+Most cloud providers have some kind of support of S3 compatible APIs
+(or through external storage gateways). Here is an (incomplete) list.
+
+- [DigitalOcean](https://www.digitalocean.com/products/spaces)
+- [STACKIT](https://stackit.com/en/products/storage/stackit-object-storage)
+- [Cloudflare R2](https://www.cloudflare.com/products/r2/)
+- [Google Cloud Storage](https://docs.cloud.google.com/storage/docs/interoperability)
+
+#### Self hosting
+
+You may also self-host your storage solution:
+
+- [RustFS](https://rustfs.com/), used by us for the example projects
+- [Ceph Object Gateway](https://docs.ceph.com/en/latest/radosgw/)

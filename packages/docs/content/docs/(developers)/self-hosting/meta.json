@@ -1,4 +1,11 @@
 {
   "title": "Self-Hosting",
-  "pages": ["deployment", "configuration", "cli", "auth", "watermarks"]
+  "pages": [
+    "deployment",
+    "configuration",
+    "storage",
+    "cli",
+    "auth",
+    "watermarks"
+  ]
 }
