@@ -117,75 +117,83 @@ interface ResolveDropIndicatorParams<TNode extends TreeNode> {
   ) => boolean
 }
 
+function isDropAllowed<TNode extends TreeNode>(
+  { canDrop, draggedId }: ResolveDropIndicatorParams<TNode>,
+  data: TNode | null,
+  position: DropPosition,
+) {
+  if (!canDrop) return true
+  return data ? canDrop(data, position, draggedId) : false
+}
+
+function dropData<TNode extends TreeNode>(
+  { canDrop, getNodeData }: ResolveDropIndicatorParams<TNode>,
+  id: string,
+) {
+  return canDrop ? getNodeData(id) : null
+}
+
+function droppableAncestor<TNode extends TreeNode>({
+  targetNode,
+  cursorDepth,
+  draggedId,
+  getNodeById,
+}: ResolveDropIndicatorParams<TNode>) {
+  if (cursorDepth >= targetNode.depth || !targetNode.parentId) return null
+  const ancestor = findAncestorAtDepth(targetNode, cursorDepth, getNodeById)
+  if (
+    draggedId &&
+    ancestor &&
+    wouldCreateCycle(draggedId, ancestor.id, getNodeById)
+  ) {
+    return null
+  }
+  return ancestor
+}
+
+function resolveTargetDrop<TNode extends TreeNode>(
+  params: ResolveDropIndicatorParams<TNode>,
+): DropIndicatorState | null {
+  const { targetNode, targetIndex, offsetY, itemHeight, canDrop } = params
+  const data = dropData(params, targetNode.id)
+  const position = calculateDropPosition(
+    offsetY,
+    itemHeight,
+    canDrop ? isDropAllowed(params, data, 'inside') : targetNode.hasChildren,
+  )
+  if (!isDropAllowed(params, data, position)) return null
+
+  return {
+    targetId: targetNode.id,
+    position,
+    y: (targetIndex + (position === 'after' ? 1 : 0)) * itemHeight,
+    depth: position === 'inside' ? targetNode.depth + 1 : targetNode.depth,
+  }
+}
+
 /**
  * Pure resolution of the drop indicator from pointer geometry: prefers an
  * ancestor target when the cursor X sits at a shallower indent, otherwise the
  * hovered row. Returns `null` when the drop is disallowed. Exported for testing.
  */
-export function resolveDropIndicator<TNode extends TreeNode>({
-  flatNodes,
-  targetNode,
-  targetIndex,
-  offsetY,
-  cursorDepth,
-  draggedId,
-  itemHeight,
-  getNodeById,
-  getNodeData,
-  canDrop,
-}: ResolveDropIndicatorParams<TNode>): DropIndicatorState | null {
-  if (cursorDepth < targetNode.depth && targetNode.parentId) {
-    const ancestor = findAncestorAtDepth(targetNode, cursorDepth, getNodeById)
-    if (
-      ancestor &&
-      (!draggedId || !wouldCreateCycle(draggedId, ancestor.id, getNodeById))
-    ) {
-      if (canDrop) {
-        const ancestorData = getNodeData(ancestor.id)
-        if (!ancestorData || !canDrop(ancestorData, 'after', draggedId)) {
-          return null
-        }
-      }
-      const ancestorIndex = flatNodes.findIndex((n) => n.id === ancestor.id)
-      const lastDescendantIndex = findLastDescendantIndex(
-        flatNodes,
-        ancestorIndex,
-        ancestor.depth,
-      )
-      return {
-        targetId: ancestor.id,
-        position: 'after',
-        y: (lastDescendantIndex + 1) * itemHeight,
-        depth: ancestor.depth,
-      }
-    }
-  }
-
-  const targetNodeData = canDrop ? getNodeData(targetNode.id) : null
-  const thisCanDropInside =
-    targetNodeData && canDrop?.(targetNodeData, 'inside', draggedId)
-  const position = calculateDropPosition(
-    offsetY,
-    itemHeight,
-    canDrop ? Boolean(thisCanDropInside) : targetNode.hasChildren,
-  )
-
-  if (
-    canDrop &&
-    (!targetNodeData || !canDrop(targetNodeData, position, draggedId))
-  ) {
+export function resolveDropIndicator<TNode extends TreeNode>(
+  params: ResolveDropIndicatorParams<TNode>,
+): DropIndicatorState | null {
+  const ancestor = droppableAncestor(params)
+  if (!ancestor) return resolveTargetDrop(params)
+  if (!isDropAllowed(params, dropData(params, ancestor.id), 'after'))
     return null
-  }
 
-  let indicatorY = targetIndex * itemHeight
-  if (position === 'after') {
-    indicatorY += itemHeight
-  }
-
+  const ancestorIndex = params.flatNodes.findIndex((n) => n.id === ancestor.id)
+  const lastDescendantIndex = findLastDescendantIndex(
+    params.flatNodes,
+    ancestorIndex,
+    ancestor.depth,
+  )
   return {
-    targetId: targetNode.id,
-    position,
-    y: indicatorY,
-    depth: position === 'inside' ? targetNode.depth + 1 : targetNode.depth,
+    targetId: ancestor.id,
+    position: 'after',
+    y: (lastDescendantIndex + 1) * params.itemHeight,
+    depth: ancestor.depth,
   }
 }

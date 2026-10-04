@@ -1,5 +1,7 @@
 'use client'
 
+import type { RequestHandler } from 'msw'
+
 import { EditorContent } from '@tiptap/react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
@@ -98,6 +100,23 @@ async function pickSunset(
   })
 }
 
+const expectPlaceholder = (root: HTMLElement, text: string) =>
+  waitFor(() => {
+    const empty = root.querySelector<HTMLElement>('p.is-empty')
+    expect(empty?.dataset['placeholder']).toBe(text)
+  })
+
+const galleryStory = {
+  parameters: { a11y: { test: 'todo' as const } },
+  args: { assets: IMAGE_ASSETS },
+  beforeEach: ({
+    msw,
+  }: {
+    msw: { use: (...handlers: RequestHandler[]) => void }
+  }) => msw.use(...galleryStoryHandlers),
+  decorators: [withGalleryProviders],
+}
+
 /**
  * Typing "/" on an empty line opens the command list while the editor keeps
  * focus.
@@ -159,12 +178,7 @@ export const KeyboardNavigationWraps = meta.story({
  * inserts the asset and the "/query" text is gone.
  */
 export const KeyboardSelectInsertsAsset = meta.story({
-  parameters: { a11y: { test: 'todo' } },
-  args: { assets: IMAGE_ASSETS },
-  beforeEach({ msw }) {
-    msw.use(...galleryStoryHandlers)
-  },
-  decorators: [withGalleryProviders],
+  ...galleryStory,
   play: async ({ canvasElement }) => {
     const { user, editor } = await openSlashMenu(canvasElement)
     await user.keyboard('im')
@@ -179,12 +193,7 @@ export const KeyboardSelectInsertsAsset = meta.story({
 
 /** Clicking a command with the mouse inserts through the gallery as well. */
 export const MouseSelectOpensGallery = meta.story({
-  parameters: { a11y: { test: 'todo' } },
-  args: { assets: IMAGE_ASSETS },
-  beforeEach({ msw }) {
-    msw.use(...galleryStoryHandlers)
-  },
-  decorators: [withGalleryProviders],
+  ...galleryStory,
   play: async ({ canvasElement }) => {
     const { user, editor } = await openSlashMenu(canvasElement)
     await user.click(await inMenu().findByRole('option', { name: 'Image' }))
@@ -254,16 +263,10 @@ export const PlaceholderOnEmptyEditor = meta.story({
     initialHtml: '<p></p>',
   },
   play: async ({ canvasElement }) => {
-    await waitFor(() => {
-      const empty = canvasElement.querySelector<HTMLElement>('p.is-empty')
-      expect(empty?.dataset['placeholder']).toBe(EMPTY_PLACEHOLDER)
-    })
+    await expectPlaceholder(canvasElement, EMPTY_PLACEHOLDER)
 
     const editor = await clickEmptyEditorLine(canvasElement)
-    await waitFor(() => {
-      const empty = editor.querySelector<HTMLElement>('p.is-empty')
-      expect(empty?.dataset['placeholder']).toBe(SLASH_HINT)
-    })
+    await expectPlaceholder(editor, SLASH_HINT)
   },
 })
 
@@ -275,10 +278,7 @@ export const NoPlaceholderConfigured = meta.story({
     initialHtml: '<p></p>',
   },
   play: async ({ canvasElement }) => {
-    await waitFor(() => {
-      const empty = canvasElement.querySelector<HTMLElement>('p.is-empty')
-      expect(empty?.dataset['placeholder']).toBe('')
-    })
+    await expectPlaceholder(canvasElement, '')
   },
 })
 
@@ -286,16 +286,10 @@ export const NoPlaceholderConfigured = meta.story({
 export const PlaceholderOnCurrentLine = meta.story({
   args: { assets: IMAGE_ASSETS, slashHint: SLASH_HINT },
   play: async ({ canvasElement }) => {
-    await waitFor(() => {
-      const empty = canvasElement.querySelector<HTMLElement>('p.is-empty')
-      expect(empty?.dataset['placeholder']).toBe('')
-    })
+    await expectPlaceholder(canvasElement, '')
 
     const editor = await clickEmptyEditorLine(canvasElement)
-    await waitFor(() => {
-      const empty = editor.querySelector<HTMLElement>('p.is-empty')
-      expect(empty?.dataset['placeholder']).toBe(SLASH_HINT)
-    })
+    await expectPlaceholder(editor, SLASH_HINT)
   },
 })
 
@@ -304,15 +298,9 @@ export const PlaceholderHidesOnBlur = meta.story({
   args: { assets: IMAGE_ASSETS, slashHint: SLASH_HINT },
   play: async ({ canvasElement }) => {
     const editor = await clickEmptyEditorLine(canvasElement)
-    await waitFor(() => {
-      const empty = editor.querySelector<HTMLElement>('p.is-empty')
-      expect(empty?.dataset['placeholder']).toBe(SLASH_HINT)
-    })
+    await expectPlaceholder(editor, SLASH_HINT)
 
     editor.blur()
-    await waitFor(() => {
-      const empty = editor.querySelector<HTMLElement>('p.is-empty')
-      expect(empty?.dataset['placeholder']).toBe('')
-    })
+    await expectPlaceholder(editor, '')
   },
 })

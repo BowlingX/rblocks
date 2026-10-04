@@ -70,174 +70,170 @@ beforeEach(() => {
   gql = recordingFetch()
 })
 
-describe('content read tools', () => {
-  it('queries GraphQL as the caller, forwarding their bearer token', async () => {
-    gql.queue(
-      answer(FindDocumentsQuery, {
-        findDocuments: {
-          nodes: [{ rowId: 'r1', name: 'About', ...STAMPS }],
-        },
-      }),
-    )
-    const client = await connect()
+it('content read tools: queries GraphQL as the caller, forwarding their bearer token', async () => {
+  gql.queue(
+    answer(FindDocumentsQuery, {
+      findDocuments: {
+        nodes: [{ rowId: 'r1', name: 'About', ...STAMPS }],
+      },
+    }),
+  )
+  const client = await connect()
 
-    const result = await findDocuments(client, { query: 'about' })
+  const result = await findDocuments(client, { query: 'about' })
 
-    expect(gql.sent).toHaveLength(1)
-    expect(gql.sent[0]!.url).toBe(GRAPHQL_ENDPOINT)
-    expect(gql.sent[0]!.authorization).toBe(`Bearer ${TOKEN}`)
-    expect(result.structuredContent).toEqual({
-      results: [{ rowId: 'r1', name: 'About', ...STAMPS }],
-    })
-    await client.close()
+  expect(gql.sent).toHaveLength(1)
+  expect(gql.sent[0]!.url).toBe(GRAPHQL_ENDPOINT)
+  expect(gql.sent[0]!.authorization).toBe(`Bearer ${TOKEN}`)
+  expect(result.structuredContent).toEqual({
+    results: [{ rowId: 'r1', name: 'About', ...STAMPS }],
+  })
+  await client.close()
+})
+
+it('content read tools: routes kind to the matching tree search', async () => {
+  gql.queue(answer(FindSymbolsQuery, { findSymbols: { nodes: [] } }))
+  const client = await connect()
+
+  await findDocuments(client, { query: 'footer', kind: 'symbol' })
+
+  expect(gql.sent[0]!.query).toContain('McpFindSymbols')
+  await client.close()
+})
+
+it('content read tools: passes the type filter through only for pages', async () => {
+  gql.queue(answer(FindDocumentsQuery, { findDocuments: { nodes: [] } }))
+  const client = await connect()
+
+  await findDocuments(client, { query: 'report', type: ['post'] })
+
+  expect(gql.sent[0]!.variables).toMatchObject({
+    query: 'report',
+    type: ['post'],
+  })
+  await client.close()
+})
+
+it('content read tools: reports a missing document rather than returning an empty result', async () => {
+  gql.queue(noPageRow())
+  const client = await connect()
+
+  const result = await getDocument(client, { rowId: 'missing' })
+
+  expect(result.isError).toBe(true)
+  expect(JSON.stringify(result.content)).toContain('find_documents')
+  await client.close()
+})
+
+it('content read tools: resolves a symbol row against the symbol tree, not the page tree', async () => {
+  gql.queue(
+    answer(ResolveSymbolQuery, {
+      symbolTrees: {
+        nodes: [
+          {
+            rowId: 'sym-row',
+            name: 'Site Header',
+            ...STAMPS,
+            slugPath: 'site-header',
+            documentId: 'sym-doc',
+          },
+        ],
+      },
+    }),
+  )
+  const client = await connect()
+
+  const result = await getDocument(client, {
+    rowId: 'sym-row',
+    kind: 'symbol',
   })
 
-  it('routes kind to the matching tree search', async () => {
-    gql.queue(answer(FindSymbolsQuery, { findSymbols: { nodes: [] } }))
-    const client = await connect()
+  expect(result.structuredContent).toMatchObject({
+    rowId: 'sym-row',
+    name: 'Site Header',
+    slugPath: 'site-header',
+  })
+  await client.close()
+})
 
-    await findDocuments(client, { query: 'footer', kind: 'symbol' })
+it('content read tools: assembles a symbol from the symbol tree, since it resolves its own refs', async () => {
+  gql.queue(
+    answer(ResolveSymbolQuery, {
+      symbolTrees: {
+        nodes: [
+          {
+            rowId: 'sym-row',
+            name: 'Site Header',
+            ...STAMPS,
+            slugPath: 'site-header',
+            documentId: 'sym-doc',
+            defaultVariant: { rowId: 'v1' },
+          },
+        ],
+      },
+    }),
+    answer(DraftSymbolQuery, {
+      symbolTrees: {
+        nodes: [
+          { resolvedDocument: { root: [] }, inlinedSymbolIds: ['nested'] },
+        ],
+      },
+    }),
+  )
+  const client = await connect()
 
-    expect(gql.sent[0]!.query).toContain('McpFindSymbols')
-    await client.close()
+  const result = await getDocument(client, {
+    rowId: 'sym-row',
+    kind: 'symbol',
+    assembled: true,
   })
 
-  it('passes the type filter through only for pages', async () => {
-    gql.queue(answer(FindDocumentsQuery, { findDocuments: { nodes: [] } }))
-    const client = await connect()
+  expect(gql.sent[1]!.query).toContain('McpDraftSymbol')
+  expect(result.structuredContent).toMatchObject({
+    content: { root: [] },
+    inlinedSymbolIds: ['nested'],
+  })
+  await client.close()
+})
 
-    await findDocuments(client, { query: 'report', type: ['post'] })
+it('content read tools: refuses assembled on a template, which carries no resolved content', async () => {
+  gql.queue()
+  const client = await connect()
 
-    expect(gql.sent[0]!.variables).toMatchObject({
-      query: 'report',
-      type: ['post'],
-    })
-    await client.close()
+  const result = await getDocument(client, {
+    rowId: 'tpl-row',
+    kind: 'template',
+    assembled: true,
   })
 
-  it('reports a missing document rather than returning an empty result', async () => {
-    gql.queue(noPageRow())
-    const client = await connect()
+  expect(JSON.stringify(result.content)).toContain('a template does not carry')
+  await client.close()
+})
 
-    const result = await getDocument(client, { rowId: 'missing' })
+it('content read tools: reads the assembled copy from GraphQL when asked for it', async () => {
+  gql.queue(
+    aboutPageRow(),
+    answer(DraftDocumentQuery, {
+      documentTrees: {
+        nodes: [
+          {
+            resolvedDocument: { root: [] },
+            inlinedSymbolIds: ['sym1'],
+          },
+        ],
+      },
+    }),
+  )
+  const client = await connect()
 
-    expect(result.isError).toBe(true)
-    expect(JSON.stringify(result.content)).toContain('find_documents')
-    await client.close()
+  const result = await getDocument(client, { rowId: 'r1', assembled: true })
+
+  expect(result.structuredContent).toMatchObject({
+    rowId: 'r1',
+    content: { root: [] },
+    inlinedSymbolIds: ['sym1'],
   })
-
-  it('resolves a symbol row against the symbol tree, not the page tree', async () => {
-    gql.queue(
-      answer(ResolveSymbolQuery, {
-        symbolTrees: {
-          nodes: [
-            {
-              rowId: 'sym-row',
-              name: 'Site Header',
-              ...STAMPS,
-              slugPath: 'site-header',
-              documentId: 'sym-doc',
-            },
-          ],
-        },
-      }),
-    )
-    const client = await connect()
-
-    const result = await getDocument(client, {
-      rowId: 'sym-row',
-      kind: 'symbol',
-    })
-
-    expect(result.structuredContent).toMatchObject({
-      rowId: 'sym-row',
-      name: 'Site Header',
-      slugPath: 'site-header',
-    })
-    await client.close()
-  })
-
-  it('assembles a symbol from the symbol tree, since it resolves its own refs', async () => {
-    gql.queue(
-      answer(ResolveSymbolQuery, {
-        symbolTrees: {
-          nodes: [
-            {
-              rowId: 'sym-row',
-              name: 'Site Header',
-              ...STAMPS,
-              slugPath: 'site-header',
-              documentId: 'sym-doc',
-              defaultVariant: { rowId: 'v1' },
-            },
-          ],
-        },
-      }),
-      answer(DraftSymbolQuery, {
-        symbolTrees: {
-          nodes: [
-            { resolvedDocument: { root: [] }, inlinedSymbolIds: ['nested'] },
-          ],
-        },
-      }),
-    )
-    const client = await connect()
-
-    const result = await getDocument(client, {
-      rowId: 'sym-row',
-      kind: 'symbol',
-      assembled: true,
-    })
-
-    expect(gql.sent[1]!.query).toContain('McpDraftSymbol')
-    expect(result.structuredContent).toMatchObject({
-      content: { root: [] },
-      inlinedSymbolIds: ['nested'],
-    })
-    await client.close()
-  })
-
-  it('refuses assembled on a template, which carries no resolved content', async () => {
-    gql.queue()
-    const client = await connect()
-
-    const result = await getDocument(client, {
-      rowId: 'tpl-row',
-      kind: 'template',
-      assembled: true,
-    })
-
-    expect(JSON.stringify(result.content)).toContain(
-      'a template does not carry',
-    )
-    await client.close()
-  })
-
-  it('reads the assembled copy from GraphQL when asked for it', async () => {
-    gql.queue(
-      aboutPageRow(),
-      answer(DraftDocumentQuery, {
-        documentTrees: {
-          nodes: [
-            {
-              resolvedDocument: { root: [] },
-              inlinedSymbolIds: ['sym1'],
-            },
-          ],
-        },
-      }),
-    )
-    const client = await connect()
-
-    const result = await getDocument(client, { rowId: 'r1', assembled: true })
-
-    expect(result.structuredContent).toMatchObject({
-      rowId: 'r1',
-      content: { root: [] },
-      inlinedSymbolIds: ['sym1'],
-    })
-    await client.close()
-  })
+  await client.close()
 })
 
 describe('error redaction', () => {

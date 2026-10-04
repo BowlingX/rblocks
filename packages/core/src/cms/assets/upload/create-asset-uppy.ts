@@ -5,7 +5,6 @@ import type { IntlShape } from 'react-intl'
 import AwsS3 from '@uppy/aws-s3'
 import Uppy, { RestrictionError } from '@uppy/core'
 import ThumbnailGenerator from '@uppy/thumbnail-generator'
-import { generateKeyBetween } from 'fractional-indexing'
 
 import type {
   AssetUploadConfigQuery as AssetUploadConfigResult,
@@ -19,6 +18,7 @@ import {
   splitExtension,
 } from '#cms/assets'
 import { hasGraphQLErrorCode } from '#cms/tree-core/has-graphql-error-code.js'
+import { nextOrderIndex } from '#cms/tree-order'
 import { slugify } from '#editor/create-node/slugify.js'
 import { ErrorCode } from '#errors'
 import { errorMessages } from '#errors/error-messages.js'
@@ -118,13 +118,10 @@ export function createAssetUppy({
     return candidate
   }
 
-  function nextOrderIndex() {
-    const seed = getSeedOrderIndex?.() ?? null
-    const after =
-      seed !== null && (lastOrderIndex === null || seed > lastOrderIndex)
-        ? seed
-        : lastOrderIndex
-    lastOrderIndex = generateKeyBetween(after, null)
+  function claimOrderIndex() {
+    lastOrderIndex = nextOrderIndex(
+      [getSeedOrderIndex?.(), lastOrderIndex].filter((key) => key != null),
+    )
     return lastOrderIndex
   }
 
@@ -133,7 +130,7 @@ export function createAssetUppy({
     mutate: (input: CreateAssetUploadInput) => Promise<TResult>,
   ) {
     const fileName = file.name ?? 'file'
-    const orderIndex = nextOrderIndex()
+    const orderIndex = claimOrderIndex()
     const parentId = getParentId?.() ?? null
     let slug = nextSlug(fileName, file.id)
     for (let attempt = 0; ; attempt += 1) {
@@ -155,8 +152,22 @@ export function createAssetUppy({
     }
   }
 
-  function rememberAsset(file: AssetUppyFile, assetId: string) {
+  async function startUpload<
+    TResult extends { asset?: { rowId: string } | null },
+  >(
+    file: AssetUppyFile,
+    mutationName: string,
+    mutate: (
+      input: CreateAssetUploadInput,
+    ) => Promise<TResult | null | undefined>,
+  ) {
+    const result = await createAsset(file, mutate)
+    const assetId = result?.asset?.rowId
+    if (!result || !assetId) {
+      throw new Error(`${mutationName} returned no payload`)
+    }
     uppy.setFileMeta(file.id, { assetId })
+    return result
   }
 
   function abortAsset(assetId: string | undefined) {
@@ -206,18 +217,11 @@ export function createAssetUppy({
   uppy.use(AwsS3, {
     shouldUseMultipart: (file) => (file.size ?? 0) > 100 * 1024 * 1024,
     async getUploadParameters(file) {
-      const result = await createAsset(file, async (input) => {
-        const { data } = await client.mutate({
-          mutation: CreateAssetUploadMutation,
-          variables: { input },
-        })
-        return data?.createAssetUpload
-      })
-      const assetId = result?.asset?.rowId
-      if (!result || !assetId) {
-        throw new Error('createAssetUpload returned no payload')
-      }
-      rememberAsset(file, assetId)
+      const result = await startUpload(file, 'createAssetUpload', (input) =>
+        client
+          .mutate({ mutation: CreateAssetUploadMutation, variables: { input } })
+          .then(({ data }) => data?.createAssetUpload),
+      )
       return {
         method: 'PUT',
         url: result.url,
@@ -225,18 +229,17 @@ export function createAssetUppy({
       }
     },
     async createMultipartUpload(file) {
-      const result = await createAsset(file, async (input) => {
-        const { data } = await client.mutate({
-          mutation: CreateAssetMultipartUploadMutation,
-          variables: { input },
-        })
-        return data?.createAssetMultipartUpload
-      })
-      const assetId = result?.asset?.rowId
-      if (!result || !assetId) {
-        throw new Error('createAssetMultipartUpload returned no payload')
-      }
-      rememberAsset(file, assetId)
+      const result = await startUpload(
+        file,
+        'createAssetMultipartUpload',
+        (input) =>
+          client
+            .mutate({
+              mutation: CreateAssetMultipartUploadMutation,
+              variables: { input },
+            })
+            .then(({ data }) => data?.createAssetMultipartUpload),
+      )
       return { uploadId: result.uploadId, key: result.key }
     },
     async signPart(_file, { key, uploadId, partNumber }) {

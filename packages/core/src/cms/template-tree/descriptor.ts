@@ -7,6 +7,7 @@ import {
   renameVariables,
   reorderVariables,
   rowSlugPath,
+  treeRowAccess,
   type CommandTreeDescriptor,
   treeRowBase,
 } from '#cms/tree-core'
@@ -18,6 +19,7 @@ import {
 } from './data-source.js'
 import {
   AddTemplateNodeMutation,
+  AddTemplateFolderMutation,
   DeleteTemplateNodeMutation,
   FetchTemplateSubtreeQuery,
   MoveTemplateNodeMutation,
@@ -33,6 +35,7 @@ import { messages } from './use-template-tree.lang.js'
 const operations = {
   fetchSubtree: FetchTemplateSubtreeQuery,
   add: AddTemplateNodeMutation,
+  addFolder: AddTemplateFolderMutation,
   move: MoveTemplateNodeMutation,
   reorder: ReorderTemplateNodeMutation,
   remove: DeleteTemplateNodeMutation,
@@ -76,23 +79,7 @@ export const templateTreeDescriptor: CommandTreeDescriptor<
   operations,
   createDataSource: (nodes, rootId) =>
     createTemplateTreeDataSource(nodes, rootId),
-  readSubtreeRows: (data) => {
-    const nodes = data?.fetchTemplateSubtree?.nodes
-    if (!nodes) return
-    return nodes.filter(
-      (n): n is NonNullable<typeof n> => n != null,
-    ) as unknown as TemplateTreeRow[]
-  },
-  writeSubtreeRows: (data, rows) => {
-    if (!data.fetchTemplateSubtree) return data
-    return {
-      ...data,
-      fetchTemplateSubtree: {
-        ...data.fetchTemplateSubtree,
-        nodes: rows as unknown as typeof data.fetchTemplateSubtree.nodes,
-      },
-    }
-  },
+  ...treeRowAccess<TemplateTreeRow>(),
   readChange: (data) => {
     const change = data?.templateTreeChanged
     if (!change) return null
@@ -111,14 +98,11 @@ export const templateTreeDescriptor: CommandTreeDescriptor<
     nodeType: input.nodeType === 'folder' ? 'folder' : 'template',
   }),
   buildAddOptimistic: (fields) => ({
-    addTemplateNode: {
+    created: {
       __typename: 'AddTemplateNodePayload',
       result: buildOptimisticRow(fields),
     },
   }),
-  readAddedRow: (data) =>
-    (data?.addTemplateNode?.result ??
-      null) as unknown as TemplateTreeRow | null,
   buildMoveVariables: moveVariables,
   buildMoveOptimistic: (fields) => ({
     moveTemplateNode: {

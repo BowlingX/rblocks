@@ -15,6 +15,13 @@ export interface SymbolStore {
   rootDoc?: AnyPageDocument
 }
 
+export function referencedInRoom(store: SymbolStore, key: string) {
+  const docs = [store.rootDoc, ...store.pageDocs.values()]
+  return docs.some(
+    (candidate) => candidate && candidate.references.scan(key).length > 0,
+  )
+}
+
 export function createSymbolRuntime(deps: {
   ydoc: Y.Doc
   selfDocumentId: string
@@ -57,13 +64,6 @@ export function createSymbolRuntime(deps: {
     page.references.subscribe(() => ensureReferenced(page))
   }
 
-  function referencedInRoom(key: string) {
-    const docs = [store.rootDoc, ...pageDocs.values()]
-    return docs.some(
-      (candidate) => candidate && candidate.references.scan(key).length > 0,
-    )
-  }
-
   function tryCreateSymbolPageDoc(symbolId: string) {
     if (pageDocs.has(symbolId)) return
     const symbolYdoc = symbols.get(symbolId)
@@ -104,12 +104,12 @@ export function createSymbolRuntime(deps: {
         if (change.action !== 'add') dropSymbolPageDoc(key)
         if (change.action !== 'delete') {
           tryCreateSymbolPageDoc(key)
-        } else if (referencedInRoom(referenceKey('symbol', key))) {
+        } else if (referencedInRoom(store, referenceKey('symbol', key))) {
           ensureSymbols([key])
         }
       }
     })
   }
 
-  return { referencedInRoom, attachRootDoc }
+  return { attachRootDoc }
 }

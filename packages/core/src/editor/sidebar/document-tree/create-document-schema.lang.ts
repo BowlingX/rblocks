@@ -1,9 +1,6 @@
 import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
-  nameLabel: { defaultMessage: 'Name' },
-  namePlaceholder: { defaultMessage: 'Untitled' },
-  nameRequired: { defaultMessage: 'Please enter a name.' },
   slugPlaceholder: { defaultMessage: 'auto-generated' },
   slugHomepagePlaceholder: { defaultMessage: 'empty creates the homepage' },
   typeLabel: { defaultMessage: 'Type' },

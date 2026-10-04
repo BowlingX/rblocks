@@ -1,24 +1,38 @@
 import { useCallback } from 'react'
 
-import type { OperationVariables, TypedDocumentNode } from '@apollo/client'
-
 import { useApolloClient } from '@apollo/client/react'
+
+import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
 import { nextOrderIndex } from '#cms/tree-order'
 
-import { getSiblings, type TreeRows } from './compute-drop-target.js'
+import type { TreeDescriptor, TreeOperations, TreeRowLike } from './types.js'
 
-export function useNextOrderIndex<TVars extends OperationVariables>(
-  query: TypedDocumentNode<unknown, TVars>,
-  readRows: (data: unknown) => TreeRows,
-  variables: TVars,
-) {
+import { getSiblings } from './compute-drop-target.js'
+import { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
+
+export type SubtreeSource<
+  TOps extends TreeOperations = TreeOperations,
+  TRow extends TreeRowLike = TreeRowLike,
+  TNode extends TreeNode = TreeNode,
+> = Pick<TreeDescriptor<TOps, TRow, TNode>, 'operations' | 'readSubtreeRows'>
+
+export function useNextOrderIndex<
+  TOps extends TreeOperations,
+  TRow extends TreeRowLike,
+  TNode extends TreeNode,
+>(tree: SubtreeSource<TOps, TRow, TNode>) {
   const client = useApolloClient()
   return useCallback(
     (parentId: string | null) => {
-      const data = client.readQuery({ query, variables })
-      return nextOrderIndex(getSiblings(readRows(data), parentId))
+      const data = client.readQuery({
+        query: tree.operations.fetchSubtree,
+        variables: ROOT_SUBTREE_VARS,
+      })
+      return nextOrderIndex(
+        getSiblings(tree.readSubtreeRows(data) ?? [], parentId),
+      )
     },
-    [client, query, readRows, variables],
+    [client, tree],
   )
 }

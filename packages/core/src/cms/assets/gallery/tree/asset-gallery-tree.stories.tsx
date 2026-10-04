@@ -79,7 +79,7 @@ const handlers = [
   mockFetchAssetFolderSubtreeQueryBlocks(() =>
     HttpResponse.json({
       data: {
-        assetFolderSubtree: {
+        subtree: {
           __typename: 'AssetTreeConnection' as const,
           nodes: [marketing, logos, products, ...extraRows],
         },
@@ -98,7 +98,7 @@ const handlers = [
     extraRows = [created]
     return HttpResponse.json({
       data: {
-        addAssetNode: {
+        created: {
           __typename: 'AddAssetNodePayload' as const,
           result: created,
         },

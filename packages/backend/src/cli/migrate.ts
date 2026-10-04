@@ -1,8 +1,6 @@
 import { parseCliArgs } from '@rblocks/cli-kit'
 
-import { PROG } from './lib/prog.js'
-
-export const help = `Usage: ${PROG} migrate [--current]
+export const help = (cmd: string) => `Usage: ${cmd} [--current]
 
 Apply any un-executed committed migrations (migrations/committed). Committed
 migrations are hash-tracked and lock-protected, so re-running is safe.

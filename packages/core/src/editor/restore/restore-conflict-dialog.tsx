@@ -14,10 +14,9 @@ import { FormDialog } from '#ui/form/form-dialog'
 
 import type { RestoreConflict, ResolveFn } from './restore-conflict.types.js'
 
-import { NameConflictForm } from './name-conflict-form.js'
 import { ParentConflictForm } from './parent-conflict-form.js'
 import { messages } from './restore-conflict-dialog.lang.js'
-import { SlugConflictForm } from './slug-conflict-form.js'
+import { TextConflictForm } from './text-conflict-form.js'
 
 export type {
   RestoreConflict,
@@ -116,18 +115,10 @@ function ConflictContent({
   onResolve: ResolveFn
   onCancel: () => void
 }) {
-  if (conflict.kind === 'slug') {
+  if (conflict.kind === 'slug' || conflict.kind === 'name') {
     return (
-      <SlugConflictForm
-        message={conflict.message}
-        onResolve={onResolve}
-        onCancel={onCancel}
-      />
-    )
-  }
-  if (conflict.kind === 'name') {
-    return (
-      <NameConflictForm
+      <TextConflictForm
+        field={conflict.kind}
         message={conflict.message}
         onResolve={onResolve}
         onCancel={onCancel}

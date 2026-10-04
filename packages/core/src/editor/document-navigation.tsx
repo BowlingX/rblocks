@@ -62,7 +62,7 @@ function resolveStack(
 ) {
   const entries: DocumentStackEntry[] = [{ doc: rootDoc }]
   for (const symbolId of symbolIds) {
-    const symbolPageDoc = rootDoc.findSymbolPageDoc(symbolId)
+    const symbolPageDoc = rootDoc.getSymbolPageDoc(symbolId)
     if (!symbolPageDoc) break
     entries.push({ doc: symbolPageDoc, symbolId })
   }

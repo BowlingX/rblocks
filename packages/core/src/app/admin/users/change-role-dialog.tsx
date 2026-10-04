@@ -11,7 +11,7 @@ import type { ManagedUserRowFragment, UserRole } from '#gql/graphql.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { type PropsOf, defineComponent, field } from '#schema'
-import { FormDialog } from '#ui/form/form-dialog'
+import { FormDialog, type FormDialogFrameProps } from '#ui/form/form-dialog'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 
 import { roleField } from './user-status.js'
@@ -86,20 +86,15 @@ function ChangeRoleForm({
   )
 }
 
-export interface ChangeRoleDialogProps {
-  open: boolean
+export interface ChangeRoleDialogProps extends FormDialogFrameProps {
   user: ManagedUserRowFragment | null
-  onClose: () => void
-  onOpenChangeComplete?: (open: boolean) => void
   onSubmit: (user: ManagedUserRowFragment, role: UserRole) => Promise<void>
 }
 
 export function ChangeRoleDialog({
-  open,
   user,
-  onClose,
-  onOpenChangeComplete,
   onSubmit,
+  ...frame
 }: ChangeRoleDialogProps) {
   const intl = useIntl()
   const title = intl.formatMessage(messages.changeRoleTitle, {
@@ -107,18 +102,13 @@ export function ChangeRoleDialog({
   })
 
   return (
-    <FormDialog
-      open={open}
-      onClose={onClose}
-      onOpenChangeComplete={onOpenChangeComplete}
-      label={title}
-    >
+    <FormDialog {...frame} label={title}>
       {user ? (
         <ChangeRoleForm
           key={user.rowId}
           user={user}
           title={title}
-          onClose={onClose}
+          onClose={frame.onClose}
           onSubmit={onSubmit}
         />
       ) : null}

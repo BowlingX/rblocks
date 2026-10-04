@@ -112,9 +112,9 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
       })),
 
     setHoveredId: (nodeId) =>
-      set(() => ({
-        hoveredId: nodeId,
-      })),
+      set((state) =>
+        state.hoveredId === nodeId ? state : { hoveredId: nodeId },
+      ),
 
     setFocusedId: (nodeId) =>
       set(() => ({

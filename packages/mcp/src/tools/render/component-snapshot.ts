@@ -4,8 +4,7 @@ import { createPageDocument } from '@rblocks/core/cms'
 import { serializeDocument } from '@rblocks/core/cms/static'
 import * as Y from 'yjs'
 
-import type { EditOp } from '#edit/ops.js'
-import type { OpProblem } from '#edit/static-checks.js'
+import type { EditOp, OpProblem } from '#edit/ops.js'
 
 import { staticOpProblems } from '#edit/static-checks.js'
 import {
@@ -14,7 +13,7 @@ import {
   problemText,
   resolveEditInputs,
 } from '#tools/edit-core.js'
-import { ToolError } from '#tools/tool-error.js'
+import { ToolError } from '#tools/result.js'
 
 import type { ComponentSnapshotArgs } from './target.js'
 

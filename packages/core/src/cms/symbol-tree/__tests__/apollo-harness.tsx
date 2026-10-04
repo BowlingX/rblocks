@@ -36,7 +36,7 @@ export function symbolRow(fields: {
 
 export function subtreeData(rows: SymbolTreeRowFragment[]) {
   return {
-    fetchSymbolSubtree: {
+    subtree: {
       __typename: 'SymbolTreeConnection' as const,
       nodes: rows,
     },

@@ -15,23 +15,6 @@ import { createAuthPlugins } from './auth-plugins.js'
 import { fetchClientMetadataResource } from './cimd-fetch.js'
 import { FORWARDED_FOR_HEADER } from './client-ip.js'
 
-export {
-  ASSET_READ_SCOPE,
-  ASSET_WRITE_SCOPE,
-  CONTENT_READ_PUBLISHED_SCOPE,
-  CONTENT_READ_SCOPE,
-  CONTENT_WRITE_SCOPE,
-  MACHINE_CLIENT_SCOPES,
-  OAUTH_PROVIDER_SCOPES,
-  OAUTH_SCOPES,
-  OFFLINE_ACCESS_SCOPE,
-  PUBLISH_CLIENT_SCOPES,
-  PUBLISH_READ_SCOPE,
-  SELF_REGISTERED_CLIENT_SCOPES,
-  USER_GRANTABLE_SCOPES,
-  USER_MANAGE_SCOPE,
-} from './oauth-scopes.js'
-
 const COOKIE_PREFIX = 'rblocks'
 export const SESSION_TOKEN_COOKIE = `${COOKIE_PREFIX}.session_token`
 

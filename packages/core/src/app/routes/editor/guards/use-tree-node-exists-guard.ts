@@ -20,7 +20,7 @@ import {
   TemplateTreeChangedSubscription,
   templateTreeDescriptor,
 } from '#cms/template-tree'
-import { ROOT_SUBTREE_VARS } from '#cms/tree-core'
+import { ROOT_SUBTREE_VARS, type SubtreeSource } from '#cms/tree-core'
 import { useToast } from '#ui/toast'
 
 import { type WorkspaceKind } from '../workspace-path.js'
@@ -37,7 +37,7 @@ const removedMessage: Record<WorkspaceKind, MessageDescriptor> = {
   template: messages.templateRemoved,
 }
 
-const descriptors = {
+const descriptors: Record<WorkspaceKind, SubtreeSource> = {
   document: documentTreeDescriptor,
   symbol: symbolTreeDescriptor,
   template: templateTreeDescriptor,

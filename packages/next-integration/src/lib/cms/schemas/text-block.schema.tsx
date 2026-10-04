@@ -4,6 +4,7 @@ import { Text } from 'lucide-react'
 
 import { asset } from '../asset-metadata'
 import { blocks, bulletList, heading, paragraph } from './richtext-defaults'
+import { paddingProps, paddingSpacing } from './spacing'
 
 export const textBlockSchema = defineComponent({
   type: 'textBlock',
@@ -25,16 +26,7 @@ export const textBlockSchema = defineComponent({
     ),
   }),
   props: field.object({
-    paddingTop: field
-      .number({ label: 'Padding top', unit: 'px' })
-      .min(0)
-      .max(240)
-      .multipleOf(4),
-    paddingBottom: field
-      .number({ label: 'Padding bottom', unit: 'px' })
-      .min(0)
-      .max(240)
-      .multipleOf(4),
+    ...paddingProps(),
     body: field.richtext({
       label: 'Body',
       // No `features`, `singleBlock` or `accept`: everything the editor offers.
@@ -59,10 +51,7 @@ export const textBlockSchema = defineComponent({
     }),
   }),
   editor: {
-    spacing: [
-      { field: 'paddingTop', side: 'top' },
-      { field: 'paddingBottom', side: 'bottom' },
-    ],
+    spacing: paddingSpacing,
   },
 })
 

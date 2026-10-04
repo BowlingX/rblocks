@@ -83,7 +83,7 @@ describe('getRichTextAtPoint', () => {
     field.getBoundingClientRect = () => new DOMRect(5, 7, 20, 10)
 
     expect(getRichTextAtPoint(hit)).toMatchObject({
-      screenRect: { top: 64, left: 110, width: 40, height: 20 },
+      rect: { top: 64, left: 110, width: 40, height: 20 },
     })
   })
 })

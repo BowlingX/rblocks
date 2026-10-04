@@ -1,6 +1,10 @@
-import { useMemo } from 'react'
+import type {
+  Testimonial,
+  TestimonialsProps,
+} from '../../schemas/testimonials.schema'
 
-import type { TestimonialsProps } from '../../schemas/testimonials.schema'
+import { Eyebrow } from '../Eyebrow'
+import { usePaddingStyle } from '../use-padding-style'
 
 const STARS = '★★★★★'
 
@@ -17,6 +21,42 @@ function SkeletonCard() {
   )
 }
 
+function TestimonialsHeader({
+  eyebrow,
+  title,
+  rating,
+}: Pick<TestimonialsProps, 'eyebrow' | 'title' | 'rating'>) {
+  return (
+    <div className="mx-auto max-w-[680px] text-center">
+      <Eyebrow centered>{eyebrow}</Eyebrow>
+      <div className="mt-3.5">{title}</div>
+      <div className="mt-3.5 flex flex-wrap items-center justify-center gap-3">
+        <span className="text-[15px] tracking-[4px] text-gold">{STARS}</span>
+        <span className="text-[13.5px] font-medium text-sand/70">{rating}</span>
+      </div>
+    </div>
+  )
+}
+
+function TestimonialCard({ quote, who, stay }: Testimonial) {
+  return (
+    <figure className={cardClassName}>
+      <span className="text-[13px] tracking-[4px] text-gold">{STARS}</span>
+      <blockquote className="font-display text-xl leading-[1.55] text-pretty text-sand">
+        “{quote}”
+      </blockquote>
+      <figcaption className="mt-auto">
+        <div className="text-[13px] font-bold tracking-[0.14em] text-gold uppercase">
+          {who}
+        </div>
+        <div className="mt-[7px] text-[12.5px] leading-normal font-medium text-sand/60">
+          {stay}
+        </div>
+      </figcaption>
+    </figure>
+  )
+}
+
 export function Testimonials({
   eyebrow,
   title,
@@ -25,10 +65,7 @@ export function Testimonials({
   paddingTop,
   paddingBottom,
 }: TestimonialsProps) {
-  const paddingStyle = useMemo(
-    () => ({ paddingTop, paddingBottom }),
-    [paddingTop, paddingBottom],
-  )
+  const paddingStyle = usePaddingStyle(paddingTop, paddingBottom)
   const items = testimonials.data ?? []
   const placeholderCount =
     testimonials.status === 'loading'
@@ -38,42 +75,10 @@ export function Testimonials({
   return (
     <section className="bg-navy" style={paddingStyle}>
       <div className="mx-auto max-w-7xl px-8">
-        <div className="mx-auto max-w-[680px] text-center">
-          <div className="flex items-center justify-center gap-3.5">
-            <span className="h-px w-9 bg-gold" />
-            <span className="text-xs font-semibold tracking-[0.26em] text-gold">
-              {eyebrow}
-            </span>
-            <span className="h-px w-9 bg-gold" />
-          </div>
-          <div className="mt-3.5">{title}</div>
-          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-3">
-            <span className="text-[15px] tracking-[4px] text-gold">
-              {STARS}
-            </span>
-            <span className="text-[13.5px] font-medium text-sand/70">
-              {rating}
-            </span>
-          </div>
-        </div>
+        <TestimonialsHeader eyebrow={eyebrow} title={title} rating={rating} />
         <div className="mt-14 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6">
           {items.map((t) => (
-            <figure key={t.id} className={cardClassName}>
-              <span className="text-[13px] tracking-[4px] text-gold">
-                {STARS}
-              </span>
-              <blockquote className="font-display text-xl leading-[1.55] text-pretty text-sand">
-                “{t.quote}”
-              </blockquote>
-              <figcaption className="mt-auto">
-                <div className="text-[13px] font-bold tracking-[0.14em] text-gold uppercase">
-                  {t.who}
-                </div>
-                <div className="mt-[7px] text-[12.5px] leading-normal font-medium text-sand/60">
-                  {t.stay}
-                </div>
-              </figcaption>
-            </figure>
+            <TestimonialCard key={t.id} {...t} />
           ))}
           {Array.from({ length: placeholderCount }, (_, i) => (
             <SkeletonCard key={i} />

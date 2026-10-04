@@ -2,12 +2,7 @@ import { link } from '@rblocks/core/fields'
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { PanelTop } from 'lucide-react'
 
-function inline(text: string) {
-  return {
-    type: 'doc',
-    content: [{ type: 'inlineSpan', content: [{ type: 'text', text }] }],
-  }
-}
+import { inline } from './richtext-defaults'
 
 export const headerSchema = defineComponent({
   type: 'header',

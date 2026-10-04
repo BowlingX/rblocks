@@ -2,11 +2,8 @@
 
 import { useCallback, useMemo } from 'react'
 
-import type { IChangeEvent } from '@rjsf/core'
-
 import { useIntl } from 'react-intl'
 
-import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import {
   hasHomepage,
   useCreateDocument,
@@ -15,18 +12,16 @@ import {
 import { templateTreeDescriptor } from '#cms/template-tree'
 import { useTreeData } from '#cms/tree-core'
 import {
+  type CreateNodeFormProps,
   CreateNodeJsonForm,
-  useCreateNodeForm,
   useNodeErrorSchema,
   useNodeFormData,
 } from '#editor/create-node'
 import { parentIdOf } from '#editor/tree-location'
 import { LazyFallback } from '#ui/surface'
 
-import type { CreateNodeFormProps } from './create-node-popover.js'
-
 import { messages } from './create-document-form.lang.js'
-import { type DocumentTypeOption } from './create-document-schema.js'
+import { useDocumentTypeOptions } from './create-document-schema.js'
 import {
   buildCreateDocumentSourceSchemaProps,
   type CreateDocumentSourceFormData,
@@ -95,11 +90,7 @@ function CreateDocumentFormInner({
   hasTemplates,
 }: CreateDocumentFormInnerProps) {
   const intl = useIntl()
-  const { documentTypeRegistry } = useWorkspaceConfig()
-  const documentTypes = useMemo<DocumentTypeOption[]>(
-    () => Object.values(documentTypeRegistry ?? {}),
-    [documentTypeRegistry],
-  )
+  const documentTypes = useDocumentTypeOptions()
   const createDocument = useCreateDocument()
   const homepageExists = useHomepageExists()
   const autoSlug = useCallback(
@@ -124,49 +115,28 @@ function CreateDocumentFormInner({
       ),
     [intl, documentTypes, hasTemplates, homepage],
   )
-  const { extraErrors, submitting, clearExtraErrors, submit } =
-    useCreateNodeForm()
   const errorSchema = useNodeErrorSchema(messages, formData.slug)
 
-  const handleChange = useCallback(
-    (event: IChangeEvent<CreateDocumentSourceFormData>) => {
-      if (event.formData) applyChange(event.formData)
-      clearExtraErrors()
-    },
-    [applyChange, clearExtraErrors],
-  )
-
-  const handleSubmit = useCallback(
-    (event: IChangeEvent<CreateDocumentSourceFormData>) => {
-      const values = event.formData
-      if (!values) return
-      const { type, templateId } = readSourceSelection(values)
-      return submit(
-        () =>
-          createDocument({
-            name: values.name.trim(),
-            slug: values.slug ?? '',
-            parentId: parentIdOf(values.parent),
-            type,
-            templateId,
-          }),
-        onCreated,
-        errorSchema,
-      )
-    },
-    [createDocument, errorSchema, onCreated, submit],
+  const create = useCallback(
+    (values: CreateDocumentSourceFormData) =>
+      createDocument({
+        name: values.name.trim(),
+        slug: values.slug ?? '',
+        parentId: parentIdOf(values.parent),
+        ...readSourceSelection(values),
+      }),
+    [createDocument],
   )
 
   return (
-    <CreateNodeJsonForm<CreateDocumentSourceFormData>
-      title={intl.formatMessage(messages.title)}
-      ariaLabel={intl.formatMessage(messages.ariaLabel)}
+    <CreateNodeJsonForm
+      messages={messages}
       schemaProps={schemaProps}
       formData={formData}
-      extraErrors={extraErrors}
-      submitting={submitting}
-      onChange={handleChange}
-      onSubmit={handleSubmit}
+      onFormData={applyChange}
+      create={create}
+      toErrorSchema={errorSchema}
+      onCreated={onCreated}
       onCancel={onCancel}
     />
   )

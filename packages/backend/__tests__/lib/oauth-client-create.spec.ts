@@ -1,3 +1,7 @@
+import {
+  MACHINE_CLIENT_SCOPES,
+  SCOPE_BY_PERMISSION,
+} from '@rblocks/core/auth-actions'
 import { describe, expect, test } from 'vitest'
 
 import {
@@ -5,11 +9,7 @@ import {
   createClientCredentialsClient,
 } from '#lib/oauth-clients/create-client.js'
 import { ClientFieldError } from '#lib/oauth-clients/errors.js'
-import {
-  assertValidScopes,
-  MACHINE_CLIENT_SCOPES,
-  PUBLISH_READ_SCOPE,
-} from '#lib/oauth-scopes.js'
+import { assertValidScopes } from '#lib/oauth-clients/scopes.js'
 import { hashClientSecret } from '#lib/oauth-secret.js'
 
 import { fetchClientCredentialsToken } from '../helpers/oauth.js'
@@ -86,7 +86,7 @@ describe('createClientCredentialsClient', () => {
     const second = await createClientCredentialsClient(getAuthPool(), {
       clientId,
       name: 'renamed',
-      scopes: [PUBLISH_READ_SCOPE],
+      scopes: [SCOPE_BY_PERMISSION.publish_read],
       replace: true,
     })
 
@@ -102,8 +102,10 @@ describe('createClientCredentialsClient', () => {
       await hashClientSecret(second.clientSecret),
     )
     expect(rows[0].name).toBe('renamed')
-    expect(rows[0].scopes).toEqual([PUBLISH_READ_SCOPE])
-    expect(rows[0].clientCredentialsScopes).toEqual([PUBLISH_READ_SCOPE])
+    expect(rows[0].scopes).toEqual([SCOPE_BY_PERMISSION.publish_read])
+    expect(rows[0].clientCredentialsScopes).toEqual([
+      SCOPE_BY_PERMISSION.publish_read,
+    ])
   })
 
   test('replaces an app client on request, so the returned secret is the stored one', async () => {
@@ -163,7 +165,7 @@ describe('createClientCredentialsClient', () => {
   test('generated secret authenticates at the token endpoint', async () => {
     const result = await createClientCredentialsClient(getAuthPool(), {
       clientId: uniqueId('cli-oauth-token'),
-      scopes: [PUBLISH_READ_SCOPE],
+      scopes: [SCOPE_BY_PERMISSION.publish_read],
     })
 
     const token = await fetchClientCredentialsToken(getTestApp(), {
@@ -172,7 +174,7 @@ describe('createClientCredentialsClient', () => {
     })
 
     expect(token.access_token).toBeTruthy()
-    expect(token.scope).toContain(PUBLISH_READ_SCOPE)
+    expect(token.scope).toContain(SCOPE_BY_PERMISSION.publish_read)
   })
 
   test('rejects unknown or empty scopes', () => {

@@ -10,7 +10,7 @@ export const WIDGETS_DOCUMENT_ID = '22222222-2222-4222-8222-222222222222'
 export const MISSING_DOCUMENT_ID = '33333333-3333-4333-8333-333333333333'
 
 type MockTreeRow = NonNullable<
-  NonNullable<FetchSubtreeQuery['fetchSubtree']>['nodes'][number]
+  NonNullable<FetchSubtreeQuery['subtree']>['nodes'][number]
 >
 
 /** Home, plus a Products folder holding Widgets. */
@@ -58,6 +58,6 @@ export const storyTreeRows: MockTreeRow[] = [
 
 export const storyTreeHandlers = [
   mockFetchSubtreeQueryBlocks(() =>
-    HttpResponse.json({ data: { fetchSubtree: { nodes: storyTreeRows } } }),
+    HttpResponse.json({ data: { subtree: { nodes: storyTreeRows } } }),
   ),
 ]

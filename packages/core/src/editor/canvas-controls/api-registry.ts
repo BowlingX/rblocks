@@ -1,5 +1,7 @@
 import type { EditorApiMethods } from '#schema'
 
+import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
+
 export type EditorApiHandles = Map<string, Set<EditorApiMethods>>
 
 export function registerApiHandle<T>(
@@ -7,17 +9,10 @@ export function registerApiHandle<T>(
   nodeId: string,
   handle: T,
 ) {
-  let entry = handles.get(nodeId)
-  if (!entry) {
-    entry = new Set()
-    handles.set(nodeId, entry)
-  }
-  entry.add(handle)
+  const entry = addToSetMap(handles, nodeId, handle)
   return () => {
-    if (handles.get(nodeId) !== entry) return
-    entry.delete(handle)
-    if (entry.size === 0) {
-      handles.delete(nodeId)
+    if (handles.get(nodeId) === entry) {
+      removeFromSetMap(handles, nodeId, handle)
     }
   }
 }

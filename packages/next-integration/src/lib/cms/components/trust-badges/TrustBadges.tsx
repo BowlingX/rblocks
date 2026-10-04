@@ -1,7 +1,6 @@
-import { useMemo } from 'react'
-
 import type { TrustBadgesProps } from '../../schemas/trust-badges.schema'
 
+import { usePaddingStyle } from '../use-padding-style'
 import { BadgeIcon } from './BadgeIcon'
 
 export function TrustBadges({
@@ -9,13 +8,7 @@ export function TrustBadges({
   paddingTop,
   paddingBottom,
 }: TrustBadgesProps) {
-  const paddingStyle = useMemo(
-    () => ({
-      paddingTop: paddingTop ?? 26,
-      paddingBottom: paddingBottom ?? 26,
-    }),
-    [paddingTop, paddingBottom],
-  )
+  const paddingStyle = usePaddingStyle(paddingTop, paddingBottom, 26)
   return (
     <section className="border-b border-navy/10 bg-sand">
       <div

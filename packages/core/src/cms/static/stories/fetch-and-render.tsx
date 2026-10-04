@@ -18,39 +18,40 @@ interface FetchAndInspectProps {
  * msw. Renders the resolved variant key, the root-node count, and the first
  * node's title (if any) so play() can assert on them.
  */
+type FetchState =
+  | { kind: 'loading' }
+  | { kind: 'loaded'; doc: FetchedDocument }
+  | { kind: 'empty' }
+  | { kind: 'error'; message: string }
+
+const statusText = (state: Exclude<FetchState, { kind: 'loaded' }>) =>
+  state.kind === 'error'
+    ? `Error: ${state.message}`
+    : { loading: 'Loading…', empty: 'No page' }[state.kind]
+
 export function FetchAndInspect({ slug, options }: FetchAndInspectProps) {
-  const [state, setState] = useState<
-    | { kind: 'loading' }
-    | { kind: 'loaded'; doc: FetchedDocument }
-    | { kind: 'empty' }
-    | { kind: 'error'; message: string }
-  >({ kind: 'loading' })
+  const [state, setState] = useState<FetchState>({ kind: 'loading' })
 
   useEffect(() => {
     let alive = true
-    fetchDocumentBySlug(slug, options)
-      .then((doc) => {
-        if (!alive) return null
-        setState(doc ? { kind: 'loaded', doc } : { kind: 'empty' })
-        return null
-      })
-      .catch((err: unknown) => {
-        if (!alive) return null
-        setState({
+    const settle = (next: FetchState) => {
+      if (alive) setState(next)
+    }
+    fetchDocumentBySlug(slug, options).then(
+      (doc) => settle(doc ? { kind: 'loaded', doc } : { kind: 'empty' }),
+      (err: unknown) =>
+        settle({
           kind: 'error',
           message: err instanceof Error ? err.message : String(err),
-        })
-        return null
-      })
+        }),
+    )
     return () => {
       alive = false
     }
   }, [slug, options])
 
-  if (state.kind === 'loading') return <div data-testid="status">Loading…</div>
-  if (state.kind === 'empty') return <div data-testid="status">No page</div>
-  if (state.kind === 'error') {
-    return <div data-testid="status">Error: {state.message}</div>
+  if (state.kind !== 'loaded') {
+    return <div data-testid="status">{statusText(state)}</div>
   }
 
   const firstNode = state.doc.staticDoc.root[0]

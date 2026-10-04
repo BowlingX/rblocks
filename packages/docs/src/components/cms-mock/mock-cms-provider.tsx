@@ -56,7 +56,7 @@ import { snapshotFromDoc } from './preview-snapshot'
 type DataOf<T> = GraphQLCodegenDataMasking.Unmasked<ResultOf<T>>
 
 type DocumentTreeRows = NonNullable<
-  DataOf<typeof FetchSubtreeQuery>['fetchSubtree']
+  DataOf<typeof FetchSubtreeQuery>['subtree']
 >['nodes']
 type DocumentTreeRow = DocumentTreeRows[number]
 
@@ -105,7 +105,7 @@ const documentTreeRows: DocumentTreeRows = [
 ]
 
 type AssetFolderRows = NonNullable<
-  DataOf<typeof FetchAssetFolderSubtreeQuery>['assetFolderSubtree']
+  DataOf<typeof FetchAssetFolderSubtreeQuery>['subtree']
 >['nodes']
 
 const assetFolderRows: AssetFolderRows = [
@@ -310,13 +310,13 @@ const mocks = [
   })),
   mockOperation(SymbolDocumentQuery, () => ({ symbolTrees: { nodes: [] } })),
   mockOperation(FetchSubtreeQuery, () => ({
-    fetchSubtree: {
+    subtree: {
       __typename: 'DocumentTreeConnection' as const,
       nodes: documentTreeRows,
     },
   })),
   mockOperation(FetchAssetFolderSubtreeQuery, () => ({
-    assetFolderSubtree: {
+    subtree: {
       __typename: 'AssetTreeConnection' as const,
       nodes: assetFolderRows,
     },

@@ -19,6 +19,13 @@ import styles from './field-template.module.css'
 
 const EMPTY_ERRORS: string[] = []
 
+function rendersOwnLabel(schema: StrictRJSFSchema, widget: unknown) {
+  if (schema.anyOf || widget === 'RadioWidget') return true
+  const structural =
+    schema.type === 'object' || (schema.type === 'array' && !schema.uniqueItems)
+  return structural && widget !== 'CustomControlWidget'
+}
+
 export function FieldTemplate<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
@@ -86,12 +93,7 @@ export function FieldTemplate<
       uiSchema={uiSchema}
       registry={registry}
     >
-      {schema.anyOf ||
-      // Note: Radios are kind of special, as they provide there own label wrappers
-      uiOptions.widget === 'RadioWidget' ||
-      ((schema.type === 'object' ||
-        (schema.type === 'array' && !schema.uniqueItems)) &&
-        !isCustomControl) ? (
+      {rendersOwnLabel(schema, uiOptions.widget) ? (
         <FieldRawErrorsProvider value={rawErrors}>
           {children}
         </FieldRawErrorsProvider>

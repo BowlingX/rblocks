@@ -13,10 +13,9 @@ import { isClientInputError } from '#lib/oauth-clients/errors.js'
 import { clientUpdateSchema } from '#lib/oauth-clients/schema.js'
 
 import { withAuthPool } from '../lib/db.js'
-import { PROG } from '../lib/prog.js'
 import { KEY_FLAG_OPTIONS, readKeyFlags } from './key-flags.js'
 
-export const help = `Usage: ${PROG} oauth-client update --client-id <id> [options]
+export const help = (cmd: string) => `Usage: ${cmd} --client-id <id> [options]
 
 Change an existing OAuth client. Only the values you name change; the secret,
 the client id and the kind stay as they are.
@@ -31,8 +30,8 @@ Options:
   --jwks-uri <url>         Private key JWT clients: fetch the public keys from this https URL instead
 
 Examples:
-  ${PROG} oauth-client update --client-id importer --name "Nightly importer"
-  ${PROG} oauth-client update --client-id importer --scopes content:read,asset:read
+  ${cmd} --client-id importer --name "Nightly importer"
+  ${cmd} --client-id importer --scopes content:read,asset:read
 
 Requires the full backend environment (database configuration).
 `

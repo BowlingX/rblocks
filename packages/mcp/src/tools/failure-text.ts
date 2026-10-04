@@ -6,7 +6,7 @@ import {
 } from '@rblocks/core/cms'
 import { ErrorCode } from '@rblocks/core/errors'
 
-import { ToolError, ToolErrorCode } from './tool-error.js'
+import { ToolError, ToolErrorCode } from './result.js'
 
 const UNAUTHENTICATED_TOOL_MESSAGE =
   'The request was not authenticated; the access token may have expired. Re-authenticate and try again.'

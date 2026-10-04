@@ -14,10 +14,7 @@ import {
   DRAG_TYPE_SYMBOL_REF,
 } from '#ui/dnd-constants'
 import { Tree } from '#ui/tree'
-import {
-  createStaticDataSource,
-  type StaticDataSourceNode,
-} from '#ui/tree/adapters'
+import { createStaticDataSource } from '#ui/tree/adapters'
 
 import {
   EditorStoreProvider,
@@ -70,23 +67,13 @@ function SymbolSourceTree({
   )
 
   const getNodeDragData = useCallback(
-    (node: StaticDataSourceNode) => ({
-      [DRAG_TYPE_SYMBOL_REF]: node.data['documentId'] as string,
-    }),
-    [],
+    () => ({ [DRAG_TYPE_SYMBOL_REF]: symbolId }),
+    [symbolId],
   )
 
   const handleDragStartNode = useCallback(
-    (id: string) => {
-      const node = dataSource.getNode(id)
-      if (node) {
-        setDraggedSymbol({
-          symbolId: node.data['documentId'] as string,
-          name: node.data['label'] as string,
-        })
-      }
-    },
-    [dataSource, setDraggedSymbol],
+    () => setDraggedSymbol({ symbolId, name }),
+    [symbolId, name, setDraggedSymbol],
   )
 
   const handleDragEnd = useCallback(

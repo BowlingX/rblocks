@@ -1,5 +1,10 @@
 import { ApolloClient, HttpLink } from '@apollo/client'
-import { HttpResponse } from 'msw'
+import {
+  type GraphQLQuery,
+  type GraphQLResponseResolver,
+  type GraphQLVariables,
+  HttpResponse,
+} from 'msw'
 
 import type {
   AdminAuditEventsQuery,
@@ -21,6 +26,7 @@ import {
   mockAdminUsersQueryBlocks,
   mockAuditPublishDetailQueryBlocks,
 } from '#cms/static/__mocks__/msw.js'
+import { ErrorCode } from '#errors'
 
 export type StoryUser = NonNullable<
   NonNullable<AdminUsersQuery['searchManagedUsers']>['nodes'][number]
@@ -516,6 +522,59 @@ function matchesAuditFilters(
   )
 }
 
+/** A GraphQL `INVALID_INPUT` rejection carrying one field error. */
+export const invalidInput =
+  <Q extends GraphQLQuery, V extends GraphQLVariables>(
+    path: string,
+    message: string,
+  ): GraphQLResponseResolver<Q, V> =>
+  () =>
+    HttpResponse.json({
+      errors: [
+        {
+          message: 'Invalid input',
+          extensions: {
+            code: ErrorCode.InvalidInput,
+            fieldErrors: [{ path, message }],
+          },
+        },
+      ],
+    })
+
+const pagedConnection = <TName extends string, TNode>(
+  __typename: TName,
+  nodes: TNode[],
+) => ({
+  __typename,
+  nodes,
+  pageInfo: {
+    __typename: 'PageInfo' as const,
+    hasNextPage: false,
+    endCursor: null,
+  },
+  totalCount: nodes.length,
+})
+
+function actorProfiles(query: string) {
+  const actors = [
+    ...SAMPLE_USERS.map((user) => ({
+      rowId: user.rowId,
+      name: user.name,
+      kind: 'user' as const,
+      search: `${user.name} ${user.email}`,
+    })),
+    { ...DEPLOY_HOOK, search: DEPLOY_HOOK.name },
+  ]
+  return actors
+    .filter((actor) => actor.search.toLowerCase().includes(query))
+    .map(({ rowId, name, kind }) => ({
+      __typename: 'UserProfile' as const,
+      rowId,
+      name,
+      kind,
+    }))
+}
+
 export function adminHandlers(
   data: {
     users?: () => StoryUser[]
@@ -529,23 +588,16 @@ export function adminHandlers(
   } = {},
 ) {
   return [
-    mockAdminUsersQueryBlocks(() => {
-      const nodes = data.users?.() ?? SAMPLE_USERS
-      return HttpResponse.json({
+    mockAdminUsersQueryBlocks(() =>
+      HttpResponse.json({
         data: {
-          searchManagedUsers: {
-            __typename: 'ManagedUserConnection' as const,
-            nodes,
-            pageInfo: {
-              __typename: 'PageInfo' as const,
-              hasNextPage: false,
-              endCursor: null,
-            },
-            totalCount: nodes.length,
-          },
+          searchManagedUsers: pagedConnection(
+            'ManagedUserConnection',
+            data.users?.() ?? SAMPLE_USERS,
+          ),
         },
-      })
-    }),
+      }),
+    ),
     mockAdminIdentityProvidersQueryBlocks(() =>
       HttpResponse.json({
         data: {
@@ -571,55 +623,29 @@ export function adminHandlers(
         data: { currentAuthSettings: data.settings?.() ?? SAMPLE_SETTINGS },
       }),
     ),
-    mockAdminActorOptionsQueryBlocks(({ variables }) => {
-      const query = (variables.query ?? '').toLowerCase()
-      const actors = [
-        ...SAMPLE_USERS.map((user) => ({
-          rowId: user.rowId,
-          name: user.name,
-          kind: 'user' as const,
-          search: `${user.name} ${user.email}`,
-        })),
-        { ...DEPLOY_HOOK, search: DEPLOY_HOOK.name },
-      ]
-      const nodes = actors
-        .filter((actor) => actor.search.toLowerCase().includes(query))
-        .map(({ rowId, name, kind }) => ({
-          __typename: 'UserProfile' as const,
-          rowId,
-          name,
-          kind,
-        }))
-      return HttpResponse.json({
+    mockAdminActorOptionsQueryBlocks(({ variables }) =>
+      HttpResponse.json({
         data: {
           searchActors: {
             __typename: 'UserProfileConnection' as const,
-            nodes,
+            nodes: actorProfiles((variables.query ?? '').toLowerCase()),
           },
         },
-      })
-    }),
-    mockAdminAuditEventsQueryBlocks(({ variables }) => {
-      const nodes =
-        data.auditEvents?.(variables) ??
-        SAMPLE_AUDIT_EVENTS.filter((event) =>
-          matchesAuditFilters(event, variables),
-        )
-      return HttpResponse.json({
+      }),
+    ),
+    mockAdminAuditEventsQueryBlocks(({ variables }) =>
+      HttpResponse.json({
         data: {
-          auditEvents: {
-            __typename: 'AuditEventConnection' as const,
-            nodes,
-            pageInfo: {
-              __typename: 'PageInfo' as const,
-              hasNextPage: false,
-              endCursor: null,
-            },
-            totalCount: nodes.length,
-          },
+          auditEvents: pagedConnection(
+            'AuditEventConnection',
+            data.auditEvents?.(variables) ??
+              SAMPLE_AUDIT_EVENTS.filter((event) =>
+                matchesAuditFilters(event, variables),
+              ),
+          ),
         },
-      })
-    }),
+      }),
+    ),
     mockAuditPublishDetailQueryBlocks(() =>
       HttpResponse.json({
         data: {

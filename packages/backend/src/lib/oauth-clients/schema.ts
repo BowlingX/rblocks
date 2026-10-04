@@ -1,6 +1,9 @@
 import { validateRedirectUris } from '@rblocks/core/auth-actions'
 import * as z from 'zod'
 
+/** 1.7 stamps nothing that separates a provisioned client from a self-registered one. */
+export const PROVISIONED_METADATA = { provisioned: true } as const
+
 /** Lower case, so a client id cannot differ from its service identity's email only by case. */
 export const CLIENT_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{1,62}$/u
 

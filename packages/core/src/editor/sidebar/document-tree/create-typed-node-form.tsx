@@ -2,13 +2,10 @@
 
 import { useCallback, useMemo } from 'react'
 
-import type { IChangeEvent } from '@rjsf/core'
-
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import {
   CreateNodeJsonForm,
-  useCreateNodeForm,
   useNodeErrorSchema,
   useNodeFormData,
 } from '#editor/create-node'
@@ -91,49 +88,30 @@ function CreateTypedNodeFormInner<TResult>({
       ...(requiresType ? { type: documentTypes[0]!.type } : {}),
     }),
   )
-  const { extraErrors, submitting, clearExtraErrors, submit } =
-    useCreateNodeForm()
   const errorSchema = useNodeErrorSchema(messages, formData.slug)
 
-  const handleChange = useCallback(
-    (event: IChangeEvent<CreateDocumentFormData>) => {
-      if (event.formData) applyChange(event.formData)
-      clearExtraErrors()
-    },
-    [applyChange, clearExtraErrors],
-  )
-
-  const handleSubmit = useCallback(
-    (event: IChangeEvent<CreateDocumentFormData>) => {
-      const values = event.formData
-      if (!values) return
-      return submit(
-        () =>
-          onCreate({
-            name: values.name.trim(),
-            slug: values.slug ?? '',
-            parentId: parentIdOf(values.parent),
-            type: requiresType
-              ? ((values as { type?: string }).type ?? null)
-              : null,
-          }),
-        onCreated,
-        errorSchema,
-      )
-    },
-    [onCreate, errorSchema, onCreated, requiresType, submit],
+  const create = useCallback(
+    (values: CreateDocumentFormData) =>
+      onCreate({
+        name: values.name.trim(),
+        slug: values.slug ?? '',
+        parentId: parentIdOf(values.parent),
+        type: requiresType
+          ? ((values as { type?: string }).type ?? null)
+          : null,
+      }),
+    [onCreate, requiresType],
   )
 
   return (
-    <CreateNodeJsonForm<CreateDocumentFormData>
-      title={intl.formatMessage(messages.title)}
-      ariaLabel={intl.formatMessage(messages.ariaLabel)}
+    <CreateNodeJsonForm
+      messages={messages}
       schemaProps={schemaProps}
       formData={formData}
-      extraErrors={extraErrors}
-      submitting={submitting}
-      onChange={handleChange}
-      onSubmit={handleSubmit}
+      onFormData={applyChange}
+      create={create}
+      toErrorSchema={errorSchema}
+      onCreated={onCreated}
       onCancel={onCancel}
     />
   )

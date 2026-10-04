@@ -3,7 +3,7 @@ import { graphql } from '#gql/gql.js'
 /** Same columns under four type names, spelled out per tree, projected as one shape. */
 export const DocumentSubtreeQuery = graphql(`
   query McpDocumentSubtree($rootId: UUID) {
-    fetchSubtree(pRootId: $rootId, first: 1000) {
+    subtree: fetchSubtree(pRootId: $rootId, first: 1000) {
       nodes {
         __typename
         rowId
@@ -24,7 +24,7 @@ export const DocumentSubtreeQuery = graphql(`
 
 export const SymbolSubtreeQuery = graphql(`
   query McpSymbolSubtree($rootId: UUID) {
-    fetchSymbolSubtree(pRootId: $rootId, first: 1000) {
+    subtree: fetchSymbolSubtree(pRootId: $rootId, first: 1000) {
       nodes {
         __typename
         rowId
@@ -45,7 +45,7 @@ export const SymbolSubtreeQuery = graphql(`
 
 export const TemplateSubtreeQuery = graphql(`
   query McpTemplateSubtree($rootId: UUID) {
-    fetchTemplateSubtree(pRootId: $rootId, first: 1000) {
+    subtree: fetchTemplateSubtree(pRootId: $rootId, first: 1000) {
       nodes {
         __typename
         rowId
@@ -66,7 +66,7 @@ export const TemplateSubtreeQuery = graphql(`
 
 export const AssetSubtreeQuery = graphql(`
   query McpAssetSubtree($rootId: UUID) {
-    fetchAssetSubtree(pRootId: $rootId, first: 1000) {
+    subtree: fetchAssetSubtree(pRootId: $rootId, first: 1000) {
       nodes {
         __typename
         rowId
@@ -304,7 +304,7 @@ export const AddDocumentFolderMutation = graphql(`
     $name: String!
     $orderIndex: String!
   ) {
-    addTreeNode(
+    created: addTreeNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
@@ -329,7 +329,7 @@ export const AddSymbolFolderMutation = graphql(`
     $name: String!
     $orderIndex: String!
   ) {
-    addSymbolNode(
+    created: addSymbolNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
@@ -354,7 +354,7 @@ export const AddTemplateFolderMutation = graphql(`
     $name: String!
     $orderIndex: String!
   ) {
-    addTemplateNode(
+    created: addTemplateNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
@@ -379,7 +379,7 @@ export const AddAssetFolderMutation = graphql(`
     $name: String!
     $orderIndex: String!
   ) {
-    addAssetNode(
+    created: addAssetNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
@@ -399,7 +399,7 @@ export const AddAssetFolderMutation = graphql(`
 
 export const AssetChildOrdersQuery = graphql(`
   query McpAssetChildOrders($parentId: UUID) {
-    assetChildren(pParentId: $parentId, first: 500) {
+    children: assetChildren(pParentId: $parentId, first: 500) {
       nodes {
         orderIndex
       }
@@ -420,7 +420,9 @@ export const UpdateDocumentNodeMutation = graphql(`
 
 export const DuplicateDocumentNodeMutation = graphql(`
   mutation McpDuplicateDocumentNode($nodeId: UUID!, $orderIndex: String!) {
-    duplicateTreeNode(input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }) {
+    duplicated: duplicateTreeNode(
+      input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }
+    ) {
       result {
         rowId
         slug
@@ -443,7 +445,9 @@ export const UpdateSymbolNodeMutation = graphql(`
 
 export const DuplicateSymbolNodeMutation = graphql(`
   mutation McpDuplicateSymbolNode($nodeId: UUID!, $orderIndex: String!) {
-    duplicateSymbolNode(input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }) {
+    duplicated: duplicateSymbolNode(
+      input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }
+    ) {
       result {
         rowId
         slug
@@ -468,7 +472,7 @@ export const UpdateTemplateNodeMutation = graphql(`
 
 export const DuplicateTemplateNodeMutation = graphql(`
   mutation McpDuplicateTemplateNode($nodeId: UUID!, $orderIndex: String!) {
-    duplicateTemplateNode(
+    duplicated: duplicateTemplateNode(
       input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }
     ) {
       result {

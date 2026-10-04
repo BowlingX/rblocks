@@ -8,6 +8,7 @@ import {
   type OptimisticRowFields,
   reorderVariables,
   rowSlugPath,
+  treeRowAccess,
   treeRowBase,
 } from '#cms/tree-core'
 import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
@@ -15,6 +16,7 @@ import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
 import { createAssetTreeDataSource, type AssetTreeNode } from './data-source.js'
 import {
   AddAssetNodeMutation,
+  AddAssetFolderMutation,
   AssetTreeChangedSubscription,
   DeleteAssetNodeMutation,
   FetchAssetFolderSubtreeQuery,
@@ -28,6 +30,7 @@ import { messages } from './use-asset-tree.lang.js'
 const operations = {
   fetchSubtree: FetchAssetFolderSubtreeQuery,
   add: AddAssetNodeMutation,
+  addFolder: AddAssetFolderMutation,
   move: MoveAssetNodeMutation,
   reorder: ReorderAssetNodeMutation,
   remove: DeleteAssetNodeMutation,
@@ -70,23 +73,7 @@ export const assetTreeDescriptor = defineTreeDescriptor<
 >({
   operations,
   createDataSource: (nodes, rootId) => createAssetTreeDataSource(nodes, rootId),
-  readSubtreeRows: (data) => {
-    const nodes = data?.assetFolderSubtree?.nodes
-    if (!nodes) return
-    return nodes.filter(
-      (n): n is NonNullable<typeof n> => n != null,
-    ) as unknown as AssetTreeRow[]
-  },
-  writeSubtreeRows: (data, rows) => {
-    if (!data.assetFolderSubtree) return data
-    return {
-      ...data,
-      assetFolderSubtree: {
-        ...data.assetFolderSubtree,
-        nodes: rows as unknown as typeof data.assetFolderSubtree.nodes,
-      },
-    }
-  },
+  ...treeRowAccess<AssetTreeRow>(),
   readChange: (data) => {
     const change = data?.assetTreeChanged
     if (!change) return null
@@ -106,13 +93,11 @@ export const assetTreeDescriptor = defineTreeDescriptor<
     nodeType: input.nodeType === 'folder' ? 'folder' : 'asset',
   }),
   buildAddOptimistic: (fields) => ({
-    addAssetNode: {
+    created: {
       __typename: 'AddAssetNodePayload',
       result: buildOptimisticRow(fields),
     },
   }),
-  readAddedRow: (data) =>
-    (data?.addAssetNode?.result ?? null) as unknown as AssetTreeRow | null,
   buildMoveVariables: moveVariables,
   buildMoveOptimistic: (fields) => ({
     moveAssetNode: {

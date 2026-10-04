@@ -4,8 +4,6 @@ import { useCallback } from 'react'
 
 import { useMutation } from '@apollo/client/react'
 
-import type { TemplateTreeRowFragment as TemplateTreeRow } from '#gql/graphql.js'
-
 import { encodeBlankDocBase64 } from '#cms/encode-doc.js'
 import {
   ROOT_SUBTREE_VARS,
@@ -15,18 +13,12 @@ import {
 } from '#cms/tree-core'
 import { ErrorCode } from '#errors'
 
+import { templateTreeDescriptor } from './descriptor.js'
 import {
   AddTemplateNodeMutation,
   CreateTemplateDocumentMutation,
   FetchTemplateSubtreeQuery,
 } from './operations.js'
-
-function readRows(data: unknown): TemplateTreeRow[] {
-  const conn = (
-    data as { fetchTemplateSubtree?: { nodes?: readonly unknown[] } } | null
-  )?.fetchTemplateSubtree
-  return (conn?.nodes ?? []) as unknown as TemplateTreeRow[]
-}
 
 interface CreateTemplateInput {
   name: string
@@ -44,11 +36,7 @@ interface CreateTemplateResult {
 export function useCreateTemplate() {
   const [createDocumentMutation] = useMutation(CreateTemplateDocumentMutation)
   const [addTemplateNodeMutation] = useMutation(AddTemplateNodeMutation)
-  const nextOrderIndex = useNextOrderIndex(
-    FetchTemplateSubtreeQuery,
-    readRows,
-    ROOT_SUBTREE_VARS,
-  )
+  const nextOrderIndex = useNextOrderIndex(templateTreeDescriptor)
 
   return useCallback(
     async (input: CreateTemplateInput): Promise<CreateTemplateResult> => {
@@ -82,7 +70,7 @@ export function useCreateTemplate() {
         throw error
       })
 
-      const row = result.data?.addTemplateNode?.result as
+      const row = result.data?.created?.result as
         | { rowId?: string; slug?: string }
         | null
         | undefined

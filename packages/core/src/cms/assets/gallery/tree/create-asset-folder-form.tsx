@@ -2,99 +2,99 @@
 
 import { useCallback, useState } from 'react'
 
-import type { IChangeEvent } from '@rjsf/core'
-
-import { useIntl } from 'react-intl'
+import type { IntlShape } from 'react-intl'
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
-import { useCreateAssetFolder } from '#cms/asset-tree'
-import { isFolderNameConflict } from '#cms/tree-core'
-import { CreateNodeJsonForm, useCreateNodeForm } from '#editor/create-node'
-import { type CreateNodeFormProps } from '#editor/sidebar/document-tree'
-import { CustomControlProvider, fieldErrorSchema } from '#ui/form/json-form'
+import { assetTreeDescriptor } from '#cms/asset-tree'
+import { useCreateTreeFolder } from '#cms/tree-core'
+import {
+  type CreateNodeFormProps,
+  CreateNodeJsonForm,
+  CreateNodePopover,
+  type CreateNodeTriggerProps,
+  FOLDER_POPOVER,
+  folderMessages,
+  nodeNameField,
+  useFolderErrorSchema,
+} from '#editor/create-node'
+import { type PropsOf, defineComponent, field } from '#schema'
+import { CustomControlProvider } from '#ui/form/json-form'
 
 import { GALLERY_ROOT_ID } from '../gallery-state.js'
-import { assetFolderParentControls } from './asset-folder-parent-control.js'
-import { messages } from './create-asset-folder-form.lang.js'
 import {
-  type CreateAssetFolderFormData,
-  createAssetFolderDefinition,
-} from './create-asset-folder-schema.js'
+  assetFolderParentControls,
+  assetFolderParentField,
+} from './asset-folder-parent-control.js'
+import { messages } from './create-asset-folder-form.lang.js'
+
+function createAssetFolderDefinition(intl: IntlShape) {
+  return defineComponent({
+    type: 'createAssetFolder',
+    props: field.object({
+      name: nodeNameField(intl, {
+        namePlaceholder: folderMessages.namePlaceholder,
+      }),
+      parentId: assetFolderParentField(field.string(), {
+        label: intl.formatMessage(messages.parentLabel),
+        control: { name: 'assetFolderParent' },
+      }),
+    }),
+  })
+}
+
+type CreateAssetFolderFormData = PropsOf<
+  ReturnType<typeof createAssetFolderDefinition>
+>
 
 export interface CreateAssetFolderResult {
-  assetTreeRowId: string
+  rowId: string
   parentId: string | null
 }
 
-export function CreateAssetFolderForm({
+function CreateAssetFolderForm({
   parentId,
   onCreated,
   onCancel,
 }: CreateNodeFormProps<CreateAssetFolderResult>) {
-  const intl = useIntl()
   const schemaProps = useFormSchemaProps(createAssetFolderDefinition)
   const [formData, setFormData] = useState<CreateAssetFolderFormData>({
     name: '',
     parentId: parentId ?? GALLERY_ROOT_ID,
   })
-  const { extraErrors, submitting, clearExtraErrors, submit } =
-    useCreateNodeForm()
-  const createFolder = useCreateAssetFolder()
+  const createFolder = useCreateTreeFolder(assetTreeDescriptor)
+  const toErrorSchema = useFolderErrorSchema()
 
-  const folderErrorSchema = useCallback(
-    (error: unknown) =>
-      fieldErrorSchema(
-        intl.formatMessage(
-          isFolderNameConflict(error)
-            ? messages.nameConflict
-            : messages.createFailed,
-        ),
-        'name',
-      ),
-    [intl],
-  )
-
-  const handleChange = useCallback(
-    (event: IChangeEvent<CreateAssetFolderFormData>) => {
-      setFormData((previous) => event.formData ?? { ...previous, name: '' })
-      clearExtraErrors()
+  const create = useCallback(
+    async ({ name, parentId: selected }: CreateAssetFolderFormData) => {
+      const parent = selected === GALLERY_ROOT_ID ? null : selected
+      const rowId = await createFolder({ name: name.trim(), parentId: parent })
+      return { rowId, parentId: parent }
     },
-    [clearExtraErrors],
-  )
-
-  const handleSubmit = useCallback(
-    (event: IChangeEvent<CreateAssetFolderFormData>) => {
-      const name = (event.formData?.name ?? '').trim()
-      const selectedParent = event.formData?.parentId ?? GALLERY_ROOT_ID
-      const parent = selectedParent === GALLERY_ROOT_ID ? null : selectedParent
-      return submit(
-        async () => {
-          const result = await createFolder({
-            name,
-            parentId: parent,
-          })
-          return { ...result, parentId: parent }
-        },
-        onCreated,
-        folderErrorSchema,
-      )
-    },
-    [createFolder, folderErrorSchema, onCreated, submit],
+    [createFolder],
   )
 
   return (
     <CustomControlProvider controls={assetFolderParentControls}>
-      <CreateNodeJsonForm<CreateAssetFolderFormData>
-        title={intl.formatMessage(messages.title)}
-        ariaLabel={intl.formatMessage(messages.ariaLabel)}
+      <CreateNodeJsonForm
+        messages={folderMessages}
         schemaProps={schemaProps}
         formData={formData}
-        extraErrors={extraErrors}
-        submitting={submitting}
-        onChange={handleChange}
-        onSubmit={handleSubmit}
+        onFormData={setFormData}
+        create={create}
+        toErrorSchema={toErrorSchema}
+        onCreated={onCreated}
         onCancel={onCancel}
       />
     </CustomControlProvider>
+  )
+}
+
+export function CreateAssetFolderPopover(
+  props: CreateNodeTriggerProps<CreateAssetFolderResult>,
+) {
+  return (
+    <CreateNodePopover {...props} {...FOLDER_POPOVER}>
+      {(formProps) => <CreateAssetFolderForm {...formProps} />}
+    </CreateNodePopover>
   )
 }

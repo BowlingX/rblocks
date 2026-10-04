@@ -1,5 +1,6 @@
 import {
   HttpResponse,
+  type RequestHandler,
   type GraphQLQuery,
   type GraphQLResponseResolver,
   type GraphQLVariables,
@@ -93,32 +94,38 @@ function publishedNode(
   }
 }
 
+const serve =
+  (...handlers: RequestHandler[]) =>
+  ({ msw }: { msw: { use: (...handlers: RequestHandler[]) => void } }) =>
+    msw.use(...handlers)
+
+const publishes = (...args: Parameters<typeof publishedNode>) =>
+  mockFetchPublishedPageBySlugQueryBlocks(
+    ok({ __typename: 'Query', resolvePublishedPage: publishedNode(...args) }),
+  )
+
+async function expectPage(
+  canvasElement: HTMLElement,
+  title: string,
+  variant?: string,
+) {
+  const canvas = within(canvasElement)
+  await waitFor(() => {
+    expect(canvas.getByTestId('first-node-title')).toHaveTextContent(title)
+  })
+  if (variant) {
+    expect(canvas.getByTestId('resolved-variant')).toHaveTextContent(variant)
+  }
+}
+
 /**
  * Default-only publish: helper returns the default variant + its content.
  */
 export const DefaultVariant = meta.story({
   args: { slug: '/about' },
-  beforeEach({ msw }) {
-    msw.use(
-      mockFetchPublishedPageBySlugQueryBlocks(
-        ok({
-          __typename: 'Query',
-          resolvePublishedPage: publishedNode('Welcome', 'default', 'Default'),
-        }),
-      ),
-    )
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await waitFor(() => {
-      expect(canvas.getByTestId('first-node-title')).toHaveTextContent(
-        'Welcome',
-      )
-    })
-    expect(canvas.getByTestId('resolved-variant')).toHaveTextContent(
-      'v-default',
-    )
-  },
+  beforeEach: serve(publishes('Welcome', 'default', 'Default')),
+  play: ({ canvasElement }) =>
+    expectPage(canvasElement, 'Welcome', 'v-default'),
 })
 
 /**
@@ -127,36 +134,25 @@ export const DefaultVariant = meta.story({
  */
 export const ChristmasWindowActive = meta.story({
   args: { slug: '/about', options: { at: new Date('2026-12-15T00:00:00Z') } },
-  beforeEach({ msw }) {
-    msw.use(
-      mockFetchPublishedPageBySlugQueryBlocks(
-        assertVarsThenOk(
-          (vars) => expect(vars.at).toBe('2026-12-15T00:00:00.000Z'),
-          {
-            __typename: 'Query',
-            resolvePublishedPage: publishedNode(
-              'Ho ho ho',
-              'christmas',
-              'Christmas',
-              '2026-12-01T00:00:00Z',
-              '2026-12-26T00:00:00Z',
-            ),
-          },
-        ),
+  beforeEach: serve(
+    mockFetchPublishedPageBySlugQueryBlocks(
+      assertVarsThenOk(
+        (vars) => expect(vars.at).toBe('2026-12-15T00:00:00.000Z'),
+        {
+          __typename: 'Query',
+          resolvePublishedPage: publishedNode(
+            'Ho ho ho',
+            'christmas',
+            'Christmas',
+            '2026-12-01T00:00:00Z',
+            '2026-12-26T00:00:00Z',
+          ),
+        },
       ),
-    )
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await waitFor(() => {
-      expect(canvas.getByTestId('first-node-title')).toHaveTextContent(
-        'Ho ho ho',
-      )
-    })
-    expect(canvas.getByTestId('resolved-variant')).toHaveTextContent(
-      'v-christmas',
-    )
-  },
+    ),
+  ),
+  play: ({ canvasElement }) =>
+    expectPage(canvasElement, 'Ho ho ho', 'v-christmas'),
 })
 
 /**
@@ -165,27 +161,9 @@ export const ChristmasWindowActive = meta.story({
  */
 export const ChristmasWindowExpired = meta.story({
   args: { slug: '/about', options: { at: new Date('2027-02-01T00:00:00Z') } },
-  beforeEach({ msw }) {
-    msw.use(
-      mockFetchPublishedPageBySlugQueryBlocks(
-        ok({
-          __typename: 'Query',
-          resolvePublishedPage: publishedNode('Welcome', 'default', 'Default'),
-        }),
-      ),
-    )
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await waitFor(() => {
-      expect(canvas.getByTestId('first-node-title')).toHaveTextContent(
-        'Welcome',
-      )
-    })
-    expect(canvas.getByTestId('resolved-variant')).toHaveTextContent(
-      'v-default',
-    )
-  },
+  beforeEach: serve(publishes('Welcome', 'default', 'Default')),
+  play: ({ canvasElement }) =>
+    expectPage(canvasElement, 'Welcome', 'v-default'),
 })
 
 /**
@@ -195,22 +173,15 @@ export const ChristmasWindowExpired = meta.story({
  */
 export const OverlappingWindows = meta.story({
   args: { slug: '/about' },
-  beforeEach({ msw }) {
-    msw.use(
-      mockFetchPublishedPageBySlugQueryBlocks(
-        ok({
-          __typename: 'Query',
-          resolvePublishedPage: publishedNode(
-            'A wins by order_index',
-            'campaign-a',
-            'Campaign A',
-            '2026-06-01T00:00:00Z',
-            '2026-07-01T00:00:00Z',
-          ),
-        }),
-      ),
-    )
-  },
+  beforeEach: serve(
+    publishes(
+      'A wins by order_index',
+      'campaign-a',
+      'Campaign A',
+      '2026-06-01T00:00:00Z',
+      '2026-07-01T00:00:00Z',
+    ),
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await waitFor(() => {
@@ -233,28 +204,19 @@ export const DraftModeVariantId = meta.story({
       authToken: 'session-xyz',
     },
   },
-  beforeEach({ msw }) {
-    msw.use(
-      mockFetchDraftPageBySlugQueryBlocks(
-        assertVarsThenOk(
-          (vars) =>
-            expect(vars.variantId).toBe('00000000-0000-7000-8000-00000000bbbb'),
-          {
-            __typename: 'Query',
-            resolvePage: pageNode('Christmas DRAFT', 'christmas', 'Christmas'),
-          },
-        ),
+  beforeEach: serve(
+    mockFetchDraftPageBySlugQueryBlocks(
+      assertVarsThenOk(
+        (vars) =>
+          expect(vars.variantId).toBe('00000000-0000-7000-8000-00000000bbbb'),
+        {
+          __typename: 'Query',
+          resolvePage: pageNode('Christmas DRAFT', 'christmas', 'Christmas'),
+        },
       ),
-    )
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await waitFor(() => {
-      expect(canvas.getByTestId('first-node-title')).toHaveTextContent(
-        'Christmas DRAFT',
-      )
-    })
-  },
+    ),
+  ),
+  play: ({ canvasElement }) => expectPage(canvasElement, 'Christmas DRAFT'),
 })
 
 /**
@@ -263,13 +225,11 @@ export const DraftModeVariantId = meta.story({
  */
 export const SlugNotFound = meta.story({
   args: { slug: '/missing' },
-  beforeEach({ msw }) {
-    msw.use(
-      mockFetchPublishedPageBySlugQueryBlocks(
-        ok({ __typename: 'Query', resolvePublishedPage: null }),
-      ),
-    )
-  },
+  beforeEach: serve(
+    mockFetchPublishedPageBySlugQueryBlocks(
+      ok({ __typename: 'Query', resolvePublishedPage: null }),
+    ),
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await waitFor(() => {
@@ -283,16 +243,14 @@ export const SlugNotFound = meta.story({
  */
 export const ServerError = meta.story({
   args: { slug: '/about' },
-  beforeEach({ msw }) {
-    msw.use(
-      mockFetchPublishedPageBySlugQueryBlocks(() =>
-        HttpResponse.json(
-          { errors: [{ message: 'Internal server error' }] },
-          { status: 500 },
-        ),
+  beforeEach: serve(
+    mockFetchPublishedPageBySlugQueryBlocks(() =>
+      HttpResponse.json(
+        { errors: [{ message: 'Internal server error' }] },
+        { status: 500 },
       ),
-    )
-  },
+    ),
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await waitFor(() => {
@@ -307,23 +265,12 @@ export const ServerError = meta.story({
  */
 export const VariantMetadataExposed = meta.story({
   args: { slug: '/about' },
-  beforeEach({ msw }) {
-    msw.use(
-      mockFetchPublishedPageBySlugQueryBlocks(
-        ok({
-          __typename: 'Query',
-          resolvePublishedPage: publishedNode(
-            'Welcome',
-            'default',
-            'Default',
-            null,
-            null,
-            { title: 'About us', ogImage: '/og.png' },
-          ),
-        }),
-      ),
-    )
-  },
+  beforeEach: serve(
+    publishes('Welcome', 'default', 'Default', null, null, {
+      title: 'About us',
+      ogImage: '/og.png',
+    }),
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await waitFor(() => {

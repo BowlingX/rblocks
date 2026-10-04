@@ -1,6 +1,7 @@
 import type { ExternalFieldDescriptor, ExternalRefetchMode } from '#schema'
 
 import { allDocsOf } from '#cms/document/create-page-document.js'
+import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 
 import type { PageDocument, SchemaRegistry } from '../../document.js'
 
@@ -175,16 +176,8 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     },
 
     subscribe(nodeId: string | null, listener: Listener): () => void {
-      let set = listeners.get(nodeId)
-      if (!set) {
-        set = new Set()
-        listeners.set(nodeId, set)
-      }
-      set.add(listener)
-      return () => {
-        set.delete(listener)
-        if (set.size === 0) listeners.delete(nodeId)
-      }
+      addToSetMap(listeners, nodeId, listener)
+      return () => removeFromSetMap(listeners, nodeId, listener)
     },
 
     fetchAll(nodeIds?: Iterable<string>) {

@@ -1,6 +1,9 @@
+import { useMemo } from 'react'
+
 import type { IntlShape } from 'react-intl'
 
-import { slugField } from '#editor/create-node'
+import { useWorkspaceConfig } from '#app/workspace-config.jsx'
+import { nodeNameField, slugField } from '#editor/create-node'
 import { locationField } from '#editor/tree-location'
 import { type PropsOf, defineComponent, field } from '#schema'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
@@ -12,13 +15,12 @@ export interface DocumentTypeOption {
   displayLabel?: string
 }
 
-export function documentNameField(intl: IntlShape) {
-  return field
-    .string({
-      label: intl.formatMessage(messages.nameLabel),
-      placeholder: intl.formatMessage(messages.namePlaceholder),
-    })
-    .min(1, { message: intl.formatMessage(messages.nameRequired) })
+export function useDocumentTypeOptions() {
+  const { documentTypeRegistry } = useWorkspaceConfig()
+  return useMemo<DocumentTypeOption[]>(
+    () => Object.values(documentTypeRegistry ?? {}),
+    [documentTypeRegistry],
+  )
 }
 
 /** With `homepage`, an empty slug is allowed and creates the homepage. */
@@ -51,7 +53,7 @@ export function buildCreateDocumentDefinition(
   documentTypes: readonly DocumentTypeOption[],
   homepage = false,
 ) {
-  const name = documentNameField(intl)
+  const name = nodeNameField(intl)
   const parent = locationField(intl)
   const slug = documentSlugField(intl, homepage)
   const type = documentTypeField(intl, documentTypes)

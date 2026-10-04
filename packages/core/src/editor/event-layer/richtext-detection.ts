@@ -1,15 +1,11 @@
+import type { PageDocument, SchemaRegistry } from '#cms'
+
+import { getRichTextMetaFromFieldMeta } from '#cms/richtext/schema-meta.js'
+
 import type { OverlayRect } from '../store.js'
 import type { ElementHit } from '../utils.js'
 
 import { getElementRect } from '../utils.js'
-
-export interface RichTextAtPointResult {
-  iframeId: string
-  nodeId: string
-  fieldPath: string
-  /** Bounding rect in screen coordinates (scaled) */
-  screenRect: OverlayRect
-}
 
 export function isPointInRect(x: number, y: number, rect: OverlayRect) {
   return (
@@ -58,11 +54,26 @@ export function getRichTextAtPoint(hit: ElementHit) {
     iframeId,
     nodeId,
     fieldPath,
-    screenRect: {
+    rect: {
       top: iframeRect.top + localRect.top * scale,
       left: iframeRect.left + localRect.left * scale,
       width: localRect.width * scale,
       height: localRect.height * scale,
     },
   }
+}
+
+export function resolveRichTextEditTarget(
+  doc: PageDocument<SchemaRegistry>,
+  hit: ElementHit,
+) {
+  const richText = getRichTextAtPoint(hit)
+  if (!richText) return null
+  const { iframeId, nodeId, fieldPath } = richText
+  const fragment = doc.getRichTextFragment(nodeId, fieldPath)
+  if (!fragment) return null
+  const { nodeClasses, singleBlock } = getRichTextMetaFromFieldMeta(
+    doc.getNodeFieldMeta(nodeId, fieldPath),
+  )
+  return { iframeId, nodeId, fieldPath, fragment, nodeClasses, singleBlock }
 }

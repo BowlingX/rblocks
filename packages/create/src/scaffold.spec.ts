@@ -2,7 +2,7 @@ import { UsageError } from '@rblocks/cli-kit'
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { describe, expect, test } from 'vitest'
+import { expect, test } from 'vitest'
 
 import { listFeatures } from './features.ts'
 import { appNameFrom, scaffold, templatesDir } from './scaffold.ts'
@@ -44,91 +44,85 @@ function read(dir: string, file: string) {
   return readFileSync(path.join(dir, file), 'utf8')
 }
 
-describe('appNameFrom', () => {
-  test('derives a package name from the directory', () => {
-    expect(appNameFrom('/tmp/My Site!')).toBe('my-site')
-    expect(appNameFrom('/tmp/---')).toBe('rblocks-app')
-  })
+test('appNameFrom derives a package name from the directory', () => {
+  expect(appNameFrom('/tmp/My Site!')).toBe('my-site')
+  expect(appNameFrom('/tmp/---')).toBe('rblocks-app')
 })
 
-describe('scaffold', () => {
-  test('renames template files, pins versions and renders the env', () => {
-    const dir = scaffoldInto([])
-    expect(existsSync(path.join(dir, '.gitignore'))).toBe(true)
-    expect(existsSync(path.join(dir, '_gitignore'))).toBe(false)
-    expect(existsSync(path.join(dir, '.env.example'))).toBe(true)
-    const manifest = JSON.parse(read(dir, 'package.json')) as {
-      name: string
-      dependencies: Record<string, string>
-    }
-    expect(manifest.name).toBe('my-site')
-    expect(manifest.dependencies['@rblocks/core']).toBe('0.3.0')
-    expect(manifest.dependencies['@rblocks/next']).toBe('0.3.3')
-    const env = read(dir, '.env')
-    expect(env).toContain(`RBLOCKS_BACKEND_IMAGE=${backendImage}`)
-    expect(env).toContain('BETTER_AUTH_SECRET=auth-secret')
-    expect(env).toContain('# BLOCKS_OAUTH_CLIENT_ID=')
-    expect(env).toContain('RBLOCKS_APP_NAME=my-site')
-    expect(env).toContain('RBLOCKS_BACKEND_PORT=9006')
-    expect(env).toContain('BLOCKS_BASE_URL=http://localhost:9006')
-    expect(read(dir, '.env.example')).toContain(
-      `RBLOCKS_BACKEND_IMAGE=${backendImage}`,
-    )
-    const leftovers = files(dir).filter((file) =>
-      read(dir, file).includes('{{'),
-    )
-    expect(leftovers).toEqual([])
-    expect(read(dir, 'README.md')).toMatch(/^# my-site/u)
-    expect(read(dir, 'README.md')).toContain('npm run dev')
-    expect(read(dir, 'README.md')).toContain('npm install')
-    expect(read(dir, 'README.md')).toContain('--email me@example.com')
-    expect(read(dir, 'README.md')).toContain('--client-id my-site-web')
-    expect(existsSync(path.join(dir, 'src/sw.ts'))).toBe(false)
-    expect(existsSync(path.join(dir, 'public/rblocks/editor'))).toBe(false)
-    expect(env).toContain('BLOCKS_EDITOR_SW=off')
-    expect(read(dir, 'docker-compose.yaml')).toContain('/rblocks/editor')
-  })
+test('scaffold renames template files, pins versions and renders the env', () => {
+  const dir = scaffoldInto([])
+  expect(existsSync(path.join(dir, '.gitignore'))).toBe(true)
+  expect(existsSync(path.join(dir, '_gitignore'))).toBe(false)
+  expect(existsSync(path.join(dir, '.env.example'))).toBe(true)
+  const manifest = JSON.parse(read(dir, 'package.json')) as {
+    name: string
+    dependencies: Record<string, string>
+  }
+  expect(manifest.name).toBe('my-site')
+  expect(manifest.dependencies['@rblocks/core']).toBe('0.3.0')
+  expect(manifest.dependencies['@rblocks/next']).toBe('0.3.3')
+  const env = read(dir, '.env')
+  expect(env).toContain(`RBLOCKS_BACKEND_IMAGE=${backendImage}`)
+  expect(env).toContain('BETTER_AUTH_SECRET=auth-secret')
+  expect(env).toContain('# BLOCKS_OAUTH_CLIENT_ID=')
+  expect(env).toContain('RBLOCKS_APP_NAME=my-site')
+  expect(env).toContain('RBLOCKS_BACKEND_PORT=9006')
+  expect(env).toContain('BLOCKS_BASE_URL=http://localhost:9006')
+  expect(read(dir, '.env.example')).toContain(
+    `RBLOCKS_BACKEND_IMAGE=${backendImage}`,
+  )
+  const leftovers = files(dir).filter((file) => read(dir, file).includes('{{'))
+  expect(leftovers).toEqual([])
+  expect(read(dir, 'README.md')).toMatch(/^# my-site/u)
+  expect(read(dir, 'README.md')).toContain('npm run dev')
+  expect(read(dir, 'README.md')).toContain('npm install')
+  expect(read(dir, 'README.md')).toContain('--email me@example.com')
+  expect(read(dir, 'README.md')).toContain('--client-id my-site-web')
+  expect(existsSync(path.join(dir, 'src/sw.ts'))).toBe(false)
+  expect(existsSync(path.join(dir, 'public/rblocks/editor'))).toBe(false)
+  expect(env).toContain('BLOCKS_EDITOR_SW=off')
+  expect(read(dir, 'docker-compose.yaml')).toContain('/rblocks/editor')
+})
 
-  test('applies the service worker overlay', () => {
-    const dir = scaffoldInto()
-    const manifest = JSON.parse(read(dir, 'package.json')) as {
-      scripts: Record<string, string>
-      devDependencies: Record<string, string>
-    }
-    expect(manifest.scripts['build']).toBe(
-      'next build && serwist build serwist.config.mts',
-    )
-    expect(manifest.devDependencies['serwist']).toBe('^9.5.12')
-    expect(existsSync(path.join(dir, 'src/sw.ts'))).toBe(true)
-    expect(read(dir, '.env')).toContain('BLOCKS_EDITOR_SW=production')
-    const icon = 'public/rblocks/editor/icon-192.png'
-    expect(readFileSync(path.join(dir, icon))).toEqual(
-      readFileSync(
-        path.join(templatesDir, 'features/service-worker/files', icon),
-      ),
-    )
-    expect(read(dir, '.gitignore')).toContain('public/sw.js')
-    expect(read(dir, '.env.example')).toContain('BLOCKS_EDITOR_SW=production')
-    expect(read(dir, 'README.md')).toContain('## Editor service worker')
-    expect(read(dir, 'public/rblocks/editor/manifest.webmanifest')).toContain(
-      'my-site Editor',
-    )
-  })
+test('scaffold applies the service worker overlay', () => {
+  const dir = scaffoldInto()
+  const manifest = JSON.parse(read(dir, 'package.json')) as {
+    scripts: Record<string, string>
+    devDependencies: Record<string, string>
+  }
+  expect(manifest.scripts['build']).toBe(
+    'next build && serwist build serwist.config.mts',
+  )
+  expect(manifest.devDependencies['serwist']).toBe('^9.5.12')
+  expect(existsSync(path.join(dir, 'src/sw.ts'))).toBe(true)
+  expect(read(dir, '.env')).toContain('BLOCKS_EDITOR_SW=production')
+  const icon = 'public/rblocks/editor/icon-192.png'
+  expect(readFileSync(path.join(dir, icon))).toEqual(
+    readFileSync(
+      path.join(templatesDir, 'features/service-worker/files', icon),
+    ),
+  )
+  expect(read(dir, '.gitignore')).toContain('public/sw.js')
+  expect(read(dir, '.env.example')).toContain('BLOCKS_EDITOR_SW=production')
+  expect(read(dir, 'README.md')).toContain('## Editor service worker')
+  expect(read(dir, 'public/rblocks/editor/manifest.webmanifest')).toContain(
+    'my-site Editor',
+  )
+})
 
-  test('refuses a non-empty directory', () => {
-    const dir = scaffoldInto([])
-    expect(() =>
-      scaffold({
-        dir,
-        appName: 'my-site',
-        oauthClientId: 'my-site-web',
-        versions,
-        secrets,
-        backendImage,
-        ports,
-        features: [],
-        packageManager: 'npm',
-      }),
-    ).toThrow(UsageError)
-  })
+test('scaffold refuses a non-empty directory', () => {
+  const dir = scaffoldInto([])
+  expect(() =>
+    scaffold({
+      dir,
+      appName: 'my-site',
+      oauthClientId: 'my-site-web',
+      versions,
+      secrets,
+      backendImage,
+      ports,
+      features: [],
+      packageManager: 'npm',
+    }),
+  ).toThrow(UsageError)
 })

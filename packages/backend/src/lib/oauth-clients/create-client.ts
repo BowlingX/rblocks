@@ -1,22 +1,23 @@
 import type { Pool } from 'pg'
 
-import { validateRedirectUris } from '@rblocks/core/auth-actions'
+import {
+  APP_CLIENT_SCOPES,
+  IDENTITY_SCOPES,
+  MACHINE_CLIENT_SCOPES,
+  validateRedirectUris,
+} from '@rblocks/core/auth-actions'
 
 import type { Queryable } from '../pg-actor.js'
 import type { AppClientSpec, MachineClientSpec } from './schema.js'
 
 import { generateClientId, generateClientSecret } from '../oauth-ids.js'
 import { OAUTH_RESOURCES } from '../oauth-resources.js'
-import {
-  APP_CLIENT_SCOPES,
-  assertValidScopes,
-  IDENTITY_SCOPES,
-  MACHINE_CLIENT_SCOPES,
-} from '../oauth-scopes.js'
 import { hashClientSecret } from '../oauth-secret.js'
 import { type Actor, withActor } from '../pg-actor.js'
 import { clientKeysOf, hasClientKeys } from './client-keys.js'
 import { clientIdTaken } from './errors.js'
+import { PROVISIONED_METADATA } from './schema.js'
+import { assertValidScopes } from './scopes.js'
 
 interface ProvisionOptions {
   /** Provisioning supplies its own secret so a repeated run does not rotate it. */
@@ -54,9 +55,6 @@ const ON_CONFLICT_REPLACE = `do update set
         "skipConsent" = excluded."skipConsent",
         metadata = excluded.metadata,
         "updatedAt" = now()`
-
-/** 1.7 stamps nothing that separates a provisioned client from a self-registered one. */
-export const PROVISIONED_METADATA = { provisioned: true } as const
 
 interface ClientRow {
   clientId: string

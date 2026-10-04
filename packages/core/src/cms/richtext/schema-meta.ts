@@ -1,6 +1,7 @@
 import type * as z from 'zod'
 
 import type {
+  CMSFieldMeta,
   RichTextAssetsMeta,
   RichTextFieldMeta,
   RichTextNodeClasses,
@@ -14,23 +15,27 @@ import type { RichTextRenderFn } from './process-props.js'
 
 import { renderRichTextJsonToReact } from './render-to-react.js'
 
-export function getRichTextMetaFromSchema(schema: z.ZodType | undefined): {
+interface RichTextMeta {
   nodeClasses?: RichTextNodeClasses
   singleBlock?: SingleBlockConfig
   features?: RichTextFieldMeta['features']
   assets?: RichTextAssetsMeta
-} {
-  if (!schema) return {}
-  const meta = getFieldMeta(schema)
-  if (meta?.widget === 'richtext') {
-    return {
-      nodeClasses: meta.nodeClasses,
-      singleBlock: meta.singleBlock,
-      features: meta.features,
-      assets: meta.assets,
-    }
+}
+
+export function getRichTextMetaFromFieldMeta(
+  meta: CMSFieldMeta | null | undefined,
+): RichTextMeta {
+  if (meta?.widget !== 'richtext') return {}
+  return {
+    nodeClasses: meta.nodeClasses,
+    singleBlock: meta.singleBlock,
+    features: meta.features,
+    assets: meta.assets,
   }
-  return {}
+}
+
+export function getRichTextMetaFromSchema(schema: z.ZodType | undefined) {
+  return getRichTextMetaFromFieldMeta(schema && getFieldMeta(schema))
 }
 
 export const renderStaticRichText: RichTextRenderFn = (

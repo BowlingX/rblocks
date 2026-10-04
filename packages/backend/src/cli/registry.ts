@@ -1,9 +1,6 @@
 import type { GroupSpec } from './lib/dispatch.js'
 
-import { PROG } from './lib/prog.js'
-
 export const rootSpec: GroupSpec = {
-  path: PROG,
   commands: {
     migrate: {
       description:

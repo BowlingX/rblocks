@@ -1,10 +1,10 @@
+import { SCOPE_BY_PERMISSION } from '@rblocks/core/auth-actions'
 import { describe, expect, test } from 'vitest'
 
 import { createClientCredentialsClient } from '#lib/oauth-clients/create-client.js'
 import { listOauthClients } from '#lib/oauth-clients/list-clients.js'
 import { setOauthClientDisabled } from '#lib/oauth-clients/set-disabled.js'
 import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
-import { PUBLISH_READ_SCOPE } from '#lib/oauth-scopes.js'
 import { hashClientSecret } from '#lib/oauth-secret.js'
 
 import { requestClientToken } from '../helpers/oauth.js'
@@ -47,7 +47,7 @@ describe('updateOauthClient', () => {
     const updated = await updateOauthClient(
       getAuthPool(),
       created.clientId,
-      { name: 'Nightly importer', scopes: [PUBLISH_READ_SCOPE] },
+      { name: 'Nightly importer', scopes: [SCOPE_BY_PERMISSION.publish_read] },
       { userId, clientId: 'claude-desktop' },
     )
     const fromShell = await updateOauthClient(getAuthPool(), created.clientId, {
@@ -84,7 +84,7 @@ describe('setOauthClientDisabled', () => {
   test('refuses tokens while disabled and audits both switches without a session', async () => {
     const client = await createClientCredentialsClient(getAuthPool(), {
       clientId: uniqueId('manage-toggle'),
-      scopes: [PUBLISH_READ_SCOPE],
+      scopes: [SCOPE_BY_PERMISSION.publish_read],
     })
     const tokenStatus = async () =>
       (
@@ -125,7 +125,7 @@ describe('listOauthClients', () => {
     const client = await createClientCredentialsClient(getAuthPool(), {
       clientId: uniqueId('manage-list'),
       name: 'Listed',
-      scopes: [PUBLISH_READ_SCOPE],
+      scopes: [SCOPE_BY_PERMISSION.publish_read],
     })
     await setOauthClientDisabled(getAuthPool(), client.clientId, true)
 
@@ -138,7 +138,7 @@ describe('listOauthClients', () => {
       name: 'Listed',
       kind: 'machine',
       enabled: false,
-      scopes: [PUBLISH_READ_SCOPE],
+      scopes: [SCOPE_BY_PERMISSION.publish_read],
     })
   })
 })

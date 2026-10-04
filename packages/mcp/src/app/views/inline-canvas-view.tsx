@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useRef } from 'react'
+import { type RefObject, useCallback, useMemo, useRef } from 'react'
 
 import { IFrame } from '@rblocks/core/frame'
 import { mergeRefs } from '@rblocks/core/internal/utils/merge-refs.js'
@@ -93,6 +93,28 @@ function Actions({ target }: { target: RenderTarget }) {
   )
 }
 
+interface InlineTopbarProps extends CanvasControlsProps {
+  ref: RefObject<HTMLElement | null>
+}
+
+function InlineTopbar({ ref, preview, onReset, onFit }: InlineTopbarProps) {
+  return (
+    <Topbar
+      ref={ref}
+      menubar={
+        <>
+          <Text variant="secondary">{preview.target.name}</Text>
+          <DeletedBadge {...preview} />
+        </>
+      }
+      actions={
+        <CanvasControls preview={preview} onReset={onReset} onFit={onFit} />
+      }
+      trailing={<Actions target={preview.target} />}
+    />
+  )
+}
+
 export interface InlineCanvasViewProps {
   preview: PreviewState
   /** Set by screenshot_preview; kept from the tool result, since a refresh replaces the target */
@@ -107,8 +129,8 @@ export function InlineCanvasView({ preview, capture }: InlineCanvasViewProps) {
     rootRef,
     topbarRef,
     contentRef,
-    toolbarHeight,
-    contentHeight,
+    viewportPadding,
+    pageStyle,
     reset,
     fit,
     ready,
@@ -119,29 +141,14 @@ export function InlineCanvasView({ preview, capture }: InlineCanvasViewProps) {
     () => mergeRefs<HTMLDivElement | null>(contentRef, captureRef),
     [contentRef, captureRef],
   )
-  const viewportPadding = useMemo(
-    () => ({ top: toolbarHeight }),
-    [toolbarHeight],
-  )
-  const pageStyle = useMemo(
-    () => ({ width: pageWidth, height: contentHeight ?? 0 }),
-    [pageWidth, contentHeight],
-  )
 
   return (
     <div ref={rootRef} className={styles['inline']}>
-      <Topbar
+      <InlineTopbar
         ref={topbarRef}
-        menubar={
-          <>
-            <Text variant="secondary">{preview.target.name}</Text>
-            <DeletedBadge {...preview} />
-          </>
-        }
-        actions={
-          <CanvasControls preview={preview} onReset={reset} onFit={fit} />
-        }
-        trailing={<Actions target={preview.target} />}
+        preview={preview}
+        onReset={reset}
+        onFit={fit}
       />
       <div className={styles['topbarArea']}>
         <PreviewBody preview={preview}>

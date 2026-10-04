@@ -1,7 +1,6 @@
 import type { ToggleTarget } from '../lib/toggle-command.js'
 
 export const clientToggle: ToggleTarget = {
-  group: 'oauth-client',
   idFlag: 'client-id',
   entity: 'OAuth client',
   describe: (enabled) =>

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { NodeUsagesQuery } from '#graphql/operations.js'
 import {
@@ -31,97 +31,94 @@ const variant = {
   document: location('page', 'home-node', 'home'),
 }
 
+const assetUsage = {
+  __typename: 'AssetReference' as const,
+  kind: 'asset' as const,
+  inDraft: true,
+  inPublished: true,
+  variant,
+  assetId: 'asset-1',
+  asset: { originalFilename: 'hero.jpg' },
+}
+
+const symbolUsage = {
+  __typename: 'SymbolReference' as const,
+  kind: 'symbol' as const,
+  inDraft: true,
+  inPublished: false,
+  variant,
+  document: location('symbol', 'footer-node', 'footer'),
+}
+
+const variantOut = {
+  variantId: 'var-1',
+  displayName: 'Default',
+  status: 'published',
+}
+
 beforeEach(() => {
   client = recordingClient()
 })
 
-describe('find_usages', () => {
-  const findUsages = (args: Partial<FindUsagesInput>) =>
-    callTool((server) => registerFindUsagesTool(server, client.gql), {
-      nodeRowId: NODE_ID,
-      ...args,
-    })
+const findUsages = (args: Partial<FindUsagesInput>) =>
+  callTool((server) => registerFindUsagesTool(server, client.gql), {
+    nodeRowId: NODE_ID,
+    ...args,
+  })
 
-  it('names the referencing document and the target of each reference', async () => {
-    client.respondWith(
-      answer(NodeUsagesQuery, {
-        treeNodeUsages: {
-          nodes: [
-            {
-              __typename: 'AssetReference',
-              kind: 'asset',
-              inDraft: true,
-              inPublished: true,
-              variant,
-              assetId: 'asset-1',
-              asset: { originalFilename: 'hero.jpg' },
-            },
-            {
-              __typename: 'SymbolReference',
-              kind: 'symbol',
-              inDraft: true,
-              inPublished: false,
-              variant,
-              document: location('symbol', 'footer-node', 'footer'),
-            },
-          ],
-          pageInfo: { hasNextPage: true, endCursor: 'c2' },
-          totalCount: 3,
-        },
-      }),
-    )
+it('names the referencing document and the target of each reference', async () => {
+  client.respondWith(
+    answer(NodeUsagesQuery, {
+      treeNodeUsages: {
+        nodes: [assetUsage, symbolUsage],
+        pageInfo: { hasNextPage: true, endCursor: 'c2' },
+        totalCount: 3,
+      },
+    }),
+  )
 
-    const result = await findUsages({ limit: 2 })
+  const result = await findUsages({ limit: 2 })
 
-    expect(client.lastCall().variables).toEqual({
-      nodeId: NODE_ID,
-      first: 2,
-      after: null,
-    })
-    const home = {
-      treeKind: 'page',
-      nodeRowId: 'home-node',
-      name: 'home',
-      slugPath: 'home',
-    }
-    expect(result.structuredContent).toEqual({
-      results: [
-        {
-          kind: 'asset',
-          inDraft: true,
-          inPublished: true,
-          referencedBy: home,
-          variant: {
-            variantId: 'var-1',
-            displayName: 'Default',
-            status: 'published',
-          },
-          target: { assetId: 'asset-1', location: null, name: 'hero.jpg' },
-        },
-        {
-          kind: 'symbol',
-          inDraft: true,
-          inPublished: false,
-          referencedBy: home,
-          variant: {
-            variantId: 'var-1',
-            displayName: 'Default',
-            status: 'published',
-          },
-          target: {
-            assetId: null,
-            location: {
-              treeKind: 'symbol',
-              nodeRowId: 'footer-node',
-              name: 'footer',
-              slugPath: 'footer',
-            },
+  expect(client.lastCall().variables).toEqual({
+    nodeId: NODE_ID,
+    first: 2,
+    after: null,
+  })
+  const home = {
+    treeKind: 'page',
+    nodeRowId: 'home-node',
+    name: 'home',
+    slugPath: 'home',
+  }
+  expect(result.structuredContent).toEqual({
+    results: [
+      {
+        kind: 'asset',
+        inDraft: true,
+        inPublished: true,
+        referencedBy: home,
+        variant: variantOut,
+        target: { assetId: 'asset-1', location: null, name: 'hero.jpg' },
+      },
+      {
+        kind: 'symbol',
+        inDraft: true,
+        inPublished: false,
+        referencedBy: home,
+        variant: variantOut,
+        target: {
+          assetId: null,
+          location: {
+            treeKind: 'symbol',
+            nodeRowId: 'footer-node',
             name: 'footer',
+            slugPath: 'footer',
           },
+          name: 'footer',
         },
-      ],
-      total: 3,
-      nextCursor: 'c2',
-    })
+      },
+    ],
+    total: 3,
+    nextCursor: 'c2',
   })
 })

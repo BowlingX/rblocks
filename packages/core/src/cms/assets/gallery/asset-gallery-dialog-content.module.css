@@ -11,7 +11,5 @@
 
   .pickerCount {
     margin-inline-end: auto;
-    color: var(--blocks-muted-foreground);
-    font-size: var(--blocks-font-size-sm);
   }
 }

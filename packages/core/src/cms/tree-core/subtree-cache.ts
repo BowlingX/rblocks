@@ -25,3 +25,25 @@ export function updateSubtreeRows<
     },
   )
 }
+
+interface SubtreeData {
+  subtree?: { nodes: readonly unknown[] } | null
+}
+
+interface CreatedData {
+  created?: { result?: unknown } | null
+}
+
+/** Row access for the `subtree` and `created` root fields every tree aliases its operations to. */
+export function treeRowAccess<TRow>() {
+  return {
+    readSubtreeRows: (data: SubtreeData | null | undefined) =>
+      data?.subtree?.nodes.filter((node) => node != null) as TRow[] | undefined,
+    writeSubtreeRows: <TData extends SubtreeData>(data: TData, rows: TRow[]) =>
+      data.subtree
+        ? { ...data, subtree: { ...data.subtree, nodes: rows } }
+        : data,
+    readAddedRow: (data: CreatedData | null | undefined) =>
+      (data?.created?.result ?? null) as TRow | null,
+  }
+}

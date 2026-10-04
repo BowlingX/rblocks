@@ -4,15 +4,14 @@ import {
   type DragEvent,
   type KeyboardEvent,
   type MouseEvent,
-  type PointerEvent,
-  type SyntheticEvent,
   useCallback,
-  useEffect,
-  useRef,
 } from 'react'
+
+import { useTimeout } from '#utils/use-timeout.js'
 
 import type { FlatTreeNode } from './use-flat-tree.js'
 
+import { activateTreeNode } from './tree-activation.js'
 import { useTreeContext } from './tree-context.js'
 import { useTreeActions } from './tree-hooks.js'
 
@@ -24,61 +23,41 @@ interface UseTreeItemHandlersOptions {
   isEditing: boolean
 }
 
-export function useTreeItemHandlers({
-  node,
-  isSelected,
-  isEditing,
-}: UseTreeItemHandlersOptions) {
-  const {
-    enableDragDrop,
-    readOnly,
-    onSelectChange,
-    canSelect,
-    onHoverChange,
-    onRename,
-    canRenameById,
-    handleDragStart,
-    treeRef,
-  } = useTreeContext()
+function useActivateNode({ id, hasChildren }: FlatTreeNode) {
+  const { onSelectChange, canSelect } = useTreeContext()
+  const { toggleExpanded, setSelectedId, setFocusedId } = useTreeActions()
 
-  const {
-    toggleExpanded,
-    setSelectedId,
-    setHoveredId,
-    setFocusedId,
-    setEditingId,
-  } = useTreeActions()
-
-  const pendingRenameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  )
-
-  const cancelPendingRename = useCallback(() => {
-    if (pendingRenameTimerRef.current) {
-      clearTimeout(pendingRenameTimerRef.current)
-      pendingRenameTimerRef.current = null
-    }
-  }, [])
-
-  useEffect(() => cancelPendingRename, [cancelPendingRename])
-
-  const activateNode = useCallback(() => {
-    setFocusedId(node.id)
-    if (canSelect && !canSelect(node.id)) {
-      if (node.hasChildren) toggleExpanded(node.id)
-      return
-    }
-    setSelectedId(node.id)
-    onSelectChange?.(node.id)
+  return useCallback(() => {
+    setFocusedId(id)
+    activateTreeNode(
+      { id, hasChildren },
+      {
+        canSelect,
+        toggleExpanded,
+        setSelectedId,
+        onSelectChange,
+      },
+    )
   }, [
     canSelect,
-    node.id,
-    node.hasChildren,
+    hasChildren,
+    id,
     onSelectChange,
     setFocusedId,
     setSelectedId,
     toggleExpanded,
   ])
+}
+
+function useTreeItemActivation({
+  node,
+  isSelected,
+  isEditing,
+}: UseTreeItemHandlersOptions) {
+  const { onRename, canRenameById, treeRef } = useTreeContext()
+  const { toggleExpanded, setEditingId } = useTreeActions()
+  const { schedule: scheduleRename, cancel: cancelPendingRename } = useTimeout()
+  const activateNode = useActivateNode(node)
 
   const handleClick = useCallback(
     (e: MouseEvent) => {
@@ -86,11 +65,7 @@ export function useTreeItemHandlers({
       const renameAllowed =
         Boolean(onRename) && (canRenameById?.(node.id) ?? true)
       if (isSelected && !isEditing && renameAllowed) {
-        cancelPendingRename()
-        pendingRenameTimerRef.current = setTimeout(() => {
-          pendingRenameTimerRef.current = null
-          setEditingId(node.id)
-        }, RENAME_CLICK_DELAY)
+        scheduleRename(() => setEditingId(node.id), RENAME_CLICK_DELAY)
         return
       }
       activateNode()
@@ -98,7 +73,7 @@ export function useTreeItemHandlers({
     },
     [
       activateNode,
-      cancelPendingRename,
+      scheduleRename,
       canRenameById,
       isEditing,
       isSelected,
@@ -113,99 +88,52 @@ export function useTreeItemHandlers({
     (e: MouseEvent) => {
       e.stopPropagation()
       cancelPendingRename()
-      if (node.hasChildren) {
-        toggleExpanded(node.id)
-      }
+      if (node.hasChildren) toggleExpanded(node.id)
       treeRef.current?.focus()
     },
     [cancelPendingRename, node.id, node.hasChildren, toggleExpanded, treeRef],
   )
 
-  const handleExpandClick = useCallback(
-    (e: MouseEvent) => {
-      e.stopPropagation()
-      toggleExpanded(node.id)
-      treeRef.current?.focus()
-    },
-    [node.id, toggleExpanded, treeRef],
-  )
-
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault()
-        activateNode()
-      }
+      if (e.key !== 'Enter' && e.key !== ' ') return
+      e.preventDefault()
+      activateNode()
     },
     [activateNode],
   )
 
-  const onNativeDragStart = useCallback(
-    (e: DragEvent<HTMLDivElement>) => {
-      if (enableDragDrop && !readOnly && handleDragStart) {
-        handleDragStart(e, node.id)
-      }
-    },
-    [enableDragDrop, readOnly, handleDragStart, node.id],
-  )
+  return { handleClick, handleDoubleClick, handleKeyDown }
+}
 
-  const handleMouseEnter = useCallback(() => {
-    setHoveredId(node.id)
-    onHoverChange?.(node.id)
-  }, [node.id, setHoveredId, onHoverChange])
-
-  const handleMouseLeave = useCallback(() => {
-    setHoveredId(null)
-    onHoverChange?.(null)
-  }, [setHoveredId, onHoverChange])
-
-  const stopPropagation = useCallback(
-    (e: SyntheticEvent) => e.stopPropagation(),
-    [],
-  )
-
-  const handleLeadingPointerDown = useCallback((e: PointerEvent) => {
-    e.preventDefault()
-  }, [])
-
-  const handleLeadingClick = useCallback(
-    (e: MouseEvent) => {
-      e.stopPropagation()
-      setFocusedId(node.id)
-      treeRef.current?.focus()
-    },
-    [node.id, setFocusedId, treeRef],
-  )
-
-  const handleRenameCommit = useCallback(
-    (newLabel: string) => {
-      onRename?.(node.id, newLabel)
-      setEditingId(null)
-      treeRef.current?.focus()
-    },
-    [node.id, onRename, setEditingId, treeRef],
-  )
-
-  const handleRenameCancel = useCallback(() => {
-    setEditingId(null)
-    treeRef.current?.focus()
-  }, [setEditingId, treeRef])
-
+function useTreeItemPointer(nodeId: string) {
+  const { enableDragDrop, readOnly, onHoverChange, handleDragStart } =
+    useTreeContext()
   const isDraggable = enableDragDrop && !readOnly
 
+  const onNativeDragStart = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      if (isDraggable) handleDragStart?.(e, nodeId)
+    },
+    [isDraggable, handleDragStart, nodeId],
+  )
+
+  const handleMouseEnter = useCallback(
+    () => onHoverChange?.(nodeId),
+    [nodeId, onHoverChange],
+  )
+
+  const handleMouseLeave = useCallback(
+    () => onHoverChange?.(null),
+    [onHoverChange],
+  )
+
+  return { isDraggable, onNativeDragStart, handleMouseEnter, handleMouseLeave }
+}
+
+export function useTreeItemHandlers(options: UseTreeItemHandlersOptions) {
   return {
-    isDraggable,
-    handleClick,
-    handleDoubleClick,
-    handleExpandClick,
-    handleKeyDown,
-    onNativeDragStart,
-    handleMouseEnter,
-    handleMouseLeave,
-    stopPropagation,
-    handleLeadingPointerDown,
-    handleLeadingClick,
-    handleRenameCommit,
-    handleRenameCancel,
+    ...useTreeItemActivation(options),
+    ...useTreeItemPointer(options.node.id),
   }
 }

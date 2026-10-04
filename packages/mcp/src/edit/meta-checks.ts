@@ -3,8 +3,7 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import * as z from 'zod'
 
 import type { RuntimeCheckContext } from './check-context.js'
-import type { EditOp } from './ops.js'
-import type { OpProblem } from './static-checks.js'
+import type { EditOp, OpProblem } from './ops.js'
 
 import { resolvedBagProblems } from './bag-checks.js'
 import { problems } from './check-context.js'

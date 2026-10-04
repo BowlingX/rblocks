@@ -1,4 +1,4 @@
-import { type ChangeEvent, useState } from 'react'
+import { type ChangeEvent, type ReactNode, useState } from 'react'
 
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
@@ -180,6 +180,79 @@ const customControls = defineCustomControls({
 
 const customField = createCustomField<typeof customControls>()
 
+function StatefulForm<T>({
+  form,
+  initial,
+}: {
+  form: ReturnType<typeof componentSchemaToFormSchemaProps>
+  initial: T
+}) {
+  const [formData, setFormData] = useState(initial)
+  return (
+    <JsonForm
+      schema={form.jsonSchema}
+      uiSchema={form.uiSchema}
+      validator={form.validator}
+      formData={formData}
+      onChange={(data) => setFormData(data.formData as T)}
+    />
+  )
+}
+
+function CustomControlForm<T>(props: Parameters<typeof StatefulForm<T>>[0]) {
+  return (
+    <CustomControlProvider controls={customControls}>
+      <StatefulForm {...props} />
+    </CustomControlProvider>
+  )
+}
+
+function ResolvedAuthor({
+  authorId,
+  children,
+}: {
+  authorId: string
+  children: ReactNode
+}) {
+  return (
+    <ExternalDataProvider
+      externalData={{
+        author: {
+          status: 'resolved',
+          data: { name: 'Jane Doe', bio: 'Writer and traveler' },
+          error: undefined,
+          input: { authorId },
+          inputKey: JSON.stringify({ authorId }),
+        },
+      }}
+      onRefreshField={() => {}}
+      staleFields={[]}
+      hasExternalFields={true}
+      onRefreshNode={() => {}}
+    >
+      {children}
+    </ExternalDataProvider>
+  )
+}
+
+async function expectHelperText(
+  canvasElement: HTMLElement,
+  label: string,
+  text: string,
+) {
+  const canvas = within(canvasElement)
+  const labelEl = (await canvas.findByText(label)).closest('label')
+  expect(labelEl).not.toBeNull()
+  await userEvent.hover(
+    within(labelEl!).getByRole('button', { name: /helper text/iu }),
+  )
+  await waitFor(() => {
+    expect(
+      within(canvasElement.ownerDocument.body).getByText(text),
+    ).toBeInTheDocument()
+  })
+}
+
 const singleSelectForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'customSingle',
@@ -199,40 +272,18 @@ const singleSelectForm = componentSchemaToFormSchemaProps(
  * The field label and description are handled by the form system.
  */
 export const SingleSelect = meta.story({
-  render: function Render() {
-    const [formData, setFormData] = useState({ country: 'de', name: '' })
-    return (
-      <CustomControlProvider controls={customControls}>
-        <JsonForm
-          schema={singleSelectForm.jsonSchema}
-          uiSchema={singleSelectForm.uiSchema}
-          validator={singleSelectForm.validator}
-          formData={formData}
-          onChange={(data) => setFormData(data.formData as typeof formData)}
-        />
-      </CustomControlProvider>
-    )
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    await waitFor(() => {
-      expect(canvas.getByText('Country')).toBeInTheDocument()
-    })
-
-    const countryLabel = canvas.getByText('Country').closest('label')!
-    const helperTrigger = within(countryLabel).getByRole('button', {
-      name: /helper text/iu,
-    })
-    await userEvent.hover(helperTrigger)
-
-    await waitFor(() => {
-      expect(
-        body.getByText('Pick a country using async search'),
-      ).toBeInTheDocument()
-    })
-  },
+  render: () => (
+    <CustomControlForm
+      form={singleSelectForm}
+      initial={{ country: 'de', name: '' }}
+    />
+  ),
+  play: ({ canvasElement }) =>
+    expectHelperText(
+      canvasElement,
+      'Country',
+      'Pick a country using async search',
+    ),
 })
 
 const minimalForm = componentSchemaToFormSchemaProps(
@@ -257,20 +308,9 @@ export const MinimalAccessibleControl = meta.story({
   parameters: {
     a11y: { test: 'error' },
   },
-  render: function Render() {
-    const [formData, setFormData] = useState({ subscribed: false })
-    return (
-      <CustomControlProvider controls={customControls}>
-        <JsonForm
-          schema={minimalForm.jsonSchema}
-          uiSchema={minimalForm.uiSchema}
-          validator={minimalForm.validator}
-          formData={formData}
-          onChange={(data) => setFormData(data.formData as typeof formData)}
-        />
-      </CustomControlProvider>
-    )
-  },
+  render: () => (
+    <CustomControlForm form={minimalForm} initial={{ subscribed: false }} />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const ownerDoc = canvasElement.ownerDocument
@@ -315,22 +355,14 @@ const objectControlForm = componentSchemaToFormSchemaProps(
  * value instead of RJSF rendering one input per property.
  */
 export const ObjectValuedControl = meta.story({
-  render: function Render() {
-    const [formData, setFormData] = useState({
-      coordinates: { lat: 52.52, lng: 13.405 },
-    })
-    return (
-      <CustomControlProvider controls={customControls}>
-        <JsonForm
-          schema={objectControlForm.jsonSchema}
-          uiSchema={objectControlForm.uiSchema}
-          validator={objectControlForm.validator}
-          formData={formData}
-          onChange={(data) => setFormData(data.formData as typeof formData)}
-        />
-      </CustomControlProvider>
-    )
-  },
+  render: () => (
+    <CustomControlForm
+      form={objectControlForm}
+      initial={{
+        coordinates: { lat: 52.52, lng: 13.405 },
+      }}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
@@ -369,22 +401,14 @@ const multiSelectForm = componentSchemaToFormSchemaProps(
  * Multi-value custom control using an async combobox with chips.
  */
 export const MultiSelect = meta.story({
-  render: function Render() {
-    const [formData, setFormData] = useState({
-      visitedCountries: ['us', 'jp'],
-    })
-    return (
-      <CustomControlProvider controls={customControls}>
-        <JsonForm
-          schema={multiSelectForm.jsonSchema}
-          uiSchema={multiSelectForm.uiSchema}
-          validator={multiSelectForm.validator}
-          formData={formData}
-          onChange={(data) => setFormData(data.formData as typeof formData)}
-        />
-      </CustomControlProvider>
-    )
-  },
+  render: () => (
+    <CustomControlForm
+      form={multiSelectForm}
+      initial={{
+        visitedCountries: ['us', 'jp'],
+      }}
+    />
+  ),
 })
 
 const combinedForm = componentSchemaToFormSchemaProps(
@@ -412,25 +436,17 @@ const combinedForm = componentSchemaToFormSchemaProps(
  * Shows that custom controls integrate seamlessly alongside native widgets.
  */
 export const MixedWithStandardFields = meta.story({
-  render: function Render() {
-    const [formData, setFormData] = useState({
-      title: 'My Trip',
-      country: 'de',
-      visitedCountries: ['us', 'jp'],
-      notes: '',
-    })
-    return (
-      <CustomControlProvider controls={customControls}>
-        <JsonForm
-          schema={combinedForm.jsonSchema}
-          uiSchema={combinedForm.uiSchema}
-          validator={combinedForm.validator}
-          formData={formData}
-          onChange={(data) => setFormData(data.formData as typeof formData)}
-        />
-      </CustomControlProvider>
-    )
-  },
+  render: () => (
+    <CustomControlForm
+      form={combinedForm}
+      initial={{
+        title: 'My Trip',
+        country: 'de',
+        visitedCountries: ['us', 'jp'],
+        notes: '',
+      }}
+    />
+  ),
 })
 
 const testPlainAuthorInput = defineResolverInput<{
@@ -466,38 +482,18 @@ const externalPlainForm = componentSchemaToFormSchemaProps(
  * External field with a plain text input for comparison.
  */
 export const ExternalPlainInput = meta.story({
-  render: function Render() {
-    const [formData, setFormData] = useState({
-      title: 'My Article',
-      author: { authorId: 'author-1' },
-      notes: null,
-    })
-    return (
-      <ExternalDataProvider
-        externalData={{
-          author: {
-            status: 'resolved',
-            data: { name: 'Jane Doe', bio: 'Writer and traveler' },
-            error: undefined,
-            input: { authorId: 'author-1' },
-            inputKey: '{"authorId":"author-1"}',
-          },
+  render: () => (
+    <ResolvedAuthor authorId="author-1">
+      <StatefulForm
+        form={externalPlainForm}
+        initial={{
+          title: 'My Article',
+          author: { authorId: 'author-1' },
+          notes: null,
         }}
-        onRefreshField={() => {}}
-        staleFields={[]}
-        hasExternalFields={true}
-        onRefreshNode={() => {}}
-      >
-        <JsonForm
-          schema={externalPlainForm.jsonSchema}
-          uiSchema={externalPlainForm.uiSchema}
-          validator={externalPlainForm.validator}
-          formData={formData}
-          onChange={(data) => setFormData(data.formData as typeof formData)}
-        />
-      </ExternalDataProvider>
-    )
-  },
+      />
+    </ResolvedAuthor>
+  ),
 })
 
 const testAuthorInput = defineResolverInput<{
@@ -528,59 +524,22 @@ const externalWithCustomControlForm = componentSchemaToFormSchemaProps(
  * The authorId input renders as a CountryPicker instead of a plain text field.
  */
 export const ExternalWithCustomControls = meta.story({
-  render: function Render() {
-    const [formData, setFormData] = useState({
-      title: 'My Article',
-      author: { authorId: 'de' },
-      notes: null,
-    })
-    return (
-      <ExternalDataProvider
-        externalData={{
-          author: {
-            status: 'resolved',
-            data: { name: 'Jane Doe', bio: 'Writer and traveler' },
-            error: undefined,
-            input: { authorId: 'de' },
-            inputKey: '{"authorId":"de"}',
-          },
+  render: () => (
+    <ResolvedAuthor authorId="de">
+      <CustomControlForm
+        form={externalWithCustomControlForm}
+        initial={{
+          title: 'My Article',
+          author: { authorId: 'de' },
+          notes: null,
         }}
-        onRefreshField={() => {}}
-        staleFields={[]}
-        hasExternalFields={true}
-        onRefreshNode={() => {}}
-      >
-        <CustomControlProvider controls={customControls}>
-          <JsonForm
-            schema={externalWithCustomControlForm.jsonSchema}
-            uiSchema={externalWithCustomControlForm.uiSchema}
-            validator={externalWithCustomControlForm.validator}
-            formData={formData}
-            onChange={(data) => setFormData(data.formData as typeof formData)}
-          />
-        </CustomControlProvider>
-      </ExternalDataProvider>
-    )
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    await waitFor(() => {
-      expect(canvas.getByText('Author')).toBeInTheDocument()
-    })
-
-    const authorLabel = canvas.getByText('Author').closest('label')
-    expect(authorLabel).not.toBeNull()
-    const helperTrigger = within(authorLabel!).getByRole('button', {
-      name: /helper text/iu,
-    })
-    await userEvent.hover(helperTrigger)
-
-    await waitFor(() => {
-      expect(
-        body.getByText('Search for an author by country'),
-      ).toBeInTheDocument()
-    })
-  },
+      />
+    </ResolvedAuthor>
+  ),
+  play: ({ canvasElement }) =>
+    expectHelperText(
+      canvasElement,
+      'Author',
+      'Search for an author by country',
+    ),
 })

@@ -1,15 +1,9 @@
-import { useMemo } from 'react'
-
 import type { TextBlockProps } from '../../schemas/text-block.schema'
 
+import { usePaddingStyle } from '../use-padding-style'
+
 export function TextBlock({ body, paddingTop, paddingBottom }: TextBlockProps) {
-  const paddingStyle = useMemo(
-    () => ({
-      paddingTop: paddingTop ?? 72,
-      paddingBottom: paddingBottom ?? 72,
-    }),
-    [paddingTop, paddingBottom],
-  )
+  const paddingStyle = usePaddingStyle(paddingTop, paddingBottom, 72)
   return (
     <section className="bg-sand">
       <div

@@ -11,7 +11,7 @@ import type { TreeNodeSettings } from '#cms/tree-core'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { ErrorCode } from '#errors'
-import { FormDialog } from '#ui/form/form-dialog'
+import { FormDialog, type FormDialogFrameProps } from '#ui/form/form-dialog'
 import {
   CustomControlProvider,
   JsonForm,
@@ -128,39 +128,29 @@ function TreeNodeSettingsForm({
   )
 }
 
-export interface TreeNodeSettingsDialogProps {
-  open: boolean
+export interface TreeNodeSettingsDialogProps extends FormDialogFrameProps {
   subject: TreeNodeSettingsSubject | null
-  onClose: () => void
-  onOpenChangeComplete?: (open: boolean) => void
   onSave: SaveSettings
 }
 
 /** Edits the name, slug and icon of a tree node. */
 export function TreeNodeSettingsDialog({
-  open,
   subject,
-  onClose,
-  onOpenChangeComplete,
   onSave,
+  ...frame
 }: TreeNodeSettingsDialogProps) {
   const intl = useIntl()
   const title = intl.formatMessage(messages.title, {
     name: subject?.label ?? '',
   })
   return (
-    <FormDialog
-      open={open}
-      onClose={onClose}
-      onOpenChangeComplete={onOpenChangeComplete}
-      label={title}
-    >
+    <FormDialog {...frame} label={title}>
       {subject ? (
         <TreeNodeSettingsForm
           key={subject.nodeId}
           subject={subject}
           title={title}
-          onClose={onClose}
+          onClose={frame.onClose}
           onSave={onSave}
         />
       ) : null}

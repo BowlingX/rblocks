@@ -141,54 +141,46 @@ export const mockCardSchema = defineComponent({
 
 type MockCardProps = PropsOf<typeof mockCardSchema>
 
+const imagePlaceholderStyle: CSSProperties = {
+  background: 'light-dark(#e5e7eb, #374151)',
+  borderRadius: 8,
+  height: 140,
+  marginBottom: 16,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  color: 'light-dark(#9ca3af, #6b7280)',
+  fontSize: 14,
+}
+
+const badgeStyle: CSSProperties = {
+  ...reset,
+  display: 'inline-block',
+  background: '#eef2ff',
+  color: '#4f46e5',
+  padding: '2px 8px',
+  borderRadius: 4,
+  fontSize: 12,
+  fontWeight: 600,
+  marginBottom: 8,
+}
+
+const cardTitleStyle: CSSProperties = {
+  ...reset,
+  fontSize: 18,
+  fontWeight: 600,
+  color: 'light-dark(#111827, #f9fafb)',
+  marginBottom: 8,
+}
+
 function MockCard({ title, description, badge }: MockCardProps) {
   return (
     <div
       style={{ ...reset, background: 'light-dark(#fff, #1f2937)', padding: 24 }}
     >
-      <div
-        style={{
-          background: 'light-dark(#e5e7eb, #374151)',
-          borderRadius: 8,
-          height: 140,
-          marginBottom: 16,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'light-dark(#9ca3af, #6b7280)',
-          fontSize: 14,
-        }}
-      >
-        Image Placeholder
-      </div>
-      {badge && (
-        <span
-          style={{
-            ...reset,
-            display: 'inline-block',
-            background: '#eef2ff',
-            color: '#4f46e5',
-            padding: '2px 8px',
-            borderRadius: 4,
-            fontSize: 12,
-            fontWeight: 600,
-            marginBottom: 8,
-          }}
-        >
-          {badge}
-        </span>
-      )}
-      <h3
-        style={{
-          ...reset,
-          fontSize: 18,
-          fontWeight: 600,
-          color: 'light-dark(#111827, #f9fafb)',
-          marginBottom: 8,
-        }}
-      >
-        {title || 'Card Title'}
-      </h3>
+      <div style={imagePlaceholderStyle}>Image Placeholder</div>
+      {badge && <span style={badgeStyle}>{badge}</span>}
+      <h3 style={cardTitleStyle}>{title || 'Card Title'}</h3>
       <div
         style={{
           ...reset,
@@ -398,16 +390,30 @@ type MockSectionProps = PropsOf<typeof mockSectionSchema> & {
   slots?: { content: ReactNode }
 }
 
-const sectionBgs: Record<string, CSSProperties> = {
-  light: { background: 'light-dark(#fff, #1f2937)' },
-  dark: { background: 'light-dark(#111827, #030712)', color: '#f9fafb' },
-  accent: { background: 'linear-gradient(135deg, #eef2ff, #e0e7ff)' },
+const lightHeading = 'light-dark(#111827, #f9fafb)'
+
+const sectionThemes: Record<
+  NonNullable<MockSectionProps['background']>,
+  { section: CSSProperties; heading: string }
+> = {
+  light: {
+    section: { background: 'light-dark(#fff, #1f2937)' },
+    heading: lightHeading,
+  },
+  dark: {
+    section: { background: 'light-dark(#111827, #030712)', color: '#f9fafb' },
+    heading: '#f9fafb',
+  },
+  accent: {
+    section: { background: 'linear-gradient(135deg, #eef2ff, #e0e7ff)' },
+    heading: lightHeading,
+  },
 }
 
 function MockSection({ title, background = 'light', slots }: MockSectionProps) {
-  const bg = sectionBgs[background] ?? sectionBgs['light']
+  const theme = sectionThemes[background]
   return (
-    <section style={{ ...reset, padding: '48px 32px', ...bg }}>
+    <section style={{ ...reset, padding: '48px 32px', ...theme.section }}>
       <h2
         style={{
           ...reset,
@@ -415,8 +421,7 @@ function MockSection({ title, background = 'light', slots }: MockSectionProps) {
           fontWeight: 700,
           marginBottom: 24,
           textAlign: 'center',
-          color:
-            background === 'dark' ? '#f9fafb' : 'light-dark(#111827, #f9fafb)',
+          color: theme.heading,
         }}
       >
         {title || 'Section'}

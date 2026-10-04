@@ -11,7 +11,7 @@ import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { ErrorCode } from '#errors'
 import { type PropsOf, defineComponent, field } from '#schema'
-import { FormDialog } from '#ui/form/form-dialog'
+import { FormDialog, type FormDialogFrameProps } from '#ui/form/form-dialog'
 import {
   JsonForm,
   useErrorSchema,
@@ -123,32 +123,22 @@ function InviteUserForm({
   )
 }
 
-export interface InviteUserDialogProps {
-  open: boolean
-  onClose: () => void
-  onOpenChangeComplete?: (open: boolean) => void
+export interface InviteUserDialogProps extends FormDialogFrameProps {
   refetchQueries: RefetchTarget[]
 }
 
 export function InviteUserDialog({
-  open,
-  onClose,
-  onOpenChangeComplete,
   refetchQueries,
+  ...frame
 }: InviteUserDialogProps) {
   const intl = useIntl()
   const title = intl.formatMessage(messages.inviteTitle)
 
   return (
-    <FormDialog
-      open={open}
-      onClose={onClose}
-      onOpenChangeComplete={onOpenChangeComplete}
-      label={title}
-    >
+    <FormDialog {...frame} label={title}>
       <InviteUserForm
         title={title}
-        onClose={onClose}
+        onClose={frame.onClose}
         refetchQueries={refetchQueries}
       />
     </FormDialog>

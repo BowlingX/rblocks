@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`projectSchemaRegistry > projects differently-restricted reference fields onto shared stubs 1`] = `
+exports[`projectSchemaRegistry: projects differently-restricted reference fields onto shared stubs 1`] = `
 {
   "$defs": {
     "AssetImageOptions": {

@@ -1,3 +1,4 @@
+import { SCOPE_BY_PERMISSION } from '@rblocks/core/auth-actions'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import type { ClientKeySource } from '#lib/oauth-clients/client-keys.js'
@@ -9,7 +10,6 @@ import {
 import { ClientFieldError } from '#lib/oauth-clients/errors.js'
 import { rotateClientSecret } from '#lib/oauth-clients/rotate-secret.js'
 import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
-import { PUBLISH_READ_SCOPE } from '#lib/oauth-scopes.js'
 
 import {
   generateSigningKeys,
@@ -27,7 +27,7 @@ afterEach(() => {
 async function jwtClient(keys: ClientKeySource) {
   return createPrivateKeyJwtClient(getAuthPool(), {
     clientId: uniqueId('jwt-client'),
-    scopes: [PUBLISH_READ_SCOPE],
+    scopes: [SCOPE_BY_PERMISSION.publish_read],
     ...keys,
   })
 }

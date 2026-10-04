@@ -1,11 +1,10 @@
 import * as z from 'zod'
 
-import type { McpListUsersQuery } from '#gql/graphql.js'
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
 import { ListUsersQuery } from '#graphql/operations.js'
-import { PAGE_INPUT, nextCursorOf } from '#tools/paging.js'
+import { PAGE_INPUT, pageArgs, pageOf } from '#tools/paging.js'
 import { jsonResult } from '#tools/result.js'
 
 import {
@@ -44,19 +43,7 @@ function listVariables(input: ListUsersInput) {
     query: input.query ?? null,
     role: input.role ?? null,
     status: input.status ?? null,
-    first: input.limit,
-    after: input.cursor ?? null,
-  }
-}
-
-type UsersPage = McpListUsersQuery['searchManagedUsers']
-
-function pageOf(page: UsersPage) {
-  const nodes = page?.nodes ?? []
-  return {
-    users: nodes.flatMap((node) => (node ? [userSummary(node)] : [])),
-    totalCount: page?.totalCount ?? 0,
-    nextCursor: nextCursorOf(page?.pageInfo),
+    ...pageArgs(input),
   }
 }
 
@@ -72,7 +59,8 @@ export function registerListUsersTool(server: ToolServer, gql: GraphQLClient) {
     },
     async (input) => {
       const data = await gql(ListUsersQuery, listVariables(input))
-      return jsonResult(pageOf(data.searchManagedUsers))
+      const { items, ...page } = pageOf(data.searchManagedUsers, userSummary)
+      return jsonResult({ users: items, ...page })
     },
   )
 }

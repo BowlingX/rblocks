@@ -1,18 +1,17 @@
 import { CombinedGraphQLErrors } from '@apollo/client'
 
+import { hasStringFields } from '#utils/has-string-fields.js'
+
 export interface FieldError {
   /** Dotted path into the submitted input; empty for the whole input. */
   path: string
   message: string
 }
 
+const FIELD_ERROR_KEYS = ['path', 'message'] as const
+
 function isFieldError(value: unknown): value is FieldError {
-  if (typeof value !== 'object' || value === null) return false
-  const candidate = value as Record<string, unknown>
-  return (
-    typeof candidate['path'] === 'string' &&
-    typeof candidate['message'] === 'string'
-  )
+  return hasStringFields(value, FIELD_ERROR_KEYS)
 }
 
 export function extractFieldErrors(error: unknown): FieldError[] | null {

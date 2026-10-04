@@ -4,6 +4,7 @@ import { hrefOf } from '@/lib/cms/routing'
 
 import type { HeroProps } from '../../schemas/hero.schema'
 
+import { Eyebrow } from '../Eyebrow'
 import styles from './hero.module.css'
 import { HeroActions } from './HeroActions'
 import { HeroBackground } from './HeroBackground'
@@ -32,12 +33,7 @@ export function Hero({
       <HeroBackground image={image} />
 
       <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-8 pb-24">
-        <div className="flex items-center gap-3.5">
-          <span className="h-px w-9 bg-gold" />
-          <span className="text-xs font-semibold tracking-[0.26em] text-gold uppercase">
-            {eyebrow}
-          </span>
-        </div>
+        <Eyebrow labelClassName="uppercase">{eyebrow}</Eyebrow>
 
         <div className="mt-4">{title}</div>
 

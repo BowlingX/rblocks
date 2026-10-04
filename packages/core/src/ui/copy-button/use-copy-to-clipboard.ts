@@ -1,10 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { useIntl } from 'react-intl'
 
 import { useOptionalToast } from '#ui/toast/use-toast.js'
+import { useTimeout } from '#utils/use-timeout.js'
 
 import { messages } from './copy-button.lang.js'
 
@@ -14,14 +15,7 @@ export function useCopyToClipboard(value: string | (() => string)) {
   const intl = useIntl()
   const toast = useOptionalToast()
   const [copied, setCopied] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current)
-    },
-    [],
-  )
+  const { schedule } = useTimeout()
 
   const copy = useCallback(async () => {
     try {
@@ -36,9 +30,8 @@ export function useCopyToClipboard(value: string | (() => string)) {
       return
     }
     setCopied(true)
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => setCopied(false), COPIED_MS)
-  }, [intl, toast, value])
+    schedule(() => setCopied(false), COPIED_MS)
+  }, [intl, schedule, toast, value])
 
   return { copied, copy }
 }

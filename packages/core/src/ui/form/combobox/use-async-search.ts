@@ -6,6 +6,8 @@ import type { ComboboxRootChangeEventDetails } from '@base-ui/react/combobox'
 
 import type { Options } from '#ui/form/options.js'
 
+import { useTimeout } from '#utils/use-timeout.js'
+
 export type AsyncSearchFn<Value> = (
   query: string,
   signal: AbortSignal,
@@ -31,12 +33,12 @@ export function useAsyncSearch<Value>(
   const [hasSearched, setHasSearched] = useState(false)
   const [failed, setFailed] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { schedule, cancel: cancelDebounce } = useTimeout()
 
   const cancel = useCallback(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current)
+    cancelDebounce()
     abortRef.current?.abort()
-  }, [])
+  }, [cancelDebounce])
 
   const reset = useCallback(() => {
     cancel()
@@ -76,14 +78,14 @@ export function useAsyncSearch<Value>(
   const handleInputChange = useCallback(
     (query: string, { reason }: ComboboxRootChangeEventDetails) => {
       if (reason === 'input-clear') return
-      if (debounceRef.current) clearTimeout(debounceRef.current)
+      cancelDebounce()
       if (query.trim().length < minChars) {
         reset()
       } else if (reason === 'input-change') {
-        debounceRef.current = setTimeout(() => run(query), debounce)
+        schedule(() => run(query), debounce)
       }
     },
-    [debounce, minChars, reset, run],
+    [cancelDebounce, debounce, minChars, reset, run, schedule],
   )
 
   const handleOpenChange = useCallback(

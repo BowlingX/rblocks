@@ -169,7 +169,7 @@ export const RenderSnapshotQuery = graphql(`
   }
 `)
 
-// Both asset queries project their rows through assetResults, so the selection is
+// Both asset queries project their rows through assetResult, so the selection is
 // shared: a field added to one and not the other would surface as a projection type error.
 export const AssetTreeHeadFragment = graphql(`
   fragment McpAssetTreeHead on AssetTree {
@@ -221,14 +221,14 @@ export const SearchAssetsQuery = graphql(`
   query McpSearchAssets(
     $search: String
     $category: [AssetCategory]
-    $limit: Int
-    $cursor: Cursor
+    $first: Int
+    $after: Cursor
   ) {
     assetSearchNodes(
       pSearch: $search
       pCategory: $category
-      first: $limit
-      after: $cursor
+      first: $first
+      after: $after
     ) {
       nodes {
         ...McpAssetTreeRow
@@ -246,8 +246,8 @@ export const BrowseAssetsQuery = graphql(`
   query McpBrowseAssets(
     $folder: UUID
     $category: [AssetCategory]
-    $limit: Int
-    $cursor: Cursor
+    $first: Int
+    $after: Cursor
     $withFolders: Boolean!
   ) {
     assetFolderSubtree(pRootId: $folder, first: 200)
@@ -262,8 +262,8 @@ export const BrowseAssetsQuery = graphql(`
     assetSubtreeNodes(
       pRootId: $folder
       pCategory: $category
-      first: $limit
-      after: $cursor
+      first: $first
+      after: $after
     ) {
       nodes {
         ...McpAssetTreeRow
@@ -635,7 +635,7 @@ export const UpdateDocumentVariantSettingsMutation = graphql(`
 // Sibling keys for a fresh fractional index; the `a0` server default collides.
 export const TreeChildOrdersQuery = graphql(`
   query McpTreeChildOrders($parentId: UUID) {
-    treeChildren(pParentId: $parentId, first: 500) {
+    children: treeChildren(pParentId: $parentId, first: 500) {
       nodes {
         orderIndex
       }
@@ -645,7 +645,7 @@ export const TreeChildOrdersQuery = graphql(`
 
 export const SymbolChildOrdersQuery = graphql(`
   query McpSymbolChildOrders($parentId: UUID) {
-    symbolChildren(pParentId: $parentId, first: 500) {
+    children: symbolChildren(pParentId: $parentId, first: 500) {
       nodes {
         orderIndex
       }
@@ -655,7 +655,7 @@ export const SymbolChildOrdersQuery = graphql(`
 
 export const TemplateChildOrdersQuery = graphql(`
   query McpTemplateChildOrders($parentId: UUID) {
-    templateChildren(pParentId: $parentId, first: 500) {
+    children: templateChildren(pParentId: $parentId, first: 500) {
       nodes {
         orderIndex
       }

@@ -1,42 +1,95 @@
 'use client'
 
-import { type RefObject } from 'react'
+import { useCallback, useState } from 'react'
 
-import { FolderPlus } from 'lucide-react'
-import { useIntl } from 'react-intl'
+import type { WorkspaceKind } from '#app/routes/editor/workspace-path.js'
+
+import { documentTreeDescriptor } from '#cms/document-tree'
+import { symbolTreeDescriptor } from '#cms/symbol-tree'
+import { templateTreeDescriptor } from '#cms/template-tree'
+import { type SubtreeSource, useCreateTreeFolder } from '#cms/tree-core'
+import {
+  type CreateNodeFormProps,
+  CreateNodeJsonForm,
+  CreateNodePopover,
+  type CreateNodeTriggerProps,
+  FOLDER_POPOVER,
+  folderMessages,
+  useFolderErrorSchema,
+} from '#editor/create-node'
+import { parentIdOf } from '#editor/tree-location'
 
 import {
-  CreateFolderForm,
-  type CreateFolderResult,
-} from './create-folder-form.js'
-import { messages } from './create-folder-popover.lang.js'
-import { CreateNodePopover } from './create-node-popover.js'
+  type CreateFolderFormData,
+  useCreateFolderSchemaProps,
+} from './create-folder-schema.js'
+import { CreateLocationScope } from './create-location-scope.js'
 
-export interface CreateFolderPopoverProps {
-  /** Called with the new folder-tree row id on success. */
-  onCreated?: (result: CreateFolderResult) => void
-  /**
-   * Shared positioner anchor. When set, the popover opens at this element's
-   * position instead of the trigger — used to align multiple sibling popovers.
-   */
-  anchor?: RefObject<HTMLElement | null>
+const FOLDER_TREES: Record<WorkspaceKind, SubtreeSource> = {
+  document: documentTreeDescriptor,
+  symbol: symbolTreeDescriptor,
+  template: templateTreeDescriptor,
 }
 
-const TRIGGER_ICON = <FolderPlus />
+interface CreateFolderFormProps extends CreateNodeFormProps<string> {
+  tree: WorkspaceKind
+  initialParent: string
+}
+
+function CreateFolderForm({
+  tree,
+  initialParent,
+  onCreated,
+  onCancel,
+}: CreateFolderFormProps) {
+  const onCreate = useCreateTreeFolder(FOLDER_TREES[tree])
+  const schemaProps = useCreateFolderSchemaProps()
+  const [formData, setFormData] = useState<CreateFolderFormData>(() => ({
+    name: '',
+    parent: initialParent,
+  }))
+  const toErrorSchema = useFolderErrorSchema()
+  const create = useCallback(
+    ({ name, parent }: CreateFolderFormData) =>
+      onCreate({ name: name.trim(), parentId: parentIdOf(parent) }),
+    [onCreate],
+  )
+
+  return (
+    <CreateNodeJsonForm
+      messages={folderMessages}
+      schemaProps={schemaProps}
+      formData={formData}
+      onFormData={setFormData}
+      create={create}
+      toErrorSchema={toErrorSchema}
+      onCreated={onCreated}
+      onCancel={onCancel}
+    />
+  )
+}
+
+interface CreateFolderPopoverProps extends CreateNodeTriggerProps<string> {
+  tree: WorkspaceKind
+}
 
 export function CreateFolderPopover({
-  onCreated,
-  anchor,
+  tree,
+  ...props
 }: CreateFolderPopoverProps) {
-  const intl = useIntl()
   return (
-    <CreateNodePopover<CreateFolderResult>
-      title={intl.formatMessage(messages.newFolder)}
-      label={intl.formatMessage(messages.addFolder)}
-      icon={TRIGGER_ICON}
-      FormComponent={CreateFolderForm}
-      onCreated={onCreated}
-      anchor={anchor}
-    />
+    <CreateNodePopover {...props} {...FOLDER_POPOVER}>
+      {(formProps) => (
+        <CreateLocationScope tree={tree} childNodeType="folder">
+          {(initialParent) => (
+            <CreateFolderForm
+              {...formProps}
+              tree={tree}
+              initialParent={initialParent}
+            />
+          )}
+        </CreateLocationScope>
+      )}
+    </CreateNodePopover>
   )
 }

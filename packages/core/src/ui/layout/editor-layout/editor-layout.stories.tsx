@@ -1,12 +1,8 @@
-// fallow-ignore-file code-duplication
-// story demo menus kept inline for readability
-
-import { useMemo, useState } from 'react'
+import { type ComponentProps, useMemo, useState } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
 import { File, Folder, X } from 'lucide-react'
-import { fn } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
@@ -18,12 +14,11 @@ import {
 } from '#cms'
 import { defineComponent, field } from '#schema'
 import { Avatar } from '#ui/avatar'
-import { Button } from '#ui/button'
 import { JsonForm } from '#ui/form/json-form'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 import { IconButton } from '#ui/icon-button'
 import { FloatingBottomBar } from '#ui/layout/floating-bottom-bar'
-import { Menubar, type MenubarMenu } from '#ui/layout/menubar'
+import { Menubar } from '#ui/layout/menubar'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { Tabs } from '#ui/layout/tabs'
 import { Topbar } from '#ui/layout/topbar'
@@ -33,6 +28,7 @@ import {
   createPageDocumentDataSource,
 } from '#ui/tree/adapters'
 
+import { demoMenus, publishActions } from '../demo-menus.story-fixtures.js'
 import * as EditorLayout from './namespace.js'
 
 const sectionSchema = defineComponent({
@@ -57,51 +53,45 @@ const storyRegistry = {
 
 type StoryRegistry = typeof storyRegistry
 
+const EDITOR_OUTLINE: [section: string, components: [string, string][]][] = [
+  [
+    'Header',
+    [
+      ['Logo', 'image'],
+      ['Navigation', 'nav'],
+    ],
+  ],
+  [
+    'Hero',
+    [
+      ['Headline', 'text'],
+      ['Subheadline', 'text'],
+      ['CTA Button', 'button'],
+    ],
+  ],
+  [
+    'Features',
+    [
+      ['Feature 1', 'card'],
+      ['Feature 2', 'card'],
+      ['Feature 3', 'card'],
+    ],
+  ],
+  ['Testimonials', []],
+  ['Footer', []],
+]
+
 function createEditorDoc(): PageDocument<StoryRegistry> {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: storyRegistry })
 
   ydoc.transact(() => {
-    const headerId = doc.addNode('root', 'section', { name: 'Header' })
-    doc.addNode(headerId, 'component', {
-      name: 'Logo',
-      componentType: 'image',
-    })
-    doc.addNode(headerId, 'component', {
-      name: 'Navigation',
-      componentType: 'nav',
-    })
-
-    const heroId = doc.addNode('root', 'section', { name: 'Hero' })
-    doc.addNode(heroId, 'component', {
-      name: 'Headline',
-      componentType: 'text',
-    })
-    doc.addNode(heroId, 'component', {
-      name: 'Subheadline',
-      componentType: 'text',
-    })
-    doc.addNode(heroId, 'component', {
-      name: 'CTA Button',
-      componentType: 'button',
-    })
-
-    const featuresId = doc.addNode('root', 'section', { name: 'Features' })
-    doc.addNode(featuresId, 'component', {
-      name: 'Feature 1',
-      componentType: 'card',
-    })
-    doc.addNode(featuresId, 'component', {
-      name: 'Feature 2',
-      componentType: 'card',
-    })
-    doc.addNode(featuresId, 'component', {
-      name: 'Feature 3',
-      componentType: 'card',
-    })
-
-    doc.addNode('root', 'section', { name: 'Testimonials' })
-    doc.addNode('root', 'section', { name: 'Footer' })
+    for (const [section, components] of EDITOR_OUTLINE) {
+      const sectionId = doc.addNode('root', 'section', { name: section })
+      for (const [name, componentType] of components) {
+        doc.addNode(sectionId, 'component', { name, componentType })
+      }
+    }
   })
 
   return doc
@@ -320,41 +310,6 @@ const meta = preview.meta({
   },
 })
 
-const handleClick = fn()
-
-const defaultMenus: MenubarMenu[] = [
-  {
-    label: 'File',
-    items: [
-      { label: 'New', shortcut: 'Mod+N', onClick: handleClick },
-      { label: 'Open', shortcut: 'Mod+O', onClick: handleClick },
-      { label: 'Save', shortcut: 'Mod+S', onClick: handleClick },
-    ],
-  },
-  {
-    label: 'Edit',
-    items: [
-      { label: 'Undo', shortcut: 'Mod+Z', onClick: handleClick },
-      { label: 'Redo', shortcut: 'Mod+Shift+Z', onClick: handleClick },
-      {
-        label: 'Cut',
-        shortcut: 'Mod+X',
-        separator: true,
-        onClick: handleClick,
-      },
-      { label: 'Copy', shortcut: 'Mod+C', onClick: handleClick },
-      { label: 'Paste', shortcut: 'Mod+V', onClick: handleClick },
-    ],
-  },
-  {
-    label: 'View',
-    items: [
-      { label: 'Preview', shortcut: 'Mod+P', onClick: handleClick },
-      { label: 'Toggle Sidebar', shortcut: 'Mod+\\', onClick: handleClick },
-    ],
-  },
-]
-
 const SampleCanvas = () => (
   <div
     style={{
@@ -389,161 +344,175 @@ export const Default = meta.story({
   ),
 })
 
+const COMPONENT_PALETTE = ['Text', 'Image', 'Button', 'Card', 'Form', 'Video']
+
+function ComponentPalette() {
+  return (
+    <div style={{ padding: '0.5rem', fontSize: '0.75rem' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '0.5rem',
+        }}
+      >
+        {COMPONENT_PALETTE.map((comp) => (
+          <div
+            key={comp}
+            style={{
+              padding: '1rem',
+              border: '1px dashed var(--blocks-border)',
+              borderRadius: '0.25rem',
+              textAlign: 'center',
+              cursor: 'grab',
+            }}
+          >
+            {comp}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function StructureTabs() {
+  const doc = useMemo(() => createEditorDoc(), [])
+  const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const sectionIds = useMemo(
+    () =>
+      doc
+        .getChildren('root')
+        .filter((childId) => doc.getNode(childId)?.type === 'section'),
+    [doc],
+  )
+
+  return (
+    <Tabs.Root>
+      <Tabs.Item value="layers" label="Layers">
+        <div style={{ height: 'calc(100vh - 200px)' }}>
+          <Tree
+            dataSource={dataSource}
+            getNodeLabel={getNodeLabel}
+            getNodeIcon={getNodeIcon}
+            selectedId={selectedId}
+            onSelectChange={setSelectedId}
+            defaultExpandedIds={sectionIds}
+          />
+        </div>
+      </Tabs.Item>
+      <Tabs.Item value="components" label="Components">
+        <ComponentPalette />
+      </Tabs.Item>
+    </Tabs.Root>
+  )
+}
+
+function ClosableSidebar({
+  title,
+  children,
+  ...props
+}: Pick<
+  ComponentProps<typeof ResizableSidebar>,
+  'position' | 'minWidth' | 'defaultWidth' | 'maxWidth' | 'children'
+> & { title: string }) {
+  const [collapsed, setCollapsed] = useState(false)
+  return (
+    <ResizableSidebar
+      {...props}
+      collapsed={collapsed}
+      onCollapsedChange={setCollapsed}
+      header={title}
+      title={title}
+      headerSuffix={
+        <IconButton
+          size="sm"
+          variant="ghost"
+          aria-label="Close sidebar"
+          onClick={() => setCollapsed(true)}
+        >
+          <X />
+        </IconButton>
+      }
+    >
+      {children}
+    </ResizableSidebar>
+  )
+}
+
+function FullEditor<T>({
+  form,
+  initialData,
+  propertiesWidth,
+}: {
+  form: ReturnType<typeof componentSchemaToFormSchemaProps>
+  initialData: T
+  propertiesWidth: { defaultWidth: number; maxWidth: number }
+}) {
+  const [darkMode, setDarkMode] = useState(false)
+  const [formData, setFormData] = useState(initialData)
+
+  return (
+    <EditorLayout.Root>
+      <Topbar
+        menubar={<Menubar menus={demoMenus} />}
+        actions={publishActions}
+        trailing={
+          <Avatar
+            src="https://i.pravatar.cc/150?u=editor"
+            alt="John Doe"
+            size="sm"
+          />
+        }
+      />
+      <ClosableSidebar
+        position="left"
+        minWidth={280}
+        defaultWidth={280}
+        maxWidth={400}
+        title="Structure"
+      >
+        <StructureTabs />
+      </ClosableSidebar>
+      <EditorLayout.Main>
+        <SampleCanvas />
+      </EditorLayout.Main>
+      <ClosableSidebar position="right" {...propertiesWidth} title="Properties">
+        <JsonForm
+          schema={form.jsonSchema}
+          uiSchema={form.uiSchema}
+          validator={form.validator}
+          formData={formData}
+          onChange={(data: IChangeEvent) => setFormData(data.formData as T)}
+        />
+      </ClosableSidebar>
+      <FloatingBottomBar
+        zoom="100%"
+        darkMode={darkMode}
+        onDarkModeChange={setDarkMode}
+      />
+    </EditorLayout.Root>
+  )
+}
+
 /**
  * Full features editor layout: Tree sidebar for page structure and JsonForm
  * sidebar for property editing, both resizable (double-click to expand to max width).
  */
 export const FullFeatures = meta.story({
-  render: function FullFeaturesStory() {
-    const doc = useMemo(() => createEditorDoc(), [])
-    const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc])
-    const [selectedId, setSelectedId] = useState<string | null>(null)
-    const [darkMode, setDarkMode] = useState(false)
-    const [leftCollapsed, setLeftCollapsed] = useState(false)
-    const [rightCollapsed, setRightCollapsed] = useState(false)
-    const [formData, setFormData] = useState({
-      headline: 'Welcome to our site',
-      subheadline: 'The best solution for your needs',
-      ctaText: 'Get Started',
-      alignment: 'center',
-      backgroundColor: 'gradient',
-    })
-
-    const allSectionIds = useMemo(() => {
-      const ids: string[] = []
-      const children = doc.getChildren('root')
-      for (const childId of children) {
-        const node = doc.getNode(childId)
-        if (node?.type === 'section') {
-          ids.push(childId)
-        }
-      }
-      return ids
-    }, [doc])
-
-    return (
-      <EditorLayout.Root>
-        <Topbar
-          menubar={<Menubar menus={defaultMenus} />}
-          actions={
-            <>
-              <Button size="sm" variant="ghost">
-                Preview
-              </Button>
-              <Button size="sm" variant="primary">
-                Publish
-              </Button>
-            </>
-          }
-          trailing={
-            <Avatar
-              src="https://i.pravatar.cc/150?u=editor"
-              alt="John Doe"
-              size="sm"
-            />
-          }
-        />
-        <ResizableSidebar
-          position="left"
-          minWidth={280}
-          defaultWidth={280}
-          maxWidth={400}
-          collapsed={leftCollapsed}
-          onCollapsedChange={setLeftCollapsed}
-          header="Structure"
-          title="Structure"
-          headerSuffix={
-            <IconButton
-              size="sm"
-              variant="ghost"
-              aria-label="Close sidebar"
-              onClick={() => setLeftCollapsed(true)}
-            >
-              <X />
-            </IconButton>
-          }
-        >
-          <Tabs.Root>
-            <Tabs.Item value="layers" label="Layers">
-              <div style={{ height: 'calc(100vh - 200px)' }}>
-                <Tree
-                  dataSource={dataSource}
-                  getNodeLabel={getNodeLabel}
-                  getNodeIcon={getNodeIcon}
-                  selectedId={selectedId}
-                  onSelectChange={setSelectedId}
-                  defaultExpandedIds={allSectionIds}
-                />
-              </div>
-            </Tabs.Item>
-            <Tabs.Item value="components" label="Components">
-              <div style={{ padding: '0.5rem', fontSize: '0.75rem' }}>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '0.5rem',
-                  }}
-                >
-                  {['Text', 'Image', 'Button', 'Card', 'Form', 'Video'].map(
-                    (comp) => (
-                      <div
-                        key={comp}
-                        style={{
-                          padding: '1rem',
-                          border: '1px dashed var(--blocks-border)',
-                          borderRadius: '0.25rem',
-                          textAlign: 'center',
-                          cursor: 'grab',
-                        }}
-                      >
-                        {comp}
-                      </div>
-                    ),
-                  )}
-                </div>
-              </div>
-            </Tabs.Item>
-          </Tabs.Root>
-        </ResizableSidebar>
-        <EditorLayout.Main>
-          <SampleCanvas />
-        </EditorLayout.Main>
-        <ResizableSidebar
-          position="right"
-          defaultWidth={300}
-          maxWidth={450}
-          collapsed={rightCollapsed}
-          onCollapsedChange={setRightCollapsed}
-          header="Properties"
-          title="Properties"
-          headerSuffix={
-            <IconButton
-              size="sm"
-              variant="ghost"
-              aria-label="Close sidebar"
-              onClick={() => setRightCollapsed(true)}
-            >
-              <X />
-            </IconButton>
-          }
-        >
-          <JsonForm
-            schema={heroForm.jsonSchema}
-            uiSchema={heroForm.uiSchema}
-            validator={heroForm.validator}
-            formData={formData}
-            onChange={(data: IChangeEvent) => setFormData(data.formData)}
-          />
-        </ResizableSidebar>
-        <FloatingBottomBar
-          zoom="100%"
-          darkMode={darkMode}
-          onDarkModeChange={setDarkMode}
-        />
-      </EditorLayout.Root>
-    )
-  },
+  render: () => (
+    <FullEditor
+      form={heroForm}
+      initialData={{
+        headline: 'Welcome to our site',
+        subheadline: 'The best solution for your needs',
+        ctaText: 'Get Started',
+        alignment: 'center',
+        backgroundColor: 'gradient',
+      }}
+      propertiesWidth={{ defaultWidth: 300, maxWidth: 450 }}
+    />
+  ),
 })
 
 /**
@@ -551,150 +520,13 @@ export const FullFeatures = meta.story({
  * nested objects, arrays of objects, and simple arrays.
  */
 export const ComplexNestedForm = meta.story({
-  render: function ComplexNestedFormStory() {
-    const doc = useMemo(() => createEditorDoc(), [])
-    const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc])
-    const [selectedId, setSelectedId] = useState<string | null>(null)
-    const [darkMode, setDarkMode] = useState(false)
-    const [leftCollapsed, setLeftCollapsed] = useState(false)
-    const [rightCollapsed, setRightCollapsed] = useState(false)
-    const [formData, setFormData] = useState(complexComponentData)
-
-    const allSectionIds = useMemo(() => {
-      const ids: string[] = []
-      const children = doc.getChildren('root')
-      for (const childId of children) {
-        const node = doc.getNode(childId)
-        if (node?.type === 'section') {
-          ids.push(childId)
-        }
-      }
-      return ids
-    }, [doc])
-
-    return (
-      <EditorLayout.Root>
-        <Topbar
-          menubar={<Menubar menus={defaultMenus} />}
-          actions={
-            <>
-              <Button size="sm" variant="ghost">
-                Preview
-              </Button>
-              <Button size="sm" variant="primary">
-                Publish
-              </Button>
-            </>
-          }
-          trailing={
-            <Avatar
-              src="https://i.pravatar.cc/150?u=editor"
-              alt="John Doe"
-              size="sm"
-            />
-          }
-        />
-        <ResizableSidebar
-          position="left"
-          minWidth={280}
-          defaultWidth={280}
-          maxWidth={400}
-          collapsed={leftCollapsed}
-          onCollapsedChange={setLeftCollapsed}
-          header="Structure"
-          title="Structure"
-          headerSuffix={
-            <IconButton
-              size="sm"
-              variant="ghost"
-              aria-label="Close sidebar"
-              onClick={() => setLeftCollapsed(true)}
-            >
-              <X />
-            </IconButton>
-          }
-        >
-          <Tabs.Root>
-            <Tabs.Item value="layers" label="Layers">
-              <div style={{ height: 'calc(100vh - 200px)' }}>
-                <Tree
-                  dataSource={dataSource}
-                  getNodeLabel={getNodeLabel}
-                  getNodeIcon={getNodeIcon}
-                  selectedId={selectedId}
-                  onSelectChange={setSelectedId}
-                  defaultExpandedIds={allSectionIds}
-                />
-              </div>
-            </Tabs.Item>
-            <Tabs.Item value="components" label="Components">
-              <div style={{ padding: '0.5rem', fontSize: '0.75rem' }}>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '0.5rem',
-                  }}
-                >
-                  {['Text', 'Image', 'Button', 'Card', 'Form', 'Video'].map(
-                    (comp) => (
-                      <div
-                        key={comp}
-                        style={{
-                          padding: '1rem',
-                          border: '1px dashed var(--blocks-border)',
-                          borderRadius: '0.25rem',
-                          textAlign: 'center',
-                          cursor: 'grab',
-                        }}
-                      >
-                        {comp}
-                      </div>
-                    ),
-                  )}
-                </div>
-              </div>
-            </Tabs.Item>
-          </Tabs.Root>
-        </ResizableSidebar>
-        <EditorLayout.Main>
-          <SampleCanvas />
-        </EditorLayout.Main>
-        <ResizableSidebar
-          position="right"
-          defaultWidth={320}
-          maxWidth={500}
-          collapsed={rightCollapsed}
-          onCollapsedChange={setRightCollapsed}
-          header="Properties"
-          title="Properties"
-          headerSuffix={
-            <IconButton
-              size="sm"
-              variant="ghost"
-              aria-label="Close sidebar"
-              onClick={() => setRightCollapsed(true)}
-            >
-              <X />
-            </IconButton>
-          }
-        >
-          <JsonForm
-            schema={complexComponentForm.jsonSchema}
-            uiSchema={complexComponentForm.uiSchema}
-            validator={complexComponentForm.validator}
-            formData={formData}
-            onChange={(data: IChangeEvent) => setFormData(data.formData)}
-          />
-        </ResizableSidebar>
-        <FloatingBottomBar
-          zoom="100%"
-          darkMode={darkMode}
-          onDarkModeChange={setDarkMode}
-        />
-      </EditorLayout.Root>
-    )
-  },
+  render: () => (
+    <FullEditor
+      form={complexComponentForm}
+      initialData={complexComponentData}
+      propertiesWidth={{ defaultWidth: 320, maxWidth: 500 }}
+    />
+  ),
 })
 
 /**
@@ -704,7 +536,7 @@ export const MobileView = meta.story({
   render: () => (
     <EditorLayout.Root>
       <Topbar
-        menubar={<Menubar menus={defaultMenus.slice(0, 1)} />}
+        menubar={<Menubar menus={demoMenus.slice(0, 1)} />}
         trailing={<Avatar fallback="JD" size="sm" />}
       />
       <EditorLayout.Main>

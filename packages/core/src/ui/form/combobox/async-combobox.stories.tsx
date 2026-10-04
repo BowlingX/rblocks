@@ -8,6 +8,7 @@ import preview from '#.storybook/preview'
 import type { ComboboxOption } from './types.js'
 
 import { AsyncCombobox } from './async-combobox.js'
+import { typeQuery } from './combobox.story-fixtures.js'
 
 const allCountries: ComboboxOption<string>[] = [
   { value: 'us', label: 'United States' },
@@ -88,12 +89,7 @@ export const Simple = meta.story({
     />
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    const input = canvas.getByRole('combobox')
-    await userEvent.click(input)
-    await userEvent.type(input, 'ger')
+    const { input, body } = await typeQuery(canvasElement, 'ger')
     await expectOption(body, 'Germany')
 
     await userEvent.clear(input)
@@ -181,9 +177,7 @@ export const MultiSelect = meta.story({
       { timeout: 3000 },
     )
 
-    const input = canvas.getByRole('combobox')
-    await userEvent.click(input)
-    await userEvent.type(input, 'jap')
+    await typeQuery(canvasElement, 'jap')
     await waitFor(() =>
       expect(search).toHaveBeenLastCalledWith('jap', expect.anything()),
     )
@@ -211,12 +205,7 @@ export const LoadingState = meta.story({
     />
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    const input = canvas.getByRole('combobox')
-    await userEvent.click(input)
-    await userEvent.type(input, 'uni')
+    const { body } = await typeQuery(canvasElement, 'uni')
 
     await waitFor(
       () => {

@@ -54,34 +54,39 @@ function closeRoom(entry: PooledRoom) {
  * Keeps a room open briefly after the last release, so a burst of tool calls costs one
  * join instead of flapping the agent's avatar. Per-process only; Hocuspocus Redis shares rooms.
  */
-export function createRoomPool(open: RoomOpener) {
-  const rooms = new Map<string, PooledRoom>()
+export class RoomPool {
+  readonly #rooms = new Map<string, PooledRoom>()
+  readonly #open: RoomOpener
 
-  // `create` is the sole writer; an entry no longer stored under its own key has been retired.
-  function isRetired(entry: PooledRoom): boolean {
-    return rooms.get(entry.key) !== entry
+  constructor(open: RoomOpener) {
+    this.#open = open
   }
 
-  function retire(entry: PooledRoom) {
-    if (!isRetired(entry)) rooms.delete(entry.key)
+  // `#create` is the sole writer; an entry no longer stored under its own key has been retired.
+  #isRetired(entry: PooledRoom) {
+    return this.#rooms.get(entry.key) !== entry
   }
 
-  function release(entry: PooledRoom) {
+  #retire(entry: PooledRoom) {
+    if (!this.#isRetired(entry)) this.#rooms.delete(entry.key)
+  }
+
+  #release(entry: PooledRoom) {
     entry.leases -= 1
     if (entry.leases > 0) return
     cancelIdle(entry)
-    if (isRetired(entry)) {
+    if (this.#isRetired(entry)) {
       closeRoom(entry)
       return
     }
     entry.idle = setTimeout(() => {
-      retire(entry)
+      this.#retire(entry)
       closeRoom(entry)
     }, IDLE_MS)
     entry.idle.unref?.()
   }
 
-  function leaseOf(entry: PooledRoom, room: OpenRoom): RoomLease {
+  #leaseOf(entry: PooledRoom, room: OpenRoom): RoomLease {
     let released = false
     return {
       provider: room.provider,
@@ -89,52 +94,52 @@ export function createRoomPool(open: RoomOpener) {
       [Symbol.dispose]: () => {
         if (released) return
         released = true
-        release(entry)
+        this.#release(entry)
       },
     }
   }
 
   // Re-inserting moves the entry to the end of Map iteration order, which is
   // what makes the overflow scan evict least-recently-used.
-  function touch(key: string): PooledRoom | undefined {
-    const entry = rooms.get(key)
-    if (!entry) return undefined
-    rooms.delete(key)
-    rooms.set(key, entry)
+  #touch(key: string) {
+    const entry = this.#rooms.get(key)
+    if (!entry) return
+    this.#rooms.delete(key)
+    this.#rooms.set(key, entry)
     return entry
   }
 
   // Each entry holds a synced doc + open socket, so walking a whole tree would
   // otherwise accumulate one per document read. Never evicts a room still leased.
-  function evictOverflow() {
-    for (const entry of rooms.values()) {
-      if (rooms.size < MAX_ROOMS) return
+  #evictOverflow() {
+    for (const entry of this.#rooms.values()) {
+      if (this.#rooms.size < MAX_ROOMS) return
       if (entry.leases > 0) continue
       cancelIdle(entry)
-      retire(entry)
+      this.#retire(entry)
       closeRoom(entry)
     }
   }
 
   // Published before the join settles, so concurrent callers await the same
   // connection instead of each opening (and orphaning) their own.
-  function create(key: string, target: RoomTarget): PooledRoom {
-    evictOverflow()
+  #create(key: string, target: RoomTarget) {
+    this.#evictOverflow()
     const entry: PooledRoom = {
       key,
-      open: open(target),
+      open: this.#open(target),
       leases: 0,
       idle: null,
     }
-    rooms.set(key, entry)
-    entry.open.catch(() => retire(entry))
+    this.#rooms.set(key, entry)
+    entry.open.catch(() => this.#retire(entry))
     return entry
   }
 
-  async function acquire(target: RoomTarget): Promise<RoomLease> {
+  async acquire(target: RoomTarget) {
     const key = poolKey(target)
     for (let attempt = 0; attempt < MAX_JOIN_ATTEMPTS; attempt += 1) {
-      const entry = touch(key) ?? create(key, target)
+      const entry = this.#touch(key) ?? this.#create(key, target)
       cancelIdle(entry)
       entry.leases += 1
 
@@ -144,25 +149,23 @@ export function createRoomPool(open: RoomOpener) {
         // oxlint-disable-next-line no-await-in-loop
         room = await entry.open
       } catch (error) {
-        release(entry)
+        this.#release(entry)
         throw error
       }
-      if (isLive(room.provider)) return leaseOf(entry, room)
+      if (isLive(room.provider)) return this.#leaseOf(entry, room)
 
       // Socket dropped while idle; handing this provider back would serve
       // stale state as live, and write edits into a connection nobody reads.
-      retire(entry)
-      release(entry)
+      this.#retire(entry)
+      this.#release(entry)
     }
     throw new CollabSessionError(
       'Lost the connection to the document room while joining it. Try again.',
     )
   }
-
-  return { acquire }
 }
 
-const pool = createRoomPool(openRoom)
+const pool = new RoomPool(openRoom)
 
 export interface DocumentRoomOptions extends RoomTarget {
   /** Refuse a room the server admitted read-only. Reading does not need it. */

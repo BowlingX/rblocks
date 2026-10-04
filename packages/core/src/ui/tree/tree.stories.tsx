@@ -981,22 +981,16 @@ export const Checkable = meta.story({
 
     // Left/Right collapse/expand the focused folder from the (empty) search box.
     expect(docsRow.getAttribute('aria-expanded')).toBe('true')
+    const expectDocsExpanded = (expanded: string) =>
+      waitFor(() => {
+        expect(
+          canvas.getByRole('treeitem', { name: /Documents/u }),
+        ).toHaveAttribute('aria-expanded', expanded)
+      })
     await userEvent.keyboard('{ArrowLeft}')
-    await waitFor(() => {
-      expect(
-        canvas
-          .getByRole('treeitem', { name: /Documents/u })
-          .getAttribute('aria-expanded'),
-      ).toBe('false')
-    })
+    await expectDocsExpanded('false')
     await userEvent.keyboard('{ArrowRight}')
-    await waitFor(() => {
-      expect(
-        canvas
-          .getByRole('treeitem', { name: /Documents/u })
-          .getAttribute('aria-expanded'),
-      ).toBe('true')
-    })
+    await expectDocsExpanded('true')
 
     // Enter activates the focused row — here it toggles the checkbox (cascades
     // to the whole subtree → compact value collapses to the parent).
@@ -1017,14 +1011,15 @@ export const Checkable = meta.story({
 
     const tree = canvas.getByRole('tree')
     expect(document.activeElement).toBe(tree)
-    expect(
-      canvas.getByRole('treeitem', { name: /Photo1/u }).dataset['focused'],
-    ).toBe('true')
+    const expectFocusedRow = (name: RegExp) =>
+      expect(canvas.getByRole('treeitem', { name })).toHaveAttribute(
+        'data-focused',
+        'true',
+      )
+    expectFocusedRow(/Photo1/u)
 
     await userEvent.keyboard('{ArrowUp}')
-    expect(
-      canvas.getByRole('treeitem', { name: /Images/u }).dataset['focused'],
-    ).toBe('true')
+    expectFocusedRow(/Images/u)
     expect(document.activeElement).toBe(tree)
   },
 })

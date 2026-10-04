@@ -14,9 +14,10 @@ import {
 } from '#lib/auth-settings.js'
 
 import { withAuthPool } from './lib/db.js'
-import { PROG } from './lib/prog.js'
 
-export const help = `Usage: ${PROG} auth-settings [--password-sign-in on|off] [--second-factor on|off] [--passkey-sign-in on|off] [--json]
+export const help = (
+  cmd: string,
+) => `Usage: ${cmd} [--password-sign-in on|off] [--second-factor on|off] [--passkey-sign-in on|off] [--json]
 
 Show the site login settings, or change them.
 Switching password sign-in off is refused while no admin could still sign in

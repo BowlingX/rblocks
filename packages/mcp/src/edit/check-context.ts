@@ -4,10 +4,10 @@ import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 import type { DocumentTypeDescriptor } from '#registry/document-types.js'
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 
+import type { OpProblem } from './ops.js'
 import type { ResolvedAsset } from './resolve-assets.js'
 import type { ResolvedLink } from './resolve-links.js'
 import type { SymbolResolutions } from './resolve-symbols.js'
-import type { OpProblem } from './static-checks.js'
 
 export interface RuntimeCheckContext {
   components: ComponentDescriptor[]

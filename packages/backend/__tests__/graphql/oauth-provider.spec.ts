@@ -1,15 +1,12 @@
+import {
+  MACHINE_CLIENT_SCOPES,
+  SCOPE_BY_PERMISSION,
+} from '@rblocks/core/auth-actions'
 import { decodeJwt } from 'jose'
 import { describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
 import { graphql } from '#gql/gql.js'
-import {
-  ASSET_READ_SCOPE,
-  CONTENT_READ_SCOPE,
-  CONTENT_WRITE_SCOPE,
-  MACHINE_CLIENT_SCOPES,
-  PUBLISH_READ_SCOPE,
-} from '#lib/auth.js'
 
 import {
   bearerHeaders,
@@ -67,7 +64,7 @@ const MachineAddFolderMutation = graphql(`
 describe('oauth client_credentials grant', () => {
   test('issues a JWT access token with configured iss/aud/scope', async () => {
     const client = await createTestOAuthClient({
-      scopes: MACHINE_CLIENT_SCOPES,
+      scopes: [...MACHINE_CLIENT_SCOPES],
     })
     const response = await fetchClientCredentialsToken(getTestApp(), client)
 
@@ -80,7 +77,7 @@ describe('oauth client_credentials grant', () => {
     expect(claims['aud']).toBe(config.AUTH_AUDIENCE)
     // client_credentials JWTs identify the machine via `azp` (authorized party).
     expect(claims['azp']).toBe(client.clientId)
-    expect(claims['scope']).toContain(PUBLISH_READ_SCOPE)
+    expect(claims['scope']).toContain(SCOPE_BY_PERMISSION.publish_read)
   })
 
   test('disabled client is rejected at the token endpoint', async () => {
@@ -113,7 +110,11 @@ describe('oauth client_credentials grant', () => {
   })
 
   test('narrows the scope an MCP client copies from the resource challenge to the grant', async () => {
-    const scopes = [CONTENT_READ_SCOPE, ASSET_READ_SCOPE, CONTENT_WRITE_SCOPE]
+    const scopes = [
+      SCOPE_BY_PERMISSION.content_read,
+      SCOPE_BY_PERMISSION.asset_read,
+      SCOPE_BY_PERMISSION.content_write,
+    ]
     const client = await createTestOAuthClient({
       scopes,
     })
@@ -173,7 +174,10 @@ describe('bearer-token authenticated GraphQL', () => {
 
   test('a machine client granted content:write writes as its service identity', async () => {
     const client = await createTestOAuthClient({
-      scopes: [CONTENT_READ_SCOPE, CONTENT_WRITE_SCOPE],
+      scopes: [
+        SCOPE_BY_PERMISSION.content_read,
+        SCOPE_BY_PERMISSION.content_write,
+      ],
     })
     const token = await fetchClientCredentialsToken(getTestApp(), client)
 

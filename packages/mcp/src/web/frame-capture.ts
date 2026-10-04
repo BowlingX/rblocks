@@ -4,7 +4,7 @@ import type { ViewportPresetId } from '@rblocks/core/ui/viewport-presets'
 
 import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
 
-import { ToolError } from '#tools/tool-error.js'
+import { ToolError } from '#tools/result.js'
 
 /** The canvas iframe that renders the open document at `viewport`. */
 export function viewportIframe(

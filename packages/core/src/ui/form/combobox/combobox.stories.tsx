@@ -12,6 +12,7 @@ import {
   groupedColorOptions,
 } from '../__fixtures__/color-options.js'
 import { Combobox } from './combobox.js'
+import { typeQuery } from './combobox.story-fixtures.js'
 
 /**
  * A combobox component with search, single/multi select, groups, and clearable support.
@@ -28,6 +29,32 @@ const colorOptions: ComboboxOption<string>[] = sharedColorOptions
 
 const inputLabel = { 'aria-label': 'Color' } as const
 
+async function pickOption(
+  canvasElement: HTMLElement,
+  query: string,
+  option: string,
+) {
+  const { input, body } = await typeQuery(canvasElement, query)
+  await userEvent.click(await body.findByRole('option', { name: option }))
+  await waitFor(() => {
+    expect(input).toHaveValue(option)
+  })
+}
+
+function ColorChips({ initial }: { initial: string[] }) {
+  const [value, setValue] = useState(initial)
+  return (
+    <Combobox<string, true>
+      placeholder="Search colors…"
+      options={colorOptions}
+      value={value}
+      onValueChange={setValue}
+      multiple
+      inputProps={inputLabel}
+    />
+  )
+}
+
 /**
  * Basic single-select combobox with search filtering
  */
@@ -37,26 +64,7 @@ export const Simple = meta.story({
     options: colorOptions,
     onValueChange: fn(),
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    const input = canvas.getByRole('combobox')
-    await userEvent.click(input)
-    await userEvent.type(input, 'blu')
-
-    await waitFor(() => {
-      const blueOption = body.getByRole('option', { name: 'Blue' })
-      expect(blueOption).toBeInTheDocument()
-    })
-
-    const blueOption = body.getByRole('option', { name: 'Blue' })
-    await userEvent.click(blueOption)
-
-    await waitFor(() => {
-      expect(input).toHaveValue('Blue')
-    })
-  },
+  play: ({ canvasElement }) => pickOption(canvasElement, 'blu', 'Blue'),
 })
 
 /**
@@ -70,28 +78,13 @@ export const Uncontrolled = meta.story({
     onValueChange: fn(),
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    const input = canvas.getByRole('combobox')
-
+    const input = within(canvasElement).getByRole('combobox')
     await waitFor(() => {
       expect(input).toHaveValue('Green')
     })
 
-    await userEvent.click(input)
     await userEvent.clear(input)
-    await userEvent.type(input, 'red')
-
-    await waitFor(() => {
-      expect(body.getByRole('option', { name: 'Red' })).toBeInTheDocument()
-    })
-
-    await userEvent.click(body.getByRole('option', { name: 'Red' }))
-
-    await waitFor(() => {
-      expect(input).toHaveValue('Red')
-    })
+    await pickOption(canvasElement, 'red', 'Red')
   },
 })
 
@@ -99,19 +92,7 @@ export const Uncontrolled = meta.story({
  * Multi-select with chip display
  */
 export const MultiSelect = meta.story({
-  render: function Render() {
-    const [value, setValue] = useState<string[]>(['red', 'blue'])
-    return (
-      <Combobox<string, true>
-        placeholder="Search colors…"
-        options={colorOptions}
-        value={value}
-        onValueChange={setValue}
-        multiple
-        inputProps={inputLabel}
-      />
-    )
-  },
+  render: () => <ColorChips initial={['red', 'blue']} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
@@ -167,10 +148,8 @@ export const Grouped = meta.story({
     onValueChange: fn(),
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const input = within(canvasElement).getByRole('combobox')
     const body = within(canvasElement.ownerDocument.body)
-
-    const input = canvas.getByRole('combobox')
     await userEvent.click(input)
 
     await waitFor(() => {
@@ -198,12 +177,7 @@ export const Filtering = meta.story({
     onValueChange: fn(),
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    const input = canvas.getByRole('combobox')
-    await userEvent.click(input)
-    await userEvent.type(input, 'pur')
+    const { body } = await typeQuery(canvasElement, 'pur')
 
     await waitFor(() => {
       const options = body.getAllByRole('option')
@@ -223,12 +197,7 @@ export const NoResults = meta.story({
     onValueChange: fn(),
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    const input = canvas.getByRole('combobox')
-    await userEvent.click(input)
-    await userEvent.type(input, 'xyz')
+    const { body } = await typeQuery(canvasElement, 'xyz')
 
     await waitFor(() => {
       expect(body.getByText('No results')).toBeInTheDocument()
@@ -251,19 +220,7 @@ const expectChips = (canvas: ReturnType<typeof within>, ...present: string[]) =>
  * Multi-select chip removal: the chip's remove button, then Backspace on an empty input removes the last chip
  */
 export const MultiSelectChipRemoval = meta.story({
-  render: function Render() {
-    const [value, setValue] = useState<string[]>(['red', 'blue', 'green'])
-    return (
-      <Combobox<string, true>
-        placeholder="Search colors…"
-        options={colorOptions}
-        value={value}
-        onValueChange={setValue}
-        multiple
-        inputProps={inputLabel}
-      />
-    )
-  },
+  render: () => <ColorChips initial={['red', 'blue', 'green']} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expectChips(canvas, 'Red', 'Blue', 'Green')
@@ -305,11 +262,7 @@ export const Creatable = meta.story({
   render: () => <Tags initial={['red']} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    const input = canvas.getByRole('combobox')
-    await userEvent.click(input)
-    await userEvent.type(input, 'sunset')
+    const { input, body } = await typeQuery(canvasElement, 'sunset')
 
     const addOption = await body.findByRole('option', { name: 'Add "sunset"' })
     await userEvent.click(addOption)
@@ -376,26 +329,13 @@ export const WithField = meta.story({
     )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
     await waitFor(() => {
-      expect(canvas.getByText('Favorite Color')).toBeInTheDocument()
+      expect(
+        within(canvasElement).getByText('Favorite Color'),
+      ).toBeInTheDocument()
     })
 
-    const input = canvas.getByRole('combobox')
-    await userEvent.click(input)
-    await userEvent.type(input, 'gre')
-
-    const body = within(canvasElement.ownerDocument.body)
-    await waitFor(() => {
-      expect(body.getByRole('option', { name: 'Green' })).toBeInTheDocument()
-    })
-
-    await userEvent.click(body.getByRole('option', { name: 'Green' }))
-
-    await waitFor(() => {
-      expect(input).toHaveValue('Green')
-    })
+    await pickOption(canvasElement, 'gre', 'Green')
   },
 })
 

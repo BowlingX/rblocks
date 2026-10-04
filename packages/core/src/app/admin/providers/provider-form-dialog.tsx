@@ -11,7 +11,7 @@ import type { IdentityProviderRowFragment } from '#gql/graphql.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { Button } from '#ui/button'
-import { FormDialog } from '#ui/form/form-dialog'
+import { FormDialog, type FormDialogFrameProps } from '#ui/form/form-dialog'
 import {
   CustomControlProvider,
   JsonForm,
@@ -159,19 +159,14 @@ function ProviderForm({ provider, title, onClose }: ProviderFormProps) {
   )
 }
 
-export interface ProviderFormDialogProps {
-  open: boolean
-  onClose: () => void
-  onOpenChangeComplete?: (open: boolean) => void
+export interface ProviderFormDialogProps extends FormDialogFrameProps {
   /** Existing provider to edit; omitted when creating. */
   provider?: IdentityProviderRowFragment | null
 }
 
 export function ProviderFormDialog({
-  open,
-  onClose,
-  onOpenChangeComplete,
   provider,
+  ...frame
 }: ProviderFormDialogProps) {
   const intl = useIntl()
   const title = provider
@@ -181,18 +176,12 @@ export function ProviderFormDialog({
     : intl.formatMessage(messages.createTitle)
 
   return (
-    <FormDialog
-      open={open}
-      onClose={onClose}
-      onOpenChangeComplete={onOpenChangeComplete}
-      label={title}
-      size="lg"
-    >
+    <FormDialog {...frame} label={title} size="lg">
       <ProviderForm
         key={provider?.rowId ?? 'new'}
         provider={provider ?? null}
         title={title}
-        onClose={onClose}
+        onClose={frame.onClose}
       />
     </FormDialog>
   )

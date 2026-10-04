@@ -1,7 +1,6 @@
 import type { App } from '@modelcontextprotocol/ext-apps'
 
-import { errorResult } from '#tools/result.js'
-import { ToolErrorCode } from '#tools/tool-error.js'
+import { errorResult, ToolErrorCode } from '#tools/result.js'
 
 import type { DisplayMode } from './host-types.js'
 

@@ -1,1 +1,5 @@
-export { FormDialog, type FormDialogProps } from './form-dialog.js'
+export {
+  FormDialog,
+  type FormDialogFrameProps,
+  type FormDialogProps,
+} from './form-dialog.js'

@@ -11,8 +11,7 @@ import * as z from 'zod'
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 
 import type { RuntimeCheckContext } from './check-context.js'
-import type { EditOp } from './ops.js'
-import type { OpProblem } from './static-checks.js'
+import type { EditOp, OpProblem } from './ops.js'
 
 import { resolvedBagProblems } from './bag-checks.js'
 import { blankStringProblems } from './blank-strings.js'

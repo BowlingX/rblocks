@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  type ComponentType,
   type DragEvent,
   type HTMLAttributes,
   type ReactNode,
@@ -8,7 +9,7 @@ import {
   useMemo,
 } from 'react'
 
-import { useIntl } from 'react-intl'
+import { type IntlShape, useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment as AssetGalleryItemData } from '#gql/graphql.js'
 import type { Row } from '#ui/data-grid'
@@ -43,52 +44,117 @@ const ESTIMATE_ROW_SIZE = 56
 
 const manualSortAccessor = (row: AssetGridRow) => row
 
-function ThumbnailCell({ row }: CellContext<AssetGridRow, unknown>) {
-  return isUploadRow(row.original) ? (
-    <UploadCells.ThumbnailCell row={row.original} />
-  ) : (
-    <AssetCells.ThumbnailCell item={row.original} />
-  )
+function uploadAware(
+  UploadCell: ComponentType<{ row: GalleryUploadRow }>,
+  AssetCell: ComponentType<{ item: AssetGalleryItemData }>,
+) {
+  return function Cell({ row }: CellContext<AssetGridRow, unknown>) {
+    return isUploadRow(row.original) ? (
+      <UploadCell row={row.original} />
+    ) : (
+      <AssetCell item={row.original} />
+    )
+  }
 }
 
-function NameCell({ row }: CellContext<AssetGridRow, unknown>) {
-  return isUploadRow(row.original) ? (
-    <UploadCells.NameCell row={row.original} />
-  ) : (
-    <AssetCells.NameCell item={row.original} />
-  )
+const ThumbnailCell = uploadAware(
+  UploadCells.ThumbnailCell,
+  AssetCells.ThumbnailCell,
+)
+const NameCell = uploadAware(UploadCells.NameCell, AssetCells.NameCell)
+const TypeCell = uploadAware(UploadCells.TypeCell, AssetCells.TypeCell)
+const SizeCell = uploadAware(UploadCells.SizeCell, AssetCells.SizeCell)
+const CreatedCell = uploadAware(UploadCells.StatusCell, AssetCells.CreatedCell)
+const ActionsCell = uploadAware(UploadCells.ActionsCell, AssetCells.ActionsCell)
+
+function buildColumns(intl: IntlShape, showActions: boolean) {
+  return createDataGridColumns<AssetGridRow>([
+    {
+      id: 'thumbnail',
+      header: '',
+      enableSorting: false,
+      enableResizing: false,
+      size: 72,
+      cell: ThumbnailCell,
+    },
+    {
+      id: 'name',
+      accessorFn: manualSortAccessor,
+      sortDescFirst: false,
+      header: intl.formatMessage(messages.colName),
+      minSize: 180,
+      cell: NameCell,
+    },
+    {
+      id: 'fileType',
+      accessorFn: manualSortAccessor,
+      sortDescFirst: false,
+      header: intl.formatMessage(messages.colType),
+      size: 110,
+      cell: TypeCell,
+    },
+    {
+      id: 'size',
+      accessorFn: manualSortAccessor,
+      sortDescFirst: true,
+      header: intl.formatMessage(messages.colSize),
+      size: 100,
+      cell: SizeCell,
+    },
+    {
+      id: 'createdAt',
+      accessorFn: manualSortAccessor,
+      sortDescFirst: true,
+      header: intl.formatMessage(messages.colCreated),
+      size: 110,
+      cell: CreatedCell,
+    },
+    ...(showActions ? [createCustomActionsColumn(ActionsCell)] : []),
+  ])
 }
 
-function TypeCell({ row }: CellContext<AssetGridRow, unknown>) {
-  return isUploadRow(row.original) ? (
-    <UploadCells.TypeCell row={row.original} />
-  ) : (
-    <AssetCells.TypeCell item={row.original} />
-  )
+function toMultiSelectionProps(selection: AssetGridSelection | undefined) {
+  if (selection?.mode !== 'multi') return
+  return {
+    enableRowSelection: (row: Row<AssetGridRow>) =>
+      !isUploadRow(row.original) &&
+      (selection.isSelectable?.(row.original) ?? true),
+    enableSelectAll: selection.selectAll ?? true,
+    enableMultiRowSelection: true,
+    rowSelection: selection.rowSelection,
+    onRowSelectionChange: selection.onRowSelectionChange,
+  }
 }
 
-function SizeCell({ row }: CellContext<AssetGridRow, unknown>) {
-  return isUploadRow(row.original) ? (
-    <UploadCells.SizeCell row={row.original} />
-  ) : (
-    <AssetCells.SizeCell item={row.original} />
-  )
+interface RowPropsOptions {
+  selection: AssetGridSelection | undefined
+  onActivate: ((item: AssetGalleryItemData) => void) | undefined
+  onDragStart:
+    | ((
+        item: AssetGalleryItemData,
+        event: DragEvent<HTMLTableRowElement>,
+      ) => void)
+    | undefined
 }
 
-function CreatedCell({ row }: CellContext<AssetGridRow, unknown>) {
-  return isUploadRow(row.original) ? (
-    <UploadCells.StatusCell row={row.original} />
-  ) : (
-    <AssetCells.CreatedCell item={row.original} />
-  )
-}
-
-function ActionsCell({ row }: CellContext<AssetGridRow, unknown>) {
-  return isUploadRow(row.original) ? (
-    <UploadCells.ActionsCell row={row.original} />
-  ) : (
-    <AssetCells.ActionsCell item={row.original} />
-  )
+function rowPropsFor(
+  row: AssetGridRow,
+  { selection, onActivate, onDragStart }: RowPropsOptions,
+): HTMLAttributes<HTMLTableRowElement> | undefined {
+  if (isUploadRow(row)) return
+  if (selection?.isSelectable && !selection.isSelectable(row)) {
+    return { className: styles['disabledRow'], 'aria-disabled': true }
+  }
+  const props: HTMLAttributes<HTMLTableRowElement> = {}
+  if (onActivate) {
+    props.onClick = () => onActivate(row)
+    props.className = styles['activatableRow']
+  }
+  if (onDragStart) {
+    props.draggable = true
+    props.onDragStart = (event) => onDragStart(row, event)
+  }
+  return props
 }
 
 export interface AssetGridProps {
@@ -174,50 +240,7 @@ export function AssetGrid({
   )
 
   const columns = useMemo(
-    () =>
-      createDataGridColumns<AssetGridRow>([
-        {
-          id: 'thumbnail',
-          header: '',
-          enableSorting: false,
-          enableResizing: false,
-          size: 72,
-          cell: ThumbnailCell,
-        },
-        {
-          id: 'name',
-          accessorFn: manualSortAccessor,
-          sortDescFirst: false,
-          header: intl.formatMessage(messages.colName),
-          minSize: 180,
-          cell: NameCell,
-        },
-        {
-          id: 'fileType',
-          accessorFn: manualSortAccessor,
-          sortDescFirst: false,
-          header: intl.formatMessage(messages.colType),
-          size: 110,
-          cell: TypeCell,
-        },
-        {
-          id: 'size',
-          accessorFn: manualSortAccessor,
-          sortDescFirst: true,
-          header: intl.formatMessage(messages.colSize),
-          size: 100,
-          cell: SizeCell,
-        },
-        {
-          id: 'createdAt',
-          accessorFn: manualSortAccessor,
-          sortDescFirst: true,
-          header: intl.formatMessage(messages.colCreated),
-          size: 110,
-          cell: CreatedCell,
-        },
-        ...(showActions ? [createCustomActionsColumn(ActionsCell)] : []),
-      ]),
+    () => buildColumns(intl, showActions),
     [intl, showActions],
   )
 
@@ -240,41 +263,17 @@ export function AssetGrid({
     [setLabelDragImage],
   )
 
-  const getRowProps = useCallback(
-    (row: AssetGridRow) => {
-      if (isUploadRow(row)) return
-      const rowProps: HTMLAttributes<HTMLTableRowElement> = {}
-      if (selection?.isSelectable && !selection.isSelectable(row)) {
-        rowProps.className = styles['disabledRow']
-        rowProps['aria-disabled'] = true
-        return rowProps
-      }
-      if (onActivate) {
-        rowProps.onClick = () => onActivate(row)
-        rowProps.className = styles['activatableRow']
-      }
-      if (!readOnly) {
-        rowProps.draggable = true
-        rowProps.onDragStart = (event) => handleDragStart(row, event)
-      }
-      return rowProps
-    },
-    [onActivate, readOnly, handleDragStart, selection],
-  )
+  const getRowProps = useMemo(() => {
+    const options: RowPropsOptions = {
+      selection,
+      onActivate,
+      onDragStart: readOnly ? undefined : handleDragStart,
+    }
+    return (row: AssetGridRow) => rowPropsFor(row, options)
+  }, [onActivate, readOnly, handleDragStart, selection])
 
   const selectionProps = useMemo(
-    () =>
-      selection?.mode === 'multi'
-        ? {
-            enableRowSelection: (row: Row<AssetGridRow>) =>
-              !isUploadRow(row.original) &&
-              (selection.isSelectable?.(row.original) ?? true),
-            enableSelectAll: selection.selectAll ?? true,
-            enableMultiRowSelection: true,
-            rowSelection: selection.rowSelection,
-            onRowSelectionChange: selection.onRowSelectionChange,
-          }
-        : undefined,
+    () => toMultiSelectionProps(selection),
     [selection],
   )
 

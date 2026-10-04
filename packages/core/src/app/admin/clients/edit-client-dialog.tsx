@@ -13,7 +13,7 @@ import type { OauthClientRowFragment } from '#gql/graphql.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { defineComponent, field } from '#schema'
-import { FormDialog } from '#ui/form/form-dialog'
+import { FormDialog, type FormDialogFrameProps } from '#ui/form/form-dialog'
 import {
   CustomControlProvider,
   JsonForm,
@@ -208,37 +208,23 @@ function EditClientForm({ client, title, onClose }: EditClientFormProps) {
   )
 }
 
-export interface EditClientDialogProps {
-  open: boolean
+export interface EditClientDialogProps extends FormDialogFrameProps {
   client: OauthClientRowFragment | null
-  onClose: () => void
-  onOpenChangeComplete?: (open: boolean) => void
 }
 
-export function EditClientDialog({
-  open,
-  client,
-  onClose,
-  onOpenChangeComplete,
-}: EditClientDialogProps) {
+export function EditClientDialog({ client, ...frame }: EditClientDialogProps) {
   const intl = useIntl()
   const title = intl.formatMessage(messages.editTitle, {
     name: client ? clientName(client) : '',
   })
   return (
-    <FormDialog
-      open={open}
-      onClose={onClose}
-      onOpenChangeComplete={onOpenChangeComplete}
-      label={title}
-      size="md"
-    >
+    <FormDialog {...frame} label={title} size="md">
       {client ? (
         <EditClientForm
           key={client.clientId}
           client={client}
           title={title}
-          onClose={onClose}
+          onClose={frame.onClose}
         />
       ) : null}
     </FormDialog>

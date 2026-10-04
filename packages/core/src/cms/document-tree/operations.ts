@@ -49,7 +49,7 @@ export const FetchDocumentTreeNodeQuery = graphql(`
 
 export const FetchSubtreeQuery = graphql(`
   query FetchSubtree($rootId: UUID) {
-    fetchSubtree(pRootId: $rootId) {
+    subtree: fetchSubtree(pRootId: $rootId) {
       nodes {
         ...DocumentTreeRow
       }
@@ -67,7 +67,7 @@ export const AddTreeNodeMutation = graphql(`
     $documentId: UUID
     $nodeType: DocumentTreeNodeType
   ) {
-    addTreeNode(
+    created: addTreeNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
@@ -162,7 +162,7 @@ export const RenameTreeNodeMutation = graphql(`
 
 export const AddFolderMutation = graphql(`
   mutation AddFolder($parentId: UUID, $name: String, $orderIndex: String) {
-    addTreeNode(
+    created: addTreeNode(
       input: {
         pParentId: $parentId
         pName: $name
@@ -171,6 +171,7 @@ export const AddFolderMutation = graphql(`
       }
     ) {
       result {
+        rowId
         ...DocumentTreeRow
       }
     }

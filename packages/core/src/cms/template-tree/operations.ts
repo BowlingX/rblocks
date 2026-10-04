@@ -29,7 +29,7 @@ export const FetchTemplateTreeNodeQuery = graphql(`
 
 export const FetchTemplateSubtreeQuery = graphql(`
   query FetchTemplateSubtree($rootId: UUID) {
-    fetchTemplateSubtree(pRootId: $rootId) {
+    subtree: fetchTemplateSubtree(pRootId: $rootId) {
       nodes {
         ...TemplateTreeRow
       }
@@ -46,7 +46,7 @@ export const AddTemplateNodeMutation = graphql(`
     $documentId: UUID
     $nodeType: TemplateTreeNodeType
   ) {
-    addTemplateNode(
+    created: addTemplateNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
@@ -69,7 +69,7 @@ export const AddTemplateFolderMutation = graphql(`
     $name: String
     $orderIndex: String
   ) {
-    addTemplateNode(
+    created: addTemplateNode(
       input: {
         pParentId: $parentId
         pName: $name
@@ -78,6 +78,7 @@ export const AddTemplateFolderMutation = graphql(`
       }
     ) {
       result {
+        rowId
         ...TemplateTreeRow
       }
     }

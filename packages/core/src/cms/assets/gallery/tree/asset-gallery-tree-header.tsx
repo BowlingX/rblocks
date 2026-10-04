@@ -8,18 +8,20 @@ import { useIntl } from 'react-intl'
 import type { TreeKind } from '#gql/graphql.js'
 import type { TreeDataSource } from '#ui/tree'
 
+import { folderMessages } from '#editor/create-node'
 import { TrashButton } from '#editor/restore'
 import { IconButton } from '#ui/icon-button'
 import { Text } from '#ui/text'
 
-import type { CreateAssetFolderResult } from './create-asset-folder-form.js'
 import type { GalleryTreeNode } from './use-asset-gallery-tree.js'
 
 import { AssetFolderParentProvider } from './asset-folder-parent-context.js'
 import styles from './asset-gallery-tree-header.module.css'
 import { messages } from './asset-gallery-tree.lang.js'
-import { messages as createFolderMessages } from './create-asset-folder-form.lang.js'
-import { CreateAssetFolderPopover } from './create-asset-folder-popover.js'
+import {
+  type CreateAssetFolderResult,
+  CreateAssetFolderPopover,
+} from './create-asset-folder-form.js'
 
 const ASSET_TREES: TreeKind[] = ['asset']
 
@@ -64,7 +66,7 @@ export function AssetGalleryTreeHeader({
           ) : (
             <IconButton
               size="sm"
-              aria-label={intl.formatMessage(createFolderMessages.ariaLabel)}
+              aria-label={intl.formatMessage(folderMessages.ariaLabel)}
               disabled
             >
               <FolderPlus />

@@ -5,13 +5,13 @@ import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
 import { BrowseAssetsQuery, SearchAssetsQuery } from '#graphql/operations.js'
-import { jsonResult } from '#tools/result.js'
+import { PAGE_INPUT, pageArgs, pageOf } from '#tools/paging.js'
+import { jsonResult, ToolError } from '#tools/result.js'
 import { STAMP_NOTE } from '#tools/stamps.js'
-import { ToolError } from '#tools/tool-error.js'
 
 import type { TreeResult } from './result-schemas.js'
 
-import { assetResults, folderResults } from './asset-results.js'
+import { assetResult, folderResults } from './asset-results.js'
 import {
   ASSET_CATEGORIES,
   AssetResultSchema,
@@ -50,43 +50,34 @@ const InputSchema = z.object({
       'Folder row id from `folders`, listing it and everything nested inside; ignored while searching.',
     ),
   category: CategorySchema.optional(),
-  limit: z.number().int().min(1).max(100).optional(),
-  cursor: z
-    .string()
-    .optional()
-    .describe('`nextCursor` from an earlier call, to read the next page.'),
+  ...PAGE_INPUT,
 })
 
 const OutputSchema = z.object({
   results: z.array(AssetResultSchema),
   total: z.number(),
-  nextCursor: z.string().optional(),
+  nextCursor: z.string().nullable(),
   folders: z.array(TreeResultSchema).optional(),
   foldersTruncated: z.boolean().optional(),
 })
 
-const DEFAULT_LIMIT = 25
-
 export type FindAssetsInput = z.infer<typeof InputSchema>
 
-type AssetConnection = NonNullable<McpBrowseAssetsQuery['assetSubtreeNodes']>
-
-function assetPage(connection: AssetConnection | null | undefined) {
-  const pageInfo = connection?.pageInfo
+function assetPage(
+  connection: McpBrowseAssetsQuery['assetSubtreeNodes'] | undefined,
+) {
+  const page = pageOf(connection, assetResult)
   return {
-    results: assetResults(connection?.nodes ?? []),
-    total: connection?.totalCount ?? 0,
-    ...(pageInfo?.hasNextPage && pageInfo.endCursor
-      ? { nextCursor: pageInfo.endCursor }
-      : {}),
+    results: page.items,
+    total: page.totalCount,
+    nextCursor: page.nextCursor,
   }
 }
 
 function variablesOf(args: FindAssetsInput) {
   return {
     category: args.category ? [args.category] : null,
-    limit: args.limit ?? DEFAULT_LIMIT,
-    cursor: args.cursor ?? null,
+    ...pageArgs(args),
   }
 }
 

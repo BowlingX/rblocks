@@ -1,8 +1,6 @@
 import { createGroup } from '../lib/dispatch.js'
-import { PROG } from '../lib/prog.js'
 
 export const { spec, help, run } = createGroup({
-  path: `${PROG} identity-provider`,
   commands: {
     create: {
       description: 'Register an OpenID Connect provider for sign-in',

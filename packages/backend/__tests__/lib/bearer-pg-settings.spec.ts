@@ -1,14 +1,12 @@
+import {
+  ALL_OAUTH_SCOPES,
+  MACHINE_CLIENT_SCOPES,
+  SCOPE_BY_PERMISSION,
+} from '@rblocks/core/auth-actions'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
 import { updateAuthSettings } from '#lib/auth-settings.js'
-import {
-  CONTENT_READ_SCOPE,
-  CONTENT_WRITE_SCOPE,
-  MACHINE_CLIENT_SCOPES,
-  USER_GRANTABLE_SCOPES,
-  USER_MANAGE_SCOPE,
-} from '#lib/auth.js'
 import { setOauthClientDisabled } from '#lib/oauth-clients/set-disabled.js'
 import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
 import { SERVICE_ROLE } from '#lib/permissions.js'
@@ -61,7 +59,7 @@ async function delegatedToken(
     scope,
     resource,
     clientName: uniqueId('agent'),
-    grantableScopes: USER_GRANTABLE_SCOPES,
+    grantableScopes: ALL_OAUTH_SCOPES,
   })
 }
 
@@ -107,20 +105,23 @@ describe('machine tokens', () => {
     expect(settings?.['jwt.claims.permissions']).not.toContain('user_manage')
     expect(settings?.['jwt.claims.name']).toBe('Nightly importer')
     expect(settings?.['jwt.claims.grantable_scopes']?.split(' ')).toEqual(
-      expect.arrayContaining([CONTENT_WRITE_SCOPE, 'audit:read']),
+      expect.arrayContaining([SCOPE_BY_PERMISSION.content_write, 'audit:read']),
     )
   })
 
   test('lose a permission as soon as the grant narrows, before the token expires', async () => {
     const client = await createTestOAuthClient({
-      scopes: [CONTENT_READ_SCOPE, CONTENT_WRITE_SCOPE],
+      scopes: [
+        SCOPE_BY_PERMISSION.content_read,
+        SCOPE_BY_PERMISSION.content_write,
+      ],
     })
     const { access_token: token } = await fetchClientCredentialsToken(
       getTestApp(),
       client,
     )
     await updateOauthClient(getAuthPool(), client.clientId, {
-      scopes: [CONTENT_READ_SCOPE],
+      scopes: [SCOPE_BY_PERMISSION.content_read],
     })
 
     expect((await settingsFor(token))?.['jwt.claims.permissions']).toBe(
@@ -170,7 +171,7 @@ describe('delegated tokens', () => {
     const user = await newUser()
     const { accessToken, clientId } = await delegatedToken(
       user.id,
-      CONTENT_READ_SCOPE,
+      SCOPE_BY_PERMISSION.content_read,
     )
     const settings = await settingsFor(accessToken)
 
@@ -180,7 +181,10 @@ describe('delegated tokens', () => {
 
   test('carry the user real role rather than `service`', async () => {
     const user = await newUser('publisher')
-    const { accessToken } = await delegatedToken(user.id, CONTENT_READ_SCOPE)
+    const { accessToken } = await delegatedToken(
+      user.id,
+      SCOPE_BY_PERMISSION.content_read,
+    )
     const settings = await settingsFor(accessToken)
 
     expect(settings?.['jwt.claims.role']).toBe('publisher')
@@ -188,7 +192,10 @@ describe('delegated tokens', () => {
 
   test('are limited to the scopes that were granted', async () => {
     const user = await newUser('publisher')
-    const { accessToken } = await delegatedToken(user.id, CONTENT_READ_SCOPE)
+    const { accessToken } = await delegatedToken(
+      user.id,
+      SCOPE_BY_PERMISSION.content_read,
+    )
     const settings = await settingsFor(accessToken)
 
     expect(settings?.['jwt.claims.permissions']).toBe('content_read')
@@ -198,25 +205,36 @@ describe('delegated tokens', () => {
     const user = await newUser('admin')
     const { accessToken, clientId } = await delegatedToken(
       user.id,
-      CONTENT_READ_SCOPE,
+      SCOPE_BY_PERMISSION.content_read,
     )
     await getAuthPool().query(
       `update app_auth."oauthClient" set scopes = $2::jsonb where "clientId" = $1`,
-      [clientId, JSON.stringify([CONTENT_READ_SCOPE, CONTENT_WRITE_SCOPE])],
+      [
+        clientId,
+        JSON.stringify([
+          SCOPE_BY_PERMISSION.content_read,
+          SCOPE_BY_PERMISSION.content_write,
+        ]),
+      ],
     )
     const settings = await settingsFor(accessToken)
 
     expect(settings?.['jwt.claims.permissions']).toBe('content_read')
     expect(
       settings?.['jwt.claims.grantable_scopes']?.split(' ').toSorted(),
-    ).toEqual([CONTENT_READ_SCOPE, CONTENT_WRITE_SCOPE].toSorted())
+    ).toEqual(
+      [
+        SCOPE_BY_PERMISSION.content_read,
+        SCOPE_BY_PERMISSION.content_write,
+      ].toSorted(),
+    )
   })
 
   test('cannot exceed the permissions the role carries', async () => {
     const user = await newUser('user')
     const { accessToken } = await delegatedToken(
       user.id,
-      `${CONTENT_READ_SCOPE} document:publish`,
+      `${SCOPE_BY_PERMISSION.content_read} document:publish`,
     )
     const settings = await settingsFor(accessToken)
 
@@ -228,7 +246,7 @@ describe('delegated tokens', () => {
     const user = await newUser('publisher')
     const { accessToken } = await delegatedToken(
       user.id,
-      `${CONTENT_READ_SCOPE} document:publish`,
+      `${SCOPE_BY_PERMISSION.content_read} document:publish`,
     )
     expect((await settingsFor(accessToken))?.['jwt.claims.permissions']).toBe(
       'content_read document_publish',
@@ -244,7 +262,7 @@ describe('delegated tokens', () => {
   test('delegate user management only from an admin', async () => {
     const admin = await newUser('admin')
     const member = await newUser('user')
-    const scope = `${CONTENT_READ_SCOPE} ${USER_MANAGE_SCOPE}`
+    const scope = `${SCOPE_BY_PERMISSION.content_read} ${SCOPE_BY_PERMISSION.user_manage}`
 
     const adminToken = await delegatedToken(admin.id, scope)
     expect(
@@ -259,7 +277,10 @@ describe('delegated tokens', () => {
 
   test('are rejected once the user is banned', async () => {
     const user = await newUser()
-    const { accessToken } = await delegatedToken(user.id, CONTENT_READ_SCOPE)
+    const { accessToken } = await delegatedToken(
+      user.id,
+      SCOPE_BY_PERMISSION.content_read,
+    )
     await getAuthPool().query(`update "user" set banned = true where id = $1`, [
       user.id,
     ])
@@ -271,7 +292,10 @@ describe('delegated tokens', () => {
 
   test('are accepted again once a temporary ban has expired', async () => {
     const user = await newUser()
-    const { accessToken } = await delegatedToken(user.id, CONTENT_READ_SCOPE)
+    const { accessToken } = await delegatedToken(
+      user.id,
+      SCOPE_BY_PERMISSION.content_read,
+    )
     await getAuthPool().query(
       `update "user" set banned = true, "banExpires" = now() - interval '1 hour'
         where id = $1`,
@@ -291,7 +315,10 @@ describe('second factor enforcement', () => {
 
   test('are rejected with the reason until the user enrols', async () => {
     const user = await newUser()
-    const { accessToken } = await delegatedToken(user.id, CONTENT_READ_SCOPE)
+    const { accessToken } = await delegatedToken(
+      user.id,
+      SCOPE_BY_PERMISSION.content_read,
+    )
     await updateAuthSettings(getAuthPool(), { secondFactorRequired: true })
 
     await expect(settingsFor(accessToken)).rejects.toThrow(
@@ -313,7 +340,7 @@ describe('audience', () => {
     const user = await newUser('publisher')
     const { accessToken } = await delegatedToken(
       user.id,
-      CONTENT_READ_SCOPE,
+      SCOPE_BY_PERMISSION.content_read,
       MCP_RESOURCE,
     )
     const settings = await settingsFor(accessToken)
@@ -326,7 +353,7 @@ describe('audience', () => {
     const user = await newUser()
     const { accessToken } = await delegatedToken(
       user.id,
-      CONTENT_READ_SCOPE,
+      SCOPE_BY_PERMISSION.content_read,
       MCP_RESOURCE,
     )
     const { aud } = JSON.parse(

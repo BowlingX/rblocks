@@ -5,13 +5,12 @@ import type {
   AuditEventAction,
   AuditEventSummaryFragment,
   AuditTargetKind,
-  McpListAuditLogQuery,
 } from '#gql/graphql.js'
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
 import { ListAuditLogQuery } from '#graphql/operations.js'
-import { PAGE_INPUT, nextCursorOf } from '#tools/paging.js'
+import { PAGE_INPUT, pageArgs, pageOf } from '#tools/paging.js'
 import { jsonResult } from '#tools/result.js'
 
 const TARGET_KINDS = [
@@ -160,8 +159,7 @@ function listVariables(input: ListAuditLogInput) {
     ...(Object.fromEntries(
       FILTERS.map((filter) => [filter, input[filter] ?? null]),
     ) as { [K in Filter]: NonNullable<ListAuditLogInput[K]> | null }),
-    first: input.limit,
-    after: input.cursor ?? null,
+    ...pageArgs(input),
   }
 }
 
@@ -191,17 +189,6 @@ function auditEvent(event: AuditEventSummaryFragment) {
   }
 }
 
-type EventsPage = McpListAuditLogQuery['auditEvents']
-
-function pageOf(page: EventsPage) {
-  const nodes = page?.nodes ?? []
-  return {
-    events: nodes.flatMap((node) => (node ? [auditEvent(node)] : [])),
-    totalCount: page?.totalCount ?? 0,
-    nextCursor: nextCursorOf(page?.pageInfo),
-  }
-}
-
 export function registerListAuditLogTool(
   server: ToolServer,
   gql: GraphQLClient,
@@ -217,7 +204,8 @@ export function registerListAuditLogTool(
     },
     async (input) => {
       const data = await gql(ListAuditLogQuery, listVariables(input))
-      return jsonResult(pageOf(data.auditEvents))
+      const { items, ...page } = pageOf(data.auditEvents, auditEvent)
+      return jsonResult({ events: items, ...page })
     },
   )
 }

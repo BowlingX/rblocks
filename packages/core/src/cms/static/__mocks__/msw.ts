@@ -5810,7 +5810,7 @@ export type Query = Node & {
   auditAssetEventById?: Maybe<AuditAssetEvent>;
   /** Reads a single `AuditAuthSettingsEvent` using its globally unique `ID`. */
   auditAuthSettingsEventById?: Maybe<AuditAuthSettingsEvent>;
-  /** The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the event id in the same direction. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise). */
+  /** The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the source row in the same direction, a cancelled draft's deletion counting as later than its creation. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise). */
   auditEvents?: Maybe<AuditEventConnection>;
   /** Reads a single `AuditIdentityProviderEvent` using its globally unique `ID`. */
   auditIdentityProviderEventById?: Maybe<AuditIdentityProviderEvent>;
@@ -9199,7 +9199,7 @@ export type FetchAssetFolderSubtreeQueryVariables = Exact<{
 }>;
 
 
-export type FetchAssetFolderSubtreeQuery = { __typename?: 'Query', assetFolderSubtree?: { __typename?: 'AssetTreeConnection', nodes: Array<
+export type FetchAssetFolderSubtreeQuery = { __typename?: 'Query', subtree?: { __typename?: 'AssetTreeConnection', nodes: Array<
       | { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
       | { __typename?: 'AssetNode', assetId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
      | null> } | null };
@@ -9214,7 +9214,7 @@ export type AddAssetNodeMutationVariables = Exact<{
 }>;
 
 
-export type AddAssetNodeMutation = { __typename?: 'Mutation', addAssetNode?: { __typename?: 'AddAssetNodePayload', result?:
+export type AddAssetNodeMutation = { __typename?: 'Mutation', created?: { __typename?: 'AddAssetNodePayload', result?:
       | { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
       | { __typename?: 'AssetNode', assetId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
      | null } | null };
@@ -9226,9 +9226,9 @@ export type AddAssetFolderMutationVariables = Exact<{
 }>;
 
 
-export type AddAssetFolderMutation = { __typename?: 'Mutation', addAssetNode?: { __typename?: 'AddAssetNodePayload', result?:
+export type AddAssetFolderMutation = { __typename?: 'Mutation', created?: { __typename?: 'AddAssetNodePayload', result?:
       | { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
-      | { __typename?: 'AssetNode', assetId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+      | { __typename?: 'AssetNode', rowId: string, assetId?: string | null, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
      | null } | null };
 
 export type MoveAssetNodeMutationVariables = Exact<{
@@ -9497,7 +9497,7 @@ export type FetchSubtreeQueryVariables = Exact<{
 }>;
 
 
-export type FetchSubtreeQuery = { __typename?: 'Query', fetchSubtree?: { __typename?: 'DocumentTreeConnection', nodes: Array<
+export type FetchSubtreeQuery = { __typename?: 'Query', subtree?: { __typename?: 'DocumentTreeConnection', nodes: Array<
       | { __typename?: 'DocumentFolder', rowId: string, parentId?: string | null, slug?: string | null, orderIndex: string, sortPath: string, name: string, nodeType: DocumentTreeNodeType, icon?: string | null }
       | { __typename?: 'PageNode', slugPath?: string | null, type?: string | null, documentId?: string | null, rowId: string, parentId?: string | null, slug?: string | null, orderIndex: string, sortPath: string, name: string, nodeType: DocumentTreeNodeType, icon?: string | null }
      | null> } | null };
@@ -9513,7 +9513,7 @@ export type AddTreeNodeMutationVariables = Exact<{
 }>;
 
 
-export type AddTreeNodeMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+export type AddTreeNodeMutation = { __typename?: 'Mutation', created?: { __typename?: 'AddTreeNodePayload', result?:
       | { __typename?: 'DocumentFolder', rowId: string, parentId?: string | null, slug?: string | null, orderIndex: string, sortPath: string, name: string, nodeType: DocumentTreeNodeType, icon?: string | null }
       | { __typename?: 'PageNode', slugPath?: string | null, type?: string | null, documentId?: string | null, rowId: string, parentId?: string | null, slug?: string | null, orderIndex: string, sortPath: string, name: string, nodeType: DocumentTreeNodeType, icon?: string | null }
      | null } | null };
@@ -9582,9 +9582,9 @@ export type AddFolderMutationVariables = Exact<{
 }>;
 
 
-export type AddFolderMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+export type AddFolderMutation = { __typename?: 'Mutation', created?: { __typename?: 'AddTreeNodePayload', result?:
       | { __typename?: 'DocumentFolder', rowId: string, parentId?: string | null, slug?: string | null, orderIndex: string, sortPath: string, name: string, nodeType: DocumentTreeNodeType, icon?: string | null }
-      | { __typename?: 'PageNode', slugPath?: string | null, type?: string | null, documentId?: string | null, rowId: string, parentId?: string | null, slug?: string | null, orderIndex: string, sortPath: string, name: string, nodeType: DocumentTreeNodeType, icon?: string | null }
+      | { __typename?: 'PageNode', rowId: string, slugPath?: string | null, type?: string | null, documentId?: string | null, parentId?: string | null, slug?: string | null, orderIndex: string, sortPath: string, name: string, nodeType: DocumentTreeNodeType, icon?: string | null }
      | null } | null };
 
 export type DocumentTreeChangedSubscriptionVariables = Exact<{ [key: string]: never; }>;
@@ -10149,7 +10149,7 @@ export type FetchSymbolSubtreeQueryVariables = Exact<{
 }>;
 
 
-export type FetchSymbolSubtreeQuery = { __typename?: 'Query', fetchSymbolSubtree?: { __typename?: 'SymbolTreeConnection', nodes: Array<
+export type FetchSymbolSubtreeQuery = { __typename?: 'Query', subtree?: { __typename?: 'SymbolTreeConnection', nodes: Array<
       | { __typename?: 'Symbol', documentId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: SymbolTreeNodeType, icon?: string | null }
       | { __typename?: 'SymbolFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: SymbolTreeNodeType, icon?: string | null }
      | null> } | null };
@@ -10164,7 +10164,7 @@ export type AddSymbolNodeMutationVariables = Exact<{
 }>;
 
 
-export type AddSymbolNodeMutation = { __typename?: 'Mutation', addSymbolNode?: { __typename?: 'AddSymbolNodePayload', result?:
+export type AddSymbolNodeMutation = { __typename?: 'Mutation', created?: { __typename?: 'AddSymbolNodePayload', result?:
       | { __typename?: 'Symbol', documentId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: SymbolTreeNodeType, icon?: string | null }
       | { __typename?: 'SymbolFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: SymbolTreeNodeType, icon?: string | null }
      | null } | null };
@@ -10176,8 +10176,8 @@ export type AddSymbolFolderMutationVariables = Exact<{
 }>;
 
 
-export type AddSymbolFolderMutation = { __typename?: 'Mutation', addSymbolNode?: { __typename?: 'AddSymbolNodePayload', result?:
-      | { __typename?: 'Symbol', documentId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: SymbolTreeNodeType, icon?: string | null }
+export type AddSymbolFolderMutation = { __typename?: 'Mutation', created?: { __typename?: 'AddSymbolNodePayload', result?:
+      | { __typename?: 'Symbol', rowId: string, documentId?: string | null, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: SymbolTreeNodeType, icon?: string | null }
       | { __typename?: 'SymbolFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: SymbolTreeNodeType, icon?: string | null }
      | null } | null };
 
@@ -10293,7 +10293,7 @@ export type FetchTemplateSubtreeQueryVariables = Exact<{
 }>;
 
 
-export type FetchTemplateSubtreeQuery = { __typename?: 'Query', fetchTemplateSubtree?: { __typename?: 'TemplateTreeConnection', nodes: Array<
+export type FetchTemplateSubtreeQuery = { __typename?: 'Query', subtree?: { __typename?: 'TemplateTreeConnection', nodes: Array<
       | { __typename?: 'Template', documentId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: TemplateTreeNodeType, icon?: string | null }
       | { __typename?: 'TemplateFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: TemplateTreeNodeType, icon?: string | null }
      | null> } | null };
@@ -10308,7 +10308,7 @@ export type AddTemplateNodeMutationVariables = Exact<{
 }>;
 
 
-export type AddTemplateNodeMutation = { __typename?: 'Mutation', addTemplateNode?: { __typename?: 'AddTemplateNodePayload', result?:
+export type AddTemplateNodeMutation = { __typename?: 'Mutation', created?: { __typename?: 'AddTemplateNodePayload', result?:
       | { __typename?: 'Template', documentId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: TemplateTreeNodeType, icon?: string | null }
       | { __typename?: 'TemplateFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: TemplateTreeNodeType, icon?: string | null }
      | null } | null };
@@ -10320,8 +10320,8 @@ export type AddTemplateFolderMutationVariables = Exact<{
 }>;
 
 
-export type AddTemplateFolderMutation = { __typename?: 'Mutation', addTemplateNode?: { __typename?: 'AddTemplateNodePayload', result?:
-      | { __typename?: 'Template', documentId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: TemplateTreeNodeType, icon?: string | null }
+export type AddTemplateFolderMutation = { __typename?: 'Mutation', created?: { __typename?: 'AddTemplateNodePayload', result?:
+      | { __typename?: 'Template', rowId: string, documentId?: string | null, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: TemplateTreeNodeType, icon?: string | null }
       | { __typename?: 'TemplateFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: TemplateTreeNodeType, icon?: string | null }
      | null } | null };
 

@@ -2,8 +2,7 @@ import type { GraphQLClient } from '#graphql/client.js'
 
 import { SymbolDocumentQuery, VariantStampQuery } from '#graphql/operations.js'
 
-import type { EditOp } from './ops.js'
-import type { OpProblem } from './static-checks.js'
+import type { EditOp, OpProblem } from './ops.js'
 
 /** Op index → the symbol's document id, which is what a reference stores. */
 export type SymbolResolutions = Map<number, string>

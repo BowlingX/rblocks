@@ -14,14 +14,8 @@ import {
   CreateDocumentPopover,
   CreateFolderPopover,
 } from '#editor/sidebar/document-tree'
-import {
-  CreateSymbolFolderPopover,
-  CreateSymbolPopover,
-} from '#editor/sidebar/symbol-tree'
-import {
-  CreateTemplateFolderPopover,
-  CreateTemplatePopover,
-} from '#editor/sidebar/template-tree'
+import { CreateSymbolPopover } from '#editor/sidebar/symbol-tree'
+import { CreateTemplatePopover } from '#editor/sidebar/template-tree'
 
 import { useLeftPanel } from './left-panel-context.js'
 import styles from './styles.module.css'
@@ -60,7 +54,7 @@ export function AppShellLeftPanelHeaderSuffix() {
     return (
       <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
         <TrashButton trees={CONTENT_TREES} />
-        <CreateFolderPopover anchor={anchorRef} />
+        <CreateFolderPopover tree="document" anchor={anchorRef} />
         <CreateDocumentPopover
           anchor={anchorRef}
           onCreated={handleCreatedDocument}
@@ -73,7 +67,7 @@ export function AppShellLeftPanelHeaderSuffix() {
     return (
       <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
         <TrashButton trees={CONTENT_TREES} />
-        <CreateSymbolFolderPopover anchor={anchorRef} />
+        <CreateFolderPopover tree="symbol" anchor={anchorRef} />
         <CreateSymbolPopover
           anchor={anchorRef}
           onCreated={handleCreatedSymbol}
@@ -86,7 +80,7 @@ export function AppShellLeftPanelHeaderSuffix() {
     return (
       <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
         <TrashButton trees={CONTENT_TREES} />
-        <CreateTemplateFolderPopover anchor={anchorRef} />
+        <CreateFolderPopover tree="template" anchor={anchorRef} />
         <CreateTemplatePopover
           anchor={anchorRef}
           onCreated={handleCreatedTemplate}

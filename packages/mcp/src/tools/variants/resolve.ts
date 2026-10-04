@@ -6,7 +6,7 @@ import type { DocumentStatus } from '#gql/graphql.js'
 import type { ResolvedTreeRow } from '#tools/resolve-row.js'
 
 import { VariantRowFragment } from '#graphql/operations.js'
-import { ToolError } from '#tools/tool-error.js'
+import { ToolError } from '#tools/result.js'
 
 export type VariantRow = ResultOf<typeof VariantRowFragment>
 

@@ -14,8 +14,7 @@ import {
   resolveTreeRow,
   unknownRowText,
 } from '#tools/resolve-row.js'
-import { errorResult, jsonResult } from '#tools/result.js'
-import { ToolError } from '#tools/tool-error.js'
+import { errorResult, jsonResult, ToolError } from '#tools/result.js'
 
 import { DOCUMENT_STATUSES, scheduleWindowRule } from './resolve.js'
 

@@ -1,16 +1,15 @@
 import { $ } from 'execa'
 import { expect, test } from 'vitest'
 
-import { PROG } from '#cli/lib/prog.js'
 import { rootSpec } from '#cli/registry.js'
 
 import { aliasTargets, walkRegistry } from './walk-registry.js'
 
-const commands = await walkRegistry(rootSpec)
+const commands = await walkRegistry(rootSpec, 'rblocks')
 
 test('every command loads and its help names its own path', () => {
   expect(commands.map((command) => command.path)).toContain(
-    `${PROG} oauth-client create`,
+    'rblocks oauth-client create',
   )
   expect(
     commands
@@ -21,7 +20,7 @@ test('every command loads and its help names its own path', () => {
 
 test('every alias points at a command that exists', () => {
   const paths = new Set(commands.map((command) => command.path))
-  const targets = aliasTargets(rootSpec)
+  const targets = aliasTargets(rootSpec, 'rblocks')
 
   expect(targets.length).toBeGreaterThan(0)
   expect(targets.filter((target) => !paths.has(target))).toEqual([])
@@ -37,5 +36,5 @@ test('building help never reads the environment', async () => {
 
   expect(result.stderr).not.toContain('TRUSTED_ORIGINS')
   expect(result.exitCode).toBe(0)
-  expect(result.stdout).toContain(`${PROG} user set-role`)
+  expect(result.stdout).toContain('rblocks user set-role')
 })

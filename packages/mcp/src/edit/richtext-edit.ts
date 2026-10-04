@@ -6,9 +6,8 @@ import { isRichText } from '@rblocks/core/yjs'
 import type { RichTextConstraint } from '#registry/richtext-constraints.js'
 
 import type { RuntimeCheckContext } from './check-context.js'
-import type { EditOp, RichTextEditStep } from './ops.js'
+import type { EditOp, OpProblem, RichTextEditStep } from './ops.js'
 import type { JsonNode } from './pm-json.js'
-import type { OpProblem } from './static-checks.js'
 
 import { resolvedRichTextProblems } from './bag-checks.js'
 import { editContentBlocks } from './ops.js'

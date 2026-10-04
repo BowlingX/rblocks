@@ -6,8 +6,7 @@ import { useEditorFrameList } from '@rblocks/core/internal/editor/editor-frames-
 import * as z from 'zod'
 
 import { ViewportSchema } from '#tools/render/target.js'
-import { imageResult } from '#tools/result.js'
-import { ToolError } from '#tools/tool-error.js'
+import { imageResult, ToolError } from '#tools/result.js'
 
 import { frameBody, nodeClip, viewportIframe } from './frame-capture.js'
 import { guarded, invalidArguments, READ_ONLY } from './tool-call.js'

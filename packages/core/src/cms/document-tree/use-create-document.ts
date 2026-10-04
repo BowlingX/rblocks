@@ -14,8 +14,10 @@ import {
   ROOT_SUBTREE_VARS,
   isSlugConflict,
   SlugConflictError,
+  useNextOrderIndex,
 } from '#cms/tree-core'
 
+import { documentTreeDescriptor } from './descriptor.js'
 import {
   AddTreeNodeMutation,
   CreateDocumentFromTemplateMutation,
@@ -23,7 +25,6 @@ import {
   DocumentTreeRowFragment,
   FetchSubtreeQuery,
 } from './operations.js'
-import { useNextOrderIndex } from './use-next-order-index.js'
 
 type DocumentTreeRowRef = FragmentType<typeof DocumentTreeRowFragment>
 
@@ -62,7 +63,7 @@ export function useCreateDocument() {
     CreateDocumentFromTemplateMutation,
   )
   const [addTreeNodeMutation] = useMutation(AddTreeNodeMutation)
-  const nextOrderIndex = useNextOrderIndex()
+  const nextOrderIndex = useNextOrderIndex(documentTreeDescriptor)
 
   const seedBaseline = useCallback(
     async (documentId: string, input: CreateDocumentInput) => {
@@ -139,7 +140,7 @@ function buildAddTreeNodeVariables(
 function readCreatedRow(result: {
   data?: AddTreeNodeMutationResult | null
 }): DocumentTreeRow {
-  const ref = result.data?.addTreeNode?.result
+  const ref = result.data?.created?.result
   if (!ref) throw new Error('addTreeNode returned no result')
   return unmaskRow(ref)
 }

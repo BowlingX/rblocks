@@ -8,7 +8,7 @@ import {
   targetOf,
   unknownRowText,
 } from '#tools/resolve-row.js'
-import { ToolError, ToolErrorCode } from '#tools/tool-error.js'
+import { ToolError, ToolErrorCode } from '#tools/result.js'
 import { type TreeKind } from '#tools/tree-kind.js'
 import { selectVariant, variantsOf } from '#tools/variants/resolve.js'
 

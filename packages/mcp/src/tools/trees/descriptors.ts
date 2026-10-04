@@ -1,4 +1,8 @@
-import type { ResultOf, VariablesOf } from '@graphql-typed-document-node/core'
+import type {
+  ResultOf,
+  TypedDocumentNode,
+  VariablesOf,
+} from '@graphql-typed-document-node/core'
 
 import * as z from 'zod'
 
@@ -9,6 +13,7 @@ import {
   TemplateChildOrdersQuery,
   TreeChildOrdersQuery,
 } from '#graphql/operations.js'
+import { mapNodes } from '#tools/paging.js'
 import { STAMP_SHAPE, stampOf } from '#tools/stamps.js'
 
 import {
@@ -67,33 +72,62 @@ type NodesOf<T> = T extends { nodes: readonly (infer N)[] }
   ? NonNullable<N>
   : never
 
-/** The four trees select the same columns under their own type names; one union covers them. */
-type RawRow =
-  | NodesOf<ResultOf<typeof DocumentSubtreeQuery>['fetchSubtree']>
-  | NodesOf<ResultOf<typeof SymbolSubtreeQuery>['fetchSymbolSubtree']>
-  | NodesOf<ResultOf<typeof TemplateSubtreeQuery>['fetchTemplateSubtree']>
-  | NodesOf<ResultOf<typeof AssetSubtreeQuery>['fetchAssetSubtree']>
-
-type Duplicated =
-  | ResultRowOf<
-      ResultOf<typeof DuplicateDocumentNodeMutation>['duplicateTreeNode']
-    >
-  | ResultRowOf<
-      ResultOf<typeof DuplicateSymbolNodeMutation>['duplicateSymbolNode']
-    >
-  | ResultRowOf<
-      ResultOf<typeof DuplicateTemplateNodeMutation>['duplicateTemplateNode']
-    >
-
 type ResultRowOf<T> = T extends { result?: infer R } ? NonNullable<R> : never
 
-type AddedFolder =
-  | ResultRowOf<ResultOf<typeof AddDocumentFolderMutation>['addTreeNode']>
-  | ResultRowOf<ResultOf<typeof AddSymbolFolderMutation>['addSymbolNode']>
-  | ResultRowOf<ResultOf<typeof AddTemplateFolderMutation>['addTemplateNode']>
-  | ResultRowOf<ResultOf<typeof AddAssetFolderMutation>['addAssetNode']>
+/** The four trees select the same columns under their own type names; one union covers them. */
+type RawRow = NodesOf<
+  ResultOf<
+    | typeof DocumentSubtreeQuery
+    | typeof SymbolSubtreeQuery
+    | typeof TemplateSubtreeQuery
+    | typeof AssetSubtreeQuery
+  >['subtree']
+>
 
-/** The page tree's mutations stand in for all four: each tree's document declares the same variables, and a drift fails to typecheck below. */
+type AddedFolder = ResultRowOf<
+  ResultOf<
+    | typeof AddDocumentFolderMutation
+    | typeof AddSymbolFolderMutation
+    | typeof AddTemplateFolderMutation
+    | typeof AddAssetFolderMutation
+  >['created']
+>
+
+type Duplicated = ResultRowOf<
+  ResultOf<
+    | typeof DuplicateDocumentNodeMutation
+    | typeof DuplicateSymbolNodeMutation
+    | typeof DuplicateTemplateNodeMutation
+  >['duplicated']
+>
+
+type Doc<TData, TVars> = TypedDocumentNode<TData, TVars>
+
+/** The page tree's variables stand in for all four: each tree's document declares the same ones, and a drift fails to typecheck in `TREES`. */
+interface TreeDocuments {
+  subtree: Doc<
+    { subtree?: { nodes: readonly (RawRow | null)[] } | null },
+    { rootId: string | null }
+  >
+  children: Doc<
+    { children?: { nodes: readonly ({ orderIndex: string } | null)[] } | null },
+    { parentId: string | null }
+  >
+  move: Doc<unknown, VariablesOf<typeof MoveDocumentNodeMutation>>
+  rename: Doc<unknown, VariablesOf<typeof RenameDocumentNodeMutation>>
+  reslug: Doc<unknown, VariablesOf<typeof ReslugDocumentNodeMutation>>
+  remove: Doc<unknown, VariablesOf<typeof DeleteDocumentNodeMutation>>
+  addFolder: Doc<
+    { created?: { result?: AddedFolder | null } | null },
+    VariablesOf<typeof AddDocumentFolderMutation>
+  >
+  update?: Doc<unknown, VariablesOf<typeof UpdateDocumentNodeMutation>>
+  duplicate?: Doc<
+    { duplicated?: { result?: Duplicated | null } | null },
+    VariablesOf<typeof DuplicateDocumentNodeMutation>
+  >
+}
+
 interface TreeDescriptor {
   scope: 'content' | 'asset'
   /** Page folders are URL-transparent and take none; the other trees derive one from the name unless given. */
@@ -138,94 +172,81 @@ interface TreeDescriptor {
   ) => Promise<Duplicated | null>
 }
 
-function orders(nodes: readonly ({ orderIndex: string } | null)[]) {
-  return nodes.flatMap((node) => (node ? [node.orderIndex] : []))
+const orderIndexOf = (node: { orderIndex: string }) => node.orderIndex
+
+function defineTree(
+  scope: TreeDescriptor['scope'],
+  folderSlug: TreeDescriptor['folderSlug'],
+  docs: TreeDocuments,
+): TreeDescriptor {
+  const { update, duplicate } = docs
+  return {
+    scope,
+    folderSlug,
+    subtree: async (gql, rootId) =>
+      (await gql(docs.subtree, { rootId })).subtree?.nodes ?? [],
+    childOrders: async (gql, parentId) =>
+      mapNodes(
+        (await gql(docs.children, { parentId })).children?.nodes,
+        orderIndexOf,
+      ),
+    move: (gql, args) => gql(docs.move, args),
+    rename: (gql, args) => gql(docs.rename, args),
+    reslug: (gql, args) => gql(docs.reslug, args),
+    remove: (gql, args) => gql(docs.remove, args),
+    addFolder: async (gql, args) =>
+      (await gql(docs.addFolder, args)).created?.result ?? null,
+    update: update && ((gql, args) => gql(update, args)),
+    duplicate:
+      duplicate &&
+      (async (gql, args) =>
+        (await gql(duplicate, args)).duplicated?.result ?? null),
+  }
 }
 
 export const TREES: Record<TreeName, TreeDescriptor> = {
-  page: {
-    scope: 'content',
-    folderSlug: 'forbidden',
-    subtree: async (gql, rootId) =>
-      (await gql(DocumentSubtreeQuery, { rootId })).fetchSubtree?.nodes ?? [],
-    childOrders: async (gql, parentId) =>
-      orders(
-        (await gql(TreeChildOrdersQuery, { parentId })).treeChildren?.nodes ??
-          [],
-      ),
-    move: (gql, args) => gql(MoveDocumentNodeMutation, args),
-    rename: (gql, args) => gql(RenameDocumentNodeMutation, args),
-    reslug: (gql, args) => gql(ReslugDocumentNodeMutation, args),
-    remove: (gql, args) => gql(DeleteDocumentNodeMutation, args),
-    addFolder: async (gql, args) =>
-      (await gql(AddDocumentFolderMutation, args)).addTreeNode?.result ?? null,
-    update: (gql, args) => gql(UpdateDocumentNodeMutation, args),
-    duplicate: async (gql, args) =>
-      (await gql(DuplicateDocumentNodeMutation, args)).duplicateTreeNode
-        ?.result ?? null,
-  },
-  symbol: {
-    scope: 'content',
-    folderSlug: 'optional',
-    subtree: async (gql, rootId) =>
-      (await gql(SymbolSubtreeQuery, { rootId })).fetchSymbolSubtree?.nodes ??
-      [],
-    childOrders: async (gql, parentId) =>
-      orders(
-        (await gql(SymbolChildOrdersQuery, { parentId })).symbolChildren
-          ?.nodes ?? [],
-      ),
-    move: (gql, args) => gql(MoveSymbolNodeMutation, args),
-    rename: (gql, args) => gql(RenameSymbolNodeMutation, args),
-    reslug: (gql, args) => gql(ReslugSymbolNodeMutation, args),
-    remove: (gql, args) => gql(DeleteSymbolNodeMutation, args),
-    addFolder: async (gql, args) =>
-      (await gql(AddSymbolFolderMutation, args)).addSymbolNode?.result ?? null,
-    update: (gql, args) => gql(UpdateSymbolNodeMutation, args),
-    duplicate: async (gql, args) =>
-      (await gql(DuplicateSymbolNodeMutation, args)).duplicateSymbolNode
-        ?.result ?? null,
-  },
-  template: {
-    scope: 'content',
-    folderSlug: 'optional',
-    subtree: async (gql, rootId) =>
-      (await gql(TemplateSubtreeQuery, { rootId })).fetchTemplateSubtree
-        ?.nodes ?? [],
-    childOrders: async (gql, parentId) =>
-      orders(
-        (await gql(TemplateChildOrdersQuery, { parentId })).templateChildren
-          ?.nodes ?? [],
-      ),
-    move: (gql, args) => gql(MoveTemplateNodeMutation, args),
-    rename: (gql, args) => gql(RenameTemplateNodeMutation, args),
-    reslug: (gql, args) => gql(ReslugTemplateNodeMutation, args),
-    remove: (gql, args) => gql(DeleteTemplateNodeMutation, args),
-    addFolder: async (gql, args) =>
-      (await gql(AddTemplateFolderMutation, args)).addTemplateNode?.result ??
-      null,
-    update: (gql, args) => gql(UpdateTemplateNodeMutation, args),
-    duplicate: async (gql, args) =>
-      (await gql(DuplicateTemplateNodeMutation, args)).duplicateTemplateNode
-        ?.result ?? null,
-  },
-  asset: {
-    scope: 'asset',
-    folderSlug: 'optional',
-    subtree: async (gql, rootId) =>
-      (await gql(AssetSubtreeQuery, { rootId })).fetchAssetSubtree?.nodes ?? [],
-    childOrders: async (gql, parentId) =>
-      orders(
-        (await gql(AssetChildOrdersQuery, { parentId })).assetChildren?.nodes ??
-          [],
-      ),
-    move: (gql, args) => gql(MoveAssetNodeMutation, args),
-    rename: (gql, args) => gql(RenameAssetNodeMutation, args),
-    reslug: (gql, args) => gql(ReslugAssetNodeMutation, args),
-    remove: (gql, args) => gql(DeleteAssetNodeMutation, args),
-    addFolder: async (gql, args) =>
-      (await gql(AddAssetFolderMutation, args)).addAssetNode?.result ?? null,
-  },
+  page: defineTree('content', 'forbidden', {
+    subtree: DocumentSubtreeQuery,
+    children: TreeChildOrdersQuery,
+    move: MoveDocumentNodeMutation,
+    rename: RenameDocumentNodeMutation,
+    reslug: ReslugDocumentNodeMutation,
+    remove: DeleteDocumentNodeMutation,
+    addFolder: AddDocumentFolderMutation,
+    update: UpdateDocumentNodeMutation,
+    duplicate: DuplicateDocumentNodeMutation,
+  }),
+  symbol: defineTree('content', 'optional', {
+    subtree: SymbolSubtreeQuery,
+    children: SymbolChildOrdersQuery,
+    move: MoveSymbolNodeMutation,
+    rename: RenameSymbolNodeMutation,
+    reslug: ReslugSymbolNodeMutation,
+    remove: DeleteSymbolNodeMutation,
+    addFolder: AddSymbolFolderMutation,
+    update: UpdateSymbolNodeMutation,
+    duplicate: DuplicateSymbolNodeMutation,
+  }),
+  template: defineTree('content', 'optional', {
+    subtree: TemplateSubtreeQuery,
+    children: TemplateChildOrdersQuery,
+    move: MoveTemplateNodeMutation,
+    rename: RenameTemplateNodeMutation,
+    reslug: ReslugTemplateNodeMutation,
+    remove: DeleteTemplateNodeMutation,
+    addFolder: AddTemplateFolderMutation,
+    update: UpdateTemplateNodeMutation,
+    duplicate: DuplicateTemplateNodeMutation,
+  }),
+  asset: defineTree('asset', 'optional', {
+    subtree: AssetSubtreeQuery,
+    children: AssetChildOrdersQuery,
+    move: MoveAssetNodeMutation,
+    rename: RenameAssetNodeMutation,
+    reslug: ReslugAssetNodeMutation,
+    remove: DeleteAssetNodeMutation,
+    addFolder: AddAssetFolderMutation,
+  }),
 }
 
 const FOLDER_TYPENAMES = new Set([

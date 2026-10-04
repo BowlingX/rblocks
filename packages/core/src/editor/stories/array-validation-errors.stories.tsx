@@ -1,6 +1,6 @@
 'use client'
 
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, type userEvent, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
@@ -86,6 +86,42 @@ function readItemPreviews(ownerDoc: Document) {
   ).map((el) => el.value.trim())
 }
 
+type User = ReturnType<typeof userEvent.setup>
+
+async function openErrorBreadcrumbs(ownerDoc: Document, user: User) {
+  await user.click(await within(ownerDoc.body).findByLabelText('Errors'))
+  return waitFor(() => {
+    const list = readErrorBreadcrumbs(ownerDoc)
+    expect(list.length).toBeGreaterThan(0)
+    return list
+  })
+}
+
+const dragHandles = (ownerDoc: Document) =>
+  Array.from(
+    ownerDoc.body.querySelectorAll<HTMLElement>(
+      '[aria-label="Drag to reorder"]',
+    ),
+  )
+
+/**
+ * Moves the invalid `(empty)` item to the top with dnd-kit's keyboard sort
+ * (Space, ArrowUp until index 0, Space). Retried because a keystroke landing
+ * on a stale or defocused handle is silently lost.
+ */
+function moveEmptyItemToTop(ownerDoc: Document, user: User) {
+  return waitFor(async () => {
+    const from = readItemPreviews(ownerDoc).indexOf('(empty)')
+    if (from > 0) {
+      dragHandles(ownerDoc)[from]!.focus()
+      await user.keyboard(`[Space]${'[ArrowUp]'.repeat(from)}[Space]`)
+    }
+    const reordered = readItemPreviews(ownerDoc)
+    expect(reordered.length).toBeGreaterThanOrEqual(3)
+    expect(reordered[0]).toBe('(empty)')
+  })
+}
+
 /**
  * Adding an empty entry to an array of items with a required field places
  * the new item at the end of the form state and surfaces a validation
@@ -95,79 +131,28 @@ function readItemPreviews(ownerDoc: Document) {
  */
 export const ReorderInvalidItemUpdatesErrorBreadcrumb = meta.story({
   render: renderStory,
-  play: async ({ canvasElement, userEvent }) => {
+  play: async ({ canvasElement, userEvent: user }) => {
     const ownerDoc = canvasElement.ownerDocument
-    const body = within(ownerDoc.body)
 
-    const addItem = (await waitFor(() =>
-      body.getByLabelText('Add Item'),
-    )) as HTMLButtonElement
-    await userEvent.click(addItem)
+    await user.click(await within(ownerDoc.body).findByLabelText('Add Item'))
 
-    const errorsTrigger = (await waitFor(() =>
-      body.getByLabelText('Errors'),
-    )) as HTMLButtonElement
-    await userEvent.click(errorsTrigger)
-
-    const initial = await waitFor(() => {
-      const list = readErrorBreadcrumbs(ownerDoc)
-      if (list.length === 0) throw new Error('no errors yet in popover')
-      return list
-    })
+    const initial = await openErrorBreadcrumbs(ownerDoc, user)
     expect(initial.some((t) => t.includes('#3'))).toBe(true)
 
     // Close the popover and wait for it to unmount: closing restores focus
     // to the trigger asynchronously, which would otherwise steal focus from
     // the drag handle right before the keyboard-sort keystrokes.
-    await userEvent.keyboard('{Escape}')
+    await user.keyboard('{Escape}')
     await waitFor(() => {
-      if (ownerDoc.body.querySelector('[role="dialog"]')) {
-        throw new Error('errors popover still open')
-      }
+      expect(ownerDoc.body.querySelector('[role="dialog"]')).toBeNull()
     })
-
     await waitFor(() => {
-      const list = ownerDoc.body.querySelectorAll(
-        '[aria-label="Drag to reorder"]',
-      )
-      if (list.length < 3) {
-        throw new Error(`expected 3 drag handles, got ${list.length}`)
-      }
+      expect(dragHandles(ownerDoc).length).toBeGreaterThanOrEqual(3)
     })
 
-    // Reorder via dnd-kit's keyboard sortable controls: focus the drag
-    // handle of the invalid item (`(empty)` is the placeholder shown by
-    // `<ObjectPreview>` when the first own-property is blank), Space to
-    // activate, ArrowUp until position 0, Space to drop. Retried because a
-    // keystroke landing on a stale or defocused handle is silently lost.
-    await waitFor(async () => {
-      const previews = readItemPreviews(ownerDoc)
-      const from = previews.indexOf('(empty)')
-      if (from > 0) {
-        const handle = Array.from(
-          ownerDoc.body.querySelectorAll<HTMLElement>(
-            '[aria-label="Drag to reorder"]',
-          ),
-        )[from]!
-        handle.focus()
-        await userEvent.keyboard(`[Space]${'[ArrowUp]'.repeat(from)}[Space]`)
-      }
-      const reorderedPreviews = readItemPreviews(ownerDoc)
-      if (reorderedPreviews.length < 3 || reorderedPreviews[0] !== '(empty)') {
-        throw new Error(`reorder failed: ${JSON.stringify(reorderedPreviews)}`)
-      }
-    })
+    await moveEmptyItemToTop(ownerDoc, user)
 
-    const errorsTriggerAfter = (await waitFor(() =>
-      body.getByLabelText('Errors'),
-    )) as HTMLButtonElement
-    await userEvent.click(errorsTriggerAfter)
-
-    const reordered = await waitFor(() => {
-      const list = readErrorBreadcrumbs(ownerDoc)
-      if (list.length === 0) throw new Error('no errors after reorder')
-      return list
-    })
+    const reordered = await openErrorBreadcrumbs(ownerDoc, user)
     expect(reordered.some((t) => t.includes('#1'))).toBe(true)
     expect(reordered.every((t) => !t.includes('#3'))).toBe(true)
   },

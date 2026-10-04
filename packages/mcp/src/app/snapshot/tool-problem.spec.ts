@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { errorResult } from '#tools/result.js'
-import { TOOL_ERROR_META, ToolErrorCode } from '#tools/tool-error.js'
+import { errorResult, TOOL_ERROR_META, ToolErrorCode } from '#tools/result.js'
 
 import { messages } from '../app.lang.js'
 import { problemOfToolResult } from './tool-problem.js'

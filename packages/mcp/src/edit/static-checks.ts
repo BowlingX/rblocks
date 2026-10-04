@@ -1,18 +1,12 @@
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 
-import type { EditOp, RichTextEditStep } from './ops.js'
+import type { EditOp, OpProblem, RichTextEditStep } from './ops.js'
 
 import { editContentBlocks } from './ops.js'
 import { refProblems } from './ref-checks.js'
 import { isRefAddress } from './refs.js'
 
 const ROOT = 'root'
-
-export interface OpProblem {
-  index: number
-  op: string
-  message: string
-}
 
 function isSlotId(id: string) {
   return id.includes(':')

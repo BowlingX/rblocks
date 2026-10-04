@@ -68,29 +68,29 @@ const gridStyle = {
   alignItems: 'start',
 }
 
-/**
- * All form controls in their disabled state
- */
-export const AllDisabled = meta.story({
-  render: () => (
+function LockedControls({ state }: { state: 'disabled' | 'readOnly' }) {
+  const lock = state === 'disabled' ? { disabled: true } : { readOnly: true }
+  const text = state === 'disabled' ? 'Disabled value' : 'Read-only value'
+
+  return (
     <div style={gridStyle}>
       <Field name="input" label="Input" style={fieldStyle}>
-        <Input defaultValue="Disabled value" disabled />
+        <Input defaultValue={text} {...lock} />
       </Field>
 
       <Field name="textarea" label="Textarea" style={fieldStyle} multiline>
-        <Textarea defaultValue={'Disabled value\non two lines'} disabled />
+        <Textarea defaultValue={`${text}\non two lines`} {...lock} />
       </Field>
 
       <Field name="number" label="Number Field" style={fieldStyle}>
-        <NumberField defaultValue={42} disabled />
+        <NumberField defaultValue={42} {...lock} />
       </Field>
 
       <Field name="select" label="Select" style={fieldStyle}>
         <Select
           options={selectOptions}
           value="blue"
-          disabled
+          {...lock}
           triggerProps={{ 'aria-label': 'Color' }}
         />
       </Field>
@@ -99,7 +99,7 @@ export const AllDisabled = meta.story({
         <Combobox
           options={comboboxOptions}
           value="blue"
-          disabled
+          {...lock}
           onValueChange={() => {}}
         />
       </Field>
@@ -113,32 +113,32 @@ export const AllDisabled = meta.story({
           options={comboboxOptions}
           value={['red', 'blue', 'green']}
           multiple
-          disabled
+          {...lock}
           onValueChange={() => {}}
         />
       </Field>
 
       <Field name="tree-select" label="Tree Select" style={fieldStyle}>
         <TreeSelect
-          id="tree-select-disabled"
+          id={`tree-select-${state.toLowerCase()}`}
           dataSource={treeDataSource}
           getNodeLabel={getTreeNodeLabel}
           value="home"
-          disabled
+          {...lock}
           placeholder="Pick a page…"
         />
       </Field>
 
       <Field name="color" label="Color Picker" style={fieldStyle}>
-        <ColorPicker value="#3b82f6" disabled />
+        <ColorPicker value="#3b82f6" {...lock} />
       </Field>
 
       <div style={fieldStyle}>
-        <Switch label="Switch (off)" disabled />
+        <Switch label="Switch (off)" {...lock} />
       </div>
 
       <div style={fieldStyle}>
-        <Switch label="Switch (on)" disabled defaultChecked />
+        <Switch label="Switch (on)" {...lock} defaultChecked />
       </div>
 
       <div style={fieldStyle}>
@@ -155,12 +155,19 @@ export const AllDisabled = meta.story({
           options={segmentOptions}
           value="center"
           onChange={() => {}}
-          disabled
+          {...lock}
           aria-label="Alignment"
         />
       </div>
     </div>
-  ),
+  )
+}
+
+/**
+ * All form controls in their disabled state
+ */
+export const AllDisabled = meta.story({
+  render: () => <LockedControls state="disabled" />,
 })
 
 /**
@@ -250,92 +257,5 @@ export const AllErrors = meta.story({
  */
 export const AllReadonly = meta.story({
   parameters: { a11y: { test: 'todo' } },
-  render: () => (
-    <div style={gridStyle}>
-      <Field name="input" label="Input" style={fieldStyle}>
-        <Input defaultValue="Read-only value" readOnly />
-      </Field>
-
-      <Field name="textarea" label="Textarea" style={fieldStyle} multiline>
-        <Textarea defaultValue={'Read-only value\non two lines'} readOnly />
-      </Field>
-
-      <Field name="number" label="Number Field" style={fieldStyle}>
-        <NumberField defaultValue={42} readOnly />
-      </Field>
-
-      <Field name="select" label="Select" style={fieldStyle}>
-        <Select
-          options={selectOptions}
-          value="blue"
-          readOnly
-          triggerProps={{ 'aria-label': 'Color' }}
-        />
-      </Field>
-
-      <Field name="combobox" label="Combobox" style={fieldStyle}>
-        <Combobox
-          options={comboboxOptions}
-          value="blue"
-          readOnly
-          onValueChange={() => {}}
-        />
-      </Field>
-
-      <Field
-        name="combobox-multi"
-        label="Combobox (Multiple)"
-        style={fieldStyle}
-      >
-        <Combobox
-          options={comboboxOptions}
-          value={['red', 'blue', 'green']}
-          multiple
-          readOnly
-          onValueChange={() => {}}
-        />
-      </Field>
-
-      <Field name="tree-select" label="Tree Select" style={fieldStyle}>
-        <TreeSelect
-          id="tree-select-readonly"
-          dataSource={treeDataSource}
-          getNodeLabel={getTreeNodeLabel}
-          value="home"
-          readOnly
-          placeholder="Pick a page…"
-        />
-      </Field>
-
-      <Field name="color" label="Color Picker" style={fieldStyle}>
-        <ColorPicker value="#3b82f6" readOnly />
-      </Field>
-
-      <div style={fieldStyle}>
-        <Switch label="Switch (off)" readOnly />
-      </div>
-
-      <div style={fieldStyle}>
-        <Switch label="Switch (on)" readOnly defaultChecked />
-      </div>
-
-      <div style={fieldStyle}>
-        <span
-          style={{
-            fontSize: 'var(--blocks-font-size-sm)',
-            color: 'var(--blocks-foreground)',
-            fontWeight: 500,
-          }}
-        >
-          Segment Buttons
-        </span>
-        <RadioSegmentButtons
-          options={segmentOptions}
-          value="center"
-          readOnly
-          aria-label="Alignment"
-        />
-      </div>
-    </div>
-  ),
+  render: () => <LockedControls state="readOnly" />,
 })

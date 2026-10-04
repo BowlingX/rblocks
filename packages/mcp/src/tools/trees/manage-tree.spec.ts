@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { STAMPS } from '#tools/__fixtures__/stamps.js'
 import {
@@ -53,11 +53,11 @@ function node(
 }
 
 function subtree(nodes: ReturnType<typeof node>[]) {
-  return answer(DocumentSubtreeQuery, { fetchSubtree: { nodes } })
+  return answer(DocumentSubtreeQuery, { subtree: { nodes } })
 }
 
 const assetSubtree = answer(AssetSubtreeQuery, {
-  fetchAssetSubtree: { nodes: [] },
+  subtree: { nodes: [] },
 })
 
 const moved = answer(MoveDocumentNodeMutation, {})
@@ -69,364 +69,341 @@ beforeEach(() => {
   client = recordingClient()
 })
 
-describe('manage_tree list', () => {
-  it('reports folders, which no search returns', async () => {
-    client.queue(
-      subtree([
-        node('folder', { typename: 'DocumentFolder', slugPath: null }),
-        node('page', { parentId: 'folder' }),
-      ]),
-    )
+it('manage_tree list: reports folders, which no search returns', async () => {
+  client.queue(
+    subtree([
+      node('folder', { typename: 'DocumentFolder', slugPath: null }),
+      node('page', { parentId: 'folder' }),
+    ]),
+  )
 
-    const result = await manageTree({ tree: 'page', action: 'list' })
+  const result = await manageTree({ tree: 'page', action: 'list' })
 
-    expect(result.structuredContent!['nodes']).toEqual([
-      expect.objectContaining({ nodeId: 'folder', isFolder: true }),
-      expect.objectContaining({ nodeId: 'page', isFolder: false }),
-    ])
-  })
-})
-
-describe('manage_tree move', () => {
-  it('appends into the destination when no sibling is named', async () => {
-    client.queue(
-      subtree([
-        node('folder', { typename: 'DocumentFolder', slugPath: null }),
-        node('a', { parentId: 'folder', orderIndex: 'a0' }),
-        node('b', { parentId: 'folder', orderIndex: 'a1' }),
-        node('mover', { orderIndex: 'a0' }),
-      ]),
-      moved,
-    )
-
-    await manageTree({
-      tree: 'page',
-      action: 'move',
-      node: 'mover',
-      parent: 'folder',
-    })
-
-    expect(client.lastCall().variables).toMatchObject({
-      nodeId: 'mover',
-      parentId: 'folder',
-      orderIndex: 'a2',
-    })
-  })
-
-  it('places between the named sibling and its nearest neighbour', async () => {
-    client.queue(
-      subtree([
-        node('a', { orderIndex: 'a0' }),
-        node('b', { orderIndex: 'a2' }),
-        node('mover', { orderIndex: 'a5' }),
-      ]),
-      moved,
-    )
-
-    await manageTree({
-      tree: 'page',
-      action: 'move',
-      node: 'mover',
-      before: 'b',
-    })
-
-    const key = String(client.lastCall().variables['orderIndex'])
-    expect(key > 'a0').toBe(true)
-    expect(key < 'a2').toBe(true)
-  })
-
-  it('resolves a node by slug path as well as by row id', async () => {
-    client.queue(
-      subtree([node('target', { slugPath: 'about/team' }), node('dest')]),
-      moved,
-    )
-
-    await manageTree({
-      tree: 'page',
-      action: 'move',
-      node: 'about/team',
-      parent: null,
-    })
-
-    expect(client.lastCall().variables['nodeId']).toBe('target')
-  })
-
-  it('refuses to move a node into itself', async () => {
-    client.queue(subtree([node('a')]))
-
-    const result = await manageTree({
-      tree: 'page',
-      action: 'move',
-      node: 'a',
-      parent: 'a',
-    })
-
-    expect(result.isError).toBe(true)
-    expect(result.content[0]!.text).toContain('into itself')
-  })
-})
-
-describe('manage_tree delete', () => {
-  const tree = subtree([
-    node('folder', { typename: 'DocumentFolder', slugPath: null }),
-    node('child', { parentId: 'folder', slugPath: 'child' }),
-    node('grandchild', { parentId: 'child', slugPath: 'child/deep' }),
-    node('unrelated'),
+  expect(result.structuredContent!['nodes']).toEqual([
+    expect.objectContaining({ nodeId: 'folder', isFolder: true }),
+    expect.objectContaining({ nodeId: 'page', isFolder: false }),
   ])
+})
 
-  it('reports the blast radius and changes nothing without confirm', async () => {
-    client.queue(tree)
+it('manage_tree move: appends into the destination when no sibling is named', async () => {
+  client.queue(
+    subtree([
+      node('folder', { typename: 'DocumentFolder', slugPath: null }),
+      node('a', { parentId: 'folder', orderIndex: 'a0' }),
+      node('b', { parentId: 'folder', orderIndex: 'a1' }),
+      node('mover', { orderIndex: 'a0' }),
+    ]),
+    moved,
+  )
 
-    const result = await manageTree({
-      tree: 'page',
-      action: 'delete',
-      node: 'folder',
-    })
-
-    expect(result.structuredContent).toMatchObject({
-      confirmed: false,
-      wouldDelete: 3,
-      slugPaths: ['child', 'child/deep'],
-    })
-    expect(client.sent).toHaveLength(1)
+  await manageTree({
+    tree: 'page',
+    action: 'move',
+    node: 'mover',
+    parent: 'folder',
   })
 
-  it('deletes once confirmed', async () => {
-    client.queue(tree, removed)
-
-    const result = await manageTree({
-      tree: 'page',
-      action: 'delete',
-      node: 'folder',
-      confirm: true,
-    })
-
-    expect(result.structuredContent).toMatchObject({
-      confirmed: true,
-      deleted: 3,
-    })
-    expect(client.lastCall().query).toContain('McpDeleteDocumentNode')
+  expect(client.lastCall().variables).toMatchObject({
+    nodeId: 'mover',
+    parentId: 'folder',
+    orderIndex: 'a2',
   })
 })
 
-describe('manage_tree create_folder', () => {
-  // document_tree_shape_check rejects a page folder that carries a slug.
-  it('creates a page folder without a slug', async () => {
-    client.queue(
-      subtree([]),
-      answer(AddDocumentFolderMutation, {
-        addTreeNode: { result: { rowId: 'f1', name: 'Hotels', slug: null } },
-      }),
-    )
+it('manage_tree move: places between the named sibling and its nearest neighbour', async () => {
+  client.queue(
+    subtree([
+      node('a', { orderIndex: 'a0' }),
+      node('b', { orderIndex: 'a2' }),
+      node('mover', { orderIndex: 'a5' }),
+    ]),
+    moved,
+  )
 
-    const result = await manageTree({
-      tree: 'page',
-      action: 'create_folder',
-      name: 'Hotels',
-    })
-
-    expect(client.lastCall().variables).toMatchObject({
-      name: 'Hotels',
-      slug: null,
-    })
-    expect(result.structuredContent).toMatchObject({ nodeId: 'f1' })
+  await manageTree({
+    tree: 'page',
+    action: 'move',
+    node: 'mover',
+    before: 'b',
   })
 
-  it('says why a page folder cannot take a slug', async () => {
-    client.queue(subtree([]))
+  const key = String(client.lastCall().variables['orderIndex'])
+  expect(key > 'a0').toBe(true)
+  expect(key < 'a2').toBe(true)
+})
 
-    const result = await manageTree({
-      tree: 'page',
-      action: 'create_folder',
-      name: 'Hotels',
-      slug: 'hotels',
-    })
+it('manage_tree move: resolves a node by slug path as well as by row id', async () => {
+  client.queue(
+    subtree([node('target', { slugPath: 'about/team' }), node('dest')]),
+    moved,
+  )
 
-    expect(result.isError).toBe(true)
-    expect(result.content[0]!.text).toContain('carry no slug')
+  await manageTree({
+    tree: 'page',
+    action: 'move',
+    node: 'about/team',
+    parent: null,
   })
 
-  it('leaves the slug of other folders to the server when omitted', async () => {
-    client.queue(
-      assetSubtree,
-      answer(AddAssetFolderMutation, {
-        addAssetNode: {
-          result: { rowId: 'f', name: 'Hotels', slug: 'hotels' },
-        },
-      }),
-    )
+  expect(client.lastCall().variables['nodeId']).toBe('target')
+})
 
-    await manageTree({ tree: 'asset', action: 'create_folder', name: 'Hotels' })
+it('manage_tree move: refuses to move a node into itself', async () => {
+  client.queue(subtree([node('a')]))
 
-    expect(client.lastCall().variables).toMatchObject({ slug: null })
+  const result = await manageTree({
+    tree: 'page',
+    action: 'move',
+    node: 'a',
+    parent: 'a',
+  })
+
+  expect(result.isError).toBe(true)
+  expect(result.content[0]!.text).toContain('into itself')
+})
+
+const tree = subtree([
+  node('folder', { typename: 'DocumentFolder', slugPath: null }),
+  node('child', { parentId: 'folder', slugPath: 'child' }),
+  node('grandchild', { parentId: 'child', slugPath: 'child/deep' }),
+  node('unrelated'),
+])
+
+it('manage_tree delete: reports the blast radius and changes nothing without confirm', async () => {
+  client.queue(tree)
+
+  const result = await manageTree({
+    tree: 'page',
+    action: 'delete',
+    node: 'folder',
+  })
+
+  expect(result.structuredContent).toMatchObject({
+    confirmed: false,
+    wouldDelete: 3,
+    slugPaths: ['child', 'child/deep'],
+  })
+  expect(client.sent).toHaveLength(1)
+})
+
+it('manage_tree delete: deletes once confirmed', async () => {
+  client.queue(tree, removed)
+
+  const result = await manageTree({
+    tree: 'page',
+    action: 'delete',
+    node: 'folder',
+    confirm: true,
+  })
+
+  expect(result.structuredContent).toMatchObject({
+    confirmed: true,
+    deleted: 3,
+  })
+  expect(client.lastCall().query).toContain('McpDeleteDocumentNode')
+})
+
+// document_tree_shape_check rejects a page folder that carries a slug.
+it('manage_tree create_folder: creates a page folder without a slug', async () => {
+  client.queue(
+    subtree([]),
+    answer(AddDocumentFolderMutation, {
+      created: { result: { rowId: 'f1', name: 'Hotels', slug: null } },
+    }),
+  )
+
+  const result = await manageTree({
+    tree: 'page',
+    action: 'create_folder',
+    name: 'Hotels',
+  })
+
+  expect(client.lastCall().variables).toMatchObject({
+    name: 'Hotels',
+    slug: null,
+  })
+  expect(result.structuredContent).toMatchObject({ nodeId: 'f1' })
+})
+
+it('manage_tree create_folder: says why a page folder cannot take a slug', async () => {
+  client.queue(subtree([]))
+
+  const result = await manageTree({
+    tree: 'page',
+    action: 'create_folder',
+    name: 'Hotels',
+    slug: 'hotels',
+  })
+
+  expect(result.isError).toBe(true)
+  expect(result.content[0]!.text).toContain('carry no slug')
+})
+
+it('manage_tree create_folder: leaves the slug of other folders to the server when omitted', async () => {
+  client.queue(
+    assetSubtree,
+    answer(AddAssetFolderMutation, {
+      created: {
+        result: { rowId: 'f', name: 'Hotels', slug: 'hotels' },
+      },
+    }),
+  )
+
+  await manageTree({ tree: 'asset', action: 'create_folder', name: 'Hotels' })
+
+  expect(client.lastCall().variables).toMatchObject({ slug: null })
+})
+
+const uuid = crypto.randomUUID()
+
+it('manage_tree rename: renames a row id without reading the tree', async () => {
+  client.queue(renamed)
+
+  await manageTree({
+    tree: 'page',
+    action: 'rename',
+    node: uuid,
+    name: 'Renamed',
+  })
+
+  expect(client.operationNames()).toEqual(['McpRenameDocumentNode'])
+  expect(client.lastCall().variables).toMatchObject({
+    nodeId: uuid,
+    name: 'Renamed',
   })
 })
 
-describe('manage_tree rename', () => {
-  const uuid = crypto.randomUUID()
+it('manage_tree rename: still resolves a slug path through the tree', async () => {
+  client.queue(subtree([node('target', { slugPath: 'about/team' })]), renamed)
 
-  it('renames a row id without reading the tree', async () => {
-    client.queue(renamed)
-
-    await manageTree({
-      tree: 'page',
-      action: 'rename',
-      node: uuid,
-      name: 'Renamed',
-    })
-
-    expect(client.operationNames()).toEqual(['McpRenameDocumentNode'])
-    expect(client.lastCall().variables).toMatchObject({
-      nodeId: uuid,
-      name: 'Renamed',
-    })
+  await manageTree({
+    tree: 'page',
+    action: 'rename',
+    node: 'about/team',
+    name: 'Team',
   })
 
-  it('still resolves a slug path through the tree', async () => {
-    client.queue(subtree([node('target', { slugPath: 'about/team' })]), renamed)
+  expect(client.lastCall().variables['nodeId']).toBe('target')
+})
 
-    await manageTree({
-      tree: 'page',
-      action: 'rename',
-      node: 'about/team',
-      name: 'Team',
-    })
+it('manage_tree rename_slug: refuses a folder, which carries no slug', async () => {
+  client.queue(
+    subtree([node('f', { typename: 'DocumentFolder', slugPath: null })]),
+  )
 
-    expect(client.lastCall().variables['nodeId']).toBe('target')
+  const result = await manageTree({
+    tree: 'page',
+    action: 'rename_slug',
+    node: 'f',
+    slug: 'x',
+  })
+
+  expect(result.isError).toBe(true)
+  expect(result.content[0]!.text).toContain('no slug')
+})
+
+it('manage_tree rename_slug: warns that the live URL only moves on publish', async () => {
+  client.queue(subtree([node('p')]), reslugged)
+
+  const result = await manageTree({
+    tree: 'page',
+    action: 'rename_slug',
+    node: 'p',
+    slug: 'renamed',
+  })
+
+  expect(result.structuredContent!['note']).toContain('published')
+})
+
+it('manage_tree homepage: turns a root page into the homepage with an empty slug', async () => {
+  client.queue(subtree([node('p')]), reslugged)
+
+  await manageTree({
+    tree: 'page',
+    action: 'rename_slug',
+    node: 'p',
+    slug: '',
+  })
+
+  expect(client.lastCall().variables).toMatchObject({ nodeId: 'p', slug: '' })
+})
+
+it('manage_tree homepage: refuses an empty slug outside the page tree', async () => {
+  client.queue(answer(SymbolSubtreeQuery, { subtree: { nodes: [] } }))
+
+  const result = await manageTree({
+    tree: 'symbol',
+    action: 'rename_slug',
+    node: 's',
+    slug: '',
+  })
+
+  expect(result.isError).toBe(true)
+  expect(result.content[0]!.text).toContain('homepage')
+})
+
+it('manage_tree homepage: addresses the homepage as /', async () => {
+  client.queue(
+    subtree([node('home', { slugPath: '' })]),
+    answer(UpdateDocumentNodeMutation, {}),
+  )
+
+  await manageTree({
+    tree: 'page',
+    action: 'set_icon',
+    node: '/',
+    icon: 'home',
+  })
+
+  expect(client.lastCall().variables).toEqual({
+    nodeId: 'home',
+    icon: 'home',
   })
 })
 
-describe('manage_tree rename_slug', () => {
-  it('refuses a folder, which carries no slug', async () => {
-    client.queue(
-      subtree([node('f', { typename: 'DocumentFolder', slugPath: null })]),
-    )
+it('manage_tree duplicate: places the copy directly after the original', async () => {
+  client.queue(
+    subtree([node('a', { orderIndex: 'a0' }), node('b', { orderIndex: 'a2' })]),
+    answer(DuplicateDocumentNodeMutation, {
+      duplicated: {
+        result: { rowId: 'copy', slug: 'a-copy', slugPath: 'a-copy' },
+      },
+    }),
+  )
 
-    const result = await manageTree({
-      tree: 'page',
-      action: 'rename_slug',
-      node: 'f',
-      slug: 'x',
-    })
-
-    expect(result.isError).toBe(true)
-    expect(result.content[0]!.text).toContain('no slug')
+  const result = await manageTree({
+    tree: 'page',
+    action: 'duplicate',
+    node: 'a',
   })
 
-  it('warns that the live URL only moves on publish', async () => {
-    client.queue(subtree([node('p')]), reslugged)
-
-    const result = await manageTree({
-      tree: 'page',
-      action: 'rename_slug',
-      node: 'p',
-      slug: 'renamed',
-    })
-
-    expect(result.structuredContent!['note']).toContain('published')
+  const key = String(client.lastCall().variables['orderIndex'])
+  expect(key > 'a0' && key < 'a2').toBe(true)
+  expect(result.structuredContent).toMatchObject({
+    nodeId: 'copy',
+    sourceId: 'a',
+    slugPath: 'a-copy',
   })
 })
 
-describe('manage_tree homepage', () => {
-  it('turns a root page into the homepage with an empty slug', async () => {
-    client.queue(subtree([node('p')]), reslugged)
+it('manage_tree duplicate: refuses the asset tree', async () => {
+  client.queue(assetSubtree)
 
-    await manageTree({
-      tree: 'page',
-      action: 'rename_slug',
-      node: 'p',
-      slug: '',
-    })
-
-    expect(client.lastCall().variables).toMatchObject({ nodeId: 'p', slug: '' })
+  const result = await manageTree({
+    tree: 'asset',
+    action: 'duplicate',
+    node: 'x',
   })
 
-  it('refuses an empty slug outside the page tree', async () => {
-    client.queue(
-      answer(SymbolSubtreeQuery, { fetchSymbolSubtree: { nodes: [] } }),
-    )
-
-    const result = await manageTree({
-      tree: 'symbol',
-      action: 'rename_slug',
-      node: 's',
-      slug: '',
-    })
-
-    expect(result.isError).toBe(true)
-    expect(result.content[0]!.text).toContain('homepage')
-  })
-
-  it('addresses the homepage as /', async () => {
-    client.queue(
-      subtree([node('home', { slugPath: '' })]),
-      answer(UpdateDocumentNodeMutation, {}),
-    )
-
-    await manageTree({
-      tree: 'page',
-      action: 'set_icon',
-      node: '/',
-      icon: 'home',
-    })
-
-    expect(client.lastCall().variables).toEqual({
-      nodeId: 'home',
-      icon: 'home',
-    })
-  })
+  expect(result.isError).toBe(true)
+  expect(result.content[0]!.text).toContain('cannot be duplicated')
 })
 
-describe('manage_tree duplicate', () => {
-  it('places the copy directly after the original', async () => {
-    client.queue(
-      subtree([
-        node('a', { orderIndex: 'a0' }),
-        node('b', { orderIndex: 'a2' }),
-      ]),
-      answer(DuplicateDocumentNodeMutation, {
-        duplicateTreeNode: {
-          result: { rowId: 'copy', slug: 'a-copy', slugPath: 'a-copy' },
-        },
-      }),
-    )
+it('manage_tree validation: names the field an action is missing', async () => {
+  client.queue(subtree([node('p')]))
 
-    const result = await manageTree({
-      tree: 'page',
-      action: 'duplicate',
-      node: 'a',
-    })
+  const result = await manageTree({ tree: 'page', action: 'rename' })
 
-    const key = String(client.lastCall().variables['orderIndex'])
-    expect(key > 'a0' && key < 'a2').toBe(true)
-    expect(result.structuredContent).toMatchObject({
-      nodeId: 'copy',
-      sourceId: 'a',
-      slugPath: 'a-copy',
-    })
-  })
-
-  it('refuses the asset tree', async () => {
-    client.queue(assetSubtree)
-
-    const result = await manageTree({
-      tree: 'asset',
-      action: 'duplicate',
-      node: 'x',
-    })
-
-    expect(result.isError).toBe(true)
-    expect(result.content[0]!.text).toContain('cannot be duplicated')
-  })
-})
-
-describe('manage_tree validation', () => {
-  it('names the field an action is missing', async () => {
-    client.queue(subtree([node('p')]))
-
-    const result = await manageTree({ tree: 'page', action: 'rename' })
-
-    expect(result.isError).toBe(true)
-    expect(result.content[0]!.text).toContain('`node` is required')
-  })
+  expect(result.isError).toBe(true)
+  expect(result.content[0]!.text).toContain('`node` is required')
 })

@@ -5,7 +5,12 @@ import type { ReactNode } from 'react'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
-import { PageRenderer, createPageDocument } from '#cms'
+import {
+  type PageDocument,
+  PageRenderer,
+  type SchemaRegistry,
+  createPageDocument,
+} from '#cms'
 import { EditorCanvas, EditorCanvasProvider } from '#editor/canvas'
 import { defineComponent, field } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
@@ -226,29 +231,31 @@ const { doc: singleBlockDoc } = createSingleBlockDocument()
 const undoManagerDoc = new Y.Doc()
 const storyUndoManager = new Y.UndoManager(undoManagerDoc.getMap('undo'))
 
-function StoryWrapper({
+function StoryShell({
+  doc,
+  page,
+  iframeId,
+  title,
+  intro,
   children,
 }: {
+  doc: PageDocument<SchemaRegistry>
+  page: ReactNode
+  iframeId: string
+  title: string
+  intro: ReactNode
   children?: ReactNode
-  showGrid?: boolean
 }) {
-  const doc = storyDoc
-
   return (
     <UndoManagerProvider undoManager={storyUndoManager}>
       <EditorCanvasProvider>
         <EditorVisualOverlay />
         <div style={{ width: '100vw', height: '100vh' }}>
           <EditorCanvas>
-            {/* RichText editor overlay - scales with canvas */}
             <RichTextEditorOverlay />
-
-            {/* Event layer - captures double-clicks */}
             <EditorEventLayer doc={doc} />
-
-            {/* Content */}
             <div style={{ padding: 32 }}>
-              <EditorIframe id="story-page" style={{ width: 600 }}>
+              <EditorIframe id={iframeId} style={{ width: 600 }}>
                 <div
                   style={{
                     padding: 24,
@@ -258,13 +265,12 @@ function StoryWrapper({
                   }}
                 >
                   <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
-                    Inline RichText Editor Test
+                    {title}
                   </h2>
                   <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
-                    Double-click on any text block below to edit inline. Press
-                    Escape or click outside to exit.
+                    {intro}
                   </p>
-                  <PageRenderer doc={doc} registry={storyComponentRegistry} />
+                  {page}
                 </div>
               </EditorIframe>
             </div>
@@ -276,98 +282,54 @@ function StoryWrapper({
   )
 }
 
-function StyledStoryWrapper({ children }: { children?: ReactNode }) {
-  const doc = styledDoc
-
+function StoryWrapper({ children }: { children?: ReactNode }) {
   return (
-    <UndoManagerProvider undoManager={storyUndoManager}>
-      <EditorCanvasProvider>
-        <EditorVisualOverlay />
-        <div style={{ width: '100vw', height: '100vh' }}>
-          <EditorCanvas>
-            {/* RichText editor overlay - scales with canvas */}
-            <RichTextEditorOverlay />
-
-            {/* Event layer - captures double-clicks */}
-            <EditorEventLayer doc={doc} />
-
-            {/* Content */}
-            <div style={{ padding: 32 }}>
-              <EditorIframe id="styled-story-page" style={{ width: 600 }}>
-                <div
-                  style={{
-                    padding: 24,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 16,
-                  }}
-                >
-                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
-                    Styled RichText with nodeClasses
-                  </h2>
-                  <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
-                    This example uses nodeClasses to apply consistent paragraph
-                    margins in both the static renderer and the inline editor.
-                  </p>
-                  <PageRenderer doc={doc} registry={styledComponentRegistry} />
-                </div>
-              </EditorIframe>
-            </div>
-          </EditorCanvas>
-          {children}
-        </div>
-      </EditorCanvasProvider>
-    </UndoManagerProvider>
+    <StoryShell
+      doc={storyDoc}
+      page={<PageRenderer doc={storyDoc} registry={storyComponentRegistry} />}
+      iframeId="story-page"
+      title="Inline RichText Editor Test"
+      intro="Double-click on any text block below to edit inline. Press Escape or click outside to exit."
+    >
+      {children}
+    </StoryShell>
   )
 }
 
-function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
-  const doc = singleBlockDoc
-
+function InstructionsPanel({
+  title,
+  maxWidth,
+  children,
+}: {
+  title: string
+  maxWidth: number
+  children: ReactNode
+}) {
   return (
-    <UndoManagerProvider undoManager={storyUndoManager}>
-      <EditorCanvasProvider>
-        <EditorVisualOverlay />
-        <div style={{ width: '100vw', height: '100vh' }}>
-          <EditorCanvas>
-            {/* RichText editor overlay - scales with canvas */}
-            <RichTextEditorOverlay />
-
-            {/* Event layer - captures double-clicks */}
-            <EditorEventLayer doc={doc} />
-
-            {/* Content */}
-            <div style={{ padding: 32 }}>
-              <EditorIframe id="singleblock-story-page" style={{ width: 600 }}>
-                <div
-                  style={{
-                    padding: 24,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 16,
-                  }}
-                >
-                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
-                    Single Block Mode
-                  </h2>
-                  <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
-                    The title field uses singleBlock mode - Enter key is
-                    disabled. The description field allows multiple paragraphs.
-                  </p>
-                  <PageRenderer
-                    doc={doc}
-                    registry={singleBlockComponentRegistry}
-                  />
-                </div>
-              </EditorIframe>
-            </div>
-          </EditorCanvas>
-          {children}
-        </div>
-      </EditorCanvasProvider>
-    </UndoManagerProvider>
+    <div
+      style={{
+        position: 'fixed',
+        top: 16,
+        right: 16,
+        zIndex: 1000,
+        background: 'white',
+        padding: 16,
+        borderRadius: 8,
+        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+        maxWidth,
+        fontSize: 13,
+      }}
+    >
+      <h4 style={{ margin: '0 0 8px 0', fontSize: 14, fontWeight: 600 }}>
+        {title}
+      </h4>
+      {children}
+    </div>
   )
 }
+
+const listStyle = { margin: 0, paddingLeft: 16, lineHeight: 1.6 }
+const leadStyle = { margin: '0 0 8px 0', color: '#666' }
 
 const meta = preview.meta({
   title: 'Editor/RichText',
@@ -383,24 +345,8 @@ export const Default = meta.story({
 export const WithInstructions = meta.story({
   render: () => (
     <StoryWrapper>
-      <div
-        style={{
-          position: 'fixed',
-          top: 16,
-          right: 16,
-          zIndex: 1000,
-          background: 'white',
-          padding: 16,
-          borderRadius: 8,
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          maxWidth: 280,
-          fontSize: 13,
-        }}
-      >
-        <h4 style={{ margin: '0 0 8px 0', fontSize: 14, fontWeight: 600 }}>
-          Testing Instructions
-        </h4>
-        <ul style={{ margin: 0, paddingLeft: 16, lineHeight: 1.6 }}>
+      <InstructionsPanel title="Testing Instructions" maxWidth={280}>
+        <ul style={listStyle}>
           <li>Double-click a text block to edit</li>
           <li>Type to modify the content</li>
           <li>Press Escape to exit editing</li>
@@ -409,70 +355,55 @@ export const WithInstructions = meta.story({
           <li>Pan by dragging the canvas (outside editor)</li>
           <li>Check that editor stays aligned with content</li>
         </ul>
-      </div>
+      </InstructionsPanel>
     </StoryWrapper>
   ),
 })
 
 export const WithStyledParagraphs = meta.story({
   render: () => (
-    <StyledStoryWrapper>
-      <div
-        style={{
-          position: 'fixed',
-          top: 16,
-          right: 16,
-          zIndex: 1000,
-          background: 'white',
-          padding: 16,
-          borderRadius: 8,
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          maxWidth: 300,
-          fontSize: 13,
-        }}
-      >
-        <h4 style={{ margin: '0 0 8px 0', fontSize: 14, fontWeight: 600 }}>
-          nodeClasses Demo
-        </h4>
-        <p style={{ margin: '0 0 8px 0', color: '#666' }}>
+    <StoryShell
+      doc={styledDoc}
+      page={<PageRenderer doc={styledDoc} registry={styledComponentRegistry} />}
+      iframeId="styled-story-page"
+      title="Styled RichText with nodeClasses"
+      intro="This example uses nodeClasses to apply consistent paragraph margins in both the static renderer and the inline editor."
+    >
+      <InstructionsPanel title="nodeClasses Demo" maxWidth={300}>
+        <p style={leadStyle}>
           This example demonstrates the <code>nodeClasses</code> feature which
           applies CSS classes to TipTap nodes.
         </p>
-        <ul style={{ margin: 0, paddingLeft: 16, lineHeight: 1.6 }}>
+        <ul style={listStyle}>
           <li>Paragraphs have proper margins via CSS class</li>
           <li>Styles are consistent between static render and editor</li>
           <li>Double-click to edit and notice margins are preserved</li>
         </ul>
-      </div>
-    </StyledStoryWrapper>
+      </InstructionsPanel>
+    </StoryShell>
   ),
 })
 
 export const WithSingleBlockMode = meta.story({
   render: () => (
-    <SingleBlockStoryWrapper>
-      <div
-        style={{
-          position: 'fixed',
-          top: 16,
-          right: 16,
-          zIndex: 1000,
-          background: 'white',
-          padding: 16,
-          borderRadius: 8,
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          maxWidth: 320,
-          fontSize: 13,
-        }}
-      >
-        <h4 style={{ margin: '0 0 8px 0', fontSize: 14, fontWeight: 600 }}>
-          Single Block Mode
-        </h4>
-        <p style={{ margin: '0 0 8px 0', color: '#666' }}>
+    <StoryShell
+      doc={singleBlockDoc}
+      page={
+        <PageRenderer
+          doc={singleBlockDoc}
+          registry={singleBlockComponentRegistry}
+        />
+      }
+      iframeId="singleblock-story-page"
+      title="Single Block Mode"
+      intro="The title field uses singleBlock mode - Enter key is disabled. The description field allows multiple paragraphs."
+    >
+      <InstructionsPanel title="Single Block Mode" maxWidth={320}>
+        <p style={leadStyle}>
           This example demonstrates <code>singleBlock</code> configuration
           options.
         </p>
-        <ul style={{ margin: 0, paddingLeft: 16, lineHeight: 1.6 }}>
+        <ul style={listStyle}>
           <li>
             <strong>Title:</strong> {`{ tag: 'paragraph' }`} (one paragraph)
           </li>
@@ -484,7 +415,7 @@ export const WithSingleBlockMode = meta.story({
             <strong>Description:</strong> normal multi-paragraph
           </li>
         </ul>
-      </div>
-    </SingleBlockStoryWrapper>
+      </InstructionsPanel>
+    </StoryShell>
   ),
 })

@@ -11,8 +11,7 @@ import {
   AssetMetadataQuery,
   UpdateAssetMetadataMutation,
 } from '#graphql/operations.js'
-import { jsonResult } from '#tools/result.js'
-import { ToolError } from '#tools/tool-error.js'
+import { jsonResult, ToolError } from '#tools/result.js'
 import { RenameAssetNodeMutation } from '#tools/trees/operations.js'
 
 const DESCRIPTION = [

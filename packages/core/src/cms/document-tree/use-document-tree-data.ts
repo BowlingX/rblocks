@@ -33,12 +33,12 @@ export function useDocumentTreeData(
   })
 
   const allNodes = useMemo<TreeNodes>(
-    () => unmaskRows(data?.fetchSubtree?.nodes ?? []),
+    () => unmaskRows(data?.subtree?.nodes ?? []),
     [data],
   )
 
   const dataSource = useMemo(() => {
-    if (!data?.fetchSubtree?.nodes) return null
+    if (!data?.subtree?.nodes) return null
     return createDocumentTreeDataSource(allNodes)
   }, [data, allNodes])
 

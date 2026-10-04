@@ -7,6 +7,7 @@ import {
   renameVariables,
   reorderVariables,
   rowSlugPath,
+  treeRowAccess,
   type CommandTreeDescriptor,
   treeRowBase,
 } from '#cms/tree-core'
@@ -18,6 +19,7 @@ import {
 } from './data-source.js'
 import {
   AddSymbolNodeMutation,
+  AddSymbolFolderMutation,
   DeleteSymbolNodeMutation,
   FetchSymbolSubtreeQuery,
   MoveSymbolNodeMutation,
@@ -33,6 +35,7 @@ import { messages } from './use-symbol-tree.lang.js'
 const operations = {
   fetchSubtree: FetchSymbolSubtreeQuery,
   add: AddSymbolNodeMutation,
+  addFolder: AddSymbolFolderMutation,
   move: MoveSymbolNodeMutation,
   reorder: ReorderSymbolNodeMutation,
   remove: DeleteSymbolNodeMutation,
@@ -76,23 +79,7 @@ export const symbolTreeDescriptor: CommandTreeDescriptor<
   operations,
   createDataSource: (nodes, rootId) =>
     createSymbolTreeDataSource(nodes, rootId),
-  readSubtreeRows: (data) => {
-    const nodes = data?.fetchSymbolSubtree?.nodes
-    if (!nodes) return
-    return nodes.filter(
-      (n): n is NonNullable<typeof n> => n != null,
-    ) as unknown as SymbolTreeRow[]
-  },
-  writeSubtreeRows: (data, rows) => {
-    if (!data.fetchSymbolSubtree) return data
-    return {
-      ...data,
-      fetchSymbolSubtree: {
-        ...data.fetchSymbolSubtree,
-        nodes: rows as unknown as typeof data.fetchSymbolSubtree.nodes,
-      },
-    }
-  },
+  ...treeRowAccess<SymbolTreeRow>(),
   readChange: (data) => {
     const change = data?.symbolTreeChanged
     if (!change) return null
@@ -111,13 +98,11 @@ export const symbolTreeDescriptor: CommandTreeDescriptor<
     nodeType: input.nodeType === 'folder' ? 'folder' : 'symbol',
   }),
   buildAddOptimistic: (fields) => ({
-    addSymbolNode: {
+    created: {
       __typename: 'AddSymbolNodePayload',
       result: buildOptimisticRow(fields),
     },
   }),
-  readAddedRow: (data) =>
-    (data?.addSymbolNode?.result ?? null) as unknown as SymbolTreeRow | null,
   buildMoveVariables: moveVariables,
   buildMoveOptimistic: (fields) => ({
     moveSymbolNode: {
