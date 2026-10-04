@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.3] - 2026-10-04
+
+### 🐛 Bug Fixes
+
+- Added storage docs, adjusted deployment docs, bumped `rustfs` to stable
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped super-release
 ## [0.8.2] - 2026-10-04
 
 Released because its dependency `@rblocks/backend` was updated.
