@@ -87,11 +87,21 @@ describe('useTreeKeyboard', () => {
     onSelectChange: vi.fn<(id: string | null) => void>(),
   }
 
+  const labels: Record<string, string> = {
+    'node-1': 'Alpha',
+    'node-1-1': 'Beta',
+    'node-1-2': 'Bravo',
+    'node-2': 'Charlie',
+    'node-3': 'Delta',
+  }
+
   const getNodeById = (id: string) => flatNodes.find((n) => n.id === id)
   const getNodeIndex = (id: string) => flatNodes.findIndex((n) => n.id === id)
+  const getNodeLabel = (id: string) => labels[id] ?? id
 
   beforeEach(() => {
     flatNodes = createFlatNodes()
+    for (const mock of Object.values(mocks)) mock.mockClear()
   })
 
   const renderKeyboardHook = (
@@ -111,6 +121,7 @@ describe('useTreeKeyboard', () => {
         onSelectChange: mocks.onSelectChange,
         onNodeActivate,
         getNodeById,
+        getNodeLabel,
         getNodeIndex,
       }),
     )
@@ -333,14 +344,21 @@ describe('useTreeKeyboard', () => {
   })
 
   describe('type-ahead search', () => {
-    it('should focus matching node on single character', async () => {
+    it('should focus the next node whose label starts with the typed character', () => {
       const { result } = renderKeyboardHook('node-1')
-      const event = createMockEvent('n')
 
-      result.current.handleKeyDown(event)
+      result.current.handleKeyDown(createMockEvent('c'))
 
-      // Should find next node starting with 'n' after current
-      expect(mocks.setFocusedId).toHaveBeenCalled()
+      expect(mocks.setFocusedId).toHaveBeenCalledWith('node-2')
+    })
+
+    it('should match the accumulated query against labels', () => {
+      const { result } = renderKeyboardHook('node-1')
+
+      result.current.handleKeyDown(createMockEvent('b'))
+      result.current.handleKeyDown(createMockEvent('r'))
+
+      expect(mocks.setFocusedId).toHaveBeenLastCalledWith('node-1-2')
     })
 
     it('should ignore control/meta key combinations', () => {

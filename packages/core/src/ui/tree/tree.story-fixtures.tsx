@@ -42,6 +42,12 @@ export interface FileTreeResult {
   dataSource: TreeDataSource<PageDocumentTreeNode>
 }
 
+const SRC_FOLDERS = {
+  components: ['Button.tsx', 'Input.tsx', 'Modal.tsx'],
+  utils: ['helpers.ts', 'constants.ts'],
+  hooks: ['useAuth.ts', 'useTheme.ts'],
+}
+
 /**
  * Create a mock document with a hierarchical file structure.
  */
@@ -49,27 +55,20 @@ export function createFileTreeDoc() {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: storyRegistry })
 
+  const addFiles = (parentId: string, files: string[]) => {
+    for (const file of files) {
+      const [name, extension] = file.split('.') as [string, string]
+      doc.addNode(parentId, 'file', { name, extension })
+    }
+  }
+
   ydoc.transact(() => {
     const srcId = doc.addNode('root', 'folder', { name: 'src' })
-    const componentsId = doc.addNode(srcId, 'folder', { name: 'components' })
-    doc.addNode(componentsId, 'file', { name: 'Button', extension: 'tsx' })
-    doc.addNode(componentsId, 'file', { name: 'Input', extension: 'tsx' })
-    doc.addNode(componentsId, 'file', { name: 'Modal', extension: 'tsx' })
-
-    const utilsId = doc.addNode(srcId, 'folder', { name: 'utils' })
-    doc.addNode(utilsId, 'file', { name: 'helpers', extension: 'ts' })
-    doc.addNode(utilsId, 'file', { name: 'constants', extension: 'ts' })
-
-    const hooksId = doc.addNode(srcId, 'folder', { name: 'hooks' })
-    doc.addNode(hooksId, 'file', { name: 'useAuth', extension: 'ts' })
-    doc.addNode(hooksId, 'file', { name: 'useTheme', extension: 'ts' })
-
-    doc.addNode(srcId, 'file', { name: 'index', extension: 'ts' })
-    doc.addNode(srcId, 'file', { name: 'App', extension: 'tsx' })
-
-    doc.addNode('root', 'file', { name: 'package', extension: 'json' })
-    doc.addNode('root', 'file', { name: 'README', extension: 'md' })
-    doc.addNode('root', 'file', { name: 'tsconfig', extension: 'json' })
+    for (const [folder, files] of Object.entries(SRC_FOLDERS)) {
+      addFiles(doc.addNode(srcId, 'folder', { name: folder }), files)
+    }
+    addFiles(srcId, ['index.ts', 'App.tsx'])
+    addFiles('root', ['package.json', 'README.md', 'tsconfig.json'])
   })
 
   return doc
@@ -91,6 +90,35 @@ export interface LargeTreeResult {
   deepNodeAncestors: string[]
 }
 
+type StoryDoc = PageDocument<StoryRegistry>
+
+const EXTENSIONS = ['ts', 'tsx', 'js', 'jsx', 'json', 'md'] as const
+
+function addTopFolders(doc: StoryDoc) {
+  for (let i = 0; i < 50; i++) {
+    const folderId = doc.addNode('root', 'folder', {
+      name: `Top Folder ${i + 1}`,
+    })
+    for (let j = 0; j < 3; j++) {
+      doc.addNode(folderId, 'file', { name: `File ${i}-${j}`, extension: 'ts' })
+    }
+  }
+}
+
+function addFillerNodes(doc: StoryDoc, folderIds: string[], count: number) {
+  for (let i = 0; i < count; i++) {
+    const parentId = folderIds[i % folderIds.length]!
+    if (i % 5 === 0) {
+      folderIds.push(doc.addNode(parentId, 'folder', { name: `Folder ${i}` }))
+    } else {
+      doc.addNode(parentId, 'file', {
+        name: `File ${i}`,
+        extension: EXTENSIONS[i % EXTENSIONS.length]!,
+      })
+    }
+  }
+}
+
 /**
  * Create a large tree for virtualization testing.
  */
@@ -102,17 +130,7 @@ export function createLargeTreeDoc(nodeCount: number) {
   const deepNodeAncestors: string[] = []
 
   ydoc.transact(() => {
-    for (let i = 0; i < 50; i++) {
-      const folderId = doc.addNode('root', 'folder', {
-        name: `Top Folder ${i + 1}`,
-      })
-      for (let j = 0; j < 3; j++) {
-        doc.addNode(folderId, 'file', {
-          name: `File ${i}-${j}`,
-          extension: 'ts',
-        })
-      }
-    }
+    addTopFolders(doc)
 
     const targetParentId = doc.addNode('root', 'folder', {
       name: 'Target Parent Folder',
@@ -124,26 +142,7 @@ export function createLargeTreeDoc(nodeCount: number) {
       extension: 'tsx',
     })
 
-    const folderIds: string[] = ['root', targetParentId]
-
-    for (let i = 0; i < nodeCount - 203; i++) {
-      const isFolder = i % 5 === 0
-      const parentIndex = i % folderIds.length
-      const parentId = folderIds[parentIndex] ?? 'root'
-
-      if (isFolder) {
-        const folderId = doc.addNode(parentId, 'folder', {
-          name: `Folder ${i}`,
-        })
-        folderIds.push(folderId)
-      } else {
-        const extensions = ['ts', 'tsx', 'js', 'jsx', 'json', 'md'] as const
-        doc.addNode(parentId, 'file', {
-          name: `File ${i}`,
-          extension: extensions[i % 6] ?? 'ts',
-        })
-      }
-    }
+    addFillerNodes(doc, ['root', targetParentId], nodeCount - 203)
   })
 
   const dataSource = createPageDocumentDataSource(doc)
@@ -151,26 +150,19 @@ export function createLargeTreeDoc(nodeCount: number) {
   return { doc, dataSource, deepNodeId, deepNodeAncestors }
 }
 
+const childNamed = (doc: StoryDoc, parentId: string, name: string) =>
+  doc
+    .getChildren(parentId)
+    .find((id) => doc.getNode(id)?.props?.['name'] === name)
+
 /**
  * Find a deeply nested node ID (first file inside components folder).
  * Returns null if not found.
  */
-export function findHiddenNodeId(doc: PageDocument<StoryRegistry>) {
-  const srcChildren = doc.getChildren('root')
-  for (const srcId of srcChildren) {
-    const srcNode = doc.getNode(srcId)
-    if (srcNode?.props?.['name'] === 'src') {
-      const srcSubChildren = doc.getChildren(srcId)
-      for (const compId of srcSubChildren) {
-        const compNode = doc.getNode(compId)
-        if (compNode?.props?.['name'] === 'components') {
-          const files = doc.getChildren(compId)
-          return files[0] ?? null
-        }
-      }
-    }
-  }
-  return null
+export function findHiddenNodeId(doc: StoryDoc) {
+  const srcId = childNamed(doc, 'root', 'src')
+  const componentsId = srcId && childNamed(doc, srcId, 'components')
+  return (componentsId && doc.getChildren(componentsId)[0]) ?? null
 }
 
 /**
@@ -178,12 +170,11 @@ export function findHiddenNodeId(doc: PageDocument<StoryRegistry>) {
  */
 export function getNodeLabel(node: NodeData) {
   if (node.type === NODE_TYPE_SLOT) return ''
-  const name = node.props?.['name'] as string
-  if (node.type === 'file') {
-    const ext = node.props?.['extension'] as string
-    return ext ? `${name}.${ext}` : name
+  const { name, extension } = { ...node.props } as {
+    name?: string
+    extension?: string
   }
-  return name || node.type
+  return extension ? `${name}.${extension}` : name || node.type
 }
 
 /**

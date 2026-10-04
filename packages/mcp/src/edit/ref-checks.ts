@@ -2,8 +2,7 @@ import { NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 
-import type { EditOp } from './ops.js'
-import type { OpProblem } from './static-checks.js'
+import type { EditOp, OpProblem } from './ops.js'
 
 import { isRefAddress, parseRefParent } from './refs.js'
 

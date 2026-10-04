@@ -288,6 +288,16 @@ async function awaitGallery(canvasElement: HTMLElement) {
  * Clicks a folder and verifies the selection took, re-clicking if not: the
  * tree re-renders while queries settle, so a click can hit a detached node.
  */
+const expectGalleryQuery = (query: Record<string, unknown>) =>
+  waitFor(() =>
+    expect(gallerySpy).toHaveBeenLastCalledWith(expect.objectContaining(query)),
+  )
+
+const searchBox = (body: ReturnType<typeof within>) =>
+  body.getByRole('textbox', {
+    name: 'Search assets by name, alt text or tags',
+  })
+
 async function selectFolder(body: ReturnType<typeof within>, name: string) {
   await waitFor(async () => {
     const item = body.getByText(name).closest('[role="treeitem"]')
@@ -313,14 +323,7 @@ export const BrowseFolders = meta.story({
     const body = await awaitGallery(canvasElement)
 
     await selectFolder(body, 'Marketing')
-    await waitFor(() =>
-      expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          mode: 'folder',
-          folderId: 'folder-marketing',
-        }),
-      ),
-    )
+    await expectGalleryQuery({ mode: 'folder', folderId: 'folder-marketing' })
     await waitFor(() =>
       expect(body.getByText('Hero banner')).toBeInTheDocument(),
     )
@@ -343,15 +346,9 @@ export const Search = meta.story({
     gallerySpy.mockClear()
     const body = await awaitGallery(canvasElement)
 
-    const search = body.getByRole('textbox', {
-      name: 'Search assets by name, alt text or tags',
-    })
+    const search = searchBox(body)
     await userEvent.type(search, 'hero')
-    await waitFor(() =>
-      expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ mode: 'search', search: 'hero' }),
-      ),
-    )
+    await expectGalleryQuery({ mode: 'search', search: 'hero' })
     await waitFor(() =>
       expect(body.getByText('Hero banner')).toBeInTheDocument(),
     )
@@ -360,45 +357,18 @@ export const Search = meta.story({
     ).toBeNull()
 
     await userEvent.click(body.getByRole('button', { name: 'Clear' }))
-    await waitFor(() =>
-      expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ mode: 'folder' }),
-      ),
-    )
-    await expect(
-      body.getByRole('textbox', {
-        name: 'Search assets by name, alt text or tags',
-      }),
-    ).toHaveValue('')
+    await expectGalleryQuery({ mode: 'folder' })
+    await expect(searchBox(body)).toHaveValue('')
 
-    const searchAgain = body.getByRole('textbox', {
-      name: 'Search assets by name, alt text or tags',
-    })
+    const searchAgain = searchBox(body)
     await userEvent.click(searchAgain)
     await waitFor(() => expect(searchAgain).toHaveFocus())
     await userEvent.type(searchAgain, 'sun')
     await waitFor(() => expect(searchAgain).toHaveValue('sun'))
-    await waitFor(() =>
-      expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ mode: 'search', search: 'sun' }),
-      ),
-    )
+    await expectGalleryQuery({ mode: 'search', search: 'sun' })
     await selectFolder(body, 'Marketing')
-    await waitFor(() =>
-      expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          mode: 'folder',
-          folderId: 'folder-marketing',
-        }),
-      ),
-    )
-    await waitFor(() =>
-      expect(
-        body.getByRole('textbox', {
-          name: 'Search assets by name, alt text or tags',
-        }),
-      ).toHaveValue(''),
-    )
+    await expectGalleryQuery({ mode: 'folder', folderId: 'folder-marketing' })
+    await waitFor(() => expect(searchBox(body)).toHaveValue(''))
   },
 })
 
@@ -415,25 +385,13 @@ export const SortFromHeaders = meta.story({
 
     const nameHeader = body.getByRole('button', { name: 'Name' })
     await userEvent.click(nameHeader)
-    await waitFor(() =>
-      expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ sort: 'name', desc: false }),
-      ),
-    )
+    await expectGalleryQuery({ sort: 'name', desc: false })
 
     await userEvent.click(nameHeader)
-    await waitFor(() =>
-      expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ sort: 'name', desc: true }),
-      ),
-    )
+    await expectGalleryQuery({ sort: 'name', desc: true })
 
     await userEvent.click(nameHeader)
-    await waitFor(() =>
-      expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ sort: 'natural', desc: false }),
-      ),
-    )
+    await expectGalleryQuery({ sort: 'natural', desc: false })
   },
 })
 

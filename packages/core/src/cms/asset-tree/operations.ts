@@ -18,7 +18,7 @@ export const AssetTreeRowFragment = graphql(`
 
 export const FetchAssetFolderSubtreeQuery = graphql(`
   query FetchAssetFolderSubtree($rootId: UUID) {
-    assetFolderSubtree(pRootId: $rootId) {
+    subtree: assetFolderSubtree(pRootId: $rootId) {
       nodes {
         ...AssetTreeRow
       }
@@ -35,7 +35,7 @@ export const AddAssetNodeMutation = graphql(`
     $assetId: UUID
     $nodeType: AssetTreeNodeType
   ) {
-    addAssetNode(
+    created: addAssetNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
@@ -54,7 +54,7 @@ export const AddAssetNodeMutation = graphql(`
 
 export const AddAssetFolderMutation = graphql(`
   mutation AddAssetFolder($parentId: UUID, $name: String, $orderIndex: String) {
-    addAssetNode(
+    created: addAssetNode(
       input: {
         pParentId: $parentId
         pName: $name
@@ -63,6 +63,7 @@ export const AddAssetFolderMutation = graphql(`
       }
     ) {
       result {
+        rowId
         ...AssetTreeRow
       }
     }

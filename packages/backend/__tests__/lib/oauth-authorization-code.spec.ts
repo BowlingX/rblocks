@@ -1,20 +1,15 @@
-import { widenedAuthorizeQuery } from '@rblocks/core/auth-actions'
+import {
+  ALL_OAUTH_SCOPES,
+  OFFLINE_ACCESS_SCOPE,
+  SCOPE_BY_PERMISSION,
+  widenedAuthorizeQuery,
+} from '@rblocks/core/auth-actions'
 import { decodeJwt } from 'jose'
 import { createHash, randomBytes } from 'node:crypto'
 import { beforeAll, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
-import {
-  ASSET_READ_SCOPE,
-  ASSET_WRITE_SCOPE,
-  CONTENT_READ_SCOPE,
-  CONTENT_WRITE_SCOPE,
-  MACHINE_CLIENT_SCOPES,
-  OAUTH_SCOPES,
-  OFFLINE_ACCESS_SCOPE,
-  SELF_REGISTERED_CLIENT_SCOPES,
-  USER_GRANTABLE_SCOPES,
-} from '#lib/auth.js'
+import { SELF_REGISTERED_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 
 import { requestClientToken } from '../helpers/oauth.js'
 import {
@@ -106,7 +101,7 @@ function sessionRequestHeaders() {
 async function authorize(
   clientId: string,
   challenge: string,
-  scope: string = CONTENT_READ_SCOPE,
+  scope: string = SCOPE_BY_PERMISSION.content_read,
   redirectUri: string = REDIRECT_URI,
 ) {
   const query = new URLSearchParams({
@@ -202,20 +197,20 @@ describe('dynamic client registration', () => {
     expect(client.scope.split(' ').toSorted()).toEqual(REGISTERED_SCOPES)
     expect(REGISTERED_SCOPES).toEqual(
       expect.arrayContaining([
-        CONTENT_READ_SCOPE,
-        CONTENT_WRITE_SCOPE,
-        ASSET_READ_SCOPE,
-        ASSET_WRITE_SCOPE,
+        SCOPE_BY_PERMISSION.content_read,
+        SCOPE_BY_PERMISSION.content_write,
+        SCOPE_BY_PERMISSION.asset_read,
+        SCOPE_BY_PERMISSION.asset_write,
         OFFLINE_ACCESS_SCOPE,
       ]),
     )
   })
 
   test.each([
-    { asked: 'every grantable scope', scope: USER_GRANTABLE_SCOPES.join(' ') },
+    { asked: 'every grantable scope', scope: ALL_OAUTH_SCOPES.join(' ') },
     {
       asked: 'identity scopes',
-      scope: `openid profile email ${CONTENT_READ_SCOPE}`,
+      scope: `openid profile email ${SCOPE_BY_PERMISSION.content_read}`,
     },
   ])(
     'stores the self-registered scopes when asked for $asked',
@@ -274,7 +269,9 @@ describe('authorization code flow', () => {
 
     expect(`${location.origin}${location.pathname}`).toBe(config.APP_URL)
     expect(location.searchParams.get('client_id')).toBe(client.client_id)
-    expect(location.searchParams.get('scope')).toBe(CONTENT_READ_SCOPE)
+    expect(location.searchParams.get('scope')).toBe(
+      SCOPE_BY_PERMISSION.content_read,
+    )
     expect(location.searchParams.get('sig')).toBeTruthy()
   })
 
@@ -289,7 +286,7 @@ describe('authorization code flow', () => {
     const authorized = await authorize(
       client.client_id,
       pkcePair().challenge,
-      CONTENT_READ_SCOPE,
+      SCOPE_BY_PERMISSION.content_read,
       'http://localhost:3118/callback',
     )
     expect(authorized.status).toBe(302)
@@ -304,7 +301,7 @@ describe('authorization code flow', () => {
       client_id: client.client_id,
       redirect_uri: REDIRECT_URI,
       response_type: 'code',
-      scope: CONTENT_READ_SCOPE,
+      scope: SCOPE_BY_PERMISSION.content_read,
     })
     const response = await getTestApp().request(
       `/api/auth/oauth2/authorize?${query}`,
@@ -332,7 +329,7 @@ describe('authorization code flow', () => {
     expect(claims['aud']).toBe(MCP_RESOURCE)
     expect(claims['azp']).toBe(client.client_id)
     expect(claims['sub']).toBeTruthy()
-    expect(claims['scope']).toBe(CONTENT_READ_SCOPE)
+    expect(claims['scope']).toBe(SCOPE_BY_PERMISSION.content_read)
   })
 
   test('rejects a resource that is not a valid audience', async () => {
@@ -401,14 +398,14 @@ describe('authorization code flow', () => {
       client_name: uniqueId('writer-client'),
       redirect_uris: [REDIRECT_URI],
       application_type: 'native',
-      scope: USER_GRANTABLE_SCOPES.join(' '),
+      scope: ALL_OAUTH_SCOPES.join(' '),
     })
     const client = (await registration.json()) as RegisteredClient
     const query = new URLSearchParams({
       client_id: client.client_id,
       redirect_uri: REDIRECT_URI,
       response_type: 'code',
-      scope: USER_GRANTABLE_SCOPES.join(' '),
+      scope: ALL_OAUTH_SCOPES.join(' '),
       code_challenge: pkcePair().challenge,
       code_challenge_method: 'S256',
     })
@@ -425,14 +422,14 @@ describe('authorization code flow', () => {
       client_name: uniqueId('narrow-client'),
       redirect_uris: [REDIRECT_URI],
       application_type: 'native',
-      scope: CONTENT_READ_SCOPE,
+      scope: SCOPE_BY_PERMISSION.content_read,
     })
     const narrow = (await registration.json()) as RegisteredClient
     const query = new URLSearchParams({
       client_id: narrow.client_id,
       redirect_uri: REDIRECT_URI,
       response_type: 'code',
-      scope: `${CONTENT_READ_SCOPE} root:everything`,
+      scope: `${SCOPE_BY_PERMISSION.content_read} root:everything`,
       code_challenge: pkcePair().challenge,
       code_challenge_method: 'S256',
     })
@@ -448,7 +445,7 @@ describe('authorization code flow', () => {
   test.each([
     {
       refused: 'a scope outside the vocabulary',
-      scope: `${CONTENT_READ_SCOPE} root:everything`,
+      scope: `${SCOPE_BY_PERMISSION.content_read} root:everything`,
     },
     { refused: 'identity scopes', scope: 'openid profile email' },
   ])('refuses $refused', async ({ scope }) => {
@@ -469,7 +466,7 @@ describe('authorization code flow', () => {
   })
 })
 
-const OFFLINE_REQUEST = `${CONTENT_READ_SCOPE} ${OFFLINE_ACCESS_SCOPE}`
+const OFFLINE_REQUEST = `${SCOPE_BY_PERMISSION.content_read} ${OFFLINE_ACCESS_SCOPE}`
 
 async function grant(
   requestedScope: string,
@@ -501,23 +498,32 @@ describe('refresh tokens', () => {
 
     expect(token.refresh_token).toBeTruthy()
     expect(scopeClaim(token.access_token)).toContain(OFFLINE_ACCESS_SCOPE)
-    expect(scopeClaim(token.access_token)).toContain(CONTENT_READ_SCOPE)
+    expect(scopeClaim(token.access_token)).toContain(
+      SCOPE_BY_PERMISSION.content_read,
+    )
   })
 
   test('the same flow without offline_access returns none', async () => {
-    const { token } = await grant(CONTENT_READ_SCOPE)
+    const { token } = await grant(SCOPE_BY_PERMISSION.content_read)
 
     expect(token.refresh_token).toBeUndefined()
-    expect(scopeClaim(token.access_token)).toEqual([CONTENT_READ_SCOPE])
+    expect(scopeClaim(token.access_token)).toEqual([
+      SCOPE_BY_PERMISSION.content_read,
+    ])
   })
 
   test('consent dropping offline_access returns none', async () => {
     // Consent rewrites the scope to exactly what it accepted, so an unticked
     // offline_access silently costs the refresh token.
-    const { token } = await grant(OFFLINE_REQUEST, CONTENT_READ_SCOPE)
+    const { token } = await grant(
+      OFFLINE_REQUEST,
+      SCOPE_BY_PERMISSION.content_read,
+    )
 
     expect(token.refresh_token).toBeUndefined()
-    expect(scopeClaim(token.access_token)).toEqual([CONTENT_READ_SCOPE])
+    expect(scopeClaim(token.access_token)).toEqual([
+      SCOPE_BY_PERMISSION.content_read,
+    ])
   })
 
   test('exchanges for a fresh access token and rotates itself', async () => {
@@ -538,7 +544,7 @@ describe('refresh tokens', () => {
       expiry(token.access_token),
     )
     expect(scopeClaim(refreshed.access_token).toSorted()).toEqual(
-      [CONTENT_READ_SCOPE, OFFLINE_ACCESS_SCOPE].toSorted(),
+      [SCOPE_BY_PERMISSION.content_read, OFFLINE_ACCESS_SCOPE].toSorted(),
     )
     expect(refreshed.refresh_token).toBeTruthy()
     expect(refreshed.refresh_token).not.toBe(token.refresh_token)
@@ -597,7 +603,7 @@ describe('refresh tokens', () => {
 })
 
 describe('widening a grant at consent', () => {
-  const WIDENED = `${OFFLINE_REQUEST} ${CONTENT_WRITE_SCOPE}`
+  const WIDENED = `${OFFLINE_REQUEST} ${SCOPE_BY_PERMISSION.content_write}`
 
   async function resignForWidened(query: string) {
     const widened = widenedAuthorizeQuery(query, WIDENED.split(' '))
@@ -615,12 +621,14 @@ describe('widening a grant at consent', () => {
       WIDENED,
       resignForWidened,
     )
-    expect(token.scope.split(' ')).toContain(CONTENT_WRITE_SCOPE)
+    expect(token.scope.split(' ')).toContain(SCOPE_BY_PERMISSION.content_write)
 
     const refreshed = (await (
       await refresh(clientId, token.refresh_token!)
     ).json()) as TokenResponse
-    expect(scopeClaim(refreshed.access_token)).toContain(CONTENT_WRITE_SCOPE)
+    expect(scopeClaim(refreshed.access_token)).toContain(
+      SCOPE_BY_PERMISSION.content_write,
+    )
   })
 })
 
@@ -790,20 +798,6 @@ describe('OAuth endpoint CORS', () => {
   })
 })
 
-describe('scope vocabulary', () => {
-  test('every permission is delegable by a user with that permission', () => {
-    expect(USER_GRANTABLE_SCOPES).toContain(CONTENT_READ_SCOPE)
-    expect(USER_GRANTABLE_SCOPES).toContain(CONTENT_WRITE_SCOPE)
-    expect(USER_GRANTABLE_SCOPES).toHaveLength(9)
-  })
-
-  test('offline_access is not part of the permission vocabulary', () => {
-    expect(USER_GRANTABLE_SCOPES).not.toContain(OFFLINE_ACCESS_SCOPE)
-    expect(OAUTH_SCOPES).not.toContain(OFFLINE_ACCESS_SCOPE)
-    expect(MACHINE_CLIENT_SCOPES).not.toContain(OFFLINE_ACCESS_SCOPE)
-  })
-})
-
 describe('admin-created app clients', () => {
   const APP_REDIRECT = 'https://app.example.com/callback'
 
@@ -877,13 +871,16 @@ describe('admin-created app clients', () => {
 
   test('narrows a request for more than the client was created with to its scopes', async () => {
     const { clientId, clientSecret } = await createApp({
-      scopes: [CONTENT_READ_SCOPE, ASSET_READ_SCOPE],
+      scopes: [
+        SCOPE_BY_PERMISSION.content_read,
+        SCOPE_BY_PERMISSION.asset_read,
+      ],
     })
     const { verifier, challenge } = pkcePair()
     const authorized = await authorize(
       clientId,
       challenge,
-      [...OAUTH_SCOPES, OFFLINE_ACCESS_SCOPE].join(' '),
+      [...ALL_OAUTH_SCOPES, OFFLINE_ACCESS_SCOPE].join(' '),
       APP_REDIRECT,
     )
     expect(authorized.status).toBe(302)
@@ -896,7 +893,10 @@ describe('admin-created app clients', () => {
     const token = await appExchange(clientId, clientSecret, code, verifier)
     const issued = (await token.json()) as { scope: string }
     expect(issued.scope.split(' ').toSorted()).toEqual(
-      [ASSET_READ_SCOPE, CONTENT_READ_SCOPE].toSorted(),
+      [
+        SCOPE_BY_PERMISSION.asset_read,
+        SCOPE_BY_PERMISSION.content_read,
+      ].toSorted(),
     )
   })
 

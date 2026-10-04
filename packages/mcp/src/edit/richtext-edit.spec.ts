@@ -1,6 +1,6 @@
 import { createPageDocument, type SchemaRegistry } from '@rblocks/core/cms'
 import { isRichText } from '@rblocks/core/yjs'
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import * as Y from 'yjs'
 import * as z from 'zod'
 
@@ -157,455 +157,450 @@ function problemsFor(
   )
 }
 
-describe('prepareRichTextEdits', () => {
-  it('replaces one block and leaves the rest byte-identical', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', {
-      body: paragraphs('One', 'Two', 'Three'),
-    })
-    const target = prepareAndApply(
-      doc,
-      edit(id, [{ action: 'replace', index: 1, content: paragraph('Zwei') }]),
-    )
-    expect(blockTexts(doc, id)).toEqual(['One', 'Zwei', 'Three'])
-    expect(target.json.content).toHaveLength(3)
-    expect(target.changed).toEqual([1])
+it('replaces one block and leaves the rest byte-identical', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', {
+    body: paragraphs('One', 'Two', 'Three'),
   })
+  const target = prepareAndApply(
+    doc,
+    edit(id, [{ action: 'replace', index: 1, content: paragraph('Zwei') }]),
+  )
+  expect(blockTexts(doc, id)).toEqual(['One', 'Zwei', 'Three'])
+  expect(target.json.content).toHaveLength(3)
+  expect(target.changed).toEqual([1])
+})
 
-  it('replaces one block with several', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', {
-      body: paragraphs('One', 'Two'),
-    })
-    const target = prepareAndApply(
+it('replaces one block with several', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', {
+    body: paragraphs('One', 'Two'),
+  })
+  const target = prepareAndApply(
+    doc,
+    edit(id, [
+      {
+        action: 'replace',
+        index: 0,
+        content: [paragraph('A'), paragraph('B')],
+      },
+    ]),
+  )
+  expect(blockTexts(doc, id)).toEqual(['A', 'B', 'Two'])
+  expect(target.json.content).toHaveLength(3)
+  expect(target.changed).toEqual([0, 1])
+})
+
+it('applies mixed edits against original indices without shifting', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', {
+    body: paragraphs('A', 'B', 'C'),
+  })
+  const target = prepareAndApply(
+    doc,
+    edit(id, [
+      { action: 'replace', index: 0, content: paragraph('A2') },
+      { action: 'delete', index: 2 },
+      { action: 'insert_after', index: 1, content: paragraph('B2') },
+    ]),
+  )
+  expect(blockTexts(doc, id)).toEqual(['A2', 'B', 'B2'])
+  expect(target.changed).toEqual([0, 2])
+})
+
+it('keeps several inserts at one index in edit order', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { body: paragraphs('A') })
+  prepareAndApply(
+    doc,
+    edit(id, [
+      { action: 'insert_before', index: 0, content: paragraph('X') },
+      { action: 'insert_before', index: 0, content: paragraph('Y') },
+      { action: 'append', content: paragraph('Z') },
+    ]),
+  )
+  expect(blockTexts(doc, id)).toEqual(['X', 'Y', 'A', 'Z'])
+})
+
+it('appends to an empty field', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', {})
+  const target = prepareAndApply(
+    doc,
+    edit(id, [{ action: 'append', content: paragraph('First') }]),
+  )
+  expect(blockTexts(doc, id)).toEqual(['First'])
+  expect(target.json.content).toHaveLength(1)
+})
+
+it('edits a richtext field inside a list item', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'list', {
+    items: [{ body: paragraphs('Alpha', 'Beta') }],
+  })
+  prepareAndApply(
+    doc,
+    edit(
+      id,
+      [{ action: 'replace', index: 1, content: paragraph('Gamma') }],
+      'items.0.body',
+    ),
+  )
+  expect(blockTexts(doc, id, 'items.0.body')).toEqual(['Alpha', 'Gamma'])
+})
+
+it('preserves a concurrent human edit in an unaddressed block', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', {
+    body: paragraphs('One', 'Two', 'Three'),
+  })
+  const fragment = doc.getRichTextFragment(id, 'body')!
+  const humanBlock = fragment.get(1) as Y.XmlElement
+  ;(humanBlock.get(0) as Y.XmlText).insert(3, ' edited')
+
+  prepareAndApply(
+    doc,
+    edit(id, [{ action: 'replace', index: 0, content: paragraph('Uno') }]),
+  )
+
+  expect(blockTexts(doc, id)).toEqual(['Uno', 'Two edited', 'Three'])
+  expect(fragment.get(1)).toBe(humanBlock)
+})
+
+it('accepts a matching, prefix and whitespace-normalized expect', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', {
+    body: paragraphs('Hello World'),
+  })
+  for (const expected of ['Hello World', 'Hello', '  Hello   World ']) {
+    const prepared = prepareRichTextEdits(
       doc,
-      edit(id, [
+      [
+        edit(id, [
+          {
+            action: 'replace',
+            index: 0,
+            expect: expected,
+            content: paragraph('Hello World'),
+          },
+        ]),
+      ],
+      checkCtx(),
+    )
+    expect(prepared.problems).toEqual([])
+  }
+})
+
+it('refuses a stale expect and names the current text', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { body: paragraphs('Current') })
+  const [message] = problemsFor(
+    doc,
+    edit(id, [{ action: 'delete', index: 0, expect: 'Stale' }]),
+  )
+  expect(message).toContain('"Current"')
+  expect(message).toContain('re-read')
+})
+
+it('refuses an out-of-range index, naming the block count', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { body: paragraphs('A', 'B') })
+  const [message] = problemsFor(doc, edit(id, [{ action: 'delete', index: 5 }]))
+  expect(message).toContain('holds 2 block(s)')
+  expect(message).toContain('0-1')
+})
+
+it('refuses an indexed edit on an empty field', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', {})
+  const [message] = problemsFor(
+    doc,
+    edit(id, [{ action: 'replace', index: 0, content: paragraph('X') }]),
+  )
+  expect(message).toContain('only append')
+})
+
+it('replaces the single block of a singleBlock field', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { label: paragraphs('Before') })
+  prepareAndApply(
+    doc,
+    edit(
+      id,
+      [
+        {
+          action: 'replace',
+          index: 0,
+          expect: 'Before',
+          content: paragraph('After'),
+        },
+      ],
+      'label',
+    ),
+  )
+  expect(blockTexts(doc, id, 'label')).toEqual(['After'])
+})
+
+it('refuses a stale expect on a singleBlock replace', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { label: paragraphs('Current') })
+  const [message] = problemsFor(
+    doc,
+    edit(
+      id,
+      [
+        {
+          action: 'replace',
+          index: 0,
+          expect: 'Outdated',
+          content: paragraph('X'),
+        },
+      ],
+      'label',
+    ),
+  )
+  expect(message).toContain('Current')
+})
+
+it('refuses non-replace actions on a singleBlock field', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { label: paragraphs('One') })
+  const [message] = problemsFor(
+    doc,
+    edit(id, [{ action: 'append', content: paragraph('Two') }], 'label'),
+  )
+  expect(message).toContain('append')
+  expect(message).toContain('replace')
+})
+
+it('refuses a singleBlock replace that leaves more than one block', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { label: paragraphs('One') })
+  const [message] = problemsFor(
+    doc,
+    edit(
+      id,
+      [
         {
           action: 'replace',
           index: 0,
           content: [paragraph('A'), paragraph('B')],
         },
-      ]),
-    )
-    expect(blockTexts(doc, id)).toEqual(['A', 'B', 'Two'])
-    expect(target.json.content).toHaveLength(3)
-    expect(target.changed).toEqual([0, 1])
-  })
+      ],
+      'label',
+    ),
+  )
+  expect(message).toContain('schema')
+})
 
-  it('applies mixed edits against original indices without shifting', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', {
-      body: paragraphs('A', 'B', 'C'),
-    })
-    const target = prepareAndApply(
-      doc,
-      edit(id, [
-        { action: 'replace', index: 0, content: paragraph('A2') },
-        { action: 'delete', index: 2 },
-        { action: 'insert_after', index: 1, content: paragraph('B2') },
-      ]),
-    )
-    expect(blockTexts(doc, id)).toEqual(['A2', 'B', 'B2'])
-    expect(target.changed).toEqual([0, 2])
-  })
+it('guides an empty singleBlock field to set_props', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', {})
+  const [message] = problemsFor(
+    doc,
+    edit(
+      id,
+      [{ action: 'replace', index: 0, content: paragraph('X') }],
+      'label',
+    ),
+  )
+  expect(message).toContain('set_props')
+  expect(message).toContain('example')
+})
 
-  it('keeps several inserts at one index in edit order', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { body: paragraphs('A') })
-    prepareAndApply(
-      doc,
-      edit(id, [
-        { action: 'insert_before', index: 0, content: paragraph('X') },
-        { action: 'insert_before', index: 0, content: paragraph('Y') },
-        { action: 'append', content: paragraph('Z') },
-      ]),
-    )
-    expect(blockTexts(doc, id)).toEqual(['X', 'Y', 'A', 'Z'])
-  })
+it('refuses a path that is not a richtext prop, naming the declared ones', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', {})
+  const [message] = problemsFor(
+    doc,
+    edit(id, [{ action: 'append', content: paragraph('X') }], 'nope'),
+  )
+  expect(message).toContain('not a richtext prop')
+  expect(message).toContain('body')
+})
 
-  it('appends to an empty field', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', {})
-    const target = prepareAndApply(
-      doc,
-      edit(id, [{ action: 'append', content: paragraph('First') }]),
-    )
-    expect(blockTexts(doc, id)).toEqual(['First'])
-    expect(target.json.content).toHaveLength(1)
-  })
-
-  it('edits a richtext field inside a list item', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'list', {
-      items: [{ body: paragraphs('Alpha', 'Beta') }],
-    })
-    prepareAndApply(
-      doc,
-      edit(
-        id,
-        [{ action: 'replace', index: 1, content: paragraph('Gamma') }],
-        'items.0.body',
-      ),
-    )
-    expect(blockTexts(doc, id, 'items.0.body')).toEqual(['Alpha', 'Gamma'])
-  })
-
-  it('preserves a concurrent human edit in an unaddressed block', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', {
-      body: paragraphs('One', 'Two', 'Three'),
-    })
-    const fragment = doc.getRichTextFragment(id, 'body')!
-    const humanBlock = fragment.get(1) as Y.XmlElement
-    ;(humanBlock.get(0) as Y.XmlText).insert(3, ' edited')
-
-    prepareAndApply(
-      doc,
-      edit(id, [{ action: 'replace', index: 0, content: paragraph('Uno') }]),
-    )
-
-    expect(blockTexts(doc, id)).toEqual(['Uno', 'Two edited', 'Three'])
-    expect(fragment.get(1)).toBe(humanBlock)
-  })
-
-  it('accepts a matching, prefix and whitespace-normalized expect', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', {
-      body: paragraphs('Hello World'),
-    })
-    for (const expected of ['Hello World', 'Hello', '  Hello   World ']) {
-      const prepared = prepareRichTextEdits(
-        doc,
-        [
-          edit(id, [
-            {
-              action: 'replace',
-              index: 0,
-              expect: expected,
-              content: paragraph('Hello World'),
-            },
-          ]),
-        ],
-        checkCtx(),
-      )
-      expect(prepared.problems).toEqual([])
-    }
-  })
-
-  it('refuses a stale expect and names the current text', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { body: paragraphs('Current') })
-    const [message] = problemsFor(
-      doc,
-      edit(id, [{ action: 'delete', index: 0, expect: 'Stale' }]),
-    )
-    expect(message).toContain('"Current"')
-    expect(message).toContain('re-read')
-  })
-
-  it('refuses an out-of-range index, naming the block count', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { body: paragraphs('A', 'B') })
-    const [message] = problemsFor(
-      doc,
-      edit(id, [{ action: 'delete', index: 5 }]),
-    )
-    expect(message).toContain('holds 2 block(s)')
-    expect(message).toContain('0-1')
-  })
-
-  it('refuses an indexed edit on an empty field', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', {})
-    const [message] = problemsFor(
-      doc,
-      edit(id, [{ action: 'replace', index: 0, content: paragraph('X') }]),
-    )
-    expect(message).toContain('only append')
-  })
-
-  it('replaces the single block of a singleBlock field', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { label: paragraphs('Before') })
-    prepareAndApply(
-      doc,
-      edit(
-        id,
-        [
-          {
-            action: 'replace',
-            index: 0,
-            expect: 'Before',
-            content: paragraph('After'),
-          },
-        ],
-        'label',
-      ),
-    )
-    expect(blockTexts(doc, id, 'label')).toEqual(['After'])
-  })
-
-  it('refuses a stale expect on a singleBlock replace', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { label: paragraphs('Current') })
-    const [message] = problemsFor(
-      doc,
-      edit(
-        id,
-        [
-          {
-            action: 'replace',
-            index: 0,
-            expect: 'Outdated',
-            content: paragraph('X'),
-          },
-        ],
-        'label',
-      ),
-    )
-    expect(message).toContain('Current')
-  })
-
-  it('refuses non-replace actions on a singleBlock field', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { label: paragraphs('One') })
-    const [message] = problemsFor(
-      doc,
-      edit(id, [{ action: 'append', content: paragraph('Two') }], 'label'),
-    )
-    expect(message).toContain('append')
-    expect(message).toContain('replace')
-  })
-
-  it('refuses a singleBlock replace that leaves more than one block', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { label: paragraphs('One') })
-    const [message] = problemsFor(
-      doc,
-      edit(
-        id,
-        [
-          {
-            action: 'replace',
-            index: 0,
-            content: [paragraph('A'), paragraph('B')],
-          },
-        ],
-        'label',
-      ),
-    )
-    expect(message).toContain('schema')
-  })
-
-  it('guides an empty singleBlock field to set_props', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', {})
-    const [message] = problemsFor(
-      doc,
-      edit(
-        id,
-        [{ action: 'replace', index: 0, content: paragraph('X') }],
-        'label',
-      ),
-    )
-    expect(message).toContain('set_props')
-    expect(message).toContain('example')
-  })
-
-  it('refuses a path that is not a richtext prop, naming the declared ones', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', {})
-    const [message] = problemsFor(
-      doc,
-      edit(id, [{ action: 'append', content: paragraph('X') }], 'nope'),
-    )
-    expect(message).toContain('not a richtext prop')
-    expect(message).toContain('body')
-  })
-
-  it('validates the assembled doc against the field schema', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { plain: paragraphs('Text') })
-    const [message] = problemsFor(
-      doc,
-      edit(
-        id,
-        [
-          {
-            action: 'append',
-            content: {
-              type: 'heading',
-              attrs: { level: 2 },
-              content: [{ type: 'text', text: 'Nope' }],
-            },
-          },
-        ],
-        'plain',
-      ),
-    )
-    expect(message).toContain("does not fit this field's schema")
-  })
-
-  it('lets an edit delete the last block, leaving the field empty', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { body: paragraphs('Only') })
-
-    prepareAndApply(doc, edit(id, [{ action: 'delete', index: 0 }]))
-    expect(blockTexts(doc, id)).toEqual([])
-  })
-
-  it('resolves the snapshot of an inserted asset block', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { media: paragraphs('Intro') })
-    const op = edit(
+it('validates the assembled doc against the field schema', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { plain: paragraphs('Text') })
+  const [message] = problemsFor(
+    doc,
+    edit(
       id,
       [
         {
           action: 'append',
-          content: { type: 'asset', attrs: { id: READY_IMAGE.id } },
+          content: {
+            type: 'heading',
+            attrs: { level: 2 },
+            content: [{ type: 'text', text: 'Nope' }],
+          },
         },
       ],
-      'media',
-    )
-    const target = prepareAndApply(
-      doc,
-      op,
-      new Map([[READY_IMAGE.id, READY_IMAGE]]),
-    )
-    const inserted = target.json.content[1] as { attrs: unknown }
-    expect(inserted.attrs).toMatchObject({
-      id: READY_IMAGE.id,
-      kind: 'image',
-    })
-  })
+      'plain',
+    ),
+  )
+  expect(message).toContain("does not fit this field's schema")
+})
 
-  it('refuses an asset id that is not in the library', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { media: paragraphs('Intro') })
-    const [message] = problemsFor(
-      doc,
-      edit(
-        id,
-        [{ action: 'append', content: { type: 'asset', attrs: { id: 'x' } } }],
-        'media',
-      ),
-    )
-    expect(message).toContain('not in the library')
-  })
+it('lets an edit delete the last block, leaving the field empty', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { body: paragraphs('Only') })
 
-  it('does not re-resolve pre-existing asset blocks', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', {
-      media: {
-        type: 'doc',
-        content: [
-          {
-            type: 'asset',
-            attrs: { id: READY_IMAGE.id, kind: 'image' },
-          },
-          paragraph('Caption'),
-        ],
-      },
-    })
-    const prepared = prepareRichTextEdits(
-      doc,
-      [
-        edit(
-          id,
-          [{ action: 'replace', index: 1, content: paragraph('New caption') }],
-          'media',
-        ),
-      ],
-      checkCtx(),
-    )
-    expect(prepared.problems).toEqual([])
-  })
+  prepareAndApply(doc, edit(id, [{ action: 'delete', index: 0 }]))
+  expect(blockTexts(doc, id)).toEqual([])
+})
 
-  it('refuses asset content in a field without assets', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { body: paragraphs('Text') })
-    const [message] = problemsFor(
-      doc,
-      edit(id, [
-        { action: 'append', content: { type: 'asset', attrs: { id: 'x' } } },
-      ]),
-    )
-    expect(message).toContain('does not enable assets')
-  })
-
-  it('resolves a document link in an appended block', () => {
-    const rowId = crypto.randomUUID()
-    const target = { documentId: crypto.randomUUID(), slugPath: 'about' }
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { body: paragraphs('Text') })
-    const op = edit(id, [
+it('resolves the snapshot of an inserted asset block', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { media: paragraphs('Intro') })
+  const op = edit(
+    id,
+    [
       {
         action: 'append',
-        content: linkedParagraph({ kind: 'document', document: rowId }),
+        content: { type: 'asset', attrs: { id: READY_IMAGE.id } },
       },
-    ])
-
-    const prepared = prepareAndApply(
-      doc,
-      op,
-      undefined,
-      new Map([[rowId, target]]),
-    )
-    expect(JSON.stringify(prepared)).toContain(
-      JSON.stringify({
-        $link: true,
-        id: target.documentId,
-        slugPath: target.slugPath,
-      }),
-    )
+    ],
+    'media',
+  )
+  const target = prepareAndApply(
+    doc,
+    op,
+    new Map([[READY_IMAGE.id, READY_IMAGE]]),
+  )
+  const inserted = target.json.content[1] as { attrs: unknown }
+  expect(inserted.attrs).toMatchObject({
+    id: READY_IMAGE.id,
+    kind: 'image',
   })
+})
 
-  it('refuses a document link naming a row with no page', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { body: paragraphs('Text') })
-    const [message] = problemsFor(
-      doc,
-      edit(id, [
+it('refuses an asset id that is not in the library', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { media: paragraphs('Intro') })
+  const [message] = problemsFor(
+    doc,
+    edit(
+      id,
+      [{ action: 'append', content: { type: 'asset', attrs: { id: 'x' } } }],
+      'media',
+    ),
+  )
+  expect(message).toContain('not in the library')
+})
+
+it('does not re-resolve pre-existing asset blocks', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', {
+    media: {
+      type: 'doc',
+      content: [
+        {
+          type: 'asset',
+          attrs: { id: READY_IMAGE.id, kind: 'image' },
+        },
+        paragraph('Caption'),
+      ],
+    },
+  })
+  const prepared = prepareRichTextEdits(
+    doc,
+    [
+      edit(
+        id,
+        [{ action: 'replace', index: 1, content: paragraph('New caption') }],
+        'media',
+      ),
+    ],
+    checkCtx(),
+  )
+  expect(prepared.problems).toEqual([])
+})
+
+it('refuses asset content in a field without assets', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { body: paragraphs('Text') })
+  const [message] = problemsFor(
+    doc,
+    edit(id, [
+      { action: 'append', content: { type: 'asset', attrs: { id: 'x' } } },
+    ]),
+  )
+  expect(message).toContain('does not enable assets')
+})
+
+it('resolves a document link in an appended block', () => {
+  const rowId = crypto.randomUUID()
+  const target = { documentId: crypto.randomUUID(), slugPath: 'about' }
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { body: paragraphs('Text') })
+  const op = edit(id, [
+    {
+      action: 'append',
+      content: linkedParagraph({ kind: 'document', document: rowId }),
+    },
+  ])
+
+  const prepared = prepareAndApply(
+    doc,
+    op,
+    undefined,
+    new Map([[rowId, target]]),
+  )
+  expect(JSON.stringify(prepared)).toContain(
+    JSON.stringify({
+      $link: true,
+      id: target.documentId,
+      slugPath: target.slugPath,
+    }),
+  )
+})
+
+it('refuses a document link naming a row with no page', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { body: paragraphs('Text') })
+  const [message] = problemsFor(
+    doc,
+    edit(id, [
+      {
+        action: 'append',
+        content: linkedParagraph({
+          kind: 'document',
+          document: crypto.randomUUID(),
+        }),
+      },
+    ]),
+  )
+  expect(message).toContain('no page for row')
+})
+
+it('refuses a link mark in a field whose features exclude links', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'article', { plain: paragraphs('Text') })
+  const [message] = problemsFor(
+    doc,
+    edit(
+      id,
+      [
         {
           action: 'append',
           content: linkedParagraph({
-            kind: 'document',
-            document: crypto.randomUUID(),
+            kind: 'external',
+            href: 'https://example.dev',
           }),
         },
-      ]),
-    )
-    expect(message).toContain('no page for row')
-  })
+      ],
+      'plain',
+    ),
+  )
+  expect(message).toContain('does not enable links')
+})
 
-  it('refuses a link mark in a field whose features exclude links', () => {
-    const doc = makeDoc()
-    const id = doc.addNode('root', 'article', { plain: paragraphs('Text') })
-    const [message] = problemsFor(
-      doc,
-      edit(
-        id,
-        [
-          {
-            action: 'append',
-            content: linkedParagraph({
-              kind: 'external',
-              href: 'https://example.dev',
-            }),
-          },
-        ],
-        'plain',
-      ),
-    )
-    expect(message).toContain('does not enable links')
-  })
-
-  it('reports unknown nodes through the shared guard', () => {
-    const doc = makeDoc()
-    const [message] = problemsFor(
-      doc,
-      edit('missing', [{ action: 'append', content: paragraph('X') }]),
-    )
-    expect(message).toContain('No node "missing"')
-  })
+it('reports unknown nodes through the shared guard', () => {
+  const doc = makeDoc()
+  const [message] = problemsFor(
+    doc,
+    edit('missing', [{ action: 'append', content: paragraph('X') }]),
+  )
+  expect(message).toContain('No node "missing"')
 })

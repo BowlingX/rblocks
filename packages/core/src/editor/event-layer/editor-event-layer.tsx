@@ -8,253 +8,184 @@ import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
-import { useDocumentNavigation } from '../document-navigation.js'
-import { useEditorStoreApi } from '../editor-store-context.js'
-import { useEditorStore } from '../editor-store-context.js'
-import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
+import type {
+  RichTextEditingStore,
+  RichTextEditingStoreApi,
+} from '../richtext/richtext-store.js'
+import type { EditorStore, EditorStoreApi } from '../store.js'
+
+import {
+  type DocumentNavigationContextValue,
+  useDocumentNavigation,
+} from '../document-navigation.js'
+import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
+import {
+  useRichTextEditingStore,
+  useRichTextEditingStoreApi,
+} from '../richtext/richtext-store-context.js'
 import { getSelectionInfo } from '../selection.js'
-import { getElementAtPoint } from '../utils.js'
 import cssStyles from './editor-event-layer.module.css'
-import { getRichTextAtPoint } from './richtext-detection.js'
+import { hitTestAt, isOutsideCanvas } from './hit-test.js'
+import { resolveRichTextEditTarget } from './richtext-detection.js'
 import { useOverlayRecalculation } from './use-overlay-recalculation.js'
 
 interface EditorEventLayerProps {
   doc?: PageDocument<SchemaRegistry> | null
 }
 
+function ignoresCanvasClick(state: EditorStore, e: MouseEvent) {
+  return (
+    isOutsideCanvas(e.target, state.canvasElement) ||
+    state.isDragging ||
+    state.isCanvasTransforming
+  )
+}
+
+function selectAtPoint(state: EditorStore, e: MouseEvent, docId?: string) {
+  if (ignoresCanvasClick(state, e) || !state.transformedElementRef) return
+  const result = hitTestAt(state, e.clientX, e.clientY, docId)
+
+  // Toggle off on re-click, but allow selecting the same node in a different iframe.
+  if (
+    state.selectedNodeId === result?.nodeId &&
+    state.selectedIframeId === result?.iframeId
+  ) {
+    return state.setSelected(null)
+  }
+  const info =
+    result &&
+    getSelectionInfo(
+      state.transformedElementRef,
+      state.iframes,
+      result.iframeId,
+      result.nodeId,
+    )
+  state.setSelected(info ?? null)
+}
+
+function useWindowPointerTracking(store: EditorStoreApi) {
+  useEffect(() => {
+    const controller = new AbortController()
+    const track = (e: PointerEvent | DragEvent) => {
+      store.getState().setLastPointerPosition({ x: e.clientX, y: e.clientY })
+    }
+    window.addEventListener('pointermove', track, { signal: controller.signal })
+    window.addEventListener('dragover', track, { signal: controller.signal })
+    return () => controller.abort()
+  }, [store])
+}
+
+function editAtPoint(
+  state: EditorStore,
+  richText: RichTextEditingStore,
+  doc: PageDocument<SchemaRegistry> | null | undefined,
+  navigation: DocumentNavigationContextValue | null,
+  e: MouseEvent,
+) {
+  if (!doc || richText.isEditing || ignoresCanvasClick(state, e)) return
+  const result = hitTestAt(state, e.clientX, e.clientY, doc.ydoc.guid)
+  if (!result) return
+
+  if (result.isSymbol && result.symbolRefId && navigation) {
+    navigation.pushSymbol(result.symbolRefId)
+    state.setSelected(null)
+    state.setHovered(null)
+    return
+  }
+
+  const target = resolveRichTextEditTarget(doc, result.hit)
+  if (!target) return
+  state.setSelected(null)
+  state.setHovered(null)
+  richText.startEditing(target)
+}
+
+function useWindowClickHandlers(
+  doc: PageDocument<SchemaRegistry> | null | undefined,
+  store: EditorStoreApi,
+  richTextStore: RichTextEditingStoreApi,
+) {
+  const navigation = useDocumentNavigation()
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    const docId = doc?.ydoc.guid
+    window.addEventListener(
+      'click',
+      (e) => selectAtPoint(store.getState(), e, docId),
+      { signal },
+    )
+    window.addEventListener(
+      'dblclick',
+      (e) =>
+        editAtPoint(
+          store.getState(),
+          richTextStore.getState(),
+          doc,
+          navigation,
+          e,
+        ),
+      { signal },
+    )
+    return () => controller.abort()
+  }, [doc, navigation, richTextStore, store])
+}
+
+function useLayerPointerHandlers(
+  doc: PageDocument<SchemaRegistry> | null | undefined,
+  isDragging: boolean,
+  store: EditorStoreApi,
+  richTextStore: RichTextEditingStoreApi,
+) {
+  const { recalculateHoverAtPoint } = useOverlayRecalculation(doc)
+
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      if (!isDragging) recalculateHoverAtPoint(e.clientX, e.clientY)
+    },
+    [isDragging, recalculateHoverAtPoint],
+  )
+
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      const state = store.getState()
+      if (state.isCanvasTransforming) return
+      const result = hitTestAt(state, e.clientX, e.clientY, doc?.ydoc.guid)
+      if (result) state.setHovered(result)
+    },
+    [doc, store],
+  )
+
+  const onPointerLeave = useCallback(() => {
+    if (isDragging) return
+    store.getState().setHovered(null)
+    richTextStore.getState().setRichTextHovered(null)
+  }, [isDragging, richTextStore, store])
+
+  return { onPointerMove, onPointerDown, onPointerLeave }
+}
+
 export const EditorEventLayer = memo(function EditorEventLayer({
   doc,
 }: EditorEventLayerProps) {
-  const {
-    transformedElementRef,
-    canvasElement,
-    iframes,
-    isCanvasTransforming,
-    isDragging,
-    hoveredNodeId,
-    selectedNodeId,
-    selectedIframeId,
-  } = useEditorStore(
+  const { isDragging, hoveredNodeId } = useEditorStore(
     useShallow((s) => ({
-      transformedElementRef: s.transformedElementRef,
-      canvasElement: s.canvasElement,
-      iframes: s.iframes,
-      isCanvasTransforming: s.isCanvasTransforming,
       isDragging: s.isDragging,
       hoveredNodeId: s.hoveredNodeId,
-      selectedNodeId: s.selectedNodeId,
-      selectedIframeId: s.selectedIframeId,
     })),
   )
-
-  // Actions are stable, so we can select them separately
   const store = useEditorStoreApi()
-  const setHovered = useEditorStore((s) => s.setHovered)
-  const setSelected = useEditorStore((s) => s.setSelected)
-
-  const navigation = useDocumentNavigation()
-
-  const startEditing = useRichTextEditingStore((s) => s.startEditing)
-  const setRichTextHovered = useRichTextEditingStore(
-    (s) => s.setRichTextHovered,
-  )
+  const richTextStore = useRichTextEditingStoreApi()
   const isEditingRichText = useRichTextEditingStore((s) => s.isEditing)
   const isRichTextHovered = useRichTextEditingStore((s) =>
     Boolean(s.hoveredRichText?.rect),
   )
 
-  const { recalculateHoverAtPoint } = useOverlayRecalculation(doc)
-
-  const handleClick = useCallback(
-    (e: MouseEvent) => {
-      if (e.target && !canvasElement?.contains?.(e.target as Node)) {
-        return
-      }
-
-      if (isDragging || isCanvasTransforming) {
-        return
-      }
-
-      if (!transformedElementRef) return
-
-      const result = getElementAtPoint(
-        transformedElementRef,
-        iframes,
-        e.clientX,
-        e.clientY,
-        doc?.ydoc.guid,
-      )
-
-      // Toggle off on re-click, but allow selecting the same node in a different iframe.
-      if (
-        selectedNodeId === result?.nodeId &&
-        selectedIframeId === result?.iframeId
-      ) {
-        return setSelected(null)
-      }
-      if (result) {
-        const selectionInfo = getSelectionInfo(
-          transformedElementRef,
-          iframes,
-          result.iframeId,
-          result.nodeId,
-        )
-
-        if (selectionInfo) {
-          return setSelected(selectionInfo)
-        }
-      }
-      setSelected(null)
-    },
-    [
-      transformedElementRef,
-      canvasElement,
-      iframes,
-      isCanvasTransforming,
-      isDragging,
-      selectedNodeId,
-      setSelected,
-      selectedIframeId,
-      doc,
-    ],
-  )
-
-  const handleDoubleClick = useCallback(
-    (e: MouseEvent) => {
-      if (isEditingRichText || isDragging || isCanvasTransforming) return
-      if (!transformedElementRef || !doc) return
-
-      if (e.target && !canvasElement?.contains?.(e.target as Node)) {
-        return
-      }
-
-      const result = getElementAtPoint(
-        transformedElementRef,
-        iframes,
-        e.clientX,
-        e.clientY,
-        doc?.ydoc.guid,
-      )
-      if (!result) return
-
-      if (result.isSymbol && result.symbolRefId && navigation) {
-        navigation.pushSymbol(result.symbolRefId)
-        setSelected(null)
-        setHovered(null)
-        return
-      }
-
-      const richText = getRichTextAtPoint(result.hit)
-      if (!richText) return
-
-      const fragment = doc.getRichTextFragment(
-        richText.nodeId,
-        richText.fieldPath,
-      )
-      if (!fragment) return
-
-      const fieldMeta = doc.getNodeFieldMeta(
-        richText.nodeId,
-        richText.fieldPath,
-      )
-      const nodeClasses =
-        fieldMeta?.widget === 'richtext' ? fieldMeta.nodeClasses : undefined
-      const singleBlock =
-        fieldMeta?.widget === 'richtext' ? fieldMeta.singleBlock : undefined
-
-      setSelected(null)
-      setHovered(null)
-
-      startEditing({
-        iframeId: result.iframeId,
-        nodeId: richText.nodeId,
-        fieldPath: richText.fieldPath,
-        fragment,
-        nodeClasses,
-        singleBlock,
-      })
-    },
-    [
-      transformedElementRef,
-      canvasElement,
-      iframes,
-      isCanvasTransforming,
-      isDragging,
-      isEditingRichText,
-      doc,
-      navigation,
-      startEditing,
-      setSelected,
-      setHovered,
-    ],
-  )
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const { setLastPointerPosition } = store.getState()
-    window.addEventListener(
-      'pointermove',
-      (e: PointerEvent) => {
-        setLastPointerPosition({ x: e.clientX, y: e.clientY })
-      },
-      { signal: controller.signal },
-    )
-    window.addEventListener(
-      'dragover',
-      (e: DragEvent) => {
-        setLastPointerPosition({ x: e.clientX, y: e.clientY })
-      },
-      { signal: controller.signal },
-    )
-    window.addEventListener('click', handleClick, {
-      signal: controller.signal,
-    })
-    window.addEventListener('dblclick', handleDoubleClick, {
-      signal: controller.signal,
-    })
-    return () => {
-      controller.abort()
-    }
-  }, [handleClick, handleDoubleClick, store])
-
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (isDragging) return
-      recalculateHoverAtPoint(e.clientX, e.clientY)
-    },
-    [isDragging, recalculateHoverAtPoint],
-  )
-
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent) => {
-      if (!transformedElementRef || isCanvasTransforming) return
-
-      const result = getElementAtPoint(
-        transformedElementRef,
-        iframes,
-        e.clientX,
-        e.clientY,
-        doc?.ydoc.guid,
-      )
-      if (result) {
-        setHovered({
-          iframeId: result.iframeId,
-          nodeId: result.nodeId,
-          rect: result.rect,
-          element: result.element,
-          isSymbol: result.isSymbol,
-        })
-      }
-    },
-    [transformedElementRef, iframes, setHovered, doc, isCanvasTransforming],
-  )
-
-  const handlePointerLeave = useCallback(() => {
-    if (!isDragging) {
-      setHovered(null)
-      setRichTextHovered(null)
-    }
-  }, [isDragging, setHovered, setRichTextHovered])
+  const { onPointerMove, onPointerDown, onPointerLeave } =
+    useLayerPointerHandlers(doc, isDragging, store, richTextStore)
+  useWindowPointerTracking(store)
+  useWindowClickHandlers(doc, store, richTextStore)
 
   return (
     <div
@@ -269,9 +200,9 @@ export const EditorEventLayer = memo(function EditorEventLayer({
           cssStyles['rootGrab'],
       )}
       draggable={!isEditingRichText}
-      onPointerMove={handlePointerMove}
-      onPointerDown={handlePointerDown}
-      onPointerLeave={handlePointerLeave}
+      onPointerMove={onPointerMove}
+      onPointerDown={onPointerDown}
+      onPointerLeave={onPointerLeave}
     />
   )
 })

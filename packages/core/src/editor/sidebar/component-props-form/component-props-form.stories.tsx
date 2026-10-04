@@ -325,24 +325,26 @@ export const AddArrayItems = meta.story({
   },
 })
 
+async function expectSortableSections({
+  canvasElement,
+}: {
+  canvasElement: HTMLElement
+}) {
+  const canvas = await waitForFormReady(canvasElement)
+  await waitForSomeDragHandles(canvasElement)
+  expect(
+    canvas.getAllByRole('button', { name: /sections/iu }).length,
+  ).toBeGreaterThanOrEqual(1)
+  expect(dragHandles(canvasElement).length).toBeGreaterThanOrEqual(2)
+}
+
 /**
  * Test reordering array items with richtext fields via drag and drop.
  * Richtext content should follow the items being moved.
  */
 export const ReorderArrayItems = meta.story({
   render: () => <TestPropsForm exposeYdoc />,
-  play: async ({ canvasElement }) => {
-    const canvas = await waitForFormReady(canvasElement)
-    await waitForSomeDragHandles(canvasElement)
-
-    // Full drag-and-drop testing requires more complex setup with @dnd-kit
-    // testing utilities. This test verifies the structure.
-    const sectionsButtons = canvas.getAllByRole('button', {
-      name: /sections/iu,
-    })
-    expect(sectionsButtons.length).toBeGreaterThanOrEqual(1)
-    expect(dragHandles(canvasElement).length).toBeGreaterThanOrEqual(2)
-  },
+  play: expectSortableSections,
 })
 
 /**
@@ -350,19 +352,7 @@ export const ReorderArrayItems = meta.story({
  */
 export const NestedArrayItems = meta.story({
   render: () => <TestPropsForm exposeYdoc />,
-  play: async ({ canvasElement }) => {
-    const canvas = await waitForFormReady(canvasElement)
-    await waitForSomeDragHandles(canvasElement)
-
-    // Sections are at depth 1, rendered as sortable items within the
-    // Sections collapsible. 2 sections + 2 items in section 1 + 2 items
-    // in section 2 = 6 drag handles.
-    const sectionsButtons = canvas.getAllByRole('button', {
-      name: /sections/iu,
-    })
-    expect(sectionsButtons.length).toBeGreaterThanOrEqual(1)
-    expect(dragHandles(canvasElement).length).toBeGreaterThanOrEqual(2)
-  },
+  play: expectSortableSections,
 })
 
 /**
@@ -508,6 +498,32 @@ const unionComponentRegistry: ComponentRegistry<typeof unionRegistry> = {
  */
 let unionState: ReturnType<typeof createUnionDocument>
 
+async function pickBlockType(canvasElement: HTMLElement, name: string) {
+  const select = within(canvasElement).getByRole('combobox', {
+    name: 'Block Type',
+  })
+  await userEvent.click(select)
+  await userEvent.click(
+    await within(canvasElement.ownerDocument.body).findByRole('option', {
+      name,
+    }),
+  )
+  await waitFor(() => {
+    expect(select).toHaveTextContent(name)
+  })
+}
+
+const expectUnionBlock = (expected: Record<string, unknown>) =>
+  waitFor(
+    () => {
+      const props = unionState.doc
+        .getNode(unionState.nodeId)
+        ?.props?.toJSON() as Record<string, unknown>
+      expect(props['block']).toMatchObject(expected)
+    },
+    { timeout: 3000 },
+  )
+
 export const UnionSwitch = meta.story({
   render: () => {
     unionState = createUnionDocument()
@@ -521,47 +537,18 @@ export const UnionSwitch = meta.story({
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
 
     await waitFor(() => {
       expect(canvas.getByText('Block Type')).toBeInTheDocument()
     })
+    expect(
+      canvas.getByRole('combobox', { name: 'Block Type' }),
+    ).toHaveTextContent('Text')
 
-    const blockTypeSelect = canvas.getByRole('combobox', {
-      name: 'Block Type',
-    })
-    expect(blockTypeSelect).toHaveTextContent('Text')
+    await pickBlockType(canvasElement, 'Code')
+    await expectUnionBlock({ code: 'console.log()', language: 'javascript' })
 
-    // Switch Text → Code (Code has defaults, should be valid immediately)
-    await userEvent.click(blockTypeSelect)
-    await userEvent.click(await body.findByRole('option', { name: 'Code' }))
-
-    await waitFor(() => {
-      expect(blockTypeSelect).toHaveTextContent('Code')
-    })
-
-    // Verify defaults were applied on first switch to Code
-    await waitFor(
-      () => {
-        const props = unionState.doc
-          .getNode(unionState.nodeId)
-          ?.props?.toJSON() as Record<string, unknown>
-        const block = props?.['block'] as Record<string, unknown>
-        expect(block?.['code']).toBe('console.log()')
-        expect(block?.['language']).toBe('javascript')
-      },
-      { timeout: 3000 },
-    )
-
-    // Switch Code → Image
-    await userEvent.click(blockTypeSelect)
-    await userEvent.click(await body.findByRole('option', { name: 'Image' }))
-
-    await waitFor(() => {
-      expect(blockTypeSelect).toHaveTextContent('Image')
-    })
-
-    // Fill in required Image fields
+    await pickBlockType(canvasElement, 'Image')
     await userEvent.type(
       canvas.getByRole('textbox', { name: 'Image URL' }),
       'https://example.com/photo.jpg',
@@ -570,22 +557,12 @@ export const UnionSwitch = meta.story({
       canvas.getByRole('textbox', { name: 'Alt Text' }),
       'A photo',
     )
-
-    await waitFor(
-      () => {
-        const props = unionState.doc
-          .getNode(unionState.nodeId)
-          ?.props?.toJSON() as Record<string, unknown>
-        const block = props?.['block'] as Record<string, unknown>
-        expect(block).toMatchObject({
-          src: 'https://example.com/photo.jpg',
-          alt: 'A photo',
-          code: undefined,
-          text: undefined,
-          language: undefined,
-        })
-      },
-      { timeout: 3000 },
-    )
+    await expectUnionBlock({
+      src: 'https://example.com/photo.jpg',
+      alt: 'A photo',
+      code: undefined,
+      text: undefined,
+      language: undefined,
+    })
   },
 })

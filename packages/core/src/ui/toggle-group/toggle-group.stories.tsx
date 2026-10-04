@@ -13,6 +13,26 @@ import preview from '#.storybook/preview'
 
 import { ToggleGroup } from './index.js'
 
+const alignmentItems = (
+  <>
+    <ToggleGroup.Item
+      value="left"
+      icon={<AlignLeft />}
+      aria-label="Align left"
+    />
+    <ToggleGroup.Item
+      value="center"
+      icon={<AlignCenter />}
+      aria-label="Align center"
+    />
+    <ToggleGroup.Item
+      value="right"
+      icon={<AlignRight />}
+      aria-label="Align right"
+    />
+  </>
+)
+
 /**
  * A group of toggle buttons with shared state.
  */
@@ -25,32 +45,17 @@ const meta = preview.meta({
   args: {
     onValueChange: fn(),
   },
+  render: (args) => (
+    <ToggleGroup.Root {...args} defaultValue={['left']}>
+      {alignmentItems}
+    </ToggleGroup.Root>
+  ),
 })
 
 /**
  * Single selection toggle group (default)
  */
-export const Default = meta.story({
-  render: (args) => (
-    <ToggleGroup.Root {...args} defaultValue={['left']}>
-      <ToggleGroup.Item
-        value="left"
-        icon={<AlignLeft />}
-        aria-label="Align left"
-      />
-      <ToggleGroup.Item
-        value="center"
-        icon={<AlignCenter />}
-        aria-label="Align center"
-      />
-      <ToggleGroup.Item
-        value="right"
-        icon={<AlignRight />}
-        aria-label="Align right"
-      />
-    </ToggleGroup.Root>
-  ),
-})
+export const Default = meta.story({})
 
 /**
  * Tool selection (pointer vs hand)
@@ -88,48 +93,12 @@ export const ViewMode = meta.story({
  * Multiple selection enabled
  */
 export const MultipleSelection = meta.story({
-  render: (args) => (
-    <ToggleGroup.Root {...args} multiple defaultValue={['left']}>
-      <ToggleGroup.Item
-        value="left"
-        icon={<AlignLeft />}
-        aria-label="Align left"
-      />
-      <ToggleGroup.Item
-        value="center"
-        icon={<AlignCenter />}
-        aria-label="Align center"
-      />
-      <ToggleGroup.Item
-        value="right"
-        icon={<AlignRight />}
-        aria-label="Align right"
-      />
-    </ToggleGroup.Root>
-  ),
+  args: { multiple: true },
 })
 
 /**
  * Disabled toggle group
  */
 export const Disabled = meta.story({
-  render: (args) => (
-    <ToggleGroup.Root {...args} disabled defaultValue={['left']}>
-      <ToggleGroup.Item
-        value="left"
-        icon={<AlignLeft />}
-        aria-label="Align left"
-      />
-      <ToggleGroup.Item
-        value="center"
-        icon={<AlignCenter />}
-        aria-label="Align center"
-      />
-      <ToggleGroup.Item
-        value="right"
-        icon={<AlignRight />}
-        aria-label="Align right"
-      />
-    </ToggleGroup.Root>
-  ),
+  args: { disabled: true },
 })

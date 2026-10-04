@@ -3,10 +3,11 @@ import { missingFlagsError, parseCliArgs, status } from '@rblocks/cli-kit'
 import { setUserRoleByEmail } from '#lib/users/set-role.js'
 
 import { withAuthPool } from '../lib/db.js'
-import { PROG } from '../lib/prog.js'
 import { resolveRole } from './create.js'
 
-export const help = `Usage: ${PROG} user set-role --email <email> --role <role>
+export const help = (
+  cmd: string,
+) => `Usage: ${cmd} --email <email> --role <role>
 
 Change a user's role from the shell, for example to restore an admin.
 This is the recovery path: it skips the self and last-admin checks the editor applies.

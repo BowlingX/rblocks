@@ -14,6 +14,7 @@ import {
 import {
   adminHandlers,
   storyProvider,
+  invalidInput,
 } from '../__fixtures__/admin-story-mocks.js'
 import {
   adminSectionDecorators,
@@ -164,20 +165,8 @@ export const EditKeepsSecret = meta.story({
 export const SaveFailsShowsErrors = meta.story({
   beforeEach({ msw }) {
     msw.use(
-      mockCreateIdentityProviderMutationBlocks(() =>
-        HttpResponse.json({
-          errors: [
-            {
-              message: 'Invalid input',
-              extensions: {
-                code: 'INVALID_INPUT',
-                fieldErrors: [
-                  { path: 'clientId', message: 'This client id is unknown.' },
-                ],
-              },
-            },
-          ],
-        }),
+      mockCreateIdentityProviderMutationBlocks(
+        invalidInput('clientId', 'This client id is unknown.'),
       ),
     )
   },

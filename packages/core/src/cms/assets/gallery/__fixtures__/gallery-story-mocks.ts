@@ -35,9 +35,7 @@ export function createGalleryStoryClient() {
  * subscription response plus the folder subtree listing.
  */
 export function baseGalleryStoryHandlers(
-  folders: NonNullable<
-    FetchAssetFolderSubtreeQuery['assetFolderSubtree']
-  >['nodes'] = [],
+  folders: NonNullable<FetchAssetFolderSubtreeQuery['subtree']>['nodes'] = [],
 ) {
   const blocksLink = graphql.link('/api/graphql')
   return [
@@ -49,7 +47,7 @@ export function baseGalleryStoryHandlers(
     mockFetchAssetFolderSubtreeQueryBlocks(() =>
       HttpResponse.json({
         data: {
-          assetFolderSubtree: {
+          subtree: {
             __typename: 'AssetTreeConnection' as const,
             nodes: folders,
           },

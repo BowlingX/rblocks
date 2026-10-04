@@ -3,12 +3,10 @@ import type { Pool } from 'pg'
 import { missingFlagsError, parseCliArgs, status } from '@rblocks/cli-kit'
 
 import { withAuthPool } from './db.js'
-import { PROG } from './prog.js'
 
 type SetEnabled = (pool: Pool, id: string, enabled: boolean) => Promise<boolean>
 
 export interface ToggleTarget {
-  group: string
   idFlag: string
   /** As it reads mid-sentence, e.g. `identity provider`. */
   entity: string
@@ -24,7 +22,7 @@ function capitalize(text: string) {
 /** `enable` and `disable` differ only in the value they write. */
 export function toggleCommand(target: ToggleTarget, enabled: boolean) {
   const verb = enabled ? 'enable' : 'disable'
-  const help = `Usage: ${PROG} ${target.group} ${verb} --${target.idFlag} <id>
+  const help = (cmd: string) => `Usage: ${cmd} --${target.idFlag} <id>
 
 ${target.describe(enabled)}
 

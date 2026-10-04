@@ -8,7 +8,7 @@ import { NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
 import * as z from 'zod'
 
 import type { RuntimeCheckContext } from '#edit/check-context.js'
-import type { OpProblem } from '#edit/static-checks.js'
+import type { OpProblem } from '#edit/ops.js'
 import type { GraphQLClient } from '#graphql/client.js'
 
 import { applyOp } from '#edit/apply.js'

@@ -7,8 +7,8 @@ import type { GraphQLClient } from '#graphql/client.js'
 import type { TreeKind } from '#tools/tree-kind.js'
 
 import { RenderSnapshotQuery } from '#graphql/operations.js'
+import { ToolError, ToolErrorCode } from '#tools/result.js'
 import { findStaticNode, staticContentOf } from '#tools/static-content.js'
-import { ToolError, ToolErrorCode } from '#tools/tool-error.js'
 
 import type {
   DocumentSnapshotArgs,

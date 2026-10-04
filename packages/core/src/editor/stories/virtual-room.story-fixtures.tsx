@@ -98,32 +98,36 @@ export const TYPED_NOTE_TEXT = 'Typed live by the agent.'
 
 const VISITOR_USER = { name: 'You', color: '#16a34a' }
 
+function* buildPanelWithNote(pauseMs: number) {
+  yield act.add({
+    parent: 'root',
+    component: 'panel',
+    as: 'panel',
+    name: 'Panel',
+    props: { title: 'Built live' },
+  })
+  yield act.wait(pauseMs)
+  yield act.add({
+    parent: '@panel:items',
+    component: 'note',
+    as: 'note',
+    name: 'Note',
+  })
+  yield act.type({
+    node: '@note',
+    path: 'content',
+    text: TYPED_NOTE_TEXT,
+    cps: 40,
+  })
+}
+
 export function createBuildScenario(): ScenarioDefinition {
   return {
     tracks: [
       {
         participant: 'agent',
         script: function* () {
-          yield act.add({
-            parent: 'root',
-            component: 'panel',
-            as: 'panel',
-            name: 'Panel',
-            props: { title: 'Built live' },
-          })
-          yield act.wait(0)
-          yield act.add({
-            parent: '@panel:items',
-            component: 'note',
-            as: 'note',
-            name: 'Note',
-          })
-          yield act.type({
-            node: '@note',
-            path: 'content',
-            text: TYPED_NOTE_TEXT,
-            cps: 40,
-          })
+          yield* buildPanelWithNote(0)
         },
       },
       {
@@ -146,26 +150,7 @@ export function createInterruptedScenario(): ScenarioDefinition {
       {
         participant: 'agent',
         script: function* () {
-          yield act.add({
-            parent: 'root',
-            component: 'panel',
-            as: 'panel',
-            name: 'Panel',
-            props: { title: 'Built live' },
-          })
-          yield act.wait(1_500)
-          yield act.add({
-            parent: '@panel:items',
-            component: 'note',
-            as: 'note',
-            name: 'Note',
-          })
-          yield act.type({
-            node: '@note',
-            path: 'content',
-            text: TYPED_NOTE_TEXT,
-            cps: 40,
-          })
+          yield* buildPanelWithNote(1_500)
           yield act.add({
             parent: 'root',
             component: 'panel',

@@ -1,6 +1,6 @@
 import packageJson from '../../package.json' with { type: 'json' }
 import { UI_METHODS, UI_PROTOCOL_VERSION } from './protocol.js'
-import { type RelayConfig, installRelay } from './relay.js'
+import { RELAY_SOURCE, type RelayConfig, installRelay } from './relay.js'
 
 export interface ShellConfig {
   appUrl: string
@@ -37,7 +37,7 @@ function scriptJson(value: unknown) {
 }
 
 export function previewShellScript(config: ShellConfig) {
-  return `(${installRelay.toString()})({ self: window, parent: window.parent, document }, ${scriptJson(relayConfig(config))})`
+  return `{${RELAY_SOURCE}\n${installRelay.name}({ self: window, parent: window.parent, document }, ${scriptJson(relayConfig(config))})}`
 }
 
 export function previewShellHtml(config: ShellConfig) {

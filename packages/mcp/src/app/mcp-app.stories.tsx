@@ -32,7 +32,7 @@ import {
   inlineHeight,
 } from '#app/views/inline-size.js'
 import { MCP_APP_VERIFY_PATH } from '#tools/render/app-options.js'
-import { ToolErrorCode } from '#tools/tool-error.js'
+import { ToolErrorCode } from '#tools/result.js'
 
 import { McpApp } from './mcp-app.js'
 

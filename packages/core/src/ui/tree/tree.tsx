@@ -1,40 +1,57 @@
 'use client'
 
-import {
-  type ReactNode,
-  memo,
-  useCallback,
-  useId,
-  useMemo,
-  useRef,
-} from 'react'
+import { type ReactNode, memo, useId, useMemo, useRef } from 'react'
 
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
-import { usePortalContainer } from '#ui/theme'
 import { SharedTooltip } from '#ui/tooltip'
 
 import type { TreeDataSource, TreeNode } from './tree-data-source.js'
+import type { FlatTreeNode } from './use-flat-tree.js'
 
 import styles from './styles.module.css'
-import { type TreeDropEvent, TreeProvider } from './tree-context.js'
+import { TreeProvider } from './tree-context.js'
 import { TreeDropIndicator } from './tree-drop-indicator.js'
 import { TreeItem } from './tree-item.js'
 import { getTreeOptionId } from './tree-option-id.js'
 import { TreeSearch } from './tree-search.js'
 import { messages } from './tree.lang.js'
-import { useControlledTreeSync } from './use-controlled-tree-sync.js'
-import { useFilterAutoExpand } from './use-filter-auto-expand.js'
-import { useFlatTree } from './use-flat-tree.js'
-import { useNodeResolvers } from './use-node-resolvers.js'
-import { useScrollToSelection } from './use-scroll-to-selection.js'
-import { useTreeDnd } from './use-tree-dnd.js'
+import {
+  type DropIndicatorState,
+  type TreeDndProps,
+  useTreeDnd,
+} from './use-tree-dnd.js'
 import { useTreeKeyboard } from './use-tree-keyboard.js'
-import { useTreeStoreState } from './use-tree-store-state.js'
+import {
+  useSyncedTreeState,
+  useTreeSelectionHandlers,
+  useTreeView,
+} from './use-tree-model.js'
 import { TREE_ITEM_HEIGHT, useTreeVirtualizer } from './use-tree-virtualizer.js'
 
-const NO_DROP_TARGET = {}
+interface TreeListProps {
+  nodes: FlatTreeNode[]
+  virtualizer: ReturnType<typeof useTreeVirtualizer>['virtualizer']
+  dropIndicator: DropIndicatorState | null
+}
+
+function TreeList({ nodes, virtualizer, dropIndicator }: TreeListProps) {
+  const totalSize = virtualizer.getTotalSize()
+  const style = useMemo(() => ({ height: totalSize }), [totalSize])
+  return (
+    <div className={styles['listContainer']} style={style}>
+      {virtualizer.getVirtualItems().map((virtualItem) => {
+        const node = nodes[virtualItem.index]
+        if (!node) return null
+        return (
+          <TreeItem key={node.id} node={node} offsetY={virtualItem.start} />
+        )
+      })}
+      {dropIndicator && <TreeDropIndicator indicator={dropIndicator} />}
+    </div>
+  )
+}
 
 function TreeEmptyState({ filtering }: { filtering: boolean }) {
   const intl = useIntl()
@@ -49,7 +66,9 @@ function TreeEmptyState({ filtering }: { filtering: boolean }) {
 
 export type NodePosition = 'before' | 'after' | 'inside'
 
-export interface TreeProps<TNode extends TreeNode = TreeNode> {
+export interface TreeProps<
+  TNode extends TreeNode = TreeNode,
+> extends TreeDndProps<TNode> {
   /** The data source providing tree data */
   dataSource: TreeDataSource<TNode>
   /** Root node ID (defaults to 'root') */
@@ -85,38 +104,6 @@ export interface TreeProps<TNode extends TreeNode = TreeNode> {
   showSearch?: boolean
   /** Enable drag and drop reordering */
   enableDragDrop?: boolean
-  /** Callback when drop occurs */
-  onDrop?: (event: TreeDropEvent) => void
-  /** Callback when a tree-initiated drag starts. Provides the dragged node ID. */
-  onDragStartNode?: (nodeId: string) => void
-  /** Callback when a tree-initiated drag ends (drop, cancel, or leave). */
-  onDragEnd?: () => void
-  /** Check if a node can be dragged (defaults to true) */
-  canDrag?: (node: TNode) => boolean
-  /**
-   * Check if a drop operation is allowed. `draggedId` is the id of the node
-   * being moved, or `null` for an external create drag.
-   */
-  canDrop?: (
-    targetNode: TNode,
-    position: NodePosition,
-    draggedId: string | null,
-  ) => boolean
-  /** MIME type written to `dataTransfer` on drag start (defaults to a node move). */
-  dragMoveType?: string
-  /**
-   * Decide whether an incoming drag is acceptable from its `dataTransfer.types`.
-   * Defaults to accepting node moves and component creates.
-   */
-  acceptDrag?: (types: readonly string[]) => boolean
-  /** Extra `dataTransfer` entries to write on drag start, keyed by MIME type. */
-  getNodeDragData?: (node: TNode) => Record<string, string>
-  /**
-   * Id of the node moved by a drag that started outside the tree (e.g. on a
-   * canvas), when the consumer knows it. Lets `canDrop` and the cycle guard
-   * treat the drag like an internal move; ignored for tree-initiated drags.
-   */
-  externalDraggedId?: string | null
   /** Read-only mode: no drag and drop, no rename. Selection still works. */
   readOnly?: boolean
   /** Render action buttons for a node (shown on hover/selection) */
@@ -139,151 +126,42 @@ export interface TreeProps<TNode extends TreeNode = TreeNode> {
   emptyState?: ReactNode
 }
 
-function TreeImpl<TNode extends TreeNode = TreeNode>({
-  dataSource,
-  rootId = 'root',
-  getNodeLabel: getNodeLabelFromNode,
-  getNodeIcon: getNodeIconFromNode,
-  selectedId: controlledSelectedId,
-  onSelectChange,
-  canSelect,
-  onNodeActivate,
-  hoveredId: controlledHoveredId,
-  onHoverChange,
-  expandedIds: controlledExpandedIds,
-  onExpandedChange,
-  showSearch = false,
-  enableDragDrop = false,
-  onDrop,
-  onDragStartNode,
-  onDragEnd,
-  canDrag: canDragNode,
-  canDrop,
-  dragMoveType,
-  acceptDrag,
-  getNodeDragData,
-  externalDraggedId,
-  renderNodeActions,
-  renderNodeLeading,
-  readOnly = false,
-  className,
-  defaultExpandedIds,
-  editingId: controlledEditingId,
-  onEditingIdChange,
-  onRename,
-  canRename,
-  emptyState,
-}: TreeProps<TNode>) {
+function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
+  const {
+    dataSource,
+    showSearch = false,
+    enableDragDrop = false,
+    readOnly = false,
+    className,
+    emptyState,
+  } = props
   const intl = useIntl()
   const treeRef = useRef<HTMLDivElement>(null)
-  const portalContainer = usePortalContainer()
   const treeId = useId()
 
-  const {
-    store,
-    expandedIds,
-    selectedId,
-    focusedId,
-    editingId,
-    filterText,
-    draggedId,
-    expand,
-    collapse,
-    setSelectedId,
-    setHoveredId,
-    setFocusedId,
-    setEditingId,
-    setDragging,
-  } = useTreeStoreState(defaultExpandedIds)
-
-  // Track internal selections to avoid scrolling when user clicks within tree
-  const internalSelectionRef = useRef<string | null>(null)
-
-  const handleSelectChange = useCallback(
-    (id: string | null) => {
-      internalSelectionRef.current = id
-      onSelectChange?.(id)
-    },
-    [onSelectChange],
-  )
-
-  const handleHoverChange = useCallback(
-    (id: string | null) => {
-      setHoveredId(id)
-      onHoverChange?.(id)
-    },
-    [onHoverChange, setHoveredId],
-  )
-
-  useControlledTreeSync({
-    store,
-    controlledSelectedId,
-    controlledHoveredId,
-    controlledExpandedIds,
-    controlledEditingId,
-    editingId,
-    expandedIds,
-    onEditingIdChange,
-    onExpandedChange,
-  })
-
-  const { getNodeLabel, getNodeIcon, canRenameById } = useNodeResolvers(
-    dataSource,
-    {
-      getNodeLabel: getNodeLabelFromNode,
-      getNodeIcon: getNodeIconFromNode,
-      canRename,
-      onRename,
-      readOnly,
-    },
-  )
-
-  const {
-    nodes,
-    getAncestorIds,
-    getNodeById,
-    getNodeIndex,
-    filterExpandedIds,
-  } = useFlatTree(dataSource, {
-    expandedIds,
-    filterText,
-    rootId,
-    getNodeLabel,
-  })
-
-  useFilterAutoExpand({ store, filterExpandedIds, expandedIds })
-
-  const { virtualizer, scrollToIndex } = useTreeVirtualizer(
-    treeRef,
-    nodes.length,
-    draggedId === null ? -1 : getNodeIndex(draggedId),
-  )
-
-  useScrollToSelection({
-    store,
-    controlledSelectedId,
-    internalSelectionRef,
-    getNodeIndex,
-    getAncestorIds,
-    virtualizer,
-  })
+  const state = useSyncedTreeState(props)
+  const { store, focusedId, editingId, draggedId } = state
+  const view = useTreeView(props, state, treeRef)
+  const { nodes, getNodeIndex } = view
+  const selection = useTreeSelectionHandlers(props, state, view)
 
   const { handleKeyDown, handleSearchKeyDown, handleFocus } = useTreeKeyboard({
     flatNodes: nodes,
     focusedId,
-    selectedId,
+    selectedId: state.selectedId,
     isEditing: editingId !== null,
-    setFocusedId,
-    setSelectedId,
-    setEditingId,
-    canRenameById,
-    expand,
-    collapse,
-    scrollToIndex,
-    onSelectChange: handleSelectChange,
-    canSelect,
-    onNodeActivate,
-    getNodeById,
+    setFocusedId: state.setFocusedId,
+    setSelectedId: state.setSelectedId,
+    setEditingId: state.setEditingId,
+    canRenameById: view.canRenameById,
+    expand: state.expand,
+    collapse: state.collapse,
+    scrollToIndex: view.scrollToIndex,
+    onSelectChange: selection.handleSelectChange,
+    canSelect: props.canSelect,
+    onNodeActivate: props.onNodeActivate,
+    getNodeById: view.getNodeById,
+    getNodeLabel: view.getNodeLabel,
     getNodeIndex,
   })
 
@@ -293,58 +171,20 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
       ? getTreeOptionId(treeId, focusedId)
       : undefined
 
-  // Native drag and drop
-  const {
-    dropIndicator,
-    handleDragStart,
-    handleDragOver,
-    handleDragLeave,
-    handleDrop,
-    handleDragEnd,
-  } = useTreeDnd<TNode>({
-    flatNodes: nodes,
-    onDrop,
-    onDragStartNode,
-    onDragEnd,
-    getNodeById,
-    getNodeData: dataSource.getNode,
-    isDragging: draggedId !== null,
-    setDragging,
-    itemHeight: TREE_ITEM_HEIGHT,
-    treeRef,
-    expand,
-    portalContainer,
-    canDrag: canDragNode,
-    canDrop,
-    dragMoveType,
-    acceptDrag,
-    getNodeDragData,
-    externalDraggedId,
-  })
-
-  const dropTargetProps = useMemo(
-    () =>
-      enableDragDrop && !readOnly
-        ? {
-            onDragOver: handleDragOver,
-            onDragLeave: handleDragLeave,
-            onDrop: handleDrop,
-            onDragEnd: handleDragEnd,
-          }
-        : NO_DROP_TARGET,
-    [
-      enableDragDrop,
-      readOnly,
-      handleDragOver,
-      handleDragLeave,
-      handleDrop,
-      handleDragEnd,
-    ],
+  const { dropIndicator, handleDragStart, dropTargetProps } = useTreeDnd<TNode>(
+    {
+      ...props,
+      enabled: enableDragDrop && !readOnly,
+      flatNodes: nodes,
+      getNodeById: view.getNodeById,
+      getNodeData: dataSource.getNode,
+      isDragging: draggedId !== null,
+      setDragging: state.setDragging,
+      itemHeight: TREE_ITEM_HEIGHT,
+      treeRef,
+      expand: state.expand,
+    },
   )
-
-  const virtualItems = virtualizer.getVirtualItems()
-  const totalSize = virtualizer.getTotalSize()
-  const listContainerStyle = useMemo(() => ({ height: totalSize }), [totalSize])
 
   return (
     <TreeProvider
@@ -352,22 +192,22 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
       store={store}
       treeId={treeId}
       flatNodes={nodes}
-      getNodeById={getNodeById}
+      getNodeById={view.getNodeById}
       getNodeIndex={getNodeIndex}
-      getAncestorIds={getAncestorIds}
-      getNodeLabel={getNodeLabel}
-      getNodeIcon={getNodeIcon}
-      renderNodeActions={renderNodeActions}
-      renderNodeLeading={renderNodeLeading}
+      getAncestorIds={view.getAncestorIds}
+      getNodeLabel={view.getNodeLabel}
+      getNodeIcon={view.getNodeIcon}
+      renderNodeActions={props.renderNodeActions}
+      renderNodeLeading={props.renderNodeLeading}
       enableDragDrop={enableDragDrop}
       readOnly={readOnly}
-      onDrop={onDrop}
-      onSelectChange={handleSelectChange}
-      canSelect={canSelect}
-      onHoverChange={handleHoverChange}
-      onRename={onRename}
-      canRenameById={canRenameById}
-      scrollToIndex={scrollToIndex}
+      onDrop={props.onDrop}
+      onSelectChange={selection.handleSelectChange}
+      canSelect={props.canSelect}
+      onHoverChange={selection.handleHoverChange}
+      onRename={props.onRename}
+      canRenameById={view.canRenameById}
+      scrollToIndex={view.scrollToIndex}
       treeRef={treeRef}
       handleDragStart={handleDragStart}
     >
@@ -391,26 +231,14 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
             onFocus={handleFocus}
             {...dropTargetProps}
           >
-            <div className={styles['listContainer']} style={listContainerStyle}>
-              {virtualItems.map((virtualItem) => {
-                const node = nodes[virtualItem.index]
-                if (!node) return null
-                return (
-                  <TreeItem
-                    key={node.id}
-                    node={node}
-                    offsetY={virtualItem.start}
-                  />
-                )
-              })}
-
-              {/* Drop indicator */}
-              {dropIndicator && <TreeDropIndicator indicator={dropIndicator} />}
-            </div>
-
+            <TreeList
+              nodes={nodes}
+              virtualizer={view.virtualizer}
+              dropIndicator={dropIndicator}
+            />
             {nodes.length === 0 &&
               (emptyState ?? (
-                <TreeEmptyState filtering={Boolean(filterText)} />
+                <TreeEmptyState filtering={Boolean(state.filterText)} />
               ))}
           </div>
         </div>

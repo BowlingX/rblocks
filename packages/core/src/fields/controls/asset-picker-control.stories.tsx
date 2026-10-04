@@ -74,17 +74,28 @@ function SingleHarness({
   )
 }
 
+async function expectButtons(
+  canvasElement: HTMLElement,
+  present: RegExp,
+  absent: RegExp,
+) {
+  const canvas = within(canvasElement)
+  expect(
+    await canvas.findByRole('button', { name: present }),
+  ).toBeInTheDocument()
+  expect(canvas.queryByRole('button', { name: absent })).not.toBeInTheDocument()
+  return canvas
+}
+
 /** The empty single control is one clickable pick tile. */
 export const SingleEmpty = meta.story({
   render: () => <SingleHarness />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    expect(
-      await canvas.findByRole('button', { name: /pick asset/iu }),
-    ).toBeInTheDocument()
-    expect(
-      canvas.queryByRole('button', { name: /remove asset/iu }),
-    ).not.toBeInTheDocument()
+    const canvas = await expectButtons(
+      canvasElement,
+      /pick asset/iu,
+      /remove asset/iu,
+    )
     expect(canvas.getByTestId('value')).toHaveTextContent('null')
   },
 })
@@ -155,13 +166,11 @@ export const SingleNonImage = meta.story({
     />
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    expect(
-      await canvas.findByRole('button', { name: /change asset/iu }),
-    ).toBeInTheDocument()
-    expect(
-      canvas.queryByRole('button', { name: /edit image/iu }),
-    ).not.toBeInTheDocument()
+    const canvas = await expectButtons(
+      canvasElement,
+      /change asset/iu,
+      /edit image/iu,
+    )
     await userEvent.click(
       canvas.getByRole('button', { name: /remove asset/iu }),
     )
@@ -335,13 +344,7 @@ export const MultiWrapped = meta.story({
 export const SingleReadOnlyNoEdit = meta.story({
   render: () => <SingleHarness initial={imageMarker(ASSET_ID)} readOnly />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    expect(
-      await canvas.findByRole('button', { name: /change asset/iu }),
-    ).toBeInTheDocument()
-    expect(
-      canvas.queryByRole('button', { name: /edit image/iu }),
-    ).not.toBeInTheDocument()
+    await expectButtons(canvasElement, /change asset/iu, /edit image/iu)
   },
 })
 
@@ -351,12 +354,6 @@ export const SingleWithoutImageEdit = meta.story({
     <SingleHarness initial={imageMarker(ASSET_ID)} imageEdit={false} />
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    expect(
-      await canvas.findByRole('button', { name: /remove asset/iu }),
-    ).toBeInTheDocument()
-    expect(
-      canvas.queryByRole('button', { name: /edit image/iu }),
-    ).not.toBeInTheDocument()
+    await expectButtons(canvasElement, /remove asset/iu, /edit image/iu)
   },
 })

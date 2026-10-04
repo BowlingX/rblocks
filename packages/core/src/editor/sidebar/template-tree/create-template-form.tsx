@@ -1,53 +1,32 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import type { CreateNodeFormProps } from '#editor/create-node'
 
-import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { useCreateTemplate } from '#cms/template-tree'
 import {
   CreateTypedNodeForm,
-  type CreateNodeFormProps,
-  type CreateTypedNodeValues,
-  type DocumentTypeOption,
+  useDocumentTypeOptions,
 } from '#editor/sidebar/document-tree'
 
 import { messages } from './create-template-form.lang.js'
 
-export interface CreateTemplateResult {
-  templateTreeRowId: string
-  documentId: string
-  slug: string
-}
+export type CreateTemplateResult = Awaited<
+  ReturnType<ReturnType<typeof useCreateTemplate>>
+>
 
 export function CreateTemplateForm({
   onCreated,
   onCancel,
 }: CreateNodeFormProps<CreateTemplateResult>) {
-  const { documentTypeRegistry } = useWorkspaceConfig()
-  const documentTypes = useMemo<DocumentTypeOption[]>(
-    () => Object.values(documentTypeRegistry ?? {}),
-    [documentTypeRegistry],
-  )
+  const documentTypes = useDocumentTypeOptions()
   const createTemplate = useCreateTemplate()
-
-  const handleCreate = useCallback(
-    (values: CreateTypedNodeValues) =>
-      createTemplate({
-        name: values.name,
-        slug: values.slug,
-        parentId: values.parentId,
-        type: values.type,
-      }),
-    [createTemplate],
-  )
-
   return (
-    <CreateTypedNodeForm<CreateTemplateResult>
+    <CreateTypedNodeForm
       tree="template"
       onCreated={onCreated}
       onCancel={onCancel}
       documentTypes={documentTypes}
-      onCreate={handleCreate}
+      onCreate={createTemplate}
       messages={messages}
     />
   )

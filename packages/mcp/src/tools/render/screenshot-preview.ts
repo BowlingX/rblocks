@@ -2,8 +2,7 @@ import * as z from 'zod'
 
 import type { ToolServer } from '#tools/guard.js'
 
-import { jsonResult } from '#tools/result.js'
-import { ToolError } from '#tools/tool-error.js'
+import { jsonResult, ToolError } from '#tools/result.js'
 
 import type { SnapshotDeps } from './component-snapshot.js'
 import type { RenderDocumentDeps } from './document-target.js'

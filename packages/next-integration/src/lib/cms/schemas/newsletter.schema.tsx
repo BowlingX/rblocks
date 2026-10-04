@@ -11,6 +11,7 @@ import { Mail, MailCheck, MailWarning, MailX, Repeat } from 'lucide-react'
 import type { SubscribeStatus } from '../actions/newsletter'
 
 import { heading, inline, paragraph } from './richtext-defaults'
+import { paddingProps, paddingSpacing } from './spacing'
 
 type NewsletterEditorApi = {
   cycleState(): void
@@ -49,16 +50,7 @@ export const newsletterSchema = defineComponent({
     footnote: inline('Unsubscribe anytime. We never share your address.'),
   }),
   props: field.object({
-    paddingTop: field
-      .number({ label: 'Padding top', unit: 'px' })
-      .min(0)
-      .max(240)
-      .multipleOf(4),
-    paddingBottom: field
-      .number({ label: 'Padding bottom', unit: 'px' })
-      .min(0)
-      .max(240)
-      .multipleOf(4),
+    ...paddingProps(),
     eyebrow: field.richtext({
       label: 'Eyebrow',
       singleBlock: { tag: 'inline' },
@@ -124,10 +116,7 @@ export const newsletterSchema = defineComponent({
         run: ({ api }) => api.cycleState(),
       },
     ],
-    spacing: [
-      { field: 'paddingTop', side: 'top' },
-      { field: 'paddingBottom', side: 'bottom' },
-    ],
+    spacing: paddingSpacing,
   },
 })
 

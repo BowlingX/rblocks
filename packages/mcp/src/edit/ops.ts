@@ -165,6 +165,12 @@ export const EditOp = z.discriminatedUnion('op', [
 
 export type EditOp = z.infer<typeof EditOp>
 
+export interface OpProblem {
+  index: number
+  op: string
+  message: string
+}
+
 export type RichTextEditStep = z.infer<typeof RichTextEdit>
 
 export function fieldBagOf(op: EditOp) {

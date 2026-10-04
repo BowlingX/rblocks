@@ -442,12 +442,15 @@ language sql stable as $$
       case when p_sort = 'action' and p_desc then c.action end desc,
       case when p_desc then c.occurred_at end desc,
       case when not p_desc then c.occurred_at end asc,
-      case when p_desc then c.id end desc,
-      case when not p_desc then c.id end asc
+      -- A cancel event's id is a hash; its source row keeps it beside the creation it cancels.
+      case when p_desc then c.row_id end desc,
+      case when not p_desc then c.row_id end asc,
+      case when p_desc then c.source = 'cancel' end desc,
+      case when not p_desc then c.source = 'cancel' end asc
   ) x
 $$;
 
-comment on function app_public.audit_events(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz, app_public.audit_event_sort, boolean) is 'The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the event id in the same direction. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise).';
+comment on function app_public.audit_events(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz, app_public.audit_event_sort, boolean) is 'The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the source row in the same direction, a cancelled draft''s deletion counting as later than its creation. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise).';
 
 create or replace function app_public.search_actors(p_query text default null)
 returns setof app_public.user_profile

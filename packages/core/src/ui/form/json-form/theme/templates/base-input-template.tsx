@@ -12,6 +12,8 @@ import {
 } from '@rjsf/utils'
 import { uniq } from 'es-toolkit'
 
+import type { EmptyValue } from '#ui/form/json-form/json-schema'
+
 import { CopyButton } from '#ui/copy-button'
 import { Input } from '#ui/form/input'
 import {
@@ -36,6 +38,23 @@ function textOptionProps({ mono, copy }: TextWidgetOptions, value: unknown) {
   }
 }
 
+function useEmptyValue(emptyValue: EmptyValue | undefined) {
+  return useMemo(() => resolveEmptyValue(emptyValue), [emptyValue])
+}
+
+function inputPropsOf<
+  T,
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
+>({
+  extraProps,
+  schema,
+  type,
+  options,
+}: BaseInputTemplateProps<T, S, F>): InputPropsType {
+  return { ...extraProps, ...getInputProps<T, S, F>(schema, type, options) }
+}
+
 /**
  * Template behind the `<input>`-based widgets of the core theme, which differ
  * by `type` and callbacks only.
@@ -44,97 +63,115 @@ export function BaseInputTemplate<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
->({
-  id,
-  placeholder,
-  required,
-  readonly,
-  disabled,
-  type,
-  value,
-  onChange,
-  onChangeOverride,
-  onBlur,
-  onFocus,
-  autofocus,
-  options,
-  schema,
-  children,
-  extraProps,
-}: BaseInputTemplateProps<T, S, F>) {
-  const inputProps: InputPropsType = {
-    ...extraProps,
-    ...getInputProps<T, S, F>(schema, type, options),
-  }
-
+>(props: BaseInputTemplateProps<T, S, F>) {
+  const { type, options, schema } = props
   const schemaType = getSchemaType(schema)
   const isNumeric =
     !type &&
     !options.inputType &&
     (schemaType === 'number' || schemaType === 'integer')
-
-  const clearable = 'emptyValue' in options
-
-  const emptyValue = useMemo(
-    () => resolveEmptyValue(options.emptyValue),
-    [options.emptyValue],
+  return isNumeric ? (
+    <NumberInputTemplate {...props} />
+  ) : (
+    <TextInputTemplate {...props} />
   )
+}
 
-  const _onChange = useCallback(
-    ({ target: { value: next } }: ChangeEvent<HTMLInputElement>) =>
-      onChange(next === '' ? emptyValue : next),
-    [onChange, emptyValue],
-  )
-  const _onBlur = useCallback(
-    ({ target }: FocusEvent<HTMLInputElement>) => onBlur(id, target?.value),
-    [id, onBlur],
-  )
-  const _onFocus = useCallback(
-    ({ target }: FocusEvent<HTMLInputElement>) => onFocus(id, target?.value),
-    [id, onFocus],
-  )
-  const _onClear = useCallback(() => {
-    onChange(emptyValue)
-  }, [onChange, emptyValue])
+function NumberInputTemplate<
+  T,
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
+>(props: BaseInputTemplateProps<T, S, F>) {
+  const {
+    id,
+    placeholder,
+    readonly,
+    disabled,
+    value,
+    onChange,
+    onBlur,
+    onFocus,
+    options,
+    schema,
+    children,
+  } = props
+  const { step } = inputPropsOf(props)
+  const emptyValue = useEmptyValue(options.emptyValue)
 
-  const handleNumberChange = useCallback(
+  const handleChange = useCallback(
     (newValue: number | null) => {
       onChange(newValue === null ? emptyValue : newValue)
     },
     [onChange, emptyValue],
   )
-
-  const handleNumberBlur = useCallback(() => {
+  const handleBlur = useCallback(() => {
     onBlur(id, value)
   }, [id, onBlur, value])
-
-  const handleNumberFocus = useCallback(() => {
+  const handleFocus = useCallback(() => {
     onFocus(id, value)
   }, [id, onFocus, value])
 
-  if (isNumeric) {
-    return (
-      <>
-        <NumberField
-          id={id}
-          placeholder={placeholder}
-          disabled={disabled}
-          readOnly={readonly}
-          value={(value ?? null) as number | null}
-          onValueChange={handleNumberChange}
-          onBlur={handleNumberBlur}
-          onFocus={handleNumberFocus}
-          min={schema.minimum}
-          max={schema.maximum}
-          step={
-            typeof inputProps.step === 'number' ? inputProps.step : undefined
-          }
-          unit={options['unit'] as string | undefined}
-        />
-        {children}
-      </>
-    )
-  }
+  return (
+    <>
+      <NumberField
+        id={id}
+        placeholder={placeholder}
+        disabled={disabled}
+        readOnly={readonly}
+        value={(value ?? null) as number | null}
+        onValueChange={handleChange}
+        onBlur={handleBlur}
+        onFocus={handleFocus}
+        min={schema.minimum}
+        max={schema.maximum}
+        step={typeof step === 'number' ? step : undefined}
+        unit={options['unit'] as string | undefined}
+      />
+      {children}
+    </>
+  )
+}
+
+function TextInputTemplate<
+  T,
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
+>(props: BaseInputTemplateProps<T, S, F>) {
+  const {
+    id,
+    placeholder,
+    required,
+    readonly,
+    disabled,
+    value,
+    onChange,
+    onChangeOverride,
+    onBlur,
+    onFocus,
+    autofocus,
+    options,
+    schema,
+    children,
+  } = props
+  const inputProps = inputPropsOf(props)
+  const emptyValue = useEmptyValue(options.emptyValue)
+
+  const handleChange = useCallback(
+    ({ target: { value: next } }: ChangeEvent<HTMLInputElement>) =>
+      onChange(next === '' ? emptyValue : next),
+    [onChange, emptyValue],
+  )
+  const handleBlur = useCallback(
+    ({ target }: FocusEvent<HTMLInputElement>) => onBlur(id, target?.value),
+    [id, onBlur],
+  )
+  const handleFocus = useCallback(
+    ({ target }: FocusEvent<HTMLInputElement>) => onFocus(id, target?.value),
+    [id, onFocus],
+  )
+  const handleClear = useCallback(() => {
+    onChange(emptyValue)
+  }, [onChange, emptyValue])
 
   const isSecret = inputProps.type === 'password'
   const examples = datalistExamples(schema)
@@ -154,15 +191,15 @@ export function BaseInputTemplate<
         required={required}
         disabled={disabled}
         readOnly={readonly}
-        clearable={clearable && !readonly}
-        onClear={_onClear}
+        clearable={'emptyValue' in options && !readonly}
+        onClear={handleClear}
         list={schema.examples ? examplesId(id) : undefined}
         {...variantProps}
         {...inputProps}
         value={value || value === 0 ? value : ''}
-        onChange={onChangeOverride || _onChange}
-        onBlur={_onBlur}
-        onFocus={_onFocus}
+        onChange={onChangeOverride || handleChange}
+        onBlur={handleBlur}
+        onFocus={handleFocus}
       />
       {children}
       {examples ? (

@@ -5,6 +5,7 @@ import type {
   AssetTreeRowFragment,
 } from '#graphql/operations.js'
 
+import { mapNodes } from '#tools/paging.js'
 import { stampOf } from '#tools/stamps.js'
 
 import type { AssetResult, TreeResult } from './result-schemas.js'
@@ -50,35 +51,28 @@ function treeResult(node: FolderNode): TreeResult {
 export function folderResults(
   nodes: readonly (FolderNode | null)[],
 ): TreeResult[] {
-  return nodes.flatMap((node) => (node ? [treeResult(node)] : []))
+  return mapNodes(nodes, treeResult)
 }
 
 /** The library entry and its asset are separate rows; only the asset goes into a prop, hence `assetId`. */
-export function assetResults(
-  nodes: readonly (AssetTreeRow | null)[],
-): AssetResult[] {
-  return nodes.flatMap((node): AssetResult[] => {
-    if (!node) return []
-    const base = treeResult(node)
-    if (node.__typename !== 'AssetNode' || !node.asset) return [base]
+export function assetResult(node: AssetTreeRow): AssetResult {
+  const base = treeResult(node)
+  if (node.__typename !== 'AssetNode' || !node.asset) return base
 
-    const asset = node.asset
-    return [
-      {
-        ...base,
-        assetId: asset.rowId,
-        kind: asset.category,
-        state: asset.state,
-        contentType: asset.contentType,
-        originalFilename: asset.originalFilename,
-        altText: asset.altText,
-        caption: asset.caption,
-        watermark: asset.watermark,
-        watermarkPosition: asset.watermarkPosition,
-        tags: asset.tags,
-        customMetadata: asset.customMetadata,
-        ...intrinsics(asset),
-      },
-    ]
-  })
+  const asset = node.asset
+  return {
+    ...base,
+    assetId: asset.rowId,
+    kind: asset.category,
+    state: asset.state,
+    contentType: asset.contentType,
+    originalFilename: asset.originalFilename,
+    altText: asset.altText,
+    caption: asset.caption,
+    watermark: asset.watermark,
+    watermarkPosition: asset.watermarkPosition,
+    tags: asset.tags,
+    customMetadata: asset.customMetadata,
+    ...intrinsics(asset),
+  }
 }

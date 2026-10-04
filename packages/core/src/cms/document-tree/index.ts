@@ -13,5 +13,4 @@ export {
   FetchSubtreeQuery,
   WorkspaceBreadcrumbDocumentFragment,
 } from './operations.js'
-export { useCreateFolder } from './use-create-folder.js'
 export { useActiveDocumentId } from './use-active-document-id.js'

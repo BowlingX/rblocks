@@ -1,6 +1,6 @@
 import { RedirectUriError } from '@rblocks/core/auth-actions'
 
-import { ScopeError } from '../oauth-scopes.js'
+import { ScopeError } from './scopes.js'
 
 /** A refusal tied to one client field, so callers can report it there. */
 export class ClientFieldError extends Error {

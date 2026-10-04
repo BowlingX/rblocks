@@ -13,6 +13,7 @@ import { getActiveEditorStore } from '../editor-store-context.js'
 import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.js'
 import { getNodeScreenPosition } from '../utils.js'
 import {
+  type DropZone,
   awaitCanvasReady,
   expectDropTarget,
   getCanvasBackgroundPoint,
@@ -119,6 +120,60 @@ const meta = preview.meta({
   render: ({ doc }) => <Editor registry={storyComponentRegistry} doc={doc} />,
 })
 
+async function canvasPoints(
+  canvasElement: HTMLElement,
+  sourceId: string,
+  targetId: string,
+  zone: DropZone,
+) {
+  const { iframe, canvasContent } = await awaitCanvasReady(
+    canvasElement,
+    sourceId,
+  )
+  return {
+    iframe,
+    canvasContent,
+    startPoint: getNodeScreenPosition(canvasContent, iframe, sourceId)!,
+    dropPoint: getCanvasDropPoint(canvasContent, iframe, targetId, zone)!,
+  }
+}
+
+async function moveInCanvas(
+  canvasElement: HTMLElement,
+  sourceId: string,
+  targetId: string,
+  zone: DropZone,
+  options: Partial<Parameters<typeof simulateDrag>[0]> = {},
+) {
+  const { iframe, startPoint, dropPoint } = await canvasPoints(
+    canvasElement,
+    sourceId,
+    targetId,
+    zone,
+  )
+  await simulateDrag({
+    source: iframe,
+    dropTarget: iframe,
+    startPoint,
+    dropPoint,
+    ...options,
+  })
+}
+
+async function collectConsoleErrors(run: () => Promise<void>) {
+  const errors: unknown[] = []
+  const originalConsoleError = console.error
+  console.error = (...args: unknown[]) => {
+    errors.push(args[0])
+  }
+  try {
+    await run()
+  } finally {
+    console.error = originalConsoleError
+  }
+  return errors
+}
+
 async function setupFlatScene(context: {
   canvasElement: HTMLElement
   args: { doc?: ReturnType<typeof createFlatDoc> }
@@ -181,33 +236,20 @@ export const AddBeforeNestedSymbolTargetsOuterRef = meta.story({
     const rootChildren = doc.getChildren('root')
     const symbolRefId = rootChildren[0]!
 
-    const { iframe, canvasContent } = await awaitCanvasReady(
+    const { iframe, dropPoint } = await canvasPoints(
       canvasElement,
       symbolRefId,
-    )
-
-    const dropPoint = getCanvasDropPoint(
-      canvasContent,
-      iframe,
       symbolRefId,
       'before',
-    )!
+    )
 
-    const errors: unknown[] = []
-    const originalConsoleError = console.error
-    console.error = (...args: unknown[]) => {
-      errors.push(args[0])
-    }
-
-    try {
-      await simulateDrag({
+    const errors = await collectConsoleErrors(() =>
+      simulateDrag({
         dropTarget: iframe,
         dropPoint,
         data: { [DRAG_TYPE_CREATE]: 'banner' },
-      })
-    } finally {
-      console.error = originalConsoleError
-    }
+      }),
+    )
 
     await waitFor(() => {
       const children = doc.getChildren('root')
@@ -237,29 +279,7 @@ export const ReorderWithinCanvas = meta.story({
     const { doc } = args
     const [bannerId, sectionAId, sectionBId] = doc.getChildren('root')
 
-    const { iframe, canvasContent } = await awaitCanvasReady(
-      canvasElement,
-      sectionAId!,
-    )
-
-    const startPoint = getNodeScreenPosition(
-      canvasContent,
-      iframe,
-      sectionAId!,
-    )!
-    const dropPoint = getCanvasDropPoint(
-      canvasContent,
-      iframe,
-      sectionBId!,
-      'after',
-    )!
-
-    await simulateDrag({
-      source: iframe,
-      dropTarget: iframe,
-      startPoint,
-      dropPoint,
-    })
+    await moveInCanvas(canvasElement, sectionAId!, sectionBId!, 'after')
 
     await waitFor(() => {
       expect(doc.getChildren('root')).toEqual([
@@ -281,21 +301,15 @@ export const CreateIntoSectionSlot = meta.story({
     const { doc } = args
     const [, sectionAId] = doc.getChildren('root')
 
-    const { iframe, canvasContent } = await awaitCanvasReady(
+    const { iframe, dropPoint } = await canvasPoints(
       canvasElement,
       sectionAId!,
+      sectionAId!,
+      'inside',
     )
 
     const slotId = `${sectionAId}:content`
-    const childrenBefore = doc.getChildren(slotId)
-    await expect(childrenBefore).toEqual([])
-
-    const dropPoint = getCanvasDropPoint(
-      canvasContent,
-      iframe,
-      sectionAId!,
-      'inside',
-    )!
+    await expect(doc.getChildren(slotId)).toEqual([])
 
     await simulateDrag({
       dropTarget: iframe,
@@ -316,10 +330,12 @@ export const CreateIntoSectionSlot = meta.story({
  * to insert it after a different sibling. This is the "canvas → tree"
  * cross-source case from the bug report.
  */
-async function startCanvasToTreeDrag(
+async function dragCanvasToTree(
   canvasElement: HTMLElement,
   sourceId: string,
   targetName: RegExp,
+  heightFraction: number,
+  afterDragOver?: (treeContainer: HTMLElement) => Promise<void>,
 ) {
   const { iframe, canvasContent } = await awaitCanvasReady(
     canvasElement,
@@ -328,12 +344,18 @@ async function startCanvasToTreeDrag(
   const targetItem = await within(canvasElement).findByRole('treeitem', {
     name: targetName,
   })
-  return {
-    iframe,
-    treeContainer: targetItem.closest<HTMLElement>('[role="tree"]')!,
-    targetRect: targetItem.getBoundingClientRect(),
+  const treeContainer = targetItem.closest<HTMLElement>('[role="tree"]')!
+  const rect = targetItem.getBoundingClientRect()
+  await simulateDrag({
+    source: iframe,
+    dropTarget: treeContainer,
     startPoint: getNodeScreenPosition(canvasContent, iframe, sourceId)!,
-  }
+    dropPoint: {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height * heightFraction,
+    },
+    afterDragOver: afterDragOver && (() => afterDragOver(treeContainer)),
+  })
 }
 
 export const CanvasToTreeReorder = meta.story({
@@ -342,18 +364,7 @@ export const CanvasToTreeReorder = meta.story({
     const { doc } = args
     const [bannerId, sectionAId, sectionBId] = doc.getChildren('root')
 
-    const { iframe, treeContainer, targetRect, startPoint } =
-      await startCanvasToTreeDrag(canvasElement, bannerId!, /^Section B/u)
-
-    await simulateDrag({
-      source: iframe,
-      dropTarget: treeContainer,
-      startPoint,
-      dropPoint: {
-        x: targetRect.left + targetRect.width / 2,
-        y: targetRect.top + targetRect.height * 0.85,
-      },
-    })
+    await dragCanvasToTree(canvasElement, bannerId!, /^Section B/u, 0.85)
 
     await waitFor(() => {
       expect(doc.getChildren('root')).toEqual([
@@ -375,26 +386,19 @@ export const CanvasToTreeRespectsSlotTypes = meta.story({
     const { doc } = args
     const [bannerId, sectionAId, sectionBId] = doc.getChildren('root')
 
-    const { iframe, treeContainer, targetRect, startPoint } =
-      await startCanvasToTreeDrag(canvasElement, sectionAId!, /^Section B/u)
-
-    await simulateDrag({
-      source: iframe,
-      dropTarget: treeContainer,
-      startPoint,
-      dropPoint: {
-        x: targetRect.left + targetRect.width / 2,
-        y: targetRect.top + targetRect.height / 2,
-      },
-      afterDragOver: async () => {
-        await waitFor(() => {
+    await dragCanvasToTree(
+      canvasElement,
+      sectionAId!,
+      /^Section B/u,
+      0.5,
+      (treeContainer) =>
+        waitFor(() => {
           expect(treeContainer.querySelector('[data-target]')).toHaveAttribute(
             'data-position',
             'after',
           )
-        })
-      },
-    })
+        }),
+    )
 
     await waitFor(() => {
       expect(doc.getChildren('root')).toEqual([
@@ -418,33 +422,18 @@ export const MoveRejectedInSlotEscalatesToSibling = meta.story({
     const { doc } = args
     const [bannerId, sectionAId, sectionBId] = doc.getChildren('root')
 
-    const { iframe, canvasContent } = await awaitCanvasReady(
+    await moveInCanvas(
       canvasElement,
       sectionAId!,
-    )
-
-    const startPoint = getNodeScreenPosition(
-      canvasContent,
-      iframe,
-      sectionAId!,
-    )!
-    const dropPoint = getCanvasDropPoint(
-      canvasContent,
-      iframe,
       sectionBId!,
       'inside-after',
-    )!
-
-    await simulateDrag({
-      source: iframe,
-      dropTarget: iframe,
-      startPoint,
-      dropPoint,
-      afterDragOver: expectDropTarget({
-        nodeId: sectionBId,
-        position: 'after',
-      }),
-    })
+      {
+        afterDragOver: expectDropTarget({
+          nodeId: sectionBId,
+          position: 'after',
+        }),
+      },
+    )
 
     await waitFor(() => {
       expect(doc.getChildren('root')).toEqual([
@@ -470,17 +459,12 @@ export const CreateRejectedInSlotEscalatesToSibling = meta.story({
     const [bannerId, sectionAId, sectionBId] = childrenBefore
     const slotId = `${sectionAId}:content`
 
-    const { iframe, canvasContent } = await awaitCanvasReady(
+    const { iframe, dropPoint } = await canvasPoints(
       canvasElement,
       sectionAId!,
-    )
-
-    const dropPoint = getCanvasDropPoint(
-      canvasContent,
-      iframe,
       sectionAId!,
       'inside-before',
-    )!
+    )
 
     await simulateDrag({
       dropTarget: iframe,
@@ -551,17 +535,12 @@ export const CreateRejectedOverSlideEscalatesToSlider = meta.story({
     const [sliderId, trailingId] = childrenBefore
     const [activeSlideId] = doc.getChildren(`${sliderId}:slides`)
 
-    const { iframe, canvasContent } = await awaitCanvasReady(
+    const { iframe, dropPoint } = await canvasPoints(
       canvasElement,
       activeSlideId!,
-    )
-
-    const dropPoint = getCanvasDropPoint(
-      canvasContent,
-      iframe,
       activeSlideId!,
       'inside-before',
-    )!
+    )
 
     await simulateDrag({
       dropTarget: iframe,
@@ -591,18 +570,12 @@ export const RepeatedDragOverKeepsDropTargetIdentity = meta.story({
     const { doc } = args
     const [bannerId, sectionAId] = doc.getChildren('root')
 
-    const { iframe, canvasContent } = await awaitCanvasReady(
+    const { iframe, startPoint, dropPoint } = await canvasPoints(
       canvasElement,
       bannerId!,
-    )
-
-    const startPoint = getNodeScreenPosition(canvasContent, iframe, bannerId!)!
-    const dropPoint = getCanvasDropPoint(
-      canvasContent,
-      iframe,
       sectionAId!,
       'before',
-    )!
+    )
 
     const dt = new DataTransfer()
     await dispatchDragEvent(iframe, 'dragStart', dt, startPoint)
@@ -738,22 +711,9 @@ async function expectDescendantDropSuppressed(
 ) {
   const { doc, iframe, dropPoint } = scene
 
-  const errors: unknown[] = []
-  const originalConsoleError = console.error
-  console.error = (...args: unknown[]) => {
-    errors.push(args[0])
-  }
-
-  try {
-    await simulateDrag({
-      source,
-      dropTarget: iframe,
-      startPoint,
-      dropPoint,
-    })
-  } finally {
-    console.error = originalConsoleError
-  }
+  const errors = await collectConsoleErrors(() =>
+    simulateDrag({ source, dropTarget: iframe, startPoint, dropPoint }),
+  )
 
   await waitFor(() => {
     expect(doc.getChildren('root')).toEqual(scene.rootBefore)

@@ -69,6 +69,16 @@ export function MockHero({
   )
 }
 
+const cardTitleStyle: CSSProperties = {
+  ...reset,
+  fontSize: 18,
+  fontWeight: 600,
+  color: 'light-dark(#111827, #f9fafb)',
+  marginBottom: 8,
+}
+
+const bodyTextColor = 'light-dark(#4b5563, #9ca3af)'
+
 export function MockCard({
   title,
   description,
@@ -92,28 +102,44 @@ export function MockCard({
           marginBottom: 16,
         }}
       />
-      <h3
-        style={{
-          ...reset,
-          fontSize: 18,
-          fontWeight: 600,
-          color: 'light-dark(#111827, #f9fafb)',
-          marginBottom: 8,
-        }}
-      >
-        {title || 'Card Title'}
-      </h3>
+      <h3 style={cardTitleStyle}>{title || 'Card Title'}</h3>
       <p
         style={{
           ...reset,
           fontSize: 14,
-          color: 'light-dark(#4b5563, #9ca3af)',
+          color: bodyTextColor,
           lineHeight: 1.5,
         }}
       >
         {description || 'A brief description of this card content.'}
       </p>
     </div>
+  )
+}
+
+const DEFAULT_FEATURES = ['10 projects', 'Unlimited users', 'Priority support']
+
+function PlanFeatures({ features }: { features: string[] }) {
+  return (
+    <ul
+      style={{
+        ...reset,
+        listStyle: 'none',
+        textAlign: 'left',
+        fontSize: 14,
+        color: bodyTextColor,
+        marginBottom: 32,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+      }}
+    >
+      {features.map((f) => (
+        <li key={f} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ color: '#22c55e' }}>&#10003;</span> {f}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -135,17 +161,7 @@ export function MockPricing({
         textAlign: 'center',
       }}
     >
-      <h3
-        style={{
-          ...reset,
-          fontSize: 18,
-          fontWeight: 600,
-          color: 'light-dark(#111827, #f9fafb)',
-          marginBottom: 8,
-        }}
-      >
-        {plan || 'Pro'}
-      </h3>
+      <h3 style={cardTitleStyle}>{plan || 'Pro'}</h3>
       <div
         style={{
           ...reset,
@@ -166,27 +182,7 @@ export function MockPricing({
           /mo
         </span>
       </div>
-      <ul
-        style={{
-          ...reset,
-          listStyle: 'none',
-          textAlign: 'left',
-          fontSize: 14,
-          color: 'light-dark(#4b5563, #9ca3af)',
-          marginBottom: 32,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-        }}
-      >
-        {(
-          features ?? ['10 projects', 'Unlimited users', 'Priority support']
-        ).map((f) => (
-          <li key={f} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ color: '#22c55e' }}>&#10003;</span> {f}
-          </li>
-        ))}
-      </ul>
+      <PlanFeatures features={features ?? DEFAULT_FEATURES} />
       <button
         type="button"
         style={{

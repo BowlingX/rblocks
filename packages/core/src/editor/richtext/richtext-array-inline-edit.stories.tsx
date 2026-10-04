@@ -111,6 +111,27 @@ function fragmentText(fieldPath: string) {
   return fragment?.toString() ?? ''
 }
 
+function expectTexts(text: string | null | undefined, ...words: string[]) {
+  for (const word of words) expect(text).toContain(word)
+}
+
+async function moveLastItemFirst(iframeDoc: Document) {
+  const props = setup.doc.getNodeProps(setup.nodeId) as unknown as {
+    toJSON(): { items: unknown[] }
+    items: unknown[]
+  }
+  const [first, second, third] = props.toJSON().items
+  props.items = [third, first, second]
+
+  await waitFor(
+    () =>
+      expect(
+        iframeDoc.querySelector('[data-testid="item-0"]')?.textContent,
+      ).toContain('Charlie'),
+    { timeout: 5000 },
+  )
+}
+
 /**
  * Reorders a richtext array, then double-clicks the moved item and types into
  * it. Asserts the inline editor edits the moved item's own fragment, not the
@@ -124,42 +145,17 @@ export const EditsMovedArrayItem = meta.story({
 
     await waitFor(
       () => {
-        const editors = iframeDoc.querySelectorAll('.ProseMirror')
-        if (editors.length < 3) throw new Error('editors not mounted')
-        const text = iframeDoc.body.textContent ?? ''
-        if (
-          !/Alpha/u.test(text) ||
-          !/Bravo/u.test(text) ||
-          !/Charlie/u.test(text)
-        ) {
-          throw new Error('seeded text not rendered')
-        }
+        expect(
+          iframeDoc.querySelectorAll('.ProseMirror').length,
+        ).toBeGreaterThanOrEqual(3)
+        expectTexts(iframeDoc.body.textContent, 'Alpha', 'Bravo', 'Charlie')
       },
       { timeout: 5000 },
     )
 
     const ids = itemIds()
-    const charlieId = ids[2]
-    if (!charlieId) throw new Error('charlie id missing')
-
-    const props = setup.doc.getNodeProps(setup.nodeId) as unknown as {
-      toJSON(): { items: unknown[] }
-      items: unknown[]
-    }
-    const json = props.toJSON()
-    props.items = [json.items[2]!, json.items[0]!, json.items[1]!]
-
-    await waitFor(
-      () => {
-        const first = iframeDoc.querySelector('[data-testid="item-0"]')
-        if (!first?.textContent?.includes('Charlie')) {
-          throw new Error('reorder not reflected in DOM')
-        }
-      },
-      { timeout: 5000 },
-    )
-
-    const movedFieldPath = `items.${charlieId}.body`
+    const movedFieldPath = `items.${ids[2]!}.body`
+    await moveLastItemFirst(iframeDoc)
 
     const editable = await startInlineEditing(
       canvasElement,
@@ -181,8 +177,7 @@ export const EditsMovedArrayItem = meta.story({
     )
     expect(otherEditable.length).toBe(0)
 
-    const boundFragment = getActiveRichTextEditingStore().getState().fragment
-    if (!boundFragment) throw new Error('editor not bound to a fragment')
+    const boundFragment = getActiveRichTextEditingStore().getState().fragment!
     expect(boundFragment.toString()).toContain('Charlie')
     expect(boundFragment.toString()).not.toContain('Alpha')
 
@@ -190,18 +185,9 @@ export const EditsMovedArrayItem = meta.story({
     await userEvent.type(editable, ' EDITED')
 
     await waitFor(
-      () => {
-        const text = boundFragment.toString()
-        if (!text.includes('Charlie') || !text.includes('EDITED')) {
-          throw new Error(`moved fragment not updated: ${text}`)
-        }
-      },
+      () => expectTexts(boundFragment.toString(), 'Charlie', 'EDITED'),
       { timeout: 5000, interval: 200 },
     )
-
-    const movedFragmentText = boundFragment.toString()
-    expect(movedFragmentText).toContain('Charlie')
-    expect(movedFragmentText).toContain('EDITED')
 
     const alphaText = fragmentText(`items.${ids[0]}.body`)
     const bravoText = fragmentText(`items.${ids[1]}.body`)

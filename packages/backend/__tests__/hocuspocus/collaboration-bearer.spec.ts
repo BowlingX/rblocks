@@ -1,14 +1,14 @@
+import {
+  ALL_OAUTH_SCOPES,
+  SCOPE_BY_PERMISSION,
+} from '@rblocks/core/auth-actions'
 import { makeYDoc } from '@rblocks/core/yjs'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { WebSocket as NodeWebSocket } from 'ws'
 import * as Y from 'yjs'
 
 import { config } from '#config.js'
-import {
-  CONTENT_READ_SCOPE,
-  PUBLISH_CLIENT_SCOPES,
-  USER_GRANTABLE_SCOPES,
-} from '#lib/auth.js'
+import { PUBLISH_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 
 import {
   docValue,
@@ -39,14 +39,13 @@ import { startWsServer, type WsTestServer } from '../helpers/ws.js'
 setup()
 
 const MCP_RESOURCE = config.MCP_RESOURCES[0]!
-const CONTENT_WRITE_SCOPE = 'content:write'
 
 async function delegated(userId: string, scope: string) {
   const { headers } = await loginTestUser(userId)
   return await fetchDelegatedToken(getTestApp(), headers, {
     scope,
     resource: MCP_RESOURCE,
-    grantableScopes: USER_GRANTABLE_SCOPES,
+    grantableScopes: ALL_OAUTH_SCOPES,
   })
 }
 
@@ -113,7 +112,7 @@ describe('collaboration bearer auth', () => {
     docIds.push(docId)
     const { accessToken } = await delegated(
       writerId,
-      `${CONTENT_READ_SCOPE} ${CONTENT_WRITE_SCOPE}`,
+      `${SCOPE_BY_PERMISSION.content_read} ${SCOPE_BY_PERMISSION.content_write}`,
     )
 
     await using client = await openCollabClient({
@@ -141,7 +140,10 @@ describe('collaboration bearer auth', () => {
   test('a read-scoped token connects read-only and its write never persists', async () => {
     const { variantId, docId } = await seedVariantWithContent({ id: writerId })
     docIds.push(docId)
-    const { accessToken } = await delegated(readerId, CONTENT_READ_SCOPE)
+    const { accessToken } = await delegated(
+      readerId,
+      SCOPE_BY_PERMISSION.content_read,
+    )
 
     await using client = await openCollabClient({
       port: server.port,
@@ -158,7 +160,7 @@ describe('collaboration bearer auth', () => {
     // has demonstrably been processed and discarded, in a room proven writable.
     const writer = await delegated(
       writerId,
-      `${CONTENT_READ_SCOPE} ${CONTENT_WRITE_SCOPE}`,
+      `${SCOPE_BY_PERMISSION.content_read} ${SCOPE_BY_PERMISSION.content_write}`,
     )
     await using sentinel = await openCollabClient({
       port: server.port,
@@ -199,8 +201,8 @@ describe('collaboration bearer auth', () => {
     const { variantId, docId } = await seedVariantWithContent({ id: writerId })
     docIds.push(docId)
     const { token } = await machineToken([
-      CONTENT_READ_SCOPE,
-      CONTENT_WRITE_SCOPE,
+      SCOPE_BY_PERMISSION.content_read,
+      SCOPE_BY_PERMISSION.content_write,
     ])
 
     await using client = await openCollabClient({
@@ -227,7 +229,7 @@ describe('collaboration bearer auth', () => {
   test('a machine client without content:write connects read-only', async () => {
     const { variantId, docId } = await seedVariantWithContent({ id: writerId })
     docIds.push(docId)
-    const { token } = await machineToken([CONTENT_READ_SCOPE])
+    const { token } = await machineToken([SCOPE_BY_PERMISSION.content_read])
 
     await using client = await openCollabClient({
       port: server.port,
@@ -240,7 +242,7 @@ describe('collaboration bearer auth', () => {
 
   test('refuses a machine client that reads published content only, or was disabled', async () => {
     const published = await machineToken(PUBLISH_CLIENT_SCOPES)
-    const disabled = await machineToken([CONTENT_READ_SCOPE])
+    const disabled = await machineToken([SCOPE_BY_PERMISSION.content_read])
     await disableOAuthClient(disabled.clientId)
 
     expect(

@@ -26,8 +26,7 @@ import {
   targetOf,
   unknownRowText,
 } from './resolve-row.js'
-import { jsonResult } from './result.js'
-import { ToolError } from './tool-error.js'
+import { jsonResult, ToolError } from './result.js'
 import { type TreeKind, TreeKindSchema } from './tree-kind.js'
 import { selectVariant, variantsOf } from './variants/resolve.js'
 

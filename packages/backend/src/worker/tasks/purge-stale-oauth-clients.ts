@@ -1,7 +1,7 @@
 import type { Task } from 'graphile-worker'
 
 import { config } from '#config.js'
-import { PROVISIONED_METADATA } from '#lib/oauth-clients/create-client.js'
+import { PROVISIONED_METADATA } from '#lib/oauth-clients/schema.js'
 
 export const purgeStaleOauthClients: Task<'purgeStaleOauthClients'> = async (
   _payload,

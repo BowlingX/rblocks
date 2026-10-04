@@ -7,6 +7,7 @@ import {
 import { Quote } from 'lucide-react'
 
 import { heading, inline } from './richtext-defaults'
+import { paddingProps, paddingSpacing } from './spacing'
 
 export interface Testimonial {
   id: string
@@ -42,16 +43,7 @@ export const testimonialsSchema = defineComponent({
     testimonials: { count: 3 },
   }),
   props: field.object({
-    paddingTop: field
-      .number({ label: 'Padding top', unit: 'px' })
-      .min(0)
-      .max(240)
-      .multipleOf(4),
-    paddingBottom: field
-      .number({ label: 'Padding bottom', unit: 'px' })
-      .min(0)
-      .max(240)
-      .multipleOf(4),
+    ...paddingProps(),
     eyebrow: field.richtext({
       label: 'Eyebrow',
       singleBlock: { tag: 'inline' },
@@ -71,10 +63,7 @@ export const testimonialsSchema = defineComponent({
     testimonials: field.external(testimonialsInput),
   }),
   editor: {
-    spacing: [
-      { field: 'paddingTop', side: 'top' },
-      { field: 'paddingBottom', side: 'bottom' },
-    ],
+    spacing: paddingSpacing,
   },
 })
 

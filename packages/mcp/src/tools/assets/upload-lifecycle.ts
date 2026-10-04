@@ -5,8 +5,8 @@ import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
 
+import { ToolError } from '#tools/result.js'
 import { SLUG_PATTERN } from '#tools/slug.js'
-import { ToolError } from '#tools/tool-error.js'
 
 import {
   AbortAssetUploadMutation,

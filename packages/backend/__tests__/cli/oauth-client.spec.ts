@@ -1,4 +1,8 @@
 import { UsageError } from '@rblocks/cli-kit'
+import {
+  MACHINE_CLIENT_SCOPES,
+  SCOPE_BY_PERMISSION,
+} from '@rblocks/core/auth-actions'
 import { describe, expect, test } from 'vitest'
 
 import {
@@ -8,11 +12,6 @@ import {
   resolveScopes,
 } from '#cli/oauth-client/create.js'
 import { parseUpdateArgs } from '#cli/oauth-client/update.js'
-import {
-  MACHINE_CLIENT_SCOPES,
-  PUBLISH_READ_SCOPE,
-  USER_MANAGE_SCOPE,
-} from '#lib/oauth-scopes.js'
 
 describe('resolveScopes', () => {
   test('defaults to all configured scopes', () => {
@@ -20,8 +19,8 @@ describe('resolveScopes', () => {
   })
 
   test('parses a comma-separated list with whitespace', () => {
-    expect(resolveScopes(` ${PUBLISH_READ_SCOPE} , `)).toEqual([
-      PUBLISH_READ_SCOPE,
+    expect(resolveScopes(` ${SCOPE_BY_PERMISSION.publish_read} , `)).toEqual([
+      SCOPE_BY_PERMISSION.publish_read,
     ])
   })
 
@@ -31,7 +30,9 @@ describe('resolveScopes', () => {
   })
 
   test('refuses user management for machine clients', () => {
-    expect(() => resolveScopes(USER_MANAGE_SCOPE)).toThrow(UsageError)
+    expect(() => resolveScopes(SCOPE_BY_PERMISSION.user_manage)).toThrow(
+      UsageError,
+    )
   })
 })
 

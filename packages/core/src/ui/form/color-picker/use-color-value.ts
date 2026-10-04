@@ -52,7 +52,7 @@ function resolveCssVariable(el: HTMLElement, value: string) {
   return normalizeToRgb(computed)
 }
 
-interface UseColorValueOptions {
+export interface UseColorValueOptions {
   value?: string
   defaultValue?: string
   onChange?: (value: string) => void

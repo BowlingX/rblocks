@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js'
 
@@ -61,133 +61,130 @@ const assetLinkMark = (id: string, kind = 'other') => ({
   attrs: { kind: 'asset', asset: { $asset: true, id, kind } },
 })
 
-describe('embeddedAssetIds', () => {
-  it('finds ids on asset nodes and asset link marks, deduped', () => {
-    const value = doc(assetNode('a1'), assetNode('a1'), {
-      type: 'paragraph',
-      content: [
-        {
-          type: 'text',
-          text: 'x',
-          marks: [assetLinkMark('a2')],
-        },
-      ],
-    })
-    expect(embeddedAssetIds(value).toSorted()).toEqual(['a1', 'a2'])
+it('embeddedAssetIds: finds ids on asset nodes and asset link marks, deduped', () => {
+  const value = doc(assetNode('a1'), assetNode('a1'), {
+    type: 'paragraph',
+    content: [
+      {
+        type: 'text',
+        text: 'x',
+        marks: [assetLinkMark('a2')],
+      },
+    ],
   })
-
-  it('ignores a link mark that points at no asset', () => {
-    const value = doc({
-      type: 'paragraph',
-      content: [
-        {
-          type: 'text',
-          text: 'x',
-          marks: [{ type: 'link', attrs: { kind: 'external', href: '/x' } }],
-        },
-      ],
-    })
-    expect(embeddedAssetIds(value)).toEqual([])
-  })
-
-  it('finds nothing in richtext without assets', () => {
-    expect(embeddedAssetIds(doc({ type: 'paragraph' }))).toEqual([])
-  })
+  expect(embeddedAssetIds(value).toSorted()).toEqual(['a1', 'a2'])
 })
 
-describe('applyAssetResolutions', () => {
-  it('rejects an id the library does not have', () => {
-    const value = doc(assetNode('missing'))
-    expect(applyAssetResolutions(value, ANY, library()).join(' ')).toContain(
-      'not in the library',
-    )
+it('embeddedAssetIds: ignores a link mark that points at no asset', () => {
+  const value = doc({
+    type: 'paragraph',
+    content: [
+      {
+        type: 'text',
+        text: 'x',
+        marks: [{ type: 'link', attrs: { kind: 'external', href: '/x' } }],
+      },
+    ],
   })
+  expect(embeddedAssetIds(value)).toEqual([])
+})
 
-  it.each([
-    ['an object', { id: 'a1' }],
-    ['a bare id', 'a1'],
-  ])('builds the marker a link mark stores from %s', (_label, asset) => {
+it('embeddedAssetIds: finds nothing in richtext without assets', () => {
+  expect(embeddedAssetIds(doc({ type: 'paragraph' }))).toEqual([])
+})
+
+it('applyAssetResolutions: rejects an id the library does not have', () => {
+  const value = doc(assetNode('missing'))
+  expect(applyAssetResolutions(value, ANY, library()).join(' ')).toContain(
+    'not in the library',
+  )
+})
+
+it.each([
+  ['an object', { id: 'a1' }],
+  ['a bare id', 'a1'],
+])(
+  'applyAssetResolutions: builds the marker a link mark stores from %s',
+  (_label, asset) => {
     const attrs: Record<string, unknown> = { kind: 'asset', asset }
     const value = doc(linkedParagraph(attrs))
 
     expect(applyAssetResolutions(value, ANY, library(READY))).toEqual([])
     expect(attrs['asset']).toEqual({ $asset: true, id: 'a1', kind: 'image' })
-  })
+  },
+)
 
-  it('corrects a lied-about kind rather than trusting it', () => {
-    const value = doc(assetNode('a1', { kind: 'video' }))
-    expect(applyAssetResolutions(value, ANY, library(READY))).toEqual([])
-    expect(value.content[0]).toMatchObject({ attrs: { kind: 'image' } })
-  })
-
-  it("rejects an asset the field's accept list excludes", () => {
-    const video: ResolvedAsset = { ...READY, id: 'v1', kind: 'video' }
-    const value = doc(assetNode('v1', { kind: 'video' }))
-    expect(
-      applyAssetResolutions(value, IMAGES, library(video)).join(' '),
-    ).toContain('does not accept')
-  })
-
-  it('rejects image-only attrs on an asset that resolves to a video', () => {
-    const video: ResolvedAsset = { ...READY, id: 'v1', kind: 'video' }
-    const value = doc(assetNode('v1', { metadata: { copyright: 'x' } }))
-    expect(
-      applyAssetResolutions(value, ANY, library(video)).join(' '),
-    ).toContain('apply to images only')
-    expect(
-      applyAssetResolutions(
-        doc(assetNode('v1', { watermark: false })),
-        ANY,
-        library(video),
-      ).join(' '),
-    ).toContain('apply to images only')
-  })
-
-  it('rejects an asset node with no id at all', () => {
-    const value = doc({ type: 'asset', attrs: { kind: 'image' } })
-    expect(applyAssetResolutions(value, ANY, library()).join(' ')).toContain(
-      'no asset id',
-    )
-  })
-
-  it('resolves an asset link mark but leaves it no dimensions', () => {
-    const value = doc({
-      type: 'paragraph',
-      content: [
-        {
-          type: 'text',
-          text: 'x',
-          marks: [assetLinkMark('a1', 'video')],
-        },
-      ],
-    })
-    expect(applyAssetResolutions(value, ANY, library(READY))).toEqual([])
-    const mark = (value.content[0] as { content: { marks: unknown[] }[] })
-      .content[0]!.marks[0]
-    expect(mark).toMatchObject({ attrs: { asset: { kind: 'image' } } })
-    expect(mark).not.toHaveProperty('attrs.asset.width')
-  })
+it('applyAssetResolutions: corrects a lied-about kind rather than trusting it', () => {
+  const value = doc(assetNode('a1', { kind: 'video' }))
+  expect(applyAssetResolutions(value, ANY, library(READY))).toEqual([])
+  expect(value.content[0]).toMatchObject({ attrs: { kind: 'image' } })
 })
 
-describe('fetchAssets', () => {
-  it('asks only for ids that could be assets, and not at all when none are', async () => {
-    const client = recordingClient()
-    await expect(fetchAssets(client.gql, ['nope', ''])).resolves.toEqual(
-      new Map(),
-    )
-    expect(client.sent).toEqual([])
-  })
+it("applyAssetResolutions: rejects an asset the field's accept list excludes", () => {
+  const video: ResolvedAsset = { ...READY, id: 'v1', kind: 'video' }
+  const value = doc(assetNode('v1', { kind: 'video' }))
+  expect(
+    applyAssetResolutions(value, IMAGES, library(video)).join(' '),
+  ).toContain('does not accept')
+})
 
-  it('drops previews that are not ready, so a soft-deleted asset reads as missing', async () => {
-    const client = recordingClient()
-    client.respondWith(
-      previews(
-        { id: ASSET_ID, kind: 'image', state: 'processing' },
-        { id: OTHER_ID, kind: 'image', state: 'ready' },
-      ),
-    )
-    const byId = await fetchAssets(client.gql, [ASSET_ID, OTHER_ID, 'nope'])
-    expect([...byId.keys()]).toEqual([OTHER_ID])
-    expect(client.lastCall().variables).toEqual({ ids: [ASSET_ID, OTHER_ID] })
+it('applyAssetResolutions: rejects image-only attrs on an asset that resolves to a video', () => {
+  const video: ResolvedAsset = { ...READY, id: 'v1', kind: 'video' }
+  const value = doc(assetNode('v1', { metadata: { copyright: 'x' } }))
+  expect(applyAssetResolutions(value, ANY, library(video)).join(' ')).toContain(
+    'apply to images only',
+  )
+  expect(
+    applyAssetResolutions(
+      doc(assetNode('v1', { watermark: false })),
+      ANY,
+      library(video),
+    ).join(' '),
+  ).toContain('apply to images only')
+})
+
+it('applyAssetResolutions: rejects an asset node with no id at all', () => {
+  const value = doc({ type: 'asset', attrs: { kind: 'image' } })
+  expect(applyAssetResolutions(value, ANY, library()).join(' ')).toContain(
+    'no asset id',
+  )
+})
+
+it('applyAssetResolutions: resolves an asset link mark but leaves it no dimensions', () => {
+  const value = doc({
+    type: 'paragraph',
+    content: [
+      {
+        type: 'text',
+        text: 'x',
+        marks: [assetLinkMark('a1', 'video')],
+      },
+    ],
   })
+  expect(applyAssetResolutions(value, ANY, library(READY))).toEqual([])
+  const mark = (value.content[0] as { content: { marks: unknown[] }[] })
+    .content[0]!.marks[0]
+  expect(mark).toMatchObject({ attrs: { asset: { kind: 'image' } } })
+  expect(mark).not.toHaveProperty('attrs.asset.width')
+})
+
+it('fetchAssets: asks only for ids that could be assets, and not at all when none are', async () => {
+  const client = recordingClient()
+  await expect(fetchAssets(client.gql, ['nope', ''])).resolves.toEqual(
+    new Map(),
+  )
+  expect(client.sent).toEqual([])
+})
+
+it('fetchAssets: drops previews that are not ready, so a soft-deleted asset reads as missing', async () => {
+  const client = recordingClient()
+  client.respondWith(
+    previews(
+      { id: ASSET_ID, kind: 'image', state: 'processing' },
+      { id: OTHER_ID, kind: 'image', state: 'ready' },
+    ),
+  )
+  const byId = await fetchAssets(client.gql, [ASSET_ID, OTHER_ID, 'nope'])
+  expect([...byId.keys()]).toEqual([OTHER_ID])
+  expect(client.lastCall().variables).toEqual({ ids: [ASSET_ID, OTHER_ID] })
 })

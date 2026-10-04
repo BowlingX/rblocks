@@ -17,7 +17,8 @@ import { useIntl } from 'react-intl'
 import * as styles from './shared.js'
 
 interface EmailShellProps {
-  preview: string
+  /** Defaults to the heading. */
+  preview?: string
   heading: string
   userName: string
   buttonLabel: string
@@ -27,8 +28,8 @@ interface EmailShellProps {
 }
 
 export function EmailShell({
-  preview,
   heading,
+  preview = heading,
   userName,
   buttonLabel,
   url,
@@ -58,7 +59,7 @@ export function EmailShell({
               },
             )}
           </Text>
-          {children}
+          <Text style={styles.text}>{children}</Text>
           <Button href={url} style={styles.button}>
             {buttonLabel}
           </Button>

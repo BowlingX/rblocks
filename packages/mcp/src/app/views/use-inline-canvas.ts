@@ -1,6 +1,13 @@
 'use client'
 
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import type { InfiniteCanvasRef } from '@rblocks/core/ui/canvas'
 
@@ -192,5 +199,14 @@ export function useInlineCanvas(
   const [ready, setReady] = useState(false)
   useReportInlineSize(layout, ready)
   const camera = useInlineCamera(canvasRef, layout.rootRef, layout, ready)
-  return { ...layout, ...camera, ready, setReady }
+  const { toolbarHeight, contentHeight } = layout
+  const viewportPadding = useMemo(
+    () => ({ top: toolbarHeight }),
+    [toolbarHeight],
+  )
+  const pageStyle = useMemo(
+    () => ({ width: pageWidth, height: contentHeight ?? 0 }),
+    [pageWidth, contentHeight],
+  )
+  return { ...layout, ...camera, ready, setReady, viewportPadding, pageStyle }
 }

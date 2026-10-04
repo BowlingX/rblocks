@@ -237,6 +237,31 @@ let propsFormState: {
   nodeId: string
 }
 
+const readLinkProps = () =>
+  propsFormState.doc.getNode(propsFormState.nodeId)?.props?.toJSON() as Record<
+    string,
+    unknown
+  >
+
+const expectLinkedPages = (...slugPaths: string[]) =>
+  waitFor(
+    () => {
+      const pages = readLinkProps()['pages'] as Record<string, unknown>[]
+      expect(pages.map((p) => p['slugPath'])).toEqual(slugPaths)
+      expect(pages.every((p) => p['$link'] === true)).toBe(true)
+    },
+    { timeout: 3000 },
+  )
+
+async function openPicker(canvas: ReturnType<typeof within>, name: RegExp) {
+  const trigger = canvas.getByRole('button', { name })
+  await waitFor(() => {
+    expect(trigger).toBeEnabled()
+  })
+  await userEvent.click(trigger)
+  return trigger
+}
+
 /**
  * Full editor flow: the built-in controls reach `ComponentPropsForm` without
  * any consumer setup, and selections land in the Yjs document — the single
@@ -261,29 +286,18 @@ export const PropsFormEndToEnd = meta.story({
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
 
-    const readProps = () =>
-      propsFormState.doc
-        .getNode(propsFormState.nodeId)
-        ?.props?.toJSON() as Record<string, unknown>
-
     await waitFor(() => {
       expect(canvas.getByText('Page link')).toBeInTheDocument()
     })
-    expect(readProps()).toMatchObject({ page: null, pages: [] })
+    expect(readLinkProps()).toMatchObject({ page: null, pages: [] })
 
-    const singleTrigger = canvas.getByRole('button', {
-      name: /page link/iu,
-    })
-    await waitFor(() => {
-      expect(singleTrigger).toBeEnabled()
-    })
-    await userEvent.click(singleTrigger)
+    const singleTrigger = await openPicker(canvas, /page link/iu)
     await userEvent.click(
       await body.findByRole('treeitem', { name: /widgets/iu }),
     )
     await waitFor(
       () => {
-        expect(readProps()['page']).toEqual({
+        expect(readLinkProps()['page']).toEqual({
           $link: true,
           id: WIDGETS_DOCUMENT_ID,
           slugPath: 'products/widgets',
@@ -297,13 +311,7 @@ export const PropsFormEndToEnd = meta.story({
       expect(singleTrigger).toHaveFocus()
     })
 
-    const multiTrigger = canvas.getByRole('button', {
-      name: /related pages/iu,
-    })
-    await waitFor(() => {
-      expect(multiTrigger).toBeEnabled()
-    })
-    await userEvent.click(multiTrigger)
+    await openPicker(canvas, /related pages/iu)
     await waitFor(() => {
       expect(body.getByRole('tree')).toBeInTheDocument()
     })
@@ -311,27 +319,10 @@ export const PropsFormEndToEnd = meta.story({
       await body.findByRole('checkbox', { name: 'Home' }, { timeout: 3000 }),
     )
     await userEvent.click(body.getByRole('checkbox', { name: 'Widgets' }))
-
-    await waitFor(
-      () => {
-        const pages = readProps()['pages'] as Array<Record<string, unknown>>
-        expect(pages.map((p) => p['slugPath'])).toEqual([
-          'home',
-          'products/widgets',
-        ])
-        expect(pages.every((p) => p['$link'] === true)).toBe(true)
-      },
-      { timeout: 3000 },
-    )
+    await expectLinkedPages('home', 'products/widgets')
 
     await userEvent.keyboard('{Escape}')
     await userEvent.click(canvas.getByRole('button', { name: /remove home/iu }))
-    await waitFor(
-      () => {
-        const pages = readProps()['pages'] as Array<Record<string, unknown>>
-        expect(pages.map((p) => p['slugPath'])).toEqual(['products/widgets'])
-      },
-      { timeout: 3000 },
-    )
+    await expectLinkedPages('products/widgets')
   },
 })

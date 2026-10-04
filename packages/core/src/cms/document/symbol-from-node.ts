@@ -1,81 +1,102 @@
 import * as Y from 'yjs'
 
-import type { NodePlacement } from './node-placement.js'
-import type { SlotRules } from './slot-rules.js'
+import type { PageDocumentContext } from './page-document-context.js'
 
-import {
-  type NodeTree,
-  type NodeValues,
-  createSymbolRefNodeMap,
-  nodeMapMeta,
-  nodeMapType,
-} from './node-map.js'
+import { createSymbolRefNodeMap, nodeMapMeta, nodeMapType } from './node-map.js'
+import { deleteSubtree, isTypeDroppable } from './page-document-placement.js'
 import { writeSubtreeDoc } from './remap-subtree.js'
-import { NODE_TYPE_SLOT, NODE_TYPE_SYMBOL_REF } from './types.js'
+import {
+  NODE_TYPE_SLOT,
+  NODE_TYPE_SYMBOL_REF,
+  type SchemaRegistry,
+} from './types.js'
 
 export interface PreparedSymbol {
   symbolId: string
   symbolDoc: Y.Doc
 }
 
-interface SymbolFromNodeDeps {
-  ydoc: Y.Doc
-  tree: NodeTree
-  values: NodeValues
-  symbols: Y.Map<Y.Doc>
-  placement: NodePlacement
-  deleteNode: (nodeId: string) => void
-  validateAllowedType: SlotRules['validateAllowedType']
+type Context = PageDocumentContext<SchemaRegistry>
+
+function isSymbolSourceType(type: string) {
+  return type !== NODE_TYPE_SLOT && type !== NODE_TYPE_SYMBOL_REF
 }
 
-export function createSymbolFromNodeOps({
-  ydoc,
-  tree,
-  values,
-  symbols,
-  placement,
-  deleteNode,
-  validateAllowedType,
-}: SymbolFromNodeDeps) {
-  function prepare(nodeId: string) {
-    const nodeMap = values.get(nodeId)
-    if (!nodeMap) throw new Error(`Node "${nodeId}" not found`)
-    const type = nodeMapType(nodeMap)
-    if (type === NODE_TYPE_SLOT || type === NODE_TYPE_SYMBOL_REF) {
-      throw new Error(`Cannot create symbol from "${type}" node`)
-    }
-
-    const parentId = tree.getNodeParentFromKey(nodeId)
-    if (parentId) validateAllowedType(parentId, NODE_TYPE_SYMBOL_REF)
-
-    const symbolDoc = new Y.Doc({ guid: crypto.randomUUID() })
-    writeSubtreeDoc(symbolDoc, { tree, values }, nodeId)
-
-    return { symbolId: symbolDoc.guid, symbolDoc }
+function prepareSymbol({ tree, values, slotRules }: Context, nodeId: string) {
+  const nodeMap = values.get(nodeId)
+  if (!nodeMap) throw new Error(`Node "${nodeId}" not found`)
+  const type = nodeMapType(nodeMap)
+  if (!isSymbolSourceType(type)) {
+    throw new Error(`Cannot create symbol from "${type}" node`)
   }
 
-  function commit(nodeId: string, prepared: PreparedSymbol, name?: string) {
-    return ydoc.transact(() => {
-      if (!values.has(nodeId)) return null
-      const position = placement.captureNodePosition(nodeId)
-      if (!position) return null
+  const parentId = tree.getNodeParentFromKey(nodeId)
+  if (parentId) slotRules.validateAllowedType(parentId, NODE_TYPE_SYMBOL_REF)
 
-      validateAllowedType(position.parentId, NODE_TYPE_SYMBOL_REF)
+  const symbolDoc = new Y.Doc({ guid: crypto.randomUUID() })
+  writeSubtreeDoc(symbolDoc, { tree, values }, nodeId)
 
-      symbols.set(prepared.symbolId, prepared.symbolDoc)
-      deleteNode(nodeId)
+  return { symbolId: symbolDoc.guid, symbolDoc }
+}
 
-      const refNodeId = tree.generateNodeKey()
-      tree.createNode(position.parentId, refNodeId, null)
-      const refNodeMap = createSymbolRefNodeMap(prepared.symbolId)
-      values.set(refNodeId, refNodeMap)
-      if (name) nodeMapMeta(refNodeMap).set('name', name)
+function commitSymbol(
+  ctx: Context,
+  nodeId: string,
+  prepared: PreparedSymbol,
+  name?: string,
+) {
+  const { ydoc, tree, values, symbols, placement, slotRules } = ctx
+  return ydoc.transact(() => {
+    if (!values.has(nodeId)) return null
+    const position = placement.captureNodePosition(nodeId)
+    if (!position) return null
 
-      placement.restoreNodePosition(refNodeId, position)
+    slotRules.validateAllowedType(position.parentId, NODE_TYPE_SYMBOL_REF)
 
-      return refNodeId
-    })
+    symbols.set(prepared.symbolId, prepared.symbolDoc)
+    deleteSubtree(ctx, nodeId)
+
+    const refNodeId = tree.generateNodeKey()
+    tree.createNode(position.parentId, refNodeId, null)
+    const refNodeMap = createSymbolRefNodeMap(prepared.symbolId)
+    values.set(refNodeId, refNodeMap)
+    if (name) nodeMapMeta(refNodeMap).set('name', name)
+
+    placement.restoreNodePosition(refNodeId, position)
+
+    return refNodeId
+  })
+}
+
+export function createSymbolFromNodeOps(ctx: Context) {
+  return {
+    prepareSymbolFromNode(nodeId: string) {
+      return prepareSymbol(ctx, nodeId)
+    },
+
+    commitPreparedSymbol(
+      nodeId: string,
+      prepared: PreparedSymbol,
+      name?: string,
+    ) {
+      return commitSymbol(ctx, nodeId, prepared, name)
+    },
+
+    createSymbolFromNode(nodeId: string) {
+      const prepared = prepareSymbol(ctx, nodeId)
+      const refNodeId = commitSymbol(ctx, nodeId, prepared)
+      if (refNodeId === null) {
+        throw new Error(`Node "${nodeId}" has no parent`)
+      }
+      return { ...prepared, refNodeId }
+    },
+
+    canCreateSymbolFromNode(nodeId: string) {
+      const nodeMap = ctx.values.get(nodeId)
+      return nodeMap
+        ? isSymbolSourceType(nodeMapType(nodeMap)) &&
+            isTypeDroppable(ctx, NODE_TYPE_SYMBOL_REF, nodeId, 'before')
+        : false
+    },
   }
-
-  return { prepare, commit }
 }

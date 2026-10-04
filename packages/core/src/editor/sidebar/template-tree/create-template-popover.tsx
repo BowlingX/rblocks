@@ -1,11 +1,11 @@
 'use client'
 
-import { type RefObject } from 'react'
-
 import { Plus } from 'lucide-react'
-import { useIntl } from 'react-intl'
 
-import { CreateNodePopover } from '#editor/sidebar/document-tree'
+import {
+  CreateNodePopover,
+  type CreateNodeTriggerProps,
+} from '#editor/create-node'
 
 import {
   CreateTemplateForm,
@@ -13,26 +13,19 @@ import {
 } from './create-template-form.js'
 import { messages } from './create-template-form.lang.js'
 
-export interface CreateTemplatePopoverProps {
-  onCreated?: (result: CreateTemplateResult) => void
-  anchor?: RefObject<HTMLElement | null>
-}
-
 const TRIGGER_ICON = <Plus />
 
-export function CreateTemplatePopover({
-  onCreated,
-  anchor,
-}: CreateTemplatePopoverProps) {
-  const intl = useIntl()
+export function CreateTemplatePopover(
+  props: CreateNodeTriggerProps<CreateTemplateResult>,
+) {
   return (
-    <CreateNodePopover<CreateTemplateResult>
-      title={intl.formatMessage(messages.title)}
-      label={intl.formatMessage(messages.ariaLabel)}
+    <CreateNodePopover
+      {...props}
+      title={messages.title}
+      label={messages.ariaLabel}
       icon={TRIGGER_ICON}
-      FormComponent={CreateTemplateForm}
-      onCreated={onCreated}
-      anchor={anchor}
-    />
+    >
+      {(formProps) => <CreateTemplateForm {...formProps} />}
+    </CreateNodePopover>
   )
 }

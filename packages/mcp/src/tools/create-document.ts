@@ -16,9 +16,8 @@ import {
 import type { ToolServer } from './guard.js'
 
 import { documentIdOf, resolveTreeRow } from './resolve-row.js'
-import { errorResult, jsonResult } from './result.js'
+import { errorResult, jsonResult, ToolError } from './result.js'
 import { HOMEPAGE_SLUG_RULE, pageSlugSchema, SLUG_DESCRIPTION } from './slug.js'
-import { ToolError } from './tool-error.js'
 import { TreeKindSchema } from './tree-kind.js'
 import { TREES } from './trees/descriptors.js'
 

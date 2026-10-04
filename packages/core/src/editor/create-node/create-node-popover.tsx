@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  type ComponentType,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -10,6 +9,7 @@ import {
 } from 'react'
 
 import { cx } from 'cva'
+import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
 import { framelessPanels } from '#ui/panel'
@@ -30,34 +30,41 @@ export interface CreateNodeFormProps<TResult> {
   onCancel: () => void
 }
 
-export interface CreateNodePopoverProps<TResult> {
-  /** Accessible name for the popup dialog (also the visible title shown by the form). */
-  title: string
-  /** Name of the icon trigger, shown as its tooltip */
-  label: string
-  icon: ReactNode
-  FormComponent: ComponentType<CreateNodeFormProps<TResult>>
+export interface CreateNodeTriggerProps<TResult> {
   parentId?: string | null
   onCreated?: (result: TResult) => void
+  /** Shared positioner anchor that aligns sibling popovers. */
   anchor?: RefObject<HTMLElement | null>
+}
+
+interface CreateNodePopoverProps<
+  TResult,
+> extends CreateNodeTriggerProps<TResult> {
+  /** Accessible name for the popup dialog (also the visible title shown by the form). */
+  title: MessageDescriptor
+  /** Name of the icon trigger, shown as its tooltip */
+  label: MessageDescriptor
+  icon: ReactNode
+  children: (formProps: CreateNodeFormProps<TResult>) => ReactNode
 }
 
 export function CreateNodePopover<TResult>({
   title,
   label,
   icon,
-  FormComponent,
+  children,
   parentId,
   onCreated,
   anchor,
 }: CreateNodePopoverProps<TResult>) {
+  const intl = useIntl()
   const [open, setOpen] = useState(false)
   const popupProps = useMemo(
     () => ({
       className: cx(styles['popup'], framelessPanels),
-      'aria-label': title,
+      'aria-label': intl.formatMessage(title),
     }),
-    [title],
+    [intl, title],
   )
   const positionerProps = useMemo(
     () =>
@@ -74,9 +81,10 @@ export function CreateNodePopover<TResult>({
   )
 
   const handleCancel = useCallback(() => setOpen(false), [])
+  const labelText = intl.formatMessage(label)
   const iconTrigger = useMemo(
-    () => <IconButton size="sm" aria-label={label} />,
-    [label],
+    () => <IconButton size="sm" aria-label={labelText} />,
+    [labelText],
   )
 
   return (
@@ -85,15 +93,11 @@ export function CreateNodePopover<TResult>({
       onOpenChange={setOpen}
       renderTrigger={iconTrigger}
       triggerContent={icon}
-      tooltip={label}
+      tooltip={labelText}
       popupProps={popupProps}
       positionerProps={positionerProps}
     >
-      <FormComponent
-        parentId={parentId}
-        onCreated={handleCreated}
-        onCancel={handleCancel}
-      />
+      {children({ parentId, onCreated: handleCreated, onCancel: handleCancel })}
     </Popover>
   )
 }

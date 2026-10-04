@@ -1,31 +1,117 @@
-import { type RefObject, useCallback, useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 
 import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
-import type { RegisteredIframe } from '../store.js'
+import type { RichTextEditingStore } from '../richtext/richtext-store.js'
+import type { EditorStore } from '../store.js'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import * as iframeLayoutObserver from '../iframe-observer.js'
-import {
-  useRichTextEditingStore,
-  useRichTextEditingStoreApi,
-} from '../richtext/richtext-store-context.js'
+import { useRichTextEditingStoreApi } from '../richtext/richtext-store-context.js'
 import { getSelectionInfo } from '../selection.js'
-import { getElementAtPoint, scheduleAfterDomUpdate } from '../utils.js'
+import { scheduleAfterDomUpdate } from '../utils.js'
+import { hitTestAt } from './hit-test.js'
 import { getRichTextAtPoint } from './richtext-detection.js'
 
-type TransformedElementRef = RefObject<HTMLElement | null>
+function hoverAtPoint(
+  state: EditorStore,
+  richText: RichTextEditingStore,
+  point: { x: number; y: number },
+  docId?: string,
+) {
+  if (!state.transformedElementRef) return
+  const result = hitTestAt(state, point.x, point.y, docId)
+  state.setHovered(result)
+  richText.setRichTextHovered(result && getRichTextAtPoint(result.hit))
+}
 
-function resolveNodeInfo(
-  transformedElementRef: TransformedElementRef,
-  iframes: Map<string, RegisteredIframe>,
+function nodeInfo(
+  state: EditorStore,
   iframeId: string | null,
   nodeId: string | null,
 ) {
-  if (!iframeId || !nodeId) return null
-  return getSelectionInfo(transformedElementRef, iframes, iframeId, nodeId)
+  if (!state.transformedElementRef || !iframeId || !nodeId) return null
+  return getSelectionInfo(
+    state.transformedElementRef,
+    state.iframes,
+    iframeId,
+    nodeId,
+  )
+}
+
+/**
+ * Hover resolved from a node id (e.g. a structure tree row) is re-measured by
+ * id, so it survives canvas writes while the pointer sits outside the canvas.
+ */
+function recalculateHover(
+  state: EditorStore,
+  richText: RichTextEditingStore,
+  clearOnMiss: boolean,
+  docId?: string,
+) {
+  if (state.hoveredSource === 'node') {
+    const info = nodeInfo(state, state.hoveredIframeId, state.hoveredNodeId)
+    if (info) state.setHovered({ ...info, source: 'node' })
+    else if (clearOnMiss) state.setHovered(null)
+    return
+  }
+  const position = state.getLastPointerPosition()
+  if (position && state.hoveredNodeId) {
+    hoverAtPoint(state, richText, position, docId)
+  }
+}
+
+function recalculateSelection(state: EditorStore, clearOnMiss: boolean) {
+  const info = nodeInfo(state, state.selectedIframeId, state.selectedNodeId)
+  if (info) state.setSelected(info)
+  else if (clearOnMiss) state.setSelected(null)
+}
+
+/** Re-runs `recalculateOverlays` on transform end, iframe layout changes and doc tree changes. */
+function useRecalculationTriggers(
+  doc: PageDocument<SchemaRegistry> | null | undefined,
+  recalculateOverlays: (clearOnMiss?: boolean) => void,
+) {
+  const { transformedElementRef, isCanvasTransforming, layoutIframeId } =
+    useEditorStore(
+      useShallow((s) => ({
+        transformedElementRef: s.transformedElementRef,
+        isCanvasTransforming: s.isCanvasTransforming,
+        layoutIframeId: s.selectedIframeId || s.hoveredIframeId,
+      })),
+    )
+
+  useEffect(() => {
+    if (isCanvasTransforming || !transformedElementRef) return
+    recalculateOverlays()
+  }, [isCanvasTransforming, transformedElementRef, recalculateOverlays])
+
+  useEffect(() => {
+    if (!transformedElementRef || !layoutIframeId) return
+    const handler = () => recalculateOverlays()
+    iframeLayoutObserver.subscribe(layoutIframeId, handler)
+    return () => {
+      iframeLayoutObserver.unsubscribe(layoutIframeId, handler)
+    }
+  }, [transformedElementRef, layoutIframeId, recalculateOverlays])
+
+  useEffect(() => {
+    if (!doc || !transformedElementRef) return
+
+    let cancelScheduled: (() => void) | null = null
+    const handleStructureChange = () => {
+      cancelScheduled?.()
+      cancelScheduled = scheduleAfterDomUpdate(() => recalculateOverlays(true))
+    }
+
+    doc.tree.observe(handleStructureChange)
+    return () => {
+      doc.tree.unobserve(handleStructureChange)
+      cancelScheduled?.()
+    }
+  }, [doc, transformedElementRef, recalculateOverlays])
 }
 
 /**
@@ -38,190 +124,36 @@ export function useOverlayRecalculation(
 ) {
   const store = useEditorStoreApi()
   const richTextStore = useRichTextEditingStoreApi()
-  const {
-    transformedElementRef,
-    iframes,
-    isCanvasTransforming,
-    selectedIframeId,
-    hoveredIframeId,
-  } = useEditorStore(
-    useShallow((s) => ({
-      transformedElementRef: s.transformedElementRef,
-      iframes: s.iframes,
-      isCanvasTransforming: s.isCanvasTransforming,
-      selectedIframeId: s.selectedIframeId,
-      hoveredIframeId: s.hoveredIframeId,
-    })),
-  )
-
-  const setSelected = useEditorStore((s) => s.setSelected)
-  const setHovered = useEditorStore((s) => s.setHovered)
-  const setRichTextHovered = useRichTextEditingStore(
-    (s) => s.setRichTextHovered,
-  )
+  const docId = doc?.ydoc.guid
 
   const recalculateHoverAtPoint = useCallback(
-    (screenX: number, screenY: number) => {
-      if (!transformedElementRef) return
-
-      const result = getElementAtPoint(
-        transformedElementRef,
-        iframes,
-        screenX,
-        screenY,
-        doc?.ydoc.guid,
-      )
-      if (result) {
-        setHovered({
-          iframeId: result.iframeId,
-          nodeId: result.nodeId,
-          rect: result.rect,
-          element: result.element,
-          isSymbol: result.isSymbol,
-        })
-
-        const richText = getRichTextAtPoint(result.hit)
-        if (richText) {
-          setRichTextHovered({
-            iframeId: richText.iframeId,
-            nodeId: richText.nodeId,
-            fieldPath: richText.fieldPath,
-            rect: richText.screenRect,
-          })
-        } else {
-          setRichTextHovered(null)
-        }
-      } else {
-        setHovered(null)
-        setRichTextHovered(null)
-      }
+    (x: number, y: number) => {
+      hoverAtPoint(store.getState(), richTextStore.getState(), { x, y }, docId)
     },
-    [transformedElementRef, iframes, setHovered, setRichTextHovered, doc],
+    [store, richTextStore, docId],
   )
 
   /**
-   * Re-measures hover that was resolved from a node id rather than a pointer
-   * hit-test, so it survives canvas writes while the pointer sits outside the
-   * canvas (e.g. on a structure tree row).
-   */
-  const recalculateHoveredNode = useCallback(
-    (ref: TransformedElementRef, clearOnMiss?: boolean) => {
-      const { hoveredNodeId: nodeId, hoveredIframeId: iframeId } =
-        store.getState()
-      const info = resolveNodeInfo(ref, iframes, iframeId, nodeId)
-
-      if (info) {
-        setHovered({
-          iframeId: info.iframeId,
-          nodeId: info.nodeId,
-          rect: info.rect,
-          element: info.element,
-          isSymbol: info.isSymbol,
-          source: 'node',
-        })
-      } else if (clearOnMiss) {
-        setHovered(null)
-      }
-    },
-    [iframes, store, setHovered],
-  )
-
-  const recalculateHover = useCallback(
-    (ref: TransformedElementRef, clearOnMiss?: boolean) => {
-      const state = store.getState()
-      if (state.hoveredSource === 'node') {
-        recalculateHoveredNode(ref, clearOnMiss)
-        return
-      }
-
-      const position = state.getLastPointerPosition()
-      if (position && state.hoveredNodeId) {
-        recalculateHoverAtPoint(position.x, position.y)
-      }
-    },
-    [store, recalculateHoveredNode, recalculateHoverAtPoint],
-  )
-
-  /**
-   * `clearOnMiss` clears the selection when the node can't be found —
-   * used when the doc tree mutated and the node may have been deleted.
-   */
-  const recalculateSelection = useCallback(
-    (ref: TransformedElementRef, clearOnMiss?: boolean) => {
-      const { selectedNodeId: nodeId, selectedIframeId: iframeId } =
-        store.getState()
-      const info = resolveNodeInfo(ref, iframes, iframeId, nodeId)
-      if (info) setSelected(info)
-      else if (clearOnMiss) setSelected(null)
-    },
-    [iframes, store, setSelected],
-  )
-
-  /**
-   * Also force-broadcasts to the active richtext-editing iframe's layout
+   * `clearOnMiss` clears the selection when the node can't be found, used
+   * when the doc tree mutated and the node may have been deleted. Also
+   * force-broadcasts to the active richtext-editing iframe's layout
    * subscribers, so the inline editor's mask and bubble-menu remeasure
    * against the post-change layout.
    */
   const recalculateOverlays = useCallback(
-    ({ clearOnMiss }: { clearOnMiss?: boolean } = {}) => {
-      if (!transformedElementRef) return
-
-      recalculateSelection(transformedElementRef, clearOnMiss)
-      recalculateHover(transformedElementRef, clearOnMiss)
-
-      const richtextIframeId = richTextStore.getState().iframeId
-      if (richtextIframeId) {
-        iframeLayoutObserver.notifySubscribers(richtextIframeId)
+    (clearOnMiss = false) => {
+      if (!store.getState().transformedElementRef) return
+      recalculateSelection(store.getState(), clearOnMiss)
+      const richText = richTextStore.getState()
+      recalculateHover(store.getState(), richText, clearOnMiss, docId)
+      if (richText.iframeId) {
+        iframeLayoutObserver.notifySubscribers(richText.iframeId)
       }
     },
-    [
-      transformedElementRef,
-      richTextStore,
-      recalculateSelection,
-      recalculateHover,
-    ],
+    [store, richTextStore, docId],
   )
 
-  useEffect(() => {
-    if (isCanvasTransforming || !transformedElementRef) return
-    recalculateOverlays()
-  }, [isCanvasTransforming, transformedElementRef, recalculateOverlays])
-
-  useEffect(() => {
-    const iframe = selectedIframeId || hoveredIframeId
-    if (!transformedElementRef || !iframe) return
-
-    const handler = () => recalculateOverlays()
-    iframeLayoutObserver.subscribe(iframe, handler)
-    return () => {
-      iframeLayoutObserver.unsubscribe(iframe, handler)
-    }
-  }, [
-    transformedElementRef,
-    selectedIframeId,
-    recalculateOverlays,
-    hoveredIframeId,
-  ])
-
-  useEffect(() => {
-    if (!doc || !transformedElementRef) return
-
-    let cancelScheduled: (() => void) | null = null
-
-    const handleStructureChange = () => {
-      cancelScheduled?.()
-      cancelScheduled = scheduleAfterDomUpdate(() => {
-        recalculateOverlays({ clearOnMiss: true })
-      })
-    }
-
-    doc.tree.observe(handleStructureChange)
-
-    return () => {
-      doc.tree.unobserve(handleStructureChange)
-      cancelScheduled?.()
-    }
-  }, [doc, transformedElementRef, recalculateOverlays])
+  useRecalculationTriggers(doc, recalculateOverlays)
 
   return { recalculateHoverAtPoint }
 }

@@ -11,7 +11,7 @@ import type { ManagedUserRowFragment } from '#gql/graphql.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { type PropsOf, defineComponent, field } from '#schema'
-import { FormDialog } from '#ui/form/form-dialog'
+import { FormDialog, type FormDialogFrameProps } from '#ui/form/form-dialog'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 
 import type { BanInput } from './use-user-actions.js'
@@ -94,20 +94,15 @@ function BanUserForm({ user, title, onClose, onSubmit }: BanUserFormProps) {
   )
 }
 
-export interface BanUserDialogProps {
-  open: boolean
+export interface BanUserDialogProps extends FormDialogFrameProps {
   user: ManagedUserRowFragment | null
-  onClose: () => void
-  onOpenChangeComplete?: (open: boolean) => void
   onSubmit: (user: ManagedUserRowFragment, input: BanInput) => Promise<void>
 }
 
 export function BanUserDialog({
-  open,
   user,
-  onClose,
-  onOpenChangeComplete,
   onSubmit,
+  ...frame
 }: BanUserDialogProps) {
   const intl = useIntl()
   const title = intl.formatMessage(messages.banTitle, {
@@ -115,18 +110,13 @@ export function BanUserDialog({
   })
 
   return (
-    <FormDialog
-      open={open}
-      onClose={onClose}
-      onOpenChangeComplete={onOpenChangeComplete}
-      label={title}
-    >
+    <FormDialog {...frame} label={title}>
       {user ? (
         <BanUserForm
           key={user.rowId}
           user={user}
           title={title}
-          onClose={onClose}
+          onClose={frame.onClose}
           onSubmit={onSubmit}
         />
       ) : null}

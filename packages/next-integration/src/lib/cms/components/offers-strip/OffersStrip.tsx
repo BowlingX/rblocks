@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
-
 import Link from 'next/link'
 
 import { hrefOf } from '@/lib/cms/routing'
 
 import type { OffersStripProps } from '../../schemas/offers-strip.schema'
+
+import { Eyebrow } from '../Eyebrow'
+import { usePaddingStyle } from '../use-padding-style'
 
 export function OffersStrip({
   slots,
@@ -15,21 +16,13 @@ export function OffersStrip({
   paddingTop,
   paddingBottom,
 }: OffersStripProps) {
-  const paddingStyle = useMemo(
-    () => ({ paddingTop, paddingBottom }),
-    [paddingTop, paddingBottom],
-  )
+  const paddingStyle = usePaddingStyle(paddingTop, paddingBottom)
   return (
     <section className="bg-sand" style={paddingStyle}>
       <div className="mx-auto max-w-7xl px-8">
         <div className="mb-11 flex flex-wrap items-end justify-between gap-[18px]">
           <div>
-            <div className="flex items-center gap-3.5">
-              <span className="h-px w-9 bg-gold" />
-              <span className="text-xs font-semibold tracking-[0.26em] text-gold">
-                {eyebrow}
-              </span>
-            </div>
+            <Eyebrow>{eyebrow}</Eyebrow>
             <div className="mt-3.5">{title}</div>
           </div>
           <Link

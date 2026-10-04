@@ -1,8 +1,9 @@
 import { emit, formatRows, UsageError } from '@rblocks/cli-kit'
 
 export interface CliModule {
-  help: string
-  run: (argv: string[]) => Promise<void>
+  /** Takes the command path as it is typed, for example `rblocks user create`. */
+  help: (path: string) => string
+  run: (argv: string[], path: string) => Promise<void>
 }
 
 export interface CliEntry {
@@ -11,8 +12,6 @@ export interface CliEntry {
 }
 
 export interface GroupSpec {
-  /** Command path as it is typed, for example `rblocks user`. */
-  path: string
   commands: Record<string, CliEntry>
   /** Older spellings, each mapping to the canonical command path that replaced it. */
   aliases?: Record<string, string>
@@ -25,10 +24,15 @@ export interface CliGroup extends CliModule {
 
 const HELP_FLAGS = new Set(['--help', '-h'])
 
-function groupHelp(spec: GroupSpec) {
+/** The path of the command `name` in the same group as the command at `path`. */
+export function siblingCommand(path: string, name: string) {
+  return `${path.slice(0, path.lastIndexOf(' '))} ${name}`
+}
+
+function groupHelp(spec: GroupSpec, path: string) {
   const aliases = Object.entries(spec.aliases ?? {})
   return [
-    `Usage: ${spec.path} <command> [options]`,
+    `Usage: ${path} <command> [options]`,
     '',
     'Commands:',
     ...formatRows(
@@ -39,47 +43,56 @@ function groupHelp(spec: GroupSpec) {
     ...(spec.options ? ['', 'Options:', ...formatRows(spec.options)] : []),
     ...(aliases.length > 0 ? ['', 'Aliases:', ...formatRows(aliases)] : []),
     '',
-    `Run \`${spec.path} <command> --help\` for command usage.`,
+    `Run \`${path} <command> --help\` for command usage.`,
   ].join('\n')
 }
 
-function unknownCommand(spec: GroupSpec, name: string) {
+function unknownCommand(spec: GroupSpec, path: string, name: string) {
   return new UsageError(
     `Unknown command "${name}". Available: ${Object.keys(spec.commands).join(', ')}`,
-    `${spec.path} --help`,
+    `${path} --help`,
   )
 }
 
-export async function dispatch(spec: GroupSpec, argv: string[]): Promise<void> {
+export async function dispatch(
+  spec: GroupSpec,
+  argv: string[],
+  path: string,
+): Promise<void> {
   // `help x y` and `x y --help` reach the same place, so only one branch handles help.
   const args = argv[0] === 'help' ? [...argv.slice(1), '--help'] : argv
   const [name = '', ...rest] = args
 
   if (!name || HELP_FLAGS.has(name)) {
-    emit(groupHelp(spec))
+    emit(groupHelp(spec, path))
     return
   }
 
   const alias = spec.aliases?.[name]
-  if (alias) return dispatch(spec, alias.split(' ').concat(rest))
+  if (alias) return dispatch(spec, alias.split(' ').concat(rest), path)
 
   const entry = spec.commands[name]
-  if (!entry) throw unknownCommand(spec, name)
+  if (!entry) throw unknownCommand(spec, path, name)
 
   const mod = await entry.load()
+  const commandPath = `${path} ${name}`
   const first = rest[0]
   if (first !== undefined && HELP_FLAGS.has(first)) {
-    emit(mod.help)
+    emit(mod.help(commandPath))
     return
   }
 
-  return mod.run(rest).catch((error: unknown) => {
+  return mod.run(rest, commandPath).catch((error: unknown) => {
     throw error instanceof UsageError && error.hint === undefined
-      ? new UsageError(error.message, `${spec.path} ${name} --help`)
+      ? new UsageError(error.message, `${commandPath} --help`)
       : error
   })
 }
 
 export function createGroup(spec: GroupSpec): CliGroup {
-  return { spec, help: groupHelp(spec), run: (argv) => dispatch(spec, argv) }
+  return {
+    spec,
+    help: (path) => groupHelp(spec, path),
+    run: (argv, path) => dispatch(spec, argv, path),
+  }
 }

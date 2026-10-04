@@ -1,14 +1,12 @@
 'use client'
 
-import { useCallback } from 'react'
-
 import { isEqual } from 'es-toolkit'
 
 import type { PresenceAwareness } from '../pointer-presence.js'
 
 import {
   reconcileWith,
-  useAwarenessSnapshot,
+  useDocAwarenessSnapshot,
 } from '../use-awareness-snapshot.js'
 import {
   computeRemoteEditingTargets,
@@ -22,14 +20,11 @@ export function useRemoteEditing(
   awareness: PresenceAwareness | null,
   docKey: string,
 ): RemoteEditingTarget[] {
-  const compute = useCallback(
-    (source: PresenceAwareness) => computeRemoteEditingTargets(source, docKey),
-    [docKey],
-  )
-  return useAwarenessSnapshot(
+  return useDocAwarenessSnapshot(
     awareness,
+    docKey,
     NO_EDITING_TARGETS,
-    compute,
+    computeRemoteEditingTargets,
     reconcileTargets,
   )
 }

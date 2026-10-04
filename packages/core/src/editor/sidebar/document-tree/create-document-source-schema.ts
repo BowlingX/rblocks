@@ -2,6 +2,7 @@ import type { IntlShape } from 'react-intl'
 
 import * as z from 'zod'
 
+import { nodeNameField } from '#editor/create-node'
 import { locationField } from '#editor/tree-location'
 import { type PropsOf, defineComponent, field } from '#schema'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
@@ -9,7 +10,6 @@ import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema
 import {
   buildCreateDocumentDefinition,
   type DocumentTypeOption,
-  documentNameField,
   documentSlugField,
   documentTypeField,
 } from './create-document-schema.js'
@@ -28,7 +28,7 @@ export function buildCreateDocumentSourceDefinition(
     return buildCreateDocumentDefinition(intl, documentTypes, homepage)
   }
 
-  const name = documentNameField(intl)
+  const name = nodeNameField(intl)
   const parent = locationField(intl)
   const slug = documentSlugField(intl, homepage)
 

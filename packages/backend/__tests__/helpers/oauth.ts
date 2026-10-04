@@ -140,7 +140,7 @@ export interface DelegatedToken {
 
 async function registerAgentClient(
   app: Hono,
-  grantableScopes: string[],
+  grantableScopes: readonly string[],
   clientName?: string,
 ): Promise<string> {
   counter += 1
@@ -219,7 +219,7 @@ export async function fetchDelegatedToken(
     scope: string
     resource?: string
     clientName?: string
-    grantableScopes: string[]
+    grantableScopes: readonly string[]
   },
 ): Promise<DelegatedToken> {
   const verifier = randomBytes(32).toString('base64url')

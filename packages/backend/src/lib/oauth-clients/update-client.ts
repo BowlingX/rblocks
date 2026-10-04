@@ -1,20 +1,18 @@
 import type { Pool } from 'pg'
 
 import {
+  APP_CLIENT_SCOPES,
   type ApplicationType,
+  MACHINE_CLIENT_SCOPES,
   validateRedirectUris,
 } from '@rblocks/core/auth-actions'
 
 import type { OauthClientUpdate } from './schema.js'
 
-import {
-  APP_CLIENT_SCOPES,
-  assertValidScopes,
-  MACHINE_CLIENT_SCOPES,
-} from '../oauth-scopes.js'
 import { type Actor, type Queryable, withActor } from '../pg-actor.js'
 import { clientKeysOf, hasClientKeys } from './client-keys.js'
 import { ClientFieldError } from './errors.js'
+import { assertValidScopes } from './scopes.js'
 
 interface ClientRow {
   grant_types: string[] | null

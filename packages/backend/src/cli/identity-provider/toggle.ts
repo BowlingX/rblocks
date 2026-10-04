@@ -1,7 +1,6 @@
 import type { ToggleTarget } from '../lib/toggle-command.js'
 
 export const providerToggle: ToggleTarget = {
-  group: 'identity-provider',
   idFlag: 'provider-id',
   entity: 'identity provider',
   describe: (enabled) =>

@@ -1,22 +1,18 @@
-import { createTreeDataSource } from '#cms/tree-core'
+import {
+  createTreeDataSource,
+  treeRowNode,
+  type TreeRowNode,
+} from '#cms/tree-core'
 
 import type {
   DocumentTreeNodeType,
   DocumentTreeRowFragment as DocumentTreeRow,
 } from '../../gql/graphql.js'
-import type {
-  TreeDataSource,
-  TreeNode,
-} from '../../ui/tree/tree-data-source.js'
+import type { TreeDataSource } from '../../ui/tree/tree-data-source.js'
 
 export type DocumentTreeNodeKind = DocumentTreeNodeType
 
-export interface DocumentTreeNode extends TreeNode {
-  slug: string | null
-  slugPath: string | null
-  orderIndex: string
-  sortPath: string
-  name: string
+export interface DocumentTreeNode extends TreeRowNode {
   type: string | null
   documentId: string | null
   nodeType: DocumentTreeNodeKind
@@ -35,18 +31,11 @@ function pageFields(node: DocumentTreeRow) {
 }
 
 function mapDocumentRow(node: DocumentTreeRow): DocumentTreeNode {
-  return {
-    id: node.rowId,
-    parentId: node.parentId ?? null,
-    hasChildren: false,
-    slug: node.slug ?? null,
-    orderIndex: node.orderIndex,
-    sortPath: node.sortPath,
-    name: node.name,
+  return treeRowNode(node, {
     icon: node.icon ?? null,
     nodeType: node.nodeType === 'folder' ? 'folder' : 'document',
     ...pageFields(node),
-  }
+  })
 }
 
 export function createDocumentTreeDataSource(

@@ -6,11 +6,14 @@ import { useMutation } from '@apollo/client/react'
 import * as Y from 'yjs'
 
 import { encodeBlankDocBase64, encodeUpdateBase64 } from '#cms/encode-doc.js'
-import { ROOT_SUBTREE_VARS, updateSubtreeRows } from '#cms/tree-core'
+import {
+  ROOT_SUBTREE_VARS,
+  updateSubtreeRows,
+  useNextOrderIndex,
+} from '#cms/tree-core'
 
 import { symbolTreeDescriptor } from './descriptor.js'
 import { CreateSymbolMutation } from './operations.js'
-import { useNextOrderIndex } from './use-next-order-index.js'
 
 interface CreateSymbolInput {
   name: string
@@ -57,7 +60,7 @@ function toCreateSymbolResult(
 
 export function useCreateSymbol() {
   const [createSymbol] = useMutation(CreateSymbolMutation)
-  const nextOrderIndex = useNextOrderIndex()
+  const nextOrderIndex = useNextOrderIndex(symbolTreeDescriptor)
   return useCallback(
     async ({
       name,

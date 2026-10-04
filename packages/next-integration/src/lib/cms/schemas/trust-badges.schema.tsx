@@ -2,6 +2,7 @@ import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { BadgeCheck } from 'lucide-react'
 
 import { inline } from './richtext-defaults'
+import { paddingProps, paddingSpacing } from './spacing'
 
 const ICON_OPTIONS = [
   { value: 'check', label: 'Check' },
@@ -44,16 +45,7 @@ export const trustBadgesSchema = defineComponent({
     ],
   }),
   props: field.object({
-    paddingTop: field
-      .number({ label: 'Padding top' })
-      .min(0)
-      .max(240)
-      .multipleOf(2),
-    paddingBottom: field
-      .number({ label: 'Padding bottom' })
-      .min(0)
-      .max(240)
-      .multipleOf(2),
+    ...paddingProps(2),
     badges: field
       .array(
         field.object({
@@ -72,10 +64,7 @@ export const trustBadgesSchema = defineComponent({
       .max(4),
   }),
   editor: {
-    spacing: [
-      { field: 'paddingTop', side: 'top' },
-      { field: 'paddingBottom', side: 'bottom' },
-    ],
+    spacing: paddingSpacing,
   },
 })
 

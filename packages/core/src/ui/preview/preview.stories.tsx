@@ -235,6 +235,11 @@ export const ManualWidthMapsToPreset = meta.story({
   },
 })
 
+const expectInputNumber = (input: HTMLInputElement, value: number) =>
+  waitFor(() => {
+    expect(Number(input.value)).toBe(value)
+  })
+
 export const ResizeHandles = meta.story({
   render: () => <PreviewShell />,
   play: async ({ canvasElement }) => {
@@ -261,50 +266,32 @@ export const ResizeHandles = meta.story({
       name: 'Resize viewport height',
     })
     const autoHeight = Number(heightInput.value)
+    const shrunkHeight = (by: number) =>
+      Math.max(autoHeight - by, Math.min(240, autoHeight))
     dragPointer(bottomHandle, 0, -40)
-    await waitFor(() => {
-      expect(Number(heightInput.value)).toBe(
-        Math.max(autoHeight - 40, Math.min(240, autoHeight)),
-      )
-    })
+    await expectInputNumber(heightInput, shrunkHeight(40))
 
     dragPointer(bottomHandle, 0, 2000)
-    await waitFor(() => {
-      expect(Number(heightInput.value)).toBe(autoHeight)
-    })
+    await expectInputNumber(heightInput, autoHeight)
 
     dragPointer(rightHandle!, -3000, 0)
-    await waitFor(() => {
-      expect(widthInput).toHaveValue('240')
-    })
+    await expectInputNumber(widthInput, 240)
 
     rightHandle!.focus()
     await userEvent.keyboard('{ArrowRight}')
-    await waitFor(() => {
-      expect(widthInput).toHaveValue('250')
-    })
+    await expectInputNumber(widthInput, 250)
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}')
-    await waitFor(() => {
-      expect(widthInput).toHaveValue('240')
-    })
+    await expectInputNumber(widthInput, 240)
 
     bottomHandle.focus()
     await userEvent.keyboard('{ArrowUp}')
-    await waitFor(() => {
-      expect(Number(heightInput.value)).toBe(
-        Math.max(autoHeight - 10, Math.min(240, autoHeight)),
-      )
-    })
+    await expectInputNumber(heightInput, shrunkHeight(10))
     await userEvent.keyboard('{ArrowDown}')
-    await waitFor(() => {
-      expect(Number(heightInput.value)).toBe(autoHeight)
-    })
+    await expectInputNumber(heightInput, autoHeight)
 
     await userEvent.keyboard('{ArrowUp}')
     await userEvent.dblClick(bottomHandle)
-    await waitFor(() => {
-      expect(Number(heightInput.value)).toBe(autoHeight)
-    })
+    await expectInputNumber(heightInput, autoHeight)
   },
 })
 

@@ -366,6 +366,26 @@ export const Sorting = meta.story({
   },
 })
 
+function hierarchyDriver(canvas: ReturnType<typeof within>) {
+  const checkboxes = () =>
+    canvas.getAllByRole('checkbox', { name: /select row/iu })
+  return {
+    checkboxes,
+    toggle: (index: number) => userEvent.click(checkboxes()[index]!),
+    expandTo: async (label: string, rowCount: number) => {
+      const row = canvas.getByText(label).closest('tr')!
+      await userEvent.click(
+        within(row).getByRole('button', { name: /expand row/iu }),
+      )
+      await waitFor(() =>
+        expect(
+          Number(canvas.getByRole('table').getAttribute('aria-rowcount')),
+        ).toBe(rowCount),
+      )
+    },
+  }
+}
+
 /**
  * Hierarchical (tree) data via TanStack's native expansion. Pass `getSubRows`
  * and drop `<ExpandToggle row={row} />` at the start of a cell: it indents by
@@ -393,39 +413,25 @@ export const Hierarchical = meta.story({
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const table = canvas.getByRole('table')
-    const checkboxes = () =>
-      canvas.getAllByRole('checkbox', { name: /select row/iu })
-    const expandRow = async (label: string) => {
-      const row = canvas.getByText(label).closest('tr') as HTMLElement
-      await userEvent.click(
-        within(row).getByRole('button', { name: /expand row/iu }),
-      )
-    }
+    const { checkboxes, toggle, expandTo } = hierarchyDriver(canvas)
 
-    expect(table).toHaveAttribute('aria-rowcount', '2')
+    expect(canvas.getByRole('table')).toHaveAttribute('aria-rowcount', '2')
 
-    await expandRow('Engineering')
-    await waitFor(() =>
-      expect(Number(table.getAttribute('aria-rowcount'))).toBe(4),
-    )
-    await expandRow('Frontend')
-    await waitFor(() =>
-      expect(Number(table.getAttribute('aria-rowcount'))).toBe(6),
-    )
+    await expandTo('Engineering', 4)
+    await expandTo('Frontend', 6)
     expect(canvas.getByText('Web')).toBeInTheDocument()
 
-    await userEvent.click(checkboxes()[2] as HTMLElement)
+    await toggle(2)
     await waitFor(() => expect(checkboxes()[1]).toBePartiallyChecked())
 
-    await userEvent.click(checkboxes()[3] as HTMLElement)
+    await toggle(3)
     await waitFor(() => {
       expect(checkboxes()[1]).toBeChecked()
       expect(checkboxes()[1]).not.toBePartiallyChecked()
       expect(checkboxes()[0]).toBePartiallyChecked()
     })
 
-    await userEvent.click(checkboxes()[1] as HTMLElement)
+    await toggle(1)
     await waitFor(() => {
       expect(checkboxes()[1]).not.toBeChecked()
       expect(checkboxes()[2]).not.toBeChecked()
@@ -434,30 +440,27 @@ export const Hierarchical = meta.story({
       expect(checkboxes()[0]).not.toBePartiallyChecked()
     })
 
-    await userEvent.click(checkboxes()[0] as HTMLElement)
+    await toggle(0)
     await waitFor(() => {
       expect(checkboxes()[0]).toBeChecked()
       expect(checkboxes()[4]).toBeChecked()
     })
 
-    await userEvent.click(checkboxes()[0] as HTMLElement)
+    await toggle(0)
     await waitFor(() => {
       expect(checkboxes()[2]).not.toBeChecked()
       expect(checkboxes()[4]).not.toBeChecked()
     })
 
-    await userEvent.click(checkboxes()[5] as HTMLElement)
+    await toggle(5)
     await waitFor(() => expect(checkboxes()[5]).toBeChecked())
 
-    await expandRow('Design')
-    await waitFor(() =>
-      expect(Number(table.getAttribute('aria-rowcount'))).toBe(8),
-    )
+    await expandTo('Design', 8)
 
-    await userEvent.click(checkboxes()[6] as HTMLElement)
+    await toggle(6)
     await waitFor(() => expect(checkboxes()[5]).toBePartiallyChecked())
 
-    await userEvent.click(checkboxes()[7] as HTMLElement)
+    await toggle(7)
     await waitFor(() => {
       expect(checkboxes()[5]).not.toBeChecked()
       expect(checkboxes()[5]).not.toBePartiallyChecked()

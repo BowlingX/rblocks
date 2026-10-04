@@ -10,18 +10,21 @@ interface GroupModule extends CliModule {
 }
 
 /** Loads every command of a registry, groups included. */
-export async function walkRegistry(spec: GroupSpec): Promise<LoadedCommand[]> {
+export async function walkRegistry(
+  spec: GroupSpec,
+  root: string,
+): Promise<LoadedCommand[]> {
   const loaded = await Promise.all(
     Object.entries(spec.commands).map(async ([name, entry]) => {
       const mod: GroupModule = await entry.load()
-      const self = { path: `${spec.path} ${name}`, help: mod.help }
-      const nested = mod.spec ? await walkRegistry(mod.spec) : []
-      return [self].concat(nested)
+      const path = `${root} ${name}`
+      const nested = mod.spec ? await walkRegistry(mod.spec, path) : []
+      return [{ path, help: mod.help(path) }].concat(nested)
     }),
   )
   return loaded.flat()
 }
 
-export function aliasTargets(spec: GroupSpec): string[] {
-  return Object.values(spec.aliases ?? {}).map((path) => `${spec.path} ${path}`)
+export function aliasTargets(spec: GroupSpec, root: string): string[] {
+  return Object.values(spec.aliases ?? {}).map((path) => `${root} ${path}`)
 }

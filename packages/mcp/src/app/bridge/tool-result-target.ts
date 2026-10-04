@@ -1,5 +1,5 @@
 import { type RenderTarget, RenderTargetSchema } from '#tools/render/target.js'
-import { TOOL_ERROR_META } from '#tools/tool-error.js'
+import { TOOL_ERROR_META } from '#tools/result.js'
 
 import type { ToolResultParams } from './host-types.js'
 

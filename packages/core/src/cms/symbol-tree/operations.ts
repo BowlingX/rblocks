@@ -34,7 +34,7 @@ export const FetchSymbolTreeNodeQuery = graphql(`
 
 export const FetchSymbolSubtreeQuery = graphql(`
   query FetchSymbolSubtree($rootId: UUID) {
-    fetchSymbolSubtree(pRootId: $rootId) {
+    subtree: fetchSymbolSubtree(pRootId: $rootId) {
       nodes {
         ...SymbolTreeRow
       }
@@ -51,7 +51,7 @@ export const AddSymbolNodeMutation = graphql(`
     $documentId: UUID
     $nodeType: SymbolTreeNodeType
   ) {
-    addSymbolNode(
+    created: addSymbolNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
@@ -74,7 +74,7 @@ export const AddSymbolFolderMutation = graphql(`
     $name: String
     $orderIndex: String
   ) {
-    addSymbolNode(
+    created: addSymbolNode(
       input: {
         pParentId: $parentId
         pName: $name
@@ -83,6 +83,7 @@ export const AddSymbolFolderMutation = graphql(`
       }
     ) {
       result {
+        rowId
         ...SymbolTreeRow
       }
     }

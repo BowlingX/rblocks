@@ -1,14 +1,11 @@
-// fallow-ignore-file code-duplication
-// story demo menus kept inline for readability
-
-import { fn } from 'storybook/test'
-
 import preview from '#.storybook/preview'
 import { Avatar } from '#ui/avatar'
-import { Button } from '#ui/button'
-import { Menubar, type MenubarMenu } from '#ui/layout/menubar'
+import { Menubar } from '#ui/layout/menubar'
 
+import { demoMenus, publishActions } from '../demo-menus.story-fixtures.js'
 import { Topbar } from './topbar.js'
+
+const logo = <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>Logo</span>
 
 /**
  * Topbar component for the CMS editor header.
@@ -19,38 +16,6 @@ const meta = preview.meta({
   parameters: {
     layout: 'fullscreen',
   },
-})
-
-const handleClick = fn()
-
-const defaultMenus: MenubarMenu[] = [
-  {
-    label: 'File',
-    items: [
-      { label: 'New', shortcut: 'Mod+N', onClick: handleClick },
-      { label: 'Open', shortcut: 'Mod+O', onClick: handleClick },
-      { label: 'Save', shortcut: 'Mod+S', onClick: handleClick },
-    ],
-  },
-  {
-    label: 'Edit',
-    items: [
-      { label: 'Undo', shortcut: 'Mod+Z', onClick: handleClick },
-      { label: 'Redo', shortcut: 'Mod+Shift+Z', onClick: handleClick },
-    ],
-  },
-]
-
-/**
- * Default topbar with just a placeholder
- */
-export const Default = meta.story({
-  args: {
-    menubar: (
-      <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>Logo</span>
-    ),
-    trailing: <Avatar fallback="JD" size="sm" />,
-  },
   decorators: [
     (Story) => (
       <div style={{ height: '200px' }}>
@@ -58,6 +23,16 @@ export const Default = meta.story({
       </div>
     ),
   ],
+})
+
+/**
+ * Default topbar with just a placeholder
+ */
+export const Default = meta.story({
+  args: {
+    menubar: logo,
+    trailing: <Avatar fallback="JD" size="sm" />,
+  },
 })
 
 /**
@@ -65,28 +40,10 @@ export const Default = meta.story({
  */
 export const WithActions = meta.story({
   args: {
-    menubar: (
-      <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>Logo</span>
-    ),
-    actions: (
-      <>
-        <Button size="sm" variant="ghost">
-          Preview
-        </Button>
-        <Button size="sm" variant="primary">
-          Publish
-        </Button>
-      </>
-    ),
+    menubar: logo,
+    actions: publishActions,
     trailing: <Avatar fallback="JD" size="sm" />,
   },
-  decorators: [
-    (Story) => (
-      <div style={{ height: '200px' }}>
-        <Story />
-      </div>
-    ),
-  ],
 })
 
 /**
@@ -94,17 +51,8 @@ export const WithActions = meta.story({
  */
 export const Complete = meta.story({
   args: {
-    menubar: <Menubar menus={defaultMenus} />,
-    actions: (
-      <>
-        <Button size="sm" variant="ghost">
-          Preview
-        </Button>
-        <Button size="sm" variant="primary">
-          Publish
-        </Button>
-      </>
-    ),
+    menubar: <Menubar menus={demoMenus} />,
+    actions: publishActions,
     trailing: (
       <Avatar
         src="https://i.pravatar.cc/150?u=editor"
@@ -113,11 +61,4 @@ export const Complete = meta.story({
       />
     ),
   },
-  decorators: [
-    (Story) => (
-      <div style={{ height: '200px' }}>
-        <Story />
-      </div>
-    ),
-  ],
 })

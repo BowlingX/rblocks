@@ -1,6 +1,6 @@
 import type { MessageDescriptor } from 'react-intl'
 
-import { ToolErrorCode, toolErrorCodeOf } from '#tools/tool-error.js'
+import { ToolErrorCode, toolErrorCodeOf } from '#tools/result.js'
 
 import type { ToolResultParams } from '../bridge/host-types.js'
 

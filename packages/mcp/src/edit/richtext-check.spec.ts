@@ -1,6 +1,6 @@
 import { ASSET_ALT_MAX_LENGTH, createAssetField } from '@rblocks/core/fields'
 import { field } from '@rblocks/core/schema'
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import * as z from 'zod'
 
 import {
@@ -21,256 +21,254 @@ function paragraph(text: string) {
   return { type: 'paragraph', content: [{ type: 'text', text }] }
 }
 
-describe('richTextProblems', () => {
-  it('accepts an ordinary document against an unrestricted field', () => {
-    expect(richTextProblems(doc(paragraph('hello')), AUTO)).toEqual([])
-  })
+it('accepts an ordinary document against an unrestricted field', () => {
+  expect(richTextProblems(doc(paragraph('hello')), AUTO)).toEqual([])
+})
 
-  it('accepts a doc with no blocks as the empty field', () => {
-    // Refusing the empty doc left an agent no way to clear a field.
-    for (const constraint of [
-      AUTO,
-      { path: 'body', features: 'auto', singleBlock: { tag: 'heading' } },
-      { path: 'body', features: 'auto', singleBlock: { tag: 'inline' } },
-    ] satisfies RichTextSchemaConstraint[]) {
-      expect(richTextProblems({ type: 'doc' }, constraint)).toEqual([])
-      expect(
-        richTextProblems({ type: 'doc', content: [] }, constraint),
-      ).toEqual([])
-    }
-  })
-
-  it('still rejects a doc whose blocks do not fit the field', () => {
-    expect(richTextProblems(doc({ type: 'nope' }), AUTO).join(' ')).toContain(
-      "does not fit this field's schema",
+it('accepts a doc with no blocks as the empty field', () => {
+  // Refusing the empty doc left an agent no way to clear a field.
+  for (const constraint of [
+    AUTO,
+    { path: 'body', features: 'auto', singleBlock: { tag: 'heading' } },
+    { path: 'body', features: 'auto', singleBlock: { tag: 'inline' } },
+  ] satisfies RichTextSchemaConstraint[]) {
+    expect(richTextProblems({ type: 'doc' }, constraint)).toEqual([])
+    expect(richTextProblems({ type: 'doc', content: [] }, constraint)).toEqual(
+      [],
     )
+  }
+})
+
+it('still rejects a doc whose blocks do not fit the field', () => {
+  expect(richTextProblems(doc({ type: 'nope' }), AUTO).join(' ')).toContain(
+    "does not fit this field's schema",
+  )
+})
+
+it('rejects a value that is not ProseMirror JSON', () => {
+  expect(richTextProblems('just a string', AUTO)).toHaveLength(1)
+})
+
+it('rejects a heading level outside 1 to 6', () => {
+  const value = doc({
+    type: 'heading',
+    attrs: { level: 7 },
+    content: [{ type: 'text', text: 'x' }],
   })
+  expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
+})
 
-  it('rejects a value that is not ProseMirror JSON', () => {
-    expect(richTextProblems('just a string', AUTO)).toHaveLength(1)
+it('accepts a heading that omits the level, which the schema defaults to 1', () => {
+  const value = doc({
+    type: 'heading',
+    content: [{ type: 'text', text: 'x' }],
   })
+  expect(richTextProblems(value, AUTO)).toEqual([])
+})
 
-  it('rejects a heading level outside 1 to 6', () => {
-    const value = doc({
-      type: 'heading',
-      attrs: { level: 7 },
-      content: [{ type: 'text', text: 'x' }],
-    })
-    expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
+it('still rejects an explicit null level, which stores a level-less heading', () => {
+  const value = doc({
+    type: 'heading',
+    attrs: { level: null },
+    content: [{ type: 'text', text: 'x' }],
   })
+  expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
+})
 
-  it('accepts a heading that omits the level, which the schema defaults to 1', () => {
-    const value = doc({
-      type: 'heading',
-      content: [{ type: 'text', text: 'x' }],
-    })
-    expect(richTextProblems(value, AUTO)).toEqual([])
+it('rejects a plain image node, which bypasses the asset library', () => {
+  const value = doc({ type: 'image', attrs: { src: 'https://x/y.png' } })
+  expect(richTextProblems(value, AUTO).join(' ')).toContain('asset library')
+})
+
+it('rejects an asset node in a field that does not enable assets', () => {
+  const value = doc({
+    type: 'asset',
+    attrs: { id: 'a1', kind: 'image' },
   })
+  expect(richTextProblems(value, AUTO).join(' ')).toContain(
+    'does not enable assets',
+  )
+})
 
-  it('still rejects an explicit null level, which stores a level-less heading', () => {
-    const value = doc({
-      type: 'heading',
-      attrs: { level: null },
-      content: [{ type: 'text', text: 'x' }],
-    })
-    expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
-  })
+it('allows an asset node once the field enables assets', () => {
+  const constraint: RichTextSchemaConstraint = {
+    path: 'body',
+    features: 'auto',
+    assetKinds: 'any',
+  }
+  const value = doc({ type: 'asset', attrs: { id: 'a1', kind: 'image' } })
+  expect(richTextProblems(value, constraint)).toEqual([])
+})
 
-  it('rejects a plain image node, which bypasses the asset library', () => {
-    const value = doc({ type: 'image', attrs: { src: 'https://x/y.png' } })
-    expect(richTextProblems(value, AUTO).join(' ')).toContain('asset library')
-  })
+it('reports per-placement attributes the renderer would silently drop', () => {
+  const assets: RichTextSchemaConstraint = {
+    path: 'body',
+    features: 'auto',
+    assetKinds: 'any',
+  }
+  const withAttrs = (attrs: Record<string, unknown>) =>
+    richTextProblems(
+      doc({ type: 'asset', attrs: { id: 'a1', kind: 'image', ...attrs } }),
+      assets,
+    ).join(' ')
 
-  it('rejects an asset node in a field that does not enable assets', () => {
-    const value = doc({
-      type: 'asset',
-      attrs: { id: 'a1', kind: 'image' },
-    })
-    expect(richTextProblems(value, AUTO).join(' ')).toContain(
-      'does not enable assets',
-    )
-  })
+  expect(withAttrs({ priority: 'yes' })).toContain('priority')
+  expect(withAttrs({ alt: 42 })).toContain('alt')
+  expect(withAttrs({ watermark: 'off' })).toContain('watermark')
+  expect(withAttrs({ watermark: false, watermarkPosition: 'se' })).toBe('')
+  expect(
+    withAttrs({ image: { crop: { x: 5, y: 0, width: 1, height: 1 } } }),
+  ).toContain('image')
+  expect(withAttrs({ image: { nope: 1 } })).toContain('image')
 
-  it('allows an asset node once the field enables assets', () => {
-    const constraint: RichTextSchemaConstraint = {
-      path: 'body',
-      features: 'auto',
-      assetKinds: 'any',
-    }
-    const value = doc({ type: 'asset', attrs: { id: 'a1', kind: 'image' } })
-    expect(richTextProblems(value, constraint)).toEqual([])
-  })
+  expect(withAttrs({ alt: 'x'.repeat(ASSET_ALT_MAX_LENGTH + 1) })).toContain(
+    'alt',
+  )
+  expect(withAttrs({ alt: 'x'.repeat(ASSET_ALT_MAX_LENGTH) })).toBe('')
 
-  it('reports per-placement attributes the renderer would silently drop', () => {
-    const assets: RichTextSchemaConstraint = {
-      path: 'body',
-      features: 'auto',
-      assetKinds: 'any',
-    }
-    const withAttrs = (attrs: Record<string, unknown>) =>
-      richTextProblems(
-        doc({ type: 'asset', attrs: { id: 'a1', kind: 'image', ...attrs } }),
-        assets,
-      ).join(' ')
+  expect(withAttrs({ alt: null, priority: null, image: null })).toBe('')
+  expect(
+    withAttrs({ alt: 'A goat', priority: true, image: { rotate: 90 } }),
+  ).toBe('')
+})
 
-    expect(withAttrs({ priority: 'yes' })).toContain('priority')
-    expect(withAttrs({ alt: 42 })).toContain('alt')
-    expect(withAttrs({ watermark: 'off' })).toContain('watermark')
-    expect(withAttrs({ watermark: false, watermarkPosition: 'se' })).toBe('')
-    expect(
-      withAttrs({ image: { crop: { x: 5, y: 0, width: 1, height: 1 } } }),
-    ).toContain('image')
-    expect(withAttrs({ image: { nope: 1 } })).toContain('image')
-
-    expect(withAttrs({ alt: 'x'.repeat(ASSET_ALT_MAX_LENGTH + 1) })).toContain(
-      'alt',
-    )
-    expect(withAttrs({ alt: 'x'.repeat(ASSET_ALT_MAX_LENGTH) })).toBe('')
-
-    expect(withAttrs({ alt: null, priority: null, image: null })).toBe('')
-    expect(
-      withAttrs({ alt: 'A goat', priority: true, image: { rotate: 90 } }),
-    ).toBe('')
-  })
-
-  it('takes `metadata` only for the keys the field declares overridable', () => {
-    const typedAsset = createAssetField(
-      field.object({ copyright: field.string().optional() }),
-    )
-    const [overridable] = collectRichTextConstraints(
-      z.object({
-        body: field.richtext({
-          assets: typedAsset.placement({ overridable: ['copyright'] }),
-        }),
+it('takes `metadata` only for the keys the field declares overridable', () => {
+  const typedAsset = createAssetField(
+    field.object({ copyright: field.string().optional() }),
+  )
+  const [overridable] = collectRichTextConstraints(
+    z.object({
+      body: field.richtext({
+        assets: typedAsset.placement({ overridable: ['copyright'] }),
       }),
-    )
-    const [plain] = collectRichTextConstraints(
-      z.object({ body: field.richtext({ assets: {} }) }),
-    )
-    const withMetadata = (
-      metadata: unknown,
-      constraint: RichTextSchemaConstraint,
-    ) =>
-      richTextProblems(
-        doc({ type: 'asset', attrs: { id: 'a1', kind: 'image', metadata } }),
-        constraint,
-      ).join(' ')
-
-    expect(overridable!.overridable?.keys).toEqual(['copyright'])
-    expect(withMetadata({ copyright: 'Someone else' }, overridable!)).toBe('')
-    expect(withMetadata({ rating: 3 }, overridable!)).toContain('copyright')
-    expect(withMetadata({ copyright: 'x' }, plain!)).toContain('overridable')
-    expect(withMetadata(null, plain!)).toBe('')
-  })
-
-  it('rejects several blocks in a single-block field', () => {
-    const constraint: RichTextSchemaConstraint = {
-      path: 'label',
-      features: 'auto',
-      singleBlock: { tag: 'paragraph' },
-    }
-    const problems = richTextProblems(
-      doc(paragraph('one'), paragraph('two')),
+    }),
+  )
+  const [plain] = collectRichTextConstraints(
+    z.object({ body: field.richtext({ assets: {} }) }),
+  )
+  const withMetadata = (
+    metadata: unknown,
+    constraint: RichTextSchemaConstraint,
+  ) =>
+    richTextProblems(
+      doc({ type: 'asset', attrs: { id: 'a1', kind: 'image', metadata } }),
       constraint,
-    )
-    expect(problems.join(' ')).toContain("does not fit this field's schema")
-  })
+    ).join(' ')
 
-  it('rejects a heading in a field whose features exclude it', () => {
-    const constraint: RichTextSchemaConstraint = {
-      path: 'body',
-      features: ['bold', 'italic'],
-    }
-    const value = doc({
-      type: 'heading',
-      attrs: { level: 2 },
-      content: [{ type: 'text', text: 'nope' }],
-    })
-    expect(richTextProblems(value, constraint)).not.toEqual([])
-  })
+  expect(overridable!.overridable?.keys).toEqual(['copyright'])
+  expect(withMetadata({ copyright: 'Someone else' }, overridable!)).toBe('')
+  expect(withMetadata({ rating: 3 }, overridable!)).toContain('copyright')
+  expect(withMetadata({ copyright: 'x' }, plain!)).toContain('overridable')
+  expect(withMetadata(null, plain!)).toBe('')
+})
 
-  it('accepts the full attribute set a stored link mark carries', () => {
-    const value = linked({
-      kind: 'external',
-      document: null,
-      asset: null,
-      href: 'https://example.dev',
-      target: '_self',
-      query: null,
-      anchor: null,
-      download: null,
-    })
-    expect(richTextProblems(value, AUTO)).toEqual([])
-  })
+it('rejects several blocks in a single-block field', () => {
+  const constraint: RichTextSchemaConstraint = {
+    path: 'label',
+    features: 'auto',
+    singleBlock: { tag: 'paragraph' },
+  }
+  const problems = richTextProblems(
+    doc(paragraph('one'), paragraph('two')),
+    constraint,
+  )
+  expect(problems.join(' ')).toContain("does not fit this field's schema")
+})
 
-  it('rejects an external link whose href is not a safe location', () => {
-    const problems = richTextProblems(
-      linked({ kind: 'external', href: 'javascript:alert(1)' }),
+it('rejects a heading in a field whose features exclude it', () => {
+  const constraint: RichTextSchemaConstraint = {
+    path: 'body',
+    features: ['bold', 'italic'],
+  }
+  const value = doc({
+    type: 'heading',
+    attrs: { level: 2 },
+    content: [{ type: 'text', text: 'nope' }],
+  })
+  expect(richTextProblems(value, constraint)).not.toEqual([])
+})
+
+it('accepts the full attribute set a stored link mark carries', () => {
+  const value = linked({
+    kind: 'external',
+    document: null,
+    asset: null,
+    href: 'https://example.dev',
+    target: '_self',
+    query: null,
+    anchor: null,
+    download: null,
+  })
+  expect(richTextProblems(value, AUTO)).toEqual([])
+})
+
+it('rejects an external link whose href is not a safe location', () => {
+  const problems = richTextProblems(
+    linked({ kind: 'external', href: 'javascript:alert(1)' }),
+    AUTO,
+  )
+  expect(problems.join(' ')).toContain('link mark')
+})
+
+it('rejects an unknown link kind', () => {
+  expect(richTextProblems(linked({ kind: 'page' }), AUTO)).not.toEqual([])
+})
+
+it('accepts a stored document marker but not a bare row id', () => {
+  const marker = {
+    $link: true,
+    id: crypto.randomUUID(),
+    slugPath: 'about',
+  }
+  expect(
+    richTextProblems(linked({ kind: 'document', document: marker }), AUTO),
+  ).toEqual([])
+  expect(
+    richTextProblems(
+      linked({ kind: 'document', document: crypto.randomUUID() }),
       AUTO,
-    )
-    expect(problems.join(' ')).toContain('link mark')
-  })
+    ),
+  ).not.toEqual([])
+})
 
-  it('rejects an unknown link kind', () => {
-    expect(richTextProblems(linked({ kind: 'page' }), AUTO)).not.toEqual([])
+it('accepts an asset link where the field enables assets', () => {
+  const constraint: RichTextSchemaConstraint = {
+    path: 'body',
+    features: 'auto',
+    assetKinds: 'any',
+  }
+  const value = linked({
+    kind: 'asset',
+    asset: { $asset: true, id: crypto.randomUUID(), kind: 'image' },
   })
+  expect(richTextProblems(value, constraint)).toEqual([])
+})
 
-  it('accepts a stored document marker but not a bare row id', () => {
-    const marker = {
-      $link: true,
-      id: crypto.randomUUID(),
-      slugPath: 'about',
-    }
-    expect(
-      richTextProblems(linked({ kind: 'document', document: marker }), AUTO),
-    ).toEqual([])
-    expect(
-      richTextProblems(
-        linked({ kind: 'document', document: crypto.randomUUID() }),
-        AUTO,
-      ),
-    ).not.toEqual([])
-  })
+it('reports only the features gate for a schema-valid link the field disables', () => {
+  const constraint: RichTextSchemaConstraint = {
+    path: 'body',
+    features: ['bold'],
+  }
+  const problems = richTextProblems(
+    linked({ kind: 'external', href: 'https://example.dev' }),
+    constraint,
+  )
+  expect(problems).toHaveLength(1)
+  expect(problems[0]).toContain('does not enable links')
+})
 
-  it('accepts an asset link where the field enables assets', () => {
-    const constraint: RichTextSchemaConstraint = {
-      path: 'body',
-      features: 'auto',
-      assetKinds: 'any',
-    }
-    const value = linked({
-      kind: 'asset',
-      asset: { $asset: true, id: crypto.randomUUID(), kind: 'image' },
-    })
-    expect(richTextProblems(value, constraint)).toEqual([])
+it('rejects a per-placement image edit where the field disables it', () => {
+  const constraint: RichTextSchemaConstraint = {
+    path: 'body',
+    features: 'auto',
+    assetKinds: 'any',
+    imageEdit: false,
+  }
+  const value = doc({
+    type: 'asset',
+    attrs: { id: crypto.randomUUID(), image: { smartFocus: true } },
   })
-
-  it('reports only the features gate for a schema-valid link the field disables', () => {
-    const constraint: RichTextSchemaConstraint = {
-      path: 'body',
-      features: ['bold'],
-    }
-    const problems = richTextProblems(
-      linked({ kind: 'external', href: 'https://example.dev' }),
-      constraint,
-    )
-    expect(problems).toHaveLength(1)
-    expect(problems[0]).toContain('does not enable links')
-  })
-
-  it('rejects a per-placement image edit where the field disables it', () => {
-    const constraint: RichTextSchemaConstraint = {
-      path: 'body',
-      features: 'auto',
-      assetKinds: 'any',
-      imageEdit: false,
-    }
-    const value = doc({
-      type: 'asset',
-      attrs: { id: crypto.randomUUID(), image: { smartFocus: true } },
-    })
-    expect(richTextProblems(value, constraint).join(' ')).toContain(
-      'per-placement image edits',
-    )
-  })
+  expect(richTextProblems(value, constraint).join(' ')).toContain(
+    'per-placement image edits',
+  )
 })

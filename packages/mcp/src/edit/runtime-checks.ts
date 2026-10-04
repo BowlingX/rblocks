@@ -3,9 +3,8 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import { NODE_TYPE_SLOT, NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
 
 import type { RuntimeCheckContext } from './check-context.js'
-import type { EditOp } from './ops.js'
+import type { EditOp, OpProblem } from './ops.js'
 import type { SymbolResolutions } from './resolve-symbols.js'
-import type { OpProblem } from './static-checks.js'
 
 import { problems } from './check-context.js'
 import { metaProblems } from './meta-checks.js'

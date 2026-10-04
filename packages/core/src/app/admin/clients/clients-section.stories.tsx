@@ -17,6 +17,7 @@ import {
 import {
   adminHandlers,
   storyClient as sampleClient,
+  invalidInput,
 } from '../__fixtures__/admin-story-mocks.js'
 import {
   adminSectionDecorators,
@@ -330,20 +331,8 @@ export const RedirectUriNotAUrl = meta.story({
 export const RedirectUriRejected = meta.story({
   beforeEach({ msw }) {
     msw.use(
-      mockCreateOauthClientMutationBlocks(() =>
-        HttpResponse.json({
-          errors: [
-            {
-              message: 'Invalid input',
-              extensions: {
-                code: 'INVALID_INPUT',
-                fieldErrors: [
-                  { path: 'redirectUris', message: 'Not a valid URL: nope' },
-                ],
-              },
-            },
-          ],
-        }),
+      mockCreateOauthClientMutationBlocks(
+        invalidInput('redirectUris', 'Not a valid URL: nope'),
       ),
     )
   },

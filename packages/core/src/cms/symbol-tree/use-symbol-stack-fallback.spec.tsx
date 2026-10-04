@@ -80,7 +80,7 @@ describe('useSymbolStackFallback', () => {
       query: symbolTreeDescriptor.operations.fetchSubtree,
       variables: { rootId: null },
     })
-    expect(cached?.fetchSymbolSubtree?.nodes).toHaveLength(2)
+    expect(cached?.subtree?.nodes).toHaveLength(2)
   })
 
   it('judges the verification on server truth, not an optimistic overlay', async () => {

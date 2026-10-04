@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import type { PageDocument, SchemaRegistry } from '#cms'
 import type { ProseMirrorJSON } from '#schema'
 
+import { getRichTextMetaFromFieldMeta } from '#cms/richtext/schema-meta.js'
 import { singleBlockNodeName } from '#tiptap/extensions'
 
 import type { TypeAction } from './actions.js'
@@ -16,18 +17,13 @@ const EMPTY_PARAGRAPH_DOC: ProseMirrorJSON = {
 
 const DEFAULT_CPS = 30
 
-function lastBlockElement(fragment: Y.XmlFragment) {
-  for (let index = fragment.length - 1; index >= 0; index--) {
-    const child = fragment.get(index)
-    if (child instanceof Y.XmlElement) return child
-  }
-  return null
-}
-
-function lastText(element: Y.XmlElement) {
-  for (let index = element.length - 1; index >= 0; index--) {
-    const child = element.get(index)
-    if (child instanceof Y.XmlText) return child
+function lastChildOf<T>(
+  parent: Y.XmlFragment,
+  type: abstract new (...args: never[]) => T,
+) {
+  for (let index = parent.length - 1; index >= 0; index--) {
+    const child = parent.get(index)
+    if (child instanceof type) return child
   }
   return null
 }
@@ -46,8 +42,8 @@ function seedBlock(
     }
     return element
   }
-  const meta = doc.getNodeFieldMeta(nodeId, path)
-  const tag = meta?.widget === 'richtext' ? meta.singleBlock?.tag : undefined
+  const tag = getRichTextMetaFromFieldMeta(doc.getNodeFieldMeta(nodeId, path))
+    .singleBlock?.tag
   return new Y.XmlElement(tag ? singleBlockNodeName(tag) : 'paragraph')
 }
 
@@ -64,7 +60,7 @@ export function ensureTypingTarget(
     fragment = doc.getRichTextFragment(nodeId, path)
     if (!fragment) return null
   }
-  let block = lastBlockElement(fragment)
+  let block = lastChildOf(fragment, Y.XmlElement)
   if (!block) {
     const created = seedBlock(doc, nodeId, path, seed)
     const target = fragment
@@ -73,7 +69,7 @@ export function ensureTypingTarget(
     })
     block = created
   }
-  const existing = lastText(block)
+  const existing = lastChildOf(block, Y.XmlText)
   if (existing) return existing
   const text = new Y.XmlText()
   const target = block

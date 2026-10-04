@@ -21,11 +21,10 @@ import {
 import { localPart } from '#lib/users/local-part.js'
 
 import { withAuth } from '../lib/db.js'
-import { PROG } from '../lib/prog.js'
 
 const ROLE_NAMES = Object.keys(roles)
 
-export const help = `Usage: ${PROG} user create [options]
+export const help = (cmd: string) => `Usage: ${cmd} [options]
 
 Create a user with a verified email, role, and password.
 Prompts for missing values when run in an interactive terminal.
@@ -44,8 +43,8 @@ Options:
 Requires the full backend environment (database and auth configuration).
 
 Examples:
-  ${PROG} user create
-  printf '%s' "$PASSWORD" | ${PROG} user create --email admin@example.com --role admin --password-stdin
+  ${cmd}
+  printf '%s' "$PASSWORD" | ${cmd} --email admin@example.com --role admin --password-stdin
 `
 
 export interface CreateUserFlags {

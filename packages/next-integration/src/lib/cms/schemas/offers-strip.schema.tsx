@@ -4,6 +4,7 @@ import { Tags } from 'lucide-react'
 
 import { offerCardDefaults, offerCardSchema } from './offer-card.schema'
 import { heading, inline, paragraph } from './richtext-defaults'
+import { paddingProps, paddingSpacing } from './spacing'
 
 const base = offerCardDefaults()
 
@@ -50,16 +51,7 @@ export const offersStripSchema = defineComponent({
     ctaLink: null,
   }),
   props: field.object({
-    paddingTop: field
-      .number({ label: 'Padding top' })
-      .min(0)
-      .max(240)
-      .multipleOf(4),
-    paddingBottom: field
-      .number({ label: 'Padding bottom' })
-      .min(0)
-      .max(240)
-      .multipleOf(4),
+    ...paddingProps(),
     eyebrow: field.richtext({
       label: 'Eyebrow',
       singleBlock: { tag: 'inline' },
@@ -79,10 +71,7 @@ export const offersStripSchema = defineComponent({
     ctaLink: link({ label: 'CTA page' }),
   }),
   editor: {
-    spacing: [
-      { field: 'paddingTop', side: 'top' },
-      { field: 'paddingBottom', side: 'bottom' },
-    ],
+    spacing: paddingSpacing,
   },
 })
 

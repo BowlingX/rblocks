@@ -524,21 +524,42 @@ async function clickErrorForField(
   await userEvent.click(button)
 }
 
+interface UnionCase {
+  label: string
+  prefix: string
+  popoverFieldIds: string[]
+}
+
+const nestedCase: UnionCase = {
+  label: 'page',
+  prefix: 'root_page_blocks_0',
+  popoverFieldIds: ['root_page_blocks', 'root_page_blocks_0'],
+}
+
+const topLevelCase: UnionCase = {
+  label: 'Blocks',
+  prefix: 'root_blocks_0',
+  popoverFieldIds: ['root_blocks_0'],
+}
+
 /**
  * Walks into the variant popover(s), clears the text field to surface a
- * real validation error, then opens the errors popover.
+ * real validation error, opens the errors popover and clicks the error of
+ * `field` in branch `branchIndex`.
  */
-async function setupClosedUnionWithError({
-  canvasElement,
-  popoverFieldIds,
-  textFieldId,
-}: {
-  canvasElement: HTMLElement
-  popoverFieldIds: string[]
-  textFieldId: string
-}) {
+async function clickUnionError(
+  canvasElement: HTMLElement,
+  { label, prefix, popoverFieldIds }: UnionCase,
+  field: 'text' | 'quote',
+  branchIndex: number,
+) {
   const canvas = within(canvasElement)
   const ownerDoc = canvasElement.ownerDocument
+  const textFieldId = `${prefix}_text`
+
+  await waitFor(() => {
+    expect(canvas.getByText(label)).toBeInTheDocument()
+  })
 
   for (const id of popoverFieldIds) {
     // oxlint-disable-next-line no-await-in-loop
@@ -568,6 +589,22 @@ async function setupClosedUnionWithError({
   })
 
   await userEvent.click(errorTrigger)
+  await clickErrorForField(ownerDoc, `${prefix}_${field}`, branchIndex)
+  return ownerDoc
+}
+
+async function expectPickerFocused(
+  canvasElement: HTMLElement,
+  { prefix }: UnionCase,
+) {
+  const ownerDoc = canvasElement.ownerDocument
+  await waitFor(
+    () => {
+      expect(ownerDoc.activeElement?.id).toBe(`${prefix}__anyof_select`)
+    },
+    { timeout: 3000 },
+  )
+  expect(ownerDoc.querySelector(`#${prefix}_text`)).not.toBeInTheDocument()
 }
 
 async function expectFieldMountedAndFocused(
@@ -630,22 +667,8 @@ const nestedArgs = {
 export const UnionNavigationKeepsFieldFocused = meta.story({
   args: nestedArgs,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const ownerDoc = canvasElement.ownerDocument
-    const textFieldId = 'root_page_blocks_0_text'
-
-    await waitFor(() => {
-      expect(canvas.getByText('page')).toBeInTheDocument()
-    })
-
-    await setupClosedUnionWithError({
-      canvasElement,
-      popoverFieldIds: ['root_page_blocks', 'root_page_blocks_0'],
-      textFieldId,
-    })
-
-    await clickErrorForField(ownerDoc, textFieldId, 0)
-    await expectFieldMountedAndFocused(ownerDoc, textFieldId)
+    const ownerDoc = await clickUnionError(canvasElement, nestedCase, 'text', 0)
+    await expectFieldMountedAndFocused(ownerDoc, 'root_page_blocks_0_text')
   },
 })
 
@@ -674,22 +697,13 @@ const topLevelArgs = {
 export const UnionArrayTopLevelNavigation = meta.story({
   args: topLevelArgs,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const ownerDoc = canvasElement.ownerDocument
-    const textFieldId = 'root_blocks_0_text'
-
-    await waitFor(() => {
-      expect(canvas.getByText('Blocks')).toBeInTheDocument()
-    })
-
-    await setupClosedUnionWithError({
+    const ownerDoc = await clickUnionError(
       canvasElement,
-      popoverFieldIds: ['root_blocks_0'],
-      textFieldId,
-    })
-
-    await clickErrorForField(ownerDoc, textFieldId, 0)
-    await expectFieldMountedAndFocused(ownerDoc, textFieldId)
+      topLevelCase,
+      'text',
+      0,
+    )
+    await expectFieldMountedAndFocused(ownerDoc, 'root_blocks_0_text')
   },
 })
 
@@ -700,32 +714,8 @@ export const UnionArrayTopLevelNavigation = meta.story({
 export const UnionInactiveBranchNavigatesToPicker = meta.story({
   args: topLevelArgs,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const ownerDoc = canvasElement.ownerDocument
-    const textFieldId = 'root_blocks_0_text'
-    const quoteFieldId = 'root_blocks_0_quote'
-    const pickerId = 'root_blocks_0__anyof_select'
-
-    await waitFor(() => {
-      expect(canvas.getByText('Blocks')).toBeInTheDocument()
-    })
-
-    await setupClosedUnionWithError({
-      canvasElement,
-      popoverFieldIds: ['root_blocks_0'],
-      textFieldId,
-    })
-
-    await clickErrorForField(ownerDoc, quoteFieldId, 1)
-
-    await waitFor(
-      () => {
-        expect(ownerDoc.activeElement?.id).toBe(pickerId)
-      },
-      { timeout: 3000 },
-    )
-
-    expect(ownerDoc.querySelector(`#${textFieldId}`)).not.toBeInTheDocument()
+    await clickUnionError(canvasElement, topLevelCase, 'quote', 1)
+    await expectPickerFocused(canvasElement, topLevelCase)
   },
 })
 
@@ -736,32 +726,8 @@ export const UnionInactiveBranchNavigatesToPicker = meta.story({
 export const UnionInactiveBranchKeepsVariantClosed = meta.story({
   args: nestedArgs,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const ownerDoc = canvasElement.ownerDocument
-    const textFieldId = 'root_page_blocks_0_text'
-    const quoteFieldId = 'root_page_blocks_0_quote'
-    const pickerId = 'root_page_blocks_0__anyof_select'
-
-    await waitFor(() => {
-      expect(canvas.getByText('page')).toBeInTheDocument()
-    })
-
-    await setupClosedUnionWithError({
-      canvasElement,
-      popoverFieldIds: ['root_page_blocks', 'root_page_blocks_0'],
-      textFieldId,
-    })
-
-    await clickErrorForField(ownerDoc, quoteFieldId, 1)
-
-    await waitFor(
-      () => {
-        expect(ownerDoc.activeElement?.id).toBe(pickerId)
-      },
-      { timeout: 3000 },
-    )
-
-    expect(ownerDoc.querySelector(`#${textFieldId}`)).not.toBeInTheDocument()
+    await clickUnionError(canvasElement, nestedCase, 'quote', 1)
+    await expectPickerFocused(canvasElement, nestedCase)
   },
 })
 

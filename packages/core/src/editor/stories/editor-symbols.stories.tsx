@@ -5,7 +5,11 @@ import type { ReactNode } from 'react'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
-import { createPageDocument, type ComponentRegistry } from '#cms'
+import {
+  createPageDocument,
+  type ComponentRegistry,
+  type PageDocument,
+} from '#cms'
 import { defineComponent, field } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
@@ -216,6 +220,22 @@ const storyComponentRegistry: ComponentRegistry<typeof storyRegistry> = {
   textBlock: { schema: textBlockSchema, component: TextBlock },
 }
 
+type StoryDoc = PageDocument<typeof storyRegistry>
+
+function addLinks(doc: StoryDoc, slotId: string, links: [string, string][]) {
+  for (const [label, href] of links) {
+    doc.addNode(slotId, 'navLink', { label, href })
+  }
+}
+
+function extractSymbol(doc: StoryDoc, nodeId: string, name: string) {
+  const { symbolId } = doc.createSymbolFromNode(nodeId)
+  createPageDocument({
+    ydoc: doc.getSymbolDoc(symbolId)!,
+    registry: storyRegistry,
+  }).setName(name)
+}
+
 function createSymbolEditorDocument() {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: storyRegistry })
@@ -224,13 +244,12 @@ function createSymbolEditorDocument() {
   const navId = doc.addNode(`${headerId}:content`, 'navigation', {
     logo: 'MySite',
   })
-  doc.addNode(`${navId}:links`, 'navLink', { label: 'Home', href: '/' })
-  doc.addNode(`${navId}:links`, 'navLink', { label: 'About', href: '/about' })
-  doc.addNode(`${navId}:links`, 'navLink', { label: 'Blog', href: '/blog' })
-  doc.addNode(`${navId}:links`, 'navLink', {
-    label: 'Contact',
-    href: '/contact',
-  })
+  addLinks(doc, `${navId}:links`, [
+    ['Home', '/'],
+    ['About', '/about'],
+    ['Blog', '/blog'],
+    ['Contact', '/contact'],
+  ])
 
   doc.addNode('root', 'textBlock', {
     headline: pm.doc(pm.h(1, 'Welcome to MySite')),
@@ -247,38 +266,26 @@ function createSymbolEditorDocument() {
   const footerId = doc.addNode('root', 'footer', {
     copyright: '© 2026 MySite. All rights reserved.',
   })
-  const s1 = doc.addNode(`${footerId}:sections`, 'footerSection', {
+  const product = doc.addNode(`${footerId}:sections`, 'footerSection', {
     title: 'Product',
   })
-  doc.addNode(`${s1}:links`, 'navLink', {
-    label: 'Features',
-    href: '/features',
-  })
-  doc.addNode(`${s1}:links`, 'navLink', { label: 'Pricing', href: '/pricing' })
-  doc.addNode(`${s1}:links`, 'navLink', { label: 'Docs', href: '/docs' })
-
-  const s2 = doc.addNode(`${footerId}:sections`, 'footerSection', {
+  addLinks(doc, `${product}:links`, [
+    ['Features', '/features'],
+    ['Pricing', '/pricing'],
+    ['Docs', '/docs'],
+  ])
+  const company = doc.addNode(`${footerId}:sections`, 'footerSection', {
     title: 'Company',
   })
-  doc.addNode(`${s2}:links`, 'navLink', { label: 'About', href: '/about' })
-  doc.addNode(`${s2}:links`, 'navLink', { label: 'Blog', href: '/blog' })
-  doc.addNode(`${s2}:links`, 'navLink', { label: 'Careers', href: '/careers' })
+  addLinks(doc, `${company}:links`, [
+    ['About', '/about'],
+    ['Blog', '/blog'],
+    ['Careers', '/careers'],
+  ])
 
   doc.setName('Page')
-
-  const { symbolId: headerSymbolId } = doc.createSymbolFromNode(headerId)
-  const headerSymbolDoc = createPageDocument({
-    ydoc: doc.getSymbolDoc(headerSymbolId)!,
-    registry: storyRegistry,
-  })
-  headerSymbolDoc.setName('Header')
-
-  const { symbolId: footerSymbolId } = doc.createSymbolFromNode(footerId)
-  const footerSymbolDoc = createPageDocument({
-    ydoc: doc.getSymbolDoc(footerSymbolId)!,
-    registry: storyRegistry,
-  })
-  footerSymbolDoc.setName('Footer')
+  extractSymbol(doc, headerId, 'Header')
+  extractSymbol(doc, footerId, 'Footer')
 
   return { ydoc, doc }
 }

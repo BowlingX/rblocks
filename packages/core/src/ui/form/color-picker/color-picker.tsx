@@ -11,7 +11,7 @@ import {
 import { Combobox } from '@base-ui/react/combobox'
 import { cx } from 'cva'
 import { ChevronDown, X } from 'lucide-react'
-import { parseColor } from 'react-aria-components/ColorPicker'
+import { type Color, parseColor } from 'react-aria-components/ColorPicker'
 import { useIntl } from 'react-intl'
 
 import { OptionItem } from '#ui/form/combobox'
@@ -33,7 +33,7 @@ import {
   defaultPresets,
 } from './preset-colors.js'
 import styles from './styles.module.css'
-import { useColorValue } from './use-color-value.js'
+import { type UseColorValueOptions, useColorValue } from './use-color-value.js'
 
 type Format = 'hex' | 'rgb' | 'hsl'
 
@@ -47,10 +47,23 @@ const stopPointerDown: NonNullable<
 const normalizeColor = (value: string) =>
   value.toLowerCase() === 'transparent' ? TRANSPARENT_HEX : value.toLowerCase()
 
-function useMatchedPreset<TPreset extends ColorPreset>(
-  rawValue: string,
+function usePresetItems(presets: readonly ColorPreset[]) {
+  return useMemo(
+    () =>
+      Combobox.createItems<ColorPreset, string>(presets, {
+        getValue: getPresetValue,
+        getLabel: getPresetLabel,
+      }),
+    [presets],
+  )
+}
+
+function useColorPickerState<TPreset extends ColorPreset>(
+  options: UseColorValueOptions,
   presets: readonly TPreset[],
 ) {
+  const color = useColorValue(options)
+  const { rawValue, handlePresetSelect } = color
   const matchedPreset = useMemo(() => {
     if (!rawValue) return null
     const normalizedRaw = normalizeColor(rawValue)
@@ -61,27 +74,29 @@ function useMatchedPreset<TPreset extends ColorPreset>(
     )
   }, [rawValue, presets])
 
-  const swatchPickerColor = useMemo(() => {
-    const swatch = matchedPreset?.swatch
-    return swatch ? parseColor(swatch).toFormat('hsb') : null
-  }, [matchedPreset?.swatch])
+  const swatch = matchedPreset?.swatch
+  const swatchPickerColor = useMemo(
+    () => (swatch ? parseColor(swatch).toFormat('hsb') : null),
+    [swatch],
+  )
+
+  const handlePresetChange = useCallback(
+    (presetValue: string | null) => {
+      if (presetValue) handlePresetSelect(presetValue)
+    },
+    [handlePresetSelect],
+  )
 
   return {
-    matchedPreset,
+    ...color,
+    handlePresetChange,
+    items: usePresetItems(presets),
+    swatch,
     selectedValue: matchedPreset?.value ?? null,
-    swatchPickerColor,
+    pickerColor: swatchPickerColor ?? color.pickerColor,
+    displayColor: swatch ?? color.displayColor,
+    displayLabel: matchedPreset?.label ?? (rawValue || null),
   }
-}
-
-function usePresetItems(presets: readonly ColorPreset[]) {
-  return useMemo(
-    () =>
-      Combobox.createItems<ColorPreset, string>(presets, {
-        getValue: getPresetValue,
-        getLabel: getPresetLabel,
-      }),
-    [presets],
-  )
 }
 
 function ColorPickerPresets<TPreset extends ColorPreset>({
@@ -115,6 +130,93 @@ function ColorPickerPresets<TPreset extends ColorPreset>({
   )
 }
 
+function ClearColorButton({ onClear }: { onClear: () => void }) {
+  const intl = useIntl()
+  const handleClick = useCallback(
+    (e: MouseEvent) => {
+      e.stopPropagation()
+      e.preventDefault()
+      onClear()
+    },
+    [onClear],
+  )
+  return (
+    <IconButton
+      className={styles['clearButton']}
+      aria-label={intl.formatMessage(messages.clearColor)}
+      tabIndex={-1}
+      variant="muted"
+      size="sm"
+      onClick={handleClick}
+      onPointerDown={stopPointerDown}
+    >
+      <X />
+    </IconButton>
+  )
+}
+
+interface ColorEditingState {
+  pickerColor: Color
+  displayHex: string
+  displayColor: string | null
+  swatch: string | undefined
+  handleColorChange: (color: Color) => void
+  previewHexInput: (hex: string) => void
+  commitHexInput: (hex: string) => void
+}
+
+interface ColorPickerPopupProps {
+  color: ColorEditingState
+  presetsOnly: boolean
+  showPresets: boolean
+}
+
+function ColorPickerPopup<TPreset extends ColorPreset>({
+  color,
+  presetsOnly,
+  showPresets,
+}: ColorPickerPopupProps) {
+  const intl = useIntl()
+  const portalContainer = usePortalContainer()
+  return (
+    <Combobox.Portal container={portalContainer}>
+      <Combobox.Positioner
+        className={popupPositioner()}
+        sideOffset={8}
+        align="center"
+      >
+        <Combobox.Popup
+          className={popupSurface({ class: styles['popup'] })}
+          aria-label={intl.formatMessage(messages.colorPicker)}
+        >
+          {presetsOnly ? null : (
+            <>
+              <div className={styles['section']}>
+                <ColorPickerEditor
+                  color={color.pickerColor}
+                  onChange={color.handleColorChange}
+                />
+              </div>
+              <div className={styles['section']}>
+                <ColorPickerHexInput
+                  displayHex={color.displayHex}
+                  displayColor={color.displayColor}
+                  matchedSwatch={color.swatch}
+                  onPreview={color.previewHexInput}
+                  onCommit={color.commitHexInput}
+                />
+              </div>
+            </>
+          )}
+          {showPresets ? (
+            <ColorPickerPresets<TPreset> withSeparator={!presetsOnly} />
+          ) : null}
+        </Combobox.Popup>
+      </Combobox.Positioner>
+    </Combobox.Portal>
+  )
+}
+
 export interface ColorPickerProps<
   TPreset extends ColorPreset = ColorPreset,
   Value extends ExtractPresetValue<TPreset> = ExtractPresetValue<TPreset>,
@@ -142,179 +244,121 @@ export interface ColorPickerProps<
   className?: string
 }
 
+type ColorPickerTriggerProps = Pick<
+  ColorPickerProps,
+  | 'ref'
+  | 'id'
+  | 'onBlur'
+  | 'onFocus'
+  | 'aria-labelledby'
+  | 'aria-describedby'
+  | 'placeholder'
+  | 'readOnly'
+  | 'className'
+> & {
+  displayColor: string | null
+  displayLabel: string | null
+  onClear: (() => void) | undefined
+}
+
+function ColorPickerTrigger({
+  ref,
+  placeholder,
+  readOnly,
+  className,
+  displayColor,
+  displayLabel,
+  onClear,
+  ...triggerProps
+}: ColorPickerTriggerProps) {
+  const intl = useIntl()
+  const resolvedPlaceholder =
+    placeholder ?? intl.formatMessage(messages.pickColor)
+  return (
+    <div className={styles['triggerWrapper']}>
+      <Combobox.Trigger
+        ref={ref}
+        {...triggerProps}
+        className={cx(
+          fieldSurface(),
+          fieldText(),
+          styles['trigger'],
+          className,
+        )}
+        data-readonly={readOnly || undefined}
+      >
+        <Combobox.Value
+          placeholder={
+            <span className={styles['placeholder']}>{resolvedPlaceholder}</span>
+          }
+        >
+          <ColorSwatch color={displayColor} />
+          <span className={styles['triggerLabel']}>
+            {displayLabel || resolvedPlaceholder}
+          </span>
+        </Combobox.Value>
+      </Combobox.Trigger>
+      {onClear ? <ClearColorButton onClear={onClear} /> : null}
+      <Combobox.Icon className={styles['triggerIcon']}>
+        <ChevronDown className={fieldIcon()} />
+      </Combobox.Icon>
+    </div>
+  )
+}
+
 export function ColorPicker<
   TPreset extends ColorPreset = ColorPreset,
   Value extends ExtractPresetValue<TPreset> = ExtractPresetValue<TPreset>,
 >({
-  ref,
   value,
   defaultValue,
   onChange,
   onClear,
   onOpenChange,
-  placeholder,
   disabled = false,
   readOnly = false,
   clearable = false,
   presets = defaultPresets as readonly TPreset[],
   format = 'hex',
   presetsOnly = false,
-  id,
-  onBlur,
-  onFocus,
-  'aria-labelledby': ariaLabelledBy,
-  'aria-describedby': ariaDescribedBy,
-  className,
+  ...triggerProps
 }: ColorPickerProps<TPreset, Value>) {
-  const intl = useIntl()
-  const portalContainer = usePortalContainer()
-  const resolvedPlaceholder =
-    placeholder ?? intl.formatMessage(messages.pickColor)
-
-  const {
-    rawValue,
-    pickerColor,
-    displayColor,
-    displayHex,
-    containerRef,
-    handleColorChange,
-    previewHexInput,
-    commitHexInput,
-    handlePresetSelect,
-    clear,
-  } = useColorValue({
-    value: value as string | undefined,
-    defaultValue: defaultValue as string | undefined,
-    onChange: onChange as ((value: string) => void) | undefined,
-    format,
-  })
-
-  const handleClear = useCallback(
-    (e: MouseEvent) => {
-      e.stopPropagation()
-      e.preventDefault()
-      clear()
-      onClear?.()
-    },
-    [clear, onClear],
+  const { containerRef, ...color } = useColorPickerState(
+    { value, defaultValue, onChange, format } as UseColorValueOptions,
+    presets,
   )
+  const { rawValue, clear } = color
+
+  const handleClear = useCallback(() => {
+    clear()
+    onClear?.()
+  }, [clear, onClear])
 
   const showClear = clearable && !!rawValue && !disabled && !readOnly
 
-  const { matchedPreset, selectedValue, swatchPickerColor } = useMatchedPreset(
-    rawValue,
-    presets,
-  )
-
-  const effectivePickerColor = swatchPickerColor ?? pickerColor
-  const effectiveDisplayColor = matchedPreset?.swatch ?? displayColor
-  const displayLabel = matchedPreset?.label ?? (rawValue || null)
-
-  const items = usePresetItems(presets)
-
-  const handlePresetChange = useCallback(
-    (presetValue: string | null) => {
-      if (presetValue) {
-        handlePresetSelect(presetValue)
-      }
-    },
-    [handlePresetSelect],
-  )
-
   return (
     <Combobox.Root<string, false, ColorPreset>
-      value={selectedValue}
-      onValueChange={handlePresetChange}
+      value={color.selectedValue}
+      onValueChange={color.handlePresetChange}
       onOpenChange={onOpenChange}
       disabled={disabled}
       readOnly={readOnly}
-      items={items}
+      items={color.items}
     >
       <div className={styles['root']} data-clearable={showClear || undefined}>
         <span ref={containerRef} className={styles['portalAnchor']} />
-        <div className={styles['triggerWrapper']}>
-          <Combobox.Trigger
-            ref={ref}
-            id={id}
-            className={cx(
-              fieldSurface(),
-              fieldText(),
-              styles['trigger'],
-              className,
-            )}
-            onBlur={onBlur}
-            onFocus={onFocus}
-            aria-labelledby={ariaLabelledBy}
-            aria-describedby={ariaDescribedBy}
-            data-readonly={readOnly || undefined}
-          >
-            <Combobox.Value
-              placeholder={
-                <span className={styles['placeholder']}>
-                  {resolvedPlaceholder}
-                </span>
-              }
-            >
-              <ColorSwatch color={effectiveDisplayColor} />
-              <span className={styles['triggerLabel']}>
-                {displayLabel || resolvedPlaceholder}
-              </span>
-            </Combobox.Value>
-          </Combobox.Trigger>
-          {showClear && (
-            <IconButton
-              className={styles['clearButton']}
-              aria-label={intl.formatMessage(messages.clearColor)}
-              tabIndex={-1}
-              variant="muted"
-              size="sm"
-              onClick={handleClear}
-              onPointerDown={stopPointerDown}
-            >
-              <X />
-            </IconButton>
-          )}
-          <Combobox.Icon className={styles['triggerIcon']}>
-            <ChevronDown className={fieldIcon()} />
-          </Combobox.Icon>
-        </div>
-        <Combobox.Portal container={portalContainer}>
-          <Combobox.Positioner
-            className={popupPositioner()}
-            sideOffset={8}
-            align="center"
-          >
-            <Combobox.Popup
-              className={popupSurface({ class: styles['popup'] })}
-              aria-label={intl.formatMessage(messages.colorPicker)}
-            >
-              {!presetsOnly && (
-                <>
-                  <div className={styles['section']}>
-                    <ColorPickerEditor
-                      color={effectivePickerColor}
-                      onChange={handleColorChange}
-                    />
-                  </div>
-
-                  <div className={styles['section']}>
-                    <ColorPickerHexInput
-                      displayHex={displayHex}
-                      displayColor={effectiveDisplayColor}
-                      matchedSwatch={matchedPreset?.swatch}
-                      onPreview={previewHexInput}
-                      onCommit={commitHexInput}
-                    />
-                  </div>
-                </>
-              )}
-
-              {presets.length > 0 && (
-                <ColorPickerPresets<TPreset> withSeparator={!presetsOnly} />
-              )}
-            </Combobox.Popup>
-          </Combobox.Positioner>
-        </Combobox.Portal>
+        <ColorPickerTrigger
+          {...triggerProps}
+          readOnly={readOnly}
+          displayColor={color.displayColor}
+          displayLabel={color.displayLabel}
+          onClear={showClear ? handleClear : undefined}
+        />
+        <ColorPickerPopup<TPreset>
+          color={color}
+          presetsOnly={presetsOnly}
+          showPresets={presets.length > 0}
+        />
       </div>
     </Combobox.Root>
   )

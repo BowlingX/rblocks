@@ -71,9 +71,20 @@ export interface TreeMutationMessages {
   renameFailed: MessageDescriptor
 }
 
+export interface FolderVariables {
+  parentId: string | null
+  name: string
+  orderIndex: string
+}
+
+export interface CreatedFolder {
+  created?: { result?: { rowId: string } | null } | null
+}
+
 export interface TreeOperations {
   fetchSubtree: AnyTreeDocument
   add: AnyTreeDocument
+  addFolder: TypedDocumentNode<CreatedFolder, FolderVariables>
   move: AnyTreeDocument
   reorder: AnyTreeDocument
   remove: AnyTreeDocument

@@ -41,3 +41,18 @@ export function useAwarenessSnapshot<T>(
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
+
+/** {@link useAwarenessSnapshot} for state computed per document. */
+export function useDocAwarenessSnapshot<T>(
+  awareness: PresenceAwareness | null,
+  docKey: string,
+  empty: T,
+  compute: (awareness: PresenceAwareness, docKey: string) => T,
+  reconcile: (prev: T, next: T) => T,
+) {
+  const computeForDoc = useCallback(
+    (source: PresenceAwareness) => compute(source, docKey),
+    [compute, docKey],
+  )
+  return useAwarenessSnapshot(awareness, empty, computeForDoc, reconcile)
+}

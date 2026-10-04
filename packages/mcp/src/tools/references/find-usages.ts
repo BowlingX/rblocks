@@ -8,7 +8,7 @@ import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
 import { NodeUsagesQuery } from '#graphql/operations.js'
-import { PAGE_INPUT, nextCursorOf } from '#tools/paging.js'
+import { PAGE_INPUT, pageArgs, pageOf } from '#tools/paging.js'
 import { jsonResult } from '#tools/result.js'
 import { TreeKindSchema, treeKindOf } from '#tools/tree-kind.js'
 import { VariantSummarySchema } from '#tools/variants/resolve.js'
@@ -123,16 +123,13 @@ export function registerFindUsagesTool(server: ToolServer, gql: GraphQLClient) {
     async (args) => {
       const data = await gql(NodeUsagesQuery, {
         nodeId: args.nodeRowId,
-        first: args.limit,
-        after: args.cursor ?? null,
+        ...pageArgs(args),
       })
-      const connection = data.treeNodeUsages
+      const page = pageOf(data.treeNodeUsages, usageOf)
       return jsonResult({
-        results: (connection?.nodes ?? [])
-          .filter((node): node is UsageNode => node !== null)
-          .map((node) => usageOf(node)),
-        total: connection?.totalCount ?? 0,
-        nextCursor: nextCursorOf(connection?.pageInfo),
+        results: page.items,
+        total: page.totalCount,
+        nextCursor: page.nextCursor,
       })
     },
   )

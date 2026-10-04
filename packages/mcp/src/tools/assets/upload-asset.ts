@@ -7,8 +7,7 @@ import * as z from 'zod'
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
-import { jsonResult } from '#tools/result.js'
-import { ToolError } from '#tools/tool-error.js'
+import { jsonResult, ToolError } from '#tools/result.js'
 import { TREES } from '#tools/trees/descriptors.js'
 
 import type { ProgressReporter } from './upload-lifecycle.js'

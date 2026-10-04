@@ -1,7 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react'
 
+import { pick } from 'es-toolkit'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/shallow'
 
@@ -15,40 +22,38 @@ export function useTreeStore<T>(selector: (state: TreeStore) => T) {
   return useStore(store, selector)
 }
 
+const TREE_STATE_KEYS = [
+  'expandedIds',
+  'selectedId',
+  'hoveredId',
+  'focusedId',
+  'filterText',
+  'isDragging',
+  'draggedId',
+] as const
+
+const TREE_ACTION_KEYS = [
+  'toggleExpanded',
+  'setExpanded',
+  'expand',
+  'collapse',
+  'expandAncestors',
+  'setSelectedId',
+  'setHoveredId',
+  'setFocusedId',
+  'setEditingId',
+  'setFilterText',
+  'setDragging',
+] as const
+
 export function useTreeState() {
-  const { store } = useTreeContext()
-  return useStore(
-    store,
-    useShallow((s) => ({
-      expandedIds: s.expandedIds,
-      selectedId: s.selectedId,
-      hoveredId: s.hoveredId,
-      focusedId: s.focusedId,
-      filterText: s.filterText,
-      isDragging: s.isDragging,
-      draggedId: s.draggedId,
-    })),
-  )
+  return useTreeStore(useShallow((s) => pick(s, TREE_STATE_KEYS)))
 }
 
+/** The store's actions; they never change, so reading them does not subscribe. */
 export function useTreeActions() {
   const { store } = useTreeContext()
-  return useStore(
-    store,
-    useShallow((s) => ({
-      toggleExpanded: s.toggleExpanded,
-      setExpanded: s.setExpanded,
-      expand: s.expand,
-      collapse: s.collapse,
-      expandAncestors: s.expandAncestors,
-      setSelectedId: s.setSelectedId,
-      setHoveredId: s.setHoveredId,
-      setFocusedId: s.setFocusedId,
-      setEditingId: s.setEditingId,
-      setFilterText: s.setFilterText,
-      setDragging: s.setDragging,
-    })),
-  )
+  return useMemo(() => pick(store.getState(), TREE_ACTION_KEYS), [store])
 }
 
 /**

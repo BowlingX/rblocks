@@ -7,6 +7,7 @@ import {
   type OptimisticRowFields,
   renameVariables,
   reorderVariables,
+  treeRowAccess,
   type CommandTreeDescriptor,
   treeRowBase,
   type TreeRows,
@@ -19,6 +20,7 @@ import {
 } from './data-source.js'
 import {
   AddTreeNodeMutation,
+  AddFolderMutation,
   DeleteTreeNodeMutation,
   DocumentTreeChangedSubscription,
   DocumentTreeRowFragment,
@@ -34,6 +36,7 @@ import { messages } from './use-document-tree.lang.js'
 const operations = {
   fetchSubtree: FetchSubtreeQuery,
   add: AddTreeNodeMutation,
+  addFolder: AddFolderMutation,
   move: MoveTreeNodeMutation,
   reorder: ReorderTreeNodeMutation,
   remove: DeleteTreeNodeMutation,
@@ -96,23 +99,7 @@ export const documentTreeDescriptor: CommandTreeDescriptor<
   operations,
   createDataSource: (nodes, rootId) =>
     createDocumentTreeDataSource(nodes, rootId),
-  readSubtreeRows: (data) => {
-    const nodes = data?.fetchSubtree?.nodes
-    if (!nodes) return
-    return nodes.filter(
-      (n): n is NonNullable<typeof n> => n != null,
-    ) as unknown as DocumentTreeRow[]
-  },
-  writeSubtreeRows: (data, rows) => {
-    if (!data.fetchSubtree) return data
-    return {
-      ...data,
-      fetchSubtree: {
-        ...data.fetchSubtree,
-        nodes: rows as unknown as typeof data.fetchSubtree.nodes,
-      },
-    }
-  },
+  ...treeRowAccess<DocumentTreeRow>(),
   readChange: (data) => {
     const change = data?.documentTreeChanged
     if (!change) return null
@@ -133,13 +120,11 @@ export const documentTreeDescriptor: CommandTreeDescriptor<
     nodeType: input.nodeType === 'folder' ? 'folder' : 'document',
   }),
   buildAddOptimistic: (fields) => ({
-    addTreeNode: {
+    created: {
       __typename: 'AddTreeNodePayload',
       result: buildOptimisticRow(fields),
     },
   }),
-  readAddedRow: (data) =>
-    (data?.addTreeNode?.result ?? null) as unknown as DocumentTreeRow | null,
   buildMoveVariables: moveVariables,
   buildMoveOptimistic: (fields) => ({
     moveTreeNode: {

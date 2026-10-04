@@ -1,4 +1,4 @@
-import { expect, fn, screen, userEvent, waitFor } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
 import type {
@@ -123,32 +123,49 @@ export const RestoreToTopLevel = meta.story({
   },
 })
 
+async function typeAndRestore(placeholder: string, value: string) {
+  await userEvent.type(await screen.findByPlaceholderText(placeholder), value)
+  await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
+}
+
 async function pickFolderOnly(args: { onResolve: ReturnType<typeof fn> }) {
   await userEvent.click(await screen.findByText('Location'))
-  await userEvent.click(await screen.findByRole('treeitem', { name: 'Home' }))
-  expect(screen.getByRole('treeitem', { name: 'Home' })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('treeitem', { name: 'Section' }))
+  const section = await screen.findByRole('treeitem', { name: /section/iu })
+  await userEvent.click(within(section).getByRole('button', { name: 'Expand' }))
+  await userEvent.click(await screen.findByRole('treeitem', { name: /home/iu }))
+  expect(screen.getByRole('treeitem', { name: /home/iu })).toBeInTheDocument()
+  await userEvent.click(section)
   await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
   await waitFor(() =>
     expect(args.onResolve).toHaveBeenCalledWith({ targetParentId: 'section' }),
   )
 }
 
-function foldersOnlyStory(tree: TreeKind, nodeType: string = tree) {
-  return meta.story({
-    args: {
-      conflict: conflict('parent', { tree, nodeType, documentId: null }),
-      location: locationOf(true),
-    },
-    play: ({ args }) => pickFolderOnly(args),
-  })
-}
+const foldersOnly = (tree: TreeKind, nodeType: string = tree) => ({
+  conflict: conflict('parent', { tree, nodeType, documentId: null }),
+  location: locationOf(true),
+})
 
-/** Only folders are valid parents for symbols, templates, assets and page folders, so leaf rows ignore activation. */
-export const SymbolParentMissing = foldersOnlyStory('symbol')
-export const TemplateParentMissing = foldersOnlyStory('template')
-export const AssetParentMissing = foldersOnlyStory('asset')
-export const FolderTargetsOnlyFolders = foldersOnlyStory('document', 'folder')
+/** Only folders are valid parents for symbols, so leaf rows ignore activation. */
+export const SymbolParentMissing = meta.story({
+  args: foldersOnly('symbol'),
+  play: ({ args }) => pickFolderOnly(args),
+})
+
+export const TemplateParentMissing = meta.story({
+  args: foldersOnly('template'),
+  play: ({ args }) => pickFolderOnly(args),
+})
+
+export const AssetParentMissing = meta.story({
+  args: foldersOnly('asset'),
+  play: ({ args }) => pickFolderOnly(args),
+})
+
+export const FolderTargetsOnlyFolders = meta.story({
+  args: foldersOnly('document', 'folder'),
+  play: ({ args }) => pickFolderOnly(args),
+})
 
 export const LocationLoadFailed = meta.story({
   args: {
@@ -167,9 +184,7 @@ export const LocationLoadFailed = meta.story({
 export const SlugConflict = meta.story({
   args: { conflict: conflict('slug') },
   play: async ({ args }) => {
-    const input = await screen.findByPlaceholderText('unique-slug')
-    await userEvent.type(input, 'new-slug')
-    await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
+    await typeAndRestore('unique-slug', 'new-slug')
     await waitFor(() =>
       expect(args.onResolve).toHaveBeenCalledWith({ newSlug: 'new-slug' }),
     )
@@ -185,9 +200,7 @@ export const FolderNameConflict = meta.story({
     },
   },
   play: async ({ args }) => {
-    const input = await screen.findByPlaceholderText('Unique folder name')
-    await userEvent.type(input, 'Blog (restored)')
-    await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
+    await typeAndRestore('Unique folder name', 'Blog (restored)')
     await waitFor(() =>
       expect(args.onResolve).toHaveBeenCalledWith({
         newName: 'Blog (restored)',
@@ -214,9 +227,7 @@ export const SlugConflictRepeated = meta.story({
         screen.getByText('The original slug is taken.'),
       ).toBeInTheDocument(),
     )
-    const input = await screen.findByPlaceholderText('unique-slug')
-    await userEvent.type(input, 'another-slug')
-    await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
+    await typeAndRestore('unique-slug', 'another-slug')
 
     await waitFor(() =>
       expect(args.onResolve).toHaveBeenCalledWith({ newSlug: 'another-slug' }),
@@ -228,9 +239,7 @@ export const SlugConflictRepeated = meta.story({
 export const SlugInvalidFormat = meta.story({
   args: { conflict: conflict('slug') },
   play: async ({ args }) => {
-    const input = await screen.findByPlaceholderText('unique-slug')
-    await userEvent.type(input, 'Bad Slug')
-    await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
+    await typeAndRestore('unique-slug', 'Bad Slug')
 
     expect(
       await screen.findByText(/may only contain lowercase letters/iu),

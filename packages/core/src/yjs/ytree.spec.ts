@@ -893,6 +893,20 @@ describe('YTree', () => {
       expect(observer2).toHaveBeenCalled()
     })
 
+    it('stops notifying the former parent once a child loses its parentKey', () => {
+      tree.createNode('root', 'parent', { name: 'Parent' })
+      tree.createNode('parent', 'child', { name: 'Child' })
+      const childMap = tree.structureMap.get('child')
+      childMap?.delete('parentKey')
+
+      const observer = vi.fn()
+      tree.observeChildren('parent', observer)
+      childMap?.set('orderIndex', 'a5')
+
+      expect(tree.getNodeChildrenFromKey('parent')).toEqual([])
+      expect(observer).not.toHaveBeenCalled()
+    })
+
     it('should handle observing non-existent parent gracefully', () => {
       const observer = vi.fn()
 

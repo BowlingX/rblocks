@@ -113,19 +113,13 @@ interface EditorState {
   renderErrorVersion: number
 }
 
-interface EditorActions {
-  setIsCanvasTransforming: (transforming: boolean) => void
-  setTransformedElementRef: (ref: RefObject<HTMLElement | null>) => void
-  setCanvasElement: (element: HTMLElement | null) => void
-
-  registerIframe: (iframe: RegisteredIframe) => void
-  unregisterIframe: (id: string) => void
-
+interface PointerTargetActions {
   setHovered: (hovered: HoveredElement | null) => void
-
   setSelected: (selected: SelectedElement | null) => void
   selectParent: () => void
+}
 
+interface DragActions {
   setDragState: (
     dragging: boolean,
     iframeId: string | null,
@@ -135,20 +129,30 @@ interface EditorActions {
   setDraggedComponentType: (type: string | null) => void
   setDraggedSymbol: (symbol: { symbolId: string; name: string } | null) => void
   setDraggedElement: (element: Element | null) => void
-
   setDropTarget: (target: DropTarget | null) => void
+}
 
-  setLastPointerPosition: (position: PointerPosition) => void
-  getLastPointerPosition: () => PointerPosition | null
-
+interface RegistryActions {
   registerEditorApiHandle: (
     nodeId: string,
     handle: EditorApiMethods,
   ) => () => void
   getEditorApiFanout: (nodeId: string) => EditorApiMethods
-
   registerRenderError: (nodeId: string, details: string) => () => void
   getRenderErrorDetails: (nodeId: string) => string | null
+}
+
+interface EditorActions
+  extends PointerTargetActions, DragActions, RegistryActions {
+  setIsCanvasTransforming: (transforming: boolean) => void
+  setTransformedElementRef: (ref: RefObject<HTMLElement | null>) => void
+  setCanvasElement: (element: HTMLElement | null) => void
+
+  registerIframe: (iframe: RegisteredIframe) => void
+  unregisterIframe: (id: string) => void
+
+  setLastPointerPosition: (position: PointerPosition) => void
+  getLastPointerPosition: () => PointerPosition | null
 
   clearInteraction: () => void
   reset: () => void
@@ -168,17 +172,17 @@ type HoveredState = Pick<
   | 'hoveredSource'
 >
 
-function toHoveredState(hovered: HoveredElement | null) {
-  if (!hovered) {
-    return {
-      hoveredNodeId: null,
-      hoveredIframeId: null,
-      hoveredRect: null,
-      hoveredElement: null,
-      hoveredIsSymbol: false,
-      hoveredSource: null,
-    }
-  }
+const EMPTY_HOVERED: HoveredState = {
+  hoveredNodeId: null,
+  hoveredIframeId: null,
+  hoveredRect: null,
+  hoveredElement: null,
+  hoveredIsSymbol: false,
+  hoveredSource: null,
+}
+
+function toHoveredState(hovered: HoveredElement | null): HoveredState {
+  if (!hovered) return EMPTY_HOVERED
   return {
     hoveredNodeId: hovered.nodeId,
     hoveredIframeId: hovered.iframeId,
@@ -209,14 +213,24 @@ type SelectedState = Pick<
   | 'selectedParentRect'
 >
 
-function toSelectedState(selected: SelectedElement | null) {
+const EMPTY_SELECTED: SelectedState = {
+  selectedIframeId: null,
+  selectedNodeId: null,
+  selectedRect: null,
+  selectedIsSymbol: false,
+  selectedParentNodeId: null,
+  selectedParentRect: null,
+}
+
+function toSelectedState(selected: SelectedElement | null): SelectedState {
+  if (!selected) return EMPTY_SELECTED
   return {
-    selectedIframeId: selected?.iframeId ?? null,
-    selectedNodeId: selected?.nodeId ?? null,
-    selectedRect: selected?.rect ?? null,
-    selectedIsSymbol: selected?.isSymbol ?? false,
-    selectedParentNodeId: selected?.parent?.nodeId ?? null,
-    selectedParentRect: selected?.parent?.rect ?? null,
+    selectedIframeId: selected.iframeId,
+    selectedNodeId: selected.nodeId,
+    selectedRect: selected.rect,
+    selectedIsSymbol: selected.isSymbol,
+    selectedParentNodeId: selected.parent?.nodeId ?? null,
+    selectedParentRect: selected.parent?.rect ?? null,
   }
 }
 
@@ -229,6 +243,17 @@ function sameSelectedNode(prev: SelectedState, next: SelectedState) {
   )
 }
 
+function sameDropTarget(prev: DropTarget, next: DropTarget) {
+  return (
+    rectsEqual(prev.rect, next.rect) &&
+    prev.iframeId === next.iframeId &&
+    prev.nodeId === next.nodeId &&
+    prev.position === next.position &&
+    prev.direction === next.direction &&
+    (prev.slotName ?? null) === (next.slotName ?? null)
+  )
+}
+
 function bumpEditorApiVersion(state: EditorState) {
   return { editorApiVersion: state.editorApiVersion + 1 }
 }
@@ -237,62 +262,14 @@ function bumpRenderErrorVersion(state: EditorState) {
   return { renderErrorVersion: state.renderErrorVersion + 1 }
 }
 
-export function createEditorStore() {
-  const initialState: EditorState = {
-    isCanvasTransforming: false,
-    transformedElementRef: null,
-    canvasElement: null,
-    iframes: new Map(),
-    hoveredNodeId: null,
-    hoveredIframeId: null,
-    hoveredRect: null,
-    hoveredElement: null,
-    hoveredIsSymbol: false,
-    hoveredSource: null,
-    selectedNodeId: null,
-    selectedIframeId: null,
-    selectedRect: null,
-    selectedIsSymbol: false,
-    selectedParentNodeId: null,
-    selectedParentRect: null,
-    isDragging: false,
-    draggedNodeId: null,
-    draggedIframeId: null,
-    draggedElement: null,
-    draggedComponentType: null,
-    draggedSymbol: null,
-    dropTarget: null,
-    editorApiVersion: 0,
-    renderErrorVersion: 0,
-  }
+type SetEditorState = StoreApi<EditorStore>['setState']
+type GetEditorState = StoreApi<EditorStore>['getState']
 
-  let lastPointerPosition: PointerPosition | null = null
-  const editorApiHandles: EditorApiHandles = new Map()
-  const renderErrors = new Map<string, Set<{ details: string }>>()
-
-  return createStore<EditorStore>((set, get) => ({
-    ...initialState,
-
-    setIsCanvasTransforming: (transforming) =>
-      set({ isCanvasTransforming: transforming }),
-
-    setTransformedElementRef: (ref) => set({ transformedElementRef: ref }),
-
-    setCanvasElement: (element) => set({ canvasElement: element }),
-
-    // Mutated directly: iframe data is read via utils, not subscriptions, so
-    // it doesn't need to trigger re-renders.
-    registerIframe: (iframe) => {
-      get().iframes.set(iframe.id, iframe)
-    },
-
-    unregisterIframe: (id) => {
-      const state = get()
-      state.iframes.delete(id)
-      if (state.selectedIframeId === id) state.setSelected(null)
-      if (state.hoveredIframeId === id) state.setHovered(null)
-    },
-
+function createPointerTargetActions(
+  set: SetEditorState,
+  get: GetEditorState,
+): PointerTargetActions {
+  return {
     setHovered: (hovered) =>
       set((state) => {
         const next = toHoveredState(hovered)
@@ -344,7 +321,11 @@ export function createEditorStore() {
         state.setSelected(parentInfo)
       }
     },
+  }
+}
 
+function createDragActions(set: SetEditorState): DragActions {
+  return {
     setDragState: (dragging, iframeId, nodeId, element) =>
       set({
         isDragging: dragging,
@@ -365,28 +346,21 @@ export function createEditorStore() {
         if (!target || !prev) {
           return target === prev ? state : { dropTarget: target }
         }
-        const sameRect = rectsEqual(prev.rect, target.rect)
-        if (
-          sameRect &&
-          prev.iframeId === target.iframeId &&
-          prev.nodeId === target.nodeId &&
-          prev.position === target.position &&
-          prev.direction === target.direction &&
-          (prev.slotName ?? null) === (target.slotName ?? null)
-        ) {
-          return state
-        }
+        if (sameDropTarget(prev, target)) return state
         return {
-          dropTarget: sameRect ? { ...target, rect: prev.rect } : target,
+          dropTarget: rectsEqual(prev.rect, target.rect)
+            ? { ...target, rect: prev.rect }
+            : target,
         }
       }),
+  }
+}
 
-    setLastPointerPosition: (position) => {
-      lastPointerPosition = position
-    },
+function createRegistryActions(set: SetEditorState): RegistryActions {
+  const editorApiHandles: EditorApiHandles = new Map()
+  const renderErrors = new Map<string, Set<{ details: string }>>()
 
-    getLastPointerPosition: () => lastPointerPosition,
-
+  return {
     registerEditorApiHandle: (nodeId, handle) => {
       const unregister = registerApiHandle(editorApiHandles, nodeId, handle)
       set(bumpEditorApiVersion)
@@ -411,6 +385,64 @@ export function createEditorStore() {
       const [first] = renderErrors.get(nodeId) ?? []
       return first?.details ?? null
     },
+  }
+}
+
+function createInitialState(): EditorState {
+  return {
+    isCanvasTransforming: false,
+    transformedElementRef: null,
+    canvasElement: null,
+    iframes: new Map(),
+    ...EMPTY_HOVERED,
+    ...EMPTY_SELECTED,
+    isDragging: false,
+    draggedNodeId: null,
+    draggedIframeId: null,
+    draggedElement: null,
+    draggedComponentType: null,
+    draggedSymbol: null,
+    dropTarget: null,
+    editorApiVersion: 0,
+    renderErrorVersion: 0,
+  }
+}
+
+export function createEditorStore() {
+  const initialState = createInitialState()
+  let lastPointerPosition: PointerPosition | null = null
+
+  return createStore<EditorStore>((set, get) => ({
+    ...initialState,
+    ...createPointerTargetActions(set, get),
+    ...createDragActions(set),
+    ...createRegistryActions(set),
+
+    setIsCanvasTransforming: (transforming) =>
+      set({ isCanvasTransforming: transforming }),
+
+    setTransformedElementRef: (ref) => set({ transformedElementRef: ref }),
+
+    setCanvasElement: (element) => set({ canvasElement: element }),
+
+    // Mutated directly: iframe data is read via utils, not subscriptions, so
+    // it doesn't need to trigger re-renders.
+    registerIframe: (iframe) => {
+      get().iframes.set(iframe.id, iframe)
+    },
+
+    unregisterIframe: (id) => {
+      const state = get()
+      state.iframes.delete(id)
+      if (state.selectedIframeId === id) state.setSelected(null)
+      if (state.hoveredIframeId === id) state.setHovered(null)
+    },
+
+    setLastPointerPosition: (position) => {
+      lastPointerPosition = position
+    },
+
+    getLastPointerPosition: () => lastPointerPosition,
 
     clearInteraction: () =>
       set((state) => {

@@ -1,9 +1,21 @@
 import { generateKeyBetween } from 'fractional-indexing'
 import * as Y from 'yjs'
 
+import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
+
 import { directChildKey, eventBranchKey } from './event-branch-key.js'
 
 type TreeObserver = () => void
+type Edge = 'start' | 'end'
+type StructureEvent = Y.YEvent<Y.Map<Y.Map<string>>>
+
+function notifyAll(observers: Set<TreeObserver> | undefined) {
+  if (!observers) return
+  for (const observer of observers) observer()
+}
+
+const isBeyond = (edge: Edge, order: string, than: string) =>
+  edge === 'start' ? order < than : order > than
 
 /**
  * Optimized CRDT Tree following https://madebyevan.com/algos/crdt-mutable-tree-hierarchy/
@@ -49,7 +61,7 @@ export class Ytree<T = unknown> {
       const parentKey = nodeMap.get('parentKey')
       if (parentKey) {
         this.#parentCache.set(nodeKey, parentKey)
-        this.#addToChildrenIndex(parentKey, nodeKey)
+        addToSetMap(this.#childrenIndex, parentKey, nodeKey)
       }
     })
 
@@ -60,113 +72,85 @@ export class Ytree<T = unknown> {
         this.#sortedChildrenCache.delete(parentKey)
       }
 
-      this.#notifyStructureObservers()
+      notifyAll(this.#structureObservers)
 
       for (const parentKey of affectedParents) {
-        this.#notifyChildrenObservers(parentKey)
+        notifyAll(this.#childrenObservers.get(parentKey))
       }
     })
 
     this.#values.observeDeep((events) => {
       const changedNodeIds = this.#extractChangedNodeIds(events)
       for (const nodeId of changedNodeIds) {
-        this.#notifyNodeObservers(nodeId)
+        notifyAll(this.#nodeObservers.get(nodeId))
       }
     })
   }
 
-  #addToChildrenIndex(parentKey: string, childKey: string) {
-    let children = this.#childrenIndex.get(parentKey)
-    if (!children) {
-      children = new Set()
-      this.#childrenIndex.set(parentKey, children)
-    }
-    children.add(childKey)
-  }
-
-  #removeFromChildrenIndex(parentKey: string, childKey: string) {
-    const children = this.#childrenIndex.get(parentKey)
-    if (children) {
-      children.delete(childKey)
-      if (children.size === 0) {
-        this.#childrenIndex.delete(parentKey)
-      }
-    }
-  }
-
-  #processStructureEvents(events: Y.YEvent<Y.Map<Y.Map<string>>>[]) {
-    const affectedParents = new Set<string>()
+  #processStructureEvents(events: StructureEvent[]) {
+    const affected = new Set<string>()
 
     for (const event of events) {
       if (event.target === this.#structure) {
-        for (const [nodeKey, change] of event.changes.keys) {
-          if (change.action === 'add') {
-            const nodeMap = this.#structure.get(nodeKey)
-            const parentKey = nodeMap?.get('parentKey')
-            if (parentKey) {
-              this.#parentCache.set(nodeKey, parentKey)
-              this.#addToChildrenIndex(parentKey, nodeKey)
-              affectedParents.add(parentKey)
-            }
-          } else if (change.action === 'delete') {
-            const parentKey = this.#parentCache.get(nodeKey)
-            if (parentKey) {
-              affectedParents.add(parentKey)
-              this.#removeFromChildrenIndex(parentKey, nodeKey)
-            }
-            this.#parentCache.delete(nodeKey)
-            this.#childrenIndex.delete(nodeKey)
-          } else {
-            const nodeMap = this.#structure.get(nodeKey)
-            const newParent = nodeMap?.get('parentKey')
-            const oldParent = this.#parentCache.get(nodeKey)
-            if (oldParent !== newParent) {
-              if (oldParent) {
-                affectedParents.add(oldParent)
-                this.#removeFromChildrenIndex(oldParent, nodeKey)
-              }
-              if (newParent) {
-                this.#parentCache.set(nodeKey, newParent)
-                this.#addToChildrenIndex(newParent, nodeKey)
-                affectedParents.add(newParent)
-              } else {
-                this.#parentCache.delete(nodeKey)
-              }
-            } else if (newParent) {
-              affectedParents.add(newParent)
-            }
-          }
+        for (const [nodeKey, { action }] of event.changes.keys) {
+          if (action === 'delete') this.#forget(nodeKey, affected)
+          else this.#reparent(nodeKey, this.#parentCache.get(nodeKey), affected)
         }
       } else {
-        const nodeKey = directChildKey(this.#structure, event.target)
-        if (nodeKey) {
-          for (const [key, change] of event.changes.keys) {
-            if (key === 'parentKey') {
-              const oldParent = change.oldValue as string | undefined
-              if (oldParent) {
-                affectedParents.add(oldParent)
-                this.#removeFromChildrenIndex(oldParent, nodeKey)
-              }
-
-              const nodeMap = this.#structure.get(nodeKey)
-              const newParent = nodeMap?.get('parentKey')
-              if (newParent) {
-                affectedParents.add(newParent)
-                this.#parentCache.set(nodeKey, newParent)
-                this.#addToChildrenIndex(newParent, nodeKey)
-              }
-            } else if (key === 'orderIndex') {
-              const parentKey = this.#parentCache.get(nodeKey)
-              if (parentKey) {
-                affectedParents.add(parentKey)
-              }
-            }
-          }
-        }
+        this.#applyNodeMapChanges(event, affected)
       }
     }
 
-    return affectedParents
+    return affected
+  }
+
+  #applyNodeMapChanges(event: StructureEvent, affected: Set<string>) {
+    const nodeKey = directChildKey(this.#structure, event.target)
+    if (!nodeKey) return
+    for (const [key, change] of event.changes.keys) {
+      if (key === 'parentKey') {
+        this.#reparent(nodeKey, change.oldValue as string | undefined, affected)
+      } else if (key === 'orderIndex') {
+        const parentKey = this.#parentCache.get(nodeKey)
+        if (parentKey) affected.add(parentKey)
+      }
+    }
+  }
+
+  #detach(
+    nodeKey: string,
+    parentKey: string | undefined,
+    affected: Set<string>,
+  ) {
+    if (!parentKey) return
+    affected.add(parentKey)
+    removeFromSetMap(this.#childrenIndex, parentKey, nodeKey)
+  }
+
+  #forget(nodeKey: string, affected: Set<string>) {
+    this.#detach(nodeKey, this.#parentCache.get(nodeKey), affected)
+    this.#parentCache.delete(nodeKey)
+    this.#childrenIndex.delete(nodeKey)
+  }
+
+  #reparent(
+    nodeKey: string,
+    oldParent: string | undefined,
+    affected: Set<string>,
+  ) {
+    const newParent = this.#structure.get(nodeKey)?.get('parentKey')
+    if (oldParent === newParent) {
+      if (newParent) affected.add(newParent)
+      return
+    }
+    this.#detach(nodeKey, oldParent, affected)
+    if (newParent) {
+      this.#parentCache.set(nodeKey, newParent)
+      addToSetMap(this.#childrenIndex, newParent, nodeKey)
+      affected.add(newParent)
+    } else {
+      this.#parentCache.delete(nodeKey)
+    }
   }
 
   // Richtext fragment edits render via editor bindings and must not notify
@@ -289,25 +273,15 @@ export class Ytree<T = unknown> {
       throw new Error(`Parent ${parentKey} does not exist`)
     }
 
-    const siblingSet = this.#childrenIndex.get(parentKey)
-    let highestOrder: string | null = null
-
-    if (siblingSet) {
-      for (const siblingKey of siblingSet) {
-        const siblingMap = this.#structure.get(siblingKey)
-        const order = siblingMap?.get('orderIndex')
-        if (order && (highestOrder === null || order > highestOrder)) {
-          highestOrder = order
-        }
-      }
-    }
-
-    const orderIndex = generateKeyBetween(highestOrder, null)
+    const orderIndex = generateKeyBetween(
+      this.#boundarySibling(parentKey, 'end')?.order ?? null,
+      null,
+    )
 
     // Update caches synchronously; the Y.js observer fires later, so reads
     // within this transaction would otherwise see stale data
     this.#parentCache.set(nodeKey, parentKey)
-    this.#addToChildrenIndex(parentKey, nodeKey)
+    addToSetMap(this.#childrenIndex, parentKey, nodeKey)
     this.#sortedChildrenCache.delete(parentKey)
 
     const nodeYMap = new Y.Map<string>()
@@ -338,7 +312,7 @@ export class Ytree<T = unknown> {
 
     // Manual notify: the Y.js delete event may not preserve the old parentKey
     if (parentKey) {
-      this.#notifyChildrenObservers(parentKey)
+      notifyAll(this.#childrenObservers.get(parentKey))
     }
   }
 
@@ -357,22 +331,15 @@ export class Ytree<T = unknown> {
     }
 
     const descendants = this.getAllDescendants(key)
-
-    const keyChildren = this.getNodeChildrenFromKey(key)
-    if (keyChildren.length > 0) {
-      affectedParents.add(key)
-    }
-
-    for (const descendantKey of descendants) {
-      const children = this.getNodeChildrenFromKey(descendantKey)
-      if (children.length > 0) {
-        affectedParents.add(descendantKey)
+    for (const nodeKey of [key, ...descendants]) {
+      if (this.getNodeChildrenFromKey(nodeKey).length > 0) {
+        affectedParents.add(nodeKey)
       }
     }
 
     // Notify before deleting so observers can still read the old data
     for (const parent of affectedParents) {
-      this.#notifyChildrenObservers(parent)
+      notifyAll(this.#childrenObservers.get(parent))
     }
 
     for (const descendant of descendants) {
@@ -394,59 +361,58 @@ export class Ytree<T = unknown> {
       throw new Error(`Node ${childKey} does not exist`)
     }
 
-    let current: string | null = newParentKey
-    while (current) {
+    for (
+      let current: string | null = newParentKey;
+      current;
+      current = this.getNodeParentFromKey(current)
+    ) {
       if (current === childKey) {
         throw new Error('Cannot move node into its own descendant')
       }
-      const currentMap = this.#structure.get(current)
-      const parentKey = currentMap?.get('parentKey')
-      current = parentKey && parentKey !== '' ? parentKey : null
     }
 
     const oldParent = this.#parentCache.get(childKey)
     if (oldParent) {
-      this.#removeFromChildrenIndex(oldParent, childKey)
+      removeFromSetMap(this.#childrenIndex, oldParent, childKey)
       this.#sortedChildrenCache.delete(oldParent)
     }
     this.#parentCache.set(childKey, newParentKey)
-    this.#addToChildrenIndex(newParentKey, childKey)
+    addToSetMap(this.#childrenIndex, newParentKey, childKey)
     this.#sortedChildrenCache.delete(newParentKey)
 
     childYMap.set('parentKey', newParentKey)
   }
 
-  #moveToBoundary(key: string, edge: 'start' | 'end') {
+  #boundarySibling(parentKey: string, edge: Edge, fallback?: string) {
+    let boundaryKey: string | null = null
+    let boundaryOrder = ''
+    for (const key of this.#childrenIndex.get(parentKey) ?? []) {
+      const order = this.#structure.get(key)?.get('orderIndex') ?? fallback
+      if (order === undefined) continue
+      if (boundaryKey === null || isBeyond(edge, order, boundaryOrder)) {
+        boundaryKey = key
+        boundaryOrder = order
+      }
+    }
+    return boundaryKey === null
+      ? null
+      : { key: boundaryKey, order: boundaryOrder }
+  }
+
+  #moveToBoundary(key: string, edge: Edge) {
     const nodeMap = this.#structure.get(key)
     if (!nodeMap) return
 
     const parentKey = nodeMap.get('parentKey')
     if (!parentKey) return
 
-    const siblingSet = this.#childrenIndex.get(parentKey)
-    if (!siblingSet) return
-
-    let boundaryOrder: string | null = null
-    let boundaryKey: string | null = null
-
-    for (const siblingKey of siblingSet) {
-      const siblingMap = this.#structure.get(siblingKey)
-      const order = siblingMap?.get('orderIndex') ?? 'a0'
-      const isBoundary =
-        boundaryOrder === null ||
-        (edge === 'start' ? order < boundaryOrder : order > boundaryOrder)
-      if (isBoundary) {
-        boundaryOrder = order
-        boundaryKey = siblingKey
-      }
-    }
-
-    if (boundaryKey === key) return
+    const boundary = this.#boundarySibling(parentKey, edge, 'a0')
+    if (!boundary || boundary.key === key) return
 
     const newOrderIndex =
       edge === 'start'
-        ? generateKeyBetween(null, boundaryOrder)
-        : generateKeyBetween(boundaryOrder, null)
+        ? generateKeyBetween(null, boundary.order)
+        : generateKeyBetween(boundary.order, null)
     this.#sortedChildrenCache.delete(parentKey)
     nodeMap.set('orderIndex', newOrderIndex)
   }
@@ -459,45 +425,36 @@ export class Ytree<T = unknown> {
     this.#moveToBoundary(key, 'end')
   }
 
+  /** The order key between `pivotOrder` and its nearest sibling toward `edge`, ignoring `key`. */
+  #orderNextTo(parentKey: string, key: string, pivotOrder: string, edge: Edge) {
+    let nearest: string | null = null
+    for (const siblingKey of this.#childrenIndex.get(parentKey) ?? []) {
+      const order = this.#structure.get(siblingKey)?.get('orderIndex') ?? 'a0'
+      if (siblingKey === key || !isBeyond(edge, order, pivotOrder)) continue
+      if (nearest === null || isBeyond(edge, nearest, order)) nearest = order
+    }
+    return edge === 'end'
+      ? generateKeyBetween(pivotOrder, nearest)
+      : generateKeyBetween(nearest, pivotOrder)
+  }
+
   #moveAdjacent(key: string, pivotKey: string, side: 'after' | 'before') {
     const nodeMap = this.#structure.get(key)
     const pivotMap = this.#structure.get(pivotKey)
     if (!nodeMap || !pivotMap) return
 
     const nodeParent = nodeMap.get('parentKey')
-    const pivotParent = pivotMap.get('parentKey')
-
-    if (nodeParent !== pivotParent) {
+    if (nodeParent !== pivotMap.get('parentKey')) {
       throw new Error('Nodes must have the same parent')
     }
-
     if (!nodeParent) return
 
-    const pivotOrderIndex = pivotMap.get('orderIndex') ?? 'a0'
-    const siblingSet = this.#childrenIndex.get(nodeParent)
-
-    let neighborOrder: string | null = null
-
-    if (siblingSet) {
-      for (const siblingKey of siblingSet) {
-        if (siblingKey === key) continue
-        const siblingMap = this.#structure.get(siblingKey)
-        const order = siblingMap?.get('orderIndex') ?? 'a0'
-        const onSide =
-          side === 'after' ? order > pivotOrderIndex : order < pivotOrderIndex
-        const isNearer =
-          neighborOrder === null ||
-          (side === 'after' ? order < neighborOrder : order > neighborOrder)
-        if (onSide && isNearer) {
-          neighborOrder = order
-        }
-      }
-    }
-
-    const newOrderIndex =
-      side === 'after'
-        ? generateKeyBetween(pivotOrderIndex, neighborOrder)
-        : generateKeyBetween(neighborOrder, pivotOrderIndex)
+    const newOrderIndex = this.#orderNextTo(
+      nodeParent,
+      key,
+      pivotMap.get('orderIndex') ?? 'a0',
+      side === 'after' ? 'end' : 'start',
+    )
     this.#sortedChildrenCache.delete(nodeParent)
     nodeMap.set('orderIndex', newOrderIndex)
   }
@@ -512,32 +469,12 @@ export class Ytree<T = unknown> {
 
   /** Subscribe to changes in a specific parent's children list */
   observeChildren(parentKey: string, callback: TreeObserver) {
-    let observers = this.#childrenObservers.get(parentKey)
-    if (!observers) {
-      observers = new Set()
-      this.#childrenObservers.set(parentKey, observers)
-    }
-    observers.add(callback)
+    addToSetMap(this.#childrenObservers, parentKey, callback)
   }
 
   /** Unsubscribe from changes in a specific parent's children list */
   unobserveChildren(parentKey: string, callback: TreeObserver) {
-    const observers = this.#childrenObservers.get(parentKey)
-    if (observers) {
-      observers.delete(callback)
-      if (observers.size === 0) {
-        this.#childrenObservers.delete(parentKey)
-      }
-    }
-  }
-
-  #notifyChildrenObservers(parentKey: string) {
-    const observers = this.#childrenObservers.get(parentKey)
-    if (observers) {
-      for (const observer of observers) {
-        observer()
-      }
-    }
+    removeFromSetMap(this.#childrenObservers, parentKey, callback)
   }
 
   observe(callback: TreeObserver) {
@@ -548,39 +485,13 @@ export class Ytree<T = unknown> {
     this.#structureObservers.delete(callback)
   }
 
-  #notifyStructureObservers() {
-    for (const observer of this.#structureObservers) {
-      observer()
-    }
-  }
-
   /** Subscribe to changes for a specific node's value */
   observeNode(nodeKey: string, callback: TreeObserver) {
-    let observers = this.#nodeObservers.get(nodeKey)
-    if (!observers) {
-      observers = new Set()
-      this.#nodeObservers.set(nodeKey, observers)
-    }
-    observers.add(callback)
+    addToSetMap(this.#nodeObservers, nodeKey, callback)
   }
 
   /** Unsubscribe from changes for a specific node's value */
   unobserveNode(nodeKey: string, callback: TreeObserver) {
-    const observers = this.#nodeObservers.get(nodeKey)
-    if (observers) {
-      observers.delete(callback)
-      if (observers.size === 0) {
-        this.#nodeObservers.delete(nodeKey)
-      }
-    }
-  }
-
-  #notifyNodeObservers(nodeKey: string) {
-    const observers = this.#nodeObservers.get(nodeKey)
-    if (observers) {
-      for (const observer of observers) {
-        observer()
-      }
-    }
+    removeFromSetMap(this.#nodeObservers, nodeKey, callback)
   }
 }

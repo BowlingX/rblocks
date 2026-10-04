@@ -7,9 +7,8 @@ import {
 } from '@rblocks/cli-kit'
 
 import { withAuthPool } from '../lib/db.js'
-import { PROG } from '../lib/prog.js'
 
-export const help = `Usage: ${PROG} oauth-client rotate-secret --client-id <id> [--json]
+export const help = (cmd: string) => `Usage: ${cmd} --client-id <id> [--json]
 
 Issue a new secret for a machine or confidential app client. The old secret
 stops working at once, and the new one is printed exactly once.
@@ -21,7 +20,7 @@ Options:
   --json            Print {"clientId","clientSecret"} as JSON on stdout
 
 Status messages go to stderr; only the secret (or JSON) is written to stdout:
-  SECRET=$(${PROG} oauth-client rotate-secret --client-id frontend)
+  SECRET=$(${cmd} --client-id frontend)
 
 Requires the full backend environment (database configuration).
 `

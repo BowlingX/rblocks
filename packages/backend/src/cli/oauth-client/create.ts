@@ -1,4 +1,3 @@
-import type { ApplicationType } from '@rblocks/core/auth-actions'
 import type { Pool } from 'pg'
 
 import {
@@ -14,25 +13,26 @@ import {
   status,
   usageError,
 } from '@rblocks/cli-kit'
+import {
+  APP_CLIENT_SCOPES,
+  type ApplicationType,
+  IDENTITY_SCOPES,
+  MACHINE_CLIENT_SCOPES,
+} from '@rblocks/core/auth-actions'
 
 import type { CreateAppClientResult } from '#lib/oauth-clients/create-client.js'
 import type { OauthClientSpec } from '#lib/oauth-clients/schema.js'
 
 import { isClientInputError } from '#lib/oauth-clients/errors.js'
 import { CLIENT_ID_PATTERN } from '#lib/oauth-clients/schema.js'
+import { assertValidScopes } from '#lib/oauth-clients/scopes.js'
 import { generateClientId } from '#lib/oauth-ids.js'
-import {
-  APP_CLIENT_SCOPES,
-  assertValidScopes,
-  IDENTITY_SCOPES,
-  MACHINE_CLIENT_SCOPES,
-} from '#lib/oauth-scopes.js'
 
 import { withAuthPool } from '../lib/db.js'
-import { PROG } from '../lib/prog.js'
+import { siblingCommand } from '../lib/dispatch.js'
 import { KEY_FLAG_OPTIONS, readKeyFlags } from './key-flags.js'
 
-export const help = `Usage: ${PROG} oauth-client create [options]
+export const help = (cmd: string) => `Usage: ${cmd} [options]
 
 Create an OAuth client. A machine client uses the client_credentials grant; an
 app client signs users in through the authorization-code flow and needs at
@@ -40,7 +40,7 @@ least one redirect URI. The client secret is generated and printed exactly
 once; store it securely. A public app client has no secret at all.
 Fails with exit code 3 if the client id already exists, unless --exists-ok or
 --replace is given. To change a client without rotating its secret, use
-\`${PROG} oauth-client update\`.
+\`${siblingCommand(cmd, 'update')}\`.
 
 Options:
   --kind <machine|app>  Client kind (default: machine)
@@ -58,10 +58,10 @@ Options:
   --json                Print {"clientId","clientSecret","created"} as JSON on stdout
 
 Status messages go to stderr; only the secret (or JSON) is written to stdout:
-  SECRET=$(${PROG} oauth-client create --client-id frontend)
+  SECRET=$(${cmd} --client-id frontend)
 
 Safe to repeat in a provisioning job; the secret is printed on the first run only:
-  ${PROG} oauth-client create --client-id importer --exists-ok --json
+  ${cmd} --client-id importer --exists-ok --json
 
 Requires the full backend environment (database configuration).
 `
@@ -241,7 +241,7 @@ async function createClient(
   })
 }
 
-export async function run(argv: string[]) {
+export async function run(argv: string[], cmd: string) {
   const request = await withPromptedClientId(parseCreateArgs(argv))
 
   await withAuthPool(async (authPool) => {
@@ -256,7 +256,7 @@ export async function run(argv: string[]) {
     }
     if (!request.existsOk) {
       throw new ConflictError(
-        `OAuth client "${result.clientId}" already exists; pass --exists-ok to accept it, or change it with \`${PROG} oauth-client update\``,
+        `OAuth client "${result.clientId}" already exists; pass --exists-ok to accept it, or change it with \`${siblingCommand(cmd, 'update')}\``,
       )
     }
     printExisting(result.clientId, request.json)

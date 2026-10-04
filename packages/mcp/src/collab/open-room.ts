@@ -7,7 +7,7 @@ import {
 import { createEditingPresence } from '@rblocks/core/sync/awareness'
 import { WebSocket as NodeWebSocket } from 'ws'
 
-import { ToolError } from '#tools/tool-error.js'
+import { ToolError } from '#tools/result.js'
 
 import type { AgentAwarenessUser } from './awareness.js'
 

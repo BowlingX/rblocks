@@ -2153,9 +2153,6 @@
   "fgzywp": {
     "defaultMessage": "Stay connected without signing in again"
   },
-  "fr30KR": {
-    "defaultMessage": "Add document"
-  },
   "fsB/4p": {
     "defaultMessage": "Saved"
   },
@@ -2446,9 +2443,6 @@
   },
   "leiRV9": {
     "defaultMessage": "Saving the asset metadata failed."
-  },
-  "lhYegh": {
-    "defaultMessage": "Add folder"
   },
   "lnDyln": {
     "defaultMessage": "Password sign-in is switched off, so at least one admin must keep a working identity provider."

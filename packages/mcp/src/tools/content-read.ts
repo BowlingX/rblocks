@@ -172,7 +172,7 @@ function registerFind(server: ToolServer, deps: ContentReadDeps) {
       const search = SEARCH_BY_KIND[args.kind ?? 'page']
       const nodes = await search(deps.gql, args)
       return jsonResult({
-        results: nodes.flatMap((node) => (node ? [node] : [])),
+        results: nodes.filter((node) => node !== null),
       })
     },
   )

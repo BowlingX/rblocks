@@ -16,23 +16,30 @@ export {
   rowSlugPath,
   treeRowBase,
 } from './optimistic-row.js'
-export { createTreeDataSource } from './create-tree-data-source.js'
 export {
-  requireCreatedRowId,
-  throwFolderCreateError,
-} from './create-folder-result.js'
+  createTreeDataSource,
+  treeRowNode,
+  type TreeRowNode,
+} from './create-tree-data-source.js'
+export {
+  useCreateTreeFolder,
+  type CreateFolderInput,
+} from './use-create-tree-folder.js'
 export {
   FolderNameConflictError,
   isFolderNameConflict,
 } from './folder-errors.js'
 export { isSlugConflict, SlugConflictError } from './slug-errors.js'
 export { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
-export { updateSubtreeRows } from './subtree-cache.js'
+export { treeRowAccess, updateSubtreeRows } from './subtree-cache.js'
 export { PAGE_SLUG_PATTERN, SLUG_PATTERN } from './slug-pattern.js'
 export { TREE_ICON_KEYS } from './tree-icon-keys.js'
 export { TREE_ICONS, isTreeIconKey, storedTreeIcon } from './tree-icons.js'
 export { hasGraphQLErrorCode } from './has-graphql-error-code.js'
-export { useNextOrderIndex } from './use-next-order-index.js'
+export {
+  type SubtreeSource,
+  useNextOrderIndex,
+} from './use-next-order-index.js'
 export { usePendingIds } from './use-pending-ids.js'
 export { useTree } from './use-tree.js'
 export { useTreeChangeSubscription } from './use-tree-change-subscription.js'

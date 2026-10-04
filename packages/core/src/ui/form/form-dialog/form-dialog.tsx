@@ -17,6 +17,12 @@ export interface FormDialogProps {
   children: ReactNode
 }
 
+/** Open state and close callbacks a dialog wrapping a `FormDialog` passes through. */
+export type FormDialogFrameProps = Pick<
+  FormDialogProps,
+  'open' | 'onClose' | 'onOpenChangeComplete'
+>
+
 /** Dialog frame for a titled `JsonForm`, the same shape as the add-document dialogs. */
 export function FormDialog({
   open,

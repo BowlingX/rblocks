@@ -10,14 +10,13 @@ import * as z from 'zod'
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
-import { jsonResult } from '#tools/result.js'
+import { jsonResult, ToolError } from '#tools/result.js'
 import {
   HOMEPAGE_SLUG_RULE,
   pageSlugSchema,
   SLUG_DESCRIPTION,
 } from '#tools/slug.js'
 import { STAMP_NOTE } from '#tools/stamps.js'
-import { ToolError } from '#tools/tool-error.js'
 
 import type { TreeName, TreeRow } from './descriptors.js'
 

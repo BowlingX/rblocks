@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { useSubscription } from '@apollo/client/react'
 
+import { useTimeout } from '#utils/use-timeout.js'
+
 import { AssetTreeChangedSubscription } from '../../asset-tree/operations.js'
 import { AssetChangedSubscription } from '../upload/operations.js'
 
@@ -18,25 +20,16 @@ export function useAssetGalleryRefresh({
   skip = false,
   onInvalidate,
 }: UseAssetGalleryRefreshOptions) {
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { schedule } = useTimeout()
   const onInvalidateRef = useRef(onInvalidate)
   useEffect(() => {
     onInvalidateRef.current = onInvalidate
   }, [onInvalidate])
 
-  const scheduleInvalidate = useCallback(() => {
-    if (timerRef.current !== null) clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null
-      onInvalidateRef.current()
-    }, INVALIDATE_DEBOUNCE_MS)
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) clearTimeout(timerRef.current)
-    }
-  }, [])
+  const scheduleInvalidate = useCallback(
+    () => schedule(() => onInvalidateRef.current(), INVALIDATE_DEBOUNCE_MS),
+    [schedule],
+  )
 
   useSubscription(AssetTreeChangedSubscription, {
     skip,
