@@ -219,8 +219,8 @@ importers:
         specifier: ^1.1.3
         version: 1.1.3(rollup@4.52.4)
       super-release:
-        specifier: ^1.15.1
-        version: 1.15.1
+        specifier: ^1.16.0
+        version: 1.16.0
       turbo:
         specifier: ^2.10.5
         version: 2.10.5
@@ -10906,38 +10906,38 @@ packages:
     resolution: {integrity: sha512-WHkws2ZflZe41zj6AolvvmaTrWds/VuyeYr9iPVv/oQeaIoVxMKaushfFWpOGDT+GuBrM/sVqF8KUCYQlSSTdQ==}
     engines: {node: '>=18'}
 
-  super-release-darwin-arm64@1.13.1:
-    resolution: {integrity: sha512-WEEDVw26YPRzv5hiXgOHt+/ATx0REeR8LoIkR/6gWDOOLoq8bDCM8wSyvwj1+Di1H3/VpCzPVOfVaIse/fULSw==}
+  super-release-darwin-arm64@1.14.0:
+    resolution: {integrity: sha512-uBWHdjUI7ELLXvNP7Z6MncVeqsXFjcJRNeUBnlBbhn06wGhrRaYpt2iO+fCP71fOrSVRa9uHkBEVlcR1bxdmcw==}
     cpu: [arm64]
     os: [darwin]
     hasBin: true
 
-  super-release-darwin-x64@1.13.1:
-    resolution: {integrity: sha512-r7aXFeZvTQf26z3qpu8YVcrQjkoFJWi8iBbgp5KSiungixN96XKxvq39fXPSjA4T4JE1WrV1bzPYMJMYCpgWLQ==}
+  super-release-darwin-x64@1.14.0:
+    resolution: {integrity: sha512-x0qTDN3zmBMKWq2Sh34yC+1YLsirbq5ThVmnTXqEmN15PhQCUp7k2ABVzt52wZ0ufMnkRaHI2+IvCBWDN0Jwhg==}
     cpu: [x64]
     os: [darwin]
     hasBin: true
 
-  super-release-linux-arm64@1.13.1:
-    resolution: {integrity: sha512-SbeihygjWZkfxjUn8lMVYeF8Qiy4ZPPbV1ePuUmMqlxrQVG7SpppQRLBPT0Hrb1Jj3CRjiUiW9ZmD3vRxHdgRg==}
+  super-release-linux-arm64@1.14.0:
+    resolution: {integrity: sha512-CoBtFzNNriIYZvjJZrUYuJ7r8cS0AF0oHGr41dYb28R3rlfwLSkhYBOf381T/tsYRiO+etZ0EenPMh0l4AZf3g==}
     cpu: [arm64]
     os: [linux]
     hasBin: true
 
-  super-release-linux-x64@1.13.1:
-    resolution: {integrity: sha512-+LexGiMKFQqLs3dnH7fb0mVCEsJAyyJWO7Wwsd2kEyVWwzXFaKG2YamLsGMoA0UVKZb2hbMt6fxsiOLZ6Ek7Pw==}
+  super-release-linux-x64@1.14.0:
+    resolution: {integrity: sha512-S6kJ1NQ4XZj0v5MayxcR/M+Nctlx6hCl+4QM347Txdbi6CwLb+XagjVRLUQJvFJS6+bNl4+cIM31XEVFMGRNxw==}
     cpu: [x64]
     os: [linux]
     hasBin: true
 
-  super-release-windows-x64@1.13.1:
-    resolution: {integrity: sha512-fEPJlGOC35Gvn4MDuLqTEZMh08poVhGHGSp/RZ54dX5P5PSipOiSSgiIWhQdDuWe7EhhOglDUxF3j2t2yeKxtg==}
+  super-release-windows-x64@1.14.0:
+    resolution: {integrity: sha512-NM55mBRj33FmAUtsbsFiAe+W3t65fa0BWUlYpzG6RwgwpHQhNgT3SWoaYO2AKzw+eSq645lMfgoM15yrSss+0w==}
     cpu: [x64]
     os: [win32]
     hasBin: true
 
-  super-release@1.15.1:
-    resolution: {integrity: sha512-Bx8T8D4rCHigSKBACv569MKX52PqenVJYQLNSwk7ouadgIA2ekeMUU7h0vHZ8kUvNamRJPHahYxIuFkqMwdS0w==}
+  super-release@1.16.0:
+    resolution: {integrity: sha512-NOyGhPDfuDiAJ7WJc7FtXUYPNAXTm8K6r/h+Tax0p45MXROaICxRnoCVoR4BpvS3I3yy6twbhy0KbZHtvvLkgQ==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -21757,28 +21757,28 @@ snapshots:
       make-asynchronous: 1.1.0
       time-span: 5.1.0
 
-  super-release-darwin-arm64@1.13.1:
+  super-release-darwin-arm64@1.14.0:
     optional: true
 
-  super-release-darwin-x64@1.13.1:
+  super-release-darwin-x64@1.14.0:
     optional: true
 
-  super-release-linux-arm64@1.13.1:
+  super-release-linux-arm64@1.14.0:
     optional: true
 
-  super-release-linux-x64@1.13.1:
+  super-release-linux-x64@1.14.0:
     optional: true
 
-  super-release-windows-x64@1.13.1:
+  super-release-windows-x64@1.14.0:
     optional: true
 
-  super-release@1.15.1:
+  super-release@1.16.0:
     optionalDependencies:
-      super-release-darwin-arm64: 1.13.1
-      super-release-darwin-x64: 1.13.1
-      super-release-linux-arm64: 1.13.1
-      super-release-linux-x64: 1.13.1
-      super-release-windows-x64: 1.13.1
+      super-release-darwin-arm64: 1.14.0
+      super-release-darwin-x64: 1.14.0
+      super-release-linux-arm64: 1.14.0
+      super-release-linux-x64: 1.14.0
+      super-release-windows-x64: 1.14.0
 
   supports-color@10.2.2: {}
 
