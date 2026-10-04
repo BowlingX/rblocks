@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.2] - 2026-10-04
+
+### 🐛 Bug Fixes
+
+- Simplified larger files & functions, removed unused code, fixed tree keyboard focus, fixed flaky tests
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped super-release
 ## [0.10.1] - 2026-10-03
 
 ### 🐛 Bug Fixes
