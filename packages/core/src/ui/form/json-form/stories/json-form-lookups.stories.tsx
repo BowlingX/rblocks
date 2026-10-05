@@ -226,6 +226,18 @@ function LookupForm<T>({
 
 const lastChange = () => changed.mock.lastCall?.[0] as Record<string, unknown>
 
+/** An option of a list that is not refreshing; a refreshing list ignores pointer events. */
+function settledOption(body: ReturnType<typeof within>, name: RegExp) {
+  return waitFor(
+    () => {
+      const option = body.getByRole('option', { name })
+      expect(option.closest('[aria-busy]')).toBeNull()
+      return option
+    },
+    { timeout: 3000 },
+  )
+}
+
 /**
  * Lookup fields pick values from a catalog: the form stores the value, the
  * lookup supplies labels, descriptions and thumbnails.
@@ -281,14 +293,9 @@ export const SearchAndList = meta.story({
     await userEvent.type(
       canvas.getByRole('combobox', { name: 'Hotels' }),
       'calde',
+      { delay: 300 },
     )
-    await userEvent.click(
-      await body.findByRole(
-        'option',
-        { name: /Caldera Suites/u },
-        { timeout: 3000 },
-      ),
-    )
+    await userEvent.click(await settledOption(body, /Caldera Suites/u))
     await waitFor(() => expect(lastChange()['hotels']).toEqual(['caldera']))
   },
 })
