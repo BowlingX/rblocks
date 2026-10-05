@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
 import { asset } from '#fields'
-import { field, registerCmsMeta } from '#schema'
+import { field } from '#schema'
+import { registerCmsMeta } from '#schema/registry.js'
 
 import { discriminatorValues } from './discriminated-union.js'
 import { createFormSchemaProps } from './index.js'

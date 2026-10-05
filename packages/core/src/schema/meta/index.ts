@@ -14,7 +14,7 @@ export type { FieldPathScope, FieldPathVisit } from '../field-paths.js'
 export { collectFieldPaths, collectMetaFields } from '../field-paths.js'
 export type { LookupFieldDescriptor } from '../lookups.js'
 export { collectLookupFields } from '../lookups.js'
-export { cms, registerCmsMeta } from '../registry.js'
+export { cms } from '../registry.js'
 export {
   getFieldMeta,
   getFieldMetaAtPath,

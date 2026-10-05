@@ -75,7 +75,7 @@ export {
   proseMirrorMarkSchema,
   proseMirrorNodeSchema,
 } from './prosemirror.js'
-export { cms, registerCmsMeta } from './registry.js'
+export { cms } from './registry.js'
 export type {
   AdapterContext,
   ResolverAdapter,

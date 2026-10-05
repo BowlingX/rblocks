@@ -1,4 +1,4 @@
-import { registerCmsMeta } from '@rblocks/core/schema/meta'
+import { field } from '@rblocks/core/schema'
 import { expect, it } from 'vitest'
 import * as z from 'zod'
 
@@ -15,10 +15,7 @@ import type { RichTextConstraint } from './richtext-constraints.js'
 import { collectRichTextConstraints } from './richtext-constraints.js'
 
 function richtext(meta: Record<string, unknown>) {
-  return registerCmsMeta(z.object({}).loose(), {
-    widget: 'richtext',
-    ...meta,
-  } as never) as unknown as z.ZodType
+  return field.richtext(meta as never)
 }
 
 it('collectRichTextConstraints: reports nothing for a schema without richtext fields', () => {
