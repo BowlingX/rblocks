@@ -12,7 +12,9 @@ describe('composeResolveAction', () => {
     const override = vi.fn(async (inputs: unknown[]) =>
       inputs.map((i) => `local:${String(i)}`),
     )
-    const action = composeResolveAction(base, { 'blocks:asset': override })
+    const action = composeResolveAction(base, [
+      { name: 'blocks:asset', adapter: override },
+    ])
 
     const out = await action([
       { resolver: 'imageMeta', inputs: ['x'] },
@@ -35,7 +37,9 @@ describe('composeResolveAction', () => {
 
   it('returns an error response when an override throws', async () => {
     const override = vi.fn(() => Promise.reject(new Error('boom')))
-    const action = composeResolveAction(undefined, { 'blocks:asset': override })
+    const action = composeResolveAction(undefined, [
+      { name: 'blocks:asset', adapter: override },
+    ])
     const out = await action([{ resolver: 'blocks:asset', inputs: ['a'] }])
     expect(out[0]).toEqual({ error: 'boom' })
   })
@@ -45,7 +49,9 @@ describe('composeResolveAction', () => {
     const override = vi.fn(async (inputs: unknown[]) =>
       inputs.map((i) => `local:${String(i)}`),
     )
-    const action = composeResolveAction(base, { 'blocks:asset': override })
+    const action = composeResolveAction(base, [
+      { name: 'blocks:asset', adapter: override },
+    ])
 
     const out = await action([
       { resolver: 'imageMeta', inputs: ['x'] },

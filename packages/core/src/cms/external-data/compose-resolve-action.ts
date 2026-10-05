@@ -1,7 +1,9 @@
 import type { AdapterContext } from '#schema'
 
+import { indexByName } from '#utils/index-by-name.js'
+
 import type {
-  ExternalResolverRegistry,
+  NamedResolver,
   ResolveAction,
   ResolveRequest,
   ResolveResponse,
@@ -9,13 +11,14 @@ import type {
 
 /**
  * Handles requests for resolvers in `overrides` locally and forwards the rest
- * to `base`, preserving order and per-request errors — how the editor resolves
+ * to `base`, preserving order and per-request errors: how the editor resolves
  * built-in fields client-side while app resolvers keep flowing to the action.
  */
 export function composeResolveAction(
   base: ResolveAction | undefined,
-  overrides: ExternalResolverRegistry,
+  overrides: readonly NamedResolver[],
 ): ResolveAction {
+  const local = indexByName(overrides, (resolver) => resolver.name, 'Resolver')
   return async (requests) => {
     const results = Array.from<ResolveResponse>({ length: requests.length })
     const forwardIndices: number[] = []
@@ -24,7 +27,7 @@ export function composeResolveAction(
     const signal = AbortSignal.timeout(30_000)
 
     requests.forEach((request, index) => {
-      const override = overrides[request.resolver]
+      const override = local.get(request.resolver)?.adapter
       if (!override) {
         forwardIndices.push(index)
         forwardRequests.push(request)

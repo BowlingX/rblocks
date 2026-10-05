@@ -1,9 +1,42 @@
 import { imgproxyTransform, link } from '@rblocks/core/fields'
-import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
+import {
+  defineComponent,
+  defineResolverInput,
+  field,
+  type PropsOf,
+} from '@rblocks/core/schema'
 import { BadgePercent } from 'lucide-react'
 
+import type { OfferQuote } from '@/lib/mock-api/offers'
+
 import { asset } from '../asset-metadata'
+import {
+  hotelsLookup,
+  perksLookup,
+  roomsLookup,
+  seasonsLookup,
+} from '../lookups/offer.lookups'
 import { heading, inline, paragraph } from './richtext-defaults'
+
+export const offerInput = defineResolverInput<OfferQuote>()({
+  name: 'offerDetails',
+  input: field.object(
+    {
+      hotels: field.lookup(hotelsLookup, { label: 'Hotels', multiple: true }),
+      season: field.lookup(seasonsLookup, { label: 'Season' }),
+      room: field.lookup(roomsLookup, { label: 'Room category' }),
+      perks: field.lookup(perksLookup, { label: 'Perks', multiple: true }),
+      discount: field
+        .number({ label: 'Discount', unit: '%' })
+        .int()
+        .min(0)
+        .max(90),
+    },
+    { label: 'Offer' },
+  ),
+})
+
+const FIVE_HOUSES = ['caldera', 'elounda', 'blue', 'riviera', 'palazzo']
 
 export function offerCardDefaults() {
   return {
@@ -15,7 +48,13 @@ export function offerCardDefaults() {
       'Reserve by 31 October and take a fifth off any suite, any island.',
     ),
     priceLabel: 'from',
-    price: inline('€143'),
+    offer: {
+      hotels: FIVE_HOUSES,
+      season: 'shoulder',
+      room: 11,
+      perks: ['dining.breakfast'],
+      discount: 20,
+    },
     priceUnit: '/ night',
     ctaLabel: inline('View →'),
     link: null,
@@ -53,7 +92,7 @@ export const offerCardSchema = defineComponent({
       },
     }),
     priceLabel: field.string({ label: 'Price label' }),
-    price: field.richtext({ label: 'Price', singleBlock: { tag: 'inline' } }),
+    offer: field.external(offerInput, { refetch: 'always' }),
     priceUnit: field.string({ label: 'Price unit' }),
     ctaLabel: field.richtext({
       label: 'CTA label',

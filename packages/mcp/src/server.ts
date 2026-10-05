@@ -4,6 +4,7 @@ import type {
   McpServerFactory,
 } from '@modelcontextprotocol/server'
 import type { SchemaRegistry } from '@rblocks/core/cms'
+import type { LookupTransport } from '@rblocks/core/cms/lookups'
 import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
 import { McpServer } from '@modelcontextprotocol/server'
@@ -40,6 +41,7 @@ import {
 import { registerDocumentTypesTool } from './tools/document-types.js'
 import { registerEditDocumentTool } from './tools/edit-document.js'
 import { ToolServer } from './tools/guard.js'
+import { registerLookupTool, searchLookupInput } from './tools/lookups.js'
 import { readLiveDocument } from './tools/read-live.js'
 import { registerFindUsagesTool } from './tools/references/find-usages.js'
 import { captureOwnerOf } from './tools/render/capture-store.js'
@@ -77,6 +79,8 @@ export interface McpServerFactoryOptions {
   assetMetadataSchema?: McpAssetMetadataSchema
   /** Hostnames `upload_asset` may fetch a `sourceUrl` from. Empty means any public host. */
   uploadAllowedHosts?: readonly string[]
+  /** Runs the app's lookups in process; absent when the app defines none. */
+  lookup?: LookupTransport
   /** Mount of `@rblocks/mcp/app`; enables the MCP Apps preview tools. */
   app?: McpAppOptions
   serverInfo?: Implementation
@@ -90,6 +94,7 @@ function editContextOf(options: McpServerFactoryOptions, gql: GraphQLClient) {
     schemaRegistry: options.schemaRegistry,
     documentTypes: options.documentTypes,
     documentTypeRegistry: options.documentTypeRegistry,
+    lookup: options.lookup,
   }
 }
 
@@ -166,6 +171,10 @@ export function buildMcpServerFactory(
     ? projectAssetMetadataSchema(options.assetMetadataSchema)
     : null
   const createDocumentInput = createDocumentInputSchema(options.documentTypes)
+  const lookupInput = searchLookupInput([
+    ...options.components,
+    ...options.documentTypes,
+  ])
   return (ctx) => {
     const server = new McpServer(serverInfo, {
       instructions: SERVER_INSTRUCTIONS,
@@ -190,6 +199,9 @@ export function buildMcpServerFactory(
       })
       registerReadTools(tools, options, gql, auth, preview, assetMetadata)
       registerWriteTools(tools, options, gql, token, createDocumentInput)
+      if (options.lookup && lookupInput) {
+        registerLookupTool(tools, options.lookup, lookupInput)
+      }
     }
     return server
   }

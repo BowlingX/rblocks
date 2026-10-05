@@ -7,4 +7,4 @@ export type {
 } from './types.js'
 export { Combobox } from './combobox.js'
 export * as ComboboxBase from './namespace.js'
-export { OptionItem } from './option-item.js'
+export { OptionImage, OptionItem } from './option-item.js'

@@ -66,9 +66,12 @@ const componentRegistry: ComponentRegistry<typeof testRegistry> = {
 
 const proxyBase = '/api/assets'
 
-const resolve = composeResolveAction(undefined, {
-  [ASSET_RESOLVER_NAME]: createEditorAssetResolver({ proxyBase }),
-})
+const resolve = composeResolveAction(undefined, [
+  {
+    name: ASSET_RESOLVER_NAME,
+    adapter: createEditorAssetResolver({ proxyBase }),
+  },
+])
 
 const previews = {
   [ASSET_RESOLVER_NAME]: createEditorAssetPreview({ proxyBase }),

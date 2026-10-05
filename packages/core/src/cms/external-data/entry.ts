@@ -6,13 +6,15 @@ export function inputCacheKey(input: unknown) {
   return JSON.stringify(input)
 }
 
-// Yjs proxies must not cross a resolver boundary (server actions reject
-// non-plain objects); their deep `toJSON()` plainifies them, already-plain
-// inputs have none and pass through.
-export function toPlainInput(input: unknown) {
+// Converts Yjs proxies to JSON to be able to cross the RSC boundary
+export function toPlainInput(input: unknown): unknown {
   if (input == null || typeof input !== 'object') return input
   const maybe = input as { toJSON?: () => unknown }
-  return typeof maybe.toJSON === 'function' ? maybe.toJSON() : input
+  if (typeof maybe.toJSON === 'function') return maybe.toJSON()
+  if (Array.isArray(input)) return input.map((item) => toPlainInput(item))
+  return Object.fromEntries(
+    Object.entries(input).map(([key, value]) => [key, toPlainInput(value)]),
+  )
 }
 
 export function makeFieldKey(nodeId: string, fieldPath: string) {

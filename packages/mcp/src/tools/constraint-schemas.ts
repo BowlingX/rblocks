@@ -1,6 +1,8 @@
+import { LOOKUP_MODES } from '@rblocks/core/schema'
 import { LINK_KINDS } from '@rblocks/core/tiptap/schema'
 import * as z from 'zod'
 
+import type { LookupFieldConstraint } from '#registry/field-constraints.js'
 import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
 import type { RichTextConstraint } from '#registry/richtext-constraints.js'
 
@@ -33,18 +35,28 @@ export const RichTextConstraintSchema = z.object({
   example: z.unknown(),
 }) satisfies z.ZodType<RichTextConstraint>
 
+const ScopeSchema = z
+  .union([
+    z.object({
+      discriminatorPath: z.array(z.string()),
+      discriminatorValue: z.string(),
+    }),
+    z.object({ unionPath: z.array(z.string()) }),
+  ])
+  .optional()
+
 export const ReferenceFieldSchema = z.object({
   path: z.string(),
   kind: z.enum(['asset', 'link']),
   multiple: z.boolean(),
-  scope: z
-    .union([
-      z.object({
-        discriminatorPath: z.array(z.string()),
-        discriminatorValue: z.string(),
-      }),
-      z.object({ unionPath: z.array(z.string()) }),
-    ])
-    .optional(),
+  scope: ScopeSchema,
   overridable: OverridableSchema,
 }) satisfies z.ZodType<ReferenceFieldConstraint>
+
+export const LookupFieldSchema = z.object({
+  path: z.string(),
+  lookup: z.string(),
+  mode: z.enum(LOOKUP_MODES),
+  multiple: z.boolean(),
+  scope: ScopeSchema,
+}) satisfies z.ZodType<LookupFieldConstraint>

@@ -13,7 +13,8 @@ import {
   toWatermarkFormValue,
   watermarkField,
 } from '#cms/assets/watermark-field.js'
-import { field, registerCmsMeta } from '#schema'
+import { field } from '#schema'
+import { registerCmsMeta } from '#schema/registry.js'
 import {
   type ConvertedSchema,
   createFormSchemaProps,

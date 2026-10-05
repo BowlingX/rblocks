@@ -6,6 +6,7 @@ export {
   type ExternalDataContextValue,
   ExternalDataProvider,
   JsonForm,
+  LookupProvider,
   useCustomControlContext,
   useExternalDataContext,
   useYjsFormContext,

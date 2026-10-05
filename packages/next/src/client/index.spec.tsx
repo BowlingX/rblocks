@@ -19,6 +19,7 @@ const registry = {}
 const editorProps = {
   baseURL: 'http://localhost:9005',
   resolve,
+  lookupUrl: '/api/rblocks/lookup',
   serviceWorker: { url: '/sw.js', scope: '/rblocks/editor', enabled: false },
 }
 const previewProps = {
@@ -53,6 +54,7 @@ describe('createClient', () => {
     )
     const props = vi.mocked(Main).mock.calls[0]?.[0]
     expect(props?.serviceWorker).toEqual(editorProps.serviceWorker)
+    expect(props?.lookupUrl).toBe(editorProps.lookupUrl)
     expect(props?.children).not.toBeNull()
     renderToStaticMarkup(
       <Editor {...editorProps} componentRegistry={registry} webMcp={false} />,

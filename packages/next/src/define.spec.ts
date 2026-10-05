@@ -1,6 +1,41 @@
+import {
+  defineComponent,
+  defineDocument,
+  defineLookup,
+  defineLookupResolver,
+  field,
+} from '@rblocks/core/schema'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import * as z from 'zod'
 
 import { defineTestApp } from './__fixtures__/app.js'
+
+const hotels = defineLookup({ name: 'hotels', value: z.string() })
+const seasons = defineLookup({
+  name: 'seasons',
+  value: z.string(),
+  mode: 'list',
+})
+const hotelsResolver = defineLookupResolver(hotels, {
+  search: async () => [],
+  resolve: async () => [],
+})
+const offer = defineComponent({
+  type: 'offer',
+  props: field.object({
+    target: field.discriminatedUnion('kind', [
+      field.object({ kind: z.literal('hotel'), hotel: field.lookup(hotels) }),
+      field.object({
+        kind: z.literal('season'),
+        season: field.lookup(seasons),
+      }),
+    ]),
+  }),
+})
+const page = defineDocument({
+  type: 'page',
+  meta: field.object({ hotel: field.lookup(hotels) }),
+})
 
 describe('defineApp', () => {
   afterEach(() => {
@@ -48,5 +83,24 @@ describe('defineApp', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     defineTestApp().onDegraded('page "/x"', [])
     expect(error).toHaveBeenCalledWith('[rblocks] page "/x" degraded:', [])
+  })
+
+  test('registers lookups and refuses any the schemas use without a resolver', () => {
+    expect(() =>
+      defineTestApp({
+        schemaRegistry: { offer },
+        documentTypeRegistry: { page },
+        lookups: [hotelsResolver],
+      }),
+    ).toThrow('"offer" field "target.season" uses lookup "seasons"')
+
+    const site = defineTestApp({
+      documentTypeRegistry: { page },
+      lookups: [hotelsResolver],
+    })
+    expect(site.lookups.get('hotels')).toBe(hotelsResolver)
+    expect(() => defineTestApp({ documentTypeRegistry: { page } })).toThrow(
+      '"page meta" field "hotel" uses lookup "hotels"',
+    )
   })
 })

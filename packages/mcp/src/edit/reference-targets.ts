@@ -95,7 +95,9 @@ export function entriesOf(value: unknown): unknown[] {
 }
 
 /** The props the bag describes, so a union branch can be read the way core reads it. */
-function propsFrom(bag: Record<string, unknown>): Record<string, unknown> {
+export function propsFrom(
+  bag: Record<string, unknown>,
+): Record<string, unknown> {
   const props: Record<string, unknown> = {}
   for (const [path, value] of Object.entries(bag)) {
     set(props, path.split('.'), value)

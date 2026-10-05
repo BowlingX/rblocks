@@ -6,6 +6,13 @@ import {
   CLIENT_INFO_META_KEY,
   PROTOCOL_VERSION_META_KEY,
 } from '@modelcontextprotocol/server'
+import { createLookupRegistry } from '@rblocks/core/cms/lookups'
+import {
+  defineComponent,
+  defineLookup,
+  defineLookupResolver,
+  field,
+} from '@rblocks/core/schema'
 import { expect, it } from 'vitest'
 import * as z from 'zod'
 
@@ -365,6 +372,39 @@ it('tools: exposes the full tool surface', async () => {
     'update_variant',
     'upload_asset',
   ])
+  await client.close()
+})
+
+it('tools: search_lookup answers through the registered lookups', async () => {
+  const hotels = defineLookup({ name: 'hotels', value: z.string() })
+  const client = await connectClient(
+    createMcpRouteHandler({
+      schemaRegistry: {
+        offer: defineComponent({
+          type: 'offer',
+          props: field.object({ hotel: field.lookup(hotels) }),
+        }),
+      },
+      lookups: createLookupRegistry([
+        defineLookupResolver(hotels, {
+          search: async (query) => [{ value: query, label: `Hotel ${query}` }],
+          resolve: async () => [],
+        }),
+      ]),
+      ...ROUTE_OPTIONS,
+      verifier,
+      fetchFn: grantableScopes(null),
+    }),
+    READ,
+  )
+  const result = await client.callTool({
+    name: 'search_lookup',
+    arguments: { lookup: 'hotels', query: 'cal' },
+  })
+  expect(result.structuredContent).toEqual({
+    options: [{ value: 'cal', label: 'Hotel cal' }],
+    complete: false,
+  })
   await client.close()
 })
 

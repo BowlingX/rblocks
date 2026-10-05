@@ -1,4 +1,4 @@
-import { registerCmsMeta } from '@rblocks/core/schema/meta'
+import { field } from '@rblocks/core/schema'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import * as z from 'zod'
 
@@ -28,10 +28,7 @@ describe('RichTextConstraintSchema', () => {
   it('carries linkKinds and imageEdit through structured output', () => {
     // Undeclared keys are stripped, so a constraint the registry reports is lost unless the schema names it.
     const props = z.object({
-      body: registerCmsMeta(z.object({}).loose(), {
-        widget: 'richtext',
-        assets: { imageEdit: false },
-      } as never) as unknown as z.ZodType,
+      body: field.richtext({ assets: { imageEdit: false } }),
     })
     const constraint = collectRichTextConstraints(props)[0]
 

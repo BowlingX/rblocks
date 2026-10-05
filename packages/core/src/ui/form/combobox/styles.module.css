@@ -30,7 +30,37 @@
     pointer-events: none;
   }
 
+  .option {
+    grid-template-areas: 'indicator body';
+  }
+
+  .option:has(.itemMedia) {
+    grid-template-columns: var(--blocks-font-size-sm) auto 1fr;
+    grid-template-areas: 'indicator media body';
+  }
+
   .itemIndicator {
+    grid-area: indicator;
+  }
+
+  .itemMedia {
+    grid-area: media;
+    display: flex;
+  }
+
+  .itemImage {
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--blocks-radius-xs);
+    object-fit: cover;
+  }
+
+  .itemBody {
+    grid-area: body;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
   }
 
   .itemText {
@@ -75,5 +105,6 @@
 
   .itemIndicatorEnd {
     grid-template-columns: auto 1fr var(--blocks-font-size-sm);
+    grid-template-areas: 'media body indicator';
   }
 }

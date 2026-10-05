@@ -19,6 +19,7 @@ const Editor = (props: EditorProps) => (
   <div
     data-editor={props.serviceWorker.scope}
     data-sw={String(props.serviceWorker.enabled)}
+    data-lookup={props.lookupUrl}
   />
 )
 const McpApp = (props: McpAppProps) => (
@@ -44,6 +45,7 @@ describe('AppPage', () => {
     const html = await render(['editor'])
     expect(html).toContain('data-editor="/rblocks/editor"')
     expect(html).toContain('data-sw="false"')
+    expect(html).toContain('data-lookup="/api/rblocks/lookup"')
     expect(connection).toHaveBeenCalled()
   })
 

@@ -6,6 +6,8 @@ import type {
   ImageDeliveryConfigInput,
 } from '#cms/assets/delivery-config.js'
 
+import type { LookupMode } from './lookups.js'
+
 export type ColorLikeValue =
   | `#${string}`
   | `rgb(${string})`
@@ -382,6 +384,14 @@ export interface ExternalFieldMeta extends Pick<
 
 export type ExternalFieldSelect = (resolved: unknown, input: unknown) => unknown
 
+export interface LookupFieldMeta extends BaseFieldMeta {
+  widget: 'lookup'
+  /** The lookup contract the value comes from. */
+  lookup: { name: string; mode: LookupMode }
+  /** Stores a list of values instead of a single one. */
+  multiple?: boolean
+}
+
 export type CMSFieldMeta =
   | TextFieldMeta
   | NumberFieldMeta
@@ -396,6 +406,7 @@ export type CMSFieldMeta =
   | DiscriminatedUnionFieldMeta
   | UnionFieldMeta
   | ExternalFieldMeta
+  | LookupFieldMeta
 
 export interface CustomControlMeta {
   readonly name: string

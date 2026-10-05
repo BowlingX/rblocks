@@ -16,6 +16,8 @@ import { SEGMENTS } from '../paths.js'
 export interface EditorProps {
   baseURL: string
   resolve: ResolveAction
+  /** Path of the app's lookup route, requested from the editor's origin. */
+  lookupUrl: string
   serviceWorker: ServiceWorkerOptions
 }
 
@@ -59,6 +61,7 @@ async function Dispatch({
       <Editor
         baseURL={app.env.BLOCKS_BASE_URL}
         resolve={app.resolve}
+        lookupUrl={app.paths.lookup}
         serviceWorker={app.serviceWorker}
       />
     )

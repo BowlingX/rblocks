@@ -6,10 +6,15 @@ import type {
   SchemaRegistry,
 } from '@rblocks/core/cms'
 import type { ResolverFailure } from '@rblocks/core/cms/static'
-import type { DocumentTypeRegistry } from '@rblocks/core/schema'
+import type { DocumentTypeRegistry, LookupResolver } from '@rblocks/core/schema'
 import type { McpEndpointsOptions } from '@rblocks/mcp'
 
 import { deriveSchemaRegistry } from '@rblocks/core/cms'
+import {
+  createLookupRegistry,
+  type LookupRegistry,
+  missingLookups,
+} from '@rblocks/core/cms/lookups'
 
 import type { Paths, PathsInput } from './paths.js'
 import type { DocumentHrefResolver } from './routing.js'
@@ -43,6 +48,8 @@ export interface AppOptions<
   componentRegistry: ComponentRegistry<TSchemas>
   documentTypeRegistry: TDocs
   resolve: ResolveAction
+  /** Implementations of the lookups the schemas use; editor forms and MCP search them through the app. */
+  lookups?: readonly LookupResolver[]
   id?: string
   schemaRegistry?: TSchemas
   assetMetadataSchema?: AssetMetadataSchema
@@ -64,6 +71,7 @@ export interface App<
   schemaRegistry: TSchemas
   documentTypeRegistry: TDocs
   resolve: ResolveAction
+  lookups: LookupRegistry
   assetMetadataSchema: AssetMetadataSchema | undefined
   resolveDocumentHref: DocumentHrefResolver | undefined
   mcp: McpOptions
@@ -85,12 +93,42 @@ function serviceWorkerOptions(
   return { url: '/sw.js', scope, enabled }
 }
 
+function registerLookups(
+  lookups: readonly LookupResolver[],
+  schemaRegistry: SchemaRegistry,
+  documentTypeRegistry: DocumentTypeRegistry,
+) {
+  const registry = createLookupRegistry(lookups)
+  const missing = missingLookups(registry, {
+    ...Object.fromEntries(
+      Object.entries(schemaRegistry).map(([type, schema]) => [
+        type,
+        schema.props,
+      ]),
+    ),
+    ...Object.fromEntries(
+      Object.entries(documentTypeRegistry).map(([type, document]) => [
+        `${type} meta`,
+        document.meta,
+      ]),
+    ),
+  })
+  if (missing.length > 0) {
+    throw new Error(
+      `@rblocks/next: lookups without a resolver:\n${missing.join('\n')}\nPass their resolvers to defineApp({ lookups }).`,
+    )
+  }
+  return registry
+}
+
 export function defineApp<
   TSchemas extends SchemaRegistry,
   TDocs extends DocumentTypeRegistry,
 >(options: AppOptions<TSchemas, TDocs>) {
   const env = parseEnv()
   const paths = resolvePaths(options.paths)
+  const schemaRegistry =
+    options.schemaRegistry ?? deriveSchemaRegistry(options.componentRegistry)
   const server: App<TSchemas, TDocs> = {
     id: options.id ?? 'default',
     env,
@@ -98,10 +136,14 @@ export function defineApp<
     mcpResource:
       env.BLOCKS_MCP_RESOURCE ?? new URL(paths.mcp, env.BLOCKS_SELF_URL).href,
     componentRegistry: options.componentRegistry,
-    schemaRegistry:
-      options.schemaRegistry ?? deriveSchemaRegistry(options.componentRegistry),
+    schemaRegistry,
     documentTypeRegistry: options.documentTypeRegistry,
     resolve: options.resolve,
+    lookups: registerLookups(
+      options.lookups ?? [],
+      schemaRegistry,
+      options.documentTypeRegistry,
+    ),
     assetMetadataSchema: options.assetMetadataSchema,
     resolveDocumentHref: options.resolveDocumentHref,
     mcp: options.mcp ?? {},

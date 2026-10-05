@@ -64,7 +64,11 @@ type RootPassThroughProps<
   Multiple extends boolean | undefined,
 > = Pick<
   RootProps<Value, Multiple>,
-  'filter' | 'onInputValueChange' | 'onOpenChange' | 'onOpenChangeComplete'
+  | 'filter'
+  | 'defaultOpen'
+  | 'onInputValueChange'
+  | 'onOpenChange'
+  | 'onOpenChangeComplete'
 >
 
 interface ComboboxProps<
@@ -109,10 +113,9 @@ export function Combobox<
   className,
   creatable,
   unknownValueLabel,
-  filter,
   onInputValueChange,
   onOpenChange,
-  onOpenChangeComplete,
+  ...rootProps
 }: ComboboxProps<Value, Multiple>) {
   const intl = useIntl()
   const chipsRef = useRef<HTMLDivElement>(null)
@@ -146,15 +149,14 @@ export function Combobox<
 
   return (
     <BaseCombobox.Root<Value, Multiple, ComboboxOption<Value>>
+      {...rootProps}
       id={id}
       items={items}
-      filter={filter}
       value={value as RootProps<Value, Multiple>['value']}
       defaultValue={defaultValue}
       onValueChange={handleRootValueChange}
       onInputValueChange={handleInputValueChange}
       onOpenChange={handleOpenChange}
-      onOpenChangeComplete={onOpenChangeComplete}
       multiple={multiple as Multiple}
       disabled={disabled}
       readOnly={readOnly}

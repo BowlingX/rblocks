@@ -26,6 +26,7 @@ import { ReauthDialog } from '#app/auth/reauth'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { EditorExtensionsProvider } from '#app/editor-extensions.jsx'
 import { LanguageProvider } from '#app/intl/session-language-provider.jsx'
+import { useLookupTransport } from '#app/lookup-transport.js'
 import {
   type RegistryInput,
   resolveRegistryInput,
@@ -49,6 +50,7 @@ import {
   createEditorAssetResolver,
 } from '#fields'
 import { CollaborationUrlProvider } from '#sync/collaboration-url.jsx'
+import { LookupProvider } from '#ui/form/json-form/theme/lookup-context.jsx'
 import { ThemeProvider } from '#ui/theme'
 import { Toast, Toaster } from '#ui/toast'
 
@@ -77,6 +79,8 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
   componentRegistry: RegistryInput<ComponentRegistry>
   documentTypeRegistry?: RegistryInput<DocumentTypeRegistry>
   resolve?: ResolveAction
+  /** URL of the app route that runs the requests of lookup fields */
+  lookupUrl?: string
   /**
    * Base URL of the backend asset routes (proxy/download) used by asset fields
    * in the editor. Defaults to `<baseURL origin>/api/assets`, else `/api/assets`.
@@ -104,6 +108,7 @@ type ShellProps = Pick<
   | 'componentRegistry'
   | 'documentTypeRegistry'
   | 'resolve'
+  | 'lookupUrl'
   | 'assetMetadataSchema'
   | 'customControls'
   | 'resolveDocumentHref'
@@ -113,12 +118,14 @@ const Shell = ({
   componentRegistry,
   documentTypeRegistry,
   resolve,
+  lookupUrl,
   assetProxyBasePath,
   assetMetadataSchema,
   customControls,
   resolveDocumentHref,
 }: ShellProps) => {
   const intl = useIntl()
+  const lookup = useLookupTransport(lookupUrl)
   const resolvedComponents = useMemo(
     () => resolveRegistryInput(componentRegistry, { intl }),
     [componentRegistry, intl],
@@ -136,12 +143,15 @@ const Shell = ({
   )
   const editorResolve = useMemo<ResolveAction>(
     () =>
-      composeResolveAction(resolve, {
-        [ASSET_RESOLVER_NAME]: createEditorAssetResolver({
-          proxyBase: assetProxyBasePath,
-          records: assetRecords,
-        }),
-      }),
+      composeResolveAction(resolve, [
+        {
+          name: ASSET_RESOLVER_NAME,
+          adapter: createEditorAssetResolver({
+            proxyBase: assetProxyBasePath,
+            records: assetRecords,
+          }),
+        },
+      ]),
     [resolve, assetProxyBasePath, assetRecords],
   )
   const previews = useMemo(
@@ -159,6 +169,7 @@ const Shell = ({
       componentRegistry: resolvedComponents,
       documentTypeRegistry: resolvedDocumentTypes,
       resolve: editorResolve,
+      lookup,
       previews,
       assetMetadataSchema,
       customControls,
@@ -168,6 +179,7 @@ const Shell = ({
       resolvedComponents,
       resolvedDocumentTypes,
       editorResolve,
+      lookup,
       previews,
       assetMetadataSchema,
       customControls,
@@ -179,7 +191,9 @@ const Shell = ({
     <WorkspaceConfigProvider value={workspaceConfig}>
       <AssetProxyBaseProvider base={assetProxyBasePath}>
         <AssetRecordsContext value={assetRecords}>
-          <Provider />
+          <LookupProvider transport={lookup}>
+            <Provider />
+          </LookupProvider>
         </AssetRecordsContext>
       </AssetProxyBaseProvider>
     </WorkspaceConfigProvider>
@@ -191,6 +205,7 @@ export const Main = ({
   componentRegistry,
   documentTypeRegistry,
   resolve,
+  lookupUrl,
   assetProxyBasePath,
   assetMetadataSchema,
   customControls,
@@ -222,6 +237,7 @@ export const Main = ({
                       componentRegistry={componentRegistry}
                       documentTypeRegistry={documentTypeRegistry}
                       resolve={resolve}
+                      lookupUrl={lookupUrl}
                       assetProxyBasePath={backendUrls.assetProxyBase}
                       assetMetadataSchema={assetMetadataSchema}
                       customControls={customControls}

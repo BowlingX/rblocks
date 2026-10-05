@@ -1,19 +1,18 @@
 import 'server-only'
-import type { ExternalResolverRegistry } from '@rblocks/core/cms'
+import type { NamedResolver } from '@rblocks/core/cms'
 
 import { createBuiltinResolvers } from '@rblocks/core/cms/resolvers'
 
 import { parseEnv } from './env.js'
 import { serviceTokenClient } from './server.js'
 
-export function createResolvers(
-  custom: ExternalResolverRegistry = {},
-): ExternalResolverRegistry {
-  return {
+/** The app's resolvers with the built-in ones fields like `asset` depend on. */
+export function createResolvers(custom: readonly NamedResolver[] = []) {
+  return [
     ...createBuiltinResolvers({
       tokenClient: serviceTokenClient(),
       endpoint: parseEnv().BLOCKS_GRAPHQL_URL,
     }),
     ...custom,
-  }
+  ]
 }

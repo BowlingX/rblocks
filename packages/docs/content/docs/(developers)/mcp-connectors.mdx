@@ -46,13 +46,13 @@ A token lacking one of them is refused, so `user:manage` and `audit:read` leave 
 
 See [here](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/authorization) for more information on how authorization works.
 
-| Scope                         | Tools                                                                                                                                                      |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content:read` + `asset:read` | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `find_assets`, `find_usages`, `describe_asset_metadata`¹ |
-| `content:write`               | `create_document`, `edit_document`, `create_variant`, `update_variant`, `manage_tree` for pages, symbols and templates                                     |
-| `asset:write`                 | `upload_asset`, `finish_asset_upload`, `update_asset`, `manage_tree` for assets                                                                            |
-| `user:manage`                 | `list_users`, `invite_user`, `set_user_role` (admins only; the scope is withheld from everyone else)                                                       |
-| `audit:read`                  | `list_audit_log`, the [audit timeline](/architecture/history-restore#the-audit-record) (admins only)                                                       |
+| Scope                         | Tools                                                                                                                                                                       |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content:read` + `asset:read` | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `find_assets`, `find_usages`, `describe_asset_metadata`¹, `search_lookup` |
+| `content:write`               | `create_document`, `edit_document`, `create_variant`, `update_variant`, `manage_tree` for pages, symbols and templates                                                      |
+| `asset:write`                 | `upload_asset`, `finish_asset_upload`, `update_asset`, `manage_tree` for assets                                                                                             |
+| `user:manage`                 | `list_users`, `invite_user`, `set_user_role` (admins only; the scope is withheld from everyone else)                                                                        |
+| `audit:read`                  | `list_audit_log`, the [audit timeline](/architecture/history-restore#the-audit-record) (admins only)                                                                        |
 
 ¹ When the workspace defines an [asset metadata schema](/schema/assets).
 
@@ -94,6 +94,7 @@ A client registered with public keys uses `PrivateKeyJwtProvider` with its priva
 | `get_editor_context`                    | Read the current route, open document, sync state and selection. |
 | `get_open_document`                     | Read the live document while it is open.                         |
 | `list_components`, `describe_component` | Discover available components and their schemas.                 |
+| `search_lookup`                         | Find valid values for [lookup](/schema/fields/lookup) props.     |
 | `edit_open_document`                    | Apply edits as one undo step. Requires `content:write`.          |
 | `screenshot_open_document`              | Capture the canvas as an image: the document or a single node.   |
 

@@ -146,10 +146,11 @@ fields are fetched. Switching variants fetches just the newly active ones.
 
 ## Registering resolvers
 
-Collect resolvers by name and pass them to `createResolveAction`. In Next.js,
-make this a server action so fetch logic, API keys, and tokens stay out of the
-client bundle. Keep `createBuiltinResolvers` in the map; it provides the
-resolvers built-in fields (like [`asset`](/schema/fields/asset)) depend on:
+Pass the resolvers to `createResolveAction`; each is registered under its
+`name`, and a name registered twice is refused. In Next.js, make this a server
+action so fetch logic, API keys, and tokens stay out of the client bundle. Keep
+`createBuiltinResolvers` in the list; it provides the resolvers built-in fields
+(like [`asset`](/schema/fields/asset)) depend on:
 
 ```ts
 'use server'
@@ -159,14 +160,15 @@ import { createResolveAction } from '@rblocks/core/cms/static'
 
 import { productsResolver } from './products'
 
-export const resolve = createResolveAction({
+export const resolve = createResolveAction([
   ...createBuiltinResolvers({ tokenClient, endpoint }),
-  [productsResolver.name]: productsResolver.adapter,
-})
+  productsResolver,
+])
 ```
 
-Each resolver exposes an `adapter`, a normalized interface the runtime calls
-regardless of whether the resolver uses `resolve` or `load`.
+With `@rblocks/next`, `createResolvers([productsResolver])` adds the built-in
+resolvers for you. Each resolver exposes an `adapter`, a normalized interface
+the runtime calls regardless of whether the resolver uses `resolve` or `load`.
 
 ## In the component
 

@@ -50,6 +50,7 @@ export function createMcpEndpoints<
       ...(options.uploadAllowedHosts
         ? { uploadAllowedHosts: options.uploadAllowedHosts }
         : {}),
+      lookups: options.lookups,
       ...(options.app ? { app: options.app } : {}),
       graphqlEndpoint: options.graphqlEndpoint,
       collabUrl: options.collabUrl,

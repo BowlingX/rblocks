@@ -26,7 +26,6 @@ import { type SchemaRegistry, createPageDocument } from '../document.js'
 import {
   type ExternalPreview,
   type ExternalResolver,
-  type ExternalResolverRegistry,
   type ResolveAction,
   createExternalDataStore,
 } from './index.js'
@@ -237,8 +236,22 @@ const selectiveSchema = defineComponent({
   }),
 })
 
+const offerInput = defineResolverInput<null>()({
+  name: 'offer',
+  input: field.object({
+    hotels: field.array(field.string()),
+    stay: field.object({ nights: field.number() }),
+  }),
+})
+
+const offerSchema = defineComponent({
+  type: 'offer',
+  props: field.object({ offer: field.external(offerInput) }),
+})
+
 const testRegistry = {
   text: textSchema,
+  offer: offerSchema,
   product: productSchema,
   card: cardSchema,
   catalog: catalogSchema,
@@ -254,7 +267,7 @@ const testRegistry = {
 } satisfies SchemaRegistry
 
 function setup(
-  resolvers: Record<string, ExternalResolver> | ExternalResolverRegistry,
+  resolvers: Record<string, ExternalResolver>,
   previews?: Record<string, ExternalPreview>,
 ) {
   const ydoc = new Y.Doc()
@@ -305,6 +318,23 @@ describe('ExternalDataStore', () => {
     expect(entry?.status).toBe('resolved')
     expect(entry?.data).toEqual({ price: 42 })
     expect(store.isFieldStale(nodeId, 'details')).toBe(false)
+  })
+
+  it('hands nested arrays and objects of an input to the resolver as plain data', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => null),
+    )
+    const { doc, store } = setup({ offer: resolver })
+    const nodeId = doc.addNode('root', 'offer', {
+      offer: { hotels: ['caldera', 'blue'], stay: { nights: 3 } },
+    })
+
+    store.fetchAll([nodeId])
+    await flush()
+
+    expect(resolver.mock.calls[0]?.[0]).toStrictEqual([
+      { hotels: ['caldera', 'blue'], stay: { nights: 3 } },
+    ])
   })
 
   it('ignores nodes without external fields', async () => {
@@ -1026,7 +1056,7 @@ describe('ExternalDataStore', () => {
         resolve: async ({ sku }) => ({ price: sku.length * 10 }),
       })
 
-      const registry: ExternalResolverRegistry = {
+      const registry: Record<string, ExternalResolver> = {
         [resolver.name]: resolver.adapter,
       }
       const { doc, store } = setup(registry)
@@ -1054,7 +1084,7 @@ describe('ExternalDataStore', () => {
           inputs.map((i) => ({ price: i.sku.length * 10 })),
       })
 
-      const registry: ExternalResolverRegistry = {
+      const registry: Record<string, ExternalResolver> = {
         [resolver.name]: resolver.adapter,
       }
       const { doc, store } = setup(registry)
@@ -1083,7 +1113,7 @@ describe('ExternalDataStore', () => {
       })
       const resolver = defineResolver(input, { load: loadFn })
 
-      const registry: ExternalResolverRegistry = {
+      const registry: Record<string, ExternalResolver> = {
         [resolver.name]: resolver.adapter,
       }
       const { doc, store } = setup(registry)
@@ -1124,7 +1154,7 @@ describe('ExternalDataStore', () => {
         resolve: async ({ id }) => ({ url: `https://img/${id}` }),
       })
 
-      const registry: ExternalResolverRegistry = {
+      const registry: Record<string, ExternalResolver> = {
         [pResolver.name]: pResolver.adapter,
         [iResolver.name]: iResolver.adapter,
       }

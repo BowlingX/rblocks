@@ -13,7 +13,7 @@ export function registerCmsMeta<T extends z.ZodType, M extends BaseFieldMeta>(
   meta: M,
 ) {
   const { label, description, ...registryMeta } = meta
-  ;(schema as z.ZodType).register(cms, registryMeta as CMSFieldMeta)
+  cms.add(schema, registryMeta as CMSFieldMeta)
 
   if (!label && !description) return schema
   const jsonMeta: Record<string, string> = {}

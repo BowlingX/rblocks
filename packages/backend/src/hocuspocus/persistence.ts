@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg'
 import { Database } from '@hocuspocus/extension-database'
 
 import { config } from '#config.js'
-import { contentHash } from '#lib/canonical-json.js'
+import { contentHash } from '#lib/content-hash.js'
 import { DEFAULT_ROLE } from '#lib/permissions.js'
 import { serializeFromBinary } from '#lib/serialize.js'
 

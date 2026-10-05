@@ -2,6 +2,8 @@
 
 import { useCallback, useState } from 'react'
 
+import { noop } from 'es-toolkit'
+
 interface CursorConnection {
   pageInfo: { hasNextPage: boolean; endCursor?: string | null }
   totalCount: number
@@ -19,7 +21,7 @@ export function useConnectionPagination(
     if (!hasNextPage || !endCursor || loadingMore) return
     setLoadingMore(true)
     try {
-      await fetchMore(endCursor)
+      await fetchMore(endCursor).catch(noop)
     } finally {
       setLoadingMore(false)
     }

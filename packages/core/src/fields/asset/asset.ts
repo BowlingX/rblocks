@@ -13,7 +13,7 @@ import type {
 } from '#schema'
 
 import { serializeImageDeliveryConfig } from '#cms/assets/delivery-config.js'
-import { registerCmsMeta } from '#schema'
+import { registerCmsMeta } from '#schema/registry.js'
 import { uuidSchema } from '#utils/uuid'
 
 import type {

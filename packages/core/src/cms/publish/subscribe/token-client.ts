@@ -1,3 +1,8 @@
+import {
+  createCachedTokenClient,
+  type TokenClient,
+} from '#utils/cached-token-client.js'
+
 export interface OAuthTokenClientOptions {
   /** Full URL of the OAuth token endpoint, e.g. `http://localhost:9005/api/auth/oauth2/token`. */
   endpoint: string
@@ -16,16 +21,7 @@ export interface OAuthTokenClientOptions {
   now?: () => number
 }
 
-export interface OAuthTokenClient {
-  getAccessToken(): Promise<string>
-  /**
-   * Synchronously read the most recently issued token, or `null` if the cache
-   * is empty/expired
-   */
-  peekToken(): string | null
-  /** Forget the cached token so the next `getAccessToken()` re-POSTs. */
-  invalidate(): void
-}
+export type OAuthTokenClient = TokenClient
 
 interface TokenResponse {
   access_token: string
@@ -33,9 +29,6 @@ interface TokenResponse {
   expires_in?: number
   scope?: string
 }
-
-/** Refresh `EXPIRY_SKEW_MS` before the JWT's `exp` to absorb clock skew. */
-const EXPIRY_SKEW_MS = 60_000
 
 function formEncode(value: string) {
   return new URLSearchParams({ v: value }).toString().slice('v='.length)
@@ -48,10 +41,6 @@ function basicAuthorization(clientId: string, clientSecret: string) {
 
 export function createOAuthTokenClient(options: OAuthTokenClientOptions) {
   const fetchFn = options.fetchFn ?? fetch
-  const now = options.now ?? Date.now
-
-  let cached: { token: string; expiresAt: number } | null = null
-  let inFlight: Promise<string> | null = null
 
   async function fetchNewToken() {
     const body = new URLSearchParams({
@@ -77,31 +66,13 @@ export function createOAuthTokenClient(options: OAuthTokenClientOptions) {
       )
     }
     const json = (await response.json()) as TokenResponse
-    const ttlMs = (json.expires_in ?? 300) * 1000
-    cached = { token: json.access_token, expiresAt: now() + ttlMs }
-    return json.access_token
+    return {
+      token: json.access_token,
+      ttlMs: (json.expires_in ?? 300) * 1000,
+    }
   }
 
-  return {
-    getAccessToken() {
-      if (cached && cached.expiresAt - EXPIRY_SKEW_MS > now()) {
-        return Promise.resolve(cached.token)
-      }
-      if (inFlight) return inFlight
-      inFlight = fetchNewToken().finally(() => {
-        inFlight = null
-      })
-      return inFlight
-    },
-    peekToken() {
-      if (!cached) return null
-      if (cached.expiresAt - EXPIRY_SKEW_MS <= now()) return null
-      return cached.token
-    },
-    invalidate() {
-      cached = null
-    },
-  }
+  return createCachedTokenClient(fetchNewToken, options.now)
 }
 
 export function deriveTokenEndpoint(authUrl: string) {

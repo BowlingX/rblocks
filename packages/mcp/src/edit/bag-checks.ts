@@ -3,6 +3,7 @@ import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js
 
 import type { RuntimeCheckContext } from './check-context.js'
 
+import { lookupProblems } from './lookup-check.js'
 import { referenceProblems } from './reference-check.js'
 import { applyAssetResolutions } from './resolve-assets.js'
 import { applyLinkResolutions } from './resolve-links.js'
@@ -65,6 +66,7 @@ export function resolvedBagProblems(
     unresolved: false,
     messages: [
       ...references.messages,
+      ...lookupProblems(bag, descriptor, ctx.lookups),
       ...richTextBagProblems(bag, descriptor, ctx),
     ],
   }

@@ -28,6 +28,7 @@ export interface ClientOptions<
 export function Editor<TSchemas extends SchemaRegistry>({
   baseURL,
   resolve,
+  lookupUrl,
   serviceWorker,
   componentRegistry,
   documentTypeRegistry,
@@ -43,6 +44,7 @@ export function Editor<TSchemas extends SchemaRegistry>({
       componentRegistry={componentRegistry}
       documentTypeRegistry={documentTypeRegistry}
       resolve={resolve}
+      lookupUrl={lookupUrl}
       assetMetadataSchema={assetMetadataSchema}
       customControls={customControls}
       resolveDocumentHref={resolveDocumentHref}

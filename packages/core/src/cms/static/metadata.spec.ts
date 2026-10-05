@@ -60,13 +60,9 @@ const failingResolver = defineResolver(coverInput, {
   },
 })
 
-const resolve = createResolveAction({
-  [coverResolver.name]: coverResolver.adapter,
-})
+const resolve = createResolveAction([coverResolver])
 
-const failingResolve = createResolveAction({
-  [failingResolver.name]: failingResolver.adapter,
-})
+const failingResolve = createResolveAction([failingResolver])
 
 describe('createDocumentMetaResolver', () => {
   it('returns undefined for null, non-object, or missing type', async () => {

@@ -29,7 +29,13 @@ export const offersStripSchema = defineComponent({
         meta: paragraph(
           'Seven nights for the price of five, when the sea is warmest and the crowds are gone.',
         ),
-        price: inline('€179'),
+        offer: {
+          hotels: ['elounda', 'chania', 'corfu'],
+          season: 'shoulder',
+          room: 12,
+          perks: ['dining.half-board', 'stay.transfer'],
+          discount: 0,
+        },
       }),
       offerCard({
         badge: 'UPGRADE',
@@ -38,7 +44,13 @@ export const offersStripSchema = defineComponent({
         meta: paragraph(
           'Complimentary category upgrade, champagne on arrival and 2 pm checkout.',
         ),
-        price: inline('€289'),
+        offer: {
+          hotels: ['caldera', 'blue'],
+          season: 'low',
+          room: 21,
+          perks: ['dining.champagne', 'stay.late-checkout'],
+          discount: 0,
+        },
       }),
     ],
   },

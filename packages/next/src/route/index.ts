@@ -1,11 +1,13 @@
 import 'server-only'
 import { createRevalidateRouteHandler } from '@rblocks/core/cms/cache-invalidation'
+import { createLookupHandler } from '@rblocks/core/cms/lookups'
 import { createMcpEndpoints } from '@rblocks/mcp'
 import { revalidateTag } from 'next/cache'
 
 import type { App } from '../define.js'
 
 import { PROTECTED_RESOURCE_WELL_KNOWN, SEGMENTS } from '../paths.js'
+import { createEditorSessionCheck } from './editor-session.js'
 
 interface RouteContext {
   params: Promise<{ rblocks: string[] }>
@@ -38,6 +40,7 @@ function buildRoutes(app: App): Route[] {
     ...mcp,
     schemaRegistry,
     documentTypeRegistry,
+    lookups: app.lookups,
     assetMetadataSchema: app.assetMetadataSchema,
     graphqlEndpoint: env.BLOCKS_GRAPHQL_URL,
     collabUrl: env.BLOCKS_COLLAB_URL,
@@ -68,6 +71,13 @@ function buildRoutes(app: App): Route[] {
       prefix: true,
     },
     { segment: SEGMENTS.revalidate, methods: ['POST'], handle: revalidate },
+    {
+      segment: SEGMENTS.lookup,
+      methods: ['POST'],
+      handle: createLookupHandler(app.lookups, {
+        authorize: createEditorSessionCheck(env),
+      }),
+    },
   ]
 }
 

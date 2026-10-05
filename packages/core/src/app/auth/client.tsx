@@ -11,6 +11,7 @@ import { oauthProviderClient } from '@better-auth/oauth-provider/client'
 import { passkeyClient } from '@better-auth/passkey/client'
 import {
   inferAdditionalFields,
+  jwtClient,
   twoFactorClient,
 } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
@@ -47,7 +48,7 @@ function resolveNetworkErrors(fetchImpl?: FetchImpl): FetchImpl {
   }
 }
 
-type AppAuthClient = ReturnType<
+export type AppAuthClient = ReturnType<
   typeof createAuthClient<{
     plugins: [
       ReturnType<typeof passkeyClient>,
@@ -55,6 +56,7 @@ type AppAuthClient = ReturnType<
       ReturnType<typeof inferAdditionalFields<never, typeof userFieldsSchema>>,
       ReturnType<typeof reauthenticateClient>,
       ReturnType<typeof oauthProviderClient>,
+      ReturnType<typeof jwtClient>,
     ]
   }>
 >
@@ -78,6 +80,7 @@ const createAppAuthClient = (authClientOptions: AuthClientOptions = {}) =>
       inferAdditionalFields(userFieldsSchema),
       reauthenticateClient(),
       oauthProviderClient(),
+      jwtClient(),
     ],
   })
 

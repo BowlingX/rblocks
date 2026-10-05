@@ -10,6 +10,7 @@ describe('resolvePaths', () => {
       mcp: '/api/rblocks/mcp',
       mcpAppVerify: '/api/rblocks/mcp-app/verify',
       revalidate: '/api/rblocks/revalidate',
+      lookup: '/api/rblocks/lookup',
       protectedResource: '/api/rblocks/oauth-protected-resource',
       editor: '/rblocks/editor',
       mcpApp: '/rblocks/mcp-app',

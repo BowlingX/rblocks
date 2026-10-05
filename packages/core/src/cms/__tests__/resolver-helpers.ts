@@ -1,11 +1,7 @@
-import type {
-  ExternalResolver,
-  ExternalResolverRegistry,
-  ResolveAction,
-} from '../external-data/index.js'
+import type { ExternalResolver, ResolveAction } from '../external-data/index.js'
 
 export function resolveActionFrom(
-  resolvers: Record<string, ExternalResolver> | ExternalResolverRegistry,
+  resolvers: Record<string, ExternalResolver>,
 ): ResolveAction {
   return async (requests) =>
     Promise.all(

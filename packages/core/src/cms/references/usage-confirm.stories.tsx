@@ -10,7 +10,6 @@ import {
   nodeUsagesHandler,
   pendingUsagesHandler,
   serveUsages,
-  usagesStoryClient,
   withUsageProviders,
 } from './references.story-fixtures.js'
 import { UsageConfirm } from './usage-confirm.js'
@@ -34,10 +33,9 @@ const meta = preview.meta({
     confirmLabel: 'Delete',
     variant: 'destructive' as const,
   },
-  async beforeEach() {
+  beforeEach() {
     onConfirm.mockClear()
     onOpenChange.mockClear()
-    await usagesStoryClient.clearStore()
   },
   decorators: [withUsageProviders],
 })
