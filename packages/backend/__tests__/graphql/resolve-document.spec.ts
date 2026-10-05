@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import * as Y from 'yjs'
 
 import { graphql } from '#gql/gql.js'
-import { contentHash } from '#lib/canonical-json.js'
+import { contentHash } from '#lib/content-hash.js'
 import { serializeFromBinary } from '#lib/serialize.js'
 
 import { openOwnerClient } from '../helpers/pg-session.js'

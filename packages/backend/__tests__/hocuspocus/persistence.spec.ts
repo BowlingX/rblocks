@@ -4,7 +4,7 @@ import * as Y from 'yjs'
 import type { CollabContext } from '#hocuspocus/context.js'
 
 import { storeDocumentState } from '#hocuspocus/persistence.js'
-import { contentHash } from '#lib/canonical-json.js'
+import { contentHash } from '#lib/content-hash.js'
 
 import {
   becomeUser,

@@ -1,3 +1,5 @@
+import { type PropsWithChildren, useState } from 'react'
+
 import type { Decorator } from '@storybook/react-vite'
 
 import { ApolloProvider } from '@apollo/client/react'
@@ -177,13 +179,18 @@ export const failingUsagesHandler = mockNodeUsagesQueryBlocks(() =>
   HttpResponse.json({ errors: [{ message: 'Permission denied' }] }),
 )
 
-export const usagesStoryClient = createStoryApolloClient()
+function UsageProviders({ children }: PropsWithChildren) {
+  const [client] = useState(createStoryApolloClient)
+  return (
+    <MemoryRouter>
+      <ApolloProvider client={client}>{children}</ApolloProvider>
+    </MemoryRouter>
+  )
+}
 
-/** Router for the editor links and the Apollo client the usage queries run on. */
+/** Router for the editor links and a fresh Apollo client per story for the usage queries. */
 export const withUsageProviders: Decorator = (Story) => (
-  <MemoryRouter>
-    <ApolloProvider client={usagesStoryClient}>
-      <Story />
-    </ApolloProvider>
-  </MemoryRouter>
+  <UsageProviders>
+    <Story />
+  </UsageProviders>
 )

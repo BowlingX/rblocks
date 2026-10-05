@@ -240,6 +240,15 @@ describe('createCustomField', () => {
       assertType<ReturnType<typeof field.string>>(result)
     })
   })
+
+  it('leaves a reused field untouched when one use is wrapped', () => {
+    const price = field.number()
+    const wrapped = customField(price, { control: { name: 'numberControl' } })
+    expect(getFieldMeta(wrapped)).toMatchObject({
+      control: { name: 'numberControl' },
+    })
+    expect(getFieldMeta(price)).toBeUndefined()
+  })
 })
 
 describe('customField.lookup', () => {

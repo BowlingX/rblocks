@@ -3,6 +3,7 @@ import type { StoreObject } from '@apollo/client'
 import { InMemoryCache, isReference } from '@apollo/client'
 
 import { publishTypePolicy } from '#cms/publish/publish-cache-policy.js'
+import { canonicalJson } from '#utils/canonical-json'
 
 const PUBLISH_OP_VARIANTS = [
   'PublishOperationAdd',
@@ -36,11 +37,7 @@ const CURSOR_ARGS = new Set(['first', 'after', 'last', 'before'])
 /** Pages of a cursor connection merge per filter set; every argument but the cursor ones keys the cache. */
 const cursorConnection = {
   keyArgs: (args: Record<string, unknown> | null) =>
-    JSON.stringify(
-      Object.entries(args ?? {})
-        .filter(([name]) => !CURSOR_ARGS.has(name))
-        .toSorted(([a], [b]) => a.localeCompare(b)),
-    ),
+    canonicalJson(args ?? {}, CURSOR_ARGS),
   merge: mergeNodesConnection,
 }
 

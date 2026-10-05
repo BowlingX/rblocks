@@ -1,5 +1,4 @@
-import { isPlainObject } from 'es-toolkit'
-
+import { canonicalJson } from '#utils/canonical-json'
 import { ITEM_ID_KEY } from '#yjs/proxy/types.js'
 
 import type { LookupMode, LookupOption } from './lookups.js'
@@ -7,19 +6,11 @@ import type { LookupMode, LookupOption } from './lookups.js'
 /** Most options a list or tree lookup may return; larger catalogs belong in search mode. */
 export const LOOKUP_LIST_MAX = 1000
 
-function sortedEntries(value: Record<string, unknown>) {
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([key]) => key !== ITEM_ID_KEY)
-      .toSorted(([a], [b]) => a.localeCompare(b)),
-  )
-}
+const IGNORED_KEYS = new Set([ITEM_ID_KEY])
 
 /** Stable identity of a lookup value: object keys are order independent and the Yjs item id is ignored. */
 export function lookupValueKey(value: unknown) {
-  return JSON.stringify(value, (_key, current: unknown) =>
-    isPlainObject(current) ? sortedEntries(current) : current,
-  )
+  return canonicalJson(value, IGNORED_KEYS)
 }
 
 function matchesQuery(option: LookupOption, query: string) {
@@ -32,19 +23,18 @@ function withAncestors<V>(
   options: readonly LookupOption<V>[],
   matched: readonly LookupOption<V>[],
 ) {
-  const byKey = new Map(options.map((o) => [lookupValueKey(o.value), o]))
+  const entries = options.map((o) => [lookupValueKey(o.value), o] as const)
+  const byKey = new Map(entries)
   const keep = new Set<string>()
   for (const option of matched) {
-    let current: LookupOption<V> | undefined = option
-    while (current && !keep.has(lookupValueKey(current.value))) {
-      keep.add(lookupValueKey(current.value))
-      current =
-        current.parent === undefined
-          ? undefined
-          : byKey.get(lookupValueKey(current.parent))
+    let key: string | undefined = lookupValueKey(option.value)
+    while (key !== undefined && !keep.has(key)) {
+      keep.add(key)
+      const parent: V | undefined = byKey.get(key)?.parent
+      key = parent === undefined ? undefined : lookupValueKey(parent)
     }
   }
-  return options.filter((o) => keep.has(lookupValueKey(o.value)))
+  return entries.filter(([key]) => keep.has(key)).map(([, o]) => o)
 }
 
 /** Options whose label or description contains `query`; a tree keeps each match's ancestors. */

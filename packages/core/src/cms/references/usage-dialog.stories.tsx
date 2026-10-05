@@ -10,7 +10,6 @@ import {
   nodeUsagesHandler,
   pendingUsagesHandler,
   serveUsages,
-  usagesStoryClient,
   withUsageProviders,
 } from './references.story-fixtures.js'
 import { UsageDialog } from './usage-dialog.js'
@@ -29,9 +28,8 @@ const meta = preview.meta({
     open: true,
     onOpenChange,
   },
-  async beforeEach() {
+  beforeEach() {
     onOpenChange.mockClear()
-    await usagesStoryClient.clearStore()
   },
   decorators: [withUsageProviders],
 })

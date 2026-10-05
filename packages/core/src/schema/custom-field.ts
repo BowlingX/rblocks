@@ -97,7 +97,7 @@ export function createCustomField<
 > {
   return Object.assign(
     (schema: z.ZodType, meta: BaseFieldMeta & { control: CustomControlMeta }) =>
-      registerCmsMeta(schema, meta),
+      registerCmsMeta(schema.clone(), meta),
     { lookup: buildLookupField },
   ) as unknown as CustomFieldBuilder<ControlRegistry>
 }

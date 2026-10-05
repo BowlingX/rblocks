@@ -5,7 +5,7 @@ import type { BaseFieldMeta, CMSFieldMeta } from './types.js'
 export const cms = z.registry<CMSFieldMeta>()
 
 /**
- * Merges `meta` into the schema's CMS registry entry and promotes `label`/`description`
+ * Registers `meta` with the CMS registry and promotes `label`/`description`
  * to JSON Schema `title`/`description` so RJSF picks them up at render time.
  */
 export function registerCmsMeta<T extends z.ZodType, M extends BaseFieldMeta>(
@@ -13,10 +13,7 @@ export function registerCmsMeta<T extends z.ZodType, M extends BaseFieldMeta>(
   meta: M,
 ) {
   const { label, description, ...registryMeta } = meta
-  ;(schema as z.ZodType).register(cms, {
-    ...cms.get(schema),
-    ...registryMeta,
-  } as CMSFieldMeta)
+  cms.add(schema, registryMeta as CMSFieldMeta)
 
   if (!label && !description) return schema
   const jsonMeta: Record<string, string> = {}
