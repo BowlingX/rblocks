@@ -6,8 +6,8 @@ import {
 } from './types.js'
 
 export interface LookupHandlerOptions {
-  /** The app's public origin; behind a proxy `request.url` may carry an internal host. */
-  origin: string
+  /** Whether the request may run lookups, e.g. because it carries a verified bearer token; refused requests get a 401. */
+  authorize: (request: Request) => Promise<boolean>
 }
 
 const CLIENT_CLOSED = 499
@@ -17,14 +17,6 @@ function json(body: unknown, status: number) {
     status,
     headers: { 'cache-control': 'no-store' },
   })
-}
-
-/** Not authentication: it only keeps other sites from driving the lookup from a visitor's browser. */
-function isSameOrigin(request: Request, origin: string) {
-  const site = request.headers.get('sec-fetch-site')
-  if (site) return site === 'same-origin'
-  const from = request.headers.get('origin')
-  return !from || from === origin || from === new URL(request.url).origin
 }
 
 function failure(error: unknown, signal: AbortSignal) {
@@ -45,8 +37,8 @@ export function createLookupHandler(
 ) {
   const transport = createLocalLookupTransport(registry)
   return async (request: Request) => {
-    if (!isSameOrigin(request, options.origin)) {
-      return json({ error: 'Cross-site lookup requests are refused.' }, 403)
+    if (!(await options.authorize(request))) {
+      return json({ error: 'Sign in to use lookups.' }, 401)
     }
     const body: unknown = await request.json().catch(() => null)
     try {

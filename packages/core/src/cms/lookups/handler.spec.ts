@@ -6,8 +6,7 @@ import { defineLookup, defineLookupResolver } from '#schema'
 import { createLookupHandler } from './handler.js'
 import { createLookupRegistry } from './registry.js'
 
-const ORIGIN = 'https://site.example'
-const SAME_ORIGIN = { 'sec-fetch-site': 'same-origin' }
+const BEARER = 'Bearer editor'
 
 const rooms = defineLookup({ name: 'rooms', value: z.number().int() })
 const seasons = defineLookup({
@@ -45,17 +44,16 @@ const handler = createLookupHandler(
       ],
     }),
   ]),
-  { origin: ORIGIN },
+  {
+    authorize: async (request) =>
+      request.headers.get('authorization') === BEARER,
+  },
 )
 
-function post(
-  body: unknown,
-  headers: Record<string, string> = SAME_ORIGIN,
-  signal?: AbortSignal,
-) {
-  const request = new Request(`${ORIGIN}/api/rblocks/lookup`, {
+function post(body: unknown, authorization = BEARER, signal?: AbortSignal) {
+  const request = new Request('https://site.example/api/rblocks/lookup', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...headers },
+    headers: { 'content-type': 'application/json', authorization },
     body: JSON.stringify(body),
   })
   if (signal) Object.defineProperty(request, 'signal', { value: signal })
@@ -97,16 +95,10 @@ describe('createLookupHandler', () => {
     })
   })
 
-  it('refuses cross-site requests', async () => {
-    const request = { op: 'search', lookup: 'rooms', query: 'x' }
-    expect(
-      (await post(request, { 'sec-fetch-site': 'cross-site' })).status,
-    ).toBe(403)
-    expect(
-      (await post(request, { origin: 'https://evil.example' })).status,
-    ).toBe(403)
-    expect((await post(request, { origin: ORIGIN })).status).toBe(200)
-    expect((await post(request, {})).status).toBe(200)
+  it('refuses unauthorized requests', async () => {
+    const request = { op: 'resolve', lookup: 'rooms', values: [7] }
+    expect((await post(request, '')).status).toBe(401)
+    expect(resolve).not.toHaveBeenCalled()
   })
 
   it('answers 400 for invalid requests and values, 404 for unknown lookups', async () => {

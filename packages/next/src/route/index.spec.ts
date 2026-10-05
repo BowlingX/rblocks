@@ -1,6 +1,7 @@
 import { defineLookup, defineLookupResolver } from '@rblocks/core/schema'
+import { exportJWK, generateKeyPair, type JWTPayload, SignJWT } from 'jose'
 import { revalidateTag } from 'next/cache'
-import { expect, it, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import * as z from 'zod'
 
 import { defineTestApp } from '../__fixtures__/app.js'
@@ -140,7 +141,7 @@ it('explains a route file mounted under another prefix', async () => {
   ).rejects.toThrow('paths.api is /api/rblocks')
 })
 
-it('answers lookup requests from the app origin only', async () => {
+it('answers lookup requests that carry an editor session token', async () => {
   const hotels = defineLookup({ name: 'hotels', value: z.string() })
   const lookupSite = createRouteHandler(
     defineTestApp({
@@ -153,7 +154,24 @@ it('answers lookup requests from the app origin only', async () => {
       ],
     }),
   )
-  const lookup = (from: string) =>
+  const keys = await generateKeyPair('EdDSA', { crv: 'Ed25519' })
+  const jwk = { ...(await exportJWK(keys.publicKey)), alg: 'EdDSA', kid: 'k1' }
+  const jwksFetch = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (input) => {
+      expect(String(input)).toBe('http://localhost:9005/api/auth/jwks')
+      return Response.json({ keys: [jwk] })
+    })
+  onTestFinished(() => jwksFetch.mockRestore())
+  const sign = (claims: JWTPayload) =>
+    new SignJWT(claims)
+      .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
+      .setIssuer('http://localhost:9005/api/auth')
+      .setAudience('http://localhost:9005')
+      .setSubject('user-1')
+      .setExpirationTime('1m')
+      .sign(keys.privateKey)
+  const lookup = async (authorization: string) =>
     call(
       'POST',
       '/api/rblocks/lookup',
@@ -161,20 +179,23 @@ it('answers lookup requests from the app origin only', async () => {
         headers: {
           host: 'localhost:3000',
           'content-type': 'application/json',
-          origin: from,
+          authorization,
         },
         body: JSON.stringify({ op: 'search', lookup: 'hotels', query: 'cal' }),
       },
       lookupSite,
     )
 
-  const answered = await lookup(origin)
+  const answered = await lookup(`Bearer ${await sign({})}`)
   expect(answered.status).toBe(200)
   await expect(answered.json()).resolves.toEqual({
     options: [{ value: 'cal', label: 'Hotel cal' }],
     complete: false,
   })
-  expect((await lookup('https://elsewhere.example')).status).toBe(403)
+  expect((await lookup(`Bearer ${await sign({ azp: 'client' })}`)).status).toBe(
+    401,
+  )
+  expect((await lookup('')).status).toBe(401)
   expect(
     (await call('GET', '/api/rblocks/lookup', {}, lookupSite)).status,
   ).toBe(405)

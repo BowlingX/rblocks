@@ -1094,6 +1094,9 @@ importers:
       '@rblocks/mcp':
         specifier: workspace:*
         version: link:../mcp
+      jose:
+        specifier: ^6.2.4
+        version: 6.2.4
       server-only:
         specifier: ^0.0.1
         version: 0.0.1

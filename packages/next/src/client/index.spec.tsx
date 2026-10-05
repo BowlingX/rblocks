@@ -54,7 +54,7 @@ describe('createClient', () => {
     )
     const props = vi.mocked(Main).mock.calls[0]?.[0]
     expect(props?.serviceWorker).toEqual(editorProps.serviceWorker)
-    expect(props?.lookup).toBeTypeOf('function')
+    expect(props?.lookupUrl).toBe(editorProps.lookupUrl)
     expect(props?.children).not.toBeNull()
     renderToStaticMarkup(
       <Editor {...editorProps} componentRegistry={registry} webMcp={false} />,

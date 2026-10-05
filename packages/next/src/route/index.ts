@@ -7,6 +7,7 @@ import { revalidateTag } from 'next/cache'
 import type { App } from '../define.js'
 
 import { PROTECTED_RESOURCE_WELL_KNOWN, SEGMENTS } from '../paths.js'
+import { createEditorSessionCheck } from './editor-session.js'
 
 interface RouteContext {
   params: Promise<{ rblocks: string[] }>
@@ -74,7 +75,7 @@ function buildRoutes(app: App): Route[] {
       segment: SEGMENTS.lookup,
       methods: ['POST'],
       handle: createLookupHandler(app.lookups, {
-        origin: new URL(env.BLOCKS_SELF_URL).origin,
+        authorize: createEditorSessionCheck(env),
       }),
     },
   ]

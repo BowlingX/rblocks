@@ -51,6 +51,8 @@ export const app = defineApp({
 })
 ```
 
+The lookup route only answers requests that carry a signed-in editor's session token.
+
 <Callout>
   Object values need a custom control: `customField.lookup(contract, {control})`
   passes the control a typed `lookup` handle. Over MCP, `search_lookup` finds

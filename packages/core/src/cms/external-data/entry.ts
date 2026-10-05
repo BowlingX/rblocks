@@ -6,9 +6,7 @@ export function inputCacheKey(input: unknown) {
   return JSON.stringify(input)
 }
 
-// Yjs proxies must not cross a resolver boundary (server actions reject
-// non-plain objects), also when nested in a plain input; their `toJSON()`
-// plainifies them.
+// Converts Yjs proxies to JSON to be able to cross the RSC boundary
 export function toPlainInput(input: unknown): unknown {
   if (input == null || typeof input !== 'object') return input
   const maybe = input as { toJSON?: () => unknown }

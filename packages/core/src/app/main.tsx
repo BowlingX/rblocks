@@ -15,7 +15,6 @@ import { useIntl } from 'react-intl'
 import type { LoadMessages } from '#app/intl'
 import type { ServiceWorkerOptions } from '#app/pwa/service-worker-manager.jsx'
 import type { ComponentRegistry, ResolveAction } from '#cms'
-import type { LookupTransport } from '#cms/lookups'
 
 import '#style.css'
 import type { DocumentTypeRegistry } from '#schema'
@@ -27,6 +26,7 @@ import { ReauthDialog } from '#app/auth/reauth'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { EditorExtensionsProvider } from '#app/editor-extensions.jsx'
 import { LanguageProvider } from '#app/intl/session-language-provider.jsx'
+import { useLookupTransport } from '#app/lookup-transport.js'
 import {
   type RegistryInput,
   resolveRegistryInput,
@@ -79,8 +79,8 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
   componentRegistry: RegistryInput<ComponentRegistry>
   documentTypeRegistry?: RegistryInput<DocumentTypeRegistry>
   resolve?: ResolveAction
-  /** Runs the requests of lookup fields; `@rblocks/next` points it at the app's lookup route. */
-  lookup?: LookupTransport
+  /** URL of the app route that runs the requests of lookup fields */
+  lookupUrl?: string
   /**
    * Base URL of the backend asset routes (proxy/download) used by asset fields
    * in the editor. Defaults to `<baseURL origin>/api/assets`, else `/api/assets`.
@@ -108,7 +108,7 @@ type ShellProps = Pick<
   | 'componentRegistry'
   | 'documentTypeRegistry'
   | 'resolve'
-  | 'lookup'
+  | 'lookupUrl'
   | 'assetMetadataSchema'
   | 'customControls'
   | 'resolveDocumentHref'
@@ -118,13 +118,14 @@ const Shell = ({
   componentRegistry,
   documentTypeRegistry,
   resolve,
-  lookup,
+  lookupUrl,
   assetProxyBasePath,
   assetMetadataSchema,
   customControls,
   resolveDocumentHref,
 }: ShellProps) => {
   const intl = useIntl()
+  const lookup = useLookupTransport(lookupUrl)
   const resolvedComponents = useMemo(
     () => resolveRegistryInput(componentRegistry, { intl }),
     [componentRegistry, intl],
@@ -204,7 +205,7 @@ export const Main = ({
   componentRegistry,
   documentTypeRegistry,
   resolve,
-  lookup,
+  lookupUrl,
   assetProxyBasePath,
   assetMetadataSchema,
   customControls,
@@ -236,7 +237,7 @@ export const Main = ({
                       componentRegistry={componentRegistry}
                       documentTypeRegistry={documentTypeRegistry}
                       resolve={resolve}
-                      lookup={lookup}
+                      lookupUrl={lookupUrl}
                       assetProxyBasePath={backendUrls.assetProxyBase}
                       assetMetadataSchema={assetMetadataSchema}
                       customControls={customControls}
