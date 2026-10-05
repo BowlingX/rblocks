@@ -165,8 +165,8 @@
     justify-content: center;
     align-self: center;
     min-height: var(--blocks-control-inner-height);
-    margin-inline-end: var(--blocks-spacing-sm);
     padding: 0;
+    padding-inline-end: var(--blocks-spacing-sm);
     border: none;
     background: transparent;
     color: var(--blocks-foreground);

@@ -390,6 +390,8 @@ export interface LookupFieldMeta extends BaseFieldMeta {
   lookup: { name: string; mode: LookupMode }
   /** Stores a list of values instead of a single one. */
   multiple?: boolean
+  /** Search lookups only: hint in the open popup before anything is typed, e.g. what to search by. */
+  searchPrompt?: string
 }
 
 export type CMSFieldMeta =

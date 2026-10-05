@@ -1,5 +1,11 @@
-import type { EnumBaseOptions, EnumOption } from '@rblocks/core/schema'
+import type {
+  EnumBaseOptions,
+  EnumOption,
+  LookupConfig as LookupContractConfig,
+} from '@rblocks/core/schema'
 export type { EnumOption }
+
+export type LookupConfig = Omit<LookupContractConfig, never>
 
 export type {
   ArrayFieldMeta,

@@ -44,8 +44,11 @@ export interface LookupContract<
   TValue extends z.ZodType<LookupStoredValue> = z.ZodType<LookupStoredValue>,
   TMode extends LookupMode = LookupMode,
 > {
+  /** Unique name the app registers the resolver under; fields and MCP tools refer to it. */
   readonly name: string
+  /** Schema of the stored value, e.g. `field.string()` for an id. */
   readonly value: TValue
+  /** How options load. */
   readonly mode: TMode
 }
 
@@ -86,14 +89,18 @@ export type LookupImplementation<C extends LookupContract> =
     ? SearchImplementation<C>
     : ListImplementation<InferLookupValue<C>>
 
+export interface LookupConfig<
+  TValue extends z.ZodType<LookupStoredValue> = z.ZodType<LookupStoredValue>,
+  TMode extends LookupMode = LookupMode,
+> extends Omit<LookupContract<TValue, TMode>, 'mode'> {
+  /** How options load; defaults to `search`. */
+  readonly mode?: TMode
+}
+
 export function defineLookup<
   TValue extends z.ZodType<LookupStoredValue>,
   TMode extends LookupMode = 'search',
->(config: {
-  name: string
-  value: TValue
-  mode?: TMode
-}): LookupContract<TValue, TMode> {
+>(config: LookupConfig<TValue, TMode>): LookupContract<TValue, TMode> {
   return {
     name: config.name,
     value: config.value,

@@ -30,6 +30,7 @@ export function applyBaseMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
 const PASSTHROUGH_OPTIONS = [
   'labelPosition',
   'lookup',
+  'searchPrompt',
   'unit',
   'descriptionVariant',
   'secretIsSet',

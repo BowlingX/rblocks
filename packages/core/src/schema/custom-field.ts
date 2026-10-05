@@ -73,7 +73,10 @@ type ControlComponentMap = Record<string, (props: any, ...args: any[]) => any>
 export type InferRegistryType<M extends ControlComponentMap> =
   InferControlRegistry<M>
 
-type LookupControlMeta<R extends ControlRegistry, V> = LookupFieldOptions & {
+type LookupControlMeta<R extends ControlRegistry, V> = Omit<
+  LookupFieldOptions,
+  'searchPrompt'
+> & {
   control: ControlConfig<R, V>
 }
 

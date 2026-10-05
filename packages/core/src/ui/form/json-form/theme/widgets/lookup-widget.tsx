@@ -70,7 +70,7 @@ function LookupCombobox({
   emptyValue,
   onChange,
   ...rest
-}: LookupInputProps) {
+}: LookupInputProps & { searchPrompt?: string }) {
   const search = useCallback(
     async (query: string, signal: AbortSignal) =>
       toComboboxOptions(await handle.search(query, signal)),
@@ -230,6 +230,9 @@ export function LookupWidget<
   return handle.mode === 'tree' ? (
     <LookupTreeSelect {...props} />
   ) : (
-    <LookupCombobox {...props} />
+    <LookupCombobox
+      {...props}
+      searchPrompt={options['searchPrompt'] as string | undefined}
+    />
   )
 }

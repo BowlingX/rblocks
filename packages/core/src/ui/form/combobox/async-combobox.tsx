@@ -26,6 +26,8 @@ interface AsyncComboboxProps<
   debounce?: number
   /** Minimum characters before search is triggered. Defaults to 1, so an empty input never searches; 0 also loads the unfiltered list when the popup opens. */
   minChars?: number
+  /** Shown in the popup before the first search. Defaults to the `startTypingToSearch` UI string. Set to `null` to hide. */
+  searchPrompt?: ReactNode
 }
 
 /** The popup's status row, only while there are no items to show. */
@@ -36,13 +38,16 @@ function statusMessageFor(
     loading: boolean
     failed: boolean
     hasSearched: boolean
+    searchPrompt: ReactNode
   },
 ): ReactNode {
   if (state.hasItems) return null
   if (state.loading) return intl.formatMessage(messages.searching)
   if (state.failed) return intl.formatMessage(messages.loadOptionsFailed)
   if (state.hasSearched) return null
-  return intl.formatMessage(messages.startTypingToSearch)
+  return state.searchPrompt === undefined
+    ? intl.formatMessage(messages.startTypingToSearch)
+    : state.searchPrompt
 }
 
 export function AsyncCombobox<
@@ -64,6 +69,7 @@ export function AsyncCombobox<
   debounce = 150,
   className,
   minChars = 1,
+  searchPrompt,
   inputProps,
 }: AsyncComboboxProps<Value, Multiple>) {
   const intl = useIntl()
@@ -105,6 +111,7 @@ export function AsyncCombobox<
     loading,
     failed: searchFailed || resolveFailed,
     hasSearched,
+    searchPrompt,
   })
 
   return (

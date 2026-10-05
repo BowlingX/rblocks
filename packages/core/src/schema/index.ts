@@ -44,6 +44,7 @@ export { field } from './fields/index.js'
 export type { LookupFieldOptions } from './fields/lookup.js'
 export type {
   InferLookupValue,
+  LookupConfig,
   LookupContext,
   LookupContract,
   LookupFieldDescriptor,

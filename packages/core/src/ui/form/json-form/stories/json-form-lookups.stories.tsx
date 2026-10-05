@@ -254,7 +254,11 @@ const meta = preview.meta({
 
 const catalogProps = field.object({
   hotel: field.lookup(hotels, { label: 'Hotel' }),
-  hotels: field.lookup(hotels, { label: 'Hotels', multiple: true }),
+  hotels: field.lookup(hotels, {
+    label: 'Hotels',
+    multiple: true,
+    searchPrompt: 'Search by hotel or island',
+  }),
   season: field.lookup(seasons, { label: 'Season' }),
 })
 
@@ -290,11 +294,10 @@ export const SearchAndList = meta.story({
     await expect(transport.mock.calls.length).toBe(listCalls)
     await userEvent.keyboard('{Escape}')
 
-    await userEvent.type(
-      canvas.getByRole('combobox', { name: 'Hotels' }),
-      'calde',
-      { delay: 300 },
-    )
+    const hotelsInput = canvas.getByRole('combobox', { name: 'Hotels' })
+    await userEvent.click(hotelsInput)
+    await body.findByText('Search by hotel or island')
+    await userEvent.type(hotelsInput, 'calde', { delay: 300 })
     await userEvent.click(await settledOption(body, /Caldera Suites/u))
     await waitFor(() => expect(lastChange()['hotels']).toEqual(['caldera']))
   },
