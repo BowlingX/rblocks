@@ -34,7 +34,7 @@
     grid-template-areas: 'indicator body';
   }
 
-  .option:has(> .itemMedia) {
+  .option:has(.itemMedia) {
     grid-template-columns: var(--blocks-font-size-sm) auto 1fr;
     grid-template-areas: 'indicator media body';
   }
