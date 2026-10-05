@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.0] - 2026-10-05
+
+### 🚀 Features
+
+- Added input lookup resolver support, aligned resolvers, cleanup (#169)
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped super-release
 ## [0.8.2] - 2026-10-04
 
 Released because its dependency `@rblocks/mcp` was updated.
