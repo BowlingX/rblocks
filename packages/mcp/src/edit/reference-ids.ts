@@ -11,7 +11,7 @@ export interface ReferenceIds {
   links: string[]
 }
 
-type Candidate = Pick<FieldConstraints, 'references'>
+export type Candidate = Pick<FieldConstraints, 'references' | 'lookups'>
 
 function idsIn(value: unknown): string[] {
   return entriesOf(value).flatMap((entry) => {
@@ -41,15 +41,17 @@ function candidatesOf(
   }
 }
 
-function opTargets(
+/** What `scan` finds in an op's field bag, for every descriptor the op may address. */
+export function opTargets<T>(
   op: EditOp,
   components: ComponentDescriptor[],
   documentTypes: Candidate[],
+  scan: (bag: Record<string, unknown>, descriptor: Candidate) => T[],
 ) {
   const bag = fieldBagOf(op)
   if (!bag) return []
-  return candidatesOf(op, components, documentTypes).flatMap(
-    (descriptor) => scanBag(bag, descriptor).targets,
+  return candidatesOf(op, components, documentTypes).flatMap((descriptor) =>
+    scan(bag, descriptor),
   )
 }
 
@@ -63,7 +65,12 @@ export function referenceIdsOf(
   const links = new Set<string>()
 
   for (const target of ops.flatMap((op) =>
-    opTargets(op, components, documentTypes),
+    opTargets(
+      op,
+      components,
+      documentTypes,
+      (bag, descriptor) => scanBag(bag, descriptor).targets,
+    ),
   )) {
     const into = target.constraint.kind === 'asset' ? assets : links
     for (const id of idsIn(target.value)) into.add(id)

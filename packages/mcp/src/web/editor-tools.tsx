@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react'
 
+import type { LookupTransport } from '@rblocks/core/cms/lookups'
 import type { DocumentNavigationContextValue } from '@rblocks/core/internal/editor/document-navigation.jsx'
 import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
@@ -29,6 +30,7 @@ import {
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 import type { EditContext } from '#tools/edit-core.js'
 
+import { LOOKUP_TIMEOUT_MS } from '#edit/lookup-values.js'
 import { projectDocumentTypeRegistry } from '#registry/document-types.js'
 import { projectSchemaRegistry } from '#registry/project-schema.js'
 import {
@@ -44,6 +46,11 @@ import {
   METADATA_NOTE,
   readLiveFields,
 } from '#tools/live-document.js'
+import {
+  SEARCH_LOOKUP_DESCRIPTION,
+  searchLookup,
+  searchLookupInput,
+} from '#tools/lookups.js'
 import { jsonResult } from '#tools/result.js'
 
 import type { WebMcpServerProps } from './web-mcp-server.js'
@@ -92,8 +99,11 @@ function openDocumentIdentity({ target, nav }: OpenDocument) {
 const NO_DOCUMENT_TYPES: DocumentTypeRegistry = {}
 
 function useEditContext(): EditContext {
-  const { schemaRegistry, documentTypeRegistry = NO_DOCUMENT_TYPES } =
-    useWorkspaceConfig()
+  const {
+    schemaRegistry,
+    documentTypeRegistry = NO_DOCUMENT_TYPES,
+    lookup,
+  } = useWorkspaceConfig()
   const client = useApolloClient()
   return useMemo(
     () => ({
@@ -102,9 +112,48 @@ function useEditContext(): EditContext {
       schemaRegistry,
       documentTypes: projectDocumentTypeRegistry(documentTypeRegistry),
       documentTypeRegistry,
+      lookup,
     }),
-    [client, schemaRegistry, documentTypeRegistry],
+    [client, schemaRegistry, documentTypeRegistry, lookup],
   )
+}
+
+function SearchLookupTool({
+  transport,
+  inputSchema,
+}: {
+  transport: LookupTransport
+  inputSchema: NonNullable<ReturnType<typeof searchLookupInput>>
+}) {
+  useWebMCP({
+    name: 'search_lookup',
+    description: SEARCH_LOOKUP_DESCRIPTION,
+    inputSchema,
+    annotations: { title: 'Search lookup', ...READ_ONLY },
+    execute: guarded('search_lookup', async (input) => {
+      const parsed = inputSchema.safeParse(input)
+      return parsed.success
+        ? jsonResult(
+            await searchLookup(
+              transport,
+              parsed.data,
+              AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+            ),
+          )
+        : invalidArguments(parsed.error)
+    }),
+  })
+  return null
+}
+
+function LookupTools({ ctx }: { ctx: EditContext }) {
+  const inputSchema = useMemo(
+    () => searchLookupInput([...ctx.components, ...ctx.documentTypes]),
+    [ctx.components, ctx.documentTypes],
+  )
+  return ctx.lookup && inputSchema ? (
+    <SearchLookupTool transport={ctx.lookup} inputSchema={inputSchema} />
+  ) : null
 }
 
 function ComponentTools({ components }: { components: ComponentDescriptor[] }) {
@@ -238,6 +287,7 @@ export function EditorTools({ canEdit }: WebMcpServerProps) {
   return (
     <>
       <ComponentTools components={ctx.components} />
+      <LookupTools ctx={ctx} />
       {nav && target ? (
         <OpenDocumentTools
           target={target}

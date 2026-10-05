@@ -12,6 +12,7 @@ export type {
   DiscriminatedUnionFieldMeta,
   ExternalFieldMeta,
   ImageFieldMeta,
+  LookupFieldOptions,
   NumberFieldMeta,
   ObjectFieldMeta,
   RichTextFieldMeta,

@@ -128,6 +128,7 @@ const resolutions = {
   symbols: new Map<number, string>(),
   assets: new Map(),
   links: new Map(),
+  lookups: new Map(),
 }
 
 it('holds targets, applies, extends created ids and settles', async () => {

@@ -19,6 +19,9 @@ describe('classifyProperty', () => {
         { 'ui:widget': 'CustomControlWidget' },
       ),
     ).toBe('primitive')
+    expect(
+      classifyProperty({ type: 'array' }, { 'ui:widget': 'LookupWidget' }),
+    ).toBe('primitive')
   })
 
   it('collapses nested objects unless marked plain', () => {

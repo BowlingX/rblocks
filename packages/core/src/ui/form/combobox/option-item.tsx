@@ -4,7 +4,11 @@ import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
 import { cx } from 'cva'
 import { Check } from 'lucide-react'
 
-import { listboxIcon, listboxItem } from '#ui/form/listbox-item.js'
+import {
+  listboxDescription,
+  listboxIcon,
+  listboxItem,
+} from '#ui/form/listbox-item.js'
 import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 
 import type { ComboboxOption } from './types.js'
@@ -18,6 +22,34 @@ interface OptionItemProps<Value> {
   className?: string
 }
 
+/** An option thumbnail; decorative, so it carries no alt text. */
+export function OptionImage({
+  src,
+  className,
+}: {
+  src: string
+  className?: string
+}) {
+  return (
+    // oxlint-disable-next-line next/no-img-element
+    <img
+      className={cx(styles['itemImage'], className)}
+      src={src}
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+    />
+  )
+}
+
+function itemMedia<Value>(
+  item: ComboboxOption<Value>,
+  startContent: ReactNode,
+) {
+  if (startContent) return startContent
+  return item.image ? <OptionImage src={item.image} /> : null
+}
+
 export function OptionItem<Value>({
   item,
   startContent,
@@ -29,13 +61,14 @@ export function OptionItem<Value>({
       <Check className={listboxIcon()} />
     </BaseCombobox.ItemIndicator>
   )
+  const media = itemMedia(item, startContent)
 
   return (
     <BaseCombobox.Item
       className={cx(
         menuItemHighlight(),
         listboxItem(),
-        startContent && styles['itemWithStartContent'],
+        styles['option'],
         indicatorPosition === 'end' && styles['itemIndicatorEnd'],
         className,
       )}
@@ -43,8 +76,13 @@ export function OptionItem<Value>({
       disabled={item.disabled}
     >
       {indicatorPosition === 'start' && indicator}
-      {startContent}
-      <span className={styles['itemText']}>{item.label}</span>
+      {media && <span className={styles['itemMedia']}>{media}</span>}
+      <span className={styles['itemBody']}>
+        <span>{item.label}</span>
+        {item.description != null && (
+          <span className={listboxDescription()}>{item.description}</span>
+        )}
+      </span>
       {indicatorPosition === 'end' && indicator}
     </BaseCombobox.Item>
   )

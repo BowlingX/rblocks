@@ -7,6 +7,7 @@ import preview from '#.storybook/preview'
 
 import type { ComboboxOption } from './types.js'
 
+import { hotelOptions } from '../__fixtures__/rich-options.js'
 import { AsyncCombobox } from './async-combobox.js'
 import { typeQuery } from './combobox.story-fixtures.js'
 
@@ -28,16 +29,24 @@ const allCountries: ComboboxOption<string>[] = [
   { value: 'se', label: 'Sweden' },
 ]
 
-async function simulateSearch(query: string, signal: AbortSignal, ms = 500) {
+async function simulateSearch(
+  query: string,
+  signal: AbortSignal,
+  ms = 500,
+  options: readonly ComboboxOption<string>[] = allCountries,
+) {
   await delay(ms, { signal })
   const lower = query.toLowerCase()
-  return allCountries.filter((c) => c.label.toLowerCase().includes(lower))
+  return options.filter((c) => c.label.toLowerCase().includes(lower))
 }
 
 async function simulateResolve(values: string[], signal: AbortSignal) {
   await delay(1500, { signal })
   return allCountries.filter((c) => values.includes(c.value))
 }
+
+const searchHotels = (query: string, signal: AbortSignal) =>
+  simulateSearch(query, signal, 300, hotelOptions)
 
 const slowSearch = (query: string, signal: AbortSignal) =>
   simulateSearch(query, signal, 2000)
@@ -247,4 +256,62 @@ export const MinChars = meta.story({
       debounce={200}
     />
   ),
+})
+
+/**
+ * Rich results with a description line and a thumbnail
+ */
+export const RichResults = meta.story({
+  render: () => (
+    <AsyncCombobox<string>
+      placeholder="Search hotels…"
+      search={searchHotels}
+      minChars={0}
+      inputProps={{ 'aria-label': 'Hotel' }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('combobox'))
+    const body = within(canvasElement.ownerDocument.body)
+    const option = await body.findByRole(
+      'option',
+      { name: /Elounda Bay/u },
+      { timeout: 3000 },
+    )
+    await expect(
+      within(option).getByText('Elounda, Crete · 86 rooms'),
+    ).toBeVisible()
+    await expect(option.querySelector('img')).not.toBeNull()
+  },
+})
+
+/**
+ * A value `resolve` does not return shows its raw value once resolving settles, instead of staying "Loading…"
+ */
+export const UnknownValue = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string[]>(['de', 'atlantis'])
+    return (
+      <AsyncCombobox<string, true>
+        placeholder="Search countries…"
+        search={simulateSearch}
+        resolve={simulateResolve}
+        value={value}
+        onValueChange={setValue}
+        multiple
+        inputProps={{ 'aria-label': 'Countries' }}
+      />
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(
+      () => {
+        expect(canvas.getByText('Germany')).toBeInTheDocument()
+        expect(canvas.getByText('atlantis')).toBeInTheDocument()
+      },
+      { timeout: 3000 },
+    )
+    await expect(canvas.queryByText('Loading…')).not.toBeInTheDocument()
+  },
 })

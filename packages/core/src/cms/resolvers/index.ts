@@ -1,4 +1,4 @@
-import type { ExternalResolverRegistry } from '#cms'
+import type { NamedResolver } from '#cms'
 
 import { ASSET_RESOLVER_NAME, createAssetResolver } from '#fields'
 
@@ -9,12 +9,14 @@ import {
 
 export type { BuiltinResolversOptions }
 
+/** The resolvers built-in fields depend on; register them next to the app's own. */
 export function createBuiltinResolvers(
   options: BuiltinResolversOptions,
-): ExternalResolverRegistry {
-  return {
-    [ASSET_RESOLVER_NAME]: createAssetResolver(
-      createAssetDeliveryFetcher(options),
-    ),
-  }
+): NamedResolver[] {
+  return [
+    {
+      name: ASSET_RESOLVER_NAME,
+      adapter: createAssetResolver(createAssetDeliveryFetcher(options)),
+    },
+  ]
 }

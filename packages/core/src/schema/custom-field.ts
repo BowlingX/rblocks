@@ -1,7 +1,9 @@
 import type * as z from 'zod'
 
+import type { InferLookupValue, LookupContract } from './lookups.js'
 import type { BaseFieldMeta, CustomControlMeta } from './types.js'
 
+import { buildLookupField, type LookupFieldOptions } from './fields/lookup.js'
 import { registerCmsMeta } from './registry.js'
 
 export type ControlRegistry = Record<
@@ -71,20 +73,31 @@ type ControlComponentMap = Record<string, (props: any, ...args: any[]) => any>
 export type InferRegistryType<M extends ControlComponentMap> =
   InferControlRegistry<M>
 
-export type CustomFieldBuilder<R extends ControlRegistry> = <
-  T extends z.ZodType,
->(
-  schema: T,
-  meta: CustomFieldMeta<R, z.infer<T>>,
-) => T
+type LookupControlMeta<R extends ControlRegistry, V> = LookupFieldOptions & {
+  control: ControlConfig<R, V>
+}
+
+export interface CustomFieldBuilder<R extends ControlRegistry> {
+  <T extends z.ZodType>(schema: T, meta: CustomFieldMeta<R, z.infer<T>>): T
+  /** A lookup field rendered by a custom control, which receives the lookup handle; required for object values. */
+  lookup<C extends LookupContract>(
+    contract: C,
+    meta: LookupControlMeta<R, InferLookupValue<C>> & { multiple?: false },
+  ): C['value']
+  lookup<C extends LookupContract>(
+    contract: C,
+    meta: LookupControlMeta<R, InferLookupValue<C>[]> & { multiple: true },
+  ): z.ZodArray<C['value']>
+}
 
 export function createCustomField<
   M extends ControlRegistry | ControlComponentMap,
 >(): CustomFieldBuilder<
   M extends ControlRegistry ? M : InferControlRegistry<M>
 > {
-  return ((
-    schema: z.ZodType,
-    meta: BaseFieldMeta & { control: CustomControlMeta },
-  ) => registerCmsMeta(schema, meta)) as CustomFieldBuilder<ControlRegistry>
+  return Object.assign(
+    (schema: z.ZodType, meta: BaseFieldMeta & { control: CustomControlMeta }) =>
+      registerCmsMeta(schema, meta),
+    { lookup: buildLookupField },
+  ) as unknown as CustomFieldBuilder<ControlRegistry>
 }

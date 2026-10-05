@@ -23,6 +23,20 @@
     height: var(--blocks-font-size-sm);
   }
 
+  .description {
+    grid-column-start: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+    font-size: var(--blocks-font-size-xs);
+    color: var(--blocks-muted-foreground);
+  }
+
+  :where([data-highlighted]) .description {
+    color: inherit;
+    opacity: 0.8;
+  }
+
   .groupLabel {
     display: flex;
     height: 1.5rem;

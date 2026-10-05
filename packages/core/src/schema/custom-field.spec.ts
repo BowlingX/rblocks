@@ -1,4 +1,5 @@
-import { assertType, describe, it } from 'vitest'
+import { assertType, describe, expect, it } from 'vitest'
+import * as z from 'zod'
 
 import type { CustomControlProps } from '#ui/form/json-form/theme/custom-control-context.jsx'
 
@@ -6,6 +7,8 @@ import { defineCustomControls } from '#ui/form/json-form/theme/define-custom-con
 
 import { createCustomField } from './custom-field.js'
 import { field } from './fields/index.js'
+import { defineLookup } from './lookups.js'
+import { getFieldMeta } from './schema-utils.js'
 
 function StringControl(_props: CustomControlProps<string>) {
   return null
@@ -20,6 +23,18 @@ function StringArrayControl(_props: CustomControlProps<string[]>) {
 }
 
 function NullableStringControl(_props: CustomControlProps<string | null>) {
+  return null
+}
+
+interface Product {
+  sku: string
+}
+
+function ProductControl(_props: CustomControlProps<Product>) {
+  return null
+}
+
+function ProductListControl(_props: CustomControlProps<Product[]>) {
   return null
 }
 
@@ -42,6 +57,8 @@ const controls = defineCustomControls({
   nullableStringControl: NullableStringControl,
   stringControlWithOptions: StringControlWithOptions,
   optionalOptionsControl: OptionalOptionsControl,
+  productControl: ProductControl,
+  productListControl: ProductListControl,
 })
 
 const customField = createCustomField<typeof controls>()
@@ -222,6 +239,62 @@ describe('createCustomField', () => {
       })
       assertType<ReturnType<typeof field.string>>(result)
     })
+  })
+})
+
+describe('customField.lookup', () => {
+  const products = defineLookup({
+    name: 'products',
+    value: z.object({ sku: z.string() }),
+  })
+  const hotels = defineLookup({ name: 'hotels', value: z.string() })
+
+  it('binds an object lookup to a control with the same value type', () => {
+    const single = customField.lookup(products, {
+      control: { name: 'productControl' },
+    })
+    const many = customField.lookup(products, {
+      multiple: true,
+      control: { name: 'productListControl' },
+    })
+    expect(getFieldMeta(single)).toMatchObject({
+      widget: 'lookup',
+      lookup: { name: 'products', mode: 'search' },
+      control: { name: 'productControl' },
+    })
+    expect(getFieldMeta(many)).toMatchObject({ multiple: true })
+  })
+
+  it('rejects controls with another value type', () => {
+    assertType<z.ZodType>(
+      customField.lookup(products, {
+        // @ts-expect-error - stringControl stores a string, not a product
+        control: { name: 'stringControl' },
+      }),
+    )
+    assertType<z.ZodType>(
+      customField.lookup(products, {
+        multiple: true,
+        // @ts-expect-error - a multiple lookup needs a list control
+        control: { name: 'productControl' },
+      }),
+    )
+  })
+
+  it('keeps lookup meta when a lookup field is wrapped', () => {
+    const plain = customField(field.lookup(hotels), {
+      control: { name: 'stringControl' },
+    })
+    const labelled = customField(field.lookup(hotels, { label: 'Hotel' }), {
+      control: { name: 'stringControl' },
+    })
+    for (const schema of [plain, labelled]) {
+      expect(getFieldMeta(schema)).toMatchObject({
+        widget: 'lookup',
+        lookup: { name: 'hotels', mode: 'search' },
+        control: { name: 'stringControl' },
+      })
+    }
   })
 })
 

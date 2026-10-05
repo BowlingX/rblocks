@@ -8,6 +8,7 @@ import type {
 } from '@rjsf/utils'
 
 import { useCustomControlContext } from '#ui/form/json-form/theme/custom-control-context.jsx'
+import { useLookup } from '#ui/form/json-form/theme/lookup-context.jsx'
 
 export function CustomControlWidget<
   T,
@@ -32,6 +33,7 @@ export function CustomControlWidget<
     | undefined
 
   const Control = registry?.[controlName]
+  const lookup = useLookup(options)
 
   const handleFocus = useCallback(() => {
     onFocus(id, value)
@@ -56,6 +58,7 @@ export function CustomControlWidget<
       readOnly={readonly}
       placeholder={placeholder}
       options={controlOptions}
+      lookup={lookup}
     />
   )
 }

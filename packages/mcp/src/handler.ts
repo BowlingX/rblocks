@@ -1,4 +1,5 @@
 import type { SchemaRegistry } from '@rblocks/core/cms'
+import type { LookupRegistry } from '@rblocks/core/cms/lookups'
 import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
 import { hostHeaderValidation } from '@modelcontextprotocol/hono'
@@ -8,6 +9,7 @@ import {
   type Implementation,
   type OAuthTokenVerifier,
 } from '@modelcontextprotocol/server'
+import { createLocalLookupTransport } from '@rblocks/core/cms/lookups'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 
@@ -37,6 +39,8 @@ export interface McpServerOptions<
   assetMetadataSchema?: McpAssetMetadataSchema
   /** Hostnames `upload_asset` may fetch a `sourceUrl` from. Empty means any public host. */
   uploadAllowedHosts?: readonly string[]
+  /** The app's lookup resolvers; enables `search_lookup` and checks written lookup values. */
+  lookups?: LookupRegistry
   /** Mount of `@rblocks/mcp/app`; enables the MCP Apps preview tools. */
   app?: McpAppOptions
   /** GraphQL endpoint the content tools query as the requesting user. */
@@ -75,15 +79,14 @@ function serverFactoryOptions(options: McpRouteHandlerOptions) {
     requiredScopes: options.requiredScopes,
     schemaRegistry: options.schemaRegistry,
     documentTypeRegistry: options.documentTypeRegistry ?? {},
-    ...(options.assetMetadataSchema
-      ? { assetMetadataSchema: options.assetMetadataSchema }
-      : {}),
-    ...(options.uploadAllowedHosts
-      ? { uploadAllowedHosts: options.uploadAllowedHosts }
-      : {}),
+    assetMetadataSchema: options.assetMetadataSchema,
+    uploadAllowedHosts: options.uploadAllowedHosts,
+    serverInfo: options.serverInfo,
+    fetchFn: options.fetchFn,
+    lookup: options.lookups?.size
+      ? createLocalLookupTransport(options.lookups)
+      : undefined,
     ...(options.app ? { app: validateAppOptions(options.app) } : {}),
-    ...(options.serverInfo ? { serverInfo: options.serverInfo } : {}),
-    ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
   }
 }
 

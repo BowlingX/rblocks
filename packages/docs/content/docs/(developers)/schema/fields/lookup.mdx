@@ -1,0 +1,58 @@
+---
+title: lookup
+description: A value picked from a catalog that is searched or listed on demand.
+---
+
+import {
+  HotelLookupExample,
+  LookupModesExample,
+} from '@/components/examples/fields/lookup-examples'
+
+Stores a value picked from a catalog, such as a product or hotel id. A lookup contract names the catalog and types the stored value; the app registers a resolver that searches it.
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/lookup-snippet.ts#snippet</include>
+    </Tab>
+    <Tab value="Preview">
+        <HotelLookupExample />
+    </Tab>
+
+</Tabs>
+
+<AutoTypeTable path="./src/types/schema.ts" name="LookupFieldOptions" />
+
+## Modes
+
+`search` (default) queries the resolver while typing. `list` loads every option once and filters locally; `tree` does the same for options with a `parent`, picked from a tree.
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/lookup-modes-snippet.ts#snippet</include>
+    </Tab>
+    <Tab value="Preview">
+        <LookupModesExample />
+    </Tab>
+
+</Tabs>
+
+## Resolvers
+
+<include lang="ts" cwd meta="twoslash">
+  src/components/examples/fields/lookup-resolver-snippet.ts#snippet
+</include>
+
+Register the resolvers with the app:
+
+```ts
+export const app = defineApp({
+  // ...
+  lookups: [hotelsResolver, roomsResolver],
+})
+```
+
+<Callout>
+  Object values need a custom control: `customField.lookup(contract, {control})`
+  passes the control a typed `lookup` handle. Over MCP, `search_lookup` finds
+  valid values, and edits refuse values a lookup does not know.
+</Callout>

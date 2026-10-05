@@ -1,6 +1,9 @@
 import * as z from 'zod'
 
-import { unwrapZodSchema } from './schema-utils.js'
+import type { CMSFieldMeta } from './types.js'
+
+import { cms } from './registry.js'
+import { unwrapZodSchema, walkZodWrappers } from './schema-utils.js'
 
 /**
  * Which union branch a path belongs to. Only one applies to a stored value,
@@ -144,4 +147,25 @@ export function collectFieldPaths<T>(
   path: string[] = [],
 ): T[] {
   return [...walkFieldPaths({ schema, claim, path, visited: new Set() })]
+}
+
+/**
+ * Every field whose wrapper chain carries meta that `select` claims. Searching
+ * the whole chain finds a field even when an outer wrapper holds other meta,
+ * such as an external field whose resolver input is the field itself.
+ */
+export function collectMetaFields<T>(
+  schema: z.ZodType,
+  select: (meta: CMSFieldMeta, visit: FieldPathVisit) => T | null,
+  path: string[] = [],
+) {
+  return collectFieldPaths(
+    schema,
+    (visit) =>
+      walkZodWrappers(visit.schema, (current) => {
+        const meta = cms.get(current) as CMSFieldMeta | undefined
+        return (meta && select(meta, visit)) ?? undefined
+      }).result ?? null,
+    path,
+  )
 }

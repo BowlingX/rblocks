@@ -3,6 +3,7 @@ import {
   type RJSFSchema,
   type UiSchema,
   getUiOptions,
+  isCustomWidget,
 } from '@rjsf/utils'
 
 /** Nesting depth of a field: the root object is 0, its properties 1, and so on. */
@@ -21,10 +22,9 @@ export function classifyProperty(
   propSchema: unknown,
   uiSchema?: UiSchema,
 ): PropertyKind {
-  const { field, widget, plain } = getUiOptions(uiSchema)
+  const { field, plain } = getUiOptions(uiSchema)
   if (field === 'ExternalField') return 'external'
-  if (field !== undefined || widget === 'CustomControlWidget')
-    return 'primitive'
+  if (field !== undefined || isCustomWidget(uiSchema)) return 'primitive'
   const schema =
     propSchema && typeof propSchema === 'object'
       ? (propSchema as RJSFSchema)

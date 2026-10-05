@@ -10,6 +10,7 @@ import { summarizeComponent } from '#registry/project-schema.js'
 import type { ToolServer } from './guard.js'
 
 import {
+  LookupFieldSchema,
   ReferenceFieldSchema,
   RichTextConstraintSchema,
 } from './constraint-schemas.js'
@@ -37,6 +38,7 @@ const DescriptorSchema = z.object({
   externalFields: z.array(z.string()),
   richText: z.array(RichTextConstraintSchema),
   references: z.array(ReferenceFieldSchema),
+  lookups: z.array(LookupFieldSchema).optional(),
   defaultProps: z.record(z.string(), z.unknown()).optional(),
   defaultSlots: z.record(z.string(), z.array(z.string())).optional(),
 }) satisfies z.ZodType<ComponentDescriptor>
@@ -76,8 +78,10 @@ export const DESCRIBE_DESCRIPTION = [
   'placement, and `metadata` where an entry lists `overridable` keys (its',
   '`schema` validates the object).',
   '`references` are asset or link props written as an id, `{ "id": … }` or',
-  'null; the stored object is built from the row. A `*` in a path stands for',
-  'any array index.',
+  'null; the stored object is built from the row. `lookups` are props whose',
+  'value must be an option `value` from search_lookup, written exactly as',
+  'returned; `list` and `tree` lookups list every option without a query. A `*`',
+  'in a path stands for any array index.',
 ].join(' ')
 
 export function listComponents(components: ComponentDescriptor[]) {

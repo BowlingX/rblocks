@@ -20,6 +20,7 @@ import {
   fieldValueTextClass,
 } from '#ui/form/field-trigger.js'
 import {
+  listboxDescription,
   listboxGroupLabel,
   listboxIcon,
   listboxItem,
@@ -101,7 +102,7 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
       {option.label}
     </BaseSelect.ItemText>
     {option.description != null && (
-      <span className={styles['itemDescription']}>{option.description}</span>
+      <span className={listboxDescription()}>{option.description}</span>
     )}
   </BaseSelect.Item>
 )

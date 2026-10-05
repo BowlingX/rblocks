@@ -11,6 +11,7 @@ import {
   colorOptions as sharedColorOptions,
   groupedColorOptions,
 } from '../__fixtures__/color-options.js'
+import { hotelOptions } from '../__fixtures__/rich-options.js'
 import { Combobox } from './combobox.js'
 import { typeQuery } from './combobox.story-fixtures.js'
 
@@ -133,6 +134,31 @@ export const Clearable = meta.story({
     await waitFor(() => {
       expect(canvas.getByRole('combobox')).toHaveValue('')
     })
+  },
+})
+
+/**
+ * Options with a description line and a thumbnail, rendered open
+ */
+export const RichOptions = meta.story({
+  args: {
+    placeholder: 'Search hotels…',
+    options: hotelOptions,
+    defaultOpen: true,
+    inputProps: { 'aria-label': 'Hotel' },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const option = await body.findByRole('option', { name: /Caldera Suites/u })
+    await expect(
+      within(option).getByText('Oia, Santorini · 24 suites'),
+    ).toBeVisible()
+    await expect(option.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringMatching(/^data:image\/svg\+xml,/u),
+    )
+    const plain = body.getByRole('option', { name: /Adonis Riviera/u })
+    await expect(plain.querySelector('img')).toBeNull()
   },
 })
 

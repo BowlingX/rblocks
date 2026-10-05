@@ -29,6 +29,7 @@ export function applyBaseMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
 
 const PASSTHROUGH_OPTIONS = [
   'labelPosition',
+  'lookup',
   'unit',
   'descriptionVariant',
   'secretIsSet',
@@ -92,6 +93,9 @@ export function applyWidgetMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
       return 'continue'
     case 'external':
       return 'external'
+    case 'lookup':
+      uiSchema['ui:widget'] = 'LookupWidget'
+      return 'terminal'
     case 'datetime':
       uiSchema['ui:widget'] = 'DatetimeWidget'
       return 'terminal'

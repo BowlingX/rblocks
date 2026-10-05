@@ -5,6 +5,8 @@ export type Option<Value, Label = ReactNode> = {
   readonly label: Label
   /** Secondary line rendered under the label in list popups, never in the trigger. */
   readonly description?: ReactNode
+  /** Thumbnail URL rendered at the start of combobox list items, never in the trigger. */
+  readonly image?: string
   readonly disabled?: boolean
 }
 

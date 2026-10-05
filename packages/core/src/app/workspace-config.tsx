@@ -8,6 +8,7 @@ import type {
   ResolveAction,
   SchemaRegistry,
 } from '#cms'
+import type { LookupTransport } from '#cms/lookups'
 import type { AssetMetadataSchema } from '#fields/asset/types.js'
 import type { DocumentTypeRegistry } from '#schema'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
@@ -23,6 +24,8 @@ export interface WorkspaceConfigValue {
   assetMetadataSchema?: AssetMetadataSchema
   /** external data resolver */
   resolve?: ResolveAction
+  /** Runs the requests of lookup fields and in-editor agent tools. */
+  lookup?: LookupTransport
   /** Per-resolver synchronous preview builders shown by the editor store while a resolve is in flight. */
   previews?: Record<string, ExternalPreview>
   /** Custom form controls available to component, document-meta, and asset-metadata schemas, merged with the built-in `blocks:*` controls. */

@@ -5,6 +5,7 @@ import { hrefOf } from '@/lib/cms/routing'
 import type { OfferCardProps } from '../../schemas/offer-card.schema'
 
 import { OfferCardMedia } from './OfferCardMedia'
+import { OfferPrice } from './OfferPrice'
 
 export function OfferCard({
   image,
@@ -13,7 +14,7 @@ export function OfferCard({
   title,
   meta,
   priceLabel,
-  price,
+  offer,
   priceUnit,
   ctaLabel,
   link,
@@ -30,13 +31,18 @@ export function OfferCard({
         </div>
         <div className="mt-2.5 mb-2">{title}</div>
         {meta}
+        {offer.data?.perks.length ? (
+          <p className="mt-3 text-xs font-semibold tracking-[0.08em] text-gold">
+            {offer.data.perks.join(' · ')}
+          </p>
+        ) : null}
         <div className="mt-[22px] flex items-baseline justify-between gap-3 border-t border-navy/10 pt-[18px]">
           <div className="flex items-baseline gap-[7px]">
             <span className="text-xs font-medium text-slate-muted">
               {priceLabel}
             </span>
             <span className="font-display text-[28px] leading-none text-navy">
-              {price}
+              <OfferPrice offer={offer} />
             </span>
             <span className="text-xs font-medium text-slate-muted">
               {priceUnit}

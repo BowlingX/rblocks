@@ -232,13 +232,14 @@ describe('createAssetDeliveryFetcher', () => {
 describe('createBuiltinResolvers', () => {
   it('registers the asset resolver and resolves end to end', async () => {
     const { fetchFn, requests } = mockFetch([() => graphqlOk([row('a')])])
-    const registry = createBuiltinResolvers({ tokenClient, fetchFn })
+    const [asset, ...rest] = createBuiltinResolvers({ tokenClient, fetchFn })
 
-    expect(Object.keys(registry)).toEqual([ASSET_RESOLVER_NAME])
+    expect(asset?.name).toBe(ASSET_RESOLVER_NAME)
+    expect(rest).toEqual([])
 
     const signal = new AbortController().signal
     const marker: AssetFieldValue = { $asset: true, id: 'a', kind: 'image' }
-    const out = await registry[ASSET_RESOLVER_NAME]!(
+    const out = await asset!.adapter(
       [{ value: marker, config: { image: { widths: [400] } } }],
       { signal },
     )

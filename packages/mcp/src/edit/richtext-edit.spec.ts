@@ -101,6 +101,7 @@ function checkCtx(
     symbols: new Map(),
     assets,
     links,
+    lookups: new Map(),
   }
 }
 

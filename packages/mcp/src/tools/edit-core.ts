@@ -1,4 +1,5 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
+import type { LookupTransport } from '@rblocks/core/cms/lookups'
 import type {
   EditingPresence,
   EditingTarget,
@@ -13,6 +14,7 @@ import type { GraphQLClient } from '#graphql/client.js'
 
 import { applyOp } from '#edit/apply.js'
 import { editingTargetsOf } from '#edit/editing-targets.js'
+import { fetchLookupResolutions } from '#edit/lookup-values.js'
 import { EditOp, writtenValuesOf } from '#edit/ops.js'
 import { referenceIdsOf } from '#edit/reference-ids.js'
 import { embeddedAssetIds, fetchAssets } from '#edit/resolve-assets.js'
@@ -77,13 +79,14 @@ export const EditOutcomeShape = {
 
 export type EditResolutions = Pick<
   RuntimeCheckContext,
-  'symbols' | 'assets' | 'links'
+  'symbols' | 'assets' | 'links' | 'lookups'
 >
 
-export type EditContext = { gql: GraphQLClient } & Omit<
-  RuntimeCheckContext,
-  keyof EditResolutions
->
+export type EditContext = {
+  gql: GraphQLClient
+  /** Checks written lookup values; without it, writing a lookup prop is refused. */
+  lookup?: LookupTransport
+} & Omit<RuntimeCheckContext, keyof EditResolutions>
 
 export type CreatedNode = z.infer<typeof CreatedNodeSchema>
 export type EditedRichText = z.infer<typeof EditedRichTextSchema>
@@ -117,7 +120,7 @@ function embeddedIdsOf(ops: EditOp[], scan: (value: unknown) => string[]) {
 
 export async function resolveEditInputs(ctx: EditContext, ops: EditOp[]) {
   const referenced = referenceIdsOf(ops, ctx.components, ctx.documentTypes)
-  const [symbols, assets, links] = await Promise.all([
+  const [symbols, assets, links, lookups] = await Promise.all([
     resolveSymbolRefs(ctx.gql, ops),
     fetchAssets(ctx.gql, [
       ...new Set(embeddedIdsOf(ops, embeddedAssetIds)).union(
@@ -129,10 +132,16 @@ export async function resolveEditInputs(ctx: EditContext, ops: EditOp[]) {
         new Set(referenced.links),
       ),
     ]),
+    fetchLookupResolutions(ctx.lookup, ops, ctx.components, ctx.documentTypes),
   ])
   return {
-    problems: symbols.problems,
-    resolutions: { symbols: symbols.resolutions, assets, links },
+    problems: [...symbols.problems, ...lookups.problems],
+    resolutions: {
+      symbols: symbols.resolutions,
+      assets,
+      links,
+      lookups: lookups.resolutions,
+    },
   }
 }
 

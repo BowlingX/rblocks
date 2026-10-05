@@ -1,7 +1,7 @@
 import type {
-  AdapterContext,
   ExternalField,
   ExternalFieldDescriptor,
+  ResolverAdapter,
 } from '#schema'
 
 import type { PageDocument, SchemaRegistry } from '../document.js'
@@ -22,12 +22,13 @@ export type ResolveAction = (
   requests: ResolveRequest[],
 ) => Promise<ResolveResponse[]>
 
-export type ExternalResolver = (
-  inputs: unknown[],
-  context: AdapterContext,
-) => Promise<unknown[]>
+export type ExternalResolver = ResolverAdapter
 
-export type ExternalResolverRegistry = Record<string, ExternalResolver>
+/** A resolver registered by name; `defineResolver` results satisfy it. */
+export interface NamedResolver {
+  readonly name: string
+  readonly adapter: ExternalResolver
+}
 
 /** Synthesizes preliminary loading-entry data from the plain field value + `resolverConfig`, shown until the resolver responds. */
 export type ExternalPreview = (value: unknown, config: unknown) => unknown

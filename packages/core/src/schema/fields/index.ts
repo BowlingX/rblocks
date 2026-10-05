@@ -24,6 +24,7 @@ import { proseMirrorNodeSchema, type ImageField } from '../prosemirror.js'
 import { colorField } from './color.js'
 import { enumField } from './enum.js'
 import { externalField } from './external.js'
+import { lookupField } from './lookup.js'
 import { formatField, registerField, withMeta } from './register.js'
 
 type StringKeyOf<T> = Extract<
@@ -140,6 +141,8 @@ export const field = {
     }),
 
   external: externalField,
+
+  lookup: lookupField,
 
   union: <T extends readonly [z.ZodType, z.ZodType, ...z.ZodType[]]>(
     options: T,

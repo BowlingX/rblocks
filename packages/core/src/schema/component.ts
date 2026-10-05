@@ -7,15 +7,10 @@ import * as z from 'zod'
 import type { ComponentEditorConfig, EditorApiMethods } from './editor/index.js'
 import type { FieldPathScope } from './field-paths.js'
 import type { SymbolRefAllowed } from './symbol-ref.js'
-import type {
-  ExternalFieldMeta,
-  ExternalFieldSelect,
-  ExternalRefetchMode,
-} from './types.js'
+import type { ExternalFieldSelect, ExternalRefetchMode } from './types.js'
 
 import { validateEditorConfig } from './editor/index.js'
-import { collectFieldPaths } from './field-paths.js'
-import { getFieldMeta } from './schema-utils.js'
+import { collectMetaFields } from './field-paths.js'
 
 export type DefaultSlotChild<
   TSchema extends ComponentSchemaInput = ComponentSchemaInput,
@@ -100,22 +95,20 @@ export interface ExternalFieldDescriptor {
 }
 
 export function collectExternalFields(schema: z.ZodType, path: string[] = []) {
-  return collectFieldPaths(
+  return collectMetaFields<ExternalFieldDescriptor>(
     schema,
-    (visit) => {
-      const meta = getFieldMeta(visit.schema)
-      if (meta?.widget !== 'external') return null
-      const externalMeta = meta as ExternalFieldMeta
-      return {
-        path: visit.path,
-        resolver: externalMeta.resolver,
-        inputSchema: visit.schema,
-        refetch: externalMeta.refetch ?? 'initial',
-        scope: visit.scope,
-        resolverConfig: externalMeta.resolverConfig,
-        select: externalMeta.select,
-      }
-    },
+    (meta, visit) =>
+      meta.widget === 'external'
+        ? {
+            path: visit.path,
+            resolver: meta.resolver,
+            inputSchema: visit.schema,
+            refetch: meta.refetch ?? 'initial',
+            scope: visit.scope,
+            resolverConfig: meta.resolverConfig,
+            select: meta.select,
+          }
+        : null,
     path,
   )
 }

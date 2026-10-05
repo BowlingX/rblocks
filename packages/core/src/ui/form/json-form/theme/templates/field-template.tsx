@@ -5,8 +5,10 @@ import {
   type FormContextType,
   type RJSFSchema,
   type StrictRJSFSchema,
+  type UiSchema,
   getTemplate,
   getUiOptions,
+  isCustomWidget,
 } from '@rjsf/utils'
 
 import { Field } from '#ui/form/field'
@@ -19,11 +21,17 @@ import styles from './field-template.module.css'
 
 const EMPTY_ERRORS: string[] = []
 
-function rendersOwnLabel(schema: StrictRJSFSchema, widget: unknown) {
-  if (schema.anyOf || widget === 'RadioWidget') return true
+function rendersOwnLabel<
+  T,
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
+>(schema: S, uiSchema?: UiSchema<T, S, F>) {
+  if (schema.anyOf || getUiOptions(uiSchema).widget === 'RadioWidget') {
+    return true
+  }
   const structural =
     schema.type === 'object' || (schema.type === 'array' && !schema.uniqueItems)
-  return structural && widget !== 'CustomControlWidget'
+  return structural && !isCustomWidget(uiSchema)
 }
 
 export function FieldTemplate<
@@ -93,7 +101,7 @@ export function FieldTemplate<
       uiSchema={uiSchema}
       registry={registry}
     >
-      {rendersOwnLabel(schema, uiOptions.widget) ? (
+      {rendersOwnLabel(schema, uiSchema) ? (
         <FieldRawErrorsProvider value={rawErrors}>
           {children}
         </FieldRawErrorsProvider>

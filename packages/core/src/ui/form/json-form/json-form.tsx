@@ -35,6 +35,7 @@ export {
   useExternalDataContext,
 } from './theme/external-data-context.js'
 export { ExternalDataProvider } from './theme/external-data-provider.js'
+export { LookupProvider } from './theme/lookup-context.js'
 export {
   useYjsFormContext,
   type YjsFormContextValue,

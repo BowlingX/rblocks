@@ -41,6 +41,28 @@ export { createCustomField } from './custom-field.js'
 export type { FieldPathScope, FieldPathVisit } from './field-paths.js'
 export { collectFieldPaths } from './field-paths.js'
 export { field } from './fields/index.js'
+export type { LookupFieldOptions } from './fields/lookup.js'
+export type {
+  InferLookupValue,
+  LookupContext,
+  LookupContract,
+  LookupFieldDescriptor,
+  LookupImplementation,
+  LookupMode,
+  LookupOption,
+  LookupPrimitive,
+  LookupResolver,
+  LookupSearchContext,
+  LookupStoredValue,
+  LookupTreeNode,
+} from './lookups.js'
+export {
+  collectLookupFields,
+  LOOKUP_MODES,
+  defineLookup,
+  defineLookupResolver,
+  flattenLookupTree,
+} from './lookups.js'
 export type {
   ImageField,
   ProseMirrorJSON,
@@ -110,6 +132,7 @@ export type {
   ExternalRefetchMode,
   ExtractPresetValue,
   ImageFieldMeta,
+  LookupFieldMeta,
   NumberFieldMeta,
   ObjectFieldMeta,
   RichTextAlignItem,

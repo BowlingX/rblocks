@@ -4,13 +4,16 @@ export type {
   CMSFieldMeta,
   CMSFieldMetaWithControl,
   ExternalFieldMeta,
+  LookupFieldMeta,
   RichTextAssetsMeta,
   RichTextFieldMeta,
   RichTextToolbarConfig,
   SingleBlockConfig,
 } from '../types.js'
 export type { FieldPathScope, FieldPathVisit } from '../field-paths.js'
-export { collectFieldPaths } from '../field-paths.js'
+export { collectFieldPaths, collectMetaFields } from '../field-paths.js'
+export type { LookupFieldDescriptor } from '../lookups.js'
+export { collectLookupFields } from '../lookups.js'
 export { cms, registerCmsMeta } from '../registry.js'
 export {
   getFieldMeta,

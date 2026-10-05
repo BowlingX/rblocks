@@ -1,5 +1,7 @@
+import { defineLookup, defineLookupResolver } from '@rblocks/core/schema'
 import { revalidateTag } from 'next/cache'
 import { expect, it, vi } from 'vitest'
+import * as z from 'zod'
 
 import { defineTestApp } from '../__fixtures__/app.js'
 import { createRouteHandler } from './index.js'
@@ -136,4 +138,44 @@ it('explains a route file mounted under another prefix', async () => {
       params: Promise.resolve({ rblocks: ['mcp'] }),
     }),
   ).rejects.toThrow('paths.api is /api/rblocks')
+})
+
+it('answers lookup requests from the app origin only', async () => {
+  const hotels = defineLookup({ name: 'hotels', value: z.string() })
+  const lookupSite = createRouteHandler(
+    defineTestApp({
+      id: 'lookups',
+      lookups: [
+        defineLookupResolver(hotels, {
+          search: async (query) => [{ value: query, label: `Hotel ${query}` }],
+          resolve: async () => [],
+        }),
+      ],
+    }),
+  )
+  const lookup = (from: string) =>
+    call(
+      'POST',
+      '/api/rblocks/lookup',
+      {
+        headers: {
+          host: 'localhost:3000',
+          'content-type': 'application/json',
+          origin: from,
+        },
+        body: JSON.stringify({ op: 'search', lookup: 'hotels', query: 'cal' }),
+      },
+      lookupSite,
+    )
+
+  const answered = await lookup(origin)
+  expect(answered.status).toBe(200)
+  await expect(answered.json()).resolves.toEqual({
+    options: [{ value: 'cal', label: 'Hotel cal' }],
+    complete: false,
+  })
+  expect((await lookup('https://elsewhere.example')).status).toBe(403)
+  expect(
+    (await call('GET', '/api/rblocks/lookup', {}, lookupSite)).status,
+  ).toBe(405)
 })

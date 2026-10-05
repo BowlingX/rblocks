@@ -2,6 +2,8 @@
 
 import { type ComponentType, type ReactNode, createContext, use } from 'react'
 
+import type { LookupHandle } from '#cms/lookups'
+
 export interface CustomControlProps<
   T = unknown,
   Options extends Record<string, unknown> = Record<string, unknown>,
@@ -23,7 +25,12 @@ export interface CustomControlProps<
   placeholder?: string
   /** Custom options from the control config */
   options?: Options
+  /** Set for lookup fields: searches and labels values through the field's lookup. */
+  lookup?: LookupHandle<LookupValueOf<T>>
 }
+
+type LookupValueOf<T> =
+  NonNullable<T> extends readonly (infer E)[] ? E : NonNullable<T>
 
 export type CustomControls = Record<
   string,

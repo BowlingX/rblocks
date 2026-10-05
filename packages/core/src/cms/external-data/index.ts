@@ -12,7 +12,7 @@ export type {
   ExternalFieldEntry,
   ExternalPreview,
   ExternalResolver,
-  ExternalResolverRegistry,
+  NamedResolver,
   NodeExternalData,
   ResolveAction,
   ResolveRequest,
