@@ -33,9 +33,11 @@ The input is standalone: it has no implementation. Schemas use it to declare a
 dependency, a resolver implements it, and both sides can live in different
 modules.
 
-The curried call (`defineResolverInput<ProductData>()({ … })`) exists
-because TypeScript cannot partially infer generics: the first call fixes the
-return type, the second infers the input schema.
+<Callout>
+  The curried call (`defineResolverInput<ProductData>()({ … })`) exists
+  because TypeScript cannot partially infer generics: the first call fixes the
+  return type, the second infers the input schema.
+</Callout>
 
 ## The implementation: defineResolver
 
