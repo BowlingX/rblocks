@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.0] - 2026-10-05
+
+### 🚀 Features
+
+- Added input lookup resolver support, aligned resolvers, cleanup (#169)
+
+### ⚙️ Miscellaneous Tasks
+
+- Bumped super-release
+- Bumped super-release
 ## [0.7.1] - 2026-10-03
 
 ### 🐛 Bug Fixes
