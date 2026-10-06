@@ -3,6 +3,7 @@ import { createStore, type StoreApi } from 'zustand'
 import {
   VIEWPORT_PRESETS,
   VIEWPORT_WIDTHS,
+  type ViewportPreset,
   type ViewportPresetId,
   presetForWidth,
 } from '#ui/viewport-presets'
@@ -61,23 +62,29 @@ function clampWidth(width: number) {
   return Math.min(Math.max(Math.round(width), MIN_FRAME_SIZE), MAX_FRAME_WIDTH)
 }
 
-function adjacentPresetId(width: number, step: 1 | -1): ViewportPresetId {
-  const count = VIEWPORT_PRESETS.length
-  const exact = VIEWPORT_PRESETS.findIndex((preset) => preset.width === width)
-  if (exact >= 0) return VIEWPORT_PRESETS[(exact + step + count) % count]!.id
+export function presetFits(preset: ViewportPreset, maxWidth: number | null) {
+  return maxWidth == null || preset.width <= maxWidth
+}
 
-  let nearest = 0
-  for (let i = 1; i < count; i += 1) {
-    const distance = Math.abs(VIEWPORT_PRESETS[i]!.width - width)
-    if (distance < Math.abs(VIEWPORT_PRESETS[nearest]!.width - width)) {
-      nearest = i
-    }
-  }
-  return VIEWPORT_PRESETS[nearest]!.id
+function adjacentPreset(state: PreviewStore, step: 1 | -1) {
+  const { width, maxWidth } = selectFrameGeometry(state)
+  const presets = VIEWPORT_PRESETS.filter((preset) =>
+    presetFits(preset, maxWidth),
+  )
+  const exact = presets.findIndex((preset) => preset.width === width)
+  if (exact >= 0) return presets.at((exact + step) % presets.length)
+  return presets.toSorted(
+    (a, b) => Math.abs(a.width - width) - Math.abs(b.width - width),
+  )[0]
+}
+
+function stepDevice(state: PreviewStore, step: 1 | -1) {
+  const preset = adjacentPreset(state, step)
+  if (preset) state.selectDevice(preset.id)
 }
 
 export function selectActivePreset(state: PreviewStore) {
-  return presetForWidth(state.width)
+  return presetForWidth(selectFrameGeometry(state).width)
 }
 
 export function selectFrameGeometry(state: PreviewStore): FrameGeometry {
@@ -134,11 +141,11 @@ export function createPreviewStore({
     },
 
     nextDevice: () => {
-      get().selectDevice(adjacentPresetId(get().width, 1))
+      stepDevice(get(), 1)
     },
 
     previousDevice: () => {
-      get().selectDevice(adjacentPresetId(get().width, -1))
+      stepDevice(get(), -1)
     },
 
     setFullscreen: (fullscreen) => {

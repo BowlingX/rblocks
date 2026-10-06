@@ -39,9 +39,11 @@ function DemoPage() {
 
 function PreviewShell({
   loading = false,
+  areaWidth,
   children,
 }: {
   loading?: boolean
+  areaWidth?: number
   children?: ReactNode
 }) {
   return (
@@ -69,6 +71,7 @@ function PreviewShell({
           insetBlockStart: '3rem',
           insetBlockEnd: 0,
           insetInline: 0,
+          maxWidth: areaWidth,
           zIndex: 'var(--blocks-z-chrome)',
         }}
       >
@@ -232,6 +235,22 @@ export const ManualWidthMapsToPreset = meta.story({
     await waitFor(() => {
       expect(canvas.getByRole('button', { name: 'Custom' })).toBeVisible()
     })
+  },
+})
+
+export const PresetsWiderThanAreaDisabled = meta.story({
+  render: () => <PreviewShell areaWidth={900} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+
+    await userEvent.click(await canvas.findByRole('button', { name: 'Custom' }))
+    expect(
+      await body.findByRole('menuitem', { name: 'Desktop' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+    expect(body.getByRole('menuitem', { name: 'Tablet' })).not.toHaveAttribute(
+      'aria-disabled',
+    )
   },
 })
 

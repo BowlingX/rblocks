@@ -15,6 +15,7 @@ import styles from './styles.module.css'
 export interface CheckableMenuItemProps extends PropsWithChildren {
   value: string
   active: boolean
+  disabled?: boolean
   onSelect: (value: string) => void
 }
 
@@ -22,6 +23,7 @@ export interface CheckableMenuItemProps extends PropsWithChildren {
 export function CheckableMenuItem({
   value,
   active,
+  disabled,
   onSelect,
   children,
 }: CheckableMenuItemProps) {
@@ -31,7 +33,7 @@ export function CheckableMenuItem({
   }, [onSelect, value])
 
   return (
-    <Menu.Item onClick={handleClick}>
+    <Menu.Item onClick={handleClick} disabled={disabled}>
       <span className={styles['checkableItem']}>
         <Check
           aria-hidden

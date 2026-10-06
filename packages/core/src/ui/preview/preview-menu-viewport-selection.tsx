@@ -17,6 +17,7 @@ import { menuTriggerClassName } from './preview-menu-trigger.js'
 import {
   MAX_FRAME_WIDTH,
   MIN_FRAME_SIZE,
+  presetFits,
   selectActivePreset,
 } from './preview-store.js'
 import { messages } from './preview.lang.js'
@@ -25,7 +26,7 @@ import { useAnimatedPreviewActions } from './use-animated-preview-actions.js'
 
 const numberFormat: Intl.NumberFormatOptions = { useGrouping: false }
 
-function DeviceMenu() {
+function DeviceMenu({ maxWidth }: { maxWidth: number | null }) {
   const intl = useIntl()
   const { selectDevice, nextDevice, previousDevice } =
     useAnimatedPreviewActions()
@@ -59,6 +60,7 @@ function DeviceMenu() {
                   key={preset.id}
                   value={preset.id}
                   active={preset.id === activePreset?.id}
+                  disabled={!presetFits(preset, maxWidth)}
                   onSelect={handleSelect}
                 >
                   <PresetIcon className={styles['deviceIcon']} />
@@ -124,7 +126,7 @@ export function MenuViewportSelection({
 
   return (
     <div className={cx(styles['viewportSelection'], className)}>
-      <DeviceMenu />
+      <DeviceMenu maxWidth={maxWidth} />
       <NumberField
         className={styles['dimensionField']}
         min={MIN_FRAME_SIZE}
