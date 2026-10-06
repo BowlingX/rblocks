@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.11.1] - 2026-10-06
+
+### 🐛 Bug Fixes
+
+- Handle missing homepage slug, refactored cache notifications / simplified logic; Added propper symbol cache invalidation. (#170)
 ## [0.11.0] - 2026-10-05
 
 ### 🚀 Features
