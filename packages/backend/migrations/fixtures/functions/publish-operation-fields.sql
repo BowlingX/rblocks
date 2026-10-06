@@ -46,81 +46,6 @@ grant execute on function app_public.publish_operation_document_source(app_publi
 grant execute on function app_public.publish_operation_symbol_source(app_public.publish_operation) to ":DB_ROLE_USER";
 grant execute on function app_public.publish_operation_variant(app_public.publish_operation) to ":DB_ROLE_USER";
 
-create or replace function app_public.publish_operation_affected_slug_paths(
-  op app_public.publish_operation
-) returns text[]
-language sql stable security definer as $$
-  select array_agg(dt.slug_path)
-  from app_public.document_tree dt
-  where op.tree = 'document'
-    and op.operation in ('publish_content', 'unpublish')
-    and dt.slug_path is not null
-    and dt.document_id = (
-      select v.document_id from app_public.document_variant v where v.id = op.target_id
-    )
-$$;
-
-comment on function app_public.publish_operation_affected_slug_paths(app_public.publish_operation) is 'Page slug paths this operation touches. Null for non-page operations.';
-
-create or replace function app_public.publish_operation_affected_symbol_id(
-  op app_public.publish_operation
-) returns uuid
-language sql stable security definer as $$
-  select v.document_id
-  from app_public.document_variant v
-  where op.tree = 'symbol'
-    and op.operation in ('publish_content', 'unpublish')
-    and v.id = op.target_id
-$$;
-
-comment on function app_public.publish_operation_affected_symbol_id(app_public.publish_operation) is 'Symbol document id this operation touches. Null for non-symbol operations.';
-
-grant execute on function app_public.publish_operation_affected_slug_paths(app_public.publish_operation) to ":DB_ROLE_USER";
-grant execute on function app_public.publish_operation_affected_symbol_id(app_public.publish_operation) to ":DB_ROLE_USER";
-
-create or replace function app_public.publish_operation_previous_slug_path(
-  op app_public.publish_operation
-) returns text
-language plpgsql stable security definer as $$
-declare
-  v_parent_id uuid;
-  v_slug      text;
-  v_prefix    text;
-  v_state     jsonb;
-begin
-  if op.operation = 'delete' then
-    if op.deleted_subtree_snapshot is not null then
-      return op.deleted_subtree_snapshot->0->'tree_row'->>'slug_path';
-    end if;
-    -- Snapshot is null when the page was never published; expected_prior_state
-    -- still has slug + parent_id from the trigger.
-    v_state := op.expected_prior_state;
-    if v_state is null then return null; end if;
-    if v_state->>'node_type' <> 'document' then return null; end if;
-    v_slug := v_state->>'slug';
-    if v_slug is null then return null; end if;
-    v_parent_id := nullif(v_state->>'parent_id', '')::uuid;
-    v_prefix := app_private.compose_published_slug_prefix(v_parent_id);
-    if v_prefix = '' then return v_slug; end if;
-    return v_prefix || '/' || v_slug;
-  end if;
-
-  if op.operation in ('move', 'rename_slug', 'update_metadata') then
-    if op.before_tree_state is null then return null; end if;
-    v_slug := op.before_tree_state->>'slug';
-    if v_slug is null then return null; end if;
-    v_parent_id := nullif(op.before_tree_state->>'parent_id', '')::uuid;
-    v_prefix := app_private.compose_published_slug_prefix(v_parent_id);
-    if v_prefix = '' then return v_slug; end if;
-    return v_prefix || '/' || v_slug;
-  end if;
-
-  return null;
-end;
-$$;
-
-comment on function app_public.publish_operation_previous_slug_path(app_public.publish_operation) is 'Slug path the row had before this operation. Null for operations that don''t change a URL (add, publish_content, unpublish, symbol-tree ops).';
-
 create or replace function app_public.publish_operation_deleted_node(
   op app_public.publish_operation
 ) returns app_public.published_tree
@@ -171,5 +96,72 @@ $$;
 
 comment on function app_public.publish_operation_deleted_node(app_public.publish_operation) is 'Root of the deleted subtree, carrying its displayed name, slug, and slug path.';
 
-grant execute on function app_public.publish_operation_previous_slug_path(app_public.publish_operation) to ":DB_ROLE_USER";
 grant execute on function app_public.publish_operation_deleted_node(app_public.publish_operation) to ":DB_ROLE_USER";
+
+-- One set-based pass instead of per-op computed columns (each copied the whole
+-- op row). 10k-page seed: 501-op region delete 0.9 ms, 2000-variant content
+-- publish 3.6 ms, index scans only.
+create or replace function app_public.publish_affected_targets(
+  p app_public.publish
+) returns app_public.publish_affected_targets
+language sql stable security definer as $$
+  with ops as (
+    select po.tree, po.operation, po.target_id, po.expected_prior_state, po.before_tree_state
+    from app_public.publish_operation po
+    where po.publish_id = p.id and po.status = 'applied'
+  ),
+  content as (
+    select o.tree, o.target_id as variant_id, v.document_id
+    from ops o
+    join app_public.document_variant v on v.id = o.target_id
+    where o.operation in ('publish_content', 'unpublish')
+  ),
+  -- before_tree_state holds the published path at apply start; pages that were
+  -- never published fall back to the path the delete trigger recorded.
+  tree_ops as (
+    select
+      pt.slug_path as path,
+      case
+        when o.operation = 'delete'
+          then coalesce(o.before_tree_state, o.expected_prior_state)->>'slug_path'
+        when o.operation in ('move', 'rename_slug')
+          then nullif(o.before_tree_state->>'slug_path', pt.slug_path)
+      end as previous_path
+    from ops o
+    left join app_public.published_tree pt on pt.id = o.target_id
+    where o.tree = 'document' and o.operation not in ('publish_content', 'unpublish')
+  ),
+  page_paths as (
+    select dt.slug_path as path, false as subtree
+    from content c
+    join app_public.document_tree dt on dt.document_id = c.document_id
+    where c.tree = 'document' and dt.slug_path is not null
+    union all
+    select t.path, t.previous_path is not null from tree_ops t where t.path is not null
+    union all
+    select t.previous_path, true from tree_ops t where t.previous_path is not null
+  ),
+  symbols as (
+    select c.document_id from content c where c.tree = 'symbol'
+    union
+    select coalesce(st.document_id, nullif(o.expected_prior_state->>'document_id', '')::uuid)
+    from ops o
+    left join app_public.symbol_tree st on st.id = o.target_id
+    where o.tree = 'symbol' and o.operation not in ('publish_content', 'unpublish')
+  )
+  select
+    (select array_agg(distinct path order by path) from page_paths),
+    (select array_agg(distinct path order by path) from page_paths where subtree),
+    (select array_agg(distinct variant_id order by variant_id) from content),
+    (select array_agg(document_id order by document_id) from symbols where document_id is not null),
+    (
+      select array_agg(distinct st.slug_path order by st.slug_path)
+      from app_public.symbol_tree st
+      join symbols s on s.document_id = st.document_id
+      where st.slug_path is not null
+    )
+$$;
+
+comment on function app_public.publish_affected_targets(app_public.publish) is 'Pages, subtrees, variants and symbols the applied operations of this publish touched, for cache invalidation.';
+
+grant execute on function app_public.publish_affected_targets(app_public.publish) to ":DB_ROLE_USER";

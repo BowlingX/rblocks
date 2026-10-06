@@ -20,11 +20,6 @@ export const FetchPublishedPageBySlugQuery = graphql(`
       activeVariant(at: $at) {
         ...FetchedVariant
       }
-      breadcrumb {
-        nodes {
-          slugPath
-        }
-      }
     }
   }
 `)

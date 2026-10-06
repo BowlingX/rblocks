@@ -49,14 +49,6 @@ export interface FetchedDocument {
    * Should be used as cache tags so symbol republishes invalidate this page.
    */
   inlinedSymbolIds: string[]
-  /**
-   * Slug paths of every ancestor of this page (root → self). Pages should
-   * tag themselves with `pageCacheTag(slugPath)` for each entry so a publish
-   * that touches any ancestor (move, delete) invalidates this page too.
-   * Empty for draft fetches — draft preview doesn't go through the public
-   * cache flow.
-   */
-  breadcrumbSlugs: string[]
 }
 
 type VariantRef = FragmentType<typeof FetchedVariantFragment> | null | undefined
@@ -65,7 +57,6 @@ function buildResult(
   resolvedDocument: unknown,
   variantRef: VariantRef,
   inlinedSymbolIds: readonly string[] | null | undefined,
-  breadcrumbSlugs: readonly string[] = [],
 ) {
   if (!resolvedDocument || typeof resolvedDocument !== 'object') return null
   if (!variantRef) return null
@@ -77,7 +68,6 @@ function buildResult(
     metadata: publishedMetadata ?? null,
     variant,
     inlinedSymbolIds: inlinedSymbolIds ? [...inlinedSymbolIds] : [],
-    breadcrumbSlugs: [...breadcrumbSlugs],
   }
 }
 
@@ -108,14 +98,10 @@ export async function fetchDocumentBySlug(
   )
   const node = data.resolvePublishedPage
   if (!node) return null
-  const breadcrumbSlugs = (node.breadcrumb?.nodes ?? [])
-    .map((entry) => entry?.slugPath)
-    .filter((s): s is string => !!s)
   return buildResult(
     node.resolvedDocument,
     node.activeVariant,
     node.inlinedSymbolIds,
-    breadcrumbSlugs,
   )
 }
 

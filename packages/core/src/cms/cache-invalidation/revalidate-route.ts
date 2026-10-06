@@ -2,9 +2,10 @@ import * as z from 'zod'
 
 import { constantTimeEqual } from './constant-time-equal.js'
 
+export const MAX_REVALIDATE_TAGS = 400
+
 const RequestSchema = z.object({
-  // Prevent too large revalidations, rethink this possibly in the future;
-  tags: z.array(z.string().min(1)).min(1).max(400),
+  tags: z.array(z.string().min(1)).min(1).max(MAX_REVALIDATE_TAGS),
 })
 
 export interface RevalidateRouteOptions {

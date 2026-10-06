@@ -4,7 +4,9 @@ import type { HandleContext } from '../register-cache-invalidations.js'
 
 import {
   pageCacheTag,
+  subtreeCacheTag,
   symbolCacheTag,
+  symbolSlugCacheTag,
   variantCacheTag,
 } from '../../static/cache.js'
 import {
@@ -14,6 +16,7 @@ import {
   handleVariantChanged,
   makePostInvalidator,
 } from '../register-cache-invalidations.js'
+import { MAX_REVALIDATE_TAGS } from '../revalidate-route.js'
 
 const SLUG = 'products/about'
 const VARIANT = '00000000-0000-7000-8000-00000000aaaa'
@@ -34,8 +37,10 @@ describe('handlePublishApplied', () => {
     const hydrate = vi.fn(async () => ({
       publishId: 'pub-1',
       affectedSlugs: [SLUG],
+      affectedSubtreeSlugs: [],
       affectedVariantIds: [VARIANT],
       affectedSymbolIds: [],
+      affectedSymbolSlugs: [],
     }))
     await handlePublishApplied('pub-1', ctx({ invalidateTags, hydrate }))
 
@@ -50,16 +55,39 @@ describe('handlePublishApplied', () => {
     ])
   })
 
-  test('includes symbol tags', async () => {
+  test('includes symbol and symbol slug tags', async () => {
     const invalidateTags = vi.fn(async () => {})
     const hydrate = vi.fn(async () => ({
       publishId: 'pub-2',
       affectedSlugs: [],
+      affectedSubtreeSlugs: [],
       affectedVariantIds: [],
       affectedSymbolIds: [SYMBOL],
+      affectedSymbolSlugs: ['layout/header'],
     }))
     await handlePublishApplied('pub-2', ctx({ invalidateTags, hydrate }))
-    expect(invalidateTags).toHaveBeenCalledWith([symbolCacheTag(SYMBOL)])
+    expect(invalidateTags).toHaveBeenCalledWith([
+      symbolCacheTag(SYMBOL),
+      symbolSlugCacheTag('layout/header'),
+    ])
+  })
+
+  test('drops tags inside an invalidated subtree', async () => {
+    const invalidateTags = vi.fn(async () => {})
+    const hydrate = vi.fn(async () => ({
+      publishId: 'pub-6',
+      affectedSlugs: ['a', 'a/x', 'a/x/y', 'b'],
+      affectedSubtreeSlugs: ['a', 'a/x', 'a/x/y'],
+      affectedVariantIds: [],
+      affectedSymbolIds: [],
+      affectedSymbolSlugs: [],
+    }))
+    await handlePublishApplied('pub-6', ctx({ invalidateTags, hydrate }))
+    expect(invalidateTags).toHaveBeenCalledWith([
+      pageCacheTag('a'),
+      pageCacheTag('b'),
+      subtreeCacheTag('a'),
+    ])
   })
 
   test('does not invalidate when hydration returns null', async () => {
@@ -133,7 +161,7 @@ describe('handleVariantChanged', () => {
     expect(invalidateTags).toHaveBeenCalledWith([variantCacheTag(VARIANT)])
   })
 
-  test('filters null slug entries', async () => {
+  test('filters null slug entries and keeps the empty homepage slug', async () => {
     const invalidateTags = vi.fn(async () => {})
     await handleVariantChanged(
       {
@@ -141,7 +169,7 @@ describe('handleVariantChanged', () => {
         id: VARIANT,
         variant: {
           rowId: VARIANT,
-          affectedSlugPaths: [null, SLUG],
+          affectedSlugPaths: [null, '', SLUG],
           affectedSymbolId: null,
         },
       },
@@ -149,6 +177,7 @@ describe('handleVariantChanged', () => {
     )
     expect(invalidateTags).toHaveBeenCalledWith([
       variantCacheTag(VARIANT),
+      pageCacheTag(''),
       pageCacheTag(SLUG),
     ])
   })
@@ -237,6 +266,22 @@ describe('makePostInvalidator', () => {
     expect(JSON.parse(init!.body as string)).toEqual({
       tags: [pageCacheTag(SLUG)],
     })
+    fetchSpy.mockRestore()
+  })
+
+  test('splits tags into batches the revalidate route accepts', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 200 }))
+    const invalidate = makePostInvalidator('http://x/api/revalidate', 'secret')
+    await invalidate(
+      Array.from({ length: MAX_REVALIDATE_TAGS + 1 }, (_, i) => `page:${i}`),
+    )
+
+    const sizes = fetchSpy.mock.calls.map(
+      ([, init]) => JSON.parse(init!.body as string).tags.length,
+    )
+    expect(sizes).toEqual([MAX_REVALIDATE_TAGS, 1])
     fetchSpy.mockRestore()
   })
 })

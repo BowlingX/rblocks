@@ -77,7 +77,6 @@ export const PublishOpFragment = graphql(`
       }
       newParentId
       newOrderIndex
-      previousSlugPath
     }
     ... on PublishOperationRenameSlug {
       createdByUser {
@@ -111,7 +110,6 @@ export const PublishOpFragment = graphql(`
         }
       }
       newSlug
-      previousSlugPath
     }
     ... on PublishOperationUpdateMetadata {
       createdByUser {
@@ -146,7 +144,6 @@ export const PublishOpFragment = graphql(`
       }
       updatedName: name
       updatedType: type
-      previousSlugPath
     }
     ... on PublishOperationDelete {
       createdByUser {
@@ -162,7 +159,6 @@ export const PublishOpFragment = graphql(`
         slugPath
         documentId
       }
-      previousSlugPath
     }
     ... on PublishOperationPublishContent {
       createdByUser {
@@ -356,73 +352,16 @@ export const PublishOperationChangedSubscription = graphql(`
   }
 `)
 
-export const HydratedPublishFragment = graphql(`
-  fragment HydratedPublishOp on PublishOperation {
-    __typename
-    status
-    tree
-    ... on PublishOperationAdd {
-      documentSource {
-        __typename
-        ... on PageNode {
-          slugPath
-        }
-      }
-    }
-    ... on PublishOperationMove {
-      documentSource {
-        __typename
-        ... on PageNode {
-          slugPath
-        }
-      }
-      previousSlugPath
-    }
-    ... on PublishOperationRenameSlug {
-      documentSource {
-        __typename
-        ... on PageNode {
-          slugPath
-        }
-      }
-      previousSlugPath
-    }
-    ... on PublishOperationUpdateMetadata {
-      documentSource {
-        __typename
-        ... on PageNode {
-          slugPath
-        }
-      }
-      previousSlugPath
-    }
-    ... on PublishOperationDelete {
-      deletedNode {
-        slugPath
-      }
-    }
-    ... on PublishOperationPublishContent {
-      targetId
-      affectedSlugPaths
-      affectedSymbolId
-    }
-    ... on PublishOperationUnpublish {
-      targetId
-      affectedSlugPaths
-      affectedSymbolId
-    }
-  }
-`)
-
 export const HydratePublishQuery = graphql(`
   query HydratePublish($publishId: UUID!) {
     publish(rowId: $publishId) {
       rowId
-      status
-      publishOperations(condition: { status: applied }) {
-        nodes {
-          ...HydratedPublishOp
-        }
+      affectedTargets {
+        slugPaths
+        subtreeSlugPaths
+        variantIds
+        symbolIds
+        symbolSlugPaths
       }
     }
   }

@@ -626,6 +626,7 @@ begin
     'parent_id',   pt.parent_id,
     'order_index', pt.order_index,
     'slug',        pt.slug,
+    'slug_path',   pt.slug_path,
     'name',        pt.name,
     'type',        pt.type,
     'icon',        pt.icon,
@@ -634,7 +635,7 @@ begin
   )
   from app_public.published_tree pt
   where op.publish_id = p_publish_id
-    and op.operation in ('move', 'rename_slug', 'update_metadata')
+    and op.operation in ('move', 'rename_slug', 'update_metadata', 'delete')
     and op.before_tree_state is null
     and pt.id = op.target_id;
 

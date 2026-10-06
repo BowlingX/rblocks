@@ -5094,6 +5094,8 @@ export type PublicIdentityProviderEdge = {
 /** The unit of editor intent that groups operations to apply atomically, like a git commit. */
 export type Publish = Node & {
   __typename?: 'Publish';
+  /** Pages, subtrees, variants and symbols the applied operations of this publish touched, for cache invalidation. */
+  affectedTargets?: Maybe<PublishAffectedTarget>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Optional human description ("Q3 release", "Fix typo on /about"). */
   comment?: Maybe<Scalars['String']['output']>;
@@ -5137,6 +5139,21 @@ export type PublishPublishOperationsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<PublishOperationOrderBy>>;
+};
+
+/** Cache targets of the applied operations of a publish. Each list is distinct and null when empty. */
+export type PublishAffectedTarget = {
+  __typename?: 'PublishAffectedTarget';
+  /** Page slug paths whose content or URL changed, including the old path of moved, renamed or deleted pages. */
+  slugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Old and new slug paths of pages whose URL changed or that got deleted; every page below them changed too. */
+  subtreeSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Symbol documents touched by content or symbol-tree operations. */
+  symbolIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
+  /** Current symbol-tree slug paths of the touched symbols. */
+  symbolSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Variants whose content was published or unpublished. */
+  variantIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
 };
 
 export type PublishChangedPayload = {
@@ -5255,10 +5272,6 @@ export type PublishOperation = {
 /** One operation within a publish. */
 export type PublishOperationAdd = Node & PublishOperation & {
   __typename?: 'PublishOperationAdd';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5277,8 +5290,6 @@ export type PublishOperationAdd = Node & PublishOperation & {
   operation: PublishOpKind;
   orderIndex: Scalars['String']['output'];
   parentId?: Maybe<Scalars['UUID']['output']>;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5337,10 +5348,6 @@ export type PublishOperationConnection = {
 /** One operation within a publish. */
 export type PublishOperationDelete = Node & PublishOperation & {
   __typename?: 'PublishOperationDelete';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5354,8 +5361,6 @@ export type PublishOperationDelete = Node & PublishOperation & {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5381,10 +5386,6 @@ export type PublishOperationEdge = {
 /** One operation within a publish. */
 export type PublishOperationMove = Node & PublishOperation & {
   __typename?: 'PublishOperationMove';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5400,8 +5401,6 @@ export type PublishOperationMove = Node & PublishOperation & {
   newOrderIndex: Scalars['String']['output'];
   newParentId?: Maybe<Scalars['UUID']['output']>;
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5430,10 +5429,6 @@ export type PublishOperationOrderBy =
 /** One operation within a publish. */
 export type PublishOperationPublishContent = Node & PublishOperation & {
   __typename?: 'PublishOperationPublishContent';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5447,8 +5442,6 @@ export type PublishOperationPublishContent = Node & PublishOperation & {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5465,10 +5458,6 @@ export type PublishOperationPublishContent = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationRenameSlug = Node & PublishOperation & {
   __typename?: 'PublishOperationRenameSlug';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5483,8 +5472,6 @@ export type PublishOperationRenameSlug = Node & PublishOperation & {
   id: Scalars['ID']['output'];
   newSlug: Scalars['String']['output'];
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5501,10 +5488,6 @@ export type PublishOperationRenameSlug = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationUnpublish = Node & PublishOperation & {
   __typename?: 'PublishOperationUnpublish';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5518,8 +5501,6 @@ export type PublishOperationUnpublish = Node & PublishOperation & {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5536,10 +5517,6 @@ export type PublishOperationUnpublish = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationUpdateMetadata = Node & PublishOperation & {
   __typename?: 'PublishOperationUpdateMetadata';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5554,8 +5531,6 @@ export type PublishOperationUpdateMetadata = Node & PublishOperation & {
   id: Scalars['ID']['output'];
   name: Scalars['String']['output'];
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -9727,9 +9702,9 @@ type PublishOp_PublishOperationAdd_Fragment = { __typename?: 'PublishOperationAd
     | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
    | null };
 
-type PublishOp_PublishOperationDelete_Fragment = { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null };
+type PublishOp_PublishOperationDelete_Fragment = { __typename?: 'PublishOperationDelete', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null };
 
-type PublishOp_PublishOperationMove_Fragment = { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
+type PublishOp_PublishOperationMove_Fragment = { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
     | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
     | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
    | null, symbolSource?:
@@ -9745,7 +9720,7 @@ type PublishOp_PublishOperationPublishContent_Fragment = { __typename?: 'Publish
     | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
    | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null };
 
-type PublishOp_PublishOperationRenameSlug_Fragment = { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
+type PublishOp_PublishOperationRenameSlug_Fragment = { __typename?: 'PublishOperationRenameSlug', newSlug: string, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
     | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
     | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
    | null, symbolSource?:
@@ -9761,7 +9736,7 @@ type PublishOp_PublishOperationUnpublish_Fragment = { __typename?: 'PublishOpera
     | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
    | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null };
 
-type PublishOp_PublishOperationUpdateMetadata_Fragment = { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
+type PublishOp_PublishOperationUpdateMetadata_Fragment = { __typename?: 'PublishOperationUpdateMetadata', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
     | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
     | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
    | null, symbolSource?:
@@ -9795,8 +9770,8 @@ export type DraftPublishQuery = { __typename?: 'Query', draftPublish?: { __typen
             | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
             | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
            | null }
-        | { __typename?: 'PublishOperationDelete', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
-        | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
+        | { __typename?: 'PublishOperationDelete', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, deletedNode?: { __typename?: 'PublishedTree', rowId: string, nodeType: DocumentTreeNodeType, name: string, slug?: string | null, slugPath?: string | null, documentId?: string | null } | null }
+        | { __typename?: 'PublishOperationMove', newParentId?: string | null, newOrderIndex: string, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
             | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
             | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
            | null, symbolSource?:
@@ -9810,7 +9785,7 @@ export type DraftPublishQuery = { __typename?: 'Query', draftPublish?: { __typen
             | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
             | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
            | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-        | { __typename?: 'PublishOperationRenameSlug', newSlug: string, previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
+        | { __typename?: 'PublishOperationRenameSlug', newSlug: string, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
             | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
             | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
            | null, symbolSource?:
@@ -9824,7 +9799,7 @@ export type DraftPublishQuery = { __typename?: 'Query', draftPublish?: { __typen
             | { __typename: 'Symbol', name: string, rowId: string, slug: string, slugPath: string }
             | { __typename: 'SymbolFolder', name: string, rowId: string, slug: string, slugPath: string }
            | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, startAt?: string | null, endAt?: string | null } | null }
-        | { __typename?: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
+        | { __typename?: 'PublishOperationUpdateMetadata', rowId: string, tree: PublishTreeKind, operation: PublishOpKind, targetId: string, status: PublishOpStatus, errorReason?: string | null, createdAt: string, updatedName: string, updatedType?: string | null, createdByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null, kind: ActorKind } | null, documentSource?:
             | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
             | { __typename: 'PageNode', name: string, slug?: string | null, slugPath?: string | null, rowId: string }
            | null, symbolSource?:
@@ -9874,68 +9849,12 @@ export type PublishOperationChangedSubscriptionVariables = Exact<{ [key: string]
 
 export type PublishOperationChangedSubscription = { __typename?: 'Subscription', publishOperationChanged?: { __typename?: 'PublishOperationChangedPayload', affectsVariantOps: boolean } | null };
 
-type HydratedPublishOp_PublishOperationAdd_Fragment = { __typename: 'PublishOperationAdd', status: PublishOpStatus, tree: PublishTreeKind, documentSource?:
-    | { __typename: 'DocumentFolder' }
-    | { __typename: 'PageNode', slugPath?: string | null }
-   | null };
-
-type HydratedPublishOp_PublishOperationDelete_Fragment = { __typename: 'PublishOperationDelete', status: PublishOpStatus, tree: PublishTreeKind, deletedNode?: { __typename?: 'PublishedTree', slugPath?: string | null } | null };
-
-type HydratedPublishOp_PublishOperationMove_Fragment = { __typename: 'PublishOperationMove', previousSlugPath?: string | null, status: PublishOpStatus, tree: PublishTreeKind, documentSource?:
-    | { __typename: 'DocumentFolder' }
-    | { __typename: 'PageNode', slugPath?: string | null }
-   | null };
-
-type HydratedPublishOp_PublishOperationPublishContent_Fragment = { __typename: 'PublishOperationPublishContent', targetId: string, affectedSlugPaths?: Array<string | null> | null, affectedSymbolId?: string | null, status: PublishOpStatus, tree: PublishTreeKind };
-
-type HydratedPublishOp_PublishOperationRenameSlug_Fragment = { __typename: 'PublishOperationRenameSlug', previousSlugPath?: string | null, status: PublishOpStatus, tree: PublishTreeKind, documentSource?:
-    | { __typename: 'DocumentFolder' }
-    | { __typename: 'PageNode', slugPath?: string | null }
-   | null };
-
-type HydratedPublishOp_PublishOperationUnpublish_Fragment = { __typename: 'PublishOperationUnpublish', targetId: string, affectedSlugPaths?: Array<string | null> | null, affectedSymbolId?: string | null, status: PublishOpStatus, tree: PublishTreeKind };
-
-type HydratedPublishOp_PublishOperationUpdateMetadata_Fragment = { __typename: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, status: PublishOpStatus, tree: PublishTreeKind, documentSource?:
-    | { __typename: 'DocumentFolder' }
-    | { __typename: 'PageNode', slugPath?: string | null }
-   | null };
-
-export type HydratedPublishOpFragment =
-  | HydratedPublishOp_PublishOperationAdd_Fragment
-  | HydratedPublishOp_PublishOperationDelete_Fragment
-  | HydratedPublishOp_PublishOperationMove_Fragment
-  | HydratedPublishOp_PublishOperationPublishContent_Fragment
-  | HydratedPublishOp_PublishOperationRenameSlug_Fragment
-  | HydratedPublishOp_PublishOperationUnpublish_Fragment
-  | HydratedPublishOp_PublishOperationUpdateMetadata_Fragment
-;
-
 export type HydratePublishQueryVariables = Exact<{
   publishId: Scalars['UUID']['input'];
 }>;
 
 
-export type HydratePublishQuery = { __typename?: 'Query', publish?: { __typename?: 'Publish', rowId: string, status: PublishStatus, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
-        | { __typename: 'PublishOperationAdd', status: PublishOpStatus, tree: PublishTreeKind, documentSource?:
-            | { __typename: 'DocumentFolder' }
-            | { __typename: 'PageNode', slugPath?: string | null }
-           | null }
-        | { __typename: 'PublishOperationDelete', status: PublishOpStatus, tree: PublishTreeKind, deletedNode?: { __typename?: 'PublishedTree', slugPath?: string | null } | null }
-        | { __typename: 'PublishOperationMove', previousSlugPath?: string | null, status: PublishOpStatus, tree: PublishTreeKind, documentSource?:
-            | { __typename: 'DocumentFolder' }
-            | { __typename: 'PageNode', slugPath?: string | null }
-           | null }
-        | { __typename: 'PublishOperationPublishContent', targetId: string, affectedSlugPaths?: Array<string | null> | null, affectedSymbolId?: string | null, status: PublishOpStatus, tree: PublishTreeKind }
-        | { __typename: 'PublishOperationRenameSlug', previousSlugPath?: string | null, status: PublishOpStatus, tree: PublishTreeKind, documentSource?:
-            | { __typename: 'DocumentFolder' }
-            | { __typename: 'PageNode', slugPath?: string | null }
-           | null }
-        | { __typename: 'PublishOperationUnpublish', targetId: string, affectedSlugPaths?: Array<string | null> | null, affectedSymbolId?: string | null, status: PublishOpStatus, tree: PublishTreeKind }
-        | { __typename: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null, status: PublishOpStatus, tree: PublishTreeKind, documentSource?:
-            | { __typename: 'DocumentFolder' }
-            | { __typename: 'PageNode', slugPath?: string | null }
-           | null }
-       | null> } } | null };
+export type HydratePublishQuery = { __typename?: 'Query', publish?: { __typename?: 'Publish', rowId: string, affectedTargets?: { __typename?: 'PublishAffectedTarget', slugPaths?: Array<string | null> | null, subtreeSlugPaths?: Array<string | null> | null, variantIds?: Array<string | null> | null, symbolIds?: Array<string | null> | null, symbolSlugPaths?: Array<string | null> | null } | null } | null };
 
 export type UsageDocumentFragment = { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null };
 
@@ -10090,7 +10009,7 @@ export type FetchPublishedPageBySlugQueryVariables = Exact<{
 }>;
 
 
-export type FetchPublishedPageBySlugQuery = { __typename?: 'Query', resolvePublishedPage?: { __typename: 'PublishedTree', resolvedDocument?: unknown | null, inlinedSymbolIds: Array<string>, activeVariant?: { __typename?: 'DocumentVariant', rowId: string, documentId: string, displayName: string, startAt?: string | null, endAt?: string | null, publishedMetadata?: unknown | null } | null, breadcrumb: { __typename?: 'PublishedTreeConnection', nodes: Array<{ __typename?: 'PublishedTree', slugPath?: string | null } | null> } } | null };
+export type FetchPublishedPageBySlugQuery = { __typename?: 'Query', resolvePublishedPage?: { __typename: 'PublishedTree', resolvedDocument?: unknown | null, inlinedSymbolIds: Array<string>, activeVariant?: { __typename?: 'DocumentVariant', rowId: string, documentId: string, displayName: string, startAt?: string | null, endAt?: string | null, publishedMetadata?: unknown | null } | null } | null };
 
 export type FetchDraftPageBySlugQueryVariables = Exact<{
   slugPath: Scalars['String']['input'];

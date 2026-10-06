@@ -147,6 +147,21 @@ grant select on app_public.publish_operation to ":DB_ROLE_USER";
 --!include functions/publish-apply.sql
 --!include functions/publish-triggers.sql
 
+create type app_public.publish_affected_targets as (
+  slug_paths         text[],
+  subtree_slug_paths text[],
+  variant_ids        uuid[],
+  symbol_ids         uuid[],
+  symbol_slug_paths  text[]
+);
+
+comment on type app_public.publish_affected_targets is 'Cache targets of the applied operations of a publish. Each list is distinct and null when empty.';
+comment on column app_public.publish_affected_targets.slug_paths is 'Page slug paths whose content or URL changed, including the old path of moved, renamed or deleted pages.';
+comment on column app_public.publish_affected_targets.subtree_slug_paths is 'Old and new slug paths of pages whose URL changed or that got deleted; every page below them changed too.';
+comment on column app_public.publish_affected_targets.variant_ids is 'Variants whose content was published or unpublished.';
+comment on column app_public.publish_affected_targets.symbol_ids is 'Symbol documents touched by content or symbol-tree operations.';
+comment on column app_public.publish_affected_targets.symbol_slug_paths is 'Current symbol-tree slug paths of the touched symbols.';
+
 --!include functions/publish-operation-fields.sql
 
 create trigger _900_graphql_insert

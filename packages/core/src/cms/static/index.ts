@@ -2,7 +2,10 @@ export {
   fetchedDocumentCacheTags,
   pageCacheTag,
   secondsUntilNextWindowFlip,
+  slugCacheTags,
+  subtreeCacheTag,
   symbolCacheTag,
+  symbolSlugCacheTag,
   variantCacheTag,
 } from './cache.js'
 export { createResolveAction } from './create-resolve-action.js'
