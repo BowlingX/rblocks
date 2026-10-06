@@ -30,7 +30,6 @@ function fetched(endAt: string | null): FetchedDocument {
       displayName: 'About',
     },
     inlinedSymbolIds: [],
-    breadcrumbSlugs: [],
   } as unknown as FetchedDocument
 }
 

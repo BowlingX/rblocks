@@ -2,7 +2,8 @@ import {
   createDocumentMetaResolver,
   fetchDocumentBySlug,
   fetchSymbolBySlug,
-  pageCacheTag,
+  slugCacheTags,
+  symbolSlugCacheTag,
 } from '@rblocks/core/cms/static'
 import { cacheTag } from 'next/cache'
 import { notFound } from 'next/navigation'
@@ -17,7 +18,7 @@ import {
 
 async function cachedPage(slug: string) {
   'use cache'
-  cacheTag(pageCacheTag(slug))
+  cacheTag(...slugCacheTags(slug))
   return await resolvePublishedDocument('page', (options) =>
     fetchDocumentBySlug(slug, options),
   )
@@ -45,7 +46,6 @@ export async function CachedPageBody({
 
 export async function cachedPageMeta(appId: string, slug: string) {
   'use cache'
-  cacheTag(pageCacheTag(slug))
   const resolved = await cachedPage(slug)
   applyDocumentCacheLife(resolved.life)
   if (resolved.kind === 'notfound') return null
@@ -69,6 +69,7 @@ export async function CachedSymbol({
   as: keyof React.JSX.IntrinsicElements
 }) {
   'use cache'
+  cacheTag(symbolSlugCacheTag(slug))
   const resolved = await resolvePublishedDocument('symbol', (options) =>
     fetchSymbolBySlug(slug, options),
   )

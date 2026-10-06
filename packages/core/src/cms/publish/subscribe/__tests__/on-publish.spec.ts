@@ -3,11 +3,7 @@ import type { Client, ClientOptions } from 'graphql-ws'
 import { describe, expect, test, vi } from 'vitest'
 
 import { onPublish, type PublishEvent } from '../on-publish.js'
-import {
-  addOp,
-  hydratePublishPayload,
-  publishContentOp,
-} from './mock-payloads.js'
+import { hydratePublishPayload } from './mock-payloads.js'
 
 interface StubClientState {
   options: ClientOptions
@@ -128,60 +124,62 @@ describe('onPublish', () => {
     }
   })
 
-  test('hydrates an applied publish and calls the callback with affected slugs/variants', async () => {
-    const variantId = '00000000-0000-7000-8000-00000000aaaa'
-    const documentId = '00000000-0000-7000-8000-0000000000aa'
-    const payload = hydratePublishPayload('pub-99', [
-      addOp({ documentSource: { __typename: 'PageNode', slugPath: 'home' } }),
-      publishContentOp({ variantId, documentId, slugPaths: ['home'] }),
-    ])
-    const { handle, seen, ws, fetchFn } = createHarness({
-      onHydrate: (_url, init) => {
-        expect(init?.method).toBe('POST')
-        const headers = (init?.headers ?? {}) as Record<string, string>
-        expect(headers['authorization']).toBe('Bearer tok')
-        return new Response(JSON.stringify(payload))
-      },
-    })
-    try {
-      await new Promise<void>((r) => {
-        setTimeout(r, 0)
+  test.each(['applied', 'failed'] as const)(
+    'hydrates a %s publish and calls the callback with affected slugs/variants',
+    async (status) => {
+      const variantId = '00000000-0000-7000-8000-00000000aaaa'
+      const payload = hydratePublishPayload('pub-99', {
+        slugPaths: ['home'],
+        variantIds: [variantId],
       })
-
-      ws.state().emit({
-        publishChanged: {
-          event: 'update',
-          publish: { rowId: 'pub-99', status: 'applied' },
+      const { handle, seen, ws, fetchFn } = createHarness({
+        onHydrate: (_url, init) => {
+          expect(init?.method).toBe('POST')
+          const headers = (init?.headers ?? {}) as Record<string, string>
+          expect(headers['authorization']).toBe('Bearer tok')
+          return new Response(JSON.stringify(payload))
         },
       })
+      try {
+        await new Promise<void>((r) => {
+          setTimeout(r, 0)
+        })
 
-      await new Promise<void>((r) => {
-        setTimeout(r, 10)
-      })
+        ws.state().emit({
+          publishChanged: {
+            event: 'update',
+            publish: { rowId: 'pub-99', status },
+          },
+        })
 
-      expect(seen).toHaveLength(1)
-      expect(seen[0]).toMatchObject({
-        publishId: 'pub-99',
-        status: 'applied',
-        event: 'update',
-        affectedVariantIds: [variantId],
-        affectedSymbolIds: [],
-      })
-      expect(seen[0]!.affectedSlugs).toEqual(['home'])
-      // Token fetch + hydration fetch.
-      expect(fetchFn).toHaveBeenCalledTimes(2)
-    } finally {
-      await handle[Symbol.asyncDispose]()
-    }
-  })
+        await new Promise<void>((r) => {
+          setTimeout(r, 10)
+        })
 
-  test('non-applied statuses fire the callback with empty slugs/variants (no hydration)', async () => {
+        expect(seen).toHaveLength(1)
+        expect(seen[0]).toMatchObject({
+          publishId: 'pub-99',
+          status,
+          event: 'update',
+          affectedVariantIds: [variantId],
+          affectedSymbolIds: [],
+        })
+        expect(seen[0]!.affectedSlugs).toEqual(['home'])
+        // Token fetch + hydration fetch.
+        expect(fetchFn).toHaveBeenCalledTimes(2)
+      } finally {
+        await handle[Symbol.asyncDispose]()
+      }
+    },
+  )
+
+  test('unfinished statuses fire the callback with empty slugs/variants (no hydration)', async () => {
     const { handle, seen, ws, fetchFn } = createHarness()
     try {
       ws.state().emit({
         publishChanged: {
           event: 'update',
-          publish: { rowId: 'pub-1', status: 'failed' },
+          publish: { rowId: 'pub-1', status: 'applying' },
         },
       })
 
@@ -192,7 +190,7 @@ describe('onPublish', () => {
       expect(seen).toHaveLength(1)
       expect(seen[0]).toMatchObject({
         publishId: 'pub-1',
-        status: 'failed',
+        status: 'applying',
         affectedSlugs: [],
         affectedVariantIds: [],
         affectedSymbolIds: [],

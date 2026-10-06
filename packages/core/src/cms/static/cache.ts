@@ -5,9 +5,33 @@ export function pageCacheTag(slug: string) {
   return `page:${normaliseSlug(slug)}`
 }
 
+/** Per-subtree cache tag. Lookups below the slug register it; only a URL change or delete of that slug invalidates it. */
+export function subtreeCacheTag(slug: string) {
+  return `subtree:${normaliseSlug(slug)}`
+}
+
+/** Slug paths of the pages above a slug: its URL prefixes, since slugs contain no `/` and folders add nothing to URLs. */
+export function ancestorSlugPaths(slug: string) {
+  const segments = slug.split('/').filter(Boolean)
+  return segments.slice(1).map((_, i) => segments.slice(0, i + 1).join('/'))
+}
+
+/** Tags a page lookup by slug registers, found or not: its page tag plus the subtree tag of every ancestor. */
+export function slugCacheTags(slug: string) {
+  return [
+    pageCacheTag(slug),
+    ...ancestorSlugPaths(slug).map((path) => subtreeCacheTag(path)),
+  ]
+}
+
 /** Per-symbol cache tag — pages embedding the symbol tag themselves so a symbol republish invalidates every consumer. */
 export function symbolCacheTag(symbolId: string) {
   return `symbol:${symbolId}`
+}
+
+/** Per-symbol-slug cache tag. Symbol lookups register it, found or not, so publishing a symbol at that slug ends a cached miss. */
+export function symbolSlugCacheTag(slug: string) {
+  return `symbol-slug:${normaliseSlug(slug)}`
 }
 
 /** Per-variant cache tag. Invalidated on publish apply (publishChanged) and on live settings events such as start_at, end_at, display_name, order_index and delete (documentVariantChanged). */
@@ -16,22 +40,18 @@ export function variantCacheTag(variantId: string) {
 }
 
 /**
- * Every cache tag a fetched document's consumer must register: its variant,
- * every transitively inlined symbol, and each ancestor slug. Symbols
- * additionally tag their own document id so republishing the symbol
- * invalidates consumers that fetched it by slug.
+ * Every cache tag a fetched document's consumer must register: its variant
+ * and every transitively inlined symbol. Symbols additionally tag their own
+ * document id so republishing the symbol invalidates consumers that fetched
+ * it by slug.
  */
 export function fetchedDocumentCacheTags(
-  fetched: Pick<
-    FetchedDocument,
-    'variant' | 'inlinedSymbolIds' | 'breadcrumbSlugs'
-  >,
+  fetched: Pick<FetchedDocument, 'variant' | 'inlinedSymbolIds'>,
   kind: 'page' | 'symbol',
 ) {
   const tags = [
     variantCacheTag(fetched.variant.rowId),
     ...fetched.inlinedSymbolIds.map(symbolCacheTag),
-    ...fetched.breadcrumbSlugs.map(pageCacheTag),
   ]
   if (kind === 'symbol') tags.push(symbolCacheTag(fetched.variant.documentId))
   return tags

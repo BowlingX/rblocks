@@ -7,6 +7,7 @@ import {
   baselineVariantId,
   currentDraftId,
   simulateFailedPublish,
+  submitAndApplyDraft,
   withPublisher,
 } from '../../helpers/publish.js'
 import {
@@ -28,6 +29,25 @@ async function applyAllTreeOps(client: PoolClient, publishId: string) {
      where operation <> 'publish_content'`,
     [publishId],
   )
+}
+
+async function affectedTargets(client: PoolClient, publishId: string) {
+  const { rows } = await client.query<
+    Record<
+      | 'slug_paths'
+      | 'subtree_slug_paths'
+      | 'variant_ids'
+      | 'symbol_ids'
+      | 'symbol_slug_paths',
+      string[] | null
+    >
+  >(
+    `select t.* from app_public.publish p
+     cross join app_public.publish_affected_targets(p) t
+     where p.id = $1`,
+    [publishId],
+  )
+  return rows[0]!
 }
 
 async function fetchPublished(
@@ -133,34 +153,88 @@ describe('apply_tree_op', () => {
         expect(pub!['slug']).toBe('new')
         expect(pub!['slug_path']).toBe('new')
       }))
+  })
 
-    test('publish_operation_previous_slug_path returns the pre-rename path for rename_slug', () =>
+  describe('publish_affected_targets', () => {
+    test('reports the old and new path of a renamed page as subtrees', () =>
       withPublisher(async (client) => {
         const node = await addTreeNode(client, null, 'before-rename')
-        await applyCurrentDraft(client)
+        await submitAndApplyDraft(client)
 
         await client.query(
           `select app_public.rename_tree_node_slug($1, 'after-rename')`,
           [node.id],
         )
-        const renameDraftId = await currentDraftId(client)
-        await client.query('RESET role')
-        await client.query(
-          `update app_public.publish set status = 'pending' where id = $1`,
-          [renameDraftId],
-        )
-        await client.query(`select app_private.start_applying_publish($1)`, [
-          renameDraftId,
-        ])
-        await applyAllTreeOps(client, renameDraftId)
+        const { publishId } = await submitAndApplyDraft(client)
 
-        const { rows } = await client.query<{ previous: string | null }>(
-          `select app_public.publish_operation_previous_slug_path(po) as previous
-           from app_public.publish_operation po
-           where po.operation = 'rename_slug' and po.target_id = $1`,
-          [node.id],
+        expect(await affectedTargets(client, publishId)).toMatchObject({
+          slug_paths: ['after-rename', 'before-rename'],
+          subtree_slug_paths: ['after-rename', 'before-rename'],
+        })
+      }))
+
+    test('adds subtrees only when the URL changes', () =>
+      withPublisher(async (client) => {
+        const folderA = await addTreeFolder(client, null, 'a')
+        const folderB = await addTreeFolder(client, null, 'b')
+        const stays = await addTreeNode(client, folderA.id, 'stays')
+        const guides = await addTreeNode(client, null, 'guides')
+        const moved = await addTreeNode(client, null, 'widgets')
+        await submitAndApplyDraft(client)
+
+        await client.query(`select app_public.move_tree_node($1, $2)`, [
+          stays.id,
+          folderB.id,
+        ])
+        await client.query(
+          `update app_public.document_tree set name = 'Renamed' where id = $1`,
+          [stays.id],
         )
-        expect(rows[0]!.previous).toBe('before-rename')
+        await client.query(`select app_public.move_tree_node($1, $2)`, [
+          moved.id,
+          guides.id,
+        ])
+        const { publishId } = await submitAndApplyDraft(client)
+
+        expect(await affectedTargets(client, publishId)).toMatchObject({
+          slug_paths: ['guides/widgets', 'stays', 'widgets'],
+          subtree_slug_paths: ['guides/widgets', 'widgets'],
+        })
+      }))
+
+    test('keeps the published path when the old parent is deleted', () =>
+      withPublisher(async (client) => {
+        const parent = await addTreeNode(client, null, 'parent')
+        const child = await addTreeNode(client, parent.id, 'child')
+        await submitAndApplyDraft(client)
+
+        await client.query(`select app_public.move_tree_node($1, null)`, [
+          child.id,
+        ])
+        await client.query(`select app_public.delete_tree_node($1)`, [
+          parent.id,
+        ])
+        const { publishId } = await submitAndApplyDraft(client)
+
+        expect(await affectedTargets(client, publishId)).toMatchObject({
+          subtree_slug_paths: ['child', 'parent', 'parent/child'],
+        })
+      }))
+
+    test('reports touched symbols with their current slug path', () =>
+      withPublisher(async (client) => {
+        const documentId = await createDocumentWithContent(client, 'sym-slug')
+        await client.query(
+          `select app_public.add_symbol_node(null, 'header', 'symbol', $1, 'a0', 'Header')`,
+          [documentId],
+        )
+        const { publishId } = await submitAndApplyDraft(client)
+
+        expect(await affectedTargets(client, publishId)).toMatchObject({
+          slug_paths: null,
+          symbol_ids: [documentId],
+          symbol_slug_paths: ['header'],
+        })
       }))
   })
 
@@ -227,13 +301,11 @@ describe('apply_tree_op', () => {
           deleted_subtree_snapshot: unknown
           slug_path: string | null
           name: string | null
-          previous_slug_path: string | null
         }>(
           `select
              po.deleted_subtree_snapshot,
              (app_public.publish_operation_deleted_node(po)).slug_path,
-             (app_public.publish_operation_deleted_node(po)).name,
-             app_public.publish_operation_previous_slug_path(po) as previous_slug_path
+             (app_public.publish_operation_deleted_node(po)).name
            from app_public.publish_operation po
            where po.target_id = $1`,
           [targetId],
@@ -241,7 +313,6 @@ describe('apply_tree_op', () => {
         expect(rows[0]!.deleted_subtree_snapshot).toBeNull()
         expect(rows[0]!.slug_path).toBe('orphan-page')
         expect(rows[0]!.name).toBe('Orphan Page')
-        expect(rows[0]!.previous_slug_path).toBe('orphan-page')
       }))
 
     test('publish_operation_deleted_node returns the deleted root with its name + slugPath', () =>
@@ -254,19 +325,17 @@ describe('apply_tree_op', () => {
         await applyCurrentDraft(client)
 
         await client.query(`select app_public.delete_tree_node($1)`, [node.id])
-        await applyCurrentDraft(client)
+        const { publishId } = await submitAndApplyDraft(client)
 
         const { rows } = await client.query<{
           slug_path: string | null
           name: string | null
           node_type: string | null
-          previous_slug_path: string | null
         }>(
           `select
              (app_public.publish_operation_deleted_node(po)).slug_path,
              (app_public.publish_operation_deleted_node(po)).name,
-             (app_public.publish_operation_deleted_node(po)).node_type,
-             app_public.publish_operation_previous_slug_path(po) as previous_slug_path
+             (app_public.publish_operation_deleted_node(po)).node_type
            from app_public.publish_operation po
            where po.operation = 'delete' and po.target_id = $1`,
           [node.id],
@@ -275,7 +344,10 @@ describe('apply_tree_op', () => {
         expect(rows[0]!.slug_path).toBe('goodbye-page')
         expect(rows[0]!.name).toBe('Goodbye Page')
         expect(rows[0]!.node_type).toBe('document')
-        expect(rows[0]!.previous_slug_path).toBe('goodbye-page')
+        expect(await affectedTargets(client, publishId)).toMatchObject({
+          slug_paths: ['goodbye-page'],
+          subtree_slug_paths: ['goodbye-page'],
+        })
       }))
 
     test('symbol delete clears the symbol document variants published_data', () =>
@@ -336,6 +408,11 @@ describe('apply_tree_op', () => {
         )
         expect(pubAfter[0]!.published_data).toBeNull()
         expect(pubAfter[0]!.status).toBe('draft')
+
+        expect(await affectedTargets(client, deleteDraftId)).toMatchObject({
+          symbol_ids: [documentId],
+          symbol_slug_paths: null,
+        })
 
         // An unpublish history row was written.
         const { rows: history } = await client.query(

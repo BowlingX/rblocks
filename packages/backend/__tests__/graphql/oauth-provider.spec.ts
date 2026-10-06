@@ -347,7 +347,7 @@ describe('bearer-token authenticated GraphQL', () => {
     expect(slugs.length).toBeGreaterThan(0)
   })
 
-  test('service role can resolve previousSlugPath / deletedNode without permission errors', async () => {
+  test('service role can resolve affectedTargets / deletedNode without permission errors', async () => {
     const publisher = await createTestUser('svc-hydrate-delrename@test.com')
     await setUserRole(publisher.id, 'publisher')
     const pubLogin = await loginTestUser(publisher.id)
@@ -403,30 +403,23 @@ describe('bearer-token authenticated GraphQL', () => {
     const client = await createTestOAuthClient()
     const token = await fetchClientCredentialsToken(getTestApp(), client)
 
-    // Guards against the "permission denied for schema app_private" regression
-    // — the previous_slug_path / deleted_node helpers call into app_private
-    // and the service role lacks USAGE there, so they must run SECURITY DEFINER.
+    // Guards against "permission denied for schema app_private": the service
+    // role lacks USAGE there, so these helpers must run SECURITY DEFINER.
     const ServiceProbe = graphql(`
       query SvcHydrateDeleteOps($publishId: UUID!) {
         publish(rowId: $publishId) {
           rowId
+          affectedTargets {
+            slugPaths
+            subtreeSlugPaths
+          }
           publishOperations {
             nodes {
               __typename
               ... on PublishOperationDelete {
-                previousSlugPath
                 deletedNode {
                   slugPath
                 }
-              }
-              ... on PublishOperationMove {
-                previousSlugPath
-              }
-              ... on PublishOperationRenameSlug {
-                previousSlugPath
-              }
-              ... on PublishOperationUpdateMetadata {
-                previousSlugPath
               }
             }
           }

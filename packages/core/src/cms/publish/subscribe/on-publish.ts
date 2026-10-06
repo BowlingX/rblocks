@@ -7,6 +7,7 @@ import type {
 import { PublishChangedSubscription as PublishChangedDoc } from '../operations.js'
 import {
   hydratePublish,
+  isFinishedPublish,
   type HydratedPublish,
   type PublishId,
 } from './hydrate-publish.js'
@@ -45,7 +46,7 @@ export interface OnPublishOptions {
 }
 
 export interface PublishEvent extends HydratedPublish {
-  /** GraphQL publish status — `'applied'` is the only status callers usually act on. */
+  /** GraphQL publish status; `applied` and `failed` events carry the hydrated sets of every applied op. */
   status: PublishStatus
   /** Subscription event tag (`'created'`, `'updated'`, ...). Forwarded from the server. */
   event: string
@@ -132,14 +133,16 @@ async function handlePublishChanged(
   event: string,
   ctx: HydrateContext,
 ) {
-  if (status !== 'applied') {
+  if (!isFinishedPublish(status)) {
     await callback({
       publishId,
       status,
       event,
       affectedSlugs: [],
+      affectedSubtreeSlugs: [],
       affectedVariantIds: [],
       affectedSymbolIds: [],
+      affectedSymbolSlugs: [],
     })
     return
   }

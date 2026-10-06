@@ -1,30 +1,27 @@
-import type {
-  HydratedPublishOpFragment as HydratedOpUnion,
-  Scalars,
-} from '#gql/graphql.js'
-
-import { useFragment } from '#gql/fragment-masking.js'
+import type { PublishStatus, Scalars } from '#gql/graphql.js'
 
 import { executeGraphQL } from '../../execute-graphql.js'
-import {
-  HydratedPublishFragment,
-  HydratePublishQuery as Doc,
-} from '../operations.js'
+import { HydratePublishQuery as Doc } from '../operations.js'
 
 export type PublishId = Scalars['UUID']['output']
 
 export interface HydratedPublish {
   publishId: PublishId
-  /**
-   * Distinct slug paths the publish touched, in URL form
-   */
+  /** Distinct page slug paths whose content or URL changed, including the old path of moved, renamed or deleted pages. */
   affectedSlugs: string[]
+  /** Old and new slug paths of pages that changed URL or got deleted; every lookup below them changed too. */
+  affectedSubtreeSlugs: string[]
   /** Distinct variant `rowId`s the publish touched. */
   affectedVariantIds: string[]
-  /**
-   * Distinct symbol `document.id`s the publish touched.
-   */
+  /** Distinct symbol `document.id`s the publish touched. */
   affectedSymbolIds: string[]
+  /** Current symbol-tree slug paths of the touched symbols. */
+  affectedSymbolSlugs: string[]
+}
+
+/** A failed publish keeps the ops that did apply, so it needs hydration as much as an applied one. */
+export function isFinishedPublish(status: PublishStatus) {
+  return status === 'applied' || status === 'failed'
 }
 
 export interface HydratePublishOptions {
@@ -48,96 +45,17 @@ export async function hydratePublish(
     },
   )
   if (!publish) return null
-
-  const slugs = new Set<string>()
-  const variantIds = new Set<string>()
-  const symbolIds = new Set<string>()
-  for (const node of publish.publishOperations.nodes) {
-    if (!node) continue
-    // oxlint-disable-next-line react-hooks/rules-of-hooks
-    const op = useFragment(HydratedPublishFragment, node) as HydratedOpUnion
-    extractAffected(op, slugs, variantIds, symbolIds)
-  }
+  const targets = publish.affectedTargets
   return {
     publishId: publish.rowId,
-    affectedSlugs: [...slugs],
-    affectedVariantIds: [...variantIds],
-    affectedSymbolIds: [...symbolIds],
+    affectedSlugs: present(targets?.slugPaths),
+    affectedSubtreeSlugs: present(targets?.subtreeSlugPaths),
+    affectedVariantIds: present(targets?.variantIds),
+    affectedSymbolIds: present(targets?.symbolIds),
+    affectedSymbolSlugs: present(targets?.symbolSlugPaths),
   }
 }
 
-const SLUG_BEARING_OPS = new Set([
-  'PublishOperationAdd',
-  'PublishOperationMove',
-  'PublishOperationRenameSlug',
-  'PublishOperationUpdateMetadata',
-])
-
-const VARIANT_BEARING_OPS = new Set([
-  'PublishOperationPublishContent',
-  'PublishOperationUnpublish',
-])
-
-function extractAffected(
-  op: HydratedOpUnion,
-  slugs: Set<string>,
-  variantIds: Set<string>,
-  symbolIds: Set<string>,
-) {
-  if (SLUG_BEARING_OPS.has(op.__typename)) {
-    const source = (
-      op as {
-        documentSource?: { __typename?: string; slugPath?: string | null }
-      }
-    ).documentSource
-    if (source?.__typename === 'PageNode' && source.slugPath != null) {
-      slugs.add(source.slugPath)
-    }
-    const previous = (op as { previousSlugPath?: string | null })
-      .previousSlugPath
-    if (previous != null) slugs.add(previous)
-    return
-  }
-  if (op.__typename === 'PublishOperationDelete') {
-    addDeletedTargets(op, slugs)
-    return
-  }
-  if (VARIANT_BEARING_OPS.has(op.__typename)) {
-    addVariantTargets(
-      op as HydratedOpUnion & {
-        __typename:
-          | 'PublishOperationPublishContent'
-          | 'PublishOperationUnpublish'
-      },
-      slugs,
-      variantIds,
-      symbolIds,
-    )
-  }
-}
-
-function addDeletedTargets(
-  op: HydratedOpUnion & { __typename: 'PublishOperationDelete' },
-  slugs: Set<string>,
-) {
-  const slugPath = op.deletedNode?.slugPath
-  if (slugPath != null) slugs.add(slugPath)
-}
-
-function addVariantTargets(
-  op: HydratedOpUnion & {
-    __typename: 'PublishOperationPublishContent' | 'PublishOperationUnpublish'
-  },
-  slugs: Set<string>,
-  variantIds: Set<string>,
-  symbolIds: Set<string>,
-) {
-  if (op.targetId) variantIds.add(op.targetId)
-  if (op.tree === 'symbol') {
-    if (op.affectedSymbolId) symbolIds.add(op.affectedSymbolId)
-    return
-  }
-  for (const slug of op.affectedSlugPaths ?? []) {
-    if (slug != null) slugs.add(slug)
-  }
+function present(values: readonly (string | null)[] | null | undefined) {
+  return (values ?? []).filter((value) => value != null)
 }

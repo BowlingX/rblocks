@@ -5095,6 +5095,8 @@ export type PublicIdentityProviderEdge = {
 /** The unit of editor intent that groups operations to apply atomically, like a git commit. */
 export type Publish = Node & {
   __typename?: 'Publish';
+  /** Pages, subtrees, variants and symbols the applied operations of this publish touched, for cache invalidation. */
+  affectedTargets?: Maybe<PublishAffectedTarget>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Optional human description ("Q3 release", "Fix typo on /about"). */
   comment?: Maybe<Scalars['String']['output']>;
@@ -5138,6 +5140,21 @@ export type PublishPublishOperationsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<PublishOperationOrderBy>>;
+};
+
+/** Cache targets of the applied operations of a publish. Each list is distinct and null when empty. */
+export type PublishAffectedTarget = {
+  __typename?: 'PublishAffectedTarget';
+  /** Page slug paths whose content or URL changed, including the old path of moved, renamed or deleted pages. */
+  slugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Old and new slug paths of pages whose URL changed or that got deleted; every page below them changed too. */
+  subtreeSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Symbol documents touched by content or symbol-tree operations. */
+  symbolIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
+  /** Current symbol-tree slug paths of the touched symbols. */
+  symbolSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Variants whose content was published or unpublished. */
+  variantIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
 };
 
 export type PublishChangedPayload = {
@@ -5256,10 +5273,6 @@ export type PublishOperation = {
 /** One operation within a publish. */
 export type PublishOperationAdd = Node & PublishOperation & {
   __typename?: 'PublishOperationAdd';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5278,8 +5291,6 @@ export type PublishOperationAdd = Node & PublishOperation & {
   operation: PublishOpKind;
   orderIndex: Scalars['String']['output'];
   parentId?: Maybe<Scalars['UUID']['output']>;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5338,10 +5349,6 @@ export type PublishOperationConnection = {
 /** One operation within a publish. */
 export type PublishOperationDelete = Node & PublishOperation & {
   __typename?: 'PublishOperationDelete';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5355,8 +5362,6 @@ export type PublishOperationDelete = Node & PublishOperation & {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5382,10 +5387,6 @@ export type PublishOperationEdge = {
 /** One operation within a publish. */
 export type PublishOperationMove = Node & PublishOperation & {
   __typename?: 'PublishOperationMove';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5401,8 +5402,6 @@ export type PublishOperationMove = Node & PublishOperation & {
   newOrderIndex: Scalars['String']['output'];
   newParentId?: Maybe<Scalars['UUID']['output']>;
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5431,10 +5430,6 @@ export type PublishOperationOrderBy =
 /** One operation within a publish. */
 export type PublishOperationPublishContent = Node & PublishOperation & {
   __typename?: 'PublishOperationPublishContent';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5448,8 +5443,6 @@ export type PublishOperationPublishContent = Node & PublishOperation & {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5466,10 +5459,6 @@ export type PublishOperationPublishContent = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationRenameSlug = Node & PublishOperation & {
   __typename?: 'PublishOperationRenameSlug';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5484,8 +5473,6 @@ export type PublishOperationRenameSlug = Node & PublishOperation & {
   id: Scalars['ID']['output'];
   newSlug: Scalars['String']['output'];
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5502,10 +5489,6 @@ export type PublishOperationRenameSlug = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationUnpublish = Node & PublishOperation & {
   __typename?: 'PublishOperationUnpublish';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5519,8 +5502,6 @@ export type PublishOperationUnpublish = Node & PublishOperation & {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];
@@ -5537,10 +5518,6 @@ export type PublishOperationUnpublish = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationUpdateMetadata = Node & PublishOperation & {
   __typename?: 'PublishOperationUpdateMetadata';
-  /** Page slug paths this operation touches. Null for non-page operations. */
-  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this operation touches. Null for non-symbol operations. */
-  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
   createdAt: Scalars['Datetime']['output'];
@@ -5555,8 +5532,6 @@ export type PublishOperationUpdateMetadata = Node & PublishOperation & {
   id: Scalars['ID']['output'];
   name: Scalars['String']['output'];
   operation: PublishOpKind;
-  /** Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops). */
-  previousSlugPath?: Maybe<Scalars['String']['output']>;
   /** Reads a single `Publish` that is related to this `PublishOperation`. */
   publish?: Maybe<Publish>;
   publishId: Scalars['UUID']['output'];

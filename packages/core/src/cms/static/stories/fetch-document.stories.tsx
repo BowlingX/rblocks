@@ -83,15 +83,7 @@ function pageNode(
 function publishedNode(
   ...args: Parameters<typeof pageNode>
 ): PublishedTreeMock {
-  const { __typename: _drop, ...rest } = pageNode(...args)
-  return {
-    ...rest,
-    __typename: 'PublishedTree',
-    breadcrumb: {
-      __typename: 'PublishedTreeConnection',
-      nodes: [],
-    },
-  }
+  return { ...pageNode(...args), __typename: 'PublishedTree' }
 }
 
 const serve =

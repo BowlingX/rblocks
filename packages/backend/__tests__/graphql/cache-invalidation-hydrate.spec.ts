@@ -28,20 +28,9 @@ const HydratePublishTestQuery = graphql(`
     publish(rowId: $publishId) {
       rowId
       status
-      publishOperations(condition: { status: applied }) {
-        nodes {
-          __typename
-          ... on PublishOperationPublishContent {
-            targetId
-            affectedSlugPaths
-            affectedSymbolId
-          }
-          ... on PublishOperationUnpublish {
-            targetId
-            affectedSlugPaths
-            affectedSymbolId
-          }
-        }
+      affectedTargets {
+        slugPaths
+        variantIds
       }
     }
   }
@@ -109,38 +98,26 @@ beforeAll(async () => {
 
 afterAll(() => ctx.dispose())
 
-async function appliedOps(publishId: string) {
+async function affectedTargets(publishId: string) {
   const result = await runGraphQLQuery({
     query: HydratePublishTestQuery,
     variables: { publishId },
     headers,
   })
   expect(result.errors).toBeUndefined()
-  return result.data?.publish?.publishOperations.nodes ?? []
+  return result.data?.publish?.affectedTargets
 }
 
 describe('HydratePublish under the published-only cache-invalidation token', () => {
   test('publish_content op resolves its variant + slug (control)', async () => {
-    const op = (await appliedOps(publishedPublishId)).find(
-      (
-        n,
-      ): n is Extract<
-        typeof n,
-        { __typename: 'PublishOperationPublishContent' }
-      > => n?.__typename === 'PublishOperationPublishContent',
-    )
-    expect(op?.targetId).toBe(publishedVariantId)
-    expect(op?.affectedSlugPaths).toContain(SLUG_PUBLISHED)
+    const targets = await affectedTargets(publishedPublishId)
+    expect(targets?.variantIds).toContain(publishedVariantId)
+    expect(targets?.slugPaths).toContain(SLUG_PUBLISHED)
   })
 
   test('unpublish op resolves its variant + slug after the variant goes draft', async () => {
-    const op = (await appliedOps(unpublishPublishId)).find(
-      (
-        n,
-      ): n is Extract<typeof n, { __typename: 'PublishOperationUnpublish' }> =>
-        n?.__typename === 'PublishOperationUnpublish',
-    )
-    expect(op?.targetId).toBe(unpublishedVariantId)
-    expect(op?.affectedSlugPaths).toContain(SLUG_UNPUBLISHED)
+    const targets = await affectedTargets(unpublishPublishId)
+    expect(targets?.variantIds).toContain(unpublishedVariantId)
+    expect(targets?.slugPaths).toContain(SLUG_UNPUBLISHED)
   })
 })

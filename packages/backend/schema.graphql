@@ -1661,6 +1661,11 @@ type Publish implements Node {
 
   """The user who submitted this publish."""
   submittedByUser: UserProfile
+
+  """
+  Pages, subtrees, variants and symbols the applied operations of this publish touched, for cache invalidation.
+  """
+  affectedTargets: PublishAffectedTarget
   rowId: UUID!
 
   """Lifecycle: draft → pending → applying → applied | failed."""
@@ -1731,6 +1736,30 @@ type UserProfileEdge {
 
   """The `UserProfile` at the end of the edge."""
   node: UserProfile
+}
+
+"""
+Cache targets of the applied operations of a publish. Each list is distinct and null when empty.
+"""
+type PublishAffectedTarget {
+  """
+  Page slug paths whose content or URL changed, including the old path of moved, renamed or deleted pages.
+  """
+  slugPaths: [String]
+
+  """
+  Old and new slug paths of pages whose URL changed or that got deleted; every page below them changed too.
+  """
+  subtreeSlugPaths: [String]
+
+  """Variants whose content was published or unpublished."""
+  variantIds: [UUID]
+
+  """Symbol documents touched by content or symbol-tree operations."""
+  symbolIds: [UUID]
+
+  """Current symbol-tree slug paths of the touched symbols."""
+  symbolSlugPaths: [String]
 }
 
 enum PublishStatus {
@@ -2639,6 +2668,70 @@ enum AuditAssetDetailOrderBy {
   CREATED_AT_DESC
 }
 
+"""A connection to a list of `AuditPublishDetail` values."""
+type AuditPublishDetailConnection {
+  """A list of `AuditPublishDetail` objects."""
+  nodes: [AuditPublishDetail]!
+
+  """
+  A list of edges which contains the `AuditPublishDetail` and cursor to aid in pagination.
+  """
+  edges: [AuditPublishDetailEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """
+  The count of *all* `AuditPublishDetail` you could get from the connection.
+  """
+  totalCount: Int!
+}
+
+"""A `AuditPublishDetail` edge in the connection."""
+type AuditPublishDetailEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `AuditPublishDetail` at the end of the edge."""
+  node: AuditPublishDetail
+}
+
+"""
+A condition to be used against `AuditPublishDetail` object types. All fields are
+tested for equality and combined with a logical ‘and.’
+"""
+input AuditPublishDetailCondition {
+  """Checks for equality with the object’s `rowId` field."""
+  rowId: UUID
+
+  """Checks for equality with the object’s `entityType` field."""
+  entityType: AuditEntityType
+
+  """Checks for equality with the object’s `entityId` field."""
+  entityId: UUID
+
+  """Checks for equality with the object’s `userId` field."""
+  userId: String
+
+  """Checks for equality with the object’s `createdAt` field."""
+  createdAt: Datetime
+}
+
+"""Methods to use when ordering `AuditPublishDetail`."""
+enum AuditPublishDetailOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ROW_ID_ASC
+  ROW_ID_DESC
+  ENTITY_ID_ASC
+  ENTITY_ID_DESC
+  USER_ID_ASC
+  USER_ID_DESC
+  CREATED_AT_ASC
+  CREATED_AT_DESC
+}
+
 """A connection to a list of `AuditTemplateDetail` values."""
 type AuditTemplateDetailConnection {
   """A list of `AuditTemplateDetail` objects."""
@@ -2767,70 +2860,6 @@ enum AuditVariantDetailOrderBy {
   PRIMARY_KEY_DESC
   DOCUMENT_ID_ASC
   DOCUMENT_ID_DESC
-  ROW_ID_ASC
-  ROW_ID_DESC
-  ENTITY_ID_ASC
-  ENTITY_ID_DESC
-  USER_ID_ASC
-  USER_ID_DESC
-  CREATED_AT_ASC
-  CREATED_AT_DESC
-}
-
-"""A connection to a list of `AuditPublishDetail` values."""
-type AuditPublishDetailConnection {
-  """A list of `AuditPublishDetail` objects."""
-  nodes: [AuditPublishDetail]!
-
-  """
-  A list of edges which contains the `AuditPublishDetail` and cursor to aid in pagination.
-  """
-  edges: [AuditPublishDetailEdge]!
-
-  """Information to aid in pagination."""
-  pageInfo: PageInfo!
-
-  """
-  The count of *all* `AuditPublishDetail` you could get from the connection.
-  """
-  totalCount: Int!
-}
-
-"""A `AuditPublishDetail` edge in the connection."""
-type AuditPublishDetailEdge {
-  """A cursor for use in pagination."""
-  cursor: Cursor
-
-  """The `AuditPublishDetail` at the end of the edge."""
-  node: AuditPublishDetail
-}
-
-"""
-A condition to be used against `AuditPublishDetail` object types. All fields are
-tested for equality and combined with a logical ‘and.’
-"""
-input AuditPublishDetailCondition {
-  """Checks for equality with the object’s `rowId` field."""
-  rowId: UUID
-
-  """Checks for equality with the object’s `entityType` field."""
-  entityType: AuditEntityType
-
-  """Checks for equality with the object’s `entityId` field."""
-  entityId: UUID
-
-  """Checks for equality with the object’s `userId` field."""
-  userId: String
-
-  """Checks for equality with the object’s `createdAt` field."""
-  createdAt: Datetime
-}
-
-"""Methods to use when ordering `AuditPublishDetail`."""
-enum AuditPublishDetailOrderBy {
-  NATURAL
-  PRIMARY_KEY_ASC
-  PRIMARY_KEY_DESC
   ROW_ID_ASC
   ROW_ID_DESC
   ENTITY_ID_ASC
@@ -6004,14 +6033,14 @@ type Query implements Node {
   """Get a single `AuditAssetDetail`."""
   auditAssetDetail(auditId: UUID!): AuditAssetDetail
 
+  """Get a single `AuditPublishDetail`."""
+  auditPublishDetail(auditId: UUID!): AuditPublishDetail
+
   """Get a single `AuditTemplateDetail`."""
   auditTemplateDetail(auditId: UUID!): AuditTemplateDetail
 
   """Get a single `AuditVariantDetail`."""
   auditVariantDetail(auditId: UUID!): AuditVariantDetail
-
-  """Get a single `AuditPublishDetail`."""
-  auditPublishDetail(auditId: UUID!): AuditPublishDetail
 
   """Get a single `IdentityProvider`."""
   identityProvider(rowId: String!): IdentityProvider
@@ -6897,6 +6926,14 @@ type Query implements Node {
     id: ID!
   ): AuditAssetDetail
 
+  """Reads a single `AuditPublishDetail` using its globally unique `ID`."""
+  auditPublishDetailById(
+    """
+    The globally unique `ID` to be used in selecting a single `AuditPublishDetail`.
+    """
+    id: ID!
+  ): AuditPublishDetail
+
   """Reads a single `AuditTemplateDetail` using its globally unique `ID`."""
   auditTemplateDetailById(
     """
@@ -6912,14 +6949,6 @@ type Query implements Node {
     """
     id: ID!
   ): AuditVariantDetail
-
-  """Reads a single `AuditPublishDetail` using its globally unique `ID`."""
-  auditPublishDetailById(
-    """
-    The globally unique `ID` to be used in selecting a single `AuditPublishDetail`.
-    """
-    id: ID!
-  ): AuditPublishDetail
 
   """Reads a single `IdentityProvider` using its globally unique `ID`."""
   identityProviderById(
@@ -7093,6 +7122,35 @@ type Query implements Node {
     orderBy: [AuditAssetDetailOrderBy!] = [PRIMARY_KEY_ASC]
   ): AuditAssetDetailConnection
 
+  """Reads and enables pagination through a set of `AuditPublishDetail`."""
+  auditPublishDetails(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AuditPublishDetailCondition
+
+    """The method to use when ordering `AuditPublishDetail`."""
+    orderBy: [AuditPublishDetailOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AuditPublishDetailConnection
+
   """Reads and enables pagination through a set of `AuditTemplateDetail`."""
   auditTemplateDetails(
     """Only read the first `n` values of the set."""
@@ -7150,35 +7208,6 @@ type Query implements Node {
     """The method to use when ordering `AuditVariantDetail`."""
     orderBy: [AuditVariantDetailOrderBy!] = [PRIMARY_KEY_ASC]
   ): AuditVariantDetailConnection
-
-  """Reads and enables pagination through a set of `AuditPublishDetail`."""
-  auditPublishDetails(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: AuditPublishDetailCondition
-
-    """The method to use when ordering `AuditPublishDetail`."""
-    orderBy: [AuditPublishDetailOrderBy!] = [PRIMARY_KEY_ASC]
-  ): AuditPublishDetailConnection
 
   """Reads and enables pagination through a set of `IdentityProvider`."""
   identityProviders(
@@ -9624,19 +9653,6 @@ type PublishOperationAdd implements PublishOperation & Node {
   """
   id: ID!
 
-  """
-  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
-  """
-  previousSlugPath: String
-
-  """Page slug paths this operation touches. Null for non-page operations."""
-  affectedSlugPaths: [String]
-
-  """
-  Symbol document id this operation touches. Null for non-symbol operations.
-  """
-  affectedSymbolId: UUID
-
   """The user who created this operation."""
   createdByUser: UserProfile
 
@@ -9682,19 +9698,6 @@ type PublishOperationMove implements PublishOperation & Node {
   """
   id: ID!
 
-  """
-  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
-  """
-  previousSlugPath: String
-
-  """Page slug paths this operation touches. Null for non-page operations."""
-  affectedSlugPaths: [String]
-
-  """
-  Symbol document id this operation touches. Null for non-symbol operations.
-  """
-  affectedSymbolId: UUID
-
   """The user who created this operation."""
   createdByUser: UserProfile
 
@@ -9735,19 +9738,6 @@ type PublishOperationRenameSlug implements PublishOperation & Node {
   """
   id: ID!
 
-  """
-  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
-  """
-  previousSlugPath: String
-
-  """Page slug paths this operation touches. Null for non-page operations."""
-  affectedSlugPaths: [String]
-
-  """
-  Symbol document id this operation touches. Null for non-symbol operations.
-  """
-  affectedSymbolId: UUID
-
   """The user who created this operation."""
   createdByUser: UserProfile
 
@@ -9786,19 +9776,6 @@ type PublishOperationUpdateMetadata implements PublishOperation & Node {
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
   """
   id: ID!
-
-  """
-  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
-  """
-  previousSlugPath: String
-
-  """Page slug paths this operation touches. Null for non-page operations."""
-  affectedSlugPaths: [String]
-
-  """
-  Symbol document id this operation touches. Null for non-symbol operations.
-  """
-  affectedSymbolId: UUID
 
   """The user who created this operation."""
   createdByUser: UserProfile
@@ -9840,19 +9817,6 @@ type PublishOperationDelete implements PublishOperation & Node {
   """
   id: ID!
 
-  """
-  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
-  """
-  previousSlugPath: String
-
-  """Page slug paths this operation touches. Null for non-page operations."""
-  affectedSlugPaths: [String]
-
-  """
-  Symbol document id this operation touches. Null for non-symbol operations.
-  """
-  affectedSymbolId: UUID
-
   """The user who created this operation."""
   createdByUser: UserProfile
 
@@ -9891,19 +9855,6 @@ type PublishOperationPublishContent implements PublishOperation & Node {
   """
   id: ID!
 
-  """
-  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
-  """
-  previousSlugPath: String
-
-  """Page slug paths this operation touches. Null for non-page operations."""
-  affectedSlugPaths: [String]
-
-  """
-  Symbol document id this operation touches. Null for non-symbol operations.
-  """
-  affectedSymbolId: UUID
-
   """The user who created this operation."""
   createdByUser: UserProfile
 
@@ -9941,19 +9892,6 @@ type PublishOperationUnpublish implements PublishOperation & Node {
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
   """
   id: ID!
-
-  """
-  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
-  """
-  previousSlugPath: String
-
-  """Page slug paths this operation touches. Null for non-page operations."""
-  affectedSlugPaths: [String]
-
-  """
-  Symbol document id this operation touches. Null for non-symbol operations.
-  """
-  affectedSymbolId: UUID
 
   """The user who created this operation."""
   createdByUser: UserProfile

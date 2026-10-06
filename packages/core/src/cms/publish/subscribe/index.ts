@@ -13,6 +13,7 @@ export {
 } from './subscriber.js'
 export {
   hydratePublish,
+  isFinishedPublish,
   type HydratedPublish,
   type HydratePublishOptions,
   type PublishId,

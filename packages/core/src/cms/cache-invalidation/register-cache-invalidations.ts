@@ -1,3 +1,5 @@
+import { chunk } from 'es-toolkit'
+
 import type {
   AssetRecordChangedSubscription,
   AssetRecordChangedSubscriptionVariables,
@@ -19,12 +21,18 @@ import {
   createServiceTokenClient,
   createSubscriber,
   hydratePublish,
+  isFinishedPublish,
+  type HydratedPublish,
 } from '../publish/subscribe/index.js'
 import {
+  ancestorSlugPaths,
   pageCacheTag,
+  subtreeCacheTag,
   symbolCacheTag,
+  symbolSlugCacheTag,
   variantCacheTag,
 } from '../static/cache.js'
+import { MAX_REVALIDATE_TAGS } from './revalidate-route.js'
 
 export interface CacheInvalidationOptions {
   graphqlUrl: string
@@ -66,7 +74,7 @@ export function registerCacheInvalidations(
   >(PublishDoc, {} as PublishChangedSubscriptionVariables, {
     next: (data) => {
       const publish = data.publishChanged?.publish
-      if (!publish || publish.status !== 'applied') return
+      if (!publish || !isFinishedPublish(publish.status)) return
       void handlePublishApplied(publish.rowId, {
         graphqlUrl: options.graphqlUrl,
         tokenClient,
@@ -138,7 +146,7 @@ type TaggedVariant = Pick<
 function variantTags(variant: TaggedVariant) {
   const tags = [variantCacheTag(variant.rowId)]
   for (const slug of variant.affectedSlugPaths ?? []) {
-    if (slug) tags.push(pageCacheTag(slug))
+    if (slug != null) tags.push(pageCacheTag(slug))
   }
   if (variant.affectedSymbolId) {
     tags.push(symbolCacheTag(variant.affectedSymbolId))
@@ -253,22 +261,34 @@ export async function handlePublishApplied(
       accessToken: token,
     })
     if (!hydrated) return
-    await ctx.invalidateTags([
-      ...hydrated.affectedSlugs.map(pageCacheTag),
-      ...hydrated.affectedVariantIds.map(variantCacheTag),
-      ...hydrated.affectedSymbolIds.map(symbolCacheTag),
-    ])
+    await ctx.invalidateTags(publishTags(hydrated))
   } catch (err) {
     console.error('[rblocks] failed to hydrate publish', publishId, err)
   }
+}
+
+function publishTags(hydrated: HydratedPublish) {
+  const subtrees = new Set(hydrated.affectedSubtreeSlugs)
+  const outsideSubtrees = (slug: string) =>
+    !ancestorSlugPaths(slug).some((path) => subtrees.has(path))
+  return [
+    ...hydrated.affectedSlugs
+      .filter((slug) => outsideSubtrees(slug))
+      .map((slug) => pageCacheTag(slug)),
+    ...hydrated.affectedSubtreeSlugs
+      .filter((slug) => outsideSubtrees(slug))
+      .map((slug) => subtreeCacheTag(slug)),
+    ...hydrated.affectedVariantIds.map(variantCacheTag),
+    ...hydrated.affectedSymbolIds.map(symbolCacheTag),
+    ...hydrated.affectedSymbolSlugs.map((slug) => symbolSlugCacheTag(slug)),
+  ]
 }
 
 export function makePostInvalidator(
   url: string,
   secret: string,
 ): (tags: string[]) => Promise<void> {
-  return async (tags) => {
-    if (tags.length === 0) return
+  async function post(tags: string[]) {
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -284,6 +304,11 @@ export function makePostInvalidator(
         await res.text().catch(() => ''),
       )
     }
+  }
+  return async (tags) => {
+    await Promise.all(
+      chunk(tags, MAX_REVALIDATE_TAGS).map((batch) => post(batch)),
+    )
   }
 }
 
