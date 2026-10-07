@@ -60,8 +60,10 @@ export function useAsyncSearch<Value>(
         try {
           const results = await search(query, controller.signal)
           if (!controller.signal.aborted) {
-            setOptions(results)
-            setHasSearched(true)
+            startTransition(() => {
+              setOptions(results)
+              setHasSearched(true)
+            })
           }
         } catch {
           if (!controller.signal.aborted) setFailed(true)
