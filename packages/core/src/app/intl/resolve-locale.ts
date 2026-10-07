@@ -1,3 +1,5 @@
+import { readLocalStorage, writeLocalStorage } from '#utils/local-storage.js'
+
 import {
   type AppLocale,
   appLocaleOf,
@@ -7,16 +9,8 @@ import {
 
 const STORAGE_KEY = 'rblocks.locale'
 
-function readStoredLocale() {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY)
-  } catch {
-    return null
-  }
-}
-
 export function resolveInitialLocale() {
-  const stored = readStoredLocale()
+  const stored = readLocalStorage(STORAGE_KEY)
   if (stored && isAppLocale(stored)) return stored
   for (const candidate of window.navigator.languages) {
     const language = appLocaleOf(candidate)
@@ -26,10 +20,5 @@ export function resolveInitialLocale() {
 }
 
 export function persistLocale(locale: AppLocale) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, locale)
-    return true
-  } catch {
-    return false
-  }
+  writeLocalStorage(STORAGE_KEY, locale)
 }

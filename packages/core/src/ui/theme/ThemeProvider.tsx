@@ -16,9 +16,12 @@ import { cx } from 'cva'
 import { useMediaQuery } from '#ui/shared/use-media-query.js'
 import { withReactViewTransition } from '#utils/view-transition.js'
 
+import type { ThemeName } from './color-schemes/index.js'
+
+import './color-schemes/default.css'
 import styles from './blocks.module.css'
 
-type Theme = 'light' | 'dark' | 'system'
+type Theme = ThemeName | 'system'
 type ColorScheme = 'default' | (string & {})
 
 interface ThemeProviderProps {
@@ -26,9 +29,12 @@ interface ThemeProviderProps {
   /** Controls the theme when set; omit for internal state starting at `system`. */
   theme?: Theme
   /** Observes theme changes, e.g. to persist them or drive a site-wide store. */
-  onThemeChange?: (theme: 'light' | 'dark') => void
+  onThemeChange?: (theme: ThemeName) => void
   direction?: 'ltr' | 'rtl' | 'auto'
+  /** Controls the color scheme when set; omit for internal state starting at `default`. */
   colorScheme?: ColorScheme
+  /** Observes color scheme changes, e.g. to persist them. */
+  onColorSchemeChange?: (colorScheme: ColorScheme) => void
   className?: string
 }
 
@@ -36,7 +42,8 @@ interface ThemeContextValue {
   theme: Theme
   colorScheme: ColorScheme
   portalContainer: HTMLElement | null
-  setTheme: (theme: 'light' | 'dark') => void
+  setTheme: (theme: ThemeName) => void
+  setColorScheme: (colorScheme: ColorScheme) => void
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
@@ -106,6 +113,27 @@ function applyRootAttributes(
   }
 }
 
+function useControllableValue<Value, Next extends Value>(
+  controlledValue: Value | undefined,
+  initialValue: NoInfer<Value>,
+  onChange: ((next: Next) => void) | undefined,
+) {
+  const [internalValue, setInternalValue] = useState(initialValue)
+  const controlled = controlledValue !== undefined
+
+  const setValue = useCallback(
+    (next: Next) => {
+      withReactViewTransition(document, () => {
+        if (!controlled) setInternalValue(next)
+        onChange?.(next)
+      })
+    },
+    [controlled, onChange],
+  )
+
+  return [controlledValue ?? internalValue, setValue] as const
+}
+
 /**
  * ThemeProvider wraps the blocks editor and provides:
  * - Scoped CSS reset (only affects children)
@@ -122,22 +150,20 @@ export function ThemeProvider({
   children,
   theme: controlledTheme,
   onThemeChange,
-  colorScheme = 'default',
+  colorScheme: controlledColorScheme,
+  onColorSchemeChange,
   direction,
   className,
 }: ThemeProviderProps) {
-  const [internalTheme, setInternalTheme] = useState<Theme>('system')
-  const theme = controlledTheme ?? internalTheme
-  const controlled = controlledTheme !== undefined
-
-  const setTheme = useCallback(
-    (next: 'light' | 'dark') => {
-      withReactViewTransition(document, () => {
-        if (!controlled) setInternalTheme(next)
-        onThemeChange?.(next)
-      })
-    },
-    [controlled, onThemeChange],
+  const [theme, setTheme] = useControllableValue(
+    controlledTheme,
+    'system',
+    onThemeChange,
+  )
+  const [colorScheme, setColorScheme] = useControllableValue(
+    controlledColorScheme,
+    'default',
+    onColorSchemeChange,
   )
 
   const themeClass = theme === 'system' ? undefined : styles[theme]
@@ -178,8 +204,14 @@ export function ThemeProvider({
   return (
     <ThemeContext
       value={useMemo(
-        () => ({ theme, colorScheme, portalContainer, setTheme }),
-        [theme, colorScheme, portalContainer, setTheme],
+        () => ({
+          theme,
+          colorScheme,
+          portalContainer,
+          setTheme,
+          setColorScheme,
+        }),
+        [theme, colorScheme, portalContainer, setTheme, setColorScheme],
       )}
     >
       {direction === 'ltr' || direction === 'rtl' ? (

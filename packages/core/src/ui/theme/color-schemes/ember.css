@@ -1,0 +1,53 @@
+@layer blocks.tokens {
+  [data-color-scheme='ember'] {
+    --blocks-background: light-dark(oklch(99% 0.005 45), oklch(14% 0.008 45));
+    --blocks-foreground: light-dark(oklch(16% 0.01 45), oklch(94% 0.005 45));
+
+    --blocks-card: light-dark(oklch(99% 0.005 45), oklch(19% 0.008 45));
+    --blocks-card-foreground: light-dark(
+      oklch(16% 0.01 45),
+      oklch(94% 0.005 45)
+    );
+
+    --blocks-popover: light-dark(oklch(99% 0.005 45), oklch(19% 0.008 45));
+    --blocks-popover-foreground: light-dark(
+      oklch(16% 0.01 45),
+      oklch(94% 0.005 45)
+    );
+
+    --blocks-primary: light-dark(oklch(55% 0.155 45), oklch(73% 0.14 52));
+    --blocks-primary-foreground: light-dark(oklch(99% 0 0), oklch(14% 0.01 45));
+
+    --blocks-logo-mark: light-dark(
+      var(--blocks-brand-ink-900),
+      var(--blocks-brand-ink-paper)
+    );
+
+    --blocks-secondary: light-dark(oklch(95% 0.01 45), oklch(25% 0.01 45));
+    --blocks-secondary-foreground: light-dark(
+      oklch(35% 0.01 45),
+      oklch(85% 0.01 45)
+    );
+
+    --blocks-muted: light-dark(oklch(97% 0.008 45), oklch(21% 0.006 45));
+    --blocks-muted-foreground: light-dark(
+      oklch(50% 0.015 45),
+      oklch(64% 0.01 45)
+    );
+
+    --blocks-accent: light-dark(oklch(95% 0.01 45), oklch(25% 0.01 45));
+    --blocks-accent-foreground: light-dark(
+      oklch(16% 0.01 45),
+      oklch(94% 0.005 45)
+    );
+    --blocks-accent-active: color-mix(
+      in oklab,
+      var(--blocks-accent),
+      black var(--blocks-hover-mix)
+    );
+
+    --blocks-border: light-dark(oklch(91% 0.01 45), oklch(29% 0.01 45));
+    --blocks-input: var(--blocks-border);
+    --blocks-ring: var(--blocks-primary);
+  }
+}

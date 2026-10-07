@@ -197,6 +197,9 @@
   "2GFjIN": {
     "defaultMessage": "Passwort eingeben"
   },
+  "2GURQY": {
+    "defaultMessage": "Darstellung"
+  },
   "2HVTEO": {
     "defaultMessage": "Anwendung autorisieren"
   },
@@ -230,11 +233,32 @@
   "2xzKzs": {
     "defaultMessage": "Erlaubte E-Mail-Domains"
   },
+  "3cc4Ct": {
+    "defaultMessage": "Hell"
+  },
   "6ncRZl": {
     "defaultMessage": "{count, plural, one {# gelöschtes Element} other {# gelöschte Elemente}}"
   },
+  "DxgBSX": {
+    "defaultMessage": "Farbschema"
+  },
+  "H5pusM": {
+    "defaultMessage": "Glut"
+  },
+  "QWkEED": {
+    "defaultMessage": "Tinte"
+  },
+  "VUeCfr": {
+    "defaultMessage": "Oliv"
+  },
+  "ZkcuoY": {
+    "defaultMessage": "Kobalt"
+  },
   "a0Vmlb": {
     "defaultMessage": "{count, plural, one {# Version} other {# Versionen}}"
+  },
+  "a2pjxw": {
+    "defaultMessage": "Darstellungseinstellungen konnten nicht gespeichert werden"
   },
   "a3B0sU": {
     "defaultMessage": "Signiert mit seinen Schlüsseln; es gibt kein Secret."
@@ -244,6 +268,9 @@
   },
   "d1kiIJ": {
     "defaultMessage": "{loaded, number} von {items}"
+  },
+  "dFu8go": {
+    "defaultMessage": "Malve"
   },
   "dUKPqN": {
     "defaultMessage": "Geladene Dokument-IDs kopieren"
@@ -1169,6 +1196,9 @@
   "N7ZHMN": {
     "defaultMessage": "Noch keine Tags. Tippe, um einen hinzuzufügen."
   },
+  "mrOnjM": {
+    "defaultMessage": "Modus"
+  },
   "nCQY4D": {
     "defaultMessage": "Verweise"
   },
@@ -1495,6 +1525,9 @@
   },
   "TREF5U": {
     "defaultMessage": "Kameradetails"
+  },
+  "tOdNiY": {
+    "defaultMessage": "Dunkel"
   },
   "tsKaUq": {
     "defaultMessage": "Verwiesen von…"

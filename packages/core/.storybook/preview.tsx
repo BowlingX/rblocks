@@ -18,10 +18,8 @@ import { HttpResponse, http } from 'msw'
 import addonRtl from 'storybook-addon-rtl'
 import { configure } from 'storybook/test'
 
-import '#ui/theme/color-schemes/olive.css'
-import '#ui/theme/color-schemes/mauve.css'
-import '#ui/theme/color-schemes/cobalt.css'
-import '#ui/theme/color-schemes/ink.css'
+import '#ui/theme/color-schemes/all.css'
+import { COLOR_SCHEMES } from '#ui/theme/color-schemes'
 
 function assetPlaceholderSvg(id: string) {
   let hue = 0
@@ -60,13 +58,13 @@ export default definePreview({
       toolbar: {
         title: 'Colors (default)',
         icon: 'category',
-        items: [
-          { value: 'default', title: 'Default (lime)' },
-          { value: 'cobalt', title: 'Cobalt' },
-          { value: 'ink', title: 'Ink' },
-          { value: 'olive', title: 'Olive' },
-          { value: 'mauve', title: 'Mauve' },
-        ],
+        items: COLOR_SCHEMES.map((value) => ({
+          value,
+          title:
+            value === 'default'
+              ? 'Default (lime)'
+              : value[0]!.toUpperCase() + value.slice(1),
+        })),
         dynamicTitle: true,
       },
     },

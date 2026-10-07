@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 import { cx } from 'cva'
 import { createPortal } from 'react-dom'
 
-import { useResolvedColorScheme } from '#ui/theme'
+import { useOptionalTheme, useResolvedColorScheme } from '#ui/theme'
 import { mergeRefs } from '#utils/merge-refs.js'
 
 import { applyColorScheme } from './color-scheme.js'
@@ -38,18 +38,20 @@ function inheritParentLang(target: Document) {
 }
 
 /**
- * Mirrors the ThemeProvider's resolved color scheme onto the iframe's root
- * element as a `dark`/`light` class plus `color-scheme`, so canvas-rendered
- * components style dark mode with plain `.dark` selectors.
+ * Mirrors the ThemeProvider's resolved color scheme and preset onto the
+ * iframe's root element as a `dark`/`light` class, `color-scheme` and
+ * `data-color-scheme`, so canvas-rendered components style dark mode with
+ * plain `.dark` selectors.
  */
 function useMirrorColorScheme(mountNode: HTMLElement | null) {
   const scheme = useResolvedColorScheme()
+  const colorScheme = useOptionalTheme()?.colorScheme ?? 'default'
 
   useLayoutEffect(() => {
     const root = mountNode?.ownerDocument.documentElement
     if (!root) return
-    applyColorScheme(root, scheme === 'dark')
-  }, [mountNode, scheme])
+    applyColorScheme(root, { dark: scheme === 'dark', colorScheme })
+  }, [mountNode, scheme, colorScheme])
 }
 
 function useIframeMountNode(

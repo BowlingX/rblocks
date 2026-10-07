@@ -2,6 +2,9 @@
   "extends": ["../../.oxlintrc.json", "../../.oxlintrc.react.json"],
   "settings": { "react-doctor": { "portedRuleMode": "curated" } },
   "ignorePatterns": ["src/gql/**", "src/cms/static/__mocks__/**"],
+  "rules": {
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+  },
   "overrides": [
     {
       "files": ["css-modules.d.ts", "vitest.setup.ts"],

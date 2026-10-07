@@ -16,6 +16,8 @@ export interface StorySessionUser {
   emailVerified?: boolean
   image?: string | null
   twoFactorEnabled?: boolean
+  theme?: string | null
+  colorScheme?: string | null
 }
 
 export interface StorySession {

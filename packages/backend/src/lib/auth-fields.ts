@@ -1,6 +1,7 @@
 import type { BetterAuthOptions } from 'better-auth'
 import type { UserWithRole } from 'better-auth/plugins/admin'
 
+import { COLOR_SCHEMES, THEMES } from '@rblocks/core/ui/theme/color-schemes'
 import * as z from 'zod'
 
 import type { RoleName } from './permissions.js'
@@ -26,6 +27,18 @@ export const userAdditionalFields = {
     input: true,
     defaultValue: DEFAULT_TIME_ZONE,
     validator: { input: z.string().refine(isValidTimeZone) },
+  },
+  theme: {
+    type: 'string',
+    required: false,
+    input: true,
+    validator: { input: z.enum(THEMES) },
+  },
+  colorScheme: {
+    type: 'string',
+    required: false,
+    input: true,
+    validator: { input: z.enum(COLOR_SCHEMES) },
   },
 } satisfies NonNullable<
   NonNullable<BetterAuthOptions['user']>['additionalFields']

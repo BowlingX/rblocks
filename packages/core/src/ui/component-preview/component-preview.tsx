@@ -20,6 +20,7 @@ import {
 } from '#frame'
 import { type Size, useContainerSize } from '#ui/shared/use-container-size.js'
 import { useContentHeight } from '#ui/shared/use-content-height.js'
+import { useOptionalTheme } from '#ui/theme'
 import { withViewTransition } from '#utils/view-transition.js'
 
 import styles from './component-preview.module.css'
@@ -41,6 +42,7 @@ function usePreviewMountNode(
   iframeRef: RefObject<HTMLIFrameElement | null>,
   colorScheme: 'light' | 'dark',
 ) {
+  const preset = useOptionalTheme()?.colorScheme ?? 'default'
   const stylesReady = useSyncWindowHeadNodes(
     iframeRef,
     'style, link[rel="stylesheet"]',
@@ -60,7 +62,10 @@ function usePreviewMountNode(
       const lang = document.documentElement.lang
       if (lang) doc.documentElement.lang = lang
 
-      applyColorScheme(doc.documentElement, colorScheme === 'dark')
+      applyColorScheme(doc.documentElement, {
+        dark: colorScheme === 'dark',
+        colorScheme: preset,
+      })
       doc.body.style.margin = '0'
 
       setMountNode(doc.body)
@@ -68,16 +73,19 @@ function usePreviewMountNode(
 
     whenSrcdocCommitted(iframe, setup, controller.signal)
     return () => controller.abort()
-  }, [iframeRef, colorScheme])
+  }, [iframeRef, colorScheme, preset])
 
   useEffect(() => {
     const doc = iframeRef.current?.contentWindow?.document
     if (doc) {
       withViewTransition(doc, () => {
-        applyColorScheme(doc.documentElement, colorScheme === 'dark')
+        applyColorScheme(doc.documentElement, {
+          dark: colorScheme === 'dark',
+          colorScheme: preset,
+        })
       })
     }
-  }, [iframeRef, colorScheme])
+  }, [iframeRef, colorScheme, preset])
 
   return stylesReady ? mountNode : null
 }

@@ -69,24 +69,25 @@ Unlayered CSS beats layered CSS, so plain rules in your stylesheet already win o
 
 Wrap your app in `ThemeProvider` from `@rblocks/core/ui/theme`. It renders a `div` carrying the library root class (the scope for reset and derived tokens), `dir`, `data-theme`, and `data-color-scheme`:
 
-| Prop            | Type                                 | Default                    | Notes                                                                                                                           |
-| --------------- | ------------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `theme`         | `'light' \| 'dark' \| 'system'`      | internal state, `'system'` | Controlled when set.                                                                                                            |
-| `onThemeChange` | `(theme: 'light' \| 'dark') => void` | —                          | Called by `setTheme` from the theme context.                                                                                    |
-| `direction`     | `'ltr' \| 'rtl' \| 'auto'`           | —                          | Sets `dir` on the root and the portal container; `ltr`/`rtl` also provide Base UI's direction context for RTL-aware components. |
-| `colorScheme`   | `string`                             | `'default'`                | Emitted as `data-color-scheme` (omitted for `'default'`).                                                                       |
-| `className`     | `string`                             | —                          | Merged onto the root element.                                                                                                   |
+| Prop                  | Type                                 | Default                     | Notes                                                                                                                           |
+| --------------------- | ------------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `theme`               | `'light' \| 'dark' \| 'system'`      | internal state, `'system'`  | Controlled when set.                                                                                                            |
+| `onThemeChange`       | `(theme: 'light' \| 'dark') => void` | —                           | Called by `setTheme` from the theme context.                                                                                    |
+| `direction`           | `'ltr' \| 'rtl' \| 'auto'`           | —                           | Sets `dir` on the root and the portal container; `ltr`/`rtl` also provide Base UI's direction context for RTL-aware components. |
+| `colorScheme`         | `string`                             | internal state, `'default'` | Controlled when set; emitted as `data-color-scheme` (omitted for `'default'`).                                                  |
+| `onColorSchemeChange` | `(colorScheme: string) => void`      | -                           | Called by `setColorScheme` from the theme context.                                                                              |
+| `className`           | `string`                             | —                           | Merged onto the root element.                                                                                                   |
 
 It also appends a portal container `div` to `document.body` carrying the same root class, direction, and color scheme, so Base UI portals (menus, tooltips, popovers, dialogs) get the reset and tokens outside your app subtree. Menu, Tooltip, and Popover wire this container automatically.
 
 Four hooks are exported alongside it:
 
-- `useTheme()`: theme, color scheme, portal container, `setTheme`; throws outside a provider.
+- `useTheme()`: theme, color scheme, portal container, `setTheme`, `setColorScheme`; throws outside a provider.
 - `useOptionalTheme()`
 - `usePortalContainer()`
 - `useResolvedColorScheme()`: resolves `'system'` against `prefers-color-scheme`; works without a provider.
 
-`setTheme` wraps the switch in a View Transition and respects reduced motion.
+`setTheme` and `setColorScheme` wrap the switch in a View Transition and respect reduced motion.
 
 ### Color modes
 
@@ -109,7 +110,7 @@ import '@rblocks/core/ui/theme/color-schemes/cobalt.css'
 ;<ThemeProvider colorScheme="cobalt">…</ThemeProvider>
 ```
 
-Available schemes: `cobalt`, `ink`, `mauve`, `olive` (plus the built-in `default`, which needs no import). Each file redefines only the tokens its hue changes, under `[data-color-scheme='<name>']` in `blocks.tokens`. Status colors (`--blocks-destructive`, `--blocks-success`, `--blocks-warning`) are identical across schemes.
+Available schemes: `cobalt`, `ember`, `ink`, `mauve`, `olive` (plus the built-in `default`, which needs no import). `data-color-scheme='default'` resets a subtree to the default scheme inside another one. `color-schemes/all.css` imports every scheme at once. Each file redefines only the tokens its hue changes, under `[data-color-scheme='<name>']` in `blocks.tokens`. Status colors (`--blocks-destructive`, `--blocks-success`, `--blocks-warning`) are identical across schemes.
 
 ## Design tokens
 
