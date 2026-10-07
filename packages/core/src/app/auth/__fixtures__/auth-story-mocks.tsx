@@ -6,6 +6,7 @@ import { userEvent, within } from 'storybook/test'
 import type { Permission } from '#gql/graphql.js'
 
 import { AuthClientProvider } from '#app/auth/client.jsx'
+import { ReauthDialog } from '#app/auth/reauth/index.js'
 import { mockPublicLoginOptionsQueryBlocks } from '#cms/static/__mocks__/msw.js'
 
 export interface StorySessionUser {
@@ -28,20 +29,36 @@ export interface StorySession {
 
 const NOW = '2026-06-01T10:00:00.000Z'
 
+interface StorySessionRecord {
+  id: string
+  token: string
+  userId: string
+  userAgent?: string
+  ipAddress?: string
+  updatedAt?: string
+}
+
+function storySession(fields: StorySessionRecord) {
+  return {
+    createdAt: NOW,
+    updatedAt: NOW,
+    expiresAt: '2099-01-01T00:00:00.000Z',
+    ...fields,
+  }
+}
+
+const CURRENT_SESSION = { id: 'session-1', token: 'story-token' }
+
 /** The `/api/auth/get-session` answer for a signed-in story. */
 export function sessionHandler(session: StorySession | null) {
   return http.get('*/api/auth/get-session', () =>
     HttpResponse.json(
       session
         ? {
-            session: {
-              id: 'session-1',
+            session: storySession({
+              ...CURRENT_SESSION,
               userId: session.user.id,
-              token: 'story-token',
-              createdAt: NOW,
-              updatedAt: NOW,
-              expiresAt: '2099-01-01T00:00:00.000Z',
-            },
+            }),
             user: {
               emailVerified: true,
               createdAt: NOW,
@@ -184,6 +201,52 @@ export const reauthenticateHandler = (resolver: PostResolver) =>
 
 export const ssoStartHandler = (resolver: PostResolver) =>
   http.post('*/api/auth/sign-in/sso', resolver)
+
+export const listSessionsHandler = (resolver: GetResolver) =>
+  http.get('*/api/auth/list-sessions', resolver)
+
+export const revokeSessionHandler = (resolver: PostResolver) =>
+  http.post('*/api/auth/revoke-session', resolver)
+
+export const revokeOtherSessionsHandler = (resolver: PostResolver) =>
+  http.post('*/api/auth/revoke-other-sessions', resolver)
+
+/** The signed-in story session plus a phone and a tablet, as `/api/auth/list-sessions` returns them. */
+export const STORY_SESSIONS = [
+  storySession({
+    ...CURRENT_SESSION,
+    userId: ADMIN_SESSION.user.id,
+    userAgent:
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+    ipAddress: '203.0.113.7',
+  }),
+  storySession({
+    id: 'session-2',
+    token: 'phone-token',
+    userId: ADMIN_SESSION.user.id,
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+    ipAddress: '198.51.100.24',
+    updatedAt: '2026-05-31T18:00:00.000Z',
+  }),
+  storySession({
+    id: 'session-3',
+    token: 'tablet-token',
+    userId: ADMIN_SESSION.user.id,
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 15; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+    ipAddress: '',
+    updatedAt: '2026-05-12T08:00:00.000Z',
+  }),
+]
+
+/** Mounts the re-auth dialog next to the story, as the app does once. */
+export const withReauthDialog: Decorator = (Story) => (
+  <>
+    <Story />
+    <ReauthDialog />
+  </>
+)
 
 export function findReauthDialog() {
   return within(document.body).findByRole('dialog', {

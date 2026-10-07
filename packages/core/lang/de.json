@@ -95,6 +95,9 @@
   "/bfzrI": {
     "defaultMessage": "Tablet"
   },
+  "/fnAit": {
+    "defaultMessage": "Alle anderen Sitzungen abmelden"
+  },
   "/oY1m/": {
     "defaultMessage": "Für ein Bild, das ohne Scrollen sichtbar ist. Wird sofort geladen statt erst beim Erscheinen."
   },
@@ -145,6 +148,9 @@
   },
   "1+bBHI": {
     "defaultMessage": "Aus für Anwendungen, die kein Geheimnis sicher aufbewahren können, etwa Single-Page- oder Mobile-Apps. Sie authentifizieren sich allein mit PKCE."
+  },
+  "10IkTF": {
+    "defaultMessage": "Unbekanntes Gerät"
   },
   "13zTdt": {
     "defaultMessage": "Anbieter-ID"
@@ -239,17 +245,35 @@
   "6ncRZl": {
     "defaultMessage": "{count, plural, one {# gelöschtes Element} other {# gelöschte Elemente}}"
   },
+  "ANu9g9": {
+    "defaultMessage": "{browser} auf {os}"
+  },
   "DxgBSX": {
     "defaultMessage": "Farbschema"
   },
   "H5pusM": {
     "defaultMessage": "Glut"
   },
+  "IolhnH": {
+    "defaultMessage": "Bestätige, dass du es bist, um zu sehen, wo du angemeldet bist."
+  },
   "QWkEED": {
     "defaultMessage": "Tinte"
   },
   "VUeCfr": {
     "defaultMessage": "Oliv"
+  },
+  "WWs2If": {
+    "defaultMessage": "Alle anderen Sitzungen abmelden?"
+  },
+  "YLD83f": {
+    "defaultMessage": "Abmelden fehlgeschlagen"
+  },
+  "Z3EDd9": {
+    "defaultMessage": "Sitzungen"
+  },
+  "ZbWc+A": {
+    "defaultMessage": "IP-Adresse"
   },
   "ZkcuoY": {
     "defaultMessage": "Kobalt"
@@ -266,6 +290,12 @@
   "BEhfUA": {
     "defaultMessage": "{count, plural, one {# Client} other {# Clients}}"
   },
+  "c3VJQo": {
+    "defaultMessage": "Gerät"
+  },
+  "cUO6x3": {
+    "defaultMessage": "Zuletzt aktiv"
+  },
   "d1kiIJ": {
     "defaultMessage": "{loaded, number} von {items}"
   },
@@ -274,6 +304,21 @@
   },
   "dUKPqN": {
     "defaultMessage": "Geladene Dokument-IDs kopieren"
+  },
+  "eFa/4m": {
+    "defaultMessage": "Andere Sitzungen abgemeldet"
+  },
+  "frYot9": {
+    "defaultMessage": "Sitzung abgemeldet"
+  },
+  "hZom5Y": {
+    "defaultMessage": "Alle anderen Geräte müssen sich erneut anmelden."
+  },
+  "jdbsrn": {
+    "defaultMessage": "{count, plural, one {# Sitzung} other {# Sitzungen}}"
+  },
+  "jg6O5D": {
+    "defaultMessage": "Aktive Sitzungen"
   },
   "joLrlg": {
     "defaultMessage": "{applied} angewendet, {failed} fehlgeschlagen, {skipped} übersprungen von {total, plural, one {# Operation} other {# Operationen}}"
@@ -1151,6 +1196,12 @@
   "MC0w4u": {
     "defaultMessage": "Bestätigen, wer Sie sind"
   },
+  "kST/s3": {
+    "defaultMessage": "{device} abmelden?"
+  },
+  "mKsLS2": {
+    "defaultMessage": "Dieses Gerät muss sich erneut anmelden."
+  },
   "mcUhhf": {
     "defaultMessage": "Verweis"
   },
@@ -1351,6 +1402,9 @@
   },
   "QBETcE": {
     "defaultMessage": "{name} überall abgemeldet"
+  },
+  "oV1k3P": {
+    "defaultMessage": "Deine Sitzungen konnten nicht geladen werden."
   },
   "qF/s5a": {
     "defaultMessage": "{count, plural, one {# Identitätsanbieter} other {# Identitätsanbieter}}"
@@ -2827,6 +2881,9 @@
   },
   "wNxjEk": {
     "defaultMessage": "Vorschau wird geladen"
+  },
+  "wPwDM0": {
+    "defaultMessage": "Dieses Gerät"
   },
   "wS3NwB": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung deaktiviert"

@@ -259,6 +259,12 @@
       "value": "Tablet"
     }
   ],
+  "/fnAit": [
+    {
+      "type": 0,
+      "value": "Sign out all other sessions"
+    }
+  ],
   "/oY1m/": [
     {
       "type": 0,
@@ -377,6 +383,12 @@
     {
       "type": 0,
       "value": "Off for apps that cannot keep a secret, such as single-page or mobile apps. They authenticate with PKCE alone."
+    }
+  ],
+  "10IkTF": [
+    {
+      "type": 0,
+      "value": "Unknown device"
     }
   ],
   "13zTdt": [
@@ -1403,6 +1415,20 @@
       "value": "Remember me"
     }
   ],
+  "ANu9g9": [
+    {
+      "type": 1,
+      "value": "browser"
+    },
+    {
+      "type": 0,
+      "value": " on "
+    },
+    {
+      "type": 1,
+      "value": "os"
+    }
+  ],
   "APGChM": [
     {
       "type": 0,
@@ -2319,6 +2345,12 @@
     {
       "type": 0,
       "value": "Slug"
+    }
+  ],
+  "IolhnH": [
+    {
+      "type": 0,
+      "value": "Confirm it’s you to see where you’re signed in."
     }
   ],
   "IvjoDS": [
@@ -3923,6 +3955,12 @@
       "value": "Select a template…"
     }
   ],
+  "WWs2If": [
+    {
+      "type": 0,
+      "value": "Sign out all other sessions?"
+    }
+  ],
   "WXI74H": [
     {
       "type": 0,
@@ -4065,6 +4103,12 @@
       "value": "variant"
     }
   ],
+  "YLD83f": [
+    {
+      "type": 0,
+      "value": "Signing out failed"
+    }
+  ],
   "YQN3JK": [
     {
       "type": 0,
@@ -4123,6 +4167,12 @@
     {
       "type": 0,
       "value": "Reconnecting…"
+    }
+  ],
+  "Z3EDd9": [
+    {
+      "type": 0,
+      "value": "Sessions"
     }
   ],
   "Z78Ois": [
@@ -4209,6 +4259,12 @@
     {
       "type": 0,
       "value": "This sign-in method is not available."
+    }
+  ],
+  "ZbWc+A": [
+    {
+      "type": 0,
+      "value": "IP address"
     }
   ],
   "ZkcuoY": [
@@ -4563,6 +4619,12 @@
       "value": "Landscape (4:3)"
     }
   ],
+  "c3VJQo": [
+    {
+      "type": 0,
+      "value": "Device"
+    }
+  ],
   "c82t0Y": [
     {
       "type": 0,
@@ -4609,6 +4671,12 @@
     {
       "type": 0,
       "value": "Endpoints"
+    }
+  ],
+  "cUO6x3": [
+    {
+      "type": 0,
+      "value": "Last active"
     }
   ],
   "cWW2tS": [
@@ -4852,6 +4920,12 @@
       "value": "Last publish failed"
     }
   ],
+  "eFa/4m": [
+    {
+      "type": 0,
+      "value": "Other sessions signed out"
+    }
+  ],
   "eJfYup": [
     {
       "type": 0,
@@ -5055,6 +5129,12 @@
     {
       "type": 0,
       "value": "Stay connected without signing in again"
+    }
+  ],
+  "frYot9": [
+    {
+      "type": 0,
+      "value": "Session signed out"
     }
   ],
   "fsB/4p": [
@@ -5261,6 +5341,12 @@
       "value": "The variant for this version was deleted — choose a variant to restore its content into."
     }
   ],
+  "hZom5Y": [
+    {
+      "type": 0,
+      "value": "Every other device has to sign in again."
+    }
+  ],
   "he9IcT": [
     {
       "type": 0,
@@ -5443,6 +5529,44 @@
     {
       "type": 0,
       "value": "Align left"
+    }
+  ],
+  "jdbsrn": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " session"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " sessions"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "jg6O5D": [
+    {
+      "type": 0,
+      "value": "Active sessions"
     }
   ],
   "jg9/iQ": [
@@ -5641,6 +5765,20 @@
     {
       "type": 0,
       "value": " to paste."
+    }
+  ],
+  "kST/s3": [
+    {
+      "type": 0,
+      "value": "Sign out "
+    },
+    {
+      "type": 1,
+      "value": "device"
+    },
+    {
+      "type": 0,
+      "value": "?"
     }
   ],
   "kYC75T": [
@@ -5853,6 +5991,12 @@
       "value": "Changes saved locally"
     }
   ],
+  "mKsLS2": [
+    {
+      "type": 0,
+      "value": "That device has to sign in again."
+    }
+  ],
   "mLvo/E": [
     {
       "type": 0,
@@ -6029,6 +6173,12 @@
     {
       "type": 0,
       "value": "No"
+    }
+  ],
+  "oV1k3P": [
+    {
+      "type": 0,
+      "value": "Your sessions could not be loaded."
     }
   ],
   "oalP/n": [
@@ -6921,6 +7071,12 @@
     {
       "type": 0,
       "value": "Loading preview"
+    }
+  ],
+  "wPwDM0": [
+    {
+      "type": 0,
+      "value": "This device"
     }
   ],
   "wS3NwB": [

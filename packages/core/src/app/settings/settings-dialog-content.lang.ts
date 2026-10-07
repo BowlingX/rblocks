@@ -5,4 +5,5 @@ export const messages = defineMessages({
   appearance: { defaultMessage: 'Appearance' },
   preferences: { defaultMessage: 'Preferences' },
   security: { defaultMessage: 'Security' },
+  sessions: { defaultMessage: 'Sessions' },
 })

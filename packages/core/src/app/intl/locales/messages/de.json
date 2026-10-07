@@ -251,6 +251,12 @@
       "value": "Tablet"
     }
   ],
+  "/fnAit": [
+    {
+      "type": 0,
+      "value": "Alle anderen Sitzungen abmelden"
+    }
+  ],
   "/oY1m/": [
     {
       "type": 0,
@@ -369,6 +375,12 @@
     {
       "type": 0,
       "value": "Aus für Anwendungen, die kein Geheimnis sicher aufbewahren können, etwa Single-Page- oder Mobile-Apps. Sie authentifizieren sich allein mit PKCE."
+    }
+  ],
+  "10IkTF": [
+    {
+      "type": 0,
+      "value": "Unbekanntes Gerät"
     }
   ],
   "13zTdt": [
@@ -1403,6 +1415,20 @@
       "value": "Angemeldet bleiben"
     }
   ],
+  "ANu9g9": [
+    {
+      "type": 1,
+      "value": "browser"
+    },
+    {
+      "type": 0,
+      "value": " auf "
+    },
+    {
+      "type": 1,
+      "value": "os"
+    }
+  ],
   "APGChM": [
     {
       "type": 0,
@@ -2331,6 +2357,12 @@
     {
       "type": 0,
       "value": "Slug"
+    }
+  ],
+  "IolhnH": [
+    {
+      "type": 0,
+      "value": "Bestätige, dass du es bist, um zu sehen, wo du angemeldet bist."
     }
   ],
   "IvjoDS": [
@@ -3931,6 +3963,12 @@
       "value": "Vorlage auswählen…"
     }
   ],
+  "WWs2If": [
+    {
+      "type": 0,
+      "value": "Alle anderen Sitzungen abmelden?"
+    }
+  ],
   "WXI74H": [
     {
       "type": 0,
@@ -4073,6 +4111,12 @@
       "value": "variant"
     }
   ],
+  "YLD83f": [
+    {
+      "type": 0,
+      "value": "Abmelden fehlgeschlagen"
+    }
+  ],
   "YQN3JK": [
     {
       "type": 0,
@@ -4131,6 +4175,12 @@
     {
       "type": 0,
       "value": "Verbindung wird wiederhergestellt…"
+    }
+  ],
+  "Z3EDd9": [
+    {
+      "type": 0,
+      "value": "Sitzungen"
     }
   ],
   "Z78Ois": [
@@ -4217,6 +4267,12 @@
     {
       "type": 0,
       "value": "Diese Anmeldemethode ist nicht verfügbar."
+    }
+  ],
+  "ZbWc+A": [
+    {
+      "type": 0,
+      "value": "IP-Adresse"
     }
   ],
   "ZkcuoY": [
@@ -4567,6 +4623,12 @@
       "value": "Querformat (4:3)"
     }
   ],
+  "c3VJQo": [
+    {
+      "type": 0,
+      "value": "Gerät"
+    }
+  ],
   "c82t0Y": [
     {
       "type": 0,
@@ -4613,6 +4675,12 @@
     {
       "type": 0,
       "value": "Endpunkte"
+    }
+  ],
+  "cUO6x3": [
+    {
+      "type": 0,
+      "value": "Zuletzt aktiv"
     }
   ],
   "cWW2tS": [
@@ -4856,6 +4924,12 @@
       "value": "Letzte Veröffentlichung fehlgeschlagen"
     }
   ],
+  "eFa/4m": [
+    {
+      "type": 0,
+      "value": "Andere Sitzungen abgemeldet"
+    }
+  ],
   "eJfYup": [
     {
       "type": 0,
@@ -5061,6 +5135,12 @@
       "value": "Verbunden bleiben, ohne erneute Anmeldung"
     }
   ],
+  "frYot9": [
+    {
+      "type": 0,
+      "value": "Sitzung abgemeldet"
+    }
+  ],
   "fsB/4p": [
     {
       "type": 0,
@@ -5261,6 +5341,12 @@
       "value": "Die Variante für diese Version wurde gelöscht – wähle eine Variante, in die der Inhalt wiederhergestellt werden soll."
     }
   ],
+  "hZom5Y": [
+    {
+      "type": 0,
+      "value": "Alle anderen Geräte müssen sich erneut anmelden."
+    }
+  ],
   "he9IcT": [
     {
       "type": 0,
@@ -5443,6 +5529,44 @@
     {
       "type": 0,
       "value": "Linksbündig"
+    }
+  ],
+  "jdbsrn": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Sitzung"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Sitzungen"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "jg6O5D": [
+    {
+      "type": 0,
+      "value": "Aktive Sitzungen"
     }
   ],
   "jg9/iQ": [
@@ -5641,6 +5765,16 @@
     {
       "type": 0,
       "value": " einfügen."
+    }
+  ],
+  "kST/s3": [
+    {
+      "type": 1,
+      "value": "device"
+    },
+    {
+      "type": 0,
+      "value": " abmelden?"
     }
   ],
   "kYC75T": [
@@ -5853,6 +5987,12 @@
       "value": "Änderungen lokal gespeichert"
     }
   ],
+  "mKsLS2": [
+    {
+      "type": 0,
+      "value": "Dieses Gerät muss sich erneut anmelden."
+    }
+  ],
   "mLvo/E": [
     {
       "type": 0,
@@ -6029,6 +6169,12 @@
     {
       "type": 0,
       "value": "Nein"
+    }
+  ],
+  "oV1k3P": [
+    {
+      "type": 0,
+      "value": "Deine Sitzungen konnten nicht geladen werden."
     }
   ],
   "oalP/n": [
@@ -6921,6 +7067,12 @@
     {
       "type": 0,
       "value": "Vorschau wird geladen"
+    }
+  ],
+  "wPwDM0": [
+    {
+      "type": 0,
+      "value": "Dieses Gerät"
     }
   ],
   "wS3NwB": [

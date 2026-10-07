@@ -10,7 +10,11 @@ import {
   sendVerificationEmail,
 } from './auth-emails.js'
 import { userAdditionalFields } from './auth-fields.js'
-import { createBeforeHook, createDatabaseHooks } from './auth-hooks.js'
+import {
+  createAfterHook,
+  createBeforeHook,
+  createDatabaseHooks,
+} from './auth-hooks.js'
 import { createAuthPlugins } from './auth-plugins.js'
 import { fetchClientMetadataResource } from './cimd-fetch.js'
 import { FORWARDED_FOR_HEADER } from './client-ip.js'
@@ -38,7 +42,10 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
       fallback: config.AUTH_AUDIENCE,
     },
     database: pool,
-    session: { freshAge: config.SESSION_FRESH_AGE },
+    session: {
+      freshAge: config.SESSION_FRESH_AGE,
+      updateAge: config.SESSION_UPDATE_AGE,
+    },
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
@@ -57,7 +64,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
     },
     trustedOrigins: config.TRUSTED_ORIGINS as string[],
     rateLimit: { enabled: config.AUTH_RATE_LIMIT },
-    hooks: { before: createBeforeHook(pool) },
+    hooks: { before: createBeforeHook(pool), after: createAfterHook() },
     databaseHooks: createDatabaseHooks(),
     advanced: {
       trustedProxyHeaders: config.TRUSTED_PROXY_HEADERS,

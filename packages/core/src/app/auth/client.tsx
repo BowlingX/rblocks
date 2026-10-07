@@ -135,6 +135,12 @@ export const useListPasskeys = () => {
   return authClient.useListPasskeys()
 }
 
+export const useListSessions = () => {
+  const authClient = useAuthClient()
+  // oxlint-disable-next-line react/hooks -- authClient is a stable context instance
+  return authClient.useListSessions()
+}
+
 export const AuthClientProvider = ({
   children,
   ...authClientOptions

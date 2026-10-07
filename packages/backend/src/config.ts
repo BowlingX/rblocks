@@ -146,6 +146,8 @@ export const config = parseEnv(process.env, {
   INVITE_TTL_HOURS: z.coerce.number().int().positive().default(168),
   /** Seconds after sign-in in which sensitive actions need no re-authentication; 0 turns the check off. */
   SESSION_FRESH_AGE: z.coerce.number().int().nonnegative().default(86_400),
+  /** Seconds between moving a session's last activity and expiry forward. */
+  SESSION_UPDATE_AGE: z.coerce.number().int().positive().default(3_600),
   /** Grace after a session expires before its row is swept. */
   SESSION_RETENTION_DAYS: z.coerce.number().int().positive().default(1),
   /** Grace after an OAuth token expires or is revoked before its row is swept. */

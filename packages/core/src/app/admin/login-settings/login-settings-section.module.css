@@ -1,6 +1,0 @@
-@layer blocks.components {
-  .narrow {
-    max-width: 36rem;
-    padding: var(--blocks-spacing-lg) var(--blocks-spacing-md);
-  }
-}

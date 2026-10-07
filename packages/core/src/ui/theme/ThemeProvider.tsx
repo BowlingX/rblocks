@@ -134,6 +134,31 @@ function useControllableValue<Value, Next extends Value>(
   return [controlledValue ?? internalValue, setValue] as const
 }
 
+/** A container on `document.body` for Base UI portals that mirrors the provider's root class, direction and color scheme. */
+function useThemedPortalContainer(
+  className: string,
+  direction: ThemeProviderProps['direction'],
+  colorScheme: string | undefined,
+) {
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
+    null,
+  )
+
+  useLayoutEffect(() => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    setPortalContainer(container)
+    return () => container.remove()
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!portalContainer) return
+    applyRootAttributes(portalContainer, { className, direction, colorScheme })
+  }, [portalContainer, className, direction, colorScheme])
+
+  return portalContainer
+}
+
 /**
  * ThemeProvider wraps the blocks editor and provides:
  * - Scoped CSS reset (only affects children)
@@ -170,25 +195,11 @@ export function ThemeProvider({
   const rootClassName = cx(styles['root'], themeClass, className)
   const dataColorScheme = colorScheme === 'default' ? undefined : colorScheme
 
-  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
-    null,
+  const portalContainer = useThemedPortalContainer(
+    rootClassName,
+    direction,
+    dataColorScheme,
   )
-
-  useLayoutEffect(() => {
-    const container = document.createElement('div')
-    document.body.append(container)
-    setPortalContainer(container)
-    return () => container.remove()
-  }, [])
-
-  useLayoutEffect(() => {
-    if (!portalContainer) return
-    applyRootAttributes(portalContainer, {
-      className: rootClassName,
-      direction,
-      colorScheme: dataColorScheme,
-    })
-  }, [portalContainer, rootClassName, direction, dataColorScheme])
 
   const content = (
     <div

@@ -2,9 +2,9 @@
 
 import { type FormatDateOptions, useIntl } from 'react-intl'
 
-import type { CellContext } from '#ui/data-grid'
-
 import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
+
+import type { CellContext } from './table-features.js'
 
 /** Cell for `accessorFn` date columns in the viewer's timezone: compact inline, the full datetime on hover. */
 export function createDateCell(compactFormat: FormatDateOptions) {

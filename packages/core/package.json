@@ -213,6 +213,7 @@
     "@uppy/react": "^5.2.0",
     "@uppy/thumbnail-generator": "^5.1.0",
     "better-auth": "^1.7.3",
+    "bowser": "^2.14.1",
     "clsx": "^2.1.1",
     "culori": "^4.0.2",
     "cva": "1.0.0-beta.9",

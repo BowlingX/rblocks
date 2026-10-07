@@ -1,11 +1,10 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useId, useMemo } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
 import { useMutation, useQuery } from '@apollo/client/react'
-import { cx } from 'cva'
 import { isEqual } from 'es-toolkit'
 import { type IntlShape, type MessageDescriptor, useIntl } from 'react-intl'
 
@@ -21,15 +20,14 @@ import { useActionToast } from '#errors/use-action-toast.js'
 import { useFragment } from '#gql/fragment-masking.js'
 import { type PropsOf, defineComponent, field } from '#schema'
 import { Alert } from '#ui/alert'
+import { FormPane } from '#ui/form/form-pane'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 
-import layout from '../admin-layout.module.css'
 import {
   AdminAuthSettingsQuery,
   AuthSettingsRowFragment as SettingsFragment,
   UpdateAuthSettingsMutation,
 } from '../operations.js'
-import styles from './login-settings-section.module.css'
 import { messages } from './login-settings.lang.js'
 
 const BLOCKER_MESSAGES: Record<PasswordSignInBlocker, MessageDescriptor> = {
@@ -113,6 +111,7 @@ export function LoginSettingsForm({
     ),
   )
   const { formData, handleChange, formKey } = useJsonFormState(initial)
+  const formId = useId()
 
   const handleSubmit = useCallback(
     (event: IChangeEvent<LoginSettingsValues>) => {
@@ -123,7 +122,7 @@ export function LoginSettingsForm({
   )
 
   return (
-    <div className={cx(layout['section'], layout['flush'])}>
+    <FormPane.Root>
       {passwordLocked ? (
         <Alert
           variant="warning"
@@ -144,10 +143,10 @@ export function LoginSettingsForm({
           {intl.formatMessage(messages.secondFactorSelfFirst)}
         </Alert>
       )}
-      <div className={styles['narrow']}>
+      <FormPane.Body>
         <JsonForm<LoginSettingsValues>
           key={formKey}
-          plain
+          id={formId}
           title={intl.formatMessage(messages.title)}
           aria-label={intl.formatMessage(messages.title)}
           schema={schemaProps.jsonSchema}
@@ -156,17 +155,17 @@ export function LoginSettingsForm({
           formData={formData}
           onChange={handleChange}
           onSubmit={handleSubmit}
-        >
-          <FormActions
-            align="start"
-            submitting={saving}
-            disabled={isEqual(formData, initial)}
-            label={intl.formatMessage(messages.save)}
-            submittingLabel={intl.formatMessage(messages.saving)}
-          />
-        </JsonForm>
-      </div>
-    </div>
+        />
+      </FormPane.Body>
+      <FormActions
+        panel
+        form={formId}
+        submitting={saving}
+        disabled={isEqual(formData, initial)}
+        label={intl.formatMessage(messages.save)}
+        submittingLabel={intl.formatMessage(messages.saving)}
+      />
+    </FormPane.Root>
   )
 }
 
