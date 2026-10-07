@@ -495,6 +495,12 @@
       "value": "Passwort eingeben"
     }
   ],
+  "2GURQY": [
+    {
+      "type": 0,
+      "value": "Darstellung"
+    }
+  ],
   "2HVTEO": [
     {
       "type": 0,
@@ -667,6 +673,12 @@
     {
       "type": 0,
       "value": "Aktiv"
+    }
+  ],
+  "3cc4Ct": [
+    {
+      "type": 0,
+      "value": "Hell"
     }
   ],
   "3jML4Z": [
@@ -1813,6 +1825,12 @@
       "value": "Live"
     }
   ],
+  "DxgBSX": [
+    {
+      "type": 0,
+      "value": "Farbschema"
+    }
+  ],
   "Dza45S": [
     {
       "type": 1,
@@ -2093,6 +2111,12 @@
     {
       "type": 0,
       "value": "Asset-Name"
+    }
+  ],
+  "H5pusM": [
+    {
+      "type": 0,
+      "value": "Glut"
     }
   ],
   "H6FcyX": [
@@ -3169,6 +3193,12 @@
       }
     }
   ],
+  "QWkEED": [
+    {
+      "type": 0,
+      "value": "Tinte"
+    }
+  ],
   "QZRsyl": [
     {
       "type": 0,
@@ -3765,6 +3795,12 @@
       "value": "Tablet-Vorschau"
     }
   ],
+  "VUeCfr": [
+    {
+      "type": 0,
+      "value": "Oliv"
+    }
+  ],
   "Vd+cFu": [
     {
       "type": 0,
@@ -4183,6 +4219,12 @@
       "value": "Diese Anmeldemethode ist nicht verfügbar."
     }
   ],
+  "ZkcuoY": [
+    {
+      "type": 0,
+      "value": "Kobalt"
+    }
+  ],
   "ZmIH8d": [
     {
       "type": 0,
@@ -4243,6 +4285,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "a2pjxw": [
+    {
+      "type": 0,
+      "value": "Darstellungseinstellungen konnten nicht gespeichert werden"
     }
   ],
   "a3B0sU": [
@@ -4688,6 +4736,12 @@
     {
       "type": 0,
       "value": "QR-Code scannen"
+    }
+  ],
+  "dFu8go": [
+    {
+      "type": 0,
+      "value": "Malve"
     }
   ],
   "dG6wgp": [
@@ -5823,6 +5877,12 @@
       "value": "Anbieter gespeichert"
     }
   ],
+  "mrOnjM": [
+    {
+      "type": 0,
+      "value": "Modus"
+    }
+  ],
   "mwuTT3": [
     {
       "type": 0,
@@ -6511,6 +6571,12 @@
     {
       "type": 0,
       "value": "Verschoben"
+    }
+  ],
+  "tOdNiY": [
+    {
+      "type": 0,
+      "value": "Dunkel"
     }
   ],
   "tOhfn5": [

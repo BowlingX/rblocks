@@ -206,6 +206,9 @@
   "2GFjIN": {
     "defaultMessage": "Enter your password"
   },
+  "2GURQY": {
+    "defaultMessage": "Appearance"
+  },
   "2HVTEO": {
     "defaultMessage": "Authorize application"
   },
@@ -274,6 +277,9 @@
   },
   "3a5wL8": {
     "defaultMessage": "Active"
+  },
+  "3cc4Ct": {
+    "defaultMessage": "Light"
   },
   "3jML4Z": {
     "defaultMessage": "Type and press Enter…"
@@ -767,6 +773,9 @@
   "Dn82AL": {
     "defaultMessage": "Live"
   },
+  "DxgBSX": {
+    "defaultMessage": "Color scheme"
+  },
   "Dza45S": {
     "defaultMessage": "{fileName} was already added."
   },
@@ -895,6 +904,9 @@
   },
   "H2dli1": {
     "defaultMessage": "Asset name"
+  },
+  "H5pusM": {
+    "defaultMessage": "Ember"
   },
   "H6FcyX": {
     "defaultMessage": "Create a new document or pick one from the Documents tab."
@@ -1352,6 +1364,9 @@
   "QKR9Sm": {
     "defaultMessage": "{affects, select, links {Links to it stop working until it is restored from the trash.} embeds {Its symbol embeds are removed from these drafts, and restoring it from the trash does not bring them back.} other {Links to it stop working until it is restored from the trash. Its symbol embeds are removed from these drafts and do not come back with a restore.}}"
   },
+  "QWkEED": {
+    "defaultMessage": "Ink"
+  },
   "QZRsyl": {
     "defaultMessage": "Please enter a name."
   },
@@ -1616,6 +1631,9 @@
   "VS+3fh": {
     "defaultMessage": "Tablet preview"
   },
+  "VUeCfr": {
+    "defaultMessage": "Olive"
+  },
   "Vd+cFu": {
     "defaultMessage": "Could not start authenticator setup. Please try again."
   },
@@ -1805,6 +1823,9 @@
   "ZZEAxV": {
     "defaultMessage": "This sign-in method is not available."
   },
+  "ZkcuoY": {
+    "defaultMessage": "Cobalt"
+  },
   "ZmIH8d": {
     "defaultMessage": "Sign out everywhere"
   },
@@ -1822,6 +1843,9 @@
   },
   "a0Vmlb": {
     "defaultMessage": "{count, plural, one {# version} other {# versions}}"
+  },
+  "a2pjxw": {
+    "defaultMessage": "Couldn't save your appearance settings"
   },
   "a3B0sU": {
     "defaultMessage": "Signs with its keys; there is no secret."
@@ -2026,6 +2050,9 @@
   },
   "dChb0Y": {
     "defaultMessage": "Scan the QR code"
+  },
+  "dFu8go": {
+    "defaultMessage": "Mauve"
   },
   "dG6wgp": {
     "defaultMessage": "An item with this slug already exists at this level."
@@ -2477,6 +2504,9 @@
   "mndpkb": {
     "defaultMessage": "Provider saved"
   },
+  "mrOnjM": {
+    "defaultMessage": "Mode"
+  },
   "mwuTT3": {
     "defaultMessage": "Choose a new name"
   },
@@ -2785,6 +2815,9 @@
   },
   "tJD2B0": {
     "defaultMessage": "Moved"
+  },
+  "tOdNiY": {
+    "defaultMessage": "Dark"
   },
   "tOhfn5": {
     "defaultMessage": "Cancel upload"

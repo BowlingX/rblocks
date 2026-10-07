@@ -24,6 +24,8 @@ const userFieldsSchema = {
   user: {
     locale: { type: 'string', required: false },
     timezone: { type: 'string', required: false },
+    theme: { type: 'string', required: false },
+    colorScheme: { type: 'string', required: false },
     role: { type: 'string', required: false },
   },
 } as const

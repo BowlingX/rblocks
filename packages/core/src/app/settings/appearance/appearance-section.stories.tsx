@@ -1,0 +1,103 @@
+import { HttpResponse, http } from 'msw'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+
+import preview from '#.storybook/preview'
+import { adminStoryDecorators } from '#app/admin/__fixtures__/admin-story-providers.jsx'
+import {
+  ADMIN_SESSION,
+  sessionHandler,
+} from '#app/auth/__fixtures__/auth-story-mocks.jsx'
+import { SessionThemeProvider } from '#app/theme/session-theme-provider.jsx'
+
+import { AppearanceSection } from './appearance-section.js'
+
+const updateUserRequests = fn()
+
+const savedAppearanceSession = sessionHandler({
+  ...ADMIN_SESSION,
+  user: { ...ADMIN_SESSION.user, theme: 'light', colorScheme: 'cobalt' },
+})
+
+function updateUserHandler(status: number) {
+  return http.post('*/api/auth/update-user', async ({ request }) => {
+    updateUserRequests(await request.json())
+    return HttpResponse.json({ status: status === 200 }, { status })
+  })
+}
+
+const meta = preview.meta({
+  title: 'App/Settings/Appearance',
+  component: AppearanceSection,
+  decorators: adminStoryDecorators,
+  beforeEach: () => {
+    updateUserRequests.mockClear()
+  },
+  render: () => (
+    <SessionThemeProvider>
+      <div
+        style={{
+          width: '28rem',
+          padding: '1rem',
+          background: 'var(--blocks-popover)',
+        }}
+      >
+        <AppearanceSection />
+      </div>
+    </SessionThemeProvider>
+  ),
+})
+
+async function findRadios(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  const light = await canvas.findByRole('radio', { name: 'Light' })
+  const cobalt = canvas.getByRole('radio', { name: 'Cobalt' })
+  await waitFor(() => {
+    expect(light).toHaveAttribute('aria-checked', 'true')
+    expect(cobalt).toHaveAttribute('aria-checked', 'true')
+  })
+  return {
+    dark: canvas.getByRole('radio', { name: 'Dark' }),
+    cobalt,
+    ember: canvas.getByRole('radio', { name: 'Ember' }),
+  }
+}
+
+/** Starts from the saved session preference and saves every change. */
+export const SavesSelection = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(savedAppearanceSession, updateUserHandler(200))
+  },
+  play: async ({ canvasElement }) => {
+    const { dark, ember } = await findRadios(canvasElement)
+    const themeRoot = dark.closest<HTMLElement>('[data-theme]')!
+
+    await userEvent.click(dark)
+    await userEvent.click(ember)
+
+    await waitFor(() => {
+      expect(themeRoot.dataset['theme']).toBe('dark')
+      expect(themeRoot.dataset['colorScheme']).toBe('ember')
+    })
+    await waitFor(() => {
+      expect(updateUserRequests).toHaveBeenCalledWith({ theme: 'dark' })
+      expect(updateUserRequests).toHaveBeenCalledWith({ colorScheme: 'ember' })
+    })
+  },
+})
+
+/** A failed save restores the previous color scheme and reports the error. */
+export const RevertsFailedSave = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(savedAppearanceSession, updateUserHandler(500))
+  },
+  play: async ({ canvasElement }) => {
+    const { cobalt, ember } = await findRadios(canvasElement)
+
+    await userEvent.click(ember)
+
+    await within(document.body).findByText(
+      "Couldn't save your appearance settings",
+    )
+    expect(cobalt).toHaveAttribute('aria-checked', 'true')
+  },
+})

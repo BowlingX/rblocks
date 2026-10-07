@@ -17,7 +17,9 @@ create table app_auth."user"
     "banReason"        text,
     "banExpires"       timestamptz,
     "locale"           text,
-    "timezone"         text
+    "timezone"         text,
+    "theme"            text,
+    "colorScheme"      text
 );
 
 create table app_auth."session"

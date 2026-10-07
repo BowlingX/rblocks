@@ -1,0 +1,5 @@
+@layer blocks.components {
+  .modes {
+    --radio-cards-min-width: 12rem;
+  }
+}

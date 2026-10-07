@@ -49,3 +49,21 @@ export const TogglesCanvasColorScheme = meta.story({
     })
   },
 })
+
+/** Canvas iframes carry the editor's color scheme preset on their root element. */
+export const MirrorsColorSchemePreset = meta.story({
+  render: () => (
+    <ThemeProvider colorScheme="ember">
+      <Editor registry={storyComponentRegistry} doc={doc} />
+    </ThemeProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const [bannerId] = doc.getChildren('root')
+    const { iframe } = await awaitCanvasReady(canvasElement, bannerId!)
+    await waitFor(() => {
+      expect(
+        iframe.contentDocument!.documentElement.dataset['colorScheme'],
+      ).toBe('ember')
+    })
+  },
+})

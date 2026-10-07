@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 
 import { cx } from 'cva'
-import { CircleUser, Settings2, ShieldCheck } from 'lucide-react'
+import { CircleUser, Palette, Settings2, ShieldCheck } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { useListPasskeys } from '#app/auth/client.jsx'
@@ -11,6 +11,7 @@ import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js
 import { Tabs } from '#ui/layout/tabs'
 
 import { AccountSection } from './account-section.js'
+import { AppearanceSection } from './appearance/appearance-section.js'
 import { PreferencesSection } from './preferences/preferences-section.js'
 import { PasskeySection } from './security/passkey-section.js'
 import { SecondFactorNotice } from './security/second-factor-notice.js'
@@ -61,6 +62,15 @@ export function SettingsDialogContent() {
       >
         <div className={layout['tabContent']}>
           <PreferencesSection />
+        </div>
+      </Tabs.Item>
+      <Tabs.Item
+        value="appearance"
+        label={intl.formatMessage(messages.appearance)}
+        icon={<Palette />}
+      >
+        <div className={layout['tabContent']}>
+          <AppearanceSection />
         </div>
       </Tabs.Item>
     </Tabs.Root>

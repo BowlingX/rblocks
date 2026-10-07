@@ -33,6 +33,7 @@ import {
 } from '#app/registry-input.js'
 import { preloadWorkspace } from '#app/routes/editor/lazy.js'
 import { SessionExpired } from '#app/session-expired'
+import { SessionThemeProvider } from '#app/theme/session-theme-provider.jsx'
 import { AppLoader } from '#app/ui/app-loader'
 import { AppSkeleton } from '#app/ui/app-skeleton'
 import {
@@ -51,7 +52,6 @@ import {
 } from '#fields'
 import { CollaborationUrlProvider } from '#sync/collaboration-url.jsx'
 import { LookupProvider } from '#ui/form/json-form/theme/lookup-context.jsx'
-import { ThemeProvider } from '#ui/theme'
 import { Toast, Toaster } from '#ui/toast'
 
 const ServiceWorkerManager = lazy(() =>
@@ -224,8 +224,8 @@ export const Main = ({
     <AuthClientProvider {...authProps}>
       <ApolloClientProvider graphqlUrl={backendUrls.graphqlUrl}>
         <CollaborationUrlProvider url={backendUrls.collaborationUrl}>
-          <ThemeProvider>
-            <Toast.Provider>
+          <Toast.Provider>
+            <SessionThemeProvider>
               <AppLoader>
                 <PreloadWorkspace />
                 <LanguageProvider
@@ -254,8 +254,8 @@ export const Main = ({
                   <SessionExpired />
                 </LanguageProvider>
               </AppLoader>
-            </Toast.Provider>
-          </ThemeProvider>
+            </SessionThemeProvider>
+          </Toast.Provider>
         </CollaborationUrlProvider>
       </ApolloClientProvider>
     </AuthClientProvider>
