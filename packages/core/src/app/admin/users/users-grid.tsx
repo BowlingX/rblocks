@@ -24,9 +24,9 @@ import {
   createDataGridColumns,
   createUserColumn,
   useDataGridCount,
+  createDateColumn,
 } from '#ui/data-grid'
 
-import { createDateColumn } from '../date-column.js'
 import {
   isPendingInvite,
   roleMessages,

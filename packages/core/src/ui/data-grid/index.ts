@@ -9,6 +9,7 @@ export { useDataGridCount } from './use-data-grid-count.js'
 export { SELECT_COLUMN_ID, createSelectColumn } from './select-column.js'
 export { ExpandToggle } from './expand-toggle.js'
 export { createUserColumn } from './user-column.js'
+export { createDateColumn } from './date-column.js'
 export {
   createActionsColumn,
   createCustomActionsColumn,

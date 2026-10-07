@@ -52,14 +52,9 @@ const readStoredTheme = () => readLocalStorage(THEME_KEY)
 const readStoredColorScheme = () => readLocalStorage(COLOR_SCHEME_KEY)
 const readNothingOnServer = () => null
 
-/** `ThemeProvider` following the signed-in user's saved theme and color scheme. */
-export function SessionThemeProvider({ children }: PropsWithChildren) {
-  const authClient = useAuthClient()
-  const toast = useToast()
+/** The session's appearance once signed in, else this browser's copy of it, which follows the session. */
+function useSavedAppearance() {
   const { data } = useSession()
-  const signedIn = data != null
-  const sessionTheme = data?.user.theme
-  const sessionColorScheme = data?.user.colorScheme
   const storedTheme = useSyncExternalStore(
     subscribeToStorage,
     readStoredTheme,
@@ -70,21 +65,33 @@ export function SessionThemeProvider({ children }: PropsWithChildren) {
     readStoredColorScheme,
     readNothingOnServer,
   )
-  const [pending, setPending] = useState(NO_PENDING)
+  const signedIn = data != null
+  const session = toAppearance(data?.user.theme, data?.user.colorScheme)
 
-  const saved = signedIn
-    ? toAppearance(sessionTheme, sessionColorScheme)
-    : toAppearance(storedTheme, storedColorScheme)
+  useEffect(() => {
+    if (!signedIn) return
+    writeLocalStorage(THEME_KEY, session.theme)
+    writeLocalStorage(COLOR_SCHEME_KEY, session.colorScheme)
+  }, [signedIn, session.theme, session.colorScheme])
+
+  return {
+    signedIn,
+    saved: signedIn ? session : toAppearance(storedTheme, storedColorScheme),
+  }
+}
+
+/** `ThemeProvider` following the signed-in user's saved theme and color scheme. */
+export function SessionThemeProvider({ children }: PropsWithChildren) {
+  const authClient = useAuthClient()
+  const toast = useToast()
+  const { signedIn, saved } = useSavedAppearance()
+  const [pending, setPending] = useState(NO_PENDING)
   const theme = pending.theme ?? saved.theme
   const colorScheme = pending.colorScheme ?? saved.colorScheme
 
   useEffect(() => {
     setPending(NO_PENDING)
-    if (!signedIn) return
-    const session = toAppearance(sessionTheme, sessionColorScheme)
-    writeLocalStorage(THEME_KEY, session.theme)
-    writeLocalStorage(COLOR_SCHEME_KEY, session.colorScheme)
-  }, [signedIn, sessionTheme, sessionColorScheme])
+  }, [saved.theme, saved.colorScheme])
 
   const save = useCallback(
     async (next: Partial<Appearance>) => {

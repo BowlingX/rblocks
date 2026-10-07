@@ -1,5 +1,3 @@
-import type { Decorator } from '@storybook/react-vite'
-
 import { HttpResponse, http } from 'msw'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -13,8 +11,8 @@ import {
   serveAccountSetup,
   sessionHandler,
   ssoStartHandler,
+  withReauthDialog,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
-import { ReauthDialog } from '#app/auth/reauth/index.js'
 import { SESSION_NOT_FRESH } from '#app/auth/reauth/with-fresh-session.js'
 import {
   REAUTH_POPUP_MESSAGE,
@@ -53,13 +51,6 @@ function providerPopupHandler() {
     return HttpResponse.json({ url, redirect: true })
   })
 }
-
-const withReauthDialog: Decorator = (Story) => (
-  <>
-    <Story />
-    <ReauthDialog />
-  </>
-)
 
 async function disconnectGoogle(canvasElement: HTMLElement) {
   const canvas = within(canvasElement)

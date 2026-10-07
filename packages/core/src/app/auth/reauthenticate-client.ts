@@ -9,15 +9,27 @@ export interface AccountRow {
   providerId: string
 }
 
+export interface SessionRow {
+  id: string
+  token: string
+  ipAddress?: string | null
+  userAgent?: string | null
+  updatedAt: Date | string
+}
+
 const REAUTHENTICATE_PATH = '/reauthenticate'
 const SET_PASSWORD_PATH = '/set-password'
 const LIST_ACCOUNTS_PATH = '/list-accounts'
+const LIST_SESSIONS_PATH = '/list-sessions'
 
 /** Paths that change which accounts are linked, so the shared list refetches. */
 const ACCOUNT_MUTATIONS = new Set(['/unlink-account', '/link-social'])
 
+const SESSION_MUTATIONS = new Set(['/revoke-session', '/revoke-other-sessions'])
+
 export const reauthenticateClient = () => {
   const $listAccounts = atom<unknown>()
+  const $listSessions = atom<unknown>()
   return {
     id: 'reauthenticate',
     getActions: ($fetch, $store) => ({
@@ -49,6 +61,13 @@ export const reauthenticateClient = () => {
         { method: 'GET' },
       ),
       $listAccounts,
+      listSessions: createAuthQueryAtom<SessionRow[]>(
+        $listSessions,
+        LIST_SESSIONS_PATH,
+        $fetch,
+        { method: 'GET' },
+      ),
+      $listSessions,
     }),
     atomListeners: [
       {
@@ -58,6 +77,10 @@ export const reauthenticateClient = () => {
       {
         matcher: (path) => ACCOUNT_MUTATIONS.has(path),
         signal: '$listAccounts',
+      },
+      {
+        matcher: (path) => SESSION_MUTATIONS.has(path),
+        signal: '$listSessions',
       },
     ],
   } satisfies BetterAuthClientPlugin

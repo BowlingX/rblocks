@@ -3,7 +3,13 @@
 import { useCallback, useState } from 'react'
 
 import { cx } from 'cva'
-import { CircleUser, Palette, Settings2, ShieldCheck } from 'lucide-react'
+import {
+  CircleUser,
+  MonitorSmartphone,
+  Palette,
+  Settings2,
+  ShieldCheck,
+} from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { useListPasskeys } from '#app/auth/client.jsx'
@@ -16,6 +22,7 @@ import { PreferencesSection } from './preferences/preferences-section.js'
 import { PasskeySection } from './security/passkey-section.js'
 import { SecondFactorNotice } from './security/second-factor-notice.js'
 import { TwoFactorSection } from './security/two-factor-section.js'
+import { SessionsSection } from './sessions/sessions-section.js'
 import { messages } from './settings-dialog-content.lang.js'
 import layout from './settings-layout.module.css'
 
@@ -63,6 +70,13 @@ export function SettingsDialogContent() {
         <div className={layout['tabContent']}>
           <PreferencesSection />
         </div>
+      </Tabs.Item>
+      <Tabs.Item
+        value="sessions"
+        label={intl.formatMessage(messages.sessions)}
+        icon={<MonitorSmartphone />}
+      >
+        <SessionsSection />
       </Tabs.Item>
       <Tabs.Item
         value="appearance"

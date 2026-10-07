@@ -1,9 +1,0 @@
-@layer blocks.modifiers {
-  .reminder {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--blocks-spacing-sm);
-    flex-wrap: wrap;
-  }
-}

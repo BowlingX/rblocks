@@ -15,12 +15,12 @@ import {
   createDataGridColumns,
   createUserColumn,
   useDataGridCount,
+  createDateColumn,
 } from '#ui/data-grid'
 import { inlineRow } from '#ui/shared/inline-row.js'
 import { truncate } from '#ui/shared/truncate.js'
 import { Text } from '#ui/text'
 
-import { createDateColumn } from '../date-column.js'
 import {
   actionMessages,
   actionVariant,

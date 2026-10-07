@@ -257,6 +257,23 @@ export function createBeforeHook(pool: Pool) {
   })
 }
 
+/** A sign-in that replaces the browser's session ends the old one, which nothing can present again. */
+export function createAfterHook() {
+  return createAuthMiddleware(async (ctx) => {
+    const replacement = ctx.context.newSession
+    if (!replacement) return
+    const previousToken = await ctx.getSignedCookie(
+      ctx.context.authCookies.sessionToken.name,
+      ctx.context.secret,
+    )
+    if (!previousToken || previousToken === replacement.session.token) return
+    const previous =
+      await ctx.context.internalAdapter.findSession(previousToken)
+    if (previous?.session.userId !== replacement.user.id) return
+    await ctx.context.internalAdapter.deleteSession(previousToken)
+  })
+}
+
 const CREDENTIAL_PROVIDER = 'credential'
 
 /** The signed-in user must be the one the identity resolves to; never a silent account switch. */

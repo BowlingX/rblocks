@@ -110,6 +110,15 @@ export function loginTestUser(userId: string) {
   return testHelpers.login({ userId })
 }
 
+export async function sessionTokens(userId: string) {
+  const { authPool } = getCtx()
+  const { rows } = await authPool.query<{ token: string }>(
+    `select token from "session" where "userId" = $1`,
+    [userId],
+  )
+  return rows.map((row) => row.token)
+}
+
 export async function revokeUserSessions(userId: string) {
   const { authPool } = getCtx()
   await authPool.query(`delete from "session" where "userId" = $1`, [userId])

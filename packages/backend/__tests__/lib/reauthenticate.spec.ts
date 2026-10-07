@@ -8,6 +8,7 @@ import {
   getAuthPool,
   getTestApp,
   loginTestUser,
+  sessionTokens,
   setup,
   uniqueId,
 } from '../helpers/utils.js'
@@ -28,14 +29,6 @@ async function staleSession() {
     [token],
   )
   return { user, headers, token }
-}
-
-async function sessionTokens(userId: string) {
-  const { rows } = await getAuthPool().query<{ token: string }>(
-    `select token from "session" where "userId" = $1`,
-    [userId],
-  )
-  return rows.map((row) => row.token)
 }
 
 function sessionCookie(response: Response) {

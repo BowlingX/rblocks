@@ -98,6 +98,9 @@
   "/bfzrI": {
     "defaultMessage": "Tablet"
   },
+  "/fnAit": {
+    "defaultMessage": "Sign out all other sessions"
+  },
   "/oY1m/": {
     "defaultMessage": "For an image visible without scrolling. Loads it immediately instead of when it comes into view."
   },
@@ -151,6 +154,9 @@
   },
   "1+bBHI": {
     "defaultMessage": "Off for apps that cannot keep a secret, such as single-page or mobile apps. They authenticate with PKCE alone."
+  },
+  "10IkTF": {
+    "defaultMessage": "Unknown device"
   },
   "13zTdt": {
     "defaultMessage": "Provider id"
@@ -596,6 +602,9 @@
   "A6sL8J": {
     "defaultMessage": "Remember me"
   },
+  "ANu9g9": {
+    "defaultMessage": "{browser} on {os}"
+  },
   "APGChM": {
     "defaultMessage": "This item can only be placed inside a folder or at the top level."
   },
@@ -991,6 +1000,9 @@
   },
   "IoDlcd": {
     "defaultMessage": "Slug"
+  },
+  "IolhnH": {
+    "defaultMessage": "Confirm it’s you to see where you’re signed in."
   },
   "IvjoDS": {
     "defaultMessage": "Connected"
@@ -1685,6 +1697,9 @@
   "WV86p5": {
     "defaultMessage": "Select a template…"
   },
+  "WWs2If": {
+    "defaultMessage": "Sign out all other sessions?"
+  },
   "WXI74H": {
     "defaultMessage": "Public client: it needs no secret."
   },
@@ -1754,6 +1769,9 @@
   "YKsO5C": {
     "defaultMessage": "The live version determines the rendered variant: {variant}"
   },
+  "YLD83f": {
+    "defaultMessage": "Signing out failed"
+  },
   "YQN3JK": {
     "defaultMessage": "W"
   },
@@ -1783,6 +1801,9 @@
   },
   "Yyp8xw": {
     "defaultMessage": "Reconnecting…"
+  },
+  "Z3EDd9": {
+    "defaultMessage": "Sessions"
   },
   "Z78Ois": {
     "defaultMessage": "Variant: {variant}"
@@ -1822,6 +1843,9 @@
   },
   "ZZEAxV": {
     "defaultMessage": "This sign-in method is not available."
+  },
+  "ZbWc+A": {
+    "defaultMessage": "IP address"
   },
   "ZkcuoY": {
     "defaultMessage": "Cobalt"
@@ -1970,6 +1994,9 @@
   "c39xBf": {
     "defaultMessage": "Landscape (4:3)"
   },
+  "c3VJQo": {
+    "defaultMessage": "Device"
+  },
   "c82t0Y": {
     "defaultMessage": "First published version"
   },
@@ -1993,6 +2020,9 @@
   },
   "cQyKR1": {
     "defaultMessage": "Endpoints"
+  },
+  "cUO6x3": {
+    "defaultMessage": "Last active"
   },
   "cWW2tS": {
     "defaultMessage": "Block type"
@@ -2108,6 +2138,9 @@
   "eDy55B": {
     "defaultMessage": "Last publish failed"
   },
+  "eFa/4m": {
+    "defaultMessage": "Other sessions signed out"
+  },
   "eJfYup": {
     "defaultMessage": "E-Mail-Address"
   },
@@ -2179,6 +2212,9 @@
   },
   "fgzywp": {
     "defaultMessage": "Stay connected without signing in again"
+  },
+  "frYot9": {
+    "defaultMessage": "Session signed out"
   },
   "fsB/4p": {
     "defaultMessage": "Saved"
@@ -2267,6 +2303,9 @@
   "hWI142": {
     "defaultMessage": "The variant for this version was deleted — choose a variant to restore its content into."
   },
+  "hZom5Y": {
+    "defaultMessage": "Every other device has to sign in again."
+  },
   "he9IcT": {
     "defaultMessage": "Original"
   },
@@ -2351,6 +2390,12 @@
   "jWDuFc": {
     "defaultMessage": "Align left"
   },
+  "jdbsrn": {
+    "defaultMessage": "{count, plural, one {# session} other {# sessions}}"
+  },
+  "jg6O5D": {
+    "defaultMessage": "Active sessions"
+  },
   "jg9/iQ": {
     "defaultMessage": "Copy document IDs"
   },
@@ -2407,6 +2452,9 @@
   },
   "kPxsJc": {
     "defaultMessage": "Too large to keep after a reload. Press {keys} to paste."
+  },
+  "kST/s3": {
+    "defaultMessage": "Sign out {device}?"
   },
   "kYC75T": {
     "defaultMessage": "Read your email address"
@@ -2491,6 +2539,9 @@
   },
   "mIlwdk": {
     "defaultMessage": "Changes saved locally"
+  },
+  "mKsLS2": {
+    "defaultMessage": "That device has to sign in again."
   },
   "mLvo/E": {
     "defaultMessage": "This document has no content yet."
@@ -2578,6 +2629,9 @@
   },
   "oUWADl": {
     "defaultMessage": "No"
+  },
+  "oV1k3P": {
+    "defaultMessage": "Your sessions could not be loaded."
   },
   "oalP/n": {
     "defaultMessage": "Your session has expired or was signed out on the server."
@@ -2974,6 +3028,9 @@
   },
   "wNxjEk": {
     "defaultMessage": "Loading preview"
+  },
+  "wPwDM0": {
+    "defaultMessage": "This device"
   },
   "wS3NwB": {
     "defaultMessage": "Two-factor authentication disabled"

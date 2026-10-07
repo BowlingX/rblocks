@@ -7,7 +7,6 @@ import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 
 import { messages } from './security-reminder.lang.js'
-import styles from './security-reminder.module.css'
 
 interface SecurityReminderProps {
   /** Null while the passkey list is still loading */
@@ -33,13 +32,16 @@ export function SecurityReminder({
     (passkeySignInEnabled && passkeyCount > 0)
   if (hasSecondFactor) return null
   return (
-    <Alert variant="warning" layout="banner">
-      <div className={styles['reminder']}>
-        <span>{intl.formatMessage(messages.noSecondFactor)}</span>
+    <Alert
+      variant="warning"
+      layout="banner"
+      action={
         <Button variant="secondary" size="sm" onClick={onGoToSecurity}>
           {intl.formatMessage(messages.goToSecurity)}
         </Button>
-      </div>
+      }
+    >
+      {intl.formatMessage(messages.noSecondFactor)}
     </Alert>
   )
 }

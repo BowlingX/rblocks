@@ -15,11 +15,11 @@ import {
   createDataGridColumns,
   createUserColumn,
   useDataGridCount,
+  createDateColumn,
 } from '#ui/data-grid'
 import { EmptyState } from '#ui/empty-state'
 
 import { EnabledCell, IdCell } from '../cells.js'
-import { createDateColumn } from '../date-column.js'
 import { messages } from './clients.lang.js'
 
 type Kind = NonNullable<OauthClientRowFragment['kind']>

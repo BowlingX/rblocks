@@ -39,6 +39,8 @@ export interface AlertProps
   title?: ReactNode
   /** Announce the message as a live region. Turn off for static text announced another way, e.g. a dialog description. */
   live?: boolean
+  /** Trailing control, e.g. a button that resolves what the alert asks for. */
+  action?: ReactNode
 }
 
 /**
@@ -50,6 +52,7 @@ export function Alert({
   layout,
   title,
   live = true,
+  action,
   className,
   children,
   ...rest
@@ -68,6 +71,7 @@ export function Alert({
         {title && <div className={styles['title']}>{title}</div>}
         <div className={styles['message']}>{children}</div>
       </div>
+      {action ? <div className={styles['action']}>{action}</div> : null}
     </div>
   )
 }

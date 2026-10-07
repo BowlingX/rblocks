@@ -41,9 +41,7 @@ export const reauthenticate = () =>
             dontRememberMe,
             session,
           )
-          // Cookie first: a failure here must not leave the browser holding a deleted token
           await setSessionCookie(ctx, { session: freshSession, user })
-          await ctx.context.internalAdapter.deleteSession(session.token)
 
           return ctx.json({ status: true })
         },
