@@ -278,6 +278,7 @@ export const RichResults = meta.story({
       { name: /Elounda Bay/u },
       { timeout: 3000 },
     )
+    await expect(body.getByRole('listbox')).not.toHaveAttribute('aria-busy')
     await expect(
       within(option).getByText('Elounda, Crete · 86 rooms'),
     ).toBeVisible()
