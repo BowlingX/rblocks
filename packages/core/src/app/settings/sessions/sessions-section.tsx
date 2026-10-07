@@ -29,6 +29,7 @@ import {
   useDataGridCount,
 } from '#ui/data-grid'
 import { type ConfirmCopy, Dialog, useKindConfirm } from '#ui/dialog'
+import { inlineRow } from '#ui/shared/inline-row.js'
 import { Text } from '#ui/text'
 
 import layout from '../settings-layout.module.css'
@@ -120,7 +121,7 @@ function byCurrentThenRecent(a: SessionGridRow, b: SessionGridRow) {
 function DeviceCell({ row }: CellContext<SessionGridRow, unknown>) {
   const { device, Icon } = row.original
   return (
-    <span className={styles['device']}>
+    <span className={inlineRow()}>
       <Icon className={styles['icon']} aria-hidden />
       <Text render={<span />} size="sm" truncate>
         {device}

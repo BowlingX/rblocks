@@ -35,7 +35,6 @@
 
   .content {
     display: flex;
-    flex: 1;
     flex-direction: column;
     gap: var(--blocks-spacing-xs);
     min-width: 0;
@@ -44,6 +43,7 @@
   .action {
     flex: none;
     align-self: center;
+    margin-inline-start: auto;
   }
 
   .title {

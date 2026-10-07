@@ -7,13 +7,6 @@
     min-height: 0;
   }
 
-  .device {
-    display: flex;
-    align-items: center;
-    gap: var(--blocks-spacing-sm);
-    min-width: 0;
-  }
-
   .icon {
     flex: none;
     width: 1rem;

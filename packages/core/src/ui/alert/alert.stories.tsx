@@ -1,4 +1,5 @@
 import preview from '#.storybook/preview'
+import { Button } from '#ui/button'
 
 import { Alert } from './alert.js'
 
@@ -82,5 +83,19 @@ export const Banner = meta.story({
     layout: 'banner',
     title: 'Password sign-in cannot be switched off yet',
     children: 'Enable at least one identity provider.',
+  },
+})
+
+/** A trailing action sits at the end of the alert, centered against the message. */
+export const WithAction = meta.story({
+  parameters: { layout: 'fullscreen' },
+  args: {
+    layout: 'banner',
+    children: 'Confirm it’s you to see where you’re signed in.',
+    action: (
+      <Button variant="secondary" size="sm">
+        Confirm it’s you
+      </Button>
+    ),
   },
 })
