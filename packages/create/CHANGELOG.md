@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.10.0] - 2026-10-08
+
+### 🚀 Features
+
+- Added display name adjustments and avatar upload, minor bugfixes (firefox sidebar rendering), fixes #63
+- Added user session list + revoke; uniformed UI, fixes #62
 ## [0.9.1] - 2026-10-06
 
 Released because its dependency `@rblocks/backend` was updated.

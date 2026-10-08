@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.10.0] - 2026-10-08
+
+### 🚀 Features
+
+- Added user session list + revoke; uniformed UI, fixes #62
+
+### ⚙️ Miscellaneous Tasks
+
+- Docs
+- Docs
 ## [0.9.1] - 2026-10-06
 
 ### 🐛 Bug Fixes

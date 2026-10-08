@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0] - 2026-10-08
+
+### 🚀 Features
+
+- Added display name adjustments and avatar upload, minor bugfixes (firefox sidebar rendering), fixes #63
+- Added user session list + revoke; uniformed UI, fixes #62
+- Added theme switcher, fixes #61
 ## [0.11.1] - 2026-10-06
 
 ### 🐛 Bug Fixes
