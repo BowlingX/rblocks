@@ -11,6 +11,15 @@
     background-size: 200% 100%;
   }
 
+  .line {
+    margin-block: calc((1lh - 0.7em) / 2);
+  }
+
+  .control {
+    height: var(--blocks-control-height);
+    border-radius: var(--blocks-radius-sm);
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .bar {
       animation: blocks-skeleton-shimmer 1.2s ease-in-out infinite;

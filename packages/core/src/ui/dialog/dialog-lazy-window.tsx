@@ -30,12 +30,14 @@ export interface LazyWindowProps {
   fill?: boolean
   /** Focus target when the dialog closes; defaults to the previously focused element. */
   finalFocus?: ComponentProps<typeof Window>['finalFocus']
+  /** Shown while `children` load. */
+  fallback?: ReactNode
   children: ReactNode
 }
 
 /**
  * Controlled dialog window for lazily loaded content: a titled header with a
- * close button and a body that mounts `children` behind a centered loader
+ * close button and a body that mounts `children` behind a loading fallback
  * only once the dialog first opens.
  */
 export function LazyWindow({
@@ -47,6 +49,7 @@ export function LazyWindow({
   bodyClassName,
   fill,
   finalFocus,
+  fallback,
   children,
 }: LazyWindowProps) {
   const intl = useIntl()
@@ -77,7 +80,7 @@ export function LazyWindow({
         />
         {banner}
         <Body className={bodyClassName} fill={fill}>
-          <Suspense fallback={<Loading />}>
+          <Suspense fallback={fallback ?? <Loading />}>
             {hasOpened ? children : null}
           </Suspense>
         </Body>

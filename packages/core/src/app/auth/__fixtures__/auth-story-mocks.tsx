@@ -7,7 +7,10 @@ import type { Permission } from '#gql/graphql.js'
 
 import { AuthClientProvider } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth/index.js'
-import { mockPublicLoginOptionsQueryBlocks } from '#cms/static/__mocks__/msw.js'
+import {
+  mockAvatarUploadConfigQueryBlocks,
+  mockPublicLoginOptionsQueryBlocks,
+} from '#cms/static/__mocks__/msw.js'
 
 export interface StorySessionUser {
   id: string
@@ -165,6 +168,38 @@ export function loginOptionsHandler({
   )
 }
 
+/** Holds a mocked request open until `release`. */
+export function requestHold() {
+  let held = Promise.resolve()
+  let release = () => {}
+  return {
+    hold: () => {
+      const gate = Promise.withResolvers<void>()
+      held = gate.promise
+      release = gate.resolve
+      return gate.resolve
+    },
+    wait: () => held,
+    release: () => release(),
+  }
+}
+
+/** Answers the avatar upload config with uploads enabled. */
+export function avatarUploadConfigHandler(wait?: () => Promise<unknown>) {
+  return mockAvatarUploadConfigQueryBlocks(async () => {
+    await wait?.()
+    return HttpResponse.json({
+      data: {
+        avatarUploadConfig: {
+          enabled: true,
+          maxBytes: '5242880',
+          acceptedTypes: ['image/png', 'image/jpeg'],
+        },
+      },
+    })
+  })
+}
+
 export interface AccountSetup {
   password?: boolean
   linked?: readonly string[]
@@ -189,6 +224,7 @@ export function serveAccountSetup(
       ...overrides,
       sessionHandler(ADMIN_SESSION),
       loginOptionsHandler({ passwordSignInEnabled }),
+      avatarUploadConfigHandler(),
       ...linkedAccountsHandlers(password, linked),
     )
   }

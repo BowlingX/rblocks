@@ -32,6 +32,7 @@ export function useLinkedAccounts() {
     // tell every caller the account has no password.
     accounts: failed || isPending ? null : (data ?? []),
     failed,
+    ready: !isPending,
     reload: refetch,
   }
 }

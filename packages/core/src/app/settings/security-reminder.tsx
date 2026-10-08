@@ -9,7 +9,7 @@ import { Button } from '#ui/button'
 import { messages } from './security-reminder.lang.js'
 
 interface SecurityReminderProps {
-  /** Null while the passkey list is still loading */
+  /** Null when the passkey list failed to load */
   passkeyCount: number | null
   passkeySignInEnabled: boolean
   /** Whether an identity provider is connected, which owns multi-factor itself */

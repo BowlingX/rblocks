@@ -12,8 +12,6 @@ import {
 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { useListPasskeys } from '#app/auth/client.jsx'
-import { usePublicLoginOptions } from '#app/auth/sso/use-public-login-options.js'
 import { Tabs } from '#ui/layout/tabs'
 
 import { AccountSection } from './account-section.js'
@@ -25,17 +23,17 @@ import { TwoFactorSection } from './security/two-factor-section.js'
 import { SessionsSection } from './sessions/sessions-section.js'
 import { messages } from './settings-dialog-content.lang.js'
 import layout from './settings-layout.module.css'
+import { SettingsSkeleton } from './settings-skeleton.js'
+import { useAccountTabData } from './use-account-tab-data.js'
 
 const SECURITY_TAB = 'security'
 
 export function SettingsDialogContent() {
   const intl = useIntl()
-  const { ready, passwordSignInEnabled, passkeySignInEnabled, providers } =
-    usePublicLoginOptions()
-  const { data: passkeys } = useListPasskeys()
+  const { ready, ...account } = useAccountTabData()
   const [tab, setTab] = useState('account')
   const goToSecurity = useCallback(() => setTab(SECURITY_TAB), [])
-  if (!ready) return null
+  if (!ready) return <SettingsSkeleton />
   return (
     <Tabs.Root orientation="vertical" value={tab} onValueChange={setTab}>
       <Tabs.Item
@@ -43,13 +41,7 @@ export function SettingsDialogContent() {
         label={intl.formatMessage(messages.account)}
         icon={<CircleUser />}
       >
-        <AccountSection
-          passwordSignInEnabled={passwordSignInEnabled}
-          passkeySignInEnabled={passkeySignInEnabled}
-          passkeyCount={passkeys?.length ?? null}
-          providers={providers}
-          onGoToSecurity={goToSecurity}
-        />
+        <AccountSection {...account} onGoToSecurity={goToSecurity} />
       </Tabs.Item>
       <Tabs.Item
         value={SECURITY_TAB}

@@ -1,0 +1,55 @@
+@layer blocks.components {
+  .root {
+    display: flex;
+    block-size: 100%;
+    min-block-size: 0;
+    overflow: hidden;
+    font-size: var(--blocks-font-size-sm);
+  }
+
+  .rail {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: var(--blocks-spacing-xs);
+    padding: var(--blocks-spacing-xs);
+    border-inline-end: 1px solid var(--blocks-border);
+  }
+
+  .tab {
+    display: flex;
+    align-items: center;
+    inline-size: 6.5rem;
+    block-size: 2rem;
+    padding-inline: var(--blocks-spacing-sm);
+  }
+
+  .content {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-xs);
+  }
+}
+
+@layer blocks.modifiers {
+  .avatar {
+    flex-shrink: 0;
+    inline-size: 4rem;
+    block-size: 4rem;
+  }
+
+  .button {
+    inline-size: 5.5rem;
+    block-size: 1.5rem;
+    border-radius: var(--blocks-radius-sm);
+  }
+
+  .action {
+    align-self: flex-end;
+  }
+}

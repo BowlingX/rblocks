@@ -7,5 +7,9 @@
     color: var(--blocks-muted-foreground);
     font-size: var(--blocks-font-size-sm);
     text-align: center;
+
+    &:only-child {
+      block-size: 100%;
+    }
   }
 }

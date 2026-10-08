@@ -1,6 +1,11 @@
 'use client'
 
+import { memo } from 'react'
+
 import { cva, cx, type VariantProps } from 'cva'
+
+import { WithTooltip } from '#ui/tooltip'
+import { VisuallyHidden } from '#ui/visually-hidden'
 
 import styles from './styles.module.css'
 
@@ -14,40 +19,50 @@ const statusIndicator = cva({
       warn: styles['toneWarn'],
     },
   },
-  defaultVariants: { tone: 'idle' },
 })
 
-type StatusIndicatorVariants = VariantProps<typeof statusIndicator>
+export type StatusTone = NonNullable<
+  VariantProps<typeof statusIndicator>['tone']
+>
 
-export type StatusTone = NonNullable<StatusIndicatorVariants['tone']>
-
-export interface StatusIndicatorProps extends StatusIndicatorVariants {
-  /** Visual tone — controls the dot color and animation. */
+export interface StatusIndicatorProps {
+  /** Visual tone; controls the dot color and animation. */
   tone: StatusTone
   /** Primary label, e.g. "Saved" or "Offline". */
   label: string
-  /** Optional secondary text, rendered after a `·` separator. */
+  /** Optional secondary line. */
   detail?: string
   className?: string
 }
 
-/**
- * Compact status pill: a colored dot plus a label and optional detail.
- */
-export function StatusIndicator({
+/** A colored status dot; label and detail show in its tooltip. */
+export const StatusIndicator = memo(function StatusIndicator({
   tone,
   label,
   detail,
   className,
 }: StatusIndicatorProps) {
-  return (
-    <output
-      className={cx(statusIndicator({ tone }), className)}
-      aria-live="polite"
-    >
-      <span className={styles['dot']} aria-hidden="true" />
-      <span className={styles['label']}>{label}</span>
-      {detail && <span className={styles['detail']}>{detail}</span>}
-    </output>
+  const text = detail ? (
+    <>
+      <span>{label}</span> <span className={styles['detail']}>{detail}</span>
+    </>
+  ) : (
+    label
   )
-}
+  return (
+    <WithTooltip
+      label={text}
+      render={
+        <button
+          type="button"
+          className={cx(statusIndicator({ tone }), className)}
+        >
+          <span className={styles['dot']} aria-hidden="true" />
+          <VisuallyHidden render={<output aria-live="polite" />}>
+            {text}
+          </VisuallyHidden>
+        </button>
+      }
+    />
+  )
+})

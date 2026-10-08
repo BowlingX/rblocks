@@ -1,18 +1,12 @@
 'use client'
 
-import { useQuery } from '@apollo/client/react'
-
-import { useSession } from '#app/auth/client.jsx'
-
 import { AvatarPicker } from './avatar-picker.js'
 import { DisplayNameForm } from './display-name-form.js'
-import { AvatarUploadConfigQuery } from './operations.js'
+import { useProfileData } from './use-profile-data.js'
 
 /** The signed-in user's picture and display name. */
 export function ProfileSection() {
-  const { data } = useSession()
-  const config = useQuery(AvatarUploadConfigQuery).data?.avatarUploadConfig
-  const user = data?.user
+  const { user, config } = useProfileData()
 
   if (!user) return null
   return (

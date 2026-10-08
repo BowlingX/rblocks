@@ -1,11 +1,4 @@
-import {
-  PropsWithChildren,
-  createContext,
-  use,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
+import { PropsWithChildren, createContext, use, useMemo } from 'react'
 
 import { oauthProviderClient } from '@better-auth/oauth-provider/client'
 import { passkeyClient } from '@better-auth/passkey/client'
@@ -17,6 +10,8 @@ import {
 import { createAuthClient } from 'better-auth/react'
 
 import type { Permission } from '#gql/graphql.js'
+
+import { useSettledOnce } from '#ui/shared/use-settled-once.js'
 
 import { reauthenticateClient } from './reauthenticate-client.js'
 
@@ -115,14 +110,8 @@ export const useSession = () => {
   const authClient = useAuthClient()
   // oxlint-disable-next-line react/hooks -- authClient is a stable context instance
   const session = authClient.useSession() as SessionWithPermissions
-  const [settledOnce, setSettledOnce] = useState(!session.isPending)
-
-  useEffect(() => {
-    if (!session.isPending) setSettledOnce(true)
-  }, [session.isPending])
-
-  /** Pending and never resolved — true only during the very first session fetch, not on revalidations */
-  const isInitialPending = session.isPending && !settledOnce
+  /** True during the first session fetch only */
+  const isInitialPending = !useSettledOnce(!session.isPending)
   return useMemo(
     () => ({ ...session, isInitialPending }),
     [session, isInitialPending],

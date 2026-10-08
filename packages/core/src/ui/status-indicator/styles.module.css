@@ -2,32 +2,20 @@
   .root {
     display: inline-flex;
     align-items: center;
-    gap: var(--blocks-spacing-xs);
-    padding: 0 var(--blocks-spacing-sm);
-    font-size: var(--blocks-font-size-xs);
-    color: var(--blocks-muted-foreground);
-    white-space: nowrap;
+    justify-content: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    cursor: default;
   }
 
   .dot {
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
-    background: var(--blocks-muted-foreground);
-    flex-shrink: 0;
-  }
-
-  .label {
-    font-weight: 500;
   }
 
   .detail {
     color: var(--blocks-muted-foreground);
-
-    &::before {
-      content: '·';
-      margin: 0 var(--blocks-spacing-xs);
-    }
   }
 
   .toneOk .dot {
