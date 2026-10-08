@@ -26,7 +26,7 @@ import layout from './settings-layout.module.css'
 interface AccountSectionProps {
   passwordSignInEnabled: boolean
   passkeySignInEnabled: boolean
-  /** Null while the passkey list is still loading */
+  /** Null when the passkey list failed to load */
   passkeyCount: number | null
   providers: readonly PublicProvider[]
   onGoToSecurity: () => void

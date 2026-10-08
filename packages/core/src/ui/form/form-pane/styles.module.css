@@ -50,10 +50,4 @@
     display: block;
     inline-size: 6rem;
   }
-
-  .skeletonControl {
-    display: block;
-    block-size: var(--blocks-control-height);
-    border-radius: var(--blocks-radius-sm);
-  }
 }

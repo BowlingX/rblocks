@@ -5,9 +5,11 @@ import preview from '#.storybook/preview'
 import { adminStoryDecorators } from '#app/admin/__fixtures__/admin-story-providers.jsx'
 import {
   ADMIN_SESSION,
+  avatarUploadConfigHandler,
   confirmReauthPassword,
   continueReauthWith,
   reauthenticateHandler,
+  requestHold,
   serveAccountSetup,
   sessionHandler,
   ssoStartHandler,
@@ -37,6 +39,9 @@ function staleSessionUnlinkHandler() {
 }
 
 const popupPages: string[] = []
+
+const avatarConfig = requestHold()
+const answeredPaths = new Set<string>()
 
 function providerPopupHandler() {
   return ssoStartHandler(async ({ request }) => {
@@ -92,6 +97,51 @@ export const Default = meta.story({
     await expect(
       canvas.getByRole('button', { name: 'Change password' }),
     ).toBeInTheDocument()
+  },
+})
+
+/** A skeleton until every account request has answered. */
+export const Loading = meta.story({
+  beforeEach: [
+    avatarConfig.hold,
+    ({ msw }) => {
+      answeredPaths.clear()
+      const track = ({ request }: { request: Request }) => {
+        answeredPaths.add(new URL(request.url).pathname)
+      }
+      msw.events.on('response:mocked', track)
+      return () => msw.events.removeListener('response:mocked', track)
+    },
+    serveAccountSetup(
+      { password: true, linked: [] },
+      avatarUploadConfigHandler(avatarConfig.wait),
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() =>
+      expect(Array.from(answeredPaths)).toEqual(
+        expect.arrayContaining([
+          '/api/auth/get-session',
+          '/api/auth/list-accounts',
+          '/api/auth/passkey/list-user-passkeys',
+          '/api/graphql',
+        ]),
+      ),
+    )
+    await expect(
+      canvas.getByRole('status', { name: 'Loading settings' }),
+    ).toBeVisible()
+    await expect(canvas.queryByRole('tablist')).toBeNull()
+
+    avatarConfig.release()
+    await canvas.findByRole('tablist')
+    await expect(
+      canvas.getByRole('button', { name: 'Upload picture' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('button', { name: 'Go to Security' }),
+    ).toBeVisible()
   },
 })
 

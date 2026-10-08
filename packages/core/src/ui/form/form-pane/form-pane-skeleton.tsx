@@ -37,11 +37,7 @@ export function Skeleton({ rows = 4 }: SkeletonProps) {
                 className={skeletonBar()}
                 style={LABEL_STYLES[index % LABEL_STYLES.length]}
               />
-              <span
-                className={skeletonBar({
-                  className: styles['skeletonControl'],
-                })}
-              />
+              <span className={skeletonBar({ shape: 'control' })} />
             </div>
           ))}
         </Panel.Body>

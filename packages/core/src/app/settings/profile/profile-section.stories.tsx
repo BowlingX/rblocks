@@ -6,11 +6,12 @@ import { adminStoryDecorators } from '#app/admin/__fixtures__/admin-story-provid
 import {
   ADMIN_SESSION,
   type StorySession,
+  avatarUploadConfigHandler,
+  requestHold,
   sessionHandler,
   updateUserHandler,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
 import {
-  mockAvatarUploadConfigQueryBlocks,
   mockCreateAvatarUploadMutationBlocks,
   mockFinalizeAvatarUploadMutationBlocks,
   mockRemoveAvatarMutationBlocks,
@@ -25,14 +26,7 @@ const finalizedUploads = fn()
 const removals = fn()
 const renames = fn()
 
-let uploadHeld = Promise.resolve()
-let releaseUpload = () => {}
-
-function holdUpload() {
-  const { promise, resolve } = Promise.withResolvers<void>()
-  uploadHeld = promise
-  releaseUpload = resolve
-}
+const upload = requestHold()
 
 /** A signed-in session whose picture the mocked upload and remove flows swap. */
 function storySession(image: string | null) {
@@ -42,17 +36,7 @@ function storySession(image: string | null) {
   }
   return [
     sessionHandler(session),
-    mockAvatarUploadConfigQueryBlocks(() =>
-      HttpResponse.json({
-        data: {
-          avatarUploadConfig: {
-            enabled: true,
-            maxBytes: '5242880',
-            acceptedTypes: ['image/png', 'image/jpeg'],
-          },
-        },
-      }),
-    ),
+    avatarUploadConfigHandler(),
     mockCreateAvatarUploadMutationBlocks(() =>
       HttpResponse.json({
         data: {
@@ -67,7 +51,7 @@ function storySession(image: string | null) {
     ),
     http.put('*/story-uploads/:key', async ({ request }) => {
       uploadedBytes((await request.arrayBuffer()).byteLength)
-      await uploadHeld
+      await upload.wait()
       return new HttpResponse(null, { status: 200 })
     }),
     mockFinalizeAvatarUploadMutationBlocks(({ variables }) => {
@@ -109,7 +93,6 @@ const meta = preview.meta({
       finalizedUploads.mockClear()
       removals.mockClear()
       renames.mockClear()
-      uploadHeld = Promise.resolve()
     },
   ],
 })
@@ -130,7 +113,7 @@ export const Default = meta.story({
 
 /** A chosen file is uploaded to the presigned URL and becomes the picture. */
 export const Upload = meta.story({
-  beforeEach: holdUpload,
+  beforeEach: upload.hold,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole('button', { name: 'Upload picture' })
@@ -140,7 +123,7 @@ export const Upload = meta.story({
     expect(
       await canvas.findByRole('button', { name: 'Uploading…' }),
     ).toBeDisabled()
-    releaseUpload()
+    upload.release()
     await waitFor(() => {
       expect(uploadedBytes).toHaveBeenCalledWith(64)
       expect(finalizedUploads).toHaveBeenCalledWith('avatar-1')
