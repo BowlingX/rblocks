@@ -86,6 +86,9 @@
   "/Mzoqv": {
     "defaultMessage": "Searching…"
   },
+  "/R7SJT": {
+    "defaultMessage": "Enter a display name."
+  },
   "/TJQCc": {
     "defaultMessage": "Add {count, plural, =0 {assets} one {# asset} other {# assets}}"
   },
@@ -337,6 +340,9 @@
   },
   "4Vxx6+": {
     "defaultMessage": "Invitation resent"
+  },
+  "4XLbRZ": {
+    "defaultMessage": "Current email address"
   },
   "4ZQaan": {
     "defaultMessage": "Invitation for {email} revoked"
@@ -668,6 +674,9 @@
   "BI+2D1": {
     "defaultMessage": "You cannot apply this action to your own account."
   },
+  "BIfNx8": {
+    "defaultMessage": "Shown to collaborators."
+  },
   "BOTqvW": {
     "defaultMessage": "Add an extra layer of security by requiring a one-time code from an authenticator app when signing in with your password."
   },
@@ -679,6 +688,9 @@
   },
   "BbZEgN": {
     "defaultMessage": "Could not change the password. Please try again."
+  },
+  "BlnZHa": {
+    "defaultMessage": "Cropped to a square, up to {max}."
   },
   "BoITRK": {
     "defaultMessage": "How do you want to confirm?"
@@ -745,6 +757,9 @@
   },
   "CtZMCP": {
     "defaultMessage": "Secret"
+  },
+  "Cv+WKf": {
+    "defaultMessage": "Profile picture updated"
   },
   "Cv8/kZ": {
     "defaultMessage": "Sets the role from an ID token claim on every sign-in through this provider. Best used as the only sign-in method."
@@ -1106,6 +1121,9 @@
   "Kau+zp": {
     "defaultMessage": "Layers"
   },
+  "Kc/a8h": {
+    "defaultMessage": "Display name could not be updated"
+  },
   "Kdc67U": {
     "defaultMessage": "Publisher"
   },
@@ -1262,6 +1280,12 @@
   "O1wsuH": {
     "defaultMessage": "Create Symbol"
   },
+  "O3ywSI": {
+    "defaultMessage": "Use 1 to {max, number} characters."
+  },
+  "O9GTIc": {
+    "defaultMessage": "Profile picture"
+  },
   "OFTpvs": {
     "defaultMessage": "Collapse row"
   },
@@ -1321,6 +1345,9 @@
   },
   "POJ46N": {
     "defaultMessage": "Restoring…"
+  },
+  "PUtCGe": {
+    "defaultMessage": "Profile picture could not be updated"
   },
   "PWrsVH": {
     "defaultMessage": "After approval you'll continue on {host}."
@@ -2357,6 +2384,9 @@
   "ip0XCG": {
     "defaultMessage": "Enter the six-digit code from your authenticator app to confirm the setup."
   },
+  "itPgxd": {
+    "defaultMessage": "Profile"
+  },
   "j+KI9g": {
     "defaultMessage": "Press Enter to add"
   },
@@ -2591,6 +2621,9 @@
   "ntfspd": {
     "defaultMessage": "Setting…"
   },
+  "nvd977": {
+    "defaultMessage": "Display name updated"
+  },
   "nyKsM6": {
     "defaultMessage": "Every placement of this asset stays empty until someone picks a replacement."
   },
@@ -2740,6 +2773,9 @@
   },
   "qW1+7M": {
     "defaultMessage": "Rotate secret"
+  },
+  "qYDMxV": {
+    "defaultMessage": "Profile picture removed"
   },
   "qj1uhz": {
     "defaultMessage": "Disconnect"
@@ -2933,6 +2969,12 @@
   "uNCrB5": {
     "defaultMessage": "e.g. groups"
   },
+  "uOIiKt": {
+    "defaultMessage": "Language and region"
+  },
+  "uSW1TG": {
+    "defaultMessage": "Upload picture"
+  },
   "uSfV3h": {
     "defaultMessage": "Changes made here apply to this instance of the asset only."
   },
@@ -3040,6 +3082,9 @@
   },
   "wWFMPS": {
     "defaultMessage": "Add \"{value}\""
+  },
+  "wXlR6l": {
+    "defaultMessage": "Change picture"
   },
   "wbU4tD": {
     "defaultMessage": "Unpublished"

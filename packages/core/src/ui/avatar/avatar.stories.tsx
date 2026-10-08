@@ -14,7 +14,7 @@ const meta = preview.meta({
   argTypes: {
     size: {
       control: 'select',
-      options: ['sm', 'md', 'lg'],
+      options: ['sm', 'md', 'lg', 'xl'],
     },
   },
 })
@@ -48,15 +48,19 @@ export const AutoFallback = meta.story({
   },
 })
 
+const SIZES = ['sm', 'md', 'lg', 'xl'] as const
+
+const SIZE_ROW = { display: 'flex', gap: '1rem', alignItems: 'center' }
+
 /**
  * All avatar sizes
  */
 export const AllSizes = meta.story({
   render: () => (
-    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-      <Avatar size="sm" fallback="SM" alt="Small" />
-      <Avatar size="md" fallback="MD" alt="Medium" />
-      <Avatar size="lg" fallback="LG" alt="Large" />
+    <div style={SIZE_ROW}>
+      {SIZES.map((size) => (
+        <Avatar key={size} size={size} fallback={size.toUpperCase()} />
+      ))}
     </div>
   ),
 })
@@ -66,22 +70,15 @@ export const AllSizes = meta.story({
  */
 export const AllSizesWithImages = meta.story({
   render: () => (
-    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-      <Avatar
-        size="sm"
-        src="https://i.pravatar.cc/150?u=small"
-        alt="Small User"
-      />
-      <Avatar
-        size="md"
-        src="https://i.pravatar.cc/150?u=medium"
-        alt="Medium User"
-      />
-      <Avatar
-        size="lg"
-        src="https://i.pravatar.cc/150?u=large"
-        alt="Large User"
-      />
+    <div style={SIZE_ROW}>
+      {SIZES.map((size) => (
+        <Avatar
+          key={size}
+          size={size}
+          src={`https://i.pravatar.cc/150?u=${size}`}
+          alt={`${size} user`}
+        />
+      ))}
     </div>
   ),
 })

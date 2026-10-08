@@ -17,8 +17,8 @@ import { IconButton } from '#ui/icon-button'
 import { truncate } from '#ui/shared/truncate.js'
 import { Text } from '#ui/text'
 
+import { SettingsGroup } from '../settings-group.js'
 import list from '../settings-item-list.module.css'
-import layout from '../settings-layout.module.css'
 import { messages } from './passkey-section.lang.js'
 import { PasskeyWizard } from './passkey-wizard.js'
 import { useSecondFactorLock } from './use-second-factor-lock.js'
@@ -108,10 +108,7 @@ export function PasskeySection() {
   )
 
   return (
-    <div className={layout['subsection']}>
-      <Text variant="heading3" className={layout['subsectionTitle']}>
-        <FormattedMessage defaultMessage="Passkeys" />
-      </Text>
+    <SettingsGroup title={<FormattedMessage defaultMessage="Passkeys" />}>
       {passkeySignInEnabled ? null : (
         <Alert variant="info">
           {intl.formatMessage(messages.signInDisabled)}
@@ -152,6 +149,6 @@ export function PasskeySection() {
         onAdded={refetch}
       />
       <Dialog.Confirm {...removeConfirm.dialog} />
-    </div>
+    </SettingsGroup>
   )
 }

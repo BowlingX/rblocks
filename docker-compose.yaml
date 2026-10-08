@@ -62,6 +62,7 @@ services:
       AWS_REGION: us-east-1
       IMGPROXY_ALLOWED_SOURCES: s3://
       IMGPROXY_SANITIZE_SVG: 'true'
+      IMGPROXY_MAX_ANIMATION_FRAMES: '100'
       IMGPROXY_USE_ETAG: 'true'
       IMGPROXY_WATERMARK_PATH: /watermarks/ai-white.svg
     volumes:

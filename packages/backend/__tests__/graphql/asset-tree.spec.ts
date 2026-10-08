@@ -11,6 +11,7 @@ import {
 import { seedAssetRow } from '../helpers/storage.js'
 import {
   createTestUser,
+  errorCode,
   loginTestUser,
   runAuthenticatedGraphQLQuery,
   setup,
@@ -133,11 +134,6 @@ async function seedReadyAsset(id: string): Promise<void> {
     contentType: 'image/png',
     sizeBytes: 100,
   })
-}
-
-function errorCode(errors: unknown[] | undefined): string | undefined {
-  const [first] = (errors ?? []) as { extensions?: { code?: string } }[]
-  return first?.extensions?.code
 }
 
 describe('asset_tree GraphQL', () => {

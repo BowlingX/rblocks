@@ -5,7 +5,11 @@ import { getStorage } from '#lib/storage/index.js'
 import { reapAssetUploads } from '#worker/tasks/reap-asset-uploads.js'
 
 import { openOwnerClient } from '../helpers/pg-session.js'
-import { ensureTestBucket, seedAssetRow } from '../helpers/storage.js'
+import {
+  ensureTestBucket,
+  objectDeletionQueued,
+  seedAssetRow,
+} from '../helpers/storage.js'
 import { setup } from '../helpers/utils.js'
 import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
@@ -78,13 +82,9 @@ describe('reapAssetUploads task', () => {
     const freshState = await readState(fresh.id)
     expect(freshState).toMatchObject({ state: 'pending', upload_rows: '1' })
 
-    await using owner = await openOwnerClient()
-    const { rows } = await owner.client.query(
-      `select 1 from graphile_worker.jobs
-       where task_identifier = 'deleteAssetObjects' and key = $1`,
-      [`delete-asset-object:${stale.id}`],
+    expect(await objectDeletionQueued(`delete-asset-object:${stale.id}`)).toBe(
+      true,
     )
-    expect(rows).toHaveLength(1)
   })
 
   test('aborts abandoned multipart uploads while expiring', async () => {

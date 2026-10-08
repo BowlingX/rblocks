@@ -117,3 +117,12 @@ The asset picker and editor enrichment read through the `assetPreviews` query in
 ## Permissions
 
 Selecting assets and tree nodes needs `asset_read`; updating assets and mutating the tree needs `asset_write` (see [auth](/architecture/database/auth)). Direct inserts and deletes on `asset` are disabled: the lifecycle functions own them.
+
+## Profile pictures
+
+Profile pictures live in their own table, `app_public.user_asset` (migration `current/31`), so they never show up in the asset tree, the gallery, search or the MCP asset tools, and they skip processing and classification entirely.
+
+- **Ownership:** each row belongs to one user, and row policies let a session read only its own rows. The table is not part of the GraphQL API; uploads go through `begin_user_asset_upload` and `finish_user_asset_upload`, which only a person (not a machine client) can call, and removal through `removeAvatar`.
+- **Upload:** `createAvatarUpload` checks the type (JPEG, PNG, WebP, AVIF, GIF or SVG; every rendition is a webp, so SVGs are rasterized) and size (`AVATAR_MAX_BYTES`, default 5 MB), stores a `pending` row under a random `user-assets/` key and presigns the PUT. `finalizeAvatarUpload` verifies the bytes, deletes the previous picture and makes the new one `ready`.
+- **Delivery:** the user's `image` stores only the picture id. The session, the GraphQL `image` fields and the OIDC `picture` claim turn it into the public route `<AUTH_AUDIENCE>/api/avatars/<id>`, so a new domain or path needs no data change. The route needs no session and relays an imgproxy rendition cropped to an `AVATAR_SIZE` square (default 256 px), signed per request (`app_private.avatar_storage_key` resolves the id). The random id keeps the URL unguessable, a new upload produces a new URL, and key rotation or a new size applies to existing pictures. The `avatarUploadConfig` query reports whether uploads are available (object storage and imgproxy configured).
+- **Cleanup:** deleting a row (through `removeAvatar`, a replacement, or the user's deletion) queues the stored object for removal; `removeAvatar` also clears `image`. Unfinished uploads expire after an hour and are swept by the asset upload reaper.

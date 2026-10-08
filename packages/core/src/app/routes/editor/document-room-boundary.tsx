@@ -11,6 +11,7 @@ import {
   SESSION_COLOR,
 } from '#sync/awareness-user.js'
 import { DocumentRoom } from '#sync/document-room.jsx'
+import { isUuid } from '#utils/uuid'
 
 import { SyncedDocumentProviders } from './synced-document-providers.js'
 import { useVariantYdoc } from './use-variant-ydoc.js'
@@ -35,12 +36,14 @@ export function DocumentRoomBoundary({
 }: Props) {
   const ydoc = useVariantYdoc(variantId)
   const { data } = useSession()
+  const avatar = data?.user.image?.split('/').at(-1)
   const user = useMemo(
     () => ({
       name: data?.user.name ?? ANONYMOUS_AWARENESS_USER.name,
       color: data?.user.id ? colorForUser(data.user.id) : SESSION_COLOR,
+      ...(isUuid(avatar) ? { avatar } : {}),
     }),
-    [data?.user.name, data?.user.id],
+    [data?.user.name, data?.user.id, avatar],
   )
 
   return (

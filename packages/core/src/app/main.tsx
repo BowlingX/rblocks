@@ -45,6 +45,7 @@ import { createAssetRecords } from '#cms/assets/asset-records.js'
 import { AssetProxyBaseProvider } from '#cms/assets/proxy-context.jsx'
 import { composeResolveAction } from '#cms/external-data/compose-resolve-action.js'
 import { deriveSchemaRegistry } from '#cms/renderer/derive-schema-registry.js'
+import { PresenceAvatarBase } from '#editor/presence/presence-avatar-base.js'
 import {
   ASSET_RESOLVER_NAME,
   createEditorAssetPreview,
@@ -224,38 +225,40 @@ export const Main = ({
     <AuthClientProvider {...authProps}>
       <ApolloClientProvider graphqlUrl={backendUrls.graphqlUrl}>
         <CollaborationUrlProvider url={backendUrls.collaborationUrl}>
-          <Toast.Provider>
-            <SessionThemeProvider>
-              <AppLoader>
-                <PreloadWorkspace />
-                <LanguageProvider
-                  loadMessages={loadMessages}
-                  fallback={<AppSkeleton />}
-                >
-                  <EditorExtensionsProvider extensions={children}>
-                    <Shell
-                      componentRegistry={componentRegistry}
-                      documentTypeRegistry={documentTypeRegistry}
-                      resolve={resolve}
-                      lookupUrl={lookupUrl}
-                      assetProxyBasePath={backendUrls.assetProxyBase}
-                      assetMetadataSchema={assetMetadataSchema}
-                      customControls={customControls}
-                      resolveDocumentHref={resolveDocumentHref}
-                    />
-                  </EditorExtensionsProvider>
-                  <Toaster />
-                  {serviceWorker ? (
-                    <Suspense fallback={null}>
-                      <ServiceWorkerManager {...serviceWorker} />
-                    </Suspense>
-                  ) : null}
-                  <ReauthDialog />
-                  <SessionExpired />
-                </LanguageProvider>
-              </AppLoader>
-            </SessionThemeProvider>
-          </Toast.Provider>
+          <PresenceAvatarBase value={backendUrls.avatarBase}>
+            <Toast.Provider>
+              <SessionThemeProvider>
+                <AppLoader>
+                  <PreloadWorkspace />
+                  <LanguageProvider
+                    loadMessages={loadMessages}
+                    fallback={<AppSkeleton />}
+                  >
+                    <EditorExtensionsProvider extensions={children}>
+                      <Shell
+                        componentRegistry={componentRegistry}
+                        documentTypeRegistry={documentTypeRegistry}
+                        resolve={resolve}
+                        lookupUrl={lookupUrl}
+                        assetProxyBasePath={backendUrls.assetProxyBase}
+                        assetMetadataSchema={assetMetadataSchema}
+                        customControls={customControls}
+                        resolveDocumentHref={resolveDocumentHref}
+                      />
+                    </EditorExtensionsProvider>
+                    <Toaster />
+                    {serviceWorker ? (
+                      <Suspense fallback={null}>
+                        <ServiceWorkerManager {...serviceWorker} />
+                      </Suspense>
+                    ) : null}
+                    <ReauthDialog />
+                    <SessionExpired />
+                  </LanguageProvider>
+                </AppLoader>
+              </SessionThemeProvider>
+            </Toast.Provider>
+          </PresenceAvatarBase>
         </CollaborationUrlProvider>
       </ApolloClientProvider>
     </AuthClientProvider>

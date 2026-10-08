@@ -189,6 +189,12 @@
       "value": "Suche läuft…"
     }
   ],
+  "/R7SJT": [
+    {
+      "type": 0,
+      "value": "Gib einen Anzeigenamen ein."
+    }
+  ],
   "/TJQCc": [
     {
       "type": 6,
@@ -819,6 +825,12 @@
     {
       "type": 0,
       "value": "Einladung erneut gesendet"
+    }
+  ],
+  "4XLbRZ": [
+    {
+      "type": 0,
+      "value": "Aktuelle E-Mail-Adresse"
     }
   ],
   "4ZQaan": [
@@ -1611,6 +1623,12 @@
       "value": "Diese Aktion kann nicht auf dein eigenes Konto angewendet werden."
     }
   ],
+  "BIfNx8": [
+    {
+      "type": 0,
+      "value": "Für Mitwirkende sichtbar."
+    }
+  ],
   "BOTqvW": [
     {
       "type": 0,
@@ -1633,6 +1651,20 @@
     {
       "type": 0,
       "value": "Das Passwort konnte nicht geändert werden. Bitte versuche es erneut."
+    }
+  ],
+  "BlnZHa": [
+    {
+      "type": 0,
+      "value": "Wird quadratisch zugeschnitten, bis zu "
+    },
+    {
+      "type": 1,
+      "value": "max"
+    },
+    {
+      "type": 0,
+      "value": "."
     }
   ],
   "BoITRK": [
@@ -1773,6 +1805,12 @@
     {
       "type": 0,
       "value": "Secret"
+    }
+  ],
+  "Cv+WKf": [
+    {
+      "type": 0,
+      "value": "Profilbild aktualisiert"
     }
   ],
   "Cv8/kZ": [
@@ -2607,6 +2645,12 @@
       "value": "Ebenen"
     }
   ],
+  "Kc/a8h": [
+    {
+      "type": 0,
+      "value": "Anzeigename konnte nicht aktualisiert werden"
+    }
+  ],
   "Kdc67U": [
     {
       "type": 0,
@@ -2939,6 +2983,27 @@
       "value": "Symbol erstellen"
     }
   ],
+  "O3ywSI": [
+    {
+      "type": 0,
+      "value": "Verwende 1 bis "
+    },
+    {
+      "type": 2,
+      "value": "max",
+      "style": null
+    },
+    {
+      "type": 0,
+      "value": " Zeichen."
+    }
+  ],
+  "O9GTIc": [
+    {
+      "type": 0,
+      "value": "Profilbild"
+    }
+  ],
   "OFTpvs": [
     {
       "type": 0,
@@ -3073,6 +3138,12 @@
     {
       "type": 0,
       "value": "Wird wiederhergestellt…"
+    }
+  ],
+  "PUtCGe": [
+    {
+      "type": 0,
+      "value": "Profilbild konnte nicht aktualisiert werden"
     }
   ],
   "PWrsVH": [
@@ -5461,6 +5532,12 @@
       "value": "Gib den sechsstelligen Code aus deiner Authenticator-App ein, um die Einrichtung zu bestätigen."
     }
   ],
+  "itPgxd": [
+    {
+      "type": 0,
+      "value": "Profil"
+    }
+  ],
   "j+KI9g": [
     {
       "type": 0,
@@ -6093,6 +6170,12 @@
       "value": "Wird festgelegt…"
     }
   ],
+  "nvd977": [
+    {
+      "type": 0,
+      "value": "Anzeigename aktualisiert"
+    }
+  ],
   "nyKsM6": [
     {
       "type": 0,
@@ -6417,6 +6500,12 @@
     {
       "type": 0,
       "value": "Secret rotieren"
+    }
+  ],
+  "qYDMxV": [
+    {
+      "type": 0,
+      "value": "Profilbild entfernt"
     }
   ],
   "qj1uhz": [
@@ -6869,6 +6958,18 @@
       "value": "z. B. groups"
     }
   ],
+  "uOIiKt": [
+    {
+      "type": 0,
+      "value": "Sprache und Region"
+    }
+  ],
+  "uSW1TG": [
+    {
+      "type": 0,
+      "value": "Bild hochladen"
+    }
+  ],
   "uSfV3h": [
     {
       "type": 0,
@@ -7099,6 +7200,12 @@
     {
       "type": 0,
       "value": "“ hinzufügen"
+    }
+  ],
+  "wXlR6l": [
+    {
+      "type": 0,
+      "value": "Bild ändern"
     }
   ],
   "wbU4tD": [

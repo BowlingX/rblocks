@@ -1,4 +1,4 @@
-import { ROLE_NAMES } from '@rblocks/core/auth-actions'
+import { MAX_DISPLAY_NAME_LENGTH, ROLE_NAMES } from '@rblocks/core/auth-actions'
 import { ErrorCode } from '@rblocks/core/errors'
 import { SafeError } from 'postgraphile/grafast'
 import * as z from 'zod'
@@ -56,7 +56,7 @@ export function validateOauthClientUpdate(input: OauthClientUpdateInput) {
 const inviteSchema = z
   .object({
     email: z.email().trim().toLowerCase(),
-    name: z.string().trim().nullish(),
+    name: z.string().trim().max(MAX_DISPLAY_NAME_LENGTH).nullish(),
     role: z.enum(ROLE_NAMES).nullish(),
   })
   .transform(({ email, name, role }) => ({

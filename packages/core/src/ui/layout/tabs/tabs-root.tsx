@@ -36,12 +36,22 @@ interface TabItemData {
 interface TabTriggerProps {
   tab: TabItemData
   iconOnly: boolean
+  orientation: Orientation
 }
 
-function IconTabTrigger({ tab }: { tab: TabItemData }) {
+const TOOLTIP_POSITIONER = {
+  horizontal: undefined,
+  vertical: { side: 'right' },
+} as const
+
+function IconTabTrigger({
+  tab,
+  orientation,
+}: Omit<TabTriggerProps, 'iconOnly'>) {
   return (
     <WithTooltip
       label={tab.label}
+      positionerProps={TOOLTIP_POSITIONER[orientation]}
       render={
         <BaseTabs.Tab
           value={tab.value}
@@ -56,8 +66,8 @@ function IconTabTrigger({ tab }: { tab: TabItemData }) {
   )
 }
 
-function TabTrigger({ tab, iconOnly }: TabTriggerProps) {
-  if (iconOnly) return <IconTabTrigger tab={tab} />
+function TabTrigger({ tab, iconOnly, orientation }: TabTriggerProps) {
+  if (iconOnly) return <IconTabTrigger tab={tab} orientation={orientation} />
   return (
     <BaseTabs.Tab
       value={tab.value}
@@ -195,7 +205,12 @@ export function Root({
       >
         <span aria-hidden className={fadeStart} />
         {items.map((tab) => (
-          <TabTrigger key={tab.value} tab={tab} iconOnly={iconOnly} />
+          <TabTrigger
+            key={tab.value}
+            tab={tab}
+            iconOnly={iconOnly}
+            orientation={orientation}
+          />
         ))}
         <BaseTabs.Indicator className={styles['indicator']} />
         <span aria-hidden className={fadeEnd} />

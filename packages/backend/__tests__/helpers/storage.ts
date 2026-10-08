@@ -8,9 +8,20 @@ import { readFile } from 'node:fs/promises'
 import { config } from '#config.js'
 import { getStorage } from '#lib/storage/index.js'
 
-import { withOwner } from './pg-session.js'
+import { openOwnerClient, withOwner } from './pg-session.js'
 
 let bucketReady = false
+
+/** Whether a `deleteAssetObjects` job with this key is queued. */
+export async function objectDeletionQueued(jobKey: string) {
+  await using owner = await openOwnerClient()
+  const { rows } = await owner.client.query(
+    `select 1 from graphile_worker.jobs
+     where task_identifier = 'deleteAssetObjects' and key = $1`,
+    [jobKey],
+  )
+  return rows.length === 1
+}
 
 export async function ensureTestBucket(): Promise<void> {
   if (bucketReady) return

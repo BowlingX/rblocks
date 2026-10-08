@@ -1399,6 +1399,8 @@ type ManagedUser implements Node {
 
   """Sign-in email address."""
   email: String
+
+  """Profile picture URL. Null without one."""
   image: String
 
   """
@@ -3290,9 +3292,6 @@ input ManagedUserCondition {
   """Checks for equality with the object’s `email` field."""
   email: String
 
-  """Checks for equality with the object’s `image` field."""
-  image: String
-
   """Checks for equality with the object’s `role` field."""
   role: UserRole
 
@@ -3335,8 +3334,6 @@ enum ManagedUserOrderBy {
   NAME_DESC
   EMAIL_ASC
   EMAIL_DESC
-  IMAGE_ASC
-  IMAGE_DESC
   ROLE_ASC
   ROLE_DESC
   BANNED_ASC
@@ -3621,6 +3618,30 @@ enum AssetOrderBy {
   ROW_ID_DESC
   CREATED_AT_ASC
   CREATED_AT_DESC
+}
+
+"""The output of our `removeAvatar` mutation."""
+type RemoveAvatarPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: Boolean
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+}
+
+"""All input for the `removeAvatar` mutation."""
+input RemoveAvatarInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
 }
 
 """The output of our `deleteAssetNode` mutation."""
@@ -5865,6 +5886,34 @@ type RetryAssetProcessingPayload {
   asset: Asset
 }
 
+type AvatarUploadConfig {
+  """
+  Whether this server stores profile pictures; it needs object storage and the image proxy.
+  """
+  enabled: Boolean!
+
+  """Largest accepted upload, in bytes."""
+  maxBytes: BigInt!
+  acceptedTypes: [String!]!
+}
+
+input CreateAvatarUploadInput {
+  contentType: String!
+  sizeBytes: BigInt!
+}
+
+type CreateAvatarUploadPayload {
+  userAssetId: UUID!
+  method: String!
+  url: String!
+  headers: JSON!
+}
+
+type FinalizeAvatarUploadPayload {
+  """The new profile picture URL."""
+  image: String!
+}
+
 """How the server watermarks images, the same for every asset."""
 type AssetWatermarkConfig {
   """
@@ -7653,6 +7702,9 @@ type Query implements Node {
   """Parts uploaded so far for a resumable multipart upload."""
   assetUploadParts(assetId: UUID!, uploadId: String!): [AssetUploadPart!]!
 
+  """Whether profile pictures can be uploaded, and their limits."""
+  avatarUploadConfig: AvatarUploadConfig!
+
   """
   Whether the server watermarks images, and the positions a watermark may take.
   """
@@ -7681,6 +7733,16 @@ type Query implements Node {
 The root mutation type which contains root level fields which mutate data.
 """
 type Mutation {
+  """
+  Deletes the profile picture of the signed-in user. Returns false when there was none.
+  """
+  removeAvatar(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RemoveAvatarInput!
+  ): RemoveAvatarPayload
+
   """
   Deletes an asset tree node. Descendants are removed via cascade; unreferenced assets are soft-deleted.
   """
@@ -8374,6 +8436,23 @@ type Mutation {
   verified.
   """
   retryAssetProcessing(assetId: UUID!): RetryAssetProcessingPayload
+
+  """
+  Registers a pending profile picture and presigns its single PUT upload.
+  Confirm with `finalizeAvatarUpload`.
+  """
+  createAvatarUpload(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateAvatarUploadInput!
+  ): CreateAvatarUploadPayload
+
+  """
+  Verifies the uploaded bytes and makes them the signed-in user's profile
+  picture, replacing the previous one.
+  """
+  finalizeAvatarUpload(userAssetId: UUID!): FinalizeAvatarUploadPayload
 
   """
   Creates a user without a password and emails an invitation. Requires the `user_manage` permission.

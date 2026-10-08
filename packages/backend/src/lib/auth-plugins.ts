@@ -34,6 +34,7 @@ import {
 import { reauthenticate } from './reauthenticate.js'
 import { setPassword } from './set-password.js'
 import { createSsoPlugin } from './sso/plugin.js'
+import { avatarUrl } from './users/avatar-url.js'
 import { invitePasskeyRegistration } from './users/invite-passkey.js'
 
 function canManageUsers(role: unknown) {
@@ -69,6 +70,10 @@ function oauthProviderPlugin() {
     // Registration stays open for MCP; everything else is admin work.
     clientPrivileges: ({ user, action }) =>
       action === 'create' || canManageUsers(user?.['role']),
+    customUserInfoClaims: ({ user, scopes, requestedClaims }) =>
+      scopes.includes('profile') || requestedClaims.includes('picture')
+        ? { picture: avatarUrl(user.image) ?? undefined }
+        : {},
   })
 }
 
@@ -115,7 +120,7 @@ export function createAuthPlugins(
         const appUser = user as AppUser
         const { enforced, pending } = await secondFactorState(pool, appUser.id)
         return {
-          user: appUser,
+          user: { ...appUser, image: avatarUrl(appUser.image) },
           session,
           permissions: pending
             ? []

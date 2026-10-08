@@ -14,6 +14,10 @@ export const reapAssetUploads: Task<'reapAssetUploads'> = async (
   _payload,
   helpers,
 ) => {
+  await helpers.query(
+    `delete from app_public.user_asset where state = 'pending' and expires_at < now()`,
+  )
+
   const { rows: stale } = await helpers.query<StaleUploadRow>(
     `select u.asset_id, u.multipart_upload_id, a.storage_key
      from app_private.asset_upload u

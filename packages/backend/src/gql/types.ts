@@ -2006,6 +2006,15 @@ export type AuthSetting = {
   updatedAt?: Maybe<Scalars['Datetime']['output']>;
 };
 
+export type AvatarUploadConfig = {
+  __typename?: 'AvatarUploadConfig';
+  acceptedTypes: Array<Scalars['String']['output']>;
+  /** Whether this server stores profile pictures; it needs object storage and the image proxy. */
+  enabled: Scalars['Boolean']['output'];
+  /** Largest accepted upload, in bytes. */
+  maxBytes: Scalars['BigInt']['output'];
+};
+
 /** All input for the `banUser` mutation. */
 export type BanUserInput = {
   /**
@@ -2070,6 +2079,19 @@ export type CreateAssetUploadPayload = {
   headers: Scalars['JSON']['output'];
   method: Scalars['String']['output'];
   url: Scalars['String']['output'];
+};
+
+export type CreateAvatarUploadInput = {
+  contentType: Scalars['String']['input'];
+  sizeBytes: Scalars['BigInt']['input'];
+};
+
+export type CreateAvatarUploadPayload = {
+  __typename?: 'CreateAvatarUploadPayload';
+  headers: Scalars['JSON']['output'];
+  method: Scalars['String']['output'];
+  url: Scalars['String']['output'];
+  userAssetId: Scalars['UUID']['output'];
 };
 
 /** All input for the `createDocumentFromTemplate` mutation. */
@@ -3351,6 +3373,12 @@ export type FinalizeAssetUploadPayload = {
   asset?: Maybe<Asset>;
 };
 
+export type FinalizeAvatarUploadPayload = {
+  __typename?: 'FinalizeAvatarUploadPayload';
+  /** The new profile picture URL. */
+  image: Scalars['String']['output'];
+};
+
 /** An external OpenID Connect identity provider used for sign-in. The client secret is never readable; `hasClientSecret` tells whether one is stored. Requires the `user_manage` permission (raises otherwise). */
 export type IdentityProvider = Node & {
   __typename?: 'IdentityProvider';
@@ -3849,6 +3877,7 @@ export type ManagedUser = Node & {
   hasPassword?: Maybe<Scalars['Boolean']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
+  /** Profile picture URL. Null without one. */
   image?: Maybe<Scalars['String']['output']>;
   /** When the newest invitation link stops working. Null once the user has signed in or was never invited by link. */
   inviteExpiresAt?: Maybe<Scalars['Datetime']['output']>;
@@ -3898,8 +3927,6 @@ export type ManagedUserCondition = {
   emailVerified?: InputMaybe<Scalars['Boolean']['input']>;
   /** Checks for equality with the object’s `hasPassword` field. */
   hasPassword?: InputMaybe<Scalars['Boolean']['input']>;
-  /** Checks for equality with the object’s `image` field. */
-  image?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `inviteExpiresAt` field. */
   inviteExpiresAt?: InputMaybe<Scalars['Datetime']['input']>;
   /** Checks for equality with the object’s `lastSeenAt` field. */
@@ -3952,8 +3979,6 @@ export type ManagedUserOrderBy =
   | 'EMAIL_VERIFIED_DESC'
   | 'HAS_PASSWORD_ASC'
   | 'HAS_PASSWORD_DESC'
-  | 'IMAGE_ASC'
-  | 'IMAGE_DESC'
   | 'INVITE_EXPIRES_AT_ASC'
   | 'INVITE_EXPIRES_AT_DESC'
   | 'LAST_SEEN_AT_ASC'
@@ -4156,6 +4181,11 @@ export type Mutation = {
    * with `finalizeAssetUpload`.
    */
   createAssetUpload?: Maybe<CreateAssetUploadPayload>;
+  /**
+   * Registers a pending profile picture and presigns its single PUT upload.
+   * Confirm with `finalizeAvatarUpload`.
+   */
+  createAvatarUpload?: Maybe<CreateAvatarUploadPayload>;
   /** Creates a single `Document`. */
   createDocument?: Maybe<CreateDocumentPayload>;
   /** Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type. */
@@ -4203,6 +4233,11 @@ export type Mutation = {
    * enqueueing processing. Idempotent.
    */
   finalizeAssetUpload?: Maybe<FinalizeAssetUploadPayload>;
+  /**
+   * Verifies the uploaded bytes and makes them the signed-in user's profile
+   * picture, replacing the previous one.
+   */
+  finalizeAvatarUpload?: Maybe<FinalizeAvatarUploadPayload>;
   /** Creates a user without a password and emails an invitation. Requires the `user_manage` permission. */
   inviteUser?: Maybe<InviteUserPayload>;
   /** Moves an asset tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
@@ -4221,6 +4256,8 @@ export type Mutation = {
   queueVariantPublishContent?: Maybe<QueueVariantPublishContentPayload>;
   /** Adds an unpublish op for the given document variant to the caller's draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant. */
   queueVariantUnpublish?: Maybe<QueueVariantUnpublishPayload>;
+  /** Deletes the profile picture of the signed-in user. Returns false when there was none. */
+  removeAvatar?: Maybe<RemoveAvatarPayload>;
   /** Updates the display name of an asset tree node. Folders also take a slug derived from the new name (kept when the name has no URL-safe characters); assets keep the slug of their uploaded file. */
   renameAssetNodeName?: Maybe<RenameAssetNodeNamePayload>;
   /** Renames the slug of an asset tree node. Updates the `slugPath` for the node and all its descendants. */
@@ -4364,6 +4401,12 @@ export type MutationCreateAssetUploadArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateAvatarUploadArgs = {
+  input: CreateAvatarUploadInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateDocumentArgs = {
   input: CreateDocumentInput;
 };
@@ -4496,6 +4539,12 @@ export type MutationFinalizeAssetUploadArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationFinalizeAvatarUploadArgs = {
+  userAssetId: Scalars['UUID']['input'];
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationInviteUserArgs = {
   input: InvitationInput;
 };
@@ -4546,6 +4595,12 @@ export type MutationQueueVariantPublishContentArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationQueueVariantUnpublishArgs = {
   input: QueueVariantUnpublishInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationRemoveAvatarArgs = {
+  input: RemoveAvatarInput;
 };
 
 
@@ -5822,6 +5877,8 @@ export type Query = Node & {
   auditVariantDetails?: Maybe<AuditVariantDetailConnection>;
   /** Reads a single `AuditVariantEvent` using its globally unique `ID`. */
   auditVariantEventById?: Maybe<AuditVariantEvent>;
+  /** Whether profile pictures can be uploaded, and their limits. */
+  avatarUploadConfig: AvatarUploadConfig;
   /** Whether the request acts as a person or as a machine client. Null when not authenticated. */
   currentActorKind?: Maybe<ActorKind>;
   /** The site login settings. Requires the `user_manage` permission (raises otherwise). */
@@ -7099,6 +7156,28 @@ export type ReferenceKind =
   | 'asset'
   | 'link'
   | 'symbol';
+
+/** All input for the `removeAvatar` mutation. */
+export type RemoveAvatarInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `removeAvatar` mutation. */
+export type RemoveAvatarPayload = {
+  __typename?: 'RemoveAvatarPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['Boolean']['output']>;
+};
 
 /** All input for the `renameAssetNodeName` mutation. */
 export type RenameAssetNodeNameInput = {

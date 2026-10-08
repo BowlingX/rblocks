@@ -9,6 +9,12 @@ function createChangeEmailDefinition(intl: IntlShape) {
   return defineComponent({
     type: 'changeEmail',
     props: field.object({
+      currentEmail: field.email({
+        label: intl.formatMessage(messages.currentEmailLabel),
+        readonly: true,
+        copy: true,
+        labelPosition: 'top',
+      }),
       newEmail: field.email({
         label: intl.formatMessage(messages.newEmailLabel),
         description: intl.formatMessage(messages.newEmailDescription),

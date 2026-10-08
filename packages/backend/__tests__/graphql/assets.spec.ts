@@ -16,6 +16,7 @@ import {
 } from '../helpers/storage.js'
 import {
   createTestUser,
+  errorCode,
   loginTestUser,
   runAnonymousGraphQLQuery,
   runAuthenticatedGraphQLQuery,
@@ -250,11 +251,6 @@ function uploadInput(slug: string, overrides: Record<string, unknown> = {}) {
     orderIndex: 'a0',
     ...overrides,
   }
-}
-
-function errorCode(errors: unknown[] | undefined): string | undefined {
-  const [first] = (errors ?? []) as { extensions?: { code?: string } }[]
-  return first?.extensions?.code
 }
 
 async function putBytes(

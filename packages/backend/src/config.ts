@@ -139,6 +139,10 @@ export const config = parseEnv(process.env, {
   ASSET_PENDING_TTL_HOURS: z.coerce.number().int().positive().default(24),
   ASSET_MAX_PENDING_PER_USER: z.coerce.number().int().positive().default(20),
   ASSET_TRASH_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+  /** Largest accepted profile picture upload, in bytes. */
+  AVATAR_MAX_BYTES: z.coerce.number().int().positive().default(5_242_880),
+  /** Edge length in pixels of the square profile picture rendition. */
+  AVATAR_SIZE: z.coerce.number().int().positive().default(256),
   OAUTH_CLIENT_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   /** Audit rows older than this are pruned, except deletion rows the trash still restores from. */
   AUDIT_LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(365),

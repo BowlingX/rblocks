@@ -20,6 +20,7 @@ import type { ThemeName } from './color-schemes/index.js'
 
 import './color-schemes/default.css'
 import styles from './blocks.module.css'
+import { themeClassName } from './theme-class-name.js'
 
 type Theme = ThemeName | 'system'
 type ColorScheme = 'default' | (string & {})
@@ -191,7 +192,7 @@ export function ThemeProvider({
     onColorSchemeChange,
   )
 
-  const themeClass = theme === 'system' ? undefined : styles[theme]
+  const themeClass = theme === 'system' ? undefined : themeClassName(theme)
   const rootClassName = cx(styles['root'], themeClass, className)
   const dataColorScheme = colorScheme === 'default' ? undefined : colorScheme
 

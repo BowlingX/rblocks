@@ -8,28 +8,29 @@ import { useAuthClient, useSession } from '#app/auth/client.jsx'
 import { SettingsDialog } from '#app/settings'
 import { Avatar } from '#ui/avatar'
 import { Menu } from '#ui/menu'
+import { menuItemRow } from '#ui/shared/menu-item-row.js'
 import { useToast } from '#ui/toast'
 import { WithTooltip } from '#ui/tooltip'
+import { UserBadge } from '#ui/user-badge'
 
 import { messages } from './app-shell-user-menu.lang.js'
 import styles from './styles.module.css'
 
-type SessionUser = { name?: string | null; email?: string | null } | undefined
+type SessionUser =
+  | { name?: string | null; email?: string | null; image?: string | null }
+  | undefined
 
-const userName = (user: SessionUser) => user?.name ?? null
-const userEmail = (user: SessionUser) => user?.email ?? null
-const userText = (user: SessionUser) => userName(user) ?? userEmail(user) ?? ''
-
-const initialOf = (user: SessionUser) => {
-  const text = userText(user)
-  return text.charAt(0).toUpperCase() || '?'
-}
-
-const UserEmailHeader = ({ email }: { email: string | null }) => {
-  if (!email) return null
+const UserHeader = ({ user }: { user: SessionUser }) => {
+  if (!user?.name && !user?.email) return null
   return (
     <>
-      <Menu.Item disabled>{email}</Menu.Item>
+      <Menu.GroupLabel className={menuItemRow()}>
+        <UserBadge
+          user={user}
+          fallbackLabel={user.email}
+          secondary={user.name ? user.email : null}
+        />
+      </Menu.GroupLabel>
       <Menu.Separator />
     </>
   )
@@ -42,7 +43,6 @@ export const AppShellUserMenu = () => {
   const authClient = useAuthClient()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const user = data?.user
-  const email = userEmail(user)
 
   const handleLogout = useCallback(() => {
     const run = async () => {
@@ -71,20 +71,26 @@ export const AppShellUserMenu = () => {
               className={styles['avatarTrigger']}
               aria-label={intl.formatMessage(messages.accountMenu)}
             >
-              <Avatar fallback={initialOf(user)} alt={email ?? ''} size="sm" />
+              <Avatar
+                src={user?.image ?? undefined}
+                alt={user?.name || user?.email || ''}
+                size="sm"
+              />
             </Menu.Trigger>
           }
         />
         <Menu.Portal>
           <Menu.Positioner sideOffset={4} align="end">
             <Menu.Popup>
-              <UserEmailHeader email={email} />
-              <Menu.Item onClick={openSettings}>
-                <FormattedMessage defaultMessage="Settings…" />
-              </Menu.Item>
-              <Menu.Item onClick={handleLogout}>
-                <FormattedMessage defaultMessage="Logout" />
-              </Menu.Item>
+              <Menu.Group>
+                <UserHeader user={user} />
+                <Menu.Item onClick={openSettings}>
+                  <FormattedMessage defaultMessage="Settings…" />
+                </Menu.Item>
+                <Menu.Item onClick={handleLogout}>
+                  <FormattedMessage defaultMessage="Logout" />
+                </Menu.Item>
+              </Menu.Group>
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>

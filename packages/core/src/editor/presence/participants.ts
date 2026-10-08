@@ -1,6 +1,7 @@
 import type { AwarenessUser } from '#sync/awareness-user.js'
 
 import { MAX_VIA_LENGTH } from '#sync/awareness-user.js'
+import { isUuid } from '#utils/uuid'
 
 import { isAwarenessUser, type PresenceAwareness } from './pointer-presence.js'
 
@@ -10,6 +11,7 @@ export interface RemoteParticipant {
   color: string
   kind?: 'agent' | 'machine'
   via?: string
+  image?: string
 }
 
 type ActorFields = Pick<RemoteParticipant, 'kind' | 'via'>
@@ -27,13 +29,20 @@ export function readActorFields(user: AwarenessUser): ActorFields {
   }
 }
 
+function readImage(avatar: unknown, avatarBase: string | null) {
+  return avatarBase && isUuid(avatar) ? { image: `${avatarBase}${avatar}` } : {}
+}
+
 export function participantKey(
   user: Pick<AwarenessUser, 'name' | 'color' | 'kind' | 'via'>,
 ) {
   return [user.name, user.color, user.kind, user.via].join('\u0000')
 }
 
-export function computeRemoteParticipants(awareness: PresenceAwareness) {
+export function computeRemoteParticipants(
+  awareness: PresenceAwareness,
+  avatarBase: string | null = null,
+) {
   const byIdentity = new Map<string, RemoteParticipant>()
   for (const [clientId, state] of awareness.getStates()) {
     if (clientId === awareness.clientID) continue
@@ -52,6 +61,7 @@ export function computeRemoteParticipants(awareness: PresenceAwareness) {
         name: user.name,
         color: user.color,
         ...actor,
+        ...readImage(user.avatar, avatarBase),
       })
     }
   }

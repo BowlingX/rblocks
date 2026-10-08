@@ -29,6 +29,7 @@ const config: CodegenConfig = {
     'src/fields/asset/operations.ts',
     'src/app/admin/operations.ts',
     'src/app/auth/sso/operations.ts',
+    'src/app/settings/profile/operations.ts',
   ],
   ignoreNoDocuments: true,
   generates: {

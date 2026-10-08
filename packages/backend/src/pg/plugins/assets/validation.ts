@@ -25,6 +25,23 @@ export function assertStorageConfigured() {
   }
 }
 
+/** The declared byte size of an upload, refused unless positive and within `maxBytes`. */
+export function declaredUploadSize(sizeBytes: string, maxBytes: number | null) {
+  const size = Number(sizeBytes)
+  if (!Number.isSafeInteger(size) || size <= 0) {
+    throw new SafeError('A positive file size is required.', {
+      code: ErrorCode.AssetTooLarge,
+    })
+  }
+  if (maxBytes != null && size > maxBytes) {
+    throw new SafeError(
+      `The file exceeds the maximum size of ${maxBytes} bytes for this type.`,
+      { code: ErrorCode.AssetTooLarge },
+    )
+  }
+  return size
+}
+
 export function validateUploadInput(input: CreateAssetUploadInput) {
   const contentType = resolveAssetMime(
     input.contentType.toLowerCase(),
@@ -35,19 +52,10 @@ export function validateUploadInput(input: CreateAssetUploadInput) {
       code: ErrorCode.AssetMimeForbidden,
     })
   }
-  const sizeBytes = Number(input.sizeBytes)
-  if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) {
-    throw new SafeError('A positive file size is required.', {
-      code: ErrorCode.AssetTooLarge,
-    })
-  }
-  const maxBytes = maxBytesForMime(contentType)
-  if (maxBytes != null && sizeBytes > maxBytes) {
-    throw new SafeError(
-      `The file exceeds the maximum size of ${maxBytes} bytes for this type.`,
-      { code: ErrorCode.AssetTooLarge },
-    )
-  }
+  const sizeBytes = declaredUploadSize(
+    input.sizeBytes,
+    maxBytesForMime(contentType),
+  )
   const entry = ASSET_MIME_TYPES[contentType]
   return {
     parentId: input.parentId ?? null,

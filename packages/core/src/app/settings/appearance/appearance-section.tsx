@@ -5,10 +5,10 @@ import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 
 import { RadioCards, type RadioCardsProps } from '#ui/form/radio-cards'
-import { Text } from '#ui/text'
 import { useResolvedColorScheme, useTheme } from '#ui/theme'
 import { COLOR_SCHEMES, THEMES } from '#ui/theme/color-schemes'
 
+import { SettingsGroup } from '../settings-group.js'
 import layout from '../settings-layout.module.css'
 import {
   colorSchemeMessages,
@@ -24,12 +24,9 @@ function AppearanceGroup<Value extends string>({
   ...props
 }: { title: string } & RadioCardsProps<Value>) {
   return (
-    <div className={layout['subsection']}>
-      <Text variant="heading3" className={layout['subsectionTitle']}>
-        {title}
-      </Text>
+    <SettingsGroup title={title}>
       <RadioCards aria-label={title} {...props} />
-    </div>
+    </SettingsGroup>
   )
 }
 

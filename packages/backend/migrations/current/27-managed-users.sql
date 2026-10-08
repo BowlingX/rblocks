@@ -48,6 +48,7 @@ create view app_public.managed_user as
 comment on view app_public.managed_user is E'@primaryKey id\n@behavior -insert -update -delete\nA user as seen by an administrator, excluding machine clients. Requires the `user_manage` permission (raises otherwise).';
 comment on column app_public.managed_user.email is E'@behavior +attribute:filterBy +attribute:orderBy\nSign-in email address.';
 comment on column app_public.managed_user.name is E'@behavior +attribute:orderBy\nDisplay name.';
+comment on column app_public.managed_user.image is E'@behavior -attribute:filterBy -attribute:orderBy\nProfile picture URL. Null without one.';
 comment on column app_public.managed_user.role is E'@behavior +attribute:filterBy +attribute:orderBy\nApplication role. Null when the stored role is not one of the known roles.';
 comment on column app_public.managed_user.banned is 'True while a ban is in force.';
 comment on column app_public.managed_user.ban_reason is 'Reason recorded with the ban. Null when not banned or none was given.';

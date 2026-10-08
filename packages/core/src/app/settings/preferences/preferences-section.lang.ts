@@ -1,6 +1,7 @@
 import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
+  title: { defaultMessage: 'Language and region' },
   language: { defaultMessage: 'Language' },
   timezone: { defaultMessage: 'Timezone' },
   timezonePlaceholder: { defaultMessage: 'Select a timezone' },

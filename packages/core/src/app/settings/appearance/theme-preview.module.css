@@ -10,14 +10,6 @@
     background-color: var(--blocks-muted);
   }
 
-  .light {
-    color-scheme: light;
-  }
-
-  .dark {
-    color-scheme: dark;
-  }
-
   .topbar {
     display: flex;
     align-items: center;

@@ -17,6 +17,7 @@ The `docker-compose.yaml` that `@rblocks/create` scaffolds wires them for local 
 
 The Backend is a self-contained application, that can be hosted on any docker compatible hosting platform.
 The same applies to [imgproxy](https://imgproxy.net/).
+Set `IMGPROXY_MAX_ANIMATION_FRAMES` above 1 (the compose file uses 100) so animated GIFs and WebPs, including profile pictures, keep their animation; imgproxy's default renders only the first frame.
 
 The backend optionally uses `redis` for [scaling](https://tiptap.dev/docs/hocuspocus/server/extensions/redis) the `hocuspocus` server (via `@hocuspocus/extension-redis`).
 If you want to horizontally scale the backend, you have to configure redis.

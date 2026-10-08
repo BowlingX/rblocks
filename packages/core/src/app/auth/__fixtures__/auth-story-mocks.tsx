@@ -202,6 +202,9 @@ export const reauthenticateHandler = (resolver: PostResolver) =>
 export const ssoStartHandler = (resolver: PostResolver) =>
   http.post('*/api/auth/sign-in/sso', resolver)
 
+export const updateUserHandler = (resolver: PostResolver) =>
+  http.post('*/api/auth/update-user', resolver)
+
 export const listSessionsHandler = (resolver: GetResolver) =>
   http.get('*/api/auth/list-sessions', resolver)
 

@@ -37,6 +37,10 @@ import { PublishOperationExtensionPlugin } from './plugins/publish-operation-ext
 import { ResolveDocumentPlugin } from './plugins/resolve-document/index.js'
 import { SubscriptionsPlugin } from './plugins/subscriptions.js'
 import { TsvectorCodecPlugin } from './plugins/tsvector-codec.js'
+import {
+  AvatarUrlPlugin,
+  UserAssetsPlugin,
+} from './plugins/user-assets/index.js'
 import 'postgraphile/grafserv/hono/v4'
 import 'postgraphile/grafserv/node'
 
@@ -148,6 +152,8 @@ export function createPreset(
       SubscriptionsPlugin,
       PublishOperationExtensionPlugin,
       AssetsPlugin,
+      UserAssetsPlugin,
+      AvatarUrlPlugin,
       AssetDeliveryPlugin,
       AssetResolveDeliveryPlugin,
       AssetExifPlugin,

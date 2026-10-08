@@ -1,4 +1,4 @@
-import { HttpResponse, http } from 'msw'
+import { HttpResponse } from 'msw'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -6,6 +6,7 @@ import { adminStoryDecorators } from '#app/admin/__fixtures__/admin-story-provid
 import {
   ADMIN_SESSION,
   sessionHandler,
+  updateUserHandler,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
 import { SessionThemeProvider } from '#app/theme/session-theme-provider.jsx'
 
@@ -18,8 +19,8 @@ const savedAppearanceSession = sessionHandler({
   user: { ...ADMIN_SESSION.user, theme: 'light', colorScheme: 'cobalt' },
 })
 
-function updateUserHandler(status: number) {
-  return http.post('*/api/auth/update-user', async ({ request }) => {
+function saveAnswering(status: number) {
+  return updateUserHandler(async ({ request }) => {
     updateUserRequests(await request.json())
     return HttpResponse.json({ status: status === 200 }, { status })
   })
@@ -65,7 +66,7 @@ async function findRadios(canvasElement: HTMLElement) {
 /** Starts from the saved session preference and saves every change. */
 export const SavesSelection = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(savedAppearanceSession, updateUserHandler(200))
+    msw.use(savedAppearanceSession, saveAnswering(200))
   },
   play: async ({ canvasElement }) => {
     const { dark, ember } = await findRadios(canvasElement)
@@ -88,7 +89,7 @@ export const SavesSelection = meta.story({
 /** A failed save restores the previous color scheme and reports the error. */
 export const RevertsFailedSave = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(savedAppearanceSession, updateUserHandler(500))
+    msw.use(savedAppearanceSession, saveAnswering(500))
   },
   play: async ({ canvasElement }) => {
     const { cobalt, ember } = await findRadios(canvasElement)

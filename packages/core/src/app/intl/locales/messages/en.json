@@ -189,6 +189,12 @@
       "value": "Searching…"
     }
   ],
+  "/R7SJT": [
+    {
+      "type": 0,
+      "value": "Enter a display name."
+    }
+  ],
   "/TJQCc": [
     {
       "type": 0,
@@ -823,6 +829,12 @@
     {
       "type": 0,
       "value": "Invitation resent"
+    }
+  ],
+  "4XLbRZ": [
+    {
+      "type": 0,
+      "value": "Current email address"
     }
   ],
   "4ZQaan": [
@@ -1611,6 +1623,12 @@
       "value": "You cannot apply this action to your own account."
     }
   ],
+  "BIfNx8": [
+    {
+      "type": 0,
+      "value": "Shown to collaborators."
+    }
+  ],
   "BOTqvW": [
     {
       "type": 0,
@@ -1633,6 +1651,20 @@
     {
       "type": 0,
       "value": "Could not change the password. Please try again."
+    }
+  ],
+  "BlnZHa": [
+    {
+      "type": 0,
+      "value": "Cropped to a square, up to "
+    },
+    {
+      "type": 1,
+      "value": "max"
+    },
+    {
+      "type": 0,
+      "value": "."
     }
   ],
   "BoITRK": [
@@ -1769,6 +1801,12 @@
     {
       "type": 0,
       "value": "Secret"
+    }
+  ],
+  "Cv+WKf": [
+    {
+      "type": 0,
+      "value": "Profile picture updated"
     }
   ],
   "Cv8/kZ": [
@@ -2599,6 +2637,12 @@
       "value": "Layers"
     }
   ],
+  "Kc/a8h": [
+    {
+      "type": 0,
+      "value": "Display name could not be updated"
+    }
+  ],
   "Kdc67U": [
     {
       "type": 0,
@@ -2931,6 +2975,27 @@
       "value": "Create Symbol"
     }
   ],
+  "O3ywSI": [
+    {
+      "type": 0,
+      "value": "Use 1 to "
+    },
+    {
+      "type": 2,
+      "value": "max",
+      "style": null
+    },
+    {
+      "type": 0,
+      "value": " characters."
+    }
+  ],
+  "O9GTIc": [
+    {
+      "type": 0,
+      "value": "Profile picture"
+    }
+  ],
   "OFTpvs": [
     {
       "type": 0,
@@ -3061,6 +3126,12 @@
     {
       "type": 0,
       "value": "Restoring…"
+    }
+  ],
+  "PUtCGe": [
+    {
+      "type": 0,
+      "value": "Profile picture could not be updated"
     }
   ],
   "PWrsVH": [
@@ -5461,6 +5532,12 @@
       "value": "Enter the six-digit code from your authenticator app to confirm the setup."
     }
   ],
+  "itPgxd": [
+    {
+      "type": 0,
+      "value": "Profile"
+    }
+  ],
   "j+KI9g": [
     {
       "type": 0,
@@ -6097,6 +6174,12 @@
       "value": "Setting…"
     }
   ],
+  "nvd977": [
+    {
+      "type": 0,
+      "value": "Display name updated"
+    }
+  ],
   "nyKsM6": [
     {
       "type": 0,
@@ -6421,6 +6504,12 @@
     {
       "type": 0,
       "value": "Rotate secret"
+    }
+  ],
+  "qYDMxV": [
+    {
+      "type": 0,
+      "value": "Profile picture removed"
     }
   ],
   "qj1uhz": [
@@ -6873,6 +6962,18 @@
       "value": "e.g. groups"
     }
   ],
+  "uOIiKt": [
+    {
+      "type": 0,
+      "value": "Language and region"
+    }
+  ],
+  "uSW1TG": [
+    {
+      "type": 0,
+      "value": "Upload picture"
+    }
+  ],
   "uSfV3h": [
     {
       "type": 0,
@@ -7103,6 +7204,12 @@
     {
       "type": 0,
       "value": "\""
+    }
+  ],
+  "wXlR6l": [
+    {
+      "type": 0,
+      "value": "Change picture"
     }
   ],
   "wbU4tD": [

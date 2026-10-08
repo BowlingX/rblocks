@@ -5,7 +5,7 @@ import {
   widenedAuthorizeQuery,
 } from '@rblocks/core/auth-actions'
 import { decodeJwt } from 'jose'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
@@ -858,11 +858,19 @@ describe('admin-created app clients', () => {
     expect(token.status).toBe(200)
     const issued = (await token.json()) as { access_token: string }
 
+    const pictureId = randomUUID()
+    await getAuthPool().query(`update "user" set image = $1 where email = $2`, [
+      pictureId,
+      sessionEmail,
+    ])
     const userInfo = await getTestApp().request('/api/auth/oauth2/userinfo', {
       headers: { authorization: `Bearer ${issued.access_token}` },
     })
     expect(userInfo.status).toBe(200)
-    expect(await userInfo.json()).toMatchObject({ email: sessionEmail })
+    expect(await userInfo.json()).toMatchObject({
+      email: sessionEmail,
+      picture: new URL(`/api/avatars/${pictureId}`, config.AUTH_AUDIENCE).href,
+    })
 
     const { permissionsForScopeString } =
       await import('@rblocks/core/auth-actions')
