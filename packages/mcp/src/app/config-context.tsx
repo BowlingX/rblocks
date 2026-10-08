@@ -2,13 +2,18 @@
 
 import { type PropsWithChildren, createContext, use } from 'react'
 
+import type { RegistryInput } from '@rblocks/core/app/registry'
+import type { ComponentRegistry } from '@rblocks/core/cms'
 import type { ClientStaticRendererProps } from '@rblocks/core/cms/static'
 
 export interface McpAppConfig {
-  renderer: Omit<
+  renderer: Pick<
     ClientStaticRendererProps,
-    'document' | 'onReadyChange' | 'onError'
-  >
+    'resolve' | 'resolveDocumentHref'
+  > & {
+    /** Factories resolve with the host's locale. */
+    registry: RegistryInput<ComponentRegistry>
+  }
   editorUrl: string
   verifyUrl: string
 }

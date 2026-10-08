@@ -1,5 +1,4 @@
 import {
-  type ComponentProps,
   createContext,
   type PropsWithChildren,
   type ReactNode,
@@ -13,22 +12,21 @@ import {
 } from 'react'
 
 import { browser } from 'react-dom'
-import { IntlProvider, type ResolvedIntlConfig } from 'react-intl'
+import { IntlProvider } from 'react-intl'
 import * as z from 'zod'
 
+import { sharedIntlConfig } from './intl-config.js'
 import {
   type AppLocale,
   DEFAULT_LOCALE,
   isAppLocale,
   type LocaleModule,
   localeLoaders,
+  type Messages,
 } from './locales/index.js'
 import { persistLocale, resolveInitialLocale } from './resolve-locale.js'
-import { defaultRichTextElements } from './rich-text.js'
 
-export type LoadMessages = (
-  locale: AppLocale,
-) => Promise<ResolvedIntlConfig['messages']>
+export type LoadMessages = (locale: AppLocale) => Promise<Messages>
 
 interface LanguageContextValue {
   locale: AppLocale
@@ -49,7 +47,7 @@ export const useLanguage = () => {
 
 interface ActiveLanguage {
   module: LocaleModule
-  consumerMessages?: ResolvedIntlConfig['messages']
+  consumerMessages?: Messages
 }
 
 const activeLanguageCache = new Map<AppLocale, Promise<ActiveLanguage>>()
@@ -77,11 +75,6 @@ function loadActiveLanguage(
 
 function evictFailedLocale(locale: AppLocale) {
   if (failedLocales.delete(locale)) activeLanguageCache.delete(locale)
-}
-
-const onIntlError: ComponentProps<typeof IntlProvider>['onError'] = (error) => {
-  if (error.code === 'MISSING_TRANSLATION') return
-  console.error(error)
 }
 
 type LocaleContentProps = PropsWithChildren<{
@@ -138,12 +131,10 @@ const LocaleContent = ({
   return (
     <LanguageContext value={value}>
       <IntlProvider
+        {...sharedIntlConfig}
         locale={module.locale}
-        defaultLocale="en"
         messages={messages}
         timeZone={timeZone}
-        defaultRichTextElements={defaultRichTextElements}
-        onError={onIntlError}
       >
         {children}
       </IntlProvider>

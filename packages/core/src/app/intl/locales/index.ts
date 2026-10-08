@@ -8,10 +8,12 @@ export type AppLocale = (typeof SUPPORTED_LOCALES)[number]
 
 export const DEFAULT_LOCALE: AppLocale = 'en'
 
+export type Messages = ResolvedIntlConfig['messages']
+
 export interface LocaleModule {
   locale: AppLocale
   dir: 'ltr' | 'rtl'
-  messages: ResolvedIntlConfig['messages']
+  messages: Messages
   dateFnsLocale: Locale
   zodLocale: Parameters<typeof z.config>[0]
 }

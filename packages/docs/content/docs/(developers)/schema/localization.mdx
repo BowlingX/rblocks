@@ -1,0 +1,72 @@
+---
+title: Localization
+description: Translate schema labels with registry factories
+---
+
+The editors UI is shipping in different languages.
+To provide your users with the best editor experience, you can provide translations with a
+**factory** instead of a registry object.
+
+```tsx twoslash
+import type { ReactNode } from 'react'
+declare function Hero(props: { title: string }): ReactNode
+// ---cut---
+import type { RegistryFactoryContext } from '@rblocks/core/app'
+import { defineComponent, field } from '@rblocks/core/schema'
+import { defineMessages } from 'react-intl'
+
+const messages = defineMessages({
+  hero: { defaultMessage: 'Hero' },
+  title: { defaultMessage: 'Title' },
+})
+
+export function createComponentRegistry({ intl }: RegistryFactoryContext) {
+  const hero = defineComponent({
+    type: 'hero',
+    displayLabel: intl.formatMessage(messages.hero),
+    props: field.object({
+      title: field.string({ label: intl.formatMessage(messages.title) }),
+    }),
+  })
+  return { hero: { schema: hero, component: Hero } }
+}
+```
+
+Pass the same factory to the client and to the app. `documentTypeRegistry`, `assetMetadataSchema` and an
+explicit `schemaRegistry` accept a factory too.
+
+The client loads one per locale with `loadMessages`:
+
+```tsx title="src/rblocks.client.tsx"
+export const { Editor, McpApp } = createClient({
+  componentRegistry: createComponentRegistry,
+  loadMessages: (locale) =>
+    /** Your custom message catalog */
+    import(`./lang/compiled/${locale}.json`).then((module) => module.default),
+})
+```
+
+The server resolves the factory once, with the default locale's catalog passed as `messages`.
+
+```ts title="src/rblocks.ts"
+import messages from './lang/compiled/en.json' with { type: 'json' }
+
+export const app = defineApp({
+  componentRegistry: createComponentRegistry,
+  messages,
+  // ...
+})
+```
+
+## Factory usage
+
+| Where                                          | Locale                                          |
+| ---------------------------------------------- | ----------------------------------------------- |
+| Editor                                         | The editor language; runs again when it changes |
+| MCP preview app                                | The language the MCP host reports               |
+| Server (published pages, `describe_component`) | The default locale (`en`) with `messages`       |
+
+<Callout>
+  Messages need an `id`, either written out or injected by a formatjs build
+  plugin.
+</Callout>

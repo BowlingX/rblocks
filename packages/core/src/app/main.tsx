@@ -10,13 +10,13 @@ import {
 } from 'react'
 
 import { useApolloClient } from '@apollo/client/react'
-import { useIntl } from 'react-intl'
 
 import type { LoadMessages } from '#app/intl'
 import type { ServiceWorkerOptions } from '#app/pwa/service-worker-manager.jsx'
-import type { ComponentRegistry, ResolveAction } from '#cms'
+import type { RegistryInput } from '#app/registry'
 
 import '#style.css'
+import type { ComponentRegistry, ResolveAction } from '#cms'
 import type { DocumentTypeRegistry } from '#schema'
 import type { CustomControls } from '#ui/form/json-form'
 
@@ -26,11 +26,8 @@ import { ReauthDialog } from '#app/auth/reauth'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { EditorExtensionsProvider } from '#app/editor-extensions.jsx'
 import { LanguageProvider } from '#app/intl/session-language-provider.jsx'
+import { useRegistryInput } from '#app/intl/use-registry-input.js'
 import { useLookupTransport } from '#app/lookup-transport.js'
-import {
-  type RegistryInput,
-  resolveRegistryInput,
-} from '#app/registry-input.js'
 import { preloadWorkspace } from '#app/routes/editor/lazy.js'
 import { SessionExpired } from '#app/session-expired'
 import { SessionThemeProvider } from '#app/theme/session-theme-provider.jsx'
@@ -87,8 +84,10 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
    * in the editor. Defaults to `<baseURL origin>/api/assets`, else `/api/assets`.
    */
   assetProxyBasePath?: string
-  /** Additional metadata schema merged into the asset edit form. */
-  assetMetadataSchema?: WorkspaceConfigValue['assetMetadataSchema']
+  /** Additional metadata schema merged into the asset edit form, or a factory receiving `intl`. */
+  assetMetadataSchema?: RegistryInput<
+    NonNullable<WorkspaceConfigValue['assetMetadataSchema']>
+  >
   /** Custom form controls referenced by component, document-meta, and asset-metadata schemas via `createCustomField`. */
   customControls?: CustomControls
   /** Turns a document link into a URL, so the editor renders and follows the same address the app does. Defaults to `/<slugPath>`. */
@@ -125,18 +124,10 @@ const Shell = ({
   customControls,
   resolveDocumentHref,
 }: ShellProps) => {
-  const intl = useIntl()
   const lookup = useLookupTransport(lookupUrl)
-  const resolvedComponents = useMemo(
-    () => resolveRegistryInput(componentRegistry, { intl }),
-    [componentRegistry, intl],
-  )
-  const resolvedDocumentTypes = useMemo(
-    () =>
-      documentTypeRegistry &&
-      resolveRegistryInput(documentTypeRegistry, { intl }),
-    [documentTypeRegistry, intl],
-  )
+  const resolvedComponents = useRegistryInput(componentRegistry)
+  const resolvedDocumentTypes = useRegistryInput(documentTypeRegistry)
+  const resolvedAssetMetadata = useRegistryInput(assetMetadataSchema)
   const apolloClient = useApolloClient()
   const assetRecords = useMemo(
     () => createAssetRecords(apolloClient),
@@ -172,7 +163,7 @@ const Shell = ({
       resolve: editorResolve,
       lookup,
       previews,
-      assetMetadataSchema,
+      assetMetadataSchema: resolvedAssetMetadata,
       customControls,
       resolveDocumentHref,
     }),
@@ -182,7 +173,7 @@ const Shell = ({
       editorResolve,
       lookup,
       previews,
-      assetMetadataSchema,
+      resolvedAssetMetadata,
       customControls,
       resolveDocumentHref,
     ],
