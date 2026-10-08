@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.10.1] - 2026-10-08
+
+### 🐛 Bug Fixes
+
+- Fixed timing issues with canvas events between frames, bumped next.js to latest
 ## [0.10.0] - 2026-10-08
 
 ### 🚀 Features

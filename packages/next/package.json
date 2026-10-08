@@ -1,6 +1,6 @@
 {
   "name": "@rblocks/next",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Next.js integration for rblocks: the rblocks API route, published page rendering, the editor and MCP preview pages, and the next.config and instrumentation helpers.",
   "homepage": "https://bowlingx.github.io/rblocks",
   "license": "MPL-2.0",
