@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useTransition } from 'react'
+import { type TransitionStartFunction, useCallback, useTransition } from 'react'
 
 import { useMutation } from '@apollo/client/react'
 import { type MessageDescriptor, useIntl } from 'react-intl'
@@ -33,14 +33,19 @@ export function useAvatarActions() {
   const intl = useIntl()
   const authClient = useAuthClient()
   const run = useActionToast(messages.pictureFailed)
-  const [pending, startTransition] = useTransition()
+  const [uploading, startUpload] = useTransition()
+  const [removing, startRemove] = useTransition()
   const [createUpload] = useMutation(CreateAvatarUploadMutation)
   const [finalizeUpload] = useMutation(FinalizeAvatarUploadMutation)
   const [removeAvatar] = useMutation(RemoveAvatarMutation)
 
   const change = useCallback(
-    (action: () => Promise<unknown>, done: MessageDescriptor) =>
-      startTransition(() =>
+    (
+      start: TransitionStartFunction,
+      action: () => Promise<unknown>,
+      done: MessageDescriptor,
+    ) =>
+      start(() =>
         run(async () => {
           await action()
           authClient.refreshSession()
@@ -51,28 +56,32 @@ export function useAvatarActions() {
 
   const upload = useCallback(
     (file: File) =>
-      change(async () => {
-        const { data } = await createUpload({
-          variables: {
-            input: {
-              contentType: resolveAssetMime(file.type, file.name),
-              sizeBytes: String(file.size),
+      change(
+        startUpload,
+        async () => {
+          const { data } = await createUpload({
+            variables: {
+              input: {
+                contentType: resolveAssetMime(file.type, file.name),
+                sizeBytes: String(file.size),
+              },
             },
-          },
-        })
-        const target = data!.createAvatarUpload!
-        await putFile(target, file)
-        await finalizeUpload({
-          variables: { userAssetId: target.userAssetId },
-        })
-      }, messages.pictureUpdated),
+          })
+          const target = data!.createAvatarUpload!
+          await putFile(target, file)
+          await finalizeUpload({
+            variables: { userAssetId: target.userAssetId },
+          })
+        },
+        messages.pictureUpdated,
+      ),
     [change, createUpload, finalizeUpload],
   )
 
   const remove = useCallback(
-    () => change(() => removeAvatar(), messages.pictureRemoved),
+    () => change(startRemove, () => removeAvatar(), messages.pictureRemoved),
     [change, removeAvatar],
   )
 
-  return { upload, remove, pending }
+  return { upload, remove, uploading, pending: uploading || removing }
 }

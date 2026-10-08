@@ -25,6 +25,15 @@ const finalizedUploads = fn()
 const removals = fn()
 const renames = fn()
 
+let uploadHeld = Promise.resolve()
+let releaseUpload = () => {}
+
+function holdUpload() {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  uploadHeld = promise
+  releaseUpload = resolve
+}
+
 /** A signed-in session whose picture the mocked upload and remove flows swap. */
 function storySession(image: string | null) {
   const session: StorySession = {
@@ -58,6 +67,7 @@ function storySession(image: string | null) {
     ),
     http.put('*/story-uploads/:key', async ({ request }) => {
       uploadedBytes((await request.arrayBuffer()).byteLength)
+      await uploadHeld
       return new HttpResponse(null, { status: 200 })
     }),
     mockFinalizeAvatarUploadMutationBlocks(({ variables }) => {
@@ -99,6 +109,7 @@ const meta = preview.meta({
       finalizedUploads.mockClear()
       removals.mockClear()
       renames.mockClear()
+      uploadHeld = Promise.resolve()
     },
   ],
 })
@@ -119,12 +130,17 @@ export const Default = meta.story({
 
 /** A chosen file is uploaded to the presigned URL and becomes the picture. */
 export const Upload = meta.story({
+  beforeEach: holdUpload,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole('button', { name: 'Upload picture' })
     const file = new File([new Uint8Array(64)], 'me.png', { type: 'image/png' })
     await userEvent.upload(canvas.getByLabelText('Profile picture'), file)
 
+    expect(
+      await canvas.findByRole('button', { name: 'Uploading…' }),
+    ).toBeDisabled()
+    releaseUpload()
     await waitFor(() => {
       expect(uploadedBytes).toHaveBeenCalledWith(64)
       expect(finalizedUploads).toHaveBeenCalledWith('avatar-1')
