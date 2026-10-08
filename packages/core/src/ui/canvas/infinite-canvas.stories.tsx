@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useCallback } from 'react'
 
 import { getCanvasParts, parseScale } from '@rblocks/fixtures/canvas'
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
@@ -43,9 +43,10 @@ function ZoomInButton() {
   return <Button onClick={() => controls.zoomIn()}>Zoom in</Button>
 }
 
-function dispatchZoomWheel(root: HTMLElement, deltaY: number) {
-  root.dispatchEvent(
-    new WheelEvent('wheel', {
+function dispatchZoomWheel(target: HTMLElement, deltaY: number) {
+  const view = target.ownerDocument.defaultView!
+  target.dispatchEvent(
+    new view.WheelEvent('wheel', {
       deltaY,
       ctrlKey: true,
       bubbles: true,
@@ -84,6 +85,38 @@ export const WheelCancelsRunningAnimation = meta.story({
     await nextFrame()
     await nextFrame()
     expect(getRenderedScale(content)).toBe(settled)
+  },
+})
+
+function GestureFrame() {
+  const { attachGestureListeners } = useCanvasControls()
+  const attach = useCallback(
+    (frame: HTMLIFrameElement) =>
+      attachGestureListeners(frame.contentDocument!),
+    [attachGestureListeners],
+  )
+  return (
+    <iframe ref={attach} title="Gesture frame" sandbox="allow-same-origin" />
+  )
+}
+
+/** Ctrl+wheel zoom keeps its step when moving into an iframe, whose event clock starts later. */
+export const WheelZoomIntoFrame = meta.story({
+  render: () => (
+    <InfiniteCanvas center>
+      <GestureFrame />
+    </InfiniteCanvas>
+  ),
+  play: async ({ canvasElement }) => {
+    const { root, camera, content } = getCanvasParts(canvasElement)
+    const frame = canvasElement.querySelector('iframe')!
+    await awaitCameraIdle(camera)
+    dispatchZoomWheel(root, -80)
+    const step = getRenderedScale(content)
+    expect(step).toBeGreaterThan(1)
+    await sleep(50)
+    dispatchZoomWheel(frame.contentDocument!.body, -80)
+    expect(getRenderedScale(content)).toBeCloseTo(step * step, 2)
   },
 })
 

@@ -766,7 +766,7 @@ importers:
         version: 9.5.12(@types/node@25.6.0)(browserslist@4.28.6)(esbuild@0.28.2)(typescript@7.0.2)
       '@serwist/next':
         specifier: ^9.5.12
-        version: 9.5.12(@serwist/cli@9.5.12(@types/node@25.6.0)(browserslist@4.28.6)(esbuild@0.28.2)(typescript@7.0.2))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(typescript@7.0.2)
+        version: 9.5.12(@serwist/cli@9.5.12(@types/node@25.6.0)(browserslist@4.28.6)(esbuild@0.28.2)(typescript@7.0.2))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(typescript@7.0.2)
       '@types/node':
         specifier: ^25.6.0
         version: 25.6.0
@@ -783,8 +783,8 @@ importers:
         specifier: '>=0.25.0 <1.0.0'
         version: 0.28.2
       next:
-        specifier: ^16.3.4
-        version: 16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
+        specifier: ^16.4.0
+        version: 16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -835,19 +835,19 @@ importers:
         version: 2.13.7(csstype@3.2.3)(preact@10.29.4)(react@19.3.0)
       fumadocs-core:
         specifier: ^16.15.8
-        version: 16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4)
+        version: 16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4)
       fumadocs-mdx:
         specifier: ^15.4.0
-        version: 15.4.0(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.3.0)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(rolldown@1.1.5)(supports-color@10.2.2)(vite@8.2.2(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.7.0)(less@4.5.1)(sass@1.97.3)(stylus@0.62.0(supports-color@10.2.2))(terser@5.39.0)(tsx@4.21.0)(yaml@2.9.0))
+        version: 15.4.0(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.3.0)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(rolldown@1.1.5)(supports-color@10.2.2)(vite@8.2.2(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.7.0)(less@4.5.1)(sass@1.97.3)(stylus@0.62.0(supports-color@10.2.2))(terser@5.39.0)(tsx@4.21.0)(yaml@2.9.0))
       fumadocs-twoslash:
         specifier: ^3.3.1
-        version: 3.3.1(c450d5e8dd2f50585b78430f608db53e)
+        version: 3.3.1(b14eb47fe993043be3870271d59878be)
       fumadocs-typescript:
         specifier: ^5.4.0
-        version: 5.4.0(324d364cc5c33bc24695f686387b74a1)
+        version: 5.4.0(1a77a4409ffbfe15acba0bc25710cd23)
       fumadocs-ui:
         specifier: npm:@fumadocs/base-ui@^16.15.8
-        version: '@fumadocs/base-ui@16.15.8(@date-fns/tz@1.4.1)(@types/mdx@2.0.14)(@types/react@19.3.0)(date-fns@4.2.1)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tailwindcss@4.3.3)(takumi-js@2.5.7(csstype@3.2.3)(preact@10.29.4)(react@19.3.0))'
+        version: '@fumadocs/base-ui@16.15.8(@date-fns/tz@1.4.1)(@types/mdx@2.0.14)(@types/react@19.3.0)(date-fns@4.2.1)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tailwindcss@4.3.3)(takumi-js@2.5.7(csstype@3.2.3)(preact@10.29.4)(react@19.3.0))'
       lucide-react:
         specifier: ^1.42.0
         version: 1.42.0(react@19.3.0)
@@ -858,8 +858,8 @@ importers:
         specifier: ^2.15.0
         version: 2.15.0(@types/node@25.6.0)(@typescript/typescript6@6.0.2)
       next:
-        specifier: ^16.3.4
-        version: 16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
+        specifier: ^16.4.0
+        version: 16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -886,8 +886,8 @@ importers:
         specifier: ^6.8.0
         version: 6.8.0(@rjsf/utils@6.8.0(react@19.3.0))(react@19.3.0)
       '@swc/plugin-formatjs':
-        specifier: 9.14.1
-        version: 9.14.1
+        specifier: ^10
+        version: 10.0.0
       '@tailwindcss/postcss':
         specifier: ^4.3.1
         version: 4.3.1
@@ -1108,8 +1108,8 @@ importers:
         version: 4.5.4
     devDependencies:
       '@swc/plugin-formatjs':
-        specifier: 9.14.1
-        version: 9.14.1
+        specifier: ^10
+        version: 10.0.0
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0
@@ -1126,8 +1126,8 @@ importers:
         specifier: ^10.0.4
         version: 10.0.4
       next:
-        specifier: ^16.3.4
-        version: 16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
+        specifier: ^16.4.0
+        version: 16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -1180,8 +1180,8 @@ importers:
         specifier: ^1.42.0
         version: 1.42.0(react@19.3.0)
       next:
-        specifier: ^16.3.4
-        version: 16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
+        specifier: ^16.4.0
+        version: 16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
       postcss:
         specifier: ^8.5.23
         version: 8.5.26
@@ -1209,10 +1209,10 @@ importers:
         version: 9.5.12(@types/node@25.6.0)(browserslist@4.28.6)(esbuild@0.28.1)(typescript@7.0.2)
       '@serwist/next':
         specifier: ^9.5.12
-        version: 9.5.12(@serwist/cli@9.5.12(@types/node@25.6.0)(browserslist@4.28.6)(esbuild@0.28.1)(typescript@7.0.2))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(typescript@7.0.2)
+        version: 9.5.12(@serwist/cli@9.5.12(@types/node@25.6.0)(browserslist@4.28.6)(esbuild@0.28.1)(typescript@7.0.2))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(typescript@7.0.2)
       '@swc/plugin-formatjs':
-        specifier: 9.14.1
-        version: 9.14.1
+        specifier: ^10
+        version: 10.0.0
       '@vitest/coverage-v8':
         specifier: ^5.0.0
         version: 5.0.0(@vitest/browser@5.0.0)(vitest@5.0.0)
@@ -3396,8 +3396,8 @@ packages:
   '@next/env@16.3.3':
     resolution: {integrity: sha512-U2eYQRwXj+dsqxV79zFqExDdatnNY/ZWc2nsJU1p/OgT7fd3dXwlF6OjYaFQCfMoeTA19PWq+wVmYgimVA+V+g==}
 
-  '@next/env@16.3.4':
-    resolution: {integrity: sha512-cjWZnUUa6jZq2kFaNe/ZyJdZonOZ/QoN0Zka2nz/FLOrfx14pQuM9c5RaSVkWMqgdt4ksgPAMWPyHSs/CyV48Q==}
+  '@next/env@16.4.0':
+    resolution: {integrity: sha512-pyLlT5oafGlX8X7xjgGNXz5dNIDSxREm+qD6i9VLSZiZFopA/XWl8NM/KPmLx/8EG/++c49iid3gNWSQW1+2dQ==}
 
   '@next/swc-darwin-arm64@16.3.3':
     resolution: {integrity: sha512-8Hiv32QJPwdV6KYJ8meR9SBA061tQqnIKTJDocvOXlEQqib0xMFpzArosuffFUUc0sslbh7QQ8a3Yey1QV8EIw==}
@@ -3405,8 +3405,8 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
-  '@next/swc-darwin-arm64@16.3.4':
-    resolution: {integrity: sha512-iBr3I5LZNk5/bgl5//iTgD2tcym14MX0Xo7fD//u9dYAEgGzza1y9oywluPtf74YnOswVdH1908aK9xVz7zQTw==}
+  '@next/swc-darwin-arm64@16.4.0':
+    resolution: {integrity: sha512-yyZ+9MgViAKLLb5l1gPBGjRwnq3teNLb5Zx6JEw8LzNSTjlsnp+baUHFxTgl7PpjCmKf48VQfyipG1eBflb48Q==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
@@ -3417,8 +3417,8 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@next/swc-darwin-x64@16.3.4':
-    resolution: {integrity: sha512-2dpiSyl2Jw/NrBPaU2MAKGSa+2MR82pJIn4Sm5Rjr+gxAeuh0z158Su3Z2O8zn7UNNq+ej4bToed6RcRN/Lydg==}
+  '@next/swc-darwin-x64@16.4.0':
+    resolution: {integrity: sha512-RePEEejEj1Auf5s9qEcG0JbcDP3ceNUS/ofNX8AhxzgIjTVlZIHMatlp16YplcSMpsVo/ZMQHJTjbMYJznjGUg==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
@@ -3430,8 +3430,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@next/swc-linux-arm64-gnu@16.3.4':
-    resolution: {integrity: sha512-+t+U8HZT+fApePCS5h89CSH3datz29MkzyfCn+6fpsZBG/oiEOhINcb9rtkv6sdpToLGFn2e6146NzaKCXkqrA==}
+  '@next/swc-linux-arm64-gnu@16.4.0':
+    resolution: {integrity: sha512-HhsyCqd+NpmvDDVY/LqkAN24f+QVvXh3ie+PfcwKinWL2Mu826JymQxJXGjAIfmJ4VlHjp4Pe/nZtXtUoEMAqw==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
@@ -3444,8 +3444,8 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@next/swc-linux-arm64-musl@16.3.4':
-    resolution: {integrity: sha512-mx03GNs1ocQA5JQ4FxDMmIsNkdrZh8cuezKCrId28e5/gIPU/l7Kcy2+vmCCzdjnnmXJy+iOAu+7K0QppO6Urg==}
+  '@next/swc-linux-arm64-musl@16.4.0':
+    resolution: {integrity: sha512-sN9Pf+Zh+RpZAOmbR7d8KAA8T61CVhawtbEJ2Bk6QrRzx6Z/6haaF4UiwBzytM96GRRRWZh9/WALIEO3npMamA==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
@@ -3458,8 +3458,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@next/swc-linux-x64-gnu@16.3.4':
-    resolution: {integrity: sha512-YIhGY6fSMfha52bnVxnzc9zaVBzJg+cqQTOD8tXIBSx4fuv0pVMxQTE0PaS59YhnMOiYiG09IMwxJAf/CFm/Dw==}
+  '@next/swc-linux-x64-gnu@16.4.0':
+    resolution: {integrity: sha512-D5M5xLWQVd1CvR+L7BickM1weRfmM41x3L1NWcnKY/oyJJqr1qwaCgmu3dMAhLBOMdZwSuDCRV6DJRRpiUkbDQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
@@ -3472,8 +3472,8 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@next/swc-linux-x64-musl@16.3.4':
-    resolution: {integrity: sha512-+eaaX6axpDb0yF1GCpiERe6njplvdC+nks/fKfcHu3XPGRrald8P3/X7yv7QLdjA51knnxwl9pxdIJsg+w1L+Q==}
+  '@next/swc-linux-x64-musl@16.4.0':
+    resolution: {integrity: sha512-8d5WLS6a9YalqpOgXdlbvonFu+sIgjA+CO6tGzetrpPVcUL56foa7B7664h41rAlbLi5fJwK4vWji3zf4QDy+w==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
@@ -3485,8 +3485,8 @@ packages:
     cpu: [arm64]
     os: [win32]
 
-  '@next/swc-win32-arm64-msvc@16.3.4':
-    resolution: {integrity: sha512-0jcXW7Xs/uzICrmgV3MhDYDeRy++1CqnpDIerlPIqYO4bhzB4WNbX/aRnQclustsAyTkFKB0z6rbcjmNg5tR8A==}
+  '@next/swc-win32-arm64-msvc@16.4.0':
+    resolution: {integrity: sha512-sQuOIiW3snb48UwrBcDMvFA/u03qtw2LeuSIxFIQ9AJuW9UG/4Ddsfo+eV73PnZwBhyncMtsKVh7PrzMol2/fA==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
@@ -3497,8 +3497,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@next/swc-win32-x64-msvc@16.3.4':
-    resolution: {integrity: sha512-vvBzwu1pYQCp92maZCFCIw/XgOTMR5tur9GjakwIo2cmwRTMKajRZZDS9+e4KsUZWKu1E007WUeAFXRRjZeuzw==}
+  '@next/swc-win32-x64-msvc@16.4.0':
+    resolution: {integrity: sha512-6/33lCuxpdHUy27RegyGM/5uTpF7YZd3UR4D0gpkOA/tWY5YR7msbQjqPgCZmSmxrrTLGCXYA4A8vT2H5DPGTQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
@@ -5382,9 +5382,6 @@ packages:
 
   '@swc/plugin-formatjs@10.0.0':
     resolution: {integrity: sha512-bXmVLQay1WSifi07+8yaG/jjX90retHZyAJxAVHPxxOiuV5zqG50PMHg/iqYSeJgRW6Jtf7EDEpb08j7UDKDxw==}
-
-  '@swc/plugin-formatjs@9.14.1':
-    resolution: {integrity: sha512-YC7Il2Utq77fugKN3/2RejQ3U6prjEc7NHNy+pSlxCYnq5jdvh/upuBSO4H2JNMaYlaAnBmp99fAodxJF12RYQ==}
 
   '@swc/types@0.1.28':
     resolution: {integrity: sha512-V6Mnml8v09QALx6K0elJ7o9K/MkVDtW3t6L+7Ou/JcWtb3xwId2AH4FeOceySd2JaO87IMw4+6vSZxLm34LPbw==}
@@ -9585,8 +9582,8 @@ packages:
       sass:
         optional: true
 
-  next@16.3.4:
-    resolution: {integrity: sha512-/Ztf6CeRH+ejEXUrYtqI4gkS66eFIHuSwqi60RgcpWKodxFZx2/dqVCMKBwILfAHXQ+F1b1vAudgj3mnxqtoIA==}
+  next@16.4.0:
+    resolution: {integrity: sha512-N2C+9q89Z/oLrsepSRS4jRMtwmUZAoZuAHU0e9T6+sAB5DdhADmrnOW+zjYijlrYFmVfmQhGVGy9eMFoB7UgKg==}
     engines: {node: '>=20.9.0'}
     hasBin: true
     peerDependencies:
@@ -12752,14 +12749,14 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.0
 
-  '@fumadocs/base-ui@16.15.8(@date-fns/tz@1.4.1)(@types/mdx@2.0.14)(@types/react@19.3.0)(date-fns@4.2.1)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tailwindcss@4.3.3)(takumi-js@2.5.7(csstype@3.2.3)(preact@10.29.4)(react@19.3.0))':
+  '@fumadocs/base-ui@16.15.8(@date-fns/tz@1.4.1)(@types/mdx@2.0.14)(@types/react@19.3.0)(date-fns@4.2.1)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tailwindcss@4.3.3)(takumi-js@2.5.7(csstype@3.2.3)(preact@10.29.4)(react@19.3.0))':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.4.1)(@types/react@19.3.0)(date-fns@4.2.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@fuma-translate/react': 1.0.2(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@fumadocs/tailwind': 0.1.1(tailwindcss@4.3.3)
       class-variance-authority: 0.7.1
       cn: 0.2.5
-      fumadocs-core: 16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4)
+      fumadocs-core: 16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4)
       lucide-react: 1.42.0(react@19.3.0)
       motion: 13.2.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       next-themes: 0.4.6(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -12773,7 +12770,7 @@ snapshots:
     optionalDependencies:
       '@types/mdx': 2.0.14
       '@types/react': 19.3.0
-      next: 16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
+      next: 16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
       takumi-js: 2.5.7(csstype@3.2.3)(preact@10.29.4)(react@19.3.0)
     transitivePeerDependencies:
       - '@date-fns/tz'
@@ -13938,54 +13935,54 @@ snapshots:
 
   '@next/env@16.3.3': {}
 
-  '@next/env@16.3.4': {}
+  '@next/env@16.4.0': {}
 
   '@next/swc-darwin-arm64@16.3.3':
     optional: true
 
-  '@next/swc-darwin-arm64@16.3.4':
+  '@next/swc-darwin-arm64@16.4.0':
     optional: true
 
   '@next/swc-darwin-x64@16.3.3':
     optional: true
 
-  '@next/swc-darwin-x64@16.3.4':
+  '@next/swc-darwin-x64@16.4.0':
     optional: true
 
   '@next/swc-linux-arm64-gnu@16.3.3':
     optional: true
 
-  '@next/swc-linux-arm64-gnu@16.3.4':
+  '@next/swc-linux-arm64-gnu@16.4.0':
     optional: true
 
   '@next/swc-linux-arm64-musl@16.3.3':
     optional: true
 
-  '@next/swc-linux-arm64-musl@16.3.4':
+  '@next/swc-linux-arm64-musl@16.4.0':
     optional: true
 
   '@next/swc-linux-x64-gnu@16.3.3':
     optional: true
 
-  '@next/swc-linux-x64-gnu@16.3.4':
+  '@next/swc-linux-x64-gnu@16.4.0':
     optional: true
 
   '@next/swc-linux-x64-musl@16.3.3':
     optional: true
 
-  '@next/swc-linux-x64-musl@16.3.4':
+  '@next/swc-linux-x64-musl@16.4.0':
     optional: true
 
   '@next/swc-win32-arm64-msvc@16.3.3':
     optional: true
 
-  '@next/swc-win32-arm64-msvc@16.3.4':
+  '@next/swc-win32-arm64-msvc@16.4.0':
     optional: true
 
   '@next/swc-win32-x64-msvc@16.3.3':
     optional: true
 
-  '@next/swc-win32-x64-msvc@16.3.4':
+  '@next/swc-win32-x64-msvc@16.4.0':
     optional: true
 
   '@noble/ciphers@1.3.0': {}
@@ -15136,7 +15133,7 @@ snapshots:
       - browserslist
       - typescript
 
-  '@serwist/next@9.5.12(@serwist/cli@9.5.12(@types/node@25.6.0)(browserslist@4.28.6)(esbuild@0.28.1)(typescript@7.0.2))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(typescript@7.0.2)':
+  '@serwist/next@9.5.12(@serwist/cli@9.5.12(@types/node@25.6.0)(browserslist@4.28.6)(esbuild@0.28.1)(typescript@7.0.2))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(typescript@7.0.2)':
     dependencies:
       '@serwist/build': 9.5.12(browserslist@4.28.6)(typescript@7.0.2)
       '@serwist/utils': 9.5.12(browserslist@4.28.6)
@@ -15145,7 +15142,7 @@ snapshots:
       browserslist: 4.28.6
       glob: 13.0.6
       kolorist: 1.8.0
-      next: 16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
+      next: 16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
       react: 19.3.0
       semver: 7.8.5
       serwist: 9.5.12(browserslist@4.28.6)(typescript@7.0.2)
@@ -15156,7 +15153,7 @@ snapshots:
     transitivePeerDependencies:
       - webpack
 
-  '@serwist/next@9.5.12(@serwist/cli@9.5.12(@types/node@25.6.0)(browserslist@4.28.6)(esbuild@0.28.2)(typescript@7.0.2))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(typescript@7.0.2)':
+  '@serwist/next@9.5.12(@serwist/cli@9.5.12(@types/node@25.6.0)(browserslist@4.28.6)(esbuild@0.28.2)(typescript@7.0.2))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(typescript@7.0.2)':
     dependencies:
       '@serwist/build': 9.5.12(browserslist@4.28.6)(typescript@7.0.2)
       '@serwist/utils': 9.5.12(browserslist@4.28.6)
@@ -15165,7 +15162,7 @@ snapshots:
       browserslist: 4.28.6
       glob: 13.0.6
       kolorist: 1.8.0
-      next: 16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
+      next: 16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
       react: 19.3.0
       semver: 7.8.5
       serwist: 9.5.12(browserslist@4.28.6)(typescript@7.0.2)
@@ -15474,10 +15471,6 @@ snapshots:
       tslib: 2.8.1
 
   '@swc/plugin-formatjs@10.0.0':
-    dependencies:
-      '@swc/counter': 0.1.3
-
-  '@swc/plugin-formatjs@9.14.1':
     dependencies:
       '@swc/counter': 0.1.3
 
@@ -18178,7 +18171,7 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4):
+  fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4):
     dependencies:
       '@fumari/image-size': 0.1.0
       estree-util-value-to-estree: 3.5.0
@@ -18206,7 +18199,7 @@ snapshots:
       '@types/mdast': 4.0.4
       '@types/react': 19.3.0
       lucide-react: 1.42.0(react@19.3.0)
-      next: 16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
+      next: 16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
       react-router: 8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -18214,14 +18207,14 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  fumadocs-mdx@15.4.0(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.3.0)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(rolldown@1.1.5)(supports-color@10.2.2)(vite@8.2.2(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.7.0)(less@4.5.1)(sass@1.97.3)(stylus@0.62.0(supports-color@10.2.2))(terser@5.39.0)(tsx@4.21.0)(yaml@2.9.0)):
+  fumadocs-mdx@15.4.0(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.3.0)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react@19.3.0)(rolldown@1.1.5)(supports-color@10.2.2)(vite@8.2.2(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.7.0)(less@4.5.1)(sass@1.97.3)(stylus@0.62.0(supports-color@10.2.2))(terser@5.39.0)(tsx@4.21.0)(yaml@2.9.0)):
     dependencies:
       '@mdx-js/mdx': 3.1.1(supports-color@10.2.2)
       '@standard-schema/spec': 1.1.0
       chokidar: 5.0.0
       esbuild: 0.28.2
       estree-util-value-to-estree: 3.5.0
-      fumadocs-core: 16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4)
+      fumadocs-core: 16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4)
       github-slugger: 2.0.0
       magic-string: 1.2.3
       mdast-util-mdx: 3.0.0(supports-color@10.2.2)
@@ -18240,20 +18233,20 @@ snapshots:
       '@types/mdast': 4.0.4
       '@types/mdx': 2.0.14
       '@types/react': 19.3.0
-      next: 16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
+      next: 16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3)
       react: 19.3.0
       rolldown: 1.1.5
       vite: 8.2.2(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.7.0)(less@4.5.1)(sass@1.97.3)(stylus@0.62.0(supports-color@10.2.2))(terser@5.39.0)(tsx@4.21.0)(yaml@2.9.0)
     transitivePeerDependencies:
       - supports-color
 
-  fumadocs-twoslash@3.3.1(c450d5e8dd2f50585b78430f608db53e):
+  fumadocs-twoslash@3.3.1(b14eb47fe993043be3870271d59878be):
     dependencies:
       '@base-ui/react': 1.7.0(@date-fns/tz@1.4.1)(@types/react@19.3.0)(date-fns@4.2.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@shikijs/twoslash': 4.4.3(supports-color@10.2.2)(typescript@6.0.3)
       cn: 0.2.5
-      fumadocs-core: 16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4)
-      fumadocs-ui: '@fumadocs/base-ui@16.15.8(@date-fns/tz@1.4.1)(@types/mdx@2.0.14)(@types/react@19.3.0)(date-fns@4.2.1)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tailwindcss@4.3.3)(takumi-js@2.5.7(csstype@3.2.3)(preact@10.29.4)(react@19.3.0))'
+      fumadocs-core: 16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4)
+      fumadocs-ui: '@fumadocs/base-ui@16.15.8(@date-fns/tz@1.4.1)(@types/mdx@2.0.14)(@types/react@19.3.0)(date-fns@4.2.1)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tailwindcss@4.3.3)(takumi-js@2.5.7(csstype@3.2.3)(preact@10.29.4)(react@19.3.0))'
       mdast-util-from-markdown: 2.0.3(supports-color@10.2.2)
       mdast-util-gfm: 3.1.0(supports-color@10.2.2)
       mdast-util-to-hast: 13.2.1
@@ -18269,10 +18262,10 @@ snapshots:
       - date-fns
       - supports-color
 
-  fumadocs-typescript@5.4.0(324d364cc5c33bc24695f686387b74a1):
+  fumadocs-typescript@5.4.0(1a77a4409ffbfe15acba0bc25710cd23):
     dependencies:
       estree-util-value-to-estree: 3.5.0
-      fumadocs-core: 16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4)
+      fumadocs-core: 16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4)
       hast-util-to-estree: 3.1.3(supports-color@10.2.2)
       hast-util-to-jsx-runtime: 2.3.6(supports-color@10.2.2)
       react: 19.3.0
@@ -18288,7 +18281,7 @@ snapshots:
       '@types/hast': 3.0.5
       '@types/mdast': 4.0.4
       '@types/react': 19.3.0
-      fumadocs-ui: '@fumadocs/base-ui@16.15.8(@date-fns/tz@1.4.1)(@types/mdx@2.0.14)(@types/react@19.3.0)(date-fns@4.2.1)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tailwindcss@4.3.3)(takumi-js@2.5.7(csstype@3.2.3)(preact@10.29.4)(react@19.3.0))'
+      fumadocs-ui: '@fumadocs/base-ui@16.15.8(@date-fns/tz@1.4.1)(@types/mdx@2.0.14)(@types/react@19.3.0)(date-fns@4.2.1)(fumadocs-core@16.15.8(@mdx-js/mdx@3.1.1(supports-color@10.2.2))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.42.0(react@19.3.0))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react-router@8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@10.2.2)(zod@4.5.4))(next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tailwindcss@4.3.3)(takumi-js@2.5.7(csstype@3.2.3)(preact@10.29.4)(react@19.3.0))'
     transitivePeerDependencies:
       - supports-color
 
@@ -20090,9 +20083,9 @@ snapshots:
       - '@types/node'
       - babel-plugin-macros
 
-  next@16.3.4(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3):
+  next@16.4.0(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@types/node@25.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.97.3):
     dependencies:
-      '@next/env': 16.3.4
+      '@next/env': 16.4.0
       '@swc/helpers': 0.5.23
       baseline-browser-mapping: 2.11.12
       caniuse-lite: 1.0.30001806
@@ -20101,14 +20094,14 @@ snapshots:
       react-dom: 19.3.0(react@19.3.0)
       styled-jsx: 5.1.6(@babel/core@7.29.7(supports-color@10.2.2))(react@19.3.0)
     optionalDependencies:
-      '@next/swc-darwin-arm64': 16.3.4
-      '@next/swc-darwin-x64': 16.3.4
-      '@next/swc-linux-arm64-gnu': 16.3.4
-      '@next/swc-linux-arm64-musl': 16.3.4
-      '@next/swc-linux-x64-gnu': 16.3.4
-      '@next/swc-linux-x64-musl': 16.3.4
-      '@next/swc-win32-arm64-msvc': 16.3.4
-      '@next/swc-win32-x64-msvc': 16.3.4
+      '@next/swc-darwin-arm64': 16.4.0
+      '@next/swc-darwin-x64': 16.4.0
+      '@next/swc-linux-arm64-gnu': 16.4.0
+      '@next/swc-linux-arm64-musl': 16.4.0
+      '@next/swc-linux-x64-gnu': 16.4.0
+      '@next/swc-linux-x64-musl': 16.4.0
+      '@next/swc-win32-arm64-msvc': 16.4.0
+      '@next/swc-win32-x64-msvc': 16.4.0
       '@opentelemetry/api': 1.9.0
       sass: 1.97.3
       sharp: 0.35.4(@types/node@25.6.0)

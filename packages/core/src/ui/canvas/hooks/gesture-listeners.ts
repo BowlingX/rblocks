@@ -180,8 +180,9 @@ function applyWheel(event: WheelEvent, ctx: GestureCtx) {
   const rect = ctx.canvasRect()
   if (!rect) return
   const { wheel } = ctx.shared
-  const dt = event.timeStamp - wheel.lastTime
-  wheel.lastTime = event.timeStamp
+  const now = performance.now()
+  const dt = now - wheel.lastTime
+  wheel.lastTime = now
   const isPinch =
     event.ctrlKey && !wheel.ctrlHeld && !Number.isInteger(event.deltaY)
   const point = ctx.translate(event.clientX, event.clientY)
