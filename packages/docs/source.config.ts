@@ -6,7 +6,7 @@ import { metaSchema, pageSchema } from 'fumadocs-core/source/schema'
 import { defineConfig, defineDocs } from 'fumadocs-mdx/config'
 import { transformerTwoslash } from 'fumadocs-twoslash'
 
-import { processHoverInfo } from './src/lib/twoslash-hover'
+import { processHoverInfo } from '@/lib/twoslash-hover'
 
 const isDevelopment = process.env.NODE_ENV === 'development'
 
@@ -38,6 +38,7 @@ export default defineConfig({
       transformers: [
         ...(rehypeCodeDefaultOptions.transformers ?? []),
         transformerTwoslash({
+          // FIXME: Remove when https://github.com/fuma-nama/fumadocs/issues/3672 is fixed
           rendererRich: { processHoverInfo },
           twoslashOptions: {
             compilerOptions: {
