@@ -5,6 +5,7 @@ export const messages = defineMessages({
   picture: { defaultMessage: 'Profile picture' },
   uploadPicture: { defaultMessage: 'Upload picture' },
   changePicture: { defaultMessage: 'Change picture' },
+  uploading: { defaultMessage: 'Uploading…' },
   removePicture: { defaultMessage: 'Remove' },
   pictureHint: { defaultMessage: 'Cropped to a square, up to {max}.' },
   pictureUpdated: { defaultMessage: 'Profile picture updated' },

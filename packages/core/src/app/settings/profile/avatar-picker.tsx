@@ -18,6 +18,11 @@ import { useAvatarActions } from './use-avatar-actions.js'
 
 type AvatarUploadConfig = AvatarUploadConfigQuery['avatarUploadConfig']
 
+function uploadLabel(uploading: boolean, hasImage: boolean) {
+  if (uploading) return messages.uploading
+  return hasImage ? messages.changePicture : messages.uploadPicture
+}
+
 interface AvatarPickerProps {
   config: AvatarUploadConfig
   name: string
@@ -28,7 +33,7 @@ interface AvatarPickerProps {
 export function AvatarPicker({ config, name, image }: AvatarPickerProps) {
   const intl = useIntl()
   const maxBytes = Number(config.maxBytes)
-  const { upload, remove, pending } = useAvatarActions()
+  const { upload, remove, uploading, pending } = useAvatarActions()
   const inputRef = useRef<HTMLInputElement>(null)
   const pick = useCallback(() => inputRef.current?.click(), [])
   const handleFile = useCallback(
@@ -51,9 +56,7 @@ export function AvatarPicker({ config, name, image }: AvatarPickerProps) {
             disabled={pending}
             onClick={pick}
           >
-            {intl.formatMessage(
-              image ? messages.changePicture : messages.uploadPicture,
-            )}
+            {intl.formatMessage(uploadLabel(uploading, Boolean(image)))}
           </Button>
           {image ? (
             <Button
