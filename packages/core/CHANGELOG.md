@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.11.3] - 2026-10-08
+
+### 🐛 Bug Fixes
+
+- Added skeleton for settings modal, smaller layout tweaks, adjusted status indicator (#173)
 ## [0.11.2] - 2026-10-08
 
 ### 🐛 Bug Fixes
