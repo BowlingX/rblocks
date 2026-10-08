@@ -157,3 +157,32 @@ describe('computeRemoteParticipants', () => {
     ])
   })
 })
+
+describe('computeRemoteParticipants pictures', () => {
+  const avatarBase = 'https://api.example.com/api/avatars/'
+  const pictureId = '0199c0de-0000-7000-8000-000000000001'
+
+  it('builds pictures from ids under the avatar base only', () => {
+    const avatars = [
+      pictureId,
+      'https://tracker.example.net/pixel.png',
+      `../auth/sign-out`,
+    ]
+    const states = new Map<number, PresenceAwarenessState>(
+      avatars.map((avatar, index) => [
+        index + 2,
+        { user: { name: `User ${index}`, color: '#111111', avatar } },
+      ]),
+    )
+    const awareness = makeAwareness(states)
+
+    expect(
+      computeRemoteParticipants(awareness, avatarBase).map((p) => p.image),
+    ).toEqual([`${avatarBase}${pictureId}`, undefined, undefined])
+    expect(computeRemoteParticipants(awareness).map((p) => p.image)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ])
+  })
+})

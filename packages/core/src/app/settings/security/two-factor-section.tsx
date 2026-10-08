@@ -13,7 +13,7 @@ import { Button } from '#ui/button'
 import { Text } from '#ui/text'
 import { useToast } from '#ui/toast'
 
-import layout from '../settings-layout.module.css'
+import { SettingsGroup } from '../settings-group.js'
 import { TwoFactorDisableDialog } from './two-factor-disable-dialog.js'
 import { messages } from './two-factor-section.lang.js'
 import { TwoFactorWizard } from './two-factor-wizard.js'
@@ -57,10 +57,9 @@ export function TwoFactorSection() {
   const openWizard = useCallback(() => setWizardOpen(true), [])
 
   return (
-    <div className={layout['subsection']}>
-      <Text variant="heading3" className={layout['subsectionTitle']}>
-        <FormattedMessage defaultMessage="Two-factor authentication" />
-      </Text>
+    <SettingsGroup
+      title={<FormattedMessage defaultMessage="Two-factor authentication" />}
+    >
       <Text variant="secondary" size="sm" render={<p />}>
         {enabled ? (
           <FormattedMessage defaultMessage="Two-factor authentication is enabled. Signing in with your password requires a code from your authenticator app." />
@@ -97,6 +96,6 @@ export function TwoFactorSection() {
         onDisabled={onDisabled}
         onFailed={onFailed}
       />
-    </div>
+    </SettingsGroup>
   )
 }

@@ -7,6 +7,8 @@ export interface AwarenessUser {
   kind?: 'agent' | 'machine'
   /** Display name of the OAuth client an agent connected through; never set for `machine`. */
   via?: string
+  /** Profile picture id; receivers show it from their own avatar route. */
+  avatar?: string
 }
 
 /**

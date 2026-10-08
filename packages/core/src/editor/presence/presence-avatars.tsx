@@ -28,6 +28,7 @@ export const PresenceAvatars = memo(function PresenceAvatars() {
         id: participant.clientId,
         name: participantLabel(participant, intl),
         color: participant.color,
+        src: participant.image,
         ...(participant.kind ? { badge: BOT_BADGE } : {}),
       })),
     [participants, intl],

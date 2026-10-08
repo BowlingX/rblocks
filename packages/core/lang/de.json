@@ -83,6 +83,9 @@
   "/Mzoqv": {
     "defaultMessage": "Suche läuft…"
   },
+  "/R7SJT": {
+    "defaultMessage": "Gib einen Anzeigenamen ein."
+  },
   "/TJQCc": {
     "defaultMessage": "{count, plural, =0 {Assets hinzufügen} one {# Asset hinzufügen} other {# Assets hinzufügen}}"
   },
@@ -242,11 +245,23 @@
   "3cc4Ct": {
     "defaultMessage": "Hell"
   },
+  "4XLbRZ": {
+    "defaultMessage": "Aktuelle E-Mail-Adresse"
+  },
   "6ncRZl": {
     "defaultMessage": "{count, plural, one {# gelöschtes Element} other {# gelöschte Elemente}}"
   },
   "ANu9g9": {
     "defaultMessage": "{browser} auf {os}"
+  },
+  "BIfNx8": {
+    "defaultMessage": "Für Mitwirkende sichtbar."
+  },
+  "BlnZHa": {
+    "defaultMessage": "Wird quadratisch zugeschnitten, bis zu {max}."
+  },
+  "Cv+WKf": {
+    "defaultMessage": "Profilbild aktualisiert"
   },
   "DxgBSX": {
     "defaultMessage": "Farbschema"
@@ -256,6 +271,18 @@
   },
   "IolhnH": {
     "defaultMessage": "Bestätige, dass du es bist, um zu sehen, wo du angemeldet bist."
+  },
+  "Kc/a8h": {
+    "defaultMessage": "Anzeigename konnte nicht aktualisiert werden"
+  },
+  "O3ywSI": {
+    "defaultMessage": "Verwende 1 bis {max, number} Zeichen."
+  },
+  "O9GTIc": {
+    "defaultMessage": "Profilbild"
+  },
+  "PUtCGe": {
+    "defaultMessage": "Profilbild konnte nicht aktualisiert werden"
   },
   "QWkEED": {
     "defaultMessage": "Tinte"
@@ -313,6 +340,9 @@
   },
   "hZom5Y": {
     "defaultMessage": "Alle anderen Geräte müssen sich erneut anmelden."
+  },
+  "itPgxd": {
+    "defaultMessage": "Profil"
   },
   "jdbsrn": {
     "defaultMessage": "{count, plural, one {# Sitzung} other {# Sitzungen}}"
@@ -1403,6 +1433,9 @@
   "QBETcE": {
     "defaultMessage": "{name} überall abgemeldet"
   },
+  "nvd977": {
+    "defaultMessage": "Anzeigename aktualisiert"
+  },
   "oV1k3P": {
     "defaultMessage": "Deine Sitzungen konnten nicht geladen werden."
   },
@@ -1579,6 +1612,9 @@
   },
   "TREF5U": {
     "defaultMessage": "Kameradetails"
+  },
+  "qYDMxV": {
+    "defaultMessage": "Profilbild entfernt"
   },
   "tOdNiY": {
     "defaultMessage": "Dunkel"
@@ -2798,6 +2834,12 @@
   "uNCrB5": {
     "defaultMessage": "z. B. groups"
   },
+  "uOIiKt": {
+    "defaultMessage": "Sprache und Region"
+  },
+  "uSW1TG": {
+    "defaultMessage": "Bild hochladen"
+  },
   "uXKvtQ": {
     "defaultMessage": "Blocksatz"
   },
@@ -2893,6 +2935,9 @@
   },
   "wWFMPS": {
     "defaultMessage": "„{value}“ hinzufügen"
+  },
+  "wXlR6l": {
+    "defaultMessage": "Bild ändern"
   },
   "wbU4tD": {
     "defaultMessage": "Veröffentlichung aufgehoben"

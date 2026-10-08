@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
@@ -26,7 +26,7 @@ import {
   useChangeEmailSchemaProps,
 } from './change-email-schema.js'
 
-const INITIAL_DATA: ChangeEmailFormData = { newEmail: '' }
+const INITIAL_DATA: ChangeEmailFormData = { currentEmail: '', newEmail: '' }
 
 interface PendingChange {
   newEmail: string
@@ -50,6 +50,10 @@ export function ChangeEmailForm() {
 
   const currentEmail = session?.user.email
   const emailVerified = Boolean(session?.user.emailVerified)
+  const shownData = useMemo(
+    () => ({ ...formData, currentEmail: currentEmail ?? '' }),
+    [formData, currentEmail],
+  )
 
   const handleSubmit = useCallback(
     (event: IChangeEvent<ChangeEmailFormData>) => {
@@ -81,14 +85,14 @@ export function ChangeEmailForm() {
 
   return (
     <JsonForm<ChangeEmailFormData>
-      key={formKey}
+      key={`${formKey}:${currentEmail}`}
       plain
       title={intl.formatMessage(messages.changeEmail)}
       aria-label={intl.formatMessage(messages.changeEmail)}
       schema={schemaProps.jsonSchema}
       uiSchema={schemaProps.uiSchema}
       validator={schemaProps.validator}
-      formData={formData}
+      formData={shownData}
       extraErrors={extraErrors}
       onChange={handleChange}
       onSubmit={handleSubmit}

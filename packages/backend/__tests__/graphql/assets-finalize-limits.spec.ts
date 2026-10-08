@@ -4,8 +4,10 @@ import { config } from '#config.js'
 import { graphql } from '#gql/gql.js'
 
 import { openOwnerClient } from '../helpers/pg-session.js'
+import { objectDeletionQueued } from '../helpers/storage.js'
 import {
   createTestUser,
+  errorCode,
   loginTestUser,
   runAuthenticatedGraphQLQuery,
   setup,
@@ -53,11 +55,6 @@ const FinalizeUploadForLimits = graphql(`
     }
   }
 `)
-
-function errorCode(errors: unknown[] | undefined): string | undefined {
-  const [first] = (errors ?? []) as { extensions?: { code?: string } }[]
-  return first?.extensions?.code
-}
 
 describe('finalizeAssetUpload size enforcement (stubbed storage)', () => {
   let authHeaders: Headers
@@ -115,12 +112,9 @@ describe('finalizeAssetUpload size enforcement (stubbed storage)', () => {
       upload_rows: '0',
     })
 
-    const { rows: jobs } = await owner.client.query(
-      `select 1 from graphile_worker.jobs
-       where task_identifier = 'deleteAssetObjects' and key = $1`,
-      [`delete-asset-object:${assetId}`],
+    expect(await objectDeletionQueued(`delete-asset-object:${assetId}`)).toBe(
+      true,
     )
-    expect(jobs).toHaveLength(1)
 
     const again = await runAuthenticatedGraphQLQuery(
       FinalizeUploadForLimits,

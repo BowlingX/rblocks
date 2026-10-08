@@ -6,6 +6,7 @@ describe('resolveBackendUrls', () => {
   test('derives all urls from an https baseURL origin', () => {
     expect(resolveBackendUrls({ baseURL: 'https://api.example.com' })).toEqual({
       assetProxyBase: 'https://api.example.com/api/assets',
+      avatarBase: 'https://api.example.com/api/avatars/',
       graphqlUrl: 'https://api.example.com/api/graphql',
       collaborationUrl: 'wss://api.example.com/api/collaboration',
     })
@@ -38,6 +39,7 @@ describe('resolveBackendUrls', () => {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     expect(resolveBackendUrls({})).toEqual({
       assetProxyBase: '/api/assets',
+      avatarBase: '/api/avatars/',
       graphqlUrl: undefined,
       collaborationUrl: `${proto}//${window.location.host}/api/collaboration`,
     })

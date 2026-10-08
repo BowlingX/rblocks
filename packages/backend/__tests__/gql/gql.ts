@@ -133,6 +133,10 @@ type Documents = {
     "\n  query FetchSymbolSubtree($rootId: UUID) {\n    fetchSymbolSubtree(pRootId: $rootId) {\n      nodes {\n        ... on SymbolFolder {\n          rowId\n          parentId\n          slug\n          slugPath\n          nodeType\n        }\n        ... on Symbol {\n          rowId\n          parentId\n          slug\n          slugPath\n          nodeType\n          documentId\n        }\n      }\n    }\n  }\n": typeof types.FetchSymbolSubtreeDocument,
     "\n  query ResolveSymbolPath($urlPath: String!) {\n    resolveSymbolPath(pUrlPath: $urlPath) {\n      ... on SymbolFolder {\n        rowId\n        slug\n        nodeType\n      }\n      ... on Symbol {\n        rowId\n        slug\n        nodeType\n        documentId\n      }\n    }\n  }\n": typeof types.ResolveSymbolPathDocument,
     "\n        mutation CreateSymbolDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n          createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n            result {\n              documentId\n            }\n          }\n        }\n      ": typeof types.CreateSymbolDocDocument,
+    "\n  mutation CreateAvatarUpload($input: CreateAvatarUploadInput!) {\n    createAvatarUpload(input: $input) {\n      userAssetId\n      method\n      url\n      headers\n    }\n  }\n": typeof types.CreateAvatarUploadDocument,
+    "\n  mutation FinalizeAvatarUpload($userAssetId: UUID!) {\n    finalizeAvatarUpload(userAssetId: $userAssetId) {\n      image\n    }\n  }\n": typeof types.FinalizeAvatarUploadDocument,
+    "\n  query ManagedUserImage($rowId: String!) {\n    managedUser(rowId: $rowId) {\n      image\n    }\n  }\n": typeof types.ManagedUserImageDocument,
+    "\n  mutation RemoveAvatar {\n    removeAvatar(input: {}) {\n      result\n    }\n  }\n": typeof types.RemoveAvatarDocument,
     "\n  mutation UserProfileCreateDocument(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": typeof types.UserProfileCreateDocumentDocument,
     "\n  mutation UserProfilePublishDocument($documentId: UUID!) {\n    publishDocument(input: { pDocumentId: $documentId }) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.UserProfilePublishDocumentDocument,
     "\n  query UserProfileDocumentHistory($documentId: UUID!) {\n    document(rowId: $documentId) {\n      documentPublishHistories(orderBy: [CREATED_AT_DESC], first: 5) {\n        nodes {\n          action\n          publishedBy\n          publishedByUser {\n            name\n          }\n          createdByUser {\n            name\n          }\n        }\n      }\n    }\n  }\n": typeof types.UserProfileDocumentHistoryDocument,
@@ -261,6 +265,10 @@ const documents: Documents = {
     "\n  query FetchSymbolSubtree($rootId: UUID) {\n    fetchSymbolSubtree(pRootId: $rootId) {\n      nodes {\n        ... on SymbolFolder {\n          rowId\n          parentId\n          slug\n          slugPath\n          nodeType\n        }\n        ... on Symbol {\n          rowId\n          parentId\n          slug\n          slugPath\n          nodeType\n          documentId\n        }\n      }\n    }\n  }\n": types.FetchSymbolSubtreeDocument,
     "\n  query ResolveSymbolPath($urlPath: String!) {\n    resolveSymbolPath(pUrlPath: $urlPath) {\n      ... on SymbolFolder {\n        rowId\n        slug\n        nodeType\n      }\n      ... on Symbol {\n        rowId\n        slug\n        nodeType\n        documentId\n      }\n    }\n  }\n": types.ResolveSymbolPathDocument,
     "\n        mutation CreateSymbolDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n          createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n            result {\n              documentId\n            }\n          }\n        }\n      ": types.CreateSymbolDocDocument,
+    "\n  mutation CreateAvatarUpload($input: CreateAvatarUploadInput!) {\n    createAvatarUpload(input: $input) {\n      userAssetId\n      method\n      url\n      headers\n    }\n  }\n": types.CreateAvatarUploadDocument,
+    "\n  mutation FinalizeAvatarUpload($userAssetId: UUID!) {\n    finalizeAvatarUpload(userAssetId: $userAssetId) {\n      image\n    }\n  }\n": types.FinalizeAvatarUploadDocument,
+    "\n  query ManagedUserImage($rowId: String!) {\n    managedUser(rowId: $rowId) {\n      image\n    }\n  }\n": types.ManagedUserImageDocument,
+    "\n  mutation RemoveAvatar {\n    removeAvatar(input: {}) {\n      result\n    }\n  }\n": types.RemoveAvatarDocument,
     "\n  mutation UserProfileCreateDocument(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": types.UserProfileCreateDocumentDocument,
     "\n  mutation UserProfilePublishDocument($documentId: UUID!) {\n    publishDocument(input: { pDocumentId: $documentId }) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.UserProfilePublishDocumentDocument,
     "\n  query UserProfileDocumentHistory($documentId: UUID!) {\n    document(rowId: $documentId) {\n      documentPublishHistories(orderBy: [CREATED_AT_DESC], first: 5) {\n        nodes {\n          action\n          publishedBy\n          publishedByUser {\n            name\n          }\n          createdByUser {\n            name\n          }\n        }\n      }\n    }\n  }\n": types.UserProfileDocumentHistoryDocument,
@@ -760,6 +768,22 @@ export function graphql(source: "\n  query ResolveSymbolPath($urlPath: String!) 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n        mutation CreateSymbolDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n          createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n            result {\n              documentId\n            }\n          }\n        }\n      "): (typeof documents)["\n        mutation CreateSymbolDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n          createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n            result {\n              documentId\n            }\n          }\n        }\n      "];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateAvatarUpload($input: CreateAvatarUploadInput!) {\n    createAvatarUpload(input: $input) {\n      userAssetId\n      method\n      url\n      headers\n    }\n  }\n"): (typeof documents)["\n  mutation CreateAvatarUpload($input: CreateAvatarUploadInput!) {\n    createAvatarUpload(input: $input) {\n      userAssetId\n      method\n      url\n      headers\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation FinalizeAvatarUpload($userAssetId: UUID!) {\n    finalizeAvatarUpload(userAssetId: $userAssetId) {\n      image\n    }\n  }\n"): (typeof documents)["\n  mutation FinalizeAvatarUpload($userAssetId: UUID!) {\n    finalizeAvatarUpload(userAssetId: $userAssetId) {\n      image\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ManagedUserImage($rowId: String!) {\n    managedUser(rowId: $rowId) {\n      image\n    }\n  }\n"): (typeof documents)["\n  query ManagedUserImage($rowId: String!) {\n    managedUser(rowId: $rowId) {\n      image\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RemoveAvatar {\n    removeAvatar(input: {}) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation RemoveAvatar {\n    removeAvatar(input: {}) {\n      result\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

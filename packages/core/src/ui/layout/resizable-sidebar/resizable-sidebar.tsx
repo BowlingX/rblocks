@@ -171,7 +171,7 @@ function ResizableSidebar({
     })
 
   const wrapperStyle = useMemo(
-    () => ({ '--sidebar-width': `${width}px` }) as CSSProperties,
+    () => ({ '--sidebar-width': `${width}` }) as CSSProperties,
     [width],
   )
 

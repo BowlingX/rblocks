@@ -19,14 +19,6 @@
       color-mix(in oklab, var(--blocks-primary), var(--blocks-foreground) 15%);
   }
 
-  .light {
-    color-scheme: light;
-  }
-
-  .dark {
-    color-scheme: dark;
-  }
-
   .badge {
     position: absolute;
     inset-block-end: -0.125rem;

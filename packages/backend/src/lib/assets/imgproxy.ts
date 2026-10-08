@@ -4,6 +4,7 @@ import {
   format,
   type ImgproxyOptions,
   readWatermarkPlacement,
+  resize,
 } from '@rblocks/core/cms/assets'
 import { createHmac } from 'node:crypto'
 
@@ -42,6 +43,16 @@ function buildImgproxyUrl(storageKey: string, segments: string[]) {
     .update(path)
     .digest('base64url')
   return `${baseUrl}/${signature}${path}`
+}
+
+/** A square, center-cropped rendition of a profile picture. */
+export function avatarImageUrl(storageKey: string) {
+  const size = config.AVATAR_SIZE
+  return buildImgproxyUrl(storageKey, [
+    resize({ type: 'fill', width: size, height: size }),
+    'el:1',
+    format('webp'),
+  ])
 }
 
 const WATERMARK_GRAVITY: Record<Anchor, string> = {

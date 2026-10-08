@@ -11,15 +11,16 @@ import {
   useLinkedAccounts,
 } from '#app/auth/use-linked-accounts.js'
 import { Alert } from '#ui/alert'
-import { Text } from '#ui/text'
 
-import styles from './account-section.module.css'
 import { ChangeEmailForm } from './account/change-email-form.js'
 import { ChangePasswordForm } from './account/change-password-form.js'
 import { LinkedAccountsSection } from './account/linked-accounts-section.js'
 import { messages as linkedMessages } from './account/linked-accounts.lang.js'
 import { SetPasswordForm } from './account/set-password-form.js'
+import { ProfileSection } from './profile/profile-section.js'
+import { messages as profileMessages } from './profile/profile.lang.js'
 import { SecurityReminder } from './security-reminder.js'
+import { SettingsGroup } from './settings-group.js'
 import layout from './settings-layout.module.css'
 
 interface AccountSectionProps {
@@ -31,7 +32,7 @@ interface AccountSectionProps {
   onGoToSecurity: () => void
 }
 
-/** Email, password and the identity providers connected to the account. */
+/** Profile, email, password and the identity providers connected to the account. */
 export function AccountSection({
   passwordSignInEnabled,
   passkeySignInEnabled,
@@ -59,6 +60,9 @@ export function AccountSection({
         </Alert>
       )}
       <div className={cx(layout['tabContent'], layout['sections'])}>
+        <SettingsGroup title={intl.formatMessage(profileMessages.title)}>
+          <ProfileSection />
+        </SettingsGroup>
         {passwordSignInEnabled ? (
           <>
             <ChangeEmailForm />
@@ -70,20 +74,14 @@ export function AccountSection({
           </>
         ) : null}
         {providers.length > 0 ? (
-          <section
-            className={styles['section']}
-            aria-label={intl.formatMessage(linkedMessages.title)}
-          >
-            <Text variant="heading3" className={styles['sectionTitle']}>
-              {intl.formatMessage(linkedMessages.title)}
-            </Text>
+          <SettingsGroup title={intl.formatMessage(linkedMessages.title)}>
             <LinkedAccountsSection
               providers={providers}
               passwordSignInEnabled={passwordSignInEnabled}
               accounts={accounts}
               failed={failed}
             />
-          </section>
+          </SettingsGroup>
         ) : null}
       </div>
     </>

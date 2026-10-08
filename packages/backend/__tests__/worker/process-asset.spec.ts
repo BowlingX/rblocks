@@ -8,6 +8,7 @@ import { processAsset } from '#worker/tasks/process-asset.js'
 import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   ensureTestBucket,
+  objectDeletionQueued,
   seedAssetRow,
   uploadFixture,
 } from '../helpers/storage.js'
@@ -139,13 +140,7 @@ describe('processAsset task', () => {
       error_reason: 'mime_mismatch',
     })
 
-    await using owner = await openOwnerClient()
-    const { rows } = await owner.client.query(
-      `select 1 from graphile_worker.jobs
-       where task_identifier = 'deleteAssetObjects' and key = $1`,
-      [`delete-asset-object:${id}`],
-    )
-    expect(rows).toHaveLength(1)
+    expect(await objectDeletionQueued(`delete-asset-object:${id}`)).toBe(true)
   })
 
   test('accepts detected mime differing from the declared one within the same category', async () => {

@@ -5,6 +5,8 @@ import type { Pool } from 'pg'
 import { BASE_ERROR_CODES } from '@better-auth/core/error'
 import {
   AUTH_ACTION_PARAM,
+  MAX_DISPLAY_NAME_LENGTH,
+  ProfileUpdateError,
   SSO_ERROR,
   SsoSignInError,
 } from '@rblocks/core/auth-actions'
@@ -237,6 +239,38 @@ function narrowRegisterRequest(ctx: GenericEndpointContext) {
   return scope ? { context: { body: { ...body, scope } } } : undefined
 }
 
+const UPDATE_USER_PATH = '/update-user'
+
+function narrowUpdateUserRequest(ctx: GenericEndpointContext): undefined {
+  if (ctx.body && 'image' in ctx.body) {
+    throw new APIError('BAD_REQUEST', {
+      code: ProfileUpdateError.ImageReadOnly,
+      message: 'The profile picture is set by uploading one.',
+    })
+  }
+}
+
+/** A trimmed display name within the shared length limit. */
+function displayName(name: unknown) {
+  const trimmed = typeof name === 'string' ? name.trim() : ''
+  if (!trimmed || trimmed.length > MAX_DISPLAY_NAME_LENGTH) {
+    throw new APIError('BAD_REQUEST', {
+      code: ProfileUpdateError.NameLength,
+      message: `A name needs between 1 and ${MAX_DISPLAY_NAME_LENGTH} characters.`,
+    })
+  }
+  return trimmed
+}
+
+/** Trims and checks the display name a user write carries, wherever the write comes from. */
+function withDisplayName<T extends Record<string, unknown>>(user: T) {
+  return Promise.resolve(
+    user['name'] === undefined
+      ? undefined
+      : { data: { ...user, name: displayName(user['name']) } },
+  )
+}
+
 type NarrowedRequest = { context: Record<string, unknown> } | undefined
 
 type NarrowRequest = (
@@ -248,6 +282,7 @@ const NARROW_REQUEST: Record<string, NarrowRequest | undefined> = {
   [TOKEN_PATH]: narrowTokenRequest,
   [AUTHORIZE_PATH]: narrowAuthorizeRequest,
   [REGISTER_PATH]: narrowRegisterRequest,
+  [UPDATE_USER_PATH]: narrowUpdateUserRequest,
 }
 
 export function createBeforeHook(pool: Pool) {
@@ -289,6 +324,10 @@ async function assertSameUser(ctx: GenericEndpointContext, userId: string) {
 
 export function createDatabaseHooks(): BetterAuthOptions['databaseHooks'] {
   return {
+    user: {
+      create: { before: withDisplayName },
+      update: { before: withDisplayName },
+    },
     session: {
       create: {
         before: async (session, ctx) => {

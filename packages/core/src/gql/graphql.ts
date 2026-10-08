@@ -2008,6 +2008,15 @@ export type AuthSetting = {
   updatedAt?: Maybe<Scalars['Datetime']['output']>;
 };
 
+export type AvatarUploadConfig = {
+  __typename?: 'AvatarUploadConfig';
+  acceptedTypes: Array<Scalars['String']['output']>;
+  /** Whether this server stores profile pictures; it needs object storage and the image proxy. */
+  enabled: Scalars['Boolean']['output'];
+  /** Largest accepted upload, in bytes. */
+  maxBytes: Scalars['BigInt']['output'];
+};
+
 /** All input for the `banUser` mutation. */
 export type BanUserInput = {
   /**
@@ -2072,6 +2081,19 @@ export type CreateAssetUploadPayload = {
   headers: Scalars['JSON']['output'];
   method: Scalars['String']['output'];
   url: Scalars['String']['output'];
+};
+
+export type CreateAvatarUploadInput = {
+  contentType: Scalars['String']['input'];
+  sizeBytes: Scalars['BigInt']['input'];
+};
+
+export type CreateAvatarUploadPayload = {
+  __typename?: 'CreateAvatarUploadPayload';
+  headers: Scalars['JSON']['output'];
+  method: Scalars['String']['output'];
+  url: Scalars['String']['output'];
+  userAssetId: Scalars['UUID']['output'];
 };
 
 /** All input for the `createDocumentFromTemplate` mutation. */
@@ -3353,6 +3375,12 @@ export type FinalizeAssetUploadPayload = {
   asset?: Maybe<Asset>;
 };
 
+export type FinalizeAvatarUploadPayload = {
+  __typename?: 'FinalizeAvatarUploadPayload';
+  /** The new profile picture URL. */
+  image: Scalars['String']['output'];
+};
+
 /** An external OpenID Connect identity provider used for sign-in. The client secret is never readable; `hasClientSecret` tells whether one is stored. Requires the `user_manage` permission (raises otherwise). */
 export type IdentityProvider = Node & {
   __typename?: 'IdentityProvider';
@@ -3851,6 +3879,7 @@ export type ManagedUser = Node & {
   hasPassword?: Maybe<Scalars['Boolean']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
+  /** Profile picture URL. Null without one. */
   image?: Maybe<Scalars['String']['output']>;
   /** When the newest invitation link stops working. Null once the user has signed in or was never invited by link. */
   inviteExpiresAt?: Maybe<Scalars['Datetime']['output']>;
@@ -3900,8 +3929,6 @@ export type ManagedUserCondition = {
   emailVerified?: InputMaybe<Scalars['Boolean']['input']>;
   /** Checks for equality with the object’s `hasPassword` field. */
   hasPassword?: InputMaybe<Scalars['Boolean']['input']>;
-  /** Checks for equality with the object’s `image` field. */
-  image?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `inviteExpiresAt` field. */
   inviteExpiresAt?: InputMaybe<Scalars['Datetime']['input']>;
   /** Checks for equality with the object’s `lastSeenAt` field. */
@@ -3954,8 +3981,6 @@ export type ManagedUserOrderBy =
   | 'EMAIL_VERIFIED_DESC'
   | 'HAS_PASSWORD_ASC'
   | 'HAS_PASSWORD_DESC'
-  | 'IMAGE_ASC'
-  | 'IMAGE_DESC'
   | 'INVITE_EXPIRES_AT_ASC'
   | 'INVITE_EXPIRES_AT_DESC'
   | 'LAST_SEEN_AT_ASC'
@@ -4158,6 +4183,11 @@ export type Mutation = {
    * with `finalizeAssetUpload`.
    */
   createAssetUpload?: Maybe<CreateAssetUploadPayload>;
+  /**
+   * Registers a pending profile picture and presigns its single PUT upload.
+   * Confirm with `finalizeAvatarUpload`.
+   */
+  createAvatarUpload?: Maybe<CreateAvatarUploadPayload>;
   /** Creates a single `Document`. */
   createDocument?: Maybe<CreateDocumentPayload>;
   /** Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type. */
@@ -4205,6 +4235,11 @@ export type Mutation = {
    * enqueueing processing. Idempotent.
    */
   finalizeAssetUpload?: Maybe<FinalizeAssetUploadPayload>;
+  /**
+   * Verifies the uploaded bytes and makes them the signed-in user's profile
+   * picture, replacing the previous one.
+   */
+  finalizeAvatarUpload?: Maybe<FinalizeAvatarUploadPayload>;
   /** Creates a user without a password and emails an invitation. Requires the `user_manage` permission. */
   inviteUser?: Maybe<InviteUserPayload>;
   /** Moves an asset tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
@@ -4223,6 +4258,8 @@ export type Mutation = {
   queueVariantPublishContent?: Maybe<QueueVariantPublishContentPayload>;
   /** Adds an unpublish op for the given document variant to the caller's draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant. */
   queueVariantUnpublish?: Maybe<QueueVariantUnpublishPayload>;
+  /** Deletes the profile picture of the signed-in user. Returns false when there was none. */
+  removeAvatar?: Maybe<RemoveAvatarPayload>;
   /** Updates the display name of an asset tree node. Folders also take a slug derived from the new name (kept when the name has no URL-safe characters); assets keep the slug of their uploaded file. */
   renameAssetNodeName?: Maybe<RenameAssetNodeNamePayload>;
   /** Renames the slug of an asset tree node. Updates the `slugPath` for the node and all its descendants. */
@@ -4366,6 +4403,12 @@ export type MutationCreateAssetUploadArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateAvatarUploadArgs = {
+  input: CreateAvatarUploadInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateDocumentArgs = {
   input: CreateDocumentInput;
 };
@@ -4498,6 +4541,12 @@ export type MutationFinalizeAssetUploadArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationFinalizeAvatarUploadArgs = {
+  userAssetId: Scalars['UUID']['input'];
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationInviteUserArgs = {
   input: InvitationInput;
 };
@@ -4548,6 +4597,12 @@ export type MutationQueueVariantPublishContentArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationQueueVariantUnpublishArgs = {
   input: QueueVariantUnpublishInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationRemoveAvatarArgs = {
+  input: RemoveAvatarInput;
 };
 
 
@@ -5824,6 +5879,8 @@ export type Query = Node & {
   auditVariantDetails?: Maybe<AuditVariantDetailConnection>;
   /** Reads a single `AuditVariantEvent` using its globally unique `ID`. */
   auditVariantEventById?: Maybe<AuditVariantEvent>;
+  /** Whether profile pictures can be uploaded, and their limits. */
+  avatarUploadConfig: AvatarUploadConfig;
   /** Whether the request acts as a person or as a machine client. Null when not authenticated. */
   currentActorKind?: Maybe<ActorKind>;
   /** The site login settings. Requires the `user_manage` permission (raises otherwise). */
@@ -7101,6 +7158,28 @@ export type ReferenceKind =
   | 'asset'
   | 'link'
   | 'symbol';
+
+/** All input for the `removeAvatar` mutation. */
+export type RemoveAvatarInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `removeAvatar` mutation. */
+export type RemoveAvatarPayload = {
+  __typename?: 'RemoveAvatarPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['Boolean']['output']>;
+};
 
 /** All input for the `renameAssetNodeName` mutation. */
 export type RenameAssetNodeNameInput = {
@@ -9242,6 +9321,30 @@ export type PublicLoginOptionsQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type PublicLoginOptionsQuery = { __typename?: 'Query', loginOptions?: { __typename?: 'LoginOption', passwordSignInEnabled?: boolean | null, passkeySignInEnabled?: boolean | null } | null, publicIdentityProviders?: { __typename?: 'PublicIdentityProviderConnection', nodes: Array<{ __typename?: 'PublicIdentityProvider', providerId?: string | null, displayName?: string | null } | null> } | null };
 
+export type AvatarUploadConfigQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AvatarUploadConfigQuery = { __typename?: 'Query', avatarUploadConfig: { __typename?: 'AvatarUploadConfig', enabled: boolean, maxBytes: string, acceptedTypes: Array<string> } };
+
+export type CreateAvatarUploadMutationVariables = Exact<{
+  input: CreateAvatarUploadInput;
+}>;
+
+
+export type CreateAvatarUploadMutation = { __typename?: 'Mutation', createAvatarUpload?: { __typename?: 'CreateAvatarUploadPayload', userAssetId: string, method: string, url: string, headers: unknown } | null };
+
+export type FinalizeAvatarUploadMutationVariables = Exact<{
+  userAssetId: Scalars['UUID']['input'];
+}>;
+
+
+export type FinalizeAvatarUploadMutation = { __typename?: 'Mutation', finalizeAvatarUpload?: { __typename?: 'FinalizeAvatarUploadPayload', image: string } | null };
+
+export type RemoveAvatarMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type RemoveAvatarMutation = { __typename?: 'Mutation', removeAvatar?: { __typename?: 'RemoveAvatarPayload', result?: boolean | null } | null };
+
 type AssetTreeRow_AssetFolder_Fragment = { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType } & { ' $fragmentName'?: 'AssetTreeRow_AssetFolder_Fragment' };
 
 type AssetTreeRow_AssetNode_Fragment = { __typename?: 'AssetNode', assetId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType } & { ' $fragmentName'?: 'AssetTreeRow_AssetNode_Fragment' };
@@ -10818,6 +10921,10 @@ export const AdminAuditEventsDocument = {"kind":"Document","definitions":[{"kind
 export const AdminActorOptionsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminActorOptions"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"query"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"searchActors"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pQuery"},"value":{"kind":"Variable","name":{"kind":"Name","value":"query"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}}]}}]}}]}}]} as unknown as DocumentNode<AdminActorOptionsQuery, AdminActorOptionsQueryVariables>;
 export const AuditPublishDetailDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AuditPublishDetail"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"auditId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"auditPublishDetail"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"auditId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"auditId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"comment"}},{"kind":"Field","name":{"kind":"Name","value":"opCount"}},{"kind":"Field","name":{"kind":"Name","value":"appliedCount"}},{"kind":"Field","name":{"kind":"Name","value":"failedCount"}},{"kind":"Field","name":{"kind":"Name","value":"skippedCount"}},{"kind":"Field","name":{"kind":"Name","value":"affectedDocs"}},{"kind":"Field","name":{"kind":"Name","value":"contributorProfiles"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"image"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"treeChangesDetail"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"add"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}}]}},{"kind":"Field","name":{"kind":"Name","value":"move"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}}]}},{"kind":"Field","name":{"kind":"Name","value":"renameSlug"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}},{"kind":"Field","name":{"kind":"Name","value":"newSlug"}}]}},{"kind":"Field","name":{"kind":"Name","value":"updateMetadata"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}}]}},{"kind":"Field","name":{"kind":"Name","value":"delete"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"contentDiffsList"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"variantId"}},{"kind":"Field","name":{"kind":"Name","value":"variantName"}},{"kind":"Field","name":{"kind":"Name","value":"before"}},{"kind":"Field","name":{"kind":"Name","value":"after"}},{"kind":"Field","name":{"kind":"Name","value":"beforeMetadata"}},{"kind":"Field","name":{"kind":"Name","value":"afterMetadata"}}]}}]}}]}}]} as unknown as DocumentNode<AuditPublishDetailQuery, AuditPublishDetailQueryVariables>;
 export const PublicLoginOptionsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"PublicLoginOptions"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"loginOptions"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"passwordSignInEnabled"}},{"kind":"Field","name":{"kind":"Name","value":"passkeySignInEnabled"}}]}},{"kind":"Field","name":{"kind":"Name","value":"publicIdentityProviders"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"providerId"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}}]}}]}}]}}]} as unknown as DocumentNode<PublicLoginOptionsQuery, PublicLoginOptionsQueryVariables>;
+export const AvatarUploadConfigDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AvatarUploadConfig"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"avatarUploadConfig"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"enabled"}},{"kind":"Field","name":{"kind":"Name","value":"maxBytes"}},{"kind":"Field","name":{"kind":"Name","value":"acceptedTypes"}}]}}]}}]} as unknown as DocumentNode<AvatarUploadConfigQuery, AvatarUploadConfigQueryVariables>;
+export const CreateAvatarUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateAvatarUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateAvatarUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createAvatarUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userAssetId"}},{"kind":"Field","name":{"kind":"Name","value":"method"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"headers"}}]}}]}}]} as unknown as DocumentNode<CreateAvatarUploadMutation, CreateAvatarUploadMutationVariables>;
+export const FinalizeAvatarUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"FinalizeAvatarUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"userAssetId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"finalizeAvatarUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"userAssetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"userAssetId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"image"}}]}}]}}]} as unknown as DocumentNode<FinalizeAvatarUploadMutation, FinalizeAvatarUploadMutationVariables>;
+export const RemoveAvatarDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RemoveAvatar"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"removeAvatar"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"}}]}}]}}]} as unknown as DocumentNode<RemoveAvatarMutation, RemoveAvatarMutationVariables>;
 export const FetchAssetFolderSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"FetchAssetFolderSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","alias":{"kind":"Name","value":"subtree"},"name":{"kind":"Name","value":"assetFolderSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AssetTreeRow"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AssetTreeRow"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetTree"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"sortPath"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assetId"}}]}}]}}]} as unknown as DocumentNode<FetchAssetFolderSubtreeQuery, FetchAssetFolderSubtreeQueryVariables>;
 export const AddAssetNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AddAssetNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"AssetTreeNodeType"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","alias":{"kind":"Name","value":"created"},"name":{"kind":"Name","value":"addAssetNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pAssetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AssetTreeRow"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AssetTreeRow"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetTree"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"sortPath"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assetId"}}]}}]}}]} as unknown as DocumentNode<AddAssetNodeMutation, AddAssetNodeMutationVariables>;
 export const AddAssetFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AddAssetFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","alias":{"kind":"Name","value":"created"},"name":{"kind":"Name","value":"addAssetNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"folder"}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"FragmentSpread","name":{"kind":"Name","value":"AssetTreeRow"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AssetTreeRow"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetTree"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"sortPath"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assetId"}}]}}]}}]} as unknown as DocumentNode<AddAssetFolderMutation, AddAssetFolderMutationVariables>;

@@ -45,6 +45,10 @@ type Documents = {
     "\n  query AdminActorOptions($query: String, $first: Int) {\n    searchActors(pQuery: $query, first: $first) {\n      nodes {\n        rowId\n        name\n        kind\n      }\n    }\n  }\n": typeof types.AdminActorOptionsDocument,
     "\n  query AuditPublishDetail($auditId: UUID!) {\n    auditPublishDetail(auditId: $auditId) {\n      rowId\n      comment\n      opCount\n      appliedCount\n      failedCount\n      skippedCount\n      affectedDocs\n      contributorProfiles {\n        nodes {\n          rowId\n          name\n          image\n          kind\n        }\n      }\n      treeChangesDetail {\n        add {\n          targetId\n        }\n        move {\n          targetId\n        }\n        renameSlug {\n          targetId\n          newSlug\n        }\n        updateMetadata {\n          targetId\n        }\n        delete {\n          targetId\n        }\n      }\n      contentDiffsList {\n        documentId\n        variantId\n        variantName\n        before\n        after\n        beforeMetadata\n        afterMetadata\n      }\n    }\n  }\n": typeof types.AuditPublishDetailDocument,
     "\n  query PublicLoginOptions {\n    loginOptions {\n      passwordSignInEnabled\n      passkeySignInEnabled\n    }\n    publicIdentityProviders {\n      nodes {\n        providerId\n        displayName\n      }\n    }\n  }\n": typeof types.PublicLoginOptionsDocument,
+    "\n  query AvatarUploadConfig {\n    avatarUploadConfig {\n      enabled\n      maxBytes\n      acceptedTypes\n    }\n  }\n": typeof types.AvatarUploadConfigDocument,
+    "\n  mutation CreateAvatarUpload($input: CreateAvatarUploadInput!) {\n    createAvatarUpload(input: $input) {\n      userAssetId\n      method\n      url\n      headers\n    }\n  }\n": typeof types.CreateAvatarUploadDocument,
+    "\n  mutation FinalizeAvatarUpload($userAssetId: UUID!) {\n    finalizeAvatarUpload(userAssetId: $userAssetId) {\n      image\n    }\n  }\n": typeof types.FinalizeAvatarUploadDocument,
+    "\n  mutation RemoveAvatar {\n    removeAvatar(input: {}) {\n      result\n    }\n  }\n": typeof types.RemoveAvatarDocument,
     "\n  fragment AssetTreeRow on AssetTree {\n    rowId\n    parentId\n    slug\n    slugPath\n    orderIndex\n    sortPath\n    name\n    nodeType\n    ... on AssetNode {\n      assetId\n    }\n  }\n": typeof types.AssetTreeRowFragmentDoc,
     "\n  query FetchAssetFolderSubtree($rootId: UUID) {\n    subtree: assetFolderSubtree(pRootId: $rootId) {\n      nodes {\n        ...AssetTreeRow\n      }\n    }\n  }\n": typeof types.FetchAssetFolderSubtreeDocument,
     "\n  mutation AddAssetNode(\n    $parentId: UUID\n    $slug: String\n    $orderIndex: String\n    $name: String\n    $assetId: UUID\n    $nodeType: AssetTreeNodeType\n  ) {\n    created: addAssetNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pOrderIndex: $orderIndex\n        pName: $name\n        pAssetId: $assetId\n        pNodeType: $nodeType\n      }\n    ) {\n      result {\n        ...AssetTreeRow\n      }\n    }\n  }\n": typeof types.AddAssetNodeDocument,
@@ -188,6 +192,10 @@ const documents: Documents = {
     "\n  query AdminActorOptions($query: String, $first: Int) {\n    searchActors(pQuery: $query, first: $first) {\n      nodes {\n        rowId\n        name\n        kind\n      }\n    }\n  }\n": types.AdminActorOptionsDocument,
     "\n  query AuditPublishDetail($auditId: UUID!) {\n    auditPublishDetail(auditId: $auditId) {\n      rowId\n      comment\n      opCount\n      appliedCount\n      failedCount\n      skippedCount\n      affectedDocs\n      contributorProfiles {\n        nodes {\n          rowId\n          name\n          image\n          kind\n        }\n      }\n      treeChangesDetail {\n        add {\n          targetId\n        }\n        move {\n          targetId\n        }\n        renameSlug {\n          targetId\n          newSlug\n        }\n        updateMetadata {\n          targetId\n        }\n        delete {\n          targetId\n        }\n      }\n      contentDiffsList {\n        documentId\n        variantId\n        variantName\n        before\n        after\n        beforeMetadata\n        afterMetadata\n      }\n    }\n  }\n": types.AuditPublishDetailDocument,
     "\n  query PublicLoginOptions {\n    loginOptions {\n      passwordSignInEnabled\n      passkeySignInEnabled\n    }\n    publicIdentityProviders {\n      nodes {\n        providerId\n        displayName\n      }\n    }\n  }\n": types.PublicLoginOptionsDocument,
+    "\n  query AvatarUploadConfig {\n    avatarUploadConfig {\n      enabled\n      maxBytes\n      acceptedTypes\n    }\n  }\n": types.AvatarUploadConfigDocument,
+    "\n  mutation CreateAvatarUpload($input: CreateAvatarUploadInput!) {\n    createAvatarUpload(input: $input) {\n      userAssetId\n      method\n      url\n      headers\n    }\n  }\n": types.CreateAvatarUploadDocument,
+    "\n  mutation FinalizeAvatarUpload($userAssetId: UUID!) {\n    finalizeAvatarUpload(userAssetId: $userAssetId) {\n      image\n    }\n  }\n": types.FinalizeAvatarUploadDocument,
+    "\n  mutation RemoveAvatar {\n    removeAvatar(input: {}) {\n      result\n    }\n  }\n": types.RemoveAvatarDocument,
     "\n  fragment AssetTreeRow on AssetTree {\n    rowId\n    parentId\n    slug\n    slugPath\n    orderIndex\n    sortPath\n    name\n    nodeType\n    ... on AssetNode {\n      assetId\n    }\n  }\n": types.AssetTreeRowFragmentDoc,
     "\n  query FetchAssetFolderSubtree($rootId: UUID) {\n    subtree: assetFolderSubtree(pRootId: $rootId) {\n      nodes {\n        ...AssetTreeRow\n      }\n    }\n  }\n": types.FetchAssetFolderSubtreeDocument,
     "\n  mutation AddAssetNode(\n    $parentId: UUID\n    $slug: String\n    $orderIndex: String\n    $name: String\n    $assetId: UUID\n    $nodeType: AssetTreeNodeType\n  ) {\n    created: addAssetNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pOrderIndex: $orderIndex\n        pName: $name\n        pAssetId: $assetId\n        pNodeType: $nodeType\n      }\n    ) {\n      result {\n        ...AssetTreeRow\n      }\n    }\n  }\n": types.AddAssetNodeDocument,
@@ -438,6 +446,22 @@ export function graphql(source: "\n  query AuditPublishDetail($auditId: UUID!) {
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query PublicLoginOptions {\n    loginOptions {\n      passwordSignInEnabled\n      passkeySignInEnabled\n    }\n    publicIdentityProviders {\n      nodes {\n        providerId\n        displayName\n      }\n    }\n  }\n"): (typeof documents)["\n  query PublicLoginOptions {\n    loginOptions {\n      passwordSignInEnabled\n      passkeySignInEnabled\n    }\n    publicIdentityProviders {\n      nodes {\n        providerId\n        displayName\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AvatarUploadConfig {\n    avatarUploadConfig {\n      enabled\n      maxBytes\n      acceptedTypes\n    }\n  }\n"): (typeof documents)["\n  query AvatarUploadConfig {\n    avatarUploadConfig {\n      enabled\n      maxBytes\n      acceptedTypes\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateAvatarUpload($input: CreateAvatarUploadInput!) {\n    createAvatarUpload(input: $input) {\n      userAssetId\n      method\n      url\n      headers\n    }\n  }\n"): (typeof documents)["\n  mutation CreateAvatarUpload($input: CreateAvatarUploadInput!) {\n    createAvatarUpload(input: $input) {\n      userAssetId\n      method\n      url\n      headers\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation FinalizeAvatarUpload($userAssetId: UUID!) {\n    finalizeAvatarUpload(userAssetId: $userAssetId) {\n      image\n    }\n  }\n"): (typeof documents)["\n  mutation FinalizeAvatarUpload($userAssetId: UUID!) {\n    finalizeAvatarUpload(userAssetId: $userAssetId) {\n      image\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RemoveAvatar {\n    removeAvatar(input: {}) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation RemoveAvatar {\n    removeAvatar(input: {}) {\n      result\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

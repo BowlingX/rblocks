@@ -38,6 +38,11 @@ export function getAuthPool() {
   return getCtx().authPool
 }
 
+export function errorCode(errors: unknown[] | undefined) {
+  const [first] = (errors ?? []) as { extensions?: { code?: string } }[]
+  return first?.extensions?.code
+}
+
 export function uniqueId(prefix: string): string {
   return `${prefix}-${randomUUID()}`
 }
@@ -95,6 +100,13 @@ export async function createTestUser(
     body: { email, password, name },
   })
   return user
+}
+
+/** A fresh user with a signed-in session. */
+export async function signedInUser(prefix: string) {
+  const user = await createTestUser(`${uniqueId(prefix)}@example.com`)
+  const { headers } = await loginTestUser(user.id)
+  return { userId: user.id, headers }
 }
 
 export async function setUserRole(userId: string, role: string) {

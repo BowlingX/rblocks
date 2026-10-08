@@ -14,6 +14,7 @@ const avatar = cva({
       sm: styles['sm'],
       md: styles['md'],
       lg: styles['lg'],
+      xl: styles['xl'],
     },
   },
   defaultVariants: { size: 'md' },

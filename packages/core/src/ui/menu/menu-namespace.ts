@@ -4,6 +4,8 @@ export const Root = BaseMenu.Root
 export const Trigger = BaseMenu.Trigger
 export const SubmenuRoot = BaseMenu.SubmenuRoot
 export const SubmenuTrigger = BaseMenu.SubmenuTrigger
+export const Group = BaseMenu.Group
+export const GroupLabel = BaseMenu.GroupLabel
 
 export {
   Portal,

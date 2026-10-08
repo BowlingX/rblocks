@@ -2,6 +2,8 @@ import { cx } from 'cva'
 
 import type { ThemeName } from '#ui/theme/color-schemes'
 
+import { themeClassName } from '#ui/theme'
+
 import styles from './theme-preview.module.css'
 
 interface ThemePreviewProps {
@@ -19,7 +21,7 @@ function SkeletonLines({ count }: { count: number }) {
 export function ThemePreview({ theme, colorScheme }: ThemePreviewProps) {
   return (
     <div
-      className={cx(styles['root'], styles[theme])}
+      className={cx(styles['root'], themeClassName(theme))}
       data-color-scheme={colorScheme}
     >
       <div className={styles['topbar']}>

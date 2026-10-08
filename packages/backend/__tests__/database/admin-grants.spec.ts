@@ -31,8 +31,10 @@ const API_REACHABLE = [
   'audit_event_action',
   'audit_event_detail_of',
   'audit_log_target_kind',
+  'avatar_storage_key',
   'baseline_variant_id',
   'begin_asset_upload',
+  'begin_user_asset_upload',
   'can_read_content',
   'compose_document_slug_path',
   'compose_document_slug_prefix',
@@ -46,6 +48,7 @@ const API_REACHABLE = [
   'expire_asset_upload',
   'fail_asset_upload',
   'finish_publish',
+  'finish_user_asset_upload',
   'get_asset_download_info',
   'get_asset_render_info',
   'get_asset_upload_info',
@@ -91,7 +94,7 @@ interface RoutineRow {
 
 /**
  * `granted` separates a deliberate grant from the execute Postgres hands to
- * public on every new routine, which `31-private-execute.sql` sweeps away.
+ * public on every new routine, which `32-private-execute.sql` sweeps away.
  */
 const ROUTINES = `select
      p.proname as name,

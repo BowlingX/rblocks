@@ -14,6 +14,7 @@ import { grafserv } from 'postgraphile/grafserv/hono/v4'
 
 import type { Auth, AuthApi } from './lib/auth.js'
 
+import { registerAvatarRoute } from './assets/avatar-route.js'
 import { registerAssetDownloadRoute } from './assets/download-route.js'
 import { registerAssetProxyRoute } from './assets/proxy-route.js'
 import { config } from './config.js'
@@ -96,6 +97,7 @@ export function createApp(
   const withAppPgClient = makePgAdaptorWithPgClient(pool)
   registerAssetDownloadRoute(app, auth, withAppPgClient)
   registerAssetProxyRoute(app, auth, withAppPgClient)
+  registerAvatarRoute(app, pool)
 
   const serv = pgl.createServ((servConfig) => {
     if (!upgradeWebSocket) {

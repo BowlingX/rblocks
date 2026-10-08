@@ -23,6 +23,18 @@ export const SsoSignInError = {
   PasswordSignInDisabled: 'PASSWORD_SIGN_IN_DISABLED',
 } as const
 
+/** Backend path profile pictures are served under, followed by the picture id. */
+export const AVATAR_ROUTE = '/api/avatars'
+
+/** Longest display name `/update-user` accepts, after trimming. */
+export const MAX_DISPLAY_NAME_LENGTH = 100
+
+/** `code`s `/update-user` answers with when it refuses a profile change. */
+export const ProfileUpdateError = {
+  NameLength: 'NAME_LENGTH',
+  ImageReadOnly: 'IMAGE_READ_ONLY',
+} as const
+
 export const EMAIL_CHANGED_PATH = '/auth/email-changed'
 export const RESET_PASSWORD_PATH = '/auth/reset-password'
 export const OAUTH_AUTHORIZE_PATH = '/auth/authorize'
