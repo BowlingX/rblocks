@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.10.2] - 2026-10-08
+
+### 🐛 Bug Fixes
+
+- Bumped react-intl, bumped twoslash, removed typescript 6
 ## [0.10.1] - 2026-10-08
 
 ### 🐛 Bug Fixes
