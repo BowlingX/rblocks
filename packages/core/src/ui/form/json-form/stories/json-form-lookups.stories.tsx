@@ -175,6 +175,7 @@ function ProductPicker({
         <label key={lookupValueKey(option.value)}>
           <input
             type="radio"
+            name={id}
             checked={
               value !== undefined &&
               lookupValueKey(value) === lookupValueKey(option.value)

@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Transform } from '../geometry.js'
 
 import {
-  type SharedGestureState,
   attachGestures,
   createSharedGestureState,
 } from './gesture-listeners.js'
@@ -158,13 +157,13 @@ function useGestureAttacher(
   transformStateRef: React.RefObject<Transform>,
   setTransform: (next: Transform | ((prev: Transform) => Transform)) => void,
 ) {
-  const sharedRef = useRef<SharedGestureState>(createSharedGestureState())
+  const [shared] = useState(createSharedGestureState)
 
   const attachGestureListeners = useCallback<AttachGestureListeners>(
     (target, translateClient, options) => {
       const controller = new AbortController()
       attachGestures(target, {
-        shared: sharedRef.current,
+        shared,
         local: { isInGesture: false, lastTouchCenter: null },
         signal: controller.signal,
         translate: translateClient ?? ((x, y) => ({ x, y })),
@@ -178,6 +177,7 @@ function useGestureAttacher(
       return () => controller.abort()
     },
     [
+      shared,
       canvasRef,
       cancelAnimationRef,
       transformStateRef,

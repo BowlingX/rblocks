@@ -1,6 +1,6 @@
 'use client'
 
-import { type ChangeEvent, useCallback, useMemo, useRef } from 'react'
+import { type ChangeEvent, useCallback, useMemo, useState } from 'react'
 
 import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
@@ -35,10 +35,11 @@ const ACTOR_OPTION_LIMIT = 10
 function useActorSearch(preset: AuditActorPreset | null | undefined) {
   const client = useApolloClient()
   const intl = useIntl()
-  const labels = useRef(
-    new Map<string, string>(
-      preset ? [[preset.actorUserId, preset.actorLabel]] : [],
-    ),
+  const [labels] = useState(
+    () =>
+      new Map<string, string>(
+        preset ? [[preset.actorUserId, preset.actorLabel]] : [],
+      ),
   )
   const search = useCallback<AsyncSearchFn<string>>(
     async (query, signal) => {
@@ -51,7 +52,7 @@ function useActorSearch(preset: AuditActorPreset | null | undefined) {
       return nodes.flatMap((node) => {
         if (!node?.rowId) return []
         const label = node.name || node.rowId
-        labels.current.set(node.rowId, label)
+        labels.set(node.rowId, label)
         return [
           {
             value: node.rowId,
@@ -63,17 +64,17 @@ function useActorSearch(preset: AuditActorPreset | null | undefined) {
         ]
       })
     },
-    [client, intl],
+    [client, intl, labels],
   )
   const resolve = useCallback(
     (values: string[]) =>
       Promise.resolve(
         values.map((value) => ({
           value,
-          label: labels.current.get(value) ?? value,
+          label: labels.get(value) ?? value,
         })),
       ),
-    [],
+    [labels],
   )
   return { search, resolve }
 }

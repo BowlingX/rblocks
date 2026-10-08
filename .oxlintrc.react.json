@@ -29,6 +29,10 @@
     "react-doctor/tanstack-virtual-measure-element-requires-data-index": "error",
     "react-doctor/no-initialize-state": "error",
     "react-doctor/no-prop-callback-in-render": "error",
-    "react-doctor/prefer-use-effect-event": "error"
+    "react-doctor/prefer-use-effect-event": "error",
+    "react-doctor/rerender-lazy-ref-init": "error",
+    "react-doctor/no-unsafe-json-parse": "error",
+    "react-doctor/radio-input-missing-name": "error",
+    "react-doctor/async-await-in-loop": "error"
   }
 }

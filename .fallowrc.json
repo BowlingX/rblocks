@@ -62,6 +62,8 @@
     "super-release",
     "@swc/plugin-formatjs",
     "eslint-plugin-formatjs",
+    "oxlint-plugin-react-doctor",
+    "oxlint-tailwindcss",
     "intl-messageformat",
     "@swc-contrib/plugin-graphql-codegen-client-preset",
     "hono",
