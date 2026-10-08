@@ -37,7 +37,7 @@
     "@dotenvx/dotenvx": "^1.51.2",
     "@serwist/cli": "^9.5.12",
     "@serwist/next": "^9.5.12",
-    "@swc/plugin-formatjs": "^10",
+    "@swc/plugin-formatjs": "^13",
     "@vitest/coverage-v8": "^5.0.0",
     "jsdom": "^27.4.0",
     "serwist": "^9.5.12",

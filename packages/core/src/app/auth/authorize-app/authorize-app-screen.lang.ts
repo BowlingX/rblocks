@@ -1,56 +1,56 @@
-import { defineMessages } from 'react-intl'
+import { defineMessage, defineMessages, type MessageValue } from 'react-intl'
 
-export const messages = defineMessages({
-  title: { defaultMessage: 'Authorize application' },
-  unknownClient: { defaultMessage: 'An unnamed application' },
-  wantsAccess: {
+export const messages = {
+  ...defineMessages({
+    title: { defaultMessage: 'Authorize application' },
+    unknownClient: { defaultMessage: 'An unnamed application' },
+    scopeColumn: { defaultMessage: 'Requested access' },
+    accessColumn: { defaultMessage: 'Access' },
+    withheldHint: {
+      defaultMessage:
+        'Your account does not have the permission to grant this.',
+    },
+    nothingGrantable: {
+      defaultMessage:
+        'Your account does not have the permissions this application asked for. Ask an administrator for access, then try again.',
+    },
+    loopbackRedirect: {
+      defaultMessage:
+        'Hands access to an application running on your device. Continue only if you started this request yourself.',
+    },
+    scopeContentRead: { defaultMessage: 'Read your content and its structure' },
+    scopeContentWrite: { defaultMessage: 'Create and change your content' },
+    scopeContentReadPublished: { defaultMessage: 'Read published content' },
+    scopeDocumentPublish: { defaultMessage: 'Publish documents' },
+    scopePublishRead: { defaultMessage: 'Read publishing status and history' },
+    scopeAuditRead: { defaultMessage: 'Read the audit log' },
+    scopeAssetRead: { defaultMessage: 'Read your media library' },
+    scopeAssetWrite: { defaultMessage: 'Upload and change media' },
+    scopeUserManage: {
+      defaultMessage: 'Manage users, roles and sign-in settings',
+    },
+    scopeOpenid: { defaultMessage: 'Confirm who you are' },
+    scopeProfile: { defaultMessage: 'Read your name and picture' },
+    scopeEmail: { defaultMessage: 'Read your email address' },
+    scopeOfflineAccess: {
+      defaultMessage: 'Stay connected without signing in again',
+    },
+  }),
+  wantsAccess: defineMessage<{ readonly name: MessageValue }>({
     defaultMessage: '{name} wants to act on your behalf. It will be able to:',
-  },
-  wantsIdentity: {
+  }),
+  wantsIdentity: defineMessage<{ readonly name: MessageValue }>({
     defaultMessage: '{name} wants to sign you in. It will be able to:',
-  },
-  scopeColumn: { defaultMessage: 'Requested access' },
-  accessColumn: { defaultMessage: 'Access' },
-  extrasHint: {
+  }),
+  extrasHint: defineMessage<{ readonly name: MessageValue }>({
     defaultMessage: "Tick more now so {name} won't have to ask again.",
-  },
-  withheldHint: {
-    defaultMessage: 'Your account does not have the permission to grant this.',
-  },
-  nothingGrantable: {
-    defaultMessage:
-      'Your account does not have the permissions this application asked for. Ask an administrator for access, then try again.',
-  },
-  redirectsTo: {
+  }),
+  redirectsTo: defineMessage<{ readonly host: MessageValue }>({
     defaultMessage: "After approval you'll continue on {host}.",
-  },
-  loopbackRedirect: {
-    defaultMessage:
-      'Hands access to an application running on your device. Continue only if you started this request yourself.',
-  },
-  scopeContentRead: { defaultMessage: 'Read your content and its structure' },
-  scopeContentWrite: { defaultMessage: 'Create and change your content' },
-  scopeContentReadPublished: { defaultMessage: 'Read published content' },
-  scopeDocumentPublish: { defaultMessage: 'Publish documents' },
-  scopePublishRead: { defaultMessage: 'Read publishing status and history' },
-  scopeAuditRead: { defaultMessage: 'Read the audit log' },
-  scopeAssetRead: { defaultMessage: 'Read your media library' },
-  scopeAssetWrite: { defaultMessage: 'Upload and change media' },
-  scopeUserManage: {
-    defaultMessage: 'Manage users, roles and sign-in settings',
-  },
-  scopeOpenid: { defaultMessage: 'Confirm who you are' },
-  scopeProfile: { defaultMessage: 'Read your name and picture' },
-  scopeEmail: { defaultMessage: 'Read your email address' },
-  scopeOfflineAccess: {
-    defaultMessage: 'Stay connected without signing in again',
-  },
-})
+  }),
+}
 
-export const scopeMessages: Record<
-  string,
-  (typeof messages)[keyof typeof messages]
-> = {
+export const scopeMessages = {
   'content:read': messages.scopeContentRead,
   'content:write': messages.scopeContentWrite,
   'content:read_published': messages.scopeContentReadPublished,

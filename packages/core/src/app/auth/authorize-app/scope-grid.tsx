@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react'
 
 import { Info } from 'lucide-react'
-import { type IntlShape, useIntl } from 'react-intl'
+import { useIntl } from 'react-intl'
 
 import type { Row, RowSelectionState, Table } from '#ui/data-grid'
 
@@ -16,8 +16,9 @@ import { inlineRow } from '#ui/shared/inline-row.js'
 import { Text } from '#ui/text'
 import { Tooltip } from '#ui/tooltip'
 
-import { messages, scopeMessages } from './authorize-app-screen.lang.js'
+import { messages } from './authorize-app-screen.lang.js'
 import { type ScopeGrant, grantableScopes } from './granted-scopes.js'
+import { scopeLabel } from './scope-label.js'
 import styles from './styles.module.css'
 
 const SCOPE_COLUMN_ID = 'scope'
@@ -54,11 +55,6 @@ function WithheldSlot({ grantable }: { grantable: boolean }) {
       )}
     </span>
   )
-}
-
-function scopeLabel(intl: IntlShape, scope: string) {
-  const message = scopeMessages[scope]
-  return message ? intl.formatMessage(message) : scope
 }
 
 // Reserved on every row so labels stay aligned once any row is withheld.

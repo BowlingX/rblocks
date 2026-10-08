@@ -13,8 +13,9 @@
         "tsconfig.json",
         "package.json"
       ],
-      "outputs": [".next/**", "!.next/cache/**", "out/**"],
-      "env": ["NEXT_PUBLIC_BASE_PATH", "NEXT_PUBLIC_SITE_URL"]
+      "outputs": [".next/**", "!.next/cache/**", "!.next/mdx/**", "out/**"],
+      "env": ["NEXT_PUBLIC_BASE_PATH", "NEXT_PUBLIC_SITE_URL"],
+      "passThroughEnv": ["TURBO_TASKS_AVAILABLE_PARALLELISM"]
     },
     "lint-ts": {
       "inputs": [

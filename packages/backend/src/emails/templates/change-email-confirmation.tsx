@@ -1,7 +1,8 @@
-import { useIntl } from 'react-intl'
+import { type MessageTag, type MessageValue, useIntl } from 'react-intl'
 
 import type { ChangeEmailConfirmationProps } from '../registry.js'
 
+import { defaultRichTextElements } from '../../lib/i18n/rich-text.js'
 import { EmailShell } from './email-shell.js'
 
 export function ChangeEmailConfirmation({
@@ -12,7 +13,7 @@ export function ChangeEmailConfirmation({
   const intl = useIntl()
   return (
     <EmailShell
-      preview={intl.formatMessage(
+      preview={intl.formatMessage<{ readonly newEmail: MessageValue }>(
         { defaultMessage: 'Approve changing your email to {newEmail}' },
         { newEmail },
       )}
@@ -27,12 +28,15 @@ export function ChangeEmailConfirmation({
           'If you didn’t request this change, you can safely ignore this email.',
       })}
     >
-      {intl.formatMessage(
+      {intl.formatMessage<{
+        readonly newEmail: MessageValue
+        readonly strong: MessageTag
+      }>(
         {
           defaultMessage:
             'You requested to change your account email to <strong>{newEmail}</strong>. Click the button below to approve this change.',
         },
-        { newEmail },
+        { newEmail, strong: defaultRichTextElements.strong },
       )}
     </EmailShell>
   )

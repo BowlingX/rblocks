@@ -12,7 +12,7 @@ import {
   Preview,
   Text,
 } from 'react-email'
-import { useIntl } from 'react-intl'
+import { type MessageValue, useIntl } from 'react-intl'
 
 import * as styles from './shared.js'
 
@@ -52,7 +52,7 @@ export function EmailShell({
         <Container style={styles.container}>
           <Heading style={styles.heading}>{heading}</Heading>
           <Text style={styles.text}>
-            {intl.formatMessage(
+            {intl.formatMessage<{ readonly userName: MessageValue }>(
               { defaultMessage: 'Hi {userName},' },
               {
                 userName,

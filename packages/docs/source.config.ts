@@ -5,14 +5,10 @@ import {
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema'
 import { defineConfig, defineDocs } from 'fumadocs-mdx/config'
 import { transformerTwoslash } from 'fumadocs-twoslash'
-import { dirname } from 'node:path'
-import {
-  getDefaultLibFilePath,
-  JsxEmit,
-  ModuleResolutionKind,
-} from 'typescript'
 
-const tsLibDirectory = dirname(getDefaultLibFilePath({}))
+import { processHoverInfo } from './src/lib/twoslash-hover'
+
+const isDevelopment = process.env.NODE_ENV === 'development'
 
 // You can customise Zod schemas for frontmatter and `meta.json` here
 // see https://fumadocs.dev/docs/mdx/collections
@@ -30,6 +26,8 @@ export const docs = defineDocs({
 })
 
 export default defineConfig({
+  // Route handlers compile every page a second time; `next build` wipes .next/mdx, so entries never outlive a build
+  experimentalBuildCache: '.next/mdx',
   mdxOptions: {
     remarkPlugins: [remarkMdxMermaid],
     rehypeCodeOptions: {
@@ -40,15 +38,14 @@ export default defineConfig({
       transformers: [
         ...(rehypeCodeDefaultOptions.transformers ?? []),
         transformerTwoslash({
+          rendererRich: { processHoverInfo },
           twoslashOptions: {
-            tsLibDirectory,
-            // without this cache, there were some OOM errors
-            fsCache: true,
             compilerOptions: {
-              // Twoslash ignores tsconfig.json — these must be set explicitly
-              moduleResolution: ModuleResolutionKind.Bundler,
-              customConditions: ['development'],
-              jsx: JsxEmit.ReactJSX,
+              // Twoslash ignores tsconfig.json; these must be set explicitly
+              moduleResolution: 'bundler',
+              // Builds resolve core's dist .d.ts; type-checking its sources doubles the memory of every loader worker
+              customConditions: isDevelopment ? ['development'] : [],
+              jsx: 'react-jsx',
             },
           },
         }),

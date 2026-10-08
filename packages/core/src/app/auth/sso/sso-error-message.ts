@@ -1,10 +1,11 @@
-import type { IntlShape, MessageDescriptor } from 'react-intl'
+import type { IntlShape } from 'react-intl'
 
 import { SsoSignInError } from '#auth-actions'
+import { messageFor } from '#utils/message-for.js'
 
 import { messages } from './sso.lang.js'
 
-const BY_CODE: Record<string, MessageDescriptor> = {
+const BY_CODE = {
   [SsoSignInError.ProviderDisabled]: messages.providerDisabled,
   [SsoSignInError.NoMatchingAccount]: messages.noMatchingAccount,
   [SsoSignInError.EmailDomainNotAllowed]: messages.emailDomainNotAllowed,
@@ -16,5 +17,5 @@ const BY_CODE: Record<string, MessageDescriptor> = {
 
 /** Human-readable text for an `error` code an identity-provider redirect came back with. */
 export function ssoErrorMessage(intl: IntlShape, code: string | null) {
-  return intl.formatMessage((code && BY_CODE[code]) || messages.signInFailed)
+  return intl.formatMessage(messageFor(BY_CODE, code) ?? messages.signInFailed)
 }

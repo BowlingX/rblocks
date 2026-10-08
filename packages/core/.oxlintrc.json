@@ -1,5 +1,9 @@
 {
-  "extends": ["../../.oxlintrc.json", "../../.oxlintrc.react.json"],
+  "extends": [
+    "../../.oxlintrc.json",
+    "../../.oxlintrc.react.json",
+    "../../.oxlintrc.intl.json"
+  ],
   "settings": { "react-doctor": { "portedRuleMode": "curated" } },
   "ignorePatterns": ["src/gql/**", "src/cms/static/__mocks__/**"],
   "rules": {

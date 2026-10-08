@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { type MessageDescriptor, useIntl } from 'react-intl'
+import { type TypedMessageDescriptor, useIntl } from 'react-intl'
 
 import { errorMessages } from '#errors/error-messages.js'
 
@@ -13,7 +13,7 @@ import { authMessageFor } from './auth-error-messages.js'
 export function useAuthErrorMessage() {
   const intl = useIntl()
   return useCallback(
-    (error: AuthActionError, fallback?: MessageDescriptor) => {
+    (error: AuthActionError, fallback?: TypedMessageDescriptor) => {
       const descriptor = authMessageFor(error.code)
       if (descriptor) return intl.formatMessage(descriptor)
       if (error.message) return error.message

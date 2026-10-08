@@ -10,6 +10,7 @@ import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
 import { useAuthErrorMessage } from '#app/auth/use-auth-error-message.js'
 import { useAuthForm } from '#app/auth/use-auth-form.js'
+import { defaultRichTextElements } from '#app/intl/rich-text.jsx'
 import { FormActions } from '#app/ui/form-actions'
 import { Alert } from '#ui/alert'
 import {
@@ -103,9 +104,11 @@ export function ChangeEmailForm() {
             ? intl.formatMessage(messages.confirmationLinkSent, {
                 currentEmail,
                 newEmail: pending.newEmail,
+                strong: defaultRichTextElements.strong,
               })
             : intl.formatMessage(messages.verificationLinkSent, {
                 newEmail: pending.newEmail,
+                strong: defaultRichTextElements.strong,
               })}
         </Alert>
       )}

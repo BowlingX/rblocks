@@ -1,4 +1,4 @@
-import type { IntlShape, MessageDescriptor } from 'react-intl'
+import type { IntlShape, TypedMessageDescriptor } from 'react-intl'
 
 import type {
   AuditEventAction,
@@ -14,7 +14,7 @@ import {
 
 import { messages } from './audit.lang.js'
 
-export const kindMessages: Record<AuditTargetKind, MessageDescriptor> = {
+export const kindMessages: Record<AuditTargetKind, TypedMessageDescriptor> = {
   page: messages.kindPage,
   symbol: messages.kindSymbol,
   variant: messages.kindVariant,
@@ -27,28 +27,29 @@ export const kindMessages: Record<AuditTargetKind, MessageDescriptor> = {
   auth_settings: messages.kindAuthSettings,
 }
 
-export const actionMessages: Record<AuditEventAction, MessageDescriptor> = {
-  created: messages.actionCreated,
-  updated: messages.actionUpdated,
-  moved: messages.actionMoved,
-  renamed: messages.actionRenamed,
-  deleted: messages.actionDeleted,
-  uploaded: messages.actionUploaded,
-  published: messages.actionPublished,
-  unpublished: messages.actionUnpublished,
-  publish_applied: messages.actionPublishApplied,
-  publish_failed: messages.actionPublishFailed,
-  invited: messages.actionInvited,
-  invite_resent: messages.actionInviteResent,
-  invite_revoked: messages.actionInviteRevoked,
-  role_changed: messages.actionRoleChanged,
-  banned: messages.actionBanned,
-  unbanned: messages.actionUnbanned,
-  sessions_revoked: messages.actionSessionsRevoked,
-  secret_rotated: messages.actionSecretRotated,
-  consent_granted: messages.actionConsentGranted,
-  consent_revoked: messages.actionConsentRevoked,
-}
+export const actionMessages: Record<AuditEventAction, TypedMessageDescriptor> =
+  {
+    created: messages.actionCreated,
+    updated: messages.actionUpdated,
+    moved: messages.actionMoved,
+    renamed: messages.actionRenamed,
+    deleted: messages.actionDeleted,
+    uploaded: messages.actionUploaded,
+    published: messages.actionPublished,
+    unpublished: messages.actionUnpublished,
+    publish_applied: messages.actionPublishApplied,
+    publish_failed: messages.actionPublishFailed,
+    invited: messages.actionInvited,
+    invite_resent: messages.actionInviteResent,
+    invite_revoked: messages.actionInviteRevoked,
+    role_changed: messages.actionRoleChanged,
+    banned: messages.actionBanned,
+    unbanned: messages.actionUnbanned,
+    sessions_revoked: messages.actionSessionsRevoked,
+    secret_rotated: messages.actionSecretRotated,
+    consent_granted: messages.actionConsentGranted,
+    consent_revoked: messages.actionConsentRevoked,
+  }
 
 const ACTION_VARIANTS: Partial<
   Record<AuditEventAction, BadgeProps['variant']>
@@ -188,13 +189,13 @@ export function actionsForKind(kind: AuditTargetKind | null) {
 
 function optionsOf<Key extends string>(
   keys: readonly Key[],
-  record: Record<Key, MessageDescriptor>,
+  record: Record<Key, TypedMessageDescriptor>,
   intl: IntlShape,
 ) {
-  return keys.map((value) => ({
-    value,
-    label: intl.formatMessage(record[value]),
-  }))
+  return keys.map((value) => {
+    const message: TypedMessageDescriptor = record[value]
+    return { value, label: intl.formatMessage(message) }
+  })
 }
 
 export const kindOptions = (intl: IntlShape) =>
