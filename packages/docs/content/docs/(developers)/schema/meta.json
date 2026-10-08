@@ -1,4 +1,11 @@
 {
   "title": "Schemas",
-  "pages": ["index", "components", "fields", "documents", "assets"]
+  "pages": [
+    "index",
+    "components",
+    "fields",
+    "documents",
+    "assets",
+    "localization"
+  ]
 }

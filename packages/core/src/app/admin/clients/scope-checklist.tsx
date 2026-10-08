@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import { scopeMessages } from '#app/auth/authorize-app/authorize-app-screen.lang.js'
+import { scopeLabel } from '#app/auth/authorize-app/scope-label.js'
 import { APP_CLIENT_SCOPES, MACHINE_CLIENT_SCOPES } from '#auth-actions'
 import { createCustomField } from '#schema'
 import { Checkbox } from '#ui/form/checkbox'
@@ -43,11 +43,7 @@ function ScopeChecklist({
         <ScopeOption
           key={scope}
           scope={scope}
-          label={
-            scopeMessages[scope]
-              ? intl.formatMessage(scopeMessages[scope])
-              : scope
-          }
+          label={scopeLabel(intl, scope)}
           checked={selectedScopes.has(scope)}
           disabled={disabled || readOnly}
           onToggle={toggle}

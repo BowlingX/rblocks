@@ -36,10 +36,12 @@ export function NodeClipboardToast() {
       title: intl.formatMessage(entry.cut ? messages.cut : messages.copied, {
         name: entry.label,
       }),
-      description: intl.formatMessage(
-        persisted ? messages.ready : messages.notKept,
-        { count: entry.count, keys: PASTE_KEYS },
-      ),
+      description: persisted
+        ? intl.formatMessage(messages.ready, {
+            count: entry.count,
+            keys: PASTE_KEYS,
+          })
+        : intl.formatMessage(messages.notKept, { keys: PASTE_KEYS }),
       timeout: 0,
       actionProps: {
         children: intl.formatMessage(messages.clear),

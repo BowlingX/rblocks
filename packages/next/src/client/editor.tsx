@@ -5,7 +5,7 @@ import type { ComponentProps } from 'react'
 import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
 import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
-import { Main } from '@rblocks/core/app'
+import { Main, type RegistryInput } from '@rblocks/core/app'
 import { WebMcpServer } from '@rblocks/mcp/web'
 
 import type { EditorProps } from '../pages/app-page.js'
@@ -16,8 +16,8 @@ type MainProps = ComponentProps<typeof Main>
 export interface ClientOptions<
   TSchemas extends SchemaRegistry = SchemaRegistry,
 > {
-  componentRegistry: ComponentRegistry<TSchemas>
-  documentTypeRegistry?: DocumentTypeRegistry
+  componentRegistry: RegistryInput<ComponentRegistry<TSchemas>>
+  documentTypeRegistry?: RegistryInput<DocumentTypeRegistry>
   assetMetadataSchema?: MainProps['assetMetadataSchema']
   customControls?: MainProps['customControls']
   resolveDocumentHref?: DocumentHrefResolver

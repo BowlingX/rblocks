@@ -167,7 +167,7 @@ const meta = preview.meta({
       <McpApp
         key={host.id}
         transport={host.appTransport}
-        registry={storyComponentRegistry}
+        registry={() => storyComponentRegistry}
         editorUrl="/editor"
       />
     )

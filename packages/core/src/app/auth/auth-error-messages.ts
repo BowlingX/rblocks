@@ -1,10 +1,8 @@
-import {
-  type IntlShape,
-  type MessageDescriptor,
-  defineMessages,
-} from 'react-intl'
+import { defineMessages, type IntlShape } from 'react-intl'
 
-const authErrorMessages: Record<string, MessageDescriptor> = defineMessages({
+import { messageFor } from '#utils/message-for.js'
+
+const authErrorMessages = defineMessages({
   INVALID_PASSWORD: {
     defaultMessage: 'The password you entered is incorrect.',
   },
@@ -37,7 +35,7 @@ const authErrorMessages: Record<string, MessageDescriptor> = defineMessages({
 })
 
 export function authMessageFor(code: string | undefined) {
-  return code ? authErrorMessages[code] : undefined
+  return messageFor(authErrorMessages, code)
 }
 
 interface AuthClientError {

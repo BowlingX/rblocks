@@ -1,10 +1,13 @@
-import { defineMessages } from 'react-intl'
+import { defineMessage, type MessageValue } from 'react-intl'
 
-export const messages = defineMessages({
-  fileTooLarge: {
+export const messages = {
+  fileTooLarge: defineMessage<{
+    readonly max: MessageValue
+    readonly name: MessageValue
+  }>({
     defaultMessage: '{name} exceeds the maximum size of {max}.',
-  },
-  duplicateFile: {
+  }),
+  duplicateFile: defineMessage<{ readonly fileName: MessageValue }>({
     defaultMessage: '{fileName} was already added.',
-  },
-})
+  }),
+}

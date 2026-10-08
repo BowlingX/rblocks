@@ -1,5 +1,6 @@
 import 'server-only'
-import type { ServiceWorkerOptions } from '@rblocks/core/app'
+import type { RegistryInput, ServiceWorkerOptions } from '@rblocks/core/app'
+import type { Messages } from '@rblocks/core/app/intl'
 import type {
   ComponentRegistry,
   ResolveAction,
@@ -9,6 +10,8 @@ import type { ResolverFailure } from '@rblocks/core/cms/static'
 import type { DocumentTypeRegistry, LookupResolver } from '@rblocks/core/schema'
 import type { McpEndpointsOptions } from '@rblocks/mcp'
 
+import { defaultLocaleContext } from '@rblocks/core/app/intl/server'
+import { resolveRegistryInput } from '@rblocks/core/app/registry'
 import { deriveSchemaRegistry } from '@rblocks/core/cms'
 import {
   createLookupRegistry,
@@ -45,14 +48,16 @@ export interface AppOptions<
   TSchemas extends SchemaRegistry,
   TDocs extends DocumentTypeRegistry,
 > {
-  componentRegistry: ComponentRegistry<TSchemas>
-  documentTypeRegistry: TDocs
+  componentRegistry: RegistryInput<ComponentRegistry<TSchemas>>
+  documentTypeRegistry: RegistryInput<TDocs>
   resolve: ResolveAction
   /** Implementations of the lookups the schemas use; editor forms and MCP search them through the app. */
   lookups?: readonly LookupResolver[]
   id?: string
-  schemaRegistry?: TSchemas
-  assetMetadataSchema?: AssetMetadataSchema
+  schemaRegistry?: RegistryInput<TSchemas>
+  /** Default-locale catalog the registry factories format with on the server. */
+  messages?: Messages
+  assetMetadataSchema?: RegistryInput<AssetMetadataSchema>
   paths?: PathsInput
   resolveDocumentHref?: DocumentHrefResolver
   mcp?: McpOptions
@@ -127,24 +132,32 @@ export function defineApp<
 >(options: AppOptions<TSchemas, TDocs>) {
   const env = parseEnv()
   const paths = resolvePaths(options.paths)
-  const schemaRegistry =
-    options.schemaRegistry ?? deriveSchemaRegistry(options.componentRegistry)
+  const ctx = defaultLocaleContext(options.messages)
+  const componentRegistry = resolveRegistryInput(options.componentRegistry, ctx)
+  const documentTypeRegistry = resolveRegistryInput(
+    options.documentTypeRegistry,
+    ctx,
+  )
+  const schemaRegistry = resolveRegistryInput(
+    options.schemaRegistry ?? deriveSchemaRegistry(componentRegistry),
+    ctx,
+  )
   const server: App<TSchemas, TDocs> = {
     id: options.id ?? 'default',
     env,
     paths,
     mcpResource:
       env.BLOCKS_MCP_RESOURCE ?? new URL(paths.mcp, env.BLOCKS_SELF_URL).href,
-    componentRegistry: options.componentRegistry,
+    componentRegistry,
     schemaRegistry,
-    documentTypeRegistry: options.documentTypeRegistry,
+    documentTypeRegistry,
     resolve: options.resolve,
     lookups: registerLookups(
       options.lookups ?? [],
       schemaRegistry,
-      options.documentTypeRegistry,
+      documentTypeRegistry,
     ),
-    assetMetadataSchema: options.assetMetadataSchema,
+    assetMetadataSchema: resolveRegistryInput(options.assetMetadataSchema, ctx),
     resolveDocumentHref: options.resolveDocumentHref,
     mcp: options.mcp ?? {},
     serviceWorker: serviceWorkerOptions(env.BLOCKS_EDITOR_SW, paths.editor),

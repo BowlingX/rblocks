@@ -70,7 +70,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-email": "^6.9.5",
-    "react-intl": "^10.1.14",
+    "react-intl": "^12.1.4",
     "sharp": "^0.35.3",
     "thumbhash": "^0.1.1",
     "tsx": "^4.21.0",
@@ -79,7 +79,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@formatjs/cli": "^6.16.11",
+    "@formatjs/cli": "^6.16.33",
     "@graphql-codegen/cli": "^6.2.1",
     "@graphql-codegen/client-preset": "^5.2.4",
     "@graphql-typed-document-node/core": "^3.2.0",
@@ -87,7 +87,7 @@
     "@rblocks/cli-kit": "workspace:*",
     "@react-email/ui": "^6.9.5",
     "@simplewebauthn/server": "^13.3.3",
-    "@swc/plugin-formatjs": "^10",
+    "@swc/plugin-formatjs": "^13",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.16.0",
     "@types/react": "^19.3.0",

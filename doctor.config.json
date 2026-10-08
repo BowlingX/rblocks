@@ -33,6 +33,10 @@
       {
         "files": ["src/pages/**"],
         "rules": ["react-doctor/only-export-components"]
+      },
+      {
+        "files": ["src/ports.ts"],
+        "rules": ["react-doctor/async-await-in-loop"]
       }
     ]
   }

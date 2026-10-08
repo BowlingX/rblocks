@@ -38,6 +38,7 @@ jobs:
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          TURBO_TASKS_AVAILABLE_PARALLELISM: 1
       - uses: actions/upload-pages-artifact@v5
         with:
           path: packages/docs/out

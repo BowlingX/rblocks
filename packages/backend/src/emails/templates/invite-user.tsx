@@ -1,4 +1,4 @@
-import { useIntl } from 'react-intl'
+import { type MessageValue, useIntl } from 'react-intl'
 
 import type { InviteUserProps } from '../registry.js'
 
@@ -13,7 +13,7 @@ export function InviteUser({
   const intl = useIntl()
   return (
     <EmailShell
-      heading={intl.formatMessage(
+      heading={intl.formatMessage<{ readonly appName: MessageValue }>(
         { defaultMessage: 'You have been invited to {appName}' },
         { appName },
       )}
@@ -27,7 +27,7 @@ export function InviteUser({
           'If you were not expecting this invitation, you can safely ignore this email.',
       })}
     >
-      {intl.formatMessage(
+      {intl.formatMessage<{ readonly days: number | bigint }>(
         {
           defaultMessage:
             'An administrator created an account for you. Click the button below to choose how you sign in. This link expires in {days, plural, one {# day} other {# days}}.',

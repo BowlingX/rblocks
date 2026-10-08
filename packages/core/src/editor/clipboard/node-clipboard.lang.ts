@@ -1,15 +1,26 @@
-import { defineMessages } from 'react-intl'
+import { defineMessage, defineMessages, type MessageValue } from 'react-intl'
 
-export const messages = defineMessages({
-  copied: { defaultMessage: 'Copied “{name}”' },
-  cut: { defaultMessage: 'Cut “{name}”' },
-  ready: {
+export const messages = {
+  ...defineMessages({
+    clear: { defaultMessage: 'Clear' },
+  }),
+  copied: defineMessage<{ readonly name: MessageValue }>({
+    defaultMessage: 'Copied “{name}”',
+  }),
+  cut: defineMessage<{ readonly name: MessageValue }>({
+    defaultMessage: 'Cut “{name}”',
+  }),
+  ready: defineMessage<{
+    readonly count: number | bigint
+    readonly keys: MessageValue
+  }>({
     defaultMessage:
       '{count, plural, one {# component} other {# components}}. Press {keys} to paste.',
-  },
-  notKept: {
+  }),
+  notKept: defineMessage<{ readonly keys: MessageValue }>({
     defaultMessage: 'Too large to keep after a reload. Press {keys} to paste.',
-  },
-  clear: { defaultMessage: 'Clear' },
-  cannotPaste: { defaultMessage: '“{name}” cannot be pasted here' },
-})
+  }),
+  cannotPaste: defineMessage<{ readonly name: MessageValue }>({
+    defaultMessage: '“{name}” cannot be pasted here',
+  }),
+}

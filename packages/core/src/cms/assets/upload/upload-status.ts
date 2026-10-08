@@ -3,6 +3,7 @@ import type { IntlShape, MessageDescriptor } from 'react-intl'
 import type { AssetErrorReason } from '#gql/graphql.js'
 
 import { errorMessages } from '#errors/error-messages.js'
+import { messageFor } from '#utils/message-for.js'
 
 import type { AssetUppyFile } from './create-asset-uppy.js'
 import type { AssetProcessingEntry } from './use-asset-processing.js'
@@ -41,12 +42,8 @@ export function deriveUploadError(
   file: AssetUppyFile,
   processing?: AssetProcessingEntry,
 ) {
-  const serverCode = file.meta.serverErrorCode
-  if (serverCode && serverCode in errorMessages) {
-    return intl.formatMessage(
-      errorMessages[serverCode as keyof typeof errorMessages],
-    )
-  }
+  const serverMessage = messageFor(errorMessages, file.meta.serverErrorCode)
+  if (serverMessage) return intl.formatMessage(serverMessage)
   if (processing?.state === 'failed') {
     return intl.formatMessage(
       REASON_MESSAGES[processing.errorReason ?? 'processing_error'],

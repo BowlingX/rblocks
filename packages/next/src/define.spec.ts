@@ -103,4 +103,24 @@ describe('defineApp', () => {
       '"page meta" field "hotel" uses lookup "hotels"',
     )
   })
+
+  test('resolves registry factories with the default-locale catalog', () => {
+    const assetMetadataSchema = field.object({})
+    const site = defineTestApp({
+      messages: { 'hero.label': 'Hero' },
+      assetMetadataSchema: () => assetMetadataSchema,
+      componentRegistry: ({ intl }) => ({
+        hero: {
+          schema: defineComponent({
+            type: 'hero',
+            displayLabel: intl.formatMessage({ id: 'hero.label' }),
+            props: field.object({}),
+          }),
+          component: () => null,
+        },
+      }),
+    })
+    expect(site.schemaRegistry['hero']?.displayLabel).toBe('Hero')
+    expect(site.assetMetadataSchema).toBe(assetMetadataSchema)
+  })
 })

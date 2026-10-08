@@ -4,7 +4,7 @@ export {
   type RegistryFactoryContext,
   type RegistryInput,
   resolveRegistryInput,
-} from './registry-input.js'
+} from './registry/index.js'
 export { useWorkspaceTarget } from './routes/editor/use-workspace-kind.js'
 export type {
   WorkspaceKind,

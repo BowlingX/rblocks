@@ -25,3 +25,16 @@ it('reuses the session token for its own lifetime, whatever the local clock says
   await expect(client.getAccessToken()).resolves.toBe(second)
   expect(token).toHaveBeenCalledTimes(2)
 })
+
+it('hands out a token with an unreadable payload without caching it', async () => {
+  const token = vi
+    .fn()
+    .mockResolvedValue({ token: 'header.not-json.signature' })
+  const client = createSessionTokenClient({ token })
+
+  await expect(client.getAccessToken()).resolves.toBe(
+    'header.not-json.signature',
+  )
+  await client.getAccessToken()
+  expect(token).toHaveBeenCalledTimes(2)
+})

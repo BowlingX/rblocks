@@ -11,12 +11,9 @@ const config = withBlocksCore({
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   images: { unoptimized: true },
   reactStrictMode: true,
-  serverExternalPackages: ['typescript', 'twoslash', '@takumi-rs'],
+  serverExternalPackages: ['typescript', '@takumi-rs'],
   typescript: {
     ignoreBuildErrors: true,
-  },
-  experimental: {
-    useTypeScriptCli: false,
   },
 })
 

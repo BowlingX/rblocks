@@ -33,7 +33,7 @@ import { OrientationActions } from './orientation-actions.js'
 import styles from './styles.module.css'
 import { ToolbarAction, ToolbarToggle } from './toolbar-controls.js'
 
-const PRESET_LABELS: Record<AspectPresetId, keyof typeof messages> = {
+const PRESET_LABELS = {
   free: 'aspectFree',
   original: 'aspectOriginal',
   '1:1': 'aspectSquare',
@@ -42,7 +42,7 @@ const PRESET_LABELS: Record<AspectPresetId, keyof typeof messages> = {
   '16:9': 'aspectWide',
   '9:16': 'aspectTall',
   '4:5': 'aspectPortrait',
-}
+} satisfies Record<AspectPresetId, keyof typeof messages>
 
 const PRESET_ICONS: Record<AspectPresetId, LucideIcon> = {
   free: Crop,

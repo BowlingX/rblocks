@@ -1,83 +1,81 @@
-import { type MessageDescriptor, defineMessages } from 'react-intl'
+import { defineMessages, type TypedMessageDescriptor } from 'react-intl'
 
 import type { ErrorCode } from './codes.js'
 
-export const errorMessages: Record<ErrorCode | 'generic', MessageDescriptor> =
-  defineMessages({
-    TOO_MANY_IDS: {
-      defaultMessage:
-        'Too many ids for one lookup — request them in smaller batches.',
-    },
-    SLUG_CONFLICT: {
-      defaultMessage: 'An item with this slug already exists at this level.',
-    },
-    INVALID_SLUG: {
-      defaultMessage:
-        'Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit.',
-    },
-    FOLDER_NAME_CONFLICT: {
-      defaultMessage: 'A folder with this name already exists at this level.',
-    },
-    INVALID_TREE_PARENT: {
-      defaultMessage:
-        'This item can only be placed inside a folder or at the top level.',
-    },
-    HOMEPAGE_NESTING: {
-      defaultMessage:
-        'The homepage stays at the top level and cannot contain other pages.',
-    },
-    PUBLISHED_URL_CONFLICT: {
-      defaultMessage:
-        'Publishing this would create a duplicate URL on the live site.',
-    },
-    PUBLISH_OP_CONFLICT: {
-      defaultMessage:
-        'This change conflicts with another pending publish. Refresh and try again.',
-    },
-    RESTORE_PARENT_MISSING: {
-      defaultMessage:
-        'The original location no longer exists — choose where to restore this item.',
-    },
-    RESTORE_VARIANT_MISSING: {
-      defaultMessage:
-        'The variant for this version was deleted — choose a variant to restore its content into.',
-    },
-    ASSET_UPLOAD_STATE: {
-      defaultMessage:
-        'This upload is not in a state that allows this operation.',
-    },
-    ASSET_PENDING_LIMIT: {
-      defaultMessage:
-        'Too many uploads in progress — finish or cancel some first.',
-    },
-    ASSET_MIME_FORBIDDEN: {
-      defaultMessage: 'This file type is not accepted.',
-    },
-    ASSET_TOO_LARGE: {
-      defaultMessage: 'This file exceeds the maximum allowed size.',
-    },
-    ASSET_METADATA_TOO_LARGE: {
-      defaultMessage: 'The custom metadata for this asset is too large.',
-    },
-    STORAGE_NOT_CONFIGURED: {
-      defaultMessage: 'File storage is not configured on this server.',
-    },
-    ADMIN_LOCKOUT: {
-      defaultMessage:
-        'Password sign-in is switched off, so at least one admin must keep a working identity provider.',
-    },
-    SELF_ADMIN_ACTION: {
-      defaultMessage: 'You cannot apply this action to your own account.',
-    },
-    LAST_ADMIN: { defaultMessage: 'At least one active admin must remain.' },
-    NOT_INVITED: { defaultMessage: 'Only pending invitations can be revoked.' },
-    USER_EXISTS: {
-      defaultMessage: 'A user with this email address already exists.',
-    },
-    INVALID_INPUT: { defaultMessage: 'Some fields have invalid values.' },
-    SECOND_FACTOR_SELF_REQUIRED: {
-      defaultMessage:
-        'Set up an authenticator app or passkey for your own account before requiring one.',
-    },
-    generic: { defaultMessage: 'Something went wrong. Please try again.' },
-  })
+export const errorMessages = defineMessages({
+  TOO_MANY_IDS: {
+    defaultMessage:
+      'Too many ids for one lookup — request them in smaller batches.',
+  },
+  SLUG_CONFLICT: {
+    defaultMessage: 'An item with this slug already exists at this level.',
+  },
+  INVALID_SLUG: {
+    defaultMessage:
+      'Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit.',
+  },
+  FOLDER_NAME_CONFLICT: {
+    defaultMessage: 'A folder with this name already exists at this level.',
+  },
+  INVALID_TREE_PARENT: {
+    defaultMessage:
+      'This item can only be placed inside a folder or at the top level.',
+  },
+  HOMEPAGE_NESTING: {
+    defaultMessage:
+      'The homepage stays at the top level and cannot contain other pages.',
+  },
+  PUBLISHED_URL_CONFLICT: {
+    defaultMessage:
+      'Publishing this would create a duplicate URL on the live site.',
+  },
+  PUBLISH_OP_CONFLICT: {
+    defaultMessage:
+      'This change conflicts with another pending publish. Refresh and try again.',
+  },
+  RESTORE_PARENT_MISSING: {
+    defaultMessage:
+      'The original location no longer exists — choose where to restore this item.',
+  },
+  RESTORE_VARIANT_MISSING: {
+    defaultMessage:
+      'The variant for this version was deleted — choose a variant to restore its content into.',
+  },
+  ASSET_UPLOAD_STATE: {
+    defaultMessage: 'This upload is not in a state that allows this operation.',
+  },
+  ASSET_PENDING_LIMIT: {
+    defaultMessage:
+      'Too many uploads in progress — finish or cancel some first.',
+  },
+  ASSET_MIME_FORBIDDEN: {
+    defaultMessage: 'This file type is not accepted.',
+  },
+  ASSET_TOO_LARGE: {
+    defaultMessage: 'This file exceeds the maximum allowed size.',
+  },
+  ASSET_METADATA_TOO_LARGE: {
+    defaultMessage: 'The custom metadata for this asset is too large.',
+  },
+  STORAGE_NOT_CONFIGURED: {
+    defaultMessage: 'File storage is not configured on this server.',
+  },
+  ADMIN_LOCKOUT: {
+    defaultMessage:
+      'Password sign-in is switched off, so at least one admin must keep a working identity provider.',
+  },
+  SELF_ADMIN_ACTION: {
+    defaultMessage: 'You cannot apply this action to your own account.',
+  },
+  LAST_ADMIN: { defaultMessage: 'At least one active admin must remain.' },
+  NOT_INVITED: { defaultMessage: 'Only pending invitations can be revoked.' },
+  USER_EXISTS: {
+    defaultMessage: 'A user with this email address already exists.',
+  },
+  INVALID_INPUT: { defaultMessage: 'Some fields have invalid values.' },
+  SECOND_FACTOR_SELF_REQUIRED: {
+    defaultMessage:
+      'Set up an authenticator app or passkey for your own account before requiring one.',
+  },
+  generic: { defaultMessage: 'Something went wrong. Please try again.' },
+}) satisfies Record<ErrorCode | 'generic', TypedMessageDescriptor>
