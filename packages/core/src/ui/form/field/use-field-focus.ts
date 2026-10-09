@@ -1,6 +1,12 @@
 'use client'
 
-import { type FocusEvent, type RefObject, useCallback } from 'react'
+import {
+  type FocusEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+} from 'react'
 
 import type { SyntheticInputControlRenderProps } from './synthetic-input-control.js'
 
@@ -26,6 +32,7 @@ export function useFieldFocus({
   onBlur,
 }: UseFieldFocusOptions) {
   const { onFocus: reportFocus, onBlur: reportBlur } = field
+  const focusSessionRef = useRef<AbortController | null>(null)
 
   const isInside = useCallback(
     (target: EventTarget | null) =>
@@ -37,23 +44,48 @@ export function useFieldFocus({
     [triggerRef, positionerRef],
   )
 
+  const endFocus = useCallback(() => {
+    if (!focusSessionRef.current) return
+    focusSessionRef.current.abort()
+    focusSessionRef.current = null
+    reportBlur()
+    onBlur?.()
+  }, [reportBlur, onBlur])
+
   const handleFocus = useCallback(
     (event: FocusEvent<HTMLElement>) => {
-      if (isInside(event.relatedTarget)) return
+      const doc = event.currentTarget.ownerDocument
+      if (focusSessionRef.current || !isInside(doc.activeElement)) return
       reportFocus()
       onFocus?.()
+      const session = new AbortController()
+      focusSessionRef.current = session
+      doc.addEventListener(
+        'focusin',
+        (focusEvent) => {
+          if (!isInside(focusEvent.target)) endFocus()
+        },
+        { signal: session.signal },
+      )
     },
-    [isInside, reportFocus, onFocus],
+    [isInside, reportFocus, onFocus, endFocus],
   )
 
   const handleBlur = useCallback(
     (event: FocusEvent<HTMLElement>) => {
       if (isInside(event.relatedTarget)) return
       if (event.relatedTarget === null && open) return
-      reportBlur()
-      onBlur?.()
+      endFocus()
     },
-    [isInside, open, reportBlur, onBlur],
+    [isInside, open, endFocus],
+  )
+
+  useEffect(
+    () => () => {
+      focusSessionRef.current?.abort()
+      focusSessionRef.current = null
+    },
+    [],
   )
 
   return { handleFocus, handleBlur }

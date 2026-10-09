@@ -66,8 +66,8 @@ interface Props<
   triggerProps?: ComponentProps<typeof BaseSelect.Trigger>
   /** Extra class on the trigger wrapper (composes with the default styling). */
   triggerWrapperClassName?: string
-  value?: Multiple extends true ? Value[] : Value | null
-  defaultValue?: Multiple extends true ? Value[] : Value
+  value?: Multiple extends true ? readonly Value[] : Value | null
+  defaultValue?: Multiple extends true ? readonly Value[] : Value
   readOnly?: boolean
   /** Show a clear button when the select has a value */
   clearable?: boolean
@@ -136,7 +136,7 @@ export function Select<
   const portalContainer = usePortalContainer()
 
   const hasValue = multiple
-    ? Array.isArray(value) && (value as Value[]).length > 0
+    ? Array.isArray(value) && value.length > 0
     : value !== null && value !== undefined && value !== EMPTY_STR_VALUE
   const showClear = clearable && hasValue
 

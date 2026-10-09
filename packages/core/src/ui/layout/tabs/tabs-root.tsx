@@ -10,7 +10,7 @@ import {
   useRef,
 } from 'react'
 
-import { Tabs as BaseTabs } from '@base-ui/react/tabs'
+import { Tabs as BaseTabs, TabsTabDataAttributes } from '@base-ui/react/tabs'
 import { useControlled } from '@base-ui/utils/useControlled'
 import { cx } from 'cva'
 
@@ -93,6 +93,8 @@ const fadeClassNames = {
 
 // oxlint-disable-next-line unicorn/prefer-number-coercion -- lengths carry a unit
 const px = (value: string) => Number.parseFloat(value) || 0
+
+const ACTIVE_TAB_SELECTOR = `[role="tab"][${TabsTabDataAttributes.active}]`
 
 function revealTab(list: HTMLElement, tab: HTMLElement) {
   const padding = getComputedStyle(list)
@@ -181,7 +183,7 @@ export function Root({
   const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const list = listRef.current
-    const tab = list?.querySelector<HTMLElement>('[role="tab"][data-active]')
+    const tab = list?.querySelector<HTMLElement>(ACTIVE_TAB_SELECTOR)
     if (list && tab) revealTab(list, tab)
   }, [activeValue])
 

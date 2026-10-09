@@ -11,7 +11,7 @@ import {
 } from 'react'
 
 import { Field as BaseUiField } from '@base-ui/react/field'
-import { Radio } from '@base-ui/react/radio'
+import { Radio, RadioRootDataAttributes } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { cx } from 'cva'
 
@@ -26,6 +26,8 @@ type Option<Value> = {
   readonly label: ReactNode
   readonly disabled?: boolean
 }
+
+const CHECKED_SELECTOR = `[${RadioRootDataAttributes.checked}]`
 
 function SegmentLabel({ label }: { label: ReactNode }) {
   if (typeof label !== 'string') return label
@@ -262,7 +264,7 @@ export function RadioSegmentButtons<
     >
       <SegmentIndicator
         containerRef={containerRef}
-        activeSelector="[data-checked]"
+        activeSelector={CHECKED_SELECTOR}
         labelClassName={styles['label']!}
         activeValue={currentValue}
       />

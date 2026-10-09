@@ -20,10 +20,10 @@ export type AsyncResolveFn<Value> = (
 ) => Promise<readonly Option<Value, string>[]>
 
 function toValueList<Value>(
-  value: Value | Value[] | null | undefined,
+  value: Value | readonly Value[] | null | undefined,
   multiple: boolean | undefined,
-): Value[] {
-  if (multiple) return (value as Value[]) || []
+) {
+  if (multiple) return (value as readonly Value[]) || []
   return value == null ? [] : [value as Value]
 }
 
@@ -42,7 +42,7 @@ function withoutLabelled<Value>(
 /** Labels the selected values of {@link AsyncCombobox}: picked results are remembered, anything else goes through `resolve`; values it cannot label, or that have no `resolve`, fall back to the raw value. */
 export function useAsyncResolve<Value>(
   resolve: AsyncResolveFn<Value> | undefined,
-  value: Value | Value[] | null | undefined,
+  value: Value | readonly Value[] | null | undefined,
   multiple: boolean | undefined,
 ) {
   const [labelled, setLabelled] = useState<Option<Value, string>[]>([])

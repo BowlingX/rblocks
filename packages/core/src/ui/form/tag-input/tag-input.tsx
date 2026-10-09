@@ -42,8 +42,6 @@ export function TagInput({
     [value],
   )
 
-  const selected = useMemo(() => [...value], [value])
-
   const handleValueChange = useCallback(
     (next: string[]) => {
       onValueChange([
@@ -59,7 +57,7 @@ export function TagInput({
       multiple
       creatable
       options={options}
-      value={selected}
+      value={value}
       onValueChange={handleValueChange}
       disabled={disabled}
       readOnly={readOnly}
