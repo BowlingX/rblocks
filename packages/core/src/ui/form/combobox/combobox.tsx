@@ -35,8 +35,8 @@ export interface CommonComboboxProps<
 > {
   id?: string
   placeholder?: string
-  value?: NoInfer<Multiple extends true ? Value[] : Value | null>
-  defaultValue?: NoInfer<Multiple extends true ? Value[] : Value>
+  value?: NoInfer<Multiple extends true ? readonly Value[] : Value | null>
+  defaultValue?: NoInfer<Multiple extends true ? readonly Value[] : Value>
   onValueChange?: NoInfer<
     Multiple extends true ? (value: Value[]) => void : (value: Value) => void
   >

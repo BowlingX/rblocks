@@ -2,12 +2,9 @@
 
 import { useCallback, useState } from 'react'
 
-import type { ComboboxRootChangeEventDetails } from '@base-ui/react/combobox'
+import type { ComboboxRootProps } from '@base-ui/react/combobox'
 
-type OpenChangeHandler = (
-  open: boolean,
-  details: ComboboxRootChangeEventDetails,
-) => void
+type OpenChangeHandler = NonNullable<ComboboxRootProps<unknown>['onOpenChange']>
 
 export function useCloseSnapshot(
   query: string,
