@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.11.5] - 2026-10-09
+
+### 🐛 Bug Fixes
+
+- Added missing css import, reduced public css export to single entry
 ## [0.11.4] - 2026-10-09
 
 ### 🐛 Bug Fixes
