@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.3] - 2026-10-09
+
+### 🐛 Bug Fixes
+
+- Removed hover processing, bumped fumadocs-twoslash integration
 ## [0.9.2] - 2026-10-08
 
 ### 🐛 Bug Fixes

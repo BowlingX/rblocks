@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.11.4] - 2026-10-09
+
+### 🐛 Bug Fixes
+
+- Removed hover processing, bumped fumadocs-twoslash integration
 ## [0.11.3] - 2026-10-08
 
 Released because its dependency `@rblocks/core` was updated.
