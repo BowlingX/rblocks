@@ -6,8 +6,6 @@ import { metaSchema, pageSchema } from 'fumadocs-core/source/schema'
 import { defineConfig, defineDocs } from 'fumadocs-mdx/config'
 import { transformerTwoslash } from 'fumadocs-twoslash'
 
-import { processHoverInfo } from '@/lib/twoslash-hover'
-
 const isDevelopment = process.env.NODE_ENV === 'development'
 
 // You can customise Zod schemas for frontmatter and `meta.json` here
@@ -38,8 +36,6 @@ export default defineConfig({
       transformers: [
         ...(rehypeCodeDefaultOptions.transformers ?? []),
         transformerTwoslash({
-          // FIXME: Remove when https://github.com/fuma-nama/fumadocs/issues/3672 is fixed
-          rendererRich: { processHoverInfo },
           twoslashOptions: {
             compilerOptions: {
               // Twoslash ignores tsconfig.json; these must be set explicitly
