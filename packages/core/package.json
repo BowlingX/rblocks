@@ -116,11 +116,10 @@
         "types": "./dist/*.d.ts",
         "import": "./dist/*.js"
       },
-      "#style.css": "./dist/style.css"
+      "#*.css": "./dist/*.css"
     },
     "exports": {
       "./style.css": "./dist/style.css",
-      "./*.css": "./dist/*.css",
       "./internal/*.js": {
         "types": "./dist/*.d.ts",
         "import": "./dist/*.js"
