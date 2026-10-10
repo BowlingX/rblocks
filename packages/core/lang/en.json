@@ -1370,6 +1370,9 @@
   "PfxzLv": {
     "defaultMessage": "Checking…"
   },
+  "PgwNgt": {
+    "defaultMessage": "Publishing"
+  },
   "PiKY2M": {
     "defaultMessage": "Follows {prefix}"
   },
