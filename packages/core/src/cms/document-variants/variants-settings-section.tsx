@@ -118,7 +118,6 @@ function VariantsPlaceholderPanel({ loadFailed }: { loadFailed: boolean }) {
 }
 
 function VariantsListForm({ form }: { form: VariantsFormController }) {
-  const intl = useIntl()
   const variantsArraySchemaProps = useVariantsArraySchemaProps()
 
   const handleChange = useCallback(
@@ -130,7 +129,6 @@ function VariantsListForm({ form }: { form: VariantsFormController }) {
 
   return (
     <JsonForm<VariantsArrayFormData>
-      title={intl.formatMessage(messages.variantsTitle)}
       schema={variantsArraySchemaProps.jsonSchema}
       uiSchema={variantsArraySchemaProps.uiSchema}
       validator={variantsArraySchemaProps.validator}
