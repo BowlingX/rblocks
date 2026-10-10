@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0] - 2026-10-10
+
+### 🚀 Features
+
+- Bumped base-ui to latest
+
+### 🐛 Bug Fixes
+
+- Bumped better-auth
 ## [0.9.3] - 2026-10-09
 
 ### 🐛 Bug Fixes

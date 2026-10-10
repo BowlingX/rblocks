@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.13.0] - 2026-10-10
+
+### 🚀 Features
+
+- Bumped base-ui to latest
+
+### 🐛 Bug Fixes
+
+- Bumped better-auth
 ## [0.12.5] - 2026-10-09
 
 Released because its dependency `@rblocks/core` was updated.

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.12.0] - 2026-10-10
+
+### 🚀 Features
+
+- Improved keyboard support for tree select
+- Bumped base-ui to latest
+
+### 🐛 Bug Fixes
+
+- Adjusted selected node layout, adjusted keyboard functionality/navigation, adjusted focus states, simplifications
+- Bumped better-auth
+
+### ⚙️ Miscellaneous Tasks
+
+- Wording
 ## [0.11.5] - 2026-10-09
 
 ### 🐛 Bug Fixes
