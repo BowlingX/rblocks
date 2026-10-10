@@ -9,10 +9,7 @@
     "completeness": "complete"
   },
   "unused_files": [],
-  "unused_exports": [
-    "packages/docs/src/app/llms.mdx/[[...slug]]/route.ts:generateStaticParams",
-    "packages/docs/src/app/og/docs/[...slug]/route.tsx:generateStaticParams"
-  ],
+  "unused_exports": [],
   "unused_types": [],
   "private_type_leaks": [],
   "unused_dependencies": [],

@@ -30,6 +30,18 @@
   "workspaces": {
     "packages": ["packages/*"]
   },
+  "framework": [
+    {
+      "name": "next-route-static-params",
+      "enablers": ["next"],
+      "usedExports": [
+        {
+          "pattern": "src/app/**/route.{ts,tsx}",
+          "exports": ["generateStaticParams"]
+        }
+      ]
+    }
+  ],
   "publicPackages": ["@rblocks/core", "@rblocks/mcp", "@rblocks/next"],
   "duplicates": {
     "ignoreImports": true,
