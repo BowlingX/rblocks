@@ -1,6 +1,6 @@
 'use client'
 
-import { type FocusEvent, type Ref, useCallback } from 'react'
+import { type FocusEvent, type Ref, useCallback, useRef } from 'react'
 
 import { Popover } from '@base-ui/react/popover'
 import { ChevronDown, X } from 'lucide-react'
@@ -14,12 +14,12 @@ import {
 import { IconButton } from '#ui/icon-button'
 
 import {
-  type KeyDownHandler,
   MultiValueTrigger,
   SingleValueTrigger,
   type TriggerProps,
 } from './parts.js'
 import styles from './styles.module.css'
+import { useChipKeyboard } from './use-chip-keyboard.js'
 
 interface TreeSelectFieldProps {
   multiple: boolean
@@ -72,11 +72,19 @@ export function TreeSelectField({
   const hasValue = multiple ? selectedIds.length > 0 : singleLabel !== null
   const showClear = clearable && hasValue && !readOnly
 
-  const handleKeyDown = useCallback<KeyDownHandler>((event) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    event.preventDefault()
-    event.currentTarget.click()
-  }, [])
+  const valueTriggerRef = useRef<HTMLButtonElement>(null)
+  const chipsRef = useRef<HTMLDivElement>(null)
+  const { handleTriggerKeyDown, handleChipKeyDown, removeChip, focusTarget } =
+    useChipKeyboard({
+      chipIds: selectedIds,
+      onRemove: disabled || readOnly ? undefined : onRemove,
+      chipsRef,
+      triggerRef: valueTriggerRef,
+    })
+  const handleClear = useCallback(() => {
+    onClear()
+    focusTarget(null)
+  }, [onClear, focusTarget])
 
   return (
     <div
@@ -89,19 +97,23 @@ export function TreeSelectField({
       {multiple ? (
         <MultiValueTrigger
           {...triggerProps}
+          ref={valueTriggerRef}
+          chipsRef={chipsRef}
           placeholderText={placeholderText}
           selectedIds={selectedIds}
           removeLabel={removeLabel}
           resolveLabel={resolveLabel}
-          onRemove={disabled || readOnly ? undefined : onRemove}
-          onKeyDown={handleKeyDown}
+          onRemove={removeChip}
+          onChipKeyDown={handleChipKeyDown}
+          onKeyDown={handleTriggerKeyDown}
         />
       ) : (
         <SingleValueTrigger
           {...triggerProps}
+          ref={valueTriggerRef}
           placeholderText={placeholderText}
           singleLabel={singleLabel}
-          onKeyDown={handleKeyDown}
+          onKeyDown={handleTriggerKeyDown}
         />
       )}
 
@@ -112,7 +124,8 @@ export function TreeSelectField({
             class: styles['trailing'],
           })}
           aria-label={clearLabel}
-          onClick={onClear}
+          tabIndex={-1}
+          onClick={handleClear}
           disabled={disabled}
           variant="muted"
           size="sm"
@@ -125,7 +138,7 @@ export function TreeSelectField({
         disabled={disabled}
         aria-label={toggleLabel}
         className={fieldTrigger({ class: styles['trailing'] })}
-        onKeyDown={handleKeyDown}
+        onKeyDown={handleTriggerKeyDown}
         tabIndex={-1}
       >
         <ChevronDown className={fieldIcon()} />

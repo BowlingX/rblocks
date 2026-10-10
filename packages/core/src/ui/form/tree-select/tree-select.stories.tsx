@@ -379,6 +379,57 @@ export const MultiSelection = meta.story({
 })
 
 /**
+ * Chips work like the combobox: only the field is a tab stop, ← walks into the
+ * chips, and Backspace removes the focused chip (or the last one from the field).
+ */
+export const MultiChipKeyboard = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string[]>(['about', 'settings'])
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <TreeSelect
+          multiple
+          clearable
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          placeholder="Pick pages…"
+          value={value}
+          onValueChange={setValue}
+        />
+        <input aria-label="Next field" />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const trigger = canvas.getByRole('button', { name: /pick pages/iu })
+    const chip = (label: string) => canvas.getByText(label).parentElement
+
+    trigger.focus()
+    await userEvent.tab()
+    await expect(
+      canvas.getByRole('textbox', { name: 'Next field' }),
+    ).toHaveFocus()
+
+    trigger.focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    await expect(chip('Settings')).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}')
+    await expect(chip('About')).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}')
+    await expect(trigger).toHaveFocus()
+
+    await userEvent.keyboard('{ArrowLeft}{Backspace}')
+    await expect(canvas.queryByText('Settings')).toBeNull()
+    await expect(chip('About')).toHaveFocus()
+
+    await userEvent.keyboard('{ArrowRight}{Backspace}')
+    await expect(canvas.queryByText('About')).toBeNull()
+    await expect(trigger).toHaveFocus()
+  },
+})
+
+/**
  * Multi-select squeezed into a narrow column (like the editor inspector): the
  * trailing buttons must stay inside the field bounds, and the whole field
  * surface — not just the space next to the chips — opens the popover.
