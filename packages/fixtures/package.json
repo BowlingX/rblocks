@@ -7,7 +7,7 @@
   "exports": {
     "./frame": "./src/frame.ts",
     "./canvas": "./src/canvas.ts",
-    "./storybook": "./src/storybook.tsx",
+    "./storybook": "./src/storybook.ts",
     "./storybook.css": "./src/storybook.css"
   },
   "scripts": {
@@ -21,9 +21,5 @@
     "msw-storybook-addon": "^3.0.0",
     "storybook": "10.6.0",
     "typescript": "^7.0.2"
-  },
-  "peerDependencies": {
-    "@rblocks/core": "workspace:*",
-    "react": "^19.3.0"
   }
 }

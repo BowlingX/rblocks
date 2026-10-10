@@ -6,9 +6,7 @@ import addonPerformance from '@github-ui/storybook-addon-performance-panel'
 import {
   storyGlobalTypes,
   storyParameters,
-  withIntl,
   withMsw,
-  withThemeProvider,
 } from '@rblocks/fixtures/storybook'
 import addonA11y from '@storybook/addon-a11y'
 import addonDocs from '@storybook/addon-docs'
@@ -19,6 +17,7 @@ import addonRtl from 'storybook-addon-rtl'
 import { configure } from 'storybook/test'
 
 import '#ui/theme/color-schemes/all.css'
+import { withIntl, withThemeProvider } from '#app/decorators.story-fixtures.jsx'
 import { COLOR_SCHEMES } from '#ui/theme/color-schemes'
 
 function assetPlaceholderSvg(id: string) {
