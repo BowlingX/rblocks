@@ -13,8 +13,9 @@ import {
 interface UseChipKeyboardOptions {
   /** Ids of the rendered chips, in order. */
   chipIds: readonly string[]
-  /** Removes a chip; absent while disabled or read-only. */
-  onRemove?: (nodeId: string) => void
+  onRemove: (nodeId: string) => void
+  /** False while disabled or read-only. */
+  removable: boolean
   chipsRef: RefObject<HTMLElement | null>
   triggerRef: RefObject<HTMLElement | null>
 }
@@ -26,11 +27,11 @@ interface UseChipKeyboardOptions {
 export function useChipKeyboard({
   chipIds,
   onRemove,
+  removable,
   chipsRef,
   triggerRef,
 }: UseChipKeyboardOptions) {
   const direction = useDirection()
-  const removable = onRemove !== undefined
 
   const focusTarget = useCallback(
     (target: number | null) => {
@@ -52,7 +53,7 @@ export function useChipKeyboard({
         return
       }
       focusTarget(action.target)
-      if (action.type === 'remove') onRemove?.(chipIds[action.index]!)
+      if (action.type === 'remove') onRemove(chipIds[action.index]!)
     },
     [chipIds, onRemove, focusTarget, triggerRef],
   )
@@ -66,8 +67,13 @@ export function useChipKeyboard({
     [runAction, chipIds.length, direction, removable],
   )
 
-  const handleChipKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLElement>, index: number) =>
+  const handleChipsKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLElement>) => {
+      const index = Array.prototype.indexOf.call(
+        event.currentTarget.children,
+        event.target,
+      )
+      if (index < 0) return
       runAction(
         event,
         getChipKeyAction(
@@ -77,22 +83,22 @@ export function useChipKeyboard({
           direction,
           removable,
         ),
-      ),
+      )
+    },
     [runAction, chipIds.length, direction, removable],
   )
 
   const removeChip = useCallback(
     (nodeId: string) => {
       focusTarget(null)
-      onRemove?.(nodeId)
+      onRemove(nodeId)
     },
     [onRemove, focusTarget],
   )
 
   return {
     handleTriggerKeyDown,
-    handleChipKeyDown,
+    handleChipsKeyDown,
     removeChip: removable ? removeChip : undefined,
-    focusTarget,
   }
 }

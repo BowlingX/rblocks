@@ -129,20 +129,25 @@ function TreeSelectControl<TNode extends TreeNode>({
   const triggerRef = useRef<HTMLDivElement>(null)
   const positionerRef = useRef<HTMLDivElement>(null)
 
+  const selection = useTreeSelectState(props, rootId)
   const {
     multiple,
     singleValue,
-    singleLabel,
-    selectedIds,
     resolveLabel,
     selectSingle,
     toggle,
     getState,
-    clear,
-  } = useTreeSelectState(props, rootId)
+  } = selection
 
-  const placeholderText =
-    placeholder ?? intl.formatMessage(messages.placeholder)
+  const labels = useMemo(
+    () => ({
+      placeholder: placeholder ?? intl.formatMessage(messages.placeholder),
+      remove: intl.formatMessage(messages.remove),
+      clear: intl.formatMessage(messages.clear),
+      toggle: intl.formatMessage(messages.toggle),
+    }),
+    [intl, placeholder],
+  )
 
   const { handleFocus, handleBlur } = useFieldFocus({
     field,
@@ -188,19 +193,11 @@ function TreeSelectControl<TNode extends TreeNode>({
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <TreeSelectField
-        multiple={multiple}
         triggerProps={triggerProps}
-        placeholderText={placeholderText}
-        removeLabel={intl.formatMessage(messages.remove)}
-        clearLabel={intl.formatMessage(messages.clear)}
-        toggleLabel={intl.formatMessage(messages.toggle)}
+        labels={labels}
+        selection={selection}
         clearable={clearable}
         readOnly={readOnly}
-        selectedIds={selectedIds}
-        singleLabel={singleLabel}
-        resolveLabel={resolveLabel}
-        onRemove={toggle}
-        onClear={clear}
         onFocus={handleFocus}
         onBlur={handleBlur}
         className={className}
@@ -220,7 +217,7 @@ function TreeSelectControl<TNode extends TreeNode>({
           className={cx(styles['positioner'], positionerProps?.className)}
         >
           <Popover.Popup
-            aria-label={placeholderText}
+            aria-label={labels.placeholder}
             className={popupSurface({ list: true, class: styles['popup'] })}
           >
             {/* A fresh Field.Root: a surrounding base-ui Field's label must not

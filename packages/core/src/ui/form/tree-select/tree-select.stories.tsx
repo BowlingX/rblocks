@@ -378,10 +378,7 @@ export const MultiSelection = meta.story({
   },
 })
 
-/**
- * Chips work like the combobox: only the field is a tab stop, ← walks into the
- * chips, and Backspace removes the focused chip (or the last one from the field).
- */
+/** Chips work like the combobox: one tab stop, ← walks into the chips, Backspace removes one. */
 export const MultiChipKeyboard = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string[]>(['about', 'settings'])

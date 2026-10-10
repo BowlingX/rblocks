@@ -7,7 +7,7 @@ import { cx } from 'cva'
 
 import { popupSurface } from '#ui/form/popup-surface.js'
 import { usePortalContainer } from '#ui/theme'
-import { TooltipPopup, tooltipTriggerClassName } from '#ui/tooltip'
+import { TooltipPopup } from '#ui/tooltip'
 
 import { PopupElementProvider } from './form-popover.js'
 import {
@@ -70,12 +70,7 @@ function CustomTrigger({
   return (
     <BaseTooltip.Root>
       <BasePopover.Trigger
-        render={
-          <BaseTooltip.Trigger
-            render={renderTrigger as TooltipRender}
-            className={tooltipTriggerClassName}
-          />
-        }
+        render={<BaseTooltip.Trigger render={renderTrigger as TooltipRender} />}
         {...triggerProps}
       >
         {triggerContent}

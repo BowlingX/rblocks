@@ -22,9 +22,8 @@ const keepFocus = (event: MouseEvent) => event.preventDefault()
 
 /**
  * A small token displaying a selected value, with an optional remove button.
- * The remove button is pointer-only (keyboard users remove the focused chip
- * with Backspace) and stops event propagation so it can sit inside a
- * clickable trigger without toggling it.
+ * The remove button is pointer-only and stops event propagation so it can sit
+ * inside a clickable trigger without toggling it.
  */
 export function Chip({
   children,

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { type ReactNode, createContext, use, useMemo } from 'react'
+import React, { type ReactNode, createContext, use } from 'react'
 
 import type { TreeDataSource, TreeNode } from './tree-data-source.js'
 import type { TreeStoreApi } from './tree-store.js'
@@ -82,88 +82,13 @@ export function useTreeContext<TNode extends TreeNode = TreeNode>() {
   return ctx
 }
 
-interface TreeProviderProps<
-  TNode extends TreeNode,
-> extends TreeContextValue<TNode> {
-  children: ReactNode
-}
-
 export function TreeProvider<TNode extends TreeNode>({
-  dataSource,
-  store,
-  treeId,
-  flatNodes,
-  getNodeById,
-  getNodeIndex,
-  getAncestorIds,
-  getNodeLabel,
-  getNodeIcon,
-  renderNodeActions,
-  renderNodeLeading,
-  enableDragDrop,
-  readOnly,
-  onDrop,
-  onSelectChange,
-  canSelect,
-  onHoverChange,
-  onRename,
-  canRenameById,
-  scrollToIndex,
-  treeRef,
-  handleDragStart,
+  value,
   children,
-}: TreeProviderProps<TNode>) {
-  const value = useMemo<TreeContextValue<TNode>>(
-    () => ({
-      dataSource,
-      store,
-      treeId,
-      flatNodes,
-      getNodeById,
-      getNodeIndex,
-      getAncestorIds,
-      getNodeLabel,
-      getNodeIcon,
-      renderNodeActions,
-      renderNodeLeading,
-      enableDragDrop,
-      readOnly,
-      onDrop,
-      onSelectChange,
-      canSelect,
-      onHoverChange,
-      onRename,
-      canRenameById,
-      scrollToIndex,
-      treeRef,
-      handleDragStart,
-    }),
-    [
-      dataSource,
-      store,
-      treeId,
-      flatNodes,
-      getNodeById,
-      getNodeIndex,
-      getAncestorIds,
-      getNodeLabel,
-      getNodeIcon,
-      renderNodeActions,
-      renderNodeLeading,
-      enableDragDrop,
-      readOnly,
-      onDrop,
-      onSelectChange,
-      canSelect,
-      onHoverChange,
-      onRename,
-      canRenameById,
-      scrollToIndex,
-      treeRef,
-      handleDragStart,
-    ],
-  )
-
+}: {
+  value: TreeContextValue<TNode>
+  children: ReactNode
+}) {
   return (
     <TreeContext value={value as unknown as TreeContextValue}>
       {children}

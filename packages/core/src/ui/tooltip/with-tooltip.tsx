@@ -11,7 +11,6 @@ import { Shortcut } from '#ui/kbd'
 import { useSharedTooltip } from './shared-tooltip.js'
 import styles from './styles.module.css'
 import { TooltipPopup, type TooltipPopupProps } from './tooltip-parts.js'
-import { tooltipTriggerClassName } from './trigger-class.js'
 
 interface WithTooltipProps extends Pick<
   TooltipPopupProps,
@@ -26,9 +25,7 @@ interface WithTooltipProps extends Pick<
 }
 
 /**
- * Adds a tooltip to one interactive element, such as a toggle, a composed
- * toolbar button or a menu trigger. Inside a `SharedTooltip` it only hands its
- * content to the shared one.
+ * Adds a tooltip to one interactive element
  */
 export function WithTooltip({
   label,
@@ -51,20 +48,12 @@ export function WithTooltip({
   )
   if (shared) {
     return (
-      <BaseTooltip.Trigger
-        handle={shared}
-        payload={content}
-        render={render}
-        className={tooltipTriggerClassName}
-      />
+      <BaseTooltip.Trigger handle={shared} payload={content} render={render} />
     )
   }
   return (
     <BaseTooltip.Root>
-      <BaseTooltip.Trigger
-        render={render}
-        className={tooltipTriggerClassName}
-      />
+      <BaseTooltip.Trigger render={render} />
       <TooltipPopup {...popupProps}>{content}</TooltipPopup>
     </BaseTooltip.Root>
   )

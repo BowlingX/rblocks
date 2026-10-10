@@ -20,23 +20,13 @@ function withMessages(module: LocaleModule, messages?: Messages): LocaleModule {
   }
 }
 
-function getSystemTheme(): 'light' | 'dark' {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light'
-}
-
 /** Theme, colour scheme and text direction follow the toolbar globals. */
 export const withThemeProvider: Decorator = (Story, context) => {
-  const theme = context.globals['theme'] || getSystemTheme()
+  const theme = context.globals['theme'] || 'system'
   const colorScheme = context.globals['colorScheme'] || 'default'
   const dir = context.globals['addonRtl'] || 'ltr'
   return (
-    <ThemeProvider
-      direction={dir}
-      theme={theme as 'light' | 'dark'}
-      colorScheme={colorScheme}
-    >
+    <ThemeProvider direction={dir} theme={theme} colorScheme={colorScheme}>
       <TooltipProvider>
         <Story />
       </TooltipProvider>

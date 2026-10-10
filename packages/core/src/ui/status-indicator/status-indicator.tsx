@@ -4,7 +4,7 @@ import { memo } from 'react'
 
 import { cva, cx, type VariantProps } from 'cva'
 
-import { WithTooltip } from '#ui/tooltip'
+import { WithTooltip, tooltipTriggerClassName } from '#ui/tooltip'
 import { VisuallyHidden } from '#ui/visually-hidden'
 
 import styles from './styles.module.css'
@@ -55,7 +55,11 @@ export const StatusIndicator = memo(function StatusIndicator({
       render={
         <button
           type="button"
-          className={cx(statusIndicator({ tone }), className)}
+          className={cx(
+            statusIndicator({ tone }),
+            tooltipTriggerClassName,
+            className,
+          )}
         >
           <span className={styles['dot']} aria-hidden="true" />
           <VisuallyHidden render={<output aria-live="polite" />}>

@@ -2,6 +2,7 @@
 
 import {
   type CSSProperties,
+  type KeyboardEvent,
   type MouseEvent,
   type SyntheticEvent,
   memo,
@@ -74,6 +75,17 @@ function TreeItemExpander({ node }: { node: FlatTreeNode }) {
 const stopPropagation = (event: SyntheticEvent) => event.stopPropagation()
 const preventDefault = (event: SyntheticEvent) => event.preventDefault()
 
+function handleActionsKeyDown(event: KeyboardEvent<HTMLElement>) {
+  event.stopPropagation()
+  if (
+    event.key === 'ArrowLeft' &&
+    event.currentTarget.contains(event.target as Node)
+  ) {
+    event.preventDefault()
+    event.currentTarget.closest<HTMLElement>('[role="tree"]')?.focus()
+  }
+}
+
 function TreeItemLeading({ nodeId }: { nodeId: string }) {
   const { renderNodeLeading, treeRef } = useTreeContext()
   const { setFocusedId } = useTreeActions()
@@ -94,6 +106,7 @@ function TreeItemLeading({ nodeId }: { nodeId: string }) {
       role="presentation"
       onPointerDown={preventDefault}
       onClick={handleClick}
+      onDoubleClick={stopPropagation}
       onKeyDown={stopPropagation}
     >
       {renderNodeLeading(nodeId)}
@@ -156,7 +169,8 @@ function TreeItemActions({ nodeId }: { nodeId: string }) {
       role="toolbar"
       aria-label={intl.formatMessage(messages.actions)}
       onClick={stopPropagation}
-      onKeyDown={stopPropagation}
+      onDoubleClick={stopPropagation}
+      onKeyDown={handleActionsKeyDown}
     >
       {renderNodeActions(nodeId)}
     </div>
