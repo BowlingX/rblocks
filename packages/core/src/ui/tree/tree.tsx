@@ -11,7 +11,7 @@ import type { TreeDataSource, TreeNode } from './tree-data-source.js'
 import type { FlatTreeNode } from './use-flat-tree.js'
 
 import styles from './styles.module.css'
-import { TreeProvider } from './tree-context.js'
+import { type TreeContextValue, TreeProvider } from './tree-context.js'
 import { TreeDropIndicator } from './tree-drop-indicator.js'
 import { TreeItem } from './tree-item.js'
 import { getTreeOptionId } from './tree-option-id.js'
@@ -186,31 +186,63 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
     },
   )
 
+  const { renderNodeActions, renderNodeLeading, onDrop, canSelect, onRename } =
+    props
+  const { getNodeById, getAncestorIds, getNodeLabel, getNodeIcon } = view
+  const { canRenameById, scrollToIndex } = view
+  const { handleSelectChange, handleHoverChange } = selection
+  const contextValue = useMemo<TreeContextValue<TNode>>(
+    () => ({
+      dataSource,
+      store,
+      treeId,
+      flatNodes: nodes,
+      getNodeById,
+      getNodeIndex,
+      getAncestorIds,
+      getNodeLabel,
+      getNodeIcon,
+      renderNodeActions,
+      renderNodeLeading,
+      enableDragDrop,
+      readOnly,
+      onDrop,
+      onSelectChange: handleSelectChange,
+      canSelect,
+      onHoverChange: handleHoverChange,
+      onRename,
+      canRenameById,
+      scrollToIndex,
+      treeRef,
+      handleDragStart,
+    }),
+    [
+      dataSource,
+      store,
+      treeId,
+      nodes,
+      getNodeById,
+      getNodeIndex,
+      getAncestorIds,
+      getNodeLabel,
+      getNodeIcon,
+      renderNodeActions,
+      renderNodeLeading,
+      enableDragDrop,
+      readOnly,
+      onDrop,
+      handleSelectChange,
+      canSelect,
+      handleHoverChange,
+      onRename,
+      canRenameById,
+      scrollToIndex,
+      handleDragStart,
+    ],
+  )
+
   return (
-    <TreeProvider
-      dataSource={dataSource}
-      store={store}
-      treeId={treeId}
-      flatNodes={nodes}
-      getNodeById={view.getNodeById}
-      getNodeIndex={getNodeIndex}
-      getAncestorIds={view.getAncestorIds}
-      getNodeLabel={view.getNodeLabel}
-      getNodeIcon={view.getNodeIcon}
-      renderNodeActions={props.renderNodeActions}
-      renderNodeLeading={props.renderNodeLeading}
-      enableDragDrop={enableDragDrop}
-      readOnly={readOnly}
-      onDrop={props.onDrop}
-      onSelectChange={selection.handleSelectChange}
-      canSelect={props.canSelect}
-      onHoverChange={selection.handleHoverChange}
-      onRename={props.onRename}
-      canRenameById={view.canRenameById}
-      scrollToIndex={view.scrollToIndex}
-      treeRef={treeRef}
-      handleDragStart={handleDragStart}
-    >
+    <TreeProvider value={contextValue}>
       <SharedTooltip>
         <div className={styles['container']}>
           {showSearch && (

@@ -27,6 +27,8 @@ type MultiShape = {
 
 const NO_IDS: string[] = []
 
+export type TreeSelectState = ReturnType<typeof useTreeSelectState>
+
 /**
  * Coordinate single- vs multi-select state for {@link TreeSelect}: single uses a
  * controllable id, multi uses the cascading or independent checkbox selection.

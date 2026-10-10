@@ -2,9 +2,8 @@
 
 import {
   type ComponentProps,
-  type KeyboardEvent,
+  type KeyboardEventHandler,
   type Ref,
-  type RefObject,
   memo,
   useCallback,
 } from 'react'
@@ -22,12 +21,6 @@ import {
 
 import styles from './styles.module.css'
 
-export type KeyDownHandler = (event: KeyboardEvent<HTMLElement>) => void
-type ChipKeyDownHandler = (
-  event: KeyboardEvent<HTMLElement>,
-  index: number,
-) => void
-
 export type TriggerProps = Pick<
   ComponentProps<typeof Popover.Trigger>,
   'id' | 'disabled' | 'aria-labelledby' | 'aria-describedby'
@@ -35,30 +28,21 @@ export type TriggerProps = Pick<
 
 const TreeSelectChip = memo(function TreeSelectChip({
   nodeId,
-  index,
   label,
   removeLabel,
   onRemove,
-  onKeyDown,
 }: {
   nodeId: string
-  index: number
   label: string
   removeLabel: string
   onRemove?: (nodeId: string) => void
-  onKeyDown: ChipKeyDownHandler
 }) {
   const handleRemove = useCallback(() => onRemove?.(nodeId), [onRemove, nodeId])
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLElement>) => onKeyDown(event, index),
-    [onKeyDown, index],
-  )
   return (
     <Chip
       tabIndex={-1}
       removeLabel={`${removeLabel} ${label}`}
       onRemove={onRemove ? handleRemove : undefined}
-      onKeyDown={handleKeyDown}
     >
       {label}
     </Chip>
@@ -67,7 +51,7 @@ const TreeSelectChip = memo(function TreeSelectChip({
 
 interface ValueTriggerProps extends TriggerProps {
   placeholderText: string
-  onKeyDown: KeyDownHandler
+  onKeyDown: KeyboardEventHandler<HTMLElement>
   ref: Ref<HTMLButtonElement>
 }
 
@@ -102,7 +86,7 @@ export function MultiValueTrigger({
   removeLabel,
   resolveLabel,
   onRemove,
-  onChipKeyDown,
+  onChipsKeyDown,
   onKeyDown,
   chipsRef,
   ...triggerProps
@@ -111,28 +95,28 @@ export function MultiValueTrigger({
   removeLabel: string
   resolveLabel: (nodeId: string) => string
   onRemove?: (nodeId: string) => void
-  onChipKeyDown: ChipKeyDownHandler
-  chipsRef: RefObject<HTMLDivElement | null>
+  onChipsKeyDown: KeyboardEventHandler<HTMLElement>
+  chipsRef: Ref<HTMLDivElement>
 }) {
   return (
     <>
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- keys only reach it from focused chips, which exist exactly when it is a toolbar */}
       <div
         ref={chipsRef}
         role={selectedIds.length > 0 ? 'toolbar' : undefined}
+        onKeyDown={onChipsKeyDown}
         className={fieldChips({
           class: styles['chipsArea'],
           withChips: selectedIds.length > 0,
         })}
       >
-        {selectedIds.map((nodeId, index) => (
+        {selectedIds.map((nodeId) => (
           <TreeSelectChip
             key={nodeId}
             nodeId={nodeId}
-            index={index}
             label={resolveLabel(nodeId)}
             removeLabel={removeLabel}
             onRemove={onRemove}
-            onKeyDown={onChipKeyDown}
           />
         ))}
       </div>

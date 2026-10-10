@@ -13,6 +13,8 @@ import {
 } from '#ui/form/field-trigger.js'
 import { IconButton } from '#ui/icon-button'
 
+import type { TreeSelectState } from './use-tree-select-state.js'
+
 import {
   MultiValueTrigger,
   SingleValueTrigger,
@@ -21,27 +23,32 @@ import {
 import styles from './styles.module.css'
 import { useChipKeyboard } from './use-chip-keyboard.js'
 
+export interface TreeSelectLabels {
+  /** Accessible name + placeholder for the field. */
+  placeholder: string
+  /** Accessible-name prefix for chip remove buttons (multi). */
+  remove: string
+  /** Accessible name for the clear button. */
+  clear: string
+  /** Accessible name for the chevron toggle. */
+  toggle: string
+}
+
 interface TreeSelectFieldProps {
-  multiple: boolean
   /** Id, disabled state and aria wiring for the focusable value trigger. */
   triggerProps: TriggerProps
-  /** Accessible name + placeholder for the field. */
-  placeholderText: string
-  /** Accessible-name prefix for chip remove buttons (multi). */
-  removeLabel: string
-  /** Accessible name for the clear button. */
-  clearLabel: string
-  /** Accessible name for the chevron toggle. */
-  toggleLabel: string
+  labels: TreeSelectLabels
+  selection: Pick<
+    TreeSelectState,
+    | 'multiple'
+    | 'selectedIds'
+    | 'singleLabel'
+    | 'resolveLabel'
+    | 'toggle'
+    | 'clear'
+  >
   clearable?: boolean
   readOnly?: boolean
-  /** Selected node ids, rendered as chips (multi). */
-  selectedIds: string[]
-  /** Resolved label of the single-select value, or `null`. */
-  singleLabel: string | null
-  resolveLabel: (nodeId: string) => string
-  onRemove: (nodeId: string) => void
-  onClear: () => void
   onFocus: (event: FocusEvent<HTMLElement>) => void
   onBlur: (event: FocusEvent<HTMLElement>) => void
   className?: string
@@ -49,42 +56,37 @@ interface TreeSelectFieldProps {
 }
 
 export function TreeSelectField({
-  multiple,
   triggerProps,
-  placeholderText,
-  removeLabel,
-  clearLabel,
-  toggleLabel,
+  labels,
+  selection,
   clearable,
   readOnly,
-  selectedIds,
-  singleLabel,
-  resolveLabel,
-  onRemove,
-  onClear,
   onFocus,
   onBlur,
   className,
   triggerRef,
 }: TreeSelectFieldProps) {
   const { disabled } = triggerProps
+  const { multiple, selectedIds, singleLabel, resolveLabel, toggle, clear } =
+    selection
 
   const hasValue = multiple ? selectedIds.length > 0 : singleLabel !== null
   const showClear = clearable && hasValue && !readOnly
 
   const valueTriggerRef = useRef<HTMLButtonElement>(null)
   const chipsRef = useRef<HTMLDivElement>(null)
-  const { handleTriggerKeyDown, handleChipKeyDown, removeChip, focusTarget } =
+  const { handleTriggerKeyDown, handleChipsKeyDown, removeChip } =
     useChipKeyboard({
       chipIds: selectedIds,
-      onRemove: disabled || readOnly ? undefined : onRemove,
+      onRemove: toggle,
+      removable: !disabled && !readOnly,
       chipsRef,
       triggerRef: valueTriggerRef,
     })
   const handleClear = useCallback(() => {
-    onClear()
-    focusTarget(null)
-  }, [onClear, focusTarget])
+    valueTriggerRef.current?.focus()
+    clear()
+  }, [clear])
 
   return (
     <div
@@ -99,19 +101,19 @@ export function TreeSelectField({
           {...triggerProps}
           ref={valueTriggerRef}
           chipsRef={chipsRef}
-          placeholderText={placeholderText}
+          placeholderText={labels.placeholder}
           selectedIds={selectedIds}
-          removeLabel={removeLabel}
+          removeLabel={labels.remove}
           resolveLabel={resolveLabel}
           onRemove={removeChip}
-          onChipKeyDown={handleChipKeyDown}
+          onChipsKeyDown={handleChipsKeyDown}
           onKeyDown={handleTriggerKeyDown}
         />
       ) : (
         <SingleValueTrigger
           {...triggerProps}
           ref={valueTriggerRef}
-          placeholderText={placeholderText}
+          placeholderText={labels.placeholder}
           singleLabel={singleLabel}
           onKeyDown={handleTriggerKeyDown}
         />
@@ -123,7 +125,7 @@ export function TreeSelectField({
             errorOffset: true,
             class: styles['trailing'],
           })}
-          aria-label={clearLabel}
+          aria-label={labels.clear}
           tabIndex={-1}
           onClick={handleClear}
           disabled={disabled}
@@ -136,7 +138,7 @@ export function TreeSelectField({
 
       <Popover.Trigger
         disabled={disabled}
-        aria-label={toggleLabel}
+        aria-label={labels.toggle}
         className={fieldTrigger({ class: styles['trailing'] })}
         onKeyDown={handleTriggerKeyDown}
         tabIndex={-1}

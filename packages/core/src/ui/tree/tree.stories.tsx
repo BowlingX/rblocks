@@ -349,11 +349,55 @@ export const LargeTreeWithRowActions = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
-    const [first] = await canvas.findAllByRole('button', {
-      name: 'Row actions',
-    })
-    await userEvent.hover(first!)
+    const row = await canvas.findByRole('treeitem', { name: 'Row 0' })
+    await userEvent.hover(row)
+    await userEvent.hover(
+      within(row).getByRole('button', { name: 'Row actions' }),
+    )
     await body.findByText('Row actions', {}, { timeout: 3000 })
+  },
+})
+
+const nestedRowActionNodes = [
+  { id: 'parent', label: 'Row 0', children: [{ id: 'child', label: 'Child' }] },
+  { id: 'sibling', label: 'Row 1' },
+]
+
+/** Row actions keep to themselves: hidden ones are unreachable, ← returns to the tree, double-clicks leave the row alone. */
+export const RowActionsInteraction = meta.story({
+  render: function RowActionsInteractionStory() {
+    const dataSource = useMemo(
+      () => createStaticDataSource(nestedRowActionNodes),
+      [],
+    )
+    return (
+      <div style={{ height: 200, width: 400 }}>
+        <Tree
+          dataSource={dataSource}
+          getNodeLabel={staticNodeLabel}
+          getNodeIcon={staticNodeIcon}
+          renderNodeActions={renderRowActions}
+        />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const tree = canvas.getByRole('tree')
+    tree.focus()
+    const [first, second] = canvas.getAllByRole('treeitem')
+    const actionsOf = (row: HTMLElement | undefined) =>
+      within(row!).queryByRole('button', { name: 'Row actions' })
+
+    await waitFor(() => expect(actionsOf(first)).toBeInTheDocument())
+    expect(actionsOf(second)).toBeNull()
+
+    actionsOf(first)!.focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    await expect(tree).toHaveFocus()
+
+    await userEvent.dblClick(actionsOf(first)!)
+    expect(first).toHaveAttribute('aria-expanded', 'false')
   },
 })
 
