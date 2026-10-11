@@ -15,10 +15,7 @@ import { TooltipShortcutHint } from '#ui/tooltip'
 
 import { messages } from './add-component-popover.lang.js'
 import styles from './add-component-popover.module.css'
-import {
-  useAddComponentDrag,
-  useAddComponentOpenState,
-} from './use-add-component-popover-state.js'
+import { useAddComponentPopoverState } from './use-add-component-popover-state.js'
 import { useComponentInsertion } from './use-component-insertion.js'
 
 const BASE_POSITIONER_PROPS = {
@@ -39,8 +36,7 @@ export const AddComponentPopover = memo(function AddComponentPopover<
   TRegistry extends SchemaRegistry,
 >({ registry, anchor }: AddComponentPopoverProps<TRegistry>) {
   const intl = useIntl()
-  const drag = useAddComponentDrag()
-  const state = useAddComponentOpenState(drag.isDraggingRef)
+  const state = useAddComponentPopoverState()
   const searchInputRef = useRef<HTMLInputElement>(null)
   const insertion = useComponentInsertion(registry, state.target)
 
@@ -81,8 +77,8 @@ export const AddComponentPopover = memo(function AddComponentPopover<
     >
       <ComponentList
         registry={insertion.registry}
-        onDragStart={drag.onDragStart}
-        onDragEnd={drag.onDragEnd}
+        onDragStart={state.onDragStart}
+        onDragEnd={state.onDragEnd}
         onSelectType={insertion.onSelectType}
         isTypeSelectable={insertion.isTypeSelectable}
         searchInputRef={searchInputRef}
