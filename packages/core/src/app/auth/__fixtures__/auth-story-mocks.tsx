@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+
 import type { Decorator } from '@storybook/react-vite'
 
 import { HttpResponse, type RequestHandler, http } from 'msw'
@@ -7,6 +9,10 @@ import type { Permission } from '#gql/graphql.js'
 
 import { AuthClientProvider } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth/index.js'
+// Warm up lazy chunks
+// oxlint-disable-next-line import/no-unassigned-import
+import '#app/auth/reauth/reauth-methods.jsx'
+import { useReauthStore } from '#app/auth/reauth/reauth-store.js'
 import {
   mockAvatarUploadConfigQueryBlocks,
   mockPublicLoginOptionsQueryBlocks,
@@ -279,11 +285,16 @@ export const STORY_SESSIONS = [
   }),
 ]
 
-/** Mounts the re-auth dialog next to the story, as the app does once. */
+function StoryReauthDialog() {
+  useEffect(() => () => useReauthStore.getState().settle(false), [])
+  return <ReauthDialog />
+}
+
+/** Mounts the re-auth dialog next to the story, as the app does once; unmounting dismisses an open prompt. */
 export const withReauthDialog: Decorator = (Story) => (
   <>
     <Story />
-    <ReauthDialog />
+    <StoryReauthDialog />
   </>
 )
 

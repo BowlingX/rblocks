@@ -137,7 +137,8 @@ export const SignOutOthers = meta.story({
 
 /** A session older than the fresh age asks for confirmation before listing. */
 export const ConfirmToView = meta.story({
-  beforeEach: serveAccountSetup({ password: true }, ...staleUntilReauth()),
+  beforeEach: (context) =>
+    serveAccountSetup({ password: true }, ...staleUntilReauth())(context),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(
