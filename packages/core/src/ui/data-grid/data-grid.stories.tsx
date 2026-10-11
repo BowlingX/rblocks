@@ -14,12 +14,14 @@ import { CopyTextButton } from '#ui/copy-button'
 
 import type {
   ColumnSizingState,
+  RowReorder,
   RowSelectionState,
   SortingState,
 } from './index.js'
 
 import { createActionsColumn } from './actions-column.js'
 import { createDataGridColumns } from './data-grid-columns.js'
+import { keyboardDragRow } from './data-grid.story-fixtures.js'
 import { ExpandToggle } from './expand-toggle.js'
 import * as DataGrid from './namespace.js'
 
@@ -769,5 +771,113 @@ export const Loading = meta.story({
       expect(skeleton).not.toBeNull()
       expect(skeleton?.children).toHaveLength(4)
     })
+  },
+})
+
+function applyReorder<T extends { id: string }>(
+  rows: readonly T[],
+  { row, previous }: RowReorder<T>,
+) {
+  const rest = rows.filter((candidate) => candidate.id !== row.id)
+  const at = previous ? rest.findIndex(({ id }) => id === previous.id) + 1 : 0
+  return rest.toSpliced(at, 0, row)
+}
+
+const onRowReorder = fn()
+
+const clearReorderSpy = () => {
+  onRowReorder.mockClear()
+}
+
+function useReorderedRows(count: number) {
+  const [rows, setRows] = useState(() => makeRows(count))
+  const handleReorder = useCallback((move: RowReorder<DemoRow>) => {
+    onRowReorder(move)
+    setRows((current) => applyReorder(current, move))
+  }, [])
+  return [rows, setRows, handleReorder] as const
+}
+
+/**
+ * `onRowReorder` adds a drag handle column. Rows move with the pointer or the keyboard (Space, arrows, Space); the grid reports the moved row with its new neighbors, from which a consumer derives e.g. a fractional order key.
+ */
+export const Reorder = meta.story({
+  beforeEach: clearReorderSpy,
+  render: function Render() {
+    const [rows, , handleReorder] = useReorderedRows(12)
+    return (
+      <GridFrame>
+        <DataGrid.Root<DemoRow>
+          aria-label="People"
+          columns={columns}
+          data={rows}
+          getRowId={getRowId}
+          onRowReorder={handleReorder}
+        />
+      </GridFrame>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await keyboardDragRow(canvas, 'Person 000', 2)
+    await waitFor(() =>
+      expect(onRowReorder).toHaveBeenCalledWith(
+        expect.objectContaining({
+          row: expect.objectContaining({ id: 'row-0' }),
+          previous: expect.objectContaining({ id: 'row-2' }),
+          next: expect.objectContaining({ id: 'row-3' }),
+        }),
+      ),
+    )
+    const names = canvas
+      .getAllByRole('row')
+      .slice(1, 4)
+      .map((row) => within(row).getAllByRole('cell')[1]?.textContent)
+    expect(names).toEqual(['Person 001', 'Person 002', 'Person 000'])
+  },
+})
+
+/**
+ * Reordering a lazily loaded list: dragging toward the end scrolls the grid, which loads the next page mid-drag so the row can land among rows that were not loaded when the drag started. A drop after the last loaded row reports `next: null` while `hasNextPage` is still true; the consumer looks up the following row before deriving an order key.
+ */
+export const ReorderAcrossPages = meta.story({
+  beforeEach: clearReorderSpy,
+  render: function Render() {
+    const [rows, setRows, handleReorder] = useReorderedRows(10)
+    const [loading, setLoading] = useState(false)
+    const hasNextPage = rows.length < 40
+    const loadMore = useCallback(() => {
+      setLoading(true)
+      setTimeout(() => {
+        setRows((prev) => [...prev, ...makeRows(10, prev.length)])
+        setLoading(false)
+      }, 150)
+    }, [setRows])
+    return (
+      <GridFrame>
+        <DataGrid.Root<DemoRow>
+          aria-label="People"
+          columns={columns}
+          data={rows}
+          getRowId={getRowId}
+          onLoadMore={loadMore}
+          hasNextPage={hasNextPage}
+          isLoadingMore={loading}
+          loadMoreThreshold={2}
+          overscan={2}
+          onRowReorder={handleReorder}
+          count={{ label: people, total: 40 }}
+        />
+      </GridFrame>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('10 of 40 people')
+    await keyboardDragRow(canvas, 'Person 001', 12)
+    await waitFor(() => expect(onRowReorder).toHaveBeenCalledOnce())
+    const [move] = onRowReorder.mock.calls[0] as [RowReorder<DemoRow>]
+    expect(move.row.id).toBe('row-1')
+    expect(Number(move.previous?.id.replace('row-', ''))).toBeGreaterThan(9)
   },
 })

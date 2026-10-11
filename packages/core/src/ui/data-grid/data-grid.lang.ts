@@ -9,6 +9,8 @@ export const messages = {
     resizeColumn: { defaultMessage: 'Resize column' },
     expandRow: { defaultMessage: 'Expand row' },
     collapseRow: { defaultMessage: 'Collapse row' },
+    reorderColumn: { defaultMessage: 'Order' },
+    dragRow: { defaultMessage: 'Drag to reorder' },
   }),
   loadedOfTotal: defineMessage<{
     readonly items: MessageValue

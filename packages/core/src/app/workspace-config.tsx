@@ -10,7 +10,7 @@ import type {
 } from '#cms'
 import type { LookupTransport } from '#cms/lookups'
 import type { AssetMetadataSchema } from '#fields/asset/types.js'
-import type { DocumentTypeRegistry } from '#schema'
+import type { CollectionRegistry, DocumentTypeRegistry } from '#schema'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 import type { CustomControls } from '#ui/form/json-form'
 
@@ -20,6 +20,8 @@ export interface WorkspaceConfigValue {
   componentRegistry: ComponentRegistry<SchemaRegistry>
   /** Optional registry of document-type schemas. When non-empty, top-level documents must pick a type at creation. */
   documentTypeRegistry?: DocumentTypeRegistry
+  /** Collections the CMS view manages, keyed by their `name`. */
+  collections?: CollectionRegistry
   /** Optional extra fields for the asset metadata form, flat-merged after the built-in `altText`/`tags` fields. */
   assetMetadataSchema?: AssetMetadataSchema
   /** external data resolver */

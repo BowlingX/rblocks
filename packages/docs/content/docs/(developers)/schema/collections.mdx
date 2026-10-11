@@ -27,7 +27,8 @@ export const redirects = defineCollection({
 
 <AutoTypeTable path="./src/types/schema.ts" name="CollectionSchema" />
 
-Register collections with the app; the key must be the collection's `name`:
+Register collections with the app, and with the editor client so editors can manage them; the key
+must be the collection's `name`:
 
 ```ts title="rblocks.ts"
 defineApp({
@@ -35,6 +36,25 @@ defineApp({
   collections: { redirects },
 })
 ```
+
+```ts title="rblocks.client.tsx"
+createClient({
+  // …
+  collections: { redirects },
+})
+```
+
+## In the editor
+
+Once a client registers collections, the editor's topbar switches between **Canvas** and **CMS**.
+The CMS area lists the collections with their item counts beside the items of the selected one:
+a grid with search, sorting by indexed fields, CSV import and export, and a drawer that edits the
+open item with the collection's fields. Every item has its own URL, so links to an item open it
+directly.
+
+Items of [publishable](#search-and-indexes) collections show whether they are live, changed or a
+draft, and go live with the next publish. Sortable collections reorder by dragging the handle of a
+row while the grid shows the manual order.
 
 ## Search and indexes
 

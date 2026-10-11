@@ -8,6 +8,7 @@ import {
   getSchemaAtPath,
   type SpacingKnob,
 } from '#schema'
+import { getFieldTitle } from '#schema/schema-utils.js'
 
 import type { SpacingKnobBinding } from './types.js'
 
@@ -15,11 +16,6 @@ import { beginDragUndoSession } from './drag-undo-session.js'
 
 function readNumber(value: unknown) {
   return typeof value === 'number' ? value : undefined
-}
-
-function fieldTitle(fieldSchema: ReturnType<typeof getSchemaAtPath>) {
-  const title = fieldSchema?.meta()?.['title']
-  return typeof title === 'string' ? title : undefined
 }
 
 export function createKnobBinding(
@@ -33,7 +29,9 @@ export function createKnobBinding(
   const fieldSchema = getSchemaAtPath(schema.props, knob.field)
   const constraints = getNumericConstraints(fieldSchema)
   const label =
-    knob.label ?? fieldTitle(fieldSchema) ?? knob.field.split('.').at(-1)!
+    knob.label ??
+    (fieldSchema && getFieldTitle(fieldSchema)) ??
+    knob.field.split('.').at(-1)!
   const fallback = readNumber(get(defaults, knob.field)) ?? 0
   return {
     key: `${knob.field}:${knob.side}:${placement}`,

@@ -74,6 +74,9 @@
   "/0KH+2": {
     "defaultMessage": "Could not create the document. Please try again."
   },
+  "/2VELY": {
+    "defaultMessage": "Could not unpublish the item"
+  },
   "/3P9Mk": {
     "defaultMessage": "Enter the six-digit code from your authenticator app."
   },
@@ -109,6 +112,9 @@
   },
   "/fnAit": {
     "defaultMessage": "Sign out all other sessions"
+  },
+  "/kj5wd": {
+    "defaultMessage": "Could not export the items"
   },
   "/oY1m/": {
     "defaultMessage": "For an image visible without scrolling. Loads it immediately instead of when it comes into view."
@@ -203,6 +209,9 @@
   "1d8d7T": {
     "defaultMessage": "Requested access"
   },
+  "1dyq46": {
+    "defaultMessage": "CMS"
+  },
   "1f3pJG": {
     "defaultMessage": "Role of {name} changed to {role}"
   },
@@ -272,6 +281,9 @@
   "383yYZ": {
     "defaultMessage": "Show watermark"
   },
+  "38c380": {
+    "defaultMessage": "No items yet."
+  },
   "38x6oD": {
     "defaultMessage": "Role mapping"
   },
@@ -286,6 +298,9 @@
   },
   "3Jz+T7": {
     "defaultMessage": "Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit."
+  },
+  "3MR/NU": {
+    "defaultMessage": "Could not import the file"
   },
   "3OGyhq": {
     "defaultMessage": "Session expired"
@@ -482,6 +497,9 @@
   "6xQg6j": {
     "defaultMessage": "Ban user"
   },
+  "6xq7t7": {
+    "defaultMessage": "Import CSV…"
+  },
   "7/ZrH1": {
     "defaultMessage": "Language updated"
   },
@@ -580,6 +598,9 @@
   },
   "9/QEeD": {
     "defaultMessage": "Nothing references this."
+  },
+  "95xmj8": {
+    "defaultMessage": "This app defines no collections yet."
   },
   "9B4ofi": {
     "defaultMessage": "Could not create the folder. Please try again."
@@ -845,6 +866,9 @@
   "EJzpC9": {
     "defaultMessage": "Resend invitation"
   },
+  "ELsv+o": {
+    "defaultMessage": "Delete selected"
+  },
   "ENpn6O": {
     "defaultMessage": "Focus point vertical"
   },
@@ -908,6 +932,9 @@
   "FpeYfR": {
     "defaultMessage": "Show caption"
   },
+  "FyJEjB": {
+    "defaultMessage": "Could not save the item"
+  },
   "G/0FQ6": {
     "defaultMessage": "Could not move the document. Please try again."
   },
@@ -964,6 +991,9 @@
   },
   "H84yg5": {
     "defaultMessage": "Crop width"
+  },
+  "H8laSQ": {
+    "defaultMessage": "Reload item"
   },
   "H9e8CH": {
     "defaultMessage": "JWK Set"
@@ -1030,6 +1060,9 @@
   },
   "IfyZ6W": {
     "defaultMessage": "This password is too short."
+  },
+  "IjiSH5": {
+    "defaultMessage": "New item"
   },
   "IkgqwO": {
     "defaultMessage": "Email updated"
@@ -1115,8 +1148,14 @@
   "K6dTuO": {
     "defaultMessage": "Publish this document to preview the live version."
   },
+  "KDO3hW": {
+    "defaultMessage": "Add item"
+  },
   "KI+Ef4": {
     "defaultMessage": "Load with high priority"
+  },
+  "KOwsLp": {
+    "defaultMessage": "This item no longer exists."
   },
   "KPMC7r": {
     "defaultMessage": "Align center"
@@ -1211,6 +1250,9 @@
   "MNvPZ9": {
     "defaultMessage": "Rotate the secret of {name}?"
   },
+  "MXb8YH": {
+    "defaultMessage": "{count, plural, one {# row did not fit the fields and was skipped} other {# rows did not fit the fields and were skipped}}: {rows}"
+  },
   "MY9bC6": {
     "defaultMessage": "Publishing this would create a duplicate URL on the live site."
   },
@@ -1240,6 +1282,12 @@
   },
   "Mtkgev": {
     "defaultMessage": "clear input"
+  },
+  "MwzPEp": {
+    "defaultMessage": "Restore it to edit it again."
+  },
+  "N1u2vr": {
+    "defaultMessage": "Unpublish this item?"
   },
   "N2IrpM": {
     "defaultMessage": "Confirm"
@@ -1357,6 +1405,9 @@
   },
   "PGhMds": {
     "defaultMessage": "Every open session and connected application token stops working."
+  },
+  "PLUzwy": {
+    "defaultMessage": "Changed"
   },
   "PO83gc": {
     "defaultMessage": "Last seen"
@@ -1493,6 +1544,9 @@
   "RgPRnt": {
     "defaultMessage": "The server could not be reached. Check your connection and try again."
   },
+  "RpdchI": {
+    "defaultMessage": "{count, plural, one {Item deleted} other {# items deleted}}"
+  },
   "Rw7iI7": {
     "defaultMessage": "Disable"
   },
@@ -1513,6 +1567,9 @@
   },
   "S8t8vu": {
     "defaultMessage": "Set up your account"
+  },
+  "SBtjqA": {
+    "defaultMessage": "{count, plural, one {Delete # item?} other {Delete # items?}}"
   },
   "SKYydV": {
     "defaultMessage": "A user with this email address already exists."
@@ -1579,6 +1636,9 @@
   },
   "TDaF6J": {
     "defaultMessage": "Dismiss"
+  },
+  "TE51b7": {
+    "defaultMessage": "Export CSV"
   },
   "TFJD82": {
     "defaultMessage": "Anyone"
@@ -1679,6 +1739,9 @@
   "V52jNn": {
     "defaultMessage": "Enabled"
   },
+  "VAPhFw": {
+    "defaultMessage": "Could not move the item"
+  },
   "VBfMnq": {
     "defaultMessage": "{name} wants to act on your behalf. It will be able to:"
   },
@@ -1691,11 +1754,17 @@
   "VUeCfr": {
     "defaultMessage": "Olive"
   },
+  "VcxM+8": {
+    "defaultMessage": "Search…"
+  },
   "Vd+cFu": {
     "defaultMessage": "Could not start authenticator setup. Please try again."
   },
   "VdfJA7": {
     "defaultMessage": "We sent a confirmation link to <strong>{currentEmail}</strong> (your current address). The change to <strong>{newEmail}</strong> takes effect after you confirm it there and verify the new address."
+  },
+  "VjZ6FK": {
+    "defaultMessage": "Unpublish"
   },
   "Vo93gC": {
     "defaultMessage": "Edit asset"
@@ -1787,6 +1856,9 @@
   "XOFG0H": {
     "defaultMessage": "Anchor"
   },
+  "XPruqs": {
+    "defaultMessage": "Order"
+  },
   "XiY0qr": {
     "defaultMessage": "Too many ids for one lookup — request them in smaller batches."
   },
@@ -1840,6 +1912,9 @@
   },
   "Yg0L8+": {
     "defaultMessage": "Renamed"
+  },
+  "YhaU4B": {
+    "defaultMessage": "Delete “{name}”?"
   },
   "Ym81M4": {
     "defaultMessage": "Leave empty to make this page the homepage (/)."
@@ -1973,6 +2048,9 @@
   "agOXPD": {
     "defaultMessage": "Size"
   },
+  "ah8lJb": {
+    "defaultMessage": "Search items"
+  },
   "akuiOs": {
     "defaultMessage": "No users match"
   },
@@ -1993,6 +2071,9 @@
   },
   "bJEU5f": {
     "defaultMessage": "Forgot your current password? Email me a reset link."
+  },
+  "bL4scH": {
+    "defaultMessage": "Published items stay live until the deletion is published."
   },
   "bNaRBv": {
     "defaultMessage": "Delivery picks the region worth keeping. Switch off to place the point yourself."
@@ -2144,6 +2225,9 @@
   "dM+p3/": {
     "defaultMessage": "From"
   },
+  "dNtONY": {
+    "defaultMessage": "Resize panel"
+  },
   "dOQCL8": {
     "defaultMessage": "Display name"
   },
@@ -2212,6 +2296,9 @@
   },
   "eYOCdx": {
     "defaultMessage": "Could not log out. Please try again."
+  },
+  "ee7yXF": {
+    "defaultMessage": "{count, plural, one {Imported # item} other {Imported # items}}"
   },
   "ejqA8E": {
     "defaultMessage": "Publish history"
@@ -2483,6 +2570,9 @@
   "jp9i9N": {
     "defaultMessage": "Copy the secret now. It is shown only once and cannot be recovered later."
   },
+  "jqA3Dl": {
+    "defaultMessage": "Resize collections"
+  },
   "jsZzya": {
     "defaultMessage": "{count, plural, one {# reference} other {# references}}"
   },
@@ -2713,6 +2803,9 @@
   },
   "ogRMFK": {
     "defaultMessage": "No document open"
+  },
+  "ohwaU9": {
+    "defaultMessage": "Unpublishing with the next publish"
   },
   "olCGAB": {
     "defaultMessage": "The request timed out or was cancelled. Please try again."
@@ -3032,6 +3125,9 @@
   "ukTDby": {
     "defaultMessage": "Could not load your linked accounts."
   },
+  "ulh3kf": {
+    "defaultMessage": "Collections"
+  },
   "uln7eT": {
     "defaultMessage": "Zoom Out"
   },
@@ -3049,6 +3145,9 @@
   },
   "uyII6T": {
     "defaultMessage": "Discovery document"
+  },
+  "v49WF2": {
+    "defaultMessage": "This item is deleted"
   },
   "vBlT6y": {
     "defaultMessage": "Documents"
@@ -3113,6 +3212,9 @@
   "wNxjEk": {
     "defaultMessage": "Loading preview"
   },
+  "wPS+bD": {
+    "defaultMessage": "Could not delete the item"
+  },
   "wPwDM0": {
     "defaultMessage": "This device"
   },
@@ -3145,6 +3247,9 @@
   },
   "wmFdws": {
     "defaultMessage": "Move up"
+  },
+  "wmhnJk": {
+    "defaultMessage": "No items match the search."
   },
   "wmirkP": {
     "defaultMessage": "Document"
@@ -3187,6 +3292,9 @@
   },
   "xerM7K": {
     "defaultMessage": "Banned"
+  },
+  "xjXVce": {
+    "defaultMessage": "The item goes offline with the next publish. Its draft stays."
   },
   "xmArJw": {
     "defaultMessage": "Identity providers"
@@ -3250,6 +3358,9 @@
   },
   "zN6gSb": {
     "defaultMessage": "Header bar"
+  },
+  "zOgpJ1": {
+    "defaultMessage": "Item fields"
   },
   "zWK+mf": {
     "defaultMessage": "Unpublish variant"

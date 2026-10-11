@@ -148,7 +148,6 @@ function rowPropsFor(
   const props: HTMLAttributes<HTMLTableRowElement> = {}
   if (onActivate) {
     props.onClick = () => onActivate(row)
-    props.className = styles['activatableRow']
   }
   if (onDragStart) {
     props.draggable = true

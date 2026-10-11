@@ -1,0 +1,108 @@
+'use client'
+
+import {
+  type ComponentPropsWithRef,
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useState,
+} from 'react'
+
+import { useIntl } from 'react-intl'
+
+import type { CollectionSchema } from '#schema/collection.js'
+
+import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
+import { EmptyState } from '#ui/empty-state'
+import { preloadRichTextField } from '#ui/form/json-form/theme/fields/richtext-field/load-richtext-field.js'
+
+import { CollectionItemDrawer, NEW_ITEM } from './collection-item-drawer.js'
+import { CollectionItems } from './collection-items.js'
+import { CollectionList } from './collection-list.js'
+import { messages } from './collections-view.lang.js'
+import styles from './collections-view.module.css'
+import { useCollectionMutations } from './use-collection-mutations.js'
+import { useCollectionRefresh } from './use-collection-refresh.js'
+
+export interface CollectionsViewProps {
+  collections: readonly CollectionSchema[]
+  /** The collection on screen. */
+  collection: CollectionSchema | null
+  /** The item open in the detail panel, `new` for a draft. */
+  itemId: string | null
+  /** The link to a collection, e.g. a router link. */
+  renderCollectionLink: (
+    collection: string,
+  ) => ReactElement<ComponentPropsWithRef<'a'>>
+  /** Opens an item of the current collection, `new` for a draft, or closes the panel with null. */
+  onOpenItem: (itemId: string | null) => void
+}
+
+function ActiveCollection({
+  collection,
+  itemId,
+  onOpenItem,
+}: Pick<CollectionsViewProps, 'itemId' | 'onOpenItem'> & {
+  collection: CollectionSchema
+}) {
+  const { can } = useCurrentUserPermissions()
+  const readOnly = !can('content_write')
+  const mutations = useCollectionMutations(collection)
+  const [container, setContainer] = useState<HTMLElement | null>(null)
+  const openNew = useCallback(() => onOpenItem(NEW_ITEM), [onOpenItem])
+  const close = useCallback(() => onOpenItem(null), [onOpenItem])
+  return (
+    <>
+      <CollectionItems
+        collection={collection}
+        mutations={mutations}
+        activeId={itemId}
+        readOnly={readOnly}
+        onOpenItem={onOpenItem}
+        onNewItem={openNew}
+        drawerHostRef={setContainer}
+      />
+      <CollectionItemDrawer
+        collection={collection}
+        itemId={itemId}
+        container={container}
+        mutations={mutations}
+        readOnly={readOnly}
+        onClose={close}
+        onCreated={onOpenItem}
+      />
+    </>
+  )
+}
+
+/** The CMS view: collections beside the items of the active one, with the open item in a drawer. Routing stays with the host through links and `onOpenItem`. */
+export function CollectionsView({
+  collections,
+  collection,
+  itemId,
+  renderCollectionLink,
+  onOpenItem,
+}: CollectionsViewProps) {
+  const intl = useIntl()
+  useCollectionRefresh()
+  useEffect(preloadRichTextField, [])
+  return (
+    <div className={styles['view']}>
+      <CollectionList
+        collections={collections}
+        active={collection?.name ?? null}
+        renderLink={renderCollectionLink}
+      />
+      {collection ? (
+        <ActiveCollection
+          key={collection.name}
+          collection={collection}
+          itemId={itemId}
+          onOpenItem={onOpenItem}
+        />
+      ) : (
+        <EmptyState title={intl.formatMessage(messages.noCollections)} />
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,61 @@
+import type { CollectionSchema } from '#schema/collection.js'
+import type { CustomControlMeta } from '#schema/types.js'
+
+import { classifyField } from '#cms/index-spec/classify.js'
+import { REFERENCE_CONTROLS } from '#fields/reference-controls.js'
+import { collectFieldPaths } from '#schema/field-paths.js'
+import { getFieldMeta, getFieldTitle } from '#schema/schema-utils.js'
+
+const SCALAR_KINDS = ['text', 'number', 'boolean', 'time'] as const
+
+export type CollectionFieldKind = (typeof SCALAR_KINDS)[number] | 'asset'
+
+const HIDDEN_WIDGETS = new Set<unknown>(['password', 'hidden'])
+
+type ColumnMeta = { widget?: string; control?: CustomControlMeta }
+
+const isScalarKind = (value: string): value is (typeof SCALAR_KINDS)[number] =>
+  (SCALAR_KINDS as readonly string[]).includes(value)
+
+export interface CollectionField {
+  key: string
+  label: string
+  kind: CollectionFieldKind
+  /** Indexed and single-valued, so the backend sorts by it. */
+  sortable: boolean
+}
+
+function columnKind(
+  value: string,
+  list: boolean,
+  meta: ColumnMeta | undefined,
+): CollectionFieldKind | null {
+  const reference = meta?.control && REFERENCE_CONTROLS.get(meta.control.name)
+  if (reference?.kind === 'asset') return 'asset'
+  if (!isScalarKind(value) || list || HIDDEN_WIDGETS.has(meta?.widget)) {
+    return null
+  }
+  return value
+}
+
+/** The top-level fields of a collection a list can show as columns, in schema order: single values and assets. */
+export function collectionFields(collection: CollectionSchema) {
+  return collectFieldPaths(collection.fields, classifyField).flatMap(
+    ({ visit, value, segments, markers }): CollectionField[] => {
+      const [key] = visit.path
+      if (key === undefined || visit.path.length > 1) return []
+      const meta = getFieldMeta(visit.schema) as ColumnMeta | undefined
+      const kind = columnKind(value, segments.includes('*'), meta)
+      if (!kind) return []
+      return [
+        {
+          key,
+          label: getFieldTitle(visit.schema) ?? key,
+          kind,
+          sortable:
+            Boolean(markers.index) && kind !== 'boolean' && kind !== 'asset',
+        },
+      ]
+    },
+  )
+}

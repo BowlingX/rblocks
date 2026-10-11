@@ -150,6 +150,7 @@ interface RootShellProps<
 > {
   title?: ReactNode
   prefix?: ReactNode
+  suffix?: ReactNode
   registry: Registry<T, S, F>
   rootErrors: RJSFValidationError[]
   properties: ObjectFieldTemplatePropertyType[]
@@ -199,6 +200,7 @@ function PanelRootShell<
   properties,
   collapsed = false,
   bodyEnd,
+  suffix,
 }: RootShellProps<T, S, F>) {
   const showBody =
     rootErrors.length > 0 || properties.length > 0 || bodyEnd != null
@@ -211,6 +213,7 @@ function PanelRootShell<
           <>
             <NodeStaleIndicator />
             <ErrorsPopoverTrigger registry={registry} />
+            {suffix}
           </>
         }
       />
@@ -259,6 +262,7 @@ function RootObjectComponent<
       popoverPosition,
       plainRoot,
       rootHeaderPrefix,
+      rootHeaderSuffix,
       rootErrorsPlacement = 'inside',
       rootCollapsed,
       rootChildren,
@@ -276,6 +280,7 @@ function RootObjectComponent<
   const shell = {
     title,
     prefix: rootHeaderPrefix,
+    suffix: rootHeaderSuffix,
     registry,
     rootErrors: errorsAbove ? EMPTY_ERRORS : rootErrors,
     properties: primitiveProperties,

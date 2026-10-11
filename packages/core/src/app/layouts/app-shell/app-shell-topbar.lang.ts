@@ -6,4 +6,7 @@ export const messages = defineMessages({
   administration: { defaultMessage: 'Administration…' },
   keyboardShortcuts: { defaultMessage: 'Keyboard shortcuts…' },
   about: { defaultMessage: 'About' },
+  areas: { defaultMessage: 'Workspace' },
+  canvas: { defaultMessage: 'Canvas' },
+  cms: { defaultMessage: 'CMS' },
 })

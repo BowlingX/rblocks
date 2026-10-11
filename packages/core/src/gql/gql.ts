@@ -75,6 +75,7 @@ type Documents = {
     "\n  mutation FinalizeAssetUpload($assetId: UUID!) {\n    finalizeAssetUpload(assetId: $assetId) {\n      asset {\n        rowId\n        ...AssetUploadAsset\n      }\n    }\n  }\n": typeof types.FinalizeAssetUploadDocument,
     "\n  mutation RetryAssetProcessing($assetId: UUID!) {\n    retryAssetProcessing(assetId: $assetId) {\n      asset {\n        rowId\n        ...AssetUploadAsset\n      }\n    }\n  }\n": typeof types.RetryAssetProcessingDocument,
     "\n  subscription AssetChanged {\n    assetChanged {\n      event\n      id\n      asset {\n        rowId\n        state\n        errorReason\n        classificationStatus\n      }\n    }\n  }\n": typeof types.AssetChangedDocument,
+    "\n  query CollectionItem($rowId: UUID!) {\n    collectionItem(rowId: $rowId) {\n      ...ContentCollectionItem\n      draftData\n      deletedAt\n    }\n  }\n": typeof types.CollectionItemDocument,
     "\n  fragment DocumentTreeRow on DocumentTree {\n    rowId\n    parentId\n    slug\n    orderIndex\n    sortPath\n    name\n    nodeType\n    icon\n    ... on PageNode {\n      slugPath\n      type\n      documentId\n    }\n  }\n": typeof types.DocumentTreeRowFragmentDoc,
     "\n  fragment WorkspaceBreadcrumbDocument on DocumentTree {\n    rowId\n    slug\n    name\n    nodeType\n    ... on PageNode {\n      type\n      documentId\n    }\n  }\n": typeof types.WorkspaceBreadcrumbDocumentFragmentDoc,
     "\n  query FetchDocumentTreeNode($rowId: UUID!) {\n    documentTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        ...DocumentTreeRow\n        ...WorkspaceBreadcrumbDocument\n        ... on PageNode {\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n": typeof types.FetchDocumentTreeNodeDocument,
@@ -235,6 +236,7 @@ const documents: Documents = {
     "\n  mutation FinalizeAssetUpload($assetId: UUID!) {\n    finalizeAssetUpload(assetId: $assetId) {\n      asset {\n        rowId\n        ...AssetUploadAsset\n      }\n    }\n  }\n": types.FinalizeAssetUploadDocument,
     "\n  mutation RetryAssetProcessing($assetId: UUID!) {\n    retryAssetProcessing(assetId: $assetId) {\n      asset {\n        rowId\n        ...AssetUploadAsset\n      }\n    }\n  }\n": types.RetryAssetProcessingDocument,
     "\n  subscription AssetChanged {\n    assetChanged {\n      event\n      id\n      asset {\n        rowId\n        state\n        errorReason\n        classificationStatus\n      }\n    }\n  }\n": types.AssetChangedDocument,
+    "\n  query CollectionItem($rowId: UUID!) {\n    collectionItem(rowId: $rowId) {\n      ...ContentCollectionItem\n      draftData\n      deletedAt\n    }\n  }\n": types.CollectionItemDocument,
     "\n  fragment DocumentTreeRow on DocumentTree {\n    rowId\n    parentId\n    slug\n    orderIndex\n    sortPath\n    name\n    nodeType\n    icon\n    ... on PageNode {\n      slugPath\n      type\n      documentId\n    }\n  }\n": types.DocumentTreeRowFragmentDoc,
     "\n  fragment WorkspaceBreadcrumbDocument on DocumentTree {\n    rowId\n    slug\n    name\n    nodeType\n    ... on PageNode {\n      type\n      documentId\n    }\n  }\n": types.WorkspaceBreadcrumbDocumentFragmentDoc,
     "\n  query FetchDocumentTreeNode($rowId: UUID!) {\n    documentTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        ...DocumentTreeRow\n        ...WorkspaceBreadcrumbDocument\n        ... on PageNode {\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n": types.FetchDocumentTreeNodeDocument,
@@ -592,6 +594,10 @@ export function graphql(source: "\n  mutation RetryAssetProcessing($assetId: UUI
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  subscription AssetChanged {\n    assetChanged {\n      event\n      id\n      asset {\n        rowId\n        state\n        errorReason\n        classificationStatus\n      }\n    }\n  }\n"): (typeof documents)["\n  subscription AssetChanged {\n    assetChanged {\n      event\n      id\n      asset {\n        rowId\n        state\n        errorReason\n        classificationStatus\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CollectionItem($rowId: UUID!) {\n    collectionItem(rowId: $rowId) {\n      ...ContentCollectionItem\n      draftData\n      deletedAt\n    }\n  }\n"): (typeof documents)["\n  query CollectionItem($rowId: UUID!) {\n    collectionItem(rowId: $rowId) {\n      ...ContentCollectionItem\n      draftData\n      deletedAt\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

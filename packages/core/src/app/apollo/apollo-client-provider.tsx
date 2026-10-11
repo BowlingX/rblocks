@@ -21,6 +21,12 @@ import { UNAUTHENTICATED_CODE, UNAUTHENTICATED_MESSAGE } from '#auth-actions'
 import { createCmsCache } from '#cms/apollo'
 import { toWsUrl } from '#utils/to-ws-url.js'
 
+import {
+  DEFAULT_GRAPHQL_URL,
+  EditorContentSourceContext,
+  editorContentSource,
+} from './editor-content-source.js'
+
 export interface ApolloClientProviderProps {
   graphqlUrl?: string
 }
@@ -85,15 +91,20 @@ export function ApolloClientProvider({
   graphqlUrl,
   children,
 }: PropsWithChildren<ApolloClientProviderProps>) {
-  const { client, wsClient } = useMemo(
-    () => createClient(graphqlUrl ?? '/api/graphql'),
-    [graphqlUrl],
-  )
+  const uri = graphqlUrl ?? DEFAULT_GRAPHQL_URL
+  const { client, wsClient } = useMemo(() => createClient(uri), [uri])
+  const contentSource = useMemo(() => editorContentSource(uri), [uri])
 
   const restartWs = useCallback(() => {
     wsClient.terminate()
   }, [wsClient])
   useOnSessionTokenRotation(restartWs)
 
-  return <ApolloProvider client={client}>{children}</ApolloProvider>
+  return (
+    <ApolloProvider client={client}>
+      <EditorContentSourceContext value={contentSource}>
+        {children}
+      </EditorContentSourceContext>
+    </ApolloProvider>
+  )
 }

@@ -1,0 +1,63 @@
+@layer blocks.components {
+  .panel {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .body {
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
+    padding: var(--blocks-spacing-xs);
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .link {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+    block-size: 2rem;
+    padding-inline: var(--blocks-spacing-sm);
+    border-radius: var(--blocks-radius-sm);
+    text-decoration: none;
+    outline: none;
+    transition: background-color var(--blocks-transition-fast);
+
+    & svg {
+      flex-shrink: 0;
+      inline-size: 1rem;
+      block-size: 1rem;
+      color: var(--blocks-muted-foreground);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--blocks-muted);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-ring);
+      outline-offset: -2px;
+    }
+
+    &[aria-current] {
+      background-color: var(--blocks-accent);
+    }
+  }
+
+  .label {
+    flex: 1;
+    min-inline-size: 0;
+  }
+}

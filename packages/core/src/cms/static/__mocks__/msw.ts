@@ -10148,6 +10148,13 @@ export type AssetChangedSubscription = { __typename?: 'Subscription', assetChang
       | { __typename?: 'VideoAsset', rowId: string, state: AssetState, errorReason?: AssetErrorReason | null, classificationStatus: AssetClassificationStatus }
      | null } | null };
 
+export type CollectionItemQueryVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+}>;
+
+
+export type CollectionItemQuery = { __typename?: 'Query', collectionItem?: { __typename?: 'CollectionItem', draftData?: unknown | null, deletedAt?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null };
+
 type DocumentTreeRow_DocumentFolder_Fragment = { __typename?: 'DocumentFolder', rowId: string, parentId?: string | null, slug?: string | null, orderIndex: string, sortPath: string, name: string, nodeType: DocumentTreeNodeType, icon?: string | null };
 
 type DocumentTreeRow_PageNode_Fragment = { __typename?: 'PageNode', slugPath?: string | null, type?: string | null, documentId?: string | null, rowId: string, parentId?: string | null, slug?: string | null, orderIndex: string, sortPath: string, name: string, nodeType: DocumentTreeNodeType, icon?: string | null };
@@ -12267,6 +12274,28 @@ export const mockRetryAssetProcessingMutationBlocks = (resolver: GraphQLResponse
     options
   )
 
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockCollectionItemQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { rowId } = variables;
+ *     return HttpResponse.json({
+ *       data: { collectionItem }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockCollectionItemQueryBlocks = (resolver: GraphQLResponseResolver<CollectionItemQuery, CollectionItemQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<CollectionItemQuery, CollectionItemQueryVariables>(
+    'CollectionItem',
+    resolver,
+    options
+  )
 
 /**
  * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))

@@ -165,6 +165,12 @@
       "value": "Das Dokument konnte nicht erstellt werden. Bitte versuche es erneut."
     }
   ],
+  "/2VELY": [
+    {
+      "type": 0,
+      "value": "Die Veröffentlichung des Eintrags konnte nicht aufgehoben werden"
+    }
+  ],
   "/3P9Mk": [
     {
       "type": 0,
@@ -273,6 +279,12 @@
     {
       "type": 0,
       "value": "Alle anderen Sitzungen abmelden"
+    }
+  ],
+  "/kj5wd": [
+    {
+      "type": 0,
+      "value": "Die Einträge konnten nicht exportiert werden"
     }
   ],
   "/oY1m/": [
@@ -473,6 +485,12 @@
       "value": "Angeforderter Zugriff"
     }
   ],
+  "1dyq46": [
+    {
+      "type": 0,
+      "value": "CMS"
+    }
+  ],
   "1f3pJG": [
     {
       "type": 0,
@@ -671,6 +689,12 @@
       "value": "Wasserzeichen anzeigen"
     }
   ],
+  "38c380": [
+    {
+      "type": 0,
+      "value": "Noch keine Einträge."
+    }
+  ],
   "38x6oD": [
     {
       "type": 0,
@@ -699,6 +723,12 @@
     {
       "type": 0,
       "value": "Slugs dürfen nur Kleinbuchstaben, Ziffern und . _ ~ - enthalten und müssen mit einem Buchstaben oder einer Ziffer beginnen und enden."
+    }
+  ],
+  "3MR/NU": [
+    {
+      "type": 0,
+      "value": "Die Datei konnte nicht importiert werden"
     }
   ],
   "3OGyhq": [
@@ -1167,6 +1197,12 @@
       "value": "Benutzer sperren"
     }
   ],
+  "6xq7t7": [
+    {
+      "type": 0,
+      "value": "CSV importieren…"
+    }
+  ],
   "7/ZrH1": [
     {
       "type": 0,
@@ -1371,6 +1407,12 @@
     {
       "type": 0,
       "value": "Nichts verweist hierauf."
+    }
+  ],
+  "95xmj8": [
+    {
+      "type": 0,
+      "value": "Diese App definiert noch keine Sammlungen."
     }
   ],
   "9B4ofi": [
@@ -2009,6 +2051,12 @@
       "value": "Einladung erneut senden"
     }
   ],
+  "ELsv+o": [
+    {
+      "type": 0,
+      "value": "Auswahl löschen"
+    }
+  ],
   "ENpn6O": [
     {
       "type": 0,
@@ -2143,6 +2191,12 @@
       "value": "Bildunterschrift anzeigen"
     }
   ],
+  "FyJEjB": [
+    {
+      "type": 0,
+      "value": "Der Eintrag konnte nicht gespeichert werden"
+    }
+  ],
   "G/0FQ6": [
     {
       "type": 0,
@@ -2255,6 +2309,12 @@
     {
       "type": 0,
       "value": "Zuschnittbreite"
+    }
+  ],
+  "H8laSQ": [
+    {
+      "type": 0,
+      "value": "Eintrag neu laden"
     }
   ],
   "H9e8CH": [
@@ -2433,6 +2493,12 @@
     {
       "type": 0,
       "value": "Dieses Passwort ist zu kurz."
+    }
+  ],
+  "IjiSH5": [
+    {
+      "type": 0,
+      "value": "Neuer Eintrag"
     }
   ],
   "IkgqwO": [
@@ -2641,10 +2707,22 @@
       "value": "Veröffentliche dieses Dokument, um die Live-Version anzusehen."
     }
   ],
+  "KDO3hW": [
+    {
+      "type": 0,
+      "value": "Eintrag hinzufügen"
+    }
+  ],
   "KI+Ef4": [
     {
       "type": 0,
       "value": "Mit hoher Priorität laden"
+    }
+  ],
+  "KOwsLp": [
+    {
+      "type": 0,
+      "value": "Diesen Eintrag gibt es nicht mehr."
     }
   ],
   "KPMC7r": [
@@ -2841,6 +2919,46 @@
       "value": " rotieren?"
     }
   ],
+  "MXb8YH": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Zeile passte nicht zu den Feldern und wurde übersprungen"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Zeilen passten nicht zu den Feldern und wurden übersprungen"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    },
+    {
+      "type": 0,
+      "value": ": "
+    },
+    {
+      "type": 1,
+      "value": "rows"
+    }
+  ],
   "MY9bC6": [
     {
       "type": 0,
@@ -2899,6 +3017,18 @@
     {
       "type": 0,
       "value": "Eingabe leeren"
+    }
+  ],
+  "MwzPEp": [
+    {
+      "type": 0,
+      "value": "Stelle ihn wieder her, um ihn erneut zu bearbeiten."
+    }
+  ],
+  "N1u2vr": [
+    {
+      "type": 0,
+      "value": "Veröffentlichung dieses Eintrags aufheben?"
     }
   ],
   "N2IrpM": [
@@ -3170,6 +3300,12 @@
     {
       "type": 0,
       "value": "Jede offene Sitzung und jedes verbundene Anwendungs-Token wird ungültig."
+    }
+  ],
+  "PLUzwy": [
+    {
+      "type": 0,
+      "value": "Geändert"
     }
   ],
   "PO83gc": [
@@ -3500,6 +3636,35 @@
       "value": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
     }
   ],
+  "RpdchI": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Eintrag gelöscht"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Einträge gelöscht"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "Rw7iI7": [
     {
       "type": 0,
@@ -3540,6 +3705,38 @@
     {
       "type": 0,
       "value": "Konto einrichten"
+    }
+  ],
+  "SBtjqA": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Eintrag löschen?"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Einträge löschen?"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "SKYydV": [
@@ -3688,6 +3885,12 @@
     {
       "type": 0,
       "value": "Schließen"
+    }
+  ],
+  "TE51b7": [
+    {
+      "type": 0,
+      "value": "CSV exportieren"
     }
   ],
   "TFJD82": [
@@ -3920,6 +4123,12 @@
       "value": "Aktiviert"
     }
   ],
+  "VAPhFw": [
+    {
+      "type": 0,
+      "value": "Der Eintrag konnte nicht verschoben werden"
+    }
+  ],
   "VBfMnq": [
     {
       "type": 1,
@@ -3946,6 +4155,12 @@
     {
       "type": 0,
       "value": "Oliv"
+    }
+  ],
+  "VcxM+8": [
+    {
+      "type": 0,
+      "value": "Suchen…"
     }
   ],
   "Vd+cFu": [
@@ -3986,6 +4201,12 @@
     {
       "type": 0,
       "value": " wird wirksam, sobald du sie dort bestätigst und die neue Adresse verifizierst."
+    }
+  ],
+  "VjZ6FK": [
+    {
+      "type": 0,
+      "value": "Veröffentlichung aufheben"
     }
   ],
   "Vo93gC": [
@@ -4168,6 +4389,12 @@
       "value": "Anker"
     }
   ],
+  "XPruqs": [
+    {
+      "type": 0,
+      "value": "Reihenfolge"
+    }
+  ],
   "XiY0qr": [
     {
       "type": 0,
@@ -4278,6 +4505,20 @@
     {
       "type": 0,
       "value": "Umbenannt"
+    }
+  ],
+  "YhaU4B": [
+    {
+      "type": 0,
+      "value": "„"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "“ löschen?"
     }
   ],
   "Ym81M4": [
@@ -4594,6 +4835,12 @@
       "value": "Größe"
     }
   ],
+  "ah8lJb": [
+    {
+      "type": 0,
+      "value": "Einträge durchsuchen"
+    }
+  ],
   "akuiOs": [
     {
       "type": 0,
@@ -4638,6 +4885,12 @@
     {
       "type": 0,
       "value": "Aktuelles Passwort vergessen? Schick mir einen Link zum Zurücksetzen."
+    }
+  ],
+  "bL4scH": [
+    {
+      "type": 0,
+      "value": "Veröffentlichte Einträge bleiben live, bis das Löschen veröffentlicht ist."
     }
   ],
   "bNaRBv": [
@@ -4957,6 +5210,12 @@
       "value": "Von"
     }
   ],
+  "dNtONY": [
+    {
+      "type": 0,
+      "value": "Größe des Panels ändern"
+    }
+  ],
   "dOQCL8": [
     {
       "type": 0,
@@ -5097,6 +5356,38 @@
     {
       "type": 0,
       "value": "Abmeldung fehlgeschlagen. Bitte versuche es erneut."
+    }
+  ],
+  "ee7yXF": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Eintrag importiert"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Einträge importiert"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "ejqA8E": [
@@ -5818,6 +6109,12 @@
       "value": "Kopiere das Secret jetzt. Es wird nur einmal angezeigt und kann später nicht wiederhergestellt werden."
     }
   ],
+  "jqA3Dl": [
+    {
+      "type": 0,
+      "value": "Größe der Sammlungen ändern"
+    }
+  ],
   "jsZzya": [
     {
       "type": 6,
@@ -6362,6 +6659,12 @@
     {
       "type": 0,
       "value": "Kein Dokument geöffnet"
+    }
+  ],
+  "ohwaU9": [
+    {
+      "type": 0,
+      "value": "Wird mit der nächsten Veröffentlichung offline genommen"
     }
   ],
   "olCGAB": [
@@ -7092,6 +7395,12 @@
       "value": "Deine verknüpften Konten konnten nicht geladen werden."
     }
   ],
+  "ulh3kf": [
+    {
+      "type": 0,
+      "value": "Sammlungen"
+    }
+  ],
   "uln7eT": [
     {
       "type": 0,
@@ -7126,6 +7435,12 @@
     {
       "type": 0,
       "value": "Discovery-Dokument"
+    }
+  ],
+  "v49WF2": [
+    {
+      "type": 0,
+      "value": "Dieser Eintrag ist gelöscht"
     }
   ],
   "vBlT6y": [
@@ -7262,6 +7577,12 @@
       "value": "Vorschau wird geladen"
     }
   ],
+  "wPS+bD": [
+    {
+      "type": 0,
+      "value": "Der Eintrag konnte nicht gelöscht werden"
+    }
+  ],
   "wPwDM0": [
     {
       "type": 0,
@@ -7342,6 +7663,12 @@
     {
       "type": 0,
       "value": "Nach oben verschieben"
+    }
+  ],
+  "wmhnJk": [
+    {
+      "type": 0,
+      "value": "Keine Einträge passen zur Suche."
     }
   ],
   "wmirkP": [
@@ -7492,6 +7819,12 @@
       "value": "Gesperrt"
     }
   ],
+  "xjXVce": [
+    {
+      "type": 0,
+      "value": "Der Eintrag geht mit der nächsten Veröffentlichung offline. Sein Entwurf bleibt erhalten."
+    }
+  ],
   "xmArJw": [
     {
       "type": 0,
@@ -7636,6 +7969,12 @@
     {
       "type": 0,
       "value": "Kopfleiste"
+    }
+  ],
+  "zOgpJ1": [
+    {
+      "type": 0,
+      "value": "Felder des Eintrags"
     }
   ],
   "zWK+mf": [

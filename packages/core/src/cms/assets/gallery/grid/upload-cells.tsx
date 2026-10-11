@@ -6,6 +6,7 @@ import { RefreshCw, X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { assetCategoryForMime } from '#cms/assets'
+import { AssetThumbnailFrame } from '#cms/assets/asset-thumbnail-frame.jsx'
 import { formatBytes } from '#ui/format-bytes'
 import { TooltipIconButton } from '#ui/icon-button'
 import { Progress } from '#ui/progress'
@@ -13,7 +14,6 @@ import { Text } from '#ui/text'
 
 import type { GalleryUploadRow } from '../gallery-upload-row.js'
 
-import { AssetCategoryIcon } from '../asset-category-icon.js'
 import { AssetGridActionsContext } from './asset-grid-actions.js'
 import { messages as gridMessages } from './asset-grid.lang.js'
 import styles from './styles.module.css'
@@ -37,18 +37,10 @@ const STATUS_LABELS = {
 
 export function ThumbnailCell({ row }: UploadCellProps) {
   return (
-    <span className={styles['thumb']}>
-      {row.previewUrl ? (
-        // oxlint-disable-next-line next/no-img-element
-        <img alt="" src={row.previewUrl} className={styles['thumbImage']} />
-      ) : (
-        <AssetCategoryIcon
-          category={assetCategoryForMime(row.mimeType)}
-          aria-hidden="true"
-          className={styles['thumbIcon']}
-        />
-      )}
-    </span>
+    <AssetThumbnailFrame
+      src={row.previewUrl}
+      category={assetCategoryForMime(row.mimeType)}
+    />
   )
 }
 

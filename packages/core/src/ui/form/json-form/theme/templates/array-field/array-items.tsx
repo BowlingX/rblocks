@@ -10,15 +10,11 @@ import {
   DndContext,
   type DragEndEvent,
   type DragStartEvent,
-  KeyboardSensor,
-  PointerSensor,
   closestCenter,
-  useSensor,
-  useSensors,
 } from '@dnd-kit/core'
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useIntl } from 'react-intl'
 
+import { useSortableSensors } from '#ui/dnd-constants'
 import { messages } from '#ui/form/json-form/json-form.lang.js'
 
 import { LazyArrayItemContext } from './lazy-item-context.js'
@@ -29,14 +25,6 @@ import {
   type ArrayVirtualizer,
   VirtualizedSortableItems,
 } from './virtualized-items.js'
-
-const POINTER_SENSOR_OPTIONS = {
-  activationConstraint: { distance: 8 },
-}
-
-const KEYBOARD_SENSOR_OPTIONS = {
-  coordinateGetter: sortableKeyboardCoordinates,
-}
 
 interface ReorderableItemProps {
   handleReorderItems: (
@@ -66,10 +54,7 @@ export function ArrayItems({
 }: ArrayItemsProps) {
   const intl = useIntl()
   const [activeId, setActiveId] = useState<string | null>(null)
-  const sensors = useSensors(
-    useSensor(PointerSensor, POINTER_SENSOR_OPTIONS),
-    useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS),
-  )
+  const sensors = useSortableSensors()
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     setActiveId(String(event.active.id))

@@ -3,7 +3,10 @@
 import type { ComponentProps } from 'react'
 
 import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
-import type { DocumentTypeRegistry } from '@rblocks/core/schema'
+import type {
+  CollectionRegistry,
+  DocumentTypeRegistry,
+} from '@rblocks/core/schema'
 
 import { Main, type RegistryInput } from '@rblocks/core/app'
 import { WebMcpServer } from '@rblocks/mcp/web'
@@ -18,6 +21,8 @@ export interface ClientOptions<
 > {
   componentRegistry: RegistryInput<ComponentRegistry<TSchemas>>
   documentTypeRegistry?: RegistryInput<DocumentTypeRegistry>
+  /** Collections editors manage in the CMS view; pass the registry given to `defineApp`. */
+  collections?: RegistryInput<CollectionRegistry>
   assetMetadataSchema?: MainProps['assetMetadataSchema']
   customControls?: MainProps['customControls']
   resolveDocumentHref?: DocumentHrefResolver
@@ -32,6 +37,7 @@ export function Editor<TSchemas extends SchemaRegistry>({
   serviceWorker,
   componentRegistry,
   documentTypeRegistry,
+  collections,
   assetMetadataSchema,
   customControls,
   resolveDocumentHref,
@@ -43,6 +49,7 @@ export function Editor<TSchemas extends SchemaRegistry>({
       baseURL={baseURL}
       componentRegistry={componentRegistry}
       documentTypeRegistry={documentTypeRegistry}
+      collections={collections}
       resolve={resolve}
       lookupUrl={lookupUrl}
       assetMetadataSchema={assetMetadataSchema}

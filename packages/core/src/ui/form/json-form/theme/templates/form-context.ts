@@ -18,6 +18,9 @@ export interface FormContextType {
   /** rendered before the root object's title (e.g. a back button) */
   rootHeaderPrefix?: ReactNode
 
+  /** rendered at the end of the root object's header, after its validation list (e.g. a close button) */
+  rootHeaderSuffix?: ReactNode
+
   /** folds the root panel on its header, starting closed; `rootChildren` fold away with the fields */
   rootCollapsed?: boolean
 

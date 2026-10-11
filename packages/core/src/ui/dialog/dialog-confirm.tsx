@@ -6,6 +6,7 @@ import { AlertDialog } from '@base-ui/react/alert-dialog'
 import { useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
+import { backdrop } from '#ui/shared/backdrop.js'
 import { Spinner } from '#ui/spinner'
 import {
   surfaceBody,
@@ -122,7 +123,7 @@ export function Confirm({
       onOpenChangeComplete={onOpenChangeComplete}
     >
       <AlertDialog.Portal container={container}>
-        <AlertDialog.Backdrop forceRender className={styles['backdrop']} />
+        <AlertDialog.Backdrop forceRender className={backdrop()} />
         <AlertDialog.Popup className={popup({ size })}>
           <PopupSurface>
             <div className={styles['headerWrapper']}>

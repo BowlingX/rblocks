@@ -2,27 +2,17 @@
 
 import { ImagePlus } from 'lucide-react'
 
-import {
-  assetProxyUrl,
-  assetThumbOptions,
-  thumbhashPlaceholderStyle,
-} from '#cms/assets'
-import {
-  useAssetGone,
-  useAssetRecord,
-} from '#cms/assets/asset-records-context.js'
 import { AssetCategoryIcon } from '#cms/assets/gallery/asset-category-icon.jsx'
 import { GoneAsset } from '#cms/assets/gone-asset.jsx'
-import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
 
 import type { AssetFieldValue } from '../asset/types.js'
 
-import { placementEditChain } from '../asset/helpers.js'
 import {
   AssetChipActions,
   type AssetChipActionsProps,
 } from './asset-chip-actions.js'
 import styles from './asset-picker.module.css'
+import { useAssetThumb } from './use-asset-thumb.js'
 
 const THUMB_SIZE = 64
 
@@ -33,32 +23,20 @@ export function AssetThumb({
   marker: AssetFieldValue
   size?: number
 }) {
-  const base = useAssetProxyBase()
-  const gone = useAssetGone(marker.id)
-  const record = useAssetRecord(marker.id)
-  const style = thumbhashPlaceholderStyle(record?.thumbhash)
+  const { gone, placeholder, src, srcSet } = useAssetThumb(marker, size)
 
   if (gone) return <GoneAsset compact className={styles['thumbIcon']} />
 
   if (marker.kind === 'image') {
-    const edit = placementEditChain(marker)
-    const url = (dpr: number) =>
-      assetProxyUrl(
-        marker.id,
-        [edit, assetThumbOptions(size, dpr)].filter(Boolean).join('/'),
-        base,
-        { version: record?.updatedAt },
-      )
-    const src = record === undefined ? undefined : url(1)
     return (
       // oxlint-disable-next-line next/no-img-element
       <img
         className={styles['thumb']}
         src={src}
-        srcSet={src && `${src} 1x, ${url(2)} 2x`}
+        srcSet={srcSet}
         alt=""
         loading="lazy"
-        style={style}
+        style={placeholder}
       />
     )
   }

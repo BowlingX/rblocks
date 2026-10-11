@@ -68,6 +68,8 @@ interface JsonFormProps<T = unknown> extends Omit<
    * Rendered before the root object's title (e.g. a back button).
    */
   titlePrefix?: ReactNode
+  /** Rendered at the end of the root object's header, after its validation list (e.g. a close button). */
+  titleSuffix?: ReactNode
   /** Folds the root panel on its header, starting closed; the form's children fold away with it. */
   collapsed?: boolean
 }
@@ -102,6 +104,7 @@ function JsonFormInner<T>({
   validator,
   title,
   titlePrefix,
+  titleSuffix,
   plain,
   collapsed,
   children,
@@ -157,6 +160,7 @@ function JsonFormInner<T>({
       setFieldValue,
       ...(plain && { plainRoot: true }),
       ...(titlePrefix != null && { rootHeaderPrefix: titlePrefix }),
+      ...(titleSuffix != null && { rootHeaderSuffix: titleSuffix }),
       ...(collapsed && { rootCollapsed: true, rootChildren: children }),
     }
   }, [
@@ -164,6 +168,7 @@ function JsonFormInner<T>({
     formContext,
     plain,
     titlePrefix,
+    titleSuffix,
     collapsed,
     children,
     setFieldValue,

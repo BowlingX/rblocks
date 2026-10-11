@@ -17,7 +17,7 @@ import type { RegistryInput } from '#app/registry'
 
 import '#style.css'
 import type { ComponentRegistry, ResolveAction } from '#cms'
-import type { DocumentTypeRegistry } from '#schema'
+import type { CollectionRegistry, DocumentTypeRegistry } from '#schema'
 import type { CustomControls } from '#ui/form/json-form'
 
 import { ApolloClientProvider } from '#app/apollo'
@@ -76,6 +76,8 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
   /** Registry object, or a factory receiving `intl` for localized schema metadata. */
   componentRegistry: RegistryInput<ComponentRegistry>
   documentTypeRegistry?: RegistryInput<DocumentTypeRegistry>
+  /** Collections managed in the CMS view, keyed by their `name`, or a factory receiving `intl`. */
+  collections?: RegistryInput<CollectionRegistry>
   resolve?: ResolveAction
   /** URL of the app route that runs the requests of lookup fields */
   lookupUrl?: string
@@ -107,6 +109,7 @@ type ShellProps = Pick<
   Props,
   | 'componentRegistry'
   | 'documentTypeRegistry'
+  | 'collections'
   | 'resolve'
   | 'lookupUrl'
   | 'assetMetadataSchema'
@@ -117,6 +120,7 @@ type ShellProps = Pick<
 const Shell = ({
   componentRegistry,
   documentTypeRegistry,
+  collections,
   resolve,
   lookupUrl,
   assetProxyBasePath,
@@ -127,6 +131,7 @@ const Shell = ({
   const lookup = useLookupTransport(lookupUrl)
   const resolvedComponents = useRegistryInput(componentRegistry)
   const resolvedDocumentTypes = useRegistryInput(documentTypeRegistry)
+  const resolvedCollections = useRegistryInput(collections)
   const resolvedAssetMetadata = useRegistryInput(assetMetadataSchema)
   const apolloClient = useApolloClient()
   const assetRecords = useMemo(
@@ -160,6 +165,7 @@ const Shell = ({
       schemaRegistry: deriveSchemaRegistry(resolvedComponents),
       componentRegistry: resolvedComponents,
       documentTypeRegistry: resolvedDocumentTypes,
+      collections: resolvedCollections,
       resolve: editorResolve,
       lookup,
       previews,
@@ -170,6 +176,7 @@ const Shell = ({
     [
       resolvedComponents,
       resolvedDocumentTypes,
+      resolvedCollections,
       editorResolve,
       lookup,
       previews,
@@ -196,6 +203,7 @@ export const Main = ({
   graphqlUrl,
   componentRegistry,
   documentTypeRegistry,
+  collections,
   resolve,
   lookupUrl,
   assetProxyBasePath,
@@ -229,6 +237,7 @@ export const Main = ({
                       <Shell
                         componentRegistry={componentRegistry}
                         documentTypeRegistry={documentTypeRegistry}
+                        collections={collections}
                         resolve={resolve}
                         lookupUrl={lookupUrl}
                         assetProxyBasePath={backendUrls.assetProxyBase}
