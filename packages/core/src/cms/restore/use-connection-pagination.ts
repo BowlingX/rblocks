@@ -6,7 +6,7 @@ import { noop } from 'es-toolkit'
 
 interface CursorConnection {
   pageInfo: { hasNextPage: boolean; endCursor?: string | null }
-  totalCount: number
+  totalCount?: number
 }
 
 export function useConnectionPagination(

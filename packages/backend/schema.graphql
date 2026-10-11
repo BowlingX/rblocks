@@ -1346,7 +1346,8 @@ type DocumentLocation {
 }
 
 """
-Every content tree, including the asset tree, which never publishes. `publish_tree_kind` is the subset that does.
+Every content tree, including the asset tree, which never publishes.
+`publish_tree_kind` holds the trees that publish, plus collections.
 """
 enum TreeKind {
   document
@@ -1589,7 +1590,7 @@ type Collection implements Node {
   titleField: String!
 
   """
-  Whether items go live through the publish flow. Otherwise the draft is live.
+  Whether items go live through the publish flow: every item write queues the operation it needs in the draft publish. Otherwise the draft is live.
   """
   publishable: Boolean!
 
@@ -1701,7 +1702,7 @@ type Publish implements Node {
   submittedByUser: UserProfile
 
   """
-  Pages, subtrees, variants and symbols the applied operations of this publish touched, for cache invalidation.
+  Pages, subtrees, variants, symbols and collections the applied operations of this publish touched, for cache invalidation.
   """
   affectedTargets: PublishAffectedTarget
   rowId: UUID!
@@ -1798,6 +1799,9 @@ type PublishAffectedTarget {
 
   """Current symbol-tree slug paths of the touched symbols."""
   symbolSlugPaths: [String]
+
+  """Collections whose items were published, unpublished or deleted."""
+  collectionNames: [String]
 }
 
 enum PublishStatus {
@@ -1839,7 +1843,7 @@ interface PublishOperation implements Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id. For `collection` ops: the `CollectionItem` id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -1857,6 +1861,7 @@ interface PublishOperation implements Node {
 enum PublishTreeKind {
   document
   symbol
+  collection
 }
 
 enum PublishOpKind {
@@ -2120,6 +2125,50 @@ Public profile of an OAuth client, including deleted clients the audit log still
 type OauthClientProfile {
   clientId: String
   name: String
+}
+
+"""
+What an audit event happened to. `page`, `symbol` and `collection_item` events
+are derived from publish operations, the rest from `AuditLog` rows.
+"""
+enum AuditTargetKind {
+  page
+  symbol
+  collection_item
+  variant
+  template
+  asset
+  publish
+  user
+  oauth_client
+  identity_provider
+  auth_settings
+}
+
+"""
+What happened, normalised across target kinds so one filter covers the whole timeline.
+"""
+enum AuditEventAction {
+  created
+  updated
+  moved
+  renamed
+  deleted
+  uploaded
+  published
+  unpublished
+  publish_applied
+  publish_failed
+  invited
+  invite_resent
+  invite_revoked
+  role_changed
+  banned
+  unbanned
+  sessions_revoked
+  secret_rotated
+  consent_granted
+  consent_revoked
 }
 
 """An input for mutations affecting `OrphanedDocument`"""
@@ -2406,13 +2455,10 @@ type AuditEventConnection {
 
   """Information to aid in pagination."""
   pageInfo: PageInfo!
-
-  """The count of *all* `AuditEvent` you could get from the connection."""
-  totalCount: Int!
 }
 
 """
-One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
 """
 interface AuditEvent implements Node {
   """
@@ -2421,7 +2467,7 @@ interface AuditEvent implements Node {
   id: ID!
 
   """
-  The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
   """
   rowId: UUID!
 
@@ -2431,12 +2477,12 @@ interface AuditEvent implements Node {
   action: AuditEventAction
 
   """
-  The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
   """
   auditAction: AuditAction
 
   """
-  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
   """
   actorUserId: String
 
@@ -2446,22 +2492,22 @@ interface AuditEvent implements Node {
   viaClientId: String
 
   """
-  The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
   """
   auditId: UUID
 
   """
-  Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
   """
   targetId: String
 
   """
-  Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
   """
   name: String
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
   """
   summary: JSON
 
@@ -2472,49 +2518,6 @@ interface AuditEvent implements Node {
   The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is.
   """
   viaClient: OauthClientProfile
-}
-
-"""
-What an audit event happened to. `page` and `symbol` events are derived from
-applied publish operations, the rest from `AuditLog` rows.
-"""
-enum AuditTargetKind {
-  page
-  symbol
-  variant
-  template
-  asset
-  publish
-  user
-  oauth_client
-  identity_provider
-  auth_settings
-}
-
-"""
-What happened, normalised across target kinds so one filter covers the whole timeline.
-"""
-enum AuditEventAction {
-  created
-  updated
-  moved
-  renamed
-  deleted
-  uploaded
-  published
-  unpublished
-  publish_applied
-  publish_failed
-  invited
-  invite_resent
-  invite_revoked
-  role_changed
-  banned
-  unbanned
-  sessions_revoked
-  secret_rotated
-  consent_granted
-  consent_revoked
 }
 
 enum AuditAction {
@@ -5790,6 +5793,37 @@ input UpdateDocumentVariantSettingsInput {
   pOrderIndex: String
 }
 
+"""The output of our `queueCollectionItemUnpublish` mutation."""
+type QueueCollectionItemUnpublishPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: PublishOperation
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `PublishOperation`. May be used by Relay 1."""
+  publishOperationEdge(
+    """The method to use when ordering `PublishOperation`."""
+    orderBy: [PublishOperationOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): PublishOperationEdge
+}
+
+"""All input for the `queueCollectionItemUnpublish` mutation."""
+input QueueCollectionItemUnpublishInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+}
+
 """The output of our `queuePublishContent` mutation."""
 type QueuePublishContentPayload {
   """
@@ -6579,6 +6613,11 @@ type Query implements Node {
     after: Cursor
   ): UserProfileConnection
 
+  """
+  How many timeline events `auditEvents` returns for the same filters. Requires the `audit_read` permission (raises otherwise).
+  """
+  auditEventsCount(pActorUserId: String, pTargetKind: AuditTargetKind, pAction: AuditEventAction, pTargetId: String, pDocumentId: UUID, pPublishId: UUID, pFrom: Datetime, pTo: Datetime): Int
+
   """The user who deleted this document."""
   orphanedDocumentDeletedByUser(d: OrphanedDocumentInput): UserProfile
 
@@ -7061,7 +7100,7 @@ type Query implements Node {
   ): ManagedUserConnection
 
   """
-  The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the source row in the same direction, a cancelled draft's deletion counting as later than its creation. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise).
+  The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the source row in the same direction, a cancelled draft's deletion counting as later than its creation. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. `auditEventsCount` counts it. Requires the `audit_read` permission (raises otherwise).
   """
   auditEvents(
     pActorUserId: String
@@ -7183,6 +7222,16 @@ type Query implements Node {
     """
     id: ID!
   ): AuditSymbolEvent
+
+  """
+  Reads a single `AuditCollectionItemEvent` using its globally unique `ID`.
+  """
+  auditCollectionItemEventById(
+    """
+    The globally unique `ID` to be used in selecting a single `AuditCollectionItemEvent`.
+    """
+    id: ID!
+  ): AuditCollectionItemEvent
 
   """Reads a single `AuditVariantEvent` using its globally unique `ID`."""
   auditVariantEventById(
@@ -8808,6 +8857,16 @@ type Mutation {
   ): UpdateDocumentVariantSettingsPayload
 
   """
+  Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`.
+  """
+  queueCollectionItemUnpublish(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: QueueCollectionItemUnpublishInput!
+  ): QueueCollectionItemUnpublishPayload
+
+  """
   Adds a `publish_content` op for the document's default variant. Convenience wrapper around `queueVariantPublishContent`.
   """
   queuePublishContent(
@@ -10258,7 +10317,7 @@ type PublishOperationAdd implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id. For `collection` ops: the `CollectionItem` id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -10303,7 +10362,7 @@ type PublishOperationMove implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id. For `collection` ops: the `CollectionItem` id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -10343,7 +10402,7 @@ type PublishOperationRenameSlug implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id. For `collection` ops: the `CollectionItem` id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -10382,7 +10441,7 @@ type PublishOperationUpdateMetadata implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id. For `collection` ops: the `CollectionItem` id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -10422,7 +10481,7 @@ type PublishOperationDelete implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id. For `collection` ops: the `CollectionItem` id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -10435,6 +10494,16 @@ type PublishOperationDelete implements PublishOperation & Node {
 
   """Reads a single `Publish` that is related to this `PublishOperation`."""
   publish: Publish
+
+  """
+  The collection of a collection item operation. Null for document and symbol operations.
+  """
+  collectionName: String
+
+  """
+  The item title when the operation was queued. Null for document and symbol operations.
+  """
+  itemTitle: String
 }
 
 """One operation within a publish."""
@@ -10460,7 +10529,7 @@ type PublishOperationPublishContent implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id. For `collection` ops: the `CollectionItem` id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -10473,6 +10542,16 @@ type PublishOperationPublishContent implements PublishOperation & Node {
 
   """Reads a single `Publish` that is related to this `PublishOperation`."""
   publish: Publish
+
+  """
+  The collection of a collection item operation. Null for document and symbol operations.
+  """
+  collectionName: String
+
+  """
+  The item title when the operation was queued. Null for document and symbol operations.
+  """
+  itemTitle: String
 }
 
 """One operation within a publish."""
@@ -10498,7 +10577,7 @@ type PublishOperationUnpublish implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id. For `collection` ops: the `CollectionItem` id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -10511,6 +10590,16 @@ type PublishOperationUnpublish implements PublishOperation & Node {
 
   """Reads a single `Publish` that is related to this `PublishOperation`."""
   publish: Publish
+
+  """
+  The collection of a collection item operation. Null for document and symbol operations.
+  """
+  collectionName: String
+
+  """
+  The item title when the operation was queued. Null for document and symbol operations.
+  """
+  itemTitle: String
 }
 
 """
@@ -10682,7 +10771,7 @@ type AssetNode implements AssetTree & Node {
 }
 
 """
-One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
 """
 type AuditPageEvent implements AuditEvent & Node {
   """
@@ -10734,7 +10823,7 @@ type AuditPageEvent implements AuditEvent & Node {
   variant: DocumentVariant
 
   """
-  The applied publish operation behind a page or symbol event. Null for other events.
+  The applied publish operation behind a page, symbol or collection item event. Null for other events.
   """
   publishOperation: PublishOperation
 
@@ -10744,7 +10833,7 @@ type AuditPageEvent implements AuditEvent & Node {
   asset: Asset
 
   """
-  The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
   """
   rowId: UUID!
 
@@ -10754,12 +10843,12 @@ type AuditPageEvent implements AuditEvent & Node {
   action: AuditEventAction
 
   """
-  The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
   """
   auditAction: AuditAction
 
   """
-  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
   """
   actorUserId: String
 
@@ -10769,17 +10858,17 @@ type AuditPageEvent implements AuditEvent & Node {
   viaClientId: String
 
   """
-  The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
   """
   auditId: UUID
 
   """
-  Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
   """
   targetId: String
 
   """
-  Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
   """
   name: String
 
@@ -10809,7 +10898,7 @@ type AuditPageEvent implements AuditEvent & Node {
   """The publish this event belongs to."""
   publishId: UUID
 
-  """The publish operation behind a page or symbol event."""
+  """The publish operation behind a page, symbol or collection item event."""
   publishOperationId: UUID
 
   """
@@ -10818,13 +10907,13 @@ type AuditPageEvent implements AuditEvent & Node {
   historyId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
   """
   summary: JSON
 }
 
 """
-One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
 """
 type AuditSymbolEvent implements AuditEvent & Node {
   """
@@ -10876,7 +10965,7 @@ type AuditSymbolEvent implements AuditEvent & Node {
   variant: DocumentVariant
 
   """
-  The applied publish operation behind a page or symbol event. Null for other events.
+  The applied publish operation behind a page, symbol or collection item event. Null for other events.
   """
   publishOperation: PublishOperation
 
@@ -10886,7 +10975,7 @@ type AuditSymbolEvent implements AuditEvent & Node {
   asset: Asset
 
   """
-  The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
   """
   rowId: UUID!
 
@@ -10896,12 +10985,12 @@ type AuditSymbolEvent implements AuditEvent & Node {
   action: AuditEventAction
 
   """
-  The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
   """
   auditAction: AuditAction
 
   """
-  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
   """
   actorUserId: String
 
@@ -10911,17 +11000,17 @@ type AuditSymbolEvent implements AuditEvent & Node {
   viaClientId: String
 
   """
-  The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
   """
   auditId: UUID
 
   """
-  Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
   """
   targetId: String
 
   """
-  Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
   """
   name: String
 
@@ -10951,7 +11040,7 @@ type AuditSymbolEvent implements AuditEvent & Node {
   """The publish this event belongs to."""
   publishId: UUID
 
-  """The publish operation behind a page or symbol event."""
+  """The publish operation behind a page, symbol or collection item event."""
   publishOperationId: UUID
 
   """
@@ -10960,13 +11049,127 @@ type AuditSymbolEvent implements AuditEvent & Node {
   historyId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
   """
   summary: JSON
 }
 
 """
-One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+"""
+type AuditCollectionItemEvent implements AuditEvent & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """
+  The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is.
+  """
+  viaClient: OauthClientProfile
+
+  """The user who performed the action. Null for system actions."""
+  actor: UserProfile
+
+  """
+  The affected user of a user or consent event. Null once the user was deleted.
+  """
+  targetUser: UserProfile
+
+  """
+  The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned.
+  """
+  publishDetail: AuditPublishDetail
+
+  """
+  The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted.
+  """
+  assetNode: AssetTree
+
+  """
+  The live symbol tree node of a symbol event. Null once the node was deleted.
+  """
+  symbolNode: SymbolTree
+
+  """
+  The live template tree node of a template event. Null once the node was deleted.
+  """
+  templateNode: TemplateTree
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
+
+  """
+  The variant of a variant or content event. Null once the variant was deleted.
+  """
+  variant: DocumentVariant
+
+  """
+  The applied publish operation behind a page, symbol or collection item event. Null for other events.
+  """
+  publishOperation: PublishOperation
+
+  """
+  The asset of an asset event. Null for folders and once the asset was purged.
+  """
+  asset: Asset
+
+  """
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
+  """
+  rowId: UUID!
+
+  """When the change took effect."""
+  occurredAt: Datetime
+  targetKind: AuditTargetKind
+  action: AuditEventAction
+
+  """
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
+  """
+  auditAction: AuditAction
+
+  """
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
+  """
+  actorUserId: String
+
+  """
+  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  """
+  viaClientId: String
+
+  """
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  """
+  auditId: UUID
+
+  """
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  """
+  targetId: String
+
+  """
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  """
+  name: String
+
+  """The publish this event belongs to."""
+  publishId: UUID
+
+  """The publish operation behind a page, symbol or collection item event."""
+  publishOperationId: UUID
+
+  """
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
+  """
+  summary: JSON
+}
+
+"""
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
 """
 type AuditVariantEvent implements AuditEvent & Node {
   """
@@ -11018,7 +11221,7 @@ type AuditVariantEvent implements AuditEvent & Node {
   variant: DocumentVariant
 
   """
-  The applied publish operation behind a page or symbol event. Null for other events.
+  The applied publish operation behind a page, symbol or collection item event. Null for other events.
   """
   publishOperation: PublishOperation
 
@@ -11028,7 +11231,7 @@ type AuditVariantEvent implements AuditEvent & Node {
   asset: Asset
 
   """
-  The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
   """
   rowId: UUID!
 
@@ -11038,12 +11241,12 @@ type AuditVariantEvent implements AuditEvent & Node {
   action: AuditEventAction
 
   """
-  The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
   """
   auditAction: AuditAction
 
   """
-  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
   """
   actorUserId: String
 
@@ -11053,17 +11256,17 @@ type AuditVariantEvent implements AuditEvent & Node {
   viaClientId: String
 
   """
-  The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
   """
   auditId: UUID
 
   """
-  Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
   """
   targetId: String
 
   """
-  Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
   """
   name: String
 
@@ -11076,13 +11279,13 @@ type AuditVariantEvent implements AuditEvent & Node {
   variantId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
   """
   summary: JSON
 }
 
 """
-One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
 """
 type AuditTemplateEvent implements AuditEvent & Node {
   """
@@ -11134,7 +11337,7 @@ type AuditTemplateEvent implements AuditEvent & Node {
   variant: DocumentVariant
 
   """
-  The applied publish operation behind a page or symbol event. Null for other events.
+  The applied publish operation behind a page, symbol or collection item event. Null for other events.
   """
   publishOperation: PublishOperation
 
@@ -11144,7 +11347,7 @@ type AuditTemplateEvent implements AuditEvent & Node {
   asset: Asset
 
   """
-  The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
   """
   rowId: UUID!
 
@@ -11154,12 +11357,12 @@ type AuditTemplateEvent implements AuditEvent & Node {
   action: AuditEventAction
 
   """
-  The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
   """
   auditAction: AuditAction
 
   """
-  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
   """
   actorUserId: String
 
@@ -11169,17 +11372,17 @@ type AuditTemplateEvent implements AuditEvent & Node {
   viaClientId: String
 
   """
-  The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
   """
   auditId: UUID
 
   """
-  Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
   """
   targetId: String
 
   """
-  Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
   """
   name: String
 
@@ -11202,13 +11405,13 @@ type AuditTemplateEvent implements AuditEvent & Node {
   nodeId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
   """
   summary: JSON
 }
 
 """
-One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
 """
 type AuditAssetEvent implements AuditEvent & Node {
   """
@@ -11260,7 +11463,7 @@ type AuditAssetEvent implements AuditEvent & Node {
   variant: DocumentVariant
 
   """
-  The applied publish operation behind a page or symbol event. Null for other events.
+  The applied publish operation behind a page, symbol or collection item event. Null for other events.
   """
   publishOperation: PublishOperation
 
@@ -11270,7 +11473,7 @@ type AuditAssetEvent implements AuditEvent & Node {
   asset: Asset
 
   """
-  The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
   """
   rowId: UUID!
 
@@ -11280,12 +11483,12 @@ type AuditAssetEvent implements AuditEvent & Node {
   action: AuditEventAction
 
   """
-  The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
   """
   auditAction: AuditAction
 
   """
-  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
   """
   actorUserId: String
 
@@ -11295,17 +11498,17 @@ type AuditAssetEvent implements AuditEvent & Node {
   viaClientId: String
 
   """
-  The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
   """
   auditId: UUID
 
   """
-  Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
   """
   targetId: String
 
   """
-  Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
   """
   name: String
 
@@ -11328,13 +11531,13 @@ type AuditAssetEvent implements AuditEvent & Node {
   assetId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
   """
   summary: JSON
 }
 
 """
-One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
 """
 type AuditPublishEvent implements AuditEvent & Node {
   """
@@ -11386,7 +11589,7 @@ type AuditPublishEvent implements AuditEvent & Node {
   variant: DocumentVariant
 
   """
-  The applied publish operation behind a page or symbol event. Null for other events.
+  The applied publish operation behind a page, symbol or collection item event. Null for other events.
   """
   publishOperation: PublishOperation
 
@@ -11396,7 +11599,7 @@ type AuditPublishEvent implements AuditEvent & Node {
   asset: Asset
 
   """
-  The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
   """
   rowId: UUID!
 
@@ -11406,12 +11609,12 @@ type AuditPublishEvent implements AuditEvent & Node {
   action: AuditEventAction
 
   """
-  The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
   """
   auditAction: AuditAction
 
   """
-  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
   """
   actorUserId: String
 
@@ -11421,17 +11624,17 @@ type AuditPublishEvent implements AuditEvent & Node {
   viaClientId: String
 
   """
-  The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
   """
   auditId: UUID
 
   """
-  Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
   """
   targetId: String
 
   """
-  Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
   """
   name: String
 
@@ -11439,13 +11642,13 @@ type AuditPublishEvent implements AuditEvent & Node {
   publishId: UUID
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
   """
   summary: JSON
 }
 
 """
-One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
 """
 type AuditUserEvent implements AuditEvent & Node {
   """
@@ -11497,7 +11700,7 @@ type AuditUserEvent implements AuditEvent & Node {
   variant: DocumentVariant
 
   """
-  The applied publish operation behind a page or symbol event. Null for other events.
+  The applied publish operation behind a page, symbol or collection item event. Null for other events.
   """
   publishOperation: PublishOperation
 
@@ -11507,7 +11710,7 @@ type AuditUserEvent implements AuditEvent & Node {
   asset: Asset
 
   """
-  The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
   """
   rowId: UUID!
 
@@ -11517,12 +11720,12 @@ type AuditUserEvent implements AuditEvent & Node {
   action: AuditEventAction
 
   """
-  The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
   """
   auditAction: AuditAction
 
   """
-  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
   """
   actorUserId: String
 
@@ -11532,17 +11735,17 @@ type AuditUserEvent implements AuditEvent & Node {
   viaClientId: String
 
   """
-  The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
   """
   auditId: UUID
 
   """
-  Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
   """
   targetId: String
 
   """
-  Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
   """
   name: String
 
@@ -11550,13 +11753,13 @@ type AuditUserEvent implements AuditEvent & Node {
   targetUserId: String
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
   """
   summary: JSON
 }
 
 """
-One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
 """
 type AuditOauthClientEvent implements AuditEvent & Node {
   """
@@ -11608,7 +11811,7 @@ type AuditOauthClientEvent implements AuditEvent & Node {
   variant: DocumentVariant
 
   """
-  The applied publish operation behind a page or symbol event. Null for other events.
+  The applied publish operation behind a page, symbol or collection item event. Null for other events.
   """
   publishOperation: PublishOperation
 
@@ -11618,7 +11821,7 @@ type AuditOauthClientEvent implements AuditEvent & Node {
   asset: Asset
 
   """
-  The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
   """
   rowId: UUID!
 
@@ -11628,12 +11831,12 @@ type AuditOauthClientEvent implements AuditEvent & Node {
   action: AuditEventAction
 
   """
-  The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
   """
   auditAction: AuditAction
 
   """
-  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
   """
   actorUserId: String
 
@@ -11643,17 +11846,17 @@ type AuditOauthClientEvent implements AuditEvent & Node {
   viaClientId: String
 
   """
-  The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
   """
   auditId: UUID
 
   """
-  Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
   """
   targetId: String
 
   """
-  Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
   """
   name: String
 
@@ -11664,13 +11867,13 @@ type AuditOauthClientEvent implements AuditEvent & Node {
   targetClientId: String
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
   """
   summary: JSON
 }
 
 """
-One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
 """
 type AuditIdentityProviderEvent implements AuditEvent & Node {
   """
@@ -11722,7 +11925,7 @@ type AuditIdentityProviderEvent implements AuditEvent & Node {
   variant: DocumentVariant
 
   """
-  The applied publish operation behind a page or symbol event. Null for other events.
+  The applied publish operation behind a page, symbol or collection item event. Null for other events.
   """
   publishOperation: PublishOperation
 
@@ -11732,7 +11935,7 @@ type AuditIdentityProviderEvent implements AuditEvent & Node {
   asset: Asset
 
   """
-  The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
   """
   rowId: UUID!
 
@@ -11742,12 +11945,12 @@ type AuditIdentityProviderEvent implements AuditEvent & Node {
   action: AuditEventAction
 
   """
-  The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
   """
   auditAction: AuditAction
 
   """
-  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
   """
   actorUserId: String
 
@@ -11757,17 +11960,17 @@ type AuditIdentityProviderEvent implements AuditEvent & Node {
   viaClientId: String
 
   """
-  The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
   """
   auditId: UUID
 
   """
-  Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
   """
   targetId: String
 
   """
-  Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
   """
   name: String
 
@@ -11775,13 +11978,13 @@ type AuditIdentityProviderEvent implements AuditEvent & Node {
   targetProviderId: String
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
   """
   summary: JSON
 }
 
 """
-One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
+One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.
 """
 type AuditAuthSettingsEvent implements AuditEvent & Node {
   """
@@ -11833,7 +12036,7 @@ type AuditAuthSettingsEvent implements AuditEvent & Node {
   variant: DocumentVariant
 
   """
-  The applied publish operation behind a page or symbol event. Null for other events.
+  The applied publish operation behind a page, symbol or collection item event. Null for other events.
   """
   publishOperation: PublishOperation
 
@@ -11843,7 +12046,7 @@ type AuditAuthSettingsEvent implements AuditEvent & Node {
   asset: Asset
 
   """
-  The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.
+  The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.
   """
   rowId: UUID!
 
@@ -11853,12 +12056,12 @@ type AuditAuthSettingsEvent implements AuditEvent & Node {
   action: AuditEventAction
 
   """
-  The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.
+  The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.
   """
   auditAction: AuditAction
 
   """
-  Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.
+  Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.
   """
   actorUserId: String
 
@@ -11868,22 +12071,22 @@ type AuditAuthSettingsEvent implements AuditEvent & Node {
   viaClientId: String
 
   """
-  The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.
+  The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.
   """
   auditId: UUID
 
   """
-  Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
+  Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.
   """
   targetId: String
 
   """
-  Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
+  Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.
   """
   name: String
 
   """
-  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.
+  Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.
   """
   summary: JSON
 }

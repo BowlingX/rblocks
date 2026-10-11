@@ -761,6 +761,9 @@ export const AuditEventSummaryFragment = graphql(`
       variantId
       publishId
     }
+    ... on AuditCollectionItemEvent {
+      publishId
+    }
     ... on AuditVariantEvent {
       documentId
       variantId
@@ -825,8 +828,17 @@ export const ListAuditLogQuery = graphql(`
         hasNextPage
         endCursor
       }
-      totalCount
     }
+    auditEventsCount(
+      pActorUserId: $actorUserId
+      pTargetKind: $targetKind
+      pAction: $action
+      pTargetId: $targetId
+      pDocumentId: $documentId
+      pPublishId: $publishId
+      pFrom: $from
+      pTo: $to
+    )
   }
 `)
 

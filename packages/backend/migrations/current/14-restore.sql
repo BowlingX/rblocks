@@ -1,6 +1,6 @@
 create type app_public.tree_kind as enum ('document', 'symbol', 'template', 'asset');
 
-comment on type app_public.tree_kind is 'Every content tree, including the asset tree, which never publishes. `publish_tree_kind` is the subset that does.';
+comment on type app_public.tree_kind is 'Every content tree, including the asset tree, which never publishes. `publish_tree_kind` holds the trees that publish, plus collections.';
 
 create type app_public.orphaned_document as (
   document_id          uuid,

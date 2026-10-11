@@ -24,6 +24,7 @@ export const messages = {
     anyActor: { defaultMessage: 'Anyone' },
     kindPage: { defaultMessage: 'Page' },
     kindSymbol: { defaultMessage: 'Symbol' },
+    kindCollectionItem: { defaultMessage: 'Collection item' },
     kindVariant: { defaultMessage: 'Variant' },
     kindTemplate: { defaultMessage: 'Template' },
     kindAsset: { defaultMessage: 'Asset' },

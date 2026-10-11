@@ -33,6 +33,7 @@ describe('hydratePublish', () => {
           variantIds: [VARIANT],
           symbolIds: [SYMBOL],
           symbolSlugPaths: ['layout/header'],
+          collectionNames: ['redirects'],
         }),
       ),
     )
@@ -43,6 +44,7 @@ describe('hydratePublish', () => {
       affectedVariantIds: [VARIANT],
       affectedSymbolIds: [SYMBOL],
       affectedSymbolSlugs: ['layout/header'],
+      affectedCollections: ['redirects'],
     })
   })
 
@@ -55,6 +57,7 @@ describe('hydratePublish', () => {
       affectedVariantIds: [],
       affectedSymbolIds: [],
       affectedSymbolSlugs: [],
+      affectedCollections: [],
     })
   })
 

@@ -47,6 +47,18 @@ language sql stable as $$
 $$;
 
 
+create or replace function app_private.add_publish_contributor(p_publish_id uuid) returns void
+language sql volatile as $$
+  update app_public.publish
+  set contributors = array_append(contributors, app_public.current_user_id()),
+      updated_at = now()
+  where id = p_publish_id
+    and not (contributors @> array[app_public.current_user_id()])
+$$;
+
+comment on function app_private.add_publish_contributor(uuid) is 'Records the session user as a contributor of a publish.';
+
+
 create or replace function app_private.append_to_current_publish(
   p_tree app_public.publish_tree_kind,
   p_operation app_public.publish_op_kind,
@@ -171,13 +183,7 @@ begin
     updated_at = now();
 
   -- Track every editor who participated, even if dedup overrode their op.
-  update app_public.publish
-  set contributors = (
-    select array_agg(distinct u) from unnest(contributors || array[app_public.current_user_id()]) u
-  ),
-      updated_at = now()
-  where id = v_publish_id
-    and not (contributors @> array[app_public.current_user_id()]);
+  perform app_private.add_publish_contributor(v_publish_id);
 
   return v_publish_id;
 end;

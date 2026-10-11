@@ -34,6 +34,11 @@ export function symbolSlugCacheTag(slug: string) {
   return `symbol-slug:${normaliseSlug(slug)}`
 }
 
+/** Per-collection cache tag. Reads of a collection register it; publishing any of its items invalidates it. */
+export function collectionCacheTag(name: string) {
+  return `collection:${name}`
+}
+
 /** Per-variant cache tag. Invalidated on publish apply (publishChanged) and on live settings events such as start_at, end_at, display_name, order_index and delete (documentVariantChanged). */
 export function variantCacheTag(variantId: string) {
   return `variant:${variantId}`

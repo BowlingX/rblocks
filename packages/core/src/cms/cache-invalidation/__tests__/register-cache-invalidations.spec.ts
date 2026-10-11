@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 
 import {
+  collectionCacheTag,
   pageCacheTag,
   subtreeCacheTag,
   symbolCacheTag,
@@ -42,6 +43,7 @@ describe('handlePublishApplied', () => {
       affectedVariantIds: [VARIANT],
       affectedSymbolIds: [],
       affectedSymbolSlugs: [],
+      affectedCollections: [],
     }))
     await handlePublishApplied('pub-1', ctx({ invalidateTags, hydrate }))
 
@@ -56,7 +58,7 @@ describe('handlePublishApplied', () => {
     ])
   })
 
-  test('includes symbol and symbol slug tags', async () => {
+  test('includes symbol, symbol slug and collection tags', async () => {
     const invalidateTags = vi.fn(async () => {})
     const hydrate = vi.fn(async () => ({
       publishId: 'pub-2',
@@ -65,11 +67,13 @@ describe('handlePublishApplied', () => {
       affectedVariantIds: [],
       affectedSymbolIds: [SYMBOL],
       affectedSymbolSlugs: ['layout/header'],
+      affectedCollections: ['redirects'],
     }))
     await handlePublishApplied('pub-2', ctx({ invalidateTags, hydrate }))
     expect(invalidateTags).toHaveBeenCalledWith([
       symbolCacheTag(SYMBOL),
       symbolSlugCacheTag('layout/header'),
+      collectionCacheTag('redirects'),
     ])
   })
 
@@ -82,6 +86,7 @@ describe('handlePublishApplied', () => {
       affectedVariantIds: [],
       affectedSymbolIds: [],
       affectedSymbolSlugs: [],
+      affectedCollections: [],
     }))
     await handlePublishApplied('pub-6', ctx({ invalidateTags, hydrate }))
     expect(invalidateTags).toHaveBeenCalledWith([

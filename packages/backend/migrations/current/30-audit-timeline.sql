@@ -1,9 +1,9 @@
 create type app_public.audit_target_kind as enum (
-  'page', 'symbol', 'variant', 'template', 'asset', 'publish',
+  'page', 'symbol', 'collection_item', 'variant', 'template', 'asset', 'publish',
   'user', 'oauth_client', 'identity_provider', 'auth_settings'
 );
 
-comment on type app_public.audit_target_kind is 'What an audit event happened to. `page` and `symbol` events are derived from applied publish operations, the rest from `AuditLog` rows.';
+comment on type app_public.audit_target_kind is 'What an audit event happened to. `page`, `symbol` and `collection_item` events are derived from publish operations, the rest from `AuditLog` rows.';
 
 create type app_public.audit_event_action as enum (
   'created', 'updated', 'moved', 'renamed', 'deleted', 'uploaded',
@@ -30,14 +30,14 @@ create index audit_log_target_kind_idx
   on app_public.audit_log ((app_private.audit_log_target_kind(entity_type, action)), created_at, id);
 create index publish_operation_drafted_action_idx
   on app_public.publish_operation ((app_private.publish_op_event_action(operation)), created_at, id)
-  where status <> 'failed';
+  where status <> 'failed' and operation not in ('publish_content', 'unpublish');
 create index publish_operation_drafted_kind_idx
   on app_public.publish_operation ((app_private.publish_tree_target_kind(tree)), created_at, id)
-  where status <> 'failed';
+  where status <> 'failed' and operation not in ('publish_content', 'unpublish');
 create index publish_operation_applied_action_idx
   on app_public.publish_operation ((app_private.publish_op_event_action(operation)), applied_at, id)
-  where status = 'applied';
+  where status = 'applied' and operation in ('publish_content', 'unpublish');
 create index publish_operation_applied_kind_idx
   on app_public.publish_operation ((app_private.publish_tree_target_kind(tree)), applied_at, id)
-  where status = 'applied';
+  where status = 'applied' and operation in ('publish_content', 'unpublish');
 

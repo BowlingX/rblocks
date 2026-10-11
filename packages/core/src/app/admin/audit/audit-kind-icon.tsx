@@ -3,6 +3,7 @@
 import {
   AppWindow,
   Component,
+  Database,
   FileText,
   Image,
   KeyRound,
@@ -23,6 +24,7 @@ import styles from './audit.module.css'
 const KIND_ICONS: Record<AuditTargetKind, LucideIcon> = {
   page: FileText,
   symbol: Component,
+  collection_item: Database,
   variant: Layers,
   template: LayoutTemplate,
   asset: Image,
