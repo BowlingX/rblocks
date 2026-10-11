@@ -974,9 +974,6 @@
   "HWhnps": {
     "defaultMessage": "Symbols"
   },
-  "HaRPzJ": {
-    "defaultMessage": "Desktop preview"
-  },
   "HdZdru": {
     "defaultMessage": "Usage of {name}"
   },
@@ -1318,9 +1315,6 @@
   },
   "ORGv1Q": {
     "defaultMessage": "Created"
-  },
-  "OVmnFd": {
-    "defaultMessage": "Mobile preview"
   },
   "OXwmiu": {
     "defaultMessage": "Change role of {name}"
@@ -1684,9 +1678,6 @@
   },
   "VODzRK": {
     "defaultMessage": "This is your only way to sign in and cannot be removed."
-  },
-  "VS+3fh": {
-    "defaultMessage": "Tablet preview"
   },
   "VUeCfr": {
     "defaultMessage": "Olive"

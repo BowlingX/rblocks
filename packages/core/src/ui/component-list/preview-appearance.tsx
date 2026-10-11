@@ -2,13 +2,17 @@
 
 import { memo, useCallback, useMemo, useState } from 'react'
 
-import { Monitor, Moon, Smartphone, Sun, Tablet } from 'lucide-react'
+import { Moon, Sun } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { useResolvedColorScheme } from '#ui/theme'
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
-import { VIEWPORT_WIDTHS, type ViewportPresetId } from '#ui/viewport-presets'
+import {
+  VIEWPORT_PRESETS,
+  VIEWPORT_WIDTHS,
+  type ViewportPresetId,
+} from '#ui/viewport-presets'
 
 import { messages } from './component-list.lang.js'
 import styles from './styles.module.css'
@@ -67,21 +71,17 @@ export const PreviewAppearanceControls = memo(
           value={viewportValue}
           onValueChange={handleViewportChange}
         >
-          <ToggleGroup.Item
-            value="mobile"
-            icon={<Smartphone />}
-            aria-label={intl.formatMessage(messages.mobilePreview)}
-          />
-          <ToggleGroup.Item
-            value="tablet"
-            icon={<Tablet />}
-            aria-label={intl.formatMessage(messages.tabletPreview)}
-          />
-          <ToggleGroup.Item
-            value="desktop"
-            icon={<Monitor />}
-            aria-label={intl.formatMessage(messages.desktopPreview)}
-          />
+          {VIEWPORT_PRESETS.map((preset) => {
+            const PresetIcon = preset.icon
+            return (
+              <ToggleGroup.Item
+                key={preset.id}
+                value={preset.id}
+                icon={<PresetIcon />}
+                aria-label={intl.formatMessage(preset.label)}
+              />
+            )
+          })}
         </ToggleGroup.Root>
         <div className={styles['separator']} />
         <ToggleButton

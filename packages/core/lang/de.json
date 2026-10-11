@@ -1016,9 +1016,6 @@
   "HWhnps": {
     "defaultMessage": "Symbole"
   },
-  "HaRPzJ": {
-    "defaultMessage": "Desktop-Vorschau"
-  },
   "HhJ8RP": {
     "defaultMessage": "{count, plural, one {# Ereignis} other {# Ereignisse}}"
   },
@@ -1354,9 +1351,6 @@
   },
   "ORGv1Q": {
     "defaultMessage": "Erstellt"
-  },
-  "OVmnFd": {
-    "defaultMessage": "Mobile Vorschau"
   },
   "OXwmiu": {
     "defaultMessage": "Rolle von {name} ändern"
@@ -1717,9 +1711,6 @@
   },
   "VODzRK": {
     "defaultMessage": "Dies ist deine einzige Anmeldemöglichkeit und kann nicht entfernt werden."
-  },
-  "VS+3fh": {
-    "defaultMessage": "Tablet-Vorschau"
   },
   "Vd+cFu": {
     "defaultMessage": "Die Authenticator-Einrichtung konnte nicht gestartet werden. Bitte versuche es erneut."
