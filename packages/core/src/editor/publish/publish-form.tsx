@@ -21,6 +21,8 @@ import { Field } from '#ui/form/field'
 import { Input } from '#ui/form/input'
 import { Panel } from '#ui/panel'
 
+import type { TreeDeleteOp } from './publish-op-format.js'
+
 import { PublishFailedBanner } from './publish-failed-banner.js'
 import { messages } from './publish-form.lang.js'
 import styles from './publish-form.module.css'
@@ -45,7 +47,7 @@ interface PublishFormProps {
   ) => Promise<boolean>
   onClose: () => void
   /** When provided, `delete` rows gain a "Restore" row action. */
-  onRestoreDelete?: (op: PublishOp) => void
+  onRestoreDelete?: (op: TreeDeleteOp) => void
   /** Error surfaced when a restore fails. */
   restoreError?: string | null
   /** Show the ops list without selection, comment or submit (viewer lacks the publish permission). */
@@ -136,7 +138,7 @@ interface OpsSectionProps {
   readOnly: boolean
   selection?: RowSelectionState
   onSelectionChange?: (selection: RowSelectionState) => void
-  onRestoreDelete?: (op: PublishOp) => void
+  onRestoreDelete?: (op: TreeDeleteOp) => void
 }
 
 function OpsSection({

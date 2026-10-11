@@ -82,7 +82,7 @@ $$;
 create or replace function app_private.publish_tree_target_kind(p app_public.publish_tree_kind)
 returns app_public.audit_target_kind
 language sql immutable parallel safe as $$
-  select case p when 'document' then 'page' else 'symbol' end::app_public.audit_target_kind
+  select case p when 'document' then 'page' when 'symbol' then 'symbol' when 'collection' then 'collection_item' end::app_public.audit_target_kind
 $$;
 
 -- Only the sort and filter columns of every source, one plain table per arm
@@ -124,7 +124,7 @@ where (s.source <> 'tree' or (
   and (s.source <> 'cancel' or (s.operation = 'add' and s.status = 'skipped' and s.cancelled))
   and (s.source <> 'content' or (s.operation in ('publish_content', 'unpublish') and s.status = 'applied'));
 
-comment on view app_private.audit_event_core is 'The audit timeline before name resolution: `audit_log` rows plus page and symbol events from publish operations, with `row_id` keying the source row.';
+comment on view app_private.audit_event_core is 'The audit timeline before name resolution: `audit_log` rows plus page, symbol and collection item events from publish operations, with `row_id` keying the source row.';
 
 create type app_private.audit_event_detail as (
   audit_id uuid, target_id text, name text, slug_path text, node_type text, document_id uuid, node_id uuid,
@@ -199,7 +199,14 @@ begin
   end if;
 
   select * into po from app_public.publish_operation where id = p_row_id;
-  if p_source = 'tree' then
+  if p_target_kind = 'collection_item' then
+    select (select apd.audit_id from app_public.audit_publish_detail apd where apd.publish_id = po.publish_id),
+           po.target_id::text, nullif(po.payload->>'title', ''), null, null, null, null, null, null,
+           po.id, null, null, null, null,
+           jsonb_strip_nulls(jsonb_build_object(
+             'collection', po.payload->>'collection', 'draft', case when po.status <> 'applied' then true end))
+    into r;
+  elsif p_source = 'tree' then
     select apd.audit_id, po.target_id::text,
            coalesce(nullif(n.name, ''), nullif(po.payload->>'name', ''), nullif(po.before_tree_state->>'name', ''),
                     nullif(po.deleted_subtree_snapshot->0->'tree_row'->>'name', ''), nullif(po.expected_prior_state->>'name', ''),
@@ -277,15 +284,15 @@ from app_private.audit_event_core c
 cross join lateral app_private.audit_event_detail_of(c.source, c.target_kind, c.row_id) d
 where app_private.require_permission('audit_read');
 
-comment on view app_public.audit_event is E'@interface mode:single type:target_kind\n@type page name:AuditPageEvent attributes:document_id,node_id,slug_path,node_type,variant_id,publish_id,publish_operation_id,history_id\n@type symbol name:AuditSymbolEvent attributes:document_id,node_id,slug_path,node_type,variant_id,publish_id,publish_operation_id,history_id\n@type variant name:AuditVariantEvent attributes:document_id,variant_id\n@type template name:AuditTemplateEvent attributes:document_id,node_id,slug_path,node_type\n@type asset name:AuditAssetEvent attributes:asset_id,node_id,slug_path,node_type\n@type publish name:AuditPublishEvent attributes:publish_id\n@type user name:AuditUserEvent attributes:target_user_id\n@type oauth_client name:AuditOauthClientEvent attributes:target_client_id,target_user_id\n@type identity_provider name:AuditIdentityProviderEvent attributes:target_provider_id\n@type auth_settings name:AuditAuthSettingsEvent\n@primaryKey id\n@behavior -insert -update -delete -query:resource:list -query:resource:connection -query:resource:single\nOne entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.';
-comment on column app_public.audit_event.id is 'The `AuditLog` row id, or the `PublishOperation` id for page and symbol events.';
+comment on view app_public.audit_event is E'@interface mode:single type:target_kind\n@type page name:AuditPageEvent attributes:document_id,node_id,slug_path,node_type,variant_id,publish_id,publish_operation_id,history_id\n@type symbol name:AuditSymbolEvent attributes:document_id,node_id,slug_path,node_type,variant_id,publish_id,publish_operation_id,history_id\n@type collection_item name:AuditCollectionItemEvent attributes:publish_id,publish_operation_id\n@type variant name:AuditVariantEvent attributes:document_id,variant_id\n@type template name:AuditTemplateEvent attributes:document_id,node_id,slug_path,node_type\n@type asset name:AuditAssetEvent attributes:asset_id,node_id,slug_path,node_type\n@type publish name:AuditPublishEvent attributes:publish_id\n@type user name:AuditUserEvent attributes:target_user_id\n@type oauth_client name:AuditOauthClientEvent attributes:target_client_id,target_user_id\n@type identity_provider name:AuditIdentityProviderEvent attributes:target_provider_id\n@type auth_settings name:AuditAuthSettingsEvent\n@primaryKey id\n@behavior -insert -update -delete -query:resource:list -query:resource:connection -query:resource:single -totalCount\nOne entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.';
+comment on column app_public.audit_event.id is 'The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.';
 comment on column app_public.audit_event.occurred_at is 'When the change took effect.';
-comment on column app_public.audit_event.audit_action is 'The underlying `AuditLog` action. Null for page and symbol events, which have no audit row of their own.';
-comment on column app_public.audit_event.actor_user_id is 'Who performed the action; for published and unpublished page and symbol events the user who submitted the publish. Null for system actions and the ops CLI.';
+comment on column app_public.audit_event.audit_action is 'The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.';
+comment on column app_public.audit_event.actor_user_id is 'Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.';
 comment on column app_public.audit_event.via_client_id is 'The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.';
-comment on column app_public.audit_event.audit_id is 'The `AuditLog` row backing this event; for page and symbol events the row of the publish that applied them. Null while unpublished and once that row was pruned.';
-comment on column app_public.audit_event.target_id is 'Id of the affected entity, whatever its kind: a tree node, variant, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.';
-comment on column app_public.audit_event.name is 'Display name of the target at the time of the event: the node or variant name, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.';
+comment on column app_public.audit_event.audit_id is 'The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.';
+comment on column app_public.audit_event.target_id is 'Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.';
+comment on column app_public.audit_event.name is 'Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.';
 comment on column app_public.audit_event.slug_path is 'Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known.';
 comment on column app_public.audit_event.node_type is '`folder` or the tree''s leaf kind (`document`, `symbol`, `template`, `asset`).';
 comment on column app_public.audit_event.document_id is 'The affected document. Null once nothing is known.';
@@ -293,12 +300,12 @@ comment on column app_public.audit_event.node_id is 'The affected tree node. Nul
 comment on column app_public.audit_event.variant_id is 'The affected variant: the changed variant for variant events, the published or unpublished variant for content events. Null for tree events.';
 comment on column app_public.audit_event.asset_id is 'The affected asset. Null for folders.';
 comment on column app_public.audit_event.publish_id is 'The publish this event belongs to.';
-comment on column app_public.audit_event.publish_operation_id is 'The publish operation behind a page or symbol event.';
+comment on column app_public.audit_event.publish_operation_id is 'The publish operation behind a page, symbol or collection item event.';
 comment on column app_public.audit_event.history_id is 'The `DocumentPublishHistory` row written by a content event. Null for tree events and once the row was pruned.';
 comment on column app_public.audit_event.target_user_id is 'The affected user; for consent events the consenting user.';
 comment on column app_public.audit_event.target_client_id is 'The affected OAuth client.';
 comment on column app_public.audit_event.target_provider_id is 'The affected identity provider.';
-comment on column app_public.audit_event.summary is 'Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user''s `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), or `draft` for tree edits not applied yet.';
+comment on column app_public.audit_event.summary is 'Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user''s `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet.';
 
 create or replace function app_public.audit_event_actor(e app_public.audit_event)
 returns app_public.user_profile stable
@@ -375,16 +382,58 @@ comment on function app_public.audit_event_template_node(app_public.audit_event)
 comment on function app_public.audit_event_asset_node(app_public.audit_event) is 'The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted.';
 comment on function app_public.audit_event_asset(app_public.audit_event) is 'The asset of an asset event. Null for folders and once the asset was purged.';
 comment on function app_public.audit_event_variant(app_public.audit_event) is 'The variant of a variant or content event. Null once the variant was deleted.';
-comment on function app_public.audit_event_publish_operation(app_public.audit_event) is 'The applied publish operation behind a page or symbol event. Null for other events.';
+comment on function app_public.audit_event_publish_operation(app_public.audit_event) is 'The applied publish operation behind a page, symbol or collection item event. Null for other events.';
 comment on function app_public.audit_event_publish_detail(app_public.audit_event) is 'The audit detail of the publish this event belongs to, with the content diffs. Null for events outside the publish flow and once the audit row was pruned.';
 comment on function app_public.audit_event_target_user(app_public.audit_event) is 'The affected user of a user or consent event. Null once the user was deleted.';
 
--- Plain SQL (no security definer, no search_path) so the planner inlines it;
+-- Plain SQL (no security definer, no search_path) so the planner inlines it
+-- into both callers; the arm predicates then reach the per-arm indexes.
+create or replace function app_private.audit_event_matches(
+  p_actor_user_id text,
+  p_target_kind app_public.audit_target_kind,
+  p_action app_public.audit_event_action,
+  p_target_id text,
+  p_document_id uuid,
+  p_publish_id uuid,
+  p_from timestamptz,
+  p_to timestamptz
+) returns setof app_private.audit_event_core
+language sql stable as $$
+  select c.*
+  from app_private.audit_event_core c
+  where app_private.require_permission('audit_read')
+    and (p_actor_user_id is null or c.actor_user_id = p_actor_user_id)
+    and (p_target_kind is null or c.target_kind = p_target_kind)
+    and (p_action is null or c.action = p_action)
+    and (p_publish_id is null or c.publish_id = p_publish_id)
+    and (p_from is null or c.occurred_at >= p_from)
+    and (p_to is null or c.occurred_at < p_to)
+    and (p_target_id is null
+      or c.op_target_id::text = p_target_id
+      or (c.source = 'log' and c.target_kind in ('template', 'asset', 'variant', 'publish') and c.entity_id::text = p_target_id)
+      or (c.source = 'log' and c.target_kind in ('user', 'oauth_client', 'identity_provider') and exists (
+        select 1 from app_public.audit_admin_detail ad
+        where ad.audit_id = c.id and p_target_id in (ad.target_user_id, ad.target_client_id, ad.target_provider_id))))
+    -- `is not null` folds each arm's null placeholders away, so every alternative stays an index lookup.
+    and (p_document_id is null
+      or (c.document_ref is not null and c.document_ref = p_document_id)
+      or (c.op_target_id is not null and c.op_target_id = any (array(
+        select v.id from app_public.document_variant v where v.document_id = p_document_id
+        union all
+        select t.id from app_private.content_tree_node t
+        where t.tree in ('document', 'symbol') and t.document_id = p_document_id)))
+      or (c.source = 'log' and c.target_kind in ('template', 'variant') and c.id = any (array(
+        select d.audit_id from app_public.audit_template_detail d where d.document_id = p_document_id
+        union all
+        select d.audit_id from app_public.audit_variant_detail d where d.document_id = p_document_id))))
+$$;
 
--- Plain SQL (no security definer, no search_path) so the planner inlines it.
--- Filters and sorting touch only core columns; the detail lookup sits in the
--- select list of the ordered subquery, which Postgres evaluates after the
--- sort and limit, so a page resolves names for its own rows only.
+comment on function app_private.audit_event_matches(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz) is 'The timeline events matching the filters of `audit_events`, unordered. Requires the `audit_read` permission (raises otherwise).';
+
+
+-- The detail lookup sits in the select list of the ordered subquery, which
+-- Postgres evaluates after the sort and limit, so a page resolves names for
+-- its own rows only.
 create or replace function app_public.audit_events(
   p_actor_user_id text default null,
   p_target_kind app_public.audit_target_kind default null,
@@ -406,33 +455,8 @@ language sql stable as $$
   from (
     select c.id, c.occurred_at, c.target_kind, c.action, c.audit_action, c.actor_user_id, c.actor_client_id,
            c.publish_id, app_private.audit_event_detail_of(c.source, c.target_kind, c.row_id) as d
-    from app_private.audit_event_core c
+    from app_private.audit_event_matches(p_actor_user_id, p_target_kind, p_action, p_target_id, p_document_id, p_publish_id, p_from, p_to) c
     left join app_public.user_profile actor on p_sort = 'actor' and actor.id = c.actor_user_id
-    where app_private.require_permission('audit_read')
-      and (p_actor_user_id is null or c.actor_user_id = p_actor_user_id)
-      and (p_target_kind is null or c.target_kind = p_target_kind)
-      and (p_action is null or c.action = p_action)
-      and (p_publish_id is null or c.publish_id = p_publish_id)
-      and (p_from is null or c.occurred_at >= p_from)
-      and (p_to is null or c.occurred_at < p_to)
-      and (p_target_id is null
-        or c.op_target_id::text = p_target_id
-        or (c.source = 'log' and c.target_kind in ('template', 'asset', 'variant', 'publish') and c.entity_id::text = p_target_id)
-        or (c.source = 'log' and c.target_kind in ('user', 'oauth_client', 'identity_provider') and exists (
-          select 1 from app_public.audit_admin_detail ad
-          where ad.audit_id = c.id and p_target_id in (ad.target_user_id, ad.target_client_id, ad.target_provider_id))))
-      -- `is not null` folds each arm's null placeholders away, so every alternative stays an index lookup.
-      and (p_document_id is null
-        or (c.document_ref is not null and c.document_ref = p_document_id)
-        or (c.op_target_id is not null and c.op_target_id = any (array(
-          select v.id from app_public.document_variant v where v.document_id = p_document_id
-          union all
-          select t.id from app_private.content_tree_node t
-          where t.tree in ('document', 'symbol') and t.document_id = p_document_id)))
-        or (c.source = 'log' and c.target_kind in ('template', 'variant') and c.id = any (array(
-          select d.audit_id from app_public.audit_template_detail d where d.document_id = p_document_id
-          union all
-          select d.audit_id from app_public.audit_variant_detail d where d.document_id = p_document_id))))
     order by
       case when p_sort = 'actor' and not p_desc then actor.name end asc nulls last,
       case when p_sort = 'actor' and p_desc then actor.name end desc nulls last,
@@ -450,7 +474,26 @@ language sql stable as $$
   ) x
 $$;
 
-comment on function app_public.audit_events(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz, app_public.audit_event_sort, boolean) is 'The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the source row in the same direction, a cancelled draft''s deletion counting as later than its creation. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. Requires the `audit_read` permission (raises otherwise).';
+comment on function app_public.audit_events(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz, app_public.audit_event_sort, boolean) is 'The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the source row in the same direction, a cancelled draft''s deletion counting as later than its creation. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. `auditEventsCount` counts it. Requires the `audit_read` permission (raises otherwise).';
+
+-- Counting the ordered timeline would merge-sort every event; this skips the order.
+create or replace function app_public.audit_events_count(
+  p_actor_user_id text default null,
+  p_target_kind app_public.audit_target_kind default null,
+  p_action app_public.audit_event_action default null,
+  p_target_id text default null,
+  p_document_id uuid default null,
+  p_publish_id uuid default null,
+  p_from timestamptz default null,
+  p_to timestamptz default null
+) returns integer
+language sql stable as $$
+  select count(*)::integer
+  from app_private.audit_event_matches(p_actor_user_id, p_target_kind, p_action, p_target_id, p_document_id, p_publish_id, p_from, p_to)
+$$;
+
+comment on function app_public.audit_events_count(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz) is 'How many timeline events `auditEvents` returns for the same filters. Requires the `audit_read` permission (raises otherwise).';
+
 
 create or replace function app_public.search_actors(p_query text default null)
 returns setof app_public.user_profile
@@ -488,4 +531,6 @@ grant execute on function app_public.audit_event_variant(app_public.audit_event)
 grant execute on function app_public.audit_event_publish_detail(app_public.audit_event) to ":DB_ROLE_USER";
 grant execute on function app_public.audit_event_target_user(app_public.audit_event) to ":DB_ROLE_USER";
 grant execute on function app_public.audit_event_publish_operation(app_public.audit_event) to ":DB_ROLE_USER";
+grant execute on function app_private.audit_event_matches(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz) to ":DB_ROLE_USER";
 grant execute on function app_public.audit_events(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz, app_public.audit_event_sort, boolean) to ":DB_ROLE_USER";
+grant execute on function app_public.audit_events_count(text, app_public.audit_target_kind, app_public.audit_event_action, text, uuid, uuid, timestamptz, timestamptz) to ":DB_ROLE_USER";

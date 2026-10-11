@@ -26,6 +26,7 @@ import {
 } from '../publish/subscribe/index.js'
 import {
   ancestorSlugPaths,
+  collectionCacheTag,
   pageCacheTag,
   subtreeCacheTag,
   symbolCacheTag,
@@ -281,6 +282,7 @@ function publishTags(hydrated: HydratedPublish) {
     ...hydrated.affectedVariantIds.map(variantCacheTag),
     ...hydrated.affectedSymbolIds.map(symbolCacheTag),
     ...hydrated.affectedSymbolSlugs.map((slug) => symbolSlugCacheTag(slug)),
+    ...hydrated.affectedCollections.map(collectionCacheTag),
   ]
 }
 

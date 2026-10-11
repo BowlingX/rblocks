@@ -182,28 +182,6 @@ $$;
 comment on function app_private.append_order_keys(uuid, uuid[]) is 'Places the given items of a sortable collection after its last item, in array order.';
 
 
-create or replace function app_private.publish_collection_items(p_ids uuid[]) returns void
-language plpgsql volatile as $$
-begin
-  update app_public.collection_item
-  set published_data = case when deleted_at is null then data end,
-      published_search_text = case when deleted_at is null then search_text end,
-      published_order_index = case when deleted_at is null then order_index end,
-      published_at = case when deleted_at is null then now() end
-  where id = any (p_ids) and status <> 'published';
-
-  delete from app_private.collection_item_value
-  where item_id = any (p_ids) and not in_draft;
-
-  update app_private.collection_item_value
-  set in_published = true
-  where item_id = any (p_ids) and not in_published;
-end;
-$$;
-
-comment on function app_private.publish_collection_items(uuid[]) is 'Makes the draft of the given items of a publishable collection live: copies data, order and search vector, and flags their draft values as live. Deleted items go offline.';
-
-
 create or replace function app_private.public_collection_ids(p_publishable boolean) returns uuid[]
 language sql stable parallel safe as $$
   select coalesce(array_agg(id), '{}')

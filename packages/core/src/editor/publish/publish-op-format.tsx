@@ -1,6 +1,7 @@
 import type { IntlShape } from 'react-intl'
 
 import type { PublishOp } from '#cms/publish'
+import type { TreeKind } from '#gql/graphql.js'
 
 import { messages } from './publish-op-format.lang.js'
 
@@ -16,6 +17,13 @@ const OPERATION_MESSAGES = {
   PublishOp['operation'],
   (typeof messages)[keyof typeof messages]
 >
+
+export type TreeDeleteOp = PublishOp & { tree: TreeKind }
+
+/** Pending deletions of tree nodes, which the publish dialog can restore. */
+export function isTreeDeleteOp(op: PublishOp): op is TreeDeleteOp {
+  return op.operation === 'delete' && op.tree !== 'collection'
+}
 
 export function opLabel(op: PublishOp, intl: IntlShape) {
   return intl.formatMessage(OPERATION_MESSAGES[op.operation])
@@ -47,6 +55,9 @@ function sourceOf(op: PublishOp) {
 }
 
 export function sourceLabel(op: PublishOp, intl: IntlShape) {
+  if ('collectionName' in op && op.collectionName) {
+    return `${op.collectionName}: ${nodeLabel({ name: op.itemTitle ?? '' }, intl)}`
+  }
   const source = sourceOf(op)
   return source
     ? nodeLabel(source, intl)

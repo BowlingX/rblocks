@@ -39,7 +39,7 @@ Richtext entries take two steps: the lax path finds the ProseMirror roots, then 
 | `status`                                | Generated: `draft` until first live, `published` while draft and live agree, `changed` otherwise.                                                                                               |
 | `deleted_at`                            | Draft-side delete; the live row stays until the deletion is published.                                                                                                                          |
 
-Items are written only through functions (`create_`, `update_`, `delete_`, `restore_`, `move_` and `import_collection_items`). In a collection without a publish flow the draft is the live data, so a write is indexed once and readers of live items read the draft; publishable collections wait for the publish flow. A sortable collection appends new items with `order_key_after`, a port of `generateKeyBetween(max, null)` from the fractional-indexing package, and clients move items with keys computed by `orderIndexBetween`.
+Items are written only through functions (`create_`, `update_`, `delete_`, `restore_`, `move_` and `import_collection_items`). In a collection without a publish flow the draft is the live data, so a write is indexed once and readers of live items read the draft; publishable collections go live through the [publish flow](#publishing). A sortable collection appends new items with `order_key_after`, a port of `generateKeyBetween(max, null)` from the fractional-indexing package, and clients move items with keys computed by `orderIndexBetween`.
 
 ## The value index
 
@@ -79,6 +79,25 @@ Measured on 1M redirects, 1M submissions and 50k posts with 5 KB of richtext eac
 
 Reading drafts needs `content_read`; live items of a collection with `public_read` are readable with `content_read_published`, others stay with `content_read`. Writes need `content_write` and refuse retired collections (`BL012`). Filters on fields the collection does not index fail with `BL013`.
 
+## Publishing
+
+In a publishable collection every write queues what the item needs in the draft publish, as a `collection` operation targeting the item:
+
+| Draft state                                                 | Operation         |
+| ----------------------------------------------------------- | ----------------- |
+| New or changed                                              | `publish_content` |
+| Deleted while live                                          | `delete`          |
+| Live, after `queueCollectionItemUnpublish`                  | `unpublish`       |
+| Back in line with the live state, or deleted and never live | none              |
+
+A write skips the item's other pending operations, so restoring a deletion or reverting an edit leaves nothing to publish. The operation payload keeps the collection name and the item title for the publish dialog (`collectionName`, `itemTitle`) and the audit timeline.
+
+The worker applies collection operations before the tree operations, which never see them, in set-based chunks of 10,000 that commit separately (`apply_collection_ops`), so a large publish locks items one chunk at a time. On the measuring machine a chunk takes about 0.5 s; 200k operations apply in 12 s. `set_collection_items_live` copies data, order key and search vector into the live columns and flags the item's value rows as live; deletions and unpublishes clear them. An operation whose item is gone or no longer matches it, such as a deletion restored after submitting, is skipped. Copying columns and flipping flags cannot fail for a single item, so a failing pass fails all its operations with the error. Publishing keeps no earlier versions of an item.
+
+Applied operations show up in the audit timeline as `collection_item` events (published, unpublished, deleted) and count in the publish's audit row. They add the collection to `affectedTargets.collectionNames`, which `registerCacheInvalidations` maps to the `collection:<name>` cache tag.
+
+The daily `purgeDeletedCollectionItems` task removes items deleted more than `COLLECTION_ITEM_RETENTION_DAYS` (default 30) ago once they are no longer live; until then a deletion can be restored.
+
 ## Not yet covered
 
-The publish flow and audit timeline for publishable collections, the typed query API, the editor views, reference fields between items, documents and assets, and form submissions follow in later phases of the collections epic.
+The typed query API with cached reads (including invalidation for collections without a publish flow), the editor views, reference fields between items, documents and assets, and form submissions follow in later phases of the collections epic.

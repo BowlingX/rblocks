@@ -12,6 +12,8 @@ interface PayloadShape {
   node_type?: string
   order_index?: string
   document_id?: string | null
+  collection?: string
+  title?: string | null
 }
 
 function pluck<K extends keyof PayloadShape>(key: K) {
@@ -34,6 +36,17 @@ function payloadPlans(fields: Record<string, keyof PayloadShape>) {
     ]),
   )
 }
+
+const COLLECTION_ITEM_OP_TYPES = [
+  'PublishOperationPublishContent',
+  'PublishOperationUnpublish',
+  'PublishOperationDelete',
+]
+
+const collectionItemPlans = payloadPlans({
+  collectionName: 'collection',
+  itemTitle: 'title',
+})
 
 /** Typed per-op fields derived from the hidden `payload` jsonb. */
 export const PublishOperationExtensionPlugin = extendSchema(
@@ -62,6 +75,17 @@ export const PublishOperationExtensionPlugin = extendSchema(
         name: String!
         type: String
       }
+
+      ${COLLECTION_ITEM_OP_TYPES.map(
+        (type) => `
+          extend type ${type} {
+            "The collection of a collection item operation. Null for document and symbol operations."
+            collectionName: String
+            "The item title when the operation was queued. Null for document and symbol operations."
+            itemTitle: String
+          }
+        `,
+      ).join('')}
     `,
     objects: {
       PublishOperationRenameSlug: {
@@ -87,6 +111,12 @@ export const PublishOperationExtensionPlugin = extendSchema(
       PublishOperationUpdateMetadata: {
         plans: payloadPlans({ name: 'name', type: 'type' }),
       },
+      ...Object.fromEntries(
+        COLLECTION_ITEM_OP_TYPES.map((type) => [
+          type,
+          { plans: collectionItemPlans },
+        ]),
+      ),
     },
   }),
   'PublishOperationExtensionPlugin',

@@ -47,8 +47,8 @@ const AuditEventsQuery = graphql(`
         hasNextPage
         endCursor
       }
-      totalCount
     }
+    auditEventsCount(pTargetKind: $kind)
   }
 `)
 
@@ -124,7 +124,7 @@ describe('auditEvents', () => {
     )
     expect(firstPage.errors).toBeUndefined()
     const connection = firstPage.data!.auditEvents!
-    expect(connection.totalCount).toBeGreaterThanOrEqual(2)
+    expect(firstPage.data!.auditEventsCount).toBeGreaterThanOrEqual(2)
     expect(connection.pageInfo.hasNextPage).toBe(true)
     expect(connection.nodes[0]).toMatchObject({
       targetKind: 'publish',

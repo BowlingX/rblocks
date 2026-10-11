@@ -13,18 +13,19 @@ import { ListAuditLogQuery } from '#graphql/operations.js'
 import { PAGE_INPUT, pageArgs, pageOf } from '#tools/paging.js'
 import { jsonResult } from '#tools/result.js'
 
-const TARGET_KINDS = [
-  'page',
-  'symbol',
-  'variant',
-  'template',
-  'asset',
-  'publish',
-  'user',
-  'oauth_client',
-  'identity_provider',
-  'auth_settings',
-] as const satisfies readonly AuditTargetKind[]
+const TARGET_KINDS = {
+  page: 'page',
+  symbol: 'symbol',
+  collection_item: 'collection_item',
+  variant: 'variant',
+  template: 'template',
+  asset: 'asset',
+  publish: 'publish',
+  user: 'user',
+  oauth_client: 'oauth_client',
+  identity_provider: 'identity_provider',
+  auth_settings: 'auth_settings',
+} as const satisfies { [K in AuditTargetKind]: K }
 
 const ACTIONS = [
   'created',
@@ -51,7 +52,8 @@ const ACTIONS = [
 
 const DESCRIPTION = [
   'Read the audit timeline of this workspace, newest first: who changed',
-  'which page, symbol, variant, template, asset, account, client or setting,',
+  'which page, symbol, collection item, variant, template, asset, account,',
+  'client or setting,',
   'and when. Filter by actor, target kind, action, target or document id and',
   'a time window; page with the returned cursor.',
 ].join(' ')
@@ -67,7 +69,7 @@ const InputSchema = z.object({
     .string()
     .optional()
     .describe(
-      'Only events on this node, variant, asset, publish, user or client.',
+      'Only events on this node, variant, collection item, asset, publish, user or client.',
     ),
   documentId: z
     .string()
@@ -78,7 +80,9 @@ const InputSchema = z.object({
     .string()
     .uuid()
     .optional()
-    .describe('Only the publish and the page and symbol events it applied.'),
+    .describe(
+      'Only the publish and the page, symbol and collection item events it applied.',
+    ),
   from: z.string().datetime({ offset: true }).optional(),
   to: z
     .string()
@@ -205,7 +209,11 @@ export function registerListAuditLogTool(
     async (input) => {
       const data = await gql(ListAuditLogQuery, listVariables(input))
       const { items, ...page } = pageOf(data.auditEvents, auditEvent)
-      return jsonResult({ events: items, ...page })
+      return jsonResult({
+        events: items,
+        ...page,
+        totalCount: data.auditEventsCount ?? 0,
+      })
     },
   )
 }

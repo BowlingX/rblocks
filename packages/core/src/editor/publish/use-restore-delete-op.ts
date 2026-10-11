@@ -4,14 +4,12 @@ import { useCallback, useState } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import type { PublishOp } from '#cms/publish'
-
 import { useRestoreActions } from '#cms/restore'
 import { restoreConfirmCopy } from '#editor/restore'
 import { useConfirmAction } from '#ui/dialog'
 
 import { messages } from './publish-button.lang.js'
-import { sourceLabel } from './publish-op-format.js'
+import { sourceLabel, type TreeDeleteOp } from './publish-op-format.js'
 
 const CONFIRM_COPY = restoreConfirmCopy(
   messages.confirmRestoreTitle,
@@ -24,7 +22,7 @@ export function useRestoreDeleteOp() {
   const [restoreError, setRestoreError] = useState<string | null>(null)
 
   const restore = useCallback(
-    async (op: PublishOp) => {
+    async (op: TreeDeleteOp) => {
       setRestoreError(null)
       try {
         await restoreDeletedNode({ tree: op.tree, nodeId: op.targetId })

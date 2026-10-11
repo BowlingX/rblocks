@@ -18,7 +18,11 @@ import { useFragment } from '#gql/fragment-masking.js'
 import { sortVariables } from '#ui/data-grid'
 import { parseDateInput } from '#utils/format-datetime.js'
 
-import { AdminAuditEventsQuery, AuditEventRowFragment } from '../operations.js'
+import {
+  AdminAuditEventsCountQuery,
+  AdminAuditEventsQuery,
+  AuditEventRowFragment,
+} from '../operations.js'
 import { actionsForKind } from './audit-event-format.js'
 
 const PAGE_SIZE = 50
@@ -66,21 +70,31 @@ export function useAuditEvents(preset?: AuditActorPreset | null) {
     { id: 'occurred_at', desc: true },
   ])
 
-  const variables = useMemo(
+  const filterVariables = useMemo(
     () => ({
       actorUserId: filters.actorUserId,
       targetKind: filters.targetKind,
       action: filters.action,
       from: dayStart(filters.from),
       to: dayStart(filters.to, 1),
+    }),
+    [filters],
+  )
+  const variables = useMemo(
+    () => ({
+      ...filterVariables,
       ...sortVariables(sorting, SORT_IDS, 'occurred_at'),
       first: PAGE_SIZE,
     }),
-    [filters, sorting],
+    [filterVariables, sorting],
   )
 
   const { data, loading, fetchMore } = useQuery(AdminAuditEventsQuery, {
     variables,
+    fetchPolicy: 'cache-and-network',
+  })
+  const { data: count } = useQuery(AdminAuditEventsCountQuery, {
+    variables: filterVariables,
     fetchPolicy: 'cache-and-network',
   })
   const connection = data?.auditEvents
@@ -111,5 +125,6 @@ export function useAuditEvents(preset?: AuditActorPreset | null) {
     sorting,
     setSorting,
     ...pagination,
+    totalCount: count?.auditEventsCount ?? 0,
   }
 }

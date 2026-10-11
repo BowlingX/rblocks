@@ -570,7 +570,7 @@ create or replace function app_private.list_pending_publish_ops(
   p_publish_id uuid
 ) returns setof app_public.publish_operation as $$
   select * from app_public.publish_operation
-  where publish_id = p_publish_id and status = 'pending'
+  where publish_id = p_publish_id and status = 'pending' and tree <> 'collection'
   order by
     case operation
       when 'add'             then 1
@@ -935,26 +935,27 @@ begin
          count(*) filter (where po.status = 'failed'),
          count(*) filter (where po.status = 'skipped'),
          coalesce(array_agg(distinct coalesce(v.document_id, po.target_id))
-           filter (where po.status = 'applied' and (op.content or po.tree = 'document')), '{}'),
+           filter (where op.detailed and (op.content or po.tree = 'document')), '{}'),
          jsonb_build_object(
-           'add',            coalesce(jsonb_agg(op.change order by po.id) filter (where po.status = 'applied' and po.operation = 'add'), '[]'),
-           'move',           coalesce(jsonb_agg(op.change order by po.id) filter (where po.status = 'applied' and po.operation = 'move'), '[]'),
-           'renameSlug',     coalesce(jsonb_agg(op.change order by po.id) filter (where po.status = 'applied' and po.operation = 'rename_slug'), '[]'),
-           'updateMetadata', coalesce(jsonb_agg(op.change order by po.id) filter (where po.status = 'applied' and po.operation = 'update_metadata'), '[]'),
-           'delete',         coalesce(jsonb_agg(op.change order by po.id) filter (where po.status = 'applied' and po.operation = 'delete'), '[]')),
+           'add',            coalesce(jsonb_agg(op.change order by po.id) filter (where op.detailed and po.operation = 'add'), '[]'),
+           'move',           coalesce(jsonb_agg(op.change order by po.id) filter (where op.detailed and po.operation = 'move'), '[]'),
+           'renameSlug',     coalesce(jsonb_agg(op.change order by po.id) filter (where op.detailed and po.operation = 'rename_slug'), '[]'),
+           'updateMetadata', coalesce(jsonb_agg(op.change order by po.id) filter (where op.detailed and po.operation = 'update_metadata'), '[]'),
+           'delete',         coalesce(jsonb_agg(op.change order by po.id) filter (where op.detailed and po.operation = 'delete'), '[]')),
          coalesce(jsonb_agg(jsonb_build_object(
            'documentId', coalesce(v.document_id, po.target_id), 'variantId', po.target_id, 'variantName', v.display_name,
            'before', po.before_published_content, 'after', v.published_data,
            'beforeMetadata', po.before_published_metadata, 'afterMetadata', v.published_metadata) order by po.id)
-           filter (where po.status = 'applied' and op.content), '[]')
+           filter (where op.detailed and op.content), '[]')
   from app_public.publish_operation po
   cross join lateral (
-    select po.operation in ('publish_content', 'unpublish') as content,
+    select po.status = 'applied' and po.tree <> 'collection' as detailed,
+           po.operation in ('publish_content', 'unpublish') as content,
            jsonb_strip_nulls(jsonb_build_object(
              'targetId', po.target_id, 'tree', po.tree,
              'newSlug', case when po.operation = 'rename_slug' then po.payload->>'new_slug' end)) as change
   ) op
-  left join app_public.document_variant v on op.content and v.id = po.target_id
+  left join app_public.document_variant v on op.detailed and op.content and v.id = po.target_id
   where po.publish_id = p_publish_id
   on conflict (publish_id) where publish_id is not null do nothing;
 
@@ -962,6 +963,6 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_private.write_publish_audit(uuid) is 'Writes the audit row of a finished publish from its operations: counts, tree changes and per-variant content diffs.';
+comment on function app_private.write_publish_audit(uuid) is 'Writes the audit row of a finished publish from its operations: counts, tree changes and per-variant content diffs. Collection item operations only count.';
 
 grant execute on function app_private.write_publish_audit(uuid) to ":DB_ROLE_USER";

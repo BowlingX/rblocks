@@ -18,15 +18,16 @@ import {
 
 import {
   detailLabel,
+  isTreeDeleteOp,
   opLabel,
   sourceLabel,
+  type TreeDeleteOp,
   variantSuffix,
 } from './publish-op-format.js'
 import { messages } from './publish-ops-grid.lang.js'
 import styles from './publish-ops-grid.module.css'
 
 const getRowId = (op: PublishOp) => op.rowId
-const isDeleteOp = (op: PublishOp) => op.operation === 'delete'
 
 function OperationCell({ row }: CellContext<PublishOp, unknown>) {
   const intl = useIntl()
@@ -71,7 +72,7 @@ interface PublishOpsGridProps {
   selection?: RowSelectionState
   onSelectionChange?: (selection: RowSelectionState) => void
   /** When provided, `delete` rows gain a "Restore" row action that un-deletes the node. */
-  onRestoreDelete?: (op: PublishOp) => void
+  onRestoreDelete?: (op: TreeDeleteOp) => void
 }
 
 export function PublishOpsGrid({
@@ -84,7 +85,8 @@ export function PublishOpsGrid({
 }: PublishOpsGridProps) {
   const intl = useIntl()
 
-  const restorable = onRestoreDelete != null && ops.some((op) => isDeleteOp(op))
+  const restorable =
+    onRestoreDelete != null && ops.some((op) => isTreeDeleteOp(op))
 
   const columns = useMemo(
     () =>
@@ -123,7 +125,7 @@ export function PublishOpsGrid({
           user: (op) => op.createdByUser,
         }),
         ...(restorable
-          ? [restoreActionsColumn(intl, isDeleteOp, onRestoreDelete)]
+          ? [restoreActionsColumn(intl, isTreeDeleteOp, onRestoreDelete)]
           : []),
       ]),
     [intl, restorable, onRestoreDelete],

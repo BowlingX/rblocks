@@ -18,6 +18,7 @@ import type {
 
 import { createCmsCache } from '#cms/apollo'
 import {
+  mockAdminAuditEventsCountQueryBlocks,
   mockAdminAuditEventsQueryBlocks,
   mockAdminAuthSettingsQueryBlocks,
   mockAdminIdentityProvidersQueryBlocks,
@@ -587,6 +588,10 @@ export function adminHandlers(
     publishDetail?: () => StoryPublishDetail | null
   } = {},
 ) {
+  const auditEvents = (variables: AdminAuditEventsQueryVariables) =>
+    data.auditEvents?.(variables) ??
+    SAMPLE_AUDIT_EVENTS.filter((event) => matchesAuditFilters(event, variables))
+
   return [
     mockAdminUsersQueryBlocks(() =>
       HttpResponse.json({
@@ -638,12 +643,14 @@ export function adminHandlers(
         data: {
           auditEvents: pagedConnection(
             'AuditEventConnection',
-            data.auditEvents?.(variables) ??
-              SAMPLE_AUDIT_EVENTS.filter((event) =>
-                matchesAuditFilters(event, variables),
-              ),
+            auditEvents(variables),
           ),
         },
+      }),
+    ),
+    mockAdminAuditEventsCountQueryBlocks(({ variables }) =>
+      HttpResponse.json({
+        data: { auditEventsCount: auditEvents(variables).length },
       }),
     ),
     mockAuditPublishDetailQueryBlocks(() =>

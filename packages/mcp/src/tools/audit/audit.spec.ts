@@ -46,8 +46,8 @@ it('passes the filters through and flattens the page', async () => {
       auditEvents: {
         nodes: [PUBLISHED_PAGE, null],
         pageInfo: { hasNextPage: true, endCursor: 'c2' },
-        totalCount: 3,
       },
+      auditEventsCount: 3,
     }),
   )
   const result = await listAuditLog({
@@ -112,8 +112,8 @@ it('names the client an actor went through, by id once the client is gone', asyn
           { ...PUBLISHED_PAGE, viaClientId: 'gone', viaClient: null },
         ],
         pageInfo: { hasNextPage: false, endCursor: 'c9' },
-        totalCount: 2,
       },
+      auditEventsCount: 2,
     }),
   )
   const result = await listAuditLog({})
@@ -131,8 +131,8 @@ it('has no cursor on the last page and tolerates a missing actor', async () => {
       auditEvents: {
         nodes: [{ ...PUBLISHED_PAGE, actor: null, summary: null }],
         pageInfo: { hasNextPage: false, endCursor: 'c9' },
-        totalCount: 1,
       },
+      auditEventsCount: 1,
     }),
   )
   const result = await listAuditLog({})

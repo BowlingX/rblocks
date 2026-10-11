@@ -17,6 +17,7 @@ import { messages } from './audit.lang.js'
 export const kindMessages: Record<AuditTargetKind, TypedMessageDescriptor> = {
   page: messages.kindPage,
   symbol: messages.kindSymbol,
+  collection_item: messages.kindCollectionItem,
   variant: messages.kindVariant,
   template: messages.kindTemplate,
   asset: messages.kindAsset,
@@ -86,11 +87,15 @@ export function isDraftEvent(event: AuditEventRowFragment) {
   return (event.summary as { draft?: unknown } | null)?.draft === true
 }
 
-/** Second line under the target name: a node's slug path, or the affected user's email. */
+/** Second line under the target name: a node's slug path, an item's collection, or the affected user's email. */
 export function targetDetailOf(event: AuditEventRowFragment) {
   const node = treeNodeOf(event)
   if (node) return node.slugPath ?? null
-  return (event.summary as { email?: string } | null)?.email ?? null
+  const summary = event.summary as {
+    email?: string
+    collection?: string
+  } | null
+  return summary?.collection ?? summary?.email ?? null
 }
 
 export function publishIdOf(event: AuditEventRowFragment) {
@@ -153,6 +158,7 @@ const TREE_ACTIONS: readonly AuditEventAction[] = [
 const ACTIONS_BY_KIND: Record<AuditTargetKind, readonly AuditEventAction[]> = {
   page: [...TREE_ACTIONS, 'published', 'unpublished'],
   symbol: [...TREE_ACTIONS, 'published', 'unpublished'],
+  collection_item: ['published', 'unpublished', 'deleted'],
   variant: ['created', 'updated', 'deleted'],
   template: TREE_ACTIONS,
   asset: [...TREE_ACTIONS, 'uploaded'],

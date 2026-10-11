@@ -108,7 +108,7 @@ language sql stable security definer as $$
   with ops as (
     select po.tree, po.operation, po.target_id, po.expected_prior_state, po.before_tree_state
     from app_public.publish_operation po
-    where po.publish_id = p.id and po.status = 'applied'
+    where po.publish_id = p.id and po.status = 'applied' and po.tree in ('document', 'symbol')
   ),
   content as (
     select o.tree, o.target_id as variant_id, v.document_id
@@ -159,9 +159,17 @@ language sql stable security definer as $$
       from app_public.symbol_tree st
       join symbols s on s.document_id = st.document_id
       where st.slug_path is not null
+    ),
+    (
+      select array_agg(c.name order by c.name)
+      from (
+        select distinct po.payload->>'collection' as name
+        from app_public.publish_operation po
+        where po.publish_id = p.id and po.status = 'applied' and po.tree = 'collection'
+      ) c
     )
 $$;
 
-comment on function app_public.publish_affected_targets(app_public.publish) is 'Pages, subtrees, variants and symbols the applied operations of this publish touched, for cache invalidation.';
+comment on function app_public.publish_affected_targets(app_public.publish) is 'Pages, subtrees, variants, symbols and collections the applied operations of this publish touched, for cache invalidation.';
 
 grant execute on function app_public.publish_affected_targets(app_public.publish) to ":DB_ROLE_USER";

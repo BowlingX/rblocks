@@ -10,7 +10,7 @@ create type app_public.publish_op_kind as enum (
   'add', 'move', 'rename_slug', 'update_metadata', 'delete', 'publish_content', 'unpublish'
 );
 
-create type app_public.publish_tree_kind as enum ('document', 'symbol');
+create type app_public.publish_tree_kind as enum ('document', 'symbol', 'collection');
 
 
 create table app_public.publish (
@@ -76,7 +76,7 @@ create table app_public.publish_operation (
 );
 
 comment on table app_public.publish_operation is E'@interface mode:single type:operation\n@type add name:PublishOperationAdd\n@type move name:PublishOperationMove\n@type rename_slug name:PublishOperationRenameSlug\n@type update_metadata name:PublishOperationUpdateMetadata\n@type delete name:PublishOperationDelete\n@type publish_content name:PublishOperationPublishContent\n@type unpublish name:PublishOperationUnpublish\n@behavior -insert -update -delete\nOne operation within a publish.';
-comment on column app_public.publish_operation.target_id is 'For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.';
+comment on column app_public.publish_operation.target_id is 'For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id. For `collection` ops: the `CollectionItem` id.';
 comment on column app_public.publish_operation.document_ref is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nThe document a tree op concerns, from its payload or saved prior state. Null for content ops and when none was recorded.';
 comment on column app_public.publish_operation.applied_by is E'@behavior -attribute:select\nThe user who submitted the publish that applied this operation. Null for operations not applied and once the user was deleted.';
 comment on column app_public.publish_operation.created_via is E'@behavior -attribute:select\nThe OAuth client the author of this operation acted through. Null for first-party sessions.';
@@ -94,16 +94,18 @@ create index publish_operation_publish_idx
   on app_public.publish_operation (publish_id, status);
 create index publish_operation_target_idx
   on app_public.publish_operation (tree, target_id, status);
--- Audit timeline: tree ops in draft order, content ops in apply order.
+-- Audit timeline: tree ops in draft order, content ops in apply order. Each
+-- index holds only its own arm's ops: a 250k-item collection publish made the
+-- draft-order page skip every content op (22 ms, now 2 ms).
 create index publish_operation_applied_idx
   on app_public.publish_operation (applied_at desc, id desc)
-  where status = 'applied';
+  where status = 'applied' and operation in ('publish_content', 'unpublish');
 create index publish_operation_drafted_idx
   on app_public.publish_operation (created_at desc, id desc)
-  where status <> 'failed';
+  where status <> 'failed' and operation not in ('publish_content', 'unpublish');
 create index publish_operation_author_idx
   on app_public.publish_operation (created_by, created_at desc, id desc)
-  where status <> 'failed';
+  where status <> 'failed' and operation not in ('publish_content', 'unpublish');
 create index publish_operation_applier_idx
   on app_public.publish_operation (applied_by, applied_at desc, id desc)
   where status = 'applied' and operation in ('publish_content', 'unpublish');
@@ -113,9 +115,14 @@ create index publish_operation_applied_via_idx
   on app_public.publish_operation (applied_via) where applied_via is not null;
 create index publish_submitted_via_idx
   on app_public.publish (submitted_via) where submitted_via is not null;
+-- RLS keeps enum comparisons (not leakproof) out of index conditions, so a status
+-- narrows a scan only through an index predicate. A `status <> 'failed'` predicate
+-- on the target index made the planner scan it whole for pending counts (70 ms).
+create index publish_operation_pending_idx
+  on app_public.publish_operation (publish_id, id)
+  where status = 'pending';
 create index publish_operation_target_text_idx
-  on app_public.publish_operation ((target_id::text))
-  where status <> 'failed';
+  on app_public.publish_operation ((target_id::text));
 create index publish_operation_deleted_document_idx
   on app_public.publish_operation ((expected_prior_state->>'document_id'), publish_id desc, id desc)
   where operation = 'delete';
@@ -123,7 +130,7 @@ create index publish_operation_restore_source_idx
   on app_public.publish_operation (tree, target_id, publish_id desc, id desc)
   where operation in ('add', 'delete');
 create index publish_operation_document_ref_idx
-  on app_public.publish_operation (document_ref);
+  on app_public.publish_operation (document_ref) where document_ref is not null;
 
 
 alter table app_public.publish enable row level security;
@@ -152,7 +159,8 @@ create type app_public.publish_affected_targets as (
   subtree_slug_paths text[],
   variant_ids        uuid[],
   symbol_ids         uuid[],
-  symbol_slug_paths  text[]
+  symbol_slug_paths  text[],
+  collection_names   text[]
 );
 
 comment on type app_public.publish_affected_targets is 'Cache targets of the applied operations of a publish. Each list is distinct and null when empty.';
@@ -161,6 +169,7 @@ comment on column app_public.publish_affected_targets.subtree_slug_paths is 'Old
 comment on column app_public.publish_affected_targets.variant_ids is 'Variants whose content was published or unpublished.';
 comment on column app_public.publish_affected_targets.symbol_ids is 'Symbol documents touched by content or symbol-tree operations.';
 comment on column app_public.publish_affected_targets.symbol_slug_paths is 'Current symbol-tree slug paths of the touched symbols.';
+comment on column app_public.publish_affected_targets.collection_names is 'Collections whose items were published, unpublished or deleted.';
 
 --!include functions/publish-operation-fields.sql
 

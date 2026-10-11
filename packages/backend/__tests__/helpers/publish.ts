@@ -33,7 +33,7 @@ export async function withPublisher<T>(
 
 /**
  * Applies the current draft synchronously in the test session, the way the
- * worker would: tree ops, then content, then the publish is finished and,
+ * worker would: collection items, tree ops, then content, then the publish is finished and,
  * when asked, audited. `applyAsWorker` applies without the submitter's claims.
  * Returns the publish id and the audit row id.
  */
@@ -45,6 +45,9 @@ export async function submitAndApplyDraft(
   await client.query(`select app_public.submit_publish($1)`, [publishId])
   if (options.applyAsWorker) await becomeOwner(client)
   await client.query(`select app_private.start_applying_publish($1)`, [
+    publishId,
+  ])
+  await client.query(`select app_private.apply_collection_ops($1, 10000)`, [
     publishId,
   ])
   await client.query(`select app_private.apply_tree_ops($1)`, [publishId])

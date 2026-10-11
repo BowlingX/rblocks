@@ -66,6 +66,7 @@ begin
     perform app_private.append_order_keys(v_collection.id, array[v_id]);
   end if;
   perform app_private.index_collection_items(array[v_id], false);
+  perform app_private.queue_collection_items(v_collection.id, array[v_id]);
   return (select i from app_public.collection_item i where i.id = v_id);
 end;
 $$;
@@ -93,6 +94,7 @@ begin
   where id = p_id
   returning * into v_item;
   perform app_private.index_collection_items(array[p_id], false);
+  perform app_private.queue_collection_items(v_item.collection_id, array[p_id]);
   return v_item;
 end;
 $$;
@@ -117,6 +119,7 @@ begin
   where id = p_id
   returning * into v_item;
   perform app_private.index_collection_items(array[p_id], false);
+  perform app_private.queue_collection_items(v_item.collection_id, array[p_id]);
   return v_item;
 end;
 $$;
@@ -157,6 +160,7 @@ begin
       updated_by = app_public.current_user_id()
   where id = p_id
   returning * into v_item;
+  perform app_private.queue_collection_items(v_item.collection_id, array[p_id]);
   return v_item;
 end;
 $$;
@@ -188,6 +192,7 @@ begin
     perform app_private.append_order_keys(v_collection.id, v_ids);
   end if;
   perform app_private.index_collection_items(v_ids, false);
+  perform app_private.queue_collection_items(v_collection.id, v_ids);
   return cardinality(v_ids);
 end;
 $$;

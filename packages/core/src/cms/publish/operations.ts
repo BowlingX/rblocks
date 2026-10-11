@@ -151,6 +151,8 @@ export const PublishOpFragment = graphql(`
         image
         kind
       }
+      collectionName
+      itemTitle
       deletedNode {
         rowId
         nodeType
@@ -166,6 +168,8 @@ export const PublishOpFragment = graphql(`
         image
         kind
       }
+      collectionName
+      itemTitle
       documentSource {
         __typename
         rowId
@@ -204,6 +208,8 @@ export const PublishOpFragment = graphql(`
         image
         kind
       }
+      collectionName
+      itemTitle
       documentSource {
         __typename
         rowId
@@ -362,6 +368,7 @@ export const HydratePublishQuery = graphql(`
         variantIds
         symbolIds
         symbolSlugPaths
+        collectionNames
       }
     }
   }

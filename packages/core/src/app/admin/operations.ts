@@ -363,6 +363,9 @@ export const AuditEventRowFragment = graphql(`
       publishId
       variantId
     }
+    ... on AuditCollectionItemEvent {
+      publishId
+    }
     ... on AuditVariantEvent {
       documentId
       variantId
@@ -427,8 +430,25 @@ export const AdminAuditEventsQuery = graphql(`
         hasNextPage
         endCursor
       }
-      totalCount
     }
+  }
+`)
+
+export const AdminAuditEventsCountQuery = graphql(`
+  query AdminAuditEventsCount(
+    $actorUserId: String
+    $targetKind: AuditTargetKind
+    $action: AuditEventAction
+    $from: Datetime
+    $to: Datetime
+  ) {
+    auditEventsCount(
+      pActorUserId: $actorUserId
+      pTargetKind: $targetKind
+      pAction: $action
+      pFrom: $from
+      pTo: $to
+    )
   }
 `)
 

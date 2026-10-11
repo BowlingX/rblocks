@@ -15,7 +15,7 @@ create table app_public.collection (
 comment on table app_public.collection is E'@behavior -insert -update -delete\nA collection the app defines in code, as last synced through `syncContentIndexSpec`. Never deleted: a collection the app stops defining is retired and keeps its items.';
 comment on column app_public.collection.name is 'The `name` from `defineCollection`, unique across the backend.';
 comment on column app_public.collection.title_field is 'Top-level item field that names an item.';
-comment on column app_public.collection.publishable is 'Whether items go live through the publish flow. Otherwise the draft is live.';
+comment on column app_public.collection.publishable is 'Whether items go live through the publish flow: every item write queues the operation it needs in the draft publish. Otherwise the draft is live.';
 comment on column app_public.collection.public_read is 'Whether live items are readable with `content_read_published`, e.g. by the site.';
 comment on column app_public.collection.sortable is 'Whether items keep a manual order in `orderIndex`.';
 comment on column app_public.collection.spec is E'@behavior -attribute:select\nThe synced index spec of the collection, compared on every sync to find changes.';
@@ -111,6 +111,7 @@ create index collection_item_published_search_idx on app_public.collection_item 
   where published_search_text is not null;
 create index collection_item_created_by_idx on app_public.collection_item (created_by) where created_by is not null;
 create index collection_item_updated_by_idx on app_public.collection_item (updated_by) where updated_by is not null;
+create index collection_item_deleted_idx on app_public.collection_item (deleted_at) where deleted_at is not null;
 
 comment on index app_public.collection_item_search_idx is 'Search scoped to one collection: btree_gin lets the GIN scan intersect the collection with the matched lexemes.';
 
@@ -186,5 +187,7 @@ create policy collection_item_select on app_public.collection_item
 grant select on app_public.collection_item to ":DB_ROLE_USER";
 
 --!include functions/collection-items.sql
+
+--!include functions/collection-publish.sql
 
 --!include functions/collection-query.sql

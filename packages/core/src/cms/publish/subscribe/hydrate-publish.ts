@@ -18,6 +18,8 @@ export interface HydratedPublish {
   affectedSymbolIds: string[]
   /** Current symbol-tree slug paths of the touched symbols. */
   affectedSymbolSlugs: string[]
+  /** Names of the collections whose items were published, unpublished or deleted. */
+  affectedCollections: string[]
 }
 
 /** A failed publish keeps the ops that did apply, so it needs hydration as much as an applied one. */
@@ -54,6 +56,7 @@ export async function hydratePublish(
     affectedVariantIds: present(targets?.variantIds),
     affectedSymbolIds: present(targets?.symbolIds),
     affectedSymbolSlugs: present(targets?.symbolSlugPaths),
+    affectedCollections: present(targets?.collectionNames),
   }
 }
 

@@ -7,6 +7,8 @@ import { compactYjsBinary } from '#lib/serialize.js'
 
 type Helpers = Parameters<Task<'applyPublish'>>[1]
 
+const COLLECTION_OP_CHUNK = 10_000
+
 interface PendingOp {
   id: string
   operation: string
@@ -37,6 +39,19 @@ async function applyOp(helpers: Helpers, op: PendingOp) {
   }
 }
 
+/** Applies collection item ops chunk by chunk; false when aborted in between. */
+async function applyCollectionOps(helpers: Helpers, publishId: string) {
+  for (;;) {
+    if (helpers.abortSignal?.aborted) return false
+    // oxlint-disable-next-line no-await-in-loop
+    const { rows } = await helpers.query<{ taken: number }>(
+      `select app_private.apply_collection_ops($1, $2) as taken`,
+      [publishId, COLLECTION_OP_CHUNK],
+    )
+    if ((rows[0]?.taken ?? 0) < COLLECTION_OP_CHUNK) return true
+  }
+}
+
 export const applyPublish: Task<'applyPublish'> = async (payload, helpers) => {
   const { publishId } = payload
 
@@ -52,6 +67,12 @@ export const applyPublish: Task<'applyPublish'> = async (payload, helpers) => {
   }
 
   helpers.logger.info(`applyPublish: applying ${publishId}`)
+  if (!(await applyCollectionOps(helpers, publishId))) {
+    helpers.logger.info(
+      `applyPublish: ${publishId} aborted between collection chunks; will resume on retry`,
+    )
+    return
+  }
   await helpers.query(`select app_private.apply_tree_ops($1)`, [publishId])
 
   const { rows: ops } = await helpers.query<PendingOp>(

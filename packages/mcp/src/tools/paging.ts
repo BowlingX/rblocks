@@ -8,7 +8,7 @@ export const PAGE_INPUT = {
 
 interface Connection<Node> {
   nodes: readonly (Node | null)[]
-  totalCount: number
+  totalCount?: number
   pageInfo: { hasNextPage: boolean; endCursor?: string | null }
 }
 

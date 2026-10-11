@@ -84,6 +84,7 @@ export function createCmsCache() {
       AuditEvent: [
         'AuditPageEvent',
         'AuditSymbolEvent',
+        'AuditCollectionItemEvent',
         'AuditVariantEvent',
         'AuditTemplateEvent',
         'AuditAssetEvent',
