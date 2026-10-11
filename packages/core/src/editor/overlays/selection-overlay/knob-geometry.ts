@@ -27,20 +27,38 @@ export function partitionActions(actions: NodeOverlayAction[]) {
   }
 }
 
+/** Toolbar buttons besides the actions: `extraButtons` plus the drag handle. */
 export function countToolbarItems(
   actions: NodeOverlayAction[],
-  hasParentButton: boolean,
+  extraButtons: number,
 ) {
   return (
     Math.min(actions.length, MAX_INLINE_ACTIONS) +
     (actions.length > MAX_INLINE_ACTIONS ? 1 : 0) +
-    (hasParentButton ? 1 : 0) +
+    extraButtons +
     1
   )
 }
 
-export function shouldFlipToolbarInside(rect: OverlayRect, topInset: number) {
-  return rect.top - TOOLBAR_HEIGHT_ESTIMATE < topInset
+/**
+ * Vertical toolbar spot within the visible band `top`–`bottom`: above the
+ * node, inside it while its top shows and it has room, below it, else inside
+ * pinned `pin` pixels down to the band's top.
+ */
+export function getToolbarVertical(
+  rect: OverlayRect,
+  band: { top: number; bottom: number },
+) {
+  if (rect.top - TOOLBAR_HEIGHT_ESTIMATE >= band.top) {
+    return { side: 'above', pin: 0 } as const
+  }
+  if (rect.top >= band.top && rect.height >= 2 * TOOLBAR_HEIGHT_ESTIMATE) {
+    return { side: 'inside', pin: 0 } as const
+  }
+  if (rect.top + rect.height + TOOLBAR_HEIGHT_ESTIMATE <= band.bottom) {
+    return { side: 'below', pin: 0 } as const
+  }
+  return { side: 'inside', pin: Math.max(0, band.top - rect.top) } as const
 }
 
 export function shouldAnchorToolbarLeft(rect: OverlayRect, itemCount: number) {

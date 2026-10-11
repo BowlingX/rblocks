@@ -1,12 +1,15 @@
 'use client'
 
-import { memo } from 'react'
+import { memo, useCallback } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
 import type { OverlayRect } from '../../store.js'
 
 import { useNodeOverlayControls } from '../../canvas-controls/index.js'
+import { useEditorStore } from '../../editor-store-context.js'
+import { typesInsertableAt } from '../../insert/insert-placement.js'
+import { useReachableComponentTypes } from '../../sidebar/add-component-popover/use-reachable-component-types.js'
 import { SelectionOverlay } from './selection-overlay.js'
 
 export interface SelectedNodeOverlayProps {
@@ -31,6 +34,15 @@ export const SelectedNodeOverlay = memo(function SelectedNodeOverlay({
   onSelectParent,
 }: SelectedNodeOverlayProps) {
   const controls = useNodeOverlayControls(doc, nodeId, iframeId)
+  const reachable = useReachableComponentTypes()
+  const openAddComponent = useEditorStore((s) => s.openAddComponent)
+  const canAddAfter =
+    doc != null &&
+    typesInsertableAt(doc, { nodeId, position: 'after' }, reachable).length > 0
+  const handleAddAfter = useCallback(() => {
+    openAddComponent({ nodeId, position: 'after' })
+  }, [openAddComponent, nodeId])
+
   return (
     <SelectionOverlay
       rect={rect}
@@ -39,6 +51,7 @@ export const SelectedNodeOverlay = memo(function SelectedNodeOverlay({
       isDragging={isDragging}
       hidden={hidden}
       onSelectParent={onSelectParent}
+      onAddAfter={canAddAfter ? handleAddAfter : undefined}
       actions={controls.actions}
       knobs={controls.knobs}
       nodeLabel={controls.nodeLabel}

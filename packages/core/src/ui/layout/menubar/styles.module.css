@@ -47,20 +47,6 @@
       cursor: not-allowed;
     }
   }
-
-  .submenuTrigger {
-    width: 100%;
-    background: none;
-    border: none;
-    text-align: start;
-    color: inherit;
-  }
-
-  .submenuArrow {
-    font-size: var(--blocks-font-size-md);
-    opacity: 0.5;
-    margin-inline-start: auto;
-  }
 }
 
 /* Modifier layer so the slot padding wins over .trigger regardless of order. */

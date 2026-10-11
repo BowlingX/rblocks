@@ -16,6 +16,7 @@ import type { SchemaRegistry } from '../../cms/document.js'
 import { EditorCanvasProvider } from '../canvas/editor-canvas-context.js'
 import { useNodeClipboardStore } from '../clipboard/node-clipboard-store.js'
 import { DocumentNavigation } from '../document-navigation.js'
+import { getActiveEditorStore } from '../editor-store-context.js'
 import { NodeActionsMenuItems } from '../node-actions/node-actions-menu.js'
 
 const textSchema = defineComponent({
@@ -147,6 +148,38 @@ export const CopyPaste = meta.story({
     const pasted = children[children.indexOf(stackId!) + 1]!
     await expect(doc.getNodeProps(pasted)).toMatchObject({
       content: 'Simple text node',
+    })
+  },
+})
+
+/** Move items reorder siblings; Insert ▸ Inside… requests the add-component popover for that slot. */
+export const MoveAndInsert = meta.story({
+  ...Default.input,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const [textId, stackId, symbolRefId] = doc.getChildren('root')
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Text Node' }))
+    await expect(
+      await body.findByRole('menuitem', { name: /^Move up/u }),
+    ).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(body.getByRole('menuitem', { name: /^Move down/u }))
+    await expect(doc.getChildren('root')).toEqual([
+      stackId,
+      textId,
+      symbolRefId,
+    ])
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Stack (with children)' }),
+    )
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Insert' }))
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: 'Inside…' }),
+    )
+    await expect(getActiveEditorStore().getState().addComponent).toEqual({
+      target: { nodeId: stackId, position: 'inside', slotName: 'children' },
     })
   },
 })

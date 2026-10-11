@@ -51,7 +51,7 @@ const meta = preview.meta({
   render: () => <Editor registry={components} doc={doc} />,
 })
 
-/** Delete, arrow keys, Escape and copy and paste act on the node selected on the canvas. */
+/** Delete, arrow keys, Alt+arrow moves, Escape and copy and paste act on the node selected on the canvas. */
 export const SelectedNodeKeys = meta.story({
   play: async ({ canvasElement, userEvent }) => {
     const [first, second, third] = doc.getChildren('root')
@@ -72,6 +72,12 @@ export const SelectedNodeKeys = meta.story({
     const pasted = doc.getChildren('root')[1]!
     await expect(contentOf(pasted)).toBe('Second node')
     await waitFor(() => expect(selected()).toBe(pasted))
+
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await waitFor(() => expect(doc.getChildren('root')[2]).toBe(pasted))
+    await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+    await waitFor(() => expect(doc.getChildren('root')[1]).toBe(pasted))
+    await expect(selected()).toBe(pasted)
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(selected()).toBeNull())

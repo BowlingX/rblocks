@@ -8,7 +8,10 @@ import type { InsertTarget } from '../../store.js'
 
 import { useDocumentNavigation } from '../../document-navigation.js'
 import { useEditorStore } from '../../editor-store-context.js'
-import { canInsertAt, placementFor } from '../../insert/insert-placement.js'
+import {
+  placementFor,
+  typesInsertableAt,
+} from '../../insert/insert-placement.js'
 import { useInsertComponent } from '../../insert/use-insert-component.js'
 import { isSelectableNode } from '../../node-keys/node-relations.js'
 import { useReachableComponentTypes } from './use-reachable-component-types.js'
@@ -40,16 +43,15 @@ export function useComponentInsertion<TRegistry extends SchemaRegistry>(
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
   const insert = useInsertComponent()
 
-  const visibleRegistry = useMemo(
-    () =>
-      filterRegistry(
-        registry,
-        (type) =>
-          (!reachable || reachable.has(type)) &&
-          (!target || (doc != null && canInsertAt(doc, type, target))),
-      ),
-    [registry, reachable, target, doc],
-  )
+  const visibleRegistry = useMemo(() => {
+    const offered =
+      target && doc
+        ? new Set(typesInsertableAt(doc, target, reachable))
+        : reachable
+    return offered
+      ? filterRegistry(registry, (type) => offered.has(type))
+      : registry
+  }, [registry, reachable, target, doc])
 
   const placement = useCallback(
     (type: string) => {

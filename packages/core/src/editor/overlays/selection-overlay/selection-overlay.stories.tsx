@@ -82,6 +82,7 @@ interface StandaloneOverlayProps {
   actions?: NodeOverlayAction[]
   knobDefs?: StubKnobDef[]
   onSelectParent?: () => void
+  onAddAfter?: () => void
   nodeLabel?: string
 }
 
@@ -91,6 +92,7 @@ function StandaloneOverlay({
   actions = NO_STUB_ACTIONS,
   knobDefs = NO_STUB_KNOBS,
   onSelectParent,
+  onAddAfter,
   nodeLabel,
 }: StandaloneOverlayProps) {
   const [values, setValues] = useState<Record<string, number>>({})
@@ -133,6 +135,7 @@ function StandaloneOverlay({
         actions={actions}
         knobs={knobs}
         onSelectParent={onSelectParent}
+        onAddAfter={onAddAfter}
         nodeLabel={nodeLabel}
       />
     </EditorCanvasProvider>
@@ -286,6 +289,17 @@ export const TopOfViewport = meta.story({
     <StandaloneOverlay
       rect={{ top: 8, left: 220, width: 420, height: 200 }}
       onSelectParent={fn()}
+    />
+  ),
+})
+
+/** Nodes whose top is scrolled away put the toolbar, with its add button, below them. */
+export const ToolbarBelow = meta.story({
+  render: () => (
+    <StandaloneOverlay
+      rect={{ top: -80, left: 220, width: 420, height: 200 }}
+      onSelectParent={fn()}
+      onAddAfter={fn()}
     />
   ),
 })

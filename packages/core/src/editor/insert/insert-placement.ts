@@ -51,6 +51,18 @@ export function canInsertAt(doc: Doc, type: string, target: InsertTarget) {
   )
 }
 
+/** Component types of `doc` that fit `target`, limited to `reachable` when given. */
+export function typesInsertableAt(
+  doc: Doc,
+  target: InsertTarget,
+  reachable: ReadonlySet<string> | null,
+) {
+  return Object.keys(doc.registry).filter(
+    (type) =>
+      (!reachable || reachable.has(type)) && canInsertAt(doc, type, target),
+  )
+}
+
 export function insertComponent(doc: Doc, type: string, target: InsertTarget) {
   if (target.nodeId === 'root') return doc.addNode('root', type)
   return doc.addNodeRelativeTo(

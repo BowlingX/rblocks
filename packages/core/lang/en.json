@@ -209,6 +209,9 @@
   "1tDwIL": {
     "defaultMessage": "Account connected"
   },
+  "25NL8S": {
+    "defaultMessage": "Inside {slot}…"
+  },
   "2E9pdT": {
     "defaultMessage": "Pick a location."
   },
@@ -932,6 +935,9 @@
   "Gts8j+": {
     "defaultMessage": "No published versions yet."
   },
+  "H/r5m6": {
+    "defaultMessage": "Move down"
+  },
   "H/t1yl": {
     "defaultMessage": "Drop a component here"
   },
@@ -1397,6 +1403,9 @@
   "Q2gteC": {
     "defaultMessage": "Leave empty to keep the current role."
   },
+  "QALePn": {
+    "defaultMessage": "Before…"
+  },
   "QBETcE": {
     "defaultMessage": "{name} signed out everywhere"
   },
@@ -1723,6 +1732,9 @@
   },
   "WKCp0D": {
     "defaultMessage": "Asset"
+  },
+  "WQO50y": {
+    "defaultMessage": "After…"
   },
   "WUV28A": {
     "defaultMessage": "Saving…"
@@ -2251,6 +2263,9 @@
   },
   "frYot9": {
     "defaultMessage": "Session signed out"
+  },
+  "freMIM": {
+    "defaultMessage": "Insert"
   },
   "fsB/4p": {
     "defaultMessage": "Saved"
@@ -2813,6 +2828,9 @@
   "rB0uxL": {
     "defaultMessage": "Defaults to the part of the email before the @."
   },
+  "rLo23E": {
+    "defaultMessage": "Inside…"
+  },
   "rOS9Ns": {
     "defaultMessage": "The passkey could not be created. Your browser may have cancelled the request."
   },
@@ -2887,6 +2905,9 @@
   },
   "sq1btl": {
     "defaultMessage": "Caption"
+  },
+  "ssAV/7": {
+    "defaultMessage": "Add component after"
   },
   "swP8pH": {
     "defaultMessage": "Sign-in methods"
@@ -3109,6 +3130,9 @@
   },
   "wm4QpB": {
     "defaultMessage": "Could not delete the symbol. Please try again."
+  },
+  "wmFdws": {
+    "defaultMessage": "Move up"
   },
   "wmirkP": {
     "defaultMessage": "Document"

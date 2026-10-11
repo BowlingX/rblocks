@@ -23,6 +23,8 @@ export const messages = defineMessages({
   selectNext: { defaultMessage: 'Select next sibling' },
   selectParent: { defaultMessage: 'Select parent' },
   selectChild: { defaultMessage: 'Select first child' },
+  moveNodeUp: { defaultMessage: 'Move up' },
+  moveNodeDown: { defaultMessage: 'Move down' },
   copy: { defaultMessage: 'Copy' },
   cut: { defaultMessage: 'Cut' },
   paste: { defaultMessage: 'Paste' },

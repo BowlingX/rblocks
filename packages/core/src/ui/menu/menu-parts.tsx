@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import type { Hotkey } from '@tanstack/react-hotkeys'
 
 import { Menu as BaseMenu } from '@base-ui/react/menu'
+import { ChevronRight } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { ShortcutDefinition } from '#ui/shortcuts'
@@ -95,6 +96,35 @@ export function Item({
       </span>
       {shortcut && <Shortcut keys={shortcut} className={styles['shortcut']} />}
     </BaseMenu.Item>
+  )
+}
+
+export interface SubmenuTriggerProps extends ComponentProps<
+  typeof BaseMenu.SubmenuTrigger
+> {
+  /** Leading icon, sized to the text */
+  icon?: ReactNode
+  children: ReactNode
+}
+
+/** A menu row that opens a nested menu, styled like `Item`. */
+export function SubmenuTrigger({
+  children,
+  icon,
+  className,
+  ...props
+}: SubmenuTriggerProps) {
+  return (
+    <BaseMenu.SubmenuTrigger
+      className={className ?? menuItemSurface()}
+      {...props}
+    >
+      <span className={styles['label']}>
+        {icon ? <span className={styles['icon']}>{icon}</span> : null}
+        {children}
+      </span>
+      <ChevronRight className={styles['submenuArrow']} aria-hidden />
+    </BaseMenu.SubmenuTrigger>
   )
 }
 

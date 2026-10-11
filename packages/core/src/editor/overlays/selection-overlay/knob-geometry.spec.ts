@@ -8,7 +8,7 @@ import {
   knobValueFromPointer,
   partitionActions,
   shouldAnchorToolbarLeft,
-  shouldFlipToolbarInside,
+  getToolbarVertical,
   shouldShowKnobs,
   stepKnobValue,
 } from './knob-geometry.js'
@@ -140,14 +140,31 @@ describe('partitionActions', () => {
 })
 
 describe('toolbar placement', () => {
+  const band = { top: 0, bottom: 900 }
+  const side = (r: typeof rect, b = band) => getToolbarVertical(r, b).side
+
   it('flips inside when the toolbar height does not fit above the node', () => {
-    expect(shouldFlipToolbarInside({ ...rect, top: 8 }, 0)).toBe(true)
-    expect(shouldFlipToolbarInside(rect, 0)).toBe(false)
+    expect(side({ ...rect, top: 8 })).toBe('inside')
+    expect(side(rect)).toBe('above')
   })
 
   it('accounts for the top chrome inset, not just the viewport edge', () => {
-    expect(shouldFlipToolbarInside(rect, 72)).toBe(true)
-    expect(shouldFlipToolbarInside({ ...rect, top: 140 }, 72)).toBe(false)
+    expect(side(rect, { ...band, top: 72 })).toBe('inside')
+    expect(side({ ...rect, top: 140 }, { ...band, top: 72 })).toBe('above')
+  })
+
+  it('flips below when the node top is hidden or too short to hold it', () => {
+    expect(side({ ...rect, top: -200 })).toBe('below')
+    expect(side({ ...rect, top: 8, height: 40 })).toBe('below')
+  })
+
+  it('pins inside to the visible top when the node spans the band', () => {
+    expect(
+      getToolbarVertical({ ...rect, top: -200, height: 1200 }, band),
+    ).toEqual({
+      side: 'inside',
+      pin: 200,
+    })
   })
 
   it('anchors left when the node right edge is too close to the viewport left', () => {

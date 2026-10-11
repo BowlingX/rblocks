@@ -8,6 +8,7 @@ import { useKeyBindingGate } from '../canvas/use-key-binding-gate.js'
 import { useNodeClipboard } from '../clipboard/use-node-clipboard.js'
 import { useEditorStore } from '../editor-store-context.js'
 import { firstChildOf, parentNodeOf, siblingOf } from './node-relations.js'
+import { useMoveNode } from './use-move-node.js'
 import {
   type NodeKeyScope,
   useNodeSelection,
@@ -19,13 +20,14 @@ type Doc = PageDocument<SchemaRegistry>
 
 const hasTextSelection = () => document.getSelection()?.isCollapsed === false
 
-/** Add, Delete, Escape, arrow and clipboard keys on the selected node of `doc`. */
+/** Add, Delete, Escape, arrow, move and clipboard keys on the selected node of `doc`. */
 export function useNodeShortcuts(doc: Doc, suspended: boolean) {
   const isActive = useKeyBindingGate(suspended)
   const { hasKeyFocus, current } = useNodeSelection(doc, isActive)
   const select = useSelectNode()
   const remove = useRemoveNode(doc)
   const clipboard = useNodeClipboard(doc)
+  const move = useMoveNode(doc)
   const openAddComponent = useEditorStore((s) => s.openAddComponent)
 
   const onSelected = (scope: NodeKeyScope, action: (id: string) => void) => {
@@ -68,6 +70,14 @@ export function useNodeShortcuts(doc: Doc, suspended: boolean) {
       },
       { shortcut: shortcuts.selectParent, run: moveTo(parentNodeOf) },
       { shortcut: shortcuts.selectChild, run: moveTo(firstChildOf) },
+      {
+        shortcut: shortcuts.moveNodeUp,
+        run: () => onSelected('outline', (id) => move(id, -1)),
+      },
+      {
+        shortcut: shortcuts.moveNodeDown,
+        run: () => onSelected('outline', (id) => move(id, 1)),
+      },
       { shortcut: shortcuts.copy, run: unlessTextSelected(clipboard.copy) },
       { shortcut: shortcuts.cut, run: unlessTextSelected(clipboard.cut) },
       {

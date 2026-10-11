@@ -3232,5 +3232,29 @@
   },
   "/VnDMl": {
     "defaultMessage": "Sonstige"
+  },
+  "freMIM": {
+    "defaultMessage": "Hinzufügen"
+  },
+  "QALePn": {
+    "defaultMessage": "Davor…"
+  },
+  "WQO50y": {
+    "defaultMessage": "Danach…"
+  },
+  "rLo23E": {
+    "defaultMessage": "Darin…"
+  },
+  "25NL8S": {
+    "defaultMessage": "In {slot}…"
+  },
+  "wmFdws": {
+    "defaultMessage": "Nach oben verschieben"
+  },
+  "H/r5m6": {
+    "defaultMessage": "Nach unten verschieben"
+  },
+  "ssAV/7": {
+    "defaultMessage": "Komponente danach hinzufügen"
   }
 }

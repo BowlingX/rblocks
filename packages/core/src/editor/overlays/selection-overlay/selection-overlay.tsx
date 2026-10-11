@@ -34,9 +34,49 @@ export interface SelectionOverlayProps {
   isDragging?: boolean
   hidden?: boolean
   onSelectParent?: () => void
+  onAddAfter?: () => void
   actions: NodeOverlayAction[]
   knobs: SpacingKnobBinding[]
   nodeLabel?: string
+}
+
+type SelectionToolbarAnchorProps = Pick<
+  SelectionOverlayProps,
+  'rect' | 'actions' | 'onSelectParent' | 'onAddAfter' | 'nodeLabel'
+> & { isDragging: boolean }
+
+function SelectionToolbarAnchor({
+  rect,
+  actions,
+  onSelectParent,
+  onAddAfter,
+  nodeLabel,
+  isDragging,
+}: SelectionToolbarAnchorProps) {
+  const placement = useToolbarPlacement(
+    rect,
+    actions,
+    Number(Boolean(onSelectParent)) + Number(Boolean(onAddAfter)),
+  )
+  return (
+    <div
+      className={cx(
+        styles['toolbarAnchor'],
+        placement.side === 'inside' && styles['toolbarAnchorInside'],
+        placement.side === 'below' && styles['toolbarAnchorBelow'],
+        placement.anchorLeft && styles['toolbarAnchorLeft'],
+        isDragging && styles['controlsHidden'],
+      )}
+      style={placement.style}
+    >
+      <SelectionToolbar
+        actions={actions}
+        onSelectParent={onSelectParent}
+        onAddAfter={onAddAfter}
+        nodeLabel={nodeLabel}
+      />
+    </div>
+  )
 }
 
 export const SelectionOverlay = memo(function SelectionOverlay({
@@ -46,13 +86,13 @@ export const SelectionOverlay = memo(function SelectionOverlay({
   isDragging = false,
   hidden = false,
   onSelectParent,
+  onAddAfter,
   actions,
   knobs,
   nodeLabel,
 }: SelectionOverlayProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [activeKnob, setActiveKnob] = useState<string | null>(null)
-  const placement = useToolbarPlacement(rect, actions, Boolean(onSelectParent))
   const showKnobs =
     (shouldShowKnobs(rect) || activeKnob !== null) && !isDragging
 
@@ -65,21 +105,14 @@ export const SelectionOverlay = memo(function SelectionOverlay({
       style={rectToStyle(rect)}
       data-canvas-overlay="true"
     >
-      <div
-        className={cx(
-          styles['toolbarAnchor'],
-          placement.flipInside && styles['toolbarAnchorInside'],
-          placement.anchorLeft && styles['toolbarAnchorLeft'],
-          isDragging && styles['controlsHidden'],
-        )}
-        style={placement.style}
-      >
-        <SelectionToolbar
-          actions={actions}
-          onSelectParent={onSelectParent}
-          nodeLabel={nodeLabel}
-        />
-      </div>
+      <SelectionToolbarAnchor
+        rect={rect}
+        actions={actions}
+        onSelectParent={onSelectParent}
+        onAddAfter={onAddAfter}
+        nodeLabel={nodeLabel}
+        isDragging={isDragging}
+      />
       {showKnobs &&
         knobs.map((knob) => (
           <SpacingKnob
