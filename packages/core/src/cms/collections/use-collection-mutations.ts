@@ -1,0 +1,141 @@
+'use client'
+
+import { useMemo } from 'react'
+
+import type { ApolloCache, ApolloClient } from '@apollo/client'
+
+import { useApolloClient, useMutation } from '@apollo/client/react'
+
+import type { CollectionSchema } from '#schema/collection.js'
+import type { RowReorder } from '#ui/data-grid'
+
+import { orderIndexBetween } from '#cms/tree-order'
+import {
+  ContentCollectionItemFragment,
+  ContentCollectionItemsQuery,
+  ContentCreateCollectionItemMutation,
+  ContentDeleteCollectionItemMutation,
+  ContentMoveCollectionItemMutation,
+  ContentRestoreCollectionItemMutation,
+  ContentUnpublishCollectionItemMutation,
+  ContentUpdateCollectionItemMutation,
+} from '#content/collections/operations.js'
+import {
+  type FragmentType,
+  useFragment as unmask,
+} from '#gql/fragment-masking.js'
+
+import type { CollectionRow } from './collection-row.js'
+
+type WriteResult = {
+  item?: {
+    result?: FragmentType<typeof ContentCollectionItemFragment> | null
+  } | null
+}
+
+const savedItem = (data: WriteResult | null | undefined) => {
+  const row = data?.item?.result
+  return row ? unmask(ContentCollectionItemFragment, row) : null
+}
+
+/** The order key of the item after `rowId`, for drops past the loaded rows. */
+async function followingOrderIndex(
+  client: ApolloClient,
+  collection: string,
+  rowId: string,
+) {
+  const { data } = await client.query({
+    query: ContentCollectionItemsQuery,
+    variables: {
+      collection,
+      published: false,
+      sort: '$order',
+      desc: false,
+      after: rowId,
+      first: 1,
+    },
+    fetchPolicy: 'no-cache',
+  })
+  const following = data?.collectionItemsList?.[0]
+  return following
+    ? (unmask(ContentCollectionItemFragment, following).orderIndex ?? null)
+    : null
+}
+
+const itemCacheId = (cache: ApolloCache, rowId: string) =>
+  cache.identify({ __typename: 'CollectionItem', rowId })
+
+/** Writes to one collection's items, keeping the cached lists in step. */
+export function useCollectionMutations(collection: CollectionSchema) {
+  const client = useApolloClient()
+  const [create] = useMutation(ContentCreateCollectionItemMutation)
+  const [update] = useMutation(ContentUpdateCollectionItemMutation)
+  const [remove] = useMutation(ContentDeleteCollectionItemMutation)
+  const [restore] = useMutation(ContentRestoreCollectionItemMutation)
+  const [unpublish] = useMutation(ContentUnpublishCollectionItemMutation)
+  const [moveItem] = useMutation(ContentMoveCollectionItemMutation)
+
+  return useMemo(
+    () => ({
+      async create(data: unknown) {
+        const result = await create({
+          variables: {
+            collection: collection.name,
+            data: collection.fields.parse(data),
+            orderIndex: null,
+          },
+        })
+        return savedItem(result.data)
+      },
+      async update(rowId: string, data: unknown, revision: number) {
+        const result = await update({
+          variables: {
+            id: rowId,
+            data: collection.fields.parse(data),
+            revision,
+          },
+        })
+        return savedItem(result.data)
+      },
+      remove: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
+        remove({
+          variables: { id: row.rowId, revision: row.revision },
+          update(cache) {
+            cache.evict({ id: itemCacheId(cache, row.rowId) })
+          },
+        }),
+      restore: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
+        restore({ variables: { id: row.rowId, revision: row.revision } }),
+      unpublish: (row: Pick<CollectionRow, 'rowId'>) =>
+        unpublish({ variables: { id: row.rowId } }),
+      /** Moves a row between its new neighbors; past the loaded rows it reads the next key first. */
+      async move(
+        { row, previous, next }: RowReorder<CollectionRow>,
+        hasNextPage: boolean,
+      ) {
+        const upper =
+          next === null && previous !== null && hasNextPage
+            ? await followingOrderIndex(client, collection.name, previous.rowId)
+            : (next?.orderIndex ?? null)
+        const orderIndex = orderIndexBetween(
+          previous?.orderIndex ?? null,
+          upper,
+        )
+        const id = itemCacheId(client.cache, row.rowId)
+        client.cache.modify({ id, fields: { orderIndex: () => orderIndex } })
+        try {
+          await moveItem({ variables: { id: row.rowId, orderIndex } })
+        } catch (error) {
+          client.cache.modify({
+            id,
+            fields: { orderIndex: () => row.orderIndex },
+          })
+          throw error
+        }
+      },
+    }),
+    [client, collection, create, update, remove, restore, unpublish, moveItem],
+  )
+}
+
+export type CollectionMutations = ReturnType<typeof useCollectionMutations>

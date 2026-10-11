@@ -43,6 +43,11 @@ const cursorConnection = {
 
 const nodeKey = (node: unknown) => (isReference(node) ? node.__ref : node)
 
+function appendUnlisted(existing: readonly unknown[], incoming: unknown[]) {
+  const listed = new Set(existing.map((node) => nodeKey(node)))
+  return [...existing, ...incoming.filter((node) => !listed.has(nodeKey(node)))]
+}
+
 /** Appends a next page, skipping rows already listed: offset cursors shift when the list changes between pages. */
 function mergeNodesConnection(
   existing: NodesConnection | undefined,
@@ -50,14 +55,26 @@ function mergeNodesConnection(
   { args }: { args: Record<string, unknown> | null },
 ) {
   if (!existing || !args?.['after']) return incoming
-  const listed = new Set(existing.nodes?.map(nodeKey))
   return {
     ...incoming,
-    nodes: [
-      ...(existing.nodes ?? []),
-      ...(incoming.nodes ?? []).filter((node) => !listed.has(nodeKey(node))),
-    ],
+    nodes: appendUnlisted(existing.nodes ?? [], incoming.nodes ?? []),
   }
+}
+
+const LIST_CURSOR_ARGS = new Set(['pFirst', 'pAfter'])
+
+/** Pages of a keyset list (`pAfter` = the last row's id) merge per filter set. */
+const keysetList = {
+  keyArgs: (args: Record<string, unknown> | null) =>
+    canonicalJson(args ?? {}, LIST_CURSOR_ARGS),
+  merge: (
+    existing: readonly unknown[] | undefined,
+    incoming: unknown[],
+    { args }: { args: Record<string, unknown> | null },
+  ) =>
+    existing && args?.['pAfter']
+      ? appendUnlisted(existing, incoming)
+      : incoming,
 }
 
 /**
@@ -124,6 +141,8 @@ export function createCmsCache() {
         },
       },
       DocumentPublishHistory: { keyFields: ['rowId'] },
+      Collection: { keyFields: ['rowId'] },
+      CollectionItem: { keyFields: ['rowId'] },
       OrphanedDocument: { keyFields: ['nodeId'] },
       Publish: {
         ...publishTypePolicy,
@@ -140,6 +159,7 @@ export function createCmsCache() {
           searchManagedUsers: cursorConnection,
           auditEvents: cursorConnection,
           treeNodeUsages: cursorConnection,
+          collectionItemsList: keysetList,
         },
       },
       ...Object.fromEntries(

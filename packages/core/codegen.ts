@@ -14,6 +14,7 @@ const config: CodegenConfig = {
   schema: '../backend/schema.graphql',
   documents: [
     'src/cms/asset-tree/operations.ts',
+    'src/cms/collections/operations.ts',
     'src/cms/assets/gallery/operations.ts',
     'src/cms/assets/upload/operations.ts',
     'src/cms/document-tree/operations.ts',

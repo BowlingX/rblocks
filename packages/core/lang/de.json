@@ -3268,5 +3268,116 @@
   },
   "cXwEzW": {
     "defaultMessage": "Sammlungseintrag"
+  },
+  "/2VELY": {
+    "defaultMessage": "Die Veröffentlichung des Eintrags konnte nicht aufgehoben werden"
+  },
+  "/kj5wd": {
+    "defaultMessage": "Die Einträge konnten nicht exportiert werden"
+  },
+  "1dyq46": {
+    "defaultMessage": "CMS"
+  },
+  "38c380": {
+    "defaultMessage": "Noch keine Einträge."
+  },
+  "3MR/NU": {
+    "defaultMessage": "Die Datei konnte nicht importiert werden"
+  },
+  "6xq7t7": {
+    "defaultMessage": "CSV importieren…"
+  },
+  "95xmj8": {
+    "defaultMessage": "Diese App definiert noch keine Sammlungen."
+  },
+  "ELsv+o": {
+    "defaultMessage": "Auswahl löschen"
+  },
+  "FyJEjB": {
+    "defaultMessage": "Der Eintrag konnte nicht gespeichert werden"
+  },
+  "H8laSQ": {
+    "defaultMessage": "Eintrag neu laden"
+  },
+  "IjiSH5": {
+    "defaultMessage": "Neuer Eintrag"
+  },
+  "KDO3hW": {
+    "defaultMessage": "Eintrag hinzufügen"
+  },
+  "KOwsLp": {
+    "defaultMessage": "Diesen Eintrag gibt es nicht mehr."
+  },
+  "MXb8YH": {
+    "defaultMessage": "{count, plural, one {# Zeile passte nicht zu den Feldern und wurde übersprungen} other {# Zeilen passten nicht zu den Feldern und wurden übersprungen}}: {rows}"
+  },
+  "MwzPEp": {
+    "defaultMessage": "Stelle ihn wieder her, um ihn erneut zu bearbeiten."
+  },
+  "N1u2vr": {
+    "defaultMessage": "Veröffentlichung dieses Eintrags aufheben?"
+  },
+  "PLUzwy": {
+    "defaultMessage": "Geändert"
+  },
+  "RpdchI": {
+    "defaultMessage": "{count, plural, one {Eintrag gelöscht} other {# Einträge gelöscht}}"
+  },
+  "SBtjqA": {
+    "defaultMessage": "{count, plural, one {# Eintrag löschen?} other {# Einträge löschen?}}"
+  },
+  "TE51b7": {
+    "defaultMessage": "CSV exportieren"
+  },
+  "VAPhFw": {
+    "defaultMessage": "Der Eintrag konnte nicht verschoben werden"
+  },
+  "VcxM+8": {
+    "defaultMessage": "Suchen…"
+  },
+  "VjZ6FK": {
+    "defaultMessage": "Veröffentlichung aufheben"
+  },
+  "XPruqs": {
+    "defaultMessage": "Reihenfolge"
+  },
+  "YhaU4B": {
+    "defaultMessage": "„{name}“ löschen?"
+  },
+  "ah8lJb": {
+    "defaultMessage": "Einträge durchsuchen"
+  },
+  "bL4scH": {
+    "defaultMessage": "Veröffentlichte Einträge bleiben live, bis das Löschen veröffentlicht ist."
+  },
+  "dNtONY": {
+    "defaultMessage": "Größe des Panels ändern"
+  },
+  "ee7yXF": {
+    "defaultMessage": "{count, plural, one {# Eintrag importiert} other {# Einträge importiert}}"
+  },
+  "jqA3Dl": {
+    "defaultMessage": "Größe der Sammlungen ändern"
+  },
+  "ohwaU9": {
+    "defaultMessage": "Wird mit der nächsten Veröffentlichung offline genommen"
+  },
+  "ulh3kf": {
+    "defaultMessage": "Sammlungen"
+  },
+  "v49WF2": {
+    "defaultMessage": "Dieser Eintrag ist gelöscht"
+  },
+  "wPS+bD": {
+    "defaultMessage": "Der Eintrag konnte nicht gelöscht werden"
+  },
+  "wmhnJk": {
+    "defaultMessage": "Keine Einträge passen zur Suche."
+  },
+  "xjXVce": {
+    "defaultMessage": "Der Eintrag geht mit der nächsten Veröffentlichung offline. Sein Entwurf bleibt erhalten."
+  },
+  "zOgpJ1": {
+    "defaultMessage": "Felder des Eintrags"
   }
 }

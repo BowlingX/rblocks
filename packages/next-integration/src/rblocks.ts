@@ -1,6 +1,7 @@
 import { defineApp } from '@rblocks/next'
 
 import { assetMetadataSchema } from '@/lib/cms/asset-metadata'
+import { collections } from '@/lib/cms/collections'
 import { documentTypeRegistry } from '@/lib/cms/document-types'
 import { offerLookups } from '@/lib/cms/lookups/offer.resolvers'
 import { componentRegistry } from '@/lib/cms/registry'
@@ -11,6 +12,7 @@ export const app = defineApp({
   componentRegistry,
   schemaRegistry,
   documentTypeRegistry,
+  collections,
   resolve,
   lookups: offerLookups,
   assetMetadataSchema,

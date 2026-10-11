@@ -1,6 +1,6 @@
 'use client'
 
-import type { MouseEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { Ellipsis } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -22,9 +22,7 @@ interface RowActionsProps {
   actions: readonly RowAction[]
 }
 
-const stop = (event: MouseEvent) => event.stopPropagation()
-
-/** Kebab menu for the actions of one data-grid row; opening it never activates the row. */
+/** Kebab menu for the actions of one data-grid row. */
 export function RowActions({ actions }: RowActionsProps) {
   const intl = useIntl()
   if (actions.length === 0) return null
@@ -34,13 +32,12 @@ export function RowActions({ actions }: RowActionsProps) {
         variant="ghost"
         size="sm"
         label={intl.formatMessage(messages.actions)}
-        onClick={stop}
       >
         <Ellipsis />
       </Menu.IconTrigger>
       <Menu.Portal>
         <Menu.Positioner align="end">
-          <Menu.Popup onClick={stop}>
+          <Menu.Popup>
             {actions.map((action) => (
               <Menu.Item
                 key={action.id}

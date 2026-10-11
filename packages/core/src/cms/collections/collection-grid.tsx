@@ -1,0 +1,311 @@
+'use client'
+
+import {
+  type HTMLAttributes,
+  type ReactNode,
+  useCallback,
+  useMemo,
+} from 'react'
+
+import { CloudOff, Pencil, Trash2 } from 'lucide-react'
+import { type IntlShape, useIntl } from 'react-intl'
+
+import type { CollectionSchema } from '#schema/collection.js'
+
+import { Badge } from '#ui/badge'
+import {
+  type CellContext,
+  DataGrid,
+  type RowAction,
+  type RowReorder,
+  type RowSelectionState,
+  type SortingState,
+  createActionsColumn,
+  createDataGridColumns,
+  createDateColumn,
+  useDataGridCount,
+} from '#ui/data-grid'
+import { Text } from '#ui/text'
+
+import type { CollectionField } from './collection-fields.js'
+import type { CollectionRow } from './collection-row.js'
+import type { useCollectionItems } from './use-collection-items.js'
+
+import { AssetCell } from './asset-cell.js'
+import { messages as countMessages } from './collection-count.lang.js'
+import { messages } from './collection-grid.lang.js'
+import { itemTitle } from './item-title.js'
+
+const ROW_SIZE = 44
+const ASSET_ROW_SIZE = 56
+const STATUS_BADGE = {
+  draft: { variant: 'neutral', label: messages.statusDraft },
+  published: { variant: 'success', label: messages.statusLive },
+  changed: { variant: 'info', label: messages.statusChanged },
+} as const
+
+export interface CollectionRowActions {
+  onOpen: (row: CollectionRow) => void
+  onDelete?: (row: CollectionRow) => void
+  onUnpublish?: (row: CollectionRow) => void
+}
+
+const fieldValue = (row: CollectionRow, key: string) =>
+  (row.draftData as Record<string, unknown> | null)?.[key]
+
+function TitleCell({ getValue }: CellContext<CollectionRow, unknown>) {
+  const intl = useIntl()
+  const title = getValue<string>()
+  if (title) return <span title={title}>{title}</span>
+  return (
+    <Text render={<span />} variant="secondary" size="sm" truncate>
+      {intl.formatMessage(messages.untitled)}
+    </Text>
+  )
+}
+
+function StatusCell({ row }: CellContext<CollectionRow, unknown>) {
+  const intl = useIntl()
+  const badge = STATUS_BADGE[row.original.status ?? 'draft']
+  return (
+    <Badge variant={badge.variant} shape="pill">
+      {intl.formatMessage(badge.label)}
+    </Badge>
+  )
+}
+
+function formatField(intl: IntlShape, field: CollectionField, value: unknown) {
+  if (value === undefined || value === null || value === '') return null
+  if (field.kind === 'number') return intl.formatNumber(Number(value))
+  if (field.kind === 'boolean') {
+    return value ? intl.formatMessage(messages.yes) : null
+  }
+  return String(value)
+}
+
+function AssetValueCell({ getValue }: CellContext<CollectionRow, unknown>) {
+  return <AssetCell value={getValue()} />
+}
+
+function fieldColumn(intl: IntlShape, field: CollectionField) {
+  if (field.kind === 'asset') {
+    return {
+      id: field.key,
+      header: field.label,
+      accessorFn: (row: CollectionRow) => fieldValue(row, field.key),
+      enableSorting: false,
+      size: 88,
+      cell: AssetValueCell,
+    }
+  }
+  if (field.kind === 'time') {
+    return {
+      ...createDateColumn<CollectionRow>({
+        id: field.key,
+        header: field.label,
+        accessorFn: (row) => fieldValue(row, field.key) as string | undefined,
+      }),
+      enableSorting: field.sortable,
+    }
+  }
+  return {
+    id: field.key,
+    header: field.label,
+    accessorFn: (row: CollectionRow) =>
+      formatField(intl, field, fieldValue(row, field.key)),
+    enableSorting: field.sortable,
+    size: field.kind === 'text' ? 180 : 110,
+  }
+}
+
+function rowActions(
+  intl: IntlShape,
+  { onOpen, onDelete, onUnpublish }: CollectionRowActions,
+) {
+  return (row: CollectionRow): RowAction[] => [
+    {
+      id: 'open',
+      label: intl.formatMessage(messages.open),
+      icon: <Pencil />,
+      onSelect: () => onOpen(row),
+    },
+    ...(onUnpublish && row.status !== 'draft'
+      ? [
+          {
+            id: 'unpublish',
+            label: intl.formatMessage(messages.unpublish),
+            icon: <CloudOff />,
+            onSelect: () => onUnpublish(row),
+          },
+        ]
+      : []),
+    ...(onDelete
+      ? [
+          {
+            id: 'delete',
+            label: intl.formatMessage(messages.delete),
+            icon: <Trash2 />,
+            tone: 'destructive' as const,
+            onSelect: () => onDelete(row),
+          },
+        ]
+      : []),
+  ]
+}
+
+interface ColumnOptions {
+  collection: CollectionSchema
+  fields: readonly CollectionField[]
+  actions: CollectionRowActions
+}
+
+function buildColumns(
+  intl: IntlShape,
+  { collection, fields, actions }: ColumnOptions,
+) {
+  const title = fields.find((field) => field.key === collection.titleField)
+  return createDataGridColumns<CollectionRow>([
+    {
+      id: collection.titleField,
+      header: title?.label ?? collection.titleField,
+      accessorFn: (row) => itemTitle(collection, row),
+      enableSorting: title?.sortable ?? false,
+      sortDescFirst: false,
+      minSize: 200,
+      cell: TitleCell,
+    },
+    ...(collection.publishable
+      ? [
+          {
+            id: 'status',
+            header: intl.formatMessage(messages.colStatus),
+            size: 100,
+            enableSorting: false,
+            cell: StatusCell,
+          },
+        ]
+      : []),
+    ...fields
+      .filter((field) => field.key !== collection.titleField)
+      .map((field) => fieldColumn(intl, field)),
+    createDateColumn<CollectionRow>({
+      id: '$updatedAt',
+      header: intl.formatMessage(messages.colUpdated),
+      accessorFn: (row) => row.updatedAt,
+      sortDescFirst: true,
+    }),
+    createActionsColumn(rowActions(intl, actions)),
+  ])
+}
+
+type CollectionList = Pick<
+  ReturnType<typeof useCollectionItems>,
+  | 'items'
+  | 'totalCount'
+  | 'loading'
+  | 'loadingMore'
+  | 'hasNextPage'
+  | 'loadMore'
+>
+
+export interface CollectionGridProps {
+  collection: CollectionSchema
+  fields: readonly CollectionField[]
+  /** The loaded items and their paging state. */
+  list: CollectionList
+  searching: boolean
+  sorting: SortingState
+  onSortingChange: (sorting: SortingState) => void
+  /** The item open in the detail panel. */
+  activeId: string | null
+  actions: CollectionRowActions
+  /** Enables checkbox selection, e.g. for bulk deletes. */
+  rowSelection?: RowSelectionState
+  onRowSelectionChange?: (selection: RowSelectionState) => void
+  /** Enables dragging rows to a new place in the manual order. */
+  onReorder?: (move: RowReorder<CollectionRow>) => void
+  /** Disables dragging while the grid shows a subset, e.g. search results. */
+  reorderDisabled?: boolean
+  /** Rendered over the grid inside its frame, e.g. a host for the item drawer. */
+  overlay?: ReactNode
+  'aria-label': string
+}
+
+const rowId = (row: CollectionRow) => row.rowId
+
+function useGridCopy(list: CollectionList, searching: boolean) {
+  const intl = useIntl()
+  const count = useDataGridCount(
+    searching ? countMessages.searchResults : countMessages.items,
+    list.totalCount,
+    list.items.length,
+  )
+  const emptyState = intl.formatMessage(
+    searching ? messages.noResults : messages.empty,
+  )
+  return { count, emptyState }
+}
+
+/** A collection's items with columns derived from its fields, server-side sorting and paging, row actions and drag-to-reorder. */
+export function CollectionGrid({
+  collection,
+  fields,
+  list,
+  searching,
+  sorting,
+  onSortingChange,
+  activeId,
+  actions,
+  rowSelection,
+  onRowSelectionChange,
+  onReorder,
+  reorderDisabled,
+  overlay,
+  'aria-label': ariaLabel,
+}: CollectionGridProps) {
+  const intl = useIntl()
+  const columns = useMemo(
+    () => buildColumns(intl, { collection, fields, actions }),
+    [intl, collection, fields, actions],
+  )
+  const { onOpen } = actions
+  const getRowProps = useCallback(
+    (row: CollectionRow): HTMLAttributes<HTMLTableRowElement> => ({
+      'aria-current': row.rowId === activeId || undefined,
+      onClick: () => onOpen(row),
+    }),
+    [activeId, onOpen],
+  )
+  const { count, emptyState } = useGridCopy(list, searching)
+  return (
+    <DataGrid.Root<CollectionRow>
+      aria-label={ariaLabel}
+      columns={columns}
+      data={list.items}
+      getRowId={rowId}
+      enableRowSelection={onRowSelectionChange !== undefined}
+      rowSelection={rowSelection}
+      onRowSelectionChange={onRowSelectionChange}
+      fluidColumnId={collection.titleField}
+      manualSorting
+      sorting={sorting}
+      onSortingChange={onSortingChange}
+      isLoading={list.loading}
+      isLoadingMore={list.loadingMore}
+      hasNextPage={list.hasNextPage}
+      onLoadMore={list.loadMore}
+      estimateRowSize={
+        fields.some((field) => field.kind === 'asset')
+          ? ASSET_ROW_SIZE
+          : ROW_SIZE
+      }
+      emptyState={emptyState}
+      getRowProps={getRowProps}
+      onRowReorder={onReorder}
+      rowReorderDisabled={reorderDisabled}
+      overlay={overlay}
+      count={count}
+      fill
+    />
+  )
+}

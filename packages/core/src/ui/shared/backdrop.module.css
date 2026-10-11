@@ -1,0 +1,14 @@
+@layer blocks.components {
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--blocks-z-popup);
+    background-color: color-mix(in oklab, black 50%, transparent);
+    transition: opacity var(--blocks-transition-fast);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+    }
+  }
+}

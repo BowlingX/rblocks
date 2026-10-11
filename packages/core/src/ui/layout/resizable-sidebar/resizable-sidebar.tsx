@@ -2,7 +2,7 @@
 
 import { type CSSProperties, type ReactNode, type Ref, useMemo } from 'react'
 
-import { cva, cx } from 'cva'
+import { cva } from 'cva'
 import { useIntl } from 'react-intl'
 
 import { clamp } from '#ui/canvas/geometry.js'
@@ -11,6 +11,7 @@ import { useMediaQuery } from '#ui/shared/use-media-query.js'
 import { useWindowWidth } from '#ui/shared/use-window-width.js'
 
 import { messages } from './resizable-sidebar.lang.js'
+import { ResizeHandle } from './resize-handle.js'
 import styles from './styles.module.css'
 import { COLLAPSED_WIDTH, useResize } from './use-resize.js'
 
@@ -108,38 +109,6 @@ const wrapper = cva({
   },
 })
 
-interface ResizeHandleProps extends Pick<
-  ResizableSidebarProps,
-  'position' | 'minWidth' | 'maxWidth'
-> {
-  handleProps: ReturnType<typeof useResize>['handleProps']
-  width: number
-}
-
-function ResizeHandle({
-  position,
-  handleProps,
-  minWidth,
-  maxWidth,
-  width,
-}: ResizeHandleProps) {
-  const intl = useIntl()
-  return (
-    <div
-      className={cx(styles['handle'], styles[`handle-${position}`])}
-      {...handleProps}
-      tabIndex={0}
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- custom pointer-driven resize handle; an <input type="range"> would not work here
-      role="slider"
-      aria-orientation="horizontal"
-      aria-label={intl.formatMessage(messages.resize, { position })}
-      aria-valuemin={minWidth}
-      aria-valuemax={maxWidth}
-      aria-valuenow={width}
-    />
-  )
-}
-
 /** Takes 30% of the viewport until resized and starts collapsed on narrow viewports. */
 function ResizableSidebar({
   position,
@@ -158,6 +127,7 @@ function ResizableSidebar({
   ref,
   title,
 }: ResizableSidebarProps) {
+  const intl = useIntl()
   const { width, isResizing, isCollapsed, handleProps, ...bounds } =
     useFittedResize({
       position,
@@ -199,6 +169,7 @@ function ResizableSidebar({
       </Panel.Root>
       <ResizeHandle
         position={position}
+        label={intl.formatMessage(messages.resize, { position })}
         handleProps={handleProps}
         minWidth={bounds.minWidth}
         maxWidth={bounds.maxWidth}

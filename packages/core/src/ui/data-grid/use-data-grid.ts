@@ -17,16 +17,20 @@ import type {
 } from './table-features.js'
 
 import { ACTIONS_COLUMN_ID } from './actions-column.js'
-import { getColumnSizeVars } from './column-size-vars.js'
+import { columnVar, getColumnSizeVars } from './column-size-vars.js'
 import { DefaultCell } from './default-cell.js'
 import { syncParentSelection } from './parent-selection.js'
+import { REORDER_COLUMN_ID, createReorderColumn } from './reorder-column.js'
 import { SELECT_COLUMN_ID, createSelectColumn } from './select-column.js'
 import { dataGridFeatures } from './table-features.js'
 import { useInfiniteScroll } from './use-infinite-scroll.js'
 
 const DEFAULT_COLUMN = { cell: DefaultCell }
 const INITIAL_STATE = {
-  columnPinning: { start: [SELECT_COLUMN_ID], end: [ACTIONS_COLUMN_ID] },
+  columnPinning: {
+    start: [REORDER_COLUMN_ID, SELECT_COLUMN_ID],
+    end: [ACTIONS_COLUMN_ID],
+  },
 }
 
 function useControllableTableState<T>(
@@ -88,6 +92,7 @@ export function useDataGrid<TData extends RowData>(
     loadMoreThreshold = 8,
     overscan = 10,
     estimateRowSize = 40,
+    onRowReorder,
   } = props
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -125,13 +130,19 @@ export function useDataGrid<TData extends RowData>(
       onColumnSizingChange,
     )
 
-  const hasSelectColumn = columns.some(
-    (column) => column.id === SELECT_COLUMN_ID,
-  )
+  const reorderable = Boolean(onRowReorder)
   const resolvedColumns = useMemo(() => {
-    if (!enableRowSelection || hasSelectColumn) return columns
-    return [createSelectColumn<TData>(enableSelectAll), ...columns]
-  }, [columns, enableRowSelection, hasSelectColumn, enableSelectAll])
+    const has = (id: string) => columns.some((column) => column.id === id)
+    return [
+      ...(reorderable && !has(REORDER_COLUMN_ID)
+        ? [createReorderColumn<TData>()]
+        : []),
+      ...(enableRowSelection && !has(SELECT_COLUMN_ID)
+        ? [createSelectColumn<TData>(enableSelectAll)]
+        : []),
+      ...columns,
+    ]
+  }, [columns, reorderable, enableRowSelection, enableSelectAll])
 
   const table = useTable({
     features: dataGridFeatures,
@@ -199,7 +210,7 @@ export function useDataGrid<TData extends RowData>(
 
   const leafColumnIds = table.getLeafHeaders().map(({ column }) => column.id)
   const columnTracks = leafColumnIds
-    .map((id) => `var(--col-${id}-size)`)
+    .map((id) => `var(${columnVar(id, 'size')})`)
     .join(' ')
   // Zero-width tracks at both ends carry the edge fades.
   const gridTemplate = `0px ${columnTracks} var(--filler-size) 0px`
@@ -215,5 +226,7 @@ export function useDataGrid<TData extends RowData>(
     estimateRowSize,
     enableColumnResizing,
     isResizing: table.state.columnResizing.isResizingColumn !== false,
+    rowReorderDisabled:
+      Boolean(props.rowReorderDisabled) || sortingState.length > 0,
   }
 }

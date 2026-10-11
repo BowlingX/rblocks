@@ -1,0 +1,215 @@
+'use client'
+
+import { type ReactNode, useCallback, useState } from 'react'
+
+import { useQuery } from '@apollo/client/react'
+import { noop } from 'es-toolkit'
+import { useIntl } from 'react-intl'
+
+import type { CollectionSchema } from '#schema/collection.js'
+
+import { Alert } from '#ui/alert'
+import { Button } from '#ui/button'
+import { SideDrawer, SideDrawerClose } from '#ui/drawer'
+import { FormPane } from '#ui/form/form-pane'
+import { Panel } from '#ui/panel'
+import { Text } from '#ui/text'
+
+import type { CollectionMutations } from './use-collection-mutations.js'
+import type { StoredItem } from './use-item-save.js'
+
+import { messages as gridMessages } from './collection-grid.lang.js'
+import { CollectionItemEditor } from './collection-item-editor.js'
+import { messages } from './collection-item.lang.js'
+import { toCollectionRow } from './collection-row.js'
+import { messages as viewMessages } from './collections-view.lang.js'
+import { itemTitle } from './item-title.js'
+import { CollectionItemQuery } from './operations.js'
+
+/** The item id of the route that drafts a new item. */
+export const NEW_ITEM = 'new'
+
+export interface CollectionItemDrawerProps {
+  collection: CollectionSchema
+  /** The open item, `NEW_ITEM` for a draft, or null when closed. */
+  itemId: string | null
+  /** Element the drawer overlaps, at its end edge. */
+  container: HTMLElement | null
+  mutations: CollectionMutations
+  readOnly?: boolean
+  onClose: () => void
+  onCreated: (rowId: string) => void
+}
+
+interface ItemPanelProps extends Omit<
+  CollectionItemDrawerProps,
+  'itemId' | 'container' | 'onClose'
+> {
+  itemId: string
+  title: string
+}
+
+const CLOSE = <SideDrawerClose />
+
+/** Heads the states without a form, which have no panel header of their own. */
+function StatePanel({
+  title,
+  children,
+}: {
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <FormPane.Body>
+      <Panel.Root>
+        <Panel.Header title={title} suffix={CLOSE} />
+        <Panel.Body>{children}</Panel.Body>
+      </Panel.Root>
+    </FormPane.Body>
+  )
+}
+
+function DeletedItemPanel({
+  item,
+  title,
+  mutations,
+  readOnly,
+  onRestored,
+}: {
+  item: StoredItem
+  title: string
+  mutations: CollectionMutations
+  readOnly?: boolean
+  onRestored: () => void
+}) {
+  const intl = useIntl()
+  const restore = useCallback(() => {
+    void mutations.restore(item).then(onRestored)
+  }, [item, mutations, onRestored])
+  return (
+    <StatePanel title={title}>
+      <Alert
+        variant="warning"
+        title={intl.formatMessage(messages.deletedTitle)}
+        action={
+          readOnly ? undefined : (
+            <Button size="sm" variant="secondary" onClick={restore}>
+              {intl.formatMessage(messages.restore)}
+            </Button>
+          )
+        }
+      >
+        {intl.formatMessage(messages.deletedDescription)}
+      </Alert>
+    </StatePanel>
+  )
+}
+
+function StoredItemPanel({ itemId, title, ...editor }: ItemPanelProps) {
+  const intl = useIntl()
+  const [reloads, setReloads] = useState(0)
+  const { data, loading, refetch } = useQuery(CollectionItemQuery, {
+    variables: { rowId: itemId },
+    fetchPolicy: 'cache-and-network',
+  })
+  const stored = data?.collectionItem
+  const item = stored ? toCollectionRow(stored) : null
+  const reload = useCallback(async () => {
+    await refetch()
+    setReloads((count) => count + 1)
+  }, [refetch])
+
+  if (!item) {
+    return (
+      <StatePanel title={title}>
+        {loading ? (
+          <FormPane.Skeleton />
+        ) : (
+          <Text variant="secondary">
+            {intl.formatMessage(messages.notFound)}
+          </Text>
+        )}
+      </StatePanel>
+    )
+  }
+  if (stored?.deletedAt) {
+    return (
+      <DeletedItemPanel
+        item={item}
+        title={title}
+        mutations={editor.mutations}
+        readOnly={editor.readOnly}
+        onRestored={reload}
+      />
+    )
+  }
+  return (
+    <CollectionItemEditor
+      key={reloads}
+      {...editor}
+      title={title}
+      headerActions={CLOSE}
+      item={item}
+      onReload={reload}
+    />
+  )
+}
+
+function ItemPanel({ itemId, ...panel }: ItemPanelProps) {
+  if (itemId !== NEW_ITEM) {
+    return <StoredItemPanel itemId={itemId} {...panel} />
+  }
+  return (
+    <CollectionItemEditor
+      {...panel}
+      headerActions={CLOSE}
+      item={null}
+      onReload={noop}
+    />
+  )
+}
+
+/** The detail panel of the CMS view: overlaps the item grid from its end edge, keeping the grid usable. The open item's form heads it with its title, validation list and close button. */
+export function CollectionItemDrawer({
+  itemId,
+  container,
+  onClose,
+  ...panel
+}: CollectionItemDrawerProps) {
+  const intl = useIntl()
+  const [shownId, setShownId] = useState(itemId)
+  if (itemId !== null && itemId !== shownId) setShownId(itemId)
+  const { data } = useQuery(CollectionItemQuery, {
+    variables: { rowId: shownId ?? '' },
+    skip: shownId === null || shownId === NEW_ITEM,
+    fetchPolicy: 'cache-only',
+  })
+  const stored = data?.collectionItem
+    ? toCollectionRow(data.collectionItem)
+    : null
+  const title =
+    shownId === NEW_ITEM
+      ? intl.formatMessage(viewMessages.newItem)
+      : (stored && itemTitle(panel.collection, stored)) ||
+        intl.formatMessage(gridMessages.untitled)
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) onClose()
+    },
+    [onClose],
+  )
+  return (
+    <SideDrawer
+      open={itemId !== null}
+      onOpenChange={handleOpenChange}
+      container={container}
+      title={title}
+      header={false}
+      storageKey="blocks:cms:item-width"
+    >
+      {shownId === null ? null : (
+        <ItemPanel key={shownId} itemId={shownId} title={title} {...panel} />
+      )}
+    </SideDrawer>
+  )
+}

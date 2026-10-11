@@ -3,9 +3,8 @@
 import type { ComponentProps } from 'react'
 
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
-import { cx } from 'cva'
 
-import styles from './styles.module.css'
+import { backdrop } from '#ui/shared/backdrop.js'
 
 export function Backdrop({
   className,
@@ -14,7 +13,7 @@ export function Backdrop({
   return (
     <BaseDialog.Backdrop
       forceRender
-      className={cx(styles['backdrop'], className)}
+      className={backdrop({ className })}
       {...rest}
     />
   )

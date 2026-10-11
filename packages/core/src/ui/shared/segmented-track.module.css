@@ -1,0 +1,11 @@
+@layer blocks.components {
+  .track {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    background-color: var(--blocks-muted);
+    border: 1px solid var(--blocks-border);
+    border-radius: var(--blocks-radius-sm);
+  }
+}

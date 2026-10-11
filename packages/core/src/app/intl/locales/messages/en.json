@@ -165,6 +165,12 @@
       "value": "Could not create the document. Please try again."
     }
   ],
+  "/2VELY": [
+    {
+      "type": 0,
+      "value": "Could not unpublish the item"
+    }
+  ],
   "/3P9Mk": [
     {
       "type": 0,
@@ -281,6 +287,12 @@
     {
       "type": 0,
       "value": "Sign out all other sessions"
+    }
+  ],
+  "/kj5wd": [
+    {
+      "type": 0,
+      "value": "Could not export the items"
     }
   ],
   "/oY1m/": [
@@ -481,6 +493,12 @@
       "value": "Requested access"
     }
   ],
+  "1dyq46": [
+    {
+      "type": 0,
+      "value": "CMS"
+    }
+  ],
   "1f3pJG": [
     {
       "type": 0,
@@ -675,6 +693,12 @@
       "value": "Show watermark"
     }
   ],
+  "38c380": [
+    {
+      "type": 0,
+      "value": "No items yet."
+    }
+  ],
   "38x6oD": [
     {
       "type": 0,
@@ -703,6 +727,12 @@
     {
       "type": 0,
       "value": "Slugs may only contain lowercase letters, digits and . _ ~ -, and must start and end with a letter or digit."
+    }
+  ],
+  "3MR/NU": [
+    {
+      "type": 0,
+      "value": "Could not import the file"
     }
   ],
   "3OGyhq": [
@@ -1167,6 +1197,12 @@
       "value": "Ban user"
     }
   ],
+  "6xq7t7": [
+    {
+      "type": 0,
+      "value": "Import CSV…"
+    }
+  ],
   "7/ZrH1": [
     {
       "type": 0,
@@ -1371,6 +1407,12 @@
     {
       "type": 0,
       "value": "Nothing references this."
+    }
+  ],
+  "95xmj8": [
+    {
+      "type": 0,
+      "value": "This app defines no collections yet."
     }
   ],
   "9B4ofi": [
@@ -2005,6 +2047,12 @@
       "value": "Resend invitation"
     }
   ],
+  "ELsv+o": [
+    {
+      "type": 0,
+      "value": "Delete selected"
+    }
+  ],
   "ENpn6O": [
     {
       "type": 0,
@@ -2135,6 +2183,12 @@
       "value": "Show caption"
     }
   ],
+  "FyJEjB": [
+    {
+      "type": 0,
+      "value": "Could not save the item"
+    }
+  ],
   "G/0FQ6": [
     {
       "type": 0,
@@ -2247,6 +2301,12 @@
     {
       "type": 0,
       "value": "Crop width"
+    }
+  ],
+  "H8laSQ": [
+    {
+      "type": 0,
+      "value": "Reload item"
     }
   ],
   "H9e8CH": [
@@ -2421,6 +2481,12 @@
     {
       "type": 0,
       "value": "This password is too short."
+    }
+  ],
+  "IjiSH5": [
+    {
+      "type": 0,
+      "value": "New item"
     }
   ],
   "IkgqwO": [
@@ -2633,10 +2699,22 @@
       "value": "Publish this document to preview the live version."
     }
   ],
+  "KDO3hW": [
+    {
+      "type": 0,
+      "value": "Add item"
+    }
+  ],
   "KI+Ef4": [
     {
       "type": 0,
       "value": "Load with high priority"
+    }
+  ],
+  "KOwsLp": [
+    {
+      "type": 0,
+      "value": "This item no longer exists."
     }
   ],
   "KPMC7r": [
@@ -2833,6 +2911,46 @@
       "value": "?"
     }
   ],
+  "MXb8YH": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " row did not fit the fields and was skipped"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " rows did not fit the fields and were skipped"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    },
+    {
+      "type": 0,
+      "value": ": "
+    },
+    {
+      "type": 1,
+      "value": "rows"
+    }
+  ],
   "MY9bC6": [
     {
       "type": 0,
@@ -2891,6 +3009,18 @@
     {
       "type": 0,
       "value": "clear input"
+    }
+  ],
+  "MwzPEp": [
+    {
+      "type": 0,
+      "value": "Restore it to edit it again."
+    }
+  ],
+  "N1u2vr": [
+    {
+      "type": 0,
+      "value": "Unpublish this item?"
     }
   ],
   "N2IrpM": [
@@ -3158,6 +3288,12 @@
     {
       "type": 0,
       "value": "Every open session and connected application token stops working."
+    }
+  ],
+  "PLUzwy": [
+    {
+      "type": 0,
+      "value": "Changed"
     }
   ],
   "PO83gc": [
@@ -3488,6 +3624,35 @@
       "value": "The server could not be reached. Check your connection and try again."
     }
   ],
+  "RpdchI": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Item deleted"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items deleted"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "Rw7iI7": [
     {
       "type": 0,
@@ -3528,6 +3693,46 @@
     {
       "type": 0,
       "value": "Set up your account"
+    }
+  ],
+  "SBtjqA": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Delete "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " item?"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Delete "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items?"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "SKYydV": [
@@ -3680,6 +3885,12 @@
     {
       "type": 0,
       "value": "Dismiss"
+    }
+  ],
+  "TE51b7": [
+    {
+      "type": 0,
+      "value": "Export CSV"
     }
   ],
   "TFJD82": [
@@ -3912,6 +4123,12 @@
       "value": "Enabled"
     }
   ],
+  "VAPhFw": [
+    {
+      "type": 0,
+      "value": "Could not move the item"
+    }
+  ],
   "VBfMnq": [
     {
       "type": 1,
@@ -3938,6 +4155,12 @@
     {
       "type": 0,
       "value": "Olive"
+    }
+  ],
+  "VcxM+8": [
+    {
+      "type": 0,
+      "value": "Search…"
     }
   ],
   "Vd+cFu": [
@@ -3978,6 +4201,12 @@
     {
       "type": 0,
       "value": " takes effect after you confirm it there and verify the new address."
+    }
+  ],
+  "VjZ6FK": [
+    {
+      "type": 0,
+      "value": "Unpublish"
     }
   ],
   "Vo93gC": [
@@ -4160,6 +4389,12 @@
       "value": "Anchor"
     }
   ],
+  "XPruqs": [
+    {
+      "type": 0,
+      "value": "Order"
+    }
+  ],
   "XiY0qr": [
     {
       "type": 0,
@@ -4270,6 +4505,20 @@
     {
       "type": 0,
       "value": "Renamed"
+    }
+  ],
+  "YhaU4B": [
+    {
+      "type": 0,
+      "value": "Delete “"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "”?"
     }
   ],
   "Ym81M4": [
@@ -4586,6 +4835,12 @@
       "value": "Size"
     }
   ],
+  "ah8lJb": [
+    {
+      "type": 0,
+      "value": "Search items"
+    }
+  ],
   "akuiOs": [
     {
       "type": 0,
@@ -4634,6 +4889,12 @@
     {
       "type": 0,
       "value": "Forgot your current password? Email me a reset link."
+    }
+  ],
+  "bL4scH": [
+    {
+      "type": 0,
+      "value": "Published items stay live until the deletion is published."
     }
   ],
   "bNaRBv": [
@@ -4953,6 +5214,12 @@
       "value": "From"
     }
   ],
+  "dNtONY": [
+    {
+      "type": 0,
+      "value": "Resize panel"
+    }
+  ],
   "dOQCL8": [
     {
       "type": 0,
@@ -5093,6 +5360,46 @@
     {
       "type": 0,
       "value": "Could not log out. Please try again."
+    }
+  ],
+  "ee7yXF": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Imported "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " item"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Imported "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "ejqA8E": [
@@ -5818,6 +6125,12 @@
       "value": "Copy the secret now. It is shown only once and cannot be recovered later."
     }
   ],
+  "jqA3Dl": [
+    {
+      "type": 0,
+      "value": "Resize collections"
+    }
+  ],
   "jsZzya": [
     {
       "type": 6,
@@ -6366,6 +6679,12 @@
     {
       "type": 0,
       "value": "No document open"
+    }
+  ],
+  "ohwaU9": [
+    {
+      "type": 0,
+      "value": "Unpublishing with the next publish"
     }
   ],
   "olCGAB": [
@@ -7096,6 +7415,12 @@
       "value": "Could not load your linked accounts."
     }
   ],
+  "ulh3kf": [
+    {
+      "type": 0,
+      "value": "Collections"
+    }
+  ],
   "uln7eT": [
     {
       "type": 0,
@@ -7130,6 +7455,12 @@
     {
       "type": 0,
       "value": "Discovery document"
+    }
+  ],
+  "v49WF2": [
+    {
+      "type": 0,
+      "value": "This item is deleted"
     }
   ],
   "vBlT6y": [
@@ -7266,6 +7597,12 @@
       "value": "Loading preview"
     }
   ],
+  "wPS+bD": [
+    {
+      "type": 0,
+      "value": "Could not delete the item"
+    }
+  ],
   "wPwDM0": [
     {
       "type": 0,
@@ -7342,6 +7679,12 @@
     {
       "type": 0,
       "value": "Move up"
+    }
+  ],
+  "wmhnJk": [
+    {
+      "type": 0,
+      "value": "No items match the search."
     }
   ],
   "wmirkP": [
@@ -7496,6 +7839,12 @@
       "value": "Banned"
     }
   ],
+  "xjXVce": [
+    {
+      "type": 0,
+      "value": "The item goes offline with the next publish. Its draft stays."
+    }
+  ],
   "xmArJw": [
     {
       "type": 0,
@@ -7636,6 +7985,12 @@
     {
       "type": 0,
       "value": "Header bar"
+    }
+  ],
+  "zOgpJ1": [
+    {
+      "type": 0,
+      "value": "Item fields"
     }
   ],
   "zWK+mf": [

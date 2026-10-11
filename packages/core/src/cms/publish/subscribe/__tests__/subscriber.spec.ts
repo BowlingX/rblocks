@@ -228,3 +228,57 @@ describe('createSubscriber close handling', () => {
     expect(invalidate).toHaveBeenCalledOnce()
   })
 })
+
+describe('createSubscriber operation errors', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  test('renews the token once and subscribes again after an operation error', async () => {
+    const sinks: Array<{ error: (error: unknown) => void }> = []
+    const terminate = vi.fn()
+    const stubClient = {
+      subscribe: vi.fn((_payload, sink) => {
+        sinks.push(sink)
+        return () => {}
+      }),
+      terminate,
+      dispose: async () => {},
+      on: () => () => {},
+    } as unknown as Client
+    const { client, invalidate } = spyingTokenClient()
+    const subscriber = createSubscriber({
+      wsEndpoint: WS_ENDPOINT,
+      tokenClient: client,
+      createWsClient: () => stubClient,
+    })
+    const sink = { next: vi.fn(), error: vi.fn(), complete: vi.fn() }
+    const unsubscribe = subscriber.subscribe(
+      { kind: 'Document', definitions: [] } as never,
+      {},
+      sink,
+    )
+    const refused = [
+      { message: 'nope', extensions: { code: 'UNAUTHENTICATED' } },
+    ]
+    sinks[0]!.error(refused)
+    sinks[0]!.error(refused)
+
+    expect(sink.error).toHaveBeenCalledWith(refused)
+    expect(invalidate).toHaveBeenCalledOnce()
+    expect(terminate).toHaveBeenCalledOnce()
+
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(stubClient.subscribe).toHaveBeenCalledTimes(3)
+
+    unsubscribe()
+    sinks[1]!.error(new Error('lost'))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(stubClient.subscribe).toHaveBeenCalledTimes(3)
+  })
+})

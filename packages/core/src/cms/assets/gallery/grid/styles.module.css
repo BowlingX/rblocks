@@ -1,40 +1,4 @@
 @layer blocks.components {
-  .thumb {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    inline-size: 3.5rem;
-    aspect-ratio: 4 / 3;
-    overflow: hidden;
-    border-radius: var(--blocks-radius-sm);
-    background-color: color-mix(
-      in oklab,
-      var(--blocks-muted-foreground) 6%,
-      transparent
-    );
-    background-size: cover;
-    background-position: center;
-  }
-
-  .thumbImage {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-  }
-
-  .thumbIcon {
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
-    color: var(--blocks-muted-foreground);
-  }
-
-  /* fallow-ignore-next-line css-dead-surface -- assigned to rowProps.className in asset-grid.tsx */
-  .activatableRow {
-    cursor: pointer;
-  }
-
   /* fallow-ignore-next-line css-dead-surface -- assigned to rowProps.className in asset-grid.tsx */
   .disabledRow {
     cursor: not-allowed;

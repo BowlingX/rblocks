@@ -1,9 +1,12 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
+import { noop } from 'es-toolkit'
 import { print } from 'graphql'
 import { createClient, type Client, type ClientOptions } from 'graphql-ws'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { WebSocket as NodeWebSocket } from 'ws'
+
+import { UNAUTHENTICATED_CODE } from '#auth-actions'
 
 import type { OAuthTokenClient } from './token-client.js'
 
@@ -26,6 +29,7 @@ export interface SubscriberOptions {
 }
 
 export interface Subscriber extends AsyncDisposable {
+  /** Subscribes until the returned function is called, subscribing again after an error. */
   subscribe<TData, TVars>(
     document: TypedDocumentNode<TData, TVars>,
     variables: TVars,
@@ -36,6 +40,20 @@ export interface Subscriber extends AsyncDisposable {
     },
   ): () => void
   dispose(): Promise<void>
+}
+
+const backoffMs = (retries: number) =>
+  Math.min(30_000, 1000 * 2 ** Math.min(retries, 5))
+
+/** An operation refused for its token: the backend checks the bearer per operation, so a stale token never closes the socket. */
+function isUnauthenticated(error: unknown) {
+  return (
+    Array.isArray(error) &&
+    error.some(
+      (entry: { extensions?: { code?: unknown } }) =>
+        entry?.extensions?.code === UNAUTHENTICATED_CODE,
+    )
+  )
 }
 
 function wrapWithBearer(
@@ -66,6 +84,7 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
   let attempts = 0
   let wasConnected = false
   let handshakeOk = false
+  let renewingToken = false
 
   const client = factory({
     url: async () => {
@@ -85,7 +104,7 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
     webSocketImpl,
     retryAttempts: Infinity,
     retryWait: async (retries) => {
-      await sleep(Math.min(30_000, 1000 * 2 ** Math.min(retries, 5)))
+      await sleep(backoffMs(retries))
     },
     shouldRetry: () => true,
     keepAlive: 10_000,
@@ -99,6 +118,7 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
         )
         wasConnected = true
         handshakeOk = true
+        renewingToken = false
       },
       closed: (event) => {
         const code = (event as { code?: number }).code
@@ -123,21 +143,45 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
     await client.dispose()
   }
 
+  /** Reconnects once with a fresh token, however many operations it refused. */
+  const renewToken = () => {
+    if (renewingToken) return
+    renewingToken = true
+    options.tokenClient.invalidate()
+    client.terminate()
+  }
+
   return {
     subscribe(document, variables, sink) {
-      return client.subscribe(
-        {
-          query: print(document),
-          variables: (variables ?? {}) as Record<string, unknown>,
-        },
-        {
+      const payload = {
+        query: print(document),
+        variables: (variables ?? {}) as Record<string, unknown>,
+      }
+      let stopped = false
+      let failures = 0
+      let retry: ReturnType<typeof setTimeout> | undefined
+      let unsubscribe: () => void = noop
+      const start = () => {
+        unsubscribe = client.subscribe(payload, {
           next: (result) => {
+            failures = 0
             if (result.data) sink.next(result.data as never)
           },
-          error: sink.error,
+          error: (error) => {
+            sink.error(error)
+            if (stopped) return
+            if (isUnauthenticated(error)) renewToken()
+            retry = setTimeout(start, backoffMs(failures++))
+          },
           complete: sink.complete,
-        },
-      )
+        })
+      }
+      start()
+      return () => {
+        stopped = true
+        clearTimeout(retry)
+        unsubscribe()
+      }
     },
     dispose,
     [Symbol.asyncDispose]: dispose,

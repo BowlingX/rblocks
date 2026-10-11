@@ -1,0 +1,16 @@
+@layer blocks.components {
+  .pane {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 var(--pane-width);
+    min-width: 0;
+    min-height: 0;
+    transition: flex-basis 200ms ease-out;
+
+    &[data-resizing] {
+      user-select: none;
+      transition: none;
+    }
+  }
+}

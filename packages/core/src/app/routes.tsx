@@ -1,6 +1,6 @@
 'use client'
 
-import { RouteObject, createHashRouter } from 'react-router'
+import { Navigate, RouteObject, createHashRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
 import { AuthRedirectGate } from '#app/auth/auth-redirect-gate.jsx'
@@ -8,6 +8,8 @@ import { AuthorizeAppRoute } from '#app/auth/authorize-app'
 import { EmailChangedRoute } from '#app/auth/email-changed-screen.jsx'
 import { ResetPasswordRoute } from '#app/auth/reset-password-screen.jsx'
 import { AppLayout } from '#app/layouts/app-layout'
+import { COLLECTIONS_PATH } from '#app/routes/cms/cms-path.js'
+import { LazyCollectionsRoute } from '#app/routes/cms/lazy.js'
 import { LazyDocumentRoute } from '#app/routes/editor/lazy.js'
 import { EmptyState } from '#app/routes/empty-state'
 import {
@@ -58,6 +60,14 @@ const routes = [
               {
                 path: 'templates/:templateTreeId/*',
                 Component: LazyDocumentRoute,
+              },
+              {
+                path: 'cms',
+                element: <Navigate to={COLLECTIONS_PATH} replace />,
+              },
+              {
+                path: 'cms/collections/:collection?/:itemId?',
+                Component: LazyCollectionsRoute,
               },
               { path: '*', Component: EmptyState },
             ],

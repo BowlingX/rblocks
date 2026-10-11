@@ -6,7 +6,6 @@ import { useIntl } from 'react-intl'
 
 import { AdminDialog } from '#app/admin'
 import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
-import { WorkspaceBreadcrumb } from '#app/breadcrumb'
 import {
   LazyPreviewTopbarNav,
   LazyPreviewTopbarSelection,
@@ -24,6 +23,7 @@ import { Topbar } from '#ui/layout/topbar'
 import { Preview } from '#ui/preview'
 import { shortcuts, useShortcut } from '#ui/shortcuts'
 
+import { AppShellAreaNav, AppShellBreadcrumb } from './app-shell-area-nav.js'
 import { AppShellSyncStatus } from './app-shell-sync-status.js'
 import { messages } from './app-shell-topbar.lang.js'
 import { AppShellUserMenu } from './app-shell-user-menu.js'
@@ -84,7 +84,12 @@ export const AppShellTopbar = () => {
         menubar={
           <PreviewSlot
             active={isPreview}
-            fallback={<Menubar menus={logoMenus} />}
+            fallback={
+              <>
+                <Menubar menus={logoMenus} />
+                <AppShellAreaNav />
+              </>
+            }
             pending={<Preview.MenuSkeleton />}
           >
             <LazyPreviewTopbarNav />
@@ -93,7 +98,7 @@ export const AppShellTopbar = () => {
         actions={
           <PreviewSlot
             active={isPreview}
-            fallback={<WorkspaceBreadcrumb />}
+            fallback={<AppShellBreadcrumb />}
             pending={<Preview.MenuSkeleton controls={4} />}
           >
             <LazyPreviewTopbarSelection />

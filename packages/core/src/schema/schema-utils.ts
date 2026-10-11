@@ -46,6 +46,14 @@ export function walkZodWrappers<T>(
   return { result: undefined, innermost: current }
 }
 
+/** The field's `label`, which zod keeps as the `title` of its meta, on the field or one of its wrappers. */
+export function getFieldTitle(schema: z.ZodType) {
+  return walkZodWrappers(schema, (current) => {
+    const title = current.meta()?.['title']
+    return typeof title === 'string' ? title : undefined
+  }).result
+}
+
 /** The zod definition of a schema's innermost type, past optional, default and similar wrappers. */
 export function unwrappedDef(schema: z.ZodType) {
   return unwrapZodSchema(schema)._zod.def as {

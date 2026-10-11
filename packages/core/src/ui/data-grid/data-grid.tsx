@@ -8,6 +8,7 @@ import { scrollFade } from '#ui/shared/scroll-fade.js'
 import { SharedTooltip } from '#ui/tooltip'
 
 import type { DataGridColumn } from './data-grid-columns.js'
+import type { RowReorder } from './sortable-rows.js'
 import type {
   ColumnSizingState,
   ExpandedState,
@@ -105,8 +106,14 @@ export interface DataGridProps<TData extends RowData> {
   loadingMoreSkeletonRows?: number
   /** Extra attributes merged onto a row's `<tr>`, e.g. `draggable` + `onDragStart` to make rows drag sources. Positioning styles and row classes always win over returned values. */
   getRowProps?: (row: TData) => HTMLAttributes<HTMLTableRowElement> | undefined
+  /** Adds a drag handle column; a dropped row reports its new neighbors. */
+  onRowReorder?: (move: RowReorder<TData>) => void
+  /** Keeps the drag handle column in place but disables it, e.g. while a search shows a subset; sorting by a column disables it as well. */
+  rowReorderDisabled?: boolean
   /** Shows a footer that counts the rows, e.g. "50 of 120 users" while more pages remain. */
   count?: DataGridCount
+  /** Rendered inside the grid's frame, over rows and footer, e.g. a panel that overlaps the grid; it is clipped to the frame. */
+  overlay?: ReactNode
   /** Right-aligned footer content, e.g. a copy or export action. */
   footerActions?: ReactNode
   /** Grows to fill the remaining height of a flex column. */
@@ -115,6 +122,11 @@ export interface DataGridProps<TData extends RowData> {
   'aria-label'?: string
   /** Additional class name on the framed grid, e.g. to set its height. */
   className?: string
+}
+
+function DataGridOverlay({ children }: { children: ReactNode }) {
+  if (!children) return null
+  return <div className={styles['overlay']}>{children}</div>
 }
 
 function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
@@ -133,6 +145,8 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
     fill = false,
     'aria-label': ariaLabel,
     className,
+    onRowReorder,
+    overlay,
   } = props
 
   const {
@@ -146,6 +160,7 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
     estimateRowSize,
     enableColumnResizing,
     isResizing,
+    rowReorderDisabled,
   } = useDataGrid(props)
 
   const phase = rows.length > 0 ? 'rows' : isLoading ? 'loading' : 'empty'
@@ -180,6 +195,8 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
                 rowHeight={estimateRowSize}
                 isResizing={isResizing}
                 getRowProps={getRowProps}
+                onRowReorder={onRowReorder}
+                rowReorderDisabled={rowReorderDisabled}
               />
             )}
           </table>
@@ -211,6 +228,7 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
           rowCount={rows.length}
           actions={footerActions}
         />
+        <DataGridOverlay>{overlay}</DataGridOverlay>
       </div>
     </SharedTooltip>
   )

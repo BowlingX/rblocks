@@ -1,0 +1,62 @@
+@layer blocks.components {
+  .viewport {
+    pointer-events: none;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .fixed {
+    position: fixed;
+    inset: 0;
+    z-index: var(--blocks-z-popup);
+  }
+
+  .contained {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  .popup {
+    pointer-events: auto;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    inline-size: min(var(--drawer-width), 100%);
+    block-size: 100%;
+    background-color: var(--blocks-card);
+    border-inline-start: 1px solid var(--blocks-border);
+    box-shadow: var(--blocks-shadow-popup);
+    outline: none;
+    transform: translateX(var(--drawer-swipe-movement-x, 0));
+    transition:
+      transform var(--blocks-transition-slow),
+      inline-size 200ms ease-out;
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      transform: translateX(100%);
+    }
+
+    &[data-swiping],
+    &[data-resizing] {
+      transition: none;
+    }
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
+  }
+}
+
+@layer blocks.modifiers {
+  .header {
+    justify-content: space-between;
+    border-block-end: 1px solid var(--blocks-border);
+  }
+}
