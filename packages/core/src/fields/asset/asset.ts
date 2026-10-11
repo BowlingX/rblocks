@@ -64,6 +64,8 @@ export interface AssetFieldOptions<
   placeholder?: string
   /** Where the label is placed relative to the control. Defaults to `'top'` for asset fields. */
   labelPosition?: 'side' | 'top'
+  /** Collection fields only: makes the picked asset filterable. */
+  index?: boolean
   /** Settings from `asset.placement()`; options given beside it win. */
   placement?: AssetPlacement<TMeta>
   /**
@@ -217,6 +219,7 @@ function assetField(
     placeholder,
     labelPosition,
     placement,
+    index,
     ...own
   } = options
   const { accept, image, imageEdit, caption, overridable, map } = {
@@ -234,6 +237,7 @@ function assetField(
     description,
     placeholder,
     labelPosition: labelPosition ?? 'top',
+    index,
     widget: 'external' as const,
     resolver: ASSET_RESOLVER_NAME,
     refetch: refetch ?? 'always',

@@ -2048,6 +2048,121 @@ export type BanUserPayloadManagedUserEdgeArgs = {
   orderBy?: Array<ManagedUserOrderBy>;
 };
 
+/** A collection the app defines in code, as last synced through `syncContentIndexSpec`. Never deleted: a collection the app stops defining is retired and keeps its items. */
+export type Collection = Node & {
+  __typename?: 'Collection';
+  createdAt: Scalars['Datetime']['output'];
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** The `name` from `defineCollection`, unique across the backend. */
+  name: Scalars['String']['output'];
+  /** Whether live items are readable with `content_read_published`, e.g. by the site. */
+  publicRead: Scalars['Boolean']['output'];
+  /** Whether items go live through the publish flow. Otherwise the draft is live. */
+  publishable: Scalars['Boolean']['output'];
+  /** Set while the app no longer defines the collection; its items stay readable but not writable. Null for active collections. */
+  retiredAt?: Maybe<Scalars['Datetime']['output']>;
+  rowId: Scalars['UUID']['output'];
+  /** Whether items keep a manual order in `orderIndex`. */
+  sortable: Scalars['Boolean']['output'];
+  /** Top-level item field that names an item. */
+  titleField: Scalars['String']['output'];
+};
+
+/**
+ * A condition to be used against `Collection` object types. All fields are tested
+ * for equality and combined with a logical ‘and.’
+ */
+export type CollectionCondition = {
+  /** Checks for equality with the object’s `name` field. */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** A connection to a list of `Collection` values. */
+export type CollectionConnection = {
+  __typename?: 'CollectionConnection';
+  /** A list of edges which contains the `Collection` and cursor to aid in pagination. */
+  edges: Array<Maybe<CollectionEdge>>;
+  /** A list of `Collection` objects. */
+  nodes: Array<Maybe<Collection>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `Collection` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `Collection` edge in the connection. */
+export type CollectionEdge = {
+  __typename?: 'CollectionEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `Collection` at the end of the edge. */
+  node?: Maybe<Collection>;
+};
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItem = Node & {
+  __typename?: 'CollectionItem';
+  /** Reads a single `Collection` that is related to this `CollectionItem`. */
+  collection?: Maybe<Collection>;
+  collectionId: Scalars['UUID']['output'];
+  createdAt: Scalars['Datetime']['output'];
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** Set when the draft is deleted. In a publishable collection the item stays live until the deletion is published. */
+  deletedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The item's draft data. Needs `content_read`. */
+  draftData?: Maybe<Scalars['JSON']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Draft fractional order key in sortable collections, compared byte-wise. Null in other collections. */
+  orderIndex?: Maybe<Scalars['String']['output']>;
+  publishedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The live data of a publishable collection. Null until the item is first published, after it is unpublished or deleted, and always in collections without a publish flow. */
+  publishedData?: Maybe<Scalars['JSON']['output']>;
+  /** The live order key of a publishable, sortable collection. Null otherwise. */
+  publishedOrderIndex?: Maybe<Scalars['String']['output']>;
+  /** Increases with every saved change; writes pass the revision they started from and fail when it moved on. */
+  revision: Scalars['Int']['output'];
+  rowId: Scalars['UUID']['output'];
+  /** Publish state in publishable collections: `draft` until first published, `published` while draft and live data agree, `changed` otherwise (including a pending deletion). Always `draft` in collections without a publish flow. */
+  status?: Maybe<DocumentStatus>;
+  updatedAt: Scalars['Datetime']['output'];
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
+/** A `CollectionItem` edge in the connection. */
+export type CollectionItemEdge = {
+  __typename?: 'CollectionItemEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `CollectionItem` at the end of the edge. */
+  node?: Maybe<CollectionItem>;
+};
+
+/** Methods to use when ordering `CollectionItem`. */
+export type CollectionItemOrderBy =
+  | 'COLLECTION_ID_ASC'
+  | 'COLLECTION_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'UPDATED_AT_ASC'
+  | 'UPDATED_AT_DESC';
+
+/** Methods to use when ordering `Collection`. */
+export type CollectionOrderBy =
+  | 'NAME_ASC'
+  | 'NAME_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC';
+
 export type CompleteAssetMultipartUploadPayload = {
   __typename?: 'CompleteAssetMultipartUploadPayload';
   asset?: Maybe<Asset>;
@@ -2092,6 +2207,39 @@ export type CreateAvatarUploadPayload = {
   method: Scalars['String']['output'];
   url: Scalars['String']['output'];
   userAssetId: Scalars['UUID']['output'];
+};
+
+/** All input for the `createCollectionItem` mutation. */
+export type CreateCollectionItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pCollection?: InputMaybe<Scalars['String']['input']>;
+  pData?: InputMaybe<Scalars['JSON']['input']>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `createCollectionItem` mutation. */
+export type CreateCollectionItemPayload = {
+  __typename?: 'CreateCollectionItemPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `CollectionItem`. May be used by Relay 1. */
+  collectionItemEdge?: Maybe<CollectionItemEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<CollectionItem>;
+};
+
+
+/** The output of our `createCollectionItem` mutation. */
+export type CreateCollectionItemPayloadCollectionItemEdgeArgs = {
+  orderBy?: Array<CollectionItemOrderBy>;
 };
 
 /** All input for the `createDocumentFromTemplate` mutation. */
@@ -2312,6 +2460,38 @@ export type DeleteAssetNodePayload = {
   /** Our root query field type. Allows us to run any query from our mutation payload. */
   query?: Maybe<Query>;
   result?: Maybe<Scalars['UUID']['output']>;
+};
+
+/** All input for the `deleteCollectionItem` mutation. */
+export type DeleteCollectionItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pId?: InputMaybe<Scalars['UUID']['input']>;
+  pRevision?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** The output of our `deleteCollectionItem` mutation. */
+export type DeleteCollectionItemPayload = {
+  __typename?: 'DeleteCollectionItemPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `CollectionItem`. May be used by Relay 1. */
+  collectionItemEdge?: Maybe<CollectionItemEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<CollectionItem>;
+};
+
+
+/** The output of our `deleteCollectionItem` mutation. */
+export type DeleteCollectionItemPayloadCollectionItemEdgeArgs = {
+  orderBy?: Array<CollectionItemOrderBy>;
 };
 
 /** All input for the `deleteDocumentById` mutation. */
@@ -3627,6 +3807,30 @@ export type ImageDeliveryInput = {
   widths?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
+/** All input for the `importCollectionItems` mutation. */
+export type ImportCollectionItemsInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pCollection?: InputMaybe<Scalars['String']['input']>;
+  pItems?: InputMaybe<Scalars['JSON']['input']>;
+};
+
+/** The output of our `importCollectionItems` mutation. */
+export type ImportCollectionItemsPayload = {
+  __typename?: 'ImportCollectionItemsPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['Int']['output']>;
+};
+
 export type InvitationInput = {
   email: Scalars['String']['input'];
   /** Display name; defaults to the part of the email before the @. */
@@ -4048,6 +4252,38 @@ export type MoveAssetNodePayloadAssetTreeEdgeArgs = {
   orderBy?: Array<AssetTreeOrderBy>;
 };
 
+/** All input for the `moveCollectionItem` mutation. */
+export type MoveCollectionItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pId?: InputMaybe<Scalars['UUID']['input']>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `moveCollectionItem` mutation. */
+export type MoveCollectionItemPayload = {
+  __typename?: 'MoveCollectionItemPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `CollectionItem`. May be used by Relay 1. */
+  collectionItemEdge?: Maybe<CollectionItemEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<CollectionItem>;
+};
+
+
+/** The output of our `moveCollectionItem` mutation. */
+export type MoveCollectionItemPayloadCollectionItemEdgeArgs = {
+  orderBy?: Array<CollectionItemOrderBy>;
+};
+
 /** All input for the `moveSymbolNode` mutation. */
 export type MoveSymbolNodeInput = {
   /**
@@ -4186,6 +4422,8 @@ export type Mutation = {
    * Confirm with `finalizeAvatarUpload`.
    */
   createAvatarUpload?: Maybe<CreateAvatarUploadPayload>;
+  /** Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`. */
+  createCollectionItem?: Maybe<CreateCollectionItemPayload>;
   /** Creates a single `Document`. */
   createDocument?: Maybe<CreateDocumentPayload>;
   /** Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type. */
@@ -4204,6 +4442,8 @@ export type Mutation = {
   currentDraftPublish?: Maybe<CurrentDraftPublishPayload>;
   /** Deletes an asset tree node. Descendants are removed via cascade; unreferenced assets are soft-deleted. */
   deleteAssetNode?: Maybe<DeleteAssetNodePayload>;
+  /** Deletes an item's draft, provided it is still at `pRevision`. In a publishable collection the item stays live until the deletion is published. Needs `content_write`. */
+  deleteCollectionItem?: Maybe<DeleteCollectionItemPayload>;
   /** Deletes a single `Document` using a unique key. */
   deleteDocument?: Maybe<DeleteDocumentPayload>;
   /** Deletes a single `Document` using its globally unique id. */
@@ -4238,10 +4478,14 @@ export type Mutation = {
    * picture, replacing the previous one.
    */
   finalizeAvatarUpload?: Maybe<FinalizeAvatarUploadPayload>;
+  /** Adds up to 10,000 items to a collection in one statement, in the given order. Returns how many were added. Needs `content_write`. */
+  importCollectionItems?: Maybe<ImportCollectionItemsPayload>;
   /** Creates a user without a password and emails an invitation. Requires the `user_manage` permission. */
   inviteUser?: Maybe<InviteUserPayload>;
   /** Moves an asset tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveAssetNode?: Maybe<MoveAssetNodePayload>;
+  /** Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. The last move wins. Needs `content_write`. */
+  moveCollectionItem?: Maybe<MoveCollectionItemPayload>;
   /** Moves a symbol tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveSymbolNode?: Maybe<MoveSymbolNodePayload>;
   /** Moves a template tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
@@ -4284,6 +4528,8 @@ export type Mutation = {
   reorderTreeNode?: Maybe<ReorderTreeNodePayload>;
   /** Replaces the pending invitation link and emails it again. Requires the `user_manage` permission. */
   resendInvite?: Maybe<InviteUserPayload>;
+  /** Brings a deleted item's draft back, provided it is still at `pRevision`. Needs `content_write`. */
+  restoreCollectionItem?: Maybe<RestoreCollectionItemPayload>;
   /** Restores a deleted asset node or folder and its subtree from the deletion audit log; re-linking clears the assets' soft-delete marker. Assets already purged by the retention worker are skipped. Requires `asset_write`. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`. */
   restoreDeletedAssetNode?: Maybe<RestoreDeletedAssetNodePayload>;
   /** Restores a deleted symbol node or folder and its subtree, relinking the surviving documents. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`. */
@@ -4319,12 +4565,16 @@ export type Mutation = {
   signAssetPart?: Maybe<SignAssetPartPayload>;
   /** Submits a draft publish for immediate apply. Selects the pending ops in `pOpIds` (null: all of them) minus `pExcludeOpIds`, so a paged client can submit everything but a few deselected ops. Submitting every pending op transitions the draft; a subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit. */
   submitPublish?: Maybe<SubmitPublishPayload>;
+  /** Stores the searchable and indexed paths of an app's schemas. Needs the `schema:sync` scope, which only machine clients hold. */
+  syncContentIndexSpec?: Maybe<SyncContentIndexSpecPayload>;
   /** Lifts a ban. Requires the `user_manage` permission. */
   unbanUser?: Maybe<UnbanUserPayload>;
   /** Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position). */
   updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
   /** Saves the login settings. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission. */
   updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
+  /** Replaces an item's draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. Needs `content_write`. */
+  updateCollectionItem?: Maybe<UpdateCollectionItemPayload>;
   /** Updates a single `Document` using a unique key and a patch. */
   updateDocument?: Maybe<UpdateDocumentPayload>;
   /** Updates a single `Document` using its globally unique id and a patch. */
@@ -4407,6 +4657,12 @@ export type MutationCreateAvatarUploadArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateCollectionItemArgs = {
+  input: CreateCollectionItemInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateDocumentArgs = {
   input: CreateDocumentInput;
 };
@@ -4457,6 +4713,12 @@ export type MutationCurrentDraftPublishArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteAssetNodeArgs = {
   input: DeleteAssetNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationDeleteCollectionItemArgs = {
+  input: DeleteCollectionItemInput;
 };
 
 
@@ -4545,6 +4807,12 @@ export type MutationFinalizeAvatarUploadArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationImportCollectionItemsArgs = {
+  input: ImportCollectionItemsInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationInviteUserArgs = {
   input: InvitationInput;
 };
@@ -4553,6 +4821,12 @@ export type MutationInviteUserArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveAssetNodeArgs = {
   input: MoveAssetNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationMoveCollectionItemArgs = {
+  input: MoveCollectionItemInput;
 };
 
 
@@ -4683,6 +4957,12 @@ export type MutationResendInviteArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationRestoreCollectionItemArgs = {
+  input: RestoreCollectionItemInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationRestoreDeletedAssetNodeArgs = {
   input: RestoreDeletedAssetNodeInput;
 };
@@ -4781,6 +5061,12 @@ export type MutationSubmitPublishArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationSyncContentIndexSpecArgs = {
+  input: SyncContentIndexSpecInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationUnbanUserArgs = {
   input: UnbanUserInput;
 };
@@ -4795,6 +5081,12 @@ export type MutationUpdateAssetMetadataArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationUpdateAuthSettingsArgs = {
   input: UpdateAuthSettingsInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpdateCollectionItemArgs = {
+  input: UpdateCollectionItemInput;
 };
 
 
@@ -5114,6 +5406,7 @@ export type Permission =
   | 'content_write'
   | 'document_publish'
   | 'publish_read'
+  | 'schema_sync'
   | 'user_manage';
 
 /** An enabled identity provider as offered on the sign-in screen. */
@@ -5879,6 +6172,22 @@ export type Query = Node & {
   auditVariantEventById?: Maybe<AuditVariantEvent>;
   /** Whether profile pictures can be uploaded, and their limits. */
   avatarUploadConfig: AvatarUploadConfig;
+  /** Get a single `Collection`. */
+  collection?: Maybe<Collection>;
+  /** Reads a single `Collection` using its globally unique `ID`. */
+  collectionById?: Maybe<Collection>;
+  /** Get a single `Collection`. */
+  collectionByName?: Maybe<Collection>;
+  /** Get a single `CollectionItem`. */
+  collectionItem?: Maybe<CollectionItem>;
+  /** Reads a single `CollectionItem` using its globally unique `ID`. */
+  collectionItemById?: Maybe<CollectionItem>;
+  /** How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than". */
+  collectionItemsCount?: Maybe<Scalars['Int']['output']>;
+  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
+  collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
+  /** Reads and enables pagination through a set of `Collection`. */
+  collections?: Maybe<CollectionConnection>;
   /** Whether the request acts as a person or as a machine client. Null when not authenticated. */
   currentActorKind?: Maybe<ActorKind>;
   /** The site login settings. Requires the `user_manage` permission (raises otherwise). */
@@ -6421,6 +6730,73 @@ export type QueryAuditVariantDetailsArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryAuditVariantEventByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionArgs = {
+  rowId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionByNameArgs = {
+  name: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionItemArgs = {
+  rowId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionItemByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionItemsCountArgs = {
+  pCap?: InputMaybe<Scalars['Int']['input']>;
+  pCollection?: InputMaybe<Scalars['String']['input']>;
+  pFilter?: InputMaybe<Scalars['JSON']['input']>;
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
+  pSearch?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionItemsListArgs = {
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pAfter?: InputMaybe<Scalars['UUID']['input']>;
+  pCollection?: InputMaybe<Scalars['String']['input']>;
+  pDesc?: InputMaybe<Scalars['Boolean']['input']>;
+  pFilter?: InputMaybe<Scalars['JSON']['input']>;
+  pFirst?: InputMaybe<Scalars['Int']['input']>;
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
+  pSearch?: InputMaybe<Scalars['String']['input']>;
+  pSort?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<CollectionCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<CollectionOrderBy>>;
 };
 
 
@@ -7563,6 +7939,38 @@ export type ReorderTreeNodePayloadDocumentTreeEdgeArgs = {
   orderBy?: Array<DocumentTreeOrderBy>;
 };
 
+/** All input for the `restoreCollectionItem` mutation. */
+export type RestoreCollectionItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pId?: InputMaybe<Scalars['UUID']['input']>;
+  pRevision?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** The output of our `restoreCollectionItem` mutation. */
+export type RestoreCollectionItemPayload = {
+  __typename?: 'RestoreCollectionItemPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `CollectionItem`. May be used by Relay 1. */
+  collectionItemEdge?: Maybe<CollectionItemEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<CollectionItem>;
+};
+
+
+/** The output of our `restoreCollectionItem` mutation. */
+export type RestoreCollectionItemPayloadCollectionItemEdgeArgs = {
+  orderBy?: Array<CollectionItemOrderBy>;
+};
+
 /** All input for the `restoreDeletedAssetNode` mutation. */
 export type RestoreDeletedAssetNodeInput = {
   /**
@@ -8339,6 +8747,17 @@ export type SymbolTreeOrderBy =
   | 'SORT_PATH_ASC'
   | 'SORT_PATH_DESC';
 
+export type SyncContentIndexSpecInput = {
+  /** The spec `buildContentIndexSpec` derives from the app's schemas. */
+  spec: Scalars['JSON']['input'];
+};
+
+export type SyncContentIndexSpecPayload = {
+  __typename?: 'SyncContentIndexSpecPayload';
+  /** How many component types, document types and collections changed; their content is reindexed in the background. */
+  changed: Scalars['Int']['output'];
+};
+
 /** A hierarchical tree for organizing page templates. */
 export type Template = Node & TemplateTree & {
   __typename?: 'Template';
@@ -8671,6 +9090,39 @@ export type UpdateAuthSettingsPayload = {
   /** Our root query field type. Allows us to run any query from our mutation payload. */
   query?: Maybe<Query>;
   result?: Maybe<AuthSetting>;
+};
+
+/** All input for the `updateCollectionItem` mutation. */
+export type UpdateCollectionItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pData?: InputMaybe<Scalars['JSON']['input']>;
+  pId?: InputMaybe<Scalars['UUID']['input']>;
+  pRevision?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** The output of our `updateCollectionItem` mutation. */
+export type UpdateCollectionItemPayload = {
+  __typename?: 'UpdateCollectionItemPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `CollectionItem`. May be used by Relay 1. */
+  collectionItemEdge?: Maybe<CollectionItemEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<CollectionItem>;
+};
+
+
+/** The output of our `updateCollectionItem` mutation. */
+export type UpdateCollectionItemPayloadCollectionItemEdgeArgs = {
+  orderBy?: Array<CollectionItemOrderBy>;
 };
 
 /** All input for the `updateDocumentById` mutation. */

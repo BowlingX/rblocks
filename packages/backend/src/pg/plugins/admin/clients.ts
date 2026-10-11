@@ -23,8 +23,8 @@ import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
 
 import type { WithAdmin } from './context.js'
 
+import { invalidInput } from '../validation.js'
 import {
-  invalidInput,
   validateOauthClientInput,
   validateOauthClientUpdate,
 } from './validation.js'

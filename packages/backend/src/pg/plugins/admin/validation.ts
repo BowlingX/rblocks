@@ -1,6 +1,4 @@
 import { MAX_DISPLAY_NAME_LENGTH, ROLE_NAMES } from '@rblocks/core/auth-actions'
-import { ErrorCode } from '@rblocks/core/errors'
-import { SafeError } from 'postgraphile/grafast'
 import * as z from 'zod'
 
 import type {
@@ -17,27 +15,7 @@ import {
 import { identityProviderSchema } from '#lib/sso/schema.js'
 import { localPart } from '#lib/users/local-part.js'
 
-export function invalidInput(fieldErrors: { path: string; message: string }[]) {
-  return new SafeError('Invalid input', {
-    code: ErrorCode.InvalidInput,
-    fieldErrors,
-  })
-}
-
-function throwInvalidInput(error: z.ZodError): never {
-  throw invalidInput(
-    error.issues.map((issue) => ({
-      path: issue.path.join('.'),
-      message: issue.message,
-    })),
-  )
-}
-
-function parse<S extends z.ZodType>(schema: S, input: unknown) {
-  const parsed = schema.safeParse(input)
-  if (!parsed.success) throwInvalidInput(parsed.error)
-  return parsed.data
-}
+import { parse } from '../validation.js'
 
 export function validateIdentityProviderInput(
   input: IdentityProviderConfigInput,

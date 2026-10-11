@@ -1,7 +1,11 @@
 import type * as z from 'zod'
 
 import type { InferLookupValue, LookupContract } from './lookups.js'
-import type { BaseFieldMeta, CustomControlMeta } from './types.js'
+import type {
+  BaseFieldMeta,
+  CustomControlMeta,
+  IndexableFieldMeta,
+} from './types.js'
 
 import { buildLookupField, type LookupFieldOptions } from './fields/lookup.js'
 import { registerCmsMeta } from './registry.js'
@@ -63,7 +67,8 @@ type ControlConfig<R extends ControlRegistry, V> = [
         : {})
     }[CompatibleControlNames<R, V>]
 
-interface CustomFieldMeta<R extends ControlRegistry, V> extends BaseFieldMeta {
+interface CustomFieldMeta<R extends ControlRegistry, V>
+  extends BaseFieldMeta, IndexableFieldMeta {
   control: ControlConfig<R, V>
 }
 

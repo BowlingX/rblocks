@@ -3,7 +3,7 @@ import * as z from 'zod'
 
 import { linkConfiguredResources } from '#lib/oauth-clients/create-client.js'
 import { PROVISIONED_METADATA } from '#lib/oauth-clients/schema.js'
-import { PUBLISH_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
+import { HOST_APP_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 import { hashClientSecret } from '#lib/oauth-secret.js'
 import { authPool } from '#pg/pool.js'
 
@@ -41,7 +41,7 @@ await authPool.query(
     hashedSecret,
     JSON.stringify(['http://localhost:3000/oauth/callback']),
     JSON.stringify(['client_credentials']),
-    JSON.stringify(PUBLISH_CLIENT_SCOPES),
+    JSON.stringify(HOST_APP_CLIENT_SCOPES),
     JSON.stringify(PROVISIONED_METADATA),
   ],
 )

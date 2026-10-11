@@ -1,0 +1,67 @@
+-- `jit = off`: the JSONPath set functions inflate the cost estimate past the JIT
+-- threshold, and compiling costs ~180 ms per call against ~12 ms to run a 500-node page.
+create or replace function app_private.document_search_vector(
+  p_content jsonb,
+  p_metadata jsonb
+) returns tsvector
+language sql stable parallel safe set jit = off as $$
+  with recursive node(value) as (
+    select root from jsonb_path_query(p_content, 'strict $.root[*]', '{}', true) as root
+    union all
+    select child
+    from node, jsonb_path_query(node.value, 'strict $.children[*]', '{}', true) as child
+  ),
+  leaf as (
+    select l
+    from node
+    join app_private.search_spec s
+      on s.owner_kind = 'component' and s.owner_name = node.value ->> 'type'
+    cross join lateral app_private.search_leaves(node.value -> 'props', s.entries) as l
+    union all
+    select l
+    from app_private.search_spec s
+    cross join lateral app_private.search_leaves(p_metadata -> 'fields', s.entries) as l
+    where s.owner_kind = 'document' and s.owner_name = p_metadata ->> 'type'
+  )
+  select app_private.leaves_search_vector(array(select l from leaf))
+$$;
+
+comment on function app_private.document_search_vector(jsonb, jsonb) is 'The search vector of a document variant: the searchable props of every node (by component type) and the searchable meta fields (by document type), as the synced search spec selects them. Types without a spec contribute nothing.';
+
+
+-- Every writer of draft content sets content_hash; restores clear it.
+create or replace function app_private.tg__document_variant_search_text() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if tg_op = 'UPDATE'
+     and new.content_hash is not null
+     and new.content_hash is not distinct from old.content_hash then
+    return new;
+  end if;
+  new.search_text := app_private.document_search_vector(new.current_content, new.current_metadata);
+  return new;
+end;
+$$;
+
+comment on function app_private.tg__document_variant_search_text() is 'Recomputes a variant''s search vector when its draft content or metadata changes.';
+
+
+create or replace function app_private.reindex_documents_batch(p_after uuid, p_limit int) returns uuid
+language sql volatile set jit = off as $$
+  with batch as (
+    select id, app_private.document_search_vector(current_content, current_metadata) as search_text
+    from app_public.document_variant
+    where p_after is null or id > p_after
+    order by id
+    limit p_limit
+  ),
+  updated as (
+    update app_public.document_variant v
+    set search_text = batch.search_text
+    from batch
+    where v.id = batch.id and v.search_text is distinct from batch.search_text
+  )
+  select id from batch order by id desc limit 1
+$$;
+
+comment on function app_private.reindex_documents_batch(uuid, int) is 'Recomputes the search vectors of the next `p_limit` variants after `p_after` in id order, writing only those that changed. Returns the last id of the batch, or null once every variant is done.';

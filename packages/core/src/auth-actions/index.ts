@@ -55,6 +55,7 @@ export const OAUTH_CLIENT_SCOPES_PATH = '/client-scopes'
 export {
   ALL_OAUTH_SCOPES,
   APP_CLIENT_SCOPES,
+  DELEGABLE_SCOPES,
   IDENTITY_SCOPES,
   type IdentityScope,
   MACHINE_CLIENT_SCOPES,
@@ -66,6 +67,7 @@ export {
   permissionsForScopeString,
   scopeForPermission,
   scopesForPermissions,
+  USER_PERMISSIONS,
 } from './scopes.js'
 
 export { ROLE_NAMES, type RoleName } from './roles.js'

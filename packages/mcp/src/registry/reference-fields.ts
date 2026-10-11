@@ -4,12 +4,7 @@ import type {
   FieldPathScope,
 } from '@rblocks/core/schema/meta'
 
-import {
-  ASSET_CONTROL_NAME,
-  ASSET_LIST_CONTROL_NAME,
-  LINK_CONTROL_NAME,
-  LINK_LIST_CONTROL_NAME,
-} from '@rblocks/core/fields'
+import { REFERENCE_CONTROLS } from '@rblocks/core/fields'
 import { collectFieldPaths, getFieldMeta } from '@rblocks/core/schema/meta'
 import * as z from 'zod'
 
@@ -30,16 +25,6 @@ export interface ReferenceFieldConstraint {
   overridable?: OverridableConstraint
 }
 
-const BY_CONTROL: Record<
-  string,
-  Pick<ReferenceFieldConstraint, 'kind' | 'multiple'>
-> = {
-  [ASSET_CONTROL_NAME]: { kind: 'asset', multiple: false },
-  [ASSET_LIST_CONTROL_NAME]: { kind: 'asset', multiple: true },
-  [LINK_CONTROL_NAME]: { kind: 'link', multiple: false },
-  [LINK_LIST_CONTROL_NAME]: { kind: 'link', multiple: true },
-}
-
 /** Recognised by the control the project bound to the field, not by a value carrying a marker key. */
 export function collectReferenceFields(schema: z.ZodType) {
   return collectFieldPaths(schema, (visit) => {
@@ -47,7 +32,7 @@ export function collectReferenceFields(schema: z.ZodType) {
       | CMSFieldMetaWithControl
       | undefined
     const control = meta?.control?.name
-    const match = control ? BY_CONTROL[control] : undefined
+    const match = control ? REFERENCE_CONTROLS.get(control) : undefined
     if (!match) return null
     return {
       path: visit.path.join('.'),

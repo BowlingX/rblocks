@@ -30,6 +30,7 @@ export const envSchema = {
   BLOCKS_MCP_APP_SECRET: secret('thisisnotsuchagoodsecretreplaceme'),
   BLOCKS_REVALIDATE_SECRET: secret('thisisnotsuchagoodsecretplacereplaceme'),
   BLOCKS_EDITOR_SW: z.enum(['off', 'on', 'production']).default('off'),
+  BLOCKS_SCHEMA_SYNC: z.enum(['off', 'on']).default('on'),
 } satisfies Schemas
 
 export function parseEnv(

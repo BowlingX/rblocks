@@ -63,6 +63,7 @@ const API_REACHABLE = [
   'password_sign_in_blockers',
   'prefix_conjunction',
   'prefix_search_query',
+  'public_collection_ids',
   'publish_op_event_action',
   'publish_tree_target_kind',
   'recompute_published_subtree',
@@ -78,6 +79,7 @@ const API_REACHABLE = [
   'set_asset_multipart_id',
   'slugify',
   'start_applying_publish',
+  'sync_index_spec',
   'sync_variant_refs',
   'update_tree_node_impl',
   'upsert_published_tree_for_document',
@@ -94,7 +96,7 @@ interface RoutineRow {
 
 /**
  * `granted` separates a deliberate grant from the execute Postgres hands to
- * public on every new routine, which `32-private-execute.sql` sweeps away.
+ * public on every new routine, which `33-private-execute.sql` sweeps away.
  */
 const ROUTINES = `select
      p.proname as name,

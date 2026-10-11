@@ -3,7 +3,11 @@ import * as z from 'zod'
 import type { CMSFieldMeta } from './types.js'
 
 import { cms } from './registry.js'
-import { unwrapZodSchema, walkZodWrappers } from './schema-utils.js'
+import {
+  literalValues,
+  unwrapZodSchema,
+  walkZodWrappers,
+} from './schema-utils.js'
 
 /**
  * Which union branch a path belongs to. Only one applies to a stored value,
@@ -13,23 +17,18 @@ export type FieldPathScope =
   | { discriminatorPath: string[]; discriminatorValue: string }
   | { unionPath: string[] }
 
+/** A discriminated union branch on the way to a path: the container path, its discriminator key and the literal values selecting the branch. */
+export interface FieldPathBranch {
+  path: string[]
+  key: string
+  values: readonly (string | number | boolean)[]
+}
+
 export interface FieldPathVisit {
   path: string[]
   schema: z.ZodType
   scope?: FieldPathScope
-}
-
-function discriminatorValue(
-  shape: Record<string, z.ZodType>,
-  discriminatorKey: string,
-): string | undefined {
-  const schema = shape[discriminatorKey]
-  if (!schema) return undefined
-  const unwrapped = unwrapZodSchema(schema)
-  if ('value' in unwrapped && typeof unwrapped.value === 'string') {
-    return unwrapped.value
-  }
-  return undefined
+  branches: readonly FieldPathBranch[]
 }
 
 function* walkDiscriminatedUnion<T>(
@@ -47,10 +46,19 @@ function* walkDiscriminatedUnion<T>(
 
   for (const option of def.options) {
     const shape = option.shape as Record<string, z.ZodType>
-    const value = discriminatorValue(shape, key)
-    const optionScope: FieldPathScope | undefined = value
-      ? { discriminatorPath: [...visit.path, key], discriminatorValue: value }
-      : undefined
+    const values = literalValues(shape[key]).filter(
+      (literal): literal is FieldPathBranch['values'][number] =>
+        ['string', 'number', 'boolean'].includes(typeof literal),
+    )
+    const [value] = values
+    const optionScope: FieldPathScope | undefined =
+      values.length === 1 && typeof value === 'string'
+        ? { discriminatorPath: [...visit.path, key], discriminatorValue: value }
+        : undefined
+    const branches =
+      values.length > 0
+        ? [...visit.branches, { path: visit.path, key, values }]
+        : visit.branches
 
     for (const [child, childSchema] of Object.entries(shape)) {
       if (child === key) continue
@@ -58,8 +66,8 @@ function* walkDiscriminatedUnion<T>(
         ...visit,
         schema: childSchema,
         path: [...visit.path, child],
-        visited: new Set(visit.visited),
         scope: optionScope ?? visit.scope,
+        branches,
       })
     }
   }
@@ -79,7 +87,6 @@ function* walkUnion<T>(unwrapped: z.ZodType, visit: Walk<T>): Generator<T> {
     yield* walkFieldPaths({
       ...visit,
       schema: option,
-      visited: new Set(visit.visited),
       scope: optionScope,
     })
   }
@@ -87,7 +94,8 @@ function* walkUnion<T>(unwrapped: z.ZodType, visit: Walk<T>): Generator<T> {
 
 interface Walk<T> extends FieldPathVisit {
   claim: (visit: FieldPathVisit) => T | null
-  visited: Set<z.ZodType>
+  /** The schemas on the way to this one; a repeat means recursion. */
+  visited: ReadonlySet<z.ZodType>
 }
 
 function* walkObject<T>(
@@ -120,11 +128,16 @@ function* walkChildren<T>(unwrapped: z.ZodType, visit: Walk<T>): Generator<T> {
 }
 
 function* walkFieldPaths<T>(visit: Walk<T>): Generator<T> {
-  const { schema, claim, visited } = visit
-  if (visited.has(schema)) return
-  visited.add(schema)
+  const { schema, claim } = visit
+  if (visit.visited.has(schema)) return
+  const visited = new Set(visit.visited).add(schema)
 
-  const claimed = claim({ path: visit.path, schema, scope: visit.scope })
+  const claimed = claim({
+    path: visit.path,
+    schema,
+    scope: visit.scope,
+    branches: visit.branches,
+  })
   if (claimed !== null) {
     yield claimed
     return
@@ -134,19 +147,29 @@ function* walkFieldPaths<T>(visit: Walk<T>): Generator<T> {
   if (visited.has(unwrapped) && unwrapped !== schema) return
   visited.add(unwrapped)
 
-  yield* walkChildren(unwrapped, visit)
+  yield* walkChildren(unwrapped, { ...visit, visited })
 }
 
 /**
  * Every path `claim` recognises, descending no further wherever it does. An
- * array contributes a `*` segment, standing for any index.
+ * array contributes a `*` segment, standing for any index. A schema shared by
+ * sibling paths is visited under each; only a schema repeating among its own
+ * ancestors (recursion) stops the walk.
  */
 export function collectFieldPaths<T>(
   schema: z.ZodType,
   claim: (visit: FieldPathVisit) => T | null,
   path: string[] = [],
 ): T[] {
-  return [...walkFieldPaths({ schema, claim, path, visited: new Set() })]
+  return [
+    ...walkFieldPaths({
+      schema,
+      claim,
+      path,
+      branches: [],
+      visited: new Set(),
+    }),
+  ]
 }
 
 /**

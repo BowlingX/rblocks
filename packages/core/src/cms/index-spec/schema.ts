@@ -1,0 +1,73 @@
+import * as z from 'zod'
+
+import { COLLECTION_NAME } from '#schema/collection.js'
+
+const SEARCH_WEIGHTS = ['A', 'B', 'C', 'D'] as const
+const INDEX_VALUE_KINDS = ['text', 'number', 'boolean', 'time', 'uuid'] as const
+
+export type SearchWeight = (typeof SEARCH_WEIGHTS)[number]
+export type IndexValueKind = (typeof INDEX_VALUE_KINDS)[number]
+
+/** One segment of a value key; keys join the segments of a field path with `.`. */
+export const INDEX_KEY_SEGMENT = /^[\w-]+$/u
+
+const MAX_OWNERS = 1000
+const MAX_ENTRIES = 256
+
+const jsonPath = z.string().min(1).max(1024)
+const ownerName = z.string().min(1).max(128)
+
+const searchEntrySchema = z.object({
+  path: jsonPath,
+  weight: z.enum(SEARCH_WEIGHTS),
+  richtext: z.boolean(),
+})
+
+const valueEntrySchema = z.object({
+  key: z
+    .string()
+    .max(256)
+    .refine((key) =>
+      key.split('.').every((segment) => INDEX_KEY_SEGMENT.test(segment)),
+    ),
+  kind: z.enum(INDEX_VALUE_KINDS),
+  unique: z.boolean(),
+  multiple: z.boolean(),
+  paths: z.array(jsonPath).min(1).max(32),
+})
+
+const searchOwnerSchema = z.object({
+  search: z.array(searchEntrySchema).max(MAX_ENTRIES),
+})
+
+const collectionOwnerSchema = searchOwnerSchema.extend({
+  titleField: z.string().min(1).max(256),
+  publishable: z.boolean(),
+  publicRead: z.boolean(),
+  sortable: z.boolean(),
+  values: z.array(valueEntrySchema).max(MAX_ENTRIES),
+})
+
+function owners<T extends z.ZodType>(name: z.ZodType<string>, owner: T) {
+  return z
+    .record(name, owner)
+    .refine((record) => Object.keys(record).length <= MAX_OWNERS, {
+      error: `At most ${MAX_OWNERS} types per kind.`,
+    })
+}
+
+/**
+ * The searchable and indexed paths of every schema an app defines, as the
+ * backend stores them. Paths are lax JSONPath relative to a component's props,
+ * a document's meta fields or a collection item's data.
+ */
+export const contentIndexSpecSchema = z.object({
+  version: z.literal(1),
+  components: owners(ownerName, searchOwnerSchema),
+  documents: owners(ownerName, searchOwnerSchema),
+  collections: owners(z.string().regex(COLLECTION_NAME), collectionOwnerSchema),
+})
+
+export type ContentIndexSpec = z.output<typeof contentIndexSpecSchema>
+export type SearchEntry = z.output<typeof searchEntrySchema>
+export type ValueEntry = z.output<typeof valueEntrySchema>

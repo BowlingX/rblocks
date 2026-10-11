@@ -6,6 +6,10 @@ export function registerApp(app: App) {
   apps.set(app.id, app)
 }
 
+export function registeredApps() {
+  return [...apps.values()]
+}
+
 export function appById(id: string) {
   const app = apps.get(id)
   if (!app) {

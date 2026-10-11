@@ -71,6 +71,9 @@ const tasks = {
   reapStuckPublishes: lazyTask(() =>
     import('./tasks/reap-stuck-publishes.js').then((m) => m.reapStuckPublishes),
   ),
+  reindexSearch: lazyTask(() =>
+    import('./tasks/reindex-search.js').then((m) => m.reindexSearch),
+  ),
   sendEmail: lazyTask(() =>
     import('./tasks/send-email.js').then((m) => m.sendEmail),
   ),

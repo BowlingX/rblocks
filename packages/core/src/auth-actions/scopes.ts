@@ -14,6 +14,7 @@ export const SCOPE_BY_PERMISSION = {
   asset_read: 'asset:read',
   asset_write: 'asset:write',
   user_manage: 'user:manage',
+  schema_sync: 'schema:sync',
 } as const satisfies Record<Permission, string>
 
 export type OAuthScope = (typeof SCOPE_BY_PERMISSION)[Permission]
@@ -49,9 +50,26 @@ export const ALL_OAUTH_SCOPES: readonly OAuthScope[] =
 export const MACHINE_CLIENT_SCOPES: readonly OAuthScope[] =
   ALL_OAUTH_SCOPES.filter((scope) => scope !== SCOPE_BY_PERMISSION.user_manage)
 
-/** Scopes an authorization-code client may hold: the machine set plus identity and refresh. */
+/** Permissions a user role can hold; the rest (`schema_sync`) belong to machine clients only. */
+export const USER_PERMISSIONS = [
+  'content_read',
+  'content_write',
+  'content_read_published',
+  'document_publish',
+  'publish_read',
+  'audit_read',
+  'asset_read',
+  'asset_write',
+  'user_manage',
+] as const satisfies readonly Permission[]
+
+/** Scopes a user can delegate to an application; the grant stays capped by their role. */
+export const DELEGABLE_SCOPES: readonly OAuthScope[] =
+  scopesForPermissions(USER_PERMISSIONS)
+
+/** Scopes an authorization-code client may hold: the delegable machine set plus identity and refresh. */
 export const APP_CLIENT_SCOPES: readonly string[] = [
-  ...MACHINE_CLIENT_SCOPES,
+  ...MACHINE_CLIENT_SCOPES.filter((scope) => DELEGABLE_SCOPES.includes(scope)),
   ...IDENTITY_SCOPES,
   OFFLINE_ACCESS_SCOPE,
 ]

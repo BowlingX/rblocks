@@ -212,8 +212,10 @@ export function runAnonymousGraphQLQuery<TData, TVariables>(
  * This is how the public renderer reads published content after the anon
  * lockdown.
  */
-export async function serviceBearerHeaders(): Promise<Record<string, string>> {
-  const client = await createTestOAuthClient({ scopes: PUBLISH_CLIENT_SCOPES })
+export async function serviceBearerHeaders(
+  scopes: readonly string[] = PUBLISH_CLIENT_SCOPES,
+): Promise<Record<string, string>> {
+  const client = await createTestOAuthClient({ scopes: [...scopes] })
   const token = await fetchClientCredentialsToken(getTestApp(), client)
   return bearerHeaders(token.access_token)
 }

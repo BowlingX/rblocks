@@ -5,6 +5,7 @@ import {
   REFERENCE_KINDS,
   type ReferenceKind,
   serializeDocument,
+  serializeMetaFields,
 } from '@rblocks/core/cms/static/serialize.js'
 import { isUuid } from '@rblocks/core/utils/uuid'
 import { makeYDoc } from '@rblocks/core/yjs'
@@ -43,7 +44,11 @@ export function serializeFromBinary(binary: Buffer): SerializedResult {
   Y.applyUpdate(ydoc, new Uint8Array(binary))
   const doc = createPageDocument({ ydoc, registry: {} })
 
-  const metadata = doc.getMeta().toJSON() as Record<string, unknown>
+  const fields = serializeMetaFields(doc)
+  const metadata = {
+    ...(doc.getMeta().toJSON() as Record<string, unknown>),
+    ...(fields ? { fields } : {}),
+  }
 
   return {
     staticDoc: serializeDocument(doc),

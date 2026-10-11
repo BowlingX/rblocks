@@ -1,0 +1,67 @@
+import type { ReactNode } from 'react'
+
+import type * as z from 'zod'
+
+import type { StringKeyOf } from './type-utils.js'
+
+import { getFieldMeta, isPlainStringSchema } from './schema-utils.js'
+
+export const COLLECTION_NAME = /^[a-z][a-z0-9_-]{0,62}$/u
+
+export interface CollectionSchema<
+  TFields extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
+> {
+  /** Unique identifier, e.g. `redirects` or `blog-posts`: lowercase letters, digits, `-` and `_`. Also the database key, so renaming it starts a new collection. */
+  name: string
+  /** Shown in the editor's collection list. */
+  label?: string
+  description?: string
+  icon?: ReactNode
+  /** The item fields, built with the same field builders as component props. */
+  fields: TFields
+  /** Top-level text field naming an item in lists, pickers and search, where it ranks highest. */
+  titleField: StringKeyOf<z.output<TFields>>
+  /** Optional partial defaults for a new item. */
+  defaultValues?: () => Partial<z.input<TFields>>
+  /** Items go live through the publish flow. Without it every save is live at once, as for form submissions. */
+  publishable?: boolean
+  /** Published items are readable with published-content access, e.g. by the site. Without it only editors read them. */
+  publicRead?: boolean
+  /** Items keep a manual order editors arrange by dragging, queryable as `$order`. */
+  sortable?: boolean
+}
+
+export type CollectionRegistry = Record<string, CollectionSchema>
+
+function isTitleSchema(schema: z.ZodType | undefined) {
+  return (
+    schema !== undefined &&
+    isPlainStringSchema(schema) &&
+    getFieldMeta(schema)?.widget !== 'password'
+  )
+}
+
+export function defineCollection<TFields extends z.ZodObject<z.ZodRawShape>>(
+  input: CollectionSchema<TFields>,
+) {
+  const { name, fields, titleField } = input
+  if (!COLLECTION_NAME.test(name)) {
+    throw new Error(
+      `Collection name "${name}" is invalid: use lowercase letters, digits, "-" and "_", starting with a letter (at most 63 characters).`,
+    )
+  }
+  const reserved = Object.keys(fields.shape).filter((key) =>
+    key.startsWith('$'),
+  )
+  if (reserved.length > 0) {
+    throw new Error(
+      `Collection "${name}": field names must not start with "$" (${reserved.join(', ')}); the prefix marks system fields.`,
+    )
+  }
+  if (!isTitleSchema(fields.shape[titleField] as z.ZodType | undefined)) {
+    throw new Error(
+      `Collection "${name}": titleField "${titleField}" must name a top-level plain text field.`,
+    )
+  }
+  return input
+}

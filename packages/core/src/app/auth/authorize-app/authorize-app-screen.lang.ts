@@ -29,6 +29,9 @@ export const messages = {
     scopeUserManage: {
       defaultMessage: 'Manage users, roles and sign-in settings',
     },
+    scopeSchemaSync: {
+      defaultMessage: 'Sync content search and indexes from the app schema',
+    },
     scopeOpenid: { defaultMessage: 'Confirm who you are' },
     scopeProfile: { defaultMessage: 'Read your name and picture' },
     scopeEmail: { defaultMessage: 'Read your email address' },
@@ -60,6 +63,7 @@ export const scopeMessages = {
   'asset:read': messages.scopeAssetRead,
   'asset:write': messages.scopeAssetWrite,
   'user:manage': messages.scopeUserManage,
+  'schema:sync': messages.scopeSchemaSync,
   offline_access: messages.scopeOfflineAccess,
   openid: messages.scopeOpenid,
   profile: messages.scopeProfile,

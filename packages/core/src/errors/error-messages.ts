@@ -77,5 +77,24 @@ export const errorMessages = defineMessages({
     defaultMessage:
       'Set up an authenticator app or passkey for your own account before requiring one.',
   },
+  COLLECTION_ITEM_CONFLICT: {
+    defaultMessage:
+      'This item changed since you opened it. Reload it and apply your edit again.',
+  },
+  COLLECTION_RETIRED: {
+    defaultMessage:
+      'The app no longer defines this collection, so its items cannot change.',
+  },
+  COLLECTION_VALUE_TAKEN: {
+    defaultMessage: 'Another item already uses this value for a unique field.',
+  },
+  COLLECTION_REQUEST_INVALID: {
+    defaultMessage:
+      'This request does not fit the collection: a field is not indexed or a value has the wrong type.',
+  },
+  COLLECTION_CURSOR_STALE: {
+    defaultMessage:
+      'The list changed while you paged through it. Start again from the first page.',
+  },
   generic: { defaultMessage: 'Something went wrong. Please try again.' },
 }) satisfies Record<ErrorCode | 'generic', TypedMessageDescriptor>

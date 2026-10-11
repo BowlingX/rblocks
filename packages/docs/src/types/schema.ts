@@ -11,6 +11,7 @@ export type {
   ArrayFieldMeta,
   BaseFieldMeta,
   BooleanFieldMeta,
+  CollectionSchema,
   ColorFieldMeta,
   ComponentSchemaInput,
   DateFieldMeta,

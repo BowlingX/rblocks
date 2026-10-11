@@ -61,7 +61,14 @@ export interface BaseFieldMeta extends JsonSchemaAnnotations {
   yjs?: YjsFieldType
 }
 
-export interface TextFieldMeta extends BaseFieldMeta {
+export interface IndexableFieldMeta {
+  /** Includes the value in fulltext search. Defaults to `true` for plain text and richtext fields, `false` for every other field. */
+  search?: boolean
+  /** Collection fields only: makes the field filterable and sortable; `'unique'` also allows each value on one item only. */
+  index?: boolean | 'unique'
+}
+
+export interface TextFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget?: 'text' | 'password' | 'hidden' | 'textarea'
   /** Monospaced text, for ids, keys or JSON. */
   mono?: boolean
@@ -73,13 +80,13 @@ export interface TextFieldMeta extends BaseFieldMeta {
   secretIsSet?: boolean
 }
 
-export interface NumberFieldMeta extends BaseFieldMeta {
+export interface NumberFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget?: 'number'
   /** Short unit suffix rendered at the end of the field (e.g. `px`) */
   unit?: string
 }
 
-export interface BooleanFieldMeta extends BaseFieldMeta {
+export interface BooleanFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget?: 'switch'
 }
 
@@ -88,14 +95,14 @@ export interface EnumOption<T extends string = string> {
   readonly label: ReactNode
 }
 
-export interface EnumFieldMeta extends BaseFieldMeta {
+export interface EnumFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget?: 'select' | 'combobox' | 'radio'
   enumNames?: ReactNode[]
 }
 
 export type EnumBaseOptions = Omit<EnumFieldMeta, 'enumNames'>
 
-export interface ColorFieldMeta extends BaseFieldMeta {
+export interface ColorFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget: 'color'
   presets: readonly ColorPreset[]
   presetsOnly?: boolean
@@ -107,7 +114,7 @@ export type ColorBaseOptions = Omit<
   'widget' | 'presets' | 'presetsOnly'
 >
 
-export interface DateFieldMeta extends BaseFieldMeta {
+export interface DateFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget: 'date' | 'datetime'
   minDate?: string
   maxDate?: string
@@ -280,7 +287,8 @@ export interface AssetPlacement<TMeta = unknown> extends Omit<
 
 export interface RichTextFieldMeta<
   S extends SingleBlockConfig | undefined = SingleBlockConfig | undefined,
-> extends BaseFieldMeta {
+>
+  extends BaseFieldMeta, Pick<IndexableFieldMeta, 'search'> {
   widget: 'richtext'
   /**
    * Allowed editor features in toolbar render order. Drives **both** the
@@ -384,7 +392,7 @@ export interface ExternalFieldMeta extends Pick<
 
 export type ExternalFieldSelect = (resolved: unknown, input: unknown) => unknown
 
-export interface LookupFieldMeta extends BaseFieldMeta {
+export interface LookupFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget: 'lookup'
   /** The lookup contract the value comes from. */
   lookup: { name: string; mode: LookupMode }

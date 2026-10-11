@@ -2,6 +2,7 @@ import * as z from 'zod'
 
 import { serializeImageDeliveryConfig } from '#cms/assets/delivery-config.js'
 
+import type { StringKeyOf } from '../type-utils.js'
 import type {
   ArrayFieldMeta,
   AssetPlacement,
@@ -27,11 +28,6 @@ import { externalField } from './external.js'
 import { lookupField } from './lookup.js'
 import { formatField, registerField, withMeta } from './register.js'
 
-type StringKeyOf<T> = Extract<
-  { [K in keyof T]-?: NonNullable<T[K]> extends string ? K : never }[keyof T],
-  string
->
-
 type ArrayItemKey<T extends z.ZodType> =
   NonNullable<z.infer<T>> extends Record<string, unknown>
     ? StringKeyOf<NonNullable<z.infer<T>>>
@@ -40,7 +36,7 @@ type ArrayItemKey<T extends z.ZodType> =
 export const field = {
   string: (meta?: TextFieldMeta) => withMeta(z.string(), meta),
 
-  password: (meta: Omit<TextFieldMeta, 'widget'> = {}) =>
+  password: (meta: Omit<TextFieldMeta, 'widget' | 'search' | 'index'> = {}) =>
     registerField(z.string(), { ...meta, widget: 'password' as const }),
 
   email: formatField(z.email),

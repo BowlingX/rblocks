@@ -188,6 +188,25 @@ export function getNumericConstraints(schema: z.ZodType | null | undefined) {
   return { min: json.minimum, max: json.maximum, step: json.multipleOf }
 }
 
+/** A string schema without a format such as email, url or date, however it is wrapped. */
+export function isPlainStringSchema(schema: z.ZodType) {
+  const def = unwrapZodSchema(schema)._zod.def as {
+    type: string
+    format?: string
+  }
+  return def.type === 'string' && def.format === undefined
+}
+
+/** Every value a literal or enum schema matches, however it is wrapped; empty for anything else. */
+export function literalValues(schema: z.ZodType | undefined): unknown[] {
+  if (!schema) return []
+  const def = unwrapZodSchema(schema)._zod.def as {
+    values?: unknown[]
+    entries?: Record<string, unknown>
+  }
+  return def.values ?? Object.values(def.entries ?? {})
+}
+
 export function getArrayElementSchema(schema: z.ZodType | undefined) {
   if (!schema) return
   const unwrapped = unwrapZodSchema(schema)

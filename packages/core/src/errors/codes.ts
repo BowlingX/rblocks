@@ -41,6 +41,11 @@ export const ErrorCode = {
   UserExists: 'USER_EXISTS',
   InvalidInput: 'INVALID_INPUT',
   SecondFactorSelfRequired: 'SECOND_FACTOR_SELF_REQUIRED',
+  CollectionItemConflict: 'COLLECTION_ITEM_CONFLICT',
+  CollectionRetired: 'COLLECTION_RETIRED',
+  CollectionValueTaken: 'COLLECTION_VALUE_TAKEN',
+  CollectionRequestInvalid: 'COLLECTION_REQUEST_INVALID',
+  CollectionCursorStale: 'COLLECTION_CURSOR_STALE',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
@@ -193,6 +198,49 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     code: ErrorCode.HomepageNesting,
     message:
       'The homepage stays at the top level and cannot contain other pages.',
+  },
+  {
+    sqlstate: 'BL011',
+    code: ErrorCode.CollectionItemConflict,
+    message:
+      'This item changed since you opened it. Reload it and apply your edit again.',
+  },
+  {
+    sqlstate: 'BL012',
+    code: ErrorCode.CollectionRetired,
+    message:
+      'The app no longer defines this collection, so its items cannot change.',
+  },
+  {
+    sqlstate: 'BL013',
+    code: ErrorCode.CollectionRequestInvalid,
+    message:
+      'This request does not fit the collection: a field is not indexed or a value has the wrong type.',
+  },
+  {
+    sqlstate: 'BL014',
+    code: ErrorCode.CollectionCursorStale,
+    message:
+      'The list changed while you paged through it. Start again from the first page.',
+  },
+  {
+    sqlstate: '23514',
+    constraint: 'collection_item_order_key',
+    code: ErrorCode.CollectionRequestInvalid,
+    message:
+      'This request does not fit the collection: a field is not indexed or a value has the wrong type.',
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'collection_item_value_unique_text',
+    code: ErrorCode.CollectionValueTaken,
+    message: 'Another item already uses this value for a unique field.',
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'collection_item_value_unique_ref',
+    code: ErrorCode.CollectionValueTaken,
+    message: 'Another item already uses this value for a unique field.',
   },
   {
     sqlstate: '23514',

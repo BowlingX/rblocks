@@ -66,6 +66,9 @@ type Documents = {
     "\n  query IsAuthenticated {\n    isAuthenticated\n  }\n": typeof types.IsAuthenticatedDocument,
     "\n  query CurrentUserId {\n    currentUserId\n  }\n": typeof types.CurrentUserIdDocument,
     "\n  query HydratePublishTest($publishId: UUID!) {\n    publish(rowId: $publishId) {\n      rowId\n      status\n      affectedTargets {\n        slugPaths\n        variantIds\n      }\n    }\n  }\n": typeof types.HydratePublishTestDocument,
+    "\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": typeof types.SyncCollectionsDocument,
+    "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n": typeof types.CreateCollectionItemDocument,
+    "\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n": typeof types.CollectionItemsDocument,
     "\n  mutation LinkTargetCreateDocument(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": typeof types.LinkTargetCreateDocumentDocument,
     "\n  mutation LinkTargetAddTreeNode(\n    $slug: String\n    $documentId: UUID\n    $name: String\n    $nodeType: DocumentTreeNodeType\n  ) {\n    addTreeNode(\n      input: {\n        pSlug: $slug\n        pDocumentId: $documentId\n        pName: $name\n        pNodeType: $nodeType\n      }\n    ) {\n      result {\n        __typename\n        rowId\n        ... on PageNode {\n          slugPath\n          documentId\n        }\n      }\n    }\n  }\n": typeof types.LinkTargetAddTreeNodeDocument,
     "\n  query LinkTargets($ids: [UUID]!) {\n    documentLinkTargets(pIds: $ids, first: 100) {\n      nodes {\n        rowId\n        ... on PageNode {\n          documentId\n          slugPath\n        }\n      }\n    }\n  }\n": typeof types.LinkTargetsDocument,
@@ -79,6 +82,7 @@ type Documents = {
     "\n  mutation AddDocumentForErrorTest($slug: String!, $documentId: UUID!) {\n    addTreeNode(\n      input: { pSlug: $slug, pDocumentId: $documentId, pNodeType: document }\n    ) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.AddDocumentForErrorTestDocument,
     "\n  mutation CreateDocumentForErrorTest(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": typeof types.CreateDocumentForErrorTestDocument,
     "\n  query FetchSubtreeForErrorTest($rootId: UUID) {\n    fetchSubtree(pRootId: $rootId) {\n      nodes {\n        rowId\n      }\n    }\n  }\n": typeof types.FetchSubtreeForErrorTestDocument,
+    "\n  mutation SyncIndexSpec($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": typeof types.SyncIndexSpecDocument,
     "\n  query CurrentUserName {\n    currentUserName\n  }\n": typeof types.CurrentUserNameDocument,
     "\n  mutation MachineAddFolder($name: String!) {\n    addTreeNode(input: { pName: $name, pNodeType: folder }) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.MachineAddFolderDocument,
     "\n      mutation SvcHydrateCreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n        createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n          result {\n            documentId\n          }\n        }\n      }\n    ": typeof types.SvcHydrateCreateDocDocument,
@@ -198,6 +202,9 @@ const documents: Documents = {
     "\n  query IsAuthenticated {\n    isAuthenticated\n  }\n": types.IsAuthenticatedDocument,
     "\n  query CurrentUserId {\n    currentUserId\n  }\n": types.CurrentUserIdDocument,
     "\n  query HydratePublishTest($publishId: UUID!) {\n    publish(rowId: $publishId) {\n      rowId\n      status\n      affectedTargets {\n        slugPaths\n        variantIds\n      }\n    }\n  }\n": types.HydratePublishTestDocument,
+    "\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": types.SyncCollectionsDocument,
+    "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n": types.CreateCollectionItemDocument,
+    "\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n": types.CollectionItemsDocument,
     "\n  mutation LinkTargetCreateDocument(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": types.LinkTargetCreateDocumentDocument,
     "\n  mutation LinkTargetAddTreeNode(\n    $slug: String\n    $documentId: UUID\n    $name: String\n    $nodeType: DocumentTreeNodeType\n  ) {\n    addTreeNode(\n      input: {\n        pSlug: $slug\n        pDocumentId: $documentId\n        pName: $name\n        pNodeType: $nodeType\n      }\n    ) {\n      result {\n        __typename\n        rowId\n        ... on PageNode {\n          slugPath\n          documentId\n        }\n      }\n    }\n  }\n": types.LinkTargetAddTreeNodeDocument,
     "\n  query LinkTargets($ids: [UUID]!) {\n    documentLinkTargets(pIds: $ids, first: 100) {\n      nodes {\n        rowId\n        ... on PageNode {\n          documentId\n          slugPath\n        }\n      }\n    }\n  }\n": types.LinkTargetsDocument,
@@ -211,6 +218,7 @@ const documents: Documents = {
     "\n  mutation AddDocumentForErrorTest($slug: String!, $documentId: UUID!) {\n    addTreeNode(\n      input: { pSlug: $slug, pDocumentId: $documentId, pNodeType: document }\n    ) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.AddDocumentForErrorTestDocument,
     "\n  mutation CreateDocumentForErrorTest(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": types.CreateDocumentForErrorTestDocument,
     "\n  query FetchSubtreeForErrorTest($rootId: UUID) {\n    fetchSubtree(pRootId: $rootId) {\n      nodes {\n        rowId\n      }\n    }\n  }\n": types.FetchSubtreeForErrorTestDocument,
+    "\n  mutation SyncIndexSpec($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": types.SyncIndexSpecDocument,
     "\n  query CurrentUserName {\n    currentUserName\n  }\n": types.CurrentUserNameDocument,
     "\n  mutation MachineAddFolder($name: String!) {\n    addTreeNode(input: { pName: $name, pNodeType: folder }) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.MachineAddFolderDocument,
     "\n      mutation SvcHydrateCreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n        createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n          result {\n            documentId\n          }\n        }\n      }\n    ": types.SvcHydrateCreateDocDocument,
@@ -503,6 +511,18 @@ export function graphql(source: "\n  query HydratePublishTest($publishId: UUID!)
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n"): (typeof documents)["\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n"): (typeof documents)["\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  mutation LinkTargetCreateDocument(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation LinkTargetCreateDocument(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -552,6 +572,10 @@ export function graphql(source: "\n  mutation CreateDocumentForErrorTest(\n    $
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query FetchSubtreeForErrorTest($rootId: UUID) {\n    fetchSubtree(pRootId: $rootId) {\n      nodes {\n        rowId\n      }\n    }\n  }\n"): (typeof documents)["\n  query FetchSubtreeForErrorTest($rootId: UUID) {\n    fetchSubtree(pRootId: $rootId) {\n      nodes {\n        rowId\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SyncIndexSpec($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n"): (typeof documents)["\n  mutation SyncIndexSpec($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

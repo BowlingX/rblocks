@@ -1,0 +1,71 @@
+---
+title: Collections
+description: 'Define collections with defineCollection, and mark fields as searchable or indexed with search and index.'
+---
+
+A collection holds items that are not pages: redirects, form submissions, blog posts, categories.
+`defineCollection` declares one with the same [field builders](/schema) as component props.
+
+```ts twoslash title="redirects.collection.ts"
+import { defineCollection, field } from '@rblocks/core/schema'
+import { link } from '@rblocks/core/fields'
+
+export const redirects = defineCollection({
+  name: 'redirects',
+  label: 'Redirects',
+  titleField: 'source',
+  publishable: true,
+  publicRead: true,
+  fields: field.object({
+    source: field.string({ label: 'From', index: 'unique' }),
+    target: link({ label: 'To', index: true }),
+    permanent: field.boolean({ label: 'Permanent', index: true }),
+    note: field.string({ widget: 'textarea', search: false }),
+  }),
+})
+```
+
+<AutoTypeTable path="./src/types/schema.ts" name="CollectionSchema" />
+
+Register collections with the app; the key must be the collection's `name`:
+
+```ts title="rblocks.ts"
+defineApp({
+  // …
+  collections: { redirects },
+})
+```
+
+## Search and indexes
+
+Two field options decide what the backend indexes. They work in component props and document meta
+as well as in collections.
+
+- **`search`** includes a field in fulltext search. Plain text fields (`text`, `textarea`) and
+  richtext are searchable by default; ids, urls, enums, colors, numbers, dates, links and assets
+  are not. `search: false` leaves a text field out, `search: true` adds a number or an enum.
+- **`index`** (collections only) makes a field filterable and sortable. `index: 'unique'` also
+  allows each value on one item only, for text and reference fields. Links and assets index the
+  referenced id; arrays of values match when any value does.
+
+The collection's `titleField` ranks highest in search, then the other fields of an item. Fields
+inside discriminated unions are indexed per branch, and the same key in several branches is one
+indexed field as long as its kind agrees.
+
+`defineApp` checks the markers at startup and reports every invalid one at once, for example an
+`index` on a component prop or a `unique` array.
+
+## Syncing the schema
+
+The Next server derives the index spec from all schemas and pushes it to the backend when it
+starts, and again whenever a reload changes it. The backend reindexes what changed in the
+background. The push needs the `schema:sync` scope on the app's OAuth client:
+
+```sh
+docker compose run --rm -T backend \
+  create-oauth-client --client-id my-app-web --scopes content:read_published,publish:read,schema:sync --exists-ok --json
+```
+
+Set `BLOCKS_SCHEMA_SYNC=off` on servers that should not push, for example a second app that reads
+the same backend. Several apps on one server push one merged spec and must agree on every type they
+share.
