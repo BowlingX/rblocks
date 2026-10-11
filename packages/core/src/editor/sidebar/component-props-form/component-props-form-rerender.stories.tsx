@@ -4,15 +4,14 @@ import * as Y from 'yjs'
 import preview from '#.storybook/preview'
 import { createPageDocument, type ComponentRegistry } from '#cms'
 import { ComponentPropsForm } from '#editor'
+import { openItemPopoverAndFocusDescription } from '#editor/__fixtures__/popover-test-helpers.js'
+import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
 import { createCustomField, defineComponent, field } from '#schema'
 import {
   type CustomControlProps,
   CustomControlProvider,
   defineCustomControls,
 } from '#ui/form/json-form/json-form.jsx'
-
-import { openItemPopoverAndFocusDescription } from '../../__fixtures__/popover-test-helpers.js'
-import { getActiveEditorStore } from '../../editor-store-context.js'
 
 const renderCounts = new Map<string, number>()
 

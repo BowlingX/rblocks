@@ -13,20 +13,21 @@ import {
   type SchemaRegistry,
 } from '#cms'
 import { useEditorCanvasStore } from '#editor/canvas'
+import { useEditorFrames } from '#editor/editor-frames-context.jsx'
+import {
+  useEditorStore,
+  useEditorStoreApi,
+} from '#editor/editor-store-context.jsx'
+import { insertComponent } from '#editor/insert/insert-placement.js'
 import { NodeActionsMenuItems } from '#editor/node-actions'
+import { getNodeLabel } from '#editor/node-label.js'
+import { getSelectionInfo, selectionFor } from '#editor/selection.js'
 import { type DropPosition, Tree, type TreeDropEvent } from '#ui/tree'
 import {
   type PageDocumentTreeNode,
   createPageDocumentDataSource,
 } from '#ui/tree/adapters'
 
-import { useEditorFrames } from '../../editor-frames-context.js'
-import {
-  useEditorStore,
-  useEditorStoreApi,
-} from '../../editor-store-context.js'
-import { getNodeLabel } from '../../node-label.js'
-import { getSelectionInfo, selectionFor } from '../../selection.js'
 import { NodeActionsMenu } from '../tree-browser/node-actions-menu.js'
 import { canDropOnNode } from './can-drop.js'
 import { EmptyStructureDropZone } from './empty-structure-drop-zone.js'
@@ -42,17 +43,6 @@ const defaultIcon = <Component />
 
 interface StructureTreeProps {
   doc: Doc
-}
-
-function schemaSlots(doc: Doc, node: NodeData) {
-  return doc.registry[node.type]?.slots ?? null
-}
-
-function firstSlotName(doc: Doc, nodeId: string) {
-  const node = doc.getNode(nodeId)
-  if (!node || node.type === NODE_TYPE_SLOT) return
-  const slots = schemaSlots(doc, node)
-  return slots ? Object.keys(slots)[0] : undefined
 }
 
 /**
@@ -183,14 +173,14 @@ function useOutlineDrop(doc: Doc, iframeId: string) {
   const drop = useCallback(
     (event: TreeDropEvent) => {
       const { targetId, position } = event
-      const slot = position === 'inside' ? firstSlotName(doc, targetId) : null
-      const finalTargetId = slot ? `${targetId}:${slot}` : targetId
-
       try {
         if (event.kind === 'move') {
-          doc.moveNodeRelativeTo(event.draggedId, finalTargetId, position)
+          doc.moveNodeRelativeTo(event.draggedId, targetId, position)
         } else {
-          doc.addNodeRelativeTo(finalTargetId, position, event.componentType)
+          insertComponent(doc, event.componentType, {
+            nodeId: targetId,
+            position,
+          })
         }
       } catch (error) {
         console.error(

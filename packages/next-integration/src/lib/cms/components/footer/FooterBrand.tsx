@@ -1,4 +1,4 @@
-import type { FooterProps } from '../../schemas/footer.schema'
+import type { FooterProps } from '@/lib/cms/schemas/footer.schema'
 
 interface FooterBrandProps {
   brand: FooterProps['brand']

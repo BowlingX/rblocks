@@ -1,8 +1,8 @@
 import Link from 'next/link'
 
-import { hrefOf, linkHref } from '@/lib/cms/routing'
+import type { HeaderProps } from '@/lib/cms/schemas/header.schema'
 
-import type { HeaderProps } from '../../schemas/header.schema'
+import { hrefOf, linkHref } from '@/lib/cms/routing'
 
 import { HeaderDesktopNav } from './HeaderDesktopNav'
 import { HeaderMobileNav } from './HeaderMobileNav'

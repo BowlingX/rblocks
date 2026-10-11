@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 
-import '../../globals.css'
+import '@/globals.css'
 import '@rblocks/core/style.css'
 import { Manrope, Marcellus } from 'next/font/google'
 

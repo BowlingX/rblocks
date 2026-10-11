@@ -54,25 +54,22 @@ export function ViewportInfo({
   const name = intl.formatMessage(preset.label)
 
   return (
-    <div className={cx(styles['viewportInfo'], className)}>
+    <div
+      ref={isolateSpaceKey}
+      className={cx(styles['viewportInfo'], className)}
+    >
       <div className={styles['viewportInfoContent']}>
         {onPlay && (
           <PlayButton
             className={styles['viewportInfoPlay']}
             aria-label={intl.formatMessage(messages.playViewport, { name })}
             onClick={onPlay}
-            onKeyDown={stopSpaceKey}
-            onKeyUp={stopSpaceKey}
           />
         )}
         <span className={truncate()}>{name}</span>
         <span className={styles['viewportInfoWidth']}>{preset.width}</span>
       </div>
-      {suffix && (
-        <div ref={isolateSpaceKey} className={styles['viewportInfoSuffix']}>
-          {suffix}
-        </div>
-      )}
+      {suffix && <div className={styles['viewportInfoSuffix']}>{suffix}</div>}
     </div>
   )
 }

@@ -1,14 +1,14 @@
+import type {
+  DocumentTreeNodeType,
+  DocumentTreeRowFragment as DocumentTreeRow,
+} from '#gql/graphql.js'
+import type { TreeDataSource } from '#ui/tree/tree-data-source.js'
+
 import {
   createTreeDataSource,
   treeRowNode,
   type TreeRowNode,
 } from '#cms/tree-core'
-
-import type {
-  DocumentTreeNodeType,
-  DocumentTreeRowFragment as DocumentTreeRow,
-} from '../../gql/graphql.js'
-import type { TreeDataSource } from '../../ui/tree/tree-data-source.js'
 
 export type DocumentTreeNodeKind = DocumentTreeNodeType
 

@@ -7,15 +7,15 @@ import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { useEditorStore } from '#editor/editor-store-context.jsx'
+import { useIframeLayoutMeasure } from '#editor/use-iframe-layout-measure.js'
+import { scheduleAfterDomUpdate } from '#editor/utils.js'
 import { useOptionalHocuspocusProvider } from '#sync'
 import { useExitTransition } from '#ui/transition'
 
 import type { PresenceAwareness } from '../pointer-presence.js'
 import type { MeasuredEditingTarget } from './measure-editing-targets.js'
 
-import { useEditorStore } from '../../editor-store-context.js'
-import { useIframeLayoutMeasure } from '../../use-iframe-layout-measure.js'
-import { scheduleAfterDomUpdate } from '../../utils.js'
 import { participantLabel } from '../participant-label.js'
 import { usePresenceDocKey } from '../use-presence-doc-key.js'
 import {

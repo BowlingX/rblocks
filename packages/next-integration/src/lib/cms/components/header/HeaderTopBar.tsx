@@ -1,8 +1,8 @@
 import Link from 'next/link'
 
-import { hrefOf } from '@/lib/cms/routing'
+import type { HeaderProps } from '@/lib/cms/schemas/header.schema'
 
-import type { HeaderProps } from '../../schemas/header.schema'
+import { hrefOf } from '@/lib/cms/routing'
 
 export function HeaderTopBar({ topBar }: { topBar: HeaderProps['topBar'] }) {
   const bookingHref = hrefOf(topBar.bookingLink)

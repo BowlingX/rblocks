@@ -1,3 +1,9 @@
+import { POINTER_PUBLISH_INTERVAL_MS } from '#editor/presence/pointer-presence.js'
+import { type EditorStoreApi } from '#editor/store.js'
+import {
+  getCanvasPointTransform,
+  getNodeScreenPosition,
+} from '#editor/utils.js'
 import { clamp } from '#ui/canvas'
 
 import type {
@@ -5,9 +11,6 @@ import type {
   VirtualPoint,
 } from '../virtual-participant.js'
 
-import { POINTER_PUBLISH_INTERVAL_MS } from '../../presence/pointer-presence.js'
-import { type EditorStoreApi } from '../../store.js'
-import { getCanvasPointTransform, getNodeScreenPosition } from '../../utils.js'
 import { nextFrame } from './timing.js'
 
 const MIN_TWEEN_MS = 250

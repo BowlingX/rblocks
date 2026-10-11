@@ -1,8 +1,8 @@
 import Link from 'next/link'
 
-import { hrefOf } from '@/lib/cms/routing'
+import type { FooterProps } from '@/lib/cms/schemas/footer.schema'
 
-import type { FooterProps } from '../../schemas/footer.schema'
+import { hrefOf } from '@/lib/cms/routing'
 
 const NO_LINKS: FooterProps['columns'][number]['links'] = []
 

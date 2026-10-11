@@ -7,8 +7,8 @@ import { cva, cx } from 'cva'
 import type {
   NodeOverlayAction,
   SpacingKnobBinding,
-} from '../../canvas-controls/types.js'
-import type { OverlayRect } from '../../store.js'
+} from '#editor/canvas-controls/types.js'
+import type { OverlayRect } from '#editor/store.js'
 
 import { rectToStyle } from '../rect-style.js'
 import { useOverlayGesturePassthrough } from '../use-overlay-gesture-passthrough.js'

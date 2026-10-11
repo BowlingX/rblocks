@@ -4,13 +4,11 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--blocks-spacing-xs);
+    gap: var(--blocks-spacing-sm);
     margin: var(--blocks-spacing-sm);
     padding: var(--blocks-spacing-lg) var(--blocks-spacing-md);
     border: 2px dashed var(--blocks-border);
     border-radius: var(--blocks-radius-md);
-    color: var(--blocks-muted-foreground);
-    font-size: var(--blocks-font-size-sm);
     text-align: center;
     pointer-events: auto;
     transition:
@@ -24,14 +22,8 @@
     pointer-events: none;
   }
 
-  .root > strong {
-    color: var(--blocks-foreground);
-    font-weight: 500;
-  }
-
   .over {
     border-color: var(--blocks-ring);
     background-color: var(--blocks-accent);
-    color: var(--blocks-foreground);
   }
 }

@@ -25,7 +25,7 @@ export interface PanelHeaderProps extends Omit<
   /** Props for the collapse trigger of a collapsible panel, e.g. `aria-controls` for content rendered elsewhere */
   triggerProps?: Pick<
     ComponentProps<typeof Collapsible.Trigger>,
-    'aria-controls' | 'id'
+    'aria-controls'
   >
 }
 

@@ -2,11 +2,12 @@
 
 import type { CSSProperties } from 'react'
 
-import type { NodeOverlayAction } from '../../canvas-controls/types.js'
-import type { OverlayRect } from '../../store.js'
+import type { NodeOverlayAction } from '#editor/canvas-controls/types.js'
+import type { OverlayRect } from '#editor/store.js'
 
-import { getCachedChromeInsetsFor } from '../../canvas/chrome-insets.js'
-import { useEditorStoreApi } from '../../editor-store-context.js'
+import { getCachedChromeInsetsFor } from '#editor/canvas/chrome-insets.js'
+import { useEditorStoreApi } from '#editor/editor-store-context.jsx'
+
 import {
   countToolbarItems,
   getToolbarRightShift,

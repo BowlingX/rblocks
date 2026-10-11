@@ -1,8 +1,9 @@
 import { type MessageTag, type MessageValue, useIntl } from 'react-intl'
 
+import { defaultRichTextElements } from '#lib/i18n/rich-text.jsx'
+
 import type { ChangeEmailConfirmationProps } from '../registry.js'
 
-import { defaultRichTextElements } from '../../lib/i18n/rich-text.js'
 import { EmailShell } from './email-shell.js'
 
 export function ChangeEmailConfirmation({

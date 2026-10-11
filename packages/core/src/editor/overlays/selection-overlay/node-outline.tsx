@@ -4,7 +4,7 @@ import { memo } from 'react'
 
 import { cva } from 'cva'
 
-import type { OverlayRect } from '../../store.js'
+import type { OverlayRect } from '#editor/store.js'
 
 import { rectToStyle } from '../rect-style.js'
 import styles from './selection-overlay.module.css'

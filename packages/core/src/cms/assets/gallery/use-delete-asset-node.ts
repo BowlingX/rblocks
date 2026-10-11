@@ -5,11 +5,11 @@ import { useCallback } from 'react'
 import { useMutation } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
+import { DeleteAssetNodeMutation } from '#cms/asset-tree/operations.js'
 import { useToast } from '#ui/toast'
 
 import type { ActiveGalleryQuery } from './gallery-state.js'
 
-import { DeleteAssetNodeMutation } from '../../asset-tree/operations.js'
 import { messages } from './use-gallery-mutations.lang.js'
 
 export function useDeleteAssetNode(activeQuery: ActiveGalleryQuery) {

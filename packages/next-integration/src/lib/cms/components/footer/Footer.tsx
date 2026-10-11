@@ -1,4 +1,4 @@
-import type { FooterProps } from '../../schemas/footer.schema'
+import type { FooterProps } from '@/lib/cms/schemas/footer.schema'
 
 import { FooterBottomBar } from './FooterBottomBar'
 import { FooterBrand } from './FooterBrand'

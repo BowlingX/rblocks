@@ -14,6 +14,11 @@ import {
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
 import { createCmsCache } from '#cms/apollo'
+import {
+  mockAssetWatermarkConfigQueryBlocks,
+  mockRenameAssetNodeMutationBlocks,
+  mockUpdateAssetMetadataMutationBlocks,
+} from '#cms/static/__mocks__/msw.js'
 import { anchor } from '#fields/asset/anchor.js'
 import { makeFragmentData } from '#gql'
 import { createCustomField, field } from '#schema'
@@ -26,11 +31,6 @@ import {
 } from '#ui/form/json-form'
 import { Toast, Toaster } from '#ui/toast'
 
-import {
-  mockAssetWatermarkConfigQueryBlocks,
-  mockRenameAssetNodeMutationBlocks,
-  mockUpdateAssetMetadataMutationBlocks,
-} from '../../../static/__mocks__/msw.js'
 import { SAMPLE_THUMBHASH } from '../__fixtures__/gallery-story-mocks.js'
 import { AssetGalleryAssetFragment } from '../operations.js'
 import { AssetEditDialog } from './asset-edit-dialog.js'

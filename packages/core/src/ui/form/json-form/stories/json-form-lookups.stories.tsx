@@ -21,9 +21,9 @@ import {
   matchLookupOptions,
   pickLookupOptions,
 } from '#schema/lookup-options.js'
+import { hotelOptions } from '#ui/form/__fixtures__/rich-options.js'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
-import { hotelOptions } from '../../__fixtures__/rich-options.js'
 import {
   type CustomControlProps,
   CustomControlProvider,

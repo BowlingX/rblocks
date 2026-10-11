@@ -7,7 +7,7 @@ import autoplayPlugin from 'embla-carousel-autoplay'
 import fadePlugin from 'embla-carousel-fade'
 import useEmblaCarousel from 'embla-carousel-react'
 
-import type { SliderProps } from '../../schemas/slider.schema'
+import type { SliderProps } from '@/lib/cms/schemas/slider.schema'
 
 import styles from './slider.module.css'
 import { SliderControls } from './SliderControls'

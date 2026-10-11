@@ -17,7 +17,7 @@ import { placementFor } from '../insert/insert-placement.js'
 import { isSelectableNode } from '../node-keys/node-relations.js'
 import {
   useRemoveNode,
-  useSelectNodeAfterUpdate,
+  useUndoableEdit,
 } from '../node-keys/use-node-selection.js'
 import { getNodeLabel } from '../node-label.js'
 import {
@@ -94,7 +94,7 @@ export function useNodeClipboard(doc: Doc) {
     [doc, entry],
   )
 
-  const selectPasted = useSelectNodeAfterUpdate()
+  const undoable = useUndoableEdit()
   /** Pastes relative to `nodeId` (or at the root) and selects the new node. */
   const paste = useCallback(
     (nodeId: string | null) => {
@@ -110,12 +110,11 @@ export function useNodeClipboard(doc: Doc) {
         }
         return
       }
-      doc.undoManager.stopCapturing()
-      selectPasted(
+      undoable(doc, () =>
         doc.pasteNode(target.snapshot, target.nodeId, target.position),
       )
     },
-    [doc, entry, intl, toast, resolvePaste, selectPasted],
+    [doc, entry, intl, toast, resolvePaste, undoable],
   )
 
   const canPaste = useCallback(

@@ -6,11 +6,11 @@ import { useIntl } from 'react-intl'
 
 import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 
+import { originalDownloadUrl } from '#cms/assets/proxy-url.js'
+import { thumbhashPlaceholderStyle } from '#cms/assets/thumbhash-placeholder.js'
 import { Button } from '#ui/button'
 import { Text } from '#ui/text'
 
-import { originalDownloadUrl } from '../../proxy-url.js'
-import { thumbhashPlaceholderStyle } from '../../thumbhash-placeholder.js'
 import { assetSize, assetThumbhash } from '../asset-media.js'
 import { messages } from './asset-edit-dialog.lang.js'
 import { AssetFacts } from './asset-facts.js'

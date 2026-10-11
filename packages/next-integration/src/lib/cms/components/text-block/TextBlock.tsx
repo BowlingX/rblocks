@@ -1,4 +1,4 @@
-import type { TextBlockProps } from '../../schemas/text-block.schema'
+import type { TextBlockProps } from '@/lib/cms/schemas/text-block.schema'
 
 import { usePaddingStyle } from '../use-padding-style'
 

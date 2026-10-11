@@ -2,7 +2,8 @@
 
 import type { AssetGalleryAssetFragment as AssetGalleryAssetData } from '#gql/graphql.js'
 
-import { thumbhashPlaceholderStyle } from '../../thumbhash-placeholder.js'
+import { thumbhashPlaceholderStyle } from '#cms/assets/thumbhash-placeholder.js'
+
 import { AssetCategoryIcon } from '../asset-category-icon.js'
 import { assetThumbhash } from '../asset-media.js'
 import styles from './styles.module.css'

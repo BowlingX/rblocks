@@ -9,9 +9,7 @@ import { type DropPayload, applyDrop } from './apply-drop.js'
 const rect = { top: 10, left: 20, width: 100, height: 50 }
 
 const doc = {
-  addNode: vi.fn(),
   addNodeRelativeTo: vi.fn(),
-  addSymbolRef: vi.fn(),
   addSymbolRefRelativeTo: vi.fn(),
   moveNodeRelativeTo: vi.fn(),
 }
@@ -42,13 +40,6 @@ function run(t: DropTarget, p: DropPayload) {
 }
 
 describe('create drops', () => {
-  it('appends to the root placeholder', () => {
-    run(target({ nodeId: 'root' }), payload({ componentType: 'hero' }))
-
-    expect(doc.addNode).toHaveBeenCalledWith('root', 'hero')
-    expect(doc.addNodeRelativeTo).not.toHaveBeenCalled()
-  })
-
   it('inserts relative to the target node', () => {
     run(
       target({ position: 'after', slotName: 'content' }),
@@ -78,15 +69,6 @@ describe('create drops', () => {
 })
 
 describe('symbol drops', () => {
-  it('appends a symbol ref to the root placeholder', () => {
-    run(
-      target({ nodeId: 'root' }),
-      payload({ symbolRefId: 'sym-1', symbolName: 'Header' }),
-    )
-
-    expect(doc.addSymbolRef).toHaveBeenCalledWith('root', 'sym-1', 'Header')
-  })
-
   it('inserts a symbol ref relative to the target node', () => {
     run(
       target({ position: 'inside', slotName: 'content' }),
@@ -121,8 +103,8 @@ describe('move drops', () => {
   it('does nothing when the payload carries no source', () => {
     run(target(), payload())
 
-    expect(doc.addNode).not.toHaveBeenCalled()
-    expect(doc.addSymbolRef).not.toHaveBeenCalled()
+    expect(doc.addNodeRelativeTo).not.toHaveBeenCalled()
+    expect(doc.addSymbolRefRelativeTo).not.toHaveBeenCalled()
     expect(doc.moveNodeRelativeTo).not.toHaveBeenCalled()
   })
 })

@@ -9,13 +9,14 @@ import {
   useState,
 } from 'react'
 
-import type { DragUndoSession } from '../../canvas-controls/drag-undo-session.js'
-import type { SpacingKnobBinding } from '../../canvas-controls/types.js'
+import type { DragUndoSession } from '#editor/canvas-controls/drag-undo-session.js'
+import type { SpacingKnobBinding } from '#editor/canvas-controls/types.js'
 
-import { commitCanvasWrite } from '../../canvas-controls/commit-canvas-write.js'
-import { useEditorStoreApi } from '../../editor-store-context.js'
-import { type EditorStoreApi } from '../../store.js'
-import { getScale } from '../../utils.js'
+import { commitCanvasWrite } from '#editor/canvas-controls/commit-canvas-write.js'
+import { useEditorStoreApi } from '#editor/editor-store-context.jsx'
+import { type EditorStoreApi } from '#editor/store.js'
+import { getScale } from '#editor/utils.js'
+
 import {
   knobValueFromPointer,
   type Point,

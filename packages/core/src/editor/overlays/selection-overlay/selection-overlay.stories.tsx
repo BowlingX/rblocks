@@ -15,6 +15,12 @@ import {
 import { expect, fireEvent, fn, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
+import type {
+  NodeOverlayAction,
+  SpacingKnobBinding,
+} from '#editor/canvas-controls/types.js'
+import type { OverlayRect } from '#editor/store.js'
+
 import preview from '#.storybook/preview'
 import {
   createPageDocument,
@@ -23,6 +29,10 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { getActiveEditorCanvasStore } from '#editor/canvas/active-editor-canvas-store.js'
+import { EditorCanvasProvider } from '#editor/canvas/editor-canvas-context.jsx'
+import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
+import { selectNodeOnCanvas } from '#editor/stories/dnd-test-utils.js'
 import {
   defineComponent,
   field,
@@ -34,16 +44,6 @@ import {
   createPointerEvent,
 } from '#ui/__fixtures__/pointer-events.js'
 
-import type {
-  NodeOverlayAction,
-  SpacingKnobBinding,
-} from '../../canvas-controls/types.js'
-import type { OverlayRect } from '../../store.js'
-
-import { getActiveEditorCanvasStore } from '../../canvas/active-editor-canvas-store.js'
-import { EditorCanvasProvider } from '../../canvas/editor-canvas-context.js'
-import { getActiveEditorStore } from '../../editor-store-context.js'
-import { selectNodeOnCanvas } from '../../stories/dnd-test-utils.js'
 import { OverlayStoryShell } from '../__fixtures__/overlay-story-shell.js'
 import { SelectionOverlay } from './selection-overlay.js'
 

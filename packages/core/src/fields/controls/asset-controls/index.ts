@@ -1,11 +1,11 @@
 'use client'
 
-import { defineCustomControls } from '#ui/form/json-form'
-
 import {
   ASSET_CONTROL_NAME,
   ASSET_LIST_CONTROL_NAME,
-} from '../../asset/control-names.js'
+} from '#fields/asset/control-names.js'
+import { defineCustomControls } from '#ui/form/json-form'
+
 import { AssetListPickerControl } from '../asset-list-picker-control.js'
 import { AssetPickerControl } from '../asset-picker-control.js'
 import { builtinControls } from '../index.js'

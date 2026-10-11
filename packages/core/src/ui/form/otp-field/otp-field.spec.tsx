@@ -2,7 +2,8 @@ import { screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { renderWithTheme } from '../../__tests__/render-with-theme.js'
+import { renderWithTheme } from '#ui/__tests__/render-with-theme.jsx'
+
 import { OtpInput } from './otp-input.js'
 
 function getSlots() {

@@ -4,11 +4,11 @@ import { type CSSProperties, memo, useMemo } from 'react'
 
 import { cva } from 'cva'
 
+import type { OverlayRect } from '#editor/store.js'
+
+import { rectToStyle } from '#editor/overlays/rect-style.js'
 import { EXIT_FADE_MS, useSettleOnTransitionEnd } from '#ui/transition'
 
-import type { OverlayRect } from '../../store.js'
-
-import { rectToStyle } from '../../overlays/rect-style.js'
 import styles from './remote-editing-indicator.module.css'
 
 const EXIT_DURATION = `${EXIT_FADE_MS}ms`

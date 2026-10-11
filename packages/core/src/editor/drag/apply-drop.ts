@@ -17,7 +17,6 @@ export function applyDrop(
   payload: DropPayload,
 ) {
   const slotName = target.slotName ?? undefined
-  const isRoot = target.nodeId === 'root'
 
   if (payload.componentType) {
     insertComponent(doc, payload.componentType, target)
@@ -25,10 +24,6 @@ export function applyDrop(
   }
 
   if (payload.symbolRefId) {
-    if (isRoot) {
-      doc.addSymbolRef('root', payload.symbolRefId, payload.symbolName)
-      return
-    }
     doc.addSymbolRefRelativeTo(
       target.nodeId,
       target.position,

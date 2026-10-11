@@ -1,18 +1,16 @@
 'use client'
 
-import { memo, useCallback } from 'react'
-
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { useCanInsertAt } from '#editor/insert/use-can-insert-at.js'
+import { slotsOf } from '#editor/node-keys/node-relations.js'
 import { Menu } from '#ui/menu'
 
 import type { InsertTarget } from '../store.js'
 
 import { useEditorStore } from '../editor-store-context.js'
-import { typesInsertableAt } from '../insert/insert-placement.js'
-import { useReachableComponentTypes } from '../sidebar/add-component-popover/use-reachable-component-types.js'
 import { messages } from './node-insert-submenu.lang.js'
 
 type Doc = PageDocument<SchemaRegistry>
@@ -21,24 +19,33 @@ interface InsertChoice {
   key: string
   label: string
   target: InsertTarget
+  disabled: boolean
 }
 
-function insertChoices(doc: Doc, nodeId: string, intl: IntlShape) {
-  const type = doc.getNodeType(nodeId)
-  const slots = Object.entries((type && doc.registry[type]?.slots) ?? {})
+function insertChoices(
+  doc: Doc,
+  nodeId: string,
+  intl: IntlShape,
+  canInsertAt: (target: InsertTarget) => boolean,
+) {
+  const siblingDisabled = !canInsertAt({ nodeId, position: 'after' })
   const choices: InsertChoice[] = [
     {
       key: 'before',
       label: intl.formatMessage(messages.before),
       target: { nodeId, position: 'before' },
+      disabled: siblingDisabled,
     },
     {
       key: 'after',
       label: intl.formatMessage(messages.after),
       target: { nodeId, position: 'after' },
+      disabled: siblingDisabled,
     },
   ]
+  const slots = Object.entries(slotsOf(doc.registry, doc.getNodeType(nodeId)))
   for (const [slotName, slot] of slots) {
+    const target: InsertTarget = { nodeId, position: 'inside', slotName }
     choices.push({
       key: `inside:${slotName}`,
       label:
@@ -47,35 +54,12 @@ function insertChoices(doc: Doc, nodeId: string, intl: IntlShape) {
           : intl.formatMessage(messages.insideSlot, {
               slot: slot.label ?? slotName,
             }),
-      target: { nodeId, position: 'inside', slotName },
+      target,
+      disabled: !canInsertAt(target),
     })
   }
   return choices
 }
-
-interface InsertChoiceItemProps {
-  choice: InsertChoice
-  disabled: boolean
-  onAction?: () => void
-}
-
-const InsertChoiceItem = memo(function InsertChoiceItem({
-  choice,
-  disabled,
-  onAction,
-}: InsertChoiceItemProps) {
-  const openAddComponent = useEditorStore((s) => s.openAddComponent)
-  const handleClick = useCallback(() => {
-    openAddComponent(choice.target)
-    onAction?.()
-  }, [openAddComponent, choice.target, onAction])
-
-  return (
-    <Menu.Item disabled={disabled} onClick={handleClick}>
-      {choice.label}
-    </Menu.Item>
-  )
-})
 
 interface NodeInsertSubmenuProps {
   doc: Doc
@@ -90,35 +74,28 @@ export function NodeInsertSubmenu({
   onAction,
 }: NodeInsertSubmenuProps) {
   const intl = useIntl()
-  const reachable = useReachableComponentTypes()
-  const choices = insertChoices(doc, nodeId, intl)
-  const available = new Set(
-    choices
-      .filter(
-        (choice) => typesInsertableAt(doc, choice.target, reachable).length > 0,
-      )
-      .map((choice) => choice.key),
-  )
+  const canInsertAt = useCanInsertAt(doc)
+  const openAddComponent = useEditorStore((s) => s.openAddComponent)
+  const choices = insertChoices(doc, nodeId, intl, canInsertAt)
+  const openAt = (target: InsertTarget) => () => {
+    openAddComponent(target)
+    onAction?.()
+  }
 
   return (
-    <Menu.SubmenuRoot>
-      <Menu.SubmenuTrigger disabled={available.size === 0}>
-        {intl.formatMessage(messages.insert)}
-      </Menu.SubmenuTrigger>
-      <Menu.Portal>
-        <Menu.Positioner side="right" sideOffset={4} alignOffset={-4}>
-          <Menu.Popup>
-            {choices.map((choice) => (
-              <InsertChoiceItem
-                key={choice.key}
-                choice={choice}
-                disabled={!available.has(choice.key)}
-                onAction={onAction}
-              />
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.SubmenuRoot>
+    <Menu.Submenu
+      label={intl.formatMessage(messages.insert)}
+      disabled={choices.every((choice) => choice.disabled)}
+    >
+      {choices.map((choice) => (
+        <Menu.Item
+          key={choice.key}
+          disabled={choice.disabled}
+          onClick={openAt(choice.target)}
+        >
+          {choice.label}
+        </Menu.Item>
+      ))}
+    </Menu.Submenu>
   )
 }

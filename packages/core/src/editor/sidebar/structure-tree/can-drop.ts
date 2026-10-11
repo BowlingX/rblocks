@@ -1,8 +1,7 @@
 import type { DropPosition } from '#ui/tree'
 
 import { NODE_TYPE_SLOT, type PageDocument, type SchemaRegistry } from '#cms'
-
-import { typeAcceptsChildren } from '../../node-keys/node-relations.js'
+import { canDropInside } from '#editor/node-keys/node-relations.js'
 
 type DropPolicyDoc = Pick<
   PageDocument<SchemaRegistry>,
@@ -15,13 +14,10 @@ export function canDropOnNode(
   position: DropPosition,
   draggedType: string | null | undefined,
 ) {
-  if (target.type === NODE_TYPE_SLOT) {
-    if (position !== 'inside') return false
-  } else if (
-    position === 'inside' &&
-    !typeAcceptsChildren(doc.registry, target.type)
-  ) {
-    return false
+  const isSlot = target.type === NODE_TYPE_SLOT
+  if (isSlot && position !== 'inside') return false
+  if (!isSlot && position === 'inside') {
+    return canDropInside(doc, target, draggedType)
   }
   return !draggedType || doc.canDropType(draggedType, target.id, position)
 }

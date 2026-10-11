@@ -42,7 +42,7 @@ export const AddComponentPopover = memo(function AddComponentPopover<
   const drag = useAddComponentDrag()
   const state = useAddComponentOpenState(drag.isDraggingRef)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const insertion = useComponentInsertion(registry, state.target, state.close)
+  const insertion = useComponentInsertion(registry, state.target)
 
   const popupProps = useMemo(
     () => ({
@@ -68,7 +68,6 @@ export const AddComponentPopover = memo(function AddComponentPopover<
     <Popover
       open={state.open}
       onOpenChange={state.onOpenChange}
-      onOpenChangeComplete={state.onOpenChangeComplete}
       renderTrigger={triggerRender}
       triggerContent={<Plus />}
       tooltip={

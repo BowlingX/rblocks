@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { NODE_TYPE_SLOT, createPageDocument } from '#cms'
+import { testRegistry } from '#cms/__tests__/fixtures.js'
 
-import { testRegistry } from '../../../cms/__tests__/fixtures.js'
 import { canDropOnNode } from './can-drop.js'
 
 function setup() {

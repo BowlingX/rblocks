@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { createPageDocument } from '#cms'
+import { testRegistry } from '#cms/__tests__/fixtures.js'
 
-import { testRegistry } from '../../cms/__tests__/fixtures.js'
 import { convertNodeToSymbol } from './convert-node-to-symbol.js'
 
 interface CreateSymbolCall {

@@ -11,4 +11,4 @@ export {
   ShortcutItem,
   Separator,
 } from './menu-parts.js'
-export { SubmenuRoot, SubmenuTrigger } from './menu-namespace.js'
+export { Submenu } from './menu-namespace.js'

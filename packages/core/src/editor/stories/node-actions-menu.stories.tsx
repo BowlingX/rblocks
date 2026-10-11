@@ -6,12 +6,12 @@
 import { expect, userEvent, within } from 'storybook/test'
 import * as Y from 'yjs'
 
+import type { SchemaRegistry } from '#cms/document.js'
+
 import preview from '#.storybook/preview'
 import { createPageDocument } from '#cms'
 import { defineComponent, field } from '#schema'
 import { Menu } from '#ui/menu'
-
-import type { SchemaRegistry } from '../../cms/document.js'
 
 import { EditorCanvasProvider } from '../canvas/editor-canvas-context.js'
 import { useNodeClipboardStore } from '../clipboard/node-clipboard-store.js'
@@ -179,6 +179,7 @@ export const MoveAndInsert = meta.story({
       await body.findByRole('menuitem', { name: 'Inside…' }),
     )
     await expect(getActiveEditorStore().getState().addComponent).toEqual({
+      open: true,
       target: { nodeId: stackId, position: 'inside', slotName: 'children' },
     })
   },

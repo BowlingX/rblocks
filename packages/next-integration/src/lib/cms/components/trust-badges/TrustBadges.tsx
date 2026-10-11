@@ -1,4 +1,4 @@
-import type { TrustBadgesProps } from '../../schemas/trust-badges.schema'
+import type { TrustBadgesProps } from '@/lib/cms/schemas/trust-badges.schema'
 
 import { usePaddingStyle } from '../use-padding-style'
 import { BadgeIcon } from './BadgeIcon'

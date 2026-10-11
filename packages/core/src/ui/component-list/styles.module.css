@@ -25,7 +25,7 @@
   }
 
   .listContainer:has(.headerLane) {
-    scroll-padding-block-start: 37px;
+    scroll-padding-block-start: var(--category-height);
   }
 
   .listContainer {

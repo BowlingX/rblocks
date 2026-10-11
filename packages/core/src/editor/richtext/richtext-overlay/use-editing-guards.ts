@@ -4,7 +4,8 @@ import { useEffect } from 'react'
 
 import { useShallow } from 'zustand/react/shallow'
 
-import { useDocumentNavigation } from '../../document-navigation.js'
+import { useDocumentNavigation } from '#editor/document-navigation.jsx'
+
 import { useRichTextEditingStore } from '../richtext-store-context.js'
 
 function insidePortal(e: Event, portalContainer: HTMLElement | null) {

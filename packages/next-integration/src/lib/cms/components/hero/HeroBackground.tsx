@@ -1,6 +1,6 @@
 import { cx } from 'cva'
 
-import type { HeroProps } from '../../schemas/hero.schema'
+import type { HeroProps } from '@/lib/cms/schemas/hero.schema'
 
 import { AssetImage } from '../AssetImage'
 import styles from './hero.module.css'

@@ -1,3 +1,5 @@
+import type { SlotDef } from '#schema'
+
 import { NODE_TYPE_SLOT, type PageDocument, type SchemaRegistry } from '#cms'
 
 type Doc = PageDocument<SchemaRegistry>
@@ -8,12 +10,25 @@ export function isSelectableNode(doc: Doc, nodeId: string) {
   return type != null && type !== NODE_TYPE_SLOT
 }
 
-/** Whether components of `type` declare slots, i.e. can take children. */
-export function typeAcceptsChildren(
+/** The slots components of `type` declare; none for unknown types, slots and symbol references. */
+export function slotsOf(
   registry: SchemaRegistry,
   type: string | null,
+): Readonly<Record<string, SlotDef>> {
+  return (type && registry[type]?.slots) || {}
+}
+
+/** Whether `draggedType` (any type when unknown) can go inside `node`; slot-less types are ruled out up front. */
+export function canDropInside(
+  doc: Pick<Doc, 'registry' | 'canDropType'>,
+  node: { id: string; type: string | null },
+  draggedType: string | null | undefined,
+  slotName?: string,
 ) {
-  return Object.keys((type && registry[type]?.slots) ?? {}).length > 0
+  if (Object.keys(slotsOf(doc.registry, node.type)).length === 0) return false
+  return (
+    !draggedType || doc.canDropType(draggedType, node.id, 'inside', slotName)
+  )
 }
 
 /** The component whose slot holds `nodeId`; null at the document root. */

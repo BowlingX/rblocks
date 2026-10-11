@@ -1,11 +1,10 @@
+import type { PageDocument, SchemaRegistry } from '#cms/document.js'
 import type { ExternalFieldDescriptor, ExternalRefetchMode } from '#schema'
 
 import { allDocsOf } from '#cms/document/create-page-document.js'
+import { expandWildcardPaths, pathKey } from '#cms/wildcard-paths.js'
 import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 
-import type { PageDocument, SchemaRegistry } from '../../document.js'
-
-import { expandWildcardPaths, pathKey } from '../../wildcard-paths.js'
 import { getInputAtPath, isDescriptorInScope } from '../scope.js'
 import {
   DEFAULT_OBSERVE_DEBOUNCE_MS,

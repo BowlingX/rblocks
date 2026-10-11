@@ -55,17 +55,30 @@ export function useSelectNodeAfterUpdate() {
   )
 }
 
-/** Deletes a node as its own undo step and selects its next sibling, previous sibling or parent. */
-export function useRemoveNode(doc: Doc) {
+/** Runs `edit` on `doc` as its own undo step and selects the node it returns once the canvas shows the change. */
+export function useUndoableEdit() {
   const select = useSelectNodeAfterUpdate()
   return useCallback(
-    (nodeId: string) => {
-      const next = selectionAfterRemoval(doc, nodeId)
+    (doc: Doc, edit: () => string | null) => {
       doc.undoManager.stopCapturing()
-      doc.deleteNode(nodeId)
-      select(next)
+      select(edit())
     },
-    [doc, select],
+    [select],
+  )
+}
+
+/** Deletes a node as its own undo step and selects its next sibling, previous sibling or parent. */
+export function useRemoveNode(doc: Doc) {
+  const undoable = useUndoableEdit()
+  return useCallback(
+    (nodeId: string) => {
+      undoable(doc, () => {
+        const next = selectionAfterRemoval(doc, nodeId)
+        doc.deleteNode(nodeId)
+        return next
+      })
+    },
+    [doc, undoable],
   )
 }
 

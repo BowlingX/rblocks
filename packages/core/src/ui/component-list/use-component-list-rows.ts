@@ -58,10 +58,8 @@ export function useComponentListRows(
   }, [setQuery])
 
   const onSearchKeyDown = useCallback(
-    (event: KeyboardEvent & { preventBaseUIHandler?: () => void }) => {
-      if (event.key !== 'Escape') return
-      event.preventBaseUIHandler?.()
-      if (!filterText) return
+    (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !filterText) return
       event.stopPropagation()
       setQuery('')
     },

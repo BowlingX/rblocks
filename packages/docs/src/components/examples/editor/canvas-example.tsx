@@ -42,7 +42,7 @@ import { useCanvasControls } from '@rblocks/core/ui/canvas'
 import { makeYDoc } from '@rblocks/core/yjs'
 import { createPortal } from 'react-dom'
 
-import { PreviewFrame, PreviewTheme } from '../../mdx/preview-card'
+import { PreviewFrame, PreviewTheme } from '@/components/mdx/preview-card'
 
 const canvasStyle: CSSProperties = {
   position: 'absolute',
