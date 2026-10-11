@@ -8,6 +8,8 @@ import {
 import { cx } from 'cva'
 import { X } from 'lucide-react'
 
+import { keepFocus } from '#utils/keep-focus.js'
+
 import styles from './styles.module.css'
 
 interface ChipProps extends Omit<ComponentProps<'span'>, 'children'> {
@@ -17,8 +19,6 @@ interface ChipProps extends Omit<ComponentProps<'span'>, 'children'> {
   /** Accessible label for the remove button. */
   removeLabel?: string
 }
-
-const keepFocus = (event: MouseEvent) => event.preventDefault()
 
 /**
  * A small token displaying a selected value, with an optional remove button.

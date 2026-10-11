@@ -1,9 +1,10 @@
 'use client'
 
-import { type MouseEvent, memo, useCallback, useEffect, useRef } from 'react'
+import { memo, useCallback, useEffect, useRef } from 'react'
 
 import { popupSurface } from '#ui/form/popup-surface.js'
 import { menuItemSurface } from '#ui/menu'
+import { keepFocus } from '#utils/keep-focus.js'
 
 import type { SlashCommand } from './slash-commands.js'
 
@@ -77,10 +78,6 @@ export function SlashMenuListbox({
 }: SlashMenuListboxProps) {
   const listRef = useRef<HTMLDivElement | null>(null)
 
-  const preventFocusSteal = useCallback((event: MouseEvent) => {
-    event.preventDefault()
-  }, [])
-
   useEffect(() => {
     if (!active) return
     listRef.current
@@ -97,7 +94,7 @@ export function SlashMenuListbox({
       tabIndex={-1}
       aria-label={label}
       className={popupSurface({ class: styles['popup'] })}
-      onMouseDown={preventFocusSteal}
+      onMouseDown={keepFocus}
     >
       {commands.map((command, index) => (
         <SlashMenuOption

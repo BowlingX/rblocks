@@ -2,7 +2,6 @@
 
 import {
   type CSSProperties,
-  type MouseEvent,
   type ReactNode,
   type Ref,
   memo,
@@ -15,6 +14,7 @@ import { useIntl } from 'react-intl'
 
 import { Panel } from '#ui/panel'
 import { Text } from '#ui/text'
+import { keepFocus } from '#utils/keep-focus.js'
 
 import type { ComponentListSection } from './component-list-rows.js'
 
@@ -31,10 +31,6 @@ function offsetStyle(start: number, size: number) {
     '--section-start': `${start}px`,
     '--section-size': `${size}px`,
   } as CSSProperties
-}
-
-function keepInputFocus(e: MouseEvent) {
-  e.preventDefault()
 }
 
 interface ComponentListGroupProps {
@@ -115,7 +111,7 @@ export const ComponentListCategoryHeader = memo(
           ref={ref}
           data-index={section.headerRow}
           className={styles['sectionHeader']}
-          onMouseDown={keepInputFocus}
+          onMouseDown={keepFocus}
           title={label}
           triggerProps={triggerProps}
           suffix={
