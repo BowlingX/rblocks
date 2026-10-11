@@ -1,0 +1,113 @@
+-- Richtext takes a second, strict step: a lax `.**` returns every text twice.
+create or replace function app_private.search_leaves(
+  p_value jsonb,
+  p_entries app_private.search_entry[]
+) returns setof app_private.search_leaf
+language sql immutable parallel safe as $$
+  select entry.weight, leaf #>> '{}'
+  from unnest(p_entries) as entry
+  cross join lateral jsonb_path_query(p_value, entry.path, '{}', true) as found(root)
+  cross join lateral jsonb_path_query(
+    found.root,
+    case when entry.richtext
+      then 'strict $.** ? (@."type" == "text")."text"'::jsonpath
+      else 'strict $'::jsonpath
+    end,
+    '{}',
+    true
+  ) as leaf
+  where jsonb_typeof(leaf) in ('string', 'number')
+$$;
+
+comment on function app_private.search_leaves(jsonb, app_private.search_entry[]) is 'The text and number values search entries select from one JSON value, with the weight of the entry that selected them. Richtext entries yield the text of their text nodes.';
+
+
+create or replace aggregate app_private.tsvector_agg(tsvector) (
+  sfunc = tsvector_concat,
+  stype = tsvector,
+  initcond = ''
+);
+
+comment on aggregate app_private.tsvector_agg(tsvector) is 'Concatenates search vectors, keeping each lexeme''s positions and weights.';
+
+
+-- A tsvector holds at most 1 MB of lexemes, so the text of each weight is capped.
+create or replace function app_private.leaves_search_vector(p_leaves app_private.search_leaf[]) returns tsvector
+language sql immutable parallel safe as $$
+  select coalesce(
+    app_private.tsvector_agg(setweight(app_private.search_vector(text_by_weight.body), text_by_weight.weight)),
+    ''
+  )
+  from (
+    select leaf.weight, left(string_agg(leaf.body, ' '), 100000) as body
+    from unnest(p_leaves) as leaf
+    group by leaf.weight
+  ) as text_by_weight
+$$;
+
+comment on function app_private.leaves_search_vector(app_private.search_leaf[]) is 'One search vector from the selected text values, weighted by the entries that selected them; each weight''s text is capped at 100,000 characters.';
+
+
+create or replace function app_private.sync_index_spec(p_spec jsonb) returns integer
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
+declare
+  v_changed integer;
+  v_documents_changed boolean;
+begin
+  perform app_private.assert_permission('schema_sync');
+  perform pg_advisory_xact_lock(hashtext('app_private.sync_index_spec'));
+
+  with incoming as (
+    select owner.kind, entry.key as name, entry.value -> 'search' as search
+    from (values ('component', 'components'), ('document', 'documents'), ('collection', 'collections'))
+      as owner(kind, field)
+    cross join lateral jsonb_each(p_spec -> owner.field) as entry
+  ),
+  removed as (
+    delete from app_private.search_spec s
+    where not exists (
+      select 1 from incoming i where i.kind = s.owner_kind and i.name = s.owner_name
+    )
+    returning s.owner_kind
+  ),
+  upserted as (
+    insert into app_private.search_spec as s (owner_kind, owner_name, entries)
+    select i.kind, i.name, coalesce(entries.list, '{}')
+    from incoming i
+    cross join lateral (
+      select array_agg(
+        ((e ->> 'path')::jsonpath, (e ->> 'weight')::"char", (e ->> 'richtext')::boolean)::app_private.search_entry
+        order by n
+      )
+      from jsonb_array_elements(i.search) with ordinality as t(e, n)
+    ) as entries(list)
+    on conflict (owner_kind, owner_name) do update
+      set entries = excluded.entries, updated_at = now()
+      where s.entries::text is distinct from excluded.entries::text
+    returning s.owner_kind
+  ),
+  changed as (
+    select owner_kind from removed
+    union all
+    select owner_kind from upserted
+  )
+  select count(*) filter (where owner_kind <> 'collection'), coalesce(bool_or(owner_kind <> 'collection'), false)
+  into v_changed, v_documents_changed
+  from changed;
+
+  if v_documents_changed then
+    perform graphile_worker.add_job(
+      'reindexSearch',
+      '{}'::json,
+      queue_name := 'reindex',
+      job_key := 'reindex-search:documents',
+      job_key_mode := 'replace'
+    );
+  end if;
+  return v_changed + app_private.sync_collections(p_spec -> 'collections');
+end;
+$$;
+
+comment on function app_private.sync_index_spec(jsonb) is 'Stores the content index spec an app derives from its schemas: the search spec of every component type, document type and collection, and the collections with their indexed fields. Queues a reindex for document search and for every collection that changed. Returns how many types and collections changed. Needs `schema_sync`.';
+
+grant execute on function app_private.sync_index_spec(jsonb) to ":DB_ROLE_USER";

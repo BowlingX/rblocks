@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-import type { BaseFieldMeta } from '#schema/types.js'
+import type { BaseFieldMeta, IndexableFieldMeta } from '#schema/types.js'
 
 import { createCustomField } from '#schema'
 import { uuidSchema } from '#utils/uuid'
@@ -13,7 +13,8 @@ import {
   LINK_REFERENCE_SCHEMA_ID,
 } from './control-names.js'
 
-export type LinkFieldOptions = Omit<BaseFieldMeta, 'yjs'>
+export type LinkFieldOptions = Omit<BaseFieldMeta, 'yjs'> &
+  Pick<IndexableFieldMeta, 'index'>
 
 const linkCustomField = createCustomField<BuiltinControls>()
 

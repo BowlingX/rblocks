@@ -113,6 +113,12 @@
       "value": "Zwei-Faktor-Authentifizierung aktiviert"
     }
   ],
+  "+dmWU1": [
+    {
+      "type": 0,
+      "value": "Ein anderer Eintrag verwendet diesen Wert bereits für ein eindeutiges Feld."
+    }
+  ],
   "+goFsL": [
     {
       "type": 0,
@@ -1093,6 +1099,12 @@
       "value": "Auf 100 % zoomen"
     }
   ],
+  "6Sb9SB": [
+    {
+      "type": 0,
+      "value": "Inhaltssuche und Indizes aus dem App-Schema synchronisieren"
+    }
+  ],
   "6Sj2lN": [
     {
       "type": 0,
@@ -1243,6 +1255,12 @@
     {
       "type": 0,
       "value": "Einladung senden"
+    }
+  ],
+  "8A2OUq": [
+    {
+      "type": 0,
+      "value": "Dieser Eintrag wurde geändert, seit du ihn geöffnet hast. Lade ihn neu und wiederhole deine Änderung."
     }
   ],
   "8BaLs0": [
@@ -4828,6 +4846,12 @@
       "value": "Client-Secret ausstellen"
     }
   ],
+  "coEOJP": [
+    {
+      "type": 0,
+      "value": "Diese Anfrage passt nicht zur Sammlung: Ein Feld ist nicht indiziert oder ein Wert hat den falschen Typ."
+    }
+  ],
   "cr1jN8": [
     {
       "type": 0,
@@ -5136,6 +5160,18 @@
     {
       "type": 0,
       "value": "auf oberste Ebene verschoben"
+    }
+  ],
+  "f4leW1": [
+    {
+      "type": 0,
+      "value": "Die Liste hat sich beim Blättern geändert. Beginne wieder auf der ersten Seite."
+    }
+  ],
+  "f58J+p": [
+    {
+      "type": 0,
+      "value": "Die App definiert diese Sammlung nicht mehr, ihre Einträge können daher nicht geändert werden."
     }
   ],
   "f5IQQs": [

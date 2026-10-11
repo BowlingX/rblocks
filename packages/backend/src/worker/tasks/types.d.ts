@@ -38,6 +38,11 @@ interface PurgeExpiredVerificationsPayload {}
 interface PurgeExpiredOauthTokensPayload {}
 interface PruneAuditLogPayload {}
 
+interface ReindexSearchPayload {
+  /** Reindexes this collection's items; without it, document search. */
+  collectionId?: string
+}
+
 declare namespace GraphileWorker {
   interface Tasks {
     applyPublish: ApplyPublishPayload
@@ -57,5 +62,6 @@ declare namespace GraphileWorker {
     purgeExpiredVerifications: PurgeExpiredVerificationsPayload
     purgeExpiredOauthTokens: PurgeExpiredOauthTokensPayload
     pruneAuditLog: PruneAuditLogPayload
+    reindexSearch: ReindexSearchPayload
   }
 }

@@ -1,5 +1,7 @@
 import type * as z from 'zod'
 
+import { literalValues } from '#schema/schema-utils.js'
+
 export interface ZodDiscriminatedUnionLike {
   _zod: {
     def: {
@@ -9,24 +11,14 @@ export interface ZodDiscriminatedUnionLike {
   }
 }
 
-type FieldWithValues = z.ZodType & {
-  _zod?: { def?: { values?: unknown[]; entries?: Record<string, unknown> } }
-}
-
-export function discriminatorField(
-  option: z.ZodObject<z.ZodRawShape>,
-  discriminatorKey: string,
-) {
-  return (option.shape as Record<string, FieldWithValues>)[discriminatorKey]
-}
-
 /** Every value one branch matches: a literal carries `values`, an enum carries `entries`. */
 export function discriminatorValues(
   option: z.ZodObject<z.ZodRawShape>,
   discriminatorKey: string,
-): unknown[] {
-  const def = discriminatorField(option, discriminatorKey)?._zod?.def
-  return def?.values ?? Object.values(def?.entries ?? {})
+) {
+  return literalValues(
+    (option.shape as Record<string, z.ZodType>)[discriminatorKey],
+  )
 }
 
 /** Emitted as `{ type: 'boolean' }`, so it takes a switch rather than an enum control. */

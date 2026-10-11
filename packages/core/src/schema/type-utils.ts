@@ -10,6 +10,11 @@ import type { ExternalField } from './types.js'
 
 declare const externalDataPhantom: unique symbol
 
+export type StringKeyOf<T> = Extract<
+  { [K in keyof T]-?: NonNullable<T[K]> extends string ? K : never }[keyof T],
+  string
+>
+
 export type ResolverType<T> =
   T extends ResolverInput<z.ZodType, infer TData> ? TData : never
 

@@ -2,6 +2,7 @@ import type { Permission } from '@rblocks/core/cms/static'
 
 import {
   ALL_OAUTH_SCOPES,
+  DELEGABLE_SCOPES,
   IDENTITY_SCOPES,
   type IdentityScope,
   MACHINE_CLIENT_SCOPES,
@@ -20,6 +21,12 @@ export const PUBLISH_CLIENT_SCOPES: OAuthScope[] = scopesForPermissions([
   'publish_read',
 ])
 
+/** The host app's machine client: its publish subscription plus syncing the index spec of its schemas. */
+export const HOST_APP_CLIENT_SCOPES: OAuthScope[] = [
+  ...PUBLISH_CLIENT_SCOPES,
+  ...scopesForPermissions(['schema_sync']),
+]
+
 /** The ceiling of a machine token; within it, the client's current grant decides. */
 export const MACHINE_CLIENT_PERMISSIONS: readonly Permission[] =
   permissionsForScopeString(MACHINE_CLIENT_SCOPES.join(' '))
@@ -36,7 +43,7 @@ export const OAUTH_PROVIDER_SCOPES: ProviderScope[] = [
 // learning who signed in. Upper bound only: the effective grant is this ∩ the
 // user's own permissions, re-checked per use.
 export const CLIENT_REGISTRATION_ALLOWED_SCOPES: ProviderScope[] = [
-  ...ALL_OAUTH_SCOPES,
+  ...DELEGABLE_SCOPES,
   OFFLINE_ACCESS_SCOPE,
 ]
 

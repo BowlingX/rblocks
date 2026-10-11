@@ -1,10 +1,31 @@
 import type { PoolClient } from 'pg'
 
+import { field } from '@rblocks/core/schema'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
+import * as z from 'zod'
 
-import { becomeUser, withRootDb } from '../helpers/pg-session.js'
+import { syncIndexSpec } from '../helpers/index-spec.js'
+import { becomeUser, withOwner, withRootDb } from '../helpers/pg-session.js'
 import { createDocumentWithContent } from '../helpers/tree.js'
+
+const searchSources = {
+  components: { text: { props: z.object({ body: field.string() }) } },
+  documents: {
+    page: {
+      meta: z.object({ title: field.string(), noIndex: field.boolean() }),
+    },
+  },
+}
+
+function textContent(body: string) {
+  return { root: [{ id: 'n1', type: 'text', props: { body }, children: [] }] }
+}
+
+async function becomeSearchingUser(client: PoolClient) {
+  await becomeUser(client)
+  await syncIndexSpec(client, searchSources)
+}
 
 interface PageSeed {
   slug: string
@@ -86,12 +107,12 @@ async function findDocuments(
 describe('find_documents', () => {
   test('matches a node name and a slug path, ranking name above content', async () => {
     await withRootDb(async (client) => {
-      await becomeUser(client)
+      await becomeSearchingUser(client)
       await seedPage(client, { slug: 'pricing-page', name: 'Pricing' })
       await seedPage(client, {
         slug: 'unrelated',
         name: 'Unrelated',
-        content: { root: [{ props: { body: 'our pricing is simple' } }] },
+        content: textContent('our pricing is simple'),
       })
 
       expect(await findDocuments(client, 'pricing')).toEqual([
@@ -114,7 +135,7 @@ describe('find_documents', () => {
 
   test('matches metadata fields but not the type carried alongside them', async () => {
     await withRootDb(async (client) => {
-      await becomeUser(client)
+      await becomeSearchingUser(client)
       // Neither the slug nor the name may contain the type, or the assertion
       // below would pass through the weight-B slug index instead.
       await seedPage(client, {
@@ -173,9 +194,9 @@ describe('find_documents', () => {
     })
   })
 
-  test('tracks an edit to the draft cache without a trigger', async () => {
+  test('tracks an edit to the draft cache', async () => {
     await withRootDb(async (client) => {
-      await becomeUser(client)
+      await becomeSearchingUser(client)
       const { documentId } = await seedPage(client, {
         slug: 'evolving',
         name: 'Evolving',
@@ -187,7 +208,7 @@ describe('find_documents', () => {
         `update app_public.document_variant
            set current_content = $2::jsonb
          where id = app_private.baseline_variant_id($1)`,
-        [documentId, JSON.stringify({ body: 'kryptonite' })],
+        [documentId, JSON.stringify(textContent('kryptonite'))],
       )
 
       expect(await findDocuments(client, 'kryptonite')).toEqual(['evolving'])
@@ -196,15 +217,18 @@ describe('find_documents', () => {
 
   test('matches content that exists only in a non-baseline variant', async () => {
     await withRootDb(async (client) => {
-      await becomeUser(client)
+      await becomeSearchingUser(client)
       const { documentId } = await seedPage(client, {
         slug: 'landing',
         name: 'Landing',
       })
 
-      await seedVariant(client, documentId, 'Christmas', {
-        body: 'gingerbread',
-      })
+      await seedVariant(
+        client,
+        documentId,
+        'Christmas',
+        textContent('gingerbread'),
+      )
 
       expect(await findDocuments(client, 'gingerbread')).toEqual(['landing'])
     })
@@ -212,16 +236,19 @@ describe('find_documents', () => {
 
   test('returns one row for a document matching in several variants', async () => {
     await withRootDb(async (client) => {
-      await becomeUser(client)
+      await becomeSearchingUser(client)
       const { documentId } = await seedPage(client, {
         slug: 'seasonal',
         name: 'Seasonal',
-        content: { body: 'gingerbread' },
+        content: textContent('gingerbread'),
       })
 
-      await seedVariant(client, documentId, 'Christmas', {
-        body: 'gingerbread',
-      })
+      await seedVariant(
+        client,
+        documentId,
+        'Christmas',
+        textContent('gingerbread'),
+      )
 
       expect(await findDocuments(client, 'gingerbread')).toEqual(['seasonal'])
     })
@@ -260,6 +287,83 @@ describe('find_symbols and find_templates', () => {
         ['landing'],
       )
       expect(rows.map((r) => r.slug)).toEqual(['landing-tpl'])
+    })
+  })
+})
+
+describe('document search spec', () => {
+  const hero = z.object({
+    title: field.string(),
+    href: field.url(),
+    kind: field.enum({ options: ['wide', 'narrow'] }),
+    body: field.richtext(),
+    cta: field.discriminatedUnion('variant', [
+      z.object({ variant: z.literal('link'), label: field.string() }),
+      z.object({ variant: z.literal('none') }),
+    ]),
+  })
+
+  test('indexes the searchable props of every node and nothing else', async () => {
+    await withRootDb(async (client) => {
+      await becomeUser(client)
+      await syncIndexSpec(client, {
+        components: { ...searchSources.components, hero: { props: hero } },
+      })
+      await seedPage(client, {
+        slug: 'launch',
+        name: 'Launch',
+        content: {
+          root: [
+            {
+              id: 'a',
+              type: 'hero',
+              props: {
+                title: 'Aurora',
+                href: 'https://zebra.example',
+                kind: 'narrow',
+                body: {
+                  type: 'doc',
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: 'Borealis lights' }],
+                    },
+                  ],
+                },
+                cta: { variant: 'link', label: 'Glacier' },
+              },
+              children: textContent('Nested fjord').root,
+            },
+          ],
+        },
+      })
+
+      for (const term of ['aurora', 'borealis', 'glacier', 'fjord']) {
+        expect(await findDocuments(client, term)).toEqual(['launch'])
+      }
+      for (const term of ['zebra', 'narrow', 'hero', 'paragraph']) {
+        expect(await findDocuments(client, term)).toEqual([])
+      }
+    })
+  })
+
+  test('reindexes stored variants once the spec changes', async () => {
+    await withRootDb(async (client) => {
+      await becomeUser(client)
+      await seedPage(client, {
+        slug: 'archive',
+        name: 'Archive',
+        content: textContent('meridian'),
+      })
+      expect(await findDocuments(client, 'meridian')).toEqual([])
+
+      expect(await syncIndexSpec(client, searchSources)).toBe(2)
+      expect(await syncIndexSpec(client, searchSources)).toBe(0)
+      await withOwner(client, () =>
+        client.query('select app_private.reindex_documents_batch(null, 1000)'),
+      )
+
+      expect(await findDocuments(client, 'meridian')).toEqual(['archive'])
     })
   })
 })

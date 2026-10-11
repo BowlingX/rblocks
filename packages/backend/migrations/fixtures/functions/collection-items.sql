@@ -1,0 +1,195 @@
+create or replace function app_private.writable_collection(p_name text) returns app_public.collection
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare
+  v_collection app_public.collection;
+begin
+  perform app_private.assert_content_write();
+  select * into v_collection from app_public.collection where name = p_name;
+  if not found then
+    raise exception 'Collection % does not exist', p_name using errcode = 'P0002';
+  end if;
+  if v_collection.retired_at is not null then
+    raise exception 'Collection % is no longer defined by the app', p_name using errcode = 'BL012';
+  end if;
+  return v_collection;
+end;
+$$;
+
+comment on function app_private.writable_collection(text) is 'The active collection named `p_name`, once the session may write content. Raises for an unknown or retired collection.';
+
+
+create or replace function app_private.lock_collection_item(p_id uuid, p_revision integer)
+returns app_public.collection_item
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
+declare
+  v_item app_public.collection_item;
+begin
+  perform app_private.assert_content_write();
+  select * into v_item from app_public.collection_item where id = p_id for update;
+  if not found then
+    raise exception 'Collection item % does not exist', p_id using errcode = 'P0002';
+  end if;
+  if p_revision is not null and v_item.revision <> p_revision then
+    raise exception 'Collection item % changed since revision %', p_id, p_revision
+      using errcode = 'BL011', detail = v_item.revision::text;
+  end if;
+  if exists (select 1 from app_public.collection where id = v_item.collection_id and retired_at is not null) then
+    raise exception 'The collection of item % is no longer defined by the app', p_id using errcode = 'BL012';
+  end if;
+  return v_item;
+end;
+$$;
+
+comment on function app_private.lock_collection_item(uuid, integer) is 'Locks an item for a write, once the session may write content. Raises when it is missing, its collection is retired, or it moved past `p_revision` (the current revision is in the error detail); a null revision skips that check, so moves follow last-write-wins like tree moves.';
+
+
+create or replace function app_public.create_collection_item(
+  p_collection text,
+  p_data jsonb,
+  p_order_index text default null
+) returns app_public.collection_item
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
+declare
+  v_collection app_public.collection := app_private.writable_collection(p_collection);
+  v_id uuid;
+begin
+  insert into app_public.collection_item (collection_id, data, order_index, created_by, updated_by)
+  values (
+    v_collection.id,
+    p_data,
+    case when v_collection.sortable then p_order_index end,
+    app_public.current_user_id(),
+    app_public.current_user_id()
+  )
+  returning id into v_id;
+  if v_collection.sortable and p_order_index is null then
+    perform app_private.append_order_keys(v_collection.id, array[v_id]);
+  end if;
+  perform app_private.index_collection_items(array[v_id], false);
+  return (select i from app_public.collection_item i where i.id = v_id);
+end;
+$$;
+
+comment on function app_public.create_collection_item(text, jsonb, text) is 'Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`.';
+
+
+create or replace function app_public.update_collection_item(
+  p_id uuid,
+  p_data jsonb,
+  p_revision integer
+) returns app_public.collection_item
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
+declare
+  v_item app_public.collection_item := app_private.lock_collection_item(p_id, p_revision);
+begin
+  if v_item.data = p_data then
+    return v_item;
+  end if;
+  update app_public.collection_item
+  set data = p_data,
+      revision = revision + 1,
+      updated_at = now(),
+      updated_by = app_public.current_user_id()
+  where id = p_id
+  returning * into v_item;
+  perform app_private.index_collection_items(array[p_id], false);
+  return v_item;
+end;
+$$;
+
+comment on function app_public.update_collection_item(uuid, jsonb, integer) is 'Replaces an item''s draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. Needs `content_write`.';
+
+
+create or replace function app_private.set_collection_item_deleted(p_id uuid, p_revision integer, p_deleted boolean)
+returns app_public.collection_item
+language plpgsql volatile as $$
+declare
+  v_item app_public.collection_item := app_private.lock_collection_item(p_id, p_revision);
+begin
+  if (v_item.deleted_at is not null) = p_deleted then
+    return v_item;
+  end if;
+  update app_public.collection_item
+  set deleted_at = case when p_deleted then now() end,
+      revision = revision + 1,
+      updated_at = now(),
+      updated_by = app_public.current_user_id()
+  where id = p_id
+  returning * into v_item;
+  perform app_private.index_collection_items(array[p_id], false);
+  return v_item;
+end;
+$$;
+
+comment on function app_private.set_collection_item_deleted(uuid, integer, boolean) is 'Deletes or restores an item''s draft, provided it is still at `p_revision`.';
+
+
+create or replace function app_public.delete_collection_item(p_id uuid, p_revision integer)
+returns app_public.collection_item
+language sql volatile security definer set search_path = pg_catalog, public as $$
+  select app_private.set_collection_item_deleted(p_id, p_revision, true)
+$$;
+
+comment on function app_public.delete_collection_item(uuid, integer) is 'Deletes an item''s draft, provided it is still at `pRevision`. In a publishable collection the item stays live until the deletion is published. Needs `content_write`.';
+
+
+create or replace function app_public.restore_collection_item(p_id uuid, p_revision integer)
+returns app_public.collection_item
+language sql volatile security definer set search_path = pg_catalog, public as $$
+  select app_private.set_collection_item_deleted(p_id, p_revision, false)
+$$;
+
+comment on function app_public.restore_collection_item(uuid, integer) is 'Brings a deleted item''s draft back, provided it is still at `pRevision`. Needs `content_write`.';
+
+
+create or replace function app_public.move_collection_item(p_id uuid, p_order_index text)
+returns app_public.collection_item
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
+declare
+  v_item app_public.collection_item := app_private.lock_collection_item(p_id, null);
+begin
+  if not (select sortable from app_public.collection where id = v_item.collection_id) then
+    raise exception 'Items of this collection keep no manual order' using errcode = 'BL013';
+  end if;
+  update app_public.collection_item
+  set order_index = p_order_index,
+      updated_at = now(),
+      updated_by = app_public.current_user_id()
+  where id = p_id
+  returning * into v_item;
+  return v_item;
+end;
+$$;
+
+comment on function app_public.move_collection_item(uuid, text) is 'Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. The last move wins. Needs `content_write`.';
+
+
+create or replace function app_public.import_collection_items(p_collection text, p_items jsonb) returns integer
+language plpgsql volatile security definer set search_path = pg_catalog, public set jit = off as $$
+declare
+  v_collection app_public.collection := app_private.writable_collection(p_collection);
+  v_ids uuid[];
+begin
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 10000 then
+    raise exception 'An import takes an array of at most 10000 items' using errcode = 'BL013';
+  end if;
+  with inserted as (
+    insert into app_public.collection_item (collection_id, data, created_by, updated_by)
+    select v_collection.id, item.value, app_public.current_user_id(), app_public.current_user_id()
+    from jsonb_array_elements(p_items) with ordinality as item(value, n)
+    order by item.n
+    returning id
+  )
+  select array_agg(id order by id) into v_ids from inserted;
+  if v_ids is null then
+    return 0;
+  end if;
+  if v_collection.sortable then
+    perform app_private.append_order_keys(v_collection.id, v_ids);
+  end if;
+  perform app_private.index_collection_items(v_ids, false);
+  return cardinality(v_ids);
+end;
+$$;
+
+comment on function app_public.import_collection_items(text, jsonb) is 'Adds up to 10,000 items to a collection in one statement, in the given order. Returns how many were added. Needs `content_write`.';

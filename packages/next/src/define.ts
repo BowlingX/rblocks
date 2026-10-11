@@ -7,12 +7,20 @@ import type {
   SchemaRegistry,
 } from '@rblocks/core/cms'
 import type { ResolverFailure } from '@rblocks/core/cms/static'
-import type { DocumentTypeRegistry, LookupResolver } from '@rblocks/core/schema'
+import type {
+  CollectionRegistry,
+  DocumentTypeRegistry,
+  LookupResolver,
+} from '@rblocks/core/schema'
 import type { McpEndpointsOptions } from '@rblocks/mcp'
 
 import { defaultLocaleContext } from '@rblocks/core/app/intl/server'
 import { resolveRegistryInput } from '@rblocks/core/app/registry'
 import { deriveSchemaRegistry } from '@rblocks/core/cms'
+import {
+  buildContentIndexSpec,
+  type ContentIndexSpec,
+} from '@rblocks/core/cms/index-spec'
 import {
   createLookupRegistry,
   type LookupRegistry,
@@ -24,6 +32,7 @@ import type { DocumentHrefResolver } from './routing.js'
 
 import { registerApp } from './apps.js'
 import { parseEnv, type Env } from './env.js'
+import { assertIndexSpecFits, scheduleIndexSpecSync } from './index-sync.js'
 import { resolvePaths } from './paths.js'
 
 export type McpOptions = Pick<
@@ -50,6 +59,8 @@ export interface AppOptions<
 > {
   componentRegistry: RegistryInput<ComponentRegistry<TSchemas>>
   documentTypeRegistry: RegistryInput<TDocs>
+  /** Collections managed in the editor, keyed by their `name`. */
+  collections?: RegistryInput<CollectionRegistry>
   resolve: ResolveAction
   /** Implementations of the lookups the schemas use; editor forms and MCP search them through the app. */
   lookups?: readonly LookupResolver[]
@@ -75,6 +86,9 @@ export interface App<
   componentRegistry: ComponentRegistry<TSchemas>
   schemaRegistry: TSchemas
   documentTypeRegistry: TDocs
+  collections: CollectionRegistry
+  /** Searchable and indexed paths derived from the schemas, synced to the backend. */
+  indexSpec: ContentIndexSpec
   resolve: ResolveAction
   lookups: LookupRegistry
   assetMetadataSchema: AssetMetadataSchema | undefined
@@ -102,6 +116,7 @@ function registerLookups(
   lookups: readonly LookupResolver[],
   schemaRegistry: SchemaRegistry,
   documentTypeRegistry: DocumentTypeRegistry,
+  collections: CollectionRegistry,
 ) {
   const registry = createLookupRegistry(lookups)
   const missing = missingLookups(registry, {
@@ -117,6 +132,12 @@ function registerLookups(
         document.meta,
       ]),
     ),
+    ...Object.fromEntries(
+      Object.entries(collections).map(([name, collection]) => [
+        `${name} collection`,
+        collection.fields,
+      ]),
+    ),
   })
   if (missing.length > 0) {
     throw new Error(
@@ -124,6 +145,18 @@ function registerLookups(
     )
   }
   return registry
+}
+
+function assertCollectionKeys(collections: CollectionRegistry) {
+  const misfiled = Object.entries(collections).filter(
+    ([key, collection]) => key !== collection.name,
+  )
+  if (misfiled.length > 0) {
+    throw new Error(
+      `@rblocks/next: register each collection under its name: ${misfiled.map(([key, { name }]) => `"${key}" holds "${name}"`).join(', ')}.`,
+    )
+  }
+  return collections
 }
 
 export function defineApp<
@@ -142,6 +175,9 @@ export function defineApp<
     options.schemaRegistry ?? deriveSchemaRegistry(componentRegistry),
     ctx,
   )
+  const collections = assertCollectionKeys(
+    resolveRegistryInput(options.collections ?? {}, ctx),
+  )
   const server: App<TSchemas, TDocs> = {
     id: options.id ?? 'default',
     env,
@@ -151,11 +187,18 @@ export function defineApp<
     componentRegistry,
     schemaRegistry,
     documentTypeRegistry,
+    collections,
+    indexSpec: buildContentIndexSpec({
+      components: schemaRegistry,
+      documents: documentTypeRegistry,
+      collections: Object.values(collections),
+    }),
     resolve: options.resolve,
     lookups: registerLookups(
       options.lookups ?? [],
       schemaRegistry,
       documentTypeRegistry,
+      collections,
     ),
     assetMetadataSchema: resolveRegistryInput(options.assetMetadataSchema, ctx),
     resolveDocumentHref: options.resolveDocumentHref,
@@ -163,6 +206,8 @@ export function defineApp<
     serviceWorker: serviceWorkerOptions(env.BLOCKS_EDITOR_SW, paths.editor),
     onDegraded: options.onDegraded ?? logDegraded,
   }
+  assertIndexSpecFits(server)
   registerApp(server)
+  scheduleIndexSpecSync(server)
   return server
 }

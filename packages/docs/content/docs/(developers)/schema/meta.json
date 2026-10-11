@@ -5,6 +5,7 @@
     "components",
     "fields",
     "documents",
+    "collections",
     "assets",
     "localization"
   ]

@@ -1,0 +1,348 @@
+create or replace function app_private.readable_collection(p_name text, p_published boolean) returns app_public.collection
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare
+  v_collection app_public.collection;
+begin
+  select * into v_collection from app_public.collection where name = p_name;
+  if not found then
+    raise exception 'Collection % does not exist', p_name using errcode = 'P0002';
+  end if;
+  if p_published and v_collection.public_read and not app_public.has_permission('content_read') then
+    perform app_private.assert_permission('content_read_published');
+  else
+    perform app_private.assert_permission('content_read');
+  end if;
+  return v_collection;
+end;
+$$;
+
+comment on function app_private.readable_collection(text, boolean) is 'The collection named `p_name`, once the session may read its drafts (`content_read`) or, for live items of a public collection, its live data (`content_read_published`).';
+
+
+create or replace function app_private.indexed_field(p_collection_id uuid, p_key text) returns app_private.collection_field
+language plpgsql stable as $$
+declare
+  v_field app_private.collection_field;
+begin
+  select * into v_field
+  from app_private.collection_field
+  where collection_id = p_collection_id and key = p_key and retired_at is null;
+  if not found then
+    raise exception 'Field % is not indexed', p_key using errcode = 'BL013';
+  end if;
+  return v_field;
+end;
+$$;
+
+comment on function app_private.indexed_field(uuid, text) is 'The active indexed field `p_key` of a collection; raises for a field the collection does not index.';
+
+
+create or replace function app_private.collection_value_column(p_kind text) returns text
+language sql immutable parallel safe as $$
+  select case p_kind
+    when 'text' then 'text_value'
+    when 'number' then 'num_value'
+    when 'time' then 'time_value'
+    when 'boolean' then 'bool_value'
+    when 'uuid' then 'ref_value'
+  end
+$$;
+
+comment on function app_private.collection_value_column(text) is 'The value-index column holding values of a field kind.';
+
+
+create or replace function app_private.collection_value_literal(p_field app_private.collection_field, p_value jsonb) returns text
+language plpgsql stable as $$
+declare
+  v_value text;
+begin
+  select coalesce(typed.text_value, typed.num_value::text, typed.time_value::text, typed.bool_value::text, typed.ref_value::text)
+  into v_value
+  from app_private.collection_typed_value(p_field.kind, p_value) as typed;
+  if v_value is null then
+    raise exception 'Value % does not fit field %', p_value, p_field.key using errcode = 'BL013';
+  end if;
+  return quote_literal(v_value);
+end;
+$$;
+
+comment on function app_private.collection_value_literal(app_private.collection_field, jsonb) is 'A JSON filter value as a SQL literal for its field''s value column, typed like indexed values; raises when the value does not fit the field''s kind.';
+
+
+create or replace function app_private.collection_condition_sql(
+  p_field app_private.collection_field,
+  p_condition jsonb,
+  p_alias text
+) returns text
+language plpgsql stable as $$
+declare
+  v_column text := format('%I.%I', p_alias, app_private.collection_value_column(p_field.kind));
+  v_tests text[] := '{}';
+  v_op text;
+  v_operand jsonb;
+begin
+  if jsonb_typeof(p_condition) <> 'object' then
+    return format('%s = %s', v_column, app_private.collection_value_literal(p_field, p_condition));
+  end if;
+  for v_op, v_operand in select key, value from jsonb_each(p_condition) loop
+    if v_op = 'in' and jsonb_typeof(v_operand) = 'array' and jsonb_array_length(v_operand) between 1 and 100 then
+      v_tests := v_tests || format('%s in (%s)', v_column, (
+        select string_agg(app_private.collection_value_literal(p_field, element), ', ')
+        from jsonb_array_elements(v_operand) as element
+      ));
+    elsif v_op in ('eq', 'gt', 'gte', 'lt', 'lte') and (v_op = 'eq' or p_field.kind <> 'boolean') then
+      v_tests := v_tests || format('%s %s %s', v_column,
+        case v_op when 'eq' then '=' when 'gt' then '>' when 'gte' then '>=' when 'lt' then '<' else '<=' end,
+        app_private.collection_value_literal(p_field, v_operand));
+    else
+      raise exception 'Condition % does not apply to field %', v_op, p_field.key using errcode = 'BL013';
+    end if;
+  end loop;
+  if cardinality(v_tests) = 0 then
+    raise exception 'Empty condition for field %', p_field.key using errcode = 'BL013';
+  end if;
+  return array_to_string(v_tests, ' and ');
+end;
+$$;
+
+comment on function app_private.collection_condition_sql(app_private.collection_field, jsonb, text) is 'SQL for one filter condition on the value row aliased `p_alias`: a plain value means equality, an object combines `eq`, `in`, `gt`, `gte`, `lt` and `lte` (booleans take `eq` only).';
+
+
+-- Single-valued fields join their value row, so the planner may drive the scan
+-- from the value index; multi-valued fields test with exists to avoid duplicates.
+create or replace function app_private.collection_items_from(
+  p_collection app_public.collection,
+  p_live boolean,
+  p_filter jsonb,
+  p_search text,
+  p_sort text default null
+) returns text
+language plpgsql stable as $$
+declare
+  v_flag text := case when p_live then 'in_published' else 'in_draft' end;
+  v_joins text := '';
+  v_conditions text[] := array[
+    format('i.collection_id = %L', p_collection.id),
+    case when p_live then 'i.published_data is not null' else 'i.deleted_at is null' end
+  ];
+  v_key text;
+  v_condition jsonb;
+  v_field app_private.collection_field;
+  v_alias text;
+  v_test text;
+begin
+  if p_search is not null then
+    v_conditions := v_conditions || format('i.%I @@ app_private.prefix_search_query(%L)',
+      case when p_live then 'published_search_text' else 'search_text' end, p_search);
+  end if;
+  if p_filter is not null
+     and (jsonb_typeof(p_filter) <> 'object' or (select count(*) from jsonb_object_keys(p_filter)) > 8) then
+    raise exception 'A filter is an object of at most 8 fields' using errcode = 'BL013';
+  end if;
+  for v_key, v_condition in
+    select key, value from jsonb_each(coalesce(p_filter, '{}')) where key is distinct from p_sort
+  loop
+    v_field := app_private.indexed_field(p_collection.id, v_key);
+    v_alias := 'f' || v_field.id;
+    v_test := format('%1$I.field_id = %2$s and %1$I.%3$I and %4$s',
+      v_alias, v_field.id, v_flag, app_private.collection_condition_sql(v_field, v_condition, v_alias));
+    if v_field.multiple then
+      v_conditions := v_conditions || format(
+        'exists (select 1 from app_private.collection_item_value %1$I where %1$I.item_id = i.id and %2$s)',
+        v_alias, v_test);
+    else
+      v_joins := v_joins || format(
+        ' join app_private.collection_item_value %1$I on %1$I.item_id = i.id and %2$s', v_alias, v_test);
+    end if;
+  end loop;
+  return v_joins || ' where ' || array_to_string(v_conditions, ' and ');
+end;
+$$;
+
+comment on function app_private.collection_items_from(app_public.collection, boolean, jsonb, text, text) is 'The joins and WHERE clause, over items `i`, selecting one collection''s draft or live items that match a filter and search text. The condition on the sort field `p_sort` is left to the sort query.';
+
+
+-- Field sorts walk the value index: values first, then the empty rows of items
+-- without one (reversed when descending), each arm limited on its own index.
+create or replace function app_private.collection_sort_sql(
+  p_collection app_public.collection,
+  p_live boolean,
+  p_from text,
+  p_sort text,
+  p_desc boolean,
+  p_after uuid,
+  p_limit integer,
+  p_sort_condition jsonb
+) returns text
+language plpgsql stable as $$
+declare
+  v_direction text := case when p_desc then 'desc' else 'asc' end;
+  v_compare text := case when p_desc then '<' else '>' end;
+  v_flag text := case when p_live then 'in_published' else 'in_draft' end;
+  v_column text;
+  v_field app_private.collection_field;
+  v_anchor_empty boolean;
+  v_arm text;
+  v_arms text[] := '{}';
+begin
+  if p_sort in ('$id', '$createdAt', '$updatedAt', '$order') then
+    if p_sort = '$order' and not p_collection.sortable then
+      raise exception 'Items of this collection keep no manual order' using errcode = 'BL013';
+    end if;
+    v_column := case p_sort
+      when '$updatedAt' then 'updated_at'
+      when '$order' then case when p_live then 'published_order_index' else 'order_index' end
+      else 'id'
+    end;
+    return format(
+      'select i.* from app_public.collection_item i%1$s and i.%2$I is not null%3$s order by i.%2$I %4$s, i.id %4$s limit %5$s',
+      p_from, v_column,
+      case when p_after is null then '' else format(
+        ' and (i.%1$I, i.id) %2$s (select a.%1$I, a.id from app_public.collection_item a where a.id = %3$L)',
+        v_column, v_compare, p_after) end,
+      v_direction, p_limit
+    );
+  end if;
+
+  v_field := app_private.indexed_field(p_collection.id, p_sort);
+  if v_field.multiple or v_field.kind = 'boolean' then
+    raise exception 'Field % cannot be sorted by', p_sort using errcode = 'BL013';
+  end if;
+  v_column := app_private.collection_value_column(v_field.kind);
+
+  if p_after is not null then
+    select num_nulls(v.text_value, v.num_value, v.time_value, v.bool_value, v.ref_value) = 5
+    into v_anchor_empty
+    from app_private.collection_item_value v
+    where v.item_id = p_after and v.field_id = v_field.id
+      and case when p_live then v.in_published else v.in_draft end;
+    if not found then
+      raise exception 'Item % is not part of this listing', p_after using errcode = 'BL014';
+    end if;
+  end if;
+
+  if p_after is null or not v_anchor_empty or p_desc then
+    v_arm := format(
+      'select i as item, 0 as branch, s.%1$I as sort_value, s.item_id from app_private.collection_item_value s join app_public.collection_item i on i.id = s.item_id%2$s and s.field_id = %3$s and s.%4$I and s.%1$I is not null',
+      v_column, p_from, v_field.id, v_flag);
+    if p_sort_condition is not null then
+      v_arm := v_arm || ' and ' || app_private.collection_condition_sql(v_field, p_sort_condition, 's');
+    end if;
+    if p_after is not null and not v_anchor_empty then
+      v_arm := v_arm || format(
+        ' and (s.%1$I, s.item_id) %2$s (select a.%1$I, a.item_id from app_private.collection_item_value a where a.item_id = %3$L and a.field_id = %4$s and a.%5$I)',
+        v_column, v_compare, p_after, v_field.id, v_flag);
+    end if;
+    v_arms := v_arms || format('(%s order by s.%I %s, s.item_id %s limit %s)', v_arm, v_column, v_direction, v_direction, p_limit);
+  end if;
+
+  if p_sort_condition is null and (p_after is null or v_anchor_empty or not p_desc) then
+    v_arm := format(
+      'select i as item, 1 as branch, null as sort_value, s.item_id from app_private.collection_item_value s join app_public.collection_item i on i.id = s.item_id%1$s and s.field_id = %2$s and s.%3$I and num_nulls(s.text_value, s.num_value, s.time_value, s.bool_value, s.ref_value) = 5',
+      p_from, v_field.id, v_flag);
+    if p_after is not null and v_anchor_empty then
+      v_arm := v_arm || format(' and s.item_id %s %L', v_compare, p_after);
+    end if;
+    v_arms := v_arms || format('(%s order by s.item_id %s limit %s)', v_arm, v_direction, p_limit);
+  end if;
+
+  return format(
+    'select (page.item).* from (%1$s) as page order by page.branch %2$s, page.sort_value %2$s, page.item_id %2$s limit %3$s',
+    array_to_string(v_arms, ' union all '), v_direction, p_limit
+  );
+end;
+$$;
+
+comment on function app_private.collection_sort_sql(app_public.collection, boolean, text, text, boolean, uuid, integer, jsonb) is 'The page query, over the joins and WHERE clause `p_from`, for items sorted by `p_sort` (an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order`), continuing after the item `p_after`; `p_sort_condition` filters the sort field itself. Ascending pages end with items that have no value; descending pages start with them.';
+
+
+-- One value column holds every field, so a condition on the sort field alone is
+-- estimated at a single row and the planner sorts every match; walking the ordered
+-- index visits only matching rows (measured at 200k items: 168 ms against 0.3 ms).
+create or replace function app_private.collection_page_in_index_order(p_sql text) returns setof app_public.collection_item
+language plpgsql stable set enable_sort = off as $$
+begin
+  return query execute p_sql;
+end;
+$$;
+
+comment on function app_private.collection_page_in_index_order(text) is 'Runs a page query whose only condition is on its sort field, steering the planner to the ordered index walk.';
+
+
+create or replace function app_public.collection_items(
+  p_collection text,
+  p_published boolean default false,
+  p_filter jsonb default null,
+  p_sort text default null,
+  p_desc boolean default false,
+  p_search text default null,
+  p_after uuid default null,
+  p_first integer default 50
+) returns setof app_public.collection_item
+language plpgsql stable security definer set search_path = pg_catalog, public set jit = off
+rows 50 as $$
+declare
+  v_collection app_public.collection := app_private.readable_collection(p_collection, p_published);
+  v_live boolean := p_published and v_collection.publishable;
+  v_sort text := coalesce(p_sort, case when v_collection.sortable then '$order' else '$id' end);
+  v_limit integer := least(greatest(coalesce(p_first, 50), 1), 500);
+  v_page text;
+begin
+  if p_search is not null and p_sort is null then
+    return query execute format(
+      'select i.* from (select i.id, ts_rank_cd(i.%1$I, app_private.prefix_search_query(%2$L)) as rank from app_public.collection_item i%3$s limit 5000) as ranked join app_public.collection_item i on i.id = ranked.id order by ranked.rank desc, ranked.id limit %4$s',
+      case when v_live then 'published_search_text' else 'search_text' end,
+      p_search,
+      app_private.collection_items_from(v_collection, v_live, p_filter, p_search),
+      v_limit
+    );
+    return;
+  end if;
+  v_page := app_private.collection_sort_sql(
+    v_collection, v_live,
+    app_private.collection_items_from(v_collection, v_live, p_filter, p_search, v_sort),
+    v_sort, p_desc, p_after, v_limit, p_filter -> v_sort
+  );
+  if p_search is null and p_filter ? v_sort and p_filter - v_sort = '{}'::jsonb then
+    return query select * from app_private.collection_page_in_index_order(v_page);
+  else
+    return query execute v_page;
+  end if;
+end;
+$$;
+
+comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
+
+
+create or replace function app_public.collection_items_count(
+  p_collection text,
+  p_published boolean default false,
+  p_filter jsonb default null,
+  p_search text default null,
+  p_cap integer default 10000
+) returns integer
+language plpgsql stable security definer set search_path = pg_catalog, public set jit = off as $$
+declare
+  v_collection app_public.collection := app_private.readable_collection(p_collection, p_published);
+  v_count integer;
+begin
+  execute format(
+    'select count(*) from (select 1 from app_public.collection_item i%s limit %s) as matches',
+    app_private.collection_items_from(v_collection, p_published and v_collection.publishable, p_filter, p_search),
+    least(greatest(coalesce(p_cap, 10000), 1), 100000) + 1
+  ) into v_count;
+  return v_count;
+end;
+$$;
+
+comment on function app_public.collection_items_count(text, boolean, jsonb, text, integer) is 'How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than".';
+
+
+create or replace function app_public.collection_item_draft_data(p_item app_public.collection_item) returns jsonb
+language sql stable as $$
+  select p_item.data where app_private.require_permission('content_read')
+$$;
+
+comment on function app_public.collection_item_draft_data(app_public.collection_item) is 'The item''s draft data. Needs `content_read`.';
+
+grant execute on function app_public.collection_item_draft_data(app_public.collection_item) to ":DB_ROLE_USER";

@@ -50,6 +50,9 @@
   "+bGYBe": {
     "defaultMessage": "Two-factor authentication enabled"
   },
+  "+dmWU1": {
+    "defaultMessage": "Another item already uses this value for a unique field."
+  },
   "+goFsL": {
     "defaultMessage": "Add provider"
   },
@@ -458,6 +461,9 @@
   "6LGOui": {
     "defaultMessage": "Zoom to 100%"
   },
+  "6Sb9SB": {
+    "defaultMessage": "Sync content search and indexes from the app schema"
+  },
   "6Sj2lN": {
     "defaultMessage": "Claim"
   },
@@ -520,6 +526,9 @@
   },
   "83nTSd": {
     "defaultMessage": "Send invitation"
+  },
+  "8A2OUq": {
+    "defaultMessage": "This item changed since you opened it. Reload it and apply your edit again."
   },
   "8BaLs0": {
     "defaultMessage": "Select all rows"
@@ -2084,6 +2093,9 @@
   "cmfttW": {
     "defaultMessage": "Issue a client secret"
   },
+  "coEOJP": {
+    "defaultMessage": "This request does not fit the collection: a field is not indexed or a value has the wrong type."
+  },
   "cr1jN8": {
     "defaultMessage": "Remove link"
   },
@@ -2218,6 +2230,12 @@
   },
   "f1gRVw": {
     "defaultMessage": "moved to root"
+  },
+  "f4leW1": {
+    "defaultMessage": "The list changed while you paged through it. Start again from the first page."
+  },
+  "f58J+p": {
+    "defaultMessage": "The app no longer defines this collection, so its items cannot change."
   },
   "f5IQQs": {
     "defaultMessage": "Select an asset"

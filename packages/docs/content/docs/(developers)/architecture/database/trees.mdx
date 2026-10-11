@@ -65,7 +65,7 @@ Every insert/update/delete also publishes a GraphQL subscription event on `<tabl
 
 ## Search
 
-The three content trees have a generated `search_text` tsvector over the node name (weight A) and the slug path with `/` replaced by spaces (weight B), GIN-indexed. `find_documents` unions this with `document_variant.search_text`, so a page also matches on metadata and draft content across every variant; `find_symbols` and `find_templates` work the same way.
+The three content trees have a generated `search_text` tsvector over the node name (weight A) and the slug path with `/` replaced by spaces (weight B), GIN-indexed. `find_documents` unions this with `document_variant.search_text`, so a page also matches on the searchable metadata and props of its drafts across every variant; `find_symbols` and `find_templates` work the same way.
 
 `asset_tree` has no search column; asset search runs over the trigger-maintained `asset.search_text` via the gallery functions.
 

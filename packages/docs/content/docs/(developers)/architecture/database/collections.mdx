@@ -1,0 +1,84 @@
+---
+title: Collections & search index
+description: How the index spec from the app's schemas drives search and the collection tables, and how collection items are stored, indexed and queried at scale.
+---
+
+Collections ([schema guide](/schema/collections)) store items that are not pages: redirects, form submissions, blog posts, categories. Their fields come from the same field builders as component props. This page records the design decisions (issue #120) and the tables behind them (migrations `current/05` and `current/32`).
+
+## The index spec
+
+Fields carry two markers: `search` (fulltext) and, in collections, `index` (filter, sort, unique). The app derives an **index spec** from its schemas with `buildContentIndexSpec`, and the Next server pushes it through the `syncContentIndexSpec` mutation when it starts and whenever the spec changes. The push needs the `schema:sync` scope, which only machine clients can hold.
+
+- **Search paths per type.** For every component type, document type and collection: lax JSONPath expressions relative to the props, meta fields or item data, each with a weight. Union branches become JSONPath filters on the discriminator.
+- **Values per collection.** Indexed fields with their kind (`text`, `number`, `boolean`, `time`, `uuid`), whether they are unique, and whether they hold several values.
+
+The spec lives in the database, not in the stored JSON: markers in the data would cost bytes on every object, go stale when the schema changes, and documents would need them inside their Y.Doc, since the collaboration server that writes documents has no schema. A sync compares each type's entries with the stored ones and queues a `reindexSearch` job for whatever changed.
+
+| Table                          | Holds                                                                                                                                                                                  |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app_private.search_spec`      | `(owner_kind, owner_name)` → `search_entry[]` (path, weight, richtext) for every type.                                                                                                 |
+| `app_public.collection`        | One row per collection: title field, `publishable`, `public_read`, `sortable`; retired, never deleted.                                                                                 |
+| `app_private.collection_field` | One row per indexed field: key, kind, JSONPaths, `multiple`, `is_unique`. A changed definition retires the row and adds a new one; the reindex deletes retired rows with their values. |
+
+Richtext entries take two steps: the lax path finds the ProseMirror roots, then a strict `.**` collects their text nodes (a lax `.**` returns every text twice).
+
+## Document search
+
+`document_variant.search_text` is maintained by a trigger from the spec: the searchable props of every node by its component type (weight D) and the searchable meta fields by document type (weight C). Ids, type names, urls, enum keys and slug snapshots no longer end up in the index. Measured on 2,000 pages of 40 nodes: vectors shrink from 30 KB to 15 KB and the GIN index from 11 MB to 4.4 MB; a 500-node page takes 8.6 ms against 15 ms for the old whole-JSON column. The search functions run with `jit = off`: the JSONPath set functions inflate the cost estimate past the JIT threshold, and compiling would cost about 180 ms per call.
+
+## Items
+
+`app_public.collection_item` keeps draft and live data on one row, like `document_variant`:
+
+| Column                                  | Notes                                                                                                                                                                                           |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data` / `published_data`               | Draft and live JSON (lz4-compressed). `data` is hidden; `draftData` returns it with `content_read`. Collections without a publish flow serve the draft as live and leave `published_data` null. |
+| `revision`                              | Optimistic concurrency: writes pass the revision they started from and fail with `BL011` otherwise.                                                                                             |
+| `order_index` / `published_order_index` | Fractional order keys in sortable collections (`collate "C"`, the same keys the trees use).                                                                                                     |
+| `search_text` / `published_search_text` | Derived from the data by trigger and on publish.                                                                                                                                                |
+| `status`                                | Generated: `draft` until first live, `published` while draft and live agree, `changed` otherwise.                                                                                               |
+| `deleted_at`                            | Draft-side delete; the live row stays until the deletion is published.                                                                                                                          |
+
+Items are written only through functions (`create_`, `update_`, `delete_`, `restore_`, `move_` and `import_collection_items`). In a collection without a publish flow the draft is the live data, so a write is indexed once and readers of live items read the draft; publishable collections wait for the publish flow. A sortable collection appends new items with `order_key_after`, a port of `generateKeyBetween(max, null)` from the fractional-indexing package, and clients move items with keys computed by `orderIndexBetween`.
+
+## The value index
+
+`app_private.collection_item_value` holds one row per item, indexed field and value, with `in_draft` and `in_published` flags. Values sit in typed columns (`text_value`, `num_value` as `float8`, `time_value`, `bool_value`, `ref_value`), each with its own partial index. These comparison operators are leakproof, unlike `numeric`, enums or `jsonb @>`.
+
+- **One row serves both states.** Publishing flips flags instead of rewriting rows, and the flags sit in no index, so the flips stay HOT.
+- **Unique means one item per value across draft and live data.** A partial unique index over `(field_id, text_value)` or `(field_id, ref_value)` covers every row, so a value an item still holds live stays taken until that item publishes its change. When a field becomes unique over data that already holds a value twice, the reindex lets the oldest item claim it instead of failing.
+- **Empty rows.** A single-valued field without a value keeps one row with every value column null, so sorts reach the item.
+- Text values are cut to 512 characters.
+
+## Queries
+
+`collectionItemsList(collection, published, filter, sort, desc, search, after, first)` returns one page as a plain list (the function pages itself, so there is no connection):
+
+- **Filters** map indexed fields to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte`. Single-valued fields join their value row, so the planner can drive the page from the value index; multi-valued fields test with `exists` and match when any value does.
+- **Sorts** take an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order`. Field sorts walk the value index in two keyset branches: values first, then items without one (reversed when descending). `after` names the last item of the previous page.
+- **Search without a sort** ranks the first 5,000 matches; the GIN index leads with `collection_id` (`btree_gin`) so a search stays inside its collection.
+- **Counts** stop at a cap (`collectionItemsCount`), so a large collection shows "10,000+" instead of counting a million rows.
+
+Only indexed fields filter or sort, so every query is index-backed. A page whose only condition is on its sort field runs with `enable_sort = off`: one value column holds every field, so such a range is estimated at a single row and the planner would sort every match, while walking the ordered index visits only matching rows. With other conditions the planner keeps its choice. `after` naming an item that left the listing fails with `BL014`, so a client starts again from the first page.
+
+Measured on 1M redirects, 1M submissions and 50k posts with 5 KB of richtext each:
+
+| Case                                  | Time               |
+| ------------------------------------- | ------------------ |
+| Key lookup (unique field)             | 0.5 ms             |
+| Keyset page at 90 % (by id, by field) | 0.5 ms / 0.9 ms    |
+| Selective filter (1 %) + sort         | 0.7 ms             |
+| 90 % boolean filter + text sort       | 1.1 ms             |
+| Range filter on the sort field        | 2.2 ms             |
+| Rare / common term search             | 0.4 ms / 100 ms    |
+| Capped count                          | 13 ms              |
+| Single save                           | 2 ms               |
+| Import                                | about 8.5k items/s |
+
+## Permissions
+
+Reading drafts needs `content_read`; live items of a collection with `public_read` are readable with `content_read_published`, others stay with `content_read`. Writes need `content_write` and refuse retired collections (`BL012`). Filters on fields the collection does not index fail with `BL013`.
+
+## Not yet covered
+
+The publish flow and audit timeline for publishable collections, the typed query API, the editor views, reference fields between items, documents and assets, and form submissions follow in later phases of the collections epic.

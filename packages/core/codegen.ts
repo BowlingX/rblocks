@@ -18,6 +18,7 @@ const config: CodegenConfig = {
     'src/cms/assets/upload/operations.ts',
     'src/cms/document-tree/operations.ts',
     'src/cms/document-variants/operations.ts',
+    'src/cms/index-spec/operations.ts',
     'src/cms/preview/operations.ts',
     'src/cms/publish/operations.ts',
     'src/cms/references/operations.ts',

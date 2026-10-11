@@ -4,6 +4,7 @@ import {
   type OAuthScope,
   permissionsForScopeString,
   scopesForPermissions,
+  USER_PERMISSIONS,
 } from '@rblocks/core/auth-actions'
 import { createAccessControl } from 'better-auth/plugins/access'
 import {
@@ -85,18 +86,6 @@ export function isRoleName(name: string): name is RoleName {
   return Object.hasOwn(roles, name)
 }
 
-const APP_PERMISSIONS: readonly Permission[] = [
-  'content_read',
-  'content_write',
-  'content_read_published',
-  'document_publish',
-  'publish_read',
-  'audit_read',
-  'asset_read',
-  'asset_write',
-  'user_manage',
-]
-
 export const CONTENT_READ_PERMISSIONS: readonly Permission[] = [
   'content_read',
   'content_read_published',
@@ -118,7 +107,7 @@ export function permissionsForRole(name: string): string[] {
 
 export function appPermissionsForRole(name: string): Permission[] {
   const granted = new Set(permissionsForRole(name))
-  return APP_PERMISSIONS.filter((permission) => granted.has(permission))
+  return USER_PERMISSIONS.filter((permission) => granted.has(permission))
 }
 
 // Re-derived per request so a role change takes effect before the token expires.

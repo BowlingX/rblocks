@@ -1,0 +1,239 @@
+import type * as z from 'zod'
+
+import { sortBy, uniqBy } from 'es-toolkit'
+
+import type { CollectionSchema } from '#schema/collection.js'
+
+import { collectFieldPaths } from '#schema/field-paths.js'
+
+import { type ClassifiedField, classifyField } from './classify.js'
+import { compileJsonPath } from './json-path.js'
+import {
+  type ContentIndexSpec,
+  contentIndexSpecSchema,
+  INDEX_KEY_SEGMENT,
+  type SearchEntry,
+  type SearchWeight,
+  type ValueEntry,
+} from './schema.js'
+
+const SEARCHABLE_VALUES = new Set(['richtext', 'text', 'number'])
+const UNIQUE_KINDS = new Set(['text', 'uuid'])
+
+export class ContentIndexSpecError extends Error {
+  constructor(readonly problems: readonly string[]) {
+    super(
+      `Invalid search or index markers:\n${problems.map((problem) => `- ${problem}`).join('\n')}`,
+    )
+    this.name = 'ContentIndexSpecError'
+  }
+}
+
+export interface ContentIndexSources {
+  components?: Readonly<Record<string, { props: z.ZodType }>>
+  documents?: Readonly<Record<string, { meta: z.ZodType }>>
+  collections?: readonly CollectionSchema[]
+}
+
+interface Owner {
+  label: string
+  weight: SearchWeight
+  /** Set for collections, the only owners whose fields can be indexed. */
+  titleField?: string
+}
+
+function fieldLabel(owner: Owner, field: ClassifiedField) {
+  return `${owner.label} field "${field.visit.path.join('.')}"`
+}
+
+function jsonPathOf(field: ClassifiedField) {
+  return compileJsonPath(field.segments, field.visit.branches)
+}
+
+function searchEntry(
+  field: ClassifiedField,
+  owner: Owner,
+  problems: string[],
+): SearchEntry[] {
+  const { path } = field.visit
+  const title = path.length === 1 && path[0] === owner.titleField
+  if (!(field.markers.search ?? (field.searchByDefault || title))) return []
+  if (!SEARCHABLE_VALUES.has(field.value)) {
+    problems.push(
+      `${fieldLabel(owner, field)}: search needs a text, number or richtext value.`,
+    )
+    return []
+  }
+  return [
+    {
+      path: jsonPathOf(field),
+      weight: title ? 'A' : owner.weight,
+      richtext: field.value === 'richtext',
+    },
+  ]
+}
+
+function valueProblem(
+  field: ClassifiedField,
+  owner: Owner,
+  multiple: boolean,
+  keySegments: readonly string[],
+) {
+  if (owner.titleField === undefined) {
+    return 'index applies to collection fields only.'
+  }
+  if (field.value === 'richtext' || field.value === 'opaque') {
+    return 'index needs a text, number, boolean, date or reference value.'
+  }
+  if (
+    field.markers.index === 'unique' &&
+    (multiple || !UNIQUE_KINDS.has(field.value))
+  ) {
+    return 'unique needs a single text or reference value.'
+  }
+  return keySegments.every((segment) => INDEX_KEY_SEGMENT.test(segment))
+    ? null
+    : 'indexed field names may only contain letters, digits, "-" and "_".'
+}
+
+function valueEntry(
+  field: ClassifiedField,
+  owner: Owner,
+  problems: string[],
+): ValueEntry[] {
+  if (!field.markers.index) return []
+  const multiple = field.segments.includes('*')
+  const keySegments = field.visit.path.filter((segment) => segment !== '*')
+  const problem = valueProblem(field, owner, multiple, keySegments)
+  if (problem) {
+    problems.push(`${fieldLabel(owner, field)}: ${problem}`)
+    return []
+  }
+  return [
+    {
+      key: keySegments.join('.'),
+      kind: field.value as ValueEntry['kind'],
+      unique: field.markers.index === 'unique',
+      multiple,
+      paths: [jsonPathOf(field)],
+    },
+  ]
+}
+
+function mergeValues(entries: ValueEntry[], owner: Owner, problems: string[]) {
+  const byKey = new Map<string, ValueEntry>()
+  for (const entry of entries) {
+    const existing = byKey.get(entry.key)
+    if (!existing) {
+      byKey.set(entry.key, entry)
+    } else if (
+      existing.kind !== entry.kind ||
+      existing.unique !== entry.unique
+    ) {
+      problems.push(
+        `${owner.label} field "${entry.key}": its union branches index different kinds or uniqueness.`,
+      )
+    } else {
+      byKey.set(entry.key, {
+        ...existing,
+        multiple: existing.multiple || entry.multiple,
+        paths: [...new Set([...existing.paths, ...entry.paths])].toSorted(),
+      })
+    }
+  }
+  return sortBy([...byKey.values()], [(entry) => entry.key])
+}
+
+function ownerEntries(schema: z.ZodType, owner: Owner, problems: string[]) {
+  const fields = collectFieldPaths(schema, classifyField)
+  const search = fields.flatMap((field) => searchEntry(field, owner, problems))
+  return {
+    search: sortBy(
+      uniqBy(search, (entry) => `${entry.richtext}:${entry.path}`),
+      [(entry) => entry.path],
+    ),
+    values: mergeValues(
+      fields.flatMap((field) => valueEntry(field, owner, problems)),
+      owner,
+      problems,
+    ),
+  }
+}
+
+function searchOwners<T>(
+  registry: Readonly<Record<string, T>>,
+  schemaOf: (entry: T) => z.ZodType,
+  kind: string,
+  weight: SearchWeight,
+  problems: string[],
+) {
+  return Object.fromEntries(
+    Object.entries(registry).flatMap(([type, entry]) => {
+      const owner = { label: `${kind} "${type}"`, weight }
+      const { search } = ownerEntries(schemaOf(entry), owner, problems)
+      return search.length > 0 ? [[type, { search }]] : []
+    }),
+  )
+}
+
+function collectionSpec(collection: CollectionSchema, problems: string[]) {
+  const { name, titleField } = collection
+  const owner = {
+    label: `Collection "${name}"`,
+    weight: 'B' as const,
+    titleField,
+  }
+  return {
+    titleField,
+    publishable: collection.publishable ?? false,
+    publicRead: collection.publicRead ?? false,
+    sortable: collection.sortable ?? false,
+    ...ownerEntries(collection.fields, owner, problems),
+  }
+}
+
+/**
+ * Derives the content index spec from an app's schemas: per component type and
+ * document type the searchable paths, per collection also the indexed values.
+ * Collects every invalid marker and throws them together.
+ */
+export function buildContentIndexSpec({
+  components = {},
+  documents = {},
+  collections = [],
+}: ContentIndexSources) {
+  const problems: string[] = []
+  const spec: ContentIndexSpec = {
+    version: 1,
+    components: searchOwners(
+      components,
+      (component) => component.props,
+      'Component',
+      'D',
+      problems,
+    ),
+    documents: searchOwners(
+      documents,
+      (document) => document.meta,
+      'Document type',
+      'C',
+      problems,
+    ),
+    collections: Object.fromEntries(
+      collections.map((collection) => [
+        collection.name,
+        collectionSpec(collection, problems),
+      ]),
+    ),
+  }
+  const parsed = contentIndexSpecSchema.safeParse(spec)
+  if (!parsed.success) {
+    problems.push(
+      ...parsed.error.issues.map(
+        (issue) => `${issue.path.join('.')}: ${issue.message}`,
+      ),
+    )
+  }
+  if (problems.length > 0) throw new ContentIndexSpecError(problems)
+  return spec
+}

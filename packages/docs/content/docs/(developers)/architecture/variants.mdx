@@ -18,7 +18,7 @@ Each variant carries its own Yjs binary, draft projections, published snapshot, 
 | `start_at`, `end_at`                                                   | Optional serving window; null means unbounded on that side                                                  |
 | `order_index`                                                          | Fractional-indexing key (C collation); higher key = higher priority at resolution time; lowest = baseline   |
 | `status`                                                               | `draft` → `published` → `changed`                                                                           |
-| `search_text`                                                          | Generated tsvector over draft metadata and content; search can match any variant of a document              |
+| `search_text`                                                          | Tsvector over the draft's searchable metadata and props; search can match any variant of a document         |
 
 What a variant references (symbols, assets, linked documents) lives in the `document_variant_ref` side table, one row per target with an `in_draft` and an `in_published` flag; see [content tables](/architecture/database/content#document_variant_ref-references). A new variant starts with a copy of the baseline's draft rows.
 

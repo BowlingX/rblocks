@@ -1,4 +1,5 @@
 import {
+  defineCollection,
   defineComponent,
   defineDocument,
   defineLookup,
@@ -102,6 +103,42 @@ describe('defineApp', () => {
     expect(() => defineTestApp({ documentTypeRegistry: { page } })).toThrow(
       '"page meta" field "hotel" uses lookup "hotels"',
     )
+  })
+
+  test('derives the index spec and checks collection lookups at startup', () => {
+    const posts = defineCollection({
+      name: 'posts',
+      titleField: 'title',
+      fields: field.object({
+        title: field.string(),
+        hotel: field.lookup(hotels, { index: true }),
+      }),
+    })
+    expect(() => defineTestApp({ collections: { posts } })).toThrow(
+      '"posts collection" field "hotel" uses lookup "hotels"',
+    )
+    expect(() =>
+      defineTestApp({
+        collections: { blog: posts },
+        lookups: [hotelsResolver],
+      }),
+    ).toThrow('register each collection under its name: "blog" holds "posts"')
+    expect(() =>
+      defineTestApp({
+        documentTypeRegistry: {
+          page: defineDocument({
+            type: 'page',
+            meta: field.object({ slug: field.string({ index: 'unique' }) }),
+          }),
+        },
+      }),
+    ).toThrow('Document type "page" field "slug": index applies to collection')
+
+    const site = defineTestApp({
+      collections: { posts },
+      lookups: [hotelsResolver],
+    })
+    expect(site.indexSpec.collections['posts']?.values).toHaveLength(1)
   })
 
   test('resolves registry factories with the default-locale catalog', () => {

@@ -3247,5 +3247,23 @@
   },
   "ssAV/7": {
     "defaultMessage": "Komponente danach hinzufügen"
+  },
+  "6Sb9SB": {
+    "defaultMessage": "Inhaltssuche und Indizes aus dem App-Schema synchronisieren"
+  },
+  "+dmWU1": {
+    "defaultMessage": "Ein anderer Eintrag verwendet diesen Wert bereits für ein eindeutiges Feld."
+  },
+  "8A2OUq": {
+    "defaultMessage": "Dieser Eintrag wurde geändert, seit du ihn geöffnet hast. Lade ihn neu und wiederhole deine Änderung."
+  },
+  "coEOJP": {
+    "defaultMessage": "Diese Anfrage passt nicht zur Sammlung: Ein Feld ist nicht indiziert oder ein Wert hat den falschen Typ."
+  },
+  "f58J+p": {
+    "defaultMessage": "Die App definiert diese Sammlung nicht mehr, ihre Einträge können daher nicht geändert werden."
+  },
+  "f4leW1": {
+    "defaultMessage": "Die Liste hat sich beim Blättern geändert. Beginne wieder auf der ersten Seite."
   }
 }
