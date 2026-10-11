@@ -1,5 +1,6 @@
 import * as z from 'zod'
 
+import type { Indexed, IndexFlag, WithIndex } from '../indexed.js'
 import type { LookupContract, LookupPrimitive } from '../lookups.js'
 import type { CustomControlMeta, LookupFieldMeta } from '../types.js'
 
@@ -32,14 +33,31 @@ export function buildLookupField(
   })
 }
 
-export function lookupField<C extends PrimitiveLookup>(
+/** A lookup field's value schema, marked as indexed when `index` is set. */
+export type LookupFieldSchema<
+  C extends LookupContract,
+  TIndex extends IndexFlag,
+  TMultiple extends boolean | undefined,
+> = Indexed<
+  TMultiple extends true ? z.ZodArray<C['value']> : C['value'],
+  TIndex,
+  z.output<C['value']>
+>
+
+export function lookupField<
+  C extends PrimitiveLookup,
+  const TIndex extends IndexFlag = undefined,
+>(
   contract: C,
-  meta?: LookupFieldOptions & { multiple?: false },
-): C['value']
-export function lookupField<C extends PrimitiveLookup>(
+  meta?: WithIndex<LookupFieldOptions, TIndex> & { multiple?: false },
+): LookupFieldSchema<C, TIndex, false>
+export function lookupField<
+  C extends PrimitiveLookup,
+  const TIndex extends IndexFlag = undefined,
+>(
   contract: C,
-  meta: LookupFieldOptions & { multiple: true },
-): z.ZodArray<C['value']>
+  meta: WithIndex<LookupFieldOptions, TIndex> & { multiple: true },
+): LookupFieldSchema<C, TIndex, true>
 export function lookupField(
   contract: LookupContract,
   meta?: LookupFieldOptions & { multiple?: boolean },

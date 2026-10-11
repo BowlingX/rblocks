@@ -2,6 +2,7 @@ import * as z from 'zod'
 
 import { serializeImageDeliveryConfig } from '#cms/assets/delivery-config.js'
 
+import type { IndexFlag, WithIndex } from '../indexed.js'
 import type { StringKeyOf } from '../type-utils.js'
 import type {
   ArrayFieldMeta,
@@ -26,7 +27,12 @@ import { colorField } from './color.js'
 import { enumField } from './enum.js'
 import { externalField } from './external.js'
 import { lookupField } from './lookup.js'
-import { formatField, registerField, withMeta } from './register.js'
+import {
+  formatField,
+  indexedField,
+  registerField,
+  withMeta,
+} from './register.js'
 
 type ArrayItemKey<T extends z.ZodType> =
   NonNullable<z.infer<T>> extends Record<string, unknown>
@@ -34,7 +40,9 @@ type ArrayItemKey<T extends z.ZodType> =
     : never
 
 export const field = {
-  string: (meta?: TextFieldMeta) => withMeta(z.string(), meta),
+  string: <const TIndex extends IndexFlag = undefined>(
+    meta?: WithIndex<TextFieldMeta, TIndex>,
+  ) => indexedField(z.string(), meta),
 
   password: (meta: Omit<TextFieldMeta, 'widget' | 'search' | 'index'> = {}) =>
     registerField(z.string(), { ...meta, widget: 'password' as const }),
@@ -53,10 +61,13 @@ export const field = {
   base64url: formatField(z.base64url),
   nanoid: formatField(z.nanoid),
 
-  number: (meta?: NumberFieldMeta) => withMeta(z.number(), meta),
+  number: <const TIndex extends IndexFlag = undefined>(
+    meta?: WithIndex<NumberFieldMeta, TIndex>,
+  ) => indexedField(z.number(), meta),
 
-  boolean: (meta?: BooleanFieldMeta) =>
-    withMeta(z.boolean().default(false), meta),
+  boolean: <const TIndex extends IndexFlag = undefined>(
+    meta?: WithIndex<BooleanFieldMeta, TIndex>,
+  ) => indexedField(z.boolean().default(false), meta),
 
   enum: enumField,
 
@@ -122,19 +133,27 @@ export const field = {
     ),
 
   // TODO: Not yet used, needs widgets and implementation examples
-  date: (meta?: Omit<DateFieldMeta, 'widget'>) =>
-    registerField(z.iso.date(), {
-      ...meta,
-      widget: 'date' as const,
-    }),
+  date: <const TIndex extends IndexFlag = undefined>(
+    meta?: WithIndex<Omit<DateFieldMeta, 'widget'>, TIndex>,
+  ) => {
+    const dateMeta = { ...meta, widget: 'date' as const }
+    return indexedField<z.ZodISODate, TIndex, string | Date>(
+      z.iso.date(),
+      dateMeta,
+    )
+  },
 
   // Accept both `Z` UTC and `+HH:MM` offset forms — Postgraphile's Datetime
   // scalar serialises `timestamptz` with an offset, not a trailing Z.
-  datetime: (meta?: Omit<DateFieldMeta, 'widget'>) =>
-    registerField(z.iso.datetime({ offset: true }), {
-      ...meta,
-      widget: 'datetime' as const,
-    }),
+  datetime: <const TIndex extends IndexFlag = undefined>(
+    meta?: WithIndex<Omit<DateFieldMeta, 'widget'>, TIndex>,
+  ) => {
+    const datetimeMeta = { ...meta, widget: 'datetime' as const }
+    return indexedField<z.ZodISODateTime, TIndex, string | Date>(
+      z.iso.datetime({ offset: true }),
+      datetimeMeta,
+    )
+  },
 
   external: externalField,
 

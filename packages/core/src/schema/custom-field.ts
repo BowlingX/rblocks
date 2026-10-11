@@ -1,5 +1,7 @@
 import type * as z from 'zod'
 
+import type { LookupFieldSchema } from './fields/lookup.js'
+import type { Indexed, IndexFlag, WithIndex } from './indexed.js'
 import type { InferLookupValue, LookupContract } from './lookups.js'
 import type {
   BaseFieldMeta,
@@ -86,16 +88,23 @@ type LookupControlMeta<R extends ControlRegistry, V> = Omit<
 }
 
 export interface CustomFieldBuilder<R extends ControlRegistry> {
-  <T extends z.ZodType>(schema: T, meta: CustomFieldMeta<R, z.infer<T>>): T
+  <T extends z.ZodType, const TIndex extends IndexFlag = undefined>(
+    schema: T,
+    meta: WithIndex<CustomFieldMeta<R, z.infer<T>>, TIndex>,
+  ): Indexed<T, TIndex, NonNullable<z.output<T>>>
   /** A lookup field rendered by a custom control, which receives the lookup handle; required for object values. */
-  lookup<C extends LookupContract>(
+  lookup<C extends LookupContract, const TIndex extends IndexFlag = undefined>(
     contract: C,
-    meta: LookupControlMeta<R, InferLookupValue<C>> & { multiple?: false },
-  ): C['value']
-  lookup<C extends LookupContract>(
+    meta: WithIndex<LookupControlMeta<R, InferLookupValue<C>>, TIndex> & {
+      multiple?: false
+    },
+  ): LookupFieldSchema<C, TIndex, false>
+  lookup<C extends LookupContract, const TIndex extends IndexFlag = undefined>(
     contract: C,
-    meta: LookupControlMeta<R, InferLookupValue<C>[]> & { multiple: true },
-  ): z.ZodArray<C['value']>
+    meta: WithIndex<LookupControlMeta<R, InferLookupValue<C>[]>, TIndex> & {
+      multiple: true
+    },
+  ): LookupFieldSchema<C, TIndex, true>
 }
 
 export function createCustomField<

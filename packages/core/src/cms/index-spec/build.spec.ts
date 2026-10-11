@@ -137,6 +137,7 @@ describe('buildContentIndexSpec', () => {
         permanent: field.boolean({ index: true }),
         since: field.datetime({ index: true }),
         hotels: field.lookup(hotels, { multiple: true, index: true }),
+        owner: field.uuid({ index: true }),
         label: field.discriminatedUnion('kind', [
           z.object({
             kind: z.literal('a'),
@@ -194,6 +195,13 @@ describe('buildContentIndexSpec', () => {
             '$."label" ? (@."kind" == "a")."text"',
             '$."label" ? (@."kind" == "b")."text"',
           ],
+        },
+        {
+          key: 'owner',
+          kind: 'uuid',
+          unique: false,
+          multiple: false,
+          paths: ['$."owner"'],
         },
         {
           key: 'permanent',

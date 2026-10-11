@@ -8,7 +8,8 @@ import { cacheLife, cacheTag } from 'next/cache'
 
 import type { CacheProfile } from '../cache-life.js'
 
-import { isProductionBuild, parseEnv } from '../env.js'
+import { parseEnv } from '../env.js'
+import { CMS_UNREACHABLE, readPublished } from '../published-read.js'
 import { serviceTokenClient } from '../server.js'
 
 export type DocumentCacheLife = CacheProfile | 'max' | { revalidate: number }
@@ -33,22 +34,15 @@ export class PublishedDocumentUnavailableError extends Error {
   }
 }
 
-const FAILED = Symbol('failed')
-
-async function loadPublishedDocument(
-  fetch: PublishedFetch,
-): Promise<FetchedDocument | null | typeof FAILED> {
-  try {
-    const authToken = await serviceTokenClient().getAccessToken()
-    return await fetch({ authToken, endpoint: parseEnv().BLOCKS_GRAPHQL_URL })
-  } catch (err) {
-    if (!isProductionBuild()) throw new PublishedDocumentUnavailableError(err)
-    console.error(
-      '[rblocks] CMS unreachable during build, prerendering degraded:',
-      err,
-    )
-    return FAILED
-  }
+function loadPublishedDocument(fetch: PublishedFetch) {
+  return readPublished('prerendering', async () => {
+    try {
+      const authToken = await serviceTokenClient().getAccessToken()
+      return await fetch({ authToken, endpoint: parseEnv().BLOCKS_GRAPHQL_URL })
+    } catch (err) {
+      throw new PublishedDocumentUnavailableError(err)
+    }
+  })
 }
 
 export async function resolvePublishedDocument(
@@ -56,7 +50,7 @@ export async function resolvePublishedDocument(
   fetch: PublishedFetch,
 ): Promise<ResolvedDocument> {
   const fetched = await loadPublishedDocument(fetch)
-  if (fetched === FAILED)
+  if (fetched === CMS_UNREACHABLE)
     return resolvedWith({ kind: 'notfound', life: 'cms-unreachable' })
   if (!fetched) return resolvedWith({ kind: 'notfound', life: 'cms-absent' })
 

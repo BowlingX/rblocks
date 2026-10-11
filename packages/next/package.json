@@ -54,6 +54,12 @@
       "import": "./dist/config/index.js",
       "default": "./dist/config/index.js"
     },
+    "./content": {
+      "development": "./src/content/index.ts",
+      "types": "./dist/content/index.d.ts",
+      "import": "./dist/content/index.js",
+      "default": "./dist/content/index.js"
+    },
     "./instrumentation": {
       "development": "./src/instrumentation/index.ts",
       "types": "./dist/instrumentation/index.d.ts",

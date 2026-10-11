@@ -303,4 +303,39 @@ describe('pg_notify subscription triggers', () => {
       `delete from app_auth."user" where id = 'sub-pub-user'`,
     )
   })
+
+  test('collection:changed announces writes to collections without a publish flow', async () => {
+    let collectionId = ''
+    const events = await observeNotifications(
+      ['collection:changed'],
+      async (client) => {
+        const { rows } = await client.query<{ id: string }>(
+          `insert into app_public.collection (name, title_field, publishable, public_read, sortable, spec)
+           values ('sub-notes', 'title', false, true, false, '{}') returning id`,
+        )
+        collectionId = rows[0]!.id
+        await becomePublisher(client)
+        await client.query(
+          `select app_public.import_collection_items('sub-notes', '[{"title": "a"}, {"title": "b"}]')`,
+        )
+      },
+      1,
+    )
+    expect(events).toEqual([
+      {
+        channel: 'collection:changed',
+        payload: { event: 'changed', id: collectionId },
+      },
+    ])
+
+    await using cleanup = await openOwnerClient()
+    await cleanup.client.query(
+      `delete from app_public.collection_item where collection_id = $1`,
+      [collectionId],
+    )
+    await cleanup.client.query(
+      `delete from app_public.collection where id = $1`,
+      [collectionId],
+    )
+  })
 })

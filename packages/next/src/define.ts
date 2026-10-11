@@ -31,6 +31,7 @@ import type { Paths, PathsInput } from './paths.js'
 import type { DocumentHrefResolver } from './routing.js'
 
 import { registerApp } from './apps.js'
+import { collectionLookupResolvers } from './content/lookups.js'
 import { parseEnv, type Env } from './env.js'
 import { assertIndexSpecFits, scheduleIndexSpecSync } from './index-sync.js'
 import { resolvePaths } from './paths.js'
@@ -56,11 +57,12 @@ export type DegradedReporter = (
 export interface AppOptions<
   TSchemas extends SchemaRegistry,
   TDocs extends DocumentTypeRegistry,
+  TCollections extends CollectionRegistry = CollectionRegistry,
 > {
   componentRegistry: RegistryInput<ComponentRegistry<TSchemas>>
   documentTypeRegistry: RegistryInput<TDocs>
   /** Collections managed in the editor, keyed by their `name`. */
-  collections?: RegistryInput<CollectionRegistry>
+  collections?: RegistryInput<TCollections>
   resolve: ResolveAction
   /** Implementations of the lookups the schemas use; editor forms and MCP search them through the app. */
   lookups?: readonly LookupResolver[]
@@ -78,6 +80,7 @@ export interface AppOptions<
 export interface App<
   TSchemas extends SchemaRegistry = SchemaRegistry,
   TDocs extends DocumentTypeRegistry = DocumentTypeRegistry,
+  TCollections extends CollectionRegistry = CollectionRegistry,
 > {
   id: string
   env: Env
@@ -86,7 +89,7 @@ export interface App<
   componentRegistry: ComponentRegistry<TSchemas>
   schemaRegistry: TSchemas
   documentTypeRegistry: TDocs
-  collections: CollectionRegistry
+  collections: TCollections
   /** Searchable and indexed paths derived from the schemas, synced to the backend. */
   indexSpec: ContentIndexSpec
   resolve: ResolveAction
@@ -113,13 +116,13 @@ function serviceWorkerOptions(
 }
 
 function registerLookups(
+  appId: string,
   lookups: readonly LookupResolver[],
   schemaRegistry: SchemaRegistry,
   documentTypeRegistry: DocumentTypeRegistry,
   collections: CollectionRegistry,
 ) {
-  const registry = createLookupRegistry(lookups)
-  const missing = missingLookups(registry, {
+  const schemas = {
     ...Object.fromEntries(
       Object.entries(schemaRegistry).map(([type, schema]) => [
         type,
@@ -138,7 +141,12 @@ function registerLookups(
         collection.fields,
       ]),
     ),
-  })
+  }
+  const registry = createLookupRegistry([
+    ...lookups,
+    ...collectionLookupResolvers(appId, lookups, schemas, collections),
+  ])
+  const missing = missingLookups(registry, schemas)
   if (missing.length > 0) {
     throw new Error(
       `@rblocks/next: lookups without a resolver:\n${missing.join('\n')}\nPass their resolvers to defineApp({ lookups }).`,
@@ -162,7 +170,8 @@ function assertCollectionKeys(collections: CollectionRegistry) {
 export function defineApp<
   TSchemas extends SchemaRegistry,
   TDocs extends DocumentTypeRegistry,
->(options: AppOptions<TSchemas, TDocs>) {
+  TCollections extends CollectionRegistry = Record<never, never>,
+>(options: AppOptions<TSchemas, TDocs, TCollections>) {
   const env = parseEnv()
   const paths = resolvePaths(options.paths)
   const ctx = defaultLocaleContext(options.messages)
@@ -177,9 +186,10 @@ export function defineApp<
   )
   const collections = assertCollectionKeys(
     resolveRegistryInput(options.collections ?? {}, ctx),
-  )
-  const server: App<TSchemas, TDocs> = {
-    id: options.id ?? 'default',
+  ) as TCollections
+  const id = options.id ?? 'default'
+  const server: App<TSchemas, TDocs, TCollections> = {
+    id,
     env,
     paths,
     mcpResource:
@@ -195,6 +205,7 @@ export function defineApp<
     }),
     resolve: options.resolve,
     lookups: registerLookups(
+      id,
       options.lookups ?? [],
       schemaRegistry,
       documentTypeRegistry,

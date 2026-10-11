@@ -8,7 +8,7 @@ import {
   getArrayElementSchema,
   getFieldMeta,
   isPlainStringSchema,
-  unwrapZodSchema,
+  unwrappedDef,
 } from '#schema/schema-utils.js'
 
 import type { IndexValueKind } from './schema.js'
@@ -40,14 +40,6 @@ interface Classification {
 const TEXT_WIDGETS = new Set([undefined, 'text', 'textarea'])
 const CONTAINER_TYPES = new Set(['object', 'array', 'union'])
 
-function defOf(schema: z.ZodType) {
-  return unwrapZodSchema(schema)._zod.def as {
-    type: string
-    format?: string
-    values?: readonly unknown[]
-  }
-}
-
 function literalKind(values: readonly unknown[] | undefined) {
   const kind = typeof values?.[0]
   if (kind === 'string') return 'text'
@@ -55,9 +47,10 @@ function literalKind(values: readonly unknown[] | undefined) {
 }
 
 function scalarKind(schema: z.ZodType): IndexValueKind | undefined {
-  const def = defOf(schema)
+  const def = unwrappedDef(schema)
   switch (def.type) {
     case 'string':
+      if (def.format === 'uuid') return 'uuid'
       return def.format === 'date' || def.format === 'datetime'
         ? 'time'
         : 'text'
@@ -116,7 +109,9 @@ function bySchema(
         !meta?.mono,
     }
   }
-  return CONTAINER_TYPES.has(defOf(schema).type) ? null : { value: 'opaque' }
+  return CONTAINER_TYPES.has(unwrappedDef(schema).type)
+    ? null
+    : { value: 'opaque' }
 }
 
 /**

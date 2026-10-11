@@ -54,7 +54,7 @@ Items are written only through functions (`create_`, `update_`, `delete_`, `rest
 
 `collectionItemsList(collection, published, filter, sort, desc, search, after, first)` returns one page as a plain list (the function pages itself, so there is no connection):
 
-- **Filters** map indexed fields to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte`. Single-valued fields join their value row, so the planner can drive the page from the value index; multi-valued fields test with `exists` and match when any value does.
+- **Filters** map indexed fields (and `$id`, the item id) to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte`. Single-valued fields join their value row, so the planner can drive the page from the value index; multi-valued fields test with `exists` and match when any value does.
 - **Sorts** take an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order`. Field sorts walk the value index in two keyset branches: values first, then items without one (reversed when descending). `after` names the last item of the previous page.
 - **Search without a sort** ranks the first 5,000 matches; the GIN index leads with `collection_id` (`btree_gin`) so a search stays inside its collection.
 - **Counts** stop at a cap (`collectionItemsCount`), so a large collection shows "10,000+" instead of counting a million rows.
@@ -98,6 +98,12 @@ Applied operations show up in the audit timeline as `collection_item` events (pu
 
 The daily `purgeDeletedCollectionItems` task removes items deleted more than `COLLECTION_ITEM_RETENTION_DAYS` (default 30) ago once they are no longer live; until then a deletion can be restored.
 
+## Reading through the content API
+
+The [content API](/content-api) reads `liveData`, a computed field holding the published data or, without a publish flow, the saved draft, so the app's `content:read_published` token can read public collections of either kind; `publishedData` itself is not exposed. A per-item flag, `draft_is_live`, says which applies: writes set it from the collection and the reindex after a sync follows a changed `publishable`. The field reads the row only, so the planner inlines it; looking up the collection per item cost 11 ms per 500-item page against 0.8 ms.
+
+Collections without a publish flow announce every write on `collection:changed` (one notification per statement), as does the end of every collection reindex, since a synced change of `publishable` or `publicRead` changes what live reads return. The `collectionChanged` subscription lets `registerCacheInvalidations` revalidate `collection:<name>`; publishable collections reach the same tag through their publish.
+
 ## Not yet covered
 
-The typed query API with cached reads (including invalidation for collections without a publish flow), the editor views, reference fields between items, documents and assets, and form submissions follow in later phases of the collections epic.
+The editor views, reference integrity between items, documents and assets, and form submissions follow in later phases of the collections epic.

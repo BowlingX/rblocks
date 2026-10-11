@@ -1,15 +1,22 @@
 import * as z from 'zod'
 
+import type { Indexed, IndexFlag, WithIndex } from '../indexed.js'
 import type { EnumBaseOptions, EnumFieldMeta, EnumOption } from '../types.js'
 
 import { registerField } from './register.js'
 
-export function enumField<const T extends EnumOption>(
-  options: EnumBaseOptions & { options: readonly T[] },
-): z.ZodEnum<{ [K in T['value']]: K }>
-export function enumField<const T extends string>(
-  options: EnumBaseOptions & { options: readonly T[] },
-): z.ZodEnum<{ [K in T]: K }>
+export function enumField<
+  const T extends EnumOption,
+  const TIndex extends IndexFlag = undefined,
+>(
+  options: WithIndex<EnumBaseOptions, TIndex> & { options: readonly T[] },
+): Indexed<z.ZodEnum<{ [K in T['value']]: K }>, TIndex, T['value']>
+export function enumField<
+  const T extends string,
+  const TIndex extends IndexFlag = undefined,
+>(
+  options: WithIndex<EnumBaseOptions, TIndex> & { options: readonly T[] },
+): Indexed<z.ZodEnum<{ [K in T]: K }>, TIndex, T>
 export function enumField(
   options: EnumBaseOptions & {
     options: readonly (string | EnumOption)[]

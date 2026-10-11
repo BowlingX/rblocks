@@ -11,7 +11,7 @@ $$;
 comment on function app_private.collection_item_publish_op(app_public.collection_item, boolean) is 'The publish operation that brings an item''s live state in line with its draft, or with no live state at all when `p_unpublish` is set. Null when nothing is left to do.';
 
 
-create or replace function app_private.queue_collection_items(
+create or replace function app_private.collection_items_written(
   p_collection_id uuid,
   p_ids uuid[],
   p_unpublish boolean default false
@@ -23,6 +23,7 @@ declare
 begin
   select * into v_collection from app_public.collection where id = p_collection_id;
   if not v_collection.publishable then
+    perform pg_notify('collection:changed', json_build_object('event', 'changed', 'id', p_collection_id)::text);
     return null;
   end if;
   v_publish_id := app_private.get_or_create_current_publish();
@@ -62,7 +63,7 @@ begin
 end;
 $$;
 
-comment on function app_private.queue_collection_items(uuid, uuid[], boolean) is 'Brings the draft publish in line with the given items of a publishable collection: queues the operation each item needs and skips its other pending ones. Returns the draft publish; null for collections without a publish flow and outside a user session.';
+comment on function app_private.collection_items_written(uuid, uuid[], boolean) is 'Follows up a write to the given items. A publishable collection brings the draft publish in line with them, queueing the operation each item needs and skipping its other pending ones, and returns the draft publish. Any other collection announces the live change on `collection:changed` and returns null, as does a write outside a user session.';
 
 
 create or replace function app_public.queue_collection_item_unpublish(p_id uuid)
@@ -70,7 +71,7 @@ returns app_public.publish_operation
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
   v_item app_public.collection_item := app_private.lock_collection_item(p_id, null);
-  v_publish_id uuid := app_private.queue_collection_items(v_item.collection_id, array[p_id], true);
+  v_publish_id uuid := app_private.collection_items_written(v_item.collection_id, array[p_id], true);
 begin
   return (
     select po from app_public.publish_operation po

@@ -153,6 +153,10 @@ const subscriptionPlans = {
     subscribePlan: subscribe('asset_tree:all', 'asset_read'),
     plan: passthroughPlan,
   },
+  collectionChanged: {
+    subscribePlan: subscribe('collection:changed', CONTENT_READ_PERMISSIONS),
+    plan: passthroughPlan,
+  },
 }
 
 // SQL trigger `app_private.tg__graphql_subscription` fires pg_notify with
@@ -167,6 +171,7 @@ export const SubscriptionsPlugin = extendSchema((build) => {
   const publish = r['publish']
   const asset = r['asset']
   const assetTree = r['asset_tree']
+  const collection = r['collection']
 
   return {
     typeDefs: subscriptionsTypeDefs,
@@ -196,6 +201,9 @@ export const SubscriptionsPlugin = extendSchema((build) => {
       },
       AssetChangedPayload: { plans: makePayloadPlans(asset, 'asset') },
       AssetTreeChangedPayload: { plans: makePayloadPlans(assetTree, 'row') },
+      CollectionChangedPayload: {
+        plans: makePayloadPlans(collection, 'collection'),
+      },
     },
   }
 }, 'SubscriptionsPlugin')

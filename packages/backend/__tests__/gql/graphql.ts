@@ -2123,6 +2123,13 @@ export type Collection = Node & {
   titleField: Scalars['String']['output'];
 };
 
+export type CollectionChangedPayload = {
+  __typename?: 'CollectionChangedPayload';
+  collection?: Maybe<Collection>;
+  event: Scalars['String']['output'];
+  id?: Maybe<Scalars['UUID']['output']>;
+};
+
 /**
  * A condition to be used against `Collection` object types. All fields are tested
  * for equality and combined with a logical ‘and.’
@@ -2170,11 +2177,11 @@ export type CollectionItem = Node & {
   draftData?: Maybe<Scalars['JSON']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
+  /** The item's live data: what was published, or the draft in a collection without a publish flow. Null while nothing is live. */
+  liveData?: Maybe<Scalars['JSON']['output']>;
   /** Draft fractional order key in sortable collections, compared byte-wise. Null in other collections. */
   orderIndex?: Maybe<Scalars['String']['output']>;
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
-  /** The live data of a publishable collection. Null until the item is first published, after it is unpublished or deleted, and always in collections without a publish flow. */
-  publishedData?: Maybe<Scalars['JSON']['output']>;
   /** The live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
   /** Increases with every saved change; writes pass the revision they started from and fail when it moved on. */
@@ -6265,7 +6272,7 @@ export type Query = Node & {
   collectionItemById?: Maybe<CollectionItem>;
   /** How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
+  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;
@@ -6875,8 +6882,6 @@ export type QueryCollectionItemsCountArgs = {
 
 /** The root query type which gives access points into the data universe. */
 export type QueryCollectionItemsListArgs = {
-  first?: InputMaybe<Scalars['Int']['input']>;
-  offset?: InputMaybe<Scalars['Int']['input']>;
   pAfter?: InputMaybe<Scalars['UUID']['input']>;
   pCollection?: InputMaybe<Scalars['String']['input']>;
   pDesc?: InputMaybe<Scalars['Boolean']['input']>;
@@ -8532,6 +8537,8 @@ export type Subscription = {
   assetChangedById?: Maybe<AssetChangedPayload>;
   /** Event stream for asset_tree rows (insert/update/delete). */
   assetTreeChanged?: Maybe<AssetTreeChangedPayload>;
+  /** Live changes of collections without a publish flow, one event per write statement; publishable collections change live through `publishChanged`. `collection` is null for collections the session may not read. */
+  collectionChanged?: Maybe<CollectionChangedPayload>;
   /** Signal that a content restore landed for a document. */
   documentContentRestored?: Maybe<DocumentContentRestoredPayload>;
   /** Event stream for document_tree rows (insert/update/delete). */

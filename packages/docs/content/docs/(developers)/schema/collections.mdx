@@ -55,6 +55,9 @@ indexed field as long as its kind agrees.
 `defineApp` checks the markers at startup and reports every invalid one at once, for example an
 `index` on a component prop or a `unique` array.
 
+The [content API](/content-api) queries collections by their indexed fields, typed from the
+schema, and `collectionLookup` lets other fields pick items of a collection.
+
 ## Syncing the schema
 
 The Next server derives the index spec from all schemas and pushes it to the backend when it

@@ -9,6 +9,7 @@ import type {
   PublishChangedSubscriptionVariables,
 } from '#gql/graphql.js'
 
+import { ContentCollectionChangedSubscription as CollectionDoc } from '#content/collections/operations.js'
 import { AssetRecordChangedSubscription as AssetDoc } from '#fields/asset/operations.js'
 
 import {
@@ -124,11 +125,30 @@ export function registerCacheInvalidations(
     complete: () => {},
   })
 
+  const unsubCollection = subscriber.subscribe(
+    CollectionDoc,
+    {},
+    {
+      next: (data) => {
+        const name = data.collectionChanged?.collection?.name
+        if (!name) return
+        invalidateTags([collectionCacheTag(name)]).catch((err: unknown) => {
+          console.error('[rblocks] failed to revalidate a collection:', err)
+        })
+      },
+      error: (err) => {
+        console.error('[rblocks] collectionChanged subscription error:', err)
+      },
+      complete: () => {},
+    },
+  )
+
   return {
     async [Symbol.asyncDispose]() {
       unsubPublish()
       unsubVariant()
       unsubAsset()
+      unsubCollection()
       assetQueue.stop()
       await subscriber[Symbol.asyncDispose]()
     },
@@ -169,6 +189,7 @@ export async function handleVariantChanged(
 }
 
 const ASSET_CHANGE_WINDOW_MS = 250
+
 const ASSET_RETRY_MS = 5000
 const ASSET_RETRIES = 3
 const ASSET_BATCH_SIZE = 500

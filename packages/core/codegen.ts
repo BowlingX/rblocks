@@ -27,6 +27,7 @@ const config: CodegenConfig = {
     'src/cms/static/operations.ts',
     'src/cms/symbol-tree/operations.ts',
     'src/cms/template-tree/operations.ts',
+    'src/content/collections/operations.ts',
     'src/fields/asset/operations.ts',
     'src/app/admin/operations.ts',
     'src/app/auth/sso/operations.ts',

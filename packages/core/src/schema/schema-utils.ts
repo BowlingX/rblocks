@@ -46,6 +46,15 @@ export function walkZodWrappers<T>(
   return { result: undefined, innermost: current }
 }
 
+/** The zod definition of a schema's innermost type, past optional, default and similar wrappers. */
+export function unwrappedDef(schema: z.ZodType) {
+  return unwrapZodSchema(schema)._zod.def as {
+    type: string
+    format?: string
+    values?: readonly unknown[]
+  }
+}
+
 const fieldMetaCache = new WeakMap<z.ZodType, CMSFieldMeta | undefined>()
 const unwrapCache = new WeakMap<z.ZodType, z.ZodType>()
 

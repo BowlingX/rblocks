@@ -47,6 +47,11 @@ export const subscriptionsTypeDefs = gql`
     id: UUID
     row: AssetTree
   }
+  type CollectionChangedPayload {
+    event: String!
+    id: UUID
+    collection: Collection
+  }
 
   extend type Subscription {
     """
@@ -108,5 +113,10 @@ export const subscriptionsTypeDefs = gql`
     Event stream for asset_tree rows (insert/update/delete).
     """
     assetTreeChanged: AssetTreeChangedPayload
+
+    """
+    Live changes of collections without a publish flow, one event per write statement; publishable collections change live through \`publishChanged\`. \`collection\` is null for collections the session may not read.
+    """
+    collectionChanged: CollectionChangedPayload
   }
 `

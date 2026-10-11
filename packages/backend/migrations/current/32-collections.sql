@@ -69,6 +69,7 @@ create table app_public.collection_item (
   updated_at            timestamptz not null default now(),
   published_at          timestamptz,
   deleted_at            timestamptz,
+  draft_is_live         boolean not null default false,
   status app_public.document_status generated always as (
     case
       when published_data is null then 'draft'::app_public.document_status
@@ -89,11 +90,12 @@ comment on table app_public.collection_item is E'@behavior -insert -update -dele
 comment on constraint collection_item_collection_id_fkey on app_public.collection_item is E'@behavior -manyRelation:resource:list -manyRelation:resource:connection';
 comment on column app_public.collection_item.revision is 'Increases with every saved change; writes pass the revision they started from and fail when it moved on.';
 comment on column app_public.collection_item.data is E'@behavior -attribute:select\nDraft data, live as it is in collections without a publish flow. Read it through `draftData`, which needs `content_read`.';
-comment on column app_public.collection_item.published_data is 'The live data of a publishable collection. Null until the item is first published, after it is unpublished or deleted, and always in collections without a publish flow.';
+comment on column app_public.collection_item.published_data is E'@behavior -attribute:select\nThe live data of a publishable collection. Null until the item is first published, after it is unpublished or deleted, and always in collections without a publish flow. Read it through `liveData`.';
 comment on column app_public.collection_item.order_index is 'Draft fractional order key in sortable collections, compared byte-wise. Null in other collections.';
 comment on column app_public.collection_item.published_order_index is 'The live order key of a publishable, sortable collection. Null otherwise.';
 comment on column app_public.collection_item.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the draft''s searchable fields. Server-side only.';
 comment on column app_public.collection_item.published_search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the live data of a publishable collection. Server-side only.';
+comment on column app_public.collection_item.draft_is_live is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nWhether the draft is the live data, as in collections without a publish flow. Set on write; the reindex after a sync follows a changed `publishable`.';
 comment on column app_public.collection_item.deleted_at is 'Set when the draft is deleted. In a publishable collection the item stays live until the deletion is published.';
 comment on column app_public.collection_item.status is 'Publish state in publishable collections: `draft` until first published, `published` while draft and live data agree, `changed` otherwise (including a pending deletion). Always `draft` in collections without a publish flow.';
 
