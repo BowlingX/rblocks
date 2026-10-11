@@ -1,10 +1,10 @@
 import type { AssetKind } from '#cms/assets'
-
 import type {
   AssetFolderNodesQueryVariables,
   AssetGallerySort,
   AssetSearchNodesQueryVariables,
-} from '../../../gql/graphql.js'
+} from '#gql/graphql.js'
+
 import type {
   AssetFolderNodesQuery,
   AssetSearchNodesQuery,

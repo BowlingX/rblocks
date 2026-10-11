@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import type { FooterProps } from '../../schemas/footer.schema'
+import type { FooterProps } from '@/lib/cms/schemas/footer.schema'
 
 interface FooterBottomBarProps {
   copyright: ReactNode

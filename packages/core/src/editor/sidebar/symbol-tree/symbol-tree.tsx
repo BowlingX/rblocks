@@ -10,6 +10,7 @@ import {
   type SymbolTreeNode,
   useSymbolTree,
 } from '#cms/symbol-tree'
+import { useEditorStore } from '#editor/editor-store-context.jsx'
 import {
   folderOnlyNesting,
   TreeBrowserScreen,
@@ -19,8 +20,6 @@ import {
   DRAG_TYPE_SYMBOL_MOVE,
   DRAG_TYPE_SYMBOL_REF,
 } from '#ui/dnd-constants'
-
-import { useEditorStore } from '../../editor-store-context.js'
 
 const getNodeDragData = (node: SymbolTreeNode): Record<string, string> =>
   node.nodeType === 'symbol' && node.documentId

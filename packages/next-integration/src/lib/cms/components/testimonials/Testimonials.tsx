@@ -1,7 +1,7 @@
 import type {
   Testimonial,
   TestimonialsProps,
-} from '../../schemas/testimonials.schema'
+} from '@/lib/cms/schemas/testimonials.schema'
 
 import { Eyebrow } from '../Eyebrow'
 import { usePaddingStyle } from '../use-padding-style'

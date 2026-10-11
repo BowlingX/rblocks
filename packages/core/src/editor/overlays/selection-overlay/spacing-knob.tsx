@@ -4,11 +4,10 @@ import { memo, useCallback, useState, useSyncExternalStore } from 'react'
 
 import { cx } from 'cva'
 
+import type { SpacingKnobBinding } from '#editor/canvas-controls/types.js'
 import type { KnobPlacement, KnobSide } from '#schema'
 
 import { Badge } from '#ui/badge'
-
-import type { SpacingKnobBinding } from '../../canvas-controls/types.js'
 
 import { getSpacingRegionStyle, isVerticalSide } from './knob-geometry.js'
 import styles from './selection-overlay.module.css'

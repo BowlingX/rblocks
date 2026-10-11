@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 
 import * as Y from 'yjs'
 
+import type { SchemaRegistry } from '#cms/document.js'
+
 import preview from '#.storybook/preview'
 import {
   createPageDocument,
@@ -12,8 +14,6 @@ import {
 } from '#cms'
 import { defineComponent, field } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
-
-import type { SchemaRegistry } from '../../cms/document.js'
 
 import { Editor } from '../editor.js'
 

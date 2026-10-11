@@ -1,11 +1,10 @@
 import type { CSSProperties } from 'react'
 
+import type { NodeOverlayAction } from '#editor/canvas-controls/types.js'
+import type { OverlayRect } from '#editor/store.js'
 import type { KnobPlacement, KnobSide } from '#schema'
 
 import { clamp } from '#ui/canvas'
-
-import type { NodeOverlayAction } from '../../canvas-controls/types.js'
-import type { OverlayRect } from '../../store.js'
 
 export interface Point {
   x: number

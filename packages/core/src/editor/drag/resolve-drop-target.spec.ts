@@ -46,7 +46,7 @@ function makeDoc(stub: DocStub = {}) {
     getNodeType: stub.getNodeType ?? (() => 'hero'),
     canDropType: stub.canDropType ?? (() => true),
     getChildren: stub.getChildren ?? (() => []),
-    registry: stub.registry ?? {},
+    registry: stub.registry ?? { hero: { slots: { content: {} } } },
   } as unknown as PageDocument<SchemaRegistry>
 }
 
@@ -538,7 +538,7 @@ describe('dragged type', () => {
       makeContext({
         source: 'externalMove',
         draggedNodeId: null,
-        doc: makeDoc({ registry: { hero: { slots: { content: {} } } } }),
+        doc: makeDoc(),
       }),
     )
 

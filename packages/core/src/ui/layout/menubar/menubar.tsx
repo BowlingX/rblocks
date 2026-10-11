@@ -46,21 +46,14 @@ interface MenubarProps {
 function MenuItemContent({ item }: { item: MenubarMenuItem }) {
   if (item.items && item.items.length > 0) {
     return (
-      <Menu.SubmenuRoot>
-        <Menu.SubmenuTrigger>{item.label}</Menu.SubmenuTrigger>
-        <Menu.Portal>
-          <Menu.Positioner sideOffset={4} alignOffset={-4} side="right">
-            <Menu.Popup>
-              {item.items.map((subItem) => (
-                <Fragment key={subItem.label}>
-                  {subItem.separator && <Menu.Separator />}
-                  <MenuItemContent item={subItem} />
-                </Fragment>
-              ))}
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.SubmenuRoot>
+      <Menu.Submenu label={item.label}>
+        {item.items.map((subItem) => (
+          <Fragment key={subItem.label}>
+            {subItem.separator && <Menu.Separator />}
+            <MenuItemContent item={subItem} />
+          </Fragment>
+        ))}
+      </Menu.Submenu>
     )
   }
 

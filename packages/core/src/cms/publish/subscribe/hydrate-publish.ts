@@ -1,6 +1,7 @@
 import type { PublishStatus, Scalars } from '#gql/graphql.js'
 
-import { executeGraphQL } from '../../execute-graphql.js'
+import { executeGraphQL } from '#cms/execute-graphql.js'
+
 import { HydratePublishQuery as Doc } from '../operations.js'
 
 export type PublishId = Scalars['UUID']['output']

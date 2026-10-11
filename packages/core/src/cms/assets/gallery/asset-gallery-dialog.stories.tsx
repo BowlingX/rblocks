@@ -4,23 +4,23 @@ import { ApolloProvider } from '@apollo/client/react'
 import { HttpResponse, delay, http } from 'msw'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import type { AssetFolderNodesQuery } from '#cms/static/__mocks__/msw.js'
+
 import preview from '#.storybook/preview'
 import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
 import { assetUploadConfigFixture } from '#cms/assets/upload'
-import { Button } from '#ui/button'
-import { Toast, Toaster } from '#ui/toast'
-
-import type { AssetFolderNodesQuery } from '../../static/__mocks__/msw.js'
-
 import {
   mockAssetUploadConfigQueryBlocks,
   mockCreateAssetUploadMutationBlocks,
   mockFinalizeAssetUploadMutationBlocks,
   mockUpdateAssetMetadataMutationBlocks,
-} from '../../static/__mocks__/msw.js'
+} from '#cms/static/__mocks__/msw.js'
+import { Button } from '#ui/button'
+import { Toast, Toaster } from '#ui/toast'
+
 import {
   baseGalleryStoryHandlers,
   createGalleryStoryClient,

@@ -1,9 +1,10 @@
 import type * as Y from 'yjs'
 
+import type { PageDocument, SchemaRegistry } from '#cms/document.js'
+
 import { allDocsOf } from '#cms/document/create-page-document.js'
 import { eventBranchKeyIn } from '#yjs/event-branch-key.js'
 
-import type { PageDocument, SchemaRegistry } from '../../document.js'
 import type { NodeFieldIndex } from './node-field-index.js'
 
 export function createValuesObservation(deps: {

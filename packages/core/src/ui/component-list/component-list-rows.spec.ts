@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import type { ComponentListEntry } from './preview-props.js'
 
-import { buildRows, groupEntries } from './component-list-rows.js'
+import {
+  buildRows,
+  groupEntries,
+  sectionRowCount,
+} from './component-list-rows.js'
 
 function entry(type: string, category?: string): ComponentListEntry {
   return { type, category, component: () => null, data: {} }
@@ -52,7 +56,10 @@ describe('buildRows', () => {
     expect(result.items.map((item) => item.type)).toEqual(['b'])
     expect(result.rowIndexOfItem).toEqual([2])
     expect(
-      result.sections.map((section) => [section.headerRow, section.rowCount]),
+      result.sections.map((section) => [
+        section.headerRow,
+        sectionRowCount(section),
+      ]),
     ).toEqual([
       [0, 1],
       [1, 2],

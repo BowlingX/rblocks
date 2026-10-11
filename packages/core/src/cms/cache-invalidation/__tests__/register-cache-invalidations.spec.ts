@@ -1,14 +1,15 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import type { HandleContext } from '../register-cache-invalidations.js'
-
 import {
   pageCacheTag,
   subtreeCacheTag,
   symbolCacheTag,
   symbolSlugCacheTag,
   variantCacheTag,
-} from '../../static/cache.js'
+} from '#cms/static/cache.js'
+
+import type { HandleContext } from '../register-cache-invalidations.js'
+
 import {
   createAssetChangeQueue,
   handleAssetsChanged,

@@ -335,13 +335,13 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if (isEditing || event.altKey) return
+      if (isEditing || event.altKey || event.ctrlKey || event.metaKey) return
       const action = treeKeyActions[event.key]
       if (action) {
         action(event)
         return
       }
-      if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+      if (event.key.length === 1) {
         handleTypeAhead(event.key)
       }
     },

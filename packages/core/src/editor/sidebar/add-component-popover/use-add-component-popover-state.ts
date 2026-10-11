@@ -1,8 +1,8 @@
 'use client'
 
-import { type RefObject, useCallback, useRef, useState } from 'react'
+import { type RefObject, useCallback, useRef } from 'react'
 
-import { useEditorStore } from '../../editor-store-context.js'
+import { useEditorStore } from '#editor/editor-store-context.jsx'
 
 /** Drags out of the popover close it a frame later, once the browser owns the drag. */
 export function useAddComponentDrag() {
@@ -31,13 +31,11 @@ export function useAddComponentDrag() {
   return { isDraggingRef, onDragStart, onDragEnd }
 }
 
-/** Open state from the editor store; the last request stays shown while the popover animates out. */
+/** Open state from the editor store; a drag out of the list keeps it open until the drag owns the pointer. */
 export function useAddComponentOpenState(isDraggingRef: RefObject<boolean>) {
-  const request = useEditorStore((s) => s.addComponent)
+  const { open, target } = useEditorStore((s) => s.addComponent)
   const openAddComponent = useEditorStore((s) => s.openAddComponent)
   const closeAddComponent = useEditorStore((s) => s.closeAddComponent)
-  const [shown, setShown] = useState(request)
-  if (request && request !== shown) setShown(request)
 
   const onOpenChange = useCallback(
     (nextOpen: boolean) => {
@@ -47,15 +45,5 @@ export function useAddComponentOpenState(isDraggingRef: RefObject<boolean>) {
     [isDraggingRef, openAddComponent, closeAddComponent],
   )
 
-  const onOpenChangeComplete = useCallback((open: boolean) => {
-    if (!open) setShown(null)
-  }, [])
-
-  return {
-    open: request != null,
-    target: shown?.target ?? null,
-    close: closeAddComponent,
-    onOpenChange,
-    onOpenChangeComplete,
-  }
+  return { open, target, onOpenChange }
 }

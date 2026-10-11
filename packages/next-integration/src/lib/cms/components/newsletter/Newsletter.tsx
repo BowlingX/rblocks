@@ -1,4 +1,4 @@
-import type { NewsletterProps } from '../../schemas/newsletter.schema'
+import type { NewsletterProps } from '@/lib/cms/schemas/newsletter.schema'
 
 import { Eyebrow } from '../Eyebrow'
 import { usePaddingStyle } from '../use-padding-style'

@@ -10,7 +10,8 @@ import type {
 
 import type { YArrayProxy } from '#yjs'
 
-import { useYjsFormContext } from '../../yjs-form-context.js'
+import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.js'
+
 import { FormContextType } from '../form-context.js'
 
 export interface StructuralArrayOps {

@@ -1,8 +1,8 @@
 import Link from 'next/link'
 
-import { hrefOf } from '@/lib/cms/routing'
+import type { OfferCardProps } from '@/lib/cms/schemas/offer-card.schema'
 
-import type { OfferCardProps } from '../../schemas/offer-card.schema'
+import { hrefOf } from '@/lib/cms/routing'
 
 import { OfferCardMedia } from './OfferCardMedia'
 import { OfferPrice } from './OfferPrice'

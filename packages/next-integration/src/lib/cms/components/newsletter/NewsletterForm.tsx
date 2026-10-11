@@ -7,13 +7,13 @@ import {
   useState,
 } from 'react'
 
+import type { NewsletterProps } from '@/lib/cms/schemas/newsletter.schema'
+
 import {
   type SubscribeState,
   type SubscribeStatus,
   subscribe,
 } from '@/lib/cms/actions/newsletter'
-
-import type { NewsletterProps } from '../../schemas/newsletter.schema'
 
 type NewsletterFormProps = Pick<
   NewsletterProps,

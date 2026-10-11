@@ -25,7 +25,7 @@ interface WithPreventBaseUI {
   preventBaseUIHandler?: () => void
 }
 
-export interface ComponentListItemProps {
+interface ComponentListItemProps {
   entry: ComponentListEntry
   index: number
   rowIndex: number

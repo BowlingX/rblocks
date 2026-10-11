@@ -42,29 +42,39 @@ export function placementFor(
   return null
 }
 
-export function canInsertAt(doc: Doc, type: string, target: InsertTarget) {
-  return doc.canDropType(
-    type,
-    target.nodeId,
-    target.position,
-    target.slotName ?? undefined,
-  )
+type Reachable = ReadonlySet<string> | null
+
+function insertableAt(doc: Doc, target: InsertTarget, reachable: Reachable) {
+  return (type: string) =>
+    (!reachable || reachable.has(type)) &&
+    doc.canDropType(
+      type,
+      target.nodeId,
+      target.position,
+      target.slotName ?? undefined,
+    )
 }
 
 /** Component types of `doc` that fit `target`, limited to `reachable` when given. */
 export function typesInsertableAt(
   doc: Doc,
   target: InsertTarget,
-  reachable: ReadonlySet<string> | null,
+  reachable: Reachable,
 ) {
-  return Object.keys(doc.registry).filter(
-    (type) =>
-      (!reachable || reachable.has(type)) && canInsertAt(doc, type, target),
-  )
+  const fits = insertableAt(doc, target, reachable)
+  return Object.keys(doc.registry).filter((type) => fits(type))
+}
+
+export function canInsertAnyAt(
+  doc: Doc,
+  target: InsertTarget,
+  reachable: Reachable,
+) {
+  const fits = insertableAt(doc, target, reachable)
+  return Object.keys(doc.registry).some((type) => fits(type))
 }
 
 export function insertComponent(doc: Doc, type: string, target: InsertTarget) {
-  if (target.nodeId === 'root') return doc.addNode('root', type)
   return doc.addNodeRelativeTo(
     target.nodeId,
     target.position,

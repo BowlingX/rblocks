@@ -5,14 +5,14 @@ import { memo, useMemo } from 'react'
 import { CornerLeftUp, Ellipsis, GripVertical, Plus } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import type { NodeOverlayAction } from '#editor/canvas-controls/types.js'
+
 import { Button } from '#ui/button'
 import { IconButton, TooltipIconButton } from '#ui/icon-button'
 import { Menu } from '#ui/menu'
 import { shortcuts } from '#ui/shortcuts'
 import { Toolbar } from '#ui/toolbar'
 import { Tooltip } from '#ui/tooltip'
-
-import type { NodeOverlayAction } from '../../canvas-controls/types.js'
 
 import { partitionActions } from './knob-geometry.js'
 import { messages } from './selection-overlay.lang.js'

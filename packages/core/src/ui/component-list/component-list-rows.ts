@@ -11,7 +11,11 @@ export interface ComponentListSection {
   count: number
   collapsed: boolean
   headerRow: number
-  rowCount: number
+}
+
+/** Rows a section occupies: its header, plus its items unless collapsed. */
+export function sectionRowCount(section: ComponentListSection) {
+  return section.collapsed ? 1 : section.count + 1
 }
 
 /** Entries by category in registry order; uncategorized entries (key `''`) last. */
@@ -57,7 +61,6 @@ function appendGroup(
       count: visible.length,
       collapsed,
       headerRow: out.rows.length,
-      rowCount: collapsed ? 1 : visible.length + 1,
     })
     out.rows.push({ kind: 'header', category })
   }

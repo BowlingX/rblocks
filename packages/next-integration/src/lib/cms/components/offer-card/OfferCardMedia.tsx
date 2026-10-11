@@ -1,4 +1,4 @@
-import type { OfferCardProps } from '../../schemas/offer-card.schema'
+import type { OfferCardProps } from '@/lib/cms/schemas/offer-card.schema'
 
 import { AssetImage } from '../AssetImage'
 

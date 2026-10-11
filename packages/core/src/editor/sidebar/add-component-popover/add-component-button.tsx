@@ -5,9 +5,9 @@ import { useCallback } from 'react'
 import { Plus } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import { useEditorStore } from '#editor/editor-store-context.jsx'
 import { Button, type ButtonProps } from '#ui/button'
 
-import { useEditorStore } from '../../editor-store-context.js'
 import { messages } from './add-component-popover.lang.js'
 
 /** Opens the add-component popover, inserting relative to the selection. */

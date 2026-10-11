@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { useSubscription } from '@apollo/client/react'
 
+import { AssetTreeChangedSubscription } from '#cms/asset-tree/operations.js'
 import { useTimeout } from '#utils/use-timeout.js'
 
-import { AssetTreeChangedSubscription } from '../../asset-tree/operations.js'
 import { AssetChangedSubscription } from '../upload/operations.js'
 
 const INVALIDATE_DEBOUNCE_MS = 300

@@ -16,6 +16,7 @@ import {
   isDescriptorInScope,
   useNode,
 } from '#cms'
+import { useEditorStore } from '#editor/editor-store-context.jsx'
 import {
   ExternalDataProvider,
   JsonForm,
@@ -26,7 +27,6 @@ import {
   componentSchemaToFormSchemaProps,
 } from '#ui/form/json-form/json-schema'
 
-import { useEditorStore } from '../../editor-store-context.js'
 import { FormCustomControls } from '../form-custom-controls.js'
 import { useYjsFormBinding } from '../yjs-form-binding.js'
 

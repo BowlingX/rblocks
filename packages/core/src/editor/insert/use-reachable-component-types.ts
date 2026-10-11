@@ -6,7 +6,7 @@ import {
   reachableComponentTypes,
 } from '#cms'
 
-import { useDocumentNavigation } from '../../document-navigation.js'
+import { useDocumentNavigation } from '../document-navigation.js'
 
 function useDocType(doc: PageDocument<SchemaRegistry> | null) {
   const subscribe = useCallback(

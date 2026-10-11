@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { NodeOverlayAction } from '../../canvas-controls/types.js'
+import type { NodeOverlayAction } from '#editor/canvas-controls/types.js'
 
 import {
   getSpacingRegionStyle,

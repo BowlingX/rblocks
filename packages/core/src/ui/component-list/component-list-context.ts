@@ -5,7 +5,7 @@ import { createContext } from 'react'
 
 import type { ComponentPreview } from '#ui/component-preview'
 
-export interface ComponentListItemSettings extends Pick<
+interface ComponentListItemSettings extends Pick<
   ComponentProps<typeof ComponentPreview>,
   'viewportWidth' | 'colorScheme'
 > {

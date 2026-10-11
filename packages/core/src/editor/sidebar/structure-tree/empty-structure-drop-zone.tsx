@@ -7,9 +7,10 @@ import { FormattedMessage, useIntl } from 'react-intl'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { useEditorStore } from '#editor/editor-store-context.jsx'
 import { DRAG_TYPE_CREATE } from '#ui/dnd-constants'
+import { Text } from '#ui/text'
 
-import { useEditorStore } from '../../editor-store-context.js'
 import { AddComponentButton } from '../add-component-popover/index.js'
 import { messages } from './empty-structure-drop-zone.lang.js'
 import styles from './empty-structure-drop-zone.module.css'
@@ -91,9 +92,9 @@ export function EmptyStructureDropZone({ doc }: Props) {
       onDrop={handleDrop}
       aria-label={intl.formatMessage(messages.emptyOutline)}
     >
-      <strong>
+      <Text render={<strong />} size="sm" bold>
         <FormattedMessage defaultMessage="Drop a component here" />
-      </strong>
+      </Text>
       <AddComponentButton size="sm" />
     </section>
   )

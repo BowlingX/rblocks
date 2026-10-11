@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  type CSSProperties,
   type RefObject,
   useCallback,
   useId,
@@ -12,21 +13,24 @@ import {
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { type VirtualItem, useVirtualizer } from '@tanstack/react-virtual'
 
-import type {
-  ComponentListRow,
-  ComponentListSection,
-} from './component-list-rows.js'
-
 import {
   ComponentListCategoryHeader,
   type ComponentListCategoryHeaderProps,
   ComponentListGroup,
 } from './component-list-category.js'
 import { ComponentListItem } from './component-list-item.js'
+import {
+  type ComponentListRow,
+  type ComponentListSection,
+  sectionRowCount,
+} from './component-list-rows.js'
 import styles from './styles.module.css'
 
 const ITEM_HEIGHT = 152
 const CATEGORY_HEIGHT = 37
+const LIST_STYLE = {
+  '--category-height': `${CATEGORY_HEIGHT}px`,
+} as CSSProperties
 
 export type Virtualizer = ReturnType<
   typeof useVirtualizer<HTMLDivElement, Element>
@@ -43,7 +47,7 @@ function sectionLayout(
   section: ComponentListSection,
 ) {
   const header = measurements[section.headerRow]
-  const last = measurements[section.headerRow + section.rowCount - 1]
+  const last = measurements[section.headerRow + sectionRowCount(section) - 1]
   if (!header || !last) return null
   return { start: header.start, itemsStart: header.end, end: last.end }
 }
@@ -55,7 +59,7 @@ function visibleSections(
   measurements: readonly VirtualItem[],
 ) {
   return sections.flatMap((section, index) => {
-    const end = section.headerRow + section.rowCount
+    const end = section.headerRow + sectionRowCount(section)
     const inSection = virtualItems.filter(
       (item) => item.index >= section.headerRow && item.index < end,
     )
@@ -66,7 +70,7 @@ function visibleSections(
   })
 }
 
-export interface VirtualizedItemsProps {
+interface VirtualizedItemsProps {
   virtualizerRef: RefObject<Virtualizer | null>
   rows: readonly ComponentListRow[]
   sections: readonly ComponentListSection[]
@@ -147,7 +151,11 @@ export function VirtualizedItems({
   )
 
   return (
-    <div ref={handleScrollRef} className={styles['listContainer']}>
+    <div
+      ref={handleScrollRef}
+      className={styles['listContainer']}
+      style={LIST_STYLE}
+    >
       <div className={styles['virtualList']} style={virtualListStyle}>
         <Autocomplete.List className={styles['listbox']}>
           {sections.length === 0

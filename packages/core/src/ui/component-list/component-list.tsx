@@ -123,6 +123,7 @@ export const ComponentList = memo(function ComponentList({
       <Panel.Body className={styles['body']}>
         <Autocomplete.Root
           open
+          inline
           virtualized
           items={list.entries}
           filteredItems={list.items}

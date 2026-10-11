@@ -8,14 +8,14 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import preview from '#.storybook/preview'
 import { createCmsCache } from '#cms/apollo'
 import { nodeUsagesHandler } from '#cms/references/references.story-fixtures.jsx'
-import { Toast } from '#ui/toast'
-
 import {
   mockAddAssetFolderMutationBlocks,
   mockDeleteAssetNodeMutationBlocks,
   mockFetchAssetFolderSubtreeQueryBlocks,
   mockRenameAssetNodeMutationBlocks,
-} from '../../../static/__mocks__/msw.js'
+} from '#cms/static/__mocks__/msw.js'
+import { Toast } from '#ui/toast'
+
 import { AssetGalleryTree } from './asset-gallery-tree.js'
 
 function folderRowFixture(fields: {

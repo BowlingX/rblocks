@@ -9,12 +9,12 @@ import {
   type SchemaRegistry,
 } from '#cms'
 import { EditorCanvas, EditorCanvasProvider } from '#editor/canvas'
+import { useRegisterRenderError } from '#editor/canvas-controls/use-register-render-error.js'
+import { EditorDragWrapper } from '#editor/drag/editor-drag-wrapper.jsx'
+import { EditorEventLayer } from '#editor/event-layer/editor-event-layer.jsx'
+import { EditorIframe } from '#editor/iframe/editor-iframe.jsx'
+import { UndoManagerProvider } from '#editor/undo-context.jsx'
 
-import { useRegisterRenderError } from '../../canvas-controls/use-register-render-error.js'
-import { EditorDragWrapper } from '../../drag/editor-drag-wrapper.js'
-import { EditorEventLayer } from '../../event-layer/editor-event-layer.js'
-import { EditorIframe } from '../../iframe/editor-iframe.js'
-import { UndoManagerProvider } from '../../undo-context.js'
 import { EditorVisualOverlay } from '../visual-overlay.js'
 
 const shellStyle = { width: '100vw', height: '100vh' } as const

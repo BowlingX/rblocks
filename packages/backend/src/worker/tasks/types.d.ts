@@ -9,12 +9,12 @@ interface ForceReloadRoomPayload {
   variantId: string
   documentId: string
   historyId: string
-  actor: import('../../hocuspocus/context.js').CollabActor
+  actor: import('#hocuspocus/context.js').CollabActor
 }
 
 interface CleanupSymbolReferencesPayload {
   symbolId: string
-  actor: import('../../hocuspocus/context.js').CollabActor
+  actor: import('#hocuspocus/context.js').CollabActor
 }
 
 interface ProcessAssetPayload {
@@ -45,7 +45,7 @@ declare namespace GraphileWorker {
     reapStuckPublishes: ReapStuckPublishesPayload
     forceReloadRoom: ForceReloadRoomPayload
     cleanupSymbolReferences: CleanupSymbolReferencesPayload
-    sendEmail: import('../../emails/registry.js').SendEmailPayload
+    sendEmail: import('#emails/registry.js').SendEmailPayload
     processAsset: ProcessAssetPayload
     classifyAsset: ClassifyAssetPayload
     deleteAssetObjects: DeleteAssetObjectsPayload

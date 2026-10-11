@@ -3,12 +3,13 @@ import type { RefObject } from 'react'
 import { isEqual } from 'es-toolkit'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
+import type { OverlayRect, RegisteredIframe } from '#editor/store.js'
 
-import type { OverlayRect, RegisteredIframe } from '../../store.js'
+import { calculateElementRect, toScreenRect } from '#editor/selection.js'
+import { getElementRect, getScale, unionRects } from '#editor/utils.js'
+
 import type { HeldEditingTarget } from './use-held-editing-targets.js'
 
-import { calculateElementRect, toScreenRect } from '../../selection.js'
-import { getElementRect, getScale, unionRects } from '../../utils.js'
 import { participantKey } from '../participants.js'
 import { fieldDomPath } from './field-dom-path.js'
 

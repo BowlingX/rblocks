@@ -1,10 +1,11 @@
 import type { ExternalFieldDescriptor, ExternalRefetchMode } from '#schema'
 
+import { pathKey } from '#cms/wildcard-paths.js'
+
 import type { Batches, ExternalFieldEntry, NodeDataMap } from '../types.js'
 import type { LoadingEntryBuilder } from './entry-builders.js'
 import type { NodeFieldIndex } from './node-field-index.js'
 
-import { pathKey } from '../../wildcard-paths.js'
 import { appendBatchItem, inputCacheKey } from '../entry.js'
 import { getInputAtPath } from '../scope.js'
 

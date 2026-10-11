@@ -1,8 +1,8 @@
 import Link from 'next/link'
 
-import { hrefOf } from '@/lib/cms/routing'
+import type { OffersStripProps } from '@/lib/cms/schemas/offers-strip.schema'
 
-import type { OffersStripProps } from '../../schemas/offers-strip.schema'
+import { hrefOf } from '@/lib/cms/routing'
 
 import { Eyebrow } from '../Eyebrow'
 import { usePaddingStyle } from '../use-padding-style'

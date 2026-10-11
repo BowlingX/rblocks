@@ -1,15 +1,14 @@
 'use client'
 
-import { memo, useCallback } from 'react'
+import { memo, useCallback, useMemo } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
+import type { OverlayRect } from '#editor/store.js'
 
-import type { OverlayRect } from '../../store.js'
+import { useNodeOverlayControls } from '#editor/canvas-controls/index.js'
+import { useEditorStore } from '#editor/editor-store-context.jsx'
+import { useCanInsertAt } from '#editor/insert/use-can-insert-at.js'
 
-import { useNodeOverlayControls } from '../../canvas-controls/index.js'
-import { useEditorStore } from '../../editor-store-context.js'
-import { typesInsertableAt } from '../../insert/insert-placement.js'
-import { useReachableComponentTypes } from '../../sidebar/add-component-popover/use-reachable-component-types.js'
 import { SelectionOverlay } from './selection-overlay.js'
 
 export interface SelectedNodeOverlayProps {
@@ -34,11 +33,13 @@ export const SelectedNodeOverlay = memo(function SelectedNodeOverlay({
   onSelectParent,
 }: SelectedNodeOverlayProps) {
   const controls = useNodeOverlayControls(doc, nodeId, iframeId)
-  const reachable = useReachableComponentTypes()
   const openAddComponent = useEditorStore((s) => s.openAddComponent)
-  const canAddAfter =
-    doc != null &&
-    typesInsertableAt(doc, { nodeId, position: 'after' }, reachable).length > 0
+  const canInsertAt = useCanInsertAt(doc)
+  const parentId = doc?.tree.getNodeParentFromKey(nodeId)
+  const canAddAfter = useMemo(() => {
+    void parentId
+    return canInsertAt({ nodeId, position: 'after' })
+  }, [canInsertAt, nodeId, parentId])
   const handleAddAfter = useCallback(() => {
     openAddComponent({ nodeId, position: 'after' })
   }, [openAddComponent, nodeId])

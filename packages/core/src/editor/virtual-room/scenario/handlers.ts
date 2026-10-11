@@ -1,6 +1,10 @@
 import type { PageDocument, SchemaRegistry } from '#cms'
 import type { EditingTarget } from '#sync/awareness'
 
+import { getActiveEditorCanvasStore } from '#editor/canvas/active-editor-canvas-store.js'
+import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
+import { getSelectionInfo } from '#editor/selection.js'
+
 import type { VirtualParticipant } from '../virtual-participant.js'
 import type {
   ScenarioAction,
@@ -9,9 +13,6 @@ import type {
 } from './actions.js'
 import type { RefRegistry } from './refs.js'
 
-import { getActiveEditorCanvasStore } from '../../canvas/active-editor-canvas-store.js'
-import { getActiveEditorStore } from '../../editor-store-context.js'
-import { getSelectionInfo } from '../../selection.js'
 import { contentPointForNode, movePointer } from './pointer.js'
 import { delay } from './timing.js'
 import { typeIntoField } from './typing.js'

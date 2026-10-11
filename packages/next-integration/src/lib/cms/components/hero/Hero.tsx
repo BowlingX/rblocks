@@ -1,8 +1,8 @@
 import { cx } from 'cva'
 
-import { hrefOf } from '@/lib/cms/routing'
+import type { HeroProps } from '@/lib/cms/schemas/hero.schema'
 
-import type { HeroProps } from '../../schemas/hero.schema'
+import { hrefOf } from '@/lib/cms/routing'
 
 import { Eyebrow } from '../Eyebrow'
 import styles from './hero.module.css'

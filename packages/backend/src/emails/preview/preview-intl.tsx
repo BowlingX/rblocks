@@ -4,7 +4,8 @@ import type { IntlShape, MessageDescriptor } from 'react-intl'
 
 import { RawIntlProvider } from 'react-intl'
 
-import { createServerIntl } from '../../lib/i18n/intl.js'
+import { createServerIntl } from '#lib/i18n/intl.js'
+
 import sourceMessages from '../../lib/i18n/lang/en.json' with { type: 'json' }
 
 const idByDefaultMessage = new Map<string, string>(

@@ -1,3 +1,4 @@
+import { pathKey } from '#cms/wildcard-paths.js'
 import { LRUMap } from '#utils/lru-map.js'
 
 import type {
@@ -10,7 +11,6 @@ import type {
   ResolveResponse,
 } from '../types.js'
 
-import { pathKey } from '../../wildcard-paths.js'
 import { makeEntry, makeFieldKey, wrapResolverInput } from '../entry.js'
 import { entryBuilderFor, type LoadingEntryBuilder } from './entry-builders.js'
 

@@ -10,7 +10,7 @@ import { type DragSource, isCreateSource } from '#ui/dnd-constants'
 import type { DropTarget, RegisteredIframe } from '../store.js'
 
 import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.js'
-import { typeAcceptsChildren } from '../node-keys/node-relations.js'
+import { canDropInside } from '../node-keys/node-relations.js'
 import { calculateElementRect } from '../selection.js'
 import {
   getDropInfo,
@@ -68,18 +68,6 @@ function resolveEnteredSlotName(entry: Element, candidate: Element) {
   const slotElement = entry.closest<HTMLElement>('[data-slot]')
   if (slotElement?.closest('[data-node-id]') !== candidate) return
   return slotElement.dataset['slot']
-}
-
-function acceptsInsideDrop(
-  ctx: DropResolutionContext,
-  nodeId: string,
-  draggedType: string | null,
-  slotName: string | undefined,
-) {
-  if (!draggedType) {
-    return typeAcceptsChildren(ctx.doc.registry, ctx.doc.getNodeType(nodeId))
-  }
-  return ctx.doc.canDropType(draggedType, nodeId, 'inside', slotName)
 }
 
 type NearestIframe = NonNullable<ReturnType<typeof getNearestIframeEntry>>
@@ -211,7 +199,12 @@ function resolveCandidateDrop(
   draggedType: string | null,
 ): DropTarget | null {
   const slotName = resolveEnteredSlotName(entry, candidate)
-  const acceptsInside = acceptsInsideDrop(ctx, nodeId, draggedType, slotName)
+  const acceptsInside = canDropInside(
+    ctx.doc,
+    { id: nodeId, type: ctx.doc.getNodeType(nodeId) },
+    draggedType,
+    slotName,
+  )
   if (
     draggedType &&
     !acceptsInside &&

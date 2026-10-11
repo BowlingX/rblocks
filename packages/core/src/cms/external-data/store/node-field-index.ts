@@ -1,13 +1,13 @@
 import type { ComponentSchemaInput, ExternalFieldDescriptor } from '#schema'
 
-import { allDocsOf } from '#cms/document/create-page-document.js'
-
 import {
   NODE_TYPE_SLOT,
   type PageDocument,
   type SchemaRegistry,
-} from '../../document.js'
-import { matchesWildcardPath } from '../../wildcard-paths.js'
+} from '#cms/document.js'
+import { allDocsOf } from '#cms/document/create-page-document.js'
+import { matchesWildcardPath } from '#cms/wildcard-paths.js'
+
 import {
   type ScopedFieldPath as ScopedFieldPathBase,
   externalFieldsOf,

@@ -99,32 +99,30 @@ export function Item({
   )
 }
 
-export interface SubmenuTriggerProps extends ComponentProps<
-  typeof BaseMenu.SubmenuTrigger
-> {
-  /** Leading icon, sized to the text */
-  icon?: ReactNode
+export interface SubmenuProps {
+  /** Label of the row that opens the submenu */
+  label: ReactNode
+  disabled?: boolean
   children: ReactNode
 }
 
-/** A menu row that opens a nested menu, styled like `Item`. */
-export function SubmenuTrigger({
-  children,
-  icon,
-  className,
-  ...props
-}: SubmenuTriggerProps) {
+/** A row styled like `Item` that opens its children in a menu beside it. */
+export function Submenu({ label, disabled, children }: SubmenuProps) {
   return (
-    <BaseMenu.SubmenuTrigger
-      className={className ?? menuItemSurface()}
-      {...props}
-    >
-      <span className={styles['label']}>
-        {icon ? <span className={styles['icon']}>{icon}</span> : null}
-        {children}
-      </span>
-      <ChevronRight className={styles['submenuArrow']} aria-hidden />
-    </BaseMenu.SubmenuTrigger>
+    <BaseMenu.SubmenuRoot>
+      <BaseMenu.SubmenuTrigger
+        className={menuItemSurface()}
+        disabled={disabled}
+      >
+        <span className={styles['label']}>{label}</span>
+        <ChevronRight className={styles['submenuArrow']} aria-hidden />
+      </BaseMenu.SubmenuTrigger>
+      <Portal>
+        <Positioner side="right" sideOffset={4} alignOffset={-4}>
+          <Popup>{children}</Popup>
+        </Positioner>
+      </Portal>
+    </BaseMenu.SubmenuRoot>
   )
 }
 
