@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.13.0] - 2026-10-11
+
+### 🚀 Features
+
+- #80, extended context menu, #81, added + button for node actions
+- #82, adjusted groups, added keyboard shortcut for opening, added controlled component-add, adjusted empty state handling
+- #82, added group support for component preview popover
+
+### 🐛 Bug Fixes
+
+- #84, read metadata from schema
+
+### ⚙️ Miscellaneous Tasks
+
+- Cleanup
+- Simplify, cleanup
+- Simplify, cleanup
 ## [0.12.1] - 2026-10-11
 
 ### 🐛 Bug Fixes
