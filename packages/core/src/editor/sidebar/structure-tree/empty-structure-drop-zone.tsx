@@ -10,6 +10,7 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 import { DRAG_TYPE_CREATE } from '#ui/dnd-constants'
 
 import { useEditorStore } from '../../editor-store-context.js'
+import { AddComponentButton } from '../add-component-popover/index.js'
 import { messages } from './empty-structure-drop-zone.lang.js'
 import styles from './empty-structure-drop-zone.module.css'
 
@@ -79,7 +80,11 @@ export function EmptyStructureDropZone({ doc }: Props) {
 
   return (
     <section
-      className={cx(styles['root'], over && styles['over'])}
+      className={cx(
+        styles['root'],
+        draggedComponentType && styles['dragging'],
+        over && styles['over'],
+      )}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -89,9 +94,7 @@ export function EmptyStructureDropZone({ doc }: Props) {
       <strong>
         <FormattedMessage defaultMessage="Drop a component here" />
       </strong>
-      <span>
-        <FormattedMessage defaultMessage="or use the + button above" />
-      </span>
+      <AddComponentButton size="sm" />
     </section>
   )
 }

@@ -11,7 +11,7 @@ import { DocumentTree } from '#editor/sidebar/document-tree'
 import { StructureTree } from '#editor/sidebar/structure-tree'
 import { SymbolTree } from '#editor/sidebar/symbol-tree'
 import { TemplateTree } from '#editor/sidebar/template-tree'
-import { useNodeSelectionStart } from '#editor/use-node-selection-start.js'
+import { useOutlineRequests } from '#editor/use-outline-requests.js'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { Tabs } from '#ui/layout/tabs'
 import { emptyState } from '#ui/shared/empty-state.js'
@@ -72,7 +72,7 @@ export const AppShellLeftPanel = () => {
   }, [hasDocument, activeTab, setActiveTab])
 
   const showOutline = useCallback(() => setActiveTab('tree'), [setActiveTab])
-  useNodeSelectionStart(showOutline)
+  useOutlineRequests(showOutline)
 
   const handleTabChange = useCallback(
     (next: string) => {

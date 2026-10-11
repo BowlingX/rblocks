@@ -12,24 +12,21 @@
     color: var(--blocks-muted-foreground);
     font-size: var(--blocks-font-size-sm);
     text-align: center;
+    pointer-events: auto;
     transition:
       border-color var(--blocks-transition-fast),
       background-color var(--blocks-transition-fast);
   }
 
-  /* Children must not capture pointer events — otherwise hovering them fires
-     dragleave on the .root and the highlight flickers off. */
-  .root > * {
+  /* During a drag, children must not capture pointer events; otherwise
+     hovering them fires dragleave on the .root and the highlight flickers off. */
+  .dragging > * {
     pointer-events: none;
   }
 
   .root > strong {
     color: var(--blocks-foreground);
     font-weight: 500;
-  }
-
-  .root > span {
-    font-size: var(--blocks-font-size-xs);
   }
 
   .over {

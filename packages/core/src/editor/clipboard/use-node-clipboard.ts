@@ -13,6 +13,7 @@ import {
 } from '#cms'
 import { useOptionalToast } from '#ui/toast'
 
+import { placementFor } from '../insert/insert-placement.js'
 import { isSelectableNode } from '../node-keys/node-relations.js'
 import {
   useRemoveNode,
@@ -27,10 +28,8 @@ import { messages } from './node-clipboard.lang.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
-/**
- * Where a paste lands for `nodeId`: after it, else inside its first slot that
- * takes the copied type; the document root when nothing is targeted.
- */
+const PASTE_ORDER = ['after', 'inside'] as const
+
 function pastePlacement(
   doc: Doc,
   snapshot: NodeSnapshot,
@@ -39,18 +38,7 @@ function pastePlacement(
   if (!isSnapshotCompatible(snapshot, doc.registry, doc.documentId)) {
     return null
   }
-  const fits = (targetId: string, position: 'after' | 'inside') =>
-    doc.canDropType(snapshot.rootType, targetId, position)
-  if (!nodeId) {
-    return fits('root', 'inside')
-      ? { targetId: 'root', position: 'inside' as const }
-      : null
-  }
-  if (fits(nodeId, 'after')) {
-    return { targetId: nodeId, position: 'after' as const }
-  }
-  const slot = doc.getChildren(nodeId).find((id) => fits(id, 'inside'))
-  return slot ? { targetId: slot, position: 'inside' as const } : null
+  return placementFor(doc, snapshot.rootType, nodeId, PASTE_ORDER)
 }
 
 function countComponents(doc: Doc, nodeId: string) {
@@ -124,7 +112,7 @@ export function useNodeClipboard(doc: Doc) {
       }
       doc.undoManager.stopCapturing()
       selectPasted(
-        doc.pasteNode(target.snapshot, target.targetId, target.position),
+        doc.pasteNode(target.snapshot, target.nodeId, target.position),
       )
     },
     [doc, entry, intl, toast, resolvePaste, selectPasted],

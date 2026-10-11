@@ -24,7 +24,7 @@
     flex-direction: column;
   }
 
-  .listContainer:has(.categoryOuter) {
+  .listContainer:has(.headerLane) {
     scroll-padding-block-start: 37px;
   }
 
@@ -70,18 +70,16 @@
     }
   }
 
-  .categoryOuter {
+  .listbox {
     position: absolute;
-    inset-inline: 0;
-    top: 0;
-    z-index: 1;
-    transform: translateY(var(--virtual-start));
-    box-shadow: 0 -1px 0 var(--blocks-border);
+    inset: 0;
   }
 
-  .categoryStuck {
-    position: sticky;
-    transform: none;
+  .section {
+    position: absolute;
+    inset-inline: 0;
+    top: var(--section-start);
+    height: var(--section-size);
   }
 
   .item {
@@ -150,8 +148,24 @@
 }
 
 @layer blocks.modifiers {
+  .headerLane {
+    border-bottom: none;
+    background-color: transparent;
+    box-shadow: 0 -1px 0 var(--blocks-border);
+    pointer-events: none;
+  }
+
+  .sectionHeader {
+    pointer-events: auto;
+    border-bottom: 1px solid var(--blocks-border);
+
+    & > * {
+      box-shadow: none;
+    }
+  }
+
   @container scroll-state(scrollable: block-start) and (not scroll-state(scrollable: block-end)) {
-    .categoryOuter:last-child > * {
+    .collapsed:last-child .sectionHeader {
       border-bottom-color: transparent;
     }
   }

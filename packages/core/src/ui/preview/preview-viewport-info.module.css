@@ -17,9 +17,23 @@
     font-size: var(--blocks-font-size-sm);
     white-space: nowrap;
   }
+
+  .viewportInfoSuffix {
+    display: flex;
+    align-items: center;
+    margin-inline-start: auto;
+    pointer-events: auto;
+    touch-action: none;
+  }
 }
 
 @layer blocks.modifiers {
+  @container blocks-viewport-info (inline-size < 20rem) {
+    .viewportInfoSuffix {
+      display: none;
+    }
+  }
+
   @container blocks-viewport-info (inline-size < 10rem) {
     .viewportInfoWidth {
       display: none;

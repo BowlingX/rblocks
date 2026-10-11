@@ -6,6 +6,7 @@ import { shortcuts, useShortcuts } from '#ui/shortcuts'
 
 import { useKeyBindingGate } from '../canvas/use-key-binding-gate.js'
 import { useNodeClipboard } from '../clipboard/use-node-clipboard.js'
+import { useEditorStore } from '../editor-store-context.js'
 import { firstChildOf, parentNodeOf, siblingOf } from './node-relations.js'
 import {
   type NodeKeyScope,
@@ -18,13 +19,14 @@ type Doc = PageDocument<SchemaRegistry>
 
 const hasTextSelection = () => document.getSelection()?.isCollapsed === false
 
-/** Delete, Escape, arrow and clipboard keys on the selected node of `doc`. */
+/** Add, Delete, Escape, arrow and clipboard keys on the selected node of `doc`. */
 export function useNodeShortcuts(doc: Doc, suspended: boolean) {
   const isActive = useKeyBindingGate(suspended)
   const { hasKeyFocus, current } = useNodeSelection(doc, isActive)
   const select = useSelectNode()
   const remove = useRemoveNode(doc)
   const clipboard = useNodeClipboard(doc)
+  const openAddComponent = useEditorStore((s) => s.openAddComponent)
 
   const onSelected = (scope: NodeKeyScope, action: (id: string) => void) => {
     const id = current(scope)
@@ -41,6 +43,13 @@ export function useNodeShortcuts(doc: Doc, suspended: boolean) {
 
   useShortcuts(
     [
+      {
+        shortcut: shortcuts.addComponent,
+        run: () => {
+          if (!isActive()) return false
+          openAddComponent()
+        },
+      },
       {
         shortcut: shortcuts.deleteNode,
         run: () => onSelected('outline', remove),

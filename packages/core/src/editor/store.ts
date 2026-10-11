@@ -46,6 +46,13 @@ export interface DropTarget {
   slotName?: string | null // Only present when position is 'inside' and element has data-slot
 }
 
+export type InsertTarget = Pick<DropTarget, 'nodeId' | 'position' | 'slotName'>
+
+/** Opens the add-component popover; a `target` pins where a click inserts, otherwise it follows the selection. */
+export interface AddComponentRequest {
+  target: InsertTarget | null
+}
+
 /**
  * How the hover was resolved: `pointer` from a canvas hit-test, `node` from a
  * node id (e.g. the structure tree). Overlay recalculation refreshes each kind
@@ -109,6 +116,7 @@ interface EditorState {
   draggedSymbol: { symbolId: string; name: string } | null
 
   dropTarget: DropTarget | null
+  addComponent: AddComponentRequest | null
   editorApiVersion: number
   renderErrorVersion: number
 }
@@ -153,6 +161,9 @@ interface EditorActions
 
   setLastPointerPosition: (position: PointerPosition) => void
   getLastPointerPosition: () => PointerPosition | null
+
+  openAddComponent: (target?: InsertTarget | null) => void
+  closeAddComponent: () => void
 
   clearInteraction: () => void
   reset: () => void
@@ -403,6 +414,7 @@ function createInitialState(): EditorState {
     draggedComponentType: null,
     draggedSymbol: null,
     dropTarget: null,
+    addComponent: null,
     editorApiVersion: 0,
     renderErrorVersion: 0,
   }
@@ -443,6 +455,10 @@ export function createEditorStore() {
     },
 
     getLastPointerPosition: () => lastPointerPosition,
+
+    openAddComponent: (target = null) => set({ addComponent: { target } }),
+
+    closeAddComponent: () => set({ addComponent: null }),
 
     clearInteraction: () =>
       set((state) => {

@@ -22,12 +22,18 @@ export interface PanelHeaderProps extends Omit<
   prefix?: ReactNode
   /** Optional content to display at the end of the header (e.g., actions, badges) */
   suffix?: ReactNode
+  /** Props for the collapse trigger of a collapsible panel, e.g. `aria-controls` for content rendered elsewhere */
+  triggerProps?: Pick<
+    ComponentProps<typeof Collapsible.Trigger>,
+    'aria-controls' | 'id'
+  >
 }
 
 function PanelHeaderCollapsible({
   title,
   prefix,
   suffix,
+  triggerProps,
   className,
   ...rest
 }: PanelHeaderProps) {
@@ -42,6 +48,7 @@ function PanelHeaderCollapsible({
     >
       {prefix}
       <Collapsible.Trigger
+        {...triggerProps}
         className={cx(baseStyles['trigger'], styles['header'])}
       >
         <ChevronRight className={baseStyles['triggerIcon']} />
@@ -82,11 +89,11 @@ function PanelHeaderStatic({
   )
 }
 
-export function Header(props: PanelHeaderProps) {
+export function Header({ triggerProps, ...props }: PanelHeaderProps) {
   const { collapsible } = usePanelContext()
 
   if (collapsible) {
-    return <PanelHeaderCollapsible {...props} />
+    return <PanelHeaderCollapsible {...props} triggerProps={triggerProps} />
   }
   return <PanelHeaderStatic {...props} />
 }

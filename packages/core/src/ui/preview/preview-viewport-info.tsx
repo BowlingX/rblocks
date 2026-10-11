@@ -1,6 +1,6 @@
 'use client'
 
-import type { KeyboardEvent } from 'react'
+import type { ReactNode } from 'react'
 
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
@@ -15,15 +15,26 @@ import { PlayButton } from './preview-play-button.js'
 import styles from './preview-viewport-info.module.css'
 import { messages } from './preview.lang.js'
 
-// Space activates the play button rather than bubbling to hosts that bind
+// Space activates the bar's buttons rather than bubbling to hosts that bind
 // it globally (the canvas space-pan claims it for other overlay controls).
-function stopSpaceKey(event: KeyboardEvent) {
+function stopSpaceKey(event: Pick<KeyboardEvent, 'key' | 'stopPropagation'>) {
   if (event.key === ' ') event.stopPropagation()
+}
+
+function isolateSpaceKey(element: HTMLElement | null) {
+  if (!element) return
+  const controller = new AbortController()
+  for (const type of ['keydown', 'keyup'] as const) {
+    element.addEventListener(type, stopSpaceKey, { signal: controller.signal })
+  }
+  return () => controller.abort()
 }
 
 export interface PreviewViewportInfoProps {
   presetId: ViewportPresetId
   onPlay?: () => void
+  /** Controls at the inline end; hidden when the frame is narrow on screen */
+  suffix?: ReactNode
   className?: string
 }
 
@@ -35,6 +46,7 @@ export interface PreviewViewportInfoProps {
 export function ViewportInfo({
   presetId,
   onPlay,
+  suffix,
   className,
 }: PreviewViewportInfoProps) {
   const intl = useIntl()
@@ -56,6 +68,11 @@ export function ViewportInfo({
         <span className={truncate()}>{name}</span>
         <span className={styles['viewportInfoWidth']}>{preset.width}</span>
       </div>
+      {suffix && (
+        <div ref={isolateSpaceKey} className={styles['viewportInfoSuffix']}>
+          {suffix}
+        </div>
+      )}
     </div>
   )
 }

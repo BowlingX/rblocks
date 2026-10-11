@@ -7,12 +7,11 @@ function effectiveSlotName(
   slotName: string | undefined,
 ) {
   if (validSlots.length === 0) {
-    if (slotName) {
-      throw new Error(
-        `Component "${targetType}" has no slots, but slot "${slotName}" was specified`,
-      )
-    }
-    return
+    throw new Error(
+      slotName
+        ? `Component "${targetType}" has no slots, but slot "${slotName}" was specified`
+        : `Component "${targetType}" has no slots`,
+    )
   }
   if (!slotName) return validSlots[0]
   if (!validSlots.includes(slotName)) {
@@ -103,9 +102,7 @@ export function createSlotRules(
     if (!schema) throw new Error(`Schema not found for type "${targetType}"`)
 
     const validSlots = schema.slots ? Object.keys(schema.slots) : []
-    const slot = effectiveSlotName(targetType, validSlots, slotName)
-
-    return slot ? `${targetId}:${slot}` : targetId
+    return `${targetId}:${effectiveSlotName(targetType, validSlots, slotName)}`
   }
 
   return { isChildTypeAllowed, validateAllowedType, resolveInsideMoveTarget }
