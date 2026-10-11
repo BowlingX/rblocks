@@ -10,6 +10,7 @@ import { type DragSource, isCreateSource } from '#ui/dnd-constants'
 import type { DropTarget, RegisteredIframe } from '../store.js'
 
 import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.js'
+import { typeAcceptsChildren } from '../node-keys/node-relations.js'
 import { calculateElementRect } from '../selection.js'
 import {
   getDropInfo,
@@ -71,14 +72,13 @@ function resolveEnteredSlotName(entry: Element, candidate: Element) {
 
 function acceptsInsideDrop(
   ctx: DropResolutionContext,
-  candidate: HTMLElement,
   nodeId: string,
   draggedType: string | null,
   slotName: string | undefined,
 ) {
-  // FIXME: Replace with schema check
-  if (candidate.dataset['acceptsChildren'] !== 'true') return false
-  if (!draggedType) return true
+  if (!draggedType) {
+    return typeAcceptsChildren(ctx.doc.registry, ctx.doc.getNodeType(nodeId))
+  }
   return ctx.doc.canDropType(draggedType, nodeId, 'inside', slotName)
 }
 
@@ -211,13 +211,7 @@ function resolveCandidateDrop(
   draggedType: string | null,
 ): DropTarget | null {
   const slotName = resolveEnteredSlotName(entry, candidate)
-  const acceptsInside = acceptsInsideDrop(
-    ctx,
-    candidate,
-    nodeId,
-    draggedType,
-    slotName,
-  )
+  const acceptsInside = acceptsInsideDrop(ctx, nodeId, draggedType, slotName)
   if (
     draggedType &&
     !acceptsInside &&

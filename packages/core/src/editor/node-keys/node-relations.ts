@@ -8,6 +8,14 @@ export function isSelectableNode(doc: Doc, nodeId: string) {
   return type != null && type !== NODE_TYPE_SLOT
 }
 
+/** Whether components of `type` declare slots, i.e. can take children. */
+export function typeAcceptsChildren(
+  registry: SchemaRegistry,
+  type: string | null,
+) {
+  return Object.keys((type && registry[type]?.slots) ?? {}).length > 0
+}
+
 /** The component whose slot holds `nodeId`; null at the document root. */
 export function parentNodeOf(doc: Doc, nodeId: string) {
   const slot = doc.tree.getNodeParentFromKey(nodeId)

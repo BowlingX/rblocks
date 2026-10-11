@@ -187,12 +187,7 @@ export const NodeRenderer = memo(function NodeRenderer({
   const rendered = <Component {...(props as PropsOf<typeof schema>)} />
 
   return (
-    <div
-      data-accepts-children={slots ? 'true' : 'false'}
-      data-type={node.type}
-      className={`node ${styles['node']}`}
-      data-node-id={nodeId}
-    >
+    <div className={`node ${styles['node']}`} data-node-id={nodeId}>
       {editorMode ? (
         <NodeErrorBoundary
           nodeId={nodeId}
@@ -269,7 +264,6 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
       data-node-id={nodeId}
       data-doc-id={doc.ydoc.guid}
       data-symbol-ref={symbolId}
-      data-type={NODE_TYPE_SYMBOL_REF}
       style={symbolRefStyle}
     >
       <RendererContext value={contextValue}>
