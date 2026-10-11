@@ -14,6 +14,7 @@ const reset: CSSProperties = {
 
 export const mockHeroSchema = defineComponent({
   type: 'hero',
+  category: 'Sections',
   props: field.object({
     headline: field.richtext({
       label: 'Headline',
@@ -111,6 +112,7 @@ function MockHero({ headline, subheadline, buttonText }: MockHeroProps) {
 
 export const mockCardSchema = defineComponent({
   type: 'card',
+  category: 'Content',
   props: field.object({
     title: field.string({ label: 'Title' }),
     description: field.richtext({
@@ -197,6 +199,7 @@ function MockCard({ title, description, badge }: MockCardProps) {
 
 export const mockBannerSchema = defineComponent({
   type: 'banner',
+  category: 'Content',
   props: field.object({
     text: field.richtext({
       label: 'Text',
@@ -346,6 +349,7 @@ function MockStats({ heading, stats = EMPTY_STATS }: MockStatsProps) {
 
 export const mockSectionSchema = defineComponent({
   type: 'section',
+  category: 'Layout',
   props: field.object({
     title: field.string({ label: 'Title' }),
     background: field.enum({

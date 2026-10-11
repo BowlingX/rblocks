@@ -25,7 +25,7 @@ import { resolveStructuralDefaults } from '#schema'
 
 export interface ComponentListEntry extends Pick<
   ComponentSchemaInput,
-  'type' | 'treeIcon' | 'displayLabel'
+  'type' | 'treeIcon' | 'displayLabel' | 'category'
 > {
   component: ComponentType<Record<string, unknown>>
   data: Record<string, unknown>
@@ -168,6 +168,7 @@ export function buildComponentListEntries<TRegistry extends SchemaRegistry>(
     entries.push({
       type,
       displayLabel: entry.schema.displayLabel,
+      category: entry.schema.category,
       treeIcon: entry.schema.treeIcon,
       component: entry.component as ComponentType<Record<string, unknown>>,
       data: props,

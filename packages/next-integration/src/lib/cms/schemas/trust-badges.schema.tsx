@@ -25,6 +25,7 @@ function badge(icon: IconName, title: string, subtitle: string) {
 export const trustBadgesSchema = defineComponent({
   type: 'trustBadges',
   displayLabel: 'Trust Badges',
+  category: 'Sections',
   treeIcon: <BadgeCheck />,
   defaultValues: () => ({
     paddingTop: 26,

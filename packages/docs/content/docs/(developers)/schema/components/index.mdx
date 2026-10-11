@@ -18,6 +18,7 @@ import { defineComponent, field } from '@rblocks/core/schema'
 
 export const cardSchema = defineComponent({
   type: 'card',
+  category: 'Content',
 
   props: field.object({
     title: field.string({ label: 'Title' }),

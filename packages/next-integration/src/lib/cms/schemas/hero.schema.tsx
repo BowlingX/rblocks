@@ -26,6 +26,7 @@ export function heroDefaults() {
 export const heroSchema = defineComponent({
   type: 'hero',
   displayLabel: 'Hero',
+  category: 'Sections',
   treeIcon: <ImageIcon />,
   defaultValues: heroDefaults,
   props: field.object({

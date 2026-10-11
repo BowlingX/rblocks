@@ -8,44 +8,87 @@ import {
   useRef,
 } from 'react'
 
-import { Autocomplete } from '@base-ui/react/autocomplete'
-import { useVirtualizer } from '@tanstack/react-virtual'
+import {
+  type Range,
+  defaultRangeExtractor,
+  useVirtualizer,
+} from '@tanstack/react-virtual'
 
-import type { ComponentListEntry } from './preview-props.js'
+import type { ComponentListRow } from './component-list-rows.js'
 
 import {
-  ComponentListItem,
-  type ComponentListItemProps,
-} from './component-list-item.js'
+  ComponentListCategory,
+  type ComponentListCategoryProps,
+} from './component-list-category.js'
+import { ComponentListItem } from './component-list-item.js'
 import styles from './styles.module.css'
 
 const ITEM_HEIGHT = 152
+const CATEGORY_HEIGHT = 37
 
 export type Virtualizer = ReturnType<
   typeof useVirtualizer<HTMLDivElement, Element>
 >
 
-export interface VirtualizedItemsProps extends Pick<
-  ComponentListItemProps,
-  'viewportWidth' | 'colorScheme' | 'onDragStart' | 'onDragEnd'
-> {
+function stickyHeaderAt(headerRows: readonly number[], startIndex: number) {
+  return headerRows.findLast((index) => index <= startIndex)
+}
+
+function rowKey(row: ComponentListRow) {
+  return row.kind === 'header'
+    ? `header:${row.category}`
+    : `item:${row.entry.type}`
+}
+
+export interface VirtualizedItemsProps {
   virtualizerRef: RefObject<Virtualizer | null>
+  rows: readonly ComponentListRow[]
+  itemCount: number
+  onToggleCategory: ComponentListCategoryProps['onToggle']
 }
 
 export function VirtualizedItems({
   virtualizerRef,
-  viewportWidth,
-  colorScheme,
-  onDragStart,
-  onDragEnd,
+  rows,
+  itemCount,
+  onToggleCategory,
 }: VirtualizedItemsProps) {
-  const filteredItems = Autocomplete.useFilteredItems<ComponentListEntry>()
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
+  const estimateSize = useCallback(
+    (index: number) =>
+      rows[index]?.kind === 'header' ? CATEGORY_HEIGHT : ITEM_HEIGHT,
+    [rows],
+  )
+  const headerRows = useMemo(
+    () => rows.flatMap((row, index) => (row.kind === 'header' ? [index] : [])),
+    [rows],
+  )
+  const rangeExtractor = useCallback(
+    (range: Range) => {
+      const indexes = defaultRangeExtractor(range)
+      const sticky = stickyHeaderAt(headerRows, range.startIndex)
+      return sticky === undefined || indexes.includes(sticky)
+        ? indexes
+        : [sticky, ...indexes]
+    },
+    [headerRows],
+  )
+  const getItemKey = useCallback(
+    (index: number) => {
+      const row = rows[index]
+      return row ? rowKey(row) : index
+    },
+    [rows],
+  )
+
   const virtualizer = useVirtualizer({
-    count: filteredItems.length,
+    count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ITEM_HEIGHT,
+    estimateSize,
+    getItemKey,
+    rangeExtractor,
+    scrollPaddingStart: headerRows.length > 0 ? CATEGORY_HEIGHT : 0,
     overscan: 3,
   })
 
@@ -61,11 +104,16 @@ export function VirtualizedItems({
     [virtualizer],
   )
 
+  const virtualItems = virtualizer.getVirtualItems()
+  const stickyRow = stickyHeaderAt(
+    headerRows,
+    virtualizer.range?.startIndex ?? 0,
+  )
   const totalSize = virtualizer.getTotalSize()
 
   const virtualListStyle = useMemo(() => ({ height: totalSize }), [totalSize])
 
-  if (filteredItems.length === 0) return null
+  if (rows.length === 0) return null
 
   // FIXME: We have some a11y issue here: Element should have focusable content.
   // Not 100% how we can solve it, the spec seems
@@ -80,21 +128,35 @@ export function VirtualizedItems({
         style={virtualListStyle}
         role="presentation"
       >
-        {virtualizer.getVirtualItems().map((virtualItem) => {
-          const entry = filteredItems[virtualItem.index]
-          if (!entry) return null
+        {virtualItems.map((virtualItem) => {
+          const row = rows[virtualItem.index]
+          if (!row) return null
+
+          if (row.kind === 'header') {
+            return (
+              // oxlint-disable-next-line react-doctor/tanstack-virtual-measure-element-requires-data-index -- ComponentListCategory sets data-index from its rowIndex prop
+              <ComponentListCategory
+                key={virtualItem.key}
+                category={row.category}
+                count={row.count}
+                collapsed={row.collapsed}
+                stuck={virtualItem.index === stickyRow}
+                rowIndex={virtualItem.index}
+                virtualStart={virtualItem.start}
+                onToggle={onToggleCategory}
+                ref={virtualizer.measureElement}
+              />
+            )
+          }
 
           return (
-            // oxlint-disable-next-line react-doctor/tanstack-virtual-measure-element-requires-data-index -- ComponentListItem sets data-index from its index prop
+            // oxlint-disable-next-line react-doctor/tanstack-virtual-measure-element-requires-data-index -- ComponentListItem sets data-index from its rowIndex prop
             <ComponentListItem
-              key={entry.type}
-              entry={entry}
-              index={virtualItem.index}
-              totalCount={filteredItems.length}
-              viewportWidth={viewportWidth}
-              colorScheme={colorScheme}
-              onDragStart={onDragStart}
-              onDragEnd={onDragEnd}
+              key={virtualItem.key}
+              entry={row.entry}
+              index={row.itemIndex}
+              rowIndex={virtualItem.index}
+              totalCount={itemCount}
               ref={virtualizer.measureElement}
               virtualStart={virtualItem.start}
             />

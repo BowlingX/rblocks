@@ -17,6 +17,7 @@ import { defineMessages } from 'react-intl'
 
 const messages = defineMessages({
   hero: { defaultMessage: 'Hero' },
+  sections: { defaultMessage: 'Sections' },
   title: { defaultMessage: 'Title' },
 })
 
@@ -24,6 +25,7 @@ export function createComponentRegistry({ intl }: RegistryFactoryContext) {
   const hero = defineComponent({
     type: 'hero',
     displayLabel: intl.formatMessage(messages.hero),
+    category: intl.formatMessage(messages.sections),
     props: field.object({
       title: field.string({ label: intl.formatMessage(messages.title) }),
     }),

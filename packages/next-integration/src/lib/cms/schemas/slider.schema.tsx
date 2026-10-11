@@ -23,6 +23,7 @@ function heroSlide(overrides: Partial<ReturnType<typeof heroDefaults>>) {
 export const sliderSchema = defineComponent({
   type: 'slider',
   displayLabel: 'Slider',
+  category: 'Sections',
   treeIcon: <GalleryHorizontal />,
   slots: {
     slides: { label: 'Slides', allowedTypes: [heroSchema] },

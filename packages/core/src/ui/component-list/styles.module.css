@@ -24,7 +24,12 @@
     flex-direction: column;
   }
 
+  .listContainer:has(.categoryOuter) {
+    scroll-padding-block-start: 37px;
+  }
+
   .listContainer {
+    container-type: scroll-state;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -53,6 +58,30 @@
     &[data-highlighted] > .item {
       border-color: var(--blocks-primary);
     }
+
+    &[data-unavailable] {
+      .item {
+        cursor: grab;
+      }
+
+      .preview {
+        opacity: 0.4;
+      }
+    }
+  }
+
+  .categoryOuter {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 1;
+    transform: translateY(var(--virtual-start));
+    box-shadow: 0 -1px 0 var(--blocks-border);
+  }
+
+  .categoryStuck {
+    position: sticky;
+    transform: none;
   }
 
   .item {
@@ -121,6 +150,12 @@
 }
 
 @layer blocks.modifiers {
+  @container scroll-state(scrollable: block-start) and (not scroll-state(scrollable: block-end)) {
+    .categoryOuter:last-child > * {
+      border-bottom-color: transparent;
+    }
+  }
+
   .panel {
     display: flex;
     flex-direction: column;

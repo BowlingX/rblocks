@@ -33,6 +33,7 @@ export const testimonialsInput = defineResolverInput<Testimonial[]>()({
 export const testimonialsSchema = defineComponent({
   type: 'testimonials',
   displayLabel: 'Testimonials',
+  category: 'Sections',
   treeIcon: <Quote />,
   defaultValues: () => ({
     paddingTop: 96,

@@ -28,6 +28,7 @@ const STATE_ICONS: Record<SubscribeStatus, ReactNode> = {
 export const newsletterSchema = defineComponent({
   type: 'newsletter',
   displayLabel: 'Newsletter',
+  category: 'Sections',
   treeIcon: <Mail />,
   defaultValues: () => ({
     paddingTop: 96,
