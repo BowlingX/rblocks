@@ -1,5 +1,6 @@
 import * as z from 'zod'
 
+import type { Indexed, IndexFlag, WithIndex } from '../indexed.js'
 import type {
   ColorBaseOptions,
   ColorFieldMeta,
@@ -9,21 +10,27 @@ import type {
 
 import { registerField } from './register.js'
 
-export function colorField<const T extends ColorPreset>(
-  options: ColorBaseOptions & {
+export function colorField<
+  const T extends ColorPreset,
+  const TIndex extends IndexFlag = undefined,
+>(
+  options: WithIndex<ColorBaseOptions, TIndex> & {
     presets: readonly T[]
     presetsOnly: false
   },
-): z.ZodType<ColorLikeValue, ColorLikeValue>
-export function colorField<const T extends ColorPreset>(
-  options: ColorBaseOptions & {
+): Indexed<z.ZodType<ColorLikeValue, ColorLikeValue>, TIndex, ColorLikeValue>
+export function colorField<
+  const T extends ColorPreset,
+  const TIndex extends IndexFlag = undefined,
+>(
+  options: WithIndex<ColorBaseOptions, TIndex> & {
     presets: readonly T[]
     presetsOnly?: true
   },
-): z.ZodEnum<{ [K in T['value']]: K }>
-export function colorField(
-  options?: ColorBaseOptions,
-): z.ZodType<ColorLikeValue, ColorLikeValue>
+): Indexed<z.ZodEnum<{ [K in T['value']]: K }>, TIndex, T['value']>
+export function colorField<const TIndex extends IndexFlag = undefined>(
+  options?: WithIndex<ColorBaseOptions, TIndex>,
+): Indexed<z.ZodType<ColorLikeValue, ColorLikeValue>, TIndex, ColorLikeValue>
 export function colorField(
   options?: ColorBaseOptions & {
     presets?: readonly ColorPreset[]

@@ -1,3 +1,4 @@
+import { collectionLookup } from '@rblocks/core/content'
 import {
   defineCollection,
   defineComponent,
@@ -139,6 +140,30 @@ describe('defineApp', () => {
       lookups: [hotelsResolver],
     })
     expect(site.indexSpec.collections['posts']?.values).toHaveLength(1)
+  })
+
+  test('resolves lookups over registered collections itself', () => {
+    const categories = defineCollection({
+      name: 'categories',
+      titleField: 'name',
+      publicRead: true,
+      fields: field.object({ name: field.string() }),
+    })
+    const posts = defineCollection({
+      name: 'posts',
+      titleField: 'title',
+      fields: field.object({
+        title: field.string(),
+        category: field.lookup(collectionLookup(categories), { index: true }),
+      }),
+    })
+    expect(() => defineTestApp({ collections: { posts } })).toThrow(
+      'uses lookup "collection:categories"',
+    )
+    const site = defineTestApp({ collections: { posts, categories } })
+    expect(site.lookups.get('collection:categories')?.contract.mode).toBe(
+      'search',
+    )
   })
 
   test('resolves registry factories with the default-locale catalog', () => {

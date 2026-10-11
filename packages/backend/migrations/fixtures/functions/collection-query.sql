@@ -51,61 +51,61 @@ $$;
 comment on function app_private.collection_value_column(text) is 'The value-index column holding values of a field kind.';
 
 
-create or replace function app_private.collection_value_literal(p_field app_private.collection_field, p_value jsonb) returns text
+create or replace function app_private.collection_value_literal(p_key text, p_kind text, p_value jsonb) returns text
 language plpgsql stable as $$
 declare
   v_value text;
 begin
   select coalesce(typed.text_value, typed.num_value::text, typed.time_value::text, typed.bool_value::text, typed.ref_value::text)
   into v_value
-  from app_private.collection_typed_value(p_field.kind, p_value) as typed;
+  from app_private.collection_typed_value(p_kind, p_value) as typed;
   if v_value is null then
-    raise exception 'Value % does not fit field %', p_value, p_field.key using errcode = 'BL013';
+    raise exception 'Value % does not fit field %', p_value, p_key using errcode = 'BL013';
   end if;
   return quote_literal(v_value);
 end;
 $$;
 
-comment on function app_private.collection_value_literal(app_private.collection_field, jsonb) is 'A JSON filter value as a SQL literal for its field''s value column, typed like indexed values; raises when the value does not fit the field''s kind.';
+comment on function app_private.collection_value_literal(text, text, jsonb) is 'A JSON filter value as a SQL literal for its field''s value column, typed like indexed values; raises when the value does not fit the field''s kind.';
 
 
 create or replace function app_private.collection_condition_sql(
-  p_field app_private.collection_field,
+  p_key text,
+  p_kind text,
   p_condition jsonb,
-  p_alias text
+  p_column text
 ) returns text
 language plpgsql stable as $$
 declare
-  v_column text := format('%I.%I', p_alias, app_private.collection_value_column(p_field.kind));
   v_tests text[] := '{}';
   v_op text;
   v_operand jsonb;
 begin
   if jsonb_typeof(p_condition) <> 'object' then
-    return format('%s = %s', v_column, app_private.collection_value_literal(p_field, p_condition));
+    return format('%s = %s', p_column, app_private.collection_value_literal(p_key, p_kind, p_condition));
   end if;
   for v_op, v_operand in select key, value from jsonb_each(p_condition) loop
     if v_op = 'in' and jsonb_typeof(v_operand) = 'array' and jsonb_array_length(v_operand) between 1 and 100 then
-      v_tests := v_tests || format('%s in (%s)', v_column, (
-        select string_agg(app_private.collection_value_literal(p_field, element), ', ')
+      v_tests := v_tests || format('%s in (%s)', p_column, (
+        select string_agg(app_private.collection_value_literal(p_key, p_kind, element), ', ')
         from jsonb_array_elements(v_operand) as element
       ));
-    elsif v_op in ('eq', 'gt', 'gte', 'lt', 'lte') and (v_op = 'eq' or p_field.kind <> 'boolean') then
-      v_tests := v_tests || format('%s %s %s', v_column,
+    elsif v_op in ('eq', 'gt', 'gte', 'lt', 'lte') and (v_op = 'eq' or p_kind <> 'boolean') then
+      v_tests := v_tests || format('%s %s %s', p_column,
         case v_op when 'eq' then '=' when 'gt' then '>' when 'gte' then '>=' when 'lt' then '<' else '<=' end,
-        app_private.collection_value_literal(p_field, v_operand));
+        app_private.collection_value_literal(p_key, p_kind, v_operand));
     else
-      raise exception 'Condition % does not apply to field %', v_op, p_field.key using errcode = 'BL013';
+      raise exception 'Condition % does not apply to field %', v_op, p_key using errcode = 'BL013';
     end if;
   end loop;
   if cardinality(v_tests) = 0 then
-    raise exception 'Empty condition for field %', p_field.key using errcode = 'BL013';
+    raise exception 'Empty condition for field %', p_key using errcode = 'BL013';
   end if;
   return array_to_string(v_tests, ' and ');
 end;
 $$;
 
-comment on function app_private.collection_condition_sql(app_private.collection_field, jsonb, text) is 'SQL for one filter condition on the value row aliased `p_alias`: a plain value means equality, an object combines `eq`, `in`, `gt`, `gte`, `lt` and `lte` (booleans take `eq` only).';
+comment on function app_private.collection_condition_sql(text, text, jsonb, text) is 'SQL for one filter condition of the field `p_key` of kind `p_kind` on the column expression `p_column`: a plain value means equality, an object combines `eq`, `in`, `gt`, `gte`, `lt` and `lte` (booleans take `eq` only).';
 
 
 -- Single-valued fields join their value row, so the planner may drive the scan
@@ -140,12 +140,17 @@ begin
     raise exception 'A filter is an object of at most 8 fields' using errcode = 'BL013';
   end if;
   for v_key, v_condition in
-    select key, value from jsonb_each(coalesce(p_filter, '{}')) where key is distinct from p_sort
+    select key, value from jsonb_each(coalesce(p_filter, '{}')) where key is distinct from p_sort or key like '$%'
   loop
+    if v_key = '$id' then
+      v_conditions := v_conditions || app_private.collection_condition_sql(v_key, 'uuid', v_condition, 'i.id');
+      continue;
+    end if;
     v_field := app_private.indexed_field(p_collection.id, v_key);
     v_alias := 'f' || v_field.id;
     v_test := format('%1$I.field_id = %2$s and %1$I.%3$I and %4$s',
-      v_alias, v_field.id, v_flag, app_private.collection_condition_sql(v_field, v_condition, v_alias));
+      v_alias, v_field.id, v_flag, app_private.collection_condition_sql(
+        v_field.key, v_field.kind, v_condition, format('%I.%I', v_alias, app_private.collection_value_column(v_field.kind))));
     if v_field.multiple then
       v_conditions := v_conditions || format(
         'exists (select 1 from app_private.collection_item_value %1$I where %1$I.item_id = i.id and %2$s)',
@@ -159,7 +164,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_items_from(app_public.collection, boolean, jsonb, text, text) is 'The joins and WHERE clause, over items `i`, selecting one collection''s draft or live items that match a filter and search text. The condition on the sort field `p_sort` is left to the sort query.';
+comment on function app_private.collection_items_from(app_public.collection, boolean, jsonb, text, text) is 'The joins and WHERE clause, over items `i`, selecting one collection''s draft or live items that match a filter and search text. The filter key `$id` matches item ids; the condition on the indexed sort field `p_sort` is left to the sort query.';
 
 
 -- Field sorts walk the value index: values first, then the empty rows of items
@@ -226,7 +231,8 @@ begin
       'select i as item, 0 as branch, s.%1$I as sort_value, s.item_id from app_private.collection_item_value s join app_public.collection_item i on i.id = s.item_id%2$s and s.field_id = %3$s and s.%4$I and s.%1$I is not null',
       v_column, p_from, v_field.id, v_flag);
     if p_sort_condition is not null then
-      v_arm := v_arm || ' and ' || app_private.collection_condition_sql(v_field, p_sort_condition, 's');
+      v_arm := v_arm || ' and ' || app_private.collection_condition_sql(
+        v_field.key, v_field.kind, p_sort_condition, format('s.%I', v_column));
     end if;
     if p_after is not null and not v_anchor_empty then
       v_arm := v_arm || format(
@@ -303,7 +309,7 @@ begin
     app_private.collection_items_from(v_collection, v_live, p_filter, p_search, v_sort),
     v_sort, p_desc, p_after, v_limit, p_filter -> v_sort
   );
-  if p_search is null and p_filter ? v_sort and p_filter - v_sort = '{}'::jsonb then
+  if p_search is null and v_sort not like '$%' and p_filter ? v_sort and p_filter - v_sort = '{}'::jsonb then
     return query select * from app_private.collection_page_in_index_order(v_page);
   else
     return query execute v_page;
@@ -311,7 +317,7 @@ begin
 end;
 $$;
 
-comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
+comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
 
 
 create or replace function app_public.collection_items_count(
@@ -346,3 +352,15 @@ $$;
 comment on function app_public.collection_item_draft_data(app_public.collection_item) is 'The item''s draft data. Needs `content_read`.';
 
 grant execute on function app_public.collection_item_draft_data(app_public.collection_item) to ":DB_ROLE_USER";
+
+
+-- Reads the row only, so the planner inlines it: a lookup of the collection
+-- per item cost 11 ms per 500-item page against 0.8 ms.
+create or replace function app_public.collection_item_live_data(p_item app_public.collection_item) returns jsonb
+language sql stable as $$
+  select case when p_item.draft_is_live then case when p_item.deleted_at is null then p_item.data end else p_item.published_data end
+$$;
+
+comment on function app_public.collection_item_live_data(app_public.collection_item) is 'The item''s live data: what was published, or the draft in a collection without a publish flow. Null while nothing is live.';
+
+grant execute on function app_public.collection_item_live_data(app_public.collection_item) to ":DB_ROLE_USER";

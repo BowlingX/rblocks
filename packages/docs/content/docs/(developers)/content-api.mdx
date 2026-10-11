@@ -1,0 +1,209 @@
+---
+title: Content API
+description: 'Read and write collections with typed queries from @rblocks/core/content, cached in Next.js through @rblocks/next/content.'
+---
+
+The content API reads what editors publish. Its factories come from two entry points:
+
+- **`@rblocks/core/content`**: framework-agnostic clients that talk to the backend's GraphQL API with any token you give them.
+- **`@rblocks/next/content`**: the same reads for a Next.js app, using the app's machine client and cached until a publish changes the data.
+
+## Reading collections in Next.js
+
+Create the API once from your app, next to `defineApp`:
+
+```ts title="content.ts"
+import { createContentApi } from '@rblocks/next/content'
+
+import { app } from './rblocks'
+
+export const content = createContentApi(app)
+```
+
+Every registered [collection](/schema/collections) appears under `content.collections`, typed by
+its schema:
+
+```ts title="app/blog/page.tsx"
+const today = new Date().toISOString().slice(0, 10)
+const { items, nextCursor } = await content.collections.posts.find({
+  where: { category: categoryId, publishedAt: { lte: today } },
+  orderBy: 'publishedAt',
+  direction: 'desc',
+  first: 20,
+})
+```
+
+| Method          | Returns                                                                       |
+| --------------- | ----------------------------------------------------------------------------- |
+| `find(args)`    | One page: `{ items, nextCursor }`. Pass `nextCursor` as `after` for the next. |
+| `findOne(args)` | The first match, or `null`.                                                   |
+| `get(id)`       | The item with this id, or `null`.                                             |
+| `count(args)`   | How many items match, up to `cap` (10,000 by default) plus one.               |
+| `iterate(args)` | Every match, page by page, for sitemaps and `generateStaticParams`.           |
+
+Reads return live items: the published state of a [publishable](/schema/collections) collection,
+the saved state otherwise. Each item carries `id`, `data`, `revision`, `status`, `orderIndex` and
+its timestamps. `data` is parsed with the collection's schema, so defaults apply and the type is
+exactly the schema's output; an item whose stored data no longer fits is left out with a warning.
+
+### Filters and order
+
+`where` takes the fields marked `index` and the item id `$id`. A value means equality; an object
+combines `eq`, `in`, `gt`, `gte`, `lt` and `lte`, and all conditions must hold. Nested fields use
+their dot path (`seo.slug`), and a list field matches when any of its values does.
+
+```ts twoslash
+import { defineCollection, field } from '@rblocks/core/schema'
+import type { CollectionWhere } from '@rblocks/core/content'
+
+const posts = defineCollection({
+  name: 'posts',
+  titleField: 'title',
+  fields: field.object({
+    title: field.string(),
+    status: field.enum({ options: ['draft', 'review', 'final'], index: true }),
+    views: field.number({ index: true }),
+    featured: field.boolean({ index: true }),
+  }),
+})
+
+const where: CollectionWhere<typeof posts> = {
+  status: { in: ['review', 'final'] },
+  views: { gte: 100 },
+  featured: true,
+}
+```
+
+Fields without `index` are not part of the type, and booleans compare with `eq` and `in` only.
+`orderBy` names an indexed field that holds one value and is not a boolean, or a system order:
+`$id` (creation order, the default), `$createdAt`, `$updatedAt` and, in
+[sortable](/schema/collections) collections, `$order`, the order editors arrange. Items without a
+value come last when ascending.
+
+`search` runs a fulltext search over the searchable fields. Without `orderBy` the results come
+by relevance as a single page; with it, they page like any other listing.
+
+### Caching
+
+The Next.js reads run in `'use cache'` and tag their entries with `collection:<name>`. Their
+arguments are part of the cache key, so pass dates at the precision you need (a day above, never
+`new Date()` itself). Publishing
+an item of the collection, or saving one in a collection without a publish flow, revalidates the
+tag through the app's [cache invalidation](/architecture/publish-flow#cache-invalidation). If the
+backend is unreachable during `next build`, reads return empty results with a short cache life
+instead of failing the build.
+
+## Collection lookups
+
+`collectionLookup` turns a collection into a [lookup](/schema/fields/lookup) that stores item ids,
+for example to give posts a category:
+
+```ts twoslash
+import { collectionLookup } from '@rblocks/core/content'
+import { defineCollection, field } from '@rblocks/core/schema'
+
+const categories = defineCollection({
+  name: 'categories',
+  titleField: 'name',
+  publicRead: true,
+  fields: field.object({ name: field.string() }),
+})
+
+const posts = defineCollection({
+  name: 'posts',
+  titleField: 'title',
+  fields: field.object({
+    title: field.string(),
+    category: field.lookup(collectionLookup(categories, { mode: 'list' }), {
+      label: 'Category',
+      index: true,
+    }),
+  }),
+})
+```
+
+`defineApp` resolves these lookups itself, from cached reads, when the collection is registered
+and has `publicRead`; pickers list the live items by their title field. For other collections, pass
+`collectionLookupResolver(client)` with a client whose token may read them to `defineApp({ lookups })`. `mode: 'list'` loads a small collection once and filters it in the
+browser; the default `search` mode queries the backend as the editor types.
+
+## Clients outside Next.js
+
+`createCollectionClient` works anywhere with a GraphQL endpoint and a token, for scripts, other
+frameworks or editor tooling. With `drafts: true` it reads drafts (the token needs
+`content:read`), and with `content:write` it also writes:
+
+```ts
+import { createCollectionClient } from '@rblocks/core/content'
+
+const client = createCollectionClient(
+  posts,
+  {
+    endpoint: 'https://cms.example.com/api/graphql',
+    tokens: tokenClient,
+  },
+  { drafts: true },
+)
+
+const created = await client.create({ title: 'Hello' })
+await client.update(
+  created.id,
+  { ...created.data, title: 'Hello, world' },
+  created.revision,
+)
+```
+
+| Write                          | Effect                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `create(data, { orderIndex })` | Adds an item; a sortable collection appends it unless given an order key.                        |
+| `update(id, data, revision)`   | Replaces the draft if it is still at `revision`; otherwise fails with `BL011`.                   |
+| `delete(id, revision)`         | Deletes the draft; a publishable collection keeps the item live until the deletion is published. |
+| `restore(id, revision)`        | Brings a deleted draft back.                                                                     |
+| `move(id, orderIndex)`         | Places an item of a sortable collection at a key from `orderIndexBetween`.                       |
+| `unpublish(id)`                | Queues taking a live item offline with the next publish.                                         |
+| `import(items)`                | Adds items in order, validating all of them first and sending up to 10,000 per request.          |
+
+Writes validate their input with the collection's schema before sending it. In publishable
+collections every write lands in the draft publish; the next publish makes it live.
+
+### CSV
+
+CSV import and export stream: they read and write row by row, so a file of any size never sits in
+memory as a whole. Both take Node.js streams, web `ReadableStream`s and async iterables.
+
+`importCsv` reads a file whose header names the fields (`seo.slug` for nested ones) and imports
+valid rows in batches of 1,000. Numbers and booleans (`true`, `1`, `yes`) are converted, list cells
+split on `|` or hold JSON, richtext cells hold plain text or ProseMirror JSON, and empty cells take
+the field's default. Rows that do not fit the schema are skipped and reported with their row
+number; run with `dryRun: true` first to validate a file without importing anything.
+
+```ts
+import { createReadStream } from 'node:fs'
+import { importCsv } from '@rblocks/core/content'
+
+const result = await importCsv(client, createReadStream('posts.csv'), {
+  dryRun: true,
+})
+if (result.failedRows === 0)
+  await importCsv(client, createReadStream('posts.csv'))
+```
+
+`exportCsv` writes items in the same shape, after `$id`, `$createdAt` and `$updatedAt` columns that
+an import ignores, so an export imports back unchanged. Richtext is exported as JSON by default;
+`richtext: 'text'` writes plain text for spreadsheets.
+
+```ts
+import { createWriteStream } from 'node:fs'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import { exportCsv } from '@rblocks/core/content'
+
+await pipeline(
+  Readable.from(exportCsv(posts, client.iterate())),
+  createWriteStream('posts.csv'),
+)
+```
+
+In a route handler, `new Response(ReadableStream.from(exportCsv(posts, items)))` streams the file to
+the browser. For custom pipelines, `csvRows()` and `csvItems(collection)` are the two steps
+`importCsv` chains: `pipeline(file, csvRows(), csvItems(posts), yourSink)`.

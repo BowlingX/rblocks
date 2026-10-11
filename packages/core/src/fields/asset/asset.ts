@@ -11,6 +11,7 @@ import type {
   ExternalRefetchMode,
   ZodExternalField,
 } from '#schema'
+import type { Indexed, IndexFlag } from '#schema/indexed.js'
 
 import { serializeImageDeliveryConfig } from '#cms/assets/delivery-config.js'
 import { registerCmsMeta } from '#schema/registry.js'
@@ -272,16 +273,18 @@ export interface AssetFieldBuilder<
   TCustomMetadata,
   TKey extends string = never,
 > {
-  <TMeta = Record<string, never>>(
+  <TMeta = Record<string, never>, const TIndex extends IndexFlag = undefined>(
     options?: AssetFieldOptions<TMeta, TCustomMetadata, TKey> & {
       multiple?: false
+      index?: TIndex
     },
-  ): ZodSingleAssetField<AssetDelivery<TMeta>>
-  <TMeta = Record<string, never>>(
+  ): Indexed<ZodSingleAssetField<AssetDelivery<TMeta>>, TIndex, string>
+  <TMeta = Record<string, never>, const TIndex extends IndexFlag = undefined>(
     options: AssetListFieldOptions<TMeta, TCustomMetadata, TKey> & {
       multiple: true
+      index?: TIndex
     },
-  ): ZodMultiAssetField<AssetDelivery<TMeta>>
+  ): Indexed<ZodMultiAssetField<AssetDelivery<TMeta>>, TIndex, string>
   /** Bundles delivery settings and `map` for reuse across `asset()` and `field.richtext({ assets })`. */
   placement<TMeta = Record<string, never>>(
     options: AssetPlacementOptions<TMeta, TCustomMetadata, TKey>,

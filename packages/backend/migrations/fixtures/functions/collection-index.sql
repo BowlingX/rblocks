@@ -282,13 +282,14 @@ begin
   end if;
 
   with fresh as (
-    select source.id, draft.vector as search_text,
+    select source.id, not c.publishable as draft_is_live, draft.vector as search_text,
       case
         when source.published_data is null then null
         when source.published_data = source.data then draft.vector
         else app_private.collection_search_vector(source.collection_id, source.published_data)
       end as published_search_text
     from app_public.collection_item source
+    join app_public.collection c on c.id = source.collection_id
     cross join lateral (
       select app_private.collection_search_vector(source.collection_id, source.data) as vector
     ) as draft
@@ -296,10 +297,12 @@ begin
   )
   update app_public.collection_item i
   set search_text = fresh.search_text,
-      published_search_text = fresh.published_search_text
+      published_search_text = fresh.published_search_text,
+      draft_is_live = fresh.draft_is_live
   from fresh
   where i.id = fresh.id
-    and (i.search_text, i.published_search_text) is distinct from (fresh.search_text, fresh.published_search_text);
+    and (i.search_text, i.published_search_text, i.draft_is_live)
+      is distinct from (fresh.search_text, fresh.published_search_text, fresh.draft_is_live);
 
   perform app_private.index_collection_items(v_ids, false, false);
   perform app_private.index_collection_items(v_ids, true, false);
@@ -314,12 +317,13 @@ begin
 end;
 $$;
 
-comment on function app_private.reindex_collection_batch(uuid, uuid, int) is 'Recomputes search vectors and value rows of the next `p_limit` items of a collection after `p_after`, writing only what changed, and places items of a sortable collection without an order key last. Returns the last id of the batch, or null once every item is done.';
+comment on function app_private.reindex_collection_batch(uuid, uuid, int) is 'Recomputes search vectors, value rows and `draft_is_live` of the next `p_limit` items of a collection after `p_after`, writing only what changed, and places items of a sortable collection without an order key last. Returns the last id of the batch, or null once every item is done.';
 
 
 create or replace function app_private.finish_collection_reindex(p_collection_id uuid) returns void
 language sql volatile as $$
-  delete from app_private.collection_field where collection_id = p_collection_id and retired_at is not null
+  delete from app_private.collection_field where collection_id = p_collection_id and retired_at is not null;
+  select pg_notify('collection:changed', json_build_object('event', 'changed', 'id', p_collection_id)::text);
 $$;
 
-comment on function app_private.finish_collection_reindex(uuid) is 'Deletes the retired fields of a reindexed collection together with their values.';
+comment on function app_private.finish_collection_reindex(uuid) is 'Deletes the retired fields of a reindexed collection together with their values and announces the change on `collection:changed`, since a changed publish flow or visibility changes what live reads return.';

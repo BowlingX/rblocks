@@ -17,6 +17,13 @@ import {
 import { syncIndexSpec } from '../helpers/index-spec.js'
 import { becomeUser, withOwner, withRootDb } from '../helpers/pg-session.js'
 
+const links = defineCollection({
+  name: 'links',
+  titleField: 'label',
+  publicRead: true,
+  fields: z.object({ label: field.string({ index: true }) }),
+})
+
 const faqs = defineCollection({
   name: 'faqs',
   titleField: 'question',
@@ -27,7 +34,7 @@ const faqs = defineCollection({
 
 async function begin(
   client: PoolClient,
-  collections = [redirects, submissions, faqs],
+  collections = [redirects, submissions, faqs, links],
 ) {
   await becomeUser(client)
   await syncIndexSpec(client, { collections })
@@ -133,6 +140,55 @@ describe('collection items', () => {
       await expect(
         listItems(client, 'submissions', { published: true }),
       ).rejects.toMatchObject({ code: '42501' })
+    })
+  })
+
+  test('reads live data with only content_read_published, the draft where nothing is published', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      await createItem(client, 'links', { label: 'Home' })
+      const live = await createItem(client, 'redirects', redirect('/live'))
+      await withOwner(client, () =>
+        client.query('select app_private.set_collection_items_live($1, true)', [
+          [live.id],
+        ]),
+      )
+      await client.query(
+        'select app_public.update_collection_item($1, $2::jsonb, 1)',
+        [live.id, JSON.stringify(redirect('/draft'))],
+      )
+
+      await client.query(
+        `select set_config('jwt.claims.permissions', 'content_read_published', true)`,
+      )
+      const { rows } = await client.query(
+        `select app_public.collection_item_live_data(i) as live
+         from app_public.collection_items($1, true) i`,
+        ['links'],
+      )
+      expect(rows).toEqual([{ live: { label: 'Home' } }])
+      const { rows: redirectRows } = await client.query(
+        `select app_public.collection_item_live_data(i) ->> 'source' as source
+         from app_public.collection_items($1, true) i`,
+        ['redirects'],
+      )
+      expect(redirectRows).toEqual([{ source: '/live' }])
+    })
+  })
+
+  test('filters by item id', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      const [a, b, c] = [
+        await createItem(client, 'redirects', redirect('/a')),
+        await createItem(client, 'redirects', redirect('/b')),
+        await createItem(client, 'redirects', redirect('/c')),
+      ]
+      const byIds = (filter: object) =>
+        listItems(client, 'redirects', { filter }).then(sources)
+
+      expect(await byIds({ $id: { in: [c!.id, a!.id] } })).toEqual(['/a', '/c'])
+      expect(await byIds({ $id: b!.id, permanent: false })).toEqual(['/b'])
     })
   })
 
@@ -366,7 +422,7 @@ describe('collection items', () => {
       })
       expect(
         await syncIndexSpec(client, {
-          collections: [redirects, indexed, faqs],
+          collections: [redirects, indexed, faqs, links],
         }),
       ).toBe(1)
       await withOwner(client, () =>

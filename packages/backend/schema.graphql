@@ -1938,6 +1938,11 @@ type CollectionItem implements Node {
 
   """The item's draft data. Needs `content_read`."""
   draftData: JSON
+
+  """
+  The item's live data: what was published, or the draft in a collection without a publish flow. Null while nothing is live.
+  """
+  liveData: JSON
   rowId: UUID!
   collectionId: UUID!
 
@@ -1945,11 +1950,6 @@ type CollectionItem implements Node {
   Increases with every saved change; writes pass the revision they started from and fail when it moved on.
   """
   revision: Int!
-
-  """
-  The live data of a publishable collection. Null until the item is first published, after it is unpublished or deleted, and always in collections without a publish flow.
-  """
-  publishedData: JSON
 
   """
   Draft fractional order key in sortable collections, compared byte-wise. Null in other collections.
@@ -6211,6 +6211,12 @@ type AssetTreeChangedPayload {
   row: AssetTree
 }
 
+type CollectionChangedPayload {
+  event: String!
+  id: UUID
+  collection: Collection
+}
+
 input CreateAssetUploadInput {
   """Parent folder; null places the asset at the tree root."""
   parentId: UUID
@@ -6740,24 +6746,9 @@ type Query implements Node {
   ): AssetTreeConnection
 
   """
-  One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.
+  One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.
   """
-  collectionItemsList(
-    pCollection: String
-    pPublished: Boolean
-    pFilter: JSON
-    pSort: String
-    pDesc: Boolean
-    pSearch: String
-    pAfter: UUID
-    pFirst: Int
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Skip the first `n` values."""
-    offset: Int
-  ): [CollectionItem]
+  collectionItemsList(pCollection: String, pPublished: Boolean, pFilter: JSON, pSort: String, pDesc: Boolean, pSearch: String, pAfter: UUID, pFirst: Int): [CollectionItem]
 
   """
   Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slugPath` verbatim (URL-form text).
@@ -9133,6 +9124,11 @@ type Subscription {
 
   """Event stream for asset_tree rows (insert/update/delete)."""
   assetTreeChanged: AssetTreeChangedPayload
+
+  """
+  Live changes of collections without a publish flow, one event per write statement; publishable collections change live through `publishChanged`. `collection` is null for collections the session may not read.
+  """
+  collectionChanged: CollectionChangedPayload
 }
 
 input InvitationInput {

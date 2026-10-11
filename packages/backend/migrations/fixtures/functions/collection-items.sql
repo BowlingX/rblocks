@@ -53,11 +53,12 @@ declare
   v_collection app_public.collection := app_private.writable_collection(p_collection);
   v_id uuid;
 begin
-  insert into app_public.collection_item (collection_id, data, order_index, created_by, updated_by)
+  insert into app_public.collection_item (collection_id, data, order_index, draft_is_live, created_by, updated_by)
   values (
     v_collection.id,
     p_data,
     case when v_collection.sortable then p_order_index end,
+    not v_collection.publishable,
     app_public.current_user_id(),
     app_public.current_user_id()
   )
@@ -66,7 +67,7 @@ begin
     perform app_private.append_order_keys(v_collection.id, array[v_id]);
   end if;
   perform app_private.index_collection_items(array[v_id], false);
-  perform app_private.queue_collection_items(v_collection.id, array[v_id]);
+  perform app_private.collection_items_written(v_collection.id, array[v_id]);
   return (select i from app_public.collection_item i where i.id = v_id);
 end;
 $$;
@@ -94,7 +95,7 @@ begin
   where id = p_id
   returning * into v_item;
   perform app_private.index_collection_items(array[p_id], false);
-  perform app_private.queue_collection_items(v_item.collection_id, array[p_id]);
+  perform app_private.collection_items_written(v_item.collection_id, array[p_id]);
   return v_item;
 end;
 $$;
@@ -119,7 +120,7 @@ begin
   where id = p_id
   returning * into v_item;
   perform app_private.index_collection_items(array[p_id], false);
-  perform app_private.queue_collection_items(v_item.collection_id, array[p_id]);
+  perform app_private.collection_items_written(v_item.collection_id, array[p_id]);
   return v_item;
 end;
 $$;
@@ -160,7 +161,7 @@ begin
       updated_by = app_public.current_user_id()
   where id = p_id
   returning * into v_item;
-  perform app_private.queue_collection_items(v_item.collection_id, array[p_id]);
+  perform app_private.collection_items_written(v_item.collection_id, array[p_id]);
   return v_item;
 end;
 $$;
@@ -178,8 +179,9 @@ begin
     raise exception 'An import takes an array of at most 10000 items' using errcode = 'BL013';
   end if;
   with inserted as (
-    insert into app_public.collection_item (collection_id, data, created_by, updated_by)
-    select v_collection.id, item.value, app_public.current_user_id(), app_public.current_user_id()
+    insert into app_public.collection_item (collection_id, data, draft_is_live, created_by, updated_by)
+    select v_collection.id, item.value, not v_collection.publishable,
+      app_public.current_user_id(), app_public.current_user_id()
     from jsonb_array_elements(p_items) with ordinality as item(value, n)
     order by item.n
     returning id
@@ -192,7 +194,7 @@ begin
     perform app_private.append_order_keys(v_collection.id, v_ids);
   end if;
   perform app_private.index_collection_items(v_ids, false);
-  perform app_private.queue_collection_items(v_collection.id, v_ids);
+  perform app_private.collection_items_written(v_collection.id, v_ids);
   return cardinality(v_ids);
 end;
 $$;

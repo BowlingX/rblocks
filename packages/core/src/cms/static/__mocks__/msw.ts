@@ -2122,6 +2122,13 @@ export type Collection = Node & {
   titleField: Scalars['String']['output'];
 };
 
+export type CollectionChangedPayload = {
+  __typename?: 'CollectionChangedPayload';
+  collection?: Maybe<Collection>;
+  event: Scalars['String']['output'];
+  id?: Maybe<Scalars['UUID']['output']>;
+};
+
 /**
  * A condition to be used against `Collection` object types. All fields are tested
  * for equality and combined with a logical ‘and.’
@@ -2169,11 +2176,11 @@ export type CollectionItem = Node & {
   draftData?: Maybe<Scalars['JSON']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
+  /** The item's live data: what was published, or the draft in a collection without a publish flow. Null while nothing is live. */
+  liveData?: Maybe<Scalars['JSON']['output']>;
   /** Draft fractional order key in sortable collections, compared byte-wise. Null in other collections. */
   orderIndex?: Maybe<Scalars['String']['output']>;
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
-  /** The live data of a publishable collection. Null until the item is first published, after it is unpublished or deleted, and always in collections without a publish flow. */
-  publishedData?: Maybe<Scalars['JSON']['output']>;
   /** The live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
   /** Increases with every saved change; writes pass the revision they started from and fail when it moved on. */
@@ -6264,7 +6271,7 @@ export type Query = Node & {
   collectionItemById?: Maybe<CollectionItem>;
   /** How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
+  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;
@@ -6874,8 +6881,6 @@ export type QueryCollectionItemsCountArgs = {
 
 /** The root query type which gives access points into the data universe. */
 export type QueryCollectionItemsListArgs = {
-  first?: InputMaybe<Scalars['Int']['input']>;
-  offset?: InputMaybe<Scalars['Int']['input']>;
   pAfter?: InputMaybe<Scalars['UUID']['input']>;
   pCollection?: InputMaybe<Scalars['String']['input']>;
   pDesc?: InputMaybe<Scalars['Boolean']['input']>;
@@ -8531,6 +8536,8 @@ export type Subscription = {
   assetChangedById?: Maybe<AssetChangedPayload>;
   /** Event stream for asset_tree rows (insert/update/delete). */
   assetTreeChanged?: Maybe<AssetTreeChangedPayload>;
+  /** Live changes of collections without a publish flow, one event per write statement; publishable collections change live through `publishChanged`. `collection` is null for collections the session may not read. */
+  collectionChanged?: Maybe<CollectionChangedPayload>;
   /** Signal that a content restore landed for a document. */
   documentContentRestored?: Maybe<DocumentContentRestoredPayload>;
   /** Event stream for document_tree rows (insert/update/delete). */
@@ -11034,6 +11041,103 @@ export type DuplicateTemplateNodeMutation = { __typename?: 'Mutation', duplicate
       | { __typename?: 'TemplateFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: TemplateTreeNodeType, icon?: string | null }
      | null } | null };
 
+export type ContentCollectionItemFragment = { __typename?: 'CollectionItem', rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null };
+
+export type ContentCollectionItemsQueryVariables = Exact<{
+  collection: Scalars['String']['input'];
+  published: Scalars['Boolean']['input'];
+  filter?: InputMaybe<Scalars['JSON']['input']>;
+  sort?: InputMaybe<Scalars['String']['input']>;
+  desc?: InputMaybe<Scalars['Boolean']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+  after?: InputMaybe<Scalars['UUID']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type ContentCollectionItemsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null };
+
+export type ContentCollectionItemsCountQueryVariables = Exact<{
+  collection: Scalars['String']['input'];
+  published: Scalars['Boolean']['input'];
+  filter?: InputMaybe<Scalars['JSON']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+  cap?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type ContentCollectionItemsCountQuery = { __typename?: 'Query', collectionItemsCount?: number | null };
+
+export type ContentCreateCollectionItemMutationVariables = Exact<{
+  collection: Scalars['String']['input'];
+  data: Scalars['JSON']['input'];
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type ContentCreateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'CreateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+
+export type ContentUpdateCollectionItemMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  data: Scalars['JSON']['input'];
+  revision: Scalars['Int']['input'];
+}>;
+
+
+export type ContentUpdateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'UpdateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+
+export type ContentDeleteCollectionItemMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  revision: Scalars['Int']['input'];
+}>;
+
+
+export type ContentDeleteCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'DeleteCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+
+export type ContentRestoreCollectionItemMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  revision: Scalars['Int']['input'];
+}>;
+
+
+export type ContentRestoreCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'RestoreCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+
+export type ContentMoveCollectionItemMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  orderIndex: Scalars['String']['input'];
+}>;
+
+
+export type ContentMoveCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'MoveCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+
+export type ContentUnpublishCollectionItemMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type ContentUnpublishCollectionItemMutation = { __typename?: 'Mutation', queueCollectionItemUnpublish?: { __typename?: 'QueueCollectionItemUnpublishPayload', result?:
+      | { __typename?: 'PublishOperationAdd', rowId: string }
+      | { __typename?: 'PublishOperationDelete', rowId: string }
+      | { __typename?: 'PublishOperationMove', rowId: string }
+      | { __typename?: 'PublishOperationPublishContent', rowId: string }
+      | { __typename?: 'PublishOperationRenameSlug', rowId: string }
+      | { __typename?: 'PublishOperationUnpublish', rowId: string }
+      | { __typename?: 'PublishOperationUpdateMetadata', rowId: string }
+     | null } | null };
+
+export type ContentImportCollectionItemsMutationVariables = Exact<{
+  collection: Scalars['String']['input'];
+  items: Scalars['JSON']['input'];
+}>;
+
+
+export type ContentImportCollectionItemsMutation = { __typename?: 'Mutation', importCollectionItems?: { __typename?: 'ImportCollectionItemsPayload', result?: number | null } | null };
+
+export type ContentCollectionChangedSubscriptionVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ContentCollectionChangedSubscription = { __typename?: 'Subscription', collectionChanged?: { __typename?: 'CollectionChangedPayload', collection?: { __typename?: 'Collection', name: string } | null } | null };
+
 type AssetFieldEnrichment_FileAsset_Fragment = { __typename?: 'FileAsset', rowId: string, contentType: string, altText?: string | null, caption?: string | null, watermark: boolean, watermarkPosition?: AssetAnchor | null, customMetadata: unknown, updatedAt: string };
 
 type AssetFieldEnrichment_ImageAsset_Fragment = { __typename?: 'ImageAsset', width?: number | null, height?: number | null, thumbhash?: string | null, rowId: string, contentType: string, altText?: string | null, caption?: string | null, watermark: boolean, watermarkPosition?: AssetAnchor | null, customMetadata: unknown, updatedAt: string };
@@ -13534,6 +13638,205 @@ export const mockDuplicateTemplateNodeMutationBlocks = (resolver: GraphQLRespons
     resolver,
     options
   )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockContentCollectionItemsQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { collection, published, filter, sort, desc, search, after, first } = variables;
+ *     return HttpResponse.json({
+ *       data: { collectionItemsList }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockContentCollectionItemsQueryBlocks = (resolver: GraphQLResponseResolver<ContentCollectionItemsQuery, ContentCollectionItemsQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<ContentCollectionItemsQuery, ContentCollectionItemsQueryVariables>(
+    'ContentCollectionItems',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockContentCollectionItemsCountQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { collection, published, filter, search, cap } = variables;
+ *     return HttpResponse.json({
+ *       data: { collectionItemsCount }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockContentCollectionItemsCountQueryBlocks = (resolver: GraphQLResponseResolver<ContentCollectionItemsCountQuery, ContentCollectionItemsCountQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<ContentCollectionItemsCountQuery, ContentCollectionItemsCountQueryVariables>(
+    'ContentCollectionItemsCount',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockContentCreateCollectionItemMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { collection, data, orderIndex } = variables;
+ *     return HttpResponse.json({
+ *       data: { createCollectionItem }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockContentCreateCollectionItemMutationBlocks = (resolver: GraphQLResponseResolver<ContentCreateCollectionItemMutation, ContentCreateCollectionItemMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<ContentCreateCollectionItemMutation, ContentCreateCollectionItemMutationVariables>(
+    'ContentCreateCollectionItem',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockContentUpdateCollectionItemMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { id, data, revision } = variables;
+ *     return HttpResponse.json({
+ *       data: { updateCollectionItem }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockContentUpdateCollectionItemMutationBlocks = (resolver: GraphQLResponseResolver<ContentUpdateCollectionItemMutation, ContentUpdateCollectionItemMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<ContentUpdateCollectionItemMutation, ContentUpdateCollectionItemMutationVariables>(
+    'ContentUpdateCollectionItem',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockContentDeleteCollectionItemMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { id, revision } = variables;
+ *     return HttpResponse.json({
+ *       data: { deleteCollectionItem }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockContentDeleteCollectionItemMutationBlocks = (resolver: GraphQLResponseResolver<ContentDeleteCollectionItemMutation, ContentDeleteCollectionItemMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<ContentDeleteCollectionItemMutation, ContentDeleteCollectionItemMutationVariables>(
+    'ContentDeleteCollectionItem',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockContentRestoreCollectionItemMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { id, revision } = variables;
+ *     return HttpResponse.json({
+ *       data: { restoreCollectionItem }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockContentRestoreCollectionItemMutationBlocks = (resolver: GraphQLResponseResolver<ContentRestoreCollectionItemMutation, ContentRestoreCollectionItemMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<ContentRestoreCollectionItemMutation, ContentRestoreCollectionItemMutationVariables>(
+    'ContentRestoreCollectionItem',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockContentMoveCollectionItemMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { id, orderIndex } = variables;
+ *     return HttpResponse.json({
+ *       data: { moveCollectionItem }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockContentMoveCollectionItemMutationBlocks = (resolver: GraphQLResponseResolver<ContentMoveCollectionItemMutation, ContentMoveCollectionItemMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<ContentMoveCollectionItemMutation, ContentMoveCollectionItemMutationVariables>(
+    'ContentMoveCollectionItem',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockContentUnpublishCollectionItemMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { id } = variables;
+ *     return HttpResponse.json({
+ *       data: { queueCollectionItemUnpublish }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockContentUnpublishCollectionItemMutationBlocks = (resolver: GraphQLResponseResolver<ContentUnpublishCollectionItemMutation, ContentUnpublishCollectionItemMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<ContentUnpublishCollectionItemMutation, ContentUnpublishCollectionItemMutationVariables>(
+    'ContentUnpublishCollectionItem',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockContentImportCollectionItemsMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { collection, items } = variables;
+ *     return HttpResponse.json({
+ *       data: { importCollectionItems }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockContentImportCollectionItemsMutationBlocks = (resolver: GraphQLResponseResolver<ContentImportCollectionItemsMutation, ContentImportCollectionItemsMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<ContentImportCollectionItemsMutation, ContentImportCollectionItemsMutationVariables>(
+    'ContentImportCollectionItems',
+    resolver,
+    options
+  )
+
 
 /**
  * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))

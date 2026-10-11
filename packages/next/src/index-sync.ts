@@ -1,12 +1,9 @@
 import 'server-only'
 import type { ContentIndexSpec } from '@rblocks/core/cms/index-spec'
 
-import {
-  executeGraphQL,
-  isTransientRequestError,
-  isUnauthenticatedError,
-} from '@rblocks/core/cms'
+import { isTransientRequestError } from '@rblocks/core/cms'
 import { SyncContentIndexSpecMutation } from '@rblocks/core/cms/index-spec'
+import { contentRequest } from '@rblocks/core/content'
 import { canonicalJson } from '@rblocks/core/utils/canonical-json'
 
 import type { App } from './define.js'
@@ -74,23 +71,11 @@ function schedule(app: App, delayMs: number, retryMs: number) {
 }
 
 async function sendSpec(app: App, spec: ContentIndexSpec) {
-  const tokens = schemaSyncTokenClient()
-  const send = async () =>
-    executeGraphQL(
-      SyncContentIndexSpecMutation,
-      { spec },
-      {
-        endpoint: app.env.BLOCKS_GRAPHQL_URL,
-        authToken: await tokens.getAccessToken(),
-      },
-    )
-  try {
-    await send()
-  } catch (error) {
-    if (!isUnauthenticatedError(error)) throw error
-    tokens.invalidate()
-    await send()
-  }
+  await contentRequest(
+    { endpoint: app.env.BLOCKS_GRAPHQL_URL, tokens: schemaSyncTokenClient() },
+    SyncContentIndexSpecMutation,
+    { spec },
+  )
 }
 
 async function push(app: App, retryMs: number) {

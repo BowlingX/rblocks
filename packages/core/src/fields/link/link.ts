@@ -1,5 +1,6 @@
 import * as z from 'zod'
 
+import type { Indexed, IndexFlag, WithIndex } from '#schema/indexed.js'
 import type { BaseFieldMeta, IndexableFieldMeta } from '#schema/types.js'
 
 import { createCustomField } from '#schema'
@@ -34,12 +35,12 @@ type LinkValueSchema = typeof linkValueSchema
  * `slugPath` is a snapshot from selection time that the application maps to a
  * URL — routing conventions live in the integration layer, not in the field.
  */
-export function link(
-  options?: LinkFieldOptions & { multiple?: false },
-): z.ZodDefault<z.ZodNullable<LinkValueSchema>>
-export function link(
-  options: LinkFieldOptions & { multiple: true },
-): z.ZodDefault<z.ZodArray<LinkValueSchema>>
+export function link<const TIndex extends IndexFlag = undefined>(
+  options?: WithIndex<LinkFieldOptions, TIndex> & { multiple?: false },
+): Indexed<z.ZodDefault<z.ZodNullable<LinkValueSchema>>, TIndex, string>
+export function link<const TIndex extends IndexFlag = undefined>(
+  options: WithIndex<LinkFieldOptions, TIndex> & { multiple: true },
+): Indexed<z.ZodDefault<z.ZodArray<LinkValueSchema>>, TIndex, string>
 export function link(
   options: LinkFieldOptions & { multiple?: boolean } = {},
 ): z.ZodType {
