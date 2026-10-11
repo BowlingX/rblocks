@@ -37,19 +37,28 @@ function iframeHosting(node: HTMLElement | null) {
   ])
 }
 
-function node(nodeId: string, type?: string) {
+function node(nodeId: string) {
   const el = document.createElement('div')
   el.dataset['nodeId'] = nodeId
-  if (type) el.dataset['type'] = type
   return el
 }
+
+function docWithTypes(types: Record<string, string>) {
+  return {
+    ydoc: { guid: 'doc-1' },
+    getNodeType: (id: string) => types[id] ?? null,
+  } as unknown as PageDocument<SchemaRegistry>
+}
+
+const doc = docWithTypes({ 'node-1': 'hero' })
 
 describe('resolveToolbarDragSource', () => {
   const selection = { nodeId: 'node-1', iframeId: 'if-1' }
 
-  it('resolves the selected node without a rect', () => {
+  it('resolves the selected node and its schema type without a rect', () => {
     const source = resolveToolbarDragSource(
-      iframeHosting(node('node-1', 'hero')),
+      doc,
+      iframeHosting(node('node-1')),
       selection,
     )
 
@@ -63,7 +72,7 @@ describe('resolveToolbarDragSource', () => {
 
   it('returns null when nothing is selected', () => {
     expect(
-      resolveToolbarDragSource(iframeHosting(node('node-1', 'hero')), {
+      resolveToolbarDragSource(doc, iframeHosting(node('node-1')), {
         nodeId: null,
         iframeId: 'if-1',
       }),
@@ -72,53 +81,53 @@ describe('resolveToolbarDragSource', () => {
 
   it('returns null when the selected node is not in the iframe', () => {
     expect(
-      resolveToolbarDragSource(iframeHosting(node('other', 'hero')), selection),
+      resolveToolbarDragSource(doc, iframeHosting(node('other')), selection),
     ).toBeNull()
   })
 
-  it('returns null when the node carries no type', () => {
+  it('returns null when the node is not in the document', () => {
     expect(
-      resolveToolbarDragSource(iframeHosting(node('node-1')), selection),
+      resolveToolbarDragSource(
+        docWithTypes({}),
+        iframeHosting(node('node-1')),
+        selection,
+      ),
     ).toBeNull()
   })
 })
 
 describe('resolvePointDragSource', () => {
   const ref = { current: document.createElement('div') }
+  const hit = {
+    iframeId: 'if-1',
+    nodeId: 'node-1',
+    element: node('node-1'),
+    rect,
+  } as unknown as ReturnType<typeof getElementAtPoint>
 
   it('resolves the node under the pointer with its rect', () => {
-    elementAtPoint.mockReturnValue({
+    elementAtPoint.mockReturnValue(hit)
+
+    expect(resolvePointDragSource(doc, ref, new Map(), 5, 6)).toMatchObject({
       iframeId: 'if-1',
       nodeId: 'node-1',
-      element: node('node-1', 'hero'),
+      nodeType: 'hero',
       rect,
-    } as unknown as ReturnType<typeof getElementAtPoint>)
-
-    expect(resolvePointDragSource(ref, new Map(), 5, 6, 'doc-1')).toMatchObject(
-      {
-        iframeId: 'if-1',
-        nodeId: 'node-1',
-        nodeType: 'hero',
-        rect,
-      },
-    )
+    })
   })
 
   it('returns null when the pointer hits nothing', () => {
     elementAtPoint.mockReturnValue(null)
 
-    expect(resolvePointDragSource(ref, new Map(), 5, 6, 'doc-1')).toBeNull()
+    expect(resolvePointDragSource(doc, ref, new Map(), 5, 6)).toBeNull()
   })
 
-  it('returns null when the hit node carries no type', () => {
-    elementAtPoint.mockReturnValue({
-      iframeId: 'if-1',
-      nodeId: 'node-1',
-      element: node('node-1'),
-      rect,
-    } as unknown as ReturnType<typeof getElementAtPoint>)
+  it('returns null when the hit node is not in the document', () => {
+    elementAtPoint.mockReturnValue(hit)
 
-    expect(resolvePointDragSource(ref, new Map(), 5, 6, 'doc-1')).toBeNull()
+    expect(
+      resolvePointDragSource(docWithTypes({}), ref, new Map(), 5, 6),
+    ).toBeNull()
   })
 })
 

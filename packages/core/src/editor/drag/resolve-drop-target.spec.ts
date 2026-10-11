@@ -36,6 +36,7 @@ interface DocStub {
   getNodeType?: () => string | null
   canDropType?: (...args: unknown[]) => boolean
   getChildren?: () => string[]
+  registry?: Record<string, { slots?: Record<string, object> }>
 }
 
 function makeDoc(stub: DocStub = {}) {
@@ -45,13 +46,13 @@ function makeDoc(stub: DocStub = {}) {
     getNodeType: stub.getNodeType ?? (() => 'hero'),
     canDropType: stub.canDropType ?? (() => true),
     getChildren: stub.getChildren ?? (() => []),
+    registry: stub.registry ?? {},
   } as unknown as PageDocument<SchemaRegistry>
 }
 
-function makeNodeElement(nodeId: string, acceptsChildren = false) {
+function makeNodeElement(nodeId: string) {
   const element = document.createElement('div')
   element.dataset['nodeId'] = nodeId
-  if (acceptsChildren) element.dataset['acceptsChildren'] = 'true'
   return element
 }
 
@@ -85,7 +86,7 @@ function makeHit(overrides: Record<string, unknown> = {}, rawTarget?: Element) {
 }
 
 function makeSlottedChain() {
-  const owner = makeNodeElement('owner-1', true)
+  const owner = makeNodeElement('owner-1')
   const slot = document.createElement('div')
   slot.dataset['slot'] = 'content'
   const child = makeNodeElement('node-1')
@@ -352,7 +353,7 @@ describe('target guards', () => {
 
 describe('slot resolution', () => {
   it('resolves an inside drop through the entered slot of the hovered node', () => {
-    const owner = makeNodeElement('owner-1', true)
+    const owner = makeNodeElement('owner-1')
     const slot = document.createElement('div')
     slot.dataset['slot'] = 'content'
     const raw = document.createElement('span')
@@ -382,7 +383,6 @@ describe('slot resolution', () => {
 
   it('does not attribute an outer slot to an inside drop on the hovered node', () => {
     const { child, raw } = makeSlottedChain()
-    child.dataset['acceptsChildren'] = 'true'
     dropInfo.mockReturnValue({ position: 'inside', direction: 'vertical' })
     elementAtPoint.mockReturnValue(makeHit({ element: child }, raw))
 
@@ -531,5 +531,23 @@ describe('dragged type', () => {
 
     expect(canDropType).not.toHaveBeenCalled()
     expect(target).not.toBeNull()
+  })
+
+  it('offers inside drops on slotted node types when no type can be determined', () => {
+    resolveDropTarget(
+      makeContext({
+        source: 'externalMove',
+        draggedNodeId: null,
+        doc: makeDoc({ registry: { hero: { slots: { content: {} } } } }),
+      }),
+    )
+
+    expect(dropInfo).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+      true,
+    )
   })
 })

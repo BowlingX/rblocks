@@ -18,7 +18,10 @@ export interface DragSourceNode {
   rect?: OverlayRect
 }
 
+type Doc = PageDocument<SchemaRegistry>
+
 export function resolveToolbarDragSource(
+  doc: Doc,
   iframes: Map<string, RegisteredIframe>,
   selection: { nodeId: string | null; iframeId: string | null },
 ): DragSourceNode | null {
@@ -30,32 +33,29 @@ export function resolveToolbarDragSource(
     ?.iframeRef.current?.contentWindow?.document.querySelector<HTMLElement>(
       `[data-node-id="${nodeId}"]`,
     )
-  if (!element) return null
-
-  const nodeType = element.dataset['type']
-  if (!nodeType) return null
+  const nodeType = doc.getNodeType(nodeId)
+  if (!element || !nodeType) return null
 
   return { iframeId, nodeId, nodeType, element }
 }
 
 export function resolvePointDragSource(
+  doc: Doc,
   transformedElementRef: RefObject<HTMLElement | null>,
   iframes: Map<string, RegisteredIframe>,
   clientX: number,
   clientY: number,
-  docId: string,
 ): DragSourceNode | null {
   const result = getElementAtPoint(
     transformedElementRef,
     iframes,
     clientX,
     clientY,
-    docId,
+    doc.ydoc.guid,
   )
   if (!result) return null
 
-  // FIXME: Replace with reading data from schema
-  const nodeType = result.element.dataset['type']
+  const nodeType = doc.getNodeType(result.nodeId)
   if (!nodeType) return null
 
   return {
@@ -68,7 +68,7 @@ export function resolvePointDragSource(
 }
 
 export function resolveDragLabel(
-  doc: PageDocument<SchemaRegistry>,
+  doc: Doc,
   source: DragSourceNode,
   symbolFallback: string,
 ): string {

@@ -64,17 +64,17 @@ function resolveDragStartSource(
   )
   // rect stays undefined for toolbar drags, which keeps the current selection
   if (isToolbarDrag) {
-    return resolveToolbarDragSource(iframes, {
+    return resolveToolbarDragSource(doc, iframes, {
       nodeId: state.selectedNodeId,
       iframeId: state.selectedIframeId,
     })
   }
   return resolvePointDragSource(
+    doc,
     transformedElementRef,
     iframes,
     e.clientX,
     e.clientY,
-    doc.ydoc.guid,
   )
 }
 
