@@ -10,7 +10,7 @@ import { TooltipSideOffset } from '#ui/tooltip'
 import styles from './styles.module.css'
 
 /** The tooltip gap plus the toolbar's padding and border, so tooltips float clear of the bar. */
-const TOOLTIP_OFFSET = 19
+const TOOLTIP_OFFSET = { md: 19, sm: 13 }
 
 const toolbar = cva({
   base: styles['root'],
@@ -20,8 +20,13 @@ const toolbar = cva({
       raised: styles['raised'],
       flat: '',
     },
+    /** `sm` tightens padding and gaps, e.g. for a toolbar pinned to a canvas selection. */
+    size: {
+      md: '',
+      sm: styles['sm'],
+    },
   },
-  defaultVariants: { variant: 'raised' },
+  defaultVariants: { variant: 'raised', size: 'md' },
 })
 
 export interface ToolbarRootProps
@@ -32,15 +37,18 @@ export interface ToolbarRootProps
 export function Root({
   className,
   variant,
+  size = 'md',
   children,
   ...props
 }: ToolbarRootProps) {
   return (
     <BaseToolbar.Root
-      className={toolbar({ variant, class: className })}
+      className={toolbar({ variant, size, class: className })}
       {...props}
     >
-      <TooltipSideOffset value={TOOLTIP_OFFSET}>{children}</TooltipSideOffset>
+      <TooltipSideOffset value={TOOLTIP_OFFSET[size]}>
+        {children}
+      </TooltipSideOffset>
     </BaseToolbar.Root>
   )
 }

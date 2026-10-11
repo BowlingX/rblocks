@@ -95,7 +95,7 @@ export const SelectionToolbar = memo(function SelectionToolbar({
   const hasActions = actions.length > 0
 
   return (
-    <Toolbar.Root className={styles['toolbarSurface']}>
+    <Toolbar.Root size="sm">
       {onSelectParent && (
         <TooltipIconButton
           label={parentLabel}

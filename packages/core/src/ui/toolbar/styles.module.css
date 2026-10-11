@@ -27,6 +27,11 @@
     box-shadow: var(--blocks-shadow-popup);
   }
 
+  .sm {
+    padding: calc(var(--blocks-spacing-xs) / 2);
+    gap: var(--blocks-spacing-xs);
+  }
+
   .group {
     display: flex;
     align-items: center;

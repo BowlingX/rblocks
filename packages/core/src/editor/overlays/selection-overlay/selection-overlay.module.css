@@ -114,11 +114,6 @@
 }
 
 @layer blocks.modifiers {
-  .toolbarSurface {
-    padding: calc(var(--blocks-spacing-xs) / 2);
-    gap: var(--blocks-spacing-xs);
-  }
-
   .variantHover {
     --overlay-accent: var(--blocks-selection-hover);
     z-index: 1;
