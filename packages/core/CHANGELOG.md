@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.12.1] - 2026-10-11
+
+### 🐛 Bug Fixes
+
+- Adjusted tooltip positions
 ## [0.12.0] - 2026-10-10
 
 ### 🚀 Features
