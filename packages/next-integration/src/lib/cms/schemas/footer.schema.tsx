@@ -15,6 +15,7 @@ function column(title: string, ...labels: string[]) {
 export const footerSchema = defineComponent({
   type: 'footer',
   displayLabel: 'Footer',
+  category: 'Layout',
   treeIcon: <PanelBottom />,
   defaultValues: () => ({
     brand: {

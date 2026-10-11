@@ -61,6 +61,8 @@ export interface ComponentSchemaInput<
   treeIcon?: ReactNode
   /** optional descriptive label */
   displayLabel?: string
+  /** Groups the component in the add-component list; localize it like `displayLabel`. */
+  category?: string
   /** Editor-canvas-only controls and overrides; never affects the static render. */
   editor?: ComponentEditorConfig<NoInfer<TProps>, TApi>
 }

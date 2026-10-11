@@ -9,6 +9,7 @@ import { paddingProps, paddingSpacing } from './spacing'
 export const textBlockSchema = defineComponent({
   type: 'textBlock',
   displayLabel: 'Text Block',
+  category: 'Content',
   treeIcon: <Text />,
   defaultValues: () => ({
     paddingTop: 72,

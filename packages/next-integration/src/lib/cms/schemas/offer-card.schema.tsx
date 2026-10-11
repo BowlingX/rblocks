@@ -64,6 +64,7 @@ export function offerCardDefaults() {
 export const offerCardSchema = defineComponent({
   type: 'offerCard',
   displayLabel: 'Offer Card',
+  category: 'Content',
   treeIcon: <BadgePercent />,
   defaultValues: offerCardDefaults,
   props: field.object({

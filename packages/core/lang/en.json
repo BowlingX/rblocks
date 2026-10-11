@@ -95,6 +95,9 @@
   "/UG880": {
     "defaultMessage": "Could not duplicate {name}."
   },
+  "/VnDMl": {
+    "defaultMessage": "Other"
+  },
   "/bRQvf": {
     "defaultMessage": "Its subfolders are removed and assets no longer referenced elsewhere are deleted."
   },

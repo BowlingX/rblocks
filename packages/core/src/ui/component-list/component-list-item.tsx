@@ -1,11 +1,12 @@
 'use client'
 
 import {
-  type ComponentProps,
   type CSSProperties,
   type DragEvent,
+  type MouseEvent,
   type Ref,
   memo,
+  use,
   useCallback,
   useMemo,
 } from 'react'
@@ -17,21 +18,18 @@ import { DRAG_TYPE_CREATE, useLabelDragImage } from '#ui/dnd-constants'
 
 import type { ComponentListEntry } from './preview-props.js'
 
+import { ComponentListItemContext } from './component-list-context.js'
 import styles from './styles.module.css'
 
 interface WithPreventBaseUI {
   preventBaseUIHandler?: () => void
 }
 
-export interface ComponentListItemProps extends Pick<
-  ComponentProps<typeof ComponentPreview>,
-  'viewportWidth' | 'colorScheme'
-> {
+export interface ComponentListItemProps {
   entry: ComponentListEntry
   index: number
+  rowIndex: number
   totalCount: number
-  onDragStart?: (type: string) => void
-  onDragEnd?: () => void
   virtualStart: number
   ref?: Ref<HTMLDivElement>
 }
@@ -39,19 +37,34 @@ export interface ComponentListItemProps extends Pick<
 export const ComponentListItem = memo(function ComponentListItem({
   entry,
   index,
+  rowIndex,
   totalCount,
-  viewportWidth,
-  colorScheme,
-  onDragStart,
-  onDragEnd,
   virtualStart,
   ref,
 }: ComponentListItemProps) {
+  const {
+    viewportWidth,
+    colorScheme,
+    onDragStart,
+    onDragEnd,
+    onSelectType,
+    isTypeSelectable,
+  } = use(ComponentListItemContext)
   const label = entry.displayLabel || entry.type
+  const selectable = isTypeSelectable?.(entry.type) ?? true
+  const unavailable = onSelectType != null && !selectable
 
   const handlePreventBaseUI = useCallback((e: WithPreventBaseUI) => {
     e.preventBaseUIHandler?.()
   }, [])
+
+  const handleClick = useCallback(
+    (e: MouseEvent & WithPreventBaseUI) => {
+      e.preventBaseUIHandler?.()
+      if (selectable) onSelectType?.(entry.type)
+    },
+    [entry.type, onSelectType, selectable],
+  )
 
   const setLabelDragImage = useLabelDragImage()
 
@@ -76,11 +89,15 @@ export const ComponentListItem = memo(function ComponentListItem({
       ref={ref}
       value={entry}
       index={index}
-      data-index={index}
+      data-index={rowIndex}
+      data-unavailable={unavailable || undefined}
+      aria-disabled={unavailable || undefined}
       className={styles['itemOuter']}
       style={itemStyle}
       onPointerDownCapture={handlePreventBaseUI}
       onMouseDown={handlePreventBaseUI}
+      onMouseUp={handlePreventBaseUI}
+      onClick={handleClick}
       draggable
       onDragStart={handleDragStart}
       onDragEnd={onDragEnd}

@@ -7,6 +7,7 @@ import { inline } from './richtext-defaults'
 export const headerSchema = defineComponent({
   type: 'header',
   displayLabel: 'Header',
+  category: 'Layout',
   treeIcon: <PanelTop />,
   defaultValues: () => ({
     brand: {

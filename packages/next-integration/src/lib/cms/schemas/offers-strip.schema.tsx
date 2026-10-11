@@ -15,6 +15,7 @@ function offerCard(overrides: Partial<ReturnType<typeof offerCardDefaults>>) {
 export const offersStripSchema = defineComponent({
   type: 'offersStrip',
   displayLabel: 'Offers Strip',
+  category: 'Sections',
   treeIcon: <Tags />,
   slots: {
     offers: { label: 'Offers', allowedTypes: [offerCardSchema] },
