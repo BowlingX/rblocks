@@ -24,6 +24,22 @@ interface WithTooltipProps extends Pick<
   render: ReactElement
 }
 
+/** Tooltip content of a label followed by its keyboard shortcut. */
+export function TooltipShortcutHint({
+  label,
+  shortcut,
+}: {
+  label: ReactNode
+  shortcut: Hotkey
+}) {
+  return (
+    <span className={styles['hint']}>
+      {label}
+      <Shortcut keys={shortcut} />
+    </span>
+  )
+}
+
 /**
  * Adds a tooltip to one interactive element
  */
@@ -37,10 +53,7 @@ export function WithTooltip({
   const content = useMemo(
     () =>
       shortcut ? (
-        <span className={styles['hint']}>
-          {label}
-          <Shortcut keys={shortcut} />
-        </span>
+        <TooltipShortcutHint label={label} shortcut={shortcut} />
       ) : (
         label
       ),

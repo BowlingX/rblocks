@@ -16,6 +16,7 @@ export const messages = defineMessages({
   zoomOut: { defaultMessage: 'Zoom Out' },
   zoomTo100: { defaultMessage: 'Zoom to 100%' },
   zoomToFit: { defaultMessage: 'Zoom to Fit' },
+  addComponent: { defaultMessage: 'Add component' },
   deleteNode: { defaultMessage: 'Delete' },
   deselect: { defaultMessage: 'Deselect' },
   selectPrevious: { defaultMessage: 'Select previous sibling' },

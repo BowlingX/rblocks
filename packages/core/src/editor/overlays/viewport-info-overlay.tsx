@@ -2,6 +2,7 @@
 
 import {
   type CSSProperties,
+  type ReactNode,
   memo,
   useCallback,
   useLayoutEffect,
@@ -19,6 +20,7 @@ import { Preview } from '#ui/preview'
 
 import type { OverlayRect, RegisteredIframe } from '../store.js'
 
+import { useDocumentNavigation } from '../document-navigation.js'
 import { useDocumentSyncStore } from '../document-sync-store.js'
 import {
   type EditorFrame,
@@ -27,6 +29,7 @@ import {
 import { useEditorStore } from '../editor-store-context.js'
 import { rectsEqual } from '../store.js'
 import { useIframeLayoutMeasure } from '../use-iframe-layout-measure.js'
+import { EmptyDocumentAddButton } from './empty-document-add-button.js'
 import { FRAME_LABEL_SPACE } from './frame-label.js'
 import { useOverlayGesturePassthrough } from './use-overlay-gesture-passthrough.js'
 import styles from './viewport-info-overlay.module.css'
@@ -61,6 +64,7 @@ interface ViewportInfoBarProps {
   rect: OverlayRect
   hidden: boolean
   onPlay?: (presetId: ViewportPresetId) => void
+  suffix?: ReactNode
 }
 
 function ViewportInfoBar({
@@ -68,6 +72,7 @@ function ViewportInfoBar({
   rect,
   hidden,
   onPlay,
+  suffix,
 }: ViewportInfoBarProps) {
   const barRef = useRef<HTMLDivElement>(null)
   useOverlayGesturePassthrough(barRef)
@@ -96,6 +101,7 @@ function ViewportInfoBar({
       <Preview.ViewportInfo
         presetId={viewport}
         onPlay={onPlay ? handlePlay : undefined}
+        suffix={suffix}
       />
     </div>
   )
@@ -113,6 +119,7 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
   onPlay,
 }: ViewportInfoOverlayProps) {
   const frameList = useEditorFrameList()
+  const doc = useDocumentNavigation()?.currentDoc
   const { iframes, isCanvasTransforming } = useEditorStore(
     useShallow((s) => ({
       iframes: s.iframes,
@@ -164,6 +171,12 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
             rect={rect}
             hidden={hidden}
             onPlay={onPlay}
+            suffix={
+              doc &&
+              frame.viewport === 'desktop' && (
+                <EmptyDocumentAddButton doc={doc} />
+              )
+            }
           />
         )
       })}

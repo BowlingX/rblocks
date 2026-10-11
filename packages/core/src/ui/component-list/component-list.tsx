@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentProps, memo, useMemo, useRef } from 'react'
+import { type ComponentProps, type Ref, memo, useMemo, useRef } from 'react'
 
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { cx } from 'cva'
@@ -47,6 +47,8 @@ export interface ComponentListProps
   onSelectType?: (type: string) => void
   /** Types that ignore click and Enter (rendered muted, still draggable); all when omitted */
   isTypeSelectable?: (type: string) => boolean
+  /** Ref to the search input, e.g. a popup's `initialFocus` */
+  searchInputRef?: Ref<HTMLInputElement>
   /** Additional props forwarded to Autocomplete.Root */
   autocompleteProps?: Omit<
     Autocomplete.Root.Props<ComponentListEntry>,
@@ -67,6 +69,7 @@ export const ComponentList = memo(function ComponentList({
   onDragEnd,
   onSelectType,
   isTypeSelectable,
+  searchInputRef,
   autocompleteProps,
   className,
   style,
@@ -133,6 +136,7 @@ export const ComponentList = memo(function ComponentList({
         >
           <div className={styles['searchContainer']}>
             <Input
+              ref={searchInputRef}
               render={<Autocomplete.Input />}
               value={list.filterText}
               placeholder={intl.formatMessage(
@@ -148,16 +152,17 @@ export const ComponentList = memo(function ComponentList({
             {list.rows.length === 0 &&
               intl.formatMessage(messages.noMatchingComponents)}
           </Autocomplete.Empty>
-          <Autocomplete.List className={styles['listOuter']}>
+          <div className={styles['listOuter']}>
             <ComponentListItemContext value={itemSettings}>
               <VirtualizedItems
                 virtualizerRef={virtualizerRef}
                 rows={list.rows}
+                sections={list.sections}
                 itemCount={list.items.length}
                 onToggleCategory={list.toggleCategory}
               />
             </ComponentListItemContext>
-          </Autocomplete.List>
+          </div>
         </Autocomplete.Root>
       </Panel.Body>
     </Panel.Root>

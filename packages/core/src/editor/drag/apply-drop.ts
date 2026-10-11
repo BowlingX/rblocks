@@ -1,6 +1,8 @@
 import type { PageDocument, SchemaRegistry } from '#cms'
 
-import type { DropTarget } from '../store.js'
+import type { InsertTarget } from '../store.js'
+
+import { insertComponent } from '../insert/insert-placement.js'
 
 export interface DropPayload {
   componentType: string
@@ -11,24 +13,14 @@ export interface DropPayload {
 
 export function applyDrop(
   doc: PageDocument<SchemaRegistry>,
-  target: DropTarget,
+  target: InsertTarget,
   payload: DropPayload,
 ) {
   const slotName = target.slotName ?? undefined
   const isRoot = target.nodeId === 'root'
 
   if (payload.componentType) {
-    if (isRoot) {
-      doc.addNode('root', payload.componentType)
-      return
-    }
-    doc.addNodeRelativeTo(
-      target.nodeId,
-      target.position,
-      payload.componentType,
-      undefined,
-      slotName,
-    )
+    insertComponent(doc, payload.componentType, target)
     return
   }
 

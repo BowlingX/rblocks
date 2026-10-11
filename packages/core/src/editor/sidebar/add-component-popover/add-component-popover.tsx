@@ -1,13 +1,6 @@
 'use client'
 
-import {
-  type RefObject,
-  memo,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { type RefObject, memo, useMemo, useRef } from 'react'
 
 import { Plus } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -17,11 +10,16 @@ import type { ComponentRegistry, SchemaRegistry } from '#cms'
 import { ComponentList } from '#ui/component-list'
 import { IconButton } from '#ui/icon-button'
 import { Popover } from '#ui/popover'
+import { shortcuts } from '#ui/shortcuts'
+import { TooltipShortcutHint } from '#ui/tooltip'
 
-import { useEditorStore } from '../../editor-store-context.js'
 import { messages } from './add-component-popover.lang.js'
 import styles from './add-component-popover.module.css'
-import { useReachableComponentTypes } from './use-reachable-component-types.js'
+import {
+  useAddComponentDrag,
+  useAddComponentOpenState,
+} from './use-add-component-popover-state.js'
+import { useComponentInsertion } from './use-component-insertion.js'
 
 const BASE_POSITIONER_PROPS = {
   side: 'right',
@@ -36,30 +34,21 @@ interface AddComponentPopoverProps<TRegistry extends SchemaRegistry> {
   anchor?: RefObject<HTMLElement | null>
 }
 
+/** The add-component popover; other editor UI opens it through the editor store's `openAddComponent`. */
 export const AddComponentPopover = memo(function AddComponentPopover<
   TRegistry extends SchemaRegistry,
 >({ registry, anchor }: AddComponentPopoverProps<TRegistry>) {
   const intl = useIntl()
-  const [open, setOpen] = useState(false)
-  const isDraggingRef = useRef(false)
-  const setDraggedComponentType = useEditorStore(
-    (s) => s.setDraggedComponentType,
-  )
-  const visibleTypes = useReachableComponentTypes()
-  const visibleRegistry = useMemo(() => {
-    if (!visibleTypes) return registry
-    const entries = Object.entries(registry).filter(([type]) =>
-      visibleTypes.has(type),
-    )
-    return entries.length === Object.keys(registry).length
-      ? registry
-      : (Object.fromEntries(entries) as typeof registry)
-  }, [registry, visibleTypes])
+  const drag = useAddComponentDrag()
+  const state = useAddComponentOpenState(drag.isDraggingRef)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const insertion = useComponentInsertion(registry, state.target, state.close)
 
   const popupProps = useMemo(
     () => ({
       className: styles['popup'],
       'aria-label': intl.formatMessage(messages.addComponent),
+      initialFocus: searchInputRef,
     }),
     [intl],
   )
@@ -69,27 +58,6 @@ export const AddComponentPopover = memo(function AddComponentPopover<
     [intl],
   )
 
-  const handleDragStart = useCallback(
-    (type: string) => {
-      setDraggedComponentType(type)
-      isDraggingRef.current = true
-      requestAnimationFrame(() => {
-        setOpen(false)
-        isDraggingRef.current = false
-      })
-    },
-    [setDraggedComponentType],
-  )
-
-  const handleDragEnd = useCallback(() => {
-    setDraggedComponentType(null)
-  }, [setDraggedComponentType])
-
-  const handleOpenChange = useCallback((nextOpen: boolean) => {
-    if (!nextOpen && isDraggingRef.current) return
-    setOpen(nextOpen)
-  }, [])
-
   const positionerProps = useMemo(
     () =>
       anchor ? { ...BASE_POSITIONER_PROPS, anchor } : BASE_POSITIONER_PROPS,
@@ -98,18 +66,27 @@ export const AddComponentPopover = memo(function AddComponentPopover<
 
   return (
     <Popover
-      open={open}
-      onOpenChange={handleOpenChange}
+      open={state.open}
+      onOpenChange={state.onOpenChange}
+      onOpenChangeComplete={state.onOpenChangeComplete}
       renderTrigger={triggerRender}
       triggerContent={<Plus />}
-      tooltip={intl.formatMessage(messages.addComponent)}
+      tooltip={
+        <TooltipShortcutHint
+          label={intl.formatMessage(messages.addComponent)}
+          shortcut={shortcuts.addComponent.keys}
+        />
+      }
       positionerProps={positionerProps}
       popupProps={popupProps}
     >
       <ComponentList
-        registry={visibleRegistry}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
+        registry={insertion.registry}
+        onDragStart={drag.onDragStart}
+        onDragEnd={drag.onDragEnd}
+        onSelectType={insertion.onSelectType}
+        isTypeSelectable={insertion.isTypeSelectable}
+        searchInputRef={searchInputRef}
         className={styles['list']}
       />
     </Popover>

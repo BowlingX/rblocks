@@ -3,8 +3,16 @@ import type { ComponentListEntry } from './preview-props.js'
 const UNCATEGORIZED = ''
 
 export type ComponentListRow =
-  | { kind: 'header'; category: string; count: number; collapsed: boolean }
+  | { kind: 'header'; category: string }
   | { kind: 'item'; entry: ComponentListEntry; itemIndex: number }
+
+export interface ComponentListSection {
+  category: string
+  count: number
+  collapsed: boolean
+  headerRow: number
+  rowCount: number
+}
 
 /** Entries by category in registry order; uncategorized entries (key `''`) last. */
 export function groupEntries(entries: readonly ComponentListEntry[]) {
@@ -25,6 +33,42 @@ interface BuildRowsOptions {
   collapsed: ReadonlySet<string>
 }
 
+interface RowsResult {
+  items: ComponentListEntry[]
+  rows: ComponentListRow[]
+  rowIndexOfItem: number[]
+  sections: ComponentListSection[]
+}
+
+interface GroupRows {
+  category: string
+  visible: readonly ComponentListEntry[]
+  collapsed: boolean
+  withHeader: boolean
+}
+
+function appendGroup(
+  out: RowsResult,
+  { category, visible, collapsed, withHeader }: GroupRows,
+) {
+  if (withHeader) {
+    out.sections.push({
+      category,
+      count: visible.length,
+      collapsed,
+      headerRow: out.rows.length,
+      rowCount: collapsed ? 1 : visible.length + 1,
+    })
+    out.rows.push({ kind: 'header', category })
+  }
+  if (collapsed) return
+  for (const entry of visible) {
+    out.rowIndexOfItem.push(out.rows.length)
+    out.rows.push({ kind: 'item', entry, itemIndex: out.items.length })
+    out.items.push(entry)
+  }
+}
+
 /**
  * Virtualizer rows plus the navigable items behind them. Headers only appear
  * when at least one entry has a category.
@@ -33,32 +77,24 @@ export function buildRows(
   groups: ReadonlyMap<string, readonly ComponentListEntry[]>,
   { matches, collapsed }: BuildRowsOptions,
 ) {
-  const withHeaders = groups.size > 1 || !groups.has(UNCATEGORIZED)
-  const items: ComponentListEntry[] = []
-  const rows: ComponentListRow[] = []
-  const rowIndexOfItem: number[] = []
-
+  const withHeader = groups.size > 1 || !groups.has(UNCATEGORIZED)
+  const out: RowsResult = {
+    items: [],
+    rows: [],
+    rowIndexOfItem: [],
+    sections: [],
+  }
   for (const [category, entries] of groups) {
     const visible = matches
       ? entries.filter((entry) => matches(entry))
       : entries
     if (visible.length === 0) continue
-    const isCollapsed = withHeaders && collapsed.has(category)
-    if (withHeaders) {
-      rows.push({
-        kind: 'header',
-        category,
-        count: visible.length,
-        collapsed: isCollapsed,
-      })
-    }
-    if (isCollapsed) continue
-    for (const entry of visible) {
-      rowIndexOfItem.push(rows.length)
-      rows.push({ kind: 'item', entry, itemIndex: items.length })
-      items.push(entry)
-    }
+    appendGroup(out, {
+      category,
+      visible,
+      collapsed: withHeader && collapsed.has(category),
+      withHeader,
+    })
   }
-
-  return { items, rows, rowIndexOfItem }
+  return out
 }

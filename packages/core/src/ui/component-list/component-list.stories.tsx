@@ -21,7 +21,6 @@ const meta = preview.meta({
  * Default component list showing all available components in a 2-column grid
  */
 export const Default = meta.story({
-  parameters: { a11y: { test: 'todo' } },
   render: () => (
     <ComponentList
       registry={mockComponentRegistry}
@@ -34,7 +33,6 @@ export const Default = meta.story({
  * Narrow variant suitable for a sidebar panel
  */
 export const Narrow = meta.story({
-  parameters: { a11y: { test: 'todo' } },
   render: () => (
     <ComponentList
       registry={mockComponentRegistry}
@@ -48,7 +46,6 @@ const isSelectable = (type: string) => type !== 'banner'
 
 /** Categories collapse and match the search; click and Enter select available types. */
 export const Grouped = meta.story({
-  parameters: { a11y: { test: 'todo' } },
   render: () => (
     <ComponentList
       registry={mockComponentRegistry}

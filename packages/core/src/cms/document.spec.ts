@@ -547,6 +547,16 @@ describe('PageDocument', () => {
       expect(doc.canDropType('stack', containerId, 'inside')).toBe(true)
     })
 
+    it('rejects inside on a component without slots', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const textId = doc.addNode('root', 'text', { content: 'Leaf' })
+
+      expect(doc.canDropType('text', textId, 'inside')).toBe(false)
+      expect(() => doc.addNodeRelativeTo(textId, 'inside', 'text')).toThrow(
+        'has no slots',
+      )
+    })
+
     it('allows any type in a slot without allowedTypes', () => {
       const doc = createPageDocument({ ydoc, registry: testRegistry })
       const stackId = doc.addNode('root', 'stack', { gap: 0 })

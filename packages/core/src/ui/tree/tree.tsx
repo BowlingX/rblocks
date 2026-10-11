@@ -252,26 +252,31 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
               activeDescendantId={activeDescendantId}
             />
           )}
-          <div
-            ref={treeRef}
-            id={treeListId}
-            className={cx(styles['tree'], className)}
-            role="tree"
-            aria-label={intl.formatMessage(messages.treeLabel)}
-            tabIndex={0}
-            onKeyDown={handleKeyDown}
-            onFocus={handleFocus}
-            {...dropTargetProps}
-          >
-            <TreeList
-              nodes={nodes}
-              virtualizer={view.virtualizer}
-              dropIndicator={dropIndicator}
-            />
-            {nodes.length === 0 &&
-              (emptyState ?? (
-                <TreeEmptyState filtering={Boolean(state.filterText)} />
-              ))}
+          <div className={styles['viewport']}>
+            <div
+              ref={treeRef}
+              id={treeListId}
+              className={cx(styles['tree'], className)}
+              role="tree"
+              aria-label={intl.formatMessage(messages.treeLabel)}
+              tabIndex={0}
+              onKeyDown={handleKeyDown}
+              onFocus={handleFocus}
+              {...dropTargetProps}
+            >
+              <TreeList
+                nodes={nodes}
+                virtualizer={view.virtualizer}
+                dropIndicator={dropIndicator}
+              />
+            </div>
+            {nodes.length === 0 && (
+              <div className={styles['emptyLayer']}>
+                {emptyState ?? (
+                  <TreeEmptyState filtering={Boolean(state.filterText)} />
+                )}
+              </div>
+            )}
           </div>
         </div>
       </SharedTooltip>

@@ -29,6 +29,7 @@ export const shortcuts = {
   zoomOut: { keys: 'Mod+-', label: messages.zoomOut },
   zoomTo100: { keys: 'Mod+0', label: messages.zoomTo100 },
   zoomToFit: { keys: 'Mod+1', label: messages.zoomToFit },
+  addComponent: { keys: 'A', label: messages.addComponent },
   deleteNode: {
     keys: 'Backspace',
     alternates: ['Delete'],
@@ -84,6 +85,7 @@ export const shortcutGroups: readonly ShortcutGroup[] = [
     id: 'selection',
     label: messages.selection,
     shortcuts: [
+      shortcuts.addComponent,
       shortcuts.deleteNode,
       shortcuts.deselect,
       shortcuts.selectPrevious,
