@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { type KeyboardEvent, useCallback, useMemo, useState } from 'react'
 
 import { Autocomplete } from '@base-ui/react/autocomplete'
 
@@ -25,7 +25,10 @@ function entryMatcher(filter: Filter, query: string) {
     )
 }
 
-/** Search and collapse state of the list; a new query expands every group. */
+/**
+ * Search and collapse state of the list; a new query expands every group.
+ * Escape clears the query first and only then reaches the host, e.g. to close a popover.
+ */
 export function useComponentListRows(
   registry: ComponentRegistry<SchemaRegistry>,
 ) {
@@ -54,11 +57,30 @@ export function useComponentListRows(
     setQuery('')
   }, [setQuery])
 
+  const onSearchKeyDown = useCallback(
+    (event: KeyboardEvent & { preventBaseUIHandler?: () => void }) => {
+      if (event.key !== 'Escape') return
+      event.preventBaseUIHandler?.()
+      if (!filterText) return
+      event.stopPropagation()
+      setQuery('')
+    },
+    [filterText, setQuery],
+  )
+
   const toggleCategory = useCallback((category: string) => {
     setCollapsed((previous) =>
       previous.symmetricDifference(new Set([category])),
     )
   }, [])
 
-  return { entries, filterText, setQuery, clearQuery, toggleCategory, ...rows }
+  return {
+    entries,
+    filterText,
+    setQuery,
+    clearQuery,
+    onSearchKeyDown,
+    toggleCategory,
+    ...rows,
+  }
 }

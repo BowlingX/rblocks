@@ -17,6 +17,8 @@ import { ClipboardMenuItems } from '../clipboard/clipboard-menu-items.js'
 import { useDocumentNavigation } from '../document-navigation.js'
 import { useRemoveNode } from '../node-keys/use-node-selection.js'
 import { useCreateSymbolDialog } from './create-symbol-store.js'
+import { NodeInsertSubmenu } from './node-insert-submenu.js'
+import { NodeMoveItems } from './node-move-items.js'
 
 interface NodeActionsMenuItemsProps {
   doc: PageDocument<SchemaRegistry>
@@ -71,6 +73,9 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
   return (
     <>
       <ClipboardMenuItems doc={doc} nodeId={nodeId} onAction={onAction} />
+      <Menu.Separator />
+      <NodeInsertSubmenu doc={doc} nodeId={nodeId} onAction={onAction} />
+      <NodeMoveItems doc={doc} nodeId={nodeId} onAction={onAction} />
       <Menu.Separator />
       <Menu.Item onClick={handleDuplicate}>
         <FormattedMessage defaultMessage="Duplicate" />

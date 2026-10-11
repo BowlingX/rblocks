@@ -8,6 +8,7 @@ import { createPageDocument } from '#cms'
 import { Editor } from '#editor'
 
 import { getActiveEditorStore } from '../editor-store-context.js'
+import { getNodeScreenPosition } from '../utils.js'
 import { awaitCanvasReady, selectNodeOnCanvas } from './dnd-test-utils.js'
 import { storyComponentRegistry, storyRegistry } from './dnd.story-fixtures.js'
 
@@ -67,6 +68,23 @@ async function expectSelected(nodeId: string) {
   )
 }
 
+function cardInSection(doc: ReturnType<typeof createSectionDoc>) {
+  const { slotId } = sectionSlot(doc)
+  const [cardId] = doc.getChildren(slotId)
+  return { slotId, cardId: cardId! }
+}
+
+async function chooseBannerAfterCard(
+  chooser: Awaited<ReturnType<typeof findChooser>>,
+  doc: ReturnType<typeof createSectionDoc>,
+) {
+  const { slotId, cardId } = cardInSection(doc)
+  await userEvent.click(await chooser.findByRole('option', { name: 'Banner' }))
+  await expect(chooser.queryByRole('option', { name: 'Container' })).toBeNull()
+  await waitFor(() => expect(doc.getChildren(slotId)).toHaveLength(2))
+  await expect(doc.getChildren(slotId)[0]).toBe(cardId)
+}
+
 const meta = preview.meta({
   title: 'Editor/Insert Component',
   parameters: { layout: 'fullscreen' },
@@ -98,9 +116,8 @@ export const ClickInsertsAfterLeaf = meta.story({
   args: { doc: createSectionDoc() },
   play: async ({ canvasElement, args }) => {
     const { doc } = args
-    const { slotId } = sectionSlot(doc)
-    const [cardId] = doc.getChildren(slotId)
-    await selectNodeOnCanvas(canvasElement, cardId!)
+    const { slotId, cardId } = cardInSection(doc)
+    await selectNodeOnCanvas(canvasElement, cardId)
 
     await userEvent.keyboard('a')
     const chooser = await findChooser(canvasElement)
@@ -114,6 +131,66 @@ export const ClickInsertsAfterLeaf = meta.story({
     const [, insertedId] = doc.getChildren(slotId)
     expect(doc.getNodeType(insertedId!)).toBe('banner')
     await expectSelected(insertedId!)
+  },
+})
+
+/** Right-click ▸ Insert ▸ After… opens the popover with only the components that fit after the node. */
+export const ContextMenuInsertAfter = meta.story({
+  args: { doc: createSectionDoc() },
+  play: async ({ canvasElement, args, userEvent }) => {
+    const { doc } = args
+    const { cardId } = cardInSection(doc)
+    const { iframe, canvasContent } = await awaitCanvasReady(
+      canvasElement,
+      cardId,
+    )
+    const trigger = within(canvasElement).getByTestId('canvas-context-menu')
+    const point = getNodeScreenPosition(canvasContent, iframe, cardId)!
+    await userEvent.pointer([
+      { target: trigger, coords: point },
+      { target: trigger, coords: point, keys: '[MouseRight>]' },
+    ])
+
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Insert' }))
+    await userEvent.click(await body.findByRole('menuitem', { name: 'After…' }))
+    await chooseBannerAfterCard(await findChooser(canvasElement), doc)
+  },
+})
+
+/** The selection toolbar's + opens the popover for the position after the selected node. */
+export const ToolbarAddAfter = meta.story({
+  args: { doc: createSectionDoc() },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    await selectNodeOnCanvas(canvasElement, cardInSection(doc).cardId)
+
+    const addAfter = await within(canvasElement).findByRole('button', {
+      name: 'Add component after',
+    })
+    await chooseBannerAfterCard(
+      await openChooserWith(canvasElement, addAfter),
+      doc,
+    )
+  },
+})
+
+/** Escape in the search clears the query first and closes the popover once it is empty. */
+export const EscapeClearsThenCloses = meta.story({
+  args: { doc: createSectionDoc() },
+  play: async ({ canvasElement }) => {
+    await awaitCanvasReady(canvasElement)
+    const chooser = await openSidebarChooser(canvasElement)
+    const search = chooser.getByRole('combobox')
+    await waitFor(() => expect(search).toHaveFocus())
+
+    await userEvent.keyboard('ban')
+    await userEvent.keyboard('{Escape}')
+    await expect(search).toHaveValue('')
+    await expect(search).toBeInTheDocument()
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(search).not.toBeInTheDocument())
   },
 })
 

@@ -146,6 +146,7 @@ export const ComponentList = memo(function ComponentList({
               startAdornment={<Search />}
               clearable
               onClear={list.clearQuery}
+              onKeyDown={list.onSearchKeyDown}
             />
           </div>
           <Autocomplete.Empty className={styles['empty']}>

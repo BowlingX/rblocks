@@ -10,33 +10,40 @@ import { useEditorStoreApi } from '../../editor-store-context.js'
 import {
   countToolbarItems,
   getToolbarRightShift,
+  getToolbarVertical,
   shouldAnchorToolbarLeft,
-  shouldFlipToolbarInside,
 } from './knob-geometry.js'
 
-export interface ToolbarPlacement {
-  flipInside: boolean
-  anchorLeft: boolean
-  style: CSSProperties | undefined
+function placementStyle(rightShift: number, pin: number) {
+  if (rightShift <= 0 && pin <= 0) return
+  const style: CSSProperties & Record<'--toolbar-pin', string> = {
+    '--toolbar-pin': `${pin}px`,
+  }
+  if (rightShift > 0) style.right = rightShift
+  return style
 }
 
 export function useToolbarPlacement(
   rect: OverlayRect,
   actions: NodeOverlayAction[],
-  hasParentButton: boolean,
+  extraButtons: number,
 ) {
   const store = useEditorStoreApi()
   const insets = getCachedChromeInsetsFor(store.getState().canvasElement)
   const anchorLeft = shouldAnchorToolbarLeft(
     rect,
-    countToolbarItems(actions, hasParentButton),
+    countToolbarItems(actions, extraButtons),
   )
   const rightShift = anchorLeft
     ? 0
     : getToolbarRightShift(rect, window.innerWidth, insets.right)
+  const vertical = getToolbarVertical(rect, {
+    top: insets.top,
+    bottom: window.innerHeight - insets.bottom,
+  })
   return {
-    flipInside: shouldFlipToolbarInside(rect, insets.top),
+    side: vertical.side,
     anchorLeft,
-    style: rightShift > 0 ? { right: rightShift } : undefined,
+    style: placementStyle(rightShift, vertical.pin),
   }
 }

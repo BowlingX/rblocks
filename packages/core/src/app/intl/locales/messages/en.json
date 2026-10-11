@@ -505,6 +505,20 @@
       "value": "Account connected"
     }
   ],
+  "25NL8S": [
+    {
+      "type": 0,
+      "value": "Inside "
+    },
+    {
+      "type": 1,
+      "value": "slot"
+    },
+    {
+      "type": 0,
+      "value": "…"
+    }
+  ],
   "2E9pdT": [
     {
       "type": 0,
@@ -2175,6 +2189,12 @@
       "value": "No published versions yet."
     }
   ],
+  "H/r5m6": [
+    {
+      "type": 0,
+      "value": "Move down"
+    }
+  ],
   "H/t1yl": [
     {
       "type": 0,
@@ -3242,6 +3262,12 @@
       "value": "Leave empty to keep the current role."
     }
   ],
+  "QALePn": [
+    {
+      "type": 0,
+      "value": "Before…"
+    }
+  ],
   "QBETcE": [
     {
       "type": 1,
@@ -4024,6 +4050,12 @@
     {
       "type": 0,
       "value": "Asset"
+    }
+  ],
+  "WQO50y": [
+    {
+      "type": 0,
+      "value": "After…"
     }
   ],
   "WUV28A": [
@@ -5224,6 +5256,12 @@
     {
       "type": 0,
       "value": "Session signed out"
+    }
+  ],
+  "freMIM": [
+    {
+      "type": 0,
+      "value": "Insert"
     }
   ],
   "fsB/4p": [
@@ -6584,6 +6622,12 @@
       "value": "Defaults to the part of the email before the @."
     }
   ],
+  "rLo23E": [
+    {
+      "type": 0,
+      "value": "Inside…"
+    }
+  ],
   "rOS9Ns": [
     {
       "type": 0,
@@ -6774,6 +6818,12 @@
     {
       "type": 0,
       "value": "Caption"
+    }
+  ],
+  "ssAV/7": [
+    {
+      "type": 0,
+      "value": "Add component after"
     }
   ],
   "swP8pH": [
@@ -7262,6 +7312,12 @@
     {
       "type": 0,
       "value": "Could not delete the symbol. Please try again."
+    }
+  ],
+  "wmFdws": [
+    {
+      "type": 0,
+      "value": "Move up"
     }
   ],
   "wmirkP": [

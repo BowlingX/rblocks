@@ -139,7 +139,12 @@
   }
 
   .toolbarAnchorInside {
-    top: var(--blocks-spacing-xs);
+    top: calc(var(--toolbar-pin, 0px) + var(--blocks-spacing-xs));
+    bottom: auto;
+  }
+
+  .toolbarAnchorBelow {
+    top: calc(100% + var(--blocks-spacing-xs) + 2px);
     bottom: auto;
   }
 

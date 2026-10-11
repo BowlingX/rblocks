@@ -501,6 +501,20 @@
       "value": "Konto verbunden"
     }
   ],
+  "25NL8S": [
+    {
+      "type": 0,
+      "value": "In "
+    },
+    {
+      "type": 1,
+      "value": "slot"
+    },
+    {
+      "type": 0,
+      "value": "…"
+    }
+  ],
   "2E9pdT": [
     {
       "type": 0,
@@ -2183,6 +2197,12 @@
       "value": "Noch keine veröffentlichten Versionen."
     }
   ],
+  "H/r5m6": [
+    {
+      "type": 0,
+      "value": "Nach unten verschieben"
+    }
+  ],
   "H/t1yl": [
     {
       "type": 0,
@@ -3254,6 +3274,12 @@
       "value": "Leer lassen, um die aktuelle Rolle zu behalten."
     }
   ],
+  "QALePn": [
+    {
+      "type": 0,
+      "value": "Davor…"
+    }
+  ],
   "QBETcE": [
     {
       "type": 1,
@@ -4032,6 +4058,12 @@
     {
       "type": 0,
       "value": "Asset"
+    }
+  ],
+  "WQO50y": [
+    {
+      "type": 0,
+      "value": "Danach…"
     }
   ],
   "WUV28A": [
@@ -5228,6 +5260,12 @@
     {
       "type": 0,
       "value": "Sitzung abgemeldet"
+    }
+  ],
+  "freMIM": [
+    {
+      "type": 0,
+      "value": "Hinzufügen"
     }
   ],
   "fsB/4p": [
@@ -6580,6 +6618,12 @@
       "value": "Standard ist der Teil der E-Mail vor dem @."
     }
   ],
+  "rLo23E": [
+    {
+      "type": 0,
+      "value": "Darin…"
+    }
+  ],
   "rOS9Ns": [
     {
       "type": 0,
@@ -6770,6 +6814,12 @@
     {
       "type": 0,
       "value": "Bildunterschrift"
+    }
+  ],
+  "ssAV/7": [
+    {
+      "type": 0,
+      "value": "Komponente danach hinzufügen"
     }
   ],
   "swP8pH": [
@@ -7262,6 +7312,12 @@
     {
       "type": 0,
       "value": "Das Symbol konnte nicht gelöscht werden. Bitte versuche es erneut."
+    }
+  ],
+  "wmFdws": [
+    {
+      "type": 0,
+      "value": "Nach oben verschieben"
     }
   ],
   "wmirkP": [

@@ -335,7 +335,7 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if (isEditing) return
+      if (isEditing || event.altKey) return
       const action = treeKeyActions[event.key]
       if (action) {
         action(event)

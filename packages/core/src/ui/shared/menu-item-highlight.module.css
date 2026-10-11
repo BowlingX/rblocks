@@ -2,6 +2,25 @@
 
 @layer blocks.modifiers {
   .highlight {
+    /* Before highlight so hover wins; fades to accent once focus moves into the submenu. */
+    &[data-popup-open] {
+      z-index: 0;
+      position: relative;
+      color: var(--blocks-accent-foreground);
+      transition: color var(--blocks-transition-fast);
+    }
+
+    &[data-popup-open]::before {
+      content: '';
+      z-index: -1;
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--blocks-spacing-xs);
+      border-radius: var(--blocks-radius-xs);
+      background-color: var(--blocks-accent);
+      transition: background-color var(--blocks-transition-fast);
+    }
+
     &[data-highlighted] {
       z-index: 0;
       position: relative;
@@ -21,21 +40,6 @@
     &[data-disabled] {
       opacity: 0.5;
       cursor: not-allowed;
-    }
-
-    &[data-popup-open] {
-      z-index: 0;
-      position: relative;
-    }
-
-    &[data-popup-open]::before {
-      content: '';
-      z-index: -1;
-      position: absolute;
-      inset-block: 0;
-      inset-inline: var(--blocks-spacing-xs);
-      border-radius: var(--blocks-radius-xs);
-      background-color: var(--blocks-accent);
     }
   }
 }

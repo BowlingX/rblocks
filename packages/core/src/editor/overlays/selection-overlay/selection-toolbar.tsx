@@ -2,7 +2,7 @@
 
 import { memo, useMemo } from 'react'
 
-import { CornerLeftUp, Ellipsis, GripVertical } from 'lucide-react'
+import { CornerLeftUp, Ellipsis, GripVertical, Plus } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
@@ -57,14 +57,18 @@ const ActionButton = memo(function ActionButton({
 export interface SelectionToolbarProps {
   actions: NodeOverlayAction[]
   onSelectParent?: () => void
+  /** Adds a component after the node; omitted when nothing fits there */
+  onAddAfter?: () => void
   nodeLabel?: string
 }
 
 const PARENT_ICON = <CornerLeftUp />
+const ADD_ICON = <Plus />
 
 export const SelectionToolbar = memo(function SelectionToolbar({
   actions,
   onSelectParent,
+  onAddAfter,
   nodeLabel,
 }: SelectionToolbarProps) {
   const intl = useIntl()
@@ -131,6 +135,13 @@ export const SelectionToolbar = memo(function SelectionToolbar({
         </Menu.Root>
       )}
       {hasActions && <Toolbar.Separator />}
+      {onAddAfter && (
+        <TooltipIconButton
+          label={intl.formatMessage(messages.addComponentAfter)}
+          icon={ADD_ICON}
+          onClick={onAddAfter}
+        />
+      )}
       <Tooltip trigger={<GripVertical />} triggerProps={dragTriggerProps}>
         {dragLabel}
       </Tooltip>

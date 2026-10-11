@@ -4,13 +4,10 @@ import { Fragment, type ReactNode } from 'react'
 
 import type { Hotkey } from '@tanstack/react-hotkeys'
 
-import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { Menubar as BaseMenubar } from '@base-ui/react/menubar'
 import { cx } from 'cva'
 
 import { Menu } from '#ui/menu'
-import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
-import { menuItemRow } from '#ui/shared/menu-item-row.js'
 import { WithTooltip } from '#ui/tooltip'
 
 import styles from './styles.module.css'
@@ -50,16 +47,7 @@ function MenuItemContent({ item }: { item: MenubarMenuItem }) {
   if (item.items && item.items.length > 0) {
     return (
       <Menu.SubmenuRoot>
-        <BaseMenu.SubmenuTrigger
-          className={cx(
-            menuItemRow(),
-            menuItemHighlight(),
-            styles['submenuTrigger'],
-          )}
-        >
-          <span>{item.label}</span>
-          <span className={styles['submenuArrow']}>›</span>
-        </BaseMenu.SubmenuTrigger>
+        <Menu.SubmenuTrigger>{item.label}</Menu.SubmenuTrigger>
         <Menu.Portal>
           <Menu.Positioner sideOffset={4} alignOffset={-4} side="right">
             <Menu.Popup>
