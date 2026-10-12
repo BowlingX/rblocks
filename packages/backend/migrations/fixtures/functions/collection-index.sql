@@ -85,6 +85,59 @@ $$;
 comment on function app_private.collection_value_rows(uuid, jsonb) is 'The value-index rows of item data: every typed value of every active indexed field, and one empty row for a single-valued field without a value. Values that do not fit the field''s kind are left out.';
 
 
+create or replace function app_private.unique_conflicts(p_ids uuid[], p_published boolean)
+returns jsonb
+language sql stable as $$
+  with fresh as (
+    select i.id as item_id, r.field_id, r.text_value, r.ref_value,
+      coalesce(r.text_value, r.ref_value::text) as value, r.ref_value is not null as ref
+    from app_public.collection_item i
+    cross join lateral app_private.collection_value_rows(
+      i.collection_id,
+      case when p_published then i.published_data when i.deleted_at is null then i.data end
+    ) as r
+    where i.id = any (p_ids) and r.uniq and coalesce(r.text_value, r.ref_value::text) is not null
+  ),
+  taken as (
+    select f.item_id, f.field_id, f.value, f.ref, o.item_id as holder_id
+    from fresh f
+    join app_private.collection_item_value o
+      on o.field_id = f.field_id and o.uniq and o.text_value = f.text_value and o.item_id <> f.item_id
+    union
+    select f.item_id, f.field_id, f.value, f.ref, o.item_id
+    from fresh f
+    join app_private.collection_item_value o
+      on o.field_id = f.field_id and o.uniq and o.ref_value = f.ref_value and o.item_id <> f.item_id
+    union
+    select f.item_id, f.field_id, f.value, f.ref, other.item_id
+    from fresh f
+    join fresh other
+      on other.field_id = f.field_id and other.value = f.value and other.ref = f.ref
+      and other.item_id <> f.item_id
+  ),
+  reported as (
+    select t.*, cf.key
+    from taken t
+    join app_private.collection_field cf on cf.id = t.field_id
+    order by t.item_id, cf.key
+    limit 50
+  )
+  select jsonb_agg(jsonb_build_object(
+    'itemId', t.item_id,
+    'field', t.key,
+    'value', t.value,
+    'ref', t.ref,
+    'holderId', t.holder_id,
+    'holderTitle', holder.data ->> c.title_field
+  ) order by t.item_id, t.key)
+  from reported t
+  join app_public.collection_item holder on holder.id = t.holder_id
+  join app_public.collection c on c.id = holder.collection_id
+$$;
+
+comment on function app_private.unique_conflicts(uuid[], boolean) is 'The unique field values of the given items that another item holds, at most 50: per conflict the item, the field key, the value, whether it is a reference and the holder with its draft title.';
+
+
 -- A row loses its last flag by deletion: the state check forbids a row with neither.
 -- `p_claim_unique` off (reindex): when existing data already holds a value twice,
 -- the oldest item claims it and the others stay unclaimed instead of failing the job.
@@ -157,10 +210,13 @@ begin
     uniq = excluded.uniq,
     in_draft = v.in_draft or excluded.in_draft,
     in_published = v.in_published or excluded.in_published;
+exception when unique_violation then
+  raise exception 'A unique field value belongs to another item'
+    using errcode = 'BL015', detail = coalesce(app_private.unique_conflicts(p_ids, p_published), '[]')::text;
 end;
 $$;
 
-comment on function app_private.index_collection_items(uuid[], boolean, boolean) is 'Brings the value index of the given items in line with their draft data (or, with `p_published`, their live data), writing only the rows that changed. Raises a unique violation when a unique field''s value belongs to another item, unless `p_claim_unique` is off.';
+comment on function app_private.index_collection_items(uuid[], boolean, boolean) is 'Brings the value index of the given items in line with their draft data (or, with `p_published`, their live data), writing only the rows that changed. Raises BL015 with the conflicts as JSON detail when a unique field''s value belongs to another item, unless `p_claim_unique` is off.';
 
 
 create or replace function app_private.append_order_keys(p_collection_id uuid, p_ids uuid[]) returns void
@@ -320,10 +376,18 @@ $$;
 comment on function app_private.reindex_collection_batch(uuid, uuid, int) is 'Recomputes search vectors, value rows and `draft_is_live` of the next `p_limit` items of a collection after `p_after`, writing only what changed, and places items of a sortable collection without an order key last. Returns the last id of the batch, or null once every item is done.';
 
 
+create or replace function app_private.notify_collection_changed(p_collection_id uuid) returns void
+language sql volatile as $$
+  select pg_notify('collection:changed', json_build_object('event', 'changed', 'id', p_collection_id)::text);
+$$;
+
+comment on function app_private.notify_collection_changed(uuid) is 'Announces on `collection:changed` that what reads of the collection return changed.';
+
+
 create or replace function app_private.finish_collection_reindex(p_collection_id uuid) returns void
 language sql volatile as $$
   delete from app_private.collection_field where collection_id = p_collection_id and retired_at is not null;
-  select pg_notify('collection:changed', json_build_object('event', 'changed', 'id', p_collection_id)::text);
+  select app_private.notify_collection_changed(p_collection_id);
 $$;
 
 comment on function app_private.finish_collection_reindex(uuid) is 'Deletes the retired fields of a reindexed collection together with their values and announces the change on `collection:changed`, since a changed publish flow or visibility changes what live reads return.';

@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, Trash2 } from 'lucide-react'
+import { ArchiveRestore, Plus, Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { CollectionSchema } from '#schema/collection.js'
@@ -21,6 +21,8 @@ export interface CollectionToolbarProps {
   selectedCount: number
   onDeleteSelected: () => void
   onNewItem: () => void
+  /** Opens the collection's deleted items. */
+  onShowTrash: () => void
 }
 
 /** Search, bulk delete, CSV and add actions above a collection's grid. */
@@ -32,6 +34,7 @@ export function CollectionToolbar({
   selectedCount,
   onDeleteSelected,
   onNewItem,
+  onShowTrash,
 }: CollectionToolbarProps) {
   const intl = useIntl()
   return (
@@ -56,6 +59,14 @@ export function CollectionToolbar({
               {intl.formatMessage(messages.deleteSelected)}
             </Button>
           ) : null}
+          <Button
+            size="sm"
+            variant="ghost"
+            startIcon={<ArchiveRestore />}
+            onClick={onShowTrash}
+          >
+            {intl.formatMessage(messages.trash)}
+          </Button>
           <CollectionCsvMenu collection={collection} readOnly={readOnly} />
           {readOnly ? null : (
             <Button

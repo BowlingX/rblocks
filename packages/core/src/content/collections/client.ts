@@ -208,9 +208,13 @@ export function createCollectionClient<C extends CollectionSchema>(
     /** Deletes an item's draft, provided it is still at `revision`; a publishable collection keeps it live until the deletion is published. */
     delete: (id: string, revision: number) =>
       write(ContentDeleteCollectionItemMutation, { id, revision }),
-    /** Brings a deleted item's draft back, provided it is still at `revision`. */
-    restore: (id: string, revision: number) =>
-      write(ContentRestoreCollectionItemMutation, { id, revision }),
+    /** Brings a deleted item's draft back, provided it is still at `revision`, with `input` as its data when given, e.g. to change a unique value another item took meanwhile. */
+    restore: (id: string, revision: number, input?: CollectionInput<C>) =>
+      write(ContentRestoreCollectionItemMutation, {
+        id,
+        revision,
+        data: input === undefined ? null : collection.fields.parse(input),
+      }),
     /** Moves an item of a sortable collection to a fractional order key, e.g. from `orderIndexBetween`. */
     move: (id: string, orderIndex: string) =>
       write(ContentMoveCollectionItemMutation, { id, orderIndex }),

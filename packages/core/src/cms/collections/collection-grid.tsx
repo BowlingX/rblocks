@@ -1,11 +1,6 @@
 'use client'
 
-import {
-  type HTMLAttributes,
-  type ReactNode,
-  useCallback,
-  useMemo,
-} from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 import { CloudOff, Pencil, Trash2 } from 'lucide-react'
 import { type IntlShape, useIntl } from 'react-intl'
@@ -27,17 +22,17 @@ import {
   createDateColumn,
   useDataGridCount,
 } from '#ui/data-grid'
-import { Text } from '#ui/text'
 
 import type { CollectionField } from './collection-fields.js'
 import type { CollectionRow } from './collection-row.js'
 import type { useCollectionItems } from './use-collection-items.js'
 
 import { AssetCell } from './asset-cell.js'
+import { titleColumn, useActiveRowProps } from './collection-columns.js'
 import { messages as countMessages } from './collection-count.lang.js'
 import { messages } from './collection-grid.lang.js'
 import { ITEM_STATUS_LABELS } from './item-status.js'
-import { itemTitle, referencedItemLabel } from './item-title.js'
+import { referencedItemLabel } from './item-title.js'
 
 const ROW_SIZE = 44
 const ASSET_ROW_SIZE = 56
@@ -55,17 +50,6 @@ export interface CollectionRowActions {
 
 const fieldValue = (row: CollectionRow, key: string) =>
   (row.draftData as Record<string, unknown> | null)?.[key]
-
-function TitleCell({ getValue }: CellContext<CollectionRow, unknown>) {
-  const intl = useIntl()
-  const title = getValue<string>()
-  if (title) return <span title={title}>{title}</span>
-  return (
-    <Text render={<span />} variant="secondary" size="sm" truncate>
-      {intl.formatMessage(messages.untitled)}
-    </Text>
-  )
-}
 
 function StatusCell({ row }: CellContext<CollectionRow, unknown>) {
   const intl = useIntl()
@@ -197,17 +181,8 @@ function buildColumns(
   intl: IntlShape,
   { collection, fields, actions }: ColumnOptions,
 ) {
-  const title = fields.find((field) => field.key === collection.titleField)
   return createDataGridColumns<CollectionRow>([
-    {
-      id: collection.titleField,
-      header: title?.label ?? collection.titleField,
-      accessorFn: (row) => itemTitle(collection, row),
-      enableSorting: title?.sortable ?? false,
-      sortDescFirst: false,
-      minSize: 200,
-      cell: TitleCell,
-    },
+    titleColumn(collection, fields),
     ...(collection.publishable
       ? [
           {
@@ -302,14 +277,7 @@ export function CollectionGrid({
     () => buildColumns(intl, { collection, fields, actions }),
     [intl, collection, fields, actions],
   )
-  const { onOpen } = actions
-  const getRowProps = useCallback(
-    (row: CollectionRow): HTMLAttributes<HTMLTableRowElement> => ({
-      'aria-current': row.rowId === activeId || undefined,
-      onClick: () => onOpen(row),
-    }),
-    [activeId, onOpen],
-  )
+  const getRowProps = useActiveRowProps(activeId, actions.onOpen)
   const { count, emptyState } = useGridCopy(list, searching)
   return (
     <DataGrid.Root<CollectionRow>

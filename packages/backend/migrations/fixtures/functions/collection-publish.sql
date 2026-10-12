@@ -27,7 +27,7 @@ begin
     perform app_private.sync_item_refs(p_ids, not v_collection.publishable);
   end if;
   if not v_collection.publishable then
-    perform pg_notify('collection:changed', json_build_object('event', 'changed', 'id', p_collection_id)::text);
+    perform app_private.notify_collection_changed(p_collection_id);
     return null;
   end if;
   v_publish_id := app_private.get_or_create_current_publish();

@@ -66,6 +66,7 @@ const API_REACHABLE = [
   'prefix_conjunction',
   'prefix_search_query',
   'public_collection_ids',
+  'readable_collection',
   'publish_op_event_action',
   'publish_tree_target_kind',
   'recompute_published_subtree',

@@ -96,5 +96,9 @@ export const errorMessages = defineMessages({
     defaultMessage:
       'The list changed while you paged through it. Start again from the first page.',
   },
+  COLLECTION_ITEM_LIVE: {
+    defaultMessage:
+      'This item is still live. It can be deleted permanently once its deletion is published.',
+  },
   generic: { defaultMessage: 'Something went wrong. Please try again.' },
 }) satisfies Record<ErrorCode | 'generic', TypedMessageDescriptor>

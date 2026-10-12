@@ -28,6 +28,27 @@ export const messages = {
       defaultMessage:
         'Published items stay live until the deletion is published.',
     },
+    trash: { defaultMessage: 'Deleted items' },
+    backToItems: { defaultMessage: 'Back to items' },
+    restore: { defaultMessage: 'Restore' },
+    restoreSelected: { defaultMessage: 'Restore selected' },
+    deletePermanently: { defaultMessage: 'Delete permanently' },
+    deleteSelectedPermanently: {
+      defaultMessage: 'Delete selected permanently',
+    },
+    purgeDescription: {
+      defaultMessage: 'It cannot be restored afterwards.',
+    },
+    restoreFailed: { defaultMessage: 'Could not restore the item' },
+    purgeFailed: { defaultMessage: 'Could not delete the item permanently' },
+    liveUntilPublished: { defaultMessage: 'Live until published' },
+    trashEmpty: { defaultMessage: 'No deleted items.' },
+    colDeleted: { defaultMessage: 'Deleted' },
+    colDeletedBy: { defaultMessage: 'Deleted by' },
+    conflictMessage: {
+      defaultMessage:
+        'Another item took a unique value of this item while it was deleted. Pick a new one to restore it.',
+    },
   }),
   deleteTitle: defineMessage<{ readonly name: MessageValue }>({
     defaultMessage: 'Delete “{name}”?',
@@ -35,6 +56,37 @@ export const messages = {
   deleteManyTitle: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:
       '{count, plural, one {Delete # item?} other {Delete # items?}}',
+  }),
+  usedBy: defineMessage<{
+    readonly field: MessageValue
+    readonly holder: MessageValue
+  }>({
+    defaultMessage: '{field} is used by “{holder}”.',
+  }),
+  valueTaken: defineMessage<{ readonly holder: MessageValue }>({
+    defaultMessage: 'Already used by “{holder}”.',
+  }),
+  conflictTitle: defineMessage<{ readonly name: MessageValue }>({
+    defaultMessage: 'Restore “{name}”',
+  }),
+  purgeTitle: defineMessage<{ readonly name: MessageValue }>({
+    defaultMessage: 'Delete “{name}” permanently?',
+  }),
+  purgeManyTitle: defineMessage<{ readonly count: number | bigint }>({
+    defaultMessage:
+      '{count, plural, one {Delete # item permanently?} other {Delete # items permanently?}}',
+  }),
+  restored: defineMessage<{ readonly count: number | bigint }>({
+    defaultMessage:
+      '{count, plural, one {Item restored} other {# items restored}}',
+  }),
+  purged: defineMessage<{ readonly count: number | bigint }>({
+    defaultMessage:
+      '{count, plural, one {Item deleted permanently} other {# items deleted permanently}}',
+  }),
+  restoreSkipped: defineMessage<{ readonly count: number | bigint }>({
+    defaultMessage:
+      '{count, plural, one {One item keeps a value another item took; restore it on its own.} other {# items keep values other items took; restore them one by one.}}',
   }),
   deleted: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:

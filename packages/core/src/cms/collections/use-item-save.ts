@@ -4,6 +4,8 @@ import { startTransition, useCallback, useState } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
+import { useIntl } from 'react-intl'
+
 import type { CollectionSchema } from '#schema/collection.js'
 
 import { ErrorCode } from '#errors'
@@ -12,6 +14,8 @@ import { useErrorMessage } from '#errors/use-error-message.js'
 import { useFormSubmitState } from '#ui/form/json-form'
 
 import type { CollectionMutations } from './use-collection-mutations.js'
+
+import { conflictErrorSchema, valueConflicts } from './value-conflicts.js'
 
 export interface StoredItem {
   rowId: string
@@ -38,20 +42,45 @@ export function useItemSave({
   mutations,
   onSaved,
 }: ItemSaveOptions) {
+  const intl = useIntl()
   const describeError = useErrorMessage()
   const [base] = useState(() => ({
     revision: item?.revision ?? null,
     data: item ? item.draftData : (collection.defaultValues?.() ?? {}),
   }))
   const [dirty, setDirty] = useState(false)
-  const { submitting, setSubmitting } = useFormSubmitState()
+  const {
+    submitting,
+    setSubmitting,
+    extraErrors,
+    setExtraErrors,
+    clearExtraErrors,
+  } = useFormSubmitState()
   const [error, setError] = useState<SaveError | null>(null)
 
-  const markDirty = useCallback(() => setDirty(true), [])
+  const markDirty = useCallback(() => {
+    setDirty(true)
+    clearExtraErrors()
+  }, [clearExtraErrors])
   const clear = useCallback(() => {
     setDirty(false)
     setError(null)
-  }, [])
+    clearExtraErrors()
+  }, [clearExtraErrors])
+  const fail = useCallback(
+    (cause: unknown) => {
+      const conflicts = valueConflicts(cause)
+      if (conflicts) {
+        setExtraErrors(conflictErrorSchema(intl, conflicts))
+        return
+      }
+      setError({
+        message: describeError(cause),
+        conflict: extractErrorCode(cause) === ErrorCode.CollectionItemConflict,
+      })
+    },
+    [intl, describeError, setExtraErrors],
+  )
 
   const write = useCallback(
     (values: unknown) =>
@@ -72,19 +101,22 @@ export function useItemSave({
           if (saved) onSaved()
         })
       } catch (cause) {
-        startTransition(() =>
-          setError({
-            message: describeError(cause),
-            conflict:
-              extractErrorCode(cause) === ErrorCode.CollectionItemConflict,
-          }),
-        )
+        startTransition(() => fail(cause))
       } finally {
         startTransition(() => setSubmitting(false))
       }
     },
-    [write, onSaved, describeError, setSubmitting],
+    [write, onSaved, fail, setSubmitting],
   )
 
-  return { base, dirty, markDirty, clear, submitting, error, save }
+  return {
+    base,
+    dirty,
+    markDirty,
+    clear,
+    submitting,
+    error,
+    extraErrors,
+    save,
+  }
 }

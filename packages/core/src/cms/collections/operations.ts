@@ -48,6 +48,46 @@ export const CollectionGridItemsQuery = graphql(`
   }
 `)
 
+export const DeletedCollectionItemsQuery = graphql(`
+  query DeletedCollectionItems(
+    $collection: String!
+    $first: Int!
+    $after: Cursor
+  ) {
+    deletedCollectionItems(
+      pCollection: $collection
+      first: $first
+      after: $after
+    ) {
+      nodes {
+        ...ContentCollectionItem
+        draftData
+        deletedAt
+        deletedByUser {
+          name
+          image
+          kind
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      totalCount
+    }
+  }
+`)
+
+export const PurgeCollectionItemMutation = graphql(`
+  mutation PurgeCollectionItem($id: UUID!, $revision: Int!) {
+    purgeCollectionItem(input: { pId: $id, pRevision: $revision }) {
+      result {
+        rowId
+      }
+    }
+  }
+`)
+
 export const CollectionItemCountQuery = graphql(`
   query CollectionItemCount($name: String!) {
     collectionByName(name: $name) {

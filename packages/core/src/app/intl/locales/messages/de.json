@@ -749,6 +749,12 @@
       "value": "Wiederholen"
     }
   ],
+  "3Zv3qV": [
+    {
+      "type": 0,
+      "value": "Keine gelöschten Einträge."
+    }
+  ],
   "3a5wL8": [
     {
       "type": 0,
@@ -1887,6 +1893,12 @@
       "value": "Passkey hinzufügen"
     }
   ],
+  "Ck9ZNP": [
+    {
+      "type": 0,
+      "value": "Ein anderer Eintrag hat einen eindeutigen Wert dieses Eintrags übernommen, während er gelöscht war. Wähle einen neuen, um ihn wiederherzustellen."
+    }
+  ],
   "Cn839n": [
     {
       "type": 0,
@@ -1949,6 +1961,12 @@
     {
       "type": 0,
       "value": "Jetzt veröffentlichen"
+    }
+  ],
+  "DTTy/6": [
+    {
+      "type": 0,
+      "value": "Der Eintrag konnte nicht wiederhergestellt werden"
     }
   ],
   "Db6T6A": [
@@ -2023,6 +2041,12 @@
       "value": "Keine passenden Komponenten"
     }
   ],
+  "E81fwH": [
+    {
+      "type": 0,
+      "value": "Auswahl wiederherstellen"
+    }
+  ],
   "EAVuwy": [
     {
       "type": 0,
@@ -2055,6 +2079,20 @@
     {
       "type": 0,
       "value": "Einladung erneut senden"
+    }
+  ],
+  "EKLKpq": [
+    {
+      "type": 0,
+      "value": "„"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "“ wiederherstellen"
     }
   ],
   "ELsv+o": [
@@ -2141,6 +2179,35 @@
     {
       "type": 0,
       "value": "Das Asset konnte nicht verschoben werden. Bitte versuche es erneut."
+    }
+  ],
+  "F5omW/": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Ein Eintrag behält einen Wert, den ein anderer Eintrag übernommen hat; stelle ihn einzeln wieder her."
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Einträge behalten Werte, die andere Einträge übernommen haben; stelle sie einzeln wieder her."
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "FDHrXx": [
@@ -2505,6 +2572,20 @@
     {
       "type": 0,
       "value": "Neuer Eintrag"
+    }
+  ],
+  "IkVjpZ": [
+    {
+      "type": 0,
+      "value": "„"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "“ endgültig löschen?"
     }
   ],
   "IkgqwO": [
@@ -3099,6 +3180,35 @@
       "value": "Scannen nicht möglich? Gib diesen Schlüssel manuell ein:"
     }
   ],
+  "NLbchx": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Eintrag endgültig gelöscht"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Einträge endgültig gelöscht"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "NMpezK": [
     {
       "type": 0,
@@ -3572,6 +3682,12 @@
     {
       "type": 0,
       "value": "Weihnachts-Takeover"
+    }
+  ],
+  "R46+3v": [
+    {
+      "type": 0,
+      "value": "Endgültig löschen"
     }
   ],
   "R4eTbo": [
@@ -5117,6 +5233,35 @@
       "value": "Diese Anfrage passt nicht zur Sammlung: Ein Feld ist nicht indiziert oder ein Wert hat den falschen Typ."
     }
   ],
+  "cqGuEn": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Eintrag wiederhergestellt"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Einträge wiederhergestellt"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "cr1jN8": [
     {
       "type": 0,
@@ -5196,6 +5341,24 @@
     {
       "type": 0,
       "value": "QR-Code scannen"
+    }
+  ],
+  "dDbUJ8": [
+    {
+      "type": 1,
+      "value": "field"
+    },
+    {
+      "type": 0,
+      "value": " wird von „"
+    },
+    {
+      "type": 1,
+      "value": "holder"
+    },
+    {
+      "type": 0,
+      "value": "“ verwendet."
     }
   ],
   "dFu8go": [
@@ -5909,6 +6072,20 @@
       "value": "Konto getrennt"
     }
   ],
+  "io5BNm": [
+    {
+      "type": 0,
+      "value": "Wird bereits von „"
+    },
+    {
+      "type": 1,
+      "value": "holder"
+    },
+    {
+      "type": 0,
+      "value": "“ verwendet."
+    }
+  ],
   "ip0XCG": [
     {
       "type": 0,
@@ -6383,6 +6560,12 @@
     {
       "type": 0,
       "value": "Standard"
+    }
+  ],
+  "lNQMBu": [
+    {
+      "type": 0,
+      "value": "Dieser Eintrag ist noch live. Er kann endgültig gelöscht werden, sobald seine Löschung veröffentlicht ist."
     }
   ],
   "lRpHBD": [
@@ -6900,6 +7083,12 @@
     {
       "type": 0,
       "value": "Vollbild umschalten"
+    }
+  ],
+  "qJNeHp": [
+    {
+      "type": 0,
+      "value": "Zurück zu den Einträgen"
     }
   ],
   "qJje/s": [
@@ -7570,6 +7759,24 @@
       "value": "Slug umbenannt"
     }
   ],
+  "vvTdBa": [
+    {
+      "type": 0,
+      "value": "Der Eintrag konnte nicht endgültig gelöscht werden"
+    }
+  ],
+  "vwJAqB": [
+    {
+      "type": 0,
+      "value": "Er kann danach nicht wiederhergestellt werden."
+    }
+  ],
+  "vzBNlH": [
+    {
+      "type": 0,
+      "value": "Live bis zur Veröffentlichung"
+    }
+  ],
   "vzYPVX": [
     {
       "type": 0,
@@ -7770,6 +7977,38 @@
           ]
         }
       }
+    }
+  ],
+  "x72o1N": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Eintrag endgültig löschen?"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Einträge endgültig löschen?"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "x8GwKg": [
@@ -7988,6 +8227,12 @@
     {
       "type": 0,
       "value": "“ existiert bereits auf dieser Ebene."
+    }
+  ],
+  "ys7QsB": [
+    {
+      "type": 0,
+      "value": "Auswahl endgültig löschen"
     }
   ],
   "ysWe/x": [

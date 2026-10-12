@@ -50,13 +50,24 @@ interface PgLikeError {
   code?: string
   constraint?: string
   message?: string
+  detail?: string
+}
+
+/** A known error's JSON detail, e.g. the unique value conflicts, as the `detail` extension. */
+function jsonDetail(detail: string | undefined) {
+  if (!detail?.startsWith('[') && !detail?.startsWith('{')) return {}
+  try {
+    return { detail: JSON.parse(detail) as unknown }
+  } catch {
+    return {}
+  }
 }
 
 function readPgErrorMeta(error: unknown): PgLikeError | null {
   if (!error || typeof error !== 'object') return null
-  const { code, constraint, message } = error as PgLikeError
+  const { code, constraint, message, detail } = error as PgLikeError
   if (typeof code !== 'string') return null
-  return { code, constraint, message }
+  return { code, constraint, message, detail }
 }
 
 function maskError(error: GraphQLError) {
@@ -90,7 +101,7 @@ function maskError(error: GraphQLError) {
         positions: error.positions,
         path: error.path,
         originalError: error.originalError,
-        extensions: { code: known.code },
+        extensions: { code: known.code, ...jsonDetail(pgMeta.detail) },
       })
     }
     const authz = classifyAuthzPgError(pgMeta.code, pgMeta.message)

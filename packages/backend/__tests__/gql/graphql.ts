@@ -2179,6 +2179,8 @@ export type CollectionItem = Node & {
   createdBy?: Maybe<Scalars['String']['output']>;
   /** Set when the draft is deleted. In a publishable collection the item stays live until the deletion is published. */
   deletedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Who deleted the draft. Null while it is not deleted, or when the user is gone. */
+  deletedByUser?: Maybe<UserProfile>;
   /** The item's draft data. Needs `content_read`. */
   draftData?: Maybe<Scalars['JSON']['output']>;
   /** The draft's title field. Null when the draft has none. Needs `content_read`. */
@@ -2229,6 +2231,19 @@ export type CollectionItemUsagesArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<ContentRefOrderBy>>;
+};
+
+/** A connection to a list of `CollectionItem` values. */
+export type CollectionItemConnection = {
+  __typename?: 'CollectionItemConnection';
+  /** A list of edges which contains the `CollectionItem` and cursor to aid in pagination. */
+  edges: Array<Maybe<CollectionItemEdge>>;
+  /** A list of `CollectionItem` objects. */
+  nodes: Array<Maybe<CollectionItem>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `CollectionItem` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
 };
 
 /** A `CollectionItem` edge in the connection. */
@@ -4631,6 +4646,8 @@ export type Mutation = {
   moveTreeNode?: Maybe<MoveTreeNodePayload>;
   /** Publishes a single document synchronously. With `pVariantId` null, publishes the baseline variant. */
   publishDocument?: Maybe<PublishDocumentPayload>;
+  /** Deletes a deleted item permanently, provided it is still at `pRevision` and not live; a live item goes once its deletion is published. References to it then read as missing. Needs `content_write`. */
+  purgeCollectionItem?: Maybe<PurgeCollectionItemPayload>;
   /** Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`. */
   queueCollectionItemUnpublish?: Maybe<QueueCollectionItemUnpublishPayload>;
   /** Adds a `publish_content` op for the document's default variant. Convenience wrapper around `queueVariantPublishContent`. */
@@ -4667,7 +4684,7 @@ export type Mutation = {
   reorderTreeNode?: Maybe<ReorderTreeNodePayload>;
   /** Replaces the pending invitation link and emails it again. Requires the `user_manage` permission. */
   resendInvite?: Maybe<InviteUserPayload>;
-  /** Brings a deleted item's draft back, provided it is still at `pRevision`. Needs `content_write`. */
+  /** Brings a deleted item's draft back, provided it is still at `pRevision`, with `pData` as its data when given, e.g. to give a unique field another value than the one a different item took meanwhile. Needs `content_write`. */
   restoreCollectionItem?: Maybe<RestoreCollectionItemPayload>;
   /** Restores a deleted asset node or folder and its subtree from the deletion audit log; re-linking clears the assets' soft-delete marker. Assets already purged by the retention worker are skipped. Requires `asset_write`. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`. */
   restoreDeletedAssetNode?: Maybe<RestoreDeletedAssetNodePayload>;
@@ -4990,6 +5007,12 @@ export type MutationMoveTreeNodeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationPublishDocumentArgs = {
   input: PublishDocumentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationPurgeCollectionItemArgs = {
+  input: PurgeCollectionItemInput;
 };
 
 
@@ -6233,6 +6256,38 @@ export type PublishedTreeOrderBy =
   | 'SORT_PATH_ASC'
   | 'SORT_PATH_DESC';
 
+/** All input for the `purgeCollectionItem` mutation. */
+export type PurgeCollectionItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pId?: InputMaybe<Scalars['UUID']['input']>;
+  pRevision?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** The output of our `purgeCollectionItem` mutation. */
+export type PurgeCollectionItemPayload = {
+  __typename?: 'PurgeCollectionItemPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `CollectionItem`. May be used by Relay 1. */
+  collectionItemEdge?: Maybe<CollectionItemEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<CollectionItem>;
+};
+
+
+/** The output of our `purgeCollectionItem` mutation. */
+export type PurgeCollectionItemPayloadCollectionItemEdgeArgs = {
+  orderBy?: Array<CollectionItemOrderBy>;
+};
+
 /** The root query type which gives access points into the data universe. */
 export type Query = Node & {
   __typename?: 'Query';
@@ -6378,6 +6433,8 @@ export type Query = Node & {
   currentUserPermissions?: Maybe<Array<Maybe<Permission>>>;
   /** Returns the role of the currently authenticated user (e.g. `user`, `admin`), or null if not authenticated. */
   currentUserRole?: Maybe<Scalars['String']['output']>;
+  /** The deleted items of a collection, most recently deleted first; they stay until the retention purge or a permanent delete removes them. Needs `content_read`. */
+  deletedCollectionItems?: Maybe<CollectionItemConnection>;
   /** Get a single `Document`. */
   document?: Maybe<Document>;
   /** Reads a single `Document` using its globally unique `ID`. */
@@ -7006,6 +7063,15 @@ export type QueryCollectionsPublishingAssetsArgs = {
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   pAssetIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDeletedCollectionItemsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pCollection?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -8204,6 +8270,7 @@ export type RestoreCollectionItemInput = {
    * payload verbatim. May be used to track mutations by the client.
    */
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pData?: InputMaybe<Scalars['JSON']['input']>;
   pId?: InputMaybe<Scalars['UUID']['input']>;
   pRevision?: InputMaybe<Scalars['Int']['input']>;
 };

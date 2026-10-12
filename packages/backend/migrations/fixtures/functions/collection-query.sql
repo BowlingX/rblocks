@@ -18,6 +18,8 @@ $$;
 
 comment on function app_private.readable_collection(text, boolean) is 'The collection named `p_name`, once the session may read its drafts (`content_read`) or, for live items of a public collection, its live data (`content_read_published`).';
 
+grant execute on function app_private.readable_collection(text, boolean) to ":DB_ROLE_USER";
+
 
 create or replace function app_private.indexed_field(p_collection_id uuid, p_key text) returns app_private.collection_field
 language plpgsql stable as $$
@@ -362,6 +364,32 @@ $$;
 comment on function app_public.collection_item_draft_data(app_public.collection_item) is 'The item''s draft data. Needs `content_read`.';
 
 grant execute on function app_public.collection_item_draft_data(app_public.collection_item) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.deleted_collection_items(p_collection text)
+returns setof app_public.collection_item
+language sql stable as $$
+  select i.*
+  from app_public.collection_item i
+  where i.collection_id = (select (app_private.readable_collection(p_collection, false)).id)
+    and i.deleted_at is not null
+  order by i.deleted_at desc, i.id desc
+$$;
+
+comment on function app_public.deleted_collection_items(text) is 'The deleted items of a collection, most recently deleted first; they stay until the retention purge or a permanent delete removes them. Needs `content_read`.';
+
+grant execute on function app_public.deleted_collection_items(text) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.collection_item_deleted_by_user(p_item app_public.collection_item)
+returns app_public.user_profile
+language sql stable as $$
+  select up.* from app_public.user_profile up where up.id = p_item.deleted_by
+$$;
+
+comment on function app_public.collection_item_deleted_by_user(app_public.collection_item) is 'Who deleted the draft. Null while it is not deleted, or when the user is gone.';
+
+grant execute on function app_public.collection_item_deleted_by_user(app_public.collection_item) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.collection_item_draft_title(p_item app_public.collection_item) returns text

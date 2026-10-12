@@ -19,6 +19,7 @@ import { preloadRichTextField } from '#ui/form/json-form/theme/fields/richtext-f
 import { CollectionItemDrawer, NEW_ITEM } from './collection-item-drawer.js'
 import { CollectionItems } from './collection-items.js'
 import { CollectionList } from './collection-list.js'
+import { CollectionTrash } from './collection-trash.js'
 import { messages } from './collections-view.lang.js'
 import styles from './collections-view.module.css'
 import { useCollectionMutations } from './use-collection-mutations.js'
@@ -36,6 +37,9 @@ export interface CollectionsViewProps {
   ) => ReactElement<ComponentPropsWithRef<'a'>>
   /** Opens an item of the current collection, `new` for a draft, or closes the panel with null. */
   onOpenItem: (itemId: string | null) => void
+  /** Shows the collection's deleted items instead of its items. */
+  trash: boolean
+  onTrashChange: (trash: boolean) => void
 }
 
 function ActiveCollection({
@@ -43,7 +47,12 @@ function ActiveCollection({
   itemId,
   onOpenItem,
   onListChanged,
-}: Pick<CollectionsViewProps, 'itemId' | 'onOpenItem'> & {
+  trash,
+  onTrashChange,
+}: Pick<
+  CollectionsViewProps,
+  'itemId' | 'onOpenItem' | 'trash' | 'onTrashChange'
+> & {
   collection: CollectionSchema
   onListChanged: (collection: string) => void
 }) {
@@ -53,17 +62,32 @@ function ActiveCollection({
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const openNew = useCallback(() => onOpenItem(NEW_ITEM), [onOpenItem])
   const close = useCallback(() => onOpenItem(null), [onOpenItem])
+  const showTrash = useCallback(() => onTrashChange(true), [onTrashChange])
+  const hideTrash = useCallback(() => onTrashChange(false), [onTrashChange])
   return (
     <>
-      <CollectionItems
-        collection={collection}
-        mutations={mutations}
-        activeId={itemId}
-        readOnly={readOnly}
-        onOpenItem={onOpenItem}
-        onNewItem={openNew}
-        drawerHostRef={setContainer}
-      />
+      {trash ? (
+        <CollectionTrash
+          collection={collection}
+          mutations={mutations}
+          readOnly={readOnly}
+          activeId={itemId}
+          onOpenItem={onOpenItem}
+          onExit={hideTrash}
+          drawerHostRef={setContainer}
+        />
+      ) : (
+        <CollectionItems
+          collection={collection}
+          mutations={mutations}
+          activeId={itemId}
+          readOnly={readOnly}
+          onOpenItem={onOpenItem}
+          onNewItem={openNew}
+          onShowTrash={showTrash}
+          drawerHostRef={setContainer}
+        />
+      )}
       <CollectionItemDrawer
         collection={collection}
         itemId={itemId}
@@ -83,6 +107,8 @@ export function CollectionsView({
   itemId,
   renderCollectionLink,
   onOpenItem,
+  trash,
+  onTrashChange,
 }: CollectionsViewProps) {
   const intl = useIntl()
   const refreshCollection = useCollectionRefresh()
@@ -101,6 +127,8 @@ export function CollectionsView({
           itemId={itemId}
           onOpenItem={onOpenItem}
           onListChanged={refreshCollection}
+          trash={trash}
+          onTrashChange={onTrashChange}
         />
       ) : (
         <EmptyState title={intl.formatMessage(messages.noCollections)} />

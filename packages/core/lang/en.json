@@ -311,6 +311,9 @@
   "3XyF4d": {
     "defaultMessage": "Redo"
   },
+  "3Zv3qV": {
+    "defaultMessage": "No deleted items."
+  },
   "3a5wL8": {
     "defaultMessage": "Active"
   },
@@ -794,6 +797,9 @@
   "Ck5euH": {
     "defaultMessage": "Add a passkey"
   },
+  "Ck9ZNP": {
+    "defaultMessage": "Another item took a unique value of this item while it was deleted. Pick a new one to restore it."
+  },
   "Cn839n": {
     "defaultMessage": "Changing…"
   },
@@ -823,6 +829,9 @@
   },
   "DLEiSJ": {
     "defaultMessage": "Publish now"
+  },
+  "DTTy/6": {
+    "defaultMessage": "Could not restore the item"
   },
   "Db6T6A": {
     "defaultMessage": "Backup code"
@@ -854,6 +863,9 @@
   "E48Kyi": {
     "defaultMessage": "No matching components"
   },
+  "E81fwH": {
+    "defaultMessage": "Restore selected"
+  },
   "EAVuwy": {
     "defaultMessage": "This invitation link is invalid or has expired. Ask an administrator to send a new invitation."
   },
@@ -868,6 +880,9 @@
   },
   "EJzpC9": {
     "defaultMessage": "Resend invitation"
+  },
+  "EKLKpq": {
+    "defaultMessage": "Restore “{name}”"
   },
   "ELsv+o": {
     "defaultMessage": "Delete selected"
@@ -907,6 +922,9 @@
   },
   "F38z7A": {
     "defaultMessage": "Could not move the asset. Please try again."
+  },
+  "F5omW/": {
+    "defaultMessage": "{count, plural, one {One item keeps a value another item took; restore it on its own.} other {# items keep values other items took; restore them one by one.}}"
   },
   "FDHrXx": {
     "defaultMessage": "Start from a blank document type, or create from an existing template."
@@ -1066,6 +1084,9 @@
   },
   "IjiSH5": {
     "defaultMessage": "New item"
+  },
+  "IkVjpZ": {
+    "defaultMessage": "Delete “{name}” permanently?"
   },
   "IkgqwO": {
     "defaultMessage": "Email updated"
@@ -1319,6 +1340,9 @@
   "NKM8LC": {
     "defaultMessage": "Can’t scan? Enter this secret manually:"
   },
+  "NLbchx": {
+    "defaultMessage": "{count, plural, one {Item deleted permanently} other {# items deleted permanently}}"
+  },
   "NMpezK": {
     "defaultMessage": "Authenticator code"
   },
@@ -1516,6 +1540,9 @@
   },
   "R3R1/S": {
     "defaultMessage": "Christmas takeover"
+  },
+  "R46+3v": {
+    "defaultMessage": "Delete permanently"
   },
   "R4eTbo": {
     "defaultMessage": "Could not reorder the document. Please try again."
@@ -2183,6 +2210,9 @@
   "coEOJP": {
     "defaultMessage": "This request does not fit the collection: a field is not indexed or a value has the wrong type."
   },
+  "cqGuEn": {
+    "defaultMessage": "{count, plural, one {Item restored} other {# items restored}}"
+  },
   "cr1jN8": {
     "defaultMessage": "Remove link"
   },
@@ -2218,6 +2248,9 @@
   },
   "dChb0Y": {
     "defaultMessage": "Scan the QR code"
+  },
+  "dDbUJ8": {
+    "defaultMessage": "{field} is used by “{holder}”."
   },
   "dFu8go": {
     "defaultMessage": "Mauve"
@@ -2510,6 +2543,9 @@
   "ik3tBf": {
     "defaultMessage": "Account disconnected"
   },
+  "io5BNm": {
+    "defaultMessage": "Already used by “{holder}”."
+  },
   "ip0XCG": {
     "defaultMessage": "Enter the six-digit code from your authenticator app to confirm the setup."
   },
@@ -2671,6 +2707,9 @@
   },
   "lKv8ex": {
     "defaultMessage": "Default"
+  },
+  "lNQMBu": {
+    "defaultMessage": "This item is still live. It can be deleted permanently once its deletion is published."
   },
   "lRpHBD": {
     "defaultMessage": "Follow your browser’s prompt to create the passkey…"
@@ -2899,6 +2938,9 @@
   },
   "qFhOiV": {
     "defaultMessage": "Toggle fullscreen"
+  },
+  "qJNeHp": {
+    "defaultMessage": "Back to items"
   },
   "qJje/s": {
     "defaultMessage": "Invited"
@@ -3197,6 +3239,15 @@
   "voBl9K": {
     "defaultMessage": "Renamed slug"
   },
+  "vvTdBa": {
+    "defaultMessage": "Could not delete the item permanently"
+  },
+  "vwJAqB": {
+    "defaultMessage": "It cannot be restored afterwards."
+  },
+  "vzBNlH": {
+    "defaultMessage": "Live until published"
+  },
   "vzYPVX": {
     "defaultMessage": "Keyboard shortcuts"
   },
@@ -3281,6 +3332,9 @@
   "x4Lh+c": {
     "defaultMessage": "{position, select, left {Resize left sidebar} other {Resize right sidebar}}"
   },
+  "x72o1N": {
+    "defaultMessage": "{count, plural, one {Delete # item permanently?} other {Delete # items permanently?}}"
+  },
   "x8GwKg": {
     "defaultMessage": "Enter the code from your app"
   },
@@ -3358,6 +3412,9 @@
   },
   "ypCHIE": {
     "defaultMessage": "A template with slug \"{slug}\" already exists at this level."
+  },
+  "ys7QsB": {
+    "defaultMessage": "Delete selected permanently"
   },
   "ysWe/x": {
     "defaultMessage": "A new version of the editor is ready to use."

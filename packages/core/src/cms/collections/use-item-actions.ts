@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { useIntl } from 'react-intl'
+import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { CollectionSchema } from '#schema/collection.js'
 
@@ -14,7 +14,15 @@ import type { CollectionMutations } from './use-collection-mutations.js'
 
 import { messages as gridMessages } from './collection-grid.lang.js'
 import { messages } from './collections-view.lang.js'
-import { itemTitle } from './item-title.js'
+import { itemLabel } from './item-title.js'
+
+interface BulkCopy {
+  one: ConfirmCopy
+  many: ConfirmCopy
+  failed: MessageDescriptor
+  /** The toast after success, with the row `count`. */
+  done: MessageDescriptor
+}
 
 const DELETE_COPY: ConfirmCopy = {
   title: messages.deleteTitle,
@@ -23,9 +31,25 @@ const DELETE_COPY: ConfirmCopy = {
   destructive: true,
 }
 
-const DELETE_MANY_COPY: ConfirmCopy = {
-  ...DELETE_COPY,
-  title: messages.deleteManyTitle,
+const DELETE: BulkCopy = {
+  one: DELETE_COPY,
+  many: { ...DELETE_COPY, title: messages.deleteManyTitle },
+  failed: messages.deleteFailed,
+  done: messages.deleted,
+}
+
+const PURGE_COPY: ConfirmCopy = {
+  title: messages.purgeTitle,
+  description: messages.purgeDescription,
+  action: messages.deletePermanently,
+  destructive: true,
+}
+
+const PURGE: BulkCopy = {
+  one: PURGE_COPY,
+  many: { ...PURGE_COPY, title: messages.purgeManyTitle },
+  failed: messages.purgeFailed,
+  done: messages.purged,
 }
 
 const UNPUBLISH_COPY: ConfirmCopy = {
@@ -34,44 +58,59 @@ const UNPUBLISH_COPY: ConfirmCopy = {
   action: gridMessages.unpublish,
 }
 
-/** Confirmed deletes, bulk deletes and unpublishes of a collection's items, toasting the outcome. */
+/** A confirmed write to one row or many, naming the row or counting them, that toasts the outcome. */
+function useBulkConfirm<TRow extends CollectionRow>(
+  collection: CollectionSchema,
+  copy: BulkCopy,
+  write: (row: TRow) => Promise<unknown>,
+) {
+  const intl = useIntl()
+  const run = useActionToast(copy.failed)
+  const runAll = useCallback(
+    (rows: readonly TRow[]) =>
+      run(
+        async () => {
+          const results = await Promise.allSettled(
+            rows.map((row) => write(row)),
+          )
+          const failed = results.find((result) => result.status === 'rejected')
+          if (failed) throw failed.reason
+        },
+        intl.formatMessage(copy.done, { count: rows.length }),
+      ),
+    [run, write, intl, copy.done],
+  )
+  return useConfirmAction(
+    (rows: readonly TRow[]) => (rows.length === 1 ? copy.one : copy.many),
+    runAll,
+    ([first, ...rest]) =>
+      first && rest.length === 0
+        ? { name: itemLabel(intl, collection, first) }
+        : { count: String(rest.length + 1) },
+  )
+}
+
+/** Confirmed deletes, single or bulk, and unpublishes of a collection's items, toasting the outcome. */
 export function useItemActions(
   collection: CollectionSchema,
   mutations: CollectionMutations,
 ) {
   const intl = useIntl()
-  const run = useActionToast(messages.deleteFailed)
   const runUnpublish = useActionToast(messages.unpublishFailed)
-  const removeAll = useCallback(
-    (rows: readonly CollectionRow[]) =>
-      run(
-        async () => {
-          const results = await Promise.allSettled(
-            rows.map((row) => mutations.remove(row)),
-          )
-          const failed = results.find((result) => result.status === 'rejected')
-          if (failed) throw failed.reason
-        },
-        intl.formatMessage(messages.deleted, { count: rows.length }),
-      ),
-    [run, mutations, intl],
-  )
-  const remove = useConfirmAction(
-    DELETE_COPY,
-    (row: CollectionRow) => removeAll([row]),
-    (row) => ({
-      name:
-        itemTitle(collection, row) || intl.formatMessage(gridMessages.untitled),
-    }),
-  )
-  const removeMany = useConfirmAction(DELETE_MANY_COPY, removeAll, (rows) => ({
-    count: String(rows.length),
-  }))
+  const remove = useBulkConfirm(collection, DELETE, mutations.remove)
   const unpublish = useConfirmAction(UNPUBLISH_COPY, (row: CollectionRow) =>
     runUnpublish(
       () => mutations.unpublish(row),
       intl.formatMessage(messages.unpublished),
     ),
   )
-  return { remove, removeMany, unpublish }
+  return { remove, unpublish }
+}
+
+/** Confirmed permanent deletes of deleted items that are not live, single or bulk. */
+export function usePurgeAction<TRow extends CollectionRow>(
+  collection: CollectionSchema,
+  mutations: CollectionMutations,
+) {
+  return useBulkConfirm<TRow>(collection, PURGE, mutations.purge)
 }

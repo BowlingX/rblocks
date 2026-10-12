@@ -46,6 +46,7 @@ export const ErrorCode = {
   CollectionValueTaken: 'COLLECTION_VALUE_TAKEN',
   CollectionRequestInvalid: 'COLLECTION_REQUEST_INVALID',
   CollectionCursorStale: 'COLLECTION_CURSOR_STALE',
+  CollectionItemLive: 'COLLECTION_ITEM_LIVE',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
@@ -224,23 +225,22 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
       'The list changed while you paged through it. Start again from the first page.',
   },
   {
+    sqlstate: 'BL015',
+    code: ErrorCode.CollectionValueTaken,
+    message: 'Another item already uses this value for a unique field.',
+  },
+  {
+    sqlstate: 'BL016',
+    code: ErrorCode.CollectionItemLive,
+    message:
+      'This item is still live. It can be deleted permanently once its deletion is published.',
+  },
+  {
     sqlstate: '23514',
     constraint: 'collection_item_order_key',
     code: ErrorCode.CollectionRequestInvalid,
     message:
       'This request does not fit the collection: a field is not indexed or a value has the wrong type.',
-  },
-  {
-    sqlstate: '23505',
-    constraint: 'collection_item_value_unique_text',
-    code: ErrorCode.CollectionValueTaken,
-    message: 'Another item already uses this value for a unique field.',
-  },
-  {
-    sqlstate: '23505',
-    constraint: 'collection_item_value_unique_ref',
-    code: ErrorCode.CollectionValueTaken,
-    message: 'Another item already uses this value for a unique field.',
   },
   {
     sqlstate: '23514',

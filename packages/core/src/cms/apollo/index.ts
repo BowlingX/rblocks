@@ -161,6 +161,7 @@ export function createCmsCache() {
           auditEvents: cursorConnection,
           treeNodeUsages: cursorConnection,
           collectionItemUsages: cursorConnection,
+          deletedCollectionItems: cursorConnection,
           collectionItemsList: keysetList,
         },
       },

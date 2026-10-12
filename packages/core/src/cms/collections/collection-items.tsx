@@ -9,11 +9,11 @@ import { UsageConfirm } from '#cms/references'
 import { useFailureToast } from '#errors/use-failure-toast.js'
 import { Dialog } from '#ui/dialog'
 
-import type { CollectionRow } from './collection-row.js'
 import type { CollectionMutations } from './use-collection-mutations.js'
 
 import { collectionFields } from './collection-fields.js'
 import { CollectionGrid, type CollectionRowActions } from './collection-grid.js'
+import { type CollectionRow, rowIds } from './collection-row.js'
 import { CollectionToolbar } from './collection-toolbar.js'
 import { messages } from './collections-view.lang.js'
 import styles from './collections-view.module.css'
@@ -23,9 +23,6 @@ import { useItemActions } from './use-item-actions.js'
 const NO_SORTING: SortingState = []
 const NO_SELECTION: RowSelectionState = {}
 
-const rowIds = (rows: readonly CollectionRow[] | CollectionRow | null) =>
-  rows === null ? null : [rows].flat().map((row) => row.rowId)
-
 export interface CollectionItemsProps {
   collection: CollectionSchema
   mutations: CollectionMutations
@@ -33,6 +30,7 @@ export interface CollectionItemsProps {
   readOnly: boolean
   onOpenItem: (itemId: string) => void
   onNewItem: () => void
+  onShowTrash: () => void
   /** Receives the element over the grid, inside its frame, that the item drawer renders into. */
   drawerHostRef: (element: HTMLElement | null) => void
 }
@@ -50,7 +48,7 @@ function useRowActions(
   const actions = useMemo<CollectionRowActions>(
     () => ({
       onOpen: (row) => onOpenItem(row.rowId),
-      onDelete: readOnly ? undefined : requestRemove,
+      onDelete: readOnly ? undefined : (row) => requestRemove([row]),
       onUnpublish: unpublishable ? requestUnpublish : undefined,
     }),
     [readOnly, unpublishable, onOpenItem, requestRemove, requestUnpublish],
@@ -113,6 +111,7 @@ export function CollectionItems({
   readOnly,
   onOpenItem,
   onNewItem,
+  onShowTrash,
   drawerHostRef,
 }: CollectionItemsProps) {
   const fields = useMemo(() => collectionFields(collection), [collection])
@@ -127,15 +126,13 @@ export function CollectionItems({
     readOnly,
     onOpenItem,
   )
-  const { request: requestRemoveMany } = confirms.removeMany
+  const { request: requestRemove } = confirms.remove
   const deleteSelected = useCallback(
-    () => requestRemoveMany(selectedRows),
-    [requestRemoveMany, selectedRows],
+    () => requestRemove(selectedRows),
+    [requestRemove, selectedRows],
   )
   const removing = confirms.remove.subject
-  const removingMany = confirms.removeMany.subject
   const removeIds = useMemo(() => rowIds(removing), [removing])
-  const removeManyIds = useMemo(() => rowIds(removingMany), [removingMany])
   return (
     <div className={styles['items']}>
       <CollectionToolbar
@@ -146,6 +143,7 @@ export function CollectionItems({
         selectedCount={selectedRows.length}
         onDeleteSelected={deleteSelected}
         onNewItem={onNewItem}
+        onShowTrash={onShowTrash}
       />
       <CollectionGrid
         {...grid}
@@ -157,7 +155,6 @@ export function CollectionItems({
         aria-label={collection.label ?? collection.name}
       />
       <UsageConfirm {...confirms.remove.dialog} itemIds={removeIds} />
-      <UsageConfirm {...confirms.removeMany.dialog} itemIds={removeManyIds} />
       <Dialog.Confirm {...confirms.unpublish.dialog} />
     </div>
   )
