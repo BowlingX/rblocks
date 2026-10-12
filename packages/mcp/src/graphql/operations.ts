@@ -112,6 +112,7 @@ export const ResolveLinkTargetsQuery = graphql(`
         ... on PageNode {
           documentId
           slugPath
+          type
         }
       }
     }

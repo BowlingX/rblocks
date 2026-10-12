@@ -7,6 +7,7 @@ export const messages = defineMessages({
   statusLive: { defaultMessage: 'Live' },
   statusChanged: { defaultMessage: 'Changed' },
   untitled: { defaultMessage: 'Untitled' },
+  missingItem: { defaultMessage: 'Missing item' },
   yes: { defaultMessage: 'Yes' },
   open: { defaultMessage: 'Edit' },
   unpublish: { defaultMessage: 'Unpublish' },

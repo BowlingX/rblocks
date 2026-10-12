@@ -30,7 +30,7 @@ import {
 import type { Paths, PathsInput } from './paths.js'
 import type { DocumentHrefResolver } from './routing.js'
 
-import { registerApp } from './apps.js'
+import { DEFAULT_APP_ID, registerApp } from './apps.js'
 import { parseEnv, type Env } from './env.js'
 import { assertIndexSpecFits, scheduleIndexSpecSync } from './index-sync.js'
 import { resolvePaths } from './paths.js'
@@ -182,7 +182,7 @@ export function defineApp<
   const collections = assertCollectionKeys(
     resolveRegistryInput(options.collections ?? {}, ctx),
   ) as TCollections
-  const id = options.id ?? 'default'
+  const id = options.id ?? DEFAULT_APP_ID
   const server: App<TSchemas, TDocs, TCollections> = {
     id,
     env,

@@ -20,6 +20,10 @@ import { app } from './rblocks'
 export const content = createContentApi(app)
 ```
 
+A module the app imports, such as an [external resolver](/external-data) that lists posts, cannot
+import `app` without a cycle. Create its API from the collections alone; it finds the app when it
+reads: `createContentApi({ collections })` (pass `id` too for an app with one).
+
 Every registered [collection](/schema/collections) appears under `content.collections`, typed by
 its schema:
 
@@ -33,13 +37,14 @@ const { items, nextCursor } = await content.collections.posts.find({
 })
 ```
 
-| Method          | Returns                                                                       |
-| --------------- | ----------------------------------------------------------------------------- |
-| `find(args)`    | One page: `{ items, nextCursor }`. Pass `nextCursor` as `after` for the next. |
-| `findOne(args)` | The first match, or `null`.                                                   |
-| `get(id)`       | The item with this id, or `null`.                                             |
-| `count(args)`   | How many items match, up to `cap` (10,000 by default) plus one.               |
-| `iterate(args)` | Every match, page by page, for sitemaps and `generateStaticParams`.           |
+| Method          | Returns                                                                          |
+| --------------- | -------------------------------------------------------------------------------- |
+| `find(args)`    | One page: `{ items, nextCursor }`. Pass `nextCursor` as `after` for the next.    |
+| `findOne(args)` | The first match, or `null`.                                                      |
+| `get(id)`       | The item with this id, or `null`.                                                |
+| `count(args)`   | How many items match, up to `cap` (10,000 by default) plus one.                  |
+| `iterate(args)` | Every match, page by page, for sitemaps and `generateStaticParams`.              |
+| `for await`     | Every item, page by page: `for await (const post of content.collections.posts)`. |
 
 Reads return live items: the published state of a [publishable](/schema/collections) collection,
 the saved state otherwise. Each item carries `id`, `data`, `revision`, `status`, `orderIndex` and
@@ -92,6 +97,51 @@ an item of the collection, or saving one in a collection without a publish flow,
 tag through the app's [cache invalidation](/architecture/publish-flow#cache-invalidation). If the
 backend is unreachable during `next build`, reads return empty results with a short cache life
 instead of failing the build.
+
+## Rendering items
+
+Item data holds field values as stored: richtext as ProseMirror JSON, assets and references as
+markers. `resolve(items)` shapes them the way a component receives its props, under `props`:
+richtext rendered with its `nodeClasses`, assets and links, asset and external fields resolved. It
+takes every item in one request per resolver; name `fields` to resolve only those, for example the
+cover of a teaser list. Call it in a cached function together with the read, so the result is
+cached with the items:
+
+```tsx title="app/blog/[slug]/page.tsx"
+import { collectionCacheTag } from '@rblocks/core/content'
+import { cacheTag } from 'next/cache'
+
+const { posts } = content.collections
+
+async function blogPost(slug: string) {
+  'use cache'
+  cacheTag(collectionCacheTag('posts'))
+  const post = await posts.findOne({ where: { slug } })
+  if (!post) return null
+  const [resolved] = await posts.resolve([post], ['cover', 'content'])
+  return resolved
+}
+
+async function BlogArticle({ slug }: { slug: string }) {
+  const post = await blogPost(slug)
+  if (!post) notFound()
+  const cover = post.props.cover?.data
+  return (
+    <article>
+      <h1>{post.data.title}</h1>
+      {cover ? <AssetImage delivery={cover} /> : null}
+      {post.props.content}
+    </article>
+  )
+}
+```
+
+A resolver that fails leaves its field in the `error` state and reports the read as degraded, like
+a page. For richtext without assets, `renderStaticRichText(value, path, fieldSchema)` from
+`@rblocks/core/cms` renders the stored JSON directly.
+
+The example app in `packages/next-integration` shows both sides: a "Blog posts" section whose
+resolver lists the newest posts of a category, and a `/blog/[slug]` route rendering one post.
 
 ## Referencing items
 

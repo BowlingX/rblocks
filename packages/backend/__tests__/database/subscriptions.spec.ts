@@ -249,7 +249,12 @@ describe('pg_notify subscription triggers', () => {
       1,
     )
     expect(events.map((e) => e.payload)).toEqual([
-      { event: 'changed', id: expect.any(String), variantOps: false },
+      {
+        event: 'changed',
+        id: expect.any(String),
+        variantOps: false,
+        collection: null,
+      },
     ])
 
     await using cleanup = await openOwnerClient()

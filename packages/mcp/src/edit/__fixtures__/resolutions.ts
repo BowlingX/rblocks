@@ -18,6 +18,7 @@ export const PAGE_ROW = crypto.randomUUID()
 export const PAGE_TARGET: ResolvedLink = {
   documentId: crypto.randomUUID(),
   slugPath: 'greek-getaway',
+  documentType: 'page',
 }
 
 /** A well-formed id no lookup will ever answer. */

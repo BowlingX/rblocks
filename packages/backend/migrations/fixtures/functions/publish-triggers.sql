@@ -317,10 +317,11 @@ begin
   perform pg_notify('publish_operation:all', json_build_object(
     'event', 'changed',
     'id', v_op.publish_id,
-    'variantOps', v_op.tree <> 'collection' and v_op.operation in ('publish_content', 'unpublish')
+    'variantOps', v_op.tree <> 'collection' and v_op.operation in ('publish_content', 'unpublish'),
+    'collection', case when v_op.tree = 'collection' then v_op.payload->>'collection' end
   )::text);
   return null;
 end;
 $$;
 
-comment on function app_private.tg__graphql_publish_operation() is 'Announces changed operations once per publish and transaction; `variantOps` is true when a variant''s `publish_content` or `unpublish` op changed. Content syncs re-upserting a pending draft op stay silent.';
+comment on function app_private.tg__graphql_publish_operation() is 'Announces changed operations once per publish and transaction; `variantOps` is true when a variant''s `publish_content` or `unpublish` op changed, `collection` names the collection of a changed item op. Content syncs re-upserting a pending draft op stay silent.';

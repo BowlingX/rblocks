@@ -1,13 +1,8 @@
+import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
+
 import { chunk } from 'es-toolkit'
 
-import type {
-  AssetRecordChangedSubscription,
-  AssetRecordChangedSubscriptionVariables,
-  DocumentVariantChangedSubscription,
-  DocumentVariantChangedSubscriptionVariables,
-  PublishChangedSubscription,
-  PublishChangedSubscriptionVariables,
-} from '#gql/graphql.js'
+import type { DocumentVariantChangedSubscription } from '#gql/graphql.js'
 
 import { ContentCollectionChangedSubscription as CollectionDoc } from '#content/collections/operations.js'
 import { AssetRecordChangedSubscription as AssetDoc } from '#fields/asset/operations.js'
@@ -21,6 +16,7 @@ import { PublishChangedSubscription as PublishDoc } from '../publish/operations.
 import {
   createServiceTokenClient,
   createSubscriber,
+  deriveWsEndpoint,
   hydratePublish,
   isFinishedPublish,
   type HydratedPublish,
@@ -69,86 +65,52 @@ export function registerCacheInvalidations(
     tokenClient,
     name: 'cache-invalidation',
   })
+  const listen = <TData, TVars>(
+    document: TypedDocumentNode<TData, TVars>,
+    label: string,
+    next: (data: TData) => void,
+  ) =>
+    subscriber.subscribe(document, {} as TVars, {
+      next,
+      error: (err) => {
+        console.error(`[rblocks] ${label} subscription error:`, err)
+      },
+    })
 
-  const unsubPublish = subscriber.subscribe<
-    PublishChangedSubscription,
-    PublishChangedSubscriptionVariables
-  >(PublishDoc, {} as PublishChangedSubscriptionVariables, {
-    next: (data) => {
+  const ctx: HandleContext = {
+    graphqlUrl: options.graphqlUrl,
+    tokenClient,
+    invalidateTags,
+  }
+  const assetQueue = createAssetChangeQueue((assetIds) =>
+    handleAssetsChanged(assetIds, ctx),
+  )
+
+  const stops = [
+    listen(PublishDoc, 'publishChanged', (data) => {
       const publish = data.publishChanged?.publish
       if (!publish || !isFinishedPublish(publish.status)) return
-      void handlePublishApplied(publish.rowId, {
-        graphqlUrl: options.graphqlUrl,
-        tokenClient,
-        invalidateTags,
-      })
-    },
-    error: (err) => {
-      console.error('[rblocks] publishChanged subscription error:', err)
-    },
-    complete: () => {},
-  })
-
-  const unsubVariant = subscriber.subscribe<
-    DocumentVariantChangedSubscription,
-    DocumentVariantChangedSubscriptionVariables
-  >(VariantDoc, {} as DocumentVariantChangedSubscriptionVariables, {
-    next: (data) => {
-      const payload = data.documentVariantChanged
-      if (!payload) return
-      void handleVariantChanged(payload, { invalidateTags })
-    },
-    error: (err) => {
-      console.error('[rblocks] documentVariantChanged subscription error:', err)
-    },
-    complete: () => {},
-  })
-
-  const assetQueue = createAssetChangeQueue((assetIds) =>
-    handleAssetsChanged(assetIds, {
-      graphqlUrl: options.graphqlUrl,
-      tokenClient,
-      invalidateTags,
+      void handlePublishApplied(publish.rowId, ctx)
     }),
-  )
-
-  const unsubAsset = subscriber.subscribe<
-    AssetRecordChangedSubscription,
-    AssetRecordChangedSubscriptionVariables
-  >(AssetDoc, {} as AssetRecordChangedSubscriptionVariables, {
-    next: (data) => {
+    listen(VariantDoc, 'documentVariantChanged', (data) => {
+      const payload = data.documentVariantChanged
+      if (payload) void handleVariantChanged(payload, ctx)
+    }),
+    listen(AssetDoc, 'assetChanged', (data) => {
       if (data.assetChanged) assetQueue.add(data.assetChanged)
-    },
-    error: (err) => {
-      console.error('[rblocks] assetChanged subscription error:', err)
-    },
-    complete: () => {},
-  })
-
-  const unsubCollection = subscriber.subscribe(
-    CollectionDoc,
-    {},
-    {
-      next: (data) => {
-        const name = data.collectionChanged?.collection?.name
-        if (!name) return
-        invalidateTags([collectionCacheTag(name)]).catch((err: unknown) => {
-          console.error('[rblocks] failed to revalidate a collection:', err)
-        })
-      },
-      error: (err) => {
-        console.error('[rblocks] collectionChanged subscription error:', err)
-      },
-      complete: () => {},
-    },
-  )
+    }),
+    listen(CollectionDoc, 'collectionChanged', (data) => {
+      const name = data.collectionChanged?.collection?.name
+      if (!name) return
+      invalidateTags([collectionCacheTag(name)]).catch((err: unknown) => {
+        console.error('[rblocks] failed to revalidate a collection:', err)
+      })
+    }),
+  ]
 
   return {
     async [Symbol.asyncDispose]() {
-      unsubPublish()
-      unsubVariant()
-      unsubAsset()
-      unsubCollection()
+      for (const stop of stops) stop()
       assetQueue.stop()
       await subscriber[Symbol.asyncDispose]()
     },
@@ -343,10 +305,4 @@ export function makePostInvalidator(
       chunk(tags, MAX_REVALIDATE_TAGS).map((batch) => post(batch)),
     )
   }
-}
-
-function deriveWsEndpoint(graphqlUrl: string): string {
-  const url = new URL(graphqlUrl)
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-  return url.toString()
 }

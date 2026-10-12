@@ -17,3 +17,16 @@ export function linkMarker(
 export function documentHref(value: LinkFieldValue) {
   return `/${value.slugPath}`
 }
+
+/** Options of the link controls: `link({ documentType })` limits them to pages of these types. */
+export interface LinkControlOptions extends Record<string, unknown> {
+  documentTypes?: readonly string[]
+}
+
+/** Whether a page of `type` may be linked from a field with these options. */
+export function acceptsDocumentType(
+  options: { documentTypes?: readonly string[] } | undefined,
+  type: string | null | undefined,
+) {
+  return !options?.documentTypes || options.documentTypes.includes(type ?? '')
+}

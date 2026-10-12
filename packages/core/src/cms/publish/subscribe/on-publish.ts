@@ -11,7 +11,11 @@ import {
   type HydratedPublish,
   type PublishId,
 } from './hydrate-publish.js'
-import { createSubscriber, type CreateWsClient } from './subscriber.js'
+import {
+  createSubscriber,
+  type CreateWsClient,
+  deriveWsEndpoint,
+} from './subscriber.js'
 import { createOAuthTokenClient, deriveTokenEndpoint } from './token-client.js'
 
 export interface OnPublishOptions {
@@ -104,9 +108,6 @@ export function onPublish(
     error: (err) => {
       console.error('[rblocks] publish subscription error:', err)
     },
-    complete: () => {
-      // graphql-ws auto-reconnects; nothing to do here.
-    },
   })
 
   const dispose = async () => {
@@ -159,10 +160,4 @@ async function handlePublishChanged(
   } catch (err) {
     console.error('[rblocks] failed to hydrate publish', publishId, err)
   }
-}
-
-function deriveWsEndpoint(graphqlUrl: string): string {
-  const url = new URL(graphqlUrl)
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-  return url.toString()
 }

@@ -1,4 +1,5 @@
 import {
+  acceptsDocumentType,
   AUTHORED_ASSET_KEYS,
   assetMarker,
   linkMarker,
@@ -49,6 +50,12 @@ function builtReference(
   if (!link) {
     return {
       problem: unknownPageRowMessage(id),
+    }
+  }
+  if (!acceptsDocumentType(constraint, link.documentType)) {
+    const types = (constraint.documentTypes ?? []).map((type) => `"${type}"`)
+    return {
+      problem: `page "${id}" is of type "${link.documentType ?? 'none'}"; this field links only ${types.join(', ')} pages. find_documents with \`type\` lists them`,
     }
   }
   return { value: linkMarker(link.documentId, link.slugPath) }

@@ -41,6 +41,24 @@ export function failureMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+/** The resolver calls that left fields of `resolved` in an error state. */
+export function collectFailures(
+  requests: ExternalFieldRequest[],
+  resolved: Record<string, unknown>,
+): ResolverFailure[] {
+  return requests.flatMap(({ descriptor, path, fieldPath }) => {
+    const entry = get(resolved, path) as ExternalField | undefined
+    if (entry?.status !== 'error') return []
+    return [
+      {
+        resolver: descriptor.resolver,
+        fieldPath,
+        message: failureMessage(entry.error),
+      },
+    ]
+  })
+}
+
 export function externalFieldRequests(
   props: Record<string, unknown>,
   externalFields: ExternalFieldDescriptor[],

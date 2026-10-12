@@ -102,7 +102,7 @@ export function useCollectionMutations(
             revision,
           },
         })
-        return savedItem(result.data)
+        return listChanged(savedItem(result.data))
       },
       remove: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
         remove({

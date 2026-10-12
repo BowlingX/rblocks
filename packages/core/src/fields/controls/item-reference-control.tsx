@@ -8,15 +8,14 @@ import { useIntl } from 'react-intl'
 import type { CustomControlProps } from '#ui/form/json-form'
 
 import { abortableContext } from '#cms/apollo/abortable-context.js'
-import { messages as gridMessages } from '#cms/collections/collection-grid.lang.js'
 import { ITEM_STATUS_LABELS } from '#cms/collections/item-status.js'
+import { referencedItemLabel } from '#cms/collections/item-title.js'
 import { ItemReferenceOptionsQuery } from '#cms/collections/operations.js'
 import { AsyncCombobox } from '#ui/form/combobox'
 
 import type { ItemReferenceValue } from '../reference/types.js'
 
 import { itemReference } from '../reference/helpers.js'
-import { messages } from './item-reference.lang.js'
 
 const PAGE_SIZE = 20
 const NO_REFERENCES: ItemReferenceValue[] = []
@@ -50,8 +49,7 @@ function useItemOptions(collection: string) {
           ? [
               {
                 value: row.rowId,
-                label:
-                  row.draftTitle || intl.formatMessage(gridMessages.untitled),
+                label: referencedItemLabel(intl, row.draftTitle),
                 description: intl.formatMessage(
                   ITEM_STATUS_LABELS[row.status ?? 'draft'],
                 ),
@@ -83,7 +81,7 @@ function useItemOptions(collection: string) {
         (id) =>
           found.get(id) ?? {
             value: id,
-            label: intl.formatMessage(messages.missing),
+            label: referencedItemLabel(intl),
           },
       )
     },

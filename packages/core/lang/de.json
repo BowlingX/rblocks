@@ -3383,9 +3383,6 @@
   "5ujeDa": {
     "defaultMessage": "Eintrag"
   },
-  "OvGBfy": {
-    "defaultMessage": "{count, plural, one {Ein Verweis zeigt auf einen Eintrag, der nicht live sein wird} other {# Verweise zeigen auf Einträge, die nicht live sein werden}}"
-  },
   "dROGNi": {
     "defaultMessage": "Verwendet in"
   },
@@ -3397,5 +3394,8 @@
   },
   "w6gDKK": {
     "defaultMessage": "Seiten und Einträge, die darauf verweisen, zeigen ihn als fehlend an, bis jemand einen anderen auswählt."
+  },
+  "olmEQS": {
+    "defaultMessage": "{count, plural, one {Ein Verweis zeigt auf Inhalte, die nicht live sein werden} other {# Verweise zeigen auf Inhalte, die nicht live sein werden}}"
   }
 }

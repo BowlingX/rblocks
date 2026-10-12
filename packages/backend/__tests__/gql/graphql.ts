@@ -2192,6 +2192,8 @@ export type CollectionItem = Node & {
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** The live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
+  /** The draft titles of the collection items the item's draft references, by item id; deleted items are left out. Null when it references none. Needs `content_read`. */
+  referencedItemTitles?: Maybe<Scalars['JSON']['output']>;
   /** Reads and enables pagination through a set of `ContentRef`. */
   references: ContentRefConnection;
   /** Increases with every saved change; writes pass the revision they started from and fail when it moved on. */
@@ -5799,6 +5801,8 @@ export type PublishOperationAdd = Node & PublishOperation & {
 
 export type PublishOperationChangedPayload = {
   __typename?: 'PublishOperationChangedPayload';
+  /** The collection whose item the changed operation targets; null for operations on other trees. */
+  affectedCollection?: Maybe<Scalars['String']['output']>;
   affectsVariantOps: Scalars['Boolean']['output'];
   event: Scalars['String']['output'];
   id?: Maybe<Scalars['UUID']['output']>;
@@ -6486,7 +6490,7 @@ export type Query = Node & {
   publishOperationUpdateMetadataById?: Maybe<PublishOperationUpdateMetadata>;
   /** Reads and enables pagination through a set of `PublishOperation`. */
   publishOperations?: Maybe<PublishOperationConnection>;
-  /** References from content the publish would make live to collection items that will not be live after it: items without a live state that it does not publish, and live items it takes offline. Takes the selection `submitPublish` takes. Requires `publish_read`. */
+  /** References from content the publish would make live to content that will not be live after it: collection items without a live state it does not publish or that it takes offline, linked pages that are not published or not in the published tree, and embedded symbols without published content. Takes the selection `submitPublish` takes. Requires `publish_read`. */
   publishReferenceWarnings?: Maybe<ContentRefConnection>;
   /** Get a single `PublishedTree`. */
   publishedTree?: Maybe<PublishedTree>;

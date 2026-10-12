@@ -49,6 +49,11 @@ export const ReferenceFieldSchema = z.object({
   path: z.string(),
   kind: z.enum(['asset', 'link']),
   multiple: z.boolean(),
+  documentTypes: z
+    .array(z.string())
+    .readonly()
+    .optional()
+    .describe('A link field that takes only pages of these document types.'),
   scope: ScopeSchema,
   overridable: OverridableSchema,
 }) satisfies z.ZodType<ReferenceFieldConstraint>

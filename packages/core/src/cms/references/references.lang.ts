@@ -48,7 +48,7 @@ export const messages = {
   }),
   publishWarning: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:
-      '{count, plural, one {One reference points to an item that will not be live} other {# references point to items that will not be live}}',
+      '{count, plural, one {One reference points to content that will not be live} other {# references point to content that will not be live}}',
   }),
   documentImpact: defineMessage<{ readonly affects: string }>({
     defaultMessage:

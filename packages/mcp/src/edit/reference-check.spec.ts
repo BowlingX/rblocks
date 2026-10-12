@@ -25,6 +25,7 @@ const props = z.object({
   gallery: asset({ multiple: true }),
   poster: asset({ accept: ['video'] }),
   cta: link(),
+  product: link({ documentType: 'product' }),
   slides: z.array(z.object({ image: asset() })),
   block: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('photo'), media: asset() }),
@@ -111,6 +112,11 @@ it('builds nothing when the write does not say which branch it is', () => {
   const { bag, problems } = resolve({ 'block.media': IMAGE_ID })
   expect(problems[0]).toContain('asset or link')
   expect(bag['block.media']).toBe(IMAGE_ID)
+})
+
+it('refuses a page whose type the link field does not take', () => {
+  const { problems } = resolve({ product: PAGE_ROW })
+  expect(problems[0]).toContain('links only "product" pages')
 })
 
 it('leaves the accept list to the field schema', () => {

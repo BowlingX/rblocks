@@ -32,7 +32,9 @@ export const Warnings = meta.story({
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText('3 references point to items that will not be live')
+    await canvas.findByText(
+      '3 references point to content that will not be live',
+    )
     await expect(canvas.getByText('About → Guides')).toBeVisible()
     await expect(canvas.getByText('Hello world → News')).toBeVisible()
   },

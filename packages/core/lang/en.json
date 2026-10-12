@@ -1382,9 +1382,6 @@
   "Okl/Cr": {
     "defaultMessage": "This link is invalid or has expired. Please request the email change again."
   },
-  "OvGBfy": {
-    "defaultMessage": "{count, plural, one {One reference points to an item that will not be live} other {# references point to items that will not be live}}"
-  },
   "OwjS9p": {
     "defaultMessage": "Select a timezone"
   },
@@ -2824,6 +2821,9 @@
   },
   "olCGAB": {
     "defaultMessage": "The request timed out or was cancelled. Please try again."
+  },
+  "olmEQS": {
+    "defaultMessage": "{count, plural, one {One reference points to content that will not be live} other {# references point to content that will not be live}}"
   },
   "orEaKq": {
     "defaultMessage": "All types"

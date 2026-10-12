@@ -6,16 +6,21 @@ import {
   useFragment as unmask,
 } from '#gql/fragment-masking.js'
 
-/** A listed item: its system fields and draft data. */
-export type CollectionRow = ItemFields & { draftData?: unknown }
-
-type StoredRow = FragmentType<typeof ContentCollectionItemFragment> & {
+interface RowData {
   draftData?: unknown
+  /** Titles of the items the draft references, by id; only grid rows carry them. */
+  referencedItemTitles?: unknown
 }
 
-export function toCollectionRow(row: StoredRow): CollectionRow {
+/** A listed item: its system fields and draft data. */
+export type CollectionRow = ItemFields & RowData
+
+export function toCollectionRow(
+  row: FragmentType<typeof ContentCollectionItemFragment> & RowData,
+): CollectionRow {
   return {
     ...unmask(ContentCollectionItemFragment, row),
     draftData: row.draftData,
+    referencedItemTitles: row.referencedItemTitles,
   }
 }

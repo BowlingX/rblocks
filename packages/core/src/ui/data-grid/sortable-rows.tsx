@@ -1,14 +1,8 @@
 'use client'
 
-import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useMemo } from 'react'
 
-import {
-  DndContext,
-  type DragEndEvent,
-  type DragStartEvent,
-  type Modifier,
-  closestCenter,
-} from '@dnd-kit/core'
+import { DndContext, type Modifier } from '@dnd-kit/core'
 import {
   SortableContext,
   arrayMove,
@@ -16,7 +10,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 
-import { useSortableSensors } from '#ui/dnd-constants'
+import { useSortableDrag } from '#ui/dnd-constants'
 import { useOptionalTheme } from '#ui/theme'
 
 import type { Row, RowData } from './table-features.js'
@@ -105,9 +99,19 @@ export function SortableRows<TData extends RowData>({
   onReorder,
   children,
 }: SortableRowsProps<TData>) {
-  const [activeId, setActiveId] = useState<string | null>(null)
   const ids = useMemo(() => rows.map((row) => row.id), [rows])
-  const sensors = useSortableSensors()
+  const reorder = useCallback(
+    (from: number, to: number) => {
+      const moved = arrayMove(rows, from, to)
+      onReorder({
+        row: moved[to]!.original,
+        previous: moved[to - 1]?.original ?? null,
+        next: moved[to + 1]?.original ?? null,
+      })
+    },
+    [rows, onReorder],
+  )
+  const { activeId, dndProps } = useSortableDrag(ids, reorder)
   const portalContainer = useOptionalTheme()?.portalContainer
   const accessibility = useMemo(
     () => ({
@@ -122,34 +126,11 @@ export function SortableRows<TData extends RowData>({
     () => [restrictToRows(activeIndex, ids.length, rowHeight)],
     [activeIndex, ids.length, rowHeight],
   )
-  const handleDragStart = useCallback((event: DragStartEvent) => {
-    setActiveId(String(event.active.id))
-  }, [])
-  const handleDragCancel = useCallback(() => setActiveId(null), [])
-  const handleDragEnd = useCallback(
-    ({ active, over }: DragEndEvent) => {
-      setActiveId(null)
-      const from = ids.indexOf(String(active.id))
-      const to = over ? ids.indexOf(String(over.id)) : -1
-      if (from === -1 || to === -1 || from === to) return
-      const moved = arrayMove(rows, from, to)
-      onReorder({
-        row: moved[to]!.original,
-        previous: moved[to - 1]?.original ?? null,
-        next: moved[to + 1]?.original ?? null,
-      })
-    },
-    [ids, rows, onReorder],
-  )
   return (
     <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
       modifiers={modifiers}
       accessibility={accessibility}
-      onDragStart={handleDragStart}
-      onDragCancel={handleDragCancel}
-      onDragEnd={handleDragEnd}
+      {...dndProps}
     >
       <SortableContext
         items={ids}

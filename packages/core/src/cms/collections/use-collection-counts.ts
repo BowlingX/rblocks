@@ -8,7 +8,9 @@ import { CollectionCountsQuery } from './operations.js'
 
 /** The draft item count of every collection, by name. */
 export function useCollectionCounts() {
-  const { data } = useQuery(CollectionCountsQuery)
+  const { data } = useQuery(CollectionCountsQuery, {
+    fetchPolicy: 'cache-and-network',
+  })
   const nodes = data?.collections?.nodes
   return useMemo(
     () =>

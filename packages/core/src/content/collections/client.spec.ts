@@ -86,6 +86,20 @@ describe('collection client', () => {
     expect(page.nextCursor).toBe('c')
   })
 
+  it('iterates every item with for await', async () => {
+    const { client } = clientFor({
+      data: {
+        collectionItemsList: [
+          row('a', { title: 'A' }),
+          row('b', { title: 'B' }),
+        ],
+      },
+    })
+    const titles: string[] = []
+    for await (const item of client) titles.push(item.data.title)
+    expect(titles).toEqual(['A', 'B'])
+  })
+
   it('returns a relevance search as a single page', async () => {
     const { client } = clientFor({
       data: {

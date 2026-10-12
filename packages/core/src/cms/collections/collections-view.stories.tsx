@@ -101,18 +101,51 @@ async function findGrid(
   return table
 }
 
+async function openPosts(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  return { canvas, table: await findGrid(canvas, 'Blog posts', 'Post 059') }
+}
+
+const rowOf = (table: HTMLElement, text: string) =>
+  within(within(table).getByText(text).closest('tr') as HTMLElement)
+
 function scrollGrid(table: HTMLElement, rows: number) {
   const scroller = table.parentElement as HTMLElement
   scroller.scrollTop = rows * 44
   fireEvent.scroll(scroller)
 }
 
+let changedElsewhere: ReturnType<typeof seedItems> = []
+
+/** A collection shows the latest item states when opened again, e.g. after a publish while another collection was open. */
+export const RevalidatesOnReturn = meta.story({
+  render: () => <CollectionsDemo initial="posts" />,
+  beforeEach({ msw }) {
+    changedElsewhere = seedItems(60, 70)
+    msw.use(...collectionStoryHandlers(changedElsewhere))
+  },
+  play: async ({ canvasElement }) => {
+    const { canvas, table } = await openPosts(canvasElement)
+    await expect(rowOf(table, 'Post 059').getByText('Draft')).toBeVisible()
+
+    await userEvent.click(canvas.getByRole('link', { name: /Categories/u }))
+    await findGrid(canvas, 'Categories', 'Category 000')
+    const post = changedElsewhere.find((item) => item.rowId === 'posts-059')!
+    post.status = 'published'
+
+    await userEvent.click(canvas.getByRole('link', { name: /Blog posts/u }))
+    const returned = await findGrid(canvas, 'Blog posts', 'Post 059')
+    await waitFor(() =>
+      expect(rowOf(returned, 'Post 059').getByText('Live')).toBeVisible(),
+    )
+  },
+})
+
 /** Opening an item edits it in the drawer; a save sends the revision it was opened at and closes the drawer. */
 export const EditItem = meta.story({
   render: () => <CollectionsDemo initial="posts" />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await findGrid(canvas, 'Blog posts', 'Post 059')
+    const { canvas } = await openPosts(canvasElement)
     await userEvent.click(canvas.getByText('Post 058'))
     const drawer = await canvas.findByRole('dialog', { name: 'Post 058' })
     const title = within(drawer).getByRole('textbox', { name: 'Title' })
@@ -130,12 +163,24 @@ export const EditItem = meta.story({
   },
 })
 
+/** Reference fields list the titles of the items they point at; items that no longer exist read as missing. */
+export const ReferenceColumn = meta.story({
+  render: () => <CollectionsDemo initial="posts" />,
+  play: async ({ canvasElement }) => {
+    const { canvas } = await openPosts(canvasElement)
+    const [category] = canvas.getAllByRole('cell', { name: 'Category 002' })
+    await expect(category).toBeVisible()
+    await expect(
+      canvas.getByRole('cell', { name: 'Missing item' }),
+    ).toBeVisible()
+  },
+})
+
 /** A new item opens as a draft; creating it closes the drawer. */
 export const CreateItem = meta.story({
   render: () => <CollectionsDemo initial="posts" />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await findGrid(canvas, 'Blog posts', 'Post 059')
+    const { canvas } = await openPosts(canvasElement)
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Add item' }),
     )

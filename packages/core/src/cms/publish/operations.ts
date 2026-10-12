@@ -354,6 +354,7 @@ export const PublishOperationChangedSubscription = graphql(`
   subscription PublishOperationChanged {
     publishOperationChanged {
       affectsVariantOps
+      affectedCollection
     }
   }
 `)

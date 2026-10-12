@@ -18,8 +18,8 @@ import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
 import { link } from '#fields'
 import { defineComponent, field } from '#schema'
 
+import type { LinkControlOptions } from '../link/helpers.js'
 import type { LinkFieldValue } from '../link/types.js'
-import type { LinkControlOptions } from './use-link-tree.js'
 
 import { LinkControl } from './link-control.js'
 import { LinkListControl } from './link-list-control.js'

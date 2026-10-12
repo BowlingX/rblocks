@@ -94,6 +94,20 @@ $$;
 comment on function app_private.set_item_refs_live(uuid[], boolean) is 'Makes the live references of the given items equal to their draft references, or with `p_live` off drops them.';
 
 
+create or replace function app_public.collection_item_referenced_item_titles(p_item app_public.collection_item) returns jsonb
+language sql stable as $$
+  select jsonb_object_agg(t.id, app_public.collection_item_draft_title(t))
+  from app_public.content_ref r
+  join app_public.collection_item t on t.id = r.item_id and t.deleted_at is null
+  where r.source_item_id = p_item.id and r.in_draft and r.kind = 'item'
+    and app_private.require_permission('content_read')
+$$;
+
+comment on function app_public.collection_item_referenced_item_titles(app_public.collection_item) is 'The draft titles of the collection items the item''s draft references, by item id; deleted items are left out. Null when it references none. Needs `content_read`.';
+
+grant execute on function app_public.collection_item_referenced_item_titles(app_public.collection_item) to ":DB_ROLE_USER";
+
+
 create or replace function app_public.collection_item_usages(p_item_ids uuid[])
 returns setof app_public.content_ref
 language sql stable security definer set search_path = pg_catalog, public as $$
@@ -123,30 +137,63 @@ create or replace function app_public.publish_reference_warnings(
 ) returns setof app_public.content_ref
 language sql stable security definer set search_path = pg_catalog, public as $$
   with selected as (
-    select po.tree, po.operation, po.target_id
+    select po.tree, po.operation, po.target_id, po.document_ref
     from app_public.publish_operation po
     where po.publish_id = p_publish_id and po.status = 'pending'
       and app_private.publish_op_selected(po.id, p_op_ids, p_exclude_op_ids)
       and app_private.require_permission('publish_read')
+  ),
+  made_live as (
+    select ref.*
+    from selected s
+    join app_public.content_ref ref
+      on s.operation = 'publish_content' and ref.in_draft and ref.kind in ('item', 'link', 'symbol')
+      and (ref.variant_id = s.target_id or ref.source_item_id = s.target_id)
   ),
   item_ops as (
     select target_id, bool_or(operation <> 'publish_content') as offline
     from selected
     where tree = 'collection' and operation in ('publish_content', 'unpublish', 'delete')
     group by target_id
+  ),
+  documents as (
+    select d.document_id,
+      not exists (
+        select 1 from selected t where t.operation = 'delete' and t.document_ref = d.document_id
+      )
+      and exists (
+        select 1 from app_public.document_variant v
+        where v.document_id = d.document_id
+          and (
+            exists (select 1 from selected t where t.operation = 'publish_content' and t.target_id = v.id)
+            or (v.published_data is not null
+              and not exists (select 1 from selected t where t.operation = 'unpublish' and t.target_id = v.id))
+          )
+      ) as live,
+      exists (select 1 from app_public.published_tree pt where pt.document_id = d.document_id)
+      or exists (
+        select 1 from selected t
+        where t.tree = 'document' and t.operation = 'add' and t.document_ref = d.document_id
+      ) as reachable
+    from (select distinct document_id from made_live where kind in ('link', 'symbol')) d
   )
-  select ref.*
-  from selected s
-  join app_public.content_ref ref
-    on s.operation = 'publish_content' and ref.in_draft and ref.kind = 'item'
-    and (ref.variant_id = s.target_id or ref.source_item_id = s.target_id)
-  join app_public.collection_item target on target.id = ref.item_id
-  left join item_ops o on o.target_id = target.id
-  where coalesce(o.offline, app_public.collection_item_live_data(target) is null)
-  order by ref.variant_id, ref.source_item_id, ref.id
+  select r.*
+  from (
+    select ref.*
+    from made_live ref
+    join app_public.collection_item target on target.id = ref.item_id
+    left join item_ops o on o.target_id = target.id
+    where coalesce(o.offline, app_public.collection_item_live_data(target) is null)
+    union all
+    select ref.*
+    from made_live ref
+    join documents d on d.document_id = ref.document_id
+    where not (d.live and (ref.kind = 'symbol' or d.reachable))
+  ) r
+  order by r.variant_id, r.source_item_id, r.id
 $$;
 
-comment on function app_public.publish_reference_warnings(uuid, uuid[], uuid[]) is 'References from content the publish would make live to collection items that will not be live after it: items without a live state that it does not publish, and live items it takes offline. Takes the selection `submitPublish` takes. Requires `publish_read`.';
+comment on function app_public.publish_reference_warnings(uuid, uuid[], uuid[]) is 'References from content the publish would make live to content that will not be live after it: collection items without a live state it does not publish or that it takes offline, linked pages that are not published or not in the published tree, and embedded symbols without published content. Takes the selection `submitPublish` takes. Requires `publish_read`.';
 
 grant execute on function app_public.publish_reference_warnings(uuid, uuid[], uuid[]) to ":DB_ROLE_USER";
 

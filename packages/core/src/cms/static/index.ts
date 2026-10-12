@@ -12,6 +12,10 @@ export {
 export { createResolveAction } from './create-resolve-action.js'
 export { type ResolverFailure } from './resolve-external-fields.js'
 export {
+  createPropsResolver,
+  type PropsResolverConfig,
+} from './resolve-props.js'
+export {
   collectStaticExternalData,
   type ResolveFailure,
   type StaticExternalData,

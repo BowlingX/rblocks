@@ -26,6 +26,10 @@ export const subscriptionsTypeDefs = gql`
     id: UUID
     publish: Publish
     affectsVariantOps: Boolean!
+    """
+    The collection whose item the changed operation targets; null for operations on other trees.
+    """
+    affectedCollection: String
   }
   type DocumentVariantChangedPayload {
     event: String!
