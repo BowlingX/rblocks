@@ -1,3 +1,4 @@
+import { memoize } from 'es-toolkit'
 import * as z from 'zod'
 
 import type { CollectionSchema } from '#schema/collection.js'
@@ -5,9 +6,11 @@ import type { Indexed, IndexFlag, WithIndex } from '#schema/indexed.js'
 import type { BaseFieldMeta, IndexableFieldMeta } from '#schema/types.js'
 
 import { createCustomField } from '#schema'
+import { walkZodWrappers } from '#schema/schema-utils.js'
 import { uuidSchema } from '#utils/uuid'
 
 import type { BuiltinControls } from '../controls/index.js'
+import type { ReferenceTo } from './types.js'
 
 import {
   ITEM_CONTROL_NAME,
@@ -20,7 +23,9 @@ export type ReferenceFieldOptions = Omit<BaseFieldMeta, 'yjs'> &
 
 const referenceCustomField = createCustomField<BuiltinControls>()
 
-function itemReferenceSchema<const TName extends string>(collection: TName) {
+function createItemReferenceSchema<const TName extends string>(
+  collection: TName,
+) {
   return z
     .object({
       $item: z.literal(true),
@@ -31,8 +36,17 @@ function itemReferenceSchema<const TName extends string>(collection: TName) {
 }
 
 type ItemReferenceSchema<TName extends string> = ReturnType<
-  typeof itemReferenceSchema<TName>
+  typeof createItemReferenceSchema<TName>
 >
+
+const itemReferenceSchema = memoize(createItemReferenceSchema)
+
+const targets = new WeakMap<z.ZodType, CollectionSchema>()
+
+/** The collection a field built with `reference` points at; undefined for other fields. */
+export function referenceTarget(field: z.ZodType) {
+  return walkZodWrappers(field, (current) => targets.get(current)).result
+}
 
 /**
  * A reference to an item of `collection`, picked from its drafts in the
@@ -50,7 +64,8 @@ export function reference<
   z.ZodDefault<z.ZodNullable<ItemReferenceSchema<C['name']>>>,
   TIndex,
   string
->
+> &
+  ReferenceTo<C>
 export function reference<
   C extends CollectionSchema,
   const TIndex extends IndexFlag = undefined,
@@ -61,23 +76,24 @@ export function reference<
   z.ZodDefault<z.ZodArray<ItemReferenceSchema<C['name']>>>,
   TIndex,
   string
->
+> &
+  ReferenceTo<C>
 export function reference(
   collection: CollectionSchema,
   options: ReferenceFieldOptions & { multiple?: boolean } = {},
 ): z.ZodType {
   const { multiple, ...meta } = options
   const value = itemReferenceSchema(collection.name)
-  const control = { options: { collection: collection.name } }
-
-  if (multiple) {
-    return referenceCustomField(value.array().default([]), {
-      ...meta,
-      control: { name: ITEM_LIST_CONTROL_NAME, ...control },
-    })
-  }
-  return referenceCustomField(value.nullable().default(null), {
-    ...meta,
-    control: { name: ITEM_CONTROL_NAME, ...control },
-  })
+  const target = { collection: collection.name }
+  const field: z.ZodType = multiple
+    ? referenceCustomField(value.array().default([]), {
+        ...meta,
+        control: { name: ITEM_LIST_CONTROL_NAME, options: target },
+      })
+    : referenceCustomField(value.nullable().default(null), {
+        ...meta,
+        control: { name: ITEM_CONTROL_NAME, options: target },
+      })
+  targets.set(field, collection)
+  return field
 }

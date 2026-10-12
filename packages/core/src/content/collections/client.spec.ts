@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import * as z from 'zod'
 
+import { itemReference } from '#fields/reference/helpers.js'
+import { reference } from '#fields/reference/reference.js'
 import { defineCollection } from '#schema/collection.js'
 import { field } from '#schema/fields/index.js'
+
+import type { CollectionItem } from './types.js'
 
 import { createCollectionClient } from './client.js'
 
@@ -143,5 +147,66 @@ describe('collection client', () => {
       client.import([{ title: 'A' }, { title: 3 } as never]),
     ).rejects.toBeInstanceOf(z.ZodError)
     expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('reads the items of expanded references in the same request, null for those it did not return', async () => {
+    const categories = defineCollection({
+      name: 'categories',
+      titleField: 'name',
+      fields: z.object({ name: field.string() }),
+    })
+    const articles = defineCollection({
+      name: 'articles',
+      titleField: 'title',
+      fields: z.object({
+        title: field.string(),
+        category: reference(categories),
+        related: reference(categories, { multiple: true }),
+      }),
+    })
+    const [news, gone] = [
+      '01a12fcb-f7c1-7212-aa25-f4c047f8b9ee',
+      '01a12fcb-f7e1-7582-8622-efa9d3fd6282',
+    ]
+    const fetchFn = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        data: {
+          collectionItemsList: [
+            {
+              ...row('a', {
+                title: 'Hello',
+                category: itemReference('categories', news),
+                related: [
+                  itemReference('categories', gone),
+                  itemReference('categories', news),
+                ],
+              }),
+              referencedItemsList: [row(news, { name: 'News' })],
+            },
+          ],
+        },
+      }),
+    )
+    const client = createCollectionClient(articles, {
+      endpoint: 'http://cms/api/graphql',
+      tokens: { getAccessToken: async () => 'token', invalidate: vi.fn() },
+      fetchFn,
+    })
+
+    const {
+      items: [article],
+    } = await client.find({ expand: ['category', 'related'] })
+
+    expect(
+      JSON.parse(String(fetchFn.mock.calls[0]?.[1]?.body)).variables,
+    ).toMatchObject({ expand: ['category', 'related'], withExpand: true })
+    expect(article?.data.category?.item?.data).toEqual({ name: 'News' })
+    expect(article?.data.related.map((ref) => ref.item?.id ?? null)).toEqual([
+      null,
+      news,
+    ])
+    expectTypeOf<
+      NonNullable<NonNullable<typeof article>['data']['category']>['item']
+    >().toEqualTypeOf<CollectionItem<typeof categories> | null>()
   })
 })

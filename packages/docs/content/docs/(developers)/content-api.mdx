@@ -103,7 +103,8 @@ const { items } = await content.collections.posts.find({
 
 ### Caching
 
-The Next.js reads run in `'use cache'` and tag their entries with `collection:<name>`. Their
+The Next.js reads run in `'use cache'` and tag their entries with `collection:<name>`, plus the
+collections they `expand`; a cached function that calls them takes those tags over. Their
 arguments are part of the cache key, so pass dates at the precision you need (a day above, never
 `new Date()` itself). Publishing
 an item of the collection, or saving one in a collection without a publish flow, revalidates the
@@ -126,14 +127,10 @@ cover of a teaser list. Call it in a cached function together with the read, so 
 cached with the items:
 
 ```tsx title="app/blog/[slug]/page.tsx"
-import { collectionCacheTag } from '@rblocks/core/content'
-import { cacheTag } from 'next/cache'
-
 const { posts } = content.collections
 
 async function blogPost(slug: string) {
   'use cache'
-  cacheTag(collectionCacheTag('posts'))
   const post = await posts.findOne({ where: { slug } })
   if (!post) return null
   const [resolved] = await posts.resolve([post], ['cover', 'content'])
@@ -172,14 +169,34 @@ const news = await content.collections.posts.find({
 })
 ```
 
-`expand(items, fields)` adds the live items those reference fields point at, under each
-reference's `item`: one cached read per referenced collection for all items, and `null` for a
-reference whose item is not live. The referenced item is typed by its collection's schema. Like
-`resolve`, call it in the cached function that reads the items:
+`expand` reads the items those reference fields point at in the same request, under each
+reference's `item`: the live item, or `null` when it is not live. The referenced item is typed by
+its collection's schema, and the read is tagged with the referenced collection too, so publishing
+a category refreshes the posts that show it:
 
 ```ts
-const posts = await content.collections.posts.expand(news.items, ['category'])
-const label = posts[0]?.data.category?.item?.data.name
+const { items } = await content.collections.posts.find({
+  where: { category: categoryId },
+  expand: ['category'],
+})
+const label = items[0]?.data.category?.item?.data.name
+```
+
+GraphQL clients read references through `referencedItemsList` on a collection item. It returns
+the items of the named top-level fields in field and list order, leaving out those the token may
+not read, and each level of nesting runs as one batched query:
+
+```graphql
+query Posts {
+  collectionItemsList(pCollection: "posts", pPublished: true) {
+    rowId
+    liveData(pFields: ["title", "category"])
+    category: referencedItemsList(pFields: ["category"], pPublished: true) {
+      rowId
+      liveData(pFields: ["name"])
+    }
+  }
+}
 ```
 
 ## Clients outside Next.js

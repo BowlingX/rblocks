@@ -1,8 +1,9 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 import type * as z from 'zod'
 
-import { chunk } from 'es-toolkit'
+import { chunk, memoize } from 'es-toolkit'
 
+import type { ItemReferenceValue } from '#fields/reference/types.js'
 import type { CollectionSchema } from '#schema/collection.js'
 
 import {
@@ -17,10 +18,13 @@ import type {
   CollectionInput,
   CollectionItem,
   CollectionWhere,
+  ExpandedItem,
+  ReferenceFieldKey,
 } from './types.js'
 
 import { iteratePages, type Page } from '../page.js'
 import { type ContentSource, contentRequest } from '../source.js'
+import { referencedCollections, withReferencedItems } from './expand.js'
 import {
   ContentCollectionItemFragment,
   ContentCollectionItemsCountQuery,
@@ -35,8 +39,7 @@ import {
 } from './operations.js'
 import { pickFieldsSchema } from './pick-fields.js'
 
-/** Most items one request returns. */
-export const COLLECTION_PAGE_MAX = 500
+const COLLECTION_PAGE_MAX = 500
 const IMPORT_CHUNK = 10_000
 
 export interface CollectionClientOptions {
@@ -49,6 +52,7 @@ export interface CollectionClientOptions {
 type StoredRow = FragmentType<typeof ContentCollectionItemFragment> & {
   liveData?: unknown
   draftData?: unknown
+  referencedItemsList?: readonly (StoredRow | null)[] | null
 }
 
 type WriteResult = { item?: { result?: StoredRow | null } | null }
@@ -76,12 +80,13 @@ function cursorAfter(rows: readonly StoredRow[], first: number) {
   return more && last ? unmask(ContentCollectionItemFragment, last).rowId : null
 }
 
-/** A collection's `find`: one page of items, holding only the read `fields` when it names them. */
+/** A collection's `find`: one page of items, holding only the read `fields` when it names them, with the items of the `expand` references. */
 export type CollectionFind<C extends CollectionSchema> = <
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
+  E extends K & ReferenceFieldKey<C> = never,
 >(
-  args?: CollectionFindArgs<C, K>,
-) => Promise<Page<CollectionItem<C, K>>>
+  args?: CollectionFindArgs<C, K, E>,
+) => Promise<Page<ExpandedItem<C, K, E>>>
 
 /** `findOne`, `get`, `iterate` and `for await` over every item, built on a collection's `find`. */
 export function collectionReads<C extends CollectionSchema>(
@@ -89,14 +94,18 @@ export function collectionReads<C extends CollectionSchema>(
 ) {
   const findOne = async <
     K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
+    E extends K & ReferenceFieldKey<C> = never,
   >(
-    args: Omit<CollectionFindArgs<C, K>, 'first' | 'after'> = {},
-  ) => (await find<K>({ ...args, first: 1 })).items[0] ?? null
-  const iterate = <K extends CollectionFieldKey<C> = CollectionFieldKey<C>>(
-    args: Omit<CollectionFindArgs<C, K>, 'after'> = {},
+    args: Omit<CollectionFindArgs<C, K, E>, 'first' | 'after'> = {},
+  ) => (await find<K, E>({ ...args, first: 1 })).items[0] ?? null
+  const iterate = <
+    K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
+    E extends K & ReferenceFieldKey<C> = never,
+  >(
+    args: Omit<CollectionFindArgs<C, K, E>, 'after'> = {},
   ) =>
     iteratePages((after) =>
-      find<K>({ ...args, after, first: args.first ?? COLLECTION_PAGE_MAX }),
+      find<K, E>({ ...args, after, first: args.first ?? COLLECTION_PAGE_MAX }),
     )
   return {
     /** The first matching item, or null. */
@@ -120,17 +129,19 @@ export function createCollectionClient<C extends CollectionSchema>(
   options: CollectionClientOptions = {},
 ) {
   const published = !options.drafts
-  const onInvalidItem = options.onInvalidItem ?? warnInvalid(collection.name)
+  const invalidReporter = (of: CollectionSchema) =>
+    options.onInvalidItem ?? warnInvalid(of.name)
 
   const toItem = <K extends CollectionFieldKey<C> = CollectionFieldKey<C>>(
     row: StoredRow,
     data: unknown,
     schema: z.ZodType = collection.fields,
+    of: CollectionSchema = collection,
   ) => {
     const fields = unmask(ContentCollectionItemFragment, row)
     const parsed = schema.safeParse(data)
     if (!parsed.success) {
-      onInvalidItem(fields.rowId, parsed.error)
+      invalidReporter(of)(fields.rowId, parsed.error)
       return null
     }
     const item: CollectionItem<C, K> = {
@@ -169,9 +180,48 @@ export function createCollectionClient<C extends CollectionSchema>(
     return item
   }
 
-  const find: CollectionFind<C> = async <K extends CollectionFieldKey<C>>(
-    args: CollectionFindArgs<C, K> = {},
+  const dataOf = (row: StoredRow) => (published ? row.liveData : row.draftData)
+
+  const expansion = (fields: readonly string[] = []) => ({
+    variables: { expand: [...fields], withExpand: fields.length > 0 },
+    over(rows: readonly StoredRow[]) {
+      const targets = new Map(
+        referencedCollections(collection, fields).map((target) => [
+          target.name,
+          target,
+        ]),
+      )
+      const byId = new Map(
+        rows
+          .flatMap((row) => row.referencedItemsList ?? [])
+          .flatMap((row) =>
+            row
+              ? [[unmask(ContentCollectionItemFragment, row).rowId, row]]
+              : [],
+          ),
+      )
+      const itemOf = memoize(
+        ({ id, collection: name }: ItemReferenceValue) => {
+          const row = byId.get(id)
+          const target = targets.get(name)
+          return row && target
+            ? toItem(row, dataOf(row), target.fields, target)
+            : null
+        },
+        { getCacheKey: ({ id }) => id },
+      )
+      return <T extends { data: object }>(item: T) =>
+        withReferencedItems(item, fields, itemOf)
+    },
+  })
+
+  const find: CollectionFind<C> = async <
+    K extends CollectionFieldKey<C>,
+    E extends K & ReferenceFieldKey<C>,
+  >(
+    args: CollectionFindArgs<C, K, E> = {},
   ) => {
+    const expand = expansion(args.expand)
     const first = pageSize(args.first)
     const paged = first > 1 && !(args.search && !args.orderBy)
     const data = await contentRequest(source, ContentCollectionItemsQuery, {
@@ -179,21 +229,21 @@ export function createCollectionClient<C extends CollectionSchema>(
       ...orderOf(args),
       first: paged ? Math.min(first + 1, COLLECTION_PAGE_MAX) : first,
       fields: args.fields ? [...args.fields] : null,
+      ...expand.variables,
     })
     const rows: StoredRow[] = (data.collectionItemsList ?? []).filter(
       (row) => row !== null,
     )
     const schema = pickFieldsSchema(collection, args.fields)
-    const page: Page<CollectionItem<C, K>> = {
-      items: rows
-        .slice(0, first)
-        .map((row) =>
-          toItem<K>(row, published ? row.liveData : row.draftData, schema),
-        )
-        .filter((item) => item !== null),
+    const expanded = expand.over(rows)
+    const items = rows.slice(0, first).flatMap((row) => {
+      const item = toItem<K>(row, dataOf(row), schema)
+      return item ? [expanded(item)] : []
+    })
+    return {
+      items: items as ExpandedItem<C, K, E>[],
       nextCursor: paged ? cursorAfter(rows, first) : null,
     }
-    return page
   }
 
   return {

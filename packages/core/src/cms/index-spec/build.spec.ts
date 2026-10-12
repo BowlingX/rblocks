@@ -3,6 +3,7 @@ import * as z from 'zod'
 
 import { asset } from '#fields/asset/asset.js'
 import { link } from '#fields/link/link.js'
+import { reference } from '#fields/reference/reference.js'
 import { defineCollection } from '#schema/collection.js'
 import { field } from '#schema/fields/index.js'
 import { defineLookup } from '#schema/lookups.js'
@@ -233,6 +234,27 @@ describe('buildContentIndexSpec', () => {
           paths: ['$."target"."id"'],
         },
       ],
+    })
+  })
+
+  it('defines a collection referenced by several fields once in the data schema', () => {
+    const tags = defineCollection({
+      name: 'tags',
+      titleField: 'name',
+      fields: z.object({ name: field.string() }),
+    })
+    const posts = defineCollection({
+      name: 'posts',
+      titleField: 'title',
+      fields: z.object({
+        title: field.string(),
+        main: reference(tags),
+        more: reference(tags, { multiple: true }),
+      }),
+    })
+    const spec = buildContentIndexSpec({ collections: [tags, posts] })
+    expect(spec.collections['posts']?.dataSchema).toMatchObject({
+      $defs: { ItemReference_tags: { type: 'object' } },
     })
   })
 

@@ -23,6 +23,8 @@ export const ContentCollectionItemsQuery = graphql(`
     $after: UUID
     $first: Int
     $fields: [String]
+    $expand: [String]
+    $withExpand: Boolean! = false
   ) {
     collectionItemsList(
       pCollection: $collection
@@ -37,6 +39,12 @@ export const ContentCollectionItemsQuery = graphql(`
       ...ContentCollectionItem
       liveData(pFields: $fields) @include(if: $published)
       draftData(pFields: $fields) @skip(if: $published)
+      referencedItemsList(pFields: $expand, pPublished: $published)
+        @include(if: $withExpand) {
+        ...ContentCollectionItem
+        liveData @include(if: $published)
+        draftData @skip(if: $published)
+      }
     }
   }
 `)
