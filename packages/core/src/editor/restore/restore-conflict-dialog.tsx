@@ -56,14 +56,15 @@ function Notice({
   )
 }
 
-function ParentContent({
-  conflict,
+/** Picks where a restored node goes when its parent is gone, while `location` loads or failed to. */
+export function ParentLocationContent({
+  message,
   location,
   locationError,
   onResolve,
   onCancel,
 }: {
-  conflict: RestoreConflict
+  message: string
   location: TreeLocationSource | null
   locationError: unknown
   onResolve: ResolveFn
@@ -94,7 +95,7 @@ function ParentContent({
   }
   return (
     <ParentConflictForm
-      message={conflict.message}
+      message={message}
       location={location}
       onResolve={onResolve}
       onCancel={onCancel}
@@ -126,8 +127,8 @@ function ConflictContent({
     )
   }
   return (
-    <ParentContent
-      conflict={conflict}
+    <ParentLocationContent
+      message={conflict.message}
       location={location}
       locationError={locationError}
       onResolve={onResolve}

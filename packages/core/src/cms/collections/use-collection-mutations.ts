@@ -11,8 +11,14 @@ import type { RowReorder } from '#ui/data-grid'
 
 import { orderIndexBetween } from '#cms/tree-order'
 import {
+  type RestorePlace,
+  restoreVariables,
+} from '#content/collections/client.js'
+import {
+  ContentCollectionItemDraftFragment,
   ContentCollectionItemFragment,
   ContentCollectionItemsQuery,
+  ContentCollectionPageItemFragment,
   ContentCreateCollectionItemMutation,
   ContentDeleteCollectionItemMutation,
   ContentMoveCollectionItemMutation,
@@ -31,13 +37,18 @@ import { PurgeCollectionItemMutation } from './operations.js'
 
 type WriteResult = {
   item?: {
-    result?: FragmentType<typeof ContentCollectionItemFragment> | null
+    result?: FragmentType<typeof ContentCollectionItemDraftFragment> | null
   } | null
 }
 
 const savedItem = (data: WriteResult | null | undefined) => {
   const row = data?.item?.result
-  return row ? unmask(ContentCollectionItemFragment, row) : null
+  return row
+    ? unmask(
+        ContentCollectionItemFragment,
+        unmask(ContentCollectionItemDraftFragment, row),
+      )
+    : null
 }
 
 /** The order key of the item after `rowId`, for drops past the loaded rows. */
@@ -60,7 +71,10 @@ async function followingOrderIndex(
   })
   const following = data?.collectionItemsList?.[0]
   return following
-    ? (unmask(ContentCollectionItemFragment, following).orderIndex ?? null)
+    ? (unmask(
+        ContentCollectionItemFragment,
+        unmask(ContentCollectionPageItemFragment, following),
+      ).orderIndex ?? null)
     : null
 }
 
@@ -117,16 +131,18 @@ export function useCollectionMutations(
       },
       remove: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
         remove(evicting(row)).then(listChanged),
-      /** Restores a deleted item, with `data` as its draft when given. */
+      /** Restores a deleted item with the items deleted with it, with `data` as its draft and `place` as its new location when given. */
       restore: (
         row: Pick<CollectionRow, 'rowId' | 'revision'>,
         data?: unknown,
+        place?: RestorePlace,
       ) =>
         restore({
           variables: {
             id: row.rowId,
             revision: row.revision,
             data: data === undefined ? null : collection.fields.parse(data),
+            ...restoreVariables(place),
           },
         }).then(listChanged),
       /** Deletes a deleted item that is not live for good. */

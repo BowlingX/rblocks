@@ -10,7 +10,11 @@ import {
   COLLECTION_REFRESH_BURST,
   useCollectionChanges,
 } from '#cms/collections/use-collection-refresh.js'
-import { referencedCollections } from '#content/collections/expand.js'
+import {
+  readCollections,
+  treeReferenceKeys,
+  withinKeys,
+} from '#content/collections/expand.js'
 import { COLLECTION_RESOLVER_NAME } from '#schema/collection.js'
 import { createBurstScheduler } from '#utils/burst-scheduler.js'
 
@@ -22,14 +26,21 @@ function readsAny(
   changed: ReadonlySet<string>,
   collections: CollectionRegistry,
 ) {
-  const { collection, expand } = resolverConfig as CollectionQueryConfig
-  const schema = collections[collection]
+  const config = resolverConfig as CollectionQueryConfig
+  const schema = collections[config.collection]
   return (
-    changed.has(collection) ||
+    changed.has(config.collection) ||
     (!!schema &&
-      referencedCollections(schema, expand).some(({ name }) =>
-        changed.has(name),
-      ))
+      readCollections(schema, {
+        expand: config.expand,
+        subtrees:
+          config.kind === 'query'
+            ? [
+                ...withinKeys(config.where),
+                ...treeReferenceKeys(schema, config.editable.where),
+              ]
+            : [],
+      }).some(({ name }) => changed.has(name)))
   )
 }
 

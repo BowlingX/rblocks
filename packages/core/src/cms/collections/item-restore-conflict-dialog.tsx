@@ -7,6 +7,7 @@ import type { IChangeEvent } from '@rjsf/core'
 import { useIntl } from 'react-intl'
 import * as z from 'zod'
 
+import type { RestorePlace } from '#content/collections/client.js'
 import type { CollectionSchema } from '#schema/collection.js'
 
 import { ConflictFormShell } from '#editor/restore/conflict-form-shell.jsx'
@@ -25,6 +26,8 @@ import { conflictErrorSchema, type ValueConflict } from './value-conflicts.js'
 export interface ItemRestoreConflict {
   item: StoredItem
   conflicts: readonly ValueConflict[]
+  /** Where the item goes when its parent is gone. */
+  place?: RestorePlace
 }
 
 /** New values for the conflicting fields by field key; a taken reference is cleared. */

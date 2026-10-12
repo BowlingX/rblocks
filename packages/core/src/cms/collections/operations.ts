@@ -22,6 +22,26 @@ export const CollectionCountsQuery = graphql(`
   }
 `)
 
+export const CollectionTreeLocationsQuery = graphql(`
+  query CollectionTreeLocations(
+    $collection: String!
+    $first: Int!
+    $after: UUID
+  ) {
+    collectionItemsList(
+      pCollection: $collection
+      pPublished: false
+      pSort: "$tree"
+      pAfter: $after
+      pFirst: $first
+    ) {
+      rowId
+      draftTitle
+      treePath
+    }
+  }
+`)
+
 export const CollectionGridItemsQuery = graphql(`
   query CollectionGridItems(
     $collection: String!
@@ -43,6 +63,7 @@ export const CollectionGridItemsQuery = graphql(`
     ) {
       ...ContentCollectionItem
       draftData
+      treePath
       references(condition: { inDraft: true }) @include(if: $withReferences) {
         nodes {
           rowId

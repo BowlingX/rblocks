@@ -1,49 +1,43 @@
 import { describe, expect, it } from 'vitest'
 
-import { itemReference } from '#fields/reference/helpers.js'
-
 import { ancestorsOf, toTree } from './tree.js'
 
-const item = (id: string, parent: string | null) => ({
-  id,
-  data: { parent: parent ? itemReference('categories', parent) : null },
-})
+const item = (...ids: string[]) => ({ id: ids.at(-1)!, tree: { ids } })
 
 const shape = (nodes: ReturnType<typeof toTree>): unknown =>
   nodes.map((node) => [node.item.id, shape(node.children)])
 
 describe('toTree', () => {
-  it('nests items below their parents, with orphans and cycles at the root', () => {
+  it('nests items below the nearest item above them that is listed', () => {
     const items = [
-      item('root', null),
-      item('child', 'root'),
-      item('grandchild', 'child'),
-      item('orphan', 'gone'),
-      item('a', 'b'),
-      item('b', 'a'),
-      item('below-cycle', 'a'),
+      item('root'),
+      item('root', 'child'),
+      item('root', 'child', 'grandchild'),
+      item('root', 'unlisted', 'below-unlisted'),
+      item('gone', 'orphan'),
+      { id: 'flat', tree: null },
     ]
-    expect(shape(toTree(items, 'parent'))).toEqual([
-      ['root', [['child', [['grandchild', []]]]]],
+    expect(shape(toTree(items))).toEqual([
+      [
+        'root',
+        [
+          ['child', [['grandchild', []]]],
+          ['below-unlisted', []],
+        ],
+      ],
       ['orphan', []],
-      ['a', [['below-cycle', []]]],
-      ['b', []],
+      ['flat', []],
     ])
   })
 })
 
 describe('ancestorsOf', () => {
-  it('lists the items above an item from its root, stopping at a cycle', () => {
-    const items = [
-      item('root', null),
-      item('child', 'root'),
-      item('grandchild', 'child'),
-      item('a', 'b'),
-      item('b', 'a'),
-    ]
+  it('lists the listed items above an item from its root', () => {
+    const items = [item('root'), item('root', 'child')]
     expect(
-      ancestorsOf(items, 'grandchild', 'parent').map(({ id }) => id),
+      ancestorsOf(items, item('root', 'child', 'unlisted', 'leaf')).map(
+        ({ id }) => id,
+      ),
     ).toEqual(['root', 'child'])
-    expect(ancestorsOf(items, 'a', 'parent').map(({ id }) => id)).toEqual(['b'])
   })
 })

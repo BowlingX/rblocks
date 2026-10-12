@@ -6,7 +6,7 @@ import * as z from 'zod'
 import type { CollectionItem } from '#content/collections/types.js'
 import type { ProseMirrorNode } from '#schema/prosemirror.js'
 import type { PropsOf } from '#schema/type-utils.js'
-import type { CMSFieldMetaWithControl } from '#schema/types.js'
+import type { CMSFieldMetaWithControl, EnumFieldMeta } from '#schema/types.js'
 
 import { defineCollection } from '#schema/collection.js'
 import { defineComponent } from '#schema/component.js'
@@ -15,6 +15,7 @@ import { getFieldMeta } from '#schema/schema-utils.js'
 import { createFormSchemaProps } from '#ui/form/json-form/json-schema/index.js'
 
 import { ITEM_CONTROL_NAME } from '../reference/control-names.js'
+import { itemReference } from '../reference/helpers.js'
 import { reference } from '../reference/reference.js'
 import { collectionPick } from './collection-pick.js'
 import { collectionQuery } from './collection-query.js'
@@ -78,6 +79,32 @@ describe('collectionQuery', () => {
     ).toBe(ITEM_CONTROL_NAME)
   })
 
+  it('orders a tree in tree order and lets editors include the items below a chosen one', () => {
+    const topics = defineCollection({
+      name: 'topics',
+      titleField: 'name',
+      publicRead: true,
+      parentField: 'parent',
+      fields: z.object({
+        name: field.string(),
+        parent: reference('topics', { label: 'Parent', index: true }),
+      }),
+    })
+    const list = collectionQuery(topics, {
+      editable: { where: ['parent'], orderBy: ['$tree'] },
+    }) as unknown as z.ZodLazy<z.ZodDefault<z.ZodObject>>
+    const { shape } = list.unwrap().unwrap()
+    expect((shape['within'] as z.ZodType).parse({})).toEqual({
+      parent: true,
+    })
+    expect(
+      (getFieldMeta(shape['orderBy'] as z.ZodType) as EnumFieldMeta).enumNames,
+    ).toEqual(['Tree order'])
+    expect(() =>
+      collectionQuery(posts, { editable: { orderBy: ['$tree' as never] } }),
+    ).toThrow('order "$tree" is not a sortable field')
+  })
+
   it('renders as a form of its editable controls', () => {
     const { uiSchema } = createFormSchemaProps(
       z.object({
@@ -93,6 +120,22 @@ describe('collectionQuery', () => {
     )
     expect(uiSchema['posts']).toMatchObject({ 'ui:field': 'ExternalField' })
     expect(uiSchema['picked']).toMatchObject({ 'ui:field': 'ExternalField' })
+  })
+
+  it('stores at most `max` picked items', () => {
+    const picked = collectionPick(posts, {
+      max: 2,
+    }) as unknown as z.ZodLazy<z.ZodType>
+    const items = (ids: string[]) => ({
+      items: ids.map((id) => itemReference('posts', id)),
+    })
+    const [a, b, c] = [
+      '01a12fcb-f7c1-7212-aa25-f4c047f8b9ee',
+      '01a12fcb-f7e1-7582-8622-efa9d3fd6282',
+      '01a12fcb-f7e1-76aa-999c-2514298e86bb',
+    ]
+    expect(picked.unwrap().safeParse(items([a, b])).success).toBe(true)
+    expect(picked.unwrap().safeParse(items([a, b, c])).success).toBe(false)
   })
 
   it('is refused as a collection item field', () => {

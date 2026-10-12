@@ -71,15 +71,22 @@ begin
   end if;
   perform 1 from app_public.collection_item where id = any (v_referrers) order by id for no key update;
 
-  with rewritten as (
-    select i.id, app_private.without_item_refs(i.data, rules.fields, p_ids, v_target) as data
-    from app_public.collection_item i
+  with targets as (
+    select ref.source_item_id as id, array_agg(ref.item_id) as ids
+    from app_public.content_ref ref
+    where ref.item_id = any (p_ids) and ref.in_draft
+    group by ref.source_item_id
+  ),
+  rewritten as (
+    select i.id, app_private.without_item_refs(i.data, rules.fields, t.ids, v_target) as data
+    from targets t
+    join app_public.collection_item i on i.id = t.id and i.deleted_at is null
     cross join lateral (
       select array_agg(rule ->> 'field') as fields
       from app_public.collection c, jsonb_array_elements(c.delete_rules) rule
-      where c.id = i.collection_id and rule ->> 'target' = v_target
+      where c.id = i.collection_id and c.retired_at is null and rule ->> 'target' = v_target
     ) rules
-    where i.id = any (v_referrers)
+    where rules.fields is not null
   ),
   updated as (
     update app_public.collection_item i
@@ -108,6 +115,9 @@ begin
     where i.id = any (v_changed)
     group by i.collection_id, unpublishing
   loop
+    if v_group.collection_id = p_collection_id then
+      perform app_private.refresh_collection_paths(p_collection_id, v_group.ids, false);
+    end if;
     perform app_private.collection_items_written(v_group.collection_id, v_group.ids, p_unpublish => v_group.unpublishing);
   end loop;
 end;

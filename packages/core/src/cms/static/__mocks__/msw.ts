@@ -2124,6 +2124,8 @@ export type Collection = Node & {
   /** Set while the app no longer defines the collection; its items stay readable but not writable. Null for active collections. */
   retiredAt?: Maybe<Scalars['Datetime']['output']>;
   rowId: Scalars['UUID']['output'];
+  /** The top-level text field whose value is an item's segment in its slug path, e.g. `islands` in `travel/islands`. Null for collections without slug paths. */
+  slugField?: Maybe<Scalars['String']['output']>;
   /** Whether items keep a manual order in `orderIndex`. */
   sortable: Scalars['Boolean']['output'];
   /** Top-level item field that names an item. */
@@ -2173,6 +2175,8 @@ export type CollectionEdge = {
 /** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
 export type CollectionItem = Node & {
   __typename?: 'CollectionItem';
+  /** The items above this one in its tree, root first: in the draft tree (needs `content_read`), or with `pPublished` in the live one. Empty for roots and outside trees; items the session may not read are left out. */
+  ancestorsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads a single `Collection` that is related to this `CollectionItem`. */
   collection?: Maybe<Collection>;
   collectionId: Scalars['UUID']['output'];
@@ -2202,12 +2206,22 @@ export type CollectionItem = Node & {
   /** Increases with every saved change; writes pass the revision they started from and fail when it moved on. */
   revision: Scalars['Int']['output'];
   rowId: Scalars['UUID']['output'];
+  /** The slugs from the root of the draft tree (needs `content_read`), or with `pPublished` the live one, down to the item, joined by `/` and unique among draft or live items. Null without a slug field, like `treePath`, when the item or one above it has no valid slug or another item holds the path, and below an item whose live parent is offline. */
+  slugPath?: Maybe<Scalars['String']['output']>;
   /** Publish state in publishable collections: `draft` until first published, `published` while draft and live data agree, `changed` otherwise (including a pending deletion). Always `draft` in collections without a publish flow. */
   status?: Maybe<DocumentStatus>;
+  /** The ids from the root of the draft tree (needs `content_read`), or with `pPublished` the live one, down to the item, the item last; an item whose live parent is offline is a live root. Null outside trees, for deleted items and while nothing is live. */
+  treePath?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
   updatedAt: Scalars['Datetime']['output'];
   updatedBy?: Maybe<Scalars['String']['output']>;
   /** Reads and enables pagination through a set of `ContentRef`. */
   usages: ContentRefConnection;
+};
+
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItemAncestorsListArgs = {
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -2239,6 +2253,18 @@ export type CollectionItemReferencesArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<ContentRefOrderBy>>;
+};
+
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItemSlugPathArgs = {
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItemTreePathArgs = {
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -4631,7 +4657,7 @@ export type Mutation = {
   currentDraftPublish?: Maybe<CurrentDraftPublishPayload>;
   /** Deletes an asset tree node. Descendants are removed via cascade; unreferenced assets are soft-deleted. */
   deleteAssetNode?: Maybe<DeleteAssetNodePayload>;
-  /** Deletes an item's draft, provided it is still at `pRevision`. In a publishable collection the item stays live until the deletion is published. Needs `content_write`. */
+  /** Deletes an item's draft, provided it is still at `pRevision`; in a tree collection the items below it go to the trash with it. In a publishable collection the items stay live until the deletion is published. Needs `content_write`. */
   deleteCollectionItem?: Maybe<DeleteCollectionItemPayload>;
   /** Deletes a single `Document` using a unique key. */
   deleteDocument?: Maybe<DeleteDocumentPayload>;
@@ -4721,7 +4747,7 @@ export type Mutation = {
   reorderTreeNode?: Maybe<ReorderTreeNodePayload>;
   /** Replaces the pending invitation link and emails it again. Requires the `user_manage` permission. */
   resendInvite?: Maybe<InviteUserPayload>;
-  /** Brings a deleted item's draft back, provided it is still at `pRevision`, with `pData` as its data when given, e.g. to give a unique field another value than the one a different item took meanwhile. Needs `content_write`. */
+  /** Brings a deleted item's draft back, provided it is still at `pRevision`, together with the items deleted with it below it. `pData` replaces its data, e.g. to give a unique field another value than the one a different item took meanwhile. In a tree collection whose parent of the item is gone, pass `pTargetParentId` or `pRestoreToRoot` to place it elsewhere. Needs `content_write`. */
   restoreCollectionItem?: Maybe<RestoreCollectionItemPayload>;
   /** Restores a deleted asset node or folder and its subtree from the deletion audit log; re-linking clears the assets' soft-delete marker. Assets already purged by the retention worker are skipped. Requires `asset_write`. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`. */
   restoreDeletedAssetNode?: Maybe<RestoreDeletedAssetNodePayload>;
@@ -4766,7 +4792,7 @@ export type Mutation = {
   updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
   /** Saves the login settings. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission. */
   updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
-  /** Replaces an item's draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item (`BL017`). Needs `content_write`. */
+  /** Replaces an item's draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item, at most 64 levels deep (`BL017`), and a slug path must be free (`BL015`). Needs `content_write`. */
   updateCollectionItem?: Maybe<UpdateCollectionItemPayload>;
   /** Updates a single `Document` using a unique key and a patch. */
   updateDocument?: Maybe<UpdateDocumentPayload>;
@@ -6440,13 +6466,13 @@ export type Query = Node & {
   collectionItem?: Maybe<CollectionItem>;
   /** Reads a single `CollectionItem` using its globally unique `ID`. */
   collectionItemById?: Maybe<CollectionItem>;
-  /** The references to the given collection items from documents and other items, ordered by referencing variant or item. References among the given items, from documents in the trash and from deleted items are skipped. Requires `content_read`. */
+  /** The references to the given collection items, and to the items deleting them moves to the trash with them in their trees, from documents and other items, ordered by referencing variant or item. References among these items, from documents in the trash and from deleted items are skipped. Requires `content_read`. */
   collectionItemUsages?: Maybe<ContentRefConnection>;
   /** Pages of up to 100 collection queries, read like `collectionItemsList` in one statement and returned in query order; live items with `published`. */
   collectionItemsBatch: Array<CollectionItemsBatchEntry>;
   /** How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, or single-valued fields to `null` for items without a value; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
+  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, reference fields also to `within`, an item of a tree collection together with the items below it, or single-valued fields to `null` for items without a value. In a tree collection `$within` keeps an item and the items below it, and with a slug field `$slugPath` matches slug paths such as `travel/islands`. `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections) or `$tree`, every item right before the items below it (the default for tree collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;
@@ -8318,7 +8344,9 @@ export type RestoreCollectionItemInput = {
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
   pData?: InputMaybe<Scalars['JSON']['input']>;
   pId?: InputMaybe<Scalars['UUID']['input']>;
+  pRestoreToRoot?: InputMaybe<Scalars['Boolean']['input']>;
   pRevision?: InputMaybe<Scalars['Int']['input']>;
+  pTargetParentId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 /** The output of our `restoreCollectionItem` mutation. */
@@ -10400,6 +10428,15 @@ export type CollectionCountsQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type CollectionCountsQuery = { __typename?: 'Query', collections?: { __typename?: 'CollectionConnection', nodes: Array<{ __typename?: 'Collection', rowId: string, name: string, itemCount?: number | null } | null> } | null };
 
+export type CollectionTreeLocationsQueryVariables = Exact<{
+  collection: Scalars['String']['input'];
+  first: Scalars['Int']['input'];
+  after?: InputMaybe<Scalars['UUID']['input']>;
+}>;
+
+
+export type CollectionTreeLocationsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', rowId: string, draftTitle?: string | null, treePath?: Array<string | null> | null } | null> | null };
+
 export type CollectionGridItemsQueryVariables = Exact<{
   collection: Scalars['String']['input'];
   withReferences: Scalars['Boolean']['input'];
@@ -10411,7 +10448,7 @@ export type CollectionGridItemsQueryVariables = Exact<{
 }>;
 
 
-export type CollectionGridItemsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, references?: { __typename?: 'ContentRefConnection', nodes: Array<
+export type CollectionGridItemsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, references?: { __typename?: 'ContentRefConnection', nodes: Array<
         | { __typename?: 'AssetReference', rowId: string }
         | { __typename?: 'DocumentLinkReference', rowId: string, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null }
         | { __typename?: 'ItemReference', rowId: string, item?: { __typename?: 'CollectionItem', rowId: string, draftTitle?: string | null, deletedAt?: string | null } | null }
@@ -11390,6 +11427,12 @@ export type DuplicateTemplateNodeMutation = { __typename?: 'Mutation', duplicate
 
 export type ContentCollectionItemFragment = { __typename?: 'CollectionItem', rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null };
 
+export type ContentCollectionItemReadFragment = { __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null };
+
+export type ContentCollectionPageItemFragment = { __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null } | null> | null };
+
+export type ContentCollectionItemDraftFragment = { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null };
+
 export type ContentCollectionItemsQueryVariables = Exact<{
   collection: Scalars['String']['input'];
   published: Scalars['Boolean']['input'];
@@ -11402,10 +11445,12 @@ export type ContentCollectionItemsQueryVariables = Exact<{
   fields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
   expand?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
   withExpand?: Scalars['Boolean']['input'];
+  withAncestors?: Scalars['Boolean']['input'];
+  withReferencedAncestors?: Scalars['Boolean']['input'];
 }>;
 
 
-export type ContentCollectionItemsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null } | null> | null };
+export type ContentCollectionItemsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null } | null> | null } | null> | null };
 
 export type ContentCollectionItemsBatchQueryVariables = Exact<{
   queries: Array<CollectionItemsRead> | CollectionItemsRead;
@@ -11413,10 +11458,12 @@ export type ContentCollectionItemsBatchQueryVariables = Exact<{
   fields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
   expand?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
   withExpand?: Scalars['Boolean']['input'];
+  withAncestors?: Scalars['Boolean']['input'];
+  withReferencedAncestors?: Scalars['Boolean']['input'];
 }>;
 
 
-export type ContentCollectionItemsBatchQuery = { __typename?: 'Query', collectionItemsBatch: Array<{ __typename?: 'CollectionItemsBatchEntry', items: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null } | null> }> };
+export type ContentCollectionItemsBatchQuery = { __typename?: 'Query', collectionItemsBatch: Array<{ __typename?: 'CollectionItemsBatchEntry', items: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null } | null> | null } | null> }> };
 
 export type ContentCollectionItemsCountQueryVariables = Exact<{
   collection: Scalars['String']['input'];
@@ -11436,7 +11483,7 @@ export type ContentCreateCollectionItemMutationVariables = Exact<{
 }>;
 
 
-export type ContentCreateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'CreateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentCreateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'CreateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentUpdateCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -11445,7 +11492,7 @@ export type ContentUpdateCollectionItemMutationVariables = Exact<{
 }>;
 
 
-export type ContentUpdateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'UpdateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentUpdateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'UpdateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentDeleteCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -11453,16 +11500,18 @@ export type ContentDeleteCollectionItemMutationVariables = Exact<{
 }>;
 
 
-export type ContentDeleteCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'DeleteCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentDeleteCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'DeleteCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentRestoreCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
   revision: Scalars['Int']['input'];
   data?: InputMaybe<Scalars['JSON']['input']>;
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  toRoot?: InputMaybe<Scalars['Boolean']['input']>;
 }>;
 
 
-export type ContentRestoreCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'RestoreCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentRestoreCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'RestoreCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentMoveCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -11470,7 +11519,7 @@ export type ContentMoveCollectionItemMutationVariables = Exact<{
 }>;
 
 
-export type ContentMoveCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'MoveCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentMoveCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'MoveCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentUnpublishCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -12669,6 +12718,28 @@ export const mockCollectionItemQueryBlocks = (resolver: GraphQLResponseResolver<
 export const mockCollectionCountsQueryBlocks = (resolver: GraphQLResponseResolver<CollectionCountsQuery, CollectionCountsQueryVariables>, options?: RequestHandlerOptions) =>
   blocks.query<CollectionCountsQuery, CollectionCountsQueryVariables>(
     'CollectionCounts',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockCollectionTreeLocationsQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { collection, first, after } = variables;
+ *     return HttpResponse.json({
+ *       data: { collectionItemsList }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockCollectionTreeLocationsQueryBlocks = (resolver: GraphQLResponseResolver<CollectionTreeLocationsQuery, CollectionTreeLocationsQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<CollectionTreeLocationsQuery, CollectionTreeLocationsQueryVariables>(
+    'CollectionTreeLocations',
     resolver,
     options
   )
@@ -14205,7 +14276,7 @@ export const mockDuplicateTemplateNodeMutationBlocks = (resolver: GraphQLRespons
  * @example
  * mockContentCollectionItemsQueryBlocks(
  *   ({ query, variables }) => {
- *     const { collection, published, filter, sort, desc, search, after, first, fields, expand, withExpand } = variables;
+ *     const { collection, published, filter, sort, desc, search, after, first, fields, expand, withExpand, withAncestors, withReferencedAncestors } = variables;
  *     return HttpResponse.json({
  *       data: { collectionItemsList }
  *     })
@@ -14227,7 +14298,7 @@ export const mockContentCollectionItemsQueryBlocks = (resolver: GraphQLResponseR
  * @example
  * mockContentCollectionItemsBatchQueryBlocks(
  *   ({ query, variables }) => {
- *     const { queries, published, fields, expand, withExpand } = variables;
+ *     const { queries, published, fields, expand, withExpand, withAncestors, withReferencedAncestors } = variables;
  *     return HttpResponse.json({
  *       data: { collectionItemsBatch }
  *     })
@@ -14337,7 +14408,7 @@ export const mockContentDeleteCollectionItemMutationBlocks = (resolver: GraphQLR
  * @example
  * mockContentRestoreCollectionItemMutationBlocks(
  *   ({ query, variables }) => {
- *     const { id, revision, data } = variables;
+ *     const { id, revision, data, parentId, toRoot } = variables;
  *     return HttpResponse.json({
  *       data: { restoreCollectionItem }
  *     })

@@ -5,7 +5,7 @@ import { defineCollection, field } from '@rblocks/core/schema'
 import { describe, expect, test } from 'vitest'
 import * as z from 'zod'
 
-import { createItem } from '../helpers/collections.js'
+import { createItem, deleteItem } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
 import { withOwner } from '../helpers/pg-session.js'
 import { currentDraftId, withPublisher } from '../helpers/publish.js'
@@ -17,6 +17,16 @@ const tags = defineCollection({
   fields: z.object({ name: field.string() }),
 })
 
+const sections = defineCollection({
+  name: 'rule-sections',
+  titleField: 'name',
+  parentField: 'parent',
+  fields: z.object({
+    name: field.string(),
+    parent: reference('rule-sections', { index: true }),
+  }),
+})
+
 const posts = defineCollection({
   name: 'rule-posts',
   titleField: 'title',
@@ -26,6 +36,7 @@ const posts = defineCollection({
     tag: reference(tags, { index: true, onDelete: 'remove' }),
     tags: reference(tags, { multiple: true, onDelete: 'remove' }),
     kept: reference(tags),
+    section: reference(sections, { onDelete: 'remove' }),
   }),
 })
 
@@ -42,15 +53,7 @@ const topics = defineCollection({
 const tagRef = (id: string) => itemReference('rule-tags', id)
 
 async function begin(client: PoolClient) {
-  await syncIndexSpec(client, { collections: [tags, posts, topics] })
-}
-
-function remove(client: PoolClient, id: string) {
-  return client.query(
-    `select app_public.delete_collection_item($1, revision)
-     from app_public.collection_item where id = $1`,
-    [id],
-  )
+  await syncIndexSpec(client, { collections: [tags, posts, topics, sections] })
 }
 
 async function rowOf(client: PoolClient, id: string) {
@@ -89,7 +92,7 @@ describe('delete rules', () => {
         ],
         kept: tagRef(news.id),
       })
-      await remove(client, news.id)
+      await deleteItem(client, news.id)
 
       const { data, revision } = await rowOf(client, post.id)
       expect(data).toEqual({
@@ -135,7 +138,7 @@ describe('delete rules', () => {
         'select app_public.queue_collection_item_unpublish($1)',
         [post.id],
       )
-      await remove(client, news.id)
+      await deleteItem(client, news.id)
       expect((await rowOf(client, post.id)).data['tag']).toBeNull()
       expect(await pendingOps(client, post.id)).toEqual(['unpublish'])
     }))
@@ -150,8 +153,8 @@ describe('delete rules', () => {
         tags: [tagRef(news.id)],
         kept: null,
       })
-      await remove(client, post.id)
-      await remove(client, news.id)
+      await deleteItem(client, post.id)
+      await deleteItem(client, news.id)
       await client.query(
         `select app_public.restore_collection_item($1, revision)
          from app_public.collection_item where id = $1`,
@@ -174,7 +177,29 @@ describe('delete rules', () => {
         name: 'Child',
         parent: itemReference('rule-topics', parent.id),
       })
-      await remove(client, parent.id)
+      await deleteItem(client, parent.id)
       expect((await rowOf(client, child.id)).data['parent']).toBeNull()
+    }))
+
+  test('removes references to every item of a trashed subtree', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      const parent = await createItem(client, 'rule-sections', {
+        name: 'Parent',
+        parent: null,
+      })
+      const child = await createItem(client, 'rule-sections', {
+        name: 'Child',
+        parent: itemReference('rule-sections', parent.id),
+      })
+      const post = await createItem(client, 'rule-posts', {
+        title: 'Hello',
+        tag: null,
+        tags: [],
+        kept: null,
+        section: itemReference('rule-sections', child.id),
+      })
+      await deleteItem(client, parent.id)
+      expect((await rowOf(client, post.id)).data['section']).toBeNull()
     }))
 })

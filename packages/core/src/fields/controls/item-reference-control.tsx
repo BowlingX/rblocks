@@ -23,6 +23,8 @@ const NO_REFERENCES: ItemReferenceValue[] = []
 
 interface ItemControlOptions extends Record<string, unknown> {
   collection: string
+  /** How many items a list may hold; other options are disabled once it does. */
+  maxItems?: number
 }
 
 type ItemControlProps<T> = CustomControlProps<T, ItemControlOptions>
@@ -99,19 +101,34 @@ function ItemCombobox({
   collection,
   value,
   multiple,
+  full = false,
   onChange,
   ...rest
 }: {
   collection: string
   value: Selection
   multiple: boolean
+  /** The list holds as many items as it may: only its own stay pickable. */
+  full?: boolean
   onChange: (next: Selection) => void
   id: string
   disabled?: boolean
   readOnly?: boolean
   placeholder?: string
 }) {
-  const { search, resolve } = useItemOptions(collection)
+  const { search: searchItems, resolve } = useItemOptions(collection)
+  const search = useCallback(
+    async (term: string, signal: AbortSignal) => {
+      const found = await searchItems(term, signal)
+      return full
+        ? found.map((option) => ({
+            ...option,
+            disabled: ![value].flat().includes(option.value),
+          }))
+        : found
+    },
+    [searchItems, full, value],
+  )
   const clear = useCallback(
     () => onChange(multiple ? [] : null),
     [onChange, multiple],
@@ -179,18 +196,23 @@ export function ItemReferenceListControl({
     () => (value ?? NO_REFERENCES).map((entry) => entry.id),
     [value],
   )
+  const maxItems = options?.maxItems
   const handleChange = useCallback(
     (next: Selection) =>
       onChange(
-        [next ?? []].flat().map((entry) => itemReference(collection, entry)),
+        [next ?? []]
+          .flat()
+          .slice(0, maxItems)
+          .map((entry) => itemReference(collection, entry)),
       ),
-    [onChange, collection],
+    [onChange, collection, maxItems],
   )
   return (
     <ItemCombobox
       collection={collection}
       value={ids}
       multiple
+      full={maxItems !== undefined && ids.length >= maxItems}
       onChange={handleChange}
       id={id}
       disabled={disabled}

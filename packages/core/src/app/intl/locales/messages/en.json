@@ -1849,12 +1849,6 @@
       "value": "Side by side"
     }
   ],
-  "CVs0UP": [
-    {
-      "type": 0,
-      "value": "This item still has child items. Move or delete them first."
-    }
-  ],
   "CW0Ho3": [
     {
       "type": 0,
@@ -2185,35 +2179,6 @@
       "value": "Could not move the asset. Please try again."
     }
   ],
-  "F5omW/": [
-    {
-      "type": 6,
-      "value": "count",
-      "options": {
-        "one": {
-          "value": [
-            {
-              "type": 0,
-              "value": "One item keeps a value another item took; restore it on its own."
-            }
-          ]
-        },
-        "other": {
-          "value": [
-            {
-              "type": 7
-            },
-            {
-              "type": 0,
-              "value": " items keep values other items took; restore them one by one."
-            }
-          ]
-        }
-      },
-      "offset": 0,
-      "pluralType": "cardinal"
-    }
-  ],
   "FDHrXx": [
     {
       "type": 0,
@@ -2266,6 +2231,35 @@
     {
       "type": 0,
       "value": "Show caption"
+    }
+  ],
+  "FufMdK": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "One item needs a new value or location; restore it on its own."
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items need new values or locations; restore them one by one."
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "FyJEjB": [
@@ -3718,6 +3712,12 @@
       "value": "Start typing to search"
     }
   ],
+  "ROotj5": [
+    {
+      "type": 0,
+      "value": "Deleting this item would change more than 10,000 items at once."
+    }
+  ],
   "RWVkTy": [
     {
       "type": 0,
@@ -4563,12 +4563,6 @@
     {
       "type": 0,
       "value": "Publish failed"
-    }
-  ],
-  "Y6Hvdc": [
-    {
-      "type": 0,
-      "value": "More than 10,000 items reference this item, too many to remove their references at once."
     }
   ],
   "YBgSW9": [
@@ -6951,6 +6945,12 @@
     {
       "type": 0,
       "value": "The request timed out or was cancelled. Please try again."
+    }
+  ],
+  "olNFGd": [
+    {
+      "type": 0,
+      "value": "The items below move to the trash too. Published items stay live until the deletion is published."
     }
   ],
   "olmEQS": [

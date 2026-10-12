@@ -14,6 +14,7 @@ import type { CollectionMutations } from './use-collection-mutations.js'
 
 import { messages as gridMessages } from './collection-grid.lang.js'
 import { messages } from './collections-view.lang.js'
+import { deletesSubtrees } from './delete-rules.js'
 import { itemLabel } from './item-title.js'
 
 interface BulkCopy {
@@ -31,12 +32,19 @@ const DELETE_COPY: ConfirmCopy = {
   destructive: true,
 }
 
-const DELETE: BulkCopy = {
-  one: DELETE_COPY,
-  many: { ...DELETE_COPY, title: messages.deleteManyTitle },
+const deleteCopy = (copy: ConfirmCopy): BulkCopy => ({
+  one: copy,
+  many: { ...copy, title: messages.deleteManyTitle },
   failed: messages.deleteFailed,
   done: messages.deleted,
-}
+})
+
+const DELETE = deleteCopy(DELETE_COPY)
+
+const DELETE_SUBTREE = deleteCopy({
+  ...DELETE_COPY,
+  description: messages.deleteSubtreeDescription,
+})
 
 const PURGE_COPY: ConfirmCopy = {
   title: messages.purgeTitle,
@@ -58,11 +66,6 @@ const UNPUBLISH_COPY: ConfirmCopy = {
   action: gridMessages.unpublish,
 }
 
-/** Groups of rows written one group after another, e.g. children before their parents. */
-export type WriteStages<TRow> = (rows: readonly TRow[]) => readonly TRow[][]
-
-const ONE_STAGE = <TRow>(rows: readonly TRow[]) => [[...rows]]
-
 async function writeAll<TRow>(
   rows: readonly TRow[],
   write: (row: TRow) => Promise<unknown>,
@@ -77,21 +80,16 @@ function useBulkConfirm<TRow extends CollectionRow>(
   collection: CollectionSchema,
   copy: BulkCopy,
   write: (row: TRow) => Promise<unknown>,
-  stages: WriteStages<TRow> = ONE_STAGE,
 ) {
   const intl = useIntl()
   const run = useActionToast(copy.failed)
   const runAll = useCallback(
     (rows: readonly TRow[]) =>
       run(
-        () =>
-          stages(rows).reduce(
-            (done, stage) => done.then(() => writeAll(stage, write)),
-            Promise.resolve(),
-          ),
+        () => writeAll(rows, write),
         intl.formatMessage(copy.done, { count: rows.length }),
       ),
-    [run, write, stages, intl, copy.done],
+    [run, write, intl, copy.done],
   )
   return useConfirmAction(
     (rows: readonly TRow[]) => (rows.length === 1 ? copy.one : copy.many),
@@ -103,19 +101,17 @@ function useBulkConfirm<TRow extends CollectionRow>(
   )
 }
 
-/** Confirmed deletes, single or bulk in `removeStages`, and unpublishes of a collection's items, toasting the outcome. */
+/** Confirmed deletes, single or bulk, and unpublishes of a collection's items, toasting the outcome. */
 export function useItemActions(
   collection: CollectionSchema,
   mutations: CollectionMutations,
-  removeStages?: WriteStages<CollectionRow>,
 ) {
   const intl = useIntl()
   const runUnpublish = useActionToast(messages.unpublishFailed)
   const remove = useBulkConfirm(
     collection,
-    DELETE,
+    deletesSubtrees(collection) ? DELETE_SUBTREE : DELETE,
     mutations.remove,
-    removeStages,
   )
   const unpublish = useConfirmAction(UNPUBLISH_COPY, (row: CollectionRow) =>
     runUnpublish(

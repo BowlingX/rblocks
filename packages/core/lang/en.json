@@ -779,9 +779,6 @@
   "CO0if1": {
     "defaultMessage": "Side by side"
   },
-  "CVs0UP": {
-    "defaultMessage": "This item still has child items. Move or delete them first."
-  },
   "CW0Ho3": {
     "defaultMessage": "Loading document…"
   },
@@ -929,9 +926,6 @@
   "F38z7A": {
     "defaultMessage": "Could not move the asset. Please try again."
   },
-  "F5omW/": {
-    "defaultMessage": "{count, plural, one {One item keeps a value another item took; restore it on its own.} other {# items keep values other items took; restore them one by one.}}"
-  },
   "FDHrXx": {
     "defaultMessage": "Start from a blank document type, or create from an existing template."
   },
@@ -958,6 +952,9 @@
   },
   "FpeYfR": {
     "defaultMessage": "Show caption"
+  },
+  "FufMdK": {
+    "defaultMessage": "{count, plural, one {One item needs a new value or location; restore it on its own.} other {# items need new values or locations; restore them one by one.}}"
   },
   "FyJEjB": {
     "defaultMessage": "Could not save the item"
@@ -1562,6 +1559,9 @@
   "RKRuF7": {
     "defaultMessage": "Start typing to search"
   },
+  "ROotj5": {
+    "defaultMessage": "Deleting this item would change more than 10,000 items at once."
+  },
   "RWVkTy": {
     "defaultMessage": "Show options"
   },
@@ -1912,9 +1912,6 @@
   },
   "XxItNZ": {
     "defaultMessage": "Publish failed"
-  },
-  "Y6Hvdc": {
-    "defaultMessage": "More than 10,000 items reference this item, too many to remove their references at once."
   },
   "YBgSW9": {
     "defaultMessage": "This publish carried no content changes."
@@ -2875,6 +2872,9 @@
   },
   "olCGAB": {
     "defaultMessage": "The request timed out or was cancelled. Please try again."
+  },
+  "olNFGd": {
+    "defaultMessage": "The items below move to the trash too. Published items stay live until the deletion is published."
   },
   "olmEQS": {
     "defaultMessage": "{count, plural, one {One reference points to content that will not be live} other {# references point to content that will not be live}}"

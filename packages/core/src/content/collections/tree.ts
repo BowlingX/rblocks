@@ -1,44 +1,22 @@
-import { isItemReference } from '#fields/reference/helpers.js'
-
 /** An item of a tree collection with the items below it. */
 export interface CollectionTreeNode<T> {
   item: T
   children: CollectionTreeNode<T>[]
 }
 
-type TreeItem = { id: string; data: object }
+type TreeItem = { id: string; tree: { ids: readonly string[] } | null }
 
-function parentLookup<T extends TreeItem>(
-  items: readonly T[],
-  parentField: string,
-) {
-  const byId = new Map(items.map((item) => [item.id, item]))
-  const parentOf = (id: string) => {
-    const data = byId.get(id)?.data as Record<string, unknown> | undefined
-    const reference = data?.[parentField]
-    return isItemReference(reference) && byId.has(reference.id)
-      ? reference.id
-      : null
-  }
-  return { byId, parentOf }
-}
+/** A stored tree path as `toTree` reads it; null outside trees. */
+export const treeOfPath = (
+  ids: readonly (string | null)[] | null | undefined,
+) => (ids ? { ids: ids.filter((id) => id !== null) } : null)
 
-function inCycle(id: string, parentOf: (id: string) => string | null) {
-  const seen = new Set<string>()
-  for (let current = parentOf(id); current; current = parentOf(current)) {
-    if (current === id) return true
-    if (seen.has(current)) return false
-    seen.add(current)
-  }
-  return false
-}
+/** The ids of the items above an item, from its root down. */
+export const idsAbove = ({ tree }: Pick<TreeItem, 'tree'>) =>
+  tree?.ids.slice(0, -1) ?? []
 
-/** The items as trees by their `parentField`, children in item order. Items whose parent is not among them, or that sit in a cycle, become roots. */
-export function toTree<T extends TreeItem>(
-  items: readonly T[],
-  parentField: string,
-) {
-  const { parentOf } = parentLookup(items, parentField)
+/** The items as trees, each below the nearest item above it that is among them, children in item order; items with none above them among them are roots. */
+export function toTree<T extends TreeItem>(items: readonly T[]) {
   const nodes = new Map(
     items.map((item): [string, CollectionTreeNode<T>] => [
       item.id,
@@ -47,30 +25,17 @@ export function toTree<T extends TreeItem>(
   )
   const roots: CollectionTreeNode<T>[] = []
   for (const item of items) {
-    const parent = parentOf(item.id)
-    const node = nodes.get(item.id)!
-    if (parent && !inCycle(item.id, parentOf)) {
-      nodes.get(parent)!.children.push(node)
-    } else {
-      roots.push(node)
-    }
+    const parent = idsAbove(item).findLast((id) => nodes.has(id))
+    ;(parent ? nodes.get(parent)!.children : roots).push(nodes.get(item.id)!)
   }
   return roots
 }
 
-/** The items above the item `id`, from its root down to its parent, e.g. for breadcrumbs; a cycle ends the walk. */
+/** The items above `item` that are among `items`, from its root down to its parent, e.g. for breadcrumbs. */
 export function ancestorsOf<T extends TreeItem>(
   items: readonly T[],
-  id: string,
-  parentField: string,
+  item: TreeItem,
 ) {
-  const { byId, parentOf } = parentLookup(items, parentField)
-  const ancestors: T[] = []
-  const seen = new Set([id])
-  for (let current = parentOf(id); current; current = parentOf(current)) {
-    if (seen.has(current)) break
-    seen.add(current)
-    ancestors.push(byId.get(current)!)
-  }
-  return ancestors.toReversed()
+  const byId = new Map(items.map((entry) => [entry.id, entry]))
+  return idsAbove(item).flatMap((id) => byId.get(id) ?? [])
 }

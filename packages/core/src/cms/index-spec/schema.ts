@@ -49,6 +49,8 @@ const collectionOwnerSchema = searchOwnerSchema.extend({
   sortable: z.boolean(),
   /** The indexed reference to the collection itself naming each item's parent; absent for flat collections. */
   parentField: fieldKey.optional(),
+  /** The text field holding each item's slug path segment; absent without slug paths. */
+  slugField: fieldKey.optional(),
   /** Top-level reference fields whose references are removed when their item is deleted. */
   deleteRules: z
     .array(

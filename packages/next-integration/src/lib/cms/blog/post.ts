@@ -8,7 +8,7 @@ export interface BlogPostSummary {
   slug: string
   /** ISO date, `YYYY-MM-DD`. */
   date: string
-  /** The category below its parent, e.g. `Travel / Islands`. */
+  /** The category below the categories above it, e.g. `Travel / Islands`. */
   category: string | null
   author: { name: string; avatar: AssetDelivery | null } | null
   cover: AssetDelivery | null
@@ -24,10 +24,10 @@ export const formatPostDate = (date: string) =>
 
 export const postHref = (slug: string) => `/blog/${slug}`
 
-/** What a post teaser reads: its fields, the category with its parent and the author, and the cover and avatar shaped like props. */
+/** What a post teaser reads: its fields, the category with the categories above it and the author, and the cover and avatar shaped like props. */
 export const TEASER_READ = {
   fields: ['title', 'slug', 'date', 'category', 'author', 'cover'],
-  expand: ['category', 'category.parent', 'author'],
+  expand: ['category', 'category.$ancestors', 'author'],
   resolve: ['cover', 'author.avatar'],
 } as const
 
@@ -44,8 +44,7 @@ type TeaserData = PostTeaserItem['data']
 function categoryPath(category: TeaserData['category']) {
   const item = category?.item
   if (!item) return null
-  const parent = item.data.parent?.item?.data.name
-  return parent ? `${parent} / ${item.data.name}` : item.data.name
+  return [...item.ancestors, item].map(({ data }) => data.name).join(' / ')
 }
 
 function authorOf(author: TeaserData['author']) {

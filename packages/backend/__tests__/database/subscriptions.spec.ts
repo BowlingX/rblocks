@@ -1,9 +1,14 @@
 import type { PoolClient } from 'pg'
 
+import { defineCollection, field } from '@rblocks/core/schema'
 import { describe, expect, test, vi } from 'vitest'
+import * as z from 'zod'
 
+import { createItem, updateItem } from '../helpers/collections.js'
+import { syncIndexSpec } from '../helpers/index-spec.js'
 import { becomeOwner, openOwnerClient } from '../helpers/pg-session.js'
 import { becomePublisher } from '../helpers/publish.js'
+import { committed, dropItems } from '../helpers/races.js'
 import { addTreeFolder } from '../helpers/tree.js'
 
 interface Notification {
@@ -262,6 +267,38 @@ describe('pg_notify subscription triggers', () => {
       `delete from app_public.document_tree where id = $1`,
       [rootId],
     )
+  })
+
+  test('publish_operation:all announces every save of a publishable collection item', async () => {
+    const notes = defineCollection({
+      name: 'sub-drafts',
+      titleField: 'title',
+      publishable: true,
+      fields: z.object({ title: field.string() }),
+    })
+    const id = await committed(async (client) => {
+      await syncIndexSpec(client, { collections: [notes] })
+      return (await createItem(client, 'sub-drafts', { title: 'First' })).id
+    })
+    try {
+      const events = await observeNotifications(
+        ['publish_operation:all'],
+        async (client) => {
+          await becomePublisher(client)
+          await updateItem(client, id, { title: 'Second' })
+        },
+        1,
+      )
+      expect(events.map((e) => e.payload)).toEqual([
+        expect.objectContaining({ collection: 'sub-drafts' }),
+      ])
+    } finally {
+      await dropItems([id])
+      await using cleanup = await openOwnerClient()
+      await cleanup.client.query(
+        `delete from app_public.collection where name = 'sub-drafts'`,
+      )
+    }
   })
 
   test('publish:all fires create + status-flip update only', async () => {

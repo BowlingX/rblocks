@@ -13,7 +13,10 @@ import {
 
 import type { ItemReferenceValue } from '../reference/types.js'
 
-import { ItemReferenceControl } from './item-reference-control.js'
+import {
+  ItemReferenceControl,
+  ItemReferenceListControl,
+} from './item-reference-control.js'
 
 const CATEGORIES = { collection: 'categories' }
 
@@ -87,5 +90,46 @@ export const MissingItem = meta.story({
     await waitFor(() =>
       expect(canvas.getByRole('combobox')).toHaveValue('Missing item'),
     )
+  },
+})
+
+function ListHarness({ initial }: { initial: ItemReferenceValue[] }) {
+  const [client] = useState(createStoryApolloClient)
+  const [value, setValue] = useState(initial)
+  return (
+    <ApolloProvider client={client}>
+      <div style={{ width: 360 }}>
+        <label htmlFor="categories">Categories</label>
+        <ItemReferenceListControl
+          id="categories"
+          value={value}
+          onChange={setValue}
+          onFocus={noop}
+          onBlur={noop}
+          options={{ ...CATEGORIES, maxItems: 2 }}
+        />
+      </div>
+    </ApolloProvider>
+  )
+}
+
+/** With `maxItems`, a full list offers only its own items until one is removed. */
+export const FullList = meta.story({
+  render: () => (
+    <ListHarness
+      initial={[itemValue('categories-000'), itemValue('categories-001')]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(canvas.getByRole('combobox'))
+    const other = await body.findByRole('option', { name: /Category 002/u })
+    await expect(other).toHaveAttribute('aria-disabled', 'true')
+    await expect(
+      body.getByRole('option', { name: /Category 000/u }),
+    ).not.toHaveAttribute('aria-disabled', 'true')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(body.queryByRole('listbox')).toBeNull())
   },
 })

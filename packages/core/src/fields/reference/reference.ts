@@ -72,7 +72,11 @@ export function reference<
   const TIndex extends IndexFlag = undefined,
 >(
   collection: T,
-  options: WithIndex<ReferenceFieldOptions, TIndex> & { multiple: true },
+  options: WithIndex<ReferenceFieldOptions, TIndex> & {
+    multiple: true
+    /** How many items editors may pick; the picker stops there and longer lists fail validation. */
+    maxItems?: number
+  },
 ): Indexed<
   z.ZodDefault<z.ZodArray<ItemReferenceSchema<NameOf<T>>>>,
   TIndex,
@@ -81,16 +85,24 @@ export function reference<
   ReferenceTo<T>
 export function reference(
   collection: CollectionSchema | string,
-  options: ReferenceFieldOptions & { multiple?: boolean } = {},
+  options: ReferenceFieldOptions & {
+    multiple?: boolean
+    maxItems?: number
+  } = {},
 ): z.ZodType {
-  const { multiple, onDelete, ...meta } = options
+  const { multiple, maxItems, onDelete, ...meta } = options
   const name = typeof collection === 'string' ? collection : collection.name
   const value = itemReferenceSchema(name)
   const target = { collection: name, ...(onDelete && { onDelete }) }
+  const list =
+    maxItems === undefined ? value.array() : value.array().max(maxItems)
   const field: z.ZodType = multiple
-    ? referenceCustomField(value.array().default([]), {
+    ? referenceCustomField(list.default([]), {
         ...meta,
-        control: { name: ITEM_LIST_CONTROL_NAME, options: target },
+        control: {
+          name: ITEM_LIST_CONTROL_NAME,
+          options: { ...target, maxItems },
+        },
       })
     : referenceCustomField(value.nullable().default(null), {
         ...meta,

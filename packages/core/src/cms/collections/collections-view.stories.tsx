@@ -28,6 +28,7 @@ import {
   collectionStoryHandlers,
   seedItems,
   seedTopics,
+  seedTopicTree,
   storyCollections,
   TOPIC_KEYS,
 } from './__fixtures__/collection-story-mocks.js'
@@ -426,6 +427,67 @@ export const Tree = meta.story({
     const [[, move]] = moves as [[string, { orderIndex: string }]]
     expect(move.orderIndex > TOPIC_KEYS[2]!).toBe(true)
     expect(move.orderIndex < TOPIC_KEYS[4]!).toBe(true)
+  },
+})
+
+/** A large tree streams in tree order page by page: every page lists parents before their children, so the rows loaded so far always form a tree. */
+export const TreeAcrossPages = meta.story({
+  beforeEach({ msw }) {
+    msw.use(...collectionStoryHandlers(seedTopicTree(3, 60), { onWrite }))
+  },
+  render: () => <CollectionsDemo initial="topics" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const table = await findGrid(canvas, 'Topics', 'Topic R0.0')
+    expect(within(table).queryByText('Topic R1')).toBeNull()
+    scrollGrid(table, 45)
+    await within(table).findByText('Topic R0.55')
+    scrollGrid(table, 60)
+    await within(table).findByText('Topic R1.0')
+    await userEvent.click(
+      rowOf(table, 'Topic R1').getByRole('button', { name: 'Collapse row' }),
+    )
+    await waitFor(() =>
+      expect(within(table).queryByText('Topic R1.0')).toBeNull(),
+    )
+  },
+})
+
+/** In a tree, items deleted together nest below the item they were deleted with. Restoring one whose parent stays deleted asks where it goes. */
+export const TrashTree = meta.story({
+  beforeEach({ msw }) {
+    const items = seedTopics()
+    for (const item of items.slice(0, 5)) {
+      item.deletedAt = '2026-10-03T10:00:00Z'
+    }
+    msw.use(...collectionStoryHandlers(items, { onWrite }))
+  },
+  render: () => <CollectionsDemo initial="topics" initialTrash />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const table = await findGrid(
+      within(canvasElement),
+      'Deleted items',
+      'Topic A',
+    )
+    expect(within(table).queryByText('Topic A2')).toBeNull()
+    await userEvent.click(
+      rowOf(table, 'Topic A').getByRole('button', { name: 'Expand row' }),
+    )
+    await trashRowAction(canvasElement, 'Topic A2', 'Restore')
+    await body.findByRole('dialog', { name: 'Choose a location' })
+    await userEvent.click(await body.findByText('Location'))
+    await userEvent.click(await body.findByRole('treeitem', { name: /root/iu }))
+    await userEvent.click(body.getByRole('button', { name: 'Restore' }))
+    await waitFor(() =>
+      expect(onWrite).toHaveBeenLastCalledWith(
+        'restore',
+        expect.objectContaining({ id: 'topics-002', toRoot: true }),
+      ),
+    )
+    await waitFor(() =>
+      expect(within(table).queryByText('Topic A2')).toBeNull(),
+    )
   },
 })
 

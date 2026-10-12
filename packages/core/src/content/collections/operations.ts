@@ -12,6 +12,49 @@ export const ContentCollectionItemFragment = graphql(`
   }
 `)
 
+/** A whole item as a read returns it, live or draft by the read's `$published`. */
+export const ContentCollectionItemReadFragment = graphql(`
+  fragment ContentCollectionItemRead on CollectionItem {
+    ...ContentCollectionItem
+    liveData @include(if: $published)
+    draftData @skip(if: $published)
+    treePath(pPublished: $published)
+    slugPath(pPublished: $published)
+  }
+`)
+
+/** A listed item with its read `$fields`, and the items above it and that its `$expand` references point at when the read asks for them. */
+export const ContentCollectionPageItemFragment = graphql(`
+  fragment ContentCollectionPageItem on CollectionItem {
+    ...ContentCollectionItem
+    liveData(pFields: $fields) @include(if: $published)
+    draftData(pFields: $fields) @skip(if: $published)
+    treePath(pPublished: $published)
+    slugPath(pPublished: $published)
+    ancestorsList(pPublished: $published) @include(if: $withAncestors) {
+      ...ContentCollectionItemRead
+    }
+    referencedItemsList(pFields: $expand, pPublished: $published)
+      @include(if: $withExpand) {
+      ...ContentCollectionItemRead
+      ancestorsList(pPublished: $published)
+        @include(if: $withReferencedAncestors) {
+        ...ContentCollectionItemRead
+      }
+    }
+  }
+`)
+
+/** The draft a write returns. */
+export const ContentCollectionItemDraftFragment = graphql(`
+  fragment ContentCollectionItemDraft on CollectionItem {
+    ...ContentCollectionItem
+    draftData
+    treePath
+    slugPath
+  }
+`)
+
 export const ContentCollectionItemsQuery = graphql(`
   query ContentCollectionItems(
     $collection: String!
@@ -25,6 +68,8 @@ export const ContentCollectionItemsQuery = graphql(`
     $fields: [String]
     $expand: [String]
     $withExpand: Boolean! = false
+    $withAncestors: Boolean! = false
+    $withReferencedAncestors: Boolean! = false
   ) {
     collectionItemsList(
       pCollection: $collection
@@ -36,15 +81,7 @@ export const ContentCollectionItemsQuery = graphql(`
       pAfter: $after
       pFirst: $first
     ) {
-      ...ContentCollectionItem
-      liveData(pFields: $fields) @include(if: $published)
-      draftData(pFields: $fields) @skip(if: $published)
-      referencedItemsList(pFields: $expand, pPublished: $published)
-        @include(if: $withExpand) {
-        ...ContentCollectionItem
-        liveData @include(if: $published)
-        draftData @skip(if: $published)
-      }
+      ...ContentCollectionPageItem
     }
   }
 `)
@@ -56,18 +93,12 @@ export const ContentCollectionItemsBatchQuery = graphql(`
     $fields: [String]
     $expand: [String]
     $withExpand: Boolean! = false
+    $withAncestors: Boolean! = false
+    $withReferencedAncestors: Boolean! = false
   ) {
     collectionItemsBatch(queries: $queries, published: $published) {
       items {
-        ...ContentCollectionItem
-        liveData(pFields: $fields) @include(if: $published)
-        draftData(pFields: $fields) @skip(if: $published)
-        referencedItemsList(pFields: $expand, pPublished: $published)
-          @include(if: $withExpand) {
-          ...ContentCollectionItem
-          liveData @include(if: $published)
-          draftData @skip(if: $published)
-        }
+        ...ContentCollectionPageItem
       }
     }
   }
@@ -105,8 +136,7 @@ export const ContentCreateCollectionItemMutation = graphql(`
       }
     ) {
       result {
-        ...ContentCollectionItem
-        draftData
+        ...ContentCollectionItemDraft
       }
     }
   }
@@ -122,8 +152,7 @@ export const ContentUpdateCollectionItemMutation = graphql(`
       input: { pId: $id, pData: $data, pRevision: $revision }
     ) {
       result {
-        ...ContentCollectionItem
-        draftData
+        ...ContentCollectionItemDraft
       }
     }
   }
@@ -133,8 +162,7 @@ export const ContentDeleteCollectionItemMutation = graphql(`
   mutation ContentDeleteCollectionItem($id: UUID!, $revision: Int!) {
     item: deleteCollectionItem(input: { pId: $id, pRevision: $revision }) {
       result {
-        ...ContentCollectionItem
-        draftData
+        ...ContentCollectionItemDraft
       }
     }
   }
@@ -145,13 +173,20 @@ export const ContentRestoreCollectionItemMutation = graphql(`
     $id: UUID!
     $revision: Int!
     $data: JSON
+    $parentId: UUID
+    $toRoot: Boolean = false
   ) {
     item: restoreCollectionItem(
-      input: { pId: $id, pRevision: $revision, pData: $data }
+      input: {
+        pId: $id
+        pRevision: $revision
+        pData: $data
+        pTargetParentId: $parentId
+        pRestoreToRoot: $toRoot
+      }
     ) {
       result {
-        ...ContentCollectionItem
-        draftData
+        ...ContentCollectionItemDraft
       }
     }
   }
@@ -161,8 +196,7 @@ export const ContentMoveCollectionItemMutation = graphql(`
   mutation ContentMoveCollectionItem($id: UUID!, $orderIndex: String!) {
     item: moveCollectionItem(input: { pId: $id, pOrderIndex: $orderIndex }) {
       result {
-        ...ContentCollectionItem
-        draftData
+        ...ContentCollectionItemDraft
       }
     }
   }

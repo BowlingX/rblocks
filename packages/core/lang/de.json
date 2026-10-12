@@ -3413,9 +3413,6 @@
   "EKLKpq": {
     "defaultMessage": "„{name}“ wiederherstellen"
   },
-  "F5omW/": {
-    "defaultMessage": "{count, plural, one {Ein Eintrag behält einen Wert, den ein anderer Eintrag übernommen hat; stelle ihn einzeln wieder her.} other {# Einträge behalten Werte, die andere Einträge übernommen haben; stelle sie einzeln wieder her.}}"
-  },
   "IkVjpZ": {
     "defaultMessage": "„{name}“ endgültig löschen?"
   },
@@ -3461,13 +3458,16 @@
   "3OLqFQ": {
     "defaultMessage": "Das übergeordnete Element muss ein anderer Eintrag dieser Sammlung sein und darf nicht unter diesem Eintrag liegen."
   },
-  "CVs0UP": {
-    "defaultMessage": "Dieser Eintrag hat noch untergeordnete Einträge. Verschiebe oder lösche sie zuerst."
-  },
-  "Y6Hvdc": {
-    "defaultMessage": "Mehr als 10.000 Einträge verweisen auf diesen Eintrag, zu viele, um ihre Verweise auf einmal zu entfernen."
-  },
   "bImkv1": {
     "defaultMessage": "{fields} verlieren den Verweis; das Wiederherstellen des Eintrags bringt ihn nicht zurück."
+  },
+  "ROotj5": {
+    "defaultMessage": "Das Löschen dieses Eintrags würde mehr als 10.000 Einträge auf einmal ändern."
+  },
+  "FufMdK": {
+    "defaultMessage": "{count, plural, one {Ein Eintrag braucht einen neuen Wert oder Ort; stelle ihn einzeln wieder her.} other {# Einträge brauchen neue Werte oder Orte; stelle sie einzeln wieder her.}}"
+  },
+  "olNFGd": {
+    "defaultMessage": "Die Einträge darunter landen ebenfalls im Papierkorb. Veröffentlichte Einträge bleiben live, bis das Löschen veröffentlicht ist."
   }
 }

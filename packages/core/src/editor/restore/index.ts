@@ -1,7 +1,9 @@
 export {
+  ParentLocationContent,
   type RestoreConflict,
   RestoreConflictDialog,
 } from './restore-conflict-dialog.js'
+export type { ResolveFn } from './restore-conflict.types.js'
 export { RestoreDeletedDialog } from './restore-deleted-dialog.js'
 export {
   restoreActionsColumn,

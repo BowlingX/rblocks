@@ -15,6 +15,8 @@ type GridItem = NonNullable<
 
 interface RowData {
   draftData?: unknown
+  /** The ids from the root of the draft tree down to the item; only grid rows of trees carry them. */
+  treePath?: GridItem['treePath']
   /** The draft's references; only grid rows carry them. */
   references?: GridItem['references']
 }
@@ -28,6 +30,7 @@ export function toCollectionRow(
   return {
     ...unmask(ContentCollectionItemFragment, row),
     draftData: row.draftData,
+    treePath: row.treePath,
     references: row.references,
   }
 }

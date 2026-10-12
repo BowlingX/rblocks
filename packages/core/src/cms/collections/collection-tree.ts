@@ -1,72 +1,90 @@
 import type { RowReorder } from '#ui/data-grid'
 
-import { type CollectionTreeNode, toTree } from '#content/collections/tree.js'
+import {
+  type CollectionTreeNode,
+  idsAbove,
+  toTree,
+  treeOfPath,
+} from '#content/collections/tree.js'
+import { isItemReference } from '#fields/reference/helpers.js'
 
 import type { CollectionRow } from './collection-row.js'
 
-/** Most items a tree collection shows as a tree; larger ones list flat. */
-export const TREE_ITEMS_MAX = 2000
-
 /** A grid row of a tree collection with the rows below it. */
-export interface CollectionTreeRow extends CollectionRow {
-  parentId: string | null
-  depth: number
-  subRows: CollectionTreeRow[]
-}
+export type CollectionTreeRow<TRow extends CollectionRow = CollectionRow> =
+  TRow & {
+    parentId: string | null
+    subRows: CollectionTreeRow<TRow>[]
+  }
 
-interface TreeSource {
+interface TreeSource<TRow> {
   id: string
-  data: object
-  row: CollectionRow
+  row: TRow
 }
 
-function treeRow(
-  node: CollectionTreeNode<TreeSource>,
+function treeRow<TRow extends CollectionRow>(
+  node: CollectionTreeNode<TreeSource<TRow>>,
   parentId: string | null,
-  depth: number,
-): CollectionTreeRow {
+): CollectionTreeRow<TRow> {
   return {
     ...node.item.row,
     parentId,
-    depth,
-    subRows: node.children.map((child) =>
-      treeRow(child, node.item.id, depth + 1),
-    ),
+    subRows: node.children.map((child) => treeRow(child, node.item.id)),
   }
 }
 
-function flatten(rows: readonly CollectionTreeRow[]): CollectionTreeRow[] {
+function flatten<TRow extends CollectionRow>(
+  rows: readonly CollectionTreeRow<TRow>[],
+): CollectionTreeRow<TRow>[] {
   return rows.flatMap((row) => [row, ...flatten(row.subRows)])
 }
 
-/** The rows as trees by their `parentField`, with every row by id. */
-export function collectionTree(
-  rows: readonly CollectionRow[],
-  parentField: string,
+/** The rows below a tree row, for the data grid. */
+export const subRowsOf = <TRow extends CollectionRow>(row: TRow) =>
+  (row as CollectionTreeRow<TRow>).subRows
+
+/** The rows as trees by their draft tree paths, with every row by id. */
+export function collectionTree<TRow extends CollectionRow>(
+  rows: readonly TRow[],
 ) {
   const roots = toTree(
-    rows.map((row) => ({
-      id: row.rowId,
-      data: (row.draftData ?? {}) as object,
-      row,
-    })),
-    parentField,
-  ).map((node) => treeRow(node, null, 0))
+    rows.map((row) => ({ id: row.rowId, tree: treeOfPath(row.treePath), row })),
+  ).map((node) => treeRow(node, null))
   const byId = new Map(flatten(roots).map((row) => [row.rowId, row]))
   return { roots, byId }
 }
 
-export type CollectionTree = ReturnType<typeof collectionTree>
+export type CollectionTree = ReturnType<typeof collectionTree<CollectionRow>>
 
-/** Deepest rows first, one group per depth, so children go before their parents. */
-export function deepestFirst(
-  rows: readonly CollectionRow[],
-  { byId }: CollectionTree,
-) {
-  const groups = Map.groupBy(rows, (row) => byId.get(row.rowId)?.depth ?? 0)
-  return [...groups.keys()]
-    .toSorted((a, b) => b - a)
-    .map((depth) => groups.get(depth)!)
+/** Deleted rows with tree paths through the rows deleted together with them, so `collectionTree` nests them below the row they were deleted with. */
+export function trashPaths<TRow extends CollectionRow & { deletedAt: string }>(
+  rows: readonly TRow[],
+  parentField: string,
+): TRow[] {
+  const byId = new Map(rows.map((row) => [row.rowId, row]))
+  const deletedWith = (row: TRow) => {
+    const reference = (row.draftData as Record<string, unknown> | undefined)?.[
+      parentField
+    ]
+    const parent = isItemReference(reference)
+      ? byId.get(reference.id)
+      : undefined
+    return parent?.deletedAt === row.deletedAt ? parent : undefined
+  }
+  const path = (row: TRow): string[] => {
+    const parent = deletedWith(row)
+    return [...(parent ? path(parent) : []), row.rowId]
+  }
+  return rows.map((row) => ({ ...row, treePath: path(row) }))
+}
+
+/** The rows with none of the others above them, since deleting or restoring an item of a tree takes the items below it along. */
+export function topmost<TRow extends CollectionRow>(rows: readonly TRow[]) {
+  const ids = new Set(rows.map((row) => row.rowId))
+  return rows.filter(
+    (row) =>
+      !idsAbove({ tree: treeOfPath(row.treePath) }).some((id) => ids.has(id)),
+  )
 }
 
 /**

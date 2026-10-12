@@ -28,6 +28,10 @@ export const messages = {
       defaultMessage:
         'Published items stay live until the deletion is published.',
     },
+    deleteSubtreeDescription: {
+      defaultMessage:
+        'The items below move to the trash too. Published items stay live until the deletion is published.',
+    },
     trash: { defaultMessage: 'Deleted items' },
     backToItems: { defaultMessage: 'Back to items' },
     restore: { defaultMessage: 'Restore' },
@@ -86,7 +90,7 @@ export const messages = {
   }),
   restoreSkipped: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:
-      '{count, plural, one {One item keeps a value another item took; restore it on its own.} other {# items keep values other items took; restore them one by one.}}',
+      '{count, plural, one {One item needs a new value or location; restore it on its own.} other {# items need new values or locations; restore them one by one.}}',
   }),
   deleted: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:

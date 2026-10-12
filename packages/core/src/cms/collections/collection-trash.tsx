@@ -31,13 +31,19 @@ import { titleColumn, useActiveRowProps } from './collection-columns.js'
 import { messages as countMessages } from './collection-count.lang.js'
 import { collectionFields } from './collection-fields.js'
 import { rowIds } from './collection-row.js'
+import {
+  collectionTree,
+  subRowsOf,
+  topmost,
+  trashPaths,
+} from './collection-tree.js'
 import { messages } from './collections-view.lang.js'
 import styles from './collections-view.module.css'
 import { ItemRestoreConflictDialog } from './item-restore-conflict-dialog.js'
+import { ItemRestoreLocationDialog } from './item-restore-location-dialog.js'
 import { type DeletedRow, useDeletedItems } from './use-deleted-items.js'
 import { usePurgeAction } from './use-item-actions.js'
-import { useItemRestore } from './use-item-restore.js'
-import { valueConflicts } from './value-conflicts.js'
+import { restoreOutcome, useItemRestore } from './use-item-restore.js'
 
 export interface CollectionTrashProps {
   collection: CollectionSchema
@@ -71,7 +77,7 @@ function LiveCell({ row }: { row: { original: DeletedRow } }) {
   ) : null
 }
 
-/** Restores rows one after another, so each claims its unique values in order; rows whose values another item took stay in the trash. */
+/** Restores rows one after another, so each claims its unique values in order; rows whose values another item took, or whose parent is gone, stay in the trash. */
 async function restoreEach(
   mutations: CollectionMutations,
   rows: readonly DeletedRow[],
@@ -82,7 +88,7 @@ async function restoreEach(
       // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- restores claim unique values in order
       await mutations.restore(row)
     } catch (cause) {
-      if (!valueConflicts(cause)) throw cause
+      if (restoreOutcome(cause).kind === 'failed') throw cause
       skipped += 1
     }
   }
@@ -149,7 +155,11 @@ function trashColumns(
   handlers: TrashHandlers,
 ) {
   return createDataGridColumns<DeletedRow>([
-    titleColumn<DeletedRow>(collection, collectionFields(collection)),
+    titleColumn<DeletedRow>(
+      collection,
+      collectionFields(collection),
+      collection.parentField !== undefined,
+    ),
     ...(collection.publishable
       ? [{ id: 'live', header: '', size: 150, cell: LiveCell }]
       : []),
@@ -240,7 +250,7 @@ function useTrashSelection(
     [rows, selection],
   )
   const restoreSelected = useCallback(() => {
-    void restoreAll(selected).then(() => setSelection(NO_SELECTION))
+    void restoreAll(topmost(selected)).then(() => setSelection(NO_SELECTION))
   }, [restoreAll, selected])
   const purgeSelected = useCallback(
     () => onPurge(selected),
@@ -249,7 +259,30 @@ function useTrashSelection(
   return { selection, setSelection, selected, restoreSelected, purgeSelected }
 }
 
-/** A collection's deleted items: restore them, single or in bulk, or delete those that are not live permanently. */
+/** The rows and grid data of the trash: in a tree, rows nest below the row they were deleted with. */
+function useTrashTree(
+  collection: CollectionSchema,
+  rows: readonly DeletedRow[],
+) {
+  const { parentField } = collection
+  return useMemo(() => {
+    if (parentField === undefined) {
+      return { rows, grid: { data: rows as DeletedRow[] } }
+    }
+    const placed = trashPaths(rows, parentField)
+    return {
+      rows: placed,
+      grid: {
+        data: collectionTree(placed).roots,
+        getSubRows: subRowsOf<DeletedRow>,
+        enableExpanding: true,
+        enableSubRowSelection: false,
+      },
+    }
+  }, [parentField, rows])
+}
+
+/** A collection's deleted items: restore them, single or in bulk, or delete those that are not live permanently. In a tree, items deleted together nest below the item they were deleted with and come back with it. */
 export function CollectionTrash({
   collection,
   mutations,
@@ -261,11 +294,15 @@ export function CollectionTrash({
 }: CollectionTrashProps) {
   const intl = useIntl()
   const list = useDeletedItems(collection.name)
-  const { restore, conflictDialog } = useItemRestore(collection, mutations)
+  const trash = useTrashTree(collection, list.rows)
+  const { restore, conflictDialog, locationDialog } = useItemRestore(
+    collection,
+    mutations,
+  )
   const purge = usePurgeAction<DeletedRow>(collection, mutations)
   const restoreAll = useRestoreAll(mutations)
   const { selection, setSelection, selected, restoreSelected, purgeSelected } =
-    useTrashSelection(list.rows, restoreAll, purge.request)
+    useTrashSelection(trash.rows, restoreAll, purge.request)
   const columns = useMemo(
     () =>
       trashColumns(intl, collection, readOnly, {
@@ -297,7 +334,7 @@ export function CollectionTrash({
       <DataGrid.Root<DeletedRow>
         aria-label={intl.formatMessage(messages.trash)}
         columns={columns}
-        data={list.rows}
+        {...trash.grid}
         getRowId={rowId}
         enableRowSelection={!readOnly}
         rowSelection={selection}
@@ -316,6 +353,7 @@ export function CollectionTrash({
       />
       <UsageConfirm {...purge.dialog} itemIds={purgeIds} />
       <ItemRestoreConflictDialog {...conflictDialog} />
+      <ItemRestoreLocationDialog {...locationDialog} />
     </div>
   )
 }
