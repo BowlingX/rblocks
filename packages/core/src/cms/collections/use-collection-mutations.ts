@@ -27,6 +27,8 @@ import {
 
 import type { CollectionRow } from './collection-row.js'
 
+import { PurgeCollectionItemMutation } from './operations.js'
+
 type WriteResult = {
   item?: {
     result?: FragmentType<typeof ContentCollectionItemFragment> | null
@@ -65,6 +67,14 @@ async function followingOrderIndex(
 const itemCacheId = (cache: ApolloCache, rowId: string) =>
   cache.identify({ __typename: 'CollectionItem', rowId })
 
+/** A write that takes an item off every cached list once it succeeds. */
+const evicting = (row: Pick<CollectionRow, 'rowId' | 'revision'>) => ({
+  variables: { id: row.rowId, revision: row.revision },
+  update(cache: ApolloCache) {
+    cache.evict({ id: itemCacheId(cache, row.rowId) })
+  },
+})
+
 /** Writes to one collection's items, keeping the cached lists in step; `onListChanged` refreshes lists and counts after a create, delete or restore. */
 export function useCollectionMutations(
   collection: CollectionSchema,
@@ -76,6 +86,7 @@ export function useCollectionMutations(
   const [remove] = useMutation(ContentDeleteCollectionItemMutation)
   const [restore] = useMutation(ContentRestoreCollectionItemMutation)
   const [unpublish] = useMutation(ContentUnpublishCollectionItemMutation)
+  const [purge] = useMutation(PurgeCollectionItemMutation)
   const [moveItem] = useMutation(ContentMoveCollectionItemMutation)
 
   return useMemo(() => {
@@ -105,16 +116,22 @@ export function useCollectionMutations(
         return listChanged(savedItem(result.data))
       },
       remove: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
-        remove({
-          variables: { id: row.rowId, revision: row.revision },
-          update(cache) {
-            cache.evict({ id: itemCacheId(cache, row.rowId) })
+        remove(evicting(row)).then(listChanged),
+      /** Restores a deleted item, with `data` as its draft when given. */
+      restore: (
+        row: Pick<CollectionRow, 'rowId' | 'revision'>,
+        data?: unknown,
+      ) =>
+        restore({
+          variables: {
+            id: row.rowId,
+            revision: row.revision,
+            data: data === undefined ? null : collection.fields.parse(data),
           },
         }).then(listChanged),
-      restore: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
-        restore({
-          variables: { id: row.rowId, revision: row.revision },
-        }).then(listChanged),
+      /** Deletes a deleted item that is not live for good. */
+      purge: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
+        purge(evicting(row)).then(listChanged),
       unpublish: (row: Pick<CollectionRow, 'rowId'>) =>
         unpublish({ variables: { id: row.rowId } }),
       /** Moves a row between its new neighbors; past the loaded rows it reads the next key first. */
@@ -151,6 +168,7 @@ export function useCollectionMutations(
     update,
     remove,
     restore,
+    purge,
     unpublish,
     moveItem,
   ])

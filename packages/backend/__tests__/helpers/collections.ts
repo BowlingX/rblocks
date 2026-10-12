@@ -93,3 +93,13 @@ export async function listItems(
 
 export const sources = (rows: { data: Record<string, string> }[]) =>
   rows.map((row) => row.data['source'])
+
+/** The database error a write raised, with its SQLSTATE and detail. */
+export async function rejectionOf(write: Promise<unknown>) {
+  try {
+    await write
+  } catch (cause) {
+    return cause as { code: string; detail: string }
+  }
+  throw new Error('The write succeeded')
+}

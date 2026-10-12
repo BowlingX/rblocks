@@ -15,6 +15,15 @@ export function itemTitle(
   return typeof value === 'string' ? value : ''
 }
 
+/** An item's title for headings and confirms, `Untitled` without one. */
+export function itemLabel(
+  intl: IntlShape,
+  collection: CollectionSchema,
+  item: { draftData?: unknown },
+) {
+  return referencedItemLabel(intl, itemTitle(collection, item))
+}
+
 /** How a referenced item reads: its title, `Untitled` without one, `Missing item` when it no longer exists (`undefined`). */
 export function referencedItemLabel(intl: IntlShape, title?: string | null) {
   if (title === undefined) return intl.formatMessage(messages.missingItem)

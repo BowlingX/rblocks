@@ -3397,5 +3397,62 @@
   },
   "olmEQS": {
     "defaultMessage": "{count, plural, one {Ein Verweis zeigt auf Inhalte, die nicht live sein werden} other {# Verweise zeigen auf Inhalte, die nicht live sein werden}}"
+  },
+  "3Zv3qV": {
+    "defaultMessage": "Keine gelöschten Einträge."
+  },
+  "Ck9ZNP": {
+    "defaultMessage": "Ein anderer Eintrag hat einen eindeutigen Wert dieses Eintrags übernommen, während er gelöscht war. Wähle einen neuen, um ihn wiederherzustellen."
+  },
+  "DTTy/6": {
+    "defaultMessage": "Der Eintrag konnte nicht wiederhergestellt werden"
+  },
+  "E81fwH": {
+    "defaultMessage": "Auswahl wiederherstellen"
+  },
+  "EKLKpq": {
+    "defaultMessage": "„{name}“ wiederherstellen"
+  },
+  "F5omW/": {
+    "defaultMessage": "{count, plural, one {Ein Eintrag behält einen Wert, den ein anderer Eintrag übernommen hat; stelle ihn einzeln wieder her.} other {# Einträge behalten Werte, die andere Einträge übernommen haben; stelle sie einzeln wieder her.}}"
+  },
+  "IkVjpZ": {
+    "defaultMessage": "„{name}“ endgültig löschen?"
+  },
+  "NLbchx": {
+    "defaultMessage": "{count, plural, one {Eintrag endgültig gelöscht} other {# Einträge endgültig gelöscht}}"
+  },
+  "R46+3v": {
+    "defaultMessage": "Endgültig löschen"
+  },
+  "cqGuEn": {
+    "defaultMessage": "{count, plural, one {Eintrag wiederhergestellt} other {# Einträge wiederhergestellt}}"
+  },
+  "dDbUJ8": {
+    "defaultMessage": "{field} wird von „{holder}“ verwendet."
+  },
+  "io5BNm": {
+    "defaultMessage": "Wird bereits von „{holder}“ verwendet."
+  },
+  "lNQMBu": {
+    "defaultMessage": "Dieser Eintrag ist noch live. Er kann endgültig gelöscht werden, sobald seine Löschung veröffentlicht ist."
+  },
+  "qJNeHp": {
+    "defaultMessage": "Zurück zu den Einträgen"
+  },
+  "vvTdBa": {
+    "defaultMessage": "Der Eintrag konnte nicht endgültig gelöscht werden"
+  },
+  "vwJAqB": {
+    "defaultMessage": "Er kann danach nicht wiederhergestellt werden."
+  },
+  "vzBNlH": {
+    "defaultMessage": "Live bis zur Veröffentlichung"
+  },
+  "x72o1N": {
+    "defaultMessage": "{count, plural, one {# Eintrag endgültig löschen?} other {# Einträge endgültig löschen?}}"
+  },
+  "ys7QsB": {
+    "defaultMessage": "Auswahl endgültig löschen"
   }
 }

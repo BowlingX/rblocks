@@ -7,6 +7,7 @@ import * as z from 'zod'
 
 import {
   createItem,
+  rejectionOf,
   type Item,
   listItems,
   redirect,
@@ -104,12 +105,18 @@ describe('collection items', () => {
         [first.id, JSON.stringify(redirect('/b'))],
       )
 
-      await expect(
+      const error = await rejectionOf(
         createItem(client, 'redirects', redirect('/a')),
-      ).rejects.toMatchObject({
-        code: '23505',
-        constraint: 'collection_item_value_unique_text',
-      })
+      )
+      expect(error.code).toBe('BL015')
+      expect(JSON.parse(error.detail)).toEqual([
+        expect.objectContaining({
+          field: 'source',
+          value: '/a',
+          holderId: first.id,
+          holderTitle: '/b',
+        }),
+      ])
     })
   })
 

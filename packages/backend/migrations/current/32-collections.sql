@@ -69,6 +69,7 @@ create table app_public.collection_item (
   updated_at            timestamptz not null default now(),
   published_at          timestamptz,
   deleted_at            timestamptz,
+  deleted_by            text references app_auth."user"(id) on delete set null,
   draft_is_live         boolean not null default false,
   status app_public.document_status generated always as (
     case
@@ -97,6 +98,7 @@ comment on column app_public.collection_item.search_text is E'@behavior -attribu
 comment on column app_public.collection_item.published_search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the live data of a publishable collection. Server-side only.';
 comment on column app_public.collection_item.draft_is_live is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nWhether the draft is the live data, as in collections without a publish flow. Set on write; the reindex after a sync follows a changed `publishable`.';
 comment on column app_public.collection_item.deleted_at is 'Set when the draft is deleted. In a publishable collection the item stays live until the deletion is published.';
+comment on column app_public.collection_item.deleted_by is E'@behavior -attribute:select\nWho deleted the draft. Null while it is not deleted. Read it through `deletedByUser`.';
 comment on column app_public.collection_item.status is 'Publish state in publishable collections: `draft` until first published, `published` while draft and live data agree, `changed` otherwise (including a pending deletion). Always `draft` in collections without a publish flow.';
 
 alter table app_public.collection_item alter column data set compression lz4;
@@ -114,6 +116,8 @@ create index collection_item_published_search_idx on app_public.collection_item 
 create index collection_item_created_by_idx on app_public.collection_item (created_by) where created_by is not null;
 create index collection_item_updated_by_idx on app_public.collection_item (updated_by) where updated_by is not null;
 create index collection_item_deleted_idx on app_public.collection_item (deleted_at) where deleted_at is not null;
+create index collection_item_deleted_by_idx on app_public.collection_item (deleted_by) where deleted_by is not null;
+create index collection_item_trash_idx on app_public.collection_item (collection_id, deleted_at desc, id desc) where deleted_at is not null;
 
 comment on index app_public.collection_item_search_idx is 'Search scoped to one collection: btree_gin lets the GIN scan intersect the collection with the matched lexemes.';
 

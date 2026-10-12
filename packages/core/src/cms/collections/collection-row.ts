@@ -24,3 +24,7 @@ export function toCollectionRow(
     referencedItemTitles: row.referencedItemTitles,
   }
 }
+
+/** The ids of a confirm subject; null without one. */
+export const rowIds = (rows: readonly CollectionRow[] | null) =>
+  rows === null ? null : rows.map((row) => row.rowId)

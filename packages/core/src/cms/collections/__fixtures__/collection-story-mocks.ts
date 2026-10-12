@@ -15,9 +15,12 @@ import {
   mockContentDeleteCollectionItemMutationBlocks,
   mockContentMoveCollectionItemMutationBlocks,
   mockContentUnpublishCollectionItemMutationBlocks,
+  mockContentRestoreCollectionItemMutationBlocks,
   mockContentUpdateCollectionItemMutationBlocks,
+  mockDeletedCollectionItemsQueryBlocks,
   mockItemReferenceOptionsQueryBlocks,
   mockItemUsagesQueryBlocks,
+  mockPurgeCollectionItemMutationBlocks,
 } from '#cms/static/__mocks__/msw.js'
 import { nextOrderIndex } from '#cms/tree-order'
 import { asset } from '#fields/asset/asset.js'
@@ -196,6 +199,31 @@ function written(item: StoryItem) {
   return { item: { result: row(item) } }
 }
 
+const UNIQUE_FIELDS: Record<string, readonly string[]> = { posts: ['slug'] }
+
+const STORY_DELETER = {
+  __typename: 'UserProfile' as const,
+  name: 'Ada Lovelace',
+  image: null,
+  kind: 'user' as const,
+}
+
+const gqlError = (code: string, message: string, detail?: unknown) => ({
+  errors: [{ message, extensions: { code, detail } }],
+})
+
+const valueTaken = (conflicts: readonly object[]) =>
+  gqlError(
+    'COLLECTION_VALUE_TAKEN',
+    'Another item already uses this value for a unique field.',
+    conflicts,
+  )
+
+const STALE_REVISION = gqlError(
+  'COLLECTION_ITEM_CONFLICT',
+  'This item changed since you opened it.',
+)
+
 const EMPTY_USAGES = {
   __typename: 'ContentRefConnection' as const,
   nodes: [],
@@ -240,7 +268,46 @@ function createStoryStore(items: StoryItem[]) {
       variables.after,
       variables.first,
     )
-  return { items, find, listed, referencedTitles, collectionCount, page }
+  const takenValues = (item: StoryItem, data: Record<string, unknown>) =>
+    (UNIQUE_FIELDS[item.collection] ?? []).flatMap((field) => {
+      const holder = listed(item.collection, null).find(
+        (other) =>
+          other.rowId !== item.rowId && other.draftData[field] === data[field],
+      )
+      return holder
+        ? [
+            {
+              itemId: item.rowId,
+              field,
+              value: String(data[field]),
+              ref: false,
+              holderId: holder.rowId,
+              holderTitle: titleOf(holder),
+            },
+          ]
+        : []
+    })
+  const setData = (item: StoryItem, data: unknown) => {
+    const next = data as Record<string, unknown>
+    const conflicts = takenValues(item, next)
+    if (conflicts.length > 0) return valueTaken(conflicts)
+    item.draftData = next
+    return null
+  }
+  const deleted = (collection: string) =>
+    items
+      .filter((item) => item.collection === collection && item.deletedAt)
+      .toSorted((a, b) => compareText(b.deletedAt ?? '', a.deletedAt ?? ''))
+  return {
+    items,
+    find,
+    listed,
+    deleted,
+    setData,
+    referencedTitles,
+    collectionCount,
+    page,
+  }
 }
 
 type StoryStore = ReturnType<typeof createStoryStore>
@@ -309,6 +376,27 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
         },
       }),
     ),
+    mockDeletedCollectionItemsQueryBlocks(({ variables }) => {
+      const items = store.deleted(variables.collection)
+      return HttpResponse.json({
+        data: {
+          deletedCollectionItems: {
+            __typename: 'CollectionItemConnection' as const,
+            nodes: items.map((item) => ({
+              ...row(item),
+              deletedAt: item.deletedAt,
+              deletedByUser: STORY_DELETER,
+            })),
+            pageInfo: {
+              __typename: 'PageInfo' as const,
+              hasNextPage: false,
+              endCursor: null,
+            },
+            totalCount: items.length,
+          },
+        },
+      })
+    }),
     mockCollectionItemQueryBlocks(({ variables }) => {
       const item = store.find(variables.rowId)
       return HttpResponse.json({
@@ -347,20 +435,28 @@ function writeHandlers(
       return HttpResponse.json({ data: { item: { result: row(item) } } })
     }),
     mockContentUpdateCollectionItemMutationBlocks(({ variables }) => {
-      onWrite?.('update', variables)
-      const item = store.find(variables.id)
-      if (!item || item.revision !== variables.revision) {
-        return HttpResponse.json({
-          errors: [
-            {
-              message: 'This item changed since you opened it.',
-              extensions: { code: 'COLLECTION_ITEM_CONFLICT' },
-            },
-          ],
-        })
-      }
-      item.draftData = variables.data as Record<string, unknown>
+      const item = change('update', variables)
+      const rejected =
+        item.revision === variables.revision
+          ? store.setData(item, variables.data)
+          : STALE_REVISION
+      return rejected
+        ? HttpResponse.json(rejected)
+        : HttpResponse.json({ data: written(item) })
+    }),
+    mockContentRestoreCollectionItemMutationBlocks(({ variables }) => {
+      const item = change('restore', variables)
+      const rejected = store.setData(item, variables.data ?? item.draftData)
+      if (rejected) return HttpResponse.json(rejected)
+      item.deletedAt = null
       return HttpResponse.json({ data: written(item) })
+    }),
+    mockPurgeCollectionItemMutationBlocks(({ variables }) => {
+      const item = change('purge', variables)
+      store.items.splice(store.items.indexOf(item), 1)
+      return HttpResponse.json({
+        data: { purgeCollectionItem: { result: { rowId: item.rowId } } },
+      })
     }),
     mockContentDeleteCollectionItemMutationBlocks(({ variables }) => {
       const item = change('delete', variables)

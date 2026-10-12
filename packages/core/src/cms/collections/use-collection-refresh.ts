@@ -20,6 +20,7 @@ import { createBurstScheduler } from '#utils/burst-scheduler.js'
 import {
   CollectionGridItemsQuery,
   CollectionItemCountQuery,
+  DeletedCollectionItemsQuery,
 } from './operations.js'
 
 type Changed = Set<string> | 'all'
@@ -27,6 +28,7 @@ type Changed = Set<string> | 'all'
 const LIST_QUERIES = [
   CollectionGridItemsQuery,
   ContentCollectionItemsCountQuery,
+  DeletedCollectionItemsQuery,
 ]
 
 /** Refetches the active item lists of the changed collections, or of every collection, and the counts of changed ones; a publish never changes draft counts. */

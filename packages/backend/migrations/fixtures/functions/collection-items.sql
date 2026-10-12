@@ -103,8 +103,12 @@ $$;
 comment on function app_public.update_collection_item(uuid, jsonb, integer) is 'Replaces an item''s draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. Needs `content_write`.';
 
 
-create or replace function app_private.set_collection_item_deleted(p_id uuid, p_revision integer, p_deleted boolean)
-returns app_public.collection_item
+create or replace function app_private.set_collection_item_deleted(
+  p_id uuid,
+  p_revision integer,
+  p_deleted boolean,
+  p_data jsonb default null
+) returns app_public.collection_item
 language plpgsql volatile as $$
 declare
   v_item app_public.collection_item := app_private.lock_collection_item(p_id, p_revision);
@@ -114,6 +118,8 @@ begin
   end if;
   update app_public.collection_item
   set deleted_at = case when p_deleted then now() end,
+      deleted_by = case when p_deleted then app_public.current_user_id() end,
+      data = coalesce(p_data, data),
       revision = revision + 1,
       updated_at = now(),
       updated_by = app_public.current_user_id()
@@ -125,7 +131,7 @@ begin
 end;
 $$;
 
-comment on function app_private.set_collection_item_deleted(uuid, integer, boolean) is 'Deletes or restores an item''s draft, provided it is still at `p_revision`.';
+comment on function app_private.set_collection_item_deleted(uuid, integer, boolean, jsonb) is 'Deletes or restores an item''s draft, provided it is still at `p_revision`, replacing its data with `p_data` when given.';
 
 
 create or replace function app_public.delete_collection_item(p_id uuid, p_revision integer)
@@ -137,13 +143,32 @@ $$;
 comment on function app_public.delete_collection_item(uuid, integer) is 'Deletes an item''s draft, provided it is still at `pRevision`. In a publishable collection the item stays live until the deletion is published. Needs `content_write`.';
 
 
-create or replace function app_public.restore_collection_item(p_id uuid, p_revision integer)
+create or replace function app_public.restore_collection_item(p_id uuid, p_revision integer, p_data jsonb default null)
 returns app_public.collection_item
 language sql volatile security definer set search_path = pg_catalog, public as $$
-  select app_private.set_collection_item_deleted(p_id, p_revision, false)
+  select app_private.set_collection_item_deleted(p_id, p_revision, false, p_data)
 $$;
 
-comment on function app_public.restore_collection_item(uuid, integer) is 'Brings a deleted item''s draft back, provided it is still at `pRevision`. Needs `content_write`.';
+comment on function app_public.restore_collection_item(uuid, integer, jsonb) is 'Brings a deleted item''s draft back, provided it is still at `pRevision`, with `pData` as its data when given, e.g. to give a unique field another value than the one a different item took meanwhile. Needs `content_write`.';
+
+
+create or replace function app_public.purge_collection_item(p_id uuid, p_revision integer)
+returns app_public.collection_item
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
+declare
+  v_item app_public.collection_item := app_private.lock_collection_item(p_id, p_revision);
+begin
+  if v_item.deleted_at is null or v_item.published_data is not null then
+    raise exception 'Only deleted items that are not live can be deleted permanently'
+      using errcode = 'BL016';
+  end if;
+  delete from app_public.collection_item where id = p_id;
+  perform app_private.notify_collection_changed(v_item.collection_id);
+  return v_item;
+end;
+$$;
+
+comment on function app_public.purge_collection_item(uuid, integer) is 'Deletes a deleted item permanently, provided it is still at `pRevision` and not live; a live item goes once its deletion is published. References to it then read as missing. Needs `content_write`.';
 
 
 create or replace function app_public.move_collection_item(p_id uuid, p_order_index text)

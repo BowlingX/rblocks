@@ -1,5 +1,7 @@
 import { type ComponentProps, useState } from 'react'
 
+import type { RequestHandler } from 'msw'
+
 import { generateNKeysBetween } from 'fractional-indexing'
 import {
   expect,
@@ -43,9 +45,16 @@ const DemoAnchor = ({ children, ...props }: ComponentProps<'a'>) => (
   <a {...props}>{children}</a>
 )
 
-function CollectionsDemo({ initial }: { initial: StoryCollection }) {
+function CollectionsDemo({
+  initial,
+  initialTrash = false,
+}: {
+  initial: StoryCollection
+  initialTrash?: boolean
+}) {
   const [collection, setCollection] = useState<StoryCollection>(initial)
   const [itemId, setItemId] = useState<string | null>(null)
+  const [trash, setTrash] = useState(initialTrash)
   return (
     <div style={{ blockSize: '100vh' }}>
       <CollectionsView
@@ -63,6 +72,8 @@ function CollectionsDemo({ initial }: { initial: StoryCollection }) {
           />
         )}
         onOpenItem={setItemId}
+        trash={trash}
+        onTrashChange={setTrash}
       />
     </div>
   )
@@ -141,17 +152,141 @@ export const RevalidatesOnReturn = meta.story({
   },
 })
 
+function seedTrash() {
+  const items = seedItems(60, 0)
+  const item = (rowId: string) => items.find((row) => row.rowId === rowId)!
+  item('posts-058').deletedAt = '2026-10-02T10:00:00Z'
+  item('posts-052').deletedAt = '2026-10-01T10:00:00Z'
+  item('posts-051').draftData['slug'] = 'post-52'
+  return items
+}
+
+const trashStory = {
+  render: () => <CollectionsDemo initial="posts" initialTrash />,
+  beforeEach: ({
+    msw,
+  }: {
+    msw: { use: (...handlers: RequestHandler[]) => void }
+  }) => msw.use(...collectionStoryHandlers(seedTrash(), { onWrite })),
+}
+
+/** Picks a row action of a deleted item. */
+async function trashRowAction(
+  canvasElement: HTMLElement,
+  title: string,
+  action: string,
+) {
+  const canvas = within(canvasElement)
+  const body = within(canvasElement.ownerDocument.body)
+  const table = await findGrid(canvas, 'Deleted items', title)
+  await userEvent.click(
+    rowOf(table, title).getByRole('button', { name: 'Actions' }),
+  )
+  await userEvent.click(await body.findByRole('menuitem', { name: action }))
+  return { canvas, body }
+}
+
+/** Opens Post 058, types a new value into a field and saves. */
+async function editInDrawer(
+  canvasElement: HTMLElement,
+  field: string,
+  value: string,
+) {
+  const { canvas } = await openPosts(canvasElement)
+  await userEvent.click(canvas.getByText('Post 058'))
+  const drawer = await canvas.findByRole('dialog', { name: 'Post 058' })
+  const input = within(drawer).getByRole('textbox', { name: field })
+  await userEvent.clear(input)
+  await userEvent.type(input, value)
+  await userEvent.click(within(drawer).getByRole('button', { name: 'Save' }))
+  return { canvas, input }
+}
+
+/** Deleted items of a collection: restore them, or delete the ones that are not live permanently after the usage check. */
+export const Trash = meta.story({
+  ...trashStory,
+  play: async ({ canvasElement }) => {
+    const { canvas, body } = await trashRowAction(
+      canvasElement,
+      'Post 058',
+      'Restore',
+    )
+    await waitFor(() =>
+      expect(onWrite).toHaveBeenCalledWith(
+        'restore',
+        expect.objectContaining({ id: 'posts-058' }),
+      ),
+    )
+    await waitFor(() => expect(canvas.queryByText('Post 058')).toBeNull())
+
+    await trashRowAction(canvasElement, 'Post 052', 'Delete permanently')
+    const dialog = await body.findByRole('alertdialog')
+    await userEvent.click(
+      await within(dialog).findByRole('button', { name: 'Delete permanently' }),
+    )
+    await waitFor(() =>
+      expect(onWrite).toHaveBeenCalledWith(
+        'purge',
+        expect.objectContaining({ id: 'posts-052' }),
+      ),
+    )
+  },
+})
+
+/** Restoring an item whose unique value another item took meanwhile asks for a new value first. */
+export const RestoreConflict = meta.story({
+  ...trashStory,
+  play: async ({ canvasElement }) => {
+    const { body } = await trashRowAction(canvasElement, 'Post 052', 'Restore')
+    const dialog = await body.findByRole('dialog', {
+      name: 'Restore “Post 052”',
+    })
+    const usage = await body.findByText(/Slug is used by “Post 051”\./u)
+    await waitFor(() => expect(usage).toBeVisible())
+    const slug = within(dialog).getByRole('textbox', { name: 'Slug' })
+    await expect(slug).toHaveValue('post-52-2')
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Restore' }),
+    )
+    await waitFor(() =>
+      expect(onWrite).toHaveBeenLastCalledWith(
+        'restore',
+        expect.objectContaining({
+          id: 'posts-052',
+          data: expect.objectContaining({ slug: 'post-52-2' }),
+        }),
+      ),
+    )
+    await waitFor(() =>
+      expect(
+        body.queryByRole('dialog', { name: 'Restore “Post 052”' }),
+      ).toBeNull(),
+    )
+  },
+})
+
+/** Saving a unique value another item holds marks the field. */
+export const SaveConflict = meta.story({
+  render: () => <CollectionsDemo initial="posts" />,
+  play: async ({ canvasElement }) => {
+    const { input } = await editInDrawer(canvasElement, 'Slug', 'post-57')
+    await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'true'))
+    await userEvent.hover(
+      within(input.parentElement!).getByRole('button', {
+        name: 'Error message',
+      }),
+    )
+    await within(canvasElement.ownerDocument.body).findByText(
+      'Already used by “Post 057”.',
+    )
+  },
+})
+
 /** Opening an item edits it in the drawer; a save sends the revision it was opened at and closes the drawer. */
 export const EditItem = meta.story({
   render: () => <CollectionsDemo initial="posts" />,
   play: async ({ canvasElement }) => {
-    const { canvas } = await openPosts(canvasElement)
-    await userEvent.click(canvas.getByText('Post 058'))
-    const drawer = await canvas.findByRole('dialog', { name: 'Post 058' })
-    const title = within(drawer).getByRole('textbox', { name: 'Title' })
-    await userEvent.clear(title)
-    await userEvent.type(title, 'Hello world')
-    await userEvent.click(within(drawer).getByRole('button', { name: 'Save' }))
+    const { canvas } = await editInDrawer(canvasElement, 'Title', 'Hello world')
     await waitFor(() =>
       expect(onWrite).toHaveBeenCalledWith(
         'update',

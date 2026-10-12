@@ -11,6 +11,12 @@
     inset: 0;
   }
 
+  .trashHeading {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+  }
+
   .items {
     display: flex;
     flex-direction: column;

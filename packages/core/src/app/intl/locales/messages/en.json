@@ -753,6 +753,12 @@
       "value": "Redo"
     }
   ],
+  "3Zv3qV": [
+    {
+      "type": 0,
+      "value": "No deleted items."
+    }
+  ],
   "3a5wL8": [
     {
       "type": 0,
@@ -1883,6 +1889,12 @@
       "value": "Add a passkey"
     }
   ],
+  "Ck9ZNP": [
+    {
+      "type": 0,
+      "value": "Another item took a unique value of this item while it was deleted. Pick a new one to restore it."
+    }
+  ],
   "Cn839n": [
     {
       "type": 0,
@@ -1945,6 +1957,12 @@
     {
       "type": 0,
       "value": "Publish now"
+    }
+  ],
+  "DTTy/6": [
+    {
+      "type": 0,
+      "value": "Could not restore the item"
     }
   ],
   "Db6T6A": [
@@ -2019,6 +2037,12 @@
       "value": "No matching components"
     }
   ],
+  "E81fwH": [
+    {
+      "type": 0,
+      "value": "Restore selected"
+    }
+  ],
   "EAVuwy": [
     {
       "type": 0,
@@ -2051,6 +2075,20 @@
     {
       "type": 0,
       "value": "Resend invitation"
+    }
+  ],
+  "EKLKpq": [
+    {
+      "type": 0,
+      "value": "Restore “"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "”"
     }
   ],
   "ELsv+o": [
@@ -2133,6 +2171,35 @@
     {
       "type": 0,
       "value": "Could not move the asset. Please try again."
+    }
+  ],
+  "F5omW/": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "One item keeps a value another item took; restore it on its own."
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items keep values other items took; restore them one by one."
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "FDHrXx": [
@@ -2493,6 +2560,20 @@
     {
       "type": 0,
       "value": "New item"
+    }
+  ],
+  "IkVjpZ": [
+    {
+      "type": 0,
+      "value": "Delete “"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "” permanently?"
     }
   ],
   "IkgqwO": [
@@ -3091,6 +3172,35 @@
       "value": "Can’t scan? Enter this secret manually:"
     }
   ],
+  "NLbchx": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Item deleted permanently"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items deleted permanently"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "NMpezK": [
     {
       "type": 0,
@@ -3560,6 +3670,12 @@
     {
       "type": 0,
       "value": "Christmas takeover"
+    }
+  ],
+  "R46+3v": [
+    {
+      "type": 0,
+      "value": "Delete permanently"
     }
   ],
   "R4eTbo": [
@@ -5121,6 +5237,35 @@
       "value": "This request does not fit the collection: a field is not indexed or a value has the wrong type."
     }
   ],
+  "cqGuEn": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Item restored"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items restored"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "cr1jN8": [
     {
       "type": 0,
@@ -5200,6 +5345,24 @@
     {
       "type": 0,
       "value": "Scan the QR code"
+    }
+  ],
+  "dDbUJ8": [
+    {
+      "type": 1,
+      "value": "field"
+    },
+    {
+      "type": 0,
+      "value": " is used by “"
+    },
+    {
+      "type": 1,
+      "value": "holder"
+    },
+    {
+      "type": 0,
+      "value": "”."
     }
   ],
   "dFu8go": [
@@ -5925,6 +6088,20 @@
       "value": "Account disconnected"
     }
   ],
+  "io5BNm": [
+    {
+      "type": 0,
+      "value": "Already used by “"
+    },
+    {
+      "type": 1,
+      "value": "holder"
+    },
+    {
+      "type": 0,
+      "value": "”."
+    }
+  ],
   "ip0XCG": [
     {
       "type": 0,
@@ -6403,6 +6580,12 @@
     {
       "type": 0,
       "value": "Default"
+    }
+  ],
+  "lNQMBu": [
+    {
+      "type": 0,
+      "value": "This item is still live. It can be deleted permanently once its deletion is published."
     }
   ],
   "lRpHBD": [
@@ -6920,6 +7103,12 @@
     {
       "type": 0,
       "value": "Toggle fullscreen"
+    }
+  ],
+  "qJNeHp": [
+    {
+      "type": 0,
+      "value": "Back to items"
     }
   ],
   "qJje/s": [
@@ -7590,6 +7779,24 @@
       "value": "Renamed slug"
     }
   ],
+  "vvTdBa": [
+    {
+      "type": 0,
+      "value": "Could not delete the item permanently"
+    }
+  ],
+  "vwJAqB": [
+    {
+      "type": 0,
+      "value": "It cannot be restored afterwards."
+    }
+  ],
+  "vzBNlH": [
+    {
+      "type": 0,
+      "value": "Live until published"
+    }
+  ],
   "vzYPVX": [
     {
       "type": 0,
@@ -7786,6 +7993,46 @@
           ]
         }
       }
+    }
+  ],
+  "x72o1N": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Delete "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " item permanently?"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Delete "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items permanently?"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "x8GwKg": [
@@ -8004,6 +8251,12 @@
     {
       "type": 0,
       "value": "\" already exists at this level."
+    }
+  ],
+  "ys7QsB": [
+    {
+      "type": 0,
+      "value": "Delete selected permanently"
     }
   ],
   "ysWe/x": [

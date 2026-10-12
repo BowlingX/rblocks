@@ -23,8 +23,10 @@ import { CollectionItemEditor } from './collection-item-editor.js'
 import { messages } from './collection-item.lang.js'
 import { toCollectionRow } from './collection-row.js'
 import { messages as viewMessages } from './collections-view.lang.js'
+import { ItemRestoreConflictDialog } from './item-restore-conflict-dialog.js'
 import { itemTitle } from './item-title.js'
 import { CollectionItemQuery } from './operations.js'
+import { useItemRestore } from './use-item-restore.js'
 
 /** The item id of the route that drafts a new item. */
 export const NEW_ITEM = 'new'
@@ -70,12 +72,14 @@ function StatePanel({
 }
 
 function DeletedItemPanel({
+  collection,
   item,
   title,
   mutations,
   readOnly,
   onRestored,
 }: {
+  collection: CollectionSchema
   item: StoredItem
   title: string
   mutations: CollectionMutations
@@ -83,9 +87,12 @@ function DeletedItemPanel({
   onRestored: () => void
 }) {
   const intl = useIntl()
-  const restore = useCallback(() => {
-    void mutations.restore(item).then(onRestored)
-  }, [item, mutations, onRestored])
+  const { restore, conflictDialog } = useItemRestore(
+    collection,
+    mutations,
+    onRestored,
+  )
+  const restoreItem = useCallback(() => restore(item), [item, restore])
   return (
     <StatePanel title={title}>
       <Alert
@@ -93,7 +100,7 @@ function DeletedItemPanel({
         title={intl.formatMessage(messages.deletedTitle)}
         action={
           readOnly ? undefined : (
-            <Button size="sm" variant="secondary" onClick={restore}>
+            <Button size="sm" variant="secondary" onClick={restoreItem}>
               {intl.formatMessage(messages.restore)}
             </Button>
           )
@@ -101,6 +108,7 @@ function DeletedItemPanel({
       >
         {intl.formatMessage(messages.deletedDescription)}
       </Alert>
+      <ItemRestoreConflictDialog {...conflictDialog} />
     </StatePanel>
   )
 }
@@ -136,6 +144,7 @@ function StoredItemPanel({ itemId, title, ...editor }: ItemPanelProps) {
   if (stored?.deletedAt) {
     return (
       <DeletedItemPanel
+        collection={editor.collection}
         item={item}
         title={title}
         mutations={editor.mutations}

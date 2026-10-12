@@ -117,8 +117,16 @@ export function CollectionItemEditor({
     () => createFormSchemaProps(collection.fields),
     [collection],
   )
-  const { base, dirty, markDirty, clear, submitting, error, save } =
-    useItemSave({ collection, item, mutations, onSaved })
+  const {
+    base,
+    dirty,
+    markDirty,
+    clear,
+    submitting,
+    error,
+    extraErrors,
+    save,
+  } = useItemSave({ collection, item, mutations, onSaved })
   const { formData, handleChange, reset, formKey } = useJsonFormState(
     base.data,
     markDirty,
@@ -141,6 +149,7 @@ export function CollectionItemEditor({
             uiSchema={schemaProps.uiSchema}
             validator={schemaProps.validator}
             formData={formData}
+            extraErrors={extraErrors}
             onChange={handleChange}
             onSubmit={save}
             readonly={readOnly}

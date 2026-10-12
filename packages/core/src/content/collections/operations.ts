@@ -108,8 +108,14 @@ export const ContentDeleteCollectionItemMutation = graphql(`
 `)
 
 export const ContentRestoreCollectionItemMutation = graphql(`
-  mutation ContentRestoreCollectionItem($id: UUID!, $revision: Int!) {
-    item: restoreCollectionItem(input: { pId: $id, pRevision: $revision }) {
+  mutation ContentRestoreCollectionItem(
+    $id: UUID!
+    $revision: Int!
+    $data: JSON
+  ) {
+    item: restoreCollectionItem(
+      input: { pId: $id, pRevision: $revision, pData: $data }
+    ) {
       result {
         ...ContentCollectionItem
         draftData

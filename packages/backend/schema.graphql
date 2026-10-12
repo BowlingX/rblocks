@@ -475,6 +475,11 @@ type CollectionItem implements Node {
   The draft's title field. Null when the draft has none. Needs `content_read`.
   """
   draftTitle: String
+
+  """
+  Who deleted the draft. Null while it is not deleted, or when the user is gone.
+  """
+  deletedByUser: UserProfile
   rowId: UUID!
   collectionId: UUID!
 
@@ -2498,6 +2503,32 @@ type AssetTreeEdge {
 
   """The `AssetTree` at the end of the edge."""
   node: AssetTree
+}
+
+"""A connection to a list of `CollectionItem` values."""
+type CollectionItemConnection {
+  """A list of `CollectionItem` objects."""
+  nodes: [CollectionItem]!
+
+  """
+  A list of edges which contains the `CollectionItem` and cursor to aid in pagination.
+  """
+  edges: [CollectionItemEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """The count of *all* `CollectionItem` you could get from the connection."""
+  totalCount: Int!
+}
+
+"""A `CollectionItem` edge in the connection."""
+type CollectionItemEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `CollectionItem` at the end of the edge."""
+  node: CollectionItem
 }
 
 """Media category of an asset, fixed at upload start."""
@@ -4553,15 +4584,6 @@ type DeleteCollectionItemPayload {
   ): CollectionItemEdge
 }
 
-"""A `CollectionItem` edge in the connection."""
-type CollectionItemEdge {
-  """A cursor for use in pagination."""
-  cursor: Cursor
-
-  """The `CollectionItem` at the end of the edge."""
-  node: CollectionItem
-}
-
 """Methods to use when ordering `CollectionItem`."""
 enum CollectionItemOrderBy {
   NATURAL
@@ -4618,8 +4640,8 @@ input MoveCollectionItemInput {
   pOrderIndex: String
 }
 
-"""The output of our `restoreCollectionItem` mutation."""
-type RestoreCollectionItemPayload {
+"""The output of our `purgeCollectionItem` mutation."""
+type PurgeCollectionItemPayload {
   """
   The exact same `clientMutationId` that was provided in the mutation input,
   unchanged and unused. May be used by a client to track mutations.
@@ -4639,8 +4661,8 @@ type RestoreCollectionItemPayload {
   ): CollectionItemEdge
 }
 
-"""All input for the `restoreCollectionItem` mutation."""
-input RestoreCollectionItemInput {
+"""All input for the `purgeCollectionItem` mutation."""
+input PurgeCollectionItemInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
@@ -4681,6 +4703,39 @@ input CreateCollectionItemInput {
   pCollection: String
   pData: JSON
   pOrderIndex: String
+}
+
+"""The output of our `restoreCollectionItem` mutation."""
+type RestoreCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `restoreCollectionItem` mutation."""
+input RestoreCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pRevision: Int
+  pData: JSON
 }
 
 """The output of our `updateCollectionItem` mutation."""
@@ -6895,6 +6950,25 @@ type Query implements Node {
   ): AssetTreeConnection
 
   """
+  The deleted items of a collection, most recently deleted first; they stay until the retention purge or a permanent delete removes them. Needs `content_read`.
+  """
+  deletedCollectionItems(
+    pCollection: String
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): CollectionItemConnection
+
+  """
   One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.
   """
   collectionItemsList(pCollection: String, pPublished: Boolean, pFilter: JSON, pSort: String, pDesc: Boolean, pSearch: String, pAfter: UUID, pFirst: Int): [CollectionItem]
@@ -8627,14 +8701,14 @@ type Mutation {
   ): MoveCollectionItemPayload
 
   """
-  Brings a deleted item's draft back, provided it is still at `pRevision`. Needs `content_write`.
+  Deletes a deleted item permanently, provided it is still at `pRevision` and not live; a live item goes once its deletion is published. References to it then read as missing. Needs `content_write`.
   """
-  restoreCollectionItem(
+  purgeCollectionItem(
     """
     The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
     """
-    input: RestoreCollectionItemInput!
-  ): RestoreCollectionItemPayload
+    input: PurgeCollectionItemInput!
+  ): PurgeCollectionItemPayload
 
   """
   Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`.
@@ -8645,6 +8719,16 @@ type Mutation {
     """
     input: CreateCollectionItemInput!
   ): CreateCollectionItemPayload
+
+  """
+  Brings a deleted item's draft back, provided it is still at `pRevision`, with `pData` as its data when given, e.g. to give a unique field another value than the one a different item took meanwhile. Needs `content_write`.
+  """
+  restoreCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RestoreCollectionItemInput!
+  ): RestoreCollectionItemPayload
 
   """
   Replaces an item's draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. Needs `content_write`.
