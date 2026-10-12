@@ -258,6 +258,34 @@ describe('buildContentIndexSpec', () => {
     })
   })
 
+  it('reports references that name another collection', () => {
+    const tags = defineCollection({
+      name: 'tags',
+      titleField: 'name',
+      fields: z.object({ name: field.string(), parent: reference('tags') }),
+    })
+    const posts = defineCollection({
+      name: 'posts',
+      titleField: 'title',
+      fields: z.object({ title: field.string(), tag: reference('tags') }),
+    })
+    expect(() =>
+      buildContentIndexSpec({
+        components: {
+          teaser: { props: z.object({ tag: reference('tags') }) },
+        },
+        collections: [tags, posts],
+      }),
+    ).toThrow(
+      expect.objectContaining({
+        problems: [
+          'Component "teaser" field "tag": a reference may name only its own collection; pass the collection "tags" itself.',
+          'Collection "posts" field "tag": a reference may name only its own collection; pass the collection "tags" itself.',
+        ],
+      }),
+    )
+  })
+
   it('collects every invalid marker', () => {
     const posts = defineCollection({
       name: 'posts',

@@ -53,6 +53,14 @@ $$;
 comment on function app_private.collection_value_column(text) is 'The value-index column holding values of a field kind.';
 
 
+create or replace function app_private.collection_empty_value_sql(p_alias text) returns text
+language sql immutable parallel safe as $$
+  select format('num_nulls(%1$I.text_value, %1$I.num_value, %1$I.time_value, %1$I.bool_value, %1$I.ref_value) = 5', p_alias)
+$$;
+
+comment on function app_private.collection_empty_value_sql(text) is 'SQL testing that the value row `p_alias` is the empty row a single-valued field writes without a value, worded like the predicate of `collection_item_value_empty_idx` so queries can use that index.';
+
+
 create or replace function app_private.collection_value_literal(p_key text, p_kind text, p_value jsonb) returns text
 language plpgsql stable as $$
 declare
@@ -151,8 +159,11 @@ begin
     v_field := app_private.indexed_field(p_collection.id, v_key);
     v_alias := 'f' || v_field.id;
     v_test := format('%1$I.field_id = %2$s and %1$I.%3$I and %4$s',
-      v_alias, v_field.id, v_flag, app_private.collection_condition_sql(
-        v_field.key, v_field.kind, v_condition, format('%I.%I', v_alias, app_private.collection_value_column(v_field.kind))));
+      v_alias, v_field.id, v_flag, case
+        when jsonb_typeof(v_condition) = 'null' and not v_field.multiple then app_private.collection_empty_value_sql(v_alias)
+        else app_private.collection_condition_sql(
+          v_field.key, v_field.kind, v_condition, format('%I.%I', v_alias, app_private.collection_value_column(v_field.kind)))
+      end);
     if v_field.multiple then
       v_conditions := v_conditions || format(
         'exists (select 1 from app_private.collection_item_value %1$I where %1$I.item_id = i.id and %2$s)',
@@ -166,7 +177,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_items_from(app_public.collection, boolean, jsonb, text, text) is 'The joins and WHERE clause, over items `i`, selecting one collection''s draft or live items that match a filter and search text. The filter key `$id` matches item ids; the condition on the indexed sort field `p_sort` is left to the sort query.';
+comment on function app_private.collection_items_from(app_public.collection, boolean, jsonb, text, text) is 'The joins and WHERE clause, over items `i`, selecting one collection''s draft or live items that match a filter and search text. The filter key `$id` matches item ids, and `null` matches items without a value in a single-valued field; the condition on the indexed sort field `p_sort` is left to the sort query.';
 
 
 -- Field sorts walk the value index: values first, then the empty rows of items
@@ -189,6 +200,7 @@ declare
   v_column text;
   v_field app_private.collection_field;
   v_anchor_empty boolean;
+  v_empty_only boolean := coalesce(jsonb_typeof(p_sort_condition) = 'null', false);
   v_arm text;
   v_arms text[] := '{}';
 begin
@@ -223,12 +235,12 @@ begin
     from app_private.collection_item_value v
     where v.item_id = p_after and v.field_id = v_field.id
       and case when p_live then v.in_published else v.in_draft end;
-    if not found then
+    if not found or (v_empty_only and not v_anchor_empty) then
       raise exception 'Item % is not part of this listing', p_after using errcode = 'BL014';
     end if;
   end if;
 
-  if p_after is null or not v_anchor_empty or p_desc then
+  if not v_empty_only and (p_after is null or not v_anchor_empty or p_desc) then
     v_arm := format(
       'select i as item, 0 as branch, s.%1$I as sort_value, s.item_id from app_private.collection_item_value s join app_public.collection_item i on i.id = s.item_id%2$s and s.field_id = %3$s and s.%4$I and s.%1$I is not null',
       v_column, p_from, v_field.id, v_flag);
@@ -244,10 +256,10 @@ begin
     v_arms := v_arms || format('(%s order by s.%I %s, s.item_id %s limit %s)', v_arm, v_column, v_direction, v_direction, p_limit);
   end if;
 
-  if p_sort_condition is null and (p_after is null or v_anchor_empty or not p_desc) then
+  if (p_sort_condition is null or v_empty_only) and (p_after is null or v_anchor_empty or not p_desc) then
     v_arm := format(
-      'select i as item, 1 as branch, null as sort_value, s.item_id from app_private.collection_item_value s join app_public.collection_item i on i.id = s.item_id%1$s and s.field_id = %2$s and s.%3$I and num_nulls(s.text_value, s.num_value, s.time_value, s.bool_value, s.ref_value) = 5',
-      p_from, v_field.id, v_flag);
+      'select i as item, 1 as branch, null as sort_value, s.item_id from app_private.collection_item_value s join app_public.collection_item i on i.id = s.item_id%1$s and s.field_id = %2$s and s.%3$I and %4$s',
+      p_from, v_field.id, v_flag, app_private.collection_empty_value_sql('s'));
     if p_after is not null and v_anchor_empty then
       v_arm := v_arm || format(' and s.item_id %s %L', v_compare, p_after);
     end if;
@@ -261,7 +273,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_sort_sql(app_public.collection, boolean, text, text, boolean, uuid, integer, jsonb) is 'The page query, over the joins and WHERE clause `p_from`, for items sorted by `p_sort` (an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order`), continuing after the item `p_after`; `p_sort_condition` filters the sort field itself. Ascending pages end with items that have no value; descending pages start with them.';
+comment on function app_private.collection_sort_sql(app_public.collection, boolean, text, text, boolean, uuid, integer, jsonb) is 'The page query, over the joins and WHERE clause `p_from`, for items sorted by `p_sort` (an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order`), continuing after the item `p_after`; `p_sort_condition` filters the sort field itself, `null` to items without a value. Ascending pages end with items that have no value; descending pages start with them.';
 
 
 -- One value column holds every field, so a condition on the sort field alone is
@@ -319,7 +331,7 @@ begin
 end;
 $$;
 
-comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
+comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, or single-valued fields to `null` for items without a value; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
 
 
 create or replace function app_public.collection_items_count(

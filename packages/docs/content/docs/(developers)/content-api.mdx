@@ -55,7 +55,9 @@ exactly the schema's output; an item whose stored data no longer fits is left ou
 
 `where` takes the fields marked `index` and the item id `$id`. A value means equality; an object
 combines `eq`, `in`, `gt`, `gte`, `lt` and `lte`, and all conditions must hold. Nested fields use
-their dot path (`seo.slug`), and a list field matches when any of its values does.
+their dot path (`seo.slug`), and a list field matches when any of its values does. `null` selects
+items without a value in a single-valued field, for example posts without a category or the root
+categories with `{ parent: null }`.
 
 ```ts twoslash
 import { defineCollection, field } from '@rblocks/core/schema'
@@ -184,7 +186,8 @@ const label = items[0]?.data.category?.item?.data.name
 
 GraphQL clients read references through `referencedItemsList` on a collection item. It returns
 the items of the named top-level fields in field and list order, leaving out those the token may
-not read, and each level of nesting runs as one batched query:
+not read, within the same query as the page. It cannot be selected below another
+`referencedItemsList`:
 
 ```graphql
 query Posts {

@@ -6424,7 +6424,7 @@ export type Query = Node & {
   collectionItemUsages?: Maybe<ContentRefConnection>;
   /** How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
+  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, or single-valued fields to `null` for items without a value; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;

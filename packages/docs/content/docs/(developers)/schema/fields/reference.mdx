@@ -32,6 +32,24 @@ In the editor the field renders as a search over the collection's drafts, labell
 document meta. With `index: true` in a collection, the item id becomes a filterable key in the
 [content API](/content-api).
 
+A collection that references its own items, such as a category's parent, names itself, since
+the collection does not exist yet while its fields are defined. Names are only allowed for the
+collection itself; every other reference passes the collection.
+
+```ts twoslash
+import { reference } from '@rblocks/core/fields'
+import { defineCollection, field } from '@rblocks/core/schema'
+
+export const categories = defineCollection({
+  name: 'categories',
+  titleField: 'name',
+  fields: field.object({
+    name: field.string(),
+    parent: reference('categories', { label: 'Parent', index: true }),
+  }),
+})
+```
+
 <Accordions>
   <Accordion title="Stored value">
 

@@ -79,9 +79,11 @@ export type CollectionCondition<V> =
   | V
   | ({ eq?: V; in?: readonly V[] } & RangeConditions<V>)
 
-/** Conditions on indexed fields (and `$id`) that must all hold; a multi-valued field matches when any of its values does. */
+/** Conditions on indexed fields (and `$id`) that must all hold; a multi-valued field matches when any of its values does, and `null` matches single-valued fields without a value. */
 export type CollectionWhere<C extends CollectionSchema> = {
-  readonly [E in Entries<C> as E['key']]?: CollectionCondition<E['value']>
+  readonly [E in Entries<C> as E['key']]?:
+    | CollectionCondition<E['value']>
+    | (E['multiple'] extends true ? never : null)
 } & {
   readonly $id?: string | { eq?: string; in?: readonly string[] }
 }
@@ -126,24 +128,27 @@ export interface CollectionItem<
   publishedAt: string | null
 }
 
-type ReferenceTargetOf<T> = typeof referencedCollection extends keyof T
-  ? T extends ReferenceTo<infer C extends CollectionSchema>
-    ? C
-    : never
-  : never
-
 type FieldSchema<
   C extends CollectionSchema,
   K extends string,
 > = C['fields']['shape'][K]
 
+type TargetOf<
+  C extends CollectionSchema,
+  K extends string,
+> = typeof referencedCollection extends keyof FieldSchema<C, K>
+  ? FieldSchema<C, K> extends ReferenceTo<infer T>
+    ? T extends CollectionSchema
+      ? T
+      : T extends C['name']
+        ? C
+        : never
+    : never
+  : never
+
 /** Top-level fields of a collection built with `reference`. */
 export type ReferenceFieldKey<C extends CollectionSchema> = {
-  [K in CollectionFieldKey<C>]: [ReferenceTargetOf<FieldSchema<C, K>>] extends [
-    never,
-  ]
-    ? never
-    : K
+  [K in CollectionFieldKey<C>]: [TargetOf<C, K>] extends [never] ? never : K
 }[CollectionFieldKey<C>]
 
 type Expanded<T extends CollectionSchema, V> = V extends readonly (infer E)[]
@@ -162,7 +167,7 @@ export type ExpandedItem<
   : Omit<CollectionItem<C, K>, 'data'> & {
       data: Omit<CollectionItem<C, K>['data'], E> & {
         [P in E]: Expanded<
-          ReferenceTargetOf<FieldSchema<C, P>>,
+          TargetOf<C, P>,
           CollectionData<C>[P & keyof CollectionData<C>]
         >
       }

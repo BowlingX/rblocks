@@ -44,8 +44,10 @@ async function cachedRead(
   const { expand = [] } = args as CollectionFindArgs<CollectionSchema>
   const expanded = referencedCollections(collection, expand)
   cacheTag(
-    ...[collection, ...expanded].map((tagged) =>
-      collectionCacheTag(tagged.name),
+    ...new Set(
+      [collection, ...expanded].map((tagged) =>
+        collectionCacheTag(tagged.name),
+      ),
     ),
   )
   const result = await readPublished<unknown>(`collection "${name}"`, () => {

@@ -3,7 +3,7 @@ import * as z from 'zod'
 
 import { itemReference } from '#fields/reference/helpers.js'
 import { reference } from '#fields/reference/reference.js'
-import { defineCollection } from '#schema/collection.js'
+import { type CollectionSchema, defineCollection } from '#schema/collection.js'
 import { field } from '#schema/fields/index.js'
 
 import type { CollectionItem } from './types.js'
@@ -30,7 +30,10 @@ const row = (id: string, data: unknown) => ({
   liveData: data,
 })
 
-function clientFor(...responses: unknown[]) {
+function clientOf<C extends CollectionSchema>(
+  collection: C,
+  ...responses: unknown[]
+) {
   const fetchFn = vi.fn<typeof fetch>(async () => {
     const next = responses.shift()
     return next instanceof Response ? next : Response.json(next)
@@ -41,7 +44,7 @@ function clientFor(...responses: unknown[]) {
   }
   const onInvalidItem = vi.fn()
   const client = createCollectionClient(
-    posts,
+    collection,
     {
       endpoint: 'http://cms/api/graphql',
       tokens,
@@ -53,6 +56,8 @@ function clientFor(...responses: unknown[]) {
     JSON.parse(String(fetchFn.mock.calls[call]?.[1]?.body)).variables
   return { client, fetchFn, tokens, onInvalidItem, variables }
 }
+
+const clientFor = (...responses: unknown[]) => clientOf(posts, ...responses)
 
 describe('collection client', () => {
   it('reads one page of live items, parsed with the schema, and the cursor of the next', async () => {
@@ -168,38 +173,32 @@ describe('collection client', () => {
       '01a12fcb-f7c1-7212-aa25-f4c047f8b9ee',
       '01a12fcb-f7e1-7582-8622-efa9d3fd6282',
     ]
-    const fetchFn = vi.fn<typeof fetch>(async () =>
-      Response.json({
-        data: {
-          collectionItemsList: [
-            {
-              ...row('a', {
-                title: 'Hello',
-                category: itemReference('categories', news),
-                related: [
-                  itemReference('categories', gone),
-                  itemReference('categories', news),
-                ],
-              }),
-              referencedItemsList: [row(news, { name: 'News' })],
-            },
-          ],
-        },
-      }),
-    )
-    const client = createCollectionClient(articles, {
-      endpoint: 'http://cms/api/graphql',
-      tokens: { getAccessToken: async () => 'token', invalidate: vi.fn() },
-      fetchFn,
+    const { client, variables } = clientOf(articles, {
+      data: {
+        collectionItemsList: [
+          {
+            ...row('a', {
+              title: 'Hello',
+              category: itemReference('categories', news),
+              related: [
+                itemReference('categories', gone),
+                itemReference('categories', news),
+              ],
+            }),
+            referencedItemsList: [row(news, { name: 'News' })],
+          },
+        ],
+      },
     })
 
     const {
       items: [article],
     } = await client.find({ expand: ['category', 'related'] })
 
-    expect(
-      JSON.parse(String(fetchFn.mock.calls[0]?.[1]?.body)).variables,
-    ).toMatchObject({ expand: ['category', 'related'], withExpand: true })
+    expect(variables()).toMatchObject({
+      expand: ['category', 'related'],
+      withExpand: true,
+    })
     expect(article?.data.category?.item?.data).toEqual({ name: 'News' })
     expect(article?.data.related.map((ref) => ref.item?.id ?? null)).toEqual([
       null,
@@ -207,6 +206,40 @@ describe('collection client', () => {
     ])
     expectTypeOf<
       NonNullable<NonNullable<typeof article>['data']['category']>['item']
+    >().toEqualTypeOf<CollectionItem<typeof categories> | null>()
+  })
+
+  it('reads the referenced items of a reference that names its own collection', async () => {
+    const categories = defineCollection({
+      name: 'categories',
+      titleField: 'name',
+      fields: z.object({
+        name: field.string(),
+        parent: reference('categories'),
+      }),
+    })
+    const parent = '01a12fcb-f7c1-7212-aa25-f4c047f8b9ee'
+    const { client } = clientOf(categories, {
+      data: {
+        collectionItemsList: [
+          {
+            ...row('a', {
+              name: 'Child',
+              parent: itemReference('categories', parent),
+            }),
+            referencedItemsList: [row(parent, { name: 'Root', parent: null })],
+          },
+        ],
+      },
+    })
+
+    const {
+      items: [child],
+    } = await client.find({ expand: ['parent'] })
+
+    expect(child?.data.parent?.item?.data.name).toBe('Root')
+    expectTypeOf<
+      NonNullable<NonNullable<typeof child>['data']['parent']>['item']
     >().toEqualTypeOf<CollectionItem<typeof categories> | null>()
   })
 })

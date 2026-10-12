@@ -33,6 +33,7 @@ import { AssetsPlugin } from './plugins/assets/index.js'
 import { AssetResolveDeliveryPlugin } from './plugins/assets/resolve-delivery.js'
 import { AuditEventInterfacePlugin } from './plugins/audit-event-interface.js'
 import { AuditPublishDetailPlugin } from './plugins/audit-publish-detail.js'
+import { CollectionNestingPlugin } from './plugins/collection-nesting.js'
 import { CollectionValidationPlugin } from './plugins/collection-validation.js'
 import { IndexSpecPlugin } from './plugins/index-spec.js'
 import { ListPageArgsPlugin } from './plugins/list-page-args.js'
@@ -162,6 +163,7 @@ export function createPreset(
       TsvectorCodecPlugin,
       IndexSpecPlugin,
       CollectionValidationPlugin,
+      CollectionNestingPlugin,
       ListPageArgsPlugin,
       ResolveDocumentPlugin,
       AuditPublishDetailPlugin,

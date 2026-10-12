@@ -170,6 +170,10 @@ create statistics app_private.collection_item_value_num_stats (mcv, ndistinct)
   on field_id, num_value from app_private.collection_item_value;
 create statistics app_private.collection_item_value_bool_stats (mcv, ndistinct)
   on field_id, bool_value from app_private.collection_item_value;
+-- Without it an empty-value filter is estimated at a default 0.5% whatever the share:
+-- at 100k items with 0.05% empty a field-sorted page took 34 ms against 0.2 ms.
+create statistics app_private.collection_item_value_empty_stats (mcv)
+  on field_id, (num_nulls(text_value, num_value, time_value, bool_value, ref_value)) from app_private.collection_item_value;
 
 --!include functions/collection-index.sql
 
