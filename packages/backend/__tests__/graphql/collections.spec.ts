@@ -9,6 +9,7 @@ import { HOST_APP_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 import {
   errorCode,
   runAuthenticatedGraphQLQuery,
+  runGraphQLQuery,
   serviceBearerHeaders,
   setup,
   signedInUser,
@@ -215,4 +216,29 @@ test('reads the items of reference fields, leaving out those the token may not r
       spec: buildContentIndexSpec({}),
     })
   }
+})
+
+test('rejects referencedItemsList below another one, also through fragments and other fields', async () => {
+  const { headers } = await signedInUser('collections-nesting')
+  const nested = await runGraphQLQuery({
+    query: `
+      query Nested {
+        collectionItemsList(pCollection: "graphql-posts") {
+          referencedItemsList(pFields: ["tag"]) { ...Deeper }
+        }
+      }
+      fragment Deeper on CollectionItem {
+        references {
+          nodes { ... on ItemReference { item { referencedItemsList(pFields: ["tag"]) { rowId } } } }
+        }
+      }
+    `,
+    headers,
+  })
+  expect(nested.errors).toEqual([
+    expect.objectContaining({
+      message:
+        'referencedItemsList cannot be selected below another referencedItemsList.',
+    }),
+  ])
 })

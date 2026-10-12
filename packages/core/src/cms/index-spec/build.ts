@@ -3,6 +3,7 @@ import * as z from 'zod'
 
 import type { CollectionSchema } from '#schema/collection.js'
 
+import { referenceTarget } from '#fields/reference/targets.js'
 import { collectFieldPaths } from '#schema/field-paths.js'
 
 import { type ClassifiedField, classifyField } from './classify.js'
@@ -39,6 +40,8 @@ interface Owner {
   weight: SearchWeight
   /** Set for collections, the only owners whose fields can be indexed. */
   titleField?: string
+  /** The collection's name, the only one its references may name instead of passing the collection. */
+  collection?: string
 }
 
 function fieldLabel(owner: Owner, field: ClassifiedField) {
@@ -143,8 +146,19 @@ function mergeValues(entries: ValueEntry[], owner: Owner, problems: string[]) {
   return sortBy([...byKey.values()], [(entry) => entry.key])
 }
 
+function referenceProblem(field: ClassifiedField, owner: Owner) {
+  if (field.value !== 'uuid') return []
+  const target = referenceTarget(field.visit.schema)
+  return typeof target === 'string' && target !== owner.collection
+    ? [
+        `${fieldLabel(owner, field)}: a reference may name only its own collection; pass the collection "${target}" itself.`,
+      ]
+    : []
+}
+
 function ownerEntries(schema: z.ZodType, owner: Owner, problems: string[]) {
   const fields = collectFieldPaths(schema, classifyField)
+  problems.push(...fields.flatMap((field) => referenceProblem(field, owner)))
   const search = fields.flatMap((field) => searchEntry(field, owner, problems))
   return {
     search: sortBy(
@@ -181,6 +195,7 @@ function collectionSpec(collection: CollectionSchema, problems: string[]) {
     label: `Collection "${name}"`,
     weight: 'B' as const,
     titleField,
+    collection: name,
   }
   return {
     titleField,

@@ -330,6 +330,26 @@ describe('collection items', () => {
     })
   })
 
+  test('matches items without a value through a null filter, also when sorting by that field', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      for (const [source, hits] of [
+        ['/a', 1],
+        ['/b', null],
+        ['/c', null],
+        ['/d', 2],
+      ] as const) {
+        await createItem(client, 'redirects', redirect(source, { hits }))
+      }
+      const empty = (sort: string) =>
+        listItems(client, 'redirects', { filter: { hits: null }, sort }).then(
+          sources,
+        )
+      expect(await empty('source')).toEqual(['/b', '/c'])
+      expect(await empty('hits')).toEqual(['/b', '/c'])
+    })
+  })
+
   test('refuses a filter on a field the collection does not index', async () => {
     await withRootDb(async (client) => {
       await begin(client)

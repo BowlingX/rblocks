@@ -6,7 +6,6 @@ import type { Indexed, IndexFlag, WithIndex } from '#schema/indexed.js'
 import type { BaseFieldMeta, IndexableFieldMeta } from '#schema/types.js'
 
 import { createCustomField } from '#schema'
-import { walkZodWrappers } from '#schema/schema-utils.js'
 import { uuidSchema } from '#utils/uuid'
 
 import type { BuiltinControls } from '../controls/index.js'
@@ -17,6 +16,7 @@ import {
   ITEM_LIST_CONTROL_NAME,
   ITEM_REFERENCE_SCHEMA_ID,
 } from './control-names.js'
+import { registerReferenceTarget } from './targets.js'
 
 export type ReferenceFieldOptions = Omit<BaseFieldMeta, 'yjs'> &
   Pick<IndexableFieldMeta, 'index'>
@@ -41,50 +41,49 @@ type ItemReferenceSchema<TName extends string> = ReturnType<
 
 const itemReferenceSchema = memoize(createItemReferenceSchema)
 
-const targets = new WeakMap<z.ZodType, CollectionSchema>()
-
-/** The collection a field built with `reference` points at; undefined for other fields. */
-export function referenceTarget(field: z.ZodType) {
-  return walkZodWrappers(field, (current) => targets.get(current)).result
-}
+type NameOf<T extends CollectionSchema | string> = T extends CollectionSchema
+  ? T['name']
+  : T & string
 
 /**
  * A reference to an item of `collection`, picked from its drafts in the
  * editor. Stores `{ $item: true, collection, id }` (or an array of those with
  * `multiple`); the reference index tracks it, so deleting the item shows where
- * it is used, and pickers show items that no longer exist as missing.
+ * it is used, and pickers show items that no longer exist as missing. A
+ * collection references its own items by its name, e.g. a category's `parent`.
  */
 export function reference<
-  C extends CollectionSchema,
+  const T extends CollectionSchema | string,
   const TIndex extends IndexFlag = undefined,
 >(
-  collection: C,
+  collection: T,
   options?: WithIndex<ReferenceFieldOptions, TIndex> & { multiple?: false },
 ): Indexed<
-  z.ZodDefault<z.ZodNullable<ItemReferenceSchema<C['name']>>>,
+  z.ZodDefault<z.ZodNullable<ItemReferenceSchema<NameOf<T>>>>,
   TIndex,
   string
 > &
-  ReferenceTo<C>
+  ReferenceTo<T>
 export function reference<
-  C extends CollectionSchema,
+  const T extends CollectionSchema | string,
   const TIndex extends IndexFlag = undefined,
 >(
-  collection: C,
+  collection: T,
   options: WithIndex<ReferenceFieldOptions, TIndex> & { multiple: true },
 ): Indexed<
-  z.ZodDefault<z.ZodArray<ItemReferenceSchema<C['name']>>>,
+  z.ZodDefault<z.ZodArray<ItemReferenceSchema<NameOf<T>>>>,
   TIndex,
   string
 > &
-  ReferenceTo<C>
+  ReferenceTo<T>
 export function reference(
-  collection: CollectionSchema,
+  collection: CollectionSchema | string,
   options: ReferenceFieldOptions & { multiple?: boolean } = {},
 ): z.ZodType {
   const { multiple, ...meta } = options
-  const value = itemReferenceSchema(collection.name)
-  const target = { collection: collection.name }
+  const name = typeof collection === 'string' ? collection : collection.name
+  const value = itemReferenceSchema(name)
+  const target = { collection: name }
   const field: z.ZodType = multiple
     ? referenceCustomField(value.array().default([]), {
         ...meta,
@@ -94,6 +93,6 @@ export function reference(
         ...meta,
         control: { name: ITEM_CONTROL_NAME, options: target },
       })
-  targets.set(field, collection)
+  registerReferenceTarget(field, collection)
   return field
 }

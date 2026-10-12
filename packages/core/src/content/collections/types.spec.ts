@@ -85,6 +85,8 @@ describe('collection query types', () => {
     expectTypeOf<{ cover: string; $id: { in: string[] } }>().toExtend<Where>()
     expectTypeOf<{ faqs: { in: string[] } }>().toExtend<Where>()
     expectTypeOf<{ note: string }>().not.toExtend<Where>()
+    expectTypeOf<{ faq: null; views: null }>().toExtend<Where>()
+    expectTypeOf<{ faqs: null }>().not.toExtend<Where>()
   })
 
   it('sorts by single-valued, non-boolean fields and the system orders', () => {
