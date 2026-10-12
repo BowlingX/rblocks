@@ -121,7 +121,9 @@ export const PublishReferenceWarningsQuery = graphql(`
       nodes {
         ...UsageReference
       }
-      totalCount
+      pageInfo {
+        hasNextPage
+      }
     }
   }
 `)

@@ -6364,6 +6364,31 @@
       "value": "Save"
     }
   ],
+  "jwRFSC": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "More than "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " references point to content that will not be live"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "jwhET3": [
     {
       "type": 0,

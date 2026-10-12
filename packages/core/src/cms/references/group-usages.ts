@@ -28,7 +28,7 @@ export interface UsageRow {
   inPublished: boolean
 }
 
-function documentLocation(
+export function documentLocation(
   ref: FragmentType<typeof UsageDocumentFragment> | null | undefined,
 ) {
   const location = unmask(UsageDocumentFragment, ref)?.location

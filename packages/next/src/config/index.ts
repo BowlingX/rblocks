@@ -2,13 +2,8 @@ import type { NextConfig } from 'next'
 
 import type { PathsInput } from '../paths.js'
 
+import { CACHE_LIFE } from '../cache-life.js'
 import { PROTECTED_RESOURCE_WELL_KNOWN, resolvePaths } from '../paths.js'
-
-export const CACHE_LIFE = {
-  'cms-unreachable': { revalidate: 5 },
-  'cms-absent': { revalidate: 60 },
-  'cms-degraded': { revalidate: 30 },
-}
 
 export interface NextConfigOptions {
   paths?: PathsInput

@@ -94,20 +94,6 @@ $$;
 comment on function app_private.set_item_refs_live(uuid[], boolean) is 'Makes the live references of the given items equal to their draft references, or with `p_live` off drops them.';
 
 
-create or replace function app_public.collection_item_referenced_item_titles(p_item app_public.collection_item) returns jsonb
-language sql stable as $$
-  select jsonb_object_agg(t.id, app_public.collection_item_draft_title(t))
-  from app_public.content_ref r
-  join app_public.collection_item t on t.id = r.item_id and t.deleted_at is null
-  where r.source_item_id = p_item.id and r.in_draft and r.kind = 'item'
-    and app_private.require_permission('content_read')
-$$;
-
-comment on function app_public.collection_item_referenced_item_titles(app_public.collection_item) is 'The draft titles of the collection items the item''s draft references, by item id; deleted items are left out. Null when it references none. Needs `content_read`.';
-
-grant execute on function app_public.collection_item_referenced_item_titles(app_public.collection_item) to ":DB_ROLE_USER";
-
-
 create or replace function app_public.collection_item_usages(p_item_ids uuid[])
 returns setof app_public.content_ref
 language sql stable security definer set search_path = pg_catalog, public as $$

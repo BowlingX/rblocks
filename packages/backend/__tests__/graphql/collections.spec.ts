@@ -6,6 +6,7 @@ import { graphql } from '#gql/gql.js'
 import { HOST_APP_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 
 import {
+  errorCode,
   runAuthenticatedGraphQLQuery,
   serviceBearerHeaders,
   setup,
@@ -78,6 +79,66 @@ test('creates and lists collection items through the API', async () => {
     expect(
       listed.data?.collectionItemsList?.map((item) => item?.draftData),
     ).toEqual([{ title: 'Second', topic: 'docs' }])
+  } finally {
+    await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
+      spec: buildContentIndexSpec({}),
+    })
+  }
+})
+
+const fieldErrorsOf = (errors: readonly unknown[] | undefined) =>
+  (errors as { extensions?: { fieldErrors?: unknown[] } }[] | undefined)?.[0]
+    ?.extensions?.fieldErrors
+
+const ImportItemsMutation = graphql(`
+  mutation ImportCollectionItems($collection: String!, $items: JSON!) {
+    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {
+      result
+    }
+  }
+`)
+
+test('rejects item data that does not fit the synced schema', async () => {
+  const machine = await serviceBearerHeaders(HOST_APP_CLIENT_SCOPES)
+  await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
+    spec: buildContentIndexSpec({ collections: [notes] }),
+  })
+  try {
+    const { headers } = await signedInUser('collections-invalid')
+    const created = await runAuthenticatedGraphQLQuery(
+      CreateItemMutation,
+      headers,
+      { collection: 'graphql-notes', data: { title: 3, topic: 'news' } },
+    )
+    expect(errorCode(created.errors)).toBe('INVALID_INPUT')
+    expect(fieldErrorsOf(created.errors)).toEqual([
+      {
+        path: 'title',
+        message: 'Invalid input: expected string, received number',
+      },
+    ])
+
+    const imported = await runAuthenticatedGraphQLQuery(
+      ImportItemsMutation,
+      headers,
+      {
+        collection: 'graphql-notes',
+        items: [{ title: 'Fine', topic: 'news' }, { title: 'No topic' }],
+      },
+    )
+    expect(fieldErrorsOf(imported.errors)).toEqual([
+      {
+        path: '1.topic',
+        message: 'Invalid input: expected string, received undefined',
+      },
+    ])
+
+    const listed = await runAuthenticatedGraphQLQuery(ItemsQuery, headers, {
+      collection: 'graphql-notes',
+    })
+    expect(
+      listed.data?.collectionItemsList?.map((item) => item?.draftData),
+    ).not.toContainEqual({ title: 'Fine', topic: 'news' })
   } finally {
     await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
       spec: buildContentIndexSpec({}),

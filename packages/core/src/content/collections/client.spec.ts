@@ -86,6 +86,18 @@ describe('collection client', () => {
     expect(page.nextCursor).toBe('c')
   })
 
+  it('reads only the named fields and parses just those', async () => {
+    const { client, onInvalidItem, variables } = clientFor({
+      data: { collectionItemsList: [row('a', { featured: true })] },
+    })
+
+    const page = await client.find({ fields: ['featured'] })
+
+    expect(variables()).toMatchObject({ fields: ['featured'] })
+    expect(page.items.map((item) => item.data)).toEqual([{ featured: true }])
+    expect(onInvalidItem).not.toHaveBeenCalled()
+  })
+
   it('iterates every item with for await', async () => {
     const { client } = clientFor({
       data: {

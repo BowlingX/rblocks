@@ -22,6 +22,8 @@ The spec lives in the database, not in the stored JSON: markers in the data woul
 
 Richtext entries take two steps: the lax path finds the ProseMirror roots, then a strict `.**` collects their text nodes (a lax `.**` returns every text twice).
 
+Each collection's spec also carries the JSON Schema of its item data (`z.toJSONSchema` of the fields, output side), stored in `collection.data_schema` apart from the index spec, so a schema change alone queues no reindex. Before an item write runs, the API validates its data with it (Ajv, compiled once per schema version) and answers a mismatch with `INVALID_INPUT` and one field error per path; an import names the item's index first (`3.title`). Constraints JSON Schema cannot express, such as the document type of a link, stay with the app's zod schemas.
+
 ## Document search
 
 `document_variant.search_text` is maintained by a trigger from the spec: the searchable props of every node by its component type (weight D) and the searchable meta fields by document type (weight C). Ids, type names, urls, enum keys and slug snapshots no longer end up in the index. Measured on 2,000 pages of 40 nodes: vectors shrink from 30 KB to 15 KB and the GIN index from 11 MB to 4.4 MB; a 500-node page takes 8.6 ms against 15 ms for the old whole-JSON column. The search functions run with `jit = off`: the JSONPath set functions inflate the cost estimate past the JIT threshold, and compiling would cost about 180 ms per call.
@@ -106,4 +108,4 @@ Collections without a publish flow announce every write on `collection:changed` 
 
 ## Not yet covered
 
-The editor views, reference integrity between items, documents and assets, and form submissions follow in later phases of the collections epic.
+Form submissions follow in a later phase of the collections epic.

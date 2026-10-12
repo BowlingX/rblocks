@@ -12,7 +12,7 @@ import {
 
 import type {
   CollectionCountArgs,
-  CollectionData,
+  CollectionFieldKey,
   CollectionFindArgs,
   CollectionInput,
   CollectionItem,
@@ -33,6 +33,7 @@ import {
   ContentUnpublishCollectionItemMutation,
   ContentUpdateCollectionItemMutation,
 } from './operations.js'
+import { pickFieldsSchema } from './pick-fields.js'
 
 /** Most items one request returns. */
 export const COLLECTION_PAGE_MAX = 500
@@ -75,16 +76,27 @@ function cursorAfter(rows: readonly StoredRow[], first: number) {
   return more && last ? unmask(ContentCollectionItemFragment, last).rowId : null
 }
 
+/** A collection's `find`: one page of items, holding only the read `fields` when it names them. */
+export type CollectionFind<C extends CollectionSchema> = <
+  K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
+>(
+  args?: CollectionFindArgs<C, K>,
+) => Promise<Page<CollectionItem<C, K>>>
+
 /** `findOne`, `get`, `iterate` and `for await` over every item, built on a collection's `find`. */
 export function collectionReads<C extends CollectionSchema>(
-  find: (args: CollectionFindArgs<C>) => Promise<Page<CollectionItem<C>>>,
+  find: CollectionFind<C>,
 ) {
-  const findOne = async (
-    args: Omit<CollectionFindArgs<C>, 'first' | 'after'> = {},
-  ) => (await find({ ...args, first: 1 })).items[0] ?? null
-  const iterate = (args: Omit<CollectionFindArgs<C>, 'after'> = {}) =>
+  const findOne = async <
+    K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
+  >(
+    args: Omit<CollectionFindArgs<C, K>, 'first' | 'after'> = {},
+  ) => (await find<K>({ ...args, first: 1 })).items[0] ?? null
+  const iterate = <K extends CollectionFieldKey<C> = CollectionFieldKey<C>>(
+    args: Omit<CollectionFindArgs<C, K>, 'after'> = {},
+  ) =>
     iteratePages((after) =>
-      find({ ...args, after, first: args.first ?? COLLECTION_PAGE_MAX }),
+      find<K>({ ...args, after, first: args.first ?? COLLECTION_PAGE_MAX }),
     )
   return {
     /** The first matching item, or null. */
@@ -110,16 +122,20 @@ export function createCollectionClient<C extends CollectionSchema>(
   const published = !options.drafts
   const onInvalidItem = options.onInvalidItem ?? warnInvalid(collection.name)
 
-  const toItem = (row: StoredRow, data: unknown) => {
+  const toItem = <K extends CollectionFieldKey<C> = CollectionFieldKey<C>>(
+    row: StoredRow,
+    data: unknown,
+    schema: z.ZodType = collection.fields,
+  ) => {
     const fields = unmask(ContentCollectionItemFragment, row)
-    const parsed = collection.fields.safeParse(data)
+    const parsed = schema.safeParse(data)
     if (!parsed.success) {
       onInvalidItem(fields.rowId, parsed.error)
       return null
     }
-    const item: CollectionItem<C> = {
+    const item: CollectionItem<C, K> = {
       id: fields.rowId,
-      data: parsed.data as CollectionData<C>,
+      data: parsed.data as CollectionItem<C, K>['data'],
       revision: fields.revision,
       status: fields.status ?? 'draft',
       orderIndex: fields.orderIndex ?? null,
@@ -153,21 +169,27 @@ export function createCollectionClient<C extends CollectionSchema>(
     return item
   }
 
-  async function find(args: CollectionFindArgs<C> = {}) {
+  const find: CollectionFind<C> = async <K extends CollectionFieldKey<C>>(
+    args: CollectionFindArgs<C, K> = {},
+  ) => {
     const first = pageSize(args.first)
     const paged = first > 1 && !(args.search && !args.orderBy)
     const data = await contentRequest(source, ContentCollectionItemsQuery, {
       ...scope(args),
       ...orderOf(args),
       first: paged ? Math.min(first + 1, COLLECTION_PAGE_MAX) : first,
+      fields: args.fields ? [...args.fields] : null,
     })
     const rows: StoredRow[] = (data.collectionItemsList ?? []).filter(
       (row) => row !== null,
     )
-    const page: Page<CollectionItem<C>> = {
+    const schema = pickFieldsSchema(collection, args.fields)
+    const page: Page<CollectionItem<C, K>> = {
       items: rows
         .slice(0, first)
-        .map((row) => toItem(row, published ? row.liveData : row.draftData))
+        .map((row) =>
+          toItem<K>(row, published ? row.liveData : row.draftData, schema),
+        )
         .filter((item) => item !== null),
       nextCursor: paged ? cursorAfter(rows, first) : null,
     }

@@ -183,6 +183,27 @@ describe('collection items', () => {
     })
   })
 
+  test('reads only the named top-level fields', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      const item = await createItem(client, 'redirects', redirect('/a'))
+      await withOwner(client, () =>
+        client.query('select app_private.set_collection_items_live($1, true)', [
+          [item.id],
+        ]),
+      )
+      const { rows } = await client.query(
+        `select app_public.collection_item_live_data(i, array['source']) as live,
+           app_public.collection_item_draft_data(i, array['source', 'missing']) as draft
+         from app_public.collection_items($1, false) i`,
+        ['redirects'],
+      )
+      expect(rows).toEqual([
+        { live: { source: '/a' }, draft: { source: '/a' } },
+      ])
+    })
+  })
+
   test('filters by item id', async () => {
     await withRootDb(async (client) => {
       await begin(client)

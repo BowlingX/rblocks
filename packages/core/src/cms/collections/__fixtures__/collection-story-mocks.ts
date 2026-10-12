@@ -243,17 +243,28 @@ function createStoryStore(items: StoryItem[]) {
         (item) => item.deletedAt === null && item.collection === collection,
       )
       .filter(matches(term))
-  const referencedTitles = (data: Record<string, unknown>) => {
-    const titles = Object.values(data)
+  const references = (data: Record<string, unknown>) => ({
+    __typename: 'ContentRefConnection' as const,
+    nodes: Object.values(data)
       .filter((value) => isItemReference(value))
       .flatMap((ref) => {
         const target = find(ref.id)
-        return target?.deletedAt === null
-          ? [[ref.id, titleOf(target)] as const]
+        return target
+          ? [
+              {
+                __typename: 'ItemReference' as const,
+                rowId: `ref-${target.rowId}`,
+                item: {
+                  __typename: 'CollectionItem' as const,
+                  rowId: target.rowId,
+                  draftTitle: titleOf(target),
+                  deletedAt: target.deletedAt,
+                },
+              },
+            ]
           : []
-      })
-    return titles.length > 0 ? Object.fromEntries(titles) : null
-  }
+      }),
+  })
   const collectionCount = (name: string) => ({
     __typename: 'Collection' as const,
     rowId: `collection-${name}`,
@@ -304,7 +315,7 @@ function createStoryStore(items: StoryItem[]) {
     listed,
     deleted,
     setData,
-    referencedTitles,
+    references,
     collectionCount,
     page,
   }
@@ -325,7 +336,7 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
         data: {
           collectionItemsList: store.page(variables).map((item) =>
             Object.assign(row(item), {
-              referencedItemTitles: store.referencedTitles(item.draftData),
+              references: store.references(item.draftData),
             }),
           ),
         },

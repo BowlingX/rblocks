@@ -5,8 +5,10 @@ import { type ReactNode, useMemo } from 'react'
 import { CloudOff, Pencil, Trash2 } from 'lucide-react'
 import { type IntlShape, useIntl } from 'react-intl'
 
+import type { LinkFieldValue } from '#fields/link/types.js'
 import type { CollectionSchema } from '#schema/collection.js'
 
+import { documentLocation } from '#cms/references/group-usages.js'
 import { isLinkValue } from '#fields/link/helpers.js'
 import { isItemReference } from '#fields/reference/helpers.js'
 import { Badge } from '#ui/badge'
@@ -70,6 +72,24 @@ function formatField(intl: IntlShape, field: CollectionField, value: unknown) {
   return String(value)
 }
 
+/** The draft title of a referenced item, `undefined` when it is deleted or gone. */
+function referencedTitle(row: CollectionRow, id: string) {
+  const item = row.references?.nodes
+    .map((node) => (node && 'item' in node ? node.item : null))
+    .find((candidate) => candidate?.rowId === id && !candidate.deletedAt)
+  return item ? (item.draftTitle ?? null) : undefined
+}
+
+/** The current path of a linked page, or the one stored with the link. */
+function linkedPath(row: CollectionRow, link: LinkFieldValue) {
+  const location = row.references?.nodes
+    .map((node) =>
+      node && 'document' in node ? documentLocation(node.document) : null,
+    )
+    .find((candidate) => candidate?.documentId === link.id)
+  return location?.slugPath ?? link.slugPath
+}
+
 /** Item titles, missing items marked as such, or link paths, comma-separated; null without references. */
 function referenceLabel(
   intl: IntlShape,
@@ -77,18 +97,16 @@ function referenceLabel(
   row: CollectionRow,
 ) {
   const markers = [fieldValue(row, field.key)].flat()
-  const titles = (row.referencedItemTitles ?? {}) as Record<
-    string,
-    string | null
-  >
   const labels =
     field.kind === 'link'
       ? markers
           .filter((marker) => isLinkValue(marker))
-          .map((marker) => marker.slugPath)
+          .map((marker) => linkedPath(row, marker))
       : markers
           .filter((marker) => isItemReference(marker))
-          .map((marker) => referencedItemLabel(intl, titles[marker.id]))
+          .map((marker) =>
+            referencedItemLabel(intl, referencedTitle(row, marker.id)),
+          )
   return labels.join(', ') || null
 }
 

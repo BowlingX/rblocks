@@ -3454,5 +3454,8 @@
   },
   "ys7QsB": {
     "defaultMessage": "Auswahl endgültig löschen"
+  },
+  "jwRFSC": {
+    "defaultMessage": "{count, plural, other {Mehr als # Verweise zeigen auf Inhalte, die nicht live sein werden}}"
   }
 }

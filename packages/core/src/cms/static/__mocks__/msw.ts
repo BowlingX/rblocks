@@ -2180,21 +2180,19 @@ export type CollectionItem = Node & {
   deletedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Who deleted the draft. Null while it is not deleted, or when the user is gone. */
   deletedByUser?: Maybe<UserProfile>;
-  /** The item's draft data. Needs `content_read`. */
+  /** The item's draft data, with `pFields` only those top-level fields. Needs `content_read`. */
   draftData?: Maybe<Scalars['JSON']['output']>;
   /** The draft's title field. Null when the draft has none. Needs `content_read`. */
   draftTitle?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
-  /** The item's live data: what was published, or the draft in a collection without a publish flow. Null while nothing is live. */
+  /** The item's live data: what was published, or the draft in a collection without a publish flow, with `pFields` only those top-level fields. Null while nothing is live. */
   liveData?: Maybe<Scalars['JSON']['output']>;
   /** Draft fractional order key in sortable collections, compared byte-wise. Null in other collections. */
   orderIndex?: Maybe<Scalars['String']['output']>;
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** The live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
-  /** The draft titles of the collection items the item's draft references, by item id; deleted items are left out. Null when it references none. Needs `content_read`. */
-  referencedItemTitles?: Maybe<Scalars['JSON']['output']>;
   /** Reads and enables pagination through a set of `ContentRef`. */
   references: ContentRefConnection;
   /** Increases with every saved change; writes pass the revision they started from and fail when it moved on. */
@@ -2206,6 +2204,18 @@ export type CollectionItem = Node & {
   updatedBy?: Maybe<Scalars['String']['output']>;
   /** Reads and enables pagination through a set of `ContentRef`. */
   usages: ContentRefConnection;
+};
+
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItemDraftDataArgs = {
+  pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItemLiveDataArgs = {
+  pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 
@@ -10355,7 +10365,7 @@ export type CollectionCountsQuery = { __typename?: 'Query', collections?: { __ty
 
 export type CollectionGridItemsQueryVariables = Exact<{
   collection: Scalars['String']['input'];
-  withItemTitles: Scalars['Boolean']['input'];
+  withReferences: Scalars['Boolean']['input'];
   sort?: InputMaybe<Scalars['String']['input']>;
   desc?: InputMaybe<Scalars['Boolean']['input']>;
   search?: InputMaybe<Scalars['String']['input']>;
@@ -10364,7 +10374,12 @@ export type CollectionGridItemsQueryVariables = Exact<{
 }>;
 
 
-export type CollectionGridItemsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', draftData?: unknown | null, referencedItemTitles?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null };
+export type CollectionGridItemsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', draftData?: unknown | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, references?: { __typename?: 'ContentRefConnection', nodes: Array<
+        | { __typename?: 'AssetReference', rowId: string }
+        | { __typename?: 'DocumentLinkReference', rowId: string, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null }
+        | { __typename?: 'ItemReference', rowId: string, item?: { __typename?: 'CollectionItem', rowId: string, draftTitle?: string | null, deletedAt?: string | null } | null }
+        | { __typename?: 'SymbolReference', rowId: string }
+       | null> } } | null> | null };
 
 export type DeletedCollectionItemsQueryVariables = Exact<{
   collection: Scalars['String']['input'];
@@ -10892,7 +10907,7 @@ export type PublishReferenceWarningsQueryVariables = Exact<{
 }>;
 
 
-export type PublishReferenceWarningsQuery = { __typename?: 'Query', publishReferenceWarnings?: { __typename?: 'ContentRefConnection', totalCount: number, nodes: Array<
+export type PublishReferenceWarningsQuery = { __typename?: 'Query', publishReferenceWarnings?: { __typename?: 'ContentRefConnection', nodes: Array<
       | { __typename?: 'AssetReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, asset?:
           | { __typename?: 'FileAsset', rowId: string, originalFilename: string }
           | { __typename?: 'ImageAsset', rowId: string, originalFilename: string }
@@ -10901,7 +10916,7 @@ export type PublishReferenceWarningsQuery = { __typename?: 'Query', publishRefer
       | { __typename?: 'DocumentLinkReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null } | null, sourceItem?: { __typename?: 'CollectionItem', rowId: string, draftTitle?: string | null, collection?: { __typename?: 'Collection', rowId: string, name: string } | null } | null }
       | { __typename?: 'ItemReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, item?: { __typename?: 'CollectionItem', rowId: string, draftTitle?: string | null, collection?: { __typename?: 'Collection', rowId: string, name: string } | null } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null } | null, sourceItem?: { __typename?: 'CollectionItem', rowId: string, draftTitle?: string | null, collection?: { __typename?: 'Collection', rowId: string, name: string } | null } | null }
       | { __typename?: 'SymbolReference', rowId: string, kind: ReferenceKind, inDraft: boolean, inPublished: boolean, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null, variant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string, status: DocumentStatus, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null } | null, sourceItem?: { __typename?: 'CollectionItem', rowId: string, draftTitle?: string | null, collection?: { __typename?: 'Collection', rowId: string, name: string } | null } | null }
-     | null> } | null };
+     | null>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean } } | null };
 
 export type AssetDeliveryQueryVariables = Exact<{
   requests: Array<AssetDeliveryRequest> | AssetDeliveryRequest;
@@ -11347,6 +11362,7 @@ export type ContentCollectionItemsQueryVariables = Exact<{
   search?: InputMaybe<Scalars['String']['input']>;
   after?: InputMaybe<Scalars['UUID']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
+  fields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
 }>;
 
 
@@ -12614,7 +12630,7 @@ export const mockCollectionCountsQueryBlocks = (resolver: GraphQLResponseResolve
  * @example
  * mockCollectionGridItemsQueryBlocks(
  *   ({ query, variables }) => {
- *     const { collection, withItemTitles, sort, desc, search, after, first } = variables;
+ *     const { collection, withReferences, sort, desc, search, after, first } = variables;
  *     return HttpResponse.json({
  *       data: { collectionItemsList }
  *     })
@@ -14139,7 +14155,7 @@ export const mockDuplicateTemplateNodeMutationBlocks = (resolver: GraphQLRespons
  * @example
  * mockContentCollectionItemsQueryBlocks(
  *   ({ query, variables }) => {
- *     const { collection, published, filter, sort, desc, search, after, first } = variables;
+ *     const { collection, published, filter, sort, desc, search, after, first, fields } = variables;
  *     return HttpResponse.json({
  *       data: { collectionItemsList }
  *     })

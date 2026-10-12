@@ -12,7 +12,7 @@ import { parseEnv } from '../env.js'
 import { CMS_UNREACHABLE, readPublished } from '../published-read.js'
 import { serviceTokenClient } from '../server.js'
 
-export type DocumentCacheLife = CacheProfile | 'max' | { revalidate: number }
+export type DocumentCacheLife = CacheProfile | { revalidate: number }
 
 export type ResolvedDocument =
   | { kind: 'notfound'; life: DocumentCacheLife }
@@ -59,26 +59,26 @@ export async function resolvePublishedDocument(
   return resolvedWith({
     kind: 'found',
     data: fetched,
-    life: seconds === null ? 'max' : { revalidate: seconds },
+    life: seconds === null ? 'default' : { revalidate: seconds },
   })
 }
 
-export function applyDocumentCacheLife(life: DocumentCacheLife) {
+function applyCacheLife(life: DocumentCacheLife) {
   switch (life) {
+    case 'default':
+      return
     case 'cms-unreachable':
       return cacheLife('cms-unreachable')
     case 'cms-absent':
       return cacheLife('cms-absent')
     case 'cms-degraded':
       return cacheLife('cms-degraded')
-    case 'max':
-      return cacheLife('max')
     default:
       return cacheLife(life)
   }
 }
 
 function resolvedWith<T extends ResolvedDocument>(resolved: T) {
-  applyDocumentCacheLife(resolved.life)
+  applyCacheLife(resolved.life)
   return resolved
 }

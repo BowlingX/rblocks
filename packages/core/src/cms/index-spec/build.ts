@@ -1,6 +1,5 @@
-import type * as z from 'zod'
-
 import { sortBy, uniqBy } from 'es-toolkit'
+import * as z from 'zod'
 
 import type { CollectionSchema } from '#schema/collection.js'
 
@@ -189,6 +188,10 @@ function collectionSpec(collection: CollectionSchema, problems: string[]) {
     publicRead: collection.publicRead ?? false,
     sortable: collection.sortable ?? false,
     ...ownerEntries(collection.fields, owner, problems),
+    dataSchema: z.toJSONSchema(collection.fields, {
+      io: 'output',
+      unrepresentable: 'any',
+    }),
   }
 }
 

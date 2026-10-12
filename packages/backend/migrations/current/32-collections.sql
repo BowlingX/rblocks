@@ -8,6 +8,8 @@ create table app_public.collection (
   public_read boolean not null,
   sortable    boolean not null,
   spec        jsonb not null,
+  data_schema jsonb not null default '{}',
+  data_schema_hash text not null generated always as (md5(data_schema::text)) stored,
   retired_at  timestamptz,
   created_at  timestamptz not null default now()
 );
@@ -19,6 +21,8 @@ comment on column app_public.collection.publishable is 'Whether items go live th
 comment on column app_public.collection.public_read is 'Whether live items are readable with `content_read_published`, e.g. by the site.';
 comment on column app_public.collection.sortable is 'Whether items keep a manual order in `orderIndex`.';
 comment on column app_public.collection.spec is E'@behavior -attribute:select\nThe synced index spec of the collection, compared on every sync to find changes.';
+comment on column app_public.collection.data_schema is E'@behavior -attribute:select\nThe JSON Schema of the item data, synced with the spec; the API validates every item write with it.';
+comment on column app_public.collection.data_schema_hash is E'@behavior -attribute:select\nIdentifies the data schema version, so the API recompiles its validator only after a change.';
 comment on column app_public.collection.retired_at is 'Set while the app no longer defines the collection; its items stay readable but not writable. Null for active collections.';
 
 alter table app_public.collection enable row level security;

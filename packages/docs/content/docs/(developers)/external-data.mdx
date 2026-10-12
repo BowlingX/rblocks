@@ -63,8 +63,8 @@ const productsInput = defineResolverInput<ProductData>()({
 // ---cut---
 export const productsResolver = defineResolver(productsInput, {
   concurrency: 2,
-  resolve: async ({ productId }) => {
-    const response = await fetch(`/api/products/${productId}`)
+  resolve: async ({ productId }, _ctx, { signal }) => {
+    const response = await fetch(`/api/products/${productId}`, { signal })
     return response.json()
   },
 })
@@ -97,6 +97,12 @@ export const productsResolver = defineResolver(productsInput, {
 
 With `load`, return results in input order: the result at index `n` answers
 the input at index `n`.
+
+Both get `{ signal, refresh }` as their third argument. Pass `signal` on to
+`fetch`: it aborts once the request outlasts the resolve action's timeout (30
+seconds, `createResolveAction(resolvers, { timeoutMs })`), and the request fails
+then even when the resolver ignores it. `refresh` is set when an editor asks for
+fresh data, so a resolver that caches should bypass its cache.
 
 ## The dependency: field.external
 

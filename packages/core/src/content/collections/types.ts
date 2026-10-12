@@ -99,9 +99,17 @@ export type CollectionSortKey<C extends CollectionSchema> =
   | '$updatedAt'
   | (NonNullable<C['sortable']> extends true ? '$order' : never)
 
-export interface CollectionItem<C extends CollectionSchema> {
+/** Top-level field keys of a collection. */
+export type CollectionFieldKey<C extends CollectionSchema> =
+  keyof C['fields']['shape'] & string
+
+export interface CollectionItem<
+  C extends CollectionSchema,
+  K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
+> {
   id: string
-  data: CollectionData<C>
+  /** The item's data; only the read `fields` when a read names them. */
+  data: Pick<CollectionData<C>, K & keyof CollectionData<C>>
   /** Increases with every saved change; writes pass it to detect concurrent edits. */
   revision: number
   /** `draft` until first published, `published` while draft and live agree, `changed` otherwise. Always `draft` without a publish flow. */
@@ -113,8 +121,13 @@ export interface CollectionItem<C extends CollectionSchema> {
   publishedAt: string | null
 }
 
-export interface CollectionFindArgs<C extends CollectionSchema> {
+export interface CollectionFindArgs<
+  C extends CollectionSchema,
+  K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
+> {
   where?: CollectionWhere<C>
+  /** Reads only these top-level fields, e.g. to leave the body out of a teaser list. */
+  fields?: readonly K[]
   /** Defaults to `$order` in sortable collections and `$id` (creation order) otherwise; with `search` and no order, results come by relevance. */
   orderBy?: CollectionSortKey<C>
   direction?: 'asc' | 'desc'

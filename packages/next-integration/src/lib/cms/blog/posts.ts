@@ -10,42 +10,31 @@ import { content } from '../content'
 
 type Posts = typeof collections.posts
 
-const { posts, categories } = content.collections
+const { posts } = content.collections
+
+const SUMMARY_FIELDS = ['title', 'slug', 'date', 'category', 'cover'] as const
+
+type SummaryField = (typeof SUMMARY_FIELDS)[number]
 
 function tagPosts() {
   cacheTag(collectionCacheTag('posts'), collectionCacheTag('categories'))
 }
 
-async function categoryNames(list: readonly CollectionItem<Posts>[]) {
-  const ids = [...new Set(list.flatMap((post) => post.data.category?.id ?? []))]
-  if (ids.length === 0) return new Map<string, string>()
-  const { items } = await categories.find({
-    where: { $id: { in: ids } },
-    first: ids.length,
-  })
-  return new Map(items.map((item) => [item.id, item.data.name]))
-}
-
-const categoryName = (
-  names: Map<string, string>,
-  post: CollectionItem<Posts>,
-) => (post.data.category && names.get(post.data.category.id)) ?? null
-
-async function summaries(list: readonly CollectionItem<Posts>[]) {
-  const [names, resolved] = await Promise.all([
-    categoryNames(list),
+async function summaries(list: readonly CollectionItem<Posts, SummaryField>[]) {
+  const [expanded, resolved] = await Promise.all([
+    posts.expand(list, ['category']),
     posts.resolve(list, ['cover']),
   ])
   return new Map(
-    resolved.map((post): [string, BlogPostSummary] => [
+    expanded.map((post, index): [string, BlogPostSummary] => [
       post.id,
       {
         id: post.id,
         title: post.data.title,
         slug: post.data.slug,
         date: post.data.date,
-        category: categoryName(names, post),
-        cover: post.props.cover?.data ?? null,
+        category: post.data.category?.item?.data.name ?? null,
+        cover: resolved[index]?.props.cover?.data ?? null,
       },
     ]),
   )
@@ -67,6 +56,7 @@ export async function latestPosts(requests: readonly PostsRequest[]) {
         orderBy: 'date',
         direction: 'desc',
         first: limit,
+        fields: SUMMARY_FIELDS,
       }),
     ),
   )
@@ -93,11 +83,4 @@ export async function blogPost(slug: string) {
   return summary && resolved
     ? { ...summary, content: resolved.props.content }
     : null
-}
-
-/** Slugs of all live posts, for prerendering. */
-export async function postSlugs() {
-  const slugs: string[] = []
-  for await (const post of posts) slugs.push(post.data.slug)
-  return slugs
 }

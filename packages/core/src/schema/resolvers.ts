@@ -29,6 +29,9 @@ export interface AdapterContext {
   ctx?: unknown
 }
 
+/** What `resolve` and `load` get besides their inputs: a signal that aborts once the request times out, and whether it is an explicit refresh. */
+export type ResolveOptions = Pick<AdapterContext, 'signal' | 'refresh'>
+
 export type ResolverAdapter = (
   inputs: unknown[],
   context: AdapterContext,
@@ -73,7 +76,11 @@ export function defineResolver<
 >(
   input: ResolverInput<TInput, TData>,
   config: {
-    resolve: (input: z.infer<TInput>, ctx: TContext) => Promise<TData>
+    resolve: (
+      input: z.infer<TInput>,
+      ctx: TContext,
+      options: ResolveOptions,
+    ) => Promise<TData>
     concurrency?: number
   },
 ): ResolverDefinition<TInput, TData>
@@ -84,7 +91,11 @@ export function defineResolver<
 >(
   input: ResolverInput<TInput, TData>,
   config: {
-    load: (inputs: z.infer<TInput>[], ctx: TContext) => Promise<TData[]>
+    load: (
+      inputs: z.infer<TInput>[],
+      ctx: TContext,
+      options: ResolveOptions,
+    ) => Promise<TData[]>
     concurrency?: number
   },
 ): ResolverDefinition<TInput, TData>
@@ -95,22 +106,34 @@ export function defineResolver<
 >(
   input: ResolverInput<TInput, TData>,
   config: {
-    resolve?: (input: z.infer<TInput>, ctx: TContext) => Promise<TData>
-    load?: (inputs: z.infer<TInput>[], ctx: TContext) => Promise<TData[]>
+    resolve?: (
+      input: z.infer<TInput>,
+      ctx: TContext,
+      options: ResolveOptions,
+    ) => Promise<TData>
+    load?: (
+      inputs: z.infer<TInput>[],
+      ctx: TContext,
+      options: ResolveOptions,
+    ) => Promise<TData[]>
     concurrency?: number
   },
 ): ResolverDefinition<TInput, TData> {
   const { load, resolve, concurrency: defaultConcurrency } = config
 
   const adapter: ResolverAdapter = load
-    ? (inputs, context) =>
-        load(inputs as z.infer<TInput>[], context.ctx as TContext)
-    : (inputs, context) => {
+    ? (inputs, { ctx, signal, refresh }) =>
+        load(inputs as z.infer<TInput>[], ctx as TContext, { signal, refresh })
+    : (inputs, { ctx, signal, refresh, concurrency }) => {
         const resolveFn = resolve as NonNullable<typeof resolve>
-        const limit = context.concurrency ?? defaultConcurrency ?? inputs.length
+        const limit = concurrency ?? defaultConcurrency ?? inputs.length
         return mapWithConcurrency(
           inputs,
-          (item) => resolveFn(item as z.infer<TInput>, context.ctx as TContext),
+          (item) =>
+            resolveFn(item as z.infer<TInput>, ctx as TContext, {
+              signal,
+              refresh,
+            }),
           limit,
         )
       }
