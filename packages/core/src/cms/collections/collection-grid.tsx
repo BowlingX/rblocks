@@ -12,6 +12,8 @@ import { type IntlShape, useIntl } from 'react-intl'
 
 import type { CollectionSchema } from '#schema/collection.js'
 
+import { isLinkValue } from '#fields/link/helpers.js'
+import { isItemReference } from '#fields/reference/helpers.js'
 import { Badge } from '#ui/badge'
 import {
   type CellContext,
@@ -35,7 +37,7 @@ import { AssetCell } from './asset-cell.js'
 import { messages as countMessages } from './collection-count.lang.js'
 import { messages } from './collection-grid.lang.js'
 import { ITEM_STATUS_LABELS } from './item-status.js'
-import { itemTitle } from './item-title.js'
+import { itemTitle, referencedItemLabel } from './item-title.js'
 
 const ROW_SIZE = 44
 const ASSET_ROW_SIZE = 56
@@ -84,6 +86,28 @@ function formatField(intl: IntlShape, field: CollectionField, value: unknown) {
   return String(value)
 }
 
+/** Item titles, missing items marked as such, or link paths, comma-separated; null without references. */
+function referenceLabel(
+  intl: IntlShape,
+  field: CollectionField,
+  row: CollectionRow,
+) {
+  const markers = [fieldValue(row, field.key)].flat()
+  const titles = (row.referencedItemTitles ?? {}) as Record<
+    string,
+    string | null
+  >
+  const labels =
+    field.kind === 'link'
+      ? markers
+          .filter((marker) => isLinkValue(marker))
+          .map((marker) => marker.slugPath)
+      : markers
+          .filter((marker) => isItemReference(marker))
+          .map((marker) => referencedItemLabel(intl, titles[marker.id]))
+  return labels.join(', ') || null
+}
+
 function AssetValueCell({ getValue }: CellContext<CollectionRow, unknown>) {
   return <AssetCell value={getValue()} />
 }
@@ -97,6 +121,15 @@ function fieldColumn(intl: IntlShape, field: CollectionField) {
       enableSorting: false,
       size: 88,
       cell: AssetValueCell,
+    }
+  }
+  if (field.kind === 'item' || field.kind === 'link') {
+    return {
+      id: field.key,
+      header: field.label,
+      accessorFn: (row: CollectionRow) => referenceLabel(intl, field, row),
+      enableSorting: false,
+      size: 180,
     }
   }
   if (field.kind === 'time') {

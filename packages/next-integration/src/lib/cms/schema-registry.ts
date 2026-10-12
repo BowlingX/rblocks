@@ -1,5 +1,6 @@
 import type { SchemaRegistry } from '@rblocks/core/cms'
 
+import { blogPostsSchema } from './schemas/blog-posts.schema'
 import { footerSchema } from './schemas/footer.schema'
 import { headerSchema } from './schemas/header.schema'
 import { heroSchema } from './schemas/hero.schema'
@@ -12,6 +13,7 @@ import { textBlockSchema } from './schemas/text-block.schema'
 import { trustBadgesSchema } from './schemas/trust-badges.schema'
 
 export const schemaRegistry = {
+  blogPosts: blogPostsSchema,
   footer: footerSchema,
   header: headerSchema,
   hero: heroSchema,

@@ -14,43 +14,53 @@ import {
 import {
   ContentCollectionChangedSubscription,
   ContentCollectionItemsCountQuery,
-  ContentCollectionItemsQuery,
 } from '#content/collections/operations.js'
 import { createBurstScheduler } from '#utils/burst-scheduler.js'
 
-import { CollectionCountsQuery } from './operations.js'
+import {
+  CollectionGridItemsQuery,
+  CollectionItemCountQuery,
+} from './operations.js'
 
-/** Refetches the active item lists and counts of the collections `matches` accepts, and the counts of all collections. */
-function refetchCollections(
-  client: ApolloClient,
-  matches: (collection: string) => boolean,
-) {
+type Changed = Set<string> | 'all'
+
+const LIST_QUERIES = [
+  CollectionGridItemsQuery,
+  ContentCollectionItemsCountQuery,
+]
+
+/** Refetches the active item lists of the changed collections, or of every collection, and the counts of changed ones; a publish never changes draft counts. */
+function refetchCollections(client: ApolloClient, changed: Changed) {
+  if (changed === 'all') {
+    client.refetchQueries({ include: LIST_QUERIES }).catch(noop)
+    return
+  }
   client
     .refetchQueries({
-      include: [
-        ContentCollectionItemsQuery,
-        ContentCollectionItemsCountQuery,
-        CollectionCountsQuery,
-      ],
-      onQueryUpdated: (query) => {
-        const collection = query.variables?.['collection']
-        return collection === undefined || matches(String(collection))
-      },
+      include: LIST_QUERIES,
+      onQueryUpdated: (query) =>
+        changed.has(String(query.variables?.['collection'])),
     })
     .catch(noop)
+  for (const name of changed) {
+    client
+      .query({
+        query: CollectionItemCountQuery,
+        variables: { name },
+        fetchPolicy: 'network-only',
+      })
+      .catch(noop)
+  }
 }
 
 /** Collects which collections changed in a burst and refetches only their lists and counts; publish events touch every collection. */
 function createRefresh(client: ApolloClient) {
-  let changed: Set<string> | 'all' = new Set()
+  let changed: Changed = new Set()
   const burst = createBurstScheduler(
     () => {
       const refetch = changed
       changed = new Set()
-      refetchCollections(
-        client,
-        (name) => refetch === 'all' || refetch.has(name),
-      )
+      refetchCollections(client, refetch)
     },
     { quietMs: 300, maxWaitMs: 2000 },
   )
@@ -74,7 +84,10 @@ export function useCollectionRefresh() {
   useEffect(() => refresh.cancel, [refresh])
 
   useSubscription(PublishOperationChangedSubscription, {
-    onData: refresh.all,
+    onData({ data }) {
+      const name = data.data?.publishOperationChanged?.affectedCollection
+      if (name) refresh.collection(name)
+    },
   })
   useSubscription(PublishChangedSubscription, {
     onData({ data }) {

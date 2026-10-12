@@ -75,23 +75,26 @@ function cursorAfter(rows: readonly StoredRow[], first: number) {
   return more && last ? unmask(ContentCollectionItemFragment, last).rowId : null
 }
 
-/** `findOne`, `get` and `iterate`, built on a collection's `find`. */
+/** `findOne`, `get`, `iterate` and `for await` over every item, built on a collection's `find`. */
 export function collectionReads<C extends CollectionSchema>(
   find: (args: CollectionFindArgs<C>) => Promise<Page<CollectionItem<C>>>,
 ) {
   const findOne = async (
     args: Omit<CollectionFindArgs<C>, 'first' | 'after'> = {},
   ) => (await find({ ...args, first: 1 })).items[0] ?? null
+  const iterate = (args: Omit<CollectionFindArgs<C>, 'after'> = {}) =>
+    iteratePages((after) =>
+      find({ ...args, after, first: args.first ?? COLLECTION_PAGE_MAX }),
+    )
   return {
     /** The first matching item, or null. */
     findOne,
     /** The item with this id, or null when it does not exist (or is not live for live reads). */
     get: (id: string) => findOne({ where: { $id: id } as CollectionWhere<C> }),
     /** Every matching item, page by page, e.g. for sitemaps and static params. */
-    iterate: (args: Omit<CollectionFindArgs<C>, 'after'> = {}) =>
-      iteratePages((after) =>
-        find({ ...args, after, first: args.first ?? COLLECTION_PAGE_MAX }),
-      ),
+    iterate,
+    /** Every item, page by page: `for await (const item of collection)`. */
+    [Symbol.asyncIterator]: () => iterate(),
   }
 }
 

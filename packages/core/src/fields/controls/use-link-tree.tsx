@@ -11,11 +11,11 @@ import { useTreeNodeLabel } from '#editor/sidebar/tree-browser'
 
 import type { LinkFieldValue } from '../link/types.js'
 
-import { linkMarker } from '../link/helpers.js'
-
-export interface LinkControlOptions extends Record<string, unknown> {
-  documentTypes?: readonly string[]
-}
+import {
+  acceptsDocumentType,
+  type LinkControlOptions,
+  linkMarker,
+} from '../link/helpers.js'
 
 export function useLinkTree(options: LinkControlOptions | undefined) {
   const { dataSource, allNodes, loading, error } = useDocumentTreeData(
@@ -48,12 +48,10 @@ export function useLinkTree(options: LinkControlOptions | undefined) {
     return [...parents]
   }, [allNodes])
 
-  const documentTypes = options?.documentTypes
   const isNodeSelectable = useCallback(
     (node: DocumentTreeNode) =>
-      node.documentId !== null &&
-      (!documentTypes || documentTypes.includes(node.type ?? '')),
-    [documentTypes],
+      node.documentId !== null && acceptsDocumentType(options, node.type),
+    [options],
   )
 
   const toLinkValue = useCallback(

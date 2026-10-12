@@ -467,6 +467,11 @@ type CollectionItem implements Node {
   liveData: JSON
 
   """
+  The draft titles of the collection items the item's draft references, by item id; deleted items are left out. Null when it references none. Needs `content_read`.
+  """
+  referencedItemTitles: JSON
+
+  """
   The draft's title field. Null when the draft has none. Needs `content_read`.
   """
   draftTitle: String
@@ -6265,6 +6270,11 @@ type PublishOperationChangedPayload {
   id: UUID
   publish: Publish
   affectsVariantOps: Boolean!
+
+  """
+  The collection whose item the changed operation targets; null for operations on other trees.
+  """
+  affectedCollection: String
 }
 
 type DocumentVariantChangedPayload {
@@ -6771,7 +6781,7 @@ type Query implements Node {
   ): ContentRefConnection
 
   """
-  References from content the publish would make live to collection items that will not be live after it: items without a live state that it does not publish, and live items it takes offline. Takes the selection `submitPublish` takes. Requires `publish_read`.
+  References from content the publish would make live to content that will not be live after it: collection items without a live state it does not publish or that it takes offline, linked pages that are not published or not in the published tree, and embedded symbols without published content. Takes the selection `submitPublish` takes. Requires `publish_read`.
   """
   publishReferenceWarnings(
     pPublishId: UUID

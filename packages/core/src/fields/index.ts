@@ -67,7 +67,13 @@ export {
   LINK_LIST_CONTROL_NAME,
   LINK_REFERENCE_SCHEMA_ID,
 } from './link/control-names.js'
-export { documentHref, isLinkValue, linkMarker } from './link/helpers.js'
+export {
+  acceptsDocumentType,
+  documentHref,
+  isLinkValue,
+  type LinkControlOptions,
+  linkMarker,
+} from './link/helpers.js'
 export { link, type LinkFieldOptions } from './link/link.js'
 export type { LinkFieldValue } from './link/types.js'
 export { REFERENCE_CONTROLS } from './reference-controls.js'

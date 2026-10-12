@@ -15,6 +15,8 @@ import { idOf } from './reference-targets.js'
 export interface ResolvedLink {
   documentId: string
   slugPath: string
+  /** The page's document type, checked against a link field's `documentTypes`. */
+  documentType?: string | null
 }
 
 export function unknownPageRowMessage(id: string) {
@@ -90,6 +92,7 @@ export async function fetchLinkTargets(gql: GraphQLClient, ids: string[]) {
       byRowId.set(node.rowId, {
         documentId: node.documentId,
         slugPath: node.slugPath,
+        documentType: node.type ?? null,
       })
     }
   }

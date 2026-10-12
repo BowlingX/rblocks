@@ -2,22 +2,15 @@ import type { ReactNode } from 'react'
 
 import type { ResolveAction } from '#cms/external-data/types.js'
 import type { ComponentSchemaInput } from '#schema'
-import type { DocumentHrefResolver } from '#tiptap/renderers'
 
 import { NODE_TYPE_SLOT } from '#cms/document/types.js'
 import { externalFieldsOf } from '#cms/external-data/scope.js'
-import { processPropsForRender } from '#cms/richtext/process-props.js'
 import { pathKey } from '#cms/wildcard-paths.js'
 
 import type { StaticNode } from './types.js'
 
 import styles from './renderer.module.css'
-import {
-  type CachedResolve,
-  externalFieldRequests,
-  resolveExternalFields,
-} from './resolve-external-fields.js'
-import { resolveRichTextAssets } from './static-richtext.js'
+import { type PrepareContext, prepareProps } from './resolve-props.js'
 
 export interface RefetchMaps {
   resolvers: Record<string, string>
@@ -67,35 +60,18 @@ export async function runRefetch(
   return response?.data?.[0]
 }
 
-export interface PrepareNodeContext {
-  cachedResolve: CachedResolve | null
-  resolveDocumentHref?: DocumentHrefResolver
-}
+export type PrepareNodeContext = PrepareContext
 
-export async function prepareNodeProps(
+export function prepareNodeProps(
   node: StaticNode,
   schema: ComponentSchemaInput,
-  { cachedResolve, resolveDocumentHref }: PrepareNodeContext,
-): Promise<Record<string, unknown>> {
-  const processedProps = processPropsForRender(
+  context: PrepareNodeContext,
+) {
+  return prepareProps(
     node.props,
     schema.props,
-    '',
-    await resolveRichTextAssets(
-      node.props,
-      schema.props,
-      cachedResolve,
-      resolveDocumentHref,
-    ),
-  )
-
-  const externalFields = externalFieldsOf(schema)
-  if (externalFields.length === 0 || !cachedResolve) return processedProps
-  return resolveExternalFields(
-    processedProps,
-    externalFieldRequests(node.props, externalFields),
-    cachedResolve,
-    { clone: false },
+    externalFieldsOf(schema),
+    context,
   )
 }
 

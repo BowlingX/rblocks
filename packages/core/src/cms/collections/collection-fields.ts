@@ -8,7 +8,11 @@ import { getFieldMeta, getFieldTitle } from '#schema/schema-utils.js'
 
 const SCALAR_KINDS = ['text', 'number', 'boolean', 'time'] as const
 
-export type CollectionFieldKind = (typeof SCALAR_KINDS)[number] | 'asset'
+export type CollectionFieldKind =
+  | (typeof SCALAR_KINDS)[number]
+  | 'asset'
+  | 'item'
+  | 'link'
 
 const HIDDEN_WIDGETS = new Set<unknown>(['password', 'hidden'])
 
@@ -31,14 +35,14 @@ function columnKind(
   meta: ColumnMeta | undefined,
 ): CollectionFieldKind | null {
   const reference = meta?.control && REFERENCE_CONTROLS.get(meta.control.name)
-  if (reference?.kind === 'asset') return 'asset'
+  if (reference) return reference.kind
   if (!isScalarKind(value) || list || HIDDEN_WIDGETS.has(meta?.widget)) {
     return null
   }
   return value
 }
 
-/** The top-level fields of a collection a list can show as columns, in schema order: single values and assets. */
+/** The top-level fields of a collection a list can show as columns, in schema order: single values, assets and references. */
 export function collectionFields(collection: CollectionSchema) {
   return collectFieldPaths(collection.fields, classifyField).flatMap(
     ({ visit, value, segments, markers }): CollectionField[] => {
@@ -53,7 +57,7 @@ export function collectionFields(collection: CollectionSchema) {
           label: getFieldTitle(visit.schema) ?? key,
           kind,
           sortable:
-            Boolean(markers.index) && kind !== 'boolean' && kind !== 'asset',
+            Boolean(markers.index) && isScalarKind(kind) && kind !== 'boolean',
         },
       ]
     },

@@ -16,7 +16,7 @@ const posts = defineCollection({
 
 describe('createContentApi', () => {
   it('types each registered collection', () => {
-    const content = createContentApi({ id: 'default', collections: { posts } })
+    const content = createContentApi({ collections: { posts } })
     expectTypeOf(content.collections).toHaveProperty('posts')
     type Find = Parameters<typeof content.collections.posts.find>[0]
     expectTypeOf<{ where: { views: { gte: 3 } } }>().toExtend<Find>()
@@ -28,5 +28,16 @@ describe('createContentApi', () => {
       title: string
       views: number
     }>()
+    type Resolved = Awaited<
+      ReturnType<typeof content.collections.posts.resolve>
+    >[number]
+    expectTypeOf<Resolved['props']>().toEqualTypeOf<{
+      title: string
+      views: number
+    }>()
+    type Picked = Awaited<
+      ReturnType<typeof content.collections.posts.resolve<'title'>>
+    >[number]
+    expectTypeOf<Picked['props']>().toEqualTypeOf<{ title: string }>()
   })
 })

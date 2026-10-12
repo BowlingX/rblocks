@@ -191,6 +191,11 @@ export const SubscriptionsPlugin = extendSchema((build) => {
           affectsVariantOps(event: JSONParseStep<{ variantOps: boolean }>) {
             return event.get('variantOps')
           },
+          affectedCollection(
+            event: JSONParseStep<{ collection: string | null }>,
+          ) {
+            return event.get('collection')
+          },
         },
       },
       DocumentVariantChangedPayload: {

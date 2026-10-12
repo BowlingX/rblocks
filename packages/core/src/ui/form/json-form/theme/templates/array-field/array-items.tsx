@@ -3,18 +3,13 @@ import {
   type ReactElement,
   type RefObject,
   useCallback,
-  useState,
+  useMemo,
 } from 'react'
 
-import {
-  DndContext,
-  type DragEndEvent,
-  type DragStartEvent,
-  closestCenter,
-} from '@dnd-kit/core'
+import { DndContext } from '@dnd-kit/core'
 import { useIntl } from 'react-intl'
 
-import { useSortableSensors } from '#ui/dnd-constants'
+import { useSortableDrag } from '#ui/dnd-constants'
 import { messages } from '#ui/form/json-form/json-form.lang.js'
 
 import { LazyArrayItemContext } from './lazy-item-context.js'
@@ -53,29 +48,15 @@ export function ArrayItems({
   virtualizerRef,
 }: ArrayItemsProps) {
   const intl = useIntl()
-  const [activeId, setActiveId] = useState<string | null>(null)
-  const sensors = useSortableSensors()
-
-  const handleDragStart = useCallback((event: DragStartEvent) => {
-    setActiveId(String(event.active.id))
-  }, [])
-
-  const handleDragCancel = useCallback(() => {
-    setActiveId(null)
-  }, [])
-
-  const handleDragEnd = useCallback(
-    ({ active, over }: DragEndEvent) => {
-      setActiveId(null)
-      if (!over || active.id === over.id) return
-      const oldIndex = items.findIndex((item) => item.key === active.id)
-      const newIndex = items.findIndex((item) => item.key === over.id)
-      if (oldIndex === -1 || newIndex === -1) return
-      const item = items[oldIndex] as ReactElement<ReorderableItemProps>
-      item.props.handleReorderItems(null, oldIndex, newIndex)
+  const keys = useMemo(() => items.map((item) => String(item.key)), [items])
+  const reorder = useCallback(
+    (from: number, to: number) => {
+      const item = items[from] as ReactElement<ReorderableItemProps>
+      item.props.handleReorderItems(null, from, to)
     },
     [items],
   )
+  const { activeId, dndProps } = useSortableDrag(keys, reorder)
 
   const sortableItems = (
     <VirtualizedSortableItems
@@ -95,15 +76,7 @@ export function ArrayItems({
               {intl.formatMessage(messages.noItems)}
             </div>
           ) : orderable ? (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragStart={handleDragStart}
-              onDragCancel={handleDragCancel}
-              onDragEnd={handleDragEnd}
-            >
-              {sortableItems}
-            </DndContext>
+            <DndContext {...dndProps}>{sortableItems}</DndContext>
           ) : (
             sortableItems
           )}

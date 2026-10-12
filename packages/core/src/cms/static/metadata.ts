@@ -5,17 +5,15 @@ import type { ResolveAction } from '#cms/external-data/types.js'
 
 import {
   type DocumentTypeRegistry,
-  type ExternalField,
   type ExternalFieldDescriptor,
   type MetaPropsOf,
   resolveStructuralDefaults,
 } from '#schema'
 
 import {
+  collectFailures,
   createCachedResolve,
-  type ExternalFieldRequest,
   externalFieldRequests,
-  failureMessage,
   type ResolverFailure,
   resolveExternalFields,
 } from './resolve-external-fields.js'
@@ -60,23 +58,6 @@ async function resolveMetaExternalFields(
     if (failures.length > 0) onFailures(failures)
   }
   return resolved
-}
-
-function collectFailures(
-  requests: ExternalFieldRequest[],
-  resolved: Record<string, unknown>,
-) {
-  return requests.flatMap(({ descriptor, path, fieldPath }) => {
-    const entry = get(resolved, path) as ExternalField | undefined
-    if (entry?.status !== 'error') return []
-    return [
-      {
-        resolver: descriptor.resolver,
-        fieldPath,
-        message: failureMessage(entry.error),
-      },
-    ]
-  })
 }
 
 export function createDocumentMetaResolver<

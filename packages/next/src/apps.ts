@@ -1,5 +1,8 @@
 import type { App } from './define.js'
 
+/** The id `defineApp` gives an app without one. */
+export const DEFAULT_APP_ID = 'default'
+
 const apps = new Map<string, App>()
 
 export function registerApp(app: App) {

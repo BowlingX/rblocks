@@ -4,6 +4,7 @@ import type {
 } from '@/lib/cms/schemas/testimonials.schema'
 
 import { Eyebrow } from '../Eyebrow'
+import { loadingPlaceholders } from '../loading-placeholders'
 import { usePaddingStyle } from '../use-padding-style'
 
 const STARS = '★★★★★'
@@ -67,10 +68,10 @@ export function Testimonials({
 }: TestimonialsProps) {
   const paddingStyle = usePaddingStyle(paddingTop, paddingBottom)
   const items = testimonials.data ?? []
-  const placeholderCount =
-    testimonials.status === 'loading'
-      ? Math.max(0, testimonials.input.count - items.length)
-      : 0
+  const placeholderCount = loadingPlaceholders(
+    testimonials,
+    testimonials.input.count,
+  )
 
   return (
     <section className="bg-navy" style={paddingStyle}>

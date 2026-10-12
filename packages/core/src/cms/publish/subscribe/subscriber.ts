@@ -28,6 +28,13 @@ export interface SubscriberOptions {
   createWsClient?: CreateWsClient
 }
 
+/** The WebSocket URL of a GraphQL endpoint: `ws:` for `http:`, `wss:` for `https:`. */
+export function deriveWsEndpoint(graphqlUrl: string) {
+  const url = new URL(graphqlUrl)
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  return url.toString()
+}
+
 export interface Subscriber extends AsyncDisposable {
   /** Subscribes until the returned function is called, subscribing again after an error. */
   subscribe<TData, TVars>(
@@ -36,7 +43,7 @@ export interface Subscriber extends AsyncDisposable {
     sink: {
       next: (data: TData) => void
       error: (err: unknown) => void
-      complete: () => void
+      complete?: () => void
     },
   ): () => void
   dispose(): Promise<void>
@@ -122,16 +129,14 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
       },
       closed: (event) => {
         const code = (event as { code?: number }).code
-        if (code === 4401 || code === 4403) {
-          options.tokenClient.invalidate()
-          return
-        }
         // A non-normal close before the handshake (e.g. 1006 from an
         // Authorization rejection at the HTTP upgrade, which can't surface as
         // 4401/4403): drop the token so the next reconnect refetches.
-        if (!handshakeOk && code !== 1000 && code !== 1001) {
-          options.tokenClient.invalidate()
-        }
+        const rejected =
+          code === 4401 ||
+          code === 4403 ||
+          (!handshakeOk && code !== 1000 && code !== 1001)
+        if (rejected) options.tokenClient.invalidate()
       },
       error: (err) => {
         console.error(`${logPrefix} error (attempt ${attempts}):`, err)
@@ -173,7 +178,7 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
             if (isUnauthenticated(error)) renewToken()
             retry = setTimeout(start, backoffMs(failures++))
           },
-          complete: sink.complete,
+          complete: sink.complete ?? noop,
         })
       }
       start()

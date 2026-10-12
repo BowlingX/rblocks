@@ -8,10 +8,11 @@ import type { CustomControlProps } from '#ui/form/json-form'
 
 import { TreeSelect } from '#ui/form/tree-select'
 
+import type { LinkControlOptions } from '../link/helpers.js'
 import type { LinkFieldValue } from '../link/types.js'
 
 import { messages } from './link.lang.js'
-import { type LinkControlOptions, useLinkTree } from './use-link-tree.js'
+import { useLinkTree } from './use-link-tree.js'
 
 const NO_ITEMS: LinkFieldValue[] = []
 

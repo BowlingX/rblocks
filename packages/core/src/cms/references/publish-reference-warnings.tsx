@@ -21,7 +21,7 @@ interface PublishReferenceWarningsProps {
   selection: OpsSelection
 }
 
-/** Warns when the selected publish makes content live that references collection items which will not be live after it. */
+/** Warns when the selected publish makes content live that references items, pages or symbols which will not be live after it. */
 export function PublishReferenceWarnings({
   publishId,
   selection,

@@ -8,6 +8,7 @@ export {
 } from './token-client.js'
 export {
   createSubscriber,
+  deriveWsEndpoint,
   type CreateWsClient,
   type Subscriber,
 } from './subscriber.js'

@@ -17,7 +17,10 @@ import {
 } from '../helpers/publish.js'
 import { makePage } from '../helpers/restore.js'
 import { seedImageAsset } from '../helpers/storage.js'
-import { createSyncedVariant } from '../helpers/tree.js'
+import {
+  createSyncedVariant,
+  primeDefaultVariantCache,
+} from '../helpers/tree.js'
 
 const categories = defineCollection({
   name: 'categories',
@@ -237,6 +240,56 @@ describe('collection item references', () => {
       })
       expect(await warnings(client, null)).toEqual([
         { source: post.id, item: category.id },
+      ])
+    })
+  })
+
+  test('warns about links to pages the publish leaves unpublished', async () => {
+    await withPublisher(async (client) => {
+      const target = await makePage(client, 'link-target')
+      const source = await makePage(client, 'link-source')
+      await primeDefaultVariantCache(client, source.documentId)
+      const sourceVariant = await baselineVariantId(client, source.documentId)
+      await client.query(
+        `select app_private.sync_variant_refs($1, '{link}', array[$2::uuid])`,
+        [sourceVariant, target.documentId],
+      )
+      const sourceOp = (await pendingOps(client)).find(
+        (op) => op.target_id === sourceVariant,
+      )!
+
+      expect(await warnings(client, [sourceOp.id])).toEqual([
+        { source: sourceVariant, item: null },
+      ])
+      await primeDefaultVariantCache(client, target.documentId)
+      expect(await warnings(client, null)).toEqual([])
+    })
+  })
+
+  test('warns about links to pages the publish deletes', async () => {
+    await withPublisher(async (client) => {
+      const target = await makePage(client, 'deleted-target')
+      const source = await makePage(client, 'deleted-source')
+      await primeDefaultVariantCache(client, target.documentId)
+      await submitAndApplyDraft(client)
+      await client.query('select app_public.delete_tree_node($1)', [
+        target.nodeId,
+      ])
+      await primeDefaultVariantCache(client, source.documentId, {
+        hash: 'changed',
+      })
+      const sourceVariant = await baselineVariantId(client, source.documentId)
+      await client.query(
+        `select app_private.sync_variant_refs($1, '{link}', array[$2::uuid])`,
+        [sourceVariant, target.documentId],
+      )
+      const sourceOp = (await pendingOps(client)).find(
+        (op) => op.target_id === sourceVariant,
+      )!
+
+      expect(await warnings(client, [sourceOp.id])).toEqual([])
+      expect(await warnings(client, null)).toEqual([
+        { source: sourceVariant, item: null },
       ])
     })
   })

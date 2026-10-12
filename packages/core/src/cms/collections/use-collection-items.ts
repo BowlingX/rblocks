@@ -9,12 +9,11 @@ import type { SortingState } from '#ui/data-grid'
 
 import { byOrderIndexAsc } from '#cms/document-variants/variant-order.js'
 import { useFetchMorePagination } from '#cms/restore/use-connection-pagination.js'
-import {
-  ContentCollectionItemsCountQuery,
-  ContentCollectionItemsQuery,
-} from '#content/collections/operations.js'
+import { ContentCollectionItemsCountQuery } from '#content/collections/operations.js'
 
+import { collectionFields } from './collection-fields.js'
 import { type CollectionRow, toCollectionRow } from './collection-row.js'
+import { CollectionGridItemsQuery } from './operations.js'
 import { useCollectionCounts } from './use-collection-counts.js'
 
 const PAGE_SIZE = 50
@@ -40,6 +39,7 @@ function useCollectionCount(collection: string, search: string | null) {
   const { data } = useQuery(ContentCollectionItemsCountQuery, {
     variables: { collection, published: false, search },
     skip: search === null,
+    fetchPolicy: 'cache-and-network',
   })
   return search === null
     ? (counts.get(collection) ?? null)
@@ -56,7 +56,9 @@ export function useCollectionItems(
   const variables = useMemo(
     () => ({
       collection: collection.name,
-      published: false,
+      withItemTitles: collectionFields(collection).some(
+        (field) => field.kind === 'item',
+      ),
       ...collectionOrder(collection, sorting),
       search: term,
       first: PAGE_SIZE,
@@ -64,8 +66,8 @@ export function useCollectionItems(
     [collection, sorting, term],
   )
   const { data, previousData, loading, fetchMore } = useQuery(
-    ContentCollectionItemsQuery,
-    { variables },
+    CollectionGridItemsQuery,
+    { variables, fetchPolicy: 'cache-and-network' },
   )
   const totalCount = useCollectionCount(collection.name, term)
   const rows = (data ?? previousData)?.collectionItemsList

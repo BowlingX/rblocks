@@ -1,4 +1,8 @@
+import type { IntlShape } from 'react-intl'
+
 import type { CollectionSchema } from '#schema/collection.js'
+
+import { messages } from './collection-grid.lang.js'
 
 /** The item's title field, or an empty string. */
 export function itemTitle(
@@ -9,4 +13,10 @@ export function itemTitle(
     collection.titleField
   ]
   return typeof value === 'string' ? value : ''
+}
+
+/** How a referenced item reads: its title, `Untitled` without one, `Missing item` when it no longer exists (`undefined`). */
+export function referencedItemLabel(intl: IntlShape, title?: string | null) {
+  if (title === undefined) return intl.formatMessage(messages.missingItem)
+  return title || intl.formatMessage(messages.untitled)
 }

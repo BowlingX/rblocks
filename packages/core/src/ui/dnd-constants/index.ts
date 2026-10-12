@@ -52,4 +52,4 @@ export const acceptAssetMoveDrag = acceptsDragTypes(DRAG_TYPE_ASSET_MOVE)
 
 export { createDragPreview } from './create-drag-preview.js'
 export { useLabelDragImage } from './use-label-drag-image.js'
-export { useSortableSensors } from './use-sortable-sensors.js'
+export { useSortableDrag } from './use-sortable-drag.js'
