@@ -43,11 +43,30 @@ const notes = defineCollection({
   fields: z.object({ title: field.string() }),
 })
 
-const itemRef = (id: string) => ({ $item: true, collection: 'categories', id })
+const topics = defineCollection({
+  name: 'topics',
+  titleField: 'name',
+  publicRead: true,
+  fields: z.object({ name: field.string() }),
+})
+
+const secrets = defineCollection({
+  name: 'secrets',
+  titleField: 'name',
+  fields: z.object({ name: field.string() }),
+})
+
+const itemRef = (id: string, collection = 'categories') => ({
+  $item: true,
+  collection,
+  id,
+})
 const assetRef = (id: string) => ({ $asset: true, id, kind: 'image' })
 
 async function begin(client: PoolClient) {
-  await syncIndexSpec(client, { collections: [categories, posts, notes] })
+  await syncIndexSpec(client, {
+    collections: [categories, posts, notes, topics, secrets],
+  })
 }
 
 async function refs(client: PoolClient, sourceItemId: string) {
@@ -215,6 +234,78 @@ describe('collection item references', () => {
       }
       expect(await referenced(false)).toEqual([travel.id, food.id, news.id])
       expect(await referenced(true)).toEqual([food.id, news.id])
+    })
+  })
+
+  test('expands dot paths up to three levels below their listed parent path, each item once', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      const chain: { id: string }[] = []
+      for (const name of ['Top', 'Root', 'Mid', 'Leaf']) {
+        const parent = chain.at(-1)
+        chain.push(
+          await createItem(client, 'categories', {
+            name,
+            parent: parent ? itemRef(parent.id) : null,
+          }),
+        )
+      }
+      const [top, root, mid, leaf] = chain
+      await createItem(client, 'notes', {
+        title: 'n',
+        category: itemRef(leaf!.id),
+        related: [itemRef(mid!.id)],
+      })
+      const { rows } = await client.query<{ ids: string[] }>(
+        `select array(
+           select t.id from app_public.collection_item_referenced_items(i, $1, false) t
+         ) as ids
+         from app_public.collection_items('notes', false) i`,
+        [
+          [
+            'category',
+            'related',
+            'category.parent',
+            'category.parent.parent',
+            'category.parent.parent.parent',
+            'related.parent.parent',
+          ],
+        ],
+      )
+      expect(rows[0]?.ids).toEqual([leaf!.id, mid!.id, root!.id])
+      expect(rows[0]?.ids).not.toContain(top!.id)
+    })
+  })
+
+  test('leaves out items the session may not read with the items below them', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      const root = await createItem(client, 'topics', { name: 'Root' })
+      const secret = await createItem(client, 'secrets', {
+        name: 'Secret',
+        parent: itemRef(root.id, 'topics'),
+      })
+      const leaf = await createItem(client, 'topics', {
+        name: 'Leaf',
+        parent: itemRef(secret.id, 'secrets'),
+      })
+      await createItem(client, 'topics', {
+        name: 'Note',
+        category: itemRef(leaf.id, 'topics'),
+      })
+      await client.query(
+        `select set_config('jwt.claims.permissions', 'content_read_published', true)`,
+      )
+      const { rows } = await client.query<{ ids: string[] }>(
+        `select array(
+           select t.id from app_public.collection_item_referenced_items(
+             i, array['category', 'category.parent', 'category.parent.parent'], true
+           ) t
+         ) as ids
+         from app_public.collection_items('topics', true) i
+         where app_public.collection_item_live_data(i) ->> 'name' = 'Note'`,
+      )
+      expect(rows).toEqual([{ ids: [leaf.id] }])
     })
   })
 

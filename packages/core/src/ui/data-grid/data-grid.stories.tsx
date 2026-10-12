@@ -470,6 +470,49 @@ export const Hierarchical = meta.story({
   },
 })
 
+/** With `enableSubRowSelection={false}` every row is selected on its own, e.g. items of a tree collection that are deleted one by one. */
+export const HierarchicalIndependentSelection = meta.story({
+  render: function Render() {
+    const [selection, setSelection] = useState<RowSelectionState>({})
+    return (
+      <GridFrame>
+        <DataGrid.Root<OrgRow>
+          aria-label="Org"
+          columns={orgColumns}
+          data={orgData}
+          getRowId={getOrgRowId}
+          getSubRows={getOrgSubRows}
+          enableRowSelection
+          enableSubRowSelection={false}
+          rowSelection={selection}
+          onRowSelectionChange={setSelection}
+        />
+      </GridFrame>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const { checkboxes, toggle, expandTo } = hierarchyDriver(canvas)
+    await expandTo('Engineering', 4)
+    await expandTo('Frontend', 6)
+
+    await toggle(2)
+    await toggle(3)
+    await waitFor(() => {
+      expect(checkboxes()[3]).toBeChecked()
+      expect(checkboxes()[1]).not.toBeChecked()
+      expect(checkboxes()[1]).not.toBePartiallyChecked()
+    })
+
+    await toggle(1)
+    await toggle(2)
+    await waitFor(() => {
+      expect(checkboxes()[2]).not.toBeChecked()
+      expect(checkboxes()[1]).toBeChecked()
+    })
+  },
+})
+
 /**
  * `defaultExpanded` with data that arrives after mount (e.g. a query
  * resolving inside a dialog). The expansion state survives data changes:

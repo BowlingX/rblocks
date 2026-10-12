@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useMemo } from 'react'
+import { type ReactNode, useCallback, useMemo, useState } from 'react'
 
 import { CloudOff, Pencil, Trash2 } from 'lucide-react'
 import { type IntlShape, useIntl } from 'react-intl'
@@ -15,6 +15,7 @@ import { Badge } from '#ui/badge'
 import {
   type CellContext,
   DataGrid,
+  type ExpandedState,
   type RowAction,
   type RowReorder,
   type RowSelectionState,
@@ -27,6 +28,7 @@ import {
 
 import type { CollectionField } from './collection-fields.js'
 import type { CollectionRow } from './collection-row.js'
+import type { CollectionTree, CollectionTreeRow } from './collection-tree.js'
 import type { useCollectionItems } from './use-collection-items.js'
 
 import { AssetCell } from './asset-cell.js'
@@ -36,6 +38,7 @@ import { messages } from './collection-grid.lang.js'
 import { ITEM_STATUS_LABELS } from './item-status.js'
 import { referencedItemLabel } from './item-title.js'
 
+const NO_IDS: ReadonlySet<string> = new Set()
 const ROW_SIZE = 44
 const ASSET_ROW_SIZE = 56
 const STATUS_BADGE = {
@@ -193,14 +196,15 @@ interface ColumnOptions {
   collection: CollectionSchema
   fields: readonly CollectionField[]
   actions: CollectionRowActions
+  tree: boolean
 }
 
 function buildColumns(
   intl: IntlShape,
-  { collection, fields, actions }: ColumnOptions,
+  { collection, fields, actions, tree }: ColumnOptions,
 ) {
   return createDataGridColumns<CollectionRow>([
-    titleColumn(collection, fields),
+    titleColumn(collection, fields, tree),
     ...(collection.publishable
       ? [
           {
@@ -213,7 +217,11 @@ function buildColumns(
         ]
       : []),
     ...fields
-      .filter((field) => field.key !== collection.titleField)
+      .filter(
+        (field) =>
+          field.key !== collection.titleField &&
+          !(tree && field.key === collection.parentField),
+      )
       .map((field) => fieldColumn(intl, field)),
     createDateColumn<CollectionRow>({
       id: '$updatedAt',
@@ -255,10 +263,63 @@ export interface CollectionGridProps {
   reorderDisabled?: boolean
   /** Rendered over the grid inside its frame, e.g. a host for the item drawer. */
   overlay?: ReactNode
+  /** The rows of a tree collection, shown as a tree in place of `list.items`. */
+  tree?: CollectionTree
   'aria-label': string
 }
 
 const rowId = (row: CollectionRow) => row.rowId
+const subRows = (row: CollectionRow) => (row as CollectionTreeRow).subRows
+
+/** The grid's data: tree rows start expanded, and the ones an editor collapses stay collapsed while the tree reloads. */
+function useTreeData(tree: CollectionTree | undefined, items: CollectionRow[]) {
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(NO_IDS)
+  const parents = useMemo(
+    () =>
+      [...(tree?.byId.values() ?? [])]
+        .filter((row) => row.subRows.length > 0)
+        .map((row) => row.rowId),
+    [tree],
+  )
+  const expanded = useMemo<ExpandedState>(
+    () =>
+      Object.fromEntries(
+        parents.filter((id) => !collapsed.has(id)).map((id) => [id, true]),
+      ),
+    [parents, collapsed],
+  )
+  const onExpandedChange = useCallback(
+    (next: ExpandedState) =>
+      setCollapsed(new Set(parents.filter((id) => next !== true && !next[id]))),
+    [parents],
+  )
+  return tree
+    ? {
+        data: tree.roots,
+        getSubRows: subRows,
+        enableExpanding: true,
+        enableSubRowSelection: false,
+        expanded,
+        onExpandedChange,
+      }
+    : { data: items }
+}
+
+function useColumns(
+  collection: CollectionSchema,
+  fields: readonly CollectionField[],
+  actions: CollectionRowActions,
+  tree: boolean,
+) {
+  const intl = useIntl()
+  return useMemo(
+    () => buildColumns(intl, { collection, fields, actions, tree }),
+    [intl, collection, fields, actions, tree],
+  )
+}
+
+const rowSizeOf = (fields: readonly CollectionField[]) =>
+  fields.some((field) => field.kind === 'asset') ? ASSET_ROW_SIZE : ROW_SIZE
 
 function useGridCopy(list: CollectionList, searching: boolean) {
   const intl = useIntl()
@@ -288,21 +349,19 @@ export function CollectionGrid({
   onReorder,
   reorderDisabled,
   overlay,
+  tree,
   'aria-label': ariaLabel,
 }: CollectionGridProps) {
-  const intl = useIntl()
-  const columns = useMemo(
-    () => buildColumns(intl, { collection, fields, actions }),
-    [intl, collection, fields, actions],
-  )
+  const columns = useColumns(collection, fields, actions, Boolean(tree))
   const getRowProps = useActiveRowProps(activeId, actions.onOpen)
+  const treeData = useTreeData(tree, list.items)
   const { count, emptyState } = useGridCopy(list, searching)
   return (
     <DataGrid.Root<CollectionRow>
       aria-label={ariaLabel}
       columns={columns}
-      data={list.items}
       getRowId={rowId}
+      {...treeData}
       enableRowSelection={onRowSelectionChange !== undefined}
       rowSelection={rowSelection}
       onRowSelectionChange={onRowSelectionChange}
@@ -314,11 +373,7 @@ export function CollectionGrid({
       isLoadingMore={list.loadingMore}
       hasNextPage={list.hasNextPage}
       onLoadMore={list.loadMore}
-      estimateRowSize={
-        fields.some((field) => field.kind === 'asset')
-          ? ASSET_ROW_SIZE
-          : ROW_SIZE
-      }
+      estimateRowSize={rowSizeOf(fields)}
       emptyState={emptyState}
       getRowProps={getRowProps}
       onRowReorder={onReorder}

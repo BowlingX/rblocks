@@ -19,6 +19,7 @@ import {
   defineResolver,
   defineResolverInput,
   field,
+  resolveError,
 } from '#schema'
 
 import { resolveActionFrom } from '../__tests__/resolver-helpers.js'
@@ -580,6 +581,39 @@ describe('ExternalDataStore', () => {
       store.refreshNode(nodeId)
       await flush()
       expect(resolver.mock.lastCall?.[1].refresh).toBe(true)
+    })
+  })
+
+  describe('resolveField', () => {
+    it('returns the data for another input without touching the field', async () => {
+      const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) =>
+          (i as { id: string }).id === 'gone'
+            ? resolveError('Image gone')
+            : { url: `https://img/${(i as { id: string }).id}` },
+        ),
+      )
+      const { doc, store } = setup({
+        images: imageResolver,
+        links: async (inputs) => inputs.map(() => null),
+      })
+      const cardId = doc.addNode('root', 'card', {
+        title: 'Card',
+        image: { id: 'img-1' },
+        link: { href: '/home' },
+      })
+      store.fetchAll([cardId])
+      await flush()
+
+      await expect(
+        store.resolveField(cardId, 'image', { id: 'img-2' }),
+      ).resolves.toEqual({ url: 'https://img/img-2' })
+      await expect(
+        store.resolveField(cardId, 'image', { id: 'gone' }),
+      ).rejects.toThrow('Image gone')
+      expect(store.getFieldData(cardId, 'image')?.data).toEqual({
+        url: 'https://img/img-1',
+      })
     })
   })
 

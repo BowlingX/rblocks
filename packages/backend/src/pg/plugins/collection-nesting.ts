@@ -41,7 +41,7 @@ const NoNestedReferencedItems: ValidationRule = (context) => ({
     ) {
       context.reportError(
         new GraphQLError(
-          `${FIELD} cannot be selected below another ${FIELD}.`,
+          `${FIELD} cannot be selected below another ${FIELD}; pass dot paths such as "category.parent" in pFields instead.`,
           { nodes: node },
         ),
       )

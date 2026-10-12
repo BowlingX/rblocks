@@ -4,9 +4,13 @@ import type * as z from 'zod'
 
 import type { StringKeyOf } from './type-utils.js'
 
+import { collectExternalFields } from './component.js'
 import { getFieldMeta, isPlainStringSchema } from './schema-utils.js'
 
 export const COLLECTION_NAME = /^[a-z][a-z0-9_-]{0,62}$/u
+
+/** The built-in resolver of `collectionQuery` and `collectionPick` fields. */
+export const COLLECTION_RESOLVER_NAME = 'blocks:collection'
 
 export interface CollectionSchema<
   TFields extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
@@ -31,6 +35,8 @@ export interface CollectionSchema<
   publicRead?: boolean
   /** Items keep a manual order editors arrange by dragging, queryable as `$order`. */
   sortable?: TSortable
+  /** Makes the collection a tree: the indexed reference to its own collection, e.g. `reference('categories', { index: true })`, that names each item's parent. Roots have none. */
+  parentField?: string
 }
 
 export type CollectionRegistry = Record<string, CollectionSchema>
@@ -60,6 +66,15 @@ export function defineCollection<
   if (reserved.length > 0) {
     throw new Error(
       `Collection "${name}": field names must not start with "$" (${reserved.join(', ')}); the prefix marks system fields.`,
+    )
+  }
+  if (
+    collectExternalFields(fields).some(
+      ({ resolver }) => resolver === COLLECTION_RESOLVER_NAME,
+    )
+  ) {
+    throw new Error(
+      `Collection "${name}": item fields cannot list collection items; read related items through reference fields.`,
     )
   }
   if (!isTitleSchema(fields.shape[titleField] as z.ZodType | undefined)) {

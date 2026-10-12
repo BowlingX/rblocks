@@ -125,7 +125,7 @@ Item data holds field values as stored: richtext as ProseMirror JSON, assets and
 markers. `resolve(items)` shapes them the way a component receives its props, under `props`:
 richtext rendered with its `nodeClasses`, assets and links, asset and external fields resolved. It
 takes every item in one request per resolver; name `fields` to resolve only those, for example the
-cover of a teaser list. Call it in a cached function together with the read, so the result is
+cover of a teaser list, or dot paths into expanded items such as `author.avatar`. Call it in a cached function together with the read, so the result is
 cached with the items:
 
 ```tsx title="app/blog/[slug]/page.tsx"
@@ -184,10 +184,17 @@ const { items } = await content.collections.posts.find({
 const label = items[0]?.data.category?.item?.data.name
 ```
 
+Dot paths follow references of the expanded items, up to three hops and 16 paths, still in one
+request: `expand: ['category.parent', 'author']` also reads each category's parent, under
+`category.item.data.parent.item`. A path expands the references it passes through as well; each
+level reads at most 500 items. `resolve` takes the same paths, so `['cover', 'author.avatar']`
+shapes the avatar under `props` of the expanded author item.
+
 GraphQL clients read references through `referencedItemsList` on a collection item. It returns
-the items of the named top-level fields in field and list order, leaving out those the token may
-not read, within the same query as the page. It cannot be selected below another
-`referencedItemsList`:
+the items of the named top-level fields in field and list order, then those of dot paths below
+them, each item once and leaving out those the token may not read (with the items below them),
+within the same query as the page. It cannot be selected below another `referencedItemsList`;
+dot paths take its place:
 
 ```graphql
 query Posts {
@@ -240,6 +247,20 @@ await client.update(
 
 Writes validate their input with the collection's schema before sending it. In publishable
 collections every write lands in the draft publish; the next publish makes it live.
+
+`createCollectionBatchReader` reads pages of several queries, of any collections, in one request
+and one SQL statement. Each query takes the arguments of `find` plus its `collection`, and each
+result is settled on its own, so a failing query does not fail the others:
+
+```ts
+import { createCollectionBatchReader } from '@rblocks/core/content'
+
+const read = createCollectionBatchReader(source, { posts, categories })
+const [latest, topics] = await read([
+  { collection: 'posts', orderBy: 'date', direction: 'desc', first: 3 },
+  { collection: 'categories', fields: ['name'] },
+])
+```
 
 ### CSV
 

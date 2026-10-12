@@ -238,7 +238,104 @@ test('rejects referencedItemsList below another one, also through fragments and 
   expect(nested.errors).toEqual([
     expect.objectContaining({
       message:
-        'referencedItemsList cannot be selected below another referencedItemsList.',
+        'referencedItemsList cannot be selected below another referencedItemsList; pass dot paths such as "category.parent" in pFields instead.',
     }),
   ])
+})
+
+const BatchQuery = graphql(`
+  query CollectionItemsBatch($queries: [CollectionItemsRead!]!) {
+    collectionItemsBatch(queries: $queries, published: true) {
+      items {
+        liveData
+        referencedItemsList(pFields: ["tag"], pPublished: true) {
+          liveData
+        }
+      }
+    }
+  }
+`)
+
+test('reads several queries of different collections in one request, each in query order', async () => {
+  const tags = defineCollection({
+    name: 'graphql-batch-tags',
+    titleField: 'name',
+    publicRead: true,
+    fields: field.object({ name: field.string({ index: true }) }),
+  })
+  const posts = defineCollection({
+    name: 'graphql-batch-posts',
+    titleField: 'title',
+    publicRead: true,
+    fields: field.object({ title: field.string(), tag: reference(tags) }),
+  })
+  const machine = await serviceBearerHeaders(HOST_APP_CLIENT_SCOPES)
+  await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
+    spec: buildContentIndexSpec({ collections: [tags, posts] }),
+  })
+  try {
+    const { headers } = await signedInUser('collections-batch')
+    const create = async (collection: string, data: object) => {
+      const created = await runAuthenticatedGraphQLQuery(
+        CreateItemMutation,
+        headers,
+        { collection, data },
+      )
+      return created.data?.createCollectionItem?.result?.rowId ?? ''
+    }
+    const news = await create('graphql-batch-tags', { name: 'News' })
+    await create('graphql-batch-tags', { name: 'Travel' })
+    await create('graphql-batch-posts', {
+      title: 'Hello',
+      tag: itemReference('graphql-batch-tags', news),
+    })
+
+    const read = await runAuthenticatedGraphQLQuery(
+      BatchQuery,
+      await serviceBearerHeaders(),
+      {
+        queries: [
+          { collection: 'graphql-batch-tags', sort: 'name', desc: true },
+          { collection: 'graphql-batch-posts' },
+          { collection: 'graphql-batch-tags', sort: 'name', first: 1 },
+        ],
+      },
+    )
+    expect(read.errors).toBeUndefined()
+    expect(
+      read.data?.collectionItemsBatch.map(({ items }) =>
+        items.map((item) => [
+          item?.liveData,
+          item?.referencedItemsList?.map((referenced) => referenced?.liveData),
+        ]),
+      ),
+    ).toEqual([
+      [
+        [{ name: 'Travel' }, []],
+        [{ name: 'News' }, []],
+      ],
+      [
+        [
+          { title: 'Hello', tag: itemReference('graphql-batch-tags', news) },
+          [{ name: 'News' }],
+        ],
+      ],
+      [[{ name: 'News' }, []]],
+    ])
+
+    const tooMany = await runAuthenticatedGraphQLQuery(
+      BatchQuery,
+      await serviceBearerHeaders(),
+      {
+        queries: Array.from({ length: 101 }, () => ({
+          collection: 'graphql-batch-tags',
+        })),
+      },
+    )
+    expect(errorCode(tooMany.errors)).toBe('COLLECTION_REQUEST_INVALID')
+  } finally {
+    await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
+      spec: buildContentIndexSpec({}),
+    })
+  }
 })

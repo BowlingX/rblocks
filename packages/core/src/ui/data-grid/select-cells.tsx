@@ -55,7 +55,7 @@ export function SelectCell<TData extends RowData>({
         aria-label={intl.formatMessage(messages.selectRow)}
         checked={isRowEffectivelySelected(row)}
         disabled={!row.getCanSelect()}
-        indeterminate={row.getIsSomeSelected()}
+        indeterminate={row.getCanSelectSubRows() && row.getIsSomeSelected()}
         onCheckedChange={handleChange}
       />
     </label>

@@ -3,7 +3,12 @@ import * as z from 'zod'
 
 import type { CollectionSchema } from '#schema/collection.js'
 
-import { referenceTarget } from '#fields/reference/targets.js'
+import {
+  collectionDeleteRules,
+  referenceFieldTarget,
+  referenceOnDelete,
+  referenceTarget,
+} from '#fields/reference/targets.js'
 import { collectFieldPaths } from '#schema/field-paths.js'
 
 import { type ClassifiedField, classifyField } from './classify.js'
@@ -156,9 +161,23 @@ function referenceProblem(field: ClassifiedField, owner: Owner) {
     : []
 }
 
+function deleteRuleProblem(field: ClassifiedField, owner: Owner) {
+  return referenceOnDelete(field.visit.schema) &&
+    (owner.collection === undefined || field.visit.path.length !== 1)
+    ? [
+        `${fieldLabel(owner, field)}: onDelete applies to top-level reference fields of collections only.`,
+      ]
+    : []
+}
+
 function ownerEntries(schema: z.ZodType, owner: Owner, problems: string[]) {
   const fields = collectFieldPaths(schema, classifyField)
-  problems.push(...fields.flatMap((field) => referenceProblem(field, owner)))
+  problems.push(
+    ...fields.flatMap((field) => [
+      ...referenceProblem(field, owner),
+      ...deleteRuleProblem(field, owner),
+    ]),
+  )
   const search = fields.flatMap((field) => searchEntry(field, owner, problems))
   return {
     search: sortBy(
@@ -189,20 +208,40 @@ function searchOwners<T>(
   )
 }
 
+function parentFieldProblem(
+  collection: CollectionSchema,
+  values: readonly ValueEntry[],
+) {
+  const { name, parentField } = collection
+  if (!parentField) return []
+  const entry = values.find((value) => value.key === parentField)
+  const own = referenceFieldTarget(collection, parentField)?.name === name
+  return own && entry && !entry.multiple && !entry.unique
+    ? []
+    : [
+        `Collection "${name}": parentField "${parentField}" must name a single reference to "${name}" with index: true.`,
+      ]
+}
+
 function collectionSpec(collection: CollectionSchema, problems: string[]) {
-  const { name, titleField } = collection
+  const { name, titleField, parentField } = collection
   const owner = {
     label: `Collection "${name}"`,
     weight: 'B' as const,
     titleField,
     collection: name,
   }
+  const entries = ownerEntries(collection.fields, owner, problems)
+  problems.push(...parentFieldProblem(collection, entries.values))
+  const rules = collectionDeleteRules(collection)
   return {
     titleField,
     publishable: collection.publishable ?? false,
     publicRead: collection.publicRead ?? false,
     sortable: collection.sortable ?? false,
-    ...ownerEntries(collection.fields, owner, problems),
+    ...(parentField ? { parentField } : {}),
+    ...(rules.length > 0 ? { deleteRules: rules } : {}),
+    ...entries,
     dataSchema: z.toJSONSchema(collection.fields, {
       io: 'output',
       unrepresentable: 'any',

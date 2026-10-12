@@ -217,8 +217,8 @@ begin
       'select i.* from app_public.collection_item i%1$s and i.%2$I is not null%3$s order by i.%2$I %4$s, i.id %4$s limit %5$s',
       p_from, v_column,
       case when p_after is null then '' else format(
-        ' and (i.%1$I, i.id) %2$s (select a.%1$I, a.id from app_public.collection_item a where a.id = %3$L)',
-        v_column, v_compare, p_after) end,
+        ' and (i.%1$I, i.id) %2$s (select a.%1$I, a.id from app_public.collection_item a where a.id = %3$L and a.collection_id = %4$L)',
+        v_column, v_compare, p_after, p_collection.id) end,
       v_direction, p_limit
     );
   end if;
@@ -331,7 +331,7 @@ begin
 end;
 $$;
 
-comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, or single-valued fields to `null` for items without a value; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
+comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, or single-valued fields to `null` for items without a value; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
 
 
 create or replace function app_public.collection_items_count(

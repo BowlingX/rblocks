@@ -9,6 +9,7 @@ import { field } from '#schema/fields/index.js'
 import type { CollectionItem } from './types.js'
 
 import { createCollectionClient } from './client.js'
+import { referencedCollections } from './expand.js'
 
 const posts = defineCollection({
   name: 'posts',
@@ -134,6 +135,20 @@ describe('collection client', () => {
     expect(page).toMatchObject({ items: [{ id: 'a' }], nextCursor: null })
   })
 
+  it('pages lists of one item', async () => {
+    const { client, variables } = clientFor({
+      data: {
+        collectionItemsList: [
+          row('a', { title: 'A' }),
+          row('b', { title: 'B' }),
+        ],
+      },
+    })
+    const page = await client.find({ first: 1 })
+    expect(variables()).toMatchObject({ first: 2 })
+    expect(page).toMatchObject({ items: [{ id: 'a' }], nextCursor: 'a' })
+  })
+
   it('replaces a refused token once', async () => {
     const { client, tokens, fetchFn } = clientFor(
       new Response(JSON.stringify({ errors: [{ message: 'no' }] }), {
@@ -241,5 +256,74 @@ describe('collection client', () => {
     expectTypeOf<
       NonNullable<NonNullable<typeof child>['data']['parent']>['item']
     >().toEqualTypeOf<CollectionItem<typeof categories> | null>()
+  })
+
+  it('expands dot paths in the same request, sending the paths they pass through', async () => {
+    const categories = defineCollection({
+      name: 'categories',
+      titleField: 'name',
+      fields: z.object({
+        name: field.string(),
+        parent: reference('categories'),
+      }),
+    })
+    const articles = defineCollection({
+      name: 'articles',
+      titleField: 'title',
+      fields: z.object({
+        title: field.string(),
+        category: reference(categories),
+      }),
+    })
+    const [leaf, root] = [
+      '01a12fcb-f7c1-7212-aa25-f4c047f8b9ee',
+      '01a12fcb-f7e1-7582-8622-efa9d3fd6282',
+    ]
+    const { client, variables } = clientOf(articles, {
+      data: {
+        collectionItemsList: [
+          {
+            ...row('a', {
+              title: 'Hello',
+              category: itemReference('categories', leaf),
+            }),
+            referencedItemsList: [
+              row(leaf, {
+                name: 'Leaf',
+                parent: itemReference('categories', root),
+              }),
+              row(root, { name: 'Root', parent: null }),
+            ],
+          },
+        ],
+      },
+    })
+
+    const {
+      items: [article],
+    } = await client.find({ expand: ['category.parent'] })
+
+    expect(variables()).toMatchObject({
+      expand: ['category', 'category.parent'],
+    })
+    expect(article?.data.category?.item?.data.parent?.item?.data.name).toBe(
+      'Root',
+    )
+    expectTypeOf<
+      NonNullable<
+        NonNullable<
+          NonNullable<NonNullable<typeof article>['data']['category']>['item']
+        >['data']['parent']
+      >['item']
+    >().toEqualTypeOf<CollectionItem<typeof categories> | null>()
+    expect(referencedCollections(articles, ['category.parent'])).toEqual([
+      categories,
+    ])
+    await expect(
+      client.find({ expand: ['category.parent.parent.parent' as never] }),
+    ).rejects.toThrow('more than 3 references deep')
+    await expect(
+      client.find({ expand: ['category.name' as never] }),
+    ).rejects.toThrow('does not follow reference fields')
   })
 })

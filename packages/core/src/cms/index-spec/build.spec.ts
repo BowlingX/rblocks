@@ -286,6 +286,86 @@ describe('buildContentIndexSpec', () => {
     )
   })
 
+  it('reports a parentField that is no indexed single reference to its own collection', () => {
+    const tags = defineCollection({
+      name: 'tags',
+      titleField: 'name',
+      fields: z.object({ name: field.string() }),
+    })
+    const tree = (parent: z.ZodType) =>
+      defineCollection({
+        name: 'topics',
+        titleField: 'name',
+        parentField: 'parent',
+        fields: z.object({ name: field.string(), parent }),
+      })
+    const problem =
+      'Collection "topics": parentField "parent" must name a single reference to "topics" with index: true.'
+    for (const parent of [
+      reference('topics'),
+      reference('topics', { index: true, multiple: true }),
+      reference(tags, { index: true }),
+    ]) {
+      expect(
+        problemsOf(() =>
+          buildContentIndexSpec({ collections: [tags, tree(parent)] }),
+        ),
+      ).toContain(problem)
+    }
+  })
+
+  it('lists the delete rules of collections and reports misplaced ones', () => {
+    const tags = defineCollection({
+      name: 'tags',
+      titleField: 'name',
+      parentField: 'parent',
+      fields: z.object({
+        name: field.string(),
+        parent: reference('tags', { index: true, onDelete: 'remove' }),
+      }),
+    })
+    const posts = defineCollection({
+      name: 'posts',
+      titleField: 'title',
+      fields: z.object({
+        title: field.string(),
+        tags: reference(tags, { multiple: true, onDelete: 'remove' }),
+        meta: z.object({ tag: reference(tags, { onDelete: 'remove' }) }),
+      }),
+    })
+    expect(
+      problemsOf(() =>
+        buildContentIndexSpec({
+          components: {
+            teaser: {
+              props: z.object({ tag: reference(tags, { onDelete: 'remove' }) }),
+            },
+          },
+          collections: [tags, posts],
+        }),
+      ),
+    ).toEqual([
+      'Component "teaser" field "tag": onDelete applies to top-level reference fields of collections only.',
+      'Collection "posts" field "meta.tag": onDelete applies to top-level reference fields of collections only.',
+    ])
+    const spec = buildContentIndexSpec({
+      collections: [
+        tags,
+        defineCollection({
+          ...posts,
+          fields: posts.fields.omit({ meta: true }),
+        }),
+      ],
+    })
+    expect(spec.collections['tags']).toMatchObject({
+      parentField: 'parent',
+      deleteRules: [{ field: 'parent', target: 'tags' }],
+    })
+    expect(spec.collections['posts']?.deleteRules).toEqual([
+      { field: 'tags', target: 'tags' },
+    ])
+  })
+
   it('collects every invalid marker', () => {
     const posts = defineCollection({
       name: 'posts',

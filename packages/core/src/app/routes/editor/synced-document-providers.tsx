@@ -14,6 +14,7 @@ import { CreateSymbolDialog } from '#editor/node-actions'
 import { useCurrentRoomSynced } from '#sync/use-current-room-synced.js'
 
 import { useAssetRecordRefresh } from './use-asset-record-refresh.js'
+import { useCollectionFieldRefresh } from './use-collection-field-refresh.js'
 import { useSymbolStackSync } from './use-symbol-stack-sync.js'
 import { type WorkspaceKind } from './workspace-path.js'
 
@@ -102,6 +103,7 @@ export function SyncedDocumentProviders({
   }, [doc, config.resolve, config.previews])
 
   useAssetRecordRefresh(doc, externalDataStore)
+  useCollectionFieldRefresh(externalDataStore, config.collections)
 
   return (
     <DocumentNavigation

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import { useQuery } from '@apollo/client/react'
 
@@ -10,6 +10,7 @@ import type { SortingState } from '#ui/data-grid'
 import { byOrderIndexAsc } from '#cms/document-variants/variant-order.js'
 import { useFetchMorePagination } from '#cms/restore/use-connection-pagination.js'
 import { ContentCollectionItemsCountQuery } from '#content/collections/operations.js'
+import { COLLECTION_PAGE_MAX } from '#content/collections/page-reader.js'
 
 import { collectionFields } from './collection-fields.js'
 import { type CollectionRow, toCollectionRow } from './collection-row.js'
@@ -46,28 +47,38 @@ function useCollectionCount(collection: string, search: string | null) {
     : (data?.collectionItemsCount ?? null)
 }
 
-/** A collection's draft items in the requested order, page by page. */
+export interface ItemsMode {
+  /** The parent field while the collection shows as a tree: every item loads, without the references the tree shows as nesting. */
+  tree?: string | null
+  /** Holds the read, e.g. until the item count tells whether a tree collection shows as a tree. */
+  skip?: boolean
+}
+
+/** A collection's draft items in the requested order, page by page, or as a tree every item in large pages. */
 export function useCollectionItems(
   collection: CollectionSchema,
   sorting: SortingState,
   search: string,
+  { tree = null, skip = false }: ItemsMode = {},
 ) {
   const term = search.trim() || null
   const variables = useMemo(
     () => ({
       collection: collection.name,
       withReferences: collectionFields(collection).some(
-        (field) => field.kind === 'item' || field.kind === 'link',
+        (field) =>
+          (field.kind === 'item' || field.kind === 'link') &&
+          field.key !== tree,
       ),
       ...collectionOrder(collection, sorting),
       search: term,
-      first: PAGE_SIZE,
+      first: tree ? COLLECTION_PAGE_MAX : PAGE_SIZE,
     }),
-    [collection, sorting, term],
+    [collection, sorting, term, tree],
   )
   const { data, previousData, loading, fetchMore } = useQuery(
     CollectionGridItemsQuery,
-    { variables, fetchPolicy: 'cache-and-network' },
+    { variables, fetchPolicy: 'cache-and-network', skip },
   )
   const totalCount = useCollectionCount(collection.name, term)
   const rows = (data ?? previousData)?.collectionItemsList
@@ -95,11 +106,16 @@ export function useCollectionItems(
     [totalCount, listed.length, last],
   )
   const pagination = useFetchMorePagination(connection, fetchMore, variables)
+  const { hasNextPage, loadingMore, loadMore } = pagination
+  const fullPages = listed.length % COLLECTION_PAGE_MAX === 0
+  useEffect(() => {
+    if (tree && hasNextPage && fullPages && !loadingMore) loadMore()
+  }, [tree, hasNextPage, fullPages, loadingMore, loadMore])
 
   return {
     items,
     totalCount,
-    loading: loading && !rows,
+    loading: (loading || skip) && !rows,
     loadingMore: pagination.loadingMore,
     hasNextPage: pagination.hasNextPage,
     loadMore: pagination.loadMore,

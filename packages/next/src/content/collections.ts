@@ -1,23 +1,32 @@
-import type { CollectionSchema, MetaPropsOf } from '@rblocks/core/schema'
-import type * as z from 'zod'
+import type { CollectionSchema } from '@rblocks/core/schema'
 
-import { createPropsResolver } from '@rblocks/core/cms/static'
+import { isTransientRequestError } from '@rblocks/core/cms'
+import {
+  failureMessage,
+  type PropsResolverConfig,
+  resolveCollectionItems,
+} from '@rblocks/core/cms/static'
 import {
   type CollectionCountArgs,
   type CollectionFieldKey,
   type CollectionFind,
   type CollectionFindArgs,
-  type CollectionItem,
+  type CollectionQuery,
   collectionCacheTag,
   type ExpandedItem,
+  type ExpandPath,
+  expandPaths,
+  type ItemResolvePath,
+  type ItemWithProps,
   type Page,
-  type ReferenceFieldKey,
   collectionReads,
+  createCollectionBatchReader,
   createCollectionClient,
-  pickFieldsSchema,
   referencedCollections,
 } from '@rblocks/core/content'
 import { cacheLife, cacheTag } from 'next/cache'
+
+import type { App } from '../define.js'
 
 import { appById } from '../apps.js'
 import { reportDegraded } from '../pages/degraded.js'
@@ -28,6 +37,23 @@ type Method = 'find' | 'count'
 
 const UNREACHABLE = { find: { items: [], nextCursor: null }, count: 0 }
 
+function collectionOf(app: App, name: string) {
+  const collection = app.collections[name]
+  if (!collection) {
+    throw new Error(
+      `@rblocks/next: app "${app.id}" defines no collection "${name}".`,
+    )
+  }
+  return collection
+}
+
+/** The cache tags of reads of `collection` expanding `expand`. */
+function readTags(collection: CollectionSchema, expand: readonly string[]) {
+  return [collection, ...referencedCollections(collection, expand)].map(
+    (tagged) => collectionCacheTag(tagged.name),
+  )
+}
+
 async function cachedRead(
   appId: string,
   name: string,
@@ -35,21 +61,9 @@ async function cachedRead(
   args: object,
 ) {
   'use cache'
-  const collection = appById(appId).collections[name]
-  if (!collection) {
-    throw new Error(
-      `@rblocks/next: app "${appId}" defines no collection "${name}".`,
-    )
-  }
+  const collection = collectionOf(appById(appId), name)
   const { expand = [] } = args as CollectionFindArgs<CollectionSchema>
-  const expanded = referencedCollections(collection, expand)
-  cacheTag(
-    ...new Set(
-      [collection, ...expanded].map((tagged) =>
-        collectionCacheTag(tagged.name),
-      ),
-    ),
-  )
+  cacheTag(...new Set(readTags(collection, expand)))
   const result = await readPublished<unknown>(`collection "${name}"`, () => {
     const client = createCollectionClient(collection, publishedContentSource)
     return method === 'find'
@@ -63,46 +77,70 @@ async function cachedRead(
   return result
 }
 
-/** An item with its data, or the picked fields, shaped like component props: richtext rendered with its assets and links, asset and external fields resolved. */
-export type ResolvedItem<
-  C extends CollectionSchema,
-  K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
-  F extends K = K,
-> = CollectionItem<C, K> & {
-  props: MetaPropsOf<z.ZodObject<Pick<C['fields']['shape'], F>>>
+/** Cached pages of several queries of the app's collections, read in one request per set of read fields; a batch the CMS could not answer is cached briefly, and failures carry only their message. */
+export async function cachedCollectionQueries(
+  appId: string,
+  queries: readonly CollectionQuery[],
+): Promise<PromiseSettledResult<Page<unknown>>[]> {
+  'use cache'
+  const app = appById(appId)
+  cacheTag(
+    ...new Set(
+      queries.flatMap((query) =>
+        readTags(collectionOf(app, query.collection), query.expand ?? []),
+      ),
+    ),
+  )
+  const settled = await createCollectionBatchReader(
+    publishedContentSource,
+    app.collections,
+  )(queries)
+  if (
+    settled.some(
+      (result) =>
+        result.status === 'rejected' && isTransientRequestError(result.reason),
+    )
+  ) {
+    cacheLife('cms-unreachable')
+  }
+  return settled.map((result) =>
+    result.status === 'fulfilled'
+      ? result
+      : { status: 'rejected', reason: failureMessage(result.reason) },
+  )
+}
+
+/** How the app shapes item data like component props, reporting failures as degraded `scope`; read on use, since resolvers are made before the app registers. */
+export function propsConfigOf(
+  appId: string,
+  scope: string,
+): PropsResolverConfig {
+  return {
+    resolve: (requests) => appById(appId).resolve(requests),
+    get resolveDocumentHref() {
+      return appById(appId).resolveDocumentHref
+    },
+    onFailures: (failures) => reportDegraded(appId, scope, failures),
+  }
 }
 
 async function resolveItems<
   C extends CollectionSchema,
-  K extends CollectionFieldKey<C>,
-  F extends K,
+  I extends { id: string; data: object },
+  R extends string,
 >(
   appId: string,
   collection: C,
-  items: readonly CollectionItem<C, K>[],
-  fields: readonly F[] | undefined,
-): Promise<ResolvedItem<C, K, F>[]> {
-  const app = appById(appId)
-  const resolveProps = createPropsResolver(
-    pickFieldsSchema(collection, fields),
-    {
-      resolve: app.resolve,
-      resolveDocumentHref: app.resolveDocumentHref,
-      onFailures: (failures) =>
-        reportDegraded(
-          appId,
-          `items of collection "${collection.name}"`,
-          failures,
-        ),
-    },
+  items: readonly I[],
+  paths: readonly R[] | undefined,
+) {
+  const resolved = await resolveCollectionItems(
+    collection,
+    items,
+    paths,
+    propsConfigOf(appId, `items of collection "${collection.name}"`),
   )
-  const props = await resolveProps(
-    items.map((item) => item.data as Record<string, unknown>),
-  )
-  return items.map((item, index) => ({
-    ...item,
-    props: props[index] as ResolvedItem<C, K, F>['props'],
-  }))
+  return resolved as unknown as ItemWithProps<C, I, R>[]
 }
 
 /** Cached reads of one collection's live items; a publish (or, without a publish flow, any save) of the collection refreshes them. */
@@ -112,27 +150,29 @@ export function cachedCollection<C extends CollectionSchema>(
 ) {
   const find: CollectionFind<C> = <
     K extends CollectionFieldKey<C>,
-    E extends K & ReferenceFieldKey<C>,
+    E extends ExpandPath<C, K>,
   >(
     args: CollectionFindArgs<C, K, E> = {},
   ) =>
-    cachedRead(appId, collection.name, 'find', args) as Promise<
-      Page<ExpandedItem<C, K, E>>
-    >
+    cachedRead(appId, collection.name, 'find', {
+      ...args,
+      expand: expandPaths(collection, args.expand ?? []),
+    }) as Promise<Page<ExpandedItem<C, K, E>>>
   return {
     collection,
     find,
     count: (args: CollectionCountArgs<C> = {}) =>
       cachedRead(appId, collection.name, 'count', args) as Promise<number>,
     ...collectionReads(find),
-    /** The items with their data, or only `fields`, shaped like component props under `props`, in one request per resolver; call it in the cached function that reads them. */
+    /** The items with their data, or only the fields along `paths`, shaped like component props under `props` of the item holding them (`author.avatar` on the expanded author), in one request per resolver; call it in the cached function that reads them. */
     resolve: <
-      K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
-      F extends K = K,
+      I extends { id: string; data: object },
+      const R extends ItemResolvePath<C, I> = ItemResolvePath<C, I> &
+        keyof I['data'],
     >(
-      items: readonly CollectionItem<C, K>[],
-      fields?: readonly F[],
-    ) => resolveItems(appId, collection, items, fields),
+      items: readonly I[],
+      paths?: readonly R[],
+    ) => resolveItems(appId, collection, items, paths),
   }
 }
 

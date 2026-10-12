@@ -5,6 +5,7 @@ import { allDocsOf } from '#cms/document/create-page-document.js'
 import { expandWildcardPaths, pathKey } from '#cms/wildcard-paths.js'
 import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 
+import { responseDataAt, wrapResolverInput } from '../entry.js'
 import { getInputAtPath, isDescriptorInScope } from '../scope.js'
 import {
   DEFAULT_OBSERVE_DEBOUNCE_MS,
@@ -195,16 +196,39 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     },
 
     /**
-     * Re-resolves one resolver's fields on the nodes referencing `key`, for a
-     * record that changed while the stored input did not.
+     * Re-resolves one resolver's fields on the nodes referencing `key`, or on
+     * every node without a key, for records that changed while the stored
+     * input did not; `matches` narrows the fields.
      */
-    refreshResolver(resolver: string, key: string) {
+    refreshResolver(
+      resolver: string,
+      key?: string,
+      matches?: (descriptor: ExternalFieldDescriptor) => boolean,
+    ) {
       if (disposed) return
-      const owners = allDocsOf(doc).flatMap((d) =>
-        Array.from(d.references.owners(key) ?? []),
-      )
-      const batches = collector.collectItems(owners, true, resolver)
+      const owners =
+        key === undefined
+          ? allNodeIds()
+          : allDocsOf(doc).flatMap((d) =>
+              Array.from(d.references.owners(key) ?? []),
+            )
+      const batches = collector.collectItems(owners, true, resolver, matches)
       if (batches.size > 0) processUpdates(pipeline.resolveItems(batches))
+    },
+
+    /** Resolves the field at `fieldPath` with another input and returns its data, leaving the field's state as it is. */
+    async resolveField(nodeId: string, fieldPath: string, input: unknown) {
+      const found = index.findFieldDescriptor(nodeId, fieldPath)
+      if (!found) throw new Error(`No external field "${fieldPath}"`)
+      const { descriptor } = found
+      const responses = await resolve([
+        {
+          resolver: descriptor.resolver,
+          inputs: [wrapResolverInput(descriptor, input)],
+        },
+      ])
+      const resolved = responseDataAt(responses[0], 0)
+      return descriptor.select ? descriptor.select(resolved, input) : resolved
     },
 
     async refreshField(

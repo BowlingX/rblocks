@@ -13,10 +13,14 @@ export {
   createResolveAction,
   type ResolveActionOptions,
 } from './create-resolve-action.js'
-export { type ResolverFailure } from './resolve-external-fields.js'
+export {
+  failureMessage,
+  type ResolverFailure,
+} from './resolve-external-fields.js'
 export {
   createPropsResolver,
   type PropsResolverConfig,
+  resolveCollectionItems,
 } from './resolve-props.js'
 export {
   collectStaticExternalData,

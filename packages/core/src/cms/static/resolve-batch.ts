@@ -3,6 +3,8 @@ import type {
   ResolveResponse,
 } from '#cms/external-data/types.js'
 
+import { responseDataAt } from '#cms/external-data/entry.js'
+
 interface PendingCall {
   input: unknown
   settle: (response: ResolveResponse | undefined, index: number) => void
@@ -60,11 +62,11 @@ export function createResolveBatcher(
       calls.push({
         input,
         settle: (response, index) => {
-          if (response?.error !== undefined) {
-            rejectCall(new Error(response.error))
-            return
+          try {
+            resolveCall(responseDataAt(response, index))
+          } catch (error) {
+            rejectCall(error)
           }
-          resolveCall(response?.data?.[index])
         },
       })
       queued.set(resolverName, calls)

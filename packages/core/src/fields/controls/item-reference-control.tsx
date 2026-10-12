@@ -8,6 +8,7 @@ import { useIntl } from 'react-intl'
 import type { CustomControlProps } from '#ui/form/json-form'
 
 import { abortableContext } from '#cms/apollo/abortable-context.js'
+import { useEditedItemId } from '#cms/collections/collection-item-context.js'
 import { ITEM_STATUS_LABELS } from '#cms/collections/item-status.js'
 import { referencedItemLabel } from '#cms/collections/item-title.js'
 import { ItemReferenceOptionsQuery } from '#cms/collections/operations.js'
@@ -32,6 +33,7 @@ type Selection = string | string[] | null
 function useItemOptions(collection: string) {
   const client = useApolloClient()
   const intl = useIntl()
+  const editedId = useEditedItemId(collection)
 
   const query = useCallback(
     async (
@@ -62,9 +64,11 @@ function useItemOptions(collection: string) {
   )
 
   const search = useCallback(
-    (term: string, signal: AbortSignal) =>
-      query({ search: term.trim() || null, first: PAGE_SIZE }, signal),
-    [query],
+    async (term: string, signal: AbortSignal) =>
+      (
+        await query({ search: term.trim() || null, first: PAGE_SIZE }, signal)
+      ).filter((option) => option.value !== editedId),
+    [query, editedId],
   )
 
   const resolve = useCallback(

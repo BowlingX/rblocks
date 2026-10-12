@@ -56,6 +56,41 @@ Items of [publishable](#search-and-indexes) collections show whether they are li
 draft, and go live with the next publish. Sortable collections reorder by dragging the handle of a
 row while the grid shows the manual order.
 
+## Trees
+
+`parentField` makes a collection a tree. It names a single [`reference`](/schema/fields/reference)
+to the collection itself, marked `index: true`, that holds each item's parent; roots have none.
+
+```ts twoslash title="categories.collection.ts"
+import { defineCollection, field } from '@rblocks/core/schema'
+import { reference } from '@rblocks/core/fields'
+
+export const categories = defineCollection({
+  name: 'categories',
+  titleField: 'name',
+  sortable: true,
+  parentField: 'parent',
+  fields: field.object({
+    name: field.string(),
+    parent: reference('categories', { index: true }),
+  }),
+})
+```
+
+- Saves keep the tree intact: an item cannot be its own parent or sit below itself, and its
+  parent must be an item of the collection that is not deleted (`COLLECTION_PARENT_INVALID`).
+- An item with child items cannot be deleted until they move or are deleted first
+  (`COLLECTION_ITEM_REFERENCED`). Restoring an item whose parent is gone makes it a root.
+- The CMS lists up to 2,000 items as a tree while the grid is neither searched nor sorted by a
+  column. Sortable trees reorder siblings by dragging; the item form changes the parent. Larger
+  trees list flat.
+- Read roots with `where: { parent: null }`, children with `where: { parent: id }` and breadcrumbs
+  with `expand: ['parent.parent.parent']`. `toTree(items, 'parent')` and
+  `ancestorsOf(items, id, 'parent')` from `@rblocks/core/content` build trees and breadcrumbs from
+  loaded items.
+- Live data follows publishes item by item, so a partial publish can leave a live item below a
+  parent that is not live, or briefly in a cycle; `toTree` lists such items as roots.
+
 ## Search and indexes
 
 Two field options decide what the backend indexes. They work in component props and document meta

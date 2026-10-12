@@ -15,6 +15,7 @@
     "asset",
     "link",
     "reference",
+    "collection-query",
     "custom",
     "lookup"
   ]

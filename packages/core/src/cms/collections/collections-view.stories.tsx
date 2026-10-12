@@ -27,7 +27,9 @@ import { keyboardDragRow } from '#ui/data-grid/data-grid.story-fixtures.js'
 import {
   collectionStoryHandlers,
   seedItems,
+  seedTopics,
   storyCollections,
+  TOPIC_KEYS,
 } from './__fixtures__/collection-story-mocks.js'
 import { CollectionsView } from './collections-view.js'
 
@@ -391,6 +393,39 @@ export const DropAfterLoadedRows = meta.story({
     ]
     expect(move.orderIndex > CATEGORY_KEYS[49]!).toBe(true)
     expect(move.orderIndex < CATEGORY_KEYS[50]!).toBe(true)
+  },
+})
+
+/** A collection with a `parentField` lists as a tree. Dragging reorders an item among its siblings; a drop into another group is ignored, since parents change in the item form. */
+export const Tree = meta.story({
+  beforeEach({ msw }) {
+    msw.use(...collectionStoryHandlers(seedTopics(), { onWrite }))
+  },
+  render: () => <CollectionsDemo initial="topics" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const table = await findGrid(canvas, 'Topics', 'Topic A2x')
+    await userEvent.click(
+      rowOf(table, 'Topic A2').getByRole('button', { name: 'Collapse row' }),
+    )
+    await waitFor(() =>
+      expect(within(table).queryByText('Topic A2x')).toBeNull(),
+    )
+    await userEvent.click(
+      rowOf(table, 'Topic A2').getByRole('button', { name: 'Expand row' }),
+    )
+    await within(table).findByText('Topic A2x')
+
+    await keyboardDragRow(canvas, 'Topic A1', 1)
+    await keyboardDragRow(canvas, 'Topic A1', 2)
+    await waitFor(() =>
+      expect(onWrite).toHaveBeenCalledWith('move', expect.anything()),
+    )
+    const moves = onWrite.mock.calls.filter(([kind]) => kind === 'move')
+    expect(moves).toHaveLength(1)
+    const [[, move]] = moves as [[string, { orderIndex: string }]]
+    expect(move.orderIndex > TOPIC_KEYS[2]!).toBe(true)
+    expect(move.orderIndex < TOPIC_KEYS[4]!).toBe(true)
   },
 })
 

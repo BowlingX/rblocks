@@ -23,6 +23,7 @@ import {
   hasExternalFields,
   groupChildrenBySlot,
   prepareNodeProps,
+  refetchDescriptor,
   runRefetch,
   slotElement,
 } from './render-shared.js'
@@ -115,7 +116,13 @@ function attachRefetch(
   if (!resolve || !hasExternalFields(schema)) return props
   const maps = buildRefetchMaps(schema)
   const refetch = (fieldPath: string, input: Record<string, unknown>) =>
-    runRefetch(maps, resolve, fieldPath, input)
+    runRefetch(
+      maps,
+      resolve,
+      fieldPath,
+      input,
+      refetchDescriptor(schema, fieldPath)?.select,
+    )
   return { ...props, refetch }
 }
 

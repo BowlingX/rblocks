@@ -5,14 +5,15 @@ import { type HTMLAttributes, useCallback } from 'react'
 import { useIntl } from 'react-intl'
 
 import type { CollectionSchema } from '#schema/collection.js'
-import type { CellContext } from '#ui/data-grid'
 
+import { type CellContext, ExpandToggle } from '#ui/data-grid'
 import { Text } from '#ui/text'
 
 import type { CollectionField } from './collection-fields.js'
 import type { CollectionRow } from './collection-row.js'
 
 import { messages } from './collection-grid.lang.js'
+import styles from './collections-view.module.css'
 import { itemTitle } from './item-title.js'
 
 function TitleCell<TRow extends CollectionRow>({
@@ -28,20 +29,32 @@ function TitleCell<TRow extends CollectionRow>({
   )
 }
 
-/** The column of an item's title field, `Untitled` in secondary text without one. */
+function TreeTitleCell<TRow extends CollectionRow>(
+  context: CellContext<TRow, unknown>,
+) {
+  return (
+    <span className={styles['treeTitle']}>
+      <ExpandToggle row={context.row} />
+      <TitleCell {...context} />
+    </span>
+  )
+}
+
+/** The column of an item's title field, `Untitled` in secondary text without one; in a tree indented with an expand toggle. */
 export function titleColumn<TRow extends CollectionRow>(
   collection: CollectionSchema,
   fields: readonly CollectionField[],
+  tree = false,
 ) {
   const title = fields.find((field) => field.key === collection.titleField)
   return {
     id: collection.titleField,
     header: title?.label ?? collection.titleField,
     accessorFn: (row: TRow) => itemTitle(collection, row),
-    enableSorting: title?.sortable ?? false,
+    enableSorting: !tree && (title?.sortable ?? false),
     sortDescFirst: false,
     minSize: 200,
-    cell: TitleCell<TRow>,
+    cell: tree ? TreeTitleCell<TRow> : TitleCell<TRow>,
   }
 }
 

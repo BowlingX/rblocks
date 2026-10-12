@@ -4,10 +4,12 @@ import type { Metadata } from 'next'
 
 import { notFound } from 'next/navigation'
 
-import { formatPostDate } from '@/lib/cms/blog/post'
 import { blogPost } from '@/lib/cms/blog/posts'
 import { AssetImage } from '@/lib/cms/components/AssetImage'
-import { blogKickerClassName } from '@/lib/cms/components/blog-posts/BlogPostCard'
+import {
+  blogKickerClassName,
+  PostByline,
+} from '@/lib/cms/components/blog-posts/BlogPostCard'
 
 export function generateStaticParams() {
   return [{ slug: '__placeholder' }]
@@ -30,9 +32,7 @@ async function BlogArticle({ slug }: { slug: Promise<string> }) {
         <h1 className="font-display text-[clamp(36px,4.4vw,60px)] leading-[1.08] text-balance text-navy">
           {post.title}
         </h1>
-        <time dateTime={post.date} className="text-navy/60">
-          {formatPostDate(post.date)}
-        </time>
+        <PostByline author={post.author} date={post.date} />
       </header>
       {post.cover ? (
         <div className="relative mx-auto mt-12 aspect-[16/9] max-w-5xl overflow-hidden">

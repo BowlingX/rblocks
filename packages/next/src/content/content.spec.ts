@@ -28,15 +28,16 @@ describe('createContentApi', () => {
       title: string
       views: number
     }>()
+    type Post = CollectionItem<typeof posts>
     type Resolved = Awaited<
-      ReturnType<typeof content.collections.posts.resolve>
+      ReturnType<typeof content.collections.posts.resolve<Post>>
     >[number]
     expectTypeOf<Resolved['props']>().toEqualTypeOf<{
       title: string
       views: number
     }>()
     type Picked = Awaited<
-      ReturnType<typeof content.collections.posts.resolve<'title'>>
+      ReturnType<typeof content.collections.posts.resolve<Post, 'title'>>
     >[number]
     expectTypeOf<Picked['props']>().toEqualTypeOf<{ title: string }>()
   })

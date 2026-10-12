@@ -76,6 +76,13 @@ export {
 } from './link/helpers.js'
 export { link, type LinkFieldOptions } from './link/link.js'
 export type { LinkFieldValue } from './link/types.js'
+export {
+  type CollectionPickOptions,
+  collectionPick,
+  type CollectionQueryItem,
+  type CollectionQueryOptions,
+  collectionQuery,
+} from './collection-query/index.js'
 export { REFERENCE_CONTROLS } from './reference-controls.js'
 export {
   ITEM_CONTROL_NAME,

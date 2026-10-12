@@ -7,6 +7,8 @@ create table app_public.collection (
   publishable boolean not null,
   public_read boolean not null,
   sortable    boolean not null,
+  parent_field text,
+  delete_rules jsonb not null default '[]',
   spec        jsonb not null,
   data_schema jsonb not null default '{}',
   data_schema_hash text not null generated always as (md5(data_schema::text)) stored,
@@ -20,6 +22,8 @@ comment on column app_public.collection.title_field is 'Top-level item field tha
 comment on column app_public.collection.publishable is 'Whether items go live through the publish flow: every item write queues the operation it needs in the draft publish. Otherwise the draft is live.';
 comment on column app_public.collection.public_read is 'Whether live items are readable with `content_read_published`, e.g. by the site.';
 comment on column app_public.collection.sortable is 'Whether items keep a manual order in `orderIndex`.';
+comment on column app_public.collection.delete_rules is E'@behavior -attribute:select\nThe top-level reference fields whose references go when their item is deleted, as `{field, target}` entries synced with the spec.';
+comment on column app_public.collection.parent_field is 'The top-level reference field naming each item''s parent within the collection, which makes the collection a tree. Null for flat collections.';
 comment on column app_public.collection.spec is E'@behavior -attribute:select\nThe synced index spec of the collection, compared on every sync to find changes.';
 comment on column app_public.collection.data_schema is E'@behavior -attribute:select\nThe JSON Schema of the item data, synced with the spec; the API validates every item write with it.';
 comment on column app_public.collection.data_schema_hash is E'@behavior -attribute:select\nIdentifies the data schema version, so the API recompiles its validator only after a change.';
@@ -174,6 +178,10 @@ create statistics app_private.collection_item_value_bool_stats (mcv, ndistinct)
 -- at 100k items with 0.05% empty a field-sorted page took 34 ms against 0.2 ms.
 create statistics app_private.collection_item_value_empty_stats (mcv)
   on field_id, (num_nulls(text_value, num_value, time_value, bool_value, ref_value)) from app_private.collection_item_value;
+
+--!include functions/collection-tree.sql
+
+--!include functions/collection-delete-rules.sql
 
 --!include functions/collection-index.sql
 

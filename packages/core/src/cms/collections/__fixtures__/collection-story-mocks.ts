@@ -53,6 +53,17 @@ export const storyCollections = {
     }),
   }),
   categories,
+  topics: defineCollection({
+    name: 'topics',
+    label: 'Topics',
+    titleField: 'name',
+    sortable: true,
+    parentField: 'parent',
+    fields: field.object({
+      name: field.string({ label: 'Name' }),
+      parent: reference('topics', { label: 'Parent', index: true }),
+    }),
+  }),
 } satisfies CollectionRegistry
 
 type Status = 'draft' | 'published' | 'changed'
@@ -127,6 +138,37 @@ export function seedItems(posts: number, categories: number) {
         key,
       ),
     ),
+  ]
+}
+
+/** The order keys of the seeded topics. */
+export const TOPIC_KEYS = generateNKeysBetween(null, null, 6)
+
+/** Topics A (with A1, A2 holding A2x, and A3) and B, in this order. */
+export function seedTopics() {
+  const topic = (index: number, name: string, parent: number | null) =>
+    storyItem(
+      'topics',
+      index,
+      {
+        name: `Topic ${name}`,
+        parent:
+          parent === null
+            ? null
+            : itemReference(
+                'topics',
+                `topics-${String(parent).padStart(3, '0')}`,
+              ),
+      },
+      TOPIC_KEYS[index],
+    )
+  return [
+    topic(0, 'A', null),
+    topic(1, 'A1', 0),
+    topic(2, 'A2', 0),
+    topic(3, 'A2x', 2),
+    topic(4, 'A3', 0),
+    topic(5, 'B', null),
   ]
 }
 

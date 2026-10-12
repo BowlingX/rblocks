@@ -364,10 +364,14 @@ export type ExternalRefetchMode = 'initial' | 'always'
 
 export type ExternalFieldStatus = 'loading' | 'resolved' | 'error'
 
+export declare const externalFieldBrand: unique symbol
+
 export interface ExternalField<
   TData = unknown,
   TInput = Record<string, unknown>,
 > {
+  /** @internal Type-only marker that keeps `data` as the resolver returns it, raw richtext included. */
+  readonly [externalFieldBrand]?: true
   input: TInput
   status: ExternalFieldStatus
   data: TData | undefined

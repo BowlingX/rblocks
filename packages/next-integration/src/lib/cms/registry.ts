@@ -1,6 +1,7 @@
 import type { ComponentRegistry } from '@rblocks/core/cms'
 
 import { BlogPosts } from './components/blog-posts'
+import { FeaturedPosts } from './components/featured-posts'
 import { Footer } from './components/footer'
 import { Header } from './components/header'
 import { Hero } from './components/hero'
@@ -13,6 +14,7 @@ import { TextBlock } from './components/text-block'
 import { TrustBadges } from './components/trust-badges'
 import { schemaRegistry } from './schema-registry'
 import { blogPostsSchema } from './schemas/blog-posts.schema'
+import { featuredPostsSchema } from './schemas/featured-posts.schema'
 import { footerSchema } from './schemas/footer.schema'
 import { headerSchema } from './schemas/header.schema'
 import { heroSchema } from './schemas/hero.schema'
@@ -26,6 +28,7 @@ import { trustBadgesSchema } from './schemas/trust-badges.schema'
 
 export const componentRegistry: ComponentRegistry<typeof schemaRegistry> = {
   blogPosts: { schema: blogPostsSchema, component: BlogPosts },
+  featuredPosts: { schema: featuredPostsSchema, component: FeaturedPosts },
   footer: { schema: footerSchema, component: Footer },
   header: { schema: headerSchema, component: Header },
   hero: { schema: heroSchema, component: Hero },

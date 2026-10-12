@@ -25,6 +25,7 @@ import { AuthClientProvider, useSession } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { EditorExtensionsProvider } from '#app/editor-extensions.jsx'
+import { useEditorResolve } from '#app/editor-resolve.js'
 import { LanguageProvider } from '#app/intl/session-language-provider.jsx'
 import { useRegistryInput } from '#app/intl/use-registry-input.js'
 import { useLookupTransport } from '#app/lookup-transport.js'
@@ -40,14 +41,9 @@ import {
 import { AssetRecordsContext } from '#cms/assets/asset-records-context.js'
 import { createAssetRecords } from '#cms/assets/asset-records.js'
 import { AssetProxyBaseProvider } from '#cms/assets/proxy-context.jsx'
-import { composeResolveAction } from '#cms/external-data/compose-resolve-action.js'
 import { deriveSchemaRegistry } from '#cms/renderer/derive-schema-registry.js'
 import { PresenceAvatarBase } from '#editor/presence/presence-avatar-base.js'
-import {
-  ASSET_RESOLVER_NAME,
-  createEditorAssetPreview,
-  createEditorAssetResolver,
-} from '#fields'
+import { ASSET_RESOLVER_NAME, createEditorAssetPreview } from '#fields'
 import { CollaborationUrlProvider } from '#sync/collaboration-url.jsx'
 import { LookupProvider } from '#ui/form/json-form/theme/lookup-context.jsx'
 import { Toast, Toaster } from '#ui/toast'
@@ -138,19 +134,13 @@ const Shell = ({
     () => createAssetRecords(apolloClient),
     [apolloClient],
   )
-  const editorResolve = useMemo<ResolveAction>(
-    () =>
-      composeResolveAction(resolve, [
-        {
-          name: ASSET_RESOLVER_NAME,
-          adapter: createEditorAssetResolver({
-            proxyBase: assetProxyBasePath,
-            records: assetRecords,
-          }),
-        },
-      ]),
-    [resolve, assetProxyBasePath, assetRecords],
-  )
+  const editorResolve = useEditorResolve({
+    resolve,
+    proxyBase: assetProxyBasePath,
+    records: assetRecords,
+    collections: resolvedCollections,
+    resolveDocumentHref,
+  })
   const previews = useMemo(
     () => ({
       [ASSET_RESOLVER_NAME]: createEditorAssetPreview({

@@ -47,6 +47,9 @@ export const ErrorCode = {
   CollectionRequestInvalid: 'COLLECTION_REQUEST_INVALID',
   CollectionCursorStale: 'COLLECTION_CURSOR_STALE',
   CollectionItemLive: 'COLLECTION_ITEM_LIVE',
+  CollectionParentInvalid: 'COLLECTION_PARENT_INVALID',
+  CollectionItemReferenced: 'COLLECTION_ITEM_REFERENCED',
+  CollectionCascadeTooLarge: 'COLLECTION_CASCADE_TOO_LARGE',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
@@ -234,6 +237,17 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     code: ErrorCode.CollectionItemLive,
     message:
       'This item is still live. It can be deleted permanently once its deletion is published.',
+  },
+  {
+    sqlstate: 'BL017',
+    code: ErrorCode.CollectionParentInvalid,
+    message:
+      'The parent must be another item of this collection, and not one below this item.',
+  },
+  {
+    sqlstate: 'BL018',
+    code: ErrorCode.CollectionItemReferenced,
+    message: 'This item still has child items. Move or delete them first.',
   },
   {
     sqlstate: '23514',

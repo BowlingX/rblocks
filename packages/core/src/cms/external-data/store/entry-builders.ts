@@ -1,5 +1,7 @@
 import type { ExternalFieldDescriptor } from '#schema'
 
+import { resolveErrorOf } from '#schema/resolvers.js'
+
 import type {
   ExternalFieldEntry,
   ExternalPreview,
@@ -15,6 +17,10 @@ function resolvedEntry(
   index: number,
 ): ExternalFieldEntry {
   const { select } = item.descriptor
+  const failed = resolveErrorOf(responseData[index])
+  if (failed !== undefined) {
+    return makeEntry('error', undefined, failed, item.input)
+  }
   try {
     return makeEntry(
       'resolved',

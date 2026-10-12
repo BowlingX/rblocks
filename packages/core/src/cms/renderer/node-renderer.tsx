@@ -113,18 +113,15 @@ function useProcessedProps(
   return props
 }
 
-// TODO: Think about this again in the future if we want to allow refetching from within components in editor mode
-// It should be no problem technically, but it should not be called within effect, as this might cause unnecessary fetches
-// Should be made clear in the documentation
 function useRefetchField(
   externalDataStore: RendererContextValue<SchemaRegistry>['externalDataStore'],
   nodeId: string,
 ) {
   return useCallback(
-    (fieldPath: string, input: Record<string, unknown>) => {
-      if (!externalDataStore) return Promise.resolve()
-      return externalDataStore.refreshField(nodeId, fieldPath, input)
-    },
+    (fieldPath: string, input: Record<string, unknown>) =>
+      externalDataStore
+        ? externalDataStore.resolveField(nodeId, fieldPath, input)
+        : Promise.reject(new Error('No external data in this view')),
     [externalDataStore, nodeId],
   )
 }

@@ -25,7 +25,7 @@ export function createBatchCollector(deps: {
   function collectBatches(
     nodeIds: Iterable<string>,
     shouldSkip: SkipPredicate,
-    resolver?: string,
+    include: (descriptor: ExternalFieldDescriptor) => boolean = () => true,
   ) {
     const batches: Batches = new Map()
     for (const nodeId of nodeIds) {
@@ -35,7 +35,7 @@ export function createBatchCollector(deps: {
         fieldPath,
         props,
       } of index.inScopeFieldPaths(nodeId)) {
-        if (resolver !== undefined && descriptor.resolver !== resolver) continue
+        if (!include(descriptor)) continue
         const input = getInputAtPath(props, path, descriptor.inputSchema)
         if (input == null) continue
         const existing = data.get(nodeId)?.[fieldPath]
@@ -50,6 +50,7 @@ export function createBatchCollector(deps: {
     nodeIds: Iterable<string>,
     skipEqualCheck: boolean,
     resolver?: string,
+    matches?: (descriptor: ExternalFieldDescriptor) => boolean,
   ) {
     return collectBatches(
       nodeIds,
@@ -61,7 +62,9 @@ export function createBatchCollector(deps: {
           existing.inputKey === inputCacheKey(input)
         )
       },
-      resolver,
+      (descriptor) =>
+        (resolver === undefined || descriptor.resolver === resolver) &&
+        (matches?.(descriptor) ?? true),
     )
   }
 

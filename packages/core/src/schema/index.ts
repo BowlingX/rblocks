@@ -39,7 +39,7 @@ export type {
 } from './custom-field.js'
 export { createCustomField } from './custom-field.js'
 export type { CollectionRegistry, CollectionSchema } from './collection.js'
-export { defineCollection } from './collection.js'
+export { COLLECTION_RESOLVER_NAME, defineCollection } from './collection.js'
 export type { FieldPathScope, FieldPathVisit } from './field-paths.js'
 export { collectFieldPaths } from './field-paths.js'
 export { field } from './fields/index.js'
@@ -90,6 +90,8 @@ export {
   defineResolver,
   defineResolverInput,
   mapWithConcurrency,
+  resolveError,
+  resolveErrorOf,
 } from './resolvers.js'
 export {
   getArrayElementSchema,

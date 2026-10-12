@@ -3,6 +3,7 @@ import { FileText } from 'lucide-react'
 
 import { asset } from '../asset-metadata'
 import { blogPostsSchema } from '../schemas/blog-posts.schema'
+import { featuredPostsSchema } from '../schemas/featured-posts.schema'
 import { footerSchema } from '../schemas/footer.schema'
 import { headerSchema } from '../schemas/header.schema'
 import { heroSchema } from '../schemas/hero.schema'
@@ -26,6 +27,7 @@ export const pageDocumentType = defineDocument({
     trustBadgesSchema,
     testimonialsSchema,
     blogPostsSchema,
+    featuredPostsSchema,
     newsletterSchema,
     footerSchema,
     symbolRef,

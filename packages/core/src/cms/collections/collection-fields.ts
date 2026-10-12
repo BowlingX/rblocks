@@ -25,6 +25,8 @@ export interface CollectionField {
   key: string
   label: string
   kind: CollectionFieldKind
+  /** Marked `index`, so the backend filters by it. */
+  indexed: boolean
   /** Indexed and single-valued, so the backend sorts by it. */
   sortable: boolean
 }
@@ -56,6 +58,7 @@ export function collectionFields(collection: CollectionSchema) {
           key,
           label: getFieldTitle(visit.schema) ?? key,
           kind,
+          indexed: Boolean(markers.index),
           sortable:
             Boolean(markers.index) && isScalarKind(kind) && kind !== 'boolean',
         },

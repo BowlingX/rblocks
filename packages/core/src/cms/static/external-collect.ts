@@ -1,5 +1,8 @@
+import type * as z from 'zod'
+
 import type { ResolveAction } from '#cms/external-data/types.js'
 import type { ComponentRegistry } from '#cms/renderer/types.js'
+import type { ExternalFieldDescriptor } from '#schema'
 
 import {
   NODE_TYPE_SLOT,
@@ -19,6 +22,28 @@ import {
   failureMessage,
 } from './resolve-external-fields.js'
 import { richTextAssetRequests } from './static-richtext.js'
+
+/** Enqueues every external-field and richtext-asset resolver call of `props` at once, so they share one batch instead of waiting on each other. */
+function enqueuePropsRequests(
+  props: Record<string, unknown>,
+  schema: z.ZodType,
+  externalFields: readonly ExternalFieldDescriptor[],
+  cachedResolve: CachedResolve,
+) {
+  const call = (resolver: string, fieldPath: string, input: unknown) => ({
+    resolver,
+    fieldPath,
+    pending: cachedResolve(resolver, input),
+  })
+  return [
+    ...externalFieldRequests(props, [...externalFields]).map((request) =>
+      call(request.descriptor.resolver, request.fieldPath, request.input),
+    ),
+    ...richTextAssetRequests(props, schema).map((request) =>
+      call(ASSET_RESOLVER_NAME, request.fieldPath, request.input),
+    ),
+  ]
+}
 
 /** One resolver call that rejected during static external-data collection. */
 export interface ResolveFailure extends ResolverFailure {
@@ -48,46 +73,28 @@ export function collectStaticExternalData<TRegistry extends SchemaRegistry>(
   const cachedResolve = createCachedResolve(resolve)
   const tracked: Promise<ResolveFailure | null>[] = []
 
-  const track = (
-    nodeId: string,
-    resolver: string,
-    fieldPath: string,
-    input: unknown,
-  ) => {
-    tracked.push(
-      cachedResolve(resolver, input).then(
-        () => null,
-        (error: unknown) => ({
-          resolver,
-          nodeId,
-          fieldPath,
-          message: failureMessage(error),
-        }),
-      ),
-    )
-  }
-
   const walk = (nodes: StaticNode[]) => {
     for (const node of nodes) {
       const entry = registry[node.type]
       if (entry) {
-        const fields = externalFieldRequests(
-          node.props,
-          externalFieldsOf(entry.schema),
-        )
-        for (const request of fields) {
-          track(
-            node.id,
-            request.descriptor.resolver,
-            request.fieldPath,
-            request.input,
-          )
-        }
-        for (const request of richTextAssetRequests(
+        const calls = enqueuePropsRequests(
           node.props,
           entry.schema.props,
-        )) {
-          track(node.id, ASSET_RESOLVER_NAME, request.fieldPath, request.input)
+          externalFieldsOf(entry.schema),
+          cachedResolve,
+        )
+        for (const { resolver, fieldPath, pending } of calls) {
+          tracked.push(
+            pending.then(
+              () => null,
+              (error: unknown) => ({
+                resolver,
+                nodeId: node.id,
+                fieldPath,
+                message: failureMessage(error),
+              }),
+            ),
+          )
         }
       } else if (
         node.type !== NODE_TYPE_SLOT &&
