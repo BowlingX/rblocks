@@ -45,9 +45,9 @@ describe('resolvePublishedDocument', () => {
       authToken: 'token',
       endpoint: 'http://cms.test/graphql',
     })
-    expect(resolved).toMatchObject({ kind: 'found', life: 'max' })
+    expect(resolved).toMatchObject({ kind: 'found', life: 'default' })
     expect(cacheTag).toHaveBeenCalled()
-    expect(cacheLife).toHaveBeenCalledWith('max')
+    expect(cacheLife).not.toHaveBeenCalled()
   })
 
   it('revalidates when the variant window flips', async () => {

@@ -11,9 +11,10 @@ export const COLLECTION_NAME = /^[a-z][a-z0-9_-]{0,62}$/u
 export interface CollectionSchema<
   TFields extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
   TSortable extends boolean = boolean,
+  TName extends string = string,
 > {
   /** Unique identifier, e.g. `redirects` or `blog-posts`: lowercase letters, digits, `-` and `_`. Also the database key, so renaming it starts a new collection. */
-  name: string
+  name: TName
   /** Shown in the editor's collection list. */
   label?: string
   description?: string
@@ -45,7 +46,8 @@ function isTitleSchema(schema: z.ZodType | undefined) {
 export function defineCollection<
   TFields extends z.ZodObject<z.ZodRawShape>,
   const TSortable extends boolean = false,
->(input: CollectionSchema<TFields, TSortable>) {
+  const TName extends string = string,
+>(input: CollectionSchema<TFields, TSortable, TName>) {
   const { name, fields, titleField } = input
   if (!COLLECTION_NAME.test(name)) {
     throw new Error(

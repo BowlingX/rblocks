@@ -6348,6 +6348,31 @@
       "value": "Speichern"
     }
   ],
+  "jwRFSC": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Mehr als "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Verweise zeigen auf Inhalte, die nicht live sein werden"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "jwhET3": [
     {
       "type": 0,

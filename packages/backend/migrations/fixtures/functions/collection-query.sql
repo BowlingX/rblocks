@@ -356,14 +356,25 @@ comment on function app_public.collection_item_count(app_public.collection) is '
 grant execute on function app_public.collection_item_count(app_public.collection) to ":DB_ROLE_USER";
 
 
-create or replace function app_public.collection_item_draft_data(p_item app_public.collection_item) returns jsonb
-language sql stable as $$
-  select p_item.data where app_private.require_permission('content_read')
+create or replace function app_private.pick_keys(p_value jsonb, p_keys text[]) returns jsonb
+language sql immutable as $$
+  select p_value - array(select k from jsonb_object_keys(p_value) as k where k <> all (p_keys))
 $$;
 
-comment on function app_public.collection_item_draft_data(app_public.collection_item) is 'The item''s draft data. Needs `content_read`.';
+comment on function app_private.pick_keys(jsonb, text[]) is 'The object with only the given top-level keys.';
 
-grant execute on function app_public.collection_item_draft_data(app_public.collection_item) to ":DB_ROLE_USER";
+grant execute on function app_private.pick_keys(jsonb, text[]) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.collection_item_draft_data(p_item app_public.collection_item, p_fields text[] default null) returns jsonb
+language sql stable as $$
+  select case when p_fields is null then p_item.data else app_private.pick_keys(p_item.data, p_fields) end
+  where app_private.require_permission('content_read')
+$$;
+
+comment on function app_public.collection_item_draft_data(app_public.collection_item, text[]) is 'The item''s draft data, with `pFields` only those top-level fields. Needs `content_read`.';
+
+grant execute on function app_public.collection_item_draft_data(app_public.collection_item, text[]) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.deleted_collection_items(p_collection text)
@@ -406,11 +417,17 @@ grant execute on function app_public.collection_item_draft_title(app_public.coll
 
 -- Reads the row only, so the planner inlines it: a lookup of the collection
 -- per item cost 11 ms per 500-item page against 0.8 ms.
-create or replace function app_public.collection_item_live_data(p_item app_public.collection_item) returns jsonb
+create or replace function app_public.collection_item_live_data(p_item app_public.collection_item, p_fields text[] default null) returns jsonb
 language sql stable as $$
-  select case when p_item.draft_is_live then case when p_item.deleted_at is null then p_item.data end else p_item.published_data end
+  select case
+    when p_item.draft_is_live and p_item.deleted_at is not null then null
+    when p_fields is not null then app_private.pick_keys(
+      case when p_item.draft_is_live then p_item.data else p_item.published_data end, p_fields)
+    when p_item.draft_is_live then p_item.data
+    else p_item.published_data
+  end
 $$;
 
-comment on function app_public.collection_item_live_data(app_public.collection_item) is 'The item''s live data: what was published, or the draft in a collection without a publish flow. Null while nothing is live.';
+comment on function app_public.collection_item_live_data(app_public.collection_item, text[]) is 'The item''s live data: what was published, or the draft in a collection without a publish flow, with `pFields` only those top-level fields. Null while nothing is live.';
 
-grant execute on function app_public.collection_item_live_data(app_public.collection_item) to ":DB_ROLE_USER";
+grant execute on function app_public.collection_item_live_data(app_public.collection_item, text[]) to ":DB_ROLE_USER";

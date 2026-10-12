@@ -433,6 +433,24 @@ describe('defineResolver', () => {
     expect(received).toEqual({ userId: 'u1' })
   })
 
+  it('hands resolve the request signal and refresh flag', async () => {
+    const input = defineResolverInput<null>()({
+      name: 'signal-test',
+      input: field.object({ key: field.string() }),
+    })
+    let received: unknown = 'not-set'
+    const resolver = defineResolver(input, {
+      resolve: async (_input, _ctx, options) => {
+        received = options
+        return null
+      },
+    })
+    const signal = AbortSignal.timeout(5000)
+
+    await resolver.adapter([{ key: 'test' }], { signal, refresh: true })
+    expect(received).toEqual({ signal, refresh: true })
+  })
+
   it('forwards ctx from adapter context to load callback', async () => {
     const input = defineResolverInput<null>()({
       name: 'ctx-test',

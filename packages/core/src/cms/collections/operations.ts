@@ -25,7 +25,7 @@ export const CollectionCountsQuery = graphql(`
 export const CollectionGridItemsQuery = graphql(`
   query CollectionGridItems(
     $collection: String!
-    $withItemTitles: Boolean!
+    $withReferences: Boolean!
     $sort: String
     $desc: Boolean
     $search: String
@@ -43,7 +43,23 @@ export const CollectionGridItemsQuery = graphql(`
     ) {
       ...ContentCollectionItem
       draftData
-      referencedItemTitles @include(if: $withItemTitles)
+      references(condition: { inDraft: true }) @include(if: $withReferences) {
+        nodes {
+          rowId
+          ... on ItemReference {
+            item {
+              rowId
+              draftTitle
+              deletedAt
+            }
+          }
+          ... on DocumentLinkReference {
+            document {
+              ...UsageDocument
+            }
+          }
+        }
+      }
     }
   }
 `)

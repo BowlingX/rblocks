@@ -13,6 +13,7 @@ export const INDEX_KEY_SEGMENT = /^[\w-]+$/u
 
 const MAX_OWNERS = 1000
 const MAX_ENTRIES = 256
+const MAX_DATA_SCHEMA_LENGTH = 512 * 1024
 
 const jsonPath = z.string().min(1).max(1024)
 const ownerName = z.string().min(1).max(128)
@@ -46,6 +47,15 @@ const collectionOwnerSchema = searchOwnerSchema.extend({
   publicRead: z.boolean(),
   sortable: z.boolean(),
   values: z.array(valueEntrySchema).max(MAX_ENTRIES),
+  /** JSON Schema of the item data the collection's fields output; the backend validates every item write with it. */
+  dataSchema: z
+    .record(z.string(), z.unknown())
+    .refine(
+      (schema) => JSON.stringify(schema).length <= MAX_DATA_SCHEMA_LENGTH,
+      {
+        error: `At most ${MAX_DATA_SCHEMA_LENGTH} characters of JSON Schema.`,
+      },
+    ),
 })
 
 function owners<T extends z.ZodType>(name: z.ZodType<string>, owner: T) {

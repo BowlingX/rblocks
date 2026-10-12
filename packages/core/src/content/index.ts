@@ -4,9 +4,11 @@ export {
   COLLECTION_PAGE_MAX,
   type CollectionClient,
   type CollectionClientOptions,
+  type CollectionFind,
   collectionReads,
   createCollectionClient,
 } from './collections/client.js'
+export { pickFieldsSchema } from './collections/pick-fields.js'
 export {
   csvItems,
   csvRows,
@@ -24,6 +26,7 @@ export type {
   CollectionCondition,
   CollectionCountArgs,
   CollectionData,
+  CollectionFieldKey,
   CollectionFindArgs,
   CollectionIndexedKey,
   CollectionInput,

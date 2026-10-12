@@ -5,15 +5,12 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { formatPostDate } from '@/lib/cms/blog/post'
-import { blogPost, postSlugs } from '@/lib/cms/blog/posts'
+import { blogPost } from '@/lib/cms/blog/posts'
 import { AssetImage } from '@/lib/cms/components/AssetImage'
 import { blogKickerClassName } from '@/lib/cms/components/blog-posts/BlogPostCard'
 
-export async function generateStaticParams() {
-  const slugs = await postSlugs()
-  return slugs.length > 0
-    ? slugs.map((slug) => ({ slug }))
-    : [{ slug: '__placeholder' }]
+export function generateStaticParams() {
+  return [{ slug: '__placeholder' }]
 }
 
 export async function generateMetadata({

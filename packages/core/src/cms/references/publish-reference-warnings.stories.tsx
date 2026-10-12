@@ -39,3 +39,23 @@ export const Warnings = meta.story({
     await expect(canvas.getByText('Hello world → News')).toBeVisible()
   },
 })
+
+/** Past the references it loads, the warning counts them as more. */
+export const ManyWarnings = meta.story({
+  beforeEach({ msw }) {
+    msw.use(
+      publishWarningsHandler(
+        Array.from({ length: 51 }, (_, index) =>
+          itemUsage({ name: `Page ${index}`, slugPath: `page-${index}` }),
+        ),
+      ),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText(
+      'More than 50 references point to content that will not be live',
+    )
+    await expect(canvas.getByText('And more')).toBeVisible()
+  },
+})

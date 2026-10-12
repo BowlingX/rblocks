@@ -56,8 +56,8 @@ export function useCollectionItems(
   const variables = useMemo(
     () => ({
       collection: collection.name,
-      withItemTitles: collectionFields(collection).some(
-        (field) => field.kind === 'item',
+      withReferences: collectionFields(collection).some(
+        (field) => field.kind === 'item' || field.kind === 'link',
       ),
       ...collectionOrder(collection, sorting),
       search: term,

@@ -81,6 +81,7 @@ export {
 export { cms } from './registry.js'
 export type {
   AdapterContext,
+  ResolveOptions,
   ResolverAdapter,
   ResolverDefinition,
   ResolverInput,

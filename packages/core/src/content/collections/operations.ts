@@ -22,6 +22,7 @@ export const ContentCollectionItemsQuery = graphql(`
     $search: String
     $after: UUID
     $first: Int
+    $fields: [String]
   ) {
     collectionItemsList(
       pCollection: $collection
@@ -34,8 +35,8 @@ export const ContentCollectionItemsQuery = graphql(`
       pFirst: $first
     ) {
       ...ContentCollectionItem
-      liveData @include(if: $published)
-      draftData @skip(if: $published)
+      liveData(pFields: $fields) @include(if: $published)
+      draftData(pFields: $fields) @skip(if: $published)
     }
   }
 `)

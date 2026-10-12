@@ -1,4 +1,7 @@
-import type { ContentCollectionItemFragment as ItemFields } from '#gql/graphql.js'
+import type {
+  CollectionGridItemsQuery,
+  ContentCollectionItemFragment as ItemFields,
+} from '#gql/graphql.js'
 
 import { ContentCollectionItemFragment } from '#content/collections/operations.js'
 import {
@@ -6,10 +9,14 @@ import {
   useFragment as unmask,
 } from '#gql/fragment-masking.js'
 
+type GridItem = NonNullable<
+  NonNullable<CollectionGridItemsQuery['collectionItemsList']>[number]
+>
+
 interface RowData {
   draftData?: unknown
-  /** Titles of the items the draft references, by id; only grid rows carry them. */
-  referencedItemTitles?: unknown
+  /** The draft's references; only grid rows carry them. */
+  references?: GridItem['references']
 }
 
 /** A listed item: its system fields and draft data. */
@@ -21,7 +28,7 @@ export function toCollectionRow(
   return {
     ...unmask(ContentCollectionItemFragment, row),
     draftData: row.draftData,
-    referencedItemTitles: row.referencedItemTitles,
+    references: row.references,
   }
 }
 

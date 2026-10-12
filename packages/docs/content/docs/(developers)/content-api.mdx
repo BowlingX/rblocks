@@ -88,6 +88,19 @@ value come last when ascending.
 `search` runs a fulltext search over the searchable fields. Without `orderBy` the results come
 by relevance as a single page; with it, they page like any other listing.
 
+### Fields
+
+`fields` reads only the named top-level fields, for example to leave the body out of a teaser
+list. `data` then holds just those, typed accordingly:
+
+```ts
+const { items } = await content.collections.posts.find({
+  orderBy: 'date',
+  direction: 'desc',
+  fields: ['title', 'slug', 'cover'],
+})
+```
+
 ### Caching
 
 The Next.js reads run in `'use cache'` and tag their entries with `collection:<name>`. Their
@@ -97,6 +110,11 @@ an item of the collection, or saving one in a collection without a publish flow,
 tag through the app's [cache invalidation](/architecture/publish-flow#cache-invalidation). If the
 backend is unreachable during `next build`, reads return empty results with a short cache life
 instead of failing the build.
+
+`createNextConfig` sets the `default` cache profile to the lifetimes of `max`, since tags refresh
+published content. Leave `cacheLife` out of your own cached functions that wrap these reads: they
+then keep entries long, and a shorter nested lifetime, such as the empty result of an unreachable
+backend, shortens them too. An explicit `cacheLife` would keep its own lifetime instead.
 
 ## Rendering items
 
@@ -154,6 +172,16 @@ const news = await content.collections.posts.find({
 })
 ```
 
+`expand(items, fields)` adds the live items those reference fields point at, under each
+reference's `item`: one cached read per referenced collection for all items, and `null` for a
+reference whose item is not live. The referenced item is typed by its collection's schema. Like
+`resolve`, call it in the cached function that reads the items:
+
+```ts
+const posts = await content.collections.posts.expand(news.items, ['category'])
+const label = posts[0]?.data.category?.item?.data.name
+```
+
 ## Clients outside Next.js
 
 `createCollectionClient` works anywhere with a GraphQL endpoint and a token, for scripts, other
@@ -185,7 +213,7 @@ await client.update(
 | `create(data, { orderIndex })` | Adds an item; a sortable collection appends it unless given an order key.                        |
 | `update(id, data, revision)`   | Replaces the draft if it is still at `revision`; otherwise fails with `BL011`.                   |
 | `delete(id, revision)`         | Deletes the draft; a publishable collection keeps the item live until the deletion is published. |
-| `restore(id, revision)`        | Brings a deleted draft back.                                                                     |
+| `restore(id, revision, data)`  | Brings a deleted draft back, with `data` when given, e.g. for a unique value taken meanwhile.    |
 | `move(id, orderIndex)`         | Places an item of a sortable collection at a key from `orderIndexBetween`.                       |
 | `unpublish(id)`                | Queues taking a live item offline with the next publish.                                         |
 | `import(items)`                | Adds items in order, validating all of them first and sending up to 10,000 per request.          |

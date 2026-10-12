@@ -65,6 +65,7 @@ const API_REACHABLE = [
   'password_sign_in_blockers',
   'prefix_conjunction',
   'prefix_search_query',
+  'pick_keys',
   'public_collection_ids',
   'readable_collection',
   'publish_op_event_action',

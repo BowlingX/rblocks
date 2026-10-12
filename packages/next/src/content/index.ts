@@ -4,7 +4,12 @@ import type { CollectionRegistry } from '@rblocks/core/schema'
 import { DEFAULT_APP_ID } from '../apps.js'
 import { type CachedCollection, cachedCollection } from './collections.js'
 
-export type { CachedCollection, ResolvedItem } from './collections.js'
+export type {
+  CachedCollection,
+  ExpandedItem,
+  ReferenceFieldKey,
+  ResolvedItem,
+} from './collections.js'
 
 /**
  * The app's content, read with its machine client and cached until a publish
@@ -22,7 +27,9 @@ export function createContentApi<TCollections extends CollectionRegistry>(app: {
       name,
       cachedCollection(appId, collection),
     ]),
-  ) as { [K in keyof TCollections]: CachedCollection<TCollections[K]> }
+  ) as {
+    [K in keyof TCollections]: CachedCollection<TCollections[K], TCollections>
+  }
   return { collections }
 }
 

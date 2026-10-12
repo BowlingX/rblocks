@@ -25,6 +25,28 @@ describe('createResolveAction', () => {
     ])
   })
 
+  it('fails a request whose resolver outlasts the timeout, aborting its signal', async () => {
+    let signal: AbortSignal | undefined
+    const hanging = {
+      name: 'hanging',
+      adapter: (_inputs: unknown[], context: { signal: AbortSignal }) => {
+        signal = context.signal
+        return new Promise<unknown[]>(() => {})
+      },
+    }
+    const resolve = createResolveAction([hanging, echo], { timeoutMs: 10 })
+    await expect(
+      resolve([
+        { resolver: 'hanging', inputs: [1] },
+        { resolver: 'echo', inputs: [2] },
+      ]),
+    ).resolves.toEqual([
+      { error: 'Resolver "hanging" timed out' },
+      { data: [2] },
+    ])
+    expect(signal?.aborted).toBe(true)
+  })
+
   it('refuses two resolvers with one name', () => {
     expect(() => createResolveAction([echo, echo])).toThrow(
       'Resolver "echo" is registered twice.',

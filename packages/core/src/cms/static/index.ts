@@ -9,7 +9,10 @@ export {
   symbolSlugCacheTag,
   variantCacheTag,
 } from './cache.js'
-export { createResolveAction } from './create-resolve-action.js'
+export {
+  createResolveAction,
+  type ResolveActionOptions,
+} from './create-resolve-action.js'
 export { type ResolverFailure } from './resolve-external-fields.js'
 export {
   createPropsResolver,

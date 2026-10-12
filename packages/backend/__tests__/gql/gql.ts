@@ -69,6 +69,7 @@ type Documents = {
     "\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": typeof types.SyncCollectionsDocument,
     "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n": typeof types.CreateCollectionItemDocument,
     "\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n": typeof types.CollectionItemsDocument,
+    "\n  mutation ImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {\n      result\n    }\n  }\n": typeof types.ImportCollectionItemsDocument,
     "\n  mutation LinkTargetCreateDocument(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": typeof types.LinkTargetCreateDocumentDocument,
     "\n  mutation LinkTargetAddTreeNode(\n    $slug: String\n    $documentId: UUID\n    $name: String\n    $nodeType: DocumentTreeNodeType\n  ) {\n    addTreeNode(\n      input: {\n        pSlug: $slug\n        pDocumentId: $documentId\n        pName: $name\n        pNodeType: $nodeType\n      }\n    ) {\n      result {\n        __typename\n        rowId\n        ... on PageNode {\n          slugPath\n          documentId\n        }\n      }\n    }\n  }\n": typeof types.LinkTargetAddTreeNodeDocument,
     "\n  query LinkTargets($ids: [UUID]!) {\n    documentLinkTargets(pIds: $ids, first: 100) {\n      nodes {\n        rowId\n        ... on PageNode {\n          documentId\n          slugPath\n        }\n      }\n    }\n  }\n": typeof types.LinkTargetsDocument,
@@ -205,6 +206,7 @@ const documents: Documents = {
     "\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": types.SyncCollectionsDocument,
     "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n": types.CreateCollectionItemDocument,
     "\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n": types.CollectionItemsDocument,
+    "\n  mutation ImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {\n      result\n    }\n  }\n": types.ImportCollectionItemsDocument,
     "\n  mutation LinkTargetCreateDocument(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": types.LinkTargetCreateDocumentDocument,
     "\n  mutation LinkTargetAddTreeNode(\n    $slug: String\n    $documentId: UUID\n    $name: String\n    $nodeType: DocumentTreeNodeType\n  ) {\n    addTreeNode(\n      input: {\n        pSlug: $slug\n        pDocumentId: $documentId\n        pName: $name\n        pNodeType: $nodeType\n      }\n    ) {\n      result {\n        __typename\n        rowId\n        ... on PageNode {\n          slugPath\n          documentId\n        }\n      }\n    }\n  }\n": types.LinkTargetAddTreeNodeDocument,
     "\n  query LinkTargets($ids: [UUID]!) {\n    documentLinkTargets(pIds: $ids, first: 100) {\n      nodes {\n        rowId\n        ... on PageNode {\n          documentId\n          slugPath\n        }\n      }\n    }\n  }\n": types.LinkTargetsDocument,
@@ -520,6 +522,10 @@ export function graphql(source: "\n  mutation CreateCollectionItem($collection: 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n"): (typeof documents)["\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation ImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {\n      result\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

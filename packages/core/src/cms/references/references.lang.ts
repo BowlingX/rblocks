@@ -50,6 +50,10 @@ export const messages = {
     defaultMessage:
       '{count, plural, one {One reference points to content that will not be live} other {# references point to content that will not be live}}',
   }),
+  publishWarningMore: defineMessage<{ readonly count: number | bigint }>({
+    defaultMessage:
+      '{count, plural, other {More than # references point to content that will not be live}}',
+  }),
   documentImpact: defineMessage<{ readonly affects: string }>({
     defaultMessage:
       '{affects, select, links {Links to it stop working until it is restored from the trash.} embeds {Its symbol embeds are removed from these drafts, and restoring it from the trash does not bring them back.} other {Links to it stop working until it is restored from the trash. Its symbol embeds are removed from these drafts and do not come back with a restore.}}',

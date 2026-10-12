@@ -33,15 +33,21 @@ export function PublishReferenceWarnings({
     fetchPolicy: 'network-only',
   })
   const connection = (data ?? previousData)?.publishReferenceWarnings
+  const more = connection?.pageInfo.hasNextPage ?? false
   const { refs, rows } = useUsageRows(connection?.nodes)
-  const totalCount = connection?.totalCount ?? 0
-  if (totalCount === 0) return null
+  if (refs.length === 0) return null
 
   const untitled = intl.formatMessage(messages.untitled)
   return (
     <Alert
       variant="warning"
-      title={intl.formatMessage(messages.publishWarning, { count: totalCount })}
+      title={
+        more
+          ? intl.formatMessage(messages.publishWarningMore, {
+              count: FETCH_REFERENCES,
+            })
+          : intl.formatMessage(messages.publishWarning, { count: refs.length })
+      }
     >
       <ul>
         {rows.slice(0, SHOWN_SOURCES).map((row) => (
@@ -49,7 +55,7 @@ export function PublishReferenceWarnings({
             {row.name ?? untitled} → {row.targets.join(', ') || untitled}
           </li>
         ))}
-        {rows.length > SHOWN_SOURCES || totalCount > refs.length ? (
+        {rows.length > SHOWN_SOURCES || more ? (
           <li>{intl.formatMessage(messages.andMore)}</li>
         ) : null}
       </ul>

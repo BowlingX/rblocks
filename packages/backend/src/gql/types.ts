@@ -2179,21 +2179,19 @@ export type CollectionItem = Node & {
   deletedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Who deleted the draft. Null while it is not deleted, or when the user is gone. */
   deletedByUser?: Maybe<UserProfile>;
-  /** The item's draft data. Needs `content_read`. */
+  /** The item's draft data, with `pFields` only those top-level fields. Needs `content_read`. */
   draftData?: Maybe<Scalars['JSON']['output']>;
   /** The draft's title field. Null when the draft has none. Needs `content_read`. */
   draftTitle?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
-  /** The item's live data: what was published, or the draft in a collection without a publish flow. Null while nothing is live. */
+  /** The item's live data: what was published, or the draft in a collection without a publish flow, with `pFields` only those top-level fields. Null while nothing is live. */
   liveData?: Maybe<Scalars['JSON']['output']>;
   /** Draft fractional order key in sortable collections, compared byte-wise. Null in other collections. */
   orderIndex?: Maybe<Scalars['String']['output']>;
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** The live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
-  /** The draft titles of the collection items the item's draft references, by item id; deleted items are left out. Null when it references none. Needs `content_read`. */
-  referencedItemTitles?: Maybe<Scalars['JSON']['output']>;
   /** Reads and enables pagination through a set of `ContentRef`. */
   references: ContentRefConnection;
   /** Increases with every saved change; writes pass the revision they started from and fail when it moved on. */
@@ -2205,6 +2203,18 @@ export type CollectionItem = Node & {
   updatedBy?: Maybe<Scalars['String']['output']>;
   /** Reads and enables pagination through a set of `ContentRef`. */
   usages: ContentRefConnection;
+};
+
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItemDraftDataArgs = {
+  pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItemLiveDataArgs = {
+  pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 

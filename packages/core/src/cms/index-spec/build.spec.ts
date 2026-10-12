@@ -153,6 +153,7 @@ describe('buildContentIndexSpec', () => {
     })
     const spec = buildContentIndexSpec({ collections: [redirects] })
     expect(spec.collections['redirects']).toEqual({
+      dataSchema: expect.objectContaining({ type: 'object' }),
       titleField: 'source',
       publishable: true,
       publicRead: false,

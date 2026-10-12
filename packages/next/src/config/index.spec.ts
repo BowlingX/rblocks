@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
-import { CACHE_LIFE, createNextConfig } from './index.js'
+import { CACHE_LIFE } from '../cache-life.js'
+import { createNextConfig } from './index.js'
 
 async function rules(config: ReturnType<typeof createNextConfig>) {
   return {

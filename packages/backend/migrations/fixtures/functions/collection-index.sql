@@ -264,7 +264,7 @@ begin
   with upserted as (
     insert into app_public.collection as c (name, title_field, publishable, public_read, sortable, spec)
     select entry.key, entry.value ->> 'titleField', (entry.value ->> 'publishable')::boolean,
-      (entry.value ->> 'publicRead')::boolean, (entry.value ->> 'sortable')::boolean, entry.value
+      (entry.value ->> 'publicRead')::boolean, (entry.value ->> 'sortable')::boolean, entry.value - 'dataSchema'
     from jsonb_each(coalesce(p_collections, '{}')) as entry
     on conflict (name) do update
       set title_field = excluded.title_field,
@@ -277,6 +277,11 @@ begin
     returning c.id
   )
   select array_agg(id) into v_changed from upserted;
+
+  update app_public.collection c
+  set data_schema = coalesce(entry.value -> 'dataSchema', '{}')
+  from jsonb_each(coalesce(p_collections, '{}')) as entry
+  where c.name = entry.key and c.data_schema is distinct from coalesce(entry.value -> 'dataSchema', '{}');
 
   update app_private.collection_field f
   set retired_at = now()
@@ -318,7 +323,7 @@ begin
 end;
 $$;
 
-comment on function app_private.sync_collections(jsonb) is 'Upserts the synced collections, retires collections the app no longer defines, and replaces every indexed field whose definition changed with a new one. Queues a reindex for every collection that changed and returns how many changed or retired.';
+comment on function app_private.sync_collections(jsonb) is 'Upserts the synced collections with the JSON Schema of their item data, retires collections the app no longer defines, and replaces every indexed field whose definition changed with a new one. Queues a reindex for every collection whose index spec changed (a new data schema alone needs none) and returns how many changed or retired.';
 
 
 create or replace function app_private.reindex_collection_batch(p_collection_id uuid, p_after uuid, p_limit int) returns uuid
