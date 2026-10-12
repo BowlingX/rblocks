@@ -151,7 +151,7 @@ describe('DocumentVariant.references', () => {
       .map((node) =>
         node?.__typename === 'AssetReference'
           ? `${node.__typename}:${node.asset?.rowId}`
-          : `${node?.__typename}:${node?.document?.rowId}`,
+          : `${node?.__typename}:${node && 'document' in node ? node.document?.rowId : undefined}`,
       )
       .toSorted()
   }
@@ -261,7 +261,7 @@ describe('DocumentVariant.references', () => {
         [pageId],
       )
       await owner.client.query(
-        `insert into app_public.document_variant_ref (variant_id, kind, asset_id, in_draft, in_published)
+        `insert into app_public.content_ref (variant_id, kind, asset_id, in_draft, in_published)
          values ($1, 'asset', $2, true, false), ($1, 'asset', $3, true, true)`,
         [pageId, draftAsset, publishedAsset],
       )

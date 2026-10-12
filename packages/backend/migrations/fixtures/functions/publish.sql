@@ -397,6 +397,19 @@ $$ language plpgsql stable security definer;
 grant execute on function app_private.assert_publisher() to ":DB_ROLE_USER";
 
 
+create or replace function app_private.publish_op_selected(
+  p_op_id uuid,
+  p_op_ids uuid[],
+  p_exclude_op_ids uuid[]
+) returns boolean
+language sql immutable as $$
+  select (p_op_ids is null or p_op_id = any (p_op_ids))
+    and p_op_id <> all (coalesce(p_exclude_op_ids, '{}'))
+$$;
+
+comment on function app_private.publish_op_selected(uuid, uuid[], uuid[]) is 'Whether a pending op is in a publish selection: in `p_op_ids` (null: every op) and not in `p_exclude_op_ids`.';
+
+
 create or replace function app_public.submit_publish(
   p_publish_id uuid,
   p_comment text default null,
@@ -429,8 +442,7 @@ begin
   select
     count(*),
     coalesce(array_agg(id) filter (
-      where (p_op_ids is null or id = any(p_op_ids))
-        and id <> all(coalesce(p_exclude_op_ids, '{}'))
+      where app_private.publish_op_selected(id, p_op_ids, p_exclude_op_ids)
     ), '{}')
   into v_pending_count, v_selected_ids
   from app_public.publish_operation

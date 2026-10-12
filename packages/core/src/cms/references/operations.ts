@@ -13,8 +13,19 @@ export const UsageDocumentFragment = graphql(`
   }
 `)
 
+export const UsageItemFragment = graphql(`
+  fragment UsageItem on CollectionItem {
+    rowId
+    draftTitle
+    collection {
+      rowId
+      name
+    }
+  }
+`)
+
 export const UsageReferenceFragment = graphql(`
-  fragment UsageReference on DocumentVariantRef {
+  fragment UsageReference on ContentRef {
     rowId
     kind
     inDraft
@@ -26,6 +37,9 @@ export const UsageReferenceFragment = graphql(`
       document {
         ...UsageDocument
       }
+    }
+    sourceItem {
+      ...UsageItem
     }
     ... on AssetReference {
       asset {
@@ -41,6 +55,11 @@ export const UsageReferenceFragment = graphql(`
     ... on DocumentLinkReference {
       document {
         ...UsageDocument
+      }
+    }
+    ... on ItemReference {
+      item {
+        ...UsageItem
       }
     }
   }
@@ -65,6 +84,42 @@ export const NodeUsagesQuery = graphql(`
       pageInfo {
         hasNextPage
         endCursor
+      }
+      totalCount
+    }
+  }
+`)
+
+export const ItemUsagesQuery = graphql(`
+  query ItemUsages($itemIds: [UUID]!, $first: Int!, $after: Cursor) {
+    collectionItemUsages(pItemIds: $itemIds, first: $first, after: $after) {
+      nodes {
+        ...UsageReference
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      totalCount
+    }
+  }
+`)
+
+export const PublishReferenceWarningsQuery = graphql(`
+  query PublishReferenceWarnings(
+    $publishId: UUID!
+    $opIds: [UUID]
+    $excludeOpIds: [UUID]
+    $first: Int!
+  ) {
+    publishReferenceWarnings(
+      pPublishId: $publishId
+      pOpIds: $opIds
+      pExcludeOpIds: $excludeOpIds
+      first: $first
+    ) {
+      nodes {
+        ...UsageReference
       }
       totalCount
     }

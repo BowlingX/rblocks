@@ -33,10 +33,11 @@ export function collectReferenceFields(schema: z.ZodType) {
       | undefined
     const control = meta?.control?.name
     const match = control ? REFERENCE_CONTROLS.get(control) : undefined
-    if (!match) return null
+    if (!match || match.kind === 'item') return null
     return {
       path: visit.path.join('.'),
-      ...match,
+      kind: match.kind,
+      multiple: match.multiple,
       ...(visit.scope ? { scope: visit.scope } : {}),
       ...overridableConstraint((meta as Partial<ExternalFieldMeta>).overrides),
     }

@@ -15,11 +15,12 @@ import { VariantSummarySchema } from '#tools/variants/resolve.js'
 
 const DESCRIPTION = [
   'Find what references an asset, page, symbol or template: where an asset is',
-  'placed, which documents link to a page, which embed a symbol. Pass the',
+  'placed, which documents or collection items link to a page, which embed a symbol. Pass the',
   '`nodeRowId` from find_assets or find_documents; a folder covers everything',
   'inside it. Lists every reference, one per referencing variant and target,',
   'with `inDraft`/`inPublished` telling whether',
-  'the draft or the live content holds it. References between documents inside',
+  'the draft or the live content holds it; a collection item source is in',
+  '`referencedByItem` instead of `referencedBy`. References between documents inside',
   'the same subtree are left out. Empty for an unknown or unused node.',
 ].join(' ')
 
@@ -43,10 +44,13 @@ const LocationSchema = z.object({
 })
 
 const UsageSchema = z.object({
-  kind: z.enum(['asset', 'link', 'symbol']),
+  kind: z.enum(['asset', 'link', 'symbol', 'item']),
   inDraft: z.boolean(),
   inPublished: z.boolean(),
   referencedBy: LocationSchema.nullable(),
+  referencedByItem: z
+    .object({ collection: z.string(), itemId: z.string() })
+    .nullable(),
   variant: VariantSummarySchema.pick({
     variantId: true,
     displayName: true,
@@ -93,12 +97,15 @@ function targetOf(node: UsageNode) {
 }
 
 function usageOf(node: UsageNode) {
-  const { variant } = node
+  const { variant, sourceItem } = node
   return {
     kind: node.kind,
     inDraft: node.inDraft,
     inPublished: node.inPublished,
     referencedBy: locationOf(variant?.document),
+    referencedByItem: sourceItem?.collection
+      ? { collection: sourceItem.collection.name, itemId: sourceItem.rowId }
+      : null,
     variant: variant
       ? {
           variantId: variant.rowId,

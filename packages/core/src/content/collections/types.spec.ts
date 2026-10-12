@@ -3,6 +3,7 @@ import * as z from 'zod'
 
 import { asset } from '#fields/asset/asset.js'
 import { link } from '#fields/link/link.js'
+import { reference } from '#fields/reference/reference.js'
 import { defineCollection } from '#schema/collection.js'
 import { field } from '#schema/fields/index.js'
 import { defineLookup } from '#schema/lookups.js'
@@ -14,6 +15,13 @@ import type {
 } from './types.js'
 
 const hotels = defineLookup({ name: 'hotels', value: z.string() })
+
+const faqs = defineCollection({
+  name: 'faqs',
+  titleField: 'question',
+  sortable: true,
+  fields: z.object({ question: field.string() }),
+})
 
 const posts = defineCollection({
   name: 'posts',
@@ -29,6 +37,8 @@ const posts = defineCollection({
     cover: asset({ index: true }),
     related: link({ multiple: true, index: true }),
     hotels: field.lookup(hotels, { multiple: true, index: true }),
+    faq: reference(faqs, { index: true }),
+    faqs: reference(faqs, { multiple: true, index: true }),
     tags: field.array(field.string({ index: true })),
     seo: field.object({
       slug: field.string({ index: true }),
@@ -45,13 +55,6 @@ const posts = defineCollection({
   }),
 })
 
-const faqs = defineCollection({
-  name: 'faqs',
-  titleField: 'question',
-  sortable: true,
-  fields: z.object({ question: field.string() }),
-})
-
 describe('collection query types', () => {
   it('keys exactly the indexed fields, nested ones dot-separated', () => {
     expectTypeOf<CollectionIndexedKey<typeof posts>>().toEqualTypeOf<
@@ -64,6 +67,8 @@ describe('collection query types', () => {
       | 'cover'
       | 'related'
       | 'hotels'
+      | 'faq'
+      | 'faqs'
       | 'tags'
       | 'seo.slug'
       | 'cta.label'
@@ -78,6 +83,7 @@ describe('collection query types', () => {
     expectTypeOf<{ featured: { gt: true } }>().not.toExtend<Where>()
     expectTypeOf<{ publishedAt: { gte: Date } }>().toExtend<Where>()
     expectTypeOf<{ cover: string; $id: { in: string[] } }>().toExtend<Where>()
+    expectTypeOf<{ faqs: { in: string[] } }>().toExtend<Where>()
     expectTypeOf<{ note: string }>().not.toExtend<Where>()
   })
 
@@ -89,6 +95,7 @@ describe('collection query types', () => {
       | 'category'
       | 'owner'
       | 'cover'
+      | 'faq'
       | 'seo.slug'
       | 'cta.label'
       | '$id'

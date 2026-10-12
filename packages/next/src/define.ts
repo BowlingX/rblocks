@@ -31,7 +31,6 @@ import type { Paths, PathsInput } from './paths.js'
 import type { DocumentHrefResolver } from './routing.js'
 
 import { registerApp } from './apps.js'
-import { collectionLookupResolvers } from './content/lookups.js'
 import { parseEnv, type Env } from './env.js'
 import { assertIndexSpecFits, scheduleIndexSpecSync } from './index-sync.js'
 import { resolvePaths } from './paths.js'
@@ -116,7 +115,6 @@ function serviceWorkerOptions(
 }
 
 function registerLookups(
-  appId: string,
   lookups: readonly LookupResolver[],
   schemaRegistry: SchemaRegistry,
   documentTypeRegistry: DocumentTypeRegistry,
@@ -142,10 +140,7 @@ function registerLookups(
       ]),
     ),
   }
-  const registry = createLookupRegistry([
-    ...lookups,
-    ...collectionLookupResolvers(appId, lookups, schemas, collections),
-  ])
+  const registry = createLookupRegistry(lookups)
   const missing = missingLookups(registry, schemas)
   if (missing.length > 0) {
     throw new Error(
@@ -205,7 +200,6 @@ export function defineApp<
     }),
     resolve: options.resolve,
     lookups: registerLookups(
-      id,
       options.lookups ?? [],
       schemaRegistry,
       documentTypeRegistry,

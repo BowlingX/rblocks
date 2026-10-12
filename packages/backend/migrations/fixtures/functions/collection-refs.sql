@@ -1,0 +1,167 @@
+create or replace function app_private.item_ref_targets(p_data jsonb)
+returns table (kind app_public.reference_kind, target_id uuid)
+language sql immutable as $$
+  select t.kind, t.id::uuid
+  from jsonb_path_query(
+    p_data,
+    'strict $.** ? (@."$asset" == true || @."$link" == true || @."$item" == true || @."type" == "asset")'
+  ) m
+  cross join lateral (
+    select
+      case
+        when m ? '$link' then 'link'
+        when m ? '$item' then 'item'
+        else 'asset'
+      end::app_public.reference_kind as kind,
+      coalesce(m->>'id', m->'attrs'->>'id') as id
+  ) t
+  where pg_input_is_valid(t.id, 'uuid')
+$$;
+
+comment on function app_private.item_ref_targets(jsonb) is 'The assets, linked documents and collection items an item''s data references: `$asset`, `$link` and `$item` markers and richtext asset nodes.';
+
+
+-- The joins drop ids without a target row, so dangling content never fails a store.
+create or replace function app_private.resolve_ref_targets(
+  p_sources uuid[],
+  p_kinds   app_public.reference_kind[],
+  p_ids     uuid[]
+) returns table (source_id uuid, kind app_public.reference_kind, asset_id uuid, document_id uuid, item_id uuid)
+language sql stable as $$
+  select distinct n.source_id, n.kind, a.id, d.id, i.id
+  from unnest(p_sources, p_kinds, p_ids) n(source_id, kind, target_id)
+  left join app_public.asset a on n.kind = 'asset' and a.id = n.target_id
+  left join app_public.document d on n.kind in ('symbol', 'link') and d.id = n.target_id
+  left join app_public.collection_item i on n.kind = 'item' and i.id = n.target_id
+  where a.id is not null or d.id is not null or i.id is not null
+$$;
+
+comment on function app_private.resolve_ref_targets(uuid[], app_public.reference_kind[], uuid[]) is 'The existing targets among parallel source, kind and id arrays, as `content_ref` target columns, each once per source.';
+
+
+create or replace function app_private.sync_item_refs(p_ids uuid[], p_live boolean default false) returns void
+language sql volatile set jit = off as $$
+  with targets as (
+    select array_agg(i.id) as sources, array_agg(t.kind) as kinds, array_agg(t.target_id) as ids
+    from app_public.collection_item i
+    cross join lateral app_private.item_ref_targets(i.data) t
+    where i.id = any (p_ids) and i.deleted_at is null
+  ),
+  next as (
+    select r.*
+    from targets, app_private.resolve_ref_targets(targets.sources, targets.kinds, targets.ids) r
+  ),
+  stale as (
+    select r.id, r.in_published
+    from app_public.content_ref r
+    where r.source_item_id = any (p_ids) and r.in_draft
+      and not exists (
+        select 1 from next n
+        where n.source_id = r.source_item_id and n.kind = r.kind
+          and (n.asset_id, n.document_id, n.item_id) is not distinct from (r.asset_id, r.document_id, r.item_id)
+      )
+  ),
+  gone as (
+    delete from app_public.content_ref r
+    using stale s where r.id = s.id and (p_live or not s.in_published)
+  ),
+  kept as (
+    update app_public.content_ref r
+    set in_draft = false
+    from stale s where r.id = s.id and s.in_published and not p_live
+  )
+  insert into app_public.content_ref (source_item_id, kind, asset_id, document_id, item_id, in_draft, in_published)
+  select n.source_id, n.kind, n.asset_id, n.document_id, n.item_id, true, p_live
+  from next n
+  on conflict on constraint content_ref_unique
+    do update set in_draft = true, in_published = app_public.content_ref.in_published or excluded.in_published
+    where not app_public.content_ref.in_draft or excluded.in_published > app_public.content_ref.in_published;
+$$;
+
+comment on function app_private.sync_item_refs(uuid[], boolean) is 'Replaces the draft references of the given items with those their draft data holds, writing only the difference; with `p_live` the references are live as well. A deleted draft holds none. Targets that do not exist are left out.';
+
+
+create or replace function app_private.set_item_refs_live(p_ids uuid[], p_live boolean) returns void
+language sql volatile as $$
+  delete from app_public.content_ref
+  where source_item_id = any (p_ids) and not in_draft;
+
+  update app_public.content_ref
+  set in_published = p_live
+  where source_item_id = any (p_ids) and in_published <> p_live;
+$$;
+
+comment on function app_private.set_item_refs_live(uuid[], boolean) is 'Makes the live references of the given items equal to their draft references, or with `p_live` off drops them.';
+
+
+create or replace function app_public.collection_item_usages(p_item_ids uuid[])
+returns setof app_public.content_ref
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select ref.*
+  from app_public.content_ref ref
+  left join app_public.document_variant v on v.id = ref.variant_id
+  left join app_public.document doc on doc.id = v.document_id
+  left join app_public.collection_item src on src.id = ref.source_item_id
+  where ref.item_id = any (p_item_ids)
+    and app_private.require_permission('content_read')
+    and (
+      (doc.id is not null and doc.deleted_at is null)
+      or (src.id is not null and src.deleted_at is null and src.id <> all (p_item_ids))
+    )
+  order by ref.variant_id, ref.source_item_id, ref.id
+$$;
+
+comment on function app_public.collection_item_usages(uuid[]) is 'The references to the given collection items from documents and other items, ordered by referencing variant or item. References among the given items, from documents in the trash and from deleted items are skipped. Requires `content_read`.';
+
+grant execute on function app_public.collection_item_usages(uuid[]) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.publish_reference_warnings(
+  p_publish_id uuid,
+  p_op_ids uuid[] default null,
+  p_exclude_op_ids uuid[] default null
+) returns setof app_public.content_ref
+language sql stable security definer set search_path = pg_catalog, public as $$
+  with selected as (
+    select po.tree, po.operation, po.target_id
+    from app_public.publish_operation po
+    where po.publish_id = p_publish_id and po.status = 'pending'
+      and app_private.publish_op_selected(po.id, p_op_ids, p_exclude_op_ids)
+      and app_private.require_permission('publish_read')
+  ),
+  item_ops as (
+    select target_id, bool_or(operation <> 'publish_content') as offline
+    from selected
+    where tree = 'collection' and operation in ('publish_content', 'unpublish', 'delete')
+    group by target_id
+  )
+  select ref.*
+  from selected s
+  join app_public.content_ref ref
+    on s.operation = 'publish_content' and ref.in_draft and ref.kind = 'item'
+    and (ref.variant_id = s.target_id or ref.source_item_id = s.target_id)
+  join app_public.collection_item target on target.id = ref.item_id
+  left join item_ops o on o.target_id = target.id
+  where coalesce(o.offline, app_public.collection_item_live_data(target) is null)
+  order by ref.variant_id, ref.source_item_id, ref.id
+$$;
+
+comment on function app_public.publish_reference_warnings(uuid, uuid[], uuid[]) is 'References from content the publish would make live to collection items that will not be live after it: items without a live state that it does not publish, and live items it takes offline. Takes the selection `submitPublish` takes. Requires `publish_read`.';
+
+grant execute on function app_public.publish_reference_warnings(uuid, uuid[], uuid[]) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.collections_publishing_assets(p_asset_ids uuid[])
+returns setof app_public.collection
+language sql stable as $$
+  select c.*
+  from app_public.collection c
+  where exists (
+    select 1
+    from app_public.collection_item i
+    join app_public.content_ref r on r.source_item_id = i.id
+    where i.collection_id = c.id and r.in_published and r.asset_id = any (p_asset_ids)
+  )
+$$;
+
+comment on function app_public.collections_publishing_assets(uuid[]) is 'The collections whose live items place any of the given assets, for invalidating cached reads when an asset changes.';

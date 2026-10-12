@@ -1,5 +1,7 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 import { useIntl } from 'react-intl'
 
 import { Panel } from '#ui/panel'
@@ -13,10 +15,12 @@ const LABEL_STYLES = ['45%', '70%', '55%', '60%'].map((width) => ({ width }))
 export interface SkeletonProps {
   /** Number of label and control rows to render. */
   rows?: number
+  /** Rendered at the end of the header, e.g. a close button. */
+  suffix?: ReactNode
 }
 
 /** Placeholder for a titled form panel while the data its fields depend on loads. */
-export function Skeleton({ rows = 4 }: SkeletonProps) {
+export function Skeleton({ rows = 4, suffix }: SkeletonProps) {
   const intl = useIntl()
   return (
     <output
@@ -29,6 +33,7 @@ export function Skeleton({ rows = 4 }: SkeletonProps) {
           title={
             <span className={skeletonBar({ className: styles['title'] })} />
           }
+          suffix={suffix}
         />
         <Panel.Body gap="sm">
           {Array.from({ length: rows }, (_, index) => (

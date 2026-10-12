@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react'
 import type { CollectionSchema } from '#schema/collection.js'
 import type { RowReorder, RowSelectionState, SortingState } from '#ui/data-grid'
 
+import { UsageConfirm } from '#cms/references'
 import { useFailureToast } from '#errors/use-failure-toast.js'
 import { Dialog } from '#ui/dialog'
 
@@ -21,6 +22,9 @@ import { useItemActions } from './use-item-actions.js'
 
 const NO_SORTING: SortingState = []
 const NO_SELECTION: RowSelectionState = {}
+
+const rowIds = (rows: readonly CollectionRow[] | CollectionRow | null) =>
+  rows === null ? null : [rows].flat().map((row) => row.rowId)
 
 export interface CollectionItemsProps {
   collection: CollectionSchema
@@ -128,6 +132,10 @@ export function CollectionItems({
     () => requestRemoveMany(selectedRows),
     [requestRemoveMany, selectedRows],
   )
+  const removing = confirms.remove.subject
+  const removingMany = confirms.removeMany.subject
+  const removeIds = useMemo(() => rowIds(removing), [removing])
+  const removeManyIds = useMemo(() => rowIds(removingMany), [removingMany])
   return (
     <div className={styles['items']}>
       <CollectionToolbar
@@ -148,8 +156,8 @@ export function CollectionItems({
         overlay={<div ref={drawerHostRef} className={styles['drawerHost']} />}
         aria-label={collection.label ?? collection.name}
       />
-      <Dialog.Confirm {...confirms.remove.dialog} />
-      <Dialog.Confirm {...confirms.removeMany.dialog} />
+      <UsageConfirm {...confirms.remove.dialog} itemIds={removeIds} />
+      <UsageConfirm {...confirms.removeMany.dialog} itemIds={removeManyIds} />
       <Dialog.Confirm {...confirms.unpublish.dialog} />
     </div>
   )

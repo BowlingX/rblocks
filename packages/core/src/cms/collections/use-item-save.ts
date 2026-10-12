@@ -28,18 +28,18 @@ interface ItemSaveOptions {
   collection: CollectionSchema
   item: StoredItem | null
   mutations: CollectionMutations
-  onCreated: (rowId: string) => void
+  onSaved: () => void
 }
 
-/** Saves an item's form at the revision it was opened at, or creates it; the saved values become the new base. */
+/** Saves an item's form at the revision it was opened at, or creates it. */
 export function useItemSave({
   collection,
   item,
   mutations,
-  onCreated,
+  onSaved,
 }: ItemSaveOptions) {
   const describeError = useErrorMessage()
-  const [base, setBase] = useState(() => ({
+  const [base] = useState(() => ({
     revision: item?.revision ?? null,
     data: item ? item.draftData : (collection.defaultValues?.() ?? {}),
   }))
@@ -69,9 +69,7 @@ export function useItemSave({
         const saved = await write(values)
         startTransition(() => {
           setDirty(false)
-          if (!saved) return
-          setBase({ revision: saved.revision, data: values })
-          if (!item) onCreated(saved.rowId)
+          if (saved) onSaved()
         })
       } catch (cause) {
         startTransition(() =>
@@ -85,7 +83,7 @@ export function useItemSave({
         startTransition(() => setSubmitting(false))
       }
     },
-    [write, item, onCreated, describeError, setSubmitting],
+    [write, onSaved, describeError, setSubmitting],
   )
 
   return { base, dirty, markDirty, clear, submitting, error, save }

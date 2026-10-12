@@ -3,7 +3,7 @@ create or replace function app_public.tree_node_usages(
   p_node_id uuid,
   p_dangling_only boolean default true
 )
-returns setof app_public.document_variant_ref as $$
+returns setof app_public.content_ref as $$
 declare
   v_tree app_public.tree_kind;
   v_path ltree;
@@ -46,16 +46,20 @@ begin
   -- Dynamic so each call plans with the actual arrays; a cached generic plan cannot hash them.
   return query execute
     'select ref.*
-     from app_public.document_variant_ref ref
-     join app_public.document_variant v on v.id = ref.variant_id
-     join app_public.document doc on doc.id = v.document_id and doc.deleted_at is null
+     from app_public.content_ref ref
+     left join app_public.document_variant v on v.id = ref.variant_id
+     left join app_public.document doc on doc.id = v.document_id
+     left join app_public.collection_item src on src.id = ref.source_item_id
      where (ref.asset_id = any ($1) or ref.document_id = any ($2))
-       and not v.document_id = any ($2)
-     order by ref.variant_id, ref.id'
+       and (
+         (doc.deleted_at is null and doc.id is not null and not doc.id = any ($2))
+         or (src.id is not null and src.deleted_at is null)
+       )
+     order by ref.variant_id, ref.source_item_id, ref.id'
   using coalesce(v_assets, '{}'), coalesce(v_documents, '{}');
 end;
 $$ language plpgsql stable strict security definer set search_path = pg_catalog, public;
 
-comment on function app_public.tree_node_usages(uuid, boolean) is 'The references to the given page, symbol, template or asset tree node (with its subtree), ordered by referencing variant. With `pDanglingOnly` (default) only those a delete would break: targets another tree node keeps alive are skipped. References from documents inside the subtree or in the trash are always skipped. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes.';
+comment on function app_public.tree_node_usages(uuid, boolean) is 'The references to the given page, symbol, template or asset tree node (with its subtree), ordered by referencing variant or collection item. With `pDanglingOnly` (default) only those a delete would break: targets another tree node keeps alive are skipped. References from documents inside the subtree or in the trash, and from deleted collection items, are always skipped. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes.';
 
 grant execute on function app_public.tree_node_usages(uuid, boolean) to ":DB_ROLE_USER";

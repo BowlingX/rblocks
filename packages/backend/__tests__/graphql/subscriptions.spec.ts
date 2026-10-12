@@ -394,7 +394,7 @@ describe('GraphQL subscriptions end-to-end', () => {
           [documentId],
         )
         await owner.client.query(
-          `insert into app_public.document_variant_ref (variant_id, kind, asset_id, in_published)
+          `insert into app_public.content_ref (variant_id, kind, asset_id, in_published)
            values ($1, 'asset', $2, true)`,
           [documentId, publishedId],
         )

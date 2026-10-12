@@ -34,14 +34,15 @@ import type { useCollectionItems } from './use-collection-items.js'
 import { AssetCell } from './asset-cell.js'
 import { messages as countMessages } from './collection-count.lang.js'
 import { messages } from './collection-grid.lang.js'
+import { ITEM_STATUS_LABELS } from './item-status.js'
 import { itemTitle } from './item-title.js'
 
 const ROW_SIZE = 44
 const ASSET_ROW_SIZE = 56
 const STATUS_BADGE = {
-  draft: { variant: 'neutral', label: messages.statusDraft },
-  published: { variant: 'success', label: messages.statusLive },
-  changed: { variant: 'info', label: messages.statusChanged },
+  draft: { variant: 'neutral', label: ITEM_STATUS_LABELS.draft },
+  published: { variant: 'success', label: ITEM_STATUS_LABELS.published },
+  changed: { variant: 'info', label: ITEM_STATUS_LABELS.changed },
 } as const
 
 export interface CollectionRowActions {

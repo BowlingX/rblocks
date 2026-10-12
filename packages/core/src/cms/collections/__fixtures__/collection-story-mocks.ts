@@ -4,6 +4,7 @@ import { HttpResponse, delay } from 'msw'
 import type { CollectionRegistry } from '#schema/collection.js'
 
 import {
+  mockCollectionCountsQueryBlocks,
   mockCollectionItemQueryBlocks,
   mockContentCollectionItemsQueryBlocks,
   mockContentCollectionItemsCountQueryBlocks,
@@ -12,6 +13,8 @@ import {
   mockContentMoveCollectionItemMutationBlocks,
   mockContentUnpublishCollectionItemMutationBlocks,
   mockContentUpdateCollectionItemMutationBlocks,
+  mockItemReferenceOptionsQueryBlocks,
+  mockItemUsagesQueryBlocks,
 } from '#cms/static/__mocks__/msw.js'
 import { nextOrderIndex } from '#cms/tree-order'
 import { asset } from '#fields/asset/asset.js'
@@ -134,6 +137,11 @@ function pageAfter(
   return sorted.slice(start, start + (first ?? 50))
 }
 
+const byIds = (filter: unknown) => {
+  const ids = (filter as { $id?: { in?: string[] } } | null)?.$id?.in
+  return (item: StoryItem) => !ids || ids.includes(item.rowId)
+}
+
 const row = ({
   collection: _collection,
   deletedAt: _deletedAt,
@@ -187,6 +195,53 @@ export function collectionStoryHandlers(
         data: { collectionItemsList: page.map(row) },
       })
     }),
+    mockItemReferenceOptionsQueryBlocks(({ variables }) => {
+      const { titleField } = (storyCollections as CollectionRegistry)[
+        variables.collection
+      ]!
+      return HttpResponse.json({
+        data: {
+          collectionItemsList: listed(variables.collection, variables.search)
+            .filter(byIds(variables.filter))
+            .slice(0, variables.first ?? 50)
+            .map((item) => ({
+              __typename: 'CollectionItem' as const,
+              rowId: item.rowId,
+              status: item.status,
+              draftTitle: String(item.draftData[titleField] ?? ''),
+            })),
+        },
+      })
+    }),
+    mockItemUsagesQueryBlocks(() =>
+      HttpResponse.json({
+        data: {
+          collectionItemUsages: {
+            __typename: 'ContentRefConnection' as const,
+            nodes: [],
+            pageInfo: {
+              __typename: 'PageInfo' as const,
+              hasNextPage: false,
+              endCursor: null,
+            },
+            totalCount: 0,
+          },
+        },
+      }),
+    ),
+    mockCollectionCountsQueryBlocks(() =>
+      HttpResponse.json({
+        data: {
+          collections: {
+            nodes: Object.keys(storyCollections).map((name) => ({
+              rowId: `collection-${name}`,
+              name,
+              itemCount: listed(name, null).length,
+            })),
+          },
+        },
+      }),
+    ),
     mockContentCollectionItemsCountQueryBlocks(({ variables }) =>
       HttpResponse.json({
         data: {

@@ -5,7 +5,6 @@ import { defineCollection } from '#schema/collection.js'
 import { field } from '#schema/fields/index.js'
 
 import { createCollectionClient } from './client.js'
-import { collectionLookupResolver } from './lookup.js'
 
 const posts = defineCollection({
   name: 'posts',
@@ -118,25 +117,5 @@ describe('collection client', () => {
       client.import([{ title: 'A' }, { title: 3 } as never]),
     ).rejects.toBeInstanceOf(z.ZodError)
     expect(fetchFn).not.toHaveBeenCalled()
-  })
-})
-
-describe('collection lookup', () => {
-  it('searches items by title and resolves picked ids', async () => {
-    const { client, variables } = clientFor(
-      { data: { collectionItemsList: [row('a', { title: 'Alpha' })] } },
-      { data: { collectionItemsList: [row('b', { title: 'Beta' })] } },
-    )
-    const resolver = collectionLookupResolver(client)
-    const signal = new AbortController().signal
-
-    expect(await resolver.search('al', { limit: 5, signal })).toEqual([
-      { value: 'a', label: 'Alpha', description: undefined },
-    ])
-    expect(await resolver.resolve(['b'], { signal })).toEqual([
-      { value: 'b', label: 'Beta', description: undefined },
-    ])
-    expect(variables(0)).toMatchObject({ search: 'al', first: 5 })
-    expect(variables(1)).toMatchObject({ filter: { $id: { in: ['b'] } } })
   })
 })

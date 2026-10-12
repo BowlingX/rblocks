@@ -461,6 +461,9 @@
   "5uf7XW": {
     "defaultMessage": "Could not add the document. Please try again."
   },
+  "5ujeDa": {
+    "defaultMessage": "Item"
+  },
   "62nsdy": {
     "defaultMessage": "Retry"
   },
@@ -1379,6 +1382,9 @@
   "Okl/Cr": {
     "defaultMessage": "This link is invalid or has expired. Please request the email change again."
   },
+  "OvGBfy": {
+    "defaultMessage": "{count, plural, one {One reference points to an item that will not be live} other {# references point to items that will not be live}}"
+  },
   "OwjS9p": {
     "defaultMessage": "Select a timezone"
   },
@@ -2237,6 +2243,9 @@
   "dQvZ+J": {
     "defaultMessage": "Use template"
   },
+  "dROGNi": {
+    "defaultMessage": "Used in"
+  },
   "dUKPqN": {
     "defaultMessage": "Copy loaded document IDs"
   },
@@ -2531,6 +2540,9 @@
   "jPCOAf": {
     "defaultMessage": "Could not save preferences"
   },
+  "jRs/b4": {
+    "defaultMessage": "And more"
+  },
   "jUGUcQ": {
     "defaultMessage": "Manage users, roles and sign-in settings"
   },
@@ -2629,6 +2641,9 @@
   },
   "kugSOf": {
     "defaultMessage": "Shown to other administrators only."
+  },
+  "kzAvVs": {
+    "defaultMessage": "Missing item"
   },
   "l/OqLB": {
     "defaultMessage": "{count, plural, one {# asset} other {# assets}}"
@@ -3193,6 +3208,9 @@
   },
   "w4vB66": {
     "defaultMessage": "At least one admin has to connect an account through an enabled provider."
+  },
+  "w6gDKK": {
+    "defaultMessage": "Pages and items that reference it show it as missing until someone picks another one."
   },
   "w7tf2z": {
     "defaultMessage": "Published"

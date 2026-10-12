@@ -65,8 +65,11 @@ async function followingOrderIndex(
 const itemCacheId = (cache: ApolloCache, rowId: string) =>
   cache.identify({ __typename: 'CollectionItem', rowId })
 
-/** Writes to one collection's items, keeping the cached lists in step. */
-export function useCollectionMutations(collection: CollectionSchema) {
+/** Writes to one collection's items, keeping the cached lists in step; `onListChanged` refreshes lists and counts after a create, delete or restore. */
+export function useCollectionMutations(
+  collection: CollectionSchema,
+  onListChanged: (collection: string) => void,
+) {
   const client = useApolloClient()
   const [create] = useMutation(ContentCreateCollectionItemMutation)
   const [update] = useMutation(ContentUpdateCollectionItemMutation)
@@ -75,8 +78,12 @@ export function useCollectionMutations(collection: CollectionSchema) {
   const [unpublish] = useMutation(ContentUnpublishCollectionItemMutation)
   const [moveItem] = useMutation(ContentMoveCollectionItemMutation)
 
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const listChanged = <T>(result: T) => {
+      onListChanged(collection.name)
+      return result
+    }
+    return {
       async create(data: unknown) {
         const result = await create({
           variables: {
@@ -85,7 +92,7 @@ export function useCollectionMutations(collection: CollectionSchema) {
             orderIndex: null,
           },
         })
-        return savedItem(result.data)
+        return listChanged(savedItem(result.data))
       },
       async update(rowId: string, data: unknown, revision: number) {
         const result = await update({
@@ -103,9 +110,11 @@ export function useCollectionMutations(collection: CollectionSchema) {
           update(cache) {
             cache.evict({ id: itemCacheId(cache, row.rowId) })
           },
-        }),
+        }).then(listChanged),
       restore: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
-        restore({ variables: { id: row.rowId, revision: row.revision } }),
+        restore({
+          variables: { id: row.rowId, revision: row.revision },
+        }).then(listChanged),
       unpublish: (row: Pick<CollectionRow, 'rowId'>) =>
         unpublish({ variables: { id: row.rowId } }),
       /** Moves a row between its new neighbors; past the loaded rows it reads the next key first. */
@@ -133,9 +142,18 @@ export function useCollectionMutations(collection: CollectionSchema) {
           throw error
         }
       },
-    }),
-    [client, collection, create, update, remove, restore, unpublish, moveItem],
-  )
+    }
+  }, [
+    client,
+    collection,
+    onListChanged,
+    create,
+    update,
+    remove,
+    restore,
+    unpublish,
+    moveItem,
+  ])
 }
 
 export type CollectionMutations = ReturnType<typeof useCollectionMutations>

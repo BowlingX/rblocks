@@ -118,11 +118,11 @@ create policy asset_update on app_public.asset
 
 grant select, update (alt_text, caption, watermark, watermark_position, tags, custom_metadata, updated_at) on app_public.asset to ":DB_ROLE_USER";
 
-alter table app_public.document_variant_ref
-  add constraint document_variant_ref_asset_fkey
+alter table app_public.content_ref
+  add constraint content_ref_asset_fkey
   foreign key (asset_id) references app_public.asset(id) on delete cascade;
 
-comment on constraint document_variant_ref_asset_fkey on app_public.document_variant_ref is E'@foreignFieldName usages';
+comment on constraint content_ref_asset_fkey on app_public.content_ref is E'@foreignFieldName usages';
 
 create table app_private.asset_upload (
   asset_id              uuid primary key references app_public.asset(id) on delete cascade,

@@ -14,7 +14,8 @@ comment on function app_private.collection_item_publish_op(app_public.collection
 create or replace function app_private.collection_items_written(
   p_collection_id uuid,
   p_ids uuid[],
-  p_unpublish boolean default false
+  p_unpublish boolean default false,
+  p_data_changed boolean default true
 ) returns uuid
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
@@ -22,6 +23,9 @@ declare
   v_publish_id uuid;
 begin
   select * into v_collection from app_public.collection where id = p_collection_id;
+  if p_data_changed then
+    perform app_private.sync_item_refs(p_ids, not v_collection.publishable);
+  end if;
   if not v_collection.publishable then
     perform pg_notify('collection:changed', json_build_object('event', 'changed', 'id', p_collection_id)::text);
     return null;
@@ -63,7 +67,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_items_written(uuid, uuid[], boolean) is 'Follows up a write to the given items. A publishable collection brings the draft publish in line with them, queueing the operation each item needs and skipping its other pending ones, and returns the draft publish. Any other collection announces the live change on `collection:changed` and returns null, as does a write outside a user session.';
+comment on function app_private.collection_items_written(uuid, uuid[], boolean, boolean) is 'Follows up a write to the given items, syncing their draft references when `p_data_changed`. A publishable collection brings the draft publish in line with them, queueing the operation each item needs and skipping its other pending ones, and returns the draft publish. Any other collection makes the references live, announces the change on `collection:changed` and returns null, as does a write outside a user session.';
 
 
 create or replace function app_public.queue_collection_item_unpublish(p_id uuid)
@@ -71,7 +75,7 @@ returns app_public.publish_operation
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
   v_item app_public.collection_item := app_private.lock_collection_item(p_id, null);
-  v_publish_id uuid := app_private.collection_items_written(v_item.collection_id, array[p_id], true);
+  v_publish_id uuid := app_private.collection_items_written(v_item.collection_id, array[p_id], true, false);
 begin
   return (
     select po from app_public.publish_operation po
@@ -103,10 +107,12 @@ begin
   update app_private.collection_item_value
   set in_published = p_live
   where item_id = any (p_ids) and in_published <> p_live;
+
+  perform app_private.set_item_refs_live(p_ids, p_live);
 end;
 $$;
 
-comment on function app_private.set_collection_items_live(uuid[], boolean) is 'Makes the draft of the given items live, copying data, order, search vector and values, or with `p_live` off takes them offline. Never pass deleted items to make live.';
+comment on function app_private.set_collection_items_live(uuid[], boolean) is 'Makes the draft of the given items live, copying data, order, search vector, values and references, or with `p_live` off takes them offline. Never pass deleted items to make live.';
 
 
 -- No per-op retry: copying columns and flipping flags has no per-item failure to isolate.

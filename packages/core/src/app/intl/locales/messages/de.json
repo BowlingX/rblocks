@@ -1099,6 +1099,12 @@
       "value": "Das Dokument konnte nicht hinzugefügt werden. Bitte versuche es erneut."
     }
   ],
+  "5ujeDa": [
+    {
+      "type": 0,
+      "value": "Eintrag"
+    }
+  ],
   "62nsdy": [
     {
       "type": 0,
@@ -3240,6 +3246,35 @@
       "value": "Dieser Link ist ungültig oder abgelaufen. Bitte fordere die E-Mail-Änderung erneut an."
     }
   ],
+  "OvGBfy": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Ein Verweis zeigt auf einen Eintrag, der nicht live sein wird"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Verweise zeigen auf Einträge, die nicht live sein werden"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "OwjS9p": [
     {
       "type": 0,
@@ -5238,6 +5273,12 @@
       "value": "Vorlage verwenden"
     }
   ],
+  "dROGNi": [
+    {
+      "type": 0,
+      "value": "Verwendet in"
+    }
+  ],
   "dUKPqN": [
     {
       "type": 0,
@@ -5951,6 +5992,12 @@
       "value": "Präferenzen konnten nicht gespeichert werden"
     }
   ],
+  "jRs/b4": [
+    {
+      "type": 0,
+      "value": "Und weitere"
+    }
+  ],
   "jUGUcQ": [
     {
       "type": 0,
@@ -6265,6 +6312,12 @@
     {
       "type": 0,
       "value": "Nur für andere Administratoren sichtbar."
+    }
+  ],
+  "kzAvVs": [
+    {
+      "type": 0,
+      "value": "Fehlender Eintrag"
     }
   ],
   "l/OqLB": [
@@ -7539,6 +7592,12 @@
     {
       "type": 0,
       "value": "Mindestens ein Admin muss ein Konto über einen aktivierten Anbieter verbinden."
+    }
+  ],
+  "w6gDKK": [
+    {
+      "type": 0,
+      "value": "Seiten und Einträge, die darauf verweisen, zeigen ihn als fehlend an, bis jemand einen anderen auswählt."
     }
   ],
   "w7tf2z": [

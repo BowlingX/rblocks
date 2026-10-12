@@ -5,7 +5,8 @@ import { useMemo } from 'react'
 import { Send } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import { usePublishFlow } from '#cms/publish'
+import { type OpsSelection, usePublishFlow } from '#cms/publish'
+import { PublishReferenceWarnings } from '#cms/references'
 import { Badge } from '#ui/badge'
 import { Button, type ButtonProps } from '#ui/button'
 import { Dialog } from '#ui/dialog'
@@ -19,6 +20,11 @@ import { usePublishPopover } from './use-publish-popover.js'
 import { useRestoreDeleteOp } from './use-restore-delete-op.js'
 
 const POSITIONER_PROPS = { sideOffset: 8, align: 'end' as const }
+
+const renderReferenceWarnings = (
+  publishId: string,
+  selection: OpsSelection,
+) => <PublishReferenceWarnings publishId={publishId} selection={selection} />
 
 interface PublishButtonProps {
   /** Disable the trigger (e.g. when the user may not read the publish queue) */
@@ -88,6 +94,7 @@ export function PublishButton({
         onRestoreDelete={onRestoreDelete}
         restoreError={restoreError}
         readOnly={readOnly}
+        renderWarnings={renderReferenceWarnings}
       />
       <Dialog.Confirm {...confirmDialog} />
     </Popover>

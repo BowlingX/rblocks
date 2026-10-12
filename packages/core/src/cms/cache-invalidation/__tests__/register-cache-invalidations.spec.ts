@@ -190,25 +190,32 @@ describe('handleVariantChanged', () => {
 })
 
 describe('asset changes', () => {
-  test('changed assets invalidate the pages and symbols publishing them in one lookup', async () => {
+  test('changed assets invalidate the pages, symbols and collections publishing them in one lookup', async () => {
     const invalidateTags = vi.fn(async () => {})
-    const variants = vi.fn(async () => [
-      { rowId: VARIANT, affectedSlugPaths: [SLUG], affectedSymbolId: null },
-      { rowId: VARIANT, affectedSlugPaths: [SLUG], affectedSymbolId: SYMBOL },
-    ])
+    const publishingContent = vi.fn(async () => ({
+      variants: [
+        { rowId: VARIANT, affectedSlugPaths: [SLUG], affectedSymbolId: null },
+        { rowId: VARIANT, affectedSlugPaths: [SLUG], affectedSymbolId: SYMBOL },
+      ],
+      collections: ['posts'],
+    }))
     await handleAssetsChanged(
       ['asset-1', 'asset-2'],
-      ctx({ invalidateTags, variants }),
+      ctx({ invalidateTags, publishingContent }),
     )
 
-    expect(variants).toHaveBeenCalledExactlyOnceWith(['asset-1', 'asset-2'], {
-      endpoint: 'http://x/api/graphql',
-      accessToken: 'token',
-    })
+    expect(publishingContent).toHaveBeenCalledExactlyOnceWith(
+      ['asset-1', 'asset-2'],
+      {
+        endpoint: 'http://x/api/graphql',
+        accessToken: 'token',
+      },
+    )
     expect(invalidateTags).toHaveBeenCalledWith([
       variantCacheTag(VARIANT),
       pageCacheTag(SLUG),
       symbolCacheTag(SYMBOL),
+      collectionCacheTag('posts'),
     ])
   })
 

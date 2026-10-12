@@ -344,6 +344,16 @@ $$;
 comment on function app_public.collection_items_count(text, boolean, jsonb, text, integer) is 'How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than".';
 
 
+create or replace function app_public.collection_item_count(p_collection app_public.collection) returns integer
+language sql stable as $$
+  select app_public.collection_items_count(p_collection.name, false, null, null, null)
+$$;
+
+comment on function app_public.collection_item_count(app_public.collection) is 'How many draft items the collection holds, counting up to 10,000 + 1 so a larger result reads as "more than". Needs `content_read`.';
+
+grant execute on function app_public.collection_item_count(app_public.collection) to ":DB_ROLE_USER";
+
+
 create or replace function app_public.collection_item_draft_data(p_item app_public.collection_item) returns jsonb
 language sql stable as $$
   select p_item.data where app_private.require_permission('content_read')
@@ -352,6 +362,18 @@ $$;
 comment on function app_public.collection_item_draft_data(app_public.collection_item) is 'The item''s draft data. Needs `content_read`.';
 
 grant execute on function app_public.collection_item_draft_data(app_public.collection_item) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.collection_item_draft_title(p_item app_public.collection_item) returns text
+language sql stable as $$
+  select p_item.data ->> c.title_field
+  from app_public.collection c
+  where c.id = p_item.collection_id and app_private.require_permission('content_read')
+$$;
+
+comment on function app_public.collection_item_draft_title(app_public.collection_item) is 'The draft''s title field. Null when the draft has none. Needs `content_read`.';
+
+grant execute on function app_public.collection_item_draft_title(app_public.collection_item) to ":DB_ROLE_USER";
 
 
 -- Reads the row only, so the planner inlines it: a lookup of the collection

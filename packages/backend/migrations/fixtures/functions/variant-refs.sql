@@ -6,41 +6,37 @@ create or replace function app_private.sync_variant_refs(
 begin
   perform app_private.assert_content_write();
 
-  -- The joins drop ids without a target row, so dangling content never fails a store.
   with next as (
-    select distinct n.kind, a.id as asset_id, d.id as document_id
-    from unnest(p_kinds, p_ids) n(kind, target_id)
-    left join app_public.asset a on n.kind = 'asset' and a.id = n.target_id
-    left join app_public.document d on n.kind <> 'asset' and d.id = n.target_id
-    where a.id is not null or d.id is not null
+    select r.kind, r.asset_id, r.document_id, r.item_id
+    from app_private.resolve_ref_targets(
+      array_fill(p_variant, array[cardinality(p_kinds)]), p_kinds, p_ids
+    ) r
+  ),
+  stale as (
+    select r.id, r.in_published
+    from app_public.content_ref r
+    where r.variant_id = p_variant and r.in_draft
+      and not exists (
+        select 1 from next n
+        where n.kind = r.kind
+          and (n.asset_id, n.document_id, n.item_id) is not distinct from (r.asset_id, r.document_id, r.item_id)
+      )
   ),
   gone as (
-    delete from app_public.document_variant_ref r
-    where r.variant_id = p_variant and r.in_draft and not r.in_published
-      and not exists (
-        select 1 from next n
-        where n.kind = r.kind
-          and n.asset_id is not distinct from r.asset_id
-          and n.document_id is not distinct from r.document_id
-      )
+    delete from app_public.content_ref r
+    using stale s where r.id = s.id and not s.in_published
   ),
   kept as (
-    update app_public.document_variant_ref r
+    update app_public.content_ref r
     set in_draft = false
-    where r.variant_id = p_variant and r.in_draft and r.in_published
-      and not exists (
-        select 1 from next n
-        where n.kind = r.kind
-          and n.asset_id is not distinct from r.asset_id
-          and n.document_id is not distinct from r.document_id
-      )
+    from stale s where r.id = s.id and s.in_published
   )
-  insert into app_public.document_variant_ref (variant_id, kind, asset_id, document_id, in_draft)
-  select p_variant, n.kind, n.asset_id, n.document_id, true
+  insert into app_public.content_ref (variant_id, kind, asset_id, document_id, item_id, in_draft)
+  select p_variant, n.kind, n.asset_id, n.document_id, n.item_id, true
   from next n
-  on conflict on constraint document_variant_ref_unique
+  on conflict on constraint content_ref_unique
     do update set in_draft = true
-    where not app_public.document_variant_ref.in_draft;
+    where not app_public.content_ref.in_draft;
 end;
 $$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
@@ -51,10 +47,10 @@ grant execute on function app_private.sync_variant_refs(uuid, app_public.referen
 
 create or replace function app_private.publish_variant_refs(p_variant uuid)
 returns void as $$
-  delete from app_public.document_variant_ref
+  delete from app_public.content_ref
   where variant_id = p_variant and not in_draft;
 
-  update app_public.document_variant_ref
+  update app_public.content_ref
   set in_published = true
   where variant_id = p_variant and in_draft and not in_published;
 $$ language sql volatile;
@@ -64,10 +60,10 @@ comment on function app_private.publish_variant_refs(uuid) is 'Makes the publish
 
 create or replace function app_private.unpublish_variant_refs(p_variant uuid)
 returns void as $$
-  delete from app_public.document_variant_ref
+  delete from app_public.content_ref
   where variant_id = p_variant and not in_draft;
 
-  update app_public.document_variant_ref
+  update app_public.content_ref
   set in_published = false
   where variant_id = p_variant and in_published;
 $$ language sql volatile;
@@ -77,11 +73,11 @@ comment on function app_private.unpublish_variant_refs(uuid) is 'Drops the publi
 
 create or replace function app_private.copy_draft_refs(p_from uuid, p_to uuid)
 returns void as $$
-  insert into app_public.document_variant_ref (variant_id, kind, asset_id, document_id, in_draft)
-  select p_to, r.kind, r.asset_id, r.document_id, true
-  from app_public.document_variant_ref r
+  insert into app_public.content_ref (variant_id, kind, asset_id, document_id, item_id, in_draft)
+  select p_to, r.kind, r.asset_id, r.document_id, r.item_id, true
+  from app_public.content_ref r
   where r.variant_id = p_from and r.in_draft
-  on conflict on constraint document_variant_ref_unique do nothing;
+  on conflict on constraint content_ref_unique do nothing;
 $$ language sql volatile;
 
 comment on function app_private.copy_draft_refs(uuid, uuid) is 'Gives a variant seeded from another variant''s content the draft references of that variant.';
@@ -92,7 +88,7 @@ returns setof app_public.document_variant as $$
   select v.*
   from app_public.document_variant v
   where exists (
-    select 1 from app_public.document_variant_ref r
+    select 1 from app_public.content_ref r
     where r.variant_id = v.id and r.in_published and r.asset_id = any (p_asset_ids)
   )
 $$ language sql stable;

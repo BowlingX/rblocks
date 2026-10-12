@@ -3379,5 +3379,23 @@
   },
   "zOgpJ1": {
     "defaultMessage": "Felder des Eintrags"
+  },
+  "5ujeDa": {
+    "defaultMessage": "Eintrag"
+  },
+  "OvGBfy": {
+    "defaultMessage": "{count, plural, one {Ein Verweis zeigt auf einen Eintrag, der nicht live sein wird} other {# Verweise zeigen auf Einträge, die nicht live sein werden}}"
+  },
+  "dROGNi": {
+    "defaultMessage": "Verwendet in"
+  },
+  "jRs/b4": {
+    "defaultMessage": "Und weitere"
+  },
+  "kzAvVs": {
+    "defaultMessage": "Fehlender Eintrag"
+  },
+  "w6gDKK": {
+    "defaultMessage": "Seiten und Einträge, die darauf verweisen, zeigen ihn als fehlend an, bis jemand einen anderen auswählt."
   }
 }

@@ -813,9 +813,9 @@ begin
     perform app_private.publish_variant_refs(v_variant.id);
 
     select coalesce(array_agg(r.kind), '{}'),
-           coalesce(array_agg(coalesce(r.asset_id, r.document_id)), '{}')
+           coalesce(array_agg(coalesce(r.asset_id, r.document_id, r.item_id)), '{}')
     into v_ref_kinds, v_ref_ids
-    from app_public.document_variant_ref r
+    from app_public.content_ref r
     where r.variant_id = v_variant.id and r.in_published;
 
     insert into app_public.document_publish_history

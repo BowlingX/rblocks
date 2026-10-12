@@ -8,6 +8,7 @@ import { useIntl } from 'react-intl'
 import type { AuditEventAction, AuditTargetKind } from '#gql/graphql.js'
 import type { AsyncSearchFn } from '#ui/form/combobox'
 
+import { abortableContext } from '#cms/apollo/abortable-context.js'
 import { AsyncCombobox } from '#ui/form/combobox'
 import { Input } from '#ui/form/input'
 import { Select } from '#ui/form/select'
@@ -46,7 +47,7 @@ function useActorSearch(preset: AuditActorPreset | null | undefined) {
       const { data } = await client.query({
         query: AdminActorOptionsQuery,
         variables: { query: query || null, first: ACTOR_OPTION_LIMIT },
-        context: { fetchOptions: { signal } },
+        context: abortableContext(signal),
       })
       const nodes = data?.searchActors?.nodes ?? []
       return nodes.flatMap((node) => {

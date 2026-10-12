@@ -15,7 +15,10 @@ import {
 } from './control-names.js'
 
 export type LinkFieldOptions = Omit<BaseFieldMeta, 'yjs'> &
-  Pick<IndexableFieldMeta, 'index'>
+  Pick<IndexableFieldMeta, 'index'> & {
+    /** Only documents of these types can be picked. */
+    documentType?: string | readonly string[]
+  }
 
 const linkCustomField = createCustomField<BuiltinControls>()
 
@@ -44,17 +47,20 @@ export function link<const TIndex extends IndexFlag = undefined>(
 export function link(
   options: LinkFieldOptions & { multiple?: boolean } = {},
 ): z.ZodType {
-  const { multiple, ...meta } = options
+  const { multiple, documentType, ...meta } = options
+  const control = documentType
+    ? { options: { documentTypes: [documentType].flat() } }
+    : {}
 
   if (multiple) {
     return linkCustomField(linkValueSchema.array().default([]), {
       ...meta,
-      control: { name: LINK_LIST_CONTROL_NAME },
+      control: { name: LINK_LIST_CONTROL_NAME, ...control },
     })
   }
 
   return linkCustomField(linkValueSchema.nullable().default(null), {
     ...meta,
-    control: { name: LINK_CONTROL_NAME },
+    control: { name: LINK_CONTROL_NAME, ...control },
   })
 }

@@ -11,7 +11,7 @@ import { TreeSelect } from '#ui/form/tree-select'
 import type { LinkFieldValue } from '../link/types.js'
 
 import { messages } from './link.lang.js'
-import { isNodeSelectable, useLinkTree } from './use-link-tree.js'
+import { type LinkControlOptions, useLinkTree } from './use-link-tree.js'
 
 const NO_ITEMS: LinkFieldValue[] = []
 
@@ -24,7 +24,8 @@ export function LinkListControl({
   placeholder,
   onFocus,
   onBlur,
-}: CustomControlProps<LinkFieldValue[]>) {
+  options,
+}: CustomControlProps<LinkFieldValue[], LinkControlOptions>) {
   const intl = useIntl()
   const {
     dataSource,
@@ -33,8 +34,9 @@ export function LinkListControl({
     getNodeIcon,
     rowIdByDocumentId,
     defaultExpandedIds,
+    isNodeSelectable,
     toLinkValue,
-  } = useLinkTree()
+  } = useLinkTree(options)
   const items = value ?? NO_ITEMS
 
   const itemByDocumentId = useMemo(

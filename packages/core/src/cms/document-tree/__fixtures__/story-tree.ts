@@ -51,7 +51,7 @@ export const storyTreeRows: MockTreeRow[] = [
     nodeType: 'document',
     icon: null,
     slugPath: 'products/widgets',
-    type: null,
+    type: 'product',
     documentId: WIDGETS_DOCUMENT_ID,
   },
 ]

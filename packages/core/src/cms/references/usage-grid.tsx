@@ -13,7 +13,6 @@ import { Link } from 'react-router'
 
 import type { ReferenceKind } from '#gql/graphql.js'
 
-import { workspaceBasePath } from '#app/routes/editor/workspace-path.js'
 import { Badge, BadgeList } from '#ui/badge'
 import { CopyTextButton } from '#ui/copy-button'
 import {
@@ -24,7 +23,6 @@ import {
 } from '#ui/data-grid'
 import { truncate } from '#ui/shared/truncate.js'
 import { Text } from '#ui/text'
-import { withQuery } from '#utils/url'
 
 import type { UsageRow } from './group-usages.js'
 import type { NodeUsages } from './use-node-usages.js'
@@ -36,11 +34,12 @@ const KIND_MESSAGES: Record<ReferenceKind, MessageDescriptor> = {
   asset: messages.kindAsset,
   link: messages.kindLink,
   symbol: messages.kindSymbol,
+  item: messages.kindItem,
 }
 
 type Cell = CellContext<UsageRow, unknown>
 
-const getRowId = (row: UsageRow) => row.variantId
+const getRowId = (row: UsageRow) => row.sourceId
 
 const NavigateContext = createContext<(() => void) | undefined>(undefined)
 
@@ -57,13 +56,8 @@ function isPlainClick(event: MouseEvent) {
 function DocumentCell({ row }: Cell) {
   const intl = useIntl()
   const onNavigate = use(NavigateContext)
-  const { location, variantId } = row.original
-  const name = location?.name || intl.formatMessage(messages.untitled)
-  const to =
-    location &&
-    withQuery(workspaceBasePath(location.kind, location.treeRowId), {
-      v: variantId,
-    })
+  const { name: sourceName, detail, path: to } = row.original
+  const name = sourceName || intl.formatMessage(messages.untitled)
   const handleClick = useCallback(
     (event: MouseEvent) => {
       if (isPlainClick(event)) onNavigate?.()
@@ -81,9 +75,9 @@ function DocumentCell({ row }: Cell) {
           name
         )}
       </span>
-      {location?.slugPath == null ? null : (
+      {detail == null ? null : (
         <Text variant="mono-secondary" size="sm" truncate>
-          {location.slugPath || '/'}
+          {detail || '/'}
         </Text>
       )}
     </span>
@@ -143,7 +137,7 @@ export function UsageGrid({ usages, onNavigate }: UsageGridProps) {
     [rows],
   )
   const documentIds = useMemo(
-    () => [...new Set(rows.flatMap((row) => row.location?.documentId ?? []))],
+    () => [...new Set(rows.flatMap((row) => row.documentId ?? []))],
     [rows],
   )
 
@@ -175,8 +169,8 @@ export function UsageGrid({ usages, onNavigate }: UsageGridProps) {
       createDataGridColumns<UsageRow>([
         {
           id: 'document',
-          accessorFn: (row) => row.location?.name,
-          header: intl.formatMessage(messages.colDocument),
+          accessorFn: (row) => row.name,
+          header: intl.formatMessage(messages.colSource),
           minSize: 200,
           cell: DocumentCell,
         },
