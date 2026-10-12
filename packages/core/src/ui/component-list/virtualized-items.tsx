@@ -27,6 +27,7 @@ import {
 import styles from './styles.module.css'
 
 const ITEM_HEIGHT = 152
+const SECTION_GAP = 8
 const CATEGORY_HEIGHT = 37
 const LIST_STYLE = {
   '--category-height': `${CATEGORY_HEIGHT}px`,
@@ -35,6 +36,10 @@ const LIST_STYLE = {
 export type Virtualizer = ReturnType<
   typeof useVirtualizer<HTMLDivElement, Element>
 >
+
+/** The last item of a category, or of the list, which keeps a gap below it. */
+const isSectionEnd = (rows: readonly ComponentListRow[], index: number) =>
+  rows[index + 1]?.kind !== 'item'
 
 function rowKey(row: ComponentListRow) {
   return row.kind === 'header'
@@ -89,8 +94,10 @@ export function VirtualizedItems({
   const groupIdPrefix = useId()
 
   const estimateSize = useCallback(
-    (index: number) =>
-      rows[index]?.kind === 'header' ? CATEGORY_HEIGHT : ITEM_HEIGHT,
+    (index: number) => {
+      if (rows[index]?.kind === 'header') return CATEGORY_HEIGHT
+      return isSectionEnd(rows, index) ? ITEM_HEIGHT + SECTION_GAP : ITEM_HEIGHT
+    },
     [rows],
   )
   const getItemKey = useCallback(
@@ -137,6 +144,7 @@ export function VirtualizedItems({
         entry={row.entry}
         index={row.itemIndex}
         rowIndex={virtualItem.index}
+        sectionEnd={isSectionEnd(rows, virtualItem.index)}
         totalCount={itemCount}
         ref={virtualizer.measureElement}
         virtualStart={virtualItem.start - offset}

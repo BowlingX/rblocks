@@ -2,6 +2,7 @@ import { defineDocument, field, symbolRef } from '@rblocks/core/schema'
 import { FileText } from 'lucide-react'
 
 import { asset } from '../asset-metadata'
+import { blogPostsSchema } from '../schemas/blog-posts.schema'
 import { footerSchema } from '../schemas/footer.schema'
 import { headerSchema } from '../schemas/header.schema'
 import { heroSchema } from '../schemas/hero.schema'
@@ -24,6 +25,7 @@ export const pageDocumentType = defineDocument({
     textBlockSchema,
     trustBadgesSchema,
     testimonialsSchema,
+    blogPostsSchema,
     newsletterSchema,
     footerSchema,
     symbolRef,
