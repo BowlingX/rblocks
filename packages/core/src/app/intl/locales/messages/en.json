@@ -1099,6 +1099,12 @@
       "value": "Could not add the document. Please try again."
     }
   ],
+  "5ujeDa": [
+    {
+      "type": 0,
+      "value": "Item"
+    }
+  ],
   "62nsdy": [
     {
       "type": 0,
@@ -3228,6 +3234,35 @@
       "value": "This link is invalid or has expired. Please request the email change again."
     }
   ],
+  "OvGBfy": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "One reference points to an item that will not be live"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " references point to items that will not be live"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "OwjS9p": [
     {
       "type": 0,
@@ -5242,6 +5277,12 @@
       "value": "Use template"
     }
   ],
+  "dROGNi": [
+    {
+      "type": 0,
+      "value": "Used in"
+    }
+  ],
   "dUKPqN": [
     {
       "type": 0,
@@ -5967,6 +6008,12 @@
       "value": "Could not save preferences"
     }
   ],
+  "jRs/b4": [
+    {
+      "type": 0,
+      "value": "And more"
+    }
+  ],
   "jUGUcQ": [
     {
       "type": 0,
@@ -6285,6 +6332,12 @@
     {
       "type": 0,
       "value": "Shown to other administrators only."
+    }
+  ],
+  "kzAvVs": [
+    {
+      "type": 0,
+      "value": "Missing item"
     }
   ],
   "l/OqLB": [
@@ -7559,6 +7612,12 @@
     {
       "type": 0,
       "value": "At least one admin has to connect an account through an enabled provider."
+    }
+  ],
+  "w6gDKK": [
+    {
+      "type": 0,
+      "value": "Pages and items that reference it show it as missing until someone picks another one."
     }
   ],
   "w7tf2z": [

@@ -15,6 +15,7 @@ import {
 } from '#content/collections/operations.js'
 
 import { type CollectionRow, toCollectionRow } from './collection-row.js'
+import { useCollectionCounts } from './use-collection-counts.js'
 
 const PAGE_SIZE = 50
 
@@ -33,12 +34,16 @@ function collectionOrder(collection: CollectionSchema, sorting: SortingState) {
     : { sort: '$createdAt', desc: true }
 }
 
-/** Live counts of a collection's draft items, shared by the collection list and the grid footer. */
-export function useCollectionCount(collection: string, search: string | null) {
+/** How many of a collection's draft items match the search, for the grid footer. */
+function useCollectionCount(collection: string, search: string | null) {
+  const counts = useCollectionCounts()
   const { data } = useQuery(ContentCollectionItemsCountQuery, {
     variables: { collection, published: false, search },
+    skip: search === null,
   })
-  return data?.collectionItemsCount ?? null
+  return search === null
+    ? (counts.get(collection) ?? null)
+    : (data?.collectionItemsCount ?? null)
 }
 
 /** A collection's draft items in the requested order, page by page. */

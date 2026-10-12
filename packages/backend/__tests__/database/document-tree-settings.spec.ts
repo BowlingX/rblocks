@@ -249,7 +249,7 @@ describe('duplicate', () => {
       expect(copy.document_id).not.toBe(documentId)
       const { rows } = await client.query(
         `select v.data::text as data, v.current_content, v.current_metadata,
-                array(select r.document_id from app_public.document_variant_ref r where r.variant_id = v.id) as refs
+                array(select r.document_id from app_public.content_ref r where r.variant_id = v.id) as refs
          from app_public.document_variant v where v.id = $1`,
         [copy.document_id],
       )

@@ -37,8 +37,16 @@ const assetUsage = {
   inDraft: true,
   inPublished: true,
   variant,
+  sourceItem: null,
   assetId: 'asset-1',
   asset: { originalFilename: 'hero.jpg' },
+}
+
+const itemAssetUsage = {
+  ...assetUsage,
+  inPublished: false,
+  variant: null,
+  sourceItem: { rowId: 'item-1', collection: { name: 'posts' } },
 }
 
 const symbolUsage = {
@@ -47,6 +55,7 @@ const symbolUsage = {
   inDraft: true,
   inPublished: false,
   variant,
+  sourceItem: null,
   document: location('symbol', 'footer-node', 'footer'),
 }
 
@@ -70,7 +79,7 @@ it('names the referencing document and the target of each reference', async () =
   client.respondWith(
     answer(NodeUsagesQuery, {
       treeNodeUsages: {
-        nodes: [assetUsage, symbolUsage],
+        nodes: [assetUsage, symbolUsage, itemAssetUsage],
         pageInfo: { hasNextPage: true, endCursor: 'c2' },
         totalCount: 3,
       },
@@ -97,6 +106,7 @@ it('names the referencing document and the target of each reference', async () =
         inDraft: true,
         inPublished: true,
         referencedBy: home,
+        referencedByItem: null,
         variant: variantOut,
         target: { assetId: 'asset-1', location: null, name: 'hero.jpg' },
       },
@@ -105,6 +115,7 @@ it('names the referencing document and the target of each reference', async () =
         inDraft: true,
         inPublished: false,
         referencedBy: home,
+        referencedByItem: null,
         variant: variantOut,
         target: {
           assetId: null,
@@ -116,6 +127,15 @@ it('names the referencing document and the target of each reference', async () =
           },
           name: 'footer',
         },
+      },
+      {
+        kind: 'asset',
+        inDraft: true,
+        inPublished: false,
+        referencedBy: null,
+        referencedByItem: { collection: 'posts', itemId: 'item-1' },
+        variant: null,
+        target: { assetId: 'asset-1', location: null, name: 'hero.jpg' },
       },
     ],
     total: 3,

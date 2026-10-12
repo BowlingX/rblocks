@@ -107,7 +107,7 @@ function scrollGrid(table: HTMLElement, rows: number) {
   fireEvent.scroll(scroller)
 }
 
-/** Opening an item edits it in the drawer; a save sends the revision it was opened at. */
+/** Opening an item edits it in the drawer; a save sends the revision it was opened at and closes the drawer. */
 export const EditItem = meta.story({
   render: () => <CollectionsDemo initial="posts" />,
   play: async ({ canvasElement }) => {
@@ -126,10 +126,11 @@ export const EditItem = meta.story({
       ),
     )
     await canvas.findByRole('cell', { name: 'Hello world' })
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull())
   },
 })
 
-/** A new item opens as a draft and moves to its own id once created. */
+/** A new item opens as a draft; creating it closes the drawer. */
 export const CreateItem = meta.story({
   render: () => <CollectionsDemo initial="posts" />,
   play: async ({ canvasElement }) => {
@@ -150,7 +151,8 @@ export const CreateItem = meta.story({
     await userEvent.click(
       within(drawer).getByRole('button', { name: 'Create' }),
     )
-    await canvas.findByRole('dialog', { name: 'Launch' })
+    await canvas.findByRole('cell', { name: 'Launch' })
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull())
     expect(onWrite).toHaveBeenCalledWith(
       'create',
       expect.objectContaining({ collection: 'posts' }),

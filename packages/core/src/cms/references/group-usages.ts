@@ -1,71 +1,112 @@
-import type { WorkspaceTarget } from '#app/routes/editor/workspace-path.js'
-import type {
-  DocumentStatus,
-  ReferenceKind,
-  UsageReferenceFragment,
-} from '#gql/graphql.js'
+import type { ReferenceKind, UsageReferenceFragment } from '#gql/graphql.js'
 
+import { collectionPath } from '#app/routes/cms/cms-path.js'
+import { workspaceBasePath } from '#app/routes/editor/workspace-path.js'
 import {
   type FragmentType,
   useFragment as unmask,
 } from '#gql/fragment-masking.js'
+import { withQuery } from '#utils/url'
 
-import { UsageDocumentFragment } from './operations.js'
-
-interface UsageLocation extends WorkspaceTarget {
-  documentId: string
-  name: string
-  slugPath: string | null
-}
+import { UsageDocumentFragment, UsageItemFragment } from './operations.js'
 
 export interface UsageRow {
-  variantId: string
-  variantName: string
-  status: DocumentStatus
-  location: UsageLocation | null
+  /** The referencing variant or collection item. */
+  sourceId: string
+  name: string | null
+  /** A page's slug path, or the collection of an item. */
+  detail: string | null
+  /** The source's editor route; null for documents without one, e.g. assets. */
+  path: string | null
+  /** Null for collection items. */
+  variantName: string | null
+  /** The referencing document; null for collection items. */
+  documentId: string | null
   kinds: ReferenceKind[]
   targets: string[]
   inDraft: boolean
   inPublished: boolean
 }
 
-function usageLocation(
+function documentLocation(
   ref: FragmentType<typeof UsageDocumentFragment> | null | undefined,
 ) {
   const location = unmask(UsageDocumentFragment, ref)?.location
   if (!location || location.tree === 'asset') return null
+  return { ...location, tree: location.tree }
+}
+
+function itemSource(
+  ref: FragmentType<typeof UsageItemFragment> | null | undefined,
+) {
+  const item = unmask(UsageItemFragment, ref)
+  if (!item?.collection) return null
   return {
-    documentId: location.documentId,
-    kind: location.tree,
-    treeRowId: location.nodeRowId,
-    name: location.name,
-    slugPath: location.slugPath ?? null,
+    id: item.rowId,
+    name: item.draftTitle || null,
+    collection: item.collection.name,
   }
+}
+
+function targetSource(ref: UsageReferenceFragment) {
+  if ('document' in ref) return documentLocation(ref.document)
+  if ('item' in ref) return itemSource(ref.item)
+  return null
 }
 
 function targetName(ref: UsageReferenceFragment) {
   if ('asset' in ref) return ref.asset?.originalFilename ?? null
-  if ('document' in ref) return usageLocation(ref.document)?.name ?? null
-  return null
+  return targetSource(ref)?.name ?? null
 }
+
+function variantSource(
+  variant: NonNullable<UsageReferenceFragment['variant']>,
+) {
+  const location = documentLocation(variant.document)
+  return {
+    sourceId: variant.rowId,
+    name: location?.name ?? null,
+    detail: location?.slugPath ?? null,
+    path:
+      location &&
+      withQuery(workspaceBasePath(location.tree, location.nodeRowId), {
+        v: variant.rowId,
+      }),
+    variantName: variant.displayName,
+    documentId: location?.documentId ?? null,
+  }
+}
+
+function itemSourceRow(ref: UsageReferenceFragment['sourceItem']) {
+  const item = itemSource(ref)
+  if (!item) return null
+  return {
+    sourceId: item.id,
+    name: item.name,
+    detail: item.collection,
+    path: collectionPath(item.collection, item.id),
+    variantName: null,
+    documentId: null,
+  }
+}
+
+const sourceRow = (ref: UsageReferenceFragment) =>
+  ref.variant ? variantSource(ref.variant) : itemSourceRow(ref.sourceItem)
 
 function addUnique<T>(values: T[], value: T | null) {
   if (value !== null && !values.includes(value)) values.push(value)
 }
 
-/** One row per referencing variant; the server returns a variant's references adjacent. */
+/** One row per referencing variant or item; the server returns a source's references adjacent. */
 export function groupUsages(refs: readonly UsageReferenceFragment[]) {
   const rows: UsageRow[] = []
   for (const ref of refs) {
-    const variant = ref.variant
-    if (!variant) continue
+    const source = sourceRow(ref)
+    if (!source) continue
     let row = rows.at(-1)
-    if (row?.variantId !== variant.rowId) {
+    if (row?.sourceId !== source.sourceId) {
       row = {
-        variantId: variant.rowId,
-        variantName: variant.displayName,
-        status: variant.status,
-        location: usageLocation(variant.document),
+        ...source,
         kinds: [],
         targets: [],
         inDraft: false,

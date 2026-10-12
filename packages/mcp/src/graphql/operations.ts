@@ -873,6 +873,12 @@ export const NodeUsagesQuery = graphql(`
             ...McpUsageLocation
           }
         }
+        sourceItem {
+          rowId
+          collection {
+            name
+          }
+        }
         ... on AssetReference {
           assetId
           asset {

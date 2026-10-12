@@ -3,7 +3,7 @@ create or replace function app_private.tg__asset_published_notify()
 returns trigger as $$
 begin
   if exists (
-    select 1 from app_public.document_variant_ref r
+    select 1 from app_public.content_ref r
     where r.asset_id = new.id and r.in_published
   ) then
     perform pg_notify('asset:published', json_build_object(

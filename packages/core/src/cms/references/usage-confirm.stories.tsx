@@ -7,6 +7,9 @@ import {
   DOCUMENT_USAGES,
   SUBTREE_USAGES,
   failingUsagesHandler,
+  fromPost,
+  itemUsage,
+  itemUsagesHandler,
   nodeUsagesHandler,
   pendingUsagesHandler,
   serveUsages,
@@ -86,6 +89,31 @@ export const PageReferences = meta.story({
       'It moves to the trash together with its children and can be restored from there.',
   },
   beforeEach: serveUsages(DOCUMENT_USAGES),
+})
+
+/** A collection item lists the pages and items that reference it; they keep the reference and show it as missing. */
+export const ItemReferences = meta.story({
+  args: {
+    nodeId: undefined,
+    impact: undefined,
+    itemIds: ['item-1'],
+    title: 'Delete "News"?',
+    description: 'The item goes offline with the next publish.',
+  },
+  beforeEach({ msw }) {
+    msw.use(
+      itemUsagesHandler([
+        itemUsage({ name: 'Home', slugPath: 'home', inPublished: true }),
+        fromPost(itemUsage({ name: '', slugPath: '' }), 'Hello world'),
+      ]),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await body.findByText('Used in 2 places')
+    await expect(body.getByText('Hello world')).toBeVisible()
+    await expect(body.getByText('posts')).toBeVisible()
+  },
 })
 
 export const CheckFailed = meta.story({

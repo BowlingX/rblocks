@@ -13,12 +13,13 @@ import type { StaticDocument, StaticNode } from './types.js'
 import { isReferenceMarker } from '../reference-marker.js'
 import { symbolCycleExceeded } from '../symbol-cycle.js'
 
-export const REFERENCE_KINDS = ['symbol', 'asset', 'link'] as const
+export const REFERENCE_KINDS = ['symbol', 'asset', 'link', 'item'] as const
 export type ReferenceKind = (typeof REFERENCE_KINDS)[number]
 
 const MARKER_KINDS = Object.entries({
   $asset: 'asset',
   $link: 'link',
+  $item: 'item',
 } satisfies Record<string, ReferenceKind>)
 
 export function referenceKey(kind: ReferenceKind, id: string) {

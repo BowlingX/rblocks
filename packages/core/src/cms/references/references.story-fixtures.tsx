@@ -12,7 +12,9 @@ import { createStoryApolloClient } from '#cms/apollo/apollo.story-fixtures.js'
 
 import {
   type NodeUsagesQuery,
+  mockItemUsagesQueryBlocks,
   mockNodeUsagesQueryBlocks,
+  mockPublishReferenceWarningsQueryBlocks,
 } from '../static/__mocks__/msw.js'
 import { groupUsages } from './group-usages.js'
 
@@ -70,6 +72,7 @@ function flags(source: SourceOptions) {
     inDraft: true,
     inPublished: source.inPublished ?? false,
     variant: variantOf(source),
+    sourceItem: null,
   }
 }
 
@@ -100,6 +103,41 @@ export function documentUsage(
   return kind === 'link'
     ? { __typename: 'DocumentLinkReference', kind, ...flags(source), document }
     : { __typename: 'SymbolReference', kind, ...flags(source), document }
+}
+
+function itemOf(title: string, collection: string) {
+  return {
+    __typename: 'CollectionItem' as const,
+    rowId: nextId('0199a100'),
+    draftTitle: title,
+    collection: {
+      __typename: 'Collection' as const,
+      rowId: `collection-${collection}`,
+      name: collection,
+    },
+  }
+}
+
+/** A reference to a category item, placed in a page. */
+export function itemUsage(
+  source: SourceOptions,
+  category = 'News',
+): UsageReference {
+  return {
+    __typename: 'ItemReference',
+    kind: 'item',
+    ...flags(source),
+    item: itemOf(category, 'categories'),
+  }
+}
+
+/** The reference held by a post instead of a page. */
+export function fromPost(usage: UsageReference, title: string): UsageReference {
+  return {
+    ...usage,
+    variant: null,
+    sourceItem: itemOf(title, 'posts'),
+  }
 }
 
 export const ASSET_USAGES = [
@@ -138,26 +176,32 @@ export const SAMPLE_USAGES = { rows: groupUsages(ASSET_USAGES) }
 
 const PAGE_SIZE = 50
 
+/** One page of refs as a `ContentRefConnection`. */
+function usageConnection(
+  refs: readonly UsageReference[],
+  { after, first }: { after?: string | null; first?: number | null },
+) {
+  const start = after ? Number(after) : 0
+  const end = start + (first ?? PAGE_SIZE)
+  return {
+    __typename: 'ContentRefConnection' as const,
+    nodes: refs.slice(start, end),
+    pageInfo: {
+      __typename: 'PageInfo' as const,
+      hasNextPage: end < refs.length,
+      endCursor: String(end),
+    },
+    totalCount: refs.length,
+  }
+}
+
 /** Serves the refs page by page. */
 export function nodeUsagesHandler(refs: readonly UsageReference[]) {
-  return mockNodeUsagesQueryBlocks(({ variables }) => {
-    const start = variables.after ? Number(variables.after) : 0
-    const end = start + (variables.first ?? PAGE_SIZE)
-    return HttpResponse.json({
-      data: {
-        treeNodeUsages: {
-          __typename: 'DocumentVariantRefConnection',
-          nodes: refs.slice(start, end),
-          pageInfo: {
-            __typename: 'PageInfo',
-            hasNextPage: end < refs.length,
-            endCursor: String(end),
-          },
-          totalCount: refs.length,
-        },
-      },
-    })
-  })
+  return mockNodeUsagesQueryBlocks(({ variables }) =>
+    HttpResponse.json({
+      data: { treeNodeUsages: usageConnection(refs, variables) },
+    }),
+  )
 }
 
 /** A story `beforeEach` that serves the refs. */
@@ -169,6 +213,22 @@ export function serveUsages(refs: readonly UsageReference[]) {
   }) => {
     msw.use(nodeUsagesHandler(refs))
   }
+}
+
+export function itemUsagesHandler(refs: readonly UsageReference[]) {
+  return mockItemUsagesQueryBlocks(({ variables }) =>
+    HttpResponse.json({
+      data: { collectionItemUsages: usageConnection(refs, variables) },
+    }),
+  )
+}
+
+export function publishWarningsHandler(refs: readonly UsageReference[]) {
+  return mockPublishReferenceWarningsQueryBlocks(({ variables }) =>
+    HttpResponse.json({
+      data: { publishReferenceWarnings: usageConnection(refs, variables) },
+    }),
+  )
 }
 
 export const pendingUsagesHandler = mockNodeUsagesQueryBlocks(() =>

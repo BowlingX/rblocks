@@ -38,7 +38,6 @@ export interface CollectionItemDrawerProps {
   mutations: CollectionMutations
   readOnly?: boolean
   onClose: () => void
-  onCreated: (rowId: string) => void
 }
 
 interface ItemPanelProps extends Omit<
@@ -47,6 +46,7 @@ interface ItemPanelProps extends Omit<
 > {
   itemId: string
   title: string
+  onSaved: () => void
 }
 
 const CLOSE = <SideDrawerClose />
@@ -119,16 +119,17 @@ function StoredItemPanel({ itemId, title, ...editor }: ItemPanelProps) {
     setReloads((count) => count + 1)
   }, [refetch])
 
+  if (!item && loading) {
+    return (
+      <FormPane.Body>
+        <FormPane.Skeleton suffix={CLOSE} />
+      </FormPane.Body>
+    )
+  }
   if (!item) {
     return (
       <StatePanel title={title}>
-        {loading ? (
-          <FormPane.Skeleton />
-        ) : (
-          <Text variant="secondary">
-            {intl.formatMessage(messages.notFound)}
-          </Text>
-        )}
+        <Text variant="secondary">{intl.formatMessage(messages.notFound)}</Text>
       </StatePanel>
     )
   }
@@ -208,7 +209,13 @@ export function CollectionItemDrawer({
       storageKey="blocks:cms:item-width"
     >
       {shownId === null ? null : (
-        <ItemPanel key={shownId} itemId={shownId} title={title} {...panel} />
+        <ItemPanel
+          key={shownId}
+          itemId={shownId}
+          title={title}
+          onSaved={onClose}
+          {...panel}
+        />
       )}
     </SideDrawer>
   )

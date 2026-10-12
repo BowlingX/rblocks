@@ -93,39 +93,16 @@ tag through the app's [cache invalidation](/architecture/publish-flow#cache-inva
 backend is unreachable during `next build`, reads return empty results with a short cache life
 instead of failing the build.
 
-## Collection lookups
+## Referencing items
 
-`collectionLookup` turns a collection into a [lookup](/schema/fields/lookup) that stores item ids,
-for example to give posts a category:
+A [`reference`](/schema/fields/reference) field stores items of another collection, for example a
+post's category. Mark it with `index: true` to query by the referenced item id:
 
-```ts twoslash
-import { collectionLookup } from '@rblocks/core/content'
-import { defineCollection, field } from '@rblocks/core/schema'
-
-const categories = defineCollection({
-  name: 'categories',
-  titleField: 'name',
-  publicRead: true,
-  fields: field.object({ name: field.string() }),
-})
-
-const posts = defineCollection({
-  name: 'posts',
-  titleField: 'title',
-  fields: field.object({
-    title: field.string(),
-    category: field.lookup(collectionLookup(categories, { mode: 'list' }), {
-      label: 'Category',
-      index: true,
-    }),
-  }),
+```ts
+const news = await content.collections.posts.find({
+  where: { category: categoryId },
 })
 ```
-
-`defineApp` resolves these lookups itself, from cached reads, when the collection is registered
-and has `publicRead`; pickers list the live items by their title field. For other collections, pass
-`collectionLookupResolver(client)` with a client whose token may read them to `defineApp({ lookups })`. `mode: 'list'` loads a small collection once and filters it in the
-browser; the default `search` mode queries the backend as the editor types.
 
 ## Clients outside Next.js
 

@@ -42,12 +42,14 @@ function ActiveCollection({
   collection,
   itemId,
   onOpenItem,
+  onListChanged,
 }: Pick<CollectionsViewProps, 'itemId' | 'onOpenItem'> & {
   collection: CollectionSchema
+  onListChanged: (collection: string) => void
 }) {
   const { can } = useCurrentUserPermissions()
   const readOnly = !can('content_write')
-  const mutations = useCollectionMutations(collection)
+  const mutations = useCollectionMutations(collection, onListChanged)
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const openNew = useCallback(() => onOpenItem(NEW_ITEM), [onOpenItem])
   const close = useCallback(() => onOpenItem(null), [onOpenItem])
@@ -69,7 +71,6 @@ function ActiveCollection({
         mutations={mutations}
         readOnly={readOnly}
         onClose={close}
-        onCreated={onOpenItem}
       />
     </>
   )
@@ -84,7 +85,7 @@ export function CollectionsView({
   onOpenItem,
 }: CollectionsViewProps) {
   const intl = useIntl()
-  useCollectionRefresh()
+  const refreshCollection = useCollectionRefresh()
   useEffect(preloadRichTextField, [])
   return (
     <div className={styles['view']}>
@@ -99,6 +100,7 @@ export function CollectionsView({
           collection={collection}
           itemId={itemId}
           onOpenItem={onOpenItem}
+          onListChanged={refreshCollection}
         />
       ) : (
         <EmptyState title={intl.formatMessage(messages.noCollections)} />

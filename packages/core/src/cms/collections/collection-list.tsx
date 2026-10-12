@@ -14,7 +14,7 @@ import { Text } from '#ui/text'
 
 import styles from './collection-list.module.css'
 import { messages } from './collections-view.lang.js'
-import { useCollectionCount } from './use-collection-items.js'
+import { useCollectionCounts } from './use-collection-counts.js'
 
 type LinkElement = ReactElement<ComponentPropsWithRef<'a'>>
 
@@ -28,14 +28,15 @@ export interface CollectionListProps {
 function CollectionLink({
   collection,
   active,
+  count,
   render,
 }: {
   collection: CollectionSchema
   active: boolean
+  count: number | undefined
   render: LinkElement
 }) {
   const intl = useIntl()
-  const count = useCollectionCount(collection.name, null)
   return useRender({
     render,
     props: {
@@ -52,7 +53,7 @@ function CollectionLink({
           >
             {collection.label ?? collection.name}
           </Text>
-          {count === null ? null : (
+          {count === undefined ? null : (
             <Text render={<span />} variant="secondary" size="sm">
               {intl.formatNumber(count)}
             </Text>
@@ -71,6 +72,7 @@ export function CollectionList({
 }: CollectionListProps) {
   const intl = useIntl()
   const label = intl.formatMessage(messages.collections)
+  const counts = useCollectionCounts()
   return (
     <ResizablePane
       side="start"
@@ -92,6 +94,7 @@ export function CollectionList({
                 <CollectionLink
                   collection={collection}
                   active={collection.name === active}
+                  count={counts.get(collection.name)}
                   render={renderLink(collection.name)}
                 />
               </li>

@@ -71,3 +71,10 @@ export { documentHref, isLinkValue, linkMarker } from './link/helpers.js'
 export { link, type LinkFieldOptions } from './link/link.js'
 export type { LinkFieldValue } from './link/types.js'
 export { REFERENCE_CONTROLS } from './reference-controls.js'
+export {
+  ITEM_CONTROL_NAME,
+  ITEM_LIST_CONTROL_NAME,
+} from './reference/control-names.js'
+export { isItemReference, itemReference } from './reference/helpers.js'
+export { reference, type ReferenceFieldOptions } from './reference/reference.js'
+export type { ItemReferenceValue } from './reference/types.js'

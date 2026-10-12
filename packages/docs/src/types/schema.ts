@@ -44,6 +44,7 @@ export type {
   AssetFieldOptions,
   AssetListFieldOptions,
   LinkFieldOptions,
+  ReferenceFieldOptions,
 } from '@rblocks/core/fields'
 
 export type EnumFieldOptions<T extends string> = EnumBaseOptions & {

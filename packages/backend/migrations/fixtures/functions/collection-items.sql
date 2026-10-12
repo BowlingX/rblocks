@@ -161,7 +161,7 @@ begin
       updated_by = app_public.current_user_id()
   where id = p_id
   returning * into v_item;
-  perform app_private.collection_items_written(v_item.collection_id, array[p_id]);
+  perform app_private.collection_items_written(v_item.collection_id, array[p_id], p_data_changed => false);
   return v_item;
 end;
 $$;

@@ -13,10 +13,11 @@ import type { LinkFieldValue } from '../link/types.js'
 
 import { linkMarker } from '../link/helpers.js'
 
-export const isNodeSelectable = (node: DocumentTreeNode) =>
-  node.documentId !== null
+export interface LinkControlOptions extends Record<string, unknown> {
+  documentTypes?: readonly string[]
+}
 
-export function useLinkTree() {
+export function useLinkTree(options: LinkControlOptions | undefined) {
   const { dataSource, allNodes, loading, error } = useDocumentTreeData(
     undefined,
     'cache-first',
@@ -47,6 +48,14 @@ export function useLinkTree() {
     return [...parents]
   }, [allNodes])
 
+  const documentTypes = options?.documentTypes
+  const isNodeSelectable = useCallback(
+    (node: DocumentTreeNode) =>
+      node.documentId !== null &&
+      (!documentTypes || documentTypes.includes(node.type ?? '')),
+    [documentTypes],
+  )
+
   const toLinkValue = useCallback(
     (rowId: string): LinkFieldValue | null => {
       const node = resolvedDataSource.getNode(rowId)
@@ -63,6 +72,7 @@ export function useLinkTree() {
     getNodeIcon,
     rowIdByDocumentId,
     defaultExpandedIds,
+    isNodeSelectable,
     toLinkValue,
   }
 }

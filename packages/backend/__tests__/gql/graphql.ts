@@ -257,8 +257,8 @@ export type Asset = {
   updatedAt: Scalars['Datetime']['output'];
   /** User who last modified the asset. */
   updatedBy?: Maybe<Scalars['String']['output']>;
-  /** Reads and enables pagination through a set of `DocumentVariantRef`. */
-  usages: DocumentVariantRefConnection;
+  /** Reads and enables pagination through a set of `ContentRef`. */
+  usages: ContentRefConnection;
   /** Whether delivered renditions of this image carry the watermark unless a placement switches it; the public download and the library previews always follow it. Ignored for videos and files. */
   watermark: Scalars['Boolean']['output'];
   /** Where the watermark sits. Null uses the configured default position; a position the server does not allow falls back to it as well. */
@@ -563,26 +563,30 @@ export type AssetOrderBy =
   | 'ROW_ID_ASC'
   | 'ROW_ID_DESC';
 
-/** One thing a document variant references, typed by what it points at. Maintained by the server from the variant's content; read it through `DocumentVariant.references`, `Asset.usages` and `Document.usages`. */
-export type AssetReference = DocumentVariantRef & Node & {
+/** One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items. */
+export type AssetReference = ContentRef & Node & {
   __typename?: 'AssetReference';
-  /** Reads a single `Asset` that is related to this `DocumentVariantRef`. */
+  /** Reads a single `Asset` that is related to this `ContentRef`. */
   asset?: Maybe<Asset>;
-  /** The referenced asset. Null for symbol and link references. */
+  /** The referenced asset. Null for other kinds. */
   assetId?: Maybe<Scalars['UUID']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
-  /** True while the variant's draft content holds the reference. */
+  /** True while the draft holds the reference. */
   inDraft: Scalars['Boolean']['output'];
-  /** True while the variant's published content holds the reference. The only rows visible with `content_read_published` alone. */
+  /** True while the live content holds the reference. The only rows visible with `content_read_published` alone. */
   inPublished: Scalars['Boolean']['output'];
-  /** Reference type discriminator: `symbol`, `asset` or `link`. */
+  /** Reference type discriminator: `symbol`, `asset`, `link` or `item`. */
   kind: ReferenceKind;
   rowId: Scalars['UUID']['output'];
-  /** Reads a single `DocumentVariant` that is related to this `DocumentVariantRef`. */
+  /** Reads a single `CollectionItem` that is related to this `ContentRef`. */
+  sourceItem?: Maybe<CollectionItem>;
+  /** The collection item whose data holds the reference. Null when a variant holds it. */
+  sourceItemId?: Maybe<Scalars['UUID']['output']>;
+  /** Reads a single `DocumentVariant` that is related to this `ContentRef`. */
   variant?: Maybe<DocumentVariant>;
-  /** The variant whose content holds the reference. */
-  variantId: Scalars['UUID']['output'];
+  /** The variant whose content holds the reference. Null when a collection item holds it. */
+  variantId?: Maybe<Scalars['UUID']['output']>;
 };
 
 /** Upload lifecycle: `pending` → `uploaded` → `processing` → `ready` or `failed`; `expired` marks reaped stale uploads. */
@@ -2108,6 +2112,8 @@ export type Collection = Node & {
   createdAt: Scalars['Datetime']['output'];
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
+  /** How many draft items the collection holds, counting up to 10,000 + 1 so a larger result reads as "more than". Needs `content_read`. */
+  itemCount?: Maybe<Scalars['Int']['output']>;
   /** The `name` from `defineCollection`, unique across the backend. */
   name: Scalars['String']['output'];
   /** Whether live items are readable with `content_read_published`, e.g. by the site. */
@@ -2175,6 +2181,8 @@ export type CollectionItem = Node & {
   deletedAt?: Maybe<Scalars['Datetime']['output']>;
   /** The item's draft data. Needs `content_read`. */
   draftData?: Maybe<Scalars['JSON']['output']>;
+  /** The draft's title field. Null when the draft has none. Needs `content_read`. */
+  draftTitle?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /** The item's live data: what was published, or the draft in a collection without a publish flow. Null while nothing is live. */
@@ -2184,6 +2192,8 @@ export type CollectionItem = Node & {
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** The live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
+  /** Reads and enables pagination through a set of `ContentRef`. */
+  references: ContentRefConnection;
   /** Increases with every saved change; writes pass the revision they started from and fail when it moved on. */
   revision: Scalars['Int']['output'];
   rowId: Scalars['UUID']['output'];
@@ -2191,6 +2201,32 @@ export type CollectionItem = Node & {
   status?: Maybe<DocumentStatus>;
   updatedAt: Scalars['Datetime']['output'];
   updatedBy?: Maybe<Scalars['String']['output']>;
+  /** Reads and enables pagination through a set of `ContentRef`. */
+  usages: ContentRefConnection;
+};
+
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItemReferencesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<ContentRefCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<ContentRefOrderBy>>;
+};
+
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItemUsagesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<ContentRefCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<ContentRefOrderBy>>;
 };
 
 /** A `CollectionItem` edge in the connection. */
@@ -2228,6 +2264,80 @@ export type CompleteAssetMultipartUploadPayload = {
   __typename?: 'CompleteAssetMultipartUploadPayload';
   asset?: Maybe<Asset>;
 };
+
+/** One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items. */
+export type ContentRef = {
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** True while the draft holds the reference. */
+  inDraft: Scalars['Boolean']['output'];
+  /** True while the live content holds the reference. The only rows visible with `content_read_published` alone. */
+  inPublished: Scalars['Boolean']['output'];
+  /** Reference type discriminator: `symbol`, `asset`, `link` or `item`. */
+  kind: ReferenceKind;
+  rowId: Scalars['UUID']['output'];
+  /** Reads a single `CollectionItem` that is related to this `ContentRef`. */
+  sourceItem?: Maybe<CollectionItem>;
+  /** The collection item whose data holds the reference. Null when a variant holds it. */
+  sourceItemId?: Maybe<Scalars['UUID']['output']>;
+  /** Reads a single `DocumentVariant` that is related to this `ContentRef`. */
+  variant?: Maybe<DocumentVariant>;
+  /** The variant whose content holds the reference. Null when a collection item holds it. */
+  variantId?: Maybe<Scalars['UUID']['output']>;
+};
+
+/**
+ * A condition to be used against `ContentRef` object types. All fields are tested
+ * for equality and combined with a logical ‘and.’
+ */
+export type ContentRefCondition = {
+  /** Checks for equality with the object’s `inDraft` field. */
+  inDraft?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Checks for equality with the object’s `inPublished` field. */
+  inPublished?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Checks for equality with the object’s `kind` field. */
+  kind?: InputMaybe<ReferenceKind>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `sourceItemId` field. */
+  sourceItemId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `variantId` field. */
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** A connection to a list of `ContentRef` values. */
+export type ContentRefConnection = {
+  __typename?: 'ContentRefConnection';
+  /** A list of edges which contains the `ContentRef` and cursor to aid in pagination. */
+  edges: Array<Maybe<ContentRefEdge>>;
+  /** A list of `ContentRef` objects. */
+  nodes: Array<Maybe<ContentRef>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `ContentRef` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `ContentRef` edge in the connection. */
+export type ContentRefEdge = {
+  __typename?: 'ContentRefEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `ContentRef` at the end of the edge. */
+  node?: Maybe<ContentRef>;
+};
+
+/** Methods to use when ordering `ContentRef`. */
+export type ContentRefOrderBy =
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SOURCE_ITEM_ID_ASC'
+  | 'SOURCE_ITEM_ID_DESC'
+  | 'VARIANT_ID_ASC'
+  | 'VARIANT_ID_DESC';
 
 export type CreateAssetMultipartUploadPayload = {
   __typename?: 'CreateAssetMultipartUploadPayload';
@@ -2797,8 +2907,8 @@ export type Document = Node & {
   /** Reads and enables pagination through a set of `TemplateTree`. */
   templateTrees: TemplateTreeConnection;
   updatedAt: Scalars['Datetime']['output'];
-  /** Reads and enables pagination through a set of `DocumentVariantRef`. */
-  usages: DocumentVariantRefConnection;
+  /** Reads and enables pagination through a set of `ContentRef`. */
+  usages: ContentRefConnection;
 };
 
 
@@ -2894,11 +3004,11 @@ export type DocumentTemplateTreesArgs = {
 export type DocumentUsagesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
-  condition?: InputMaybe<DocumentVariantRefCondition>;
+  condition?: InputMaybe<ContentRefCondition>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
-  orderBy?: InputMaybe<Array<DocumentVariantRefOrderBy>>;
+  orderBy?: InputMaybe<Array<ContentRefOrderBy>>;
 };
 
 /**
@@ -3011,26 +3121,30 @@ export type DocumentInput = {
   rowId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
-/** One thing a document variant references, typed by what it points at. Maintained by the server from the variant's content; read it through `DocumentVariant.references`, `Asset.usages` and `Document.usages`. */
-export type DocumentLinkReference = DocumentVariantRef & Node & {
+/** One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items. */
+export type DocumentLinkReference = ContentRef & Node & {
   __typename?: 'DocumentLinkReference';
-  /** Reads a single `Document` that is related to this `DocumentVariantRef`. */
+  /** Reads a single `Document` that is related to this `ContentRef`. */
   document?: Maybe<Document>;
-  /** The referenced symbol or linked document. Null for asset references. */
+  /** The referenced symbol or linked document. Null for other kinds. */
   documentId?: Maybe<Scalars['UUID']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
-  /** True while the variant's draft content holds the reference. */
+  /** True while the draft holds the reference. */
   inDraft: Scalars['Boolean']['output'];
-  /** True while the variant's published content holds the reference. The only rows visible with `content_read_published` alone. */
+  /** True while the live content holds the reference. The only rows visible with `content_read_published` alone. */
   inPublished: Scalars['Boolean']['output'];
-  /** Reference type discriminator: `symbol`, `asset` or `link`. */
+  /** Reference type discriminator: `symbol`, `asset`, `link` or `item`. */
   kind: ReferenceKind;
   rowId: Scalars['UUID']['output'];
-  /** Reads a single `DocumentVariant` that is related to this `DocumentVariantRef`. */
+  /** Reads a single `CollectionItem` that is related to this `ContentRef`. */
+  sourceItem?: Maybe<CollectionItem>;
+  /** The collection item whose data holds the reference. Null when a variant holds it. */
+  sourceItemId?: Maybe<Scalars['UUID']['output']>;
+  /** Reads a single `DocumentVariant` that is related to this `ContentRef`. */
   variant?: Maybe<DocumentVariant>;
-  /** The variant whose content holds the reference. */
-  variantId: Scalars['UUID']['output'];
+  /** The variant whose content holds the reference. Null when a collection item holds it. */
+  variantId?: Maybe<Scalars['UUID']['output']>;
 };
 
 /** Where a document lives: its tree and the node that holds it, pages before symbols before templates. Null for a document no tree node holds, e.g. one in the trash. */
@@ -3287,8 +3401,8 @@ export type DocumentVariant = Node & {
   publishedByUser?: Maybe<UserProfile>;
   publishedData?: Maybe<Scalars['JSON']['output']>;
   publishedMetadata?: Maybe<Scalars['JSON']['output']>;
-  /** Reads and enables pagination through a set of `DocumentVariantRef`. */
-  references: DocumentVariantRefConnection;
+  /** Reads and enables pagination through a set of `ContentRef`. */
+  references: ContentRefConnection;
   rowId: Scalars['UUID']['output'];
   startAt?: Maybe<Scalars['Datetime']['output']>;
   status: DocumentStatus;
@@ -3300,11 +3414,11 @@ export type DocumentVariant = Node & {
 export type DocumentVariantReferencesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
-  condition?: InputMaybe<DocumentVariantRefCondition>;
+  condition?: InputMaybe<ContentRefCondition>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
-  orderBy?: InputMaybe<Array<DocumentVariantRefOrderBy>>;
+  orderBy?: InputMaybe<Array<ContentRefOrderBy>>;
 };
 
 export type DocumentVariantChangedPayload = {
@@ -3360,72 +3474,6 @@ export type DocumentVariantOrderBy =
   | 'PRIMARY_KEY_DESC'
   | 'ROW_ID_ASC'
   | 'ROW_ID_DESC';
-
-/** One thing a document variant references, typed by what it points at. Maintained by the server from the variant's content; read it through `DocumentVariant.references`, `Asset.usages` and `Document.usages`. */
-export type DocumentVariantRef = {
-  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-  id: Scalars['ID']['output'];
-  /** True while the variant's draft content holds the reference. */
-  inDraft: Scalars['Boolean']['output'];
-  /** True while the variant's published content holds the reference. The only rows visible with `content_read_published` alone. */
-  inPublished: Scalars['Boolean']['output'];
-  /** Reference type discriminator: `symbol`, `asset` or `link`. */
-  kind: ReferenceKind;
-  rowId: Scalars['UUID']['output'];
-  /** Reads a single `DocumentVariant` that is related to this `DocumentVariantRef`. */
-  variant?: Maybe<DocumentVariant>;
-  /** The variant whose content holds the reference. */
-  variantId: Scalars['UUID']['output'];
-};
-
-/**
- * A condition to be used against `DocumentVariantRef` object types. All fields are
- * tested for equality and combined with a logical ‘and.’
- */
-export type DocumentVariantRefCondition = {
-  /** Checks for equality with the object’s `inDraft` field. */
-  inDraft?: InputMaybe<Scalars['Boolean']['input']>;
-  /** Checks for equality with the object’s `inPublished` field. */
-  inPublished?: InputMaybe<Scalars['Boolean']['input']>;
-  /** Checks for equality with the object’s `kind` field. */
-  kind?: InputMaybe<ReferenceKind>;
-  /** Checks for equality with the object’s `rowId` field. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>;
-  /** Checks for equality with the object’s `variantId` field. */
-  variantId?: InputMaybe<Scalars['UUID']['input']>;
-};
-
-/** A connection to a list of `DocumentVariantRef` values. */
-export type DocumentVariantRefConnection = {
-  __typename?: 'DocumentVariantRefConnection';
-  /** A list of edges which contains the `DocumentVariantRef` and cursor to aid in pagination. */
-  edges: Array<Maybe<DocumentVariantRefEdge>>;
-  /** A list of `DocumentVariantRef` objects. */
-  nodes: Array<Maybe<DocumentVariantRef>>;
-  /** Information to aid in pagination. */
-  pageInfo: PageInfo;
-  /** The count of *all* `DocumentVariantRef` you could get from the connection. */
-  totalCount: Scalars['Int']['output'];
-};
-
-/** A `DocumentVariantRef` edge in the connection. */
-export type DocumentVariantRefEdge = {
-  __typename?: 'DocumentVariantRefEdge';
-  /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>;
-  /** The `DocumentVariantRef` at the end of the edge. */
-  node?: Maybe<DocumentVariantRef>;
-};
-
-/** Methods to use when ordering `DocumentVariantRef`. */
-export type DocumentVariantRefOrderBy =
-  | 'NATURAL'
-  | 'PRIMARY_KEY_ASC'
-  | 'PRIMARY_KEY_DESC'
-  | 'ROW_ID_ASC'
-  | 'ROW_ID_DESC'
-  | 'VARIANT_ID_ASC'
-  | 'VARIANT_ID_DESC';
 
 /** All input for the `duplicateSymbolNode` mutation. */
 export type DuplicateSymbolNodeInput = {
@@ -3577,8 +3625,8 @@ export type FileAsset = Asset & Node & {
   updatedAt: Scalars['Datetime']['output'];
   /** User who last modified the asset. */
   updatedBy?: Maybe<Scalars['String']['output']>;
-  /** Reads and enables pagination through a set of `DocumentVariantRef`. */
-  usages: DocumentVariantRefConnection;
+  /** Reads and enables pagination through a set of `ContentRef`. */
+  usages: ContentRefConnection;
   /** Whether delivered renditions of this image carry the watermark unless a placement switches it; the public download and the library previews always follow it. Ignored for videos and files. */
   watermark: Scalars['Boolean']['output'];
   /** Where the watermark sits. Null uses the configured default position; a position the server does not allow falls back to it as well. */
@@ -3602,11 +3650,11 @@ export type FileAssetAssetTreesArgs = {
 export type FileAssetUsagesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
-  condition?: InputMaybe<DocumentVariantRefCondition>;
+  condition?: InputMaybe<ContentRefCondition>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
-  orderBy?: InputMaybe<Array<DocumentVariantRefOrderBy>>;
+  orderBy?: InputMaybe<Array<ContentRefOrderBy>>;
 };
 
 export type FinalizeAssetUploadPayload = {
@@ -3818,8 +3866,8 @@ export type ImageAsset = Asset & Node & {
   updatedAt: Scalars['Datetime']['output'];
   /** User who last modified the asset. */
   updatedBy?: Maybe<Scalars['String']['output']>;
-  /** Reads and enables pagination through a set of `DocumentVariantRef`. */
-  usages: DocumentVariantRefConnection;
+  /** Reads and enables pagination through a set of `ContentRef`. */
+  usages: ContentRefConnection;
   /** Whether delivered renditions of this image carry the watermark unless a placement switches it; the public download and the library previews always follow it. Ignored for videos and files. */
   watermark: Scalars['Boolean']['output'];
   /** Where the watermark sits. Null uses the configured default position; a position the server does not allow falls back to it as well. */
@@ -3845,11 +3893,11 @@ export type ImageAssetAssetTreesArgs = {
 export type ImageAssetUsagesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
-  condition?: InputMaybe<DocumentVariantRefCondition>;
+  condition?: InputMaybe<ContentRefCondition>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
-  orderBy?: InputMaybe<Array<DocumentVariantRefOrderBy>>;
+  orderBy?: InputMaybe<Array<ContentRefOrderBy>>;
 };
 
 export type ImageDeliveryInput = {
@@ -3902,6 +3950,32 @@ export type InvitationInput = {
 export type InviteUserPayload = {
   __typename?: 'InviteUserPayload';
   user?: Maybe<ManagedUser>;
+};
+
+/** One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items. */
+export type ItemReference = ContentRef & Node & {
+  __typename?: 'ItemReference';
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** True while the draft holds the reference. */
+  inDraft: Scalars['Boolean']['output'];
+  /** True while the live content holds the reference. The only rows visible with `content_read_published` alone. */
+  inPublished: Scalars['Boolean']['output'];
+  /** Reads a single `CollectionItem` that is related to this `ContentRef`. */
+  item?: Maybe<CollectionItem>;
+  /** The referenced collection item. Null for other kinds. */
+  itemId?: Maybe<Scalars['UUID']['output']>;
+  /** Reference type discriminator: `symbol`, `asset`, `link` or `item`. */
+  kind: ReferenceKind;
+  rowId: Scalars['UUID']['output'];
+  /** Reads a single `CollectionItem` that is related to this `ContentRef`. */
+  sourceItem?: Maybe<CollectionItem>;
+  /** The collection item whose data holds the reference. Null when a variant holds it. */
+  sourceItemId?: Maybe<Scalars['UUID']['output']>;
+  /** Reads a single `DocumentVariant` that is related to this `ContentRef`. */
+  variant?: Maybe<DocumentVariant>;
+  /** The variant whose content holds the reference. Null when a collection item holds it. */
+  variantId?: Maybe<Scalars['UUID']['output']>;
 };
 
 /** What the sign-in screen may offer. */
@@ -6270,12 +6344,16 @@ export type Query = Node & {
   collectionItem?: Maybe<CollectionItem>;
   /** Reads a single `CollectionItem` using its globally unique `ID`. */
   collectionItemById?: Maybe<CollectionItem>;
+  /** The references to the given collection items from documents and other items, ordered by referencing variant or item. References among the given items, from documents in the trash and from deleted items are skipped. Requires `content_read`. */
+  collectionItemUsages?: Maybe<ContentRefConnection>;
   /** How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
   /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;
+  /** The collections whose live items place any of the given assets, for invalidating cached reads when an asset changes. */
+  collectionsPublishingAssets?: Maybe<CollectionConnection>;
   /** Whether the request acts as a person or as a machine client. Null when not authenticated. */
   currentActorKind?: Maybe<ActorKind>;
   /** The site login settings. Requires the `user_manage` permission (raises otherwise). */
@@ -6354,6 +6432,8 @@ export type Query = Node & {
   imageAssetById?: Maybe<ImageAsset>;
   /** Returns true if the current session has an authenticated user. */
   isAuthenticated?: Maybe<Scalars['Boolean']['output']>;
+  /** Reads a single `ItemReference` using its globally unique `ID`. */
+  itemReferenceById?: Maybe<ItemReference>;
   /** The most recently submitted publish (pending/applying/applied/failed), or null. */
   latestSubmittedPublish?: Maybe<Publish>;
   /** Sign-in options for the login screen. Readable without a session. */
@@ -6406,6 +6486,8 @@ export type Query = Node & {
   publishOperationUpdateMetadataById?: Maybe<PublishOperationUpdateMetadata>;
   /** Reads and enables pagination through a set of `PublishOperation`. */
   publishOperations?: Maybe<PublishOperationConnection>;
+  /** References from content the publish would make live to collection items that will not be live after it: items without a live state that it does not publish, and live items it takes offline. Takes the selection `submitPublish` takes. Requires `publish_read`. */
+  publishReferenceWarnings?: Maybe<ContentRefConnection>;
   /** Get a single `PublishedTree`. */
   publishedTree?: Maybe<PublishedTree>;
   /** Reads a single `PublishedTree` using its globally unique `ID`. */
@@ -6485,8 +6567,8 @@ export type Query = Node & {
   templateTrees?: Maybe<TemplateTreeConnection>;
   /** Returns the direct children of a page node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
   treeChildren?: Maybe<DocumentTreeConnection>;
-  /** The references to the given page, symbol, template or asset tree node (with its subtree), ordered by referencing variant. With `pDanglingOnly` (default) only those a delete would break: targets another tree node keeps alive are skipped. References from documents inside the subtree or in the trash are always skipped. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes. */
-  treeNodeUsages?: Maybe<DocumentVariantRefConnection>;
+  /** The references to the given page, symbol, template or asset tree node (with its subtree), ordered by referencing variant or collection item. With `pDanglingOnly` (default) only those a delete would break: targets another tree node keeps alive are skipped. References from documents inside the subtree or in the trash, and from deleted collection items, are always skipped. Empty for an unknown node. Requires `content_read`, plus `asset_read` for asset nodes. */
+  treeNodeUsages?: Maybe<ContentRefConnection>;
   /** The variants whose published content places any of the given assets, each once. Works for callers that may not read the assets themselves, such as a cache invalidation client with `content_read_published`. */
   variantsPublishingAssets?: Maybe<DocumentVariantConnection>;
   /** Reads a single `VideoAsset` using its globally unique `ID`. */
@@ -6871,6 +6953,15 @@ export type QueryCollectionItemByIdArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryCollectionItemUsagesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pItemIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryCollectionItemsCountArgs = {
   pCap?: InputMaybe<Scalars['Int']['input']>;
   pCollection?: InputMaybe<Scalars['String']['input']>;
@@ -6902,6 +6993,15 @@ export type QueryCollectionsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<CollectionOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionsPublishingAssetsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pAssetIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
 };
 
 
@@ -7124,6 +7224,12 @@ export type QueryImageAssetByIdArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryItemReferenceByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryManagedOauthClientArgs = {
   clientId: Scalars['String']['input'];
 };
@@ -7293,6 +7399,17 @@ export type QueryPublishOperationsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<PublishOperationOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishReferenceWarningsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pExcludeOpIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
+  pOpIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
+  pPublishId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 
@@ -7663,9 +7780,10 @@ export type QueueVariantUnpublishPayloadPublishOperationEdgeArgs = {
   orderBy?: Array<PublishOperationOrderBy>;
 };
 
-/** What a document variant references: a `symbol` it embeds, an `asset` it places, or a document it has a `link` to. */
+/** What content references: a `symbol` it embeds, an `asset` it places, a document it has a `link` to, or a collection `item`. */
 export type ReferenceKind =
   | 'asset'
+  | 'item'
   | 'link'
   | 'symbol';
 
@@ -8743,26 +8861,30 @@ export type SymbolFolderChildSymbolTreesArgs = {
   orderBy?: InputMaybe<Array<SymbolTreeOrderBy>>;
 };
 
-/** One thing a document variant references, typed by what it points at. Maintained by the server from the variant's content; read it through `DocumentVariant.references`, `Asset.usages` and `Document.usages`. */
-export type SymbolReference = DocumentVariantRef & Node & {
+/** One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items. */
+export type SymbolReference = ContentRef & Node & {
   __typename?: 'SymbolReference';
-  /** Reads a single `Document` that is related to this `DocumentVariantRef`. */
+  /** Reads a single `Document` that is related to this `ContentRef`. */
   document?: Maybe<Document>;
-  /** The referenced symbol or linked document. Null for asset references. */
+  /** The referenced symbol or linked document. Null for other kinds. */
   documentId?: Maybe<Scalars['UUID']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
-  /** True while the variant's draft content holds the reference. */
+  /** True while the draft holds the reference. */
   inDraft: Scalars['Boolean']['output'];
-  /** True while the variant's published content holds the reference. The only rows visible with `content_read_published` alone. */
+  /** True while the live content holds the reference. The only rows visible with `content_read_published` alone. */
   inPublished: Scalars['Boolean']['output'];
-  /** Reference type discriminator: `symbol`, `asset` or `link`. */
+  /** Reference type discriminator: `symbol`, `asset`, `link` or `item`. */
   kind: ReferenceKind;
   rowId: Scalars['UUID']['output'];
-  /** Reads a single `DocumentVariant` that is related to this `DocumentVariantRef`. */
+  /** Reads a single `CollectionItem` that is related to this `ContentRef`. */
+  sourceItem?: Maybe<CollectionItem>;
+  /** The collection item whose data holds the reference. Null when a variant holds it. */
+  sourceItemId?: Maybe<Scalars['UUID']['output']>;
+  /** Reads a single `DocumentVariant` that is related to this `ContentRef`. */
   variant?: Maybe<DocumentVariant>;
-  /** The variant whose content holds the reference. */
-  variantId: Scalars['UUID']['output'];
+  /** The variant whose content holds the reference. Null when a collection item holds it. */
+  variantId?: Maybe<Scalars['UUID']['output']>;
 };
 
 /** A hierarchical tree for organizing reusable symbols. */
@@ -9546,8 +9668,8 @@ export type VideoAsset = Asset & Node & {
   updatedAt: Scalars['Datetime']['output'];
   /** User who last modified the asset. */
   updatedBy?: Maybe<Scalars['String']['output']>;
-  /** Reads and enables pagination through a set of `DocumentVariantRef`. */
-  usages: DocumentVariantRefConnection;
+  /** Reads and enables pagination through a set of `ContentRef`. */
+  usages: ContentRefConnection;
   /** Whether delivered renditions of this image carry the watermark unless a placement switches it; the public download and the library previews always follow it. Ignored for videos and files. */
   watermark: Scalars['Boolean']['output'];
   /** Where the watermark sits. Null uses the configured default position; a position the server does not allow falls back to it as well. */
@@ -9573,11 +9695,11 @@ export type VideoAssetAssetTreesArgs = {
 export type VideoAssetUsagesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
-  condition?: InputMaybe<DocumentVariantRefCondition>;
+  condition?: InputMaybe<ContentRefCondition>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
-  orderBy?: InputMaybe<Array<DocumentVariantRefOrderBy>>;
+  orderBy?: InputMaybe<Array<ContentRefOrderBy>>;
 };
 
 export type AdminCreateProviderMutationVariables = Exact<{
@@ -10852,13 +10974,14 @@ export type VariantReferencesQueryVariables = Exact<{
 }>;
 
 
-export type VariantReferencesQuery = { __typename?: 'Query', documentVariant?: { __typename?: 'DocumentVariant', references: { __typename?: 'DocumentVariantRefConnection', nodes: Array<
+export type VariantReferencesQuery = { __typename?: 'Query', documentVariant?: { __typename?: 'DocumentVariant', references: { __typename?: 'ContentRefConnection', nodes: Array<
         | { __typename: 'AssetReference', asset?:
             | { __typename?: 'FileAsset', rowId: string }
             | { __typename?: 'ImageAsset', rowId: string }
             | { __typename?: 'VideoAsset', rowId: string }
            | null }
         | { __typename: 'DocumentLinkReference', document?: { __typename?: 'Document', rowId: string } | null }
+        | { __typename: 'ItemReference' }
         | { __typename: 'SymbolReference', document?: { __typename?: 'Document', rowId: string } | null }
        | null> } } | null };
 

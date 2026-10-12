@@ -188,8 +188,19 @@ create policy collection_item_select on app_public.collection_item
 
 grant select on app_public.collection_item to ":DB_ROLE_USER";
 
+alter table app_public.content_ref
+  add constraint content_ref_source_item_fkey
+    foreign key (source_item_id) references app_public.collection_item(id) on delete cascade,
+  add constraint content_ref_item_fkey
+    foreign key (item_id) references app_public.collection_item(id) on delete cascade;
+
+comment on constraint content_ref_source_item_fkey on app_public.content_ref is E'@foreignFieldName references';
+comment on constraint content_ref_item_fkey on app_public.content_ref is E'@foreignFieldName usages';
+
 --!include functions/collection-items.sql
 
 --!include functions/collection-publish.sql
 
 --!include functions/collection-query.sql
+
+--!include functions/collection-refs.sql

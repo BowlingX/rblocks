@@ -3,7 +3,7 @@ import { defineMessage, defineMessages, type MessageValue } from 'react-intl'
 export const messages = {
   ...defineMessages({
     gridLabel: { defaultMessage: 'References' },
-    colDocument: { defaultMessage: 'Document' },
+    colSource: { defaultMessage: 'Used in' },
     colVariant: { defaultMessage: 'Variant' },
     colKind: { defaultMessage: 'Reference' },
     colState: { defaultMessage: 'Found in' },
@@ -11,15 +11,21 @@ export const messages = {
     kindAsset: { defaultMessage: 'Asset' },
     kindLink: { defaultMessage: 'Link' },
     kindSymbol: { defaultMessage: 'Symbol' },
+    kindItem: { defaultMessage: 'Item' },
     inDraft: { defaultMessage: 'Draft' },
     inPublished: { defaultMessage: 'Published' },
     untitled: { defaultMessage: 'Untitled' },
+    andMore: { defaultMessage: 'And more' },
     empty: { defaultMessage: 'Nothing references this.' },
     copyIds: { defaultMessage: 'Copy document IDs' },
     copyLoadedIds: { defaultMessage: 'Copy loaded document IDs' },
     assetImpact: {
       defaultMessage:
         'Every placement of this asset stays empty until someone picks a replacement.',
+    },
+    itemImpact: {
+      defaultMessage:
+        'Pages and items that reference it show it as missing until someone picks another one.',
     },
     checkFailedBanner: { defaultMessage: 'Could not check usage' },
     checkFailed: {
@@ -39,6 +45,10 @@ export const messages = {
   usedBanner: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:
       '{count, plural, one {Used in one place} other {Used in # places}}',
+  }),
+  publishWarning: defineMessage<{ readonly count: number | bigint }>({
+    defaultMessage:
+      '{count, plural, one {One reference points to an item that will not be live} other {# references point to items that will not be live}}',
   }),
   documentImpact: defineMessage<{ readonly affects: string }>({
     defaultMessage:

@@ -140,59 +140,71 @@ grant select,
       on table app_public.document_variant to ":DB_ROLE_USER";
 
 
-create type app_public.reference_kind as enum ('symbol', 'asset', 'link');
+create type app_public.reference_kind as enum ('symbol', 'asset', 'link', 'item');
 
-comment on type app_public.reference_kind is 'What a document variant references: a `symbol` it embeds, an `asset` it places, or a document it has a `link` to.';
+comment on type app_public.reference_kind is 'What content references: a `symbol` it embeds, an `asset` it places, a document it has a `link` to, or a collection `item`.';
 
--- The asset foreign key follows the asset table in 17-assets.sql.
-create table app_public.document_variant_ref (
-  id           uuid primary key not null default uuidv7(),
-  variant_id   uuid not null references app_public.document_variant(id) on delete cascade,
-  kind         app_public.reference_kind not null,
-  asset_id     uuid,
-  document_id  uuid,
-  in_draft     boolean not null default false,
-  in_published boolean not null default false,
+-- The asset and collection item foreign keys follow their tables in 17-assets.sql and 32-collections.sql.
+create table app_public.content_ref (
+  id             uuid primary key not null default uuidv7(),
+  variant_id     uuid references app_public.document_variant(id) on delete cascade,
+  source_item_id uuid,
+  kind           app_public.reference_kind not null,
+  asset_id       uuid,
+  document_id    uuid,
+  item_id        uuid,
+  in_draft       boolean not null default false,
+  in_published   boolean not null default false,
 
-  constraint document_variant_ref_unique
-    unique nulls not distinct (variant_id, kind, asset_id, document_id),
-  constraint document_variant_ref_document_fkey
+  constraint content_ref_unique
+    unique nulls not distinct (variant_id, source_item_id, kind, asset_id, document_id, item_id),
+  constraint content_ref_document_fkey
     foreign key (document_id) references app_public.document(id) on delete cascade,
-  constraint document_variant_ref_target_check check (
-    (kind = 'asset' and asset_id is not null and document_id is null) or
-    (kind in ('symbol', 'link') and document_id is not null and asset_id is null)
+  constraint content_ref_source_check check (num_nonnulls(variant_id, source_item_id) = 1),
+  constraint content_ref_target_check check (
+    (kind = 'asset' and asset_id is not null and num_nulls(document_id, item_id) = 2) or
+    (kind in ('symbol', 'link') and document_id is not null and num_nulls(asset_id, item_id) = 2) or
+    (kind = 'item' and item_id is not null and num_nulls(asset_id, document_id) = 2)
   ),
-  constraint document_variant_ref_scope_check check (in_draft or in_published)
+  constraint content_ref_scope_check check (in_draft or in_published)
 );
 
--- Both lead with a uuid: uuid_eq is leakproof, so they stay usable under RLS.
+-- All lead with a uuid: uuid_eq is leakproof, so they stay usable under RLS.
 -- The flags are in no index, which keeps publish flips HOT.
-create index document_variant_ref_asset_idx
-  on app_public.document_variant_ref (asset_id) where asset_id is not null;
-create index document_variant_ref_document_idx
-  on app_public.document_variant_ref (document_id) where document_id is not null;
+create index content_ref_asset_idx
+  on app_public.content_ref (asset_id) where asset_id is not null;
+create index content_ref_document_idx
+  on app_public.content_ref (document_id) where document_id is not null;
+create index content_ref_item_idx
+  on app_public.content_ref (item_id) where item_id is not null;
+create index content_ref_source_item_idx
+  on app_public.content_ref (source_item_id) where source_item_id is not null;
 
-comment on index app_public.document_variant_ref_asset_idx is 'Serves `Asset.usages` and the published asset lookups. Usable as an index condition under row level security because uuid equality is leakproof.';
-comment on index app_public.document_variant_ref_document_idx is 'Serves `Document.usages` and the symbol cleanup lookup.';
-comment on table app_public.document_variant_ref is E'@interface mode:single type:kind\n@type asset name:AssetReference attributes:asset_id\n@type symbol name:SymbolReference attributes:document_id\n@type link name:DocumentLinkReference attributes:document_id\n@behavior -insert -update -delete -query:resource:list -query:resource:connection\nOne thing a document variant references, typed by what it points at. Maintained by the server from the variant''s content; read it through `DocumentVariant.references`, `Asset.usages` and `Document.usages`.';
-comment on column app_public.document_variant_ref.variant_id is 'The variant whose content holds the reference.';
-comment on column app_public.document_variant_ref.kind is 'Reference type discriminator: `symbol`, `asset` or `link`.';
-comment on column app_public.document_variant_ref.asset_id is 'The referenced asset. Null for symbol and link references.';
-comment on column app_public.document_variant_ref.document_id is 'The referenced symbol or linked document. Null for asset references.';
-comment on column app_public.document_variant_ref.in_draft is E'@behavior +attribute:filterBy\nTrue while the variant''s draft content holds the reference.';
-comment on column app_public.document_variant_ref.in_published is E'@behavior +attribute:filterBy\nTrue while the variant''s published content holds the reference. The only rows visible with `content_read_published` alone.';
-comment on constraint document_variant_ref_variant_id_fkey on app_public.document_variant_ref is E'@foreignFieldName references';
-comment on constraint document_variant_ref_document_fkey on app_public.document_variant_ref is E'@foreignFieldName usages';
+comment on index app_public.content_ref_asset_idx is 'Serves `Asset.usages` and the published asset lookups. Usable as an index condition under row level security because uuid equality is leakproof.';
+comment on index app_public.content_ref_document_idx is 'Serves `Document.usages` and the symbol cleanup lookup.';
+comment on index app_public.content_ref_item_idx is 'Serves `CollectionItem.usages` and the publish reference warnings.';
+comment on index app_public.content_ref_source_item_idx is 'Serves `CollectionItem.references` and the reference sync of item writes.';
+comment on table app_public.content_ref is E'@interface mode:single type:kind\n@type asset name:AssetReference attributes:asset_id\n@type symbol name:SymbolReference attributes:document_id\n@type link name:DocumentLinkReference attributes:document_id\n@type item name:ItemReference attributes:item_id\n@behavior -insert -update -delete -query:resource:list -query:resource:connection\nOne thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items.';
+comment on column app_public.content_ref.variant_id is 'The variant whose content holds the reference. Null when a collection item holds it.';
+comment on column app_public.content_ref.source_item_id is 'The collection item whose data holds the reference. Null when a variant holds it.';
+comment on column app_public.content_ref.kind is 'Reference type discriminator: `symbol`, `asset`, `link` or `item`.';
+comment on column app_public.content_ref.asset_id is 'The referenced asset. Null for other kinds.';
+comment on column app_public.content_ref.document_id is 'The referenced symbol or linked document. Null for other kinds.';
+comment on column app_public.content_ref.item_id is 'The referenced collection item. Null for other kinds.';
+comment on column app_public.content_ref.in_draft is E'@behavior +attribute:filterBy\nTrue while the draft holds the reference.';
+comment on column app_public.content_ref.in_published is E'@behavior +attribute:filterBy\nTrue while the live content holds the reference. The only rows visible with `content_read_published` alone.';
+comment on constraint content_ref_variant_id_fkey on app_public.content_ref is E'@foreignFieldName references';
+comment on constraint content_ref_document_fkey on app_public.content_ref is E'@foreignFieldName usages';
 
-alter table app_public.document_variant_ref enable row level security;
+alter table app_public.content_ref enable row level security;
 
-create policy document_variant_ref_select on app_public.document_variant_ref
+create policy content_ref_select on app_public.content_ref
   for select using (
     (select app_public.has_permission('content_read'))
     or (in_published and (select app_public.has_permission('content_read_published')))
   );
 
-grant select on table app_public.document_variant_ref to ":DB_ROLE_USER";
+grant select on table app_public.content_ref to ":DB_ROLE_USER";
 
 --!include functions/variant-refs.sql
 

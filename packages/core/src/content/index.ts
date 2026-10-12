@@ -20,14 +20,6 @@ export {
   type CsvRowError,
   type CsvSource,
 } from './collections/csv.js'
-export {
-  collectionLookup,
-  collectionLookupName,
-  type CollectionLookupOptions,
-  type CollectionLookupReads,
-  collectionLookupResolver,
-  parseCollectionLookupName,
-} from './collections/lookup.js'
 export type {
   CollectionCondition,
   CollectionCountArgs,

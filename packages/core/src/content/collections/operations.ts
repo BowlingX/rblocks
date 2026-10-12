@@ -151,6 +151,7 @@ export const ContentCollectionChangedSubscription = graphql(`
   subscription ContentCollectionChanged {
     collectionChanged {
       collection {
+        rowId
         name
       }
     }

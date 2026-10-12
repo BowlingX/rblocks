@@ -19,6 +19,7 @@ import { link } from '#fields'
 import { defineComponent, field } from '#schema'
 
 import type { LinkFieldValue } from '../link/types.js'
+import type { LinkControlOptions } from './use-link-tree.js'
 
 import { LinkControl } from './link-control.js'
 import { LinkListControl } from './link-list-control.js'
@@ -49,7 +50,13 @@ const meta = preview.meta({
   },
 })
 
-function SingleHarness({ initial }: { initial?: LinkFieldValue | null }) {
+function SingleHarness({
+  initial,
+  options,
+}: {
+  initial?: LinkFieldValue | null
+  options?: LinkControlOptions
+}) {
   const [value, setValue] = useState<LinkFieldValue | null>(initial ?? null)
   return (
     <StoryApolloProvider>
@@ -60,12 +67,39 @@ function SingleHarness({ initial }: { initial?: LinkFieldValue | null }) {
           onChange={setValue}
           onFocus={() => {}}
           onBlur={() => {}}
+          options={options}
         />
         <p data-testid="value">{JSON.stringify(value)}</p>
       </div>
     </StoryApolloProvider>
   )
 }
+
+const PRODUCTS_ONLY = { documentTypes: ['product'] }
+
+/** `link({ documentType: 'product' })` only picks product documents. */
+export const SingleDocumentTypeFilter = meta.story({
+  render: () => <SingleHarness options={PRODUCTS_ONLY} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    const trigger = await canvas.findByRole('button', {
+      name: /select a document/iu,
+    })
+    await waitFor(() => {
+      expect(trigger).toBeEnabled()
+    })
+    await userEvent.click(trigger)
+    await userEvent.click(await body.findByRole('treeitem', { name: /home/iu }))
+    expect(canvas.getByTestId('value')).toHaveTextContent('null')
+
+    await userEvent.click(body.getByRole('treeitem', { name: /widgets/iu }))
+    await waitFor(() => {
+      expect(canvas.getByTestId('value')).toHaveTextContent(WIDGETS_DOCUMENT_ID)
+    })
+  },
+})
 
 /**
  * Picking a document stores its id and slug path; folders are not selectable.

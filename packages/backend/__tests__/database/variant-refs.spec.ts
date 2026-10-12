@@ -18,13 +18,13 @@ async function refFlags(client: PoolClient, variantId: string) {
     in_published: boolean
   }>(
     `select kind, document_id, in_draft, in_published
-     from app_public.document_variant_ref where variant_id = $1`,
+     from app_public.content_ref where variant_id = $1`,
     [variantId],
   )
   return rows
 }
 
-describe('document_variant_ref', () => {
+describe('content_ref', () => {
   test('publish freezes the references, a store keeps them and restore writes them back', () =>
     withPublisher(async (client) => {
       const { documentId } = await makePage(client, 'refs-page', 'R')

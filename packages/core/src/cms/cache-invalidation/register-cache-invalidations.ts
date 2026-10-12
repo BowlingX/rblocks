@@ -14,7 +14,7 @@ import { AssetRecordChangedSubscription as AssetDoc } from '#fields/asset/operat
 
 import {
   DocumentVariantChangedSubscription as VariantDoc,
-  VariantsPublishingAssetsQuery as PublishingDoc,
+  ContentPublishingAssetsQuery as PublishingDoc,
 } from '../document-variants/operations.js'
 import { executeGraphQL } from '../execute-graphql.js'
 import { PublishChangedSubscription as PublishDoc } from '../publish/operations.js'
@@ -236,18 +236,26 @@ export function createAssetChangeQueue(
   }
 }
 
-async function fetchPublishingVariants(
+/** The variants and collections whose live content places any of the assets. */
+async function fetchPublishingContent(
   assetIds: string[],
   options: { endpoint: string; accessToken: string },
-): Promise<TaggedVariant[]> {
-  const { variantsPublishingAssets } = await executeGraphQL(
-    PublishingDoc,
-    { assetIds },
-    { endpoint: options.endpoint, authToken: options.accessToken },
-  )
-  const nodes = variantsPublishingAssets?.nodes
-  if (!nodes) throw new Error('Publishing variants request returned no data')
-  return nodes.filter((node) => node !== null)
+): Promise<{ variants: TaggedVariant[]; collections: string[] }> {
+  const { variantsPublishingAssets, collectionsPublishingAssets } =
+    await executeGraphQL(
+      PublishingDoc,
+      { assetIds },
+      { endpoint: options.endpoint, authToken: options.accessToken },
+    )
+  const variants = variantsPublishingAssets?.nodes
+  const collections = collectionsPublishingAssets?.nodes
+  if (!variants || !collections) {
+    throw new Error('Publishing content request returned no data')
+  }
+  return {
+    variants: variants.filter((node) => node !== null),
+    collections: collections.flatMap((node) => (node ? [node.name] : [])),
+  }
 }
 
 /** Rejects when the lookup fails, so the queue can retry the batch. */
@@ -256,11 +264,13 @@ export async function handleAssetsChanged(
   ctx: HandleContext,
 ): Promise<void> {
   const accessToken = await ctx.tokenClient.getAccessToken()
-  const variants = await (ctx.variants ?? fetchPublishingVariants)(assetIds, {
-    endpoint: ctx.graphqlUrl,
-    accessToken,
-  })
-  const tags = variants.flatMap((variant) => variantTags(variant))
+  const { variants, collections } = await (
+    ctx.publishingContent ?? fetchPublishingContent
+  )(assetIds, { endpoint: ctx.graphqlUrl, accessToken })
+  const tags = [
+    ...variants.flatMap((variant) => variantTags(variant)),
+    ...collections.map((name) => collectionCacheTag(name)),
+  ]
   await ctx.invalidateTags([...new Set(tags)])
 }
 
@@ -269,7 +279,7 @@ export interface HandleContext {
   tokenClient: { getAccessToken(): Promise<string> }
   invalidateTags: (tags: string[]) => Promise<void>
   hydrate?: typeof hydratePublish
-  variants?: typeof fetchPublishingVariants
+  publishingContent?: typeof fetchPublishingContent
 }
 
 export async function handlePublishApplied(

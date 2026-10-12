@@ -25,7 +25,7 @@ export async function findEmbeddingVariantIds(
 ) {
   const { rows } = await helpers.query<{ id: string }>(
     `select v.id
-     from app_public.document_variant_ref r
+     from app_public.content_ref r
      join app_public.document_variant v on v.id = r.variant_id
      join app_public.document d on d.id = v.document_id
      where r.document_id = $1 and r.kind = 'symbol' and r.in_draft

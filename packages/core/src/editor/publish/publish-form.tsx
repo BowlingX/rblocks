@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef } from 'react'
+import { type ReactNode, useCallback, useRef } from 'react'
 
 import { Form, type FormActions } from '@base-ui/react/form'
 import { Send, X } from 'lucide-react'
@@ -52,6 +52,8 @@ interface PublishFormProps {
   restoreError?: string | null
   /** Show the ops list without selection, comment or submit (viewer lacks the publish permission). */
   readOnly?: boolean
+  /** Warnings about the selected ops, shown above the submit button. */
+  renderWarnings?: (publishId: string, selection: OpsSelection) => ReactNode
 }
 
 function nullIfEmpty(s: string): string | null {
@@ -73,6 +75,7 @@ export function PublishForm(props: PublishFormProps) {
     onRestoreDelete,
     restoreError,
     readOnly = false,
+    renderWarnings,
   } = props
 
   const actionsRef = useRef<FormActions>(null)
@@ -122,6 +125,9 @@ export function PublishForm(props: PublishFormProps) {
               onRestoreDelete={onRestoreDelete}
             />
           ) : null}
+          {draft && selectedCount > 0 && !readOnly
+            ? renderWarnings?.(draft.rowId, submission)
+            : null}
           <FormAlerts error={error} restoreError={restoreError} />
         </Panel.Body>
         {showOps && !readOnly ? <SubmitFooter disabled={!canSubmit} /> : null}

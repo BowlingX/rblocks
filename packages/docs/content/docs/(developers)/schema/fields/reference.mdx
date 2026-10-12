@@ -1,0 +1,55 @@
+---
+title: reference
+description: Reference items of a collection.
+---
+
+The `reference` field lets editors pick one or many items of a
+[collection](/schema/collections), for example a category for a blog post.
+
+```ts twoslash
+import { reference } from '@rblocks/core/fields'
+import { defineCollection, field } from '@rblocks/core/schema'
+
+const categories = defineCollection({
+  name: 'categories',
+  titleField: 'name',
+  fields: field.object({ name: field.string() }),
+})
+
+export const posts = defineCollection({
+  name: 'posts',
+  titleField: 'title',
+  fields: field.object({
+    title: field.string(),
+    category: reference(categories, { label: 'Category', index: true }),
+    related: reference(categories, { label: 'Related', multiple: true }),
+  }),
+})
+```
+
+In the editor the field renders as a search over the collection's drafts, labelled by its
+`titleField` and the item's publish status. It works in collections, component props and
+document meta. With `index: true` in a collection, the item id becomes a filterable key in the
+[content API](/content-api).
+
+<Accordions>
+  <Accordion title="Stored value">
+
+Each selected item is stored as a marker object:
+
+```json
+{ "$item": true, "collection": "categories", "id": "<item id>" }
+```
+
+Single fields hold one value or `null`; `multiple` fields hold an array.
+
+The backend tracks every marker: deleting an item first lists the pages and items that use it,
+and publishing content whose items won't be live shows a warning. A deleted item's value is kept
+and shown as a missing item in the editor, where it can be removed explicitly.
+
+  </Accordion>
+</Accordions>
+
+## Options
+
+<AutoTypeTable path="./src/types/schema.ts" name="ReferenceFieldOptions" />

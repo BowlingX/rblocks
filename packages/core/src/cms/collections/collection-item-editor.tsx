@@ -33,8 +33,8 @@ export interface CollectionItemEditorProps {
   item: StoredItem | null
   mutations: CollectionMutations
   readOnly?: boolean
-  /** Called once a new item exists, with its id. */
-  onCreated: (rowId: string) => void
+  /** Called after a successful save or create. */
+  onSaved: () => void
   /** Loads the latest stored item after a conflicting change. */
   onReload: () => void
 }
@@ -108,7 +108,7 @@ export function CollectionItemEditor({
   item,
   mutations,
   readOnly,
-  onCreated,
+  onSaved,
   onReload,
 }: CollectionItemEditorProps) {
   const intl = useIntl()
@@ -118,7 +118,7 @@ export function CollectionItemEditor({
     [collection],
   )
   const { base, dirty, markDirty, clear, submitting, error, save } =
-    useItemSave({ collection, item, mutations, onCreated })
+    useItemSave({ collection, item, mutations, onSaved })
   const { formData, handleChange, reset, formKey } = useJsonFormState(
     base.data,
     markDirty,
