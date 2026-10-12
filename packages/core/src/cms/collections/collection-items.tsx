@@ -16,17 +16,16 @@ import { CollectionGrid, type CollectionRowActions } from './collection-grid.js'
 import { type CollectionRow, rowIds } from './collection-row.js'
 import { CollectionToolbar } from './collection-toolbar.js'
 import {
+  type CollectionTree,
   type CollectionTreeRow,
   collectionTree,
-  deepestFirst,
   siblingMove,
-  TREE_ITEMS_MAX,
+  topmost,
 } from './collection-tree.js'
 import { messages } from './collections-view.lang.js'
 import styles from './collections-view.module.css'
-import { useCollectionCounts } from './use-collection-counts.js'
-import { type ItemsMode, useCollectionItems } from './use-collection-items.js'
-import { useItemActions, type WriteStages } from './use-item-actions.js'
+import { useCollectionItems } from './use-collection-items.js'
+import { useItemActions } from './use-item-actions.js'
 
 const NO_SORTING: SortingState = []
 const NO_SELECTION: RowSelectionState = {}
@@ -50,9 +49,8 @@ function useRowActions(
   mutations: CollectionMutations,
   readOnly: boolean,
   onOpenItem: (itemId: string) => void,
-  removeStages: WriteStages<CollectionRow> | undefined,
 ) {
-  const confirms = useItemActions(collection, mutations, removeStages)
+  const confirms = useItemActions(collection, mutations)
   const { request: requestRemove } = confirms.remove
   const { request: requestUnpublish } = confirms.unpublish
   const unpublishable = collection.publishable && !readOnly
@@ -67,19 +65,40 @@ function useRowActions(
   return { actions, confirms }
 }
 
-/** The parent field while a tree collection shows as a tree: unsorted, unsearched and small enough to load whole; pending until its count is known. */
-function useTreeMode(
+/** The grid's items, as a tree while a tree collection is neither sorted nor searched. */
+function useGridItems(
   collection: CollectionSchema,
   sorting: SortingState,
-  searching: boolean,
-): ItemsMode {
-  const count = useCollectionCounts().get(collection.name) ?? null
-  const { parentField } = collection
-  if (parentField === undefined || searching || sorting.length > 0) return {}
-  return {
-    tree: count !== null && count <= TREE_ITEMS_MAX ? parentField : null,
-    skip: count === null,
-  }
+  search: string,
+) {
+  const parentField =
+    sorting.length === 0 && search.trim() === ''
+      ? (collection.parentField ?? null)
+      : null
+  const list = useCollectionItems(collection, sorting, search, parentField)
+  const tree = useMemo(
+    () => (parentField ? collectionTree(list.items) : null),
+    [parentField, list.items],
+  )
+  return { list, tree }
+}
+
+/** Moves a dropped row, among its siblings in a tree. */
+function useReorder(
+  mutations: CollectionMutations,
+  tree: CollectionTree | null,
+  hasNextPage: boolean,
+) {
+  const moveFailed = useFailureToast(messages.moveFailed)
+  return useCallback(
+    (move: RowReorder<CollectionRow>) => {
+      const placed = tree
+        ? siblingMove(move as RowReorder<CollectionTreeRow>, tree)
+        : move
+      if (placed) mutations.move(placed, hasNextPage).catch(moveFailed)
+    },
+    [tree, mutations, hasNextPage, moveFailed],
+  )
 }
 
 function useCollectionGrid(
@@ -91,14 +110,7 @@ function useCollectionGrid(
   const [search, setSearch] = useState('')
   const [selection, setSelection] = useState<RowSelectionState>(NO_SELECTION)
   const searching = search.trim() !== ''
-  const mode = useTreeMode(collection, sorting, searching)
-  const list = useCollectionItems(collection, sorting, search, mode)
-  const moveFailed = useFailureToast(messages.moveFailed)
-  const parentField = mode.tree
-  const tree = useMemo(
-    () => (parentField ? collectionTree(list.items, parentField) : null),
-    [parentField, list.items],
-  )
+  const { list, tree } = useGridItems(collection, sorting, search)
 
   const changeSearch = useCallback((next: string) => {
     setSearch(next)
@@ -109,23 +121,7 @@ function useCollectionGrid(
     setSelection(NO_SELECTION)
   }, [])
 
-  const { hasNextPage } = list
-  const handleReorder = useCallback(
-    (move: RowReorder<CollectionRow>) => {
-      const placed = tree
-        ? siblingMove(move as RowReorder<CollectionTreeRow>, tree)
-        : move
-      if (placed) mutations.move(placed, hasNextPage).catch(moveFailed)
-    },
-    [tree, mutations, hasNextPage, moveFailed],
-  )
-  const removeStages = useMemo(
-    () =>
-      tree
-        ? (rows: readonly CollectionRow[]) => deepestFirst(rows, tree)
-        : undefined,
-    [tree],
-  )
+  const handleReorder = useReorder(mutations, tree, list.hasNextPage)
   const selectedRows = useMemo(
     () => list.items.filter((row) => selection[row.rowId]),
     [list.items, selection],
@@ -143,7 +139,7 @@ function useCollectionGrid(
     reorderDisabled: searching,
     ...(tree && { tree }),
   }
-  return { search, setSearch: changeSearch, selectedRows, grid, removeStages }
+  return { search, setSearch: changeSearch, selectedRows, grid }
 }
 
 /** One collection's toolbar and item grid. */
@@ -159,18 +155,20 @@ export function CollectionItems({
   removedFrom,
 }: CollectionItemsProps) {
   const fields = useMemo(() => collectionFields(collection), [collection])
-  const { search, setSearch, selectedRows, grid, removeStages } =
-    useCollectionGrid(collection, mutations, readOnly)
+  const { search, setSearch, selectedRows, grid } = useCollectionGrid(
+    collection,
+    mutations,
+    readOnly,
+  )
   const { actions, confirms } = useRowActions(
     collection,
     mutations,
     readOnly,
     onOpenItem,
-    removeStages,
   )
   const { request: requestRemove } = confirms.remove
   const deleteSelected = useCallback(
-    () => requestRemove(selectedRows),
+    () => requestRemove(topmost(selectedRows)),
     [requestRemove, selectedRows],
   )
   const removing = confirms.remove.subject

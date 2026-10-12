@@ -9,7 +9,7 @@ import { field } from '#schema/fields/index.js'
 import type { CollectionItem } from './types.js'
 
 import { createCollectionClient } from './client.js'
-import { referencedCollections } from './expand.js'
+import { readCollections, referencedCollections, withinKeys } from './expand.js'
 
 const posts = defineCollection({
   name: 'posts',
@@ -324,6 +324,91 @@ describe('collection client', () => {
     ).rejects.toThrow('more than 3 references deep')
     await expect(
       client.find({ expand: ['category.name' as never] }),
+    ).rejects.toThrow('does not follow reference fields')
+  })
+
+  it('reads where items sit in a tree and, with $ancestors, the items above them', async () => {
+    const topics = defineCollection({
+      name: 'topics',
+      titleField: 'name',
+      parentField: 'parent',
+      slugField: 'slug',
+      fields: z.object({
+        name: field.string(),
+        slug: field.string(),
+        parent: reference('topics', { index: true }),
+      }),
+    })
+    const articles = defineCollection({
+      name: 'articles',
+      titleField: 'title',
+      fields: z.object({
+        title: field.string(),
+        topic: reference(topics, { index: true }),
+      }),
+    })
+    const [root, leaf] = [
+      '01a12fcb-f7c1-7212-aa25-f4c047f8b9ee',
+      '01a12fcb-f7e1-7582-8622-efa9d3fd6282',
+    ]
+    const topic = (id: string, name: string, ids: string[]) => ({
+      ...row(id, {
+        name,
+        slug: name.toLowerCase(),
+        parent: ids.length > 1 ? itemReference('topics', root) : null,
+      }),
+      treePath: ids,
+      slugPath: ids.length > 1 ? 'travel/islands' : 'travel',
+    })
+    const { client, variables } = clientOf(articles, {
+      data: {
+        collectionItemsList: [
+          {
+            ...row('a', {
+              title: 'Hello',
+              topic: itemReference('topics', leaf),
+            }),
+            referencedItemsList: [
+              {
+                ...topic(leaf, 'Islands', [root, leaf]),
+                ancestorsList: [topic(root, 'Travel', [root])],
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    const {
+      items: [article],
+    } = await client.find({ expand: ['topic.$ancestors'] })
+
+    expect(variables()).toMatchObject({
+      expand: ['topic'],
+      withExpand: true,
+      withAncestors: false,
+      withReferencedAncestors: true,
+    })
+    const item = article?.data.topic?.item
+    expect(item?.tree).toEqual({
+      ids: [root, leaf],
+      slugPath: 'travel/islands',
+    })
+    expect(item?.ancestors.map(({ data }) => data.name)).toEqual(['Travel'])
+    expect(article?.tree).toBeNull()
+    expectTypeOf(item!.ancestors).toEqualTypeOf<
+      CollectionItem<typeof topics>[]
+    >()
+    expect(
+      readCollections(articles, {
+        subtrees: withinKeys({ topic: { within: root } }),
+      }),
+    ).toEqual([articles, topics])
+    await expect(
+      client.find({ expand: ['$ancestors' as never] }),
+    ).rejects.toThrow('collection "articles" is no tree')
+    await expect(
+      client.find({ expand: ['topic.$ancestors.parent' as never] }),
     ).rejects.toThrow('does not follow reference fields')
   })
 })

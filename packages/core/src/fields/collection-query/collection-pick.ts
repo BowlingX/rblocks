@@ -48,7 +48,11 @@ export function collectionPick<
   countProblem(problems, 'max', max, PICK_MAX)
   const stored = z
     .object({
-      items: reference(collection, { label: 'Items', multiple: true }),
+      items: reference(collection, {
+        label: 'Items',
+        multiple: true,
+        maxItems: max,
+      }),
     })
     .default({ items: [] })
   return collectionField(

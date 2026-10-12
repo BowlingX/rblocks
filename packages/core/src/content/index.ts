@@ -9,9 +9,14 @@ export {
   type CollectionFind,
   collectionReads,
   createCollectionClient,
+  type RestorePlace,
 } from './collections/client.js'
 export type { CollectionClientOptions } from './collections/page-reader.js'
-export { expandPaths, referencedCollections } from './collections/expand.js'
+export {
+  expandPaths,
+  readCollections,
+  withinKeys,
+} from './collections/expand.js'
 export { pickFieldsSchema } from './collections/pick-fields.js'
 export {
   ancestorsOf,

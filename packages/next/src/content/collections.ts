@@ -22,7 +22,8 @@ import {
   collectionReads,
   createCollectionBatchReader,
   createCollectionClient,
-  referencedCollections,
+  readCollections,
+  withinKeys,
 } from '@rblocks/core/content'
 import { cacheLife, cacheTag } from 'next/cache'
 
@@ -47,11 +48,15 @@ function collectionOf(app: App, name: string) {
   return collection
 }
 
-/** The cache tags of reads of `collection` expanding `expand`. */
-function readTags(collection: CollectionSchema, expand: readonly string[]) {
-  return [collection, ...referencedCollections(collection, expand)].map(
-    (tagged) => collectionCacheTag(tagged.name),
-  )
+/** The cache tags of a read of `collection`. */
+function readTags(
+  collection: CollectionSchema,
+  read: { expand?: readonly string[]; where?: object | null },
+) {
+  return readCollections(collection, {
+    expand: read.expand,
+    subtrees: withinKeys(read.where),
+  }).map((tagged) => collectionCacheTag(tagged.name))
 }
 
 async function cachedRead(
@@ -62,8 +67,7 @@ async function cachedRead(
 ) {
   'use cache'
   const collection = collectionOf(appById(appId), name)
-  const { expand = [] } = args as CollectionFindArgs<CollectionSchema>
-  cacheTag(...new Set(readTags(collection, expand)))
+  cacheTag(...readTags(collection, args))
   const result = await readPublished<unknown>(`collection "${name}"`, () => {
     const client = createCollectionClient(collection, publishedContentSource)
     return method === 'find'
@@ -87,7 +91,7 @@ export async function cachedCollectionQueries(
   cacheTag(
     ...new Set(
       queries.flatMap((query) =>
-        readTags(collectionOf(app, query.collection), query.expand ?? []),
+        readTags(collectionOf(app, query.collection), query),
       ),
     ),
   )

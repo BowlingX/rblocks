@@ -16,6 +16,7 @@ import {
   type CollectionField,
   collectionFields,
 } from '#cms/collections/collection-fields.js'
+import { treeReferenceKeys } from '#content/collections/expand.js'
 import { COLLECTION_PAGE_MAX } from '#content/collections/page-reader.js'
 import { field } from '#schema/fields/index.js'
 import { getFieldMeta, literalValues } from '#schema/schema-utils.js'
@@ -41,6 +42,7 @@ const SYSTEM_SORTS: Record<string, string> = {
   $createdAt: 'Created',
   $updatedAt: 'Updated',
   $order: 'Manual order',
+  $tree: 'Tree order',
 }
 
 export interface CollectionQueryOptions<
@@ -57,7 +59,7 @@ export interface CollectionQueryOptions<
   direction?: 'asc' | 'desc'
   /** How many items to list, at most 500. Defaults to 10. */
   first?: number
-  /** What editors may change: filters on indexed reference, option and boolean fields, the order, the direction and the number of items up to `max`. */
+  /** What editors may change: filters on indexed reference, option and boolean fields (a filter on a reference into a tree keeps the items below the chosen one too, unless editors switch that off), the order, the direction and the number of items up to `max`. */
   editable?: {
     where?: readonly W[]
     orderBy?: readonly S[]
@@ -119,6 +121,27 @@ function whereControl(
   return z.object(Object.fromEntries(controls)).default({})
 }
 
+/** A switch per filter on a tree that keeps the items below the chosen one too, on unless editors switch it off. */
+function withinControl(
+  columns: readonly CollectionField[],
+  keys: readonly string[],
+) {
+  return z
+    .object(
+      Object.fromEntries(
+        keys.map((key) => [
+          key,
+          field
+            .boolean({
+              label: `${columns.find((column) => column.key === key)?.label ?? key}: include items below`,
+            })
+            .default(true),
+        ]),
+      ),
+    )
+    .prefault({})
+}
+
 function orderControl(
   collection: CollectionSchema,
   columns: readonly CollectionField[],
@@ -131,7 +154,8 @@ function orderControl(
       .map(({ key, label }) => [key, label]),
   )
   const label = (key: string) =>
-    key === '$order' && !collection.sortable
+    (key === '$order' && !collection.sortable) ||
+    (key === '$tree' && !collection.parentField)
       ? undefined
       : (SYSTEM_SORTS[key] ?? labels.get(key))
   for (const key of [config.orderBy ?? '$id', ...config.editable.orderBy]) {
@@ -159,6 +183,8 @@ function storedSchema(
   if (editable.where.length > 0) {
     shape['where'] = whereControl(collection, columns, config, problems)
   }
+  const trees = treeReferenceKeys(collection, editable.where)
+  if (trees.length > 0) shape['within'] = withinControl(columns, trees)
   const order = orderControl(collection, columns, config, problems)
   if (editable.orderBy.length > 0) shape['orderBy'] = order
   if (editable.direction) {

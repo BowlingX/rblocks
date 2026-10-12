@@ -6,14 +6,17 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 import * as z from 'zod'
 
-import { createItem, rejectionOf } from '../helpers/collections.js'
-import { syncIndexSpec } from '../helpers/index-spec.js'
 import {
-  openOwnerClient,
-  openTestClient,
-  withOwner,
-} from '../helpers/pg-session.js'
-import { becomePublisher, withPublisher } from '../helpers/publish.js'
+  createItem,
+  deleteItem,
+  rejectionOf,
+  restoreItem,
+  updateItem,
+} from '../helpers/collections.js'
+import { syncIndexSpec } from '../helpers/index-spec.js'
+import { withOwner } from '../helpers/pg-session.js'
+import { withPublisher } from '../helpers/publish.js'
+import { committed, dropItems, race } from '../helpers/races.js'
 
 const categories = defineCollection({
   name: 'tree-categories',
@@ -36,20 +39,13 @@ async function begin(client: PoolClient) {
   await syncIndexSpec(client, { collections: [categories] })
 }
 
-function update(client: PoolClient, id: string, data: object) {
-  return client.query(
-    `select app_public.update_collection_item($1, $2::jsonb, revision)
-     from app_public.collection_item where id = $1`,
-    [id, JSON.stringify(data)],
+/** The distinct deletion times of the items, null for those not deleted. */
+async function deletedAt(client: PoolClient, ids: readonly string[]) {
+  const { rows } = await client.query<{ deleted_at: Date | null }>(
+    `select distinct deleted_at from app_public.collection_item where id = any ($1::uuid[])`,
+    [ids],
   )
-}
-
-function remove(client: PoolClient, id: string) {
-  return client.query(
-    `select app_public.delete_collection_item($1, revision)
-     from app_public.collection_item where id = $1`,
-    [id],
-  )
+  return rows.map((row) => row.deleted_at)
 }
 
 async function dataOf(client: PoolClient, id: string) {
@@ -69,7 +65,7 @@ describe('tree collections', () => {
       await begin(client)
       const root = await createItem(client, 'tree-categories', category('Root'))
       const error = await rejectionOf(
-        update(client, root.id, category('Root', root.id)),
+        updateItem(client, root.id, category('Root', root.id)),
       )
       expect(error.code).toBe('BL017')
       expect(detailOf(error)).toMatchObject({ field: 'parent', reason: 'self' })
@@ -95,23 +91,13 @@ describe('tree collections', () => {
         category('Child', root.id),
       )
       const error = await rejectionOf(
-        update(client, root.id, category('Root', child.id)),
+        updateItem(client, root.id, category('Root', child.id)),
       )
       expect(error.code).toBe('BL017')
       expect(detailOf(error).reason).toBe('cycle')
     }))
 
-  test('blocks deleting an item with child items', () =>
-    withPublisher(async (client) => {
-      await begin(client)
-      const root = await createItem(client, 'tree-categories', category('Root'))
-      await createItem(client, 'tree-categories', category('Child', root.id))
-      const error = await rejectionOf(remove(client, root.id))
-      expect(error.code).toBe('BL018')
-      expect(JSON.parse(error.detail)).toEqual({ reason: 'children', count: 1 })
-    }))
-
-  test('restores an item whose parent was deleted as a root', () =>
+  test('trashes the items below a deleted item with it', () =>
     withPublisher(async (client) => {
       await begin(client)
       const root = await createItem(client, 'tree-categories', category('Root'))
@@ -120,14 +106,142 @@ describe('tree collections', () => {
         'tree-categories',
         category('Child', root.id),
       )
-      await remove(client, child.id)
-      await remove(client, root.id)
-      await client.query(
-        `select app_public.restore_collection_item($1, revision)
-         from app_public.collection_item where id = $1`,
-        [child.id],
+      const leaf = await createItem(
+        client,
+        'tree-categories',
+        category('Leaf', child.id),
       )
+      await deleteItem(client, root.id)
+      expect(await deletedAt(client, [root.id, child.id, leaf.id])).toEqual([
+        expect.any(Date),
+      ])
+    }))
+
+  test('restores the items deleted with an item, leaving those deleted earlier in the trash', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      const root = await createItem(client, 'tree-categories', category('Root'))
+      const child = await createItem(
+        client,
+        'tree-categories',
+        category('Child', root.id),
+      )
+      const earlier = await createItem(
+        client,
+        'tree-categories',
+        category('Earlier', root.id),
+      )
+      await deleteItem(client, earlier.id)
+      await withOwner(client, () =>
+        client.query(
+          `update app_public.collection_item set deleted_at = deleted_at - interval '1 minute' where id = $1`,
+          [earlier.id],
+        ),
+      )
+      await deleteItem(client, root.id)
+      await restoreItem(client, root.id)
+      expect(await deletedAt(client, [root.id, child.id])).toEqual([null])
+      expect(await deletedAt(client, [earlier.id])).toEqual([expect.any(Date)])
+    }))
+
+  test('asks for a new place when the parent of a restored item is gone', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      const root = await createItem(client, 'tree-categories', category('Root'))
+      const child = await createItem(
+        client,
+        'tree-categories',
+        category('Child', root.id),
+      )
+      await deleteItem(client, child.id)
+      await deleteItem(client, root.id)
+      const error = await rejectionOf(restoreItem(client, child.id))
+      expect(error.code).toBe('BL020')
+    }))
+
+  test('restores an item with the items below it under a new parent or at the top level', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      const root = await createItem(client, 'tree-categories', category('Root'))
+      const other = await createItem(
+        client,
+        'tree-categories',
+        category('Other'),
+      )
+      const child = await createItem(
+        client,
+        'tree-categories',
+        category('Child', root.id),
+      )
+      const leaf = await createItem(
+        client,
+        'tree-categories',
+        category('Leaf', child.id),
+      )
+      await deleteItem(client, child.id)
+      await deleteItem(client, root.id)
+      await restoreItem(client, child.id, { parent: other.id })
+      expect((await dataOf(client, child.id))?.['parent']).toEqual(
+        parentRef(other.id),
+      )
+      expect(await deletedAt(client, [child.id, leaf.id])).toEqual([null])
+      await deleteItem(client, child.id)
+      await restoreItem(client, child.id, { toRoot: true })
       expect((await dataOf(client, child.id))?.['parent']).toBeNull()
+    }))
+
+  test('rejects restoring an item below an item restored with it', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      const root = await createItem(client, 'tree-categories', category('Root'))
+      const child = await createItem(
+        client,
+        'tree-categories',
+        category('Child', root.id),
+      )
+      await deleteItem(client, root.id)
+      const error = await rejectionOf(
+        restoreItem(client, root.id, { parent: child.id }),
+      )
+      expect(error.code).toBe('BL017')
+    }))
+
+  test('refuses to trash more than 10,000 items at once', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      const root = await createItem(client, 'tree-categories', category('Root'))
+      await client.query(
+        `select app_public.import_collection_items('tree-categories', $1::jsonb)`,
+        [
+          JSON.stringify(
+            Array.from({ length: 10_000 }, (_, index) =>
+              category(`Child ${index}`, root.id),
+            ),
+          ),
+        ],
+      )
+      const error = await rejectionOf(deleteItem(client, root.id))
+      expect(error.code).toBe('BL019')
+    }))
+
+  test('lists the usages of the items a delete takes along, leaving out those among them', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      const root = await createItem(client, 'tree-categories', category('Root'))
+      const child = await createItem(
+        client,
+        'tree-categories',
+        category('Child', root.id),
+      )
+      await createItem(client, 'tree-categories', {
+        ...category('Elsewhere'),
+        related: parentRef(child.id),
+      })
+      const { rows } = await client.query<{ item_id: string }>(
+        `select item_id from app_public.collection_item_usages($1)`,
+        [[root.id]],
+      )
+      expect(rows.map((row) => row.item_id)).toEqual([child.id])
     }))
 
   test('checks the parents of imported items', () =>
@@ -189,66 +303,28 @@ describe('tree collections', () => {
     }))
 })
 
-/** Items of the tree collection in their own committed transaction, for races between connections. */
-async function committedTree(names: readonly string[]) {
-  await using setup = await openTestClient()
-  await setup.client.query('begin')
-  await becomePublisher(setup.client)
-  await begin(setup.client)
-  const ids: string[] = []
-  for (const name of names) {
-    ids.push(
-      (await createItem(setup.client, 'tree-categories', category(name))).id,
-    )
-  }
-  await setup.client.query('commit')
-  return ids
-}
-
-async function dropTree(ids: readonly string[]) {
-  await using owner = await openOwnerClient()
-  await owner.client.query(
-    'delete from app_public.collection_item where id = any ($1::uuid[])',
-    [ids],
-  )
-}
-
-/** Runs `first` in an open transaction, starts `second` on another connection, then commits `first`; returns how `second` ended. */
-async function race(
-  first: (client: PoolClient) => Promise<unknown>,
-  second: (client: PoolClient) => Promise<unknown>,
-) {
-  await using a = await openTestClient()
-  await using b = await openTestClient()
-  await a.client.query('begin')
-  await becomePublisher(a.client)
-  await first(a.client)
-  await b.client.query('begin')
-  await b.client.query(`set local lock_timeout = '5s'`)
-  await becomePublisher(b.client)
-  const outcome = second(b.client).then(
-    () => null,
-    (error: unknown) => error as { code: string; detail: string },
-  )
-  await new Promise((resolve) => setTimeout(resolve, 300))
-  await a.client.query('commit')
-  const error = await outcome
-  await b.client.query(error ? 'rollback' : 'commit')
-  return error
-}
+const committedTree = (names: readonly string[]) =>
+  committed(async (client) => {
+    await begin(client)
+    const ids: string[] = []
+    for (const name of names) {
+      ids.push((await createItem(client, 'tree-categories', category(name))).id)
+    }
+    return ids
+  })
 
 describe('tree collection races', () => {
   test('lets only one of two crossing moves through, without a deadlock', async () => {
     const [a, b] = await committedTree(['A', 'B'])
     try {
       const error = await race(
-        (client) => update(client, a!, category('A', b)),
-        (client) => update(client, b!, category('B', a)),
+        (client) => updateItem(client, a!, category('A', b)),
+        (client) => updateItem(client, b!, category('B', a)),
       )
       expect(error?.code).toBe('BL017')
       expect(detailOf(error!).reason).toBe('cycle')
     } finally {
-      await dropTree([a!, b!])
+      await dropItems([a!, b!])
     }
   })
 
@@ -256,13 +332,28 @@ describe('tree collection races', () => {
     const [parent, child] = await committedTree(['Parent', 'Child'])
     try {
       const error = await race(
-        (client) => remove(client, parent!),
-        (client) => update(client, child!, category('Child', parent)),
+        (client) => deleteItem(client, parent!),
+        (client) => updateItem(client, child!, category('Child', parent)),
       )
       expect(error?.code).toBe('BL017')
       expect(detailOf(error!).reason).toBe('missing')
     } finally {
-      await dropTree([parent!, child!])
+      await dropItems([parent!, child!])
+    }
+  })
+
+  test('rejects a restore below a parent that is being deleted', async () => {
+    const [parent, item] = await committedTree(['Parent', 'Item'])
+    await committed((client) => deleteItem(client, item!))
+    try {
+      const error = await race(
+        (client) => deleteItem(client, parent!),
+        (client) => restoreItem(client, item!, { parent }),
+      )
+      expect(error?.code).toBe('BL017')
+      expect(detailOf(error!).reason).toBe('missing')
+    } finally {
+      await dropItems([parent!, item!])
     }
   })
 })

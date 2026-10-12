@@ -28,7 +28,8 @@ export const posts = defineCollection({
 ```
 
 In the editor the field renders as a search over the collection's drafts, labelled by its
-`titleField` and the item's publish status. It works in collections, component props and
+`titleField` and the item's publish status. With `multiple`, `maxItems` caps how many items the
+picker takes, and longer lists fail validation. It works in collections, component props and
 document meta. With `index: true` in a collection, the item id becomes a filterable key in the
 [content API](/content-api).
 
@@ -66,9 +67,9 @@ dialog names the fields that lose theirs.
 category: reference(categories, { index: true, onDelete: 'remove' }),
 ```
 
-On a tree's [`parentField`](/schema/collections#trees), `onDelete: 'remove'` lets a parent be
-deleted while it has children, which then become roots. One delete removes the references of up
-to 10,000 items (`COLLECTION_CASCADE_TOO_LARGE` above that).
+On a tree's [`parentField`](/schema/collections#trees), `onDelete: 'remove'` makes the children
+of a deleted item roots, instead of moving them to the trash with it. One delete removes the
+references of up to 10,000 items (`COLLECTION_CASCADE_TOO_LARGE` above that).
 
 <Accordions>
   <Accordion title="Stored value">

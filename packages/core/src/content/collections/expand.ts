@@ -6,6 +6,7 @@ import { referenceFieldTarget } from '#fields/reference/targets.js'
 
 const EXPAND_HOPS_MAX = 3
 const EXPAND_PATHS_MAX = 16
+const ANCESTORS = '$ancestors'
 
 type PathTree = Map<string, PathTree>
 
@@ -36,6 +37,64 @@ export function referencedCollections(
   return [...new Set(paths.flatMap((path) => pathTargets(collection, path)))]
 }
 
+/** The top-level reference fields among `keys` that point at a tree collection. */
+export const treeReferenceKeys = (
+  collection: CollectionSchema,
+  keys: readonly string[],
+) =>
+  keys.filter(
+    (key) => referenceFieldTarget(collection, key)?.parentField !== undefined,
+  )
+
+/** The fields a filter compares with `within`. */
+export const withinKeys = (where: object | null | undefined) =>
+  Object.entries(where ?? {}).flatMap(([key, condition]) =>
+    typeof condition === 'object' && condition !== null && 'within' in condition
+      ? [key]
+      : [],
+  )
+
+/** The collections a read depends on: its own, those its `expand` paths lead to, and the trees its `subtrees` reference fields read below an item, e.g. to tag cached reads. */
+export function readCollections(
+  collection: CollectionSchema,
+  read: { expand?: readonly string[]; subtrees?: readonly string[] },
+) {
+  return [
+    ...new Set([
+      collection,
+      ...referencedCollections(collection, read.expand ?? []),
+      ...(read.subtrees ?? []).flatMap(
+        (key) => referenceFieldTarget(collection, key) ?? [],
+      ),
+    ]),
+  ]
+}
+
+/** The reference segments of an expand path; throws for a path the collection cannot expand. */
+function referenceSegments(collection: CollectionSchema, path: string) {
+  const segments = path.split('.')
+  const ancestors = segments.at(-1) === ANCESTORS
+  const references = ancestors ? segments.slice(0, -1) : segments
+  if (references.length > EXPAND_HOPS_MAX) {
+    throw new Error(`expand "${path}" goes more than 3 references deep.`)
+  }
+  const target = references.reduce<CollectionSchema | undefined>(
+    (current, segment) => current && referenceFieldTarget(current, segment),
+    collection,
+  )
+  if (!target) {
+    throw new Error(
+      `expand "${path}" does not follow reference fields of collection "${collection.name}".`,
+    )
+  }
+  if (ancestors && !target.parentField) {
+    throw new Error(
+      `expand "${path}": collection "${target.name}" is no tree, so its items have no ancestors.`,
+    )
+  }
+  return references
+}
+
 /** `paths` checked against the collection's reference fields, with the paths they pass through, deduplicated and sorted so equal reads send equal paths. */
 export function expandPaths(
   collection: CollectionSchema,
@@ -43,18 +102,11 @@ export function expandPaths(
 ) {
   const expanded = new Set<string>()
   for (const path of paths) {
-    const segments = path.split('.')
-    if (segments.length > EXPAND_HOPS_MAX) {
-      throw new Error(`expand "${path}" goes more than 3 references deep.`)
+    const references = referenceSegments(collection, path)
+    for (const [index] of references.entries()) {
+      expanded.add(references.slice(0, index + 1).join('.'))
     }
-    if (!pathTarget(collection, path)) {
-      throw new Error(
-        `expand "${path}" does not follow reference fields of collection "${collection.name}".`,
-      )
-    }
-    for (const [index] of segments.entries()) {
-      expanded.add(segments.slice(0, index + 1).join('.'))
-    }
+    expanded.add(path)
   }
   if (expanded.size > EXPAND_PATHS_MAX) {
     throw new Error(`expand takes at most ${EXPAND_PATHS_MAX} paths.`)
@@ -62,9 +114,25 @@ export function expandPaths(
   return [...expanded].toSorted()
 }
 
+const isAncestorsPath = (path: string) =>
+  path === ANCESTORS || path.endsWith(`.${ANCESTORS}`)
+
+/** The API variables of a read expanding the normalized `paths`: the reference paths, and whether the items, or the referenced items, carry the items above them. */
+export function expandVariables(paths: readonly string[]) {
+  const expand = paths.filter((path) => !isAncestorsPath(path))
+  return {
+    expand,
+    withExpand: expand.length > 0,
+    withAncestors: paths.includes(ANCESTORS),
+    withReferencedAncestors: paths.some(
+      (path) => path !== ANCESTORS && isAncestorsPath(path),
+    ),
+  }
+}
+
 function pathTree(paths: readonly string[]) {
   const tree: PathTree = new Map()
-  for (const path of paths) {
+  for (const path of paths.filter((entry) => !isAncestorsPath(entry))) {
     let node = tree
     for (const segment of path.split('.')) {
       const next = node.get(segment) ?? new Map()

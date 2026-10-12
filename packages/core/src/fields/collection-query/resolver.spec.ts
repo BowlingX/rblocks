@@ -29,7 +29,11 @@ const categories = defineCollection({
   name: 'categories',
   titleField: 'name',
   publicRead: true,
-  fields: z.object({ name: field.string() }),
+  parentField: 'parent',
+  fields: z.object({
+    name: field.string(),
+    parent: reference('categories', { index: true }),
+  }),
 })
 
 const products = defineCollection({
@@ -58,6 +62,7 @@ const item = (id: string, sku = id) => ({
   createdAt: '2026-10-12T00:00:00Z',
   updatedAt: '2026-10-12T00:00:00Z',
   publishedAt: null,
+  tree: null,
 })
 
 const configOf = (schema: z.ZodType) =>
@@ -112,7 +117,7 @@ describe('createCollectionResolver', () => {
     ])
     expect(read).toHaveBeenCalledOnce()
     expect(read.mock.calls[0]?.[0]).toEqual([
-      expect.objectContaining({ where: { category: c }, first: 2 }),
+      expect.objectContaining({ where: { category: { within: c } }, first: 2 }),
     ])
     expect(results).toEqual([
       {
@@ -126,6 +131,22 @@ describe('createCollectionResolver', () => {
       expect.anything(),
     ])
     expect(resolve).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the items below a chosen tree item unless editors switch that off', async () => {
+    const read = vi.fn(pages(() => []))
+    const { run } = setup(read)
+    const where = { category: itemReference('categories', c) }
+    await run([
+      { value: { where }, config: list },
+      { value: { where, within: { category: false } }, config: list },
+    ])
+    expect(read.mock.calls[0]?.[0]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ where: { category: { within: c } } }),
+        expect.objectContaining({ where: { category: c } }),
+      ]),
+    )
   })
 
   it('fails only the inputs of a failing query, and inputs the app does not declare', async () => {

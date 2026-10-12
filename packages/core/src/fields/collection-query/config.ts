@@ -100,7 +100,7 @@ export function readConfig(
       .filter((key) => !(key in collection.fields.shape))
       .map((key) => `field "${key}" does not exist.`),
     ...(options.expand ?? [])
-      .filter((path) => !read.has(path.split('.')[0]!))
+      .filter((path) => path !== '$ancestors' && !read.has(path.split('.')[0]!))
       .map((path) => `expand "${path}" does not start at a read field.`),
     ...expand.problems,
     ...resolve

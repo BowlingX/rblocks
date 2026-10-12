@@ -1,12 +1,16 @@
 import { generateNKeysBetween } from 'fractional-indexing'
 import { HttpResponse, delay } from 'msw'
 
-import type { CollectionGridItemsQueryVariables } from '#gql/graphql.js'
+import type {
+  CollectionGridItemsQueryVariables,
+  ContentRestoreCollectionItemMutationVariables,
+} from '#gql/graphql.js'
 import type { CollectionRegistry } from '#schema/collection.js'
 
 import {
   mockCollectionItemCountQueryBlocks,
   mockCollectionGridItemsQueryBlocks,
+  mockCollectionTreeLocationsQueryBlocks,
   mockCollectionCountsQueryBlocks,
   mockCollectionItemQueryBlocks,
   mockContentCollectionItemsQueryBlocks,
@@ -172,6 +176,34 @@ export function seedTopics() {
   ]
 }
 
+/** `roots` topics (Topic R0, …) with `children` topics below each (Topic R0.0, …), in tree order. */
+export function seedTopicTree(roots: number, children: number) {
+  const rootKeys = generateNKeysBetween(null, null, roots)
+  const childKeys = generateNKeysBetween(null, null, children)
+  const size = children + 1
+  return Array.from({ length: roots * size }, (_, index) => {
+    const root = Math.floor(index / size)
+    const child = (index % size) - 1
+    const parent = storyItem('topics', root * size, {}).rowId
+    return child < 0
+      ? storyItem(
+          'topics',
+          index,
+          { name: `Topic R${root}`, parent: null },
+          rootKeys[root],
+        )
+      : storyItem(
+          'topics',
+          index,
+          {
+            name: `Topic R${root}.${child}`,
+            parent: itemReference('topics', parent),
+          },
+          childKeys[child],
+        )
+  })
+}
+
 const SYSTEM_SORTS: Record<string, (item: StoryItem) => string | null> = {
   $order: (item) => item.orderIndex,
   $createdAt: (item) => item.createdAt,
@@ -211,6 +243,23 @@ const row = ({
   deletedAt: _deletedAt,
   ...item
 }: StoryItem) => item
+
+type RestoreVariables = Pick<
+  ContentRestoreCollectionItemMutationVariables,
+  'data' | 'parentId' | 'toRoot'
+>
+
+/** The data a restore writes: the given data or the item's own, below the parent it names. */
+const restoredData = (item: StoryItem, variables: RestoreVariables) => ({
+  ...((variables.data ?? item.draftData) as object),
+  ...newParent(item.collection, variables),
+})
+
+/** The parent a restore names: none for the top level, else the given item; nothing when it keeps its own. */
+function newParent(collection: string, { parentId, toRoot }: RestoreVariables) {
+  if (toRoot) return { parent: null }
+  return parentId ? { parent: itemReference(collection, parentId) } : {}
+}
 
 type ListVariables = Pick<
   CollectionGridItemsQueryVariables,
@@ -261,6 +310,11 @@ const valueTaken = (conflicts: readonly object[]) =>
     conflicts,
   )
 
+const PARENT_MISSING = gqlError(
+  'RESTORE_PARENT_MISSING',
+  'The original location no longer exists. Choose where to restore this item.',
+)
+
 const STALE_REVISION = gqlError(
   'COLLECTION_ITEM_CONFLICT',
   'This item changed since you opened it.',
@@ -307,6 +361,25 @@ function createStoryStore(items: StoryItem[]) {
           : []
       }),
   })
+  const parentOf = ({ draftData: { parent } }: StoryItem) =>
+    isItemReference(parent) ? find(parent.id) : undefined
+  const treePath = (item: StoryItem): string[] => {
+    const parent = parentOf(item)
+    return [...(parent ? treePath(parent) : []), item.rowId]
+  }
+  const treeKey = (item: StoryItem) =>
+    treePath(item)
+      .map((id) => `${find(id)?.orderIndex ?? ''}.${id}`)
+      .join('/')
+  /** The item and the items below it deleted at `deletedAt`, null for those not deleted. */
+  const subtree = (item: StoryItem, deletedAt: string | null): StoryItem[] => [
+    item,
+    ...items
+      .filter(
+        (child) => parentOf(child) === item && child.deletedAt === deletedAt,
+      )
+      .flatMap((child) => subtree(child, deletedAt)),
+  ]
   const collectionCount = (name: string) => ({
     __typename: 'Collection' as const,
     rowId: `collection-${name}`,
@@ -316,7 +389,9 @@ function createStoryStore(items: StoryItem[]) {
   const page = (variables: ListVariables) =>
     pageAfter(
       listed(variables.collection, variables.search).toSorted(
-        compareBy(variables.sort ?? '$id', Boolean(variables.desc)),
+        variables.sort === '$tree'
+          ? (a, b) => compareText(treeKey(a), treeKey(b))
+          : compareBy(variables.sort ?? '$id', Boolean(variables.desc)),
       ),
       variables.after,
       variables.first,
@@ -351,12 +426,25 @@ function createStoryStore(items: StoryItem[]) {
     items
       .filter((item) => item.collection === collection && item.deletedAt)
       .toSorted((a, b) => compareText(b.deletedAt ?? '', a.deletedAt ?? ''))
+  const homeless = (item: StoryItem, { parentId, toRoot }: RestoreVariables) =>
+    !toRoot && !parentId && Boolean(parentOf(item)?.deletedAt)
+  /** Brings the item back with the items deleted with it; an item whose parent stays deleted needs a new place. */
+  const restore = (item: StoryItem, variables: RestoreVariables) => {
+    if (homeless(item, variables)) return PARENT_MISSING
+    const rejected = setData(item, restoredData(item, variables))
+    if (rejected) return rejected
+    for (const member of subtree(item, item.deletedAt)) member.deletedAt = null
+    return null
+  }
   return {
     items,
     find,
     listed,
     deleted,
     setData,
+    restore,
+    treePath,
+    subtree,
     references,
     collectionCount,
     page,
@@ -378,12 +466,27 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
         data: {
           collectionItemsList: store.page(variables).map((item) =>
             Object.assign(row(item), {
+              treePath: store.treePath(item),
               references: store.references(item.draftData),
             }),
           ),
         },
       })
     }),
+    mockCollectionTreeLocationsQueryBlocks(({ variables }) =>
+      HttpResponse.json({
+        data: {
+          collectionItemsList: store
+            .page({ ...variables, sort: '$tree', first: 500 })
+            .map((item) => ({
+              __typename: 'CollectionItem' as const,
+              rowId: item.rowId,
+              draftTitle: titleOf(item),
+              treePath: store.treePath(item),
+            })),
+        },
+      }),
+    ),
     mockItemReferenceOptionsQueryBlocks(({ variables }) =>
       HttpResponse.json({
         data: {
@@ -499,10 +602,8 @@ function writeHandlers(
     }),
     mockContentRestoreCollectionItemMutationBlocks(({ variables }) => {
       const item = change('restore', variables)
-      const rejected = store.setData(item, variables.data ?? item.draftData)
-      if (rejected) return HttpResponse.json(rejected)
-      item.deletedAt = null
-      return HttpResponse.json({ data: written(item) })
+      const rejected = store.restore(item, variables)
+      return HttpResponse.json(rejected ?? { data: written(item) })
     }),
     mockPurgeCollectionItemMutationBlocks(({ variables }) => {
       const item = change('purge', variables)
@@ -513,7 +614,10 @@ function writeHandlers(
     }),
     mockContentDeleteCollectionItemMutationBlocks(({ variables }) => {
       const item = change('delete', variables)
-      item.deletedAt = new Date().toISOString()
+      const deletedAt = new Date().toISOString()
+      for (const member of store.subtree(item, null)) {
+        member.deletedAt = deletedAt
+      }
       return HttpResponse.json({ data: written(item) })
     }),
     mockContentMoveCollectionItemMutationBlocks(({ variables }) => {

@@ -23,6 +23,7 @@ import {
   type CollectionQuery,
   createCollectionBatchReader,
 } from '#content/collections/batch.js'
+import { treeReferenceKeys } from '#content/collections/expand.js'
 import { COLLECTION_RESOLVER_NAME } from '#schema/collection.js'
 import { resolveError } from '#schema/resolvers.js'
 import { canonicalJson } from '#utils/canonical-json'
@@ -69,12 +70,20 @@ function filterValue(value: unknown) {
   return value === true || typeof value === 'string' ? value : undefined
 }
 
-function editableWhere(config: CollectionListConfig, stored: unknown) {
+function editableWhere(
+  config: CollectionListConfig,
+  collection: CollectionSchema,
+  stored: Record<string, unknown>,
+) {
   const where: Record<string, unknown> = { ...config.where }
-  const values = isPlainObject(stored) ? stored : {}
+  const values = isPlainObject(stored['where']) ? stored['where'] : {}
+  const within = isPlainObject(stored['within']) ? stored['within'] : {}
+  const trees = new Set(treeReferenceKeys(collection, config.editable.where))
   for (const key of config.editable.where) {
     const value = filterValue(values[key])
-    if (value !== undefined) where[key] = value
+    if (value === undefined) continue
+    where[key] =
+      trees.has(key) && within[key] !== false ? { within: value } : value
   }
   return Object.keys(where).length > 0 ? where : undefined
 }
@@ -96,13 +105,14 @@ function reads(config: CollectionQueryConfig) {
 
 function listQuery(
   config: CollectionListConfig,
+  collection: CollectionSchema,
   value: Record<string, unknown>,
 ): CollectionQuery {
   const { editable } = config
   const direction = value['direction']
   return {
     ...reads(config),
-    where: editableWhere(config, value['where']),
+    where: editableWhere(config, collection, value),
     orderBy:
       editable.orderBy.find((key) => key === value['orderBy']) ??
       config.orderBy ??
@@ -157,7 +167,7 @@ function requestOf(
   const { query, ids } =
     checked.kind === 'pick'
       ? pickQuery(checked, stored)
-      : { query: listQuery(checked, stored), ids: null }
+      : { query: listQuery(checked, collection, stored), ids: null }
   return {
     config: checked,
     collection,

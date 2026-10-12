@@ -11,8 +11,10 @@ const categories = defineCollection({
   publicRead: true,
   sortable: true,
   parentField: 'parent',
+  slugField: 'slug',
   fields: field.object({
     name: field.string({ label: 'Name', index: 'unique' }),
+    slug: field.string({ label: 'Slug' }),
     description: field
       .string({ label: 'Description', widget: 'textarea' })
       .optional(),

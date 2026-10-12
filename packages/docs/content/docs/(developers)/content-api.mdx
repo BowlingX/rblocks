@@ -47,8 +47,8 @@ const { items, nextCursor } = await content.collections.posts.find({
 | `for await`     | Every item, page by page: `for await (const post of content.collections.posts)`. |
 
 Reads return live items: the published state of a [publishable](/schema/collections) collection,
-the saved state otherwise. Each item carries `id`, `data`, `revision`, `status`, `orderIndex` and
-its timestamps. `data` is parsed with the collection's schema, so defaults apply and the type is
+the saved state otherwise. Each item carries `id`, `data`, `revision`, `status`, `orderIndex`, its
+timestamps and, in [trees](#trees), `tree`. `data` is parsed with the collection's schema, so defaults apply and the type is
 exactly the schema's output; an item whose stored data no longer fits is left out with a warning.
 
 ### Filters and order
@@ -90,6 +90,34 @@ value come last when ascending.
 `search` runs a fulltext search over the searchable fields. Without `orderBy` the results come
 by relevance as a single page; with it, they page like any other listing.
 
+### Trees
+
+In a [tree collection](/schema/collections#trees), `orderBy: '$tree'`, the default, lists every
+item right before the items below it, siblings in their order. `$within` keeps an item and every
+item below it, a reference into a tree takes `within` for the same, and with a `slugField`,
+`$slugPath` finds items by slug path:
+
+```ts
+const { categories, posts } = content.collections
+const islands = await categories.findOne({
+  where: { $slugPath: 'travel/islands' },
+  expand: ['$ancestors'],
+})
+const below = await categories.find({ where: { $within: islands!.id } })
+const stories = await posts.find({
+  where: { category: { within: islands!.id } },
+})
+```
+
+Each item of a tree carries `tree`: the ids from the root down to the item, so `tree.ids.length - 1`
+is its depth, and its slug path, `null` when the item or one above it has no valid slug. Live reads
+follow the live tree: an item whose parent is not live is a live root without a slug path, and so
+are the items below it.
+
+`$ancestors` in `expand` reads the items above, root first, under `ancestors`: alone for the items
+of a tree, or after a reference path into one, such as `category.$ancestors` for the breadcrumbs of
+a post's category.
+
 ### Fields
 
 `fields` reads only the named top-level fields, for example to leave the body out of a teaser
@@ -106,7 +134,8 @@ const { items } = await content.collections.posts.find({
 ### Caching
 
 The Next.js reads run in `'use cache'` and tag their entries with `collection:<name>`, plus the
-collections they `expand`; a cached function that calls them takes those tags over. Their
+collections they `expand` and the trees their `within` conditions read, since moving an item
+changes which items lie below another; a cached function that calls them takes those tags over. Their
 arguments are part of the cache key, so pass dates at the precision you need (a day above, never
 `new Date()` itself). Publishing
 an item of the collection, or saving one in a collection without a publish flow, revalidates the
@@ -158,7 +187,9 @@ a page. For richtext without assets, `renderStaticRichText(value, path, fieldSch
 `@rblocks/core/cms` renders the stored JSON directly.
 
 The example app in `packages/next-integration` shows both sides: a "Blog posts" section whose
-resolver lists the newest posts of a category, and a `/blog/[slug]` route rendering one post.
+resolver lists the newest posts of a category, a `/blog/[slug]` route rendering one post, and a
+`/blog/category/[...path]` route that finds a category by its slug path, with breadcrumbs, the
+categories below it and the posts of its whole subtree.
 
 ## Referencing items
 
@@ -208,6 +239,10 @@ query Posts {
   }
 }
 ```
+
+Items of a tree have `ancestorsList(pPublished)`, root first, `treePath(pPublished)` and
+`slugPath(pPublished)`; without `pPublished` they read the draft tree and need a token that reads
+drafts. `ancestorsList` may sit below `referencedItemsList`, but not below another `ancestorsList`.
 
 ## Clients outside Next.js
 

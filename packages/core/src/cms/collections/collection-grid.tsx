@@ -28,13 +28,13 @@ import {
 
 import type { CollectionField } from './collection-fields.js'
 import type { CollectionRow } from './collection-row.js'
-import type { CollectionTree, CollectionTreeRow } from './collection-tree.js'
 import type { useCollectionItems } from './use-collection-items.js'
 
 import { AssetCell } from './asset-cell.js'
 import { titleColumn, useActiveRowProps } from './collection-columns.js'
 import { messages as countMessages } from './collection-count.lang.js'
 import { messages } from './collection-grid.lang.js'
+import { type CollectionTree, subRowsOf } from './collection-tree.js'
 import { ITEM_STATUS_LABELS } from './item-status.js'
 import { referencedItemLabel } from './item-title.js'
 
@@ -269,7 +269,6 @@ export interface CollectionGridProps {
 }
 
 const rowId = (row: CollectionRow) => row.rowId
-const subRows = (row: CollectionRow) => (row as CollectionTreeRow).subRows
 
 /** The grid's data: tree rows start expanded, and the ones an editor collapses stay collapsed while the tree reloads. */
 function useTreeData(tree: CollectionTree | undefined, items: CollectionRow[]) {
@@ -296,7 +295,7 @@ function useTreeData(tree: CollectionTree | undefined, items: CollectionRow[]) {
   return tree
     ? {
         data: tree.roots,
-        getSubRows: subRows,
+        getSubRows: subRowsOf,
         enableExpanding: true,
         enableSubRowSelection: false,
         expanded,

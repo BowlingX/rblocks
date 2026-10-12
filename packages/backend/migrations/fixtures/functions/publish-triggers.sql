@@ -309,6 +309,7 @@ declare
   v_op app_public.publish_operation := case when TG_OP = 'DELETE' then old else new end;
 begin
   if TG_OP = 'UPDATE'
+    and new.tree <> 'collection'
     and new.operation = 'publish_content'
     and old.status = 'pending' and new.status = 'pending'
     and old.publish_id = new.publish_id then
@@ -324,4 +325,4 @@ begin
 end;
 $$;
 
-comment on function app_private.tg__graphql_publish_operation() is 'Announces changed operations once per publish and transaction; `variantOps` is true when a variant''s `publish_content` or `unpublish` op changed, `collection` names the collection of a changed item op. Content syncs re-upserting a pending draft op stay silent.';
+comment on function app_private.tg__graphql_publish_operation() is 'Announces changed operations once per publish and transaction; `variantOps` is true when a variant''s `publish_content` or `unpublish` op changed, `collection` names the collection of a changed item op. Content syncs re-upserting a pending variant op stay silent; every save of a collection item announces itself, so open lists and canvases follow its draft.';

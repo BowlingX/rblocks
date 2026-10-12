@@ -24,6 +24,7 @@ import { messages } from './collection-item.lang.js'
 import { toCollectionRow } from './collection-row.js'
 import { messages as viewMessages } from './collections-view.lang.js'
 import { ItemRestoreConflictDialog } from './item-restore-conflict-dialog.js'
+import { ItemRestoreLocationDialog } from './item-restore-location-dialog.js'
 import { itemTitle } from './item-title.js'
 import { CollectionItemQuery } from './operations.js'
 import { useItemRestore } from './use-item-restore.js'
@@ -87,7 +88,7 @@ function DeletedItemPanel({
   onRestored: () => void
 }) {
   const intl = useIntl()
-  const { restore, conflictDialog } = useItemRestore(
+  const { restore, conflictDialog, locationDialog } = useItemRestore(
     collection,
     mutations,
     onRestored,
@@ -109,6 +110,7 @@ function DeletedItemPanel({
         {intl.formatMessage(messages.deletedDescription)}
       </Alert>
       <ItemRestoreConflictDialog {...conflictDialog} />
+      <ItemRestoreLocationDialog {...locationDialog} />
     </StatePanel>
   )
 }

@@ -10,11 +10,17 @@ import {
   useFragment as unmask,
 } from '#gql/fragment-masking.js'
 
-import type { CollectionItem } from './types.js'
+import type { CollectionItem, CollectionItemTree } from './types.js'
 
 import { referencedCollections, withReferencedItems } from './expand.js'
-import { ContentCollectionItemFragment } from './operations.js'
+import {
+  ContentCollectionItemDraftFragment,
+  ContentCollectionItemFragment,
+  ContentCollectionItemReadFragment,
+  ContentCollectionPageItemFragment,
+} from './operations.js'
 import { pickFieldsSchema } from './pick-fields.js'
+import { treeOfPath } from './tree.js'
 
 /** Most items one request returns. */
 export const COLLECTION_PAGE_MAX = 500
@@ -26,11 +32,38 @@ export interface CollectionClientOptions {
   onInvalidItem?: (id: string, error: z.ZodError) => void
 }
 
-export type StoredRow = FragmentType<typeof ContentCollectionItemFragment> & {
+type ReadRow = FragmentType<typeof ContentCollectionItemReadFragment>
+
+type AncestorRows = readonly (ReadRow | null)[] | null
+
+/** A listed item as a read returns it. */
+export type PageRow = FragmentType<typeof ContentCollectionPageItemFragment>
+
+/** The draft a write returns. */
+export type DraftRow = FragmentType<typeof ContentCollectionItemDraftFragment>
+
+type StoredRow = FragmentType<typeof ContentCollectionItemFragment> & {
   liveData?: unknown
   draftData?: unknown
-  referencedItemsList?: readonly (StoredRow | null)[] | null
+  treePath?: readonly (string | null)[] | null
+  slugPath?: string | null
+  ancestorsList?: AncestorRows
+  referencedItemsList?:
+    | readonly ((ReadRow & { ancestorsList?: AncestorRows }) | null)[]
+    | null
 }
+
+function treeOf(row: StoredRow): CollectionItemTree | null {
+  const path = treeOfPath(row.treePath)
+  return path && { ...path, slugPath: row.slugPath ?? null }
+}
+
+type ReadItem = CollectionItem<CollectionSchema> & {
+  ancestors?: CollectionItem<CollectionSchema>[]
+}
+
+const readRow = (row: ReadRow): StoredRow =>
+  unmask(ContentCollectionItemReadFragment, row)
 
 /** What a page request may ask for, beyond its filter. */
 export interface PageArgs {
@@ -100,7 +133,7 @@ export function createPageReader(options: CollectionClientOptions) {
     data: unknown,
     of: CollectionSchema,
     schema: z.ZodType = of.fields,
-  ) {
+  ): ReadItem | null {
     const fields = unmask(ContentCollectionItemFragment, row)
     const parsed = schema.safeParse(data)
     if (!parsed.success) {
@@ -116,8 +149,21 @@ export function createPageReader(options: CollectionClientOptions) {
       createdAt: fields.createdAt,
       updatedAt: fields.updatedAt,
       publishedAt: fields.publishedAt ?? null,
+      tree: treeOf(row),
     }
-    return item
+    return row.ancestorsList
+      ? { ...item, ancestors: ancestorItems(row.ancestorsList, of) }
+      : item
+  }
+
+  function ancestorItems(
+    rows: NonNullable<AncestorRows>,
+    of: CollectionSchema,
+  ) {
+    return rows.flatMap((ancestor) => {
+      const read = ancestor && readRow(ancestor)
+      return (read && toItem(read, dataOf(read), of)) ?? []
+    })
   }
 
   function referencedItem(
@@ -134,9 +180,11 @@ export function createPageReader(options: CollectionClientOptions) {
     const byId = new Map(
       rows
         .flatMap((row) => row.referencedItemsList ?? [])
-        .flatMap((row) =>
-          row ? [[unmask(ContentCollectionItemFragment, row).rowId, row]] : [],
-        ),
+        .flatMap((row) => {
+          if (!row) return []
+          const read = { ...readRow(row), ancestorsList: row.ancestorsList }
+          return [[unmask(ContentCollectionItemFragment, read).rowId, read]]
+        }),
     )
     return memoize(
       ({ id, collection: name }: ItemReferenceValue) => {
@@ -151,9 +199,12 @@ export function createPageReader(options: CollectionClientOptions) {
   /** One page of `collection` from the rows a request with `args` read. */
   function parsePage(
     collection: CollectionSchema,
-    rows: readonly StoredRow[],
+    listed: readonly (PageRow | null)[] | null | undefined,
     args: PageArgs,
   ) {
+    const rows = (listed ?? []).flatMap((row): StoredRow[] =>
+      row ? [unmask(ContentCollectionPageItemFragment, row)] : [],
+    )
     const { first, paged } = pageWindow(args)
     const expand = args.expand ?? []
     const schema = pickFieldsSchema(collection, args.fields ?? undefined)
@@ -165,5 +216,11 @@ export function createPageReader(options: CollectionClientOptions) {
     return { items, nextCursor: paged ? cursorAfter(rows, first) : null }
   }
 
-  return { published, toItem, parsePage }
+  /** The item a write returns, parsed with the collection's schema. */
+  function writtenItem(row: DraftRow, of: CollectionSchema) {
+    const read = unmask(ContentCollectionItemDraftFragment, row)
+    return toItem(read, read.draftData, of)
+  }
+
+  return { published, writtenItem, parsePage }
 }

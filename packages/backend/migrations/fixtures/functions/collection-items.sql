@@ -71,6 +71,9 @@ begin
     perform app_private.append_order_keys(v_collection.id, array[v_id]);
   end if;
   perform app_private.index_collection_items(array[v_id], false);
+  if v_collection.parent_field is not null then
+    perform app_private.refresh_collection_paths(v_collection.id, array[v_id], false, true);
+  end if;
   perform app_private.collection_items_written(v_collection.id, array[v_id]);
   return (select i from app_public.collection_item i where i.id = v_id);
 end;
@@ -93,7 +96,10 @@ begin
   select c.id into v_tree_id
   from app_public.collection_item i
   join app_public.collection c on c.id = i.collection_id
-  where i.id = p_id and i.data -> c.parent_field is distinct from p_data -> c.parent_field;
+  where i.id = p_id and (
+    i.data -> c.parent_field is distinct from p_data -> c.parent_field
+    or i.data -> c.slug_field is distinct from p_data -> c.slug_field
+  );
   if v_tree_id is not null then
     perform app_private.lock_collection_tree(v_tree_id);
   end if;
@@ -113,24 +119,32 @@ begin
     perform app_private.assert_collection_acyclic(v_tree_id, p_id);
   end if;
   perform app_private.index_collection_items(array[p_id], false);
+  if v_tree_id is not null then
+    perform app_private.refresh_collection_paths(v_tree_id, array[p_id], false, true);
+  end if;
   perform app_private.collection_items_written(v_item.collection_id, array[p_id]);
   return v_item;
 end;
 $$;
 
-comment on function app_public.update_collection_item(uuid, jsonb, integer) is 'Replaces an item''s draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item (`BL017`). Needs `content_write`.';
+comment on function app_public.update_collection_item(uuid, jsonb, integer) is 'Replaces an item''s draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item, at most 64 levels deep (`BL017`), and a slug path must be free (`BL015`). Needs `content_write`.';
 
 
 create or replace function app_private.set_collection_item_deleted(
   p_id uuid,
   p_revision integer,
   p_deleted boolean,
-  p_data jsonb default null
+  p_data jsonb default null,
+  p_target_parent_id uuid default null,
+  p_restore_to_root boolean default false
 ) returns app_public.collection_item
 language plpgsql volatile as $$
 declare
   v_tree app_public.collection;
   v_item app_public.collection_item;
+  v_ids uuid[];
+  v_data jsonb;
+  v_parent uuid;
 begin
   perform app_private.assert_content_write();
   select c.* into v_tree
@@ -144,38 +158,81 @@ begin
   if (v_item.deleted_at is not null) = p_deleted then
     return v_item;
   end if;
-  if v_tree.id is not null and p_deleted
-    and not v_tree.delete_rules @> jsonb_build_array(jsonb_build_object('field', v_tree.parent_field)) then
-    perform app_private.assert_collection_childless(v_tree.id, p_id);
-  end if;
-  update app_public.collection_item
-  set deleted_at = case when p_deleted then now() end,
-      deleted_by = case when p_deleted then app_public.current_user_id() end,
-      data = case
-        when p_deleted then coalesce(p_data, data)
-        else app_private.without_gone_rule_refs(
-          collection_id,
-          app_private.without_missing_parent(collection_id, coalesce(p_data, data))
-        )
-      end,
-      revision = revision + 1,
-      updated_at = now(),
-      updated_by = app_public.current_user_id()
-  where id = p_id
-  returning * into v_item;
-  if v_tree.id is not null and not p_deleted then
-    perform app_private.assert_collection_parents(v_tree.id, array[p_id]);
-  end if;
+
   if p_deleted then
-    perform app_private.apply_delete_rules(v_item.collection_id, array[p_id]);
+    v_ids := app_private.collection_delete_ids(array[p_id]);
+    if cardinality(v_ids) > 10000 then
+      raise exception 'Deleting the item would delete more than 10000 items below it'
+        using errcode = 'BL019', detail = json_build_object('count', cardinality(v_ids))::text;
+    end if;
+    perform 1 from app_public.collection_item where id = any (v_ids) order by id for no key update;
+    update app_public.collection_item
+    set deleted_at = now(),
+        deleted_by = app_public.current_user_id(),
+        path = null,
+        sort_path = null,
+        slug_path = null,
+        revision = revision + 1,
+        updated_at = now(),
+        updated_by = app_public.current_user_id()
+    where id = any (v_ids) and deleted_at is null;
+    perform app_private.apply_delete_rules(v_item.collection_id, v_ids);
+  else
+    v_data := coalesce(p_data, v_item.data);
+    v_ids := array[p_id];
+    if v_tree.id is not null then
+      if p_restore_to_root then
+        v_data := jsonb_set(v_data, array[v_tree.parent_field], 'null');
+      elsif p_target_parent_id is not null then
+        v_data := jsonb_set(v_data, array[v_tree.parent_field], jsonb_build_object(
+          '$item', true, 'collection', v_tree.name, 'id', p_target_parent_id
+        ));
+      else
+        v_parent := app_private.collection_parent_id(v_data, v_tree.parent_field);
+        if v_parent is not null and not exists (
+          select 1 from app_public.collection_item t
+          where t.id = v_parent and t.collection_id = v_tree.id and t.deleted_at is null
+        ) then
+          raise exception 'Parent % of restored item % no longer exists; pass a target parent', v_parent, p_id
+            using errcode = 'BL020';
+        end if;
+      end if;
+      with recursive cascade (id) as (
+        select p_id
+        union
+        select i.id
+        from cascade c
+        join app_public.collection_item i
+          on i.collection_id = v_tree.id and i.deleted_at = v_item.deleted_at
+          and app_private.collection_parent_id(i.data, v_tree.parent_field) = c.id
+      )
+      select array_agg(id) into v_ids from cascade;
+    end if;
+    perform 1 from app_public.collection_item where id = any (v_ids) order by id for no key update;
+    update app_public.collection_item
+    set deleted_at = null,
+        deleted_by = null,
+        data = app_private.without_gone_rule_refs(collection_id, case when id = p_id then v_data else data end),
+        revision = revision + 1,
+        updated_at = now(),
+        updated_by = app_public.current_user_id()
+    where id = any (v_ids);
+    if v_tree.id is not null then
+      perform app_private.assert_collection_parents(v_tree.id, v_ids);
+      perform app_private.assert_collection_acyclic(v_tree.id, p_id);
+    end if;
   end if;
-  perform app_private.index_collection_items(array[p_id], false);
-  perform app_private.collection_items_written(v_item.collection_id, array[p_id]);
-  return v_item;
+
+  perform app_private.index_collection_items(v_ids, false);
+  if v_tree.id is not null and not p_deleted then
+    perform app_private.refresh_collection_paths(v_tree.id, v_ids, false, true);
+  end if;
+  perform app_private.collection_items_written(v_item.collection_id, v_ids);
+  return (select i from app_public.collection_item i where i.id = p_id);
 end;
 $$;
 
-comment on function app_private.set_collection_item_deleted(uuid, integer, boolean, jsonb) is 'Deletes or restores an item''s draft, provided it is still at `p_revision`, replacing its data with `p_data` when given. In a tree collection an item with child items cannot be deleted (`BL018`) unless the parent field removes references, and an item restored below a parent that is gone becomes a root. Deleting removes the item from the rule fields of the items referencing it; restoring takes references to deleted items out of the item''s own rule fields.';
+comment on function app_private.set_collection_item_deleted(uuid, integer, boolean, jsonb, uuid, boolean) is 'Deletes or restores an item''s draft, provided it is still at `p_revision`. In a tree collection a delete takes every item below along (at most 10,000, `BL019`) unless the parent field removes references, which makes the children roots; a restore brings back the items deleted with it. The restored item takes `p_data` when given, and `p_target_parent_id` or `p_restore_to_root` as its new place; without either, a parent that is gone raises `BL020`. Deleting removes the items from the rule fields of the items referencing them; restoring takes references to deleted items out of their own rule fields.';
 
 
 create or replace function app_public.delete_collection_item(p_id uuid, p_revision integer)
@@ -184,16 +241,22 @@ language sql volatile security definer set search_path = pg_catalog, public as $
   select app_private.set_collection_item_deleted(p_id, p_revision, true)
 $$;
 
-comment on function app_public.delete_collection_item(uuid, integer) is 'Deletes an item''s draft, provided it is still at `pRevision`. In a publishable collection the item stays live until the deletion is published. Needs `content_write`.';
+comment on function app_public.delete_collection_item(uuid, integer) is 'Deletes an item''s draft, provided it is still at `pRevision`; in a tree collection the items below it go to the trash with it. In a publishable collection the items stay live until the deletion is published. Needs `content_write`.';
 
 
-create or replace function app_public.restore_collection_item(p_id uuid, p_revision integer, p_data jsonb default null)
+create or replace function app_public.restore_collection_item(
+  p_id uuid,
+  p_revision integer,
+  p_data jsonb default null,
+  p_target_parent_id uuid default null,
+  p_restore_to_root boolean default false
+)
 returns app_public.collection_item
 language sql volatile security definer set search_path = pg_catalog, public as $$
-  select app_private.set_collection_item_deleted(p_id, p_revision, false, p_data)
+  select app_private.set_collection_item_deleted(p_id, p_revision, false, p_data, p_target_parent_id, p_restore_to_root)
 $$;
 
-comment on function app_public.restore_collection_item(uuid, integer, jsonb) is 'Brings a deleted item''s draft back, provided it is still at `pRevision`, with `pData` as its data when given, e.g. to give a unique field another value than the one a different item took meanwhile. Needs `content_write`.';
+comment on function app_public.restore_collection_item(uuid, integer, jsonb, uuid, boolean) is 'Brings a deleted item''s draft back, provided it is still at `pRevision`, together with the items deleted with it below it. `pData` replaces its data, e.g. to give a unique field another value than the one a different item took meanwhile. In a tree collection whose parent of the item is gone, pass `pTargetParentId` or `pRestoreToRoot` to place it elsewhere. Needs `content_write`.';
 
 
 create or replace function app_public.purge_collection_item(p_id uuid, p_revision integer)
@@ -219,8 +282,18 @@ create or replace function app_public.move_collection_item(p_id uuid, p_order_in
 returns app_public.collection_item
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
-  v_item app_public.collection_item := app_private.lock_collection_item(p_id, null);
+  v_tree_id uuid;
+  v_item app_public.collection_item;
 begin
+  perform app_private.assert_content_write();
+  select c.id into v_tree_id
+  from app_public.collection_item i
+  join app_public.collection c on c.id = i.collection_id and c.parent_field is not null
+  where i.id = p_id;
+  if v_tree_id is not null then
+    perform app_private.lock_collection_tree(v_tree_id);
+  end if;
+  v_item := app_private.lock_collection_item(p_id, null);
   if not (select sortable from app_public.collection where id = v_item.collection_id) then
     raise exception 'Items of this collection keep no manual order' using errcode = 'BL013';
   end if;
@@ -230,6 +303,9 @@ begin
       updated_by = app_public.current_user_id()
   where id = p_id
   returning * into v_item;
+  if v_tree_id is not null then
+    perform app_private.refresh_collection_paths(v_tree_id, array[p_id], false, true);
+  end if;
   perform app_private.collection_items_written(v_item.collection_id, array[p_id], p_data_changed => false);
   return v_item;
 end;
@@ -267,6 +343,9 @@ begin
     perform app_private.append_order_keys(v_collection.id, v_ids);
   end if;
   perform app_private.index_collection_items(v_ids, false);
+  if v_collection.parent_field is not null then
+    perform app_private.refresh_collection_paths(v_collection.id, v_ids, false, true);
+  end if;
   perform app_private.collection_items_written(v_collection.id, v_ids);
   return cardinality(v_ids);
 end;

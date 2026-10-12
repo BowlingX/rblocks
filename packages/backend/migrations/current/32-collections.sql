@@ -8,12 +8,15 @@ create table app_public.collection (
   public_read boolean not null,
   sortable    boolean not null,
   parent_field text,
+  slug_field  text,
   delete_rules jsonb not null default '[]',
   spec        jsonb not null,
   data_schema jsonb not null default '{}',
   data_schema_hash text not null generated always as (md5(data_schema::text)) stored,
   retired_at  timestamptz,
-  created_at  timestamptz not null default now()
+  created_at  timestamptz not null default now(),
+
+  constraint collection_slug_field_tree check (slug_field is null or parent_field is not null)
 );
 
 comment on table app_public.collection is E'@behavior -insert -update -delete\nA collection the app defines in code, as last synced through `syncContentIndexSpec`. Never deleted: a collection the app stops defining is retired and keeps its items.';
@@ -24,6 +27,7 @@ comment on column app_public.collection.public_read is 'Whether live items are r
 comment on column app_public.collection.sortable is 'Whether items keep a manual order in `orderIndex`.';
 comment on column app_public.collection.delete_rules is E'@behavior -attribute:select\nThe top-level reference fields whose references go when their item is deleted, as `{field, target}` entries synced with the spec.';
 comment on column app_public.collection.parent_field is 'The top-level reference field naming each item''s parent within the collection, which makes the collection a tree. Null for flat collections.';
+comment on column app_public.collection.slug_field is 'The top-level text field whose value is an item''s segment in its slug path, e.g. `islands` in `travel/islands`. Null for collections without slug paths.';
 comment on column app_public.collection.spec is E'@behavior -attribute:select\nThe synced index spec of the collection, compared on every sync to find changes.';
 comment on column app_public.collection.data_schema is E'@behavior -attribute:select\nThe JSON Schema of the item data, synced with the spec; the API validates every item write with it.';
 comment on column app_public.collection.data_schema_hash is E'@behavior -attribute:select\nIdentifies the data schema version, so the API recompiles its validator only after a change.';
@@ -79,6 +83,12 @@ create table app_public.collection_item (
   deleted_at            timestamptz,
   deleted_by            text references app_auth."user"(id) on delete set null,
   draft_is_live         boolean not null default false,
+  path                  ltree,
+  sort_path             text collate "C",
+  slug_path             text,
+  published_path        ltree,
+  published_sort_path   text collate "C",
+  published_slug_path   text,
   status app_public.document_status generated always as (
     case
       when published_data is null then 'draft'::app_public.document_status
@@ -92,7 +102,9 @@ create table app_public.collection_item (
 
   constraint collection_item_data_object check (jsonb_typeof(data) = 'object'),
   constraint collection_item_data_size check (pg_column_size(data) <= 1048576),
-  constraint collection_item_order_key check (app_private.is_order_key(order_index))
+  constraint collection_item_order_key check (app_private.is_order_key(order_index)),
+  constraint collection_item_slug_path_unique unique (collection_id, slug_path) deferrable initially immediate,
+  constraint collection_item_published_slug_path_unique unique (collection_id, published_slug_path) deferrable initially immediate
 );
 
 comment on table app_public.collection_item is E'@behavior -insert -update -delete -query:resource:list -query:resource:connection\nOne item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations.';
@@ -107,6 +119,14 @@ comment on column app_public.collection_item.published_search_text is E'@behavio
 comment on column app_public.collection_item.draft_is_live is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nWhether the draft is the live data, as in collections without a publish flow. Set on write; the reindex after a sync follows a changed `publishable`.';
 comment on column app_public.collection_item.deleted_at is 'Set when the draft is deleted. In a publishable collection the item stays live until the deletion is published.';
 comment on column app_public.collection_item.deleted_by is E'@behavior -attribute:select\nWho deleted the draft. Null while it is not deleted. Read it through `deletedByUser`.';
+comment on column app_public.collection_item.path is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nThe draft position in a tree collection: the ids from the root down to the item. Null in flat collections and for deleted items. Read it through `draftTreePath`.';
+comment on column app_public.collection_item.sort_path is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nThe draft depth-first order key of a tree collection: per level the order key and the id, joined by `/`, so ordering by it lists every item right before the items below it. Null like `path`.';
+comment on column app_public.collection_item.slug_path is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nThe draft slug path of a tree collection with a slug field, e.g. `travel/islands`, unique per collection. Null when the item or an item above it has no valid slug, the path is taken, and like `path`. Read it through `draftSlugPath`.';
+comment on column app_public.collection_item.published_path is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nThe live `path` of a publishable tree collection, from live parents: an item whose live parent is offline is a live root. Null while the item is not live.';
+comment on column app_public.collection_item.published_sort_path is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nThe live `sort_path` of a publishable tree collection. Null while the item is not live.';
+comment on column app_public.collection_item.published_slug_path is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nThe live slug path of a publishable tree collection. Null while the item is not live and for live roots whose live parent is offline, with the items below them.';
+comment on constraint collection_item_slug_path_unique on app_public.collection_item is E'@behavior -single\nOne draft item per slug path; checked per statement, so a refresh can swap paths.';
+comment on constraint collection_item_published_slug_path_unique on app_public.collection_item is E'@behavior -single\nOne live item per slug path; checked per statement, so a publish can swap paths.';
 comment on column app_public.collection_item.status is 'Publish state in publishable collections: `draft` until first published, `published` while draft and live data agree, `changed` otherwise (including a pending deletion). Always `draft` in collections without a publish flow.';
 
 alter table app_public.collection_item alter column data set compression lz4;
@@ -118,6 +138,10 @@ create index collection_item_order_idx on app_public.collection_item (collection
   where order_index is not null;
 create index collection_item_published_order_idx on app_public.collection_item (collection_id, published_order_index, id)
   where published_order_index is not null;
+create index collection_item_tree_idx on app_public.collection_item (collection_id, sort_path, id)
+  where sort_path is not null;
+create index collection_item_published_tree_idx on app_public.collection_item (collection_id, published_sort_path, id)
+  where published_sort_path is not null;
 create index collection_item_search_idx on app_public.collection_item using gin (collection_id, search_text);
 create index collection_item_published_search_idx on app_public.collection_item using gin (collection_id, published_search_text)
   where published_search_text is not null;

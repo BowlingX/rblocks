@@ -73,7 +73,7 @@ export function useNodeUsages(nodeId: string | null, danglingOnly: boolean) {
   return usePagedUsages(data?.treeNodeUsages, state, variables)
 }
 
-/** References to collection items from documents and other items, leaving out those among the items; skipped while `itemIds` is null. */
+/** References to collection items, and to the items a delete of them takes along in their trees, from documents and other items, leaving out those among the items; skipped while `itemIds` is null. */
 export function useItemUsages(itemIds: readonly string[] | null) {
   const variables = useMemo(
     () => ({ itemIds: [...(itemIds ?? [])], first: PAGE_SIZE }),

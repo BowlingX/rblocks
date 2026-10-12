@@ -12,6 +12,7 @@ import type {
   CollectionIndexedKey,
   CollectionSortKey,
   CollectionWhere,
+  ExpandPath,
 } from './types.js'
 
 const hotels = defineLookup({ name: 'hotels', value: z.string() })
@@ -21,6 +22,18 @@ const faqs = defineCollection({
   titleField: 'question',
   sortable: true,
   fields: z.object({ question: field.string() }),
+})
+
+const topics = defineCollection({
+  name: 'topics',
+  titleField: 'name',
+  parentField: 'parent',
+  slugField: 'slug',
+  fields: z.object({
+    name: field.string(),
+    slug: field.string(),
+    parent: reference('topics', { index: true }),
+  }),
 })
 
 const posts = defineCollection({
@@ -39,6 +52,7 @@ const posts = defineCollection({
     hotels: field.lookup(hotels, { multiple: true, index: true }),
     faq: reference(faqs, { index: true }),
     faqs: reference(faqs, { multiple: true, index: true }),
+    topic: reference(topics, { index: true }),
     tags: field.array(field.string({ index: true })),
     seo: field.object({
       slug: field.string({ index: true }),
@@ -69,6 +83,7 @@ describe('collection query types', () => {
       | 'hotels'
       | 'faq'
       | 'faqs'
+      | 'topic'
       | 'tags'
       | 'seo.slug'
       | 'cta.label'
@@ -98,6 +113,7 @@ describe('collection query types', () => {
       | 'owner'
       | 'cover'
       | 'faq'
+      | 'topic'
       | 'seo.slug'
       | 'cta.label'
       | '$id'
@@ -105,5 +121,25 @@ describe('collection query types', () => {
       | '$updatedAt'
     >()
     expectTypeOf<'$order'>().toExtend<CollectionSortKey<typeof faqs>>()
+  })
+
+  it('takes tree orders, subtrees and slug paths only where a tree has them', () => {
+    type Where = CollectionWhere<typeof posts>
+    expectTypeOf<{ topic: { within: string } }>().toExtend<Where>()
+    expectTypeOf<{ faq: { within: string } }>().not.toExtend<Where>()
+    expectTypeOf<{ $within: string }>().not.toExtend<Where>()
+    expectTypeOf<{
+      $within: string
+      $slugPath: { in: string[] }
+    }>().toExtend<CollectionWhere<typeof topics>>()
+    expectTypeOf<'$tree'>().toExtend<CollectionSortKey<typeof topics>>()
+    expectTypeOf<'$tree'>().not.toExtend<CollectionSortKey<typeof posts>>()
+    expectTypeOf<'$ancestors' | 'parent.$ancestors'>().toExtend<
+      ExpandPath<typeof topics>
+    >()
+    expectTypeOf<'topic.$ancestors'>().toExtend<ExpandPath<typeof posts>>()
+    expectTypeOf<'$ancestors' | 'faq.$ancestors'>().not.toExtend<
+      ExpandPath<typeof posts>
+    >()
   })
 })

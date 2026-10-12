@@ -48,7 +48,6 @@ export const ErrorCode = {
   CollectionCursorStale: 'COLLECTION_CURSOR_STALE',
   CollectionItemLive: 'COLLECTION_ITEM_LIVE',
   CollectionParentInvalid: 'COLLECTION_PARENT_INVALID',
-  CollectionItemReferenced: 'COLLECTION_ITEM_REFERENCED',
   CollectionCascadeTooLarge: 'COLLECTION_CASCADE_TOO_LARGE',
 } as const
 
@@ -102,6 +101,19 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     code: ErrorCode.PublishedUrlConflict,
     message:
       'Publishing this document would create a duplicate URL on the live site.',
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'collection_item_slug_path_unique',
+    code: ErrorCode.CollectionValueTaken,
+    message: 'Another item already uses this slug path.',
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'collection_item_published_slug_path_unique',
+    code: ErrorCode.PublishedUrlConflict,
+    message:
+      'Publishing this item would give two live items the same slug path.',
   },
   {
     sqlstate: '23505',
@@ -245,9 +257,15 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
       'The parent must be another item of this collection, and not one below this item.',
   },
   {
-    sqlstate: 'BL018',
-    code: ErrorCode.CollectionItemReferenced,
-    message: 'This item still has child items. Move or delete them first.',
+    sqlstate: 'BL019',
+    code: ErrorCode.CollectionCascadeTooLarge,
+    message: 'Deleting this item would change more than 10,000 items at once.',
+  },
+  {
+    sqlstate: 'BL020',
+    code: ErrorCode.RestoreParentMissing,
+    message:
+      'The original location no longer exists. Choose where to restore this item.',
   },
   {
     sqlstate: '23514',

@@ -314,6 +314,43 @@ describe('buildContentIndexSpec', () => {
     }
   })
 
+  it('emits the slugField of a tree and reports one outside a tree or on a non-text field', () => {
+    const fields = z.object({
+      name: field.string(),
+      slug: field.string(),
+      parent: reference('topics', { index: true }),
+    })
+    const tree = defineCollection({
+      name: 'topics',
+      titleField: 'name',
+      parentField: 'parent',
+      slugField: 'slug',
+      fields,
+    })
+    expect(
+      buildContentIndexSpec({ collections: [tree] }).collections['topics'],
+    ).toMatchObject({ parentField: 'parent', slugField: 'slug' })
+    expect(
+      problemsOf(() =>
+        buildContentIndexSpec({
+          collections: [
+            defineCollection({ ...tree, parentField: undefined }),
+            defineCollection({
+              ...tree,
+              name: 'others',
+              slugField: 'parent' as never,
+            }),
+          ],
+        }),
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        'Collection "topics": slugField "slug" must name a top-level text field of a collection with a parentField.',
+        'Collection "others": slugField "parent" must name a top-level text field of a collection with a parentField.',
+      ]),
+    )
+  })
+
   it('lists the delete rules of collections and reports misplaced ones', () => {
     const tags = defineCollection({
       name: 'tags',

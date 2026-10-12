@@ -50,12 +50,44 @@ export async function createItem(
   client: PoolClient,
   collection: string,
   data: object,
+  orderIndex: string | null = null,
 ) {
   const { rows } = await client.query<Item>(
-    'select * from app_public.create_collection_item($1, $2::jsonb)',
-    [collection, JSON.stringify(data)],
+    'select * from app_public.create_collection_item($1, $2::jsonb, $3)',
+    [collection, JSON.stringify(data), orderIndex],
   )
   return rows[0]!
+}
+
+/** Replaces an item's draft at its current revision. */
+export function updateItem(client: PoolClient, id: string, data: object) {
+  return client.query(
+    `select app_public.update_collection_item($1, $2::jsonb, revision)
+     from app_public.collection_item where id = $1`,
+    [id, JSON.stringify(data)],
+  )
+}
+
+/** Deletes an item's draft at its current revision. */
+export function deleteItem(client: PoolClient, id: string) {
+  return client.query(
+    `select app_public.delete_collection_item($1, revision)
+     from app_public.collection_item where id = $1`,
+    [id],
+  )
+}
+
+/** Restores a deleted item at its current revision, below `parent` or at the top level when given. */
+export function restoreItem(
+  client: PoolClient,
+  id: string,
+  place: { parent?: string; toRoot?: boolean } = {},
+) {
+  return client.query(
+    `select app_public.restore_collection_item($1, revision, null, $2, $3)
+     from app_public.collection_item where id = $1`,
+    [id, place.parent ?? null, place.toRoot ?? false],
+  )
 }
 
 export function redirect(source: string, extra: object = {}) {

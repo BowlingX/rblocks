@@ -80,14 +80,40 @@ export type CollectionCondition<V> =
   | V
   | ({ eq?: V; in?: readonly V[] } & RangeConditions<V>)
 
-/** Conditions on indexed fields (and `$id`) that must all hold; a multi-valued field matches when any of its values does, and `null` matches single-valued fields without a value. */
+type Names<
+  C extends CollectionSchema,
+  K extends 'parentField' | 'slugField',
+> = [NonNullable<C[K]>] extends [never] ? false : true
+
+type IsTree<C extends CollectionSchema> = Names<C, 'parentField'>
+
+type SubtreeCondition<C extends CollectionSchema, K extends string> =
+  TargetOf<C, K> extends infer T extends CollectionSchema
+    ? IsTree<T> extends true
+      ? { within: string }
+      : never
+    : never
+
+/** Conditions on indexed fields (and `$id`) that must all hold; a multi-valued field matches when any of its values does, and `null` matches single-valued fields without a value. A reference into a tree collection also takes `within`, an item together with the items below it. */
 export type CollectionWhere<C extends CollectionSchema> = {
   readonly [E in Entries<C> as E['key']]?:
     | CollectionCondition<E['value']>
     | (E['multiple'] extends true ? never : null)
+    | SubtreeCondition<C, E['key']>
 } & {
   readonly $id?: string | { eq?: string; in?: readonly string[] }
-}
+} & (IsTree<C> extends true
+    ? {
+        /** An item and every item below it. */
+        readonly $within?: string
+      }
+    : unknown) &
+  (Names<C, 'slugField'> extends true
+    ? {
+        /** Slug paths from the root down, such as `travel/islands`. */
+        readonly $slugPath?: string | { eq?: string; in?: readonly string[] }
+      }
+    : unknown)
 
 type FieldSortKey<C extends CollectionSchema> = {
   [
@@ -99,13 +125,14 @@ type FieldSortKey<C extends CollectionSchema> = {
   ]: E
 }
 
-/** Indexed single-valued fields that are not booleans, plus the system orders; `$order` only for sortable collections. */
+/** Indexed single-valued fields that are not booleans, plus the system orders; `$order` only for sortable collections, `$tree` (every item right before the items below it) only for trees. */
 export type CollectionSortKey<C extends CollectionSchema> =
   | keyof FieldSortKey<C>
   | '$id'
   | '$createdAt'
   | '$updatedAt'
   | (NonNullable<C['sortable']> extends true ? '$order' : never)
+  | (IsTree<C> extends true ? '$tree' : never)
 
 /** Top-level field keys of a collection. */
 export type CollectionFieldKey<C extends CollectionSchema> =
@@ -127,6 +154,15 @@ export interface CollectionItem<
   createdAt: string
   updatedAt: string
   publishedAt: string | null
+  /** Where the item sits in a tree collection, live or draft as read; null outside trees. */
+  tree: CollectionItemTree | null
+}
+
+export interface CollectionItemTree {
+  /** The ids from the root down to the item, the item last. */
+  ids: string[]
+  /** The slugs from the root down, such as `travel/islands`; null without a slug field, and when an item on the way has no valid slug or is a live root whose parent is offline. */
+  slugPath: string | null
 }
 
 type FieldSchema<
@@ -169,19 +205,35 @@ type TargetPaths<
     ? `${K}.${PathsOf<T, ReferenceFieldKey<T>, D>}`
     : never
 
+type AncestorsPath<C extends CollectionSchema, P extends string> =
+  IsTree<C> extends true
+    ? P extends ''
+      ? '$ancestors'
+      : `${P}.$ancestors`
+    : never
+
+type PathsBelow<
+  C extends CollectionSchema,
+  F extends string,
+  D extends unknown[],
+> =
+  | F
+  | (TargetOf<C, F> extends infer T extends CollectionSchema
+      ? AncestorsPath<T, F>
+      : never)
+  | (D['length'] extends 2 ? never : TargetPaths<C, F, [...D, 0]>)
+
 type PathsOf<
   C extends CollectionSchema,
   K extends string,
   D extends unknown[],
-> = D['length'] extends 2
-  ? K
-  : { [F in K]: F | TargetPaths<C, F, [...D, 0]> }[K]
+> = { [F in K]: PathsBelow<C, F, D> }[K]
 
-/** References of the read fields `K` to expand, and dot paths below them up to three hops, such as `category.parent`. */
+/** References of the read fields `K` to expand, dot paths below them up to three hops, such as `category.parent`, and `$ancestors` after a path into a tree, or alone in a tree, for the items above. */
 export type ExpandPath<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
-> = PathsOf<C, K & ReferenceFieldKey<C>, []>
+> = PathsOf<C, K & ReferenceFieldKey<C>, []> | AncestorsPath<C, ''>
 
 type Expanded<
   T extends CollectionSchema,
@@ -210,7 +262,12 @@ type ExpandedItemOf<
             >
           : never
       }
-    }
+    } & ('$ancestors' extends E
+        ? {
+            /** The items above in the tree, root first, with all their fields; items not readable are left out. */
+            ancestors: CollectionItem<C>[]
+          }
+        : unknown)
 
 /** An item whose references along the paths `E` carry the referenced item under `item`, null when it is not readable. */
 export type ExpandedItem<
@@ -291,9 +348,9 @@ export interface CollectionFindArgs<
   where?: CollectionWhere<C>
   /** Reads only these top-level fields, e.g. to leave the body out of a teaser list. */
   fields?: readonly K[]
-  /** References whose items to read in the same request, under each reference's `item`, and dot paths below them up to three hops (`category.parent`): live items for live reads, drafts otherwise. */
+  /** References whose items to read in the same request, under each reference's `item`, and dot paths below them up to three hops (`category.parent`): live items for live reads, drafts otherwise. `$ancestors` after a path into a tree (`category.$ancestors`), or alone in a tree, reads the items above under `ancestors`. */
   expand?: readonly E[]
-  /** Defaults to `$order` in sortable collections and `$id` (creation order) otherwise; with `search` and no order, results come by relevance. */
+  /** Defaults to `$tree` in trees, `$order` in sortable collections and `$id` (creation order) otherwise; with `search` and no order, results come by relevance. */
   orderBy?: CollectionSortKey<C>
   direction?: 'asc' | 'desc'
   /** Fulltext search over the searchable fields; prefix matching on the last word. */

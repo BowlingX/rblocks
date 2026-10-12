@@ -97,21 +97,25 @@ comment on function app_private.set_item_refs_live(uuid[], boolean) is 'Makes th
 create or replace function app_public.collection_item_usages(p_item_ids uuid[])
 returns setof app_public.content_ref
 language sql stable security definer set search_path = pg_catalog, public as $$
+  with target as materialized (
+    select unnest(app_private.collection_delete_ids(p_item_ids)) as id
+  )
   select ref.*
   from app_public.content_ref ref
   left join app_public.document_variant v on v.id = ref.variant_id
   left join app_public.document doc on doc.id = v.document_id
   left join app_public.collection_item src on src.id = ref.source_item_id
-  where ref.item_id = any (p_item_ids)
+  where ref.item_id in (select t.id from target t)
     and app_private.require_permission('content_read')
     and (
       (doc.id is not null and doc.deleted_at is null)
-      or (src.id is not null and src.deleted_at is null and src.id <> all (p_item_ids))
+      or (src.id is not null and src.deleted_at is null
+        and not exists (select 1 from target t where t.id = src.id))
     )
   order by ref.variant_id, ref.source_item_id, ref.id
 $$;
 
-comment on function app_public.collection_item_usages(uuid[]) is 'The references to the given collection items from documents and other items, ordered by referencing variant or item. References among the given items, from documents in the trash and from deleted items are skipped. Requires `content_read`.';
+comment on function app_public.collection_item_usages(uuid[]) is 'The references to the given collection items, and to the items deleting them moves to the trash with them in their trees, from documents and other items, ordered by referencing variant or item. References among these items, from documents in the trash and from deleted items are skipped. Requires `content_read`.';
 
 grant execute on function app_public.collection_item_usages(uuid[]) to ":DB_ROLE_USER";
 
@@ -225,6 +229,33 @@ $$;
 comment on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) is E'@behavior +typeField:resource:list -typeField:resource:connection -listPageArgs\nThe items the references in `pFields` point at: top-level reference fields, or dot paths of up to three of them such as `category.parent`, which expand only below their listed parent path (at most 16 paths). Each item comes once, those of the first level in field and list order, deeper ones after them; each level and each field reads at most 500. Reads go from the live data to live items with `pPublished`, otherwise from the draft to items that are not deleted (needs `content_read`). Items the session may not read are left out, with the items below them.';
 
 grant execute on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) to ":DB_ROLE_USER";
+
+
+-- Ids come from the stored path through an offset 0 subquery, like the markers above,
+-- decoded inline since `collection_path_ids` is not inlinable (4.3 ms): the ancestors of
+-- 500 items four levels deep take 3.3 ms, `parent.parent.parent` 6.8 ms.
+create or replace function app_public.collection_item_ancestors(
+  p_item app_public.collection_item,
+  p_published boolean default false
+) returns setof app_public.collection_item
+language sql stable rows 4 as $$
+  select t.*
+  from (
+    select replace(l.label, '_', '-')::uuid as id, l.position
+    from unnest(string_to_array(case
+      when p_published and not p_item.draft_is_live then p_item.published_path
+      else p_item.path
+    end::text, '.')) with ordinality as l(label, position)
+    offset 0
+  ) a
+  join app_public.collection_item t on t.id = a.id
+  where t.id <> p_item.id and (p_published or (select app_private.require_permission('content_read')))
+  order by a.position
+$$;
+
+comment on function app_public.collection_item_ancestors(app_public.collection_item, boolean) is E'@behavior +typeField:resource:list -typeField:resource:connection -listPageArgs\nThe items above this one in its tree, root first: in the draft tree (needs `content_read`), or with `pPublished` in the live one. Empty for roots and outside trees; items the session may not read are left out.';
+
+grant execute on function app_public.collection_item_ancestors(app_public.collection_item, boolean) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.publish_reference_warnings(

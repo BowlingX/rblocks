@@ -17,7 +17,7 @@ import type {
 
 import { iteratePages, type Page } from '../page.js'
 import { type ContentSource, contentRequest } from '../source.js'
-import { expandPaths } from './expand.js'
+import { expandPaths, expandVariables } from './expand.js'
 import {
   ContentCollectionItemsCountQuery,
   ContentCollectionItemsQuery,
@@ -35,12 +35,12 @@ import {
   createPageReader,
   filterVariables,
   pageVariables,
-  type StoredRow,
+  type DraftRow,
 } from './page-reader.js'
 
 const IMPORT_CHUNK = 10_000
 
-type WriteResult = { item?: { result?: StoredRow | null } | null }
+type WriteResult = { item?: { result?: DraftRow | null } | null }
 
 /** A collection's `find`: one page of items, holding only the read `fields` when it names them, with the items of the `expand` references. */
 export type CollectionFind<C extends CollectionSchema> = <
@@ -81,6 +81,17 @@ export function collectionReads<C extends CollectionSchema>(
   }
 }
 
+/** Where a restored item of a tree goes when its parent is gone: below another item, or at the top level. */
+export type RestorePlace = { parentId: string } | { toRoot: true }
+
+/** The location variables of a restore. */
+export function restoreVariables(place: RestorePlace | undefined) {
+  return {
+    parentId: place && 'parentId' in place ? place.parentId : null,
+    toRoot: place !== undefined && 'toRoot' in place,
+  }
+}
+
 /**
  * Typed reads and writes for one collection. Reads return items whose data is
  * parsed with the collection's schema, so defaults and transforms apply.
@@ -106,11 +117,7 @@ export function createCollectionClient<C extends CollectionSchema>(
     const data = await contentRequest(source, document, variables)
     const row = data.item?.result
     const item = row
-      ? (reader.toItem(
-          row,
-          row.draftData,
-          collection,
-        ) as CollectionItem<C> | null)
+      ? (reader.writtenItem(row, collection) as CollectionItem<C> | null)
       : null
     if (!item) {
       throw new Error(
@@ -132,15 +139,12 @@ export function createCollectionClient<C extends CollectionSchema>(
       published,
       ...pageVariables(args),
       fields: args.fields ? [...args.fields] : null,
-      expand,
-      withExpand: expand.length > 0,
+      ...expandVariables(expand),
     })
-    const rows: StoredRow[] = (data.collectionItemsList ?? []).filter(
-      (row) => row !== null,
-    )
-    return reader.parsePage(collection, rows, { ...args, expand }) as Page<
-      ExpandedItem<C, K, E>
-    >
+    return reader.parsePage(collection, data.collectionItemsList, {
+      ...args,
+      expand,
+    }) as Page<ExpandedItem<C, K, E>>
   }
 
   return {
@@ -174,15 +178,21 @@ export function createCollectionClient<C extends CollectionSchema>(
         data: collection.fields.parse(input),
         revision,
       }),
-    /** Deletes an item's draft, provided it is still at `revision`; a publishable collection keeps it live until the deletion is published. */
+    /** Deletes an item's draft, provided it is still at `revision`, with the items below it in a tree; a publishable collection keeps them live until the deletion is published. */
     delete: (id: string, revision: number) =>
       write(ContentDeleteCollectionItemMutation, { id, revision }),
-    /** Brings a deleted item's draft back, provided it is still at `revision`, with `input` as its data when given, e.g. to change a unique value another item took meanwhile. */
-    restore: (id: string, revision: number, input?: CollectionInput<C>) =>
+    /** Brings a deleted item's draft back, provided it is still at `revision`, with the items of a tree deleted with it; `input` replaces its data, e.g. to change a unique value another item took meanwhile, and `place` puts it elsewhere when its parent is gone. */
+    restore: (
+      id: string,
+      revision: number,
+      input?: CollectionInput<C>,
+      place?: RestorePlace,
+    ) =>
       write(ContentRestoreCollectionItemMutation, {
         id,
         revision,
         data: input === undefined ? null : collection.fields.parse(input),
+        ...restoreVariables(place),
       }),
     /** Moves an item of a sortable collection to a fractional order key, e.g. from `orderIndexBetween`. */
     move: (id: string, orderIndex: string) =>

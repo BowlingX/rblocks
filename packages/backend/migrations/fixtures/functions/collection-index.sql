@@ -85,6 +85,32 @@ $$;
 comment on function app_private.collection_value_rows(uuid, jsonb) is 'The value-index rows of item data: every typed value of every active indexed field, and one empty row for a single-valued field without a value. Values that do not fit the field''s kind are left out.';
 
 
+create or replace function app_private.value_conflict(
+  p_item_id uuid,
+  p_field text,
+  p_value text,
+  p_ref boolean,
+  p_holder_id uuid
+) returns jsonb
+language sql stable as $$
+  select jsonb_build_object(
+    'itemId', p_item_id,
+    'field', p_field,
+    'value', p_value,
+    'ref', p_ref,
+    'holderId', p_holder_id,
+    'holderTitle', (
+      select holder.data ->> c.title_field
+      from app_public.collection_item holder
+      join app_public.collection c on c.id = holder.collection_id
+      where holder.id = p_holder_id
+    )
+  )
+$$;
+
+comment on function app_private.value_conflict(uuid, text, text, boolean, uuid) is 'One entry of the `BL015` detail: the item, the field key, the value it wanted, whether that is a reference, and the item holding it with its draft title.';
+
+
 create or replace function app_private.unique_conflicts(p_ids uuid[], p_published boolean)
 returns jsonb
 language sql stable as $$
@@ -122,17 +148,11 @@ language sql stable as $$
     order by t.item_id, cf.key
     limit 50
   )
-  select jsonb_agg(jsonb_build_object(
-    'itemId', t.item_id,
-    'field', t.key,
-    'value', t.value,
-    'ref', t.ref,
-    'holderId', t.holder_id,
-    'holderTitle', holder.data ->> c.title_field
-  ) order by t.item_id, t.key)
+  select jsonb_agg(
+    app_private.value_conflict(t.item_id, t.key, t.value, t.ref, t.holder_id)
+    order by t.item_id, t.key
+  )
   from reported t
-  join app_public.collection_item holder on holder.id = t.holder_id
-  join app_public.collection c on c.id = holder.collection_id
 $$;
 
 comment on function app_private.unique_conflicts(uuid[], boolean) is 'The unique field values of the given items that another item holds, at most 50: per conflict the item, the field key, the value, whether it is a reference and the holder with its draft title.';
@@ -266,7 +286,7 @@ begin
     insert into app_public.collection as c (name, title_field, publishable, public_read, sortable, spec)
     select entry.key, entry.value ->> 'titleField', (entry.value ->> 'publishable')::boolean,
       (entry.value ->> 'publicRead')::boolean, (entry.value ->> 'sortable')::boolean,
-      entry.value - 'dataSchema' - 'parentField' - 'deleteRules'
+      entry.value - 'dataSchema' - 'parentField' - 'slugField' - 'deleteRules'
     from jsonb_each(coalesce(p_collections, '{}')) as entry
     on conflict (name) do update
       set title_field = excluded.title_field,
@@ -284,17 +304,19 @@ begin
     update app_public.collection c
     set data_schema = coalesce(entry.value -> 'dataSchema', '{}'),
         parent_field = entry.value ->> 'parentField',
+        slug_field = entry.value ->> 'slugField',
         delete_rules = coalesce(entry.value -> 'deleteRules', '[]')
     from jsonb_each(coalesce(p_collections, '{}')) as entry
     where c.name = entry.key
-      and (c.data_schema, c.parent_field, c.delete_rules) is distinct from (
+      and (c.data_schema, c.parent_field, c.slug_field, c.delete_rules) is distinct from (
         coalesce(entry.value -> 'dataSchema', '{}'),
         entry.value ->> 'parentField',
+        entry.value ->> 'slugField',
         coalesce(entry.value -> 'deleteRules', '[]')
       )
-    returning c.id, new.parent_field is not null and old.parent_field is distinct from new.parent_field as new_tree
+    returning c.id, (old.parent_field, old.slug_field) is distinct from (new.parent_field, new.slug_field) as tree_changed
   )
-  select array_agg(id) filter (where new_tree) into v_trees from updated;
+  select array_agg(id) filter (where tree_changed) into v_trees from updated;
   v_changed := array(select distinct unnest(coalesce(v_changed, '{}') || coalesce(v_trees, '{}')));
 
   update app_private.collection_field f
@@ -337,7 +359,7 @@ begin
 end;
 $$;
 
-comment on function app_private.sync_collections(jsonb) is 'Upserts the synced collections with the JSON Schema of their item data, their parent field and delete rules, retires collections the app no longer defines, and replaces every indexed field whose definition changed with a new one. Queues a reindex for every collection whose index spec or parent field changed, so the reindex makes items whose parent is gone roots (a new data schema or delete rule alone needs none), and returns how many changed or retired.';
+comment on function app_private.sync_collections(jsonb) is 'Upserts the synced collections with the JSON Schema of their item data, their parent and slug fields and delete rules, retires collections the app no longer defines, and replaces every indexed field whose definition changed with a new one. Queues a reindex for every collection whose index spec, parent field or slug field changed, which rebuilds its tree paths (a new data schema or delete rule alone needs none), and returns how many changed or retired.';
 
 
 create or replace function app_private.reindex_collection_batch(p_collection_id uuid, p_after uuid, p_limit int) returns uuid
@@ -404,10 +426,15 @@ comment on function app_private.notify_collection_changed(uuid) is 'Announces on
 
 
 create or replace function app_private.finish_collection_reindex(p_collection_id uuid) returns void
-language sql volatile as $$
+language plpgsql volatile as $$
+begin
+  perform app_private.lock_collection_tree(p_collection_id);
   delete from app_private.collection_field where collection_id = p_collection_id and retired_at is not null;
-  select app_private.null_dangling_parents(p_collection_id);
-  select app_private.notify_collection_changed(p_collection_id);
+  perform app_private.null_dangling_parents(p_collection_id);
+  perform app_private.refresh_collection_paths(p_collection_id, null, false);
+  perform app_private.refresh_collection_paths(p_collection_id, null, true);
+  perform app_private.notify_collection_changed(p_collection_id);
+end;
 $$;
 
-comment on function app_private.finish_collection_reindex(uuid) is 'Deletes the retired fields of a reindexed collection together with their values, makes items of a tree collection whose parent is gone roots, and announces the change on `collection:changed`, since a changed publish flow or visibility changes what live reads return.';
+comment on function app_private.finish_collection_reindex(uuid) is 'Deletes the retired fields of a reindexed collection together with their values, makes items of a tree collection whose parent is gone roots, rebuilds its draft and live tree paths (clearing them when it is no tree), and announces the change on `collection:changed`, since a changed publish flow or visibility changes what live reads return.';

@@ -60,6 +60,8 @@ row while the grid shows the manual order.
 
 `parentField` makes a collection a tree. It names a single [`reference`](/schema/fields/reference)
 to the collection itself, marked `index: true`, that holds each item's parent; roots have none.
+`slugField` optionally names a top-level text field holding each item's segment of its slug path,
+such as `islands` in `travel/islands`.
 
 ```ts twoslash title="categories.collection.ts"
 import { defineCollection, field } from '@rblocks/core/schema'
@@ -70,26 +72,34 @@ export const categories = defineCollection({
   titleField: 'name',
   sortable: true,
   parentField: 'parent',
+  slugField: 'slug',
   fields: field.object({
     name: field.string(),
+    slug: field.string(),
     parent: reference('categories', { index: true }),
   }),
 })
 ```
 
-- Saves keep the tree intact: an item cannot be its own parent or sit below itself, and its
-  parent must be an item of the collection that is not deleted (`COLLECTION_PARENT_INVALID`).
-- An item with child items cannot be deleted until they move or are deleted first
-  (`COLLECTION_ITEM_REFERENCED`). Restoring an item whose parent is gone makes it a root.
-- The CMS lists up to 2,000 items as a tree while the grid is neither searched nor sorted by a
-  column. Sortable trees reorder siblings by dragging; the item form changes the parent. Larger
-  trees list flat.
-- Read roots with `where: { parent: null }`, children with `where: { parent: id }` and breadcrumbs
-  with `expand: ['parent.parent.parent']`. `toTree(items, 'parent')` and
-  `ancestorsOf(items, id, 'parent')` from `@rblocks/core/content` build trees and breadcrumbs from
-  loaded items.
-- Live data follows publishes item by item, so a partial publish can leave a live item below a
-  parent that is not live, or briefly in a cycle; `toTree` lists such items as roots.
+- Saves keep the tree intact: an item cannot be its own parent or sit below itself, its parent
+  must be an item of the collection that is not deleted, and it sits at most 64 levels deep
+  (`COLLECTION_PARENT_INVALID`). Slug paths are unique per collection (`COLLECTION_VALUE_TAKEN` at
+  the slug field) and follow renames and moves of the items above.
+- Deleting an item moves the items below it to the trash with it, at most 10,000 at once
+  (`COLLECTION_CASCADE_TOO_LARGE`); a parent field with `onDelete: 'remove'` makes them roots
+  instead. Restoring brings back the items deleted with it. When its parent is gone, a restore
+  needs a new location (`RESTORE_PARENT_MISSING`), which the CMS asks for.
+- The CMS shows trees of any size while the grid is neither searched nor sorted by a column,
+  loading them page by page in tree order. Sortable trees reorder siblings by dragging; the item
+  form changes the parent. In the trash, items deleted together nest below the one they were
+  deleted with.
+- Reads list trees in tree order, filter subtrees, find items by slug path and read breadcrumbs
+  with `expand: ['$ancestors']`; see [trees in the content API](/content-api#trees). `toTree(items)`
+  and `ancestorsOf(items, item)` from `@rblocks/core/content` build trees and breadcrumbs from
+  loaded items by their `tree.ids`.
+- Live trees follow publishes item by item. An item whose live parent is offline, or that a
+  partial publish leaves in a live cycle, is a live root, and it and the items below it lose their
+  live slug paths until the parent is live again.
 
 ## Search and indexes
 

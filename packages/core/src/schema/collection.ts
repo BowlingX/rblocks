@@ -16,6 +16,8 @@ export interface CollectionSchema<
   TFields extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
   TSortable extends boolean = boolean,
   TName extends string = string,
+  TParent extends string = string,
+  TSlug extends string = string,
 > {
   /** Unique identifier, e.g. `redirects` or `blog-posts`: lowercase letters, digits, `-` and `_`. Also the database key, so renaming it starts a new collection. */
   name: TName
@@ -36,7 +38,9 @@ export interface CollectionSchema<
   /** Items keep a manual order editors arrange by dragging, queryable as `$order`. */
   sortable?: TSortable
   /** Makes the collection a tree: the indexed reference to its own collection, e.g. `reference('categories', { index: true })`, that names each item's parent. Roots have none. */
-  parentField?: string
+  parentField?: TParent
+  /** In a tree, the top-level text field holding each item's segment of its slug path, e.g. `islands` in `travel/islands`. Slug paths are unique per collection and follow moves and renames. */
+  slugField?: TSlug
 }
 
 export type CollectionRegistry = Record<string, CollectionSchema>
@@ -53,7 +57,9 @@ export function defineCollection<
   TFields extends z.ZodObject<z.ZodRawShape>,
   const TSortable extends boolean = false,
   const TName extends string = string,
->(input: CollectionSchema<TFields, TSortable, TName>) {
+  const TParent extends keyof z.output<TFields> & string = never,
+  const TSlug extends StringKeyOf<z.output<TFields>> = never,
+>(input: CollectionSchema<TFields, TSortable, TName, TParent, TSlug>) {
   const { name, fields, titleField } = input
   if (!COLLECTION_NAME.test(name)) {
     throw new Error(

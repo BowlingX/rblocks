@@ -104,13 +104,9 @@ export const errorMessages = defineMessages({
     defaultMessage:
       'The parent must be another item of this collection, and not one below this item.',
   },
-  COLLECTION_ITEM_REFERENCED: {
-    defaultMessage:
-      'This item still has child items. Move or delete them first.',
-  },
   COLLECTION_CASCADE_TOO_LARGE: {
     defaultMessage:
-      'More than 10,000 items reference this item, too many to remove their references at once.',
+      'Deleting this item would change more than 10,000 items at once.',
   },
   generic: { defaultMessage: 'Something went wrong. Please try again.' },
 }) satisfies Record<ErrorCode | 'generic', TypedMessageDescriptor>

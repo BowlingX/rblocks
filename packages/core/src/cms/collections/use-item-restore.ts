@@ -4,19 +4,43 @@ import { useCallback, useState } from 'react'
 
 import { set } from 'es-toolkit/compat'
 
+import type { RestorePlace } from '#content/collections/client.js'
+import type { ResolveFn } from '#editor/restore'
 import type { CollectionSchema } from '#schema/collection.js'
 
+import { ErrorCode } from '#errors'
+import { extractErrorCode } from '#errors/extract-error-code.js'
+import { useErrorMessage } from '#errors/use-error-message.js'
 import { useFailureToast } from '#errors/use-failure-toast.js'
 
 import type {
   ConflictValues,
   ItemRestoreConflict,
 } from './item-restore-conflict-dialog.js'
+import type { ItemRestorePlacing } from './item-restore-location-dialog.js'
 import type { CollectionMutations } from './use-collection-mutations.js'
 import type { StoredItem } from './use-item-save.js'
 
 import { messages } from './collections-view.lang.js'
-import { valueConflicts } from './value-conflicts.js'
+import { type ValueConflict, valueConflicts } from './value-conflicts.js'
+
+type Outcome =
+  | { kind: 'restored' }
+  | { kind: 'conflicts'; conflicts: readonly ValueConflict[] }
+  | { kind: 'parentMissing' | 'failed'; error: unknown }
+
+/** What a failed restore needs: new unique values, a location, or nothing that would help. */
+export function restoreOutcome(cause: unknown): Outcome {
+  const conflicts = valueConflicts(cause)
+  if (conflicts) return { kind: 'conflicts', conflicts }
+  return {
+    kind:
+      extractErrorCode(cause) === ErrorCode.RestoreParentMissing
+        ? 'parentMissing'
+        : 'failed',
+    error: cause,
+  }
+}
 
 function withValues(data: unknown, values: ConflictValues) {
   const next = structuredClone(data ?? {}) as Record<string, unknown>
@@ -24,54 +48,99 @@ function withValues(data: unknown, values: ConflictValues) {
   return next
 }
 
-/** Restores deleted items; when another item took one of their unique values, the dialog asks for new ones. */
+/** Restores deleted items; when another item took one of their unique values, or their parent is gone, a dialog asks for new values or a location. */
 export function useItemRestore(
   collection: CollectionSchema,
   mutations: CollectionMutations,
   onRestored?: () => void,
 ) {
   const failed = useFailureToast(messages.restoreFailed)
+  const errorMessage = useErrorMessage()
   const [conflict, setConflict] = useState<ItemRestoreConflict | null>(null)
+  const [placing, setPlacing] = useState<ItemRestorePlacing | null>(null)
 
   const attempt = useCallback(
-    async (item: StoredItem, data?: unknown) => {
+    async (item: StoredItem, data?: unknown, place?: RestorePlace) => {
       try {
-        await mutations.restore(item, data)
+        await mutations.restore(item, data, place)
         onRestored?.()
-        return null
+        return { kind: 'restored' } as const
       } catch (cause) {
-        const conflicts = valueConflicts(cause)
-        if (!conflicts) failed(cause)
-        return conflicts
+        return restoreOutcome(cause)
       }
     },
-    [mutations, onRestored, failed],
+    [mutations, onRestored],
+  )
+
+  const settle = useCallback(
+    (item: StoredItem, outcome: Outcome, place?: RestorePlace) => {
+      if (outcome.kind === 'conflicts') {
+        setConflict({ item, conflicts: outcome.conflicts, place })
+      } else if (outcome.kind === 'parentMissing') {
+        setPlacing({ item, message: errorMessage(outcome.error) })
+      } else if (outcome.kind === 'failed') {
+        failed(outcome.error)
+      }
+    },
+    [errorMessage, failed],
   )
 
   const restore = useCallback(
-    async (item: StoredItem) => {
-      const conflicts = await attempt(item)
-      if (conflicts) setConflict({ item, conflicts })
-    },
-    [attempt],
+    async (item: StoredItem) => settle(item, await attempt(item)),
+    [attempt, settle],
   )
 
   const onResolve = useCallback(
     async (values: ConflictValues) => {
       if (!conflict) return null
-      const remaining = await attempt(
-        conflict.item,
-        withValues(conflict.item.draftData, values),
+      const { item, place } = conflict
+      const outcome = await attempt(
+        item,
+        withValues(item.draftData, values),
+        place,
       )
-      if (!remaining) setConflict(null)
-      return remaining
+      if (outcome.kind === 'conflicts') return outcome.conflicts
+      setConflict(null)
+      settle(item, outcome, place)
+      return null
     },
-    [conflict, attempt],
+    [conflict, attempt, settle],
   )
-  const onCancel = useCallback(() => setConflict(null), [])
+
+  const onPlace = useCallback<ResolveFn>(
+    async ({ targetParentId, restoreToRoot }) => {
+      if (!placing) return { status: 'resolved' }
+      const place: RestorePlace =
+        restoreToRoot || !targetParentId
+          ? { toRoot: true }
+          : { parentId: targetParentId }
+      const outcome = await attempt(placing.item, undefined, place)
+      if (outcome.kind === 'failed' || outcome.kind === 'parentMissing') {
+        return { status: 'failed', message: errorMessage(outcome.error) }
+      }
+      setPlacing(null)
+      settle(placing.item, outcome, place)
+      return { status: 'resolved' }
+    },
+    [placing, attempt, errorMessage, settle],
+  )
+
+  const onCancelConflict = useCallback(() => setConflict(null), [])
+  const onCancelPlacing = useCallback(() => setPlacing(null), [])
 
   return {
     restore,
-    conflictDialog: { collection, conflict, onResolve, onCancel },
+    conflictDialog: {
+      collection,
+      conflict,
+      onResolve,
+      onCancel: onCancelConflict,
+    },
+    locationDialog: {
+      collection,
+      placing,
+      onResolve: onPlace,
+      onCancel: onCancelPlacing,
+    },
   }
 }

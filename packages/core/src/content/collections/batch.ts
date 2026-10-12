@@ -11,14 +11,13 @@ import type { CollectionItem } from './types.js'
 
 import { type ContentSource, contentRequest } from '../source.js'
 import { createCollectionClient } from './client.js'
-import { expandPaths } from './expand.js'
+import { expandPaths, expandVariables } from './expand.js'
 import { ContentCollectionItemsBatchQuery } from './operations.js'
 import {
   type CollectionClientOptions,
   createPageReader,
   type PageArgs,
   pageVariables,
-  type StoredRow,
 } from './page-reader.js'
 
 /** One read of a batch: a collection, its filter and the rest of its `find` arguments. */
@@ -79,22 +78,17 @@ export function createCollectionBatchReader(
           })),
           published: reader.published,
           fields,
-          expand,
-          withExpand: expand.length > 0,
+          ...expandVariables(expand),
         },
       )
-      return queries.map((query, index) => {
-        const rows: StoredRow[] = (
-          data.collectionItemsBatch[index]?.items ?? []
-        ).filter((row) => row !== null)
-        return {
-          status: 'fulfilled',
-          value: reader.parsePage(collections[query.collection]!, rows, {
-            ...query,
-            expand,
-          }),
-        }
-      })
+      return queries.map((query, index) => ({
+        status: 'fulfilled',
+        value: reader.parsePage(
+          collections[query.collection]!,
+          data.collectionItemsBatch[index]?.items,
+          { ...query, expand },
+        ),
+      }))
     } catch (error) {
       if (!isTransientRequestError(error)) return each(queries)
       return queries.map(() => ({ status: 'rejected', reason: error }))

@@ -243,6 +243,29 @@ test('rejects referencedItemsList below another one, also through fragments and 
   ])
 })
 
+test('rejects ancestorsList below another one and allows it below referencedItemsList', async () => {
+  const { headers } = await signedInUser('collections-ancestors')
+  const read = (selection: string) =>
+    runGraphQLQuery({
+      query: `query Read { collectionItemsList(pCollection: "graphql-posts") { ${selection} } }`,
+      headers,
+    })
+  expect(
+    (await read('ancestorsList { ancestorsList { rowId } }')).errors,
+  ).toEqual([
+    expect.objectContaining({
+      message:
+        'ancestorsList cannot be selected below another ancestorsList; it already lists every item above.',
+    }),
+  ])
+  const below = await read(
+    'referencedItemsList(pFields: ["tag"]) { ancestorsList { rowId } }',
+  )
+  expect(JSON.stringify(below.errors ?? [])).not.toContain(
+    'cannot be selected below',
+  )
+})
+
 const BatchQuery = graphql(`
   query CollectionItemsBatch($queries: [CollectionItemsRead!]!) {
     collectionItemsBatch(queries: $queries, published: true) {

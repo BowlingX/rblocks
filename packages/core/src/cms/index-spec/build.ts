@@ -10,6 +10,7 @@ import {
   referenceTarget,
 } from '#fields/reference/targets.js'
 import { collectFieldPaths } from '#schema/field-paths.js'
+import { isPlainStringSchema } from '#schema/schema-utils.js'
 
 import { type ClassifiedField, classifyField } from './classify.js'
 import { compileJsonPath } from './json-path.js'
@@ -223,8 +224,23 @@ function parentFieldProblem(
       ]
 }
 
+function slugFieldProblem({
+  name,
+  fields,
+  parentField,
+  slugField,
+}: CollectionSchema) {
+  if (!slugField) return []
+  const field = fields.shape[slugField] as z.ZodType | undefined
+  return parentField && field && isPlainStringSchema(field)
+    ? []
+    : [
+        `Collection "${name}": slugField "${slugField}" must name a top-level text field of a collection with a parentField.`,
+      ]
+}
+
 function collectionSpec(collection: CollectionSchema, problems: string[]) {
-  const { name, titleField, parentField } = collection
+  const { name, titleField, parentField, slugField } = collection
   const owner = {
     label: `Collection "${name}"`,
     weight: 'B' as const,
@@ -232,7 +248,10 @@ function collectionSpec(collection: CollectionSchema, problems: string[]) {
     collection: name,
   }
   const entries = ownerEntries(collection.fields, owner, problems)
-  problems.push(...parentFieldProblem(collection, entries.values))
+  problems.push(
+    ...parentFieldProblem(collection, entries.values),
+    ...slugFieldProblem(collection),
+  )
   const rules = collectionDeleteRules(collection)
   return {
     titleField,
@@ -240,6 +259,7 @@ function collectionSpec(collection: CollectionSchema, problems: string[]) {
     publicRead: collection.publicRead ?? false,
     sortable: collection.sortable ?? false,
     ...(parentField ? { parentField } : {}),
+    ...(slugField ? { slugField } : {}),
     ...(rules.length > 0 ? { deleteRules: rules } : {}),
     ...entries,
     dataSchema: z.toJSONSchema(collection.fields, {

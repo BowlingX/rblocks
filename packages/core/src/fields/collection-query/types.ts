@@ -36,6 +36,8 @@ export interface CollectionQueryValue<
   S extends string,
 > {
   where?: { [K in W]?: FilterValue<C, K> }
+  /** Whether a filter on a reference into a tree keeps the items below the chosen one too; on unless false. */
+  within?: { [K in W]?: boolean }
   orderBy?: S
   direction?: 'asc' | 'desc'
   first?: number

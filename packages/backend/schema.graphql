@@ -474,9 +474,24 @@ type CollectionItem implements Node {
   liveData(pFields: [String]): JSON
 
   """
+  The slugs from the root of the draft tree (needs `content_read`), or with `pPublished` the live one, down to the item, joined by `/` and unique among draft or live items. Null without a slug field, like `treePath`, when the item or one above it has no valid slug or another item holds the path, and below an item whose live parent is offline.
+  """
+  slugPath(pPublished: Boolean): String
+
+  """
+  The ids from the root of the draft tree (needs `content_read`), or with `pPublished` the live one, down to the item, the item last; an item whose live parent is offline is a live root. Null outside trees, for deleted items and while nothing is live.
+  """
+  treePath(pPublished: Boolean): [UUID]
+
+  """
   Who deleted the draft. Null while it is not deleted, or when the user is gone.
   """
   deletedByUser: UserProfile
+
+  """
+  The items above this one in its tree, root first: in the draft tree (needs `content_read`), or with `pPublished` in the live one. Empty for roots and outside trees; items the session may not read are left out.
+  """
+  ancestorsList(pPublished: Boolean): [CollectionItem]
 
   """
   The items the references in `pFields` point at: top-level reference fields, or dot paths of up to three of them such as `category.parent`, which expand only below their listed parent path (at most 16 paths). Each item comes once, those of the first level in field and list order, deeper ones after them; each level and each field reads at most 500. Reads go from the live data to live items with `pPublished`, otherwise from the draft to items that are not deleted (needs `content_read`). Items the session may not read are left out, with the items below them.
@@ -615,6 +630,11 @@ type Collection implements Node {
   The top-level reference field naming each item's parent within the collection, which makes the collection a tree. Null for flat collections.
   """
   parentField: String
+
+  """
+  The top-level text field whose value is an item's segment in its slug path, e.g. `islands` in `travel/islands`. Null for collections without slug paths.
+  """
+  slugField: String
 
   """
   Set while the app no longer defines the collection; its items stay readable but not writable. Null for active collections.
@@ -2512,32 +2532,6 @@ type AssetTreeEdge {
   node: AssetTree
 }
 
-"""A connection to a list of `CollectionItem` values."""
-type CollectionItemConnection {
-  """A list of `CollectionItem` objects."""
-  nodes: [CollectionItem]!
-
-  """
-  A list of edges which contains the `CollectionItem` and cursor to aid in pagination.
-  """
-  edges: [CollectionItemEdge]!
-
-  """Information to aid in pagination."""
-  pageInfo: PageInfo!
-
-  """The count of *all* `CollectionItem` you could get from the connection."""
-  totalCount: Int!
-}
-
-"""A `CollectionItem` edge in the connection."""
-type CollectionItemEdge {
-  """A cursor for use in pagination."""
-  cursor: Cursor
-
-  """The `CollectionItem` at the end of the edge."""
-  node: CollectionItem
-}
-
 """Media category of an asset, fixed at upload start."""
 enum AssetCategory {
   image
@@ -2590,6 +2584,32 @@ enum ManagedUserSort {
   status
   created_at
   last_seen_at
+}
+
+"""A connection to a list of `CollectionItem` values."""
+type CollectionItemConnection {
+  """A list of `CollectionItem` objects."""
+  nodes: [CollectionItem]!
+
+  """
+  A list of edges which contains the `CollectionItem` and cursor to aid in pagination.
+  """
+  edges: [CollectionItemEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """The count of *all* `CollectionItem` you could get from the connection."""
+  totalCount: Int!
+}
+
+"""A `CollectionItem` edge in the connection."""
+type CollectionItemEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `CollectionItem` at the end of the edge."""
+  node: CollectionItem
 }
 
 """A connection to a list of `AuditEvent` values."""
@@ -4570,214 +4590,6 @@ input AddAssetNodeInput {
   pName: String
 }
 
-"""The output of our `deleteCollectionItem` mutation."""
-type DeleteCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""Methods to use when ordering `CollectionItem`."""
-enum CollectionItemOrderBy {
-  NATURAL
-  PRIMARY_KEY_ASC
-  PRIMARY_KEY_DESC
-  ROW_ID_ASC
-  ROW_ID_DESC
-  COLLECTION_ID_ASC
-  COLLECTION_ID_DESC
-  UPDATED_AT_ASC
-  UPDATED_AT_DESC
-}
-
-"""All input for the `deleteCollectionItem` mutation."""
-input DeleteCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pRevision: Int
-}
-
-"""The output of our `moveCollectionItem` mutation."""
-type MoveCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `moveCollectionItem` mutation."""
-input MoveCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pOrderIndex: String
-}
-
-"""The output of our `purgeCollectionItem` mutation."""
-type PurgeCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `purgeCollectionItem` mutation."""
-input PurgeCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pRevision: Int
-}
-
-"""The output of our `createCollectionItem` mutation."""
-type CreateCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `createCollectionItem` mutation."""
-input CreateCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pCollection: String
-  pData: JSON
-  pOrderIndex: String
-}
-
-"""The output of our `restoreCollectionItem` mutation."""
-type RestoreCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `restoreCollectionItem` mutation."""
-input RestoreCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pRevision: Int
-  pData: JSON
-}
-
-"""The output of our `updateCollectionItem` mutation."""
-type UpdateCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `updateCollectionItem` mutation."""
-input UpdateCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pData: JSON
-  pRevision: Int
-}
-
 """The output of our `setOauthClientDisabled` mutation."""
 type SetOauthClientDisabledPayload {
   """
@@ -5940,6 +5752,216 @@ input UpdateDocumentVariantSettingsInput {
   pOrderIndex: String
 }
 
+"""The output of our `deleteCollectionItem` mutation."""
+type DeleteCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""Methods to use when ordering `CollectionItem`."""
+enum CollectionItemOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ROW_ID_ASC
+  ROW_ID_DESC
+  COLLECTION_ID_ASC
+  COLLECTION_ID_DESC
+  UPDATED_AT_ASC
+  UPDATED_AT_DESC
+}
+
+"""All input for the `deleteCollectionItem` mutation."""
+input DeleteCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pRevision: Int
+}
+
+"""The output of our `moveCollectionItem` mutation."""
+type MoveCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `moveCollectionItem` mutation."""
+input MoveCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pOrderIndex: String
+}
+
+"""The output of our `purgeCollectionItem` mutation."""
+type PurgeCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `purgeCollectionItem` mutation."""
+input PurgeCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pRevision: Int
+}
+
+"""The output of our `createCollectionItem` mutation."""
+type CreateCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `createCollectionItem` mutation."""
+input CreateCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pCollection: String
+  pData: JSON
+  pOrderIndex: String
+}
+
+"""The output of our `updateCollectionItem` mutation."""
+type UpdateCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `updateCollectionItem` mutation."""
+input UpdateCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pData: JSON
+  pRevision: Int
+}
+
+"""The output of our `restoreCollectionItem` mutation."""
+type RestoreCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `restoreCollectionItem` mutation."""
+input RestoreCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pRevision: Int
+  pData: JSON
+  pTargetParentId: UUID
+  pRestoreToRoot: Boolean
+}
+
 """The output of our `queueCollectionItemUnpublish` mutation."""
 type QueueCollectionItemUnpublishPayload {
   """
@@ -6674,9 +6696,6 @@ type Query implements Node {
   """Get a single `Publish`."""
   publish(rowId: UUID!): Publish
 
-  """Get a single `CollectionItem`."""
-  collectionItem(rowId: UUID!): CollectionItem
-
   """Get a single `ManagedOauthClient`."""
   managedOauthClient(clientId: String!): ManagedOauthClient
 
@@ -6691,6 +6710,9 @@ type Query implements Node {
 
   """Get a single `DocumentVariant`."""
   documentVariant(rowId: UUID!): DocumentVariant
+
+  """Get a single `CollectionItem`."""
+  collectionItem(rowId: UUID!): CollectionItem
 
   """
   Returns the OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token.
@@ -6803,7 +6825,7 @@ type Query implements Node {
   currentAuthSettings: AuthSetting
 
   """
-  The references to the given collection items from documents and other items, ordered by referencing variant or item. References among the given items, from documents in the trash and from deleted items are skipped. Requires `content_read`.
+  The references to the given collection items, and to the items deleting them moves to the trash with them in their trees, from documents and other items, ordered by referencing variant or item. References among these items, from documents in the trash and from deleted items are skipped. Requires `content_read`.
   """
   collectionItemUsages(
     pItemIds: [UUID]
@@ -6973,30 +6995,6 @@ type Query implements Node {
     """Read all values in the set after (below) this cursor."""
     after: Cursor
   ): AssetTreeConnection
-
-  """
-  The deleted items of a collection, most recently deleted first; they stay until the retention purge or a permanent delete removes them. Needs `content_read`.
-  """
-  deletedCollectionItems(
-    pCollection: String
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): CollectionItemConnection
-
-  """
-  One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, or single-valued fields to `null` for items without a value; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.
-  """
-  collectionItemsList(pCollection: String, pPublished: Boolean, pFilter: JSON, pSort: String, pDesc: Boolean, pSearch: String, pAfter: UUID, pFirst: Int): [CollectionItem]
 
   """
   Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slugPath` verbatim (URL-form text).
@@ -7337,6 +7335,30 @@ type Query implements Node {
     """Read all values in the set after (below) this cursor."""
     after: Cursor
   ): ManagedUserConnection
+
+  """
+  The deleted items of a collection, most recently deleted first; they stay until the retention purge or a permanent delete removes them. Needs `content_read`.
+  """
+  deletedCollectionItems(
+    pCollection: String
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): CollectionItemConnection
+
+  """
+  One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, reference fields also to `within`, an item of a tree collection together with the items below it, or single-valued fields to `null` for items without a value. In a tree collection `$within` keeps an item and the items below it, and with a slug field `$slugPath` matches slug paths such as `travel/islands`. `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections) or `$tree`, every item right before the items below it (the default for tree collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.
+  """
+  collectionItemsList(pCollection: String, pPublished: Boolean, pFilter: JSON, pSort: String, pDesc: Boolean, pSearch: String, pAfter: UUID, pFirst: Int): [CollectionItem]
 
   """
   The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the source row in the same direction, a cancelled draft's deletion counting as later than its creation. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. `auditEventsCount` counts it. Requires the `audit_read` permission (raises otherwise).
@@ -7712,14 +7734,6 @@ type Query implements Node {
     id: ID!
   ): Publish
 
-  """Reads a single `CollectionItem` using its globally unique `ID`."""
-  collectionItemById(
-    """
-    The globally unique `ID` to be used in selecting a single `CollectionItem`.
-    """
-    id: ID!
-  ): CollectionItem
-
   """Reads a single `ManagedOauthClient` using its globally unique `ID`."""
   managedOauthClientById(
     """
@@ -7761,6 +7775,14 @@ type Query implements Node {
     """
     id: ID!
   ): DocumentVariant
+
+  """Reads a single `CollectionItem` using its globally unique `ID`."""
+  collectionItemById(
+    """
+    The globally unique `ID` to be used in selecting a single `CollectionItem`.
+    """
+    id: ID!
+  ): CollectionItem
 
   """Reads and enables pagination through a set of `AuditAdminDetail`."""
   auditAdminDetails(
@@ -8711,66 +8733,6 @@ type Mutation {
   ): AddAssetNodePayload
 
   """
-  Deletes an item's draft, provided it is still at `pRevision`. In a publishable collection the item stays live until the deletion is published. Needs `content_write`.
-  """
-  deleteCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteCollectionItemInput!
-  ): DeleteCollectionItemPayload
-
-  """
-  Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. The last move wins. Needs `content_write`.
-  """
-  moveCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: MoveCollectionItemInput!
-  ): MoveCollectionItemPayload
-
-  """
-  Deletes a deleted item permanently, provided it is still at `pRevision` and not live; a live item goes once its deletion is published. References to it then read as missing. Needs `content_write`.
-  """
-  purgeCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: PurgeCollectionItemInput!
-  ): PurgeCollectionItemPayload
-
-  """
-  Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`.
-  """
-  createCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateCollectionItemInput!
-  ): CreateCollectionItemPayload
-
-  """
-  Brings a deleted item's draft back, provided it is still at `pRevision`, with `pData` as its data when given, e.g. to give a unique field another value than the one a different item took meanwhile. Needs `content_write`.
-  """
-  restoreCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: RestoreCollectionItemInput!
-  ): RestoreCollectionItemPayload
-
-  """
-  Replaces an item's draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item (`BL017`). Needs `content_write`.
-  """
-  updateCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateCollectionItemInput!
-  ): UpdateCollectionItemPayload
-
-  """
   Disables or re-enables a client; disabling also revokes its outstanding tokens. Requires the `user_manage` permission.
   """
   setOauthClientDisabled(
@@ -9117,6 +9079,66 @@ type Mutation {
     """
     input: UpdateDocumentVariantSettingsInput!
   ): UpdateDocumentVariantSettingsPayload
+
+  """
+  Deletes an item's draft, provided it is still at `pRevision`; in a tree collection the items below it go to the trash with it. In a publishable collection the items stay live until the deletion is published. Needs `content_write`.
+  """
+  deleteCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DeleteCollectionItemInput!
+  ): DeleteCollectionItemPayload
+
+  """
+  Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. The last move wins. Needs `content_write`.
+  """
+  moveCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: MoveCollectionItemInput!
+  ): MoveCollectionItemPayload
+
+  """
+  Deletes a deleted item permanently, provided it is still at `pRevision` and not live; a live item goes once its deletion is published. References to it then read as missing. Needs `content_write`.
+  """
+  purgeCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: PurgeCollectionItemInput!
+  ): PurgeCollectionItemPayload
+
+  """
+  Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`.
+  """
+  createCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateCollectionItemInput!
+  ): CreateCollectionItemPayload
+
+  """
+  Replaces an item's draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item, at most 64 levels deep (`BL017`), and a slug path must be free (`BL015`). Needs `content_write`.
+  """
+  updateCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdateCollectionItemInput!
+  ): UpdateCollectionItemPayload
+
+  """
+  Brings a deleted item's draft back, provided it is still at `pRevision`, together with the items deleted with it below it. `pData` replaces its data, e.g. to give a unique field another value than the one a different item took meanwhile. In a tree collection whose parent of the item is gone, pass `pTargetParentId` or `pRestoreToRoot` to place it elsewhere. Needs `content_write`.
+  """
+  restoreCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RestoreCollectionItemInput!
+  ): RestoreCollectionItemPayload
 
   """
   Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`.

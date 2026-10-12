@@ -1849,12 +1849,6 @@
       "value": "Nebeneinander"
     }
   ],
-  "CVs0UP": [
-    {
-      "type": 0,
-      "value": "Dieser Eintrag hat noch untergeordnete Einträge. Verschiebe oder lösche sie zuerst."
-    }
-  ],
   "CW0Ho3": [
     {
       "type": 0,
@@ -2193,35 +2187,6 @@
       "value": "Das Asset konnte nicht verschoben werden. Bitte versuche es erneut."
     }
   ],
-  "F5omW/": [
-    {
-      "type": 6,
-      "value": "count",
-      "options": {
-        "one": {
-          "value": [
-            {
-              "type": 0,
-              "value": "Ein Eintrag behält einen Wert, den ein anderer Eintrag übernommen hat; stelle ihn einzeln wieder her."
-            }
-          ]
-        },
-        "other": {
-          "value": [
-            {
-              "type": 7
-            },
-            {
-              "type": 0,
-              "value": " Einträge behalten Werte, die andere Einträge übernommen haben; stelle sie einzeln wieder her."
-            }
-          ]
-        }
-      },
-      "offset": 0,
-      "pluralType": "cardinal"
-    }
-  ],
   "FDHrXx": [
     {
       "type": 0,
@@ -2274,6 +2239,35 @@
     {
       "type": 0,
       "value": "Bildunterschrift anzeigen"
+    }
+  ],
+  "FufMdK": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Ein Eintrag braucht einen neuen Wert oder Ort; stelle ihn einzeln wieder her."
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Einträge brauchen neue Werte oder Orte; stelle sie einzeln wieder her."
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "FyJEjB": [
@@ -3730,6 +3724,12 @@
       "value": "Tippe, um zu suchen"
     }
   ],
+  "ROotj5": [
+    {
+      "type": 0,
+      "value": "Das Löschen dieses Eintrags würde mehr als 10.000 Einträge auf einmal ändern."
+    }
+  ],
   "RWVkTy": [
     {
       "type": 0,
@@ -4563,12 +4563,6 @@
     {
       "type": 0,
       "value": "Veröffentlichung fehlgeschlagen"
-    }
-  ],
-  "Y6Hvdc": [
-    {
-      "type": 0,
-      "value": "Mehr als 10.000 Einträge verweisen auf diesen Eintrag, zu viele, um ihre Verweise auf einmal zu entfernen."
     }
   ],
   "YBgSW9": [
@@ -6931,6 +6925,12 @@
     {
       "type": 0,
       "value": "Die Anfrage hat das Zeitlimit überschritten oder wurde abgebrochen. Bitte versuche es erneut."
+    }
+  ],
+  "olNFGd": [
+    {
+      "type": 0,
+      "value": "Die Einträge darunter landen ebenfalls im Papierkorb. Veröffentlichte Einträge bleiben live, bis das Löschen veröffentlicht ist."
     }
   ],
   "olmEQS": [

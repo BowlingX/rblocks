@@ -4,25 +4,24 @@ import { itemReference } from '#fields/reference/helpers.js'
 
 import type { CollectionRow } from './collection-row.js'
 
-import { collectionTree, deepestFirst, siblingMove } from './collection-tree.js'
+import {
+  collectionTree,
+  siblingMove,
+  topmost,
+  trashPaths,
+} from './collection-tree.js'
 
-const row = (id: string, parent: string | null = null) =>
-  ({
-    rowId: id,
-    draftData: { parent: parent ? itemReference('categories', parent) : null },
-  }) as CollectionRow
+const row = (...ids: string[]) =>
+  ({ rowId: ids.at(-1), treePath: ids }) as CollectionRow
 
-const tree = collectionTree(
-  [
-    row('a'),
-    row('a1', 'a'),
-    row('a2', 'a'),
-    row('a2x', 'a2'),
-    row('a3', 'a'),
-    row('b'),
-  ],
-  'parent',
-)
+const tree = collectionTree([
+  row('a'),
+  row('a', 'a1'),
+  row('a', 'a2'),
+  row('a', 'a2', 'a2x'),
+  row('a', 'a3'),
+  row('b'),
+])
 
 const at = (id: string) => tree.byId.get(id)!
 
@@ -60,13 +59,39 @@ describe('siblingMove', () => {
   })
 })
 
-describe('deepestFirst', () => {
-  it('groups rows by depth, deepest first', () => {
-    const groups = deepestFirst([at('a'), at('a2x'), at('a1')], tree)
-    expect(groups.map((group) => group.map(({ rowId }) => rowId))).toEqual([
-      ['a2x'],
-      ['a1'],
-      ['a'],
+describe('topmost', () => {
+  it('keeps the rows with none of the others above them', () => {
+    expect(
+      topmost([at('a2x'), at('a'), at('b'), row('c')]).map(
+        ({ rowId }) => rowId,
+      ),
+    ).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('trashPaths', () => {
+  it('places deleted rows below the parent they were deleted with', () => {
+    const deleted = (id: string, parent: string | null, deletedAt: string) =>
+      ({
+        rowId: id,
+        deletedAt,
+        draftData: { parent: parent && itemReference('topics', parent) },
+      }) as CollectionRow & { deletedAt: string }
+    expect(
+      trashPaths(
+        [
+          deleted('grandchild', 'child', 't2'),
+          deleted('child', 'parent', 't2'),
+          deleted('parent', null, 't2'),
+          deleted('earlier', 'parent', 't1'),
+        ],
+        'parent',
+      ).map((row) => row.treePath),
+    ).toEqual([
+      ['parent', 'child', 'grandchild'],
+      ['parent', 'child'],
+      ['parent'],
+      ['earlier'],
     ])
   })
 })
